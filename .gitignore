@@ -1,0 +1,8 @@
+node_modules/
+dist/
+dist-server/
+.multiplayer/
+coverage/
+.blender/
+__pycache__/
+.DS_Store

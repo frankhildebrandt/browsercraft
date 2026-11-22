@@ -1,0 +1,32 @@
+import { Tile } from '../../world/tiles'
+import { leaves, meadow, turf } from './foliage'
+import { furrows, rock, sand, soil } from './ground'
+import { paint } from './surface'
+import type { Surface } from './surface'
+import { bark, lantern, planks, rings } from './wood'
+import { noise, tint } from './pattern'
+
+export function makeSurfaces(): Record<number, Surface> {
+  const grass = meadow()
+  return {
+    [Tile.Meadow]: grass,
+    [Tile.Turf]: turf(grass),
+    [Tile.Earth]: paint(soil),
+    [Tile.Furrows]: paint(furrows),
+    [Tile.Stone]: paint((u, v) => rock(u, v)),
+    [Tile.Sand]: paint(sand),
+    [Tile.Bark]: paint(bark),
+    [Tile.Rings]: paint(rings),
+    [Tile.Leaves]: leaves(),
+    [Tile.Boards]: paint((u, v) => planks(u, v)),
+    [Tile.Slabs]: paint((u, v) => rock(u, v, 'slab')),
+    [Tile.Bench]: paint((u, v) => planks(u, v, 'bench')),
+    [Tile.BenchTop]: paint((u, v) => planks(u, v, 'benchTop')),
+    [Tile.Ore]: paint((u, v) => rock(u, v, 'ore')),
+    [Tile.Glow]: paint(lantern),
+    [Tile.Bedrock]: paint((u, v) => rock(u, v, 'bedrock')),
+    [Tile.Water]: paint((u, v) => ({
+      color: tint([33, 98, 138], [108, 192, 213], noise(u, v, 7, 401)), height: .5, roughness: .25,
+    })),
+  }
+}

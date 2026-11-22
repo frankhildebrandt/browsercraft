@@ -1,0 +1,36 @@
+.inventory-panel { width: min(1100px, 100%); }
+.inventory-panel .panel-head { border-bottom: 1px solid var(--border); padding-bottom: 1rem; }
+.material-view { display: grid; gap: .9rem; padding-top: 1rem; }
+.inventory-bar { grid-template-columns: repeat(8, max-content); }
+.catalog { display: grid; gap: .5rem; grid-template-columns: repeat(auto-fit, minmax(133px, 1fr)); }
+.material { display: grid; justify-items: center; text-align: center; gap: .28rem; font-size: .86rem; }
+.workshop { display: grid; grid-template-columns: minmax(250px, .9fr) minmax(360px, 1.45fr); gap: 1.3rem; padding-top: 1rem; }
+.workshop h3 + p { font-size: .88rem; margin-top: .3rem; }
+.storage h4 { margin: .9rem 0 .4rem; }
+.storage-slots { grid-template-columns: repeat(8, minmax(0, 1fr)); }
+.storage-slots .slot { width: 100%; height: auto; aspect-ratio: 1; }
+.recipe-list { display: grid; gap: .44rem; margin-top: .75rem; max-height: min(465px, 60vh); overflow: auto; scrollbar-color: #6a997f #25352e; padding: 3px; }
+.recipe {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: .55rem;
+  padding: .48rem .58rem;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  background: #bedbc208;
+}
+.recipe-info h4 { line-height: 1.1; }
+.recipe-status { color: var(--muted); font-size: .72rem; }
+.recipe-actions { display: flex; flex-direction: column; align-items: stretch; gap: .2rem; }
+.recipe-actions button { font-size: .78rem; min-height: 31px; padding: .25rem .45rem; }
+.ingredients { display: flex; flex-wrap: wrap; gap: .18rem .3rem; list-style: none; margin: .28rem 0; padding: 0; }
+.ingredients li { font-size: .72rem; color: #d7e9c9; background: #81a88c33; border-radius: 4px; padding: .08rem .23rem; }
+.ingredients li.missing { color: #f2c59e; background: #a2785736; }
+@media(max-width: 775px) {
+  .workshop { grid-template-columns: 1fr; }
+  .storage-slots { grid-template-columns: repeat(8, minmax(0, 45px)); }
+}
+@media(max-width: 530px) {
+  .inventory-panel .panel-head { align-items: flex-start; flex-direction: column; }
+}

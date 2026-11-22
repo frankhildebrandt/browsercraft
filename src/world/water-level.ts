@@ -1,0 +1,17 @@
+import { Block } from './blocks'
+
+export const WATER_SURFACE_OFFSET = .9
+export const WATER_STRENGTH = 64
+export const FALLING_WATER = 128
+const FLOW_OFFSET = 16
+
+export const CARDINALS = [[-1, 0], [1, 0], [0, -1], [0, 1]] as const
+export const MESH_NEIGHBORS = [...CARDINALS, [-1, -1], [1, -1], [-1, 1], [1, 1]] as const
+
+export const isFlow = (id: number) => id === FALLING_WATER || (id > FLOW_OFFSET && id <= FLOW_OFFSET + WATER_STRENGTH)
+export const isWater = (id: number) => id === Block.Water || isFlow(id)
+export const waterStrength = (id: number) =>
+  id === Block.Water || id === FALLING_WATER ? WATER_STRENGTH : isFlow(id) ? id - FLOW_OFFSET : 0
+
+export const flowingWater = (strength: number) => strength > 0 ? FLOW_OFFSET + strength : Block.Air
+export const waterHeight = (id: number) => waterStrength(id) / WATER_STRENGTH * WATER_SURFACE_OFFSET

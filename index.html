@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#162d2a">
+    <meta name="description" content="Eine begehbare, veränderbare Voxel-Landschaft für den Desktopbrowser.">
+    <link rel="icon" href="./favicon.png" type="image/png">
+    <title>Würfelwild</title>
+  </head>
+  <body>
+    <canvas id="world" aria-label="Dreidimensionale Spielwelt" tabindex="-1"></canvas>
+    <main id="interface"><p class="boot">Würfelwild lädt …</p></main>
+    <noscript>
+      <style>#interface { display: none }</style>
+      <p class="boot">Aktiviere JavaScript, um Würfelwild zu spielen.</p>
+    </noscript>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

@@ -1,0 +1,99 @@
+:root {
+  color-scheme: dark;
+  font-family: "Avenir Next", Avenir, "Segoe UI", system-ui, sans-serif;
+  font-synthesis: none;
+  color: #f9f3df;
+  background: #182f2c;
+  --text: #f9f3df;
+  --muted: #bdccc0;
+  --mint: #b7e5ba;
+  --mint-ink: #152b23;
+  --accent: #f0cc82;
+  --border: #c8e3ce32;
+  --raised: #8eb6a119;
+  --panel: #142824f2;
+}
+* { box-sizing: border-box; }
+html, body { width: 100%; height: 100%; margin: 0; overflow: hidden; }
+[hidden] { display: none !important; }
+#world { display: block; width: 100%; height: 100%; outline: none; }
+#interface { position: fixed; inset: 0; pointer-events: none; }
+button, input, select { font: inherit; }
+button, input:not([type="radio"], [type="range"], [type="checkbox"]), select {
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  color: var(--text);
+  background: var(--raised);
+}
+button {
+  min-height: 42px;
+  padding: .57rem .9rem;
+  cursor: pointer;
+  font-weight: 650;
+  transition: background .16s, border-color .16s;
+}
+button:hover { background: #a9dac32b; border-color: #b6ddbb8a; }
+button:disabled { opacity: .56; cursor: default; }
+button:disabled:hover { background: var(--raised); border-color: var(--border); }
+button.primary { background: var(--mint); color: var(--mint-ink); border-color: transparent; font-weight: 800; }
+button.primary:hover { background: #d0efbe; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+h1:focus, h2:focus { outline: none; }
+input[type="radio"], input[type="checkbox"], input[type="range"] { accent-color: var(--mint); }
+input:not([type="radio"], [type="range"], [type="checkbox"]), select { width: 100%; min-height: 43px; padding: .48rem .7rem; }
+input::placeholder { color: #a4b6a8; opacity: 1; }
+select { appearance: none; padding-right: 2rem; background-image: linear-gradient(45deg, transparent 48%, #bed2c2 50%), linear-gradient(135deg, #bed2c2 48%, transparent 50%); background-position: calc(100% - 15px) 54%, calc(100% - 10px) 54%; background-size: 5px 6px; background-repeat: no-repeat; }
+select option { background: #203832; }
+h1, h2, h3, h4, p { margin: 0; }
+h2 { font-size: clamp(1.55rem, 4vw, 2.4rem); letter-spacing: -.045em; }
+h3 { font-size: 1.12rem; }
+h4 { font-size: .95rem; }
+p { line-height: 1.52; }
+small { font-size: .8rem; }
+.eyebrow { color: var(--accent); text-transform: uppercase; font-size: .77rem; font-weight: 800; letter-spacing: .13em; }
+.muted { color: var(--muted); }
+.warning { color: #ffd395 !important; }
+.crest {
+  display: inline-block;
+  width: 29px;
+  height: 32px;
+  flex: 0 0 auto;
+  background: #9ab969;
+  clip-path: polygon(50% 0, 100% 24%, 100% 75%, 50% 100%, 0 75%, 0 24%);
+  position: relative;
+}
+.crest::before, .crest::after { content: ""; position: absolute; inset: 0; }
+.crest::before { background: #568d68; clip-path: polygon(0 24%, 50% 48%, 50% 100%, 0 75%); }
+.crest::after { background: #d2b477; clip-path: polygon(100% 24%, 50% 48%, 50% 100%, 100% 75%); }
+.boot { position: absolute; inset: 40% 10%; text-align: center; }
+.screen { position: absolute; inset: 0; pointer-events: auto; overflow: auto; }
+.centered { display: grid; place-items: center; padding: 1.5rem; background: #11223b4f; }
+.panel {
+  width: min(100%, 650px);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  padding: clamp(1.15rem, 3vw, 2rem);
+  background: var(--panel);
+  box-shadow: 0 24px 85px #0b1d2080;
+}
+.panel-head { display: flex; align-items: center; justify-content: space-between; gap: .75rem; }
+.actions { display: flex; flex-wrap: wrap; gap: .5rem; }
+.quick-controls { display: flex; flex-wrap: wrap; gap: .5rem 1rem; align-items: center; font-size: .84rem; color: #e2e8d7; }
+.quick-controls span { white-space: nowrap; }
+kbd {
+  display: inline-grid;
+  place-content: center;
+  min-height: 23px;
+  min-width: 22px;
+  padding: 0 .22rem;
+  margin-right: 2px;
+  font: 700 .72rem ui-monospace, monospace;
+  color: #fcf4d8;
+  border: 1px solid #c3d8c64c;
+  border-bottom-width: 2px;
+  border-radius: 5px;
+  background: #23372faa;
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
+}

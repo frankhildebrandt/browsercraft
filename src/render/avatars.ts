@@ -1,0 +1,163 @@
+import { AnimationMixer, CanvasTexture, Group, LoopOnce, Sprite, SpriteMaterial, SRGBColorSpace, Vector3 } from 'three'
+import type { AnimationAction } from 'three'
+import type { GLTF } from 'three/addons/loaders/GLTFLoader.js'
+import type { Avatar, Motion, Peer } from '../multiplayer/protocol'
+import { loadModel } from './models'
+
+export type AvatarFrame = Pick<Peer, 'avatar' | 'pose' | 'motion' | 'strike'>
+
+interface Puppet {
+  node: Group
+  avatar: Avatar
+  label?: Sprite
+  target: Vector3
+  yaw: number
+  motion: Motion
+  strike: number
+  work: number
+  mixer?: AnimationMixer
+  clips?: Map<string, AnimationAction>
+  current?: AnimationAction
+}
+
+function nameplate(name: string) {
+  const canvas = document.createElement('canvas')
+  canvas.width = 256
+  canvas.height = 64
+  const context = canvas.getContext('2d')!
+  context.font = '600 28px system-ui'
+  const width = Math.min(250, context.measureText(name).width + 30)
+  context.beginPath()
+  context.roundRect((256 - width) / 2, 10, width, 44, 14)
+  context.fillStyle = '#192f2de8'
+  context.fill()
+  context.textBaseline = 'middle'
+  context.textAlign = 'center'
+  context.fillStyle = '#eff6da'
+  context.fillText(name, 128, 31, 222)
+  const texture = new CanvasTexture(canvas)
+  texture.colorSpace = SRGBColorSpace
+  const label = new Sprite(new SpriteMaterial({ map: texture, transparent: true, depthWrite: false, toneMapped: false }))
+  label.position.y = 1.97
+  label.scale.set(1.25, .3125, 1)
+  return label
+}
+
+export class Avatars {
+  readonly object = new Group()
+  private readonly puppets = new Map<string, Puppet>()
+  private readonly models = new Map<Avatar, Promise<GLTF>>()
+  private local?: Puppet
+
+  setLocal(frame?: AvatarFrame) {
+    if (!frame) {
+      if (this.local) this.local.node.visible = false
+      return
+    }
+    if (!this.local || this.local.avatar !== frame.avatar) {
+      if (this.local) this.remove(this.local)
+      this.local = this.create(frame)
+    }
+    const puppet = this.local
+    if (!puppet.node.visible) {
+      puppet.strike = frame.strike
+      puppet.work = 0
+    }
+    puppet.node.visible = true
+    puppet.node.position.set(...frame.pose.position)
+    puppet.node.rotation.y = frame.pose.yaw + Math.PI
+    this.move(puppet, frame)
+  }
+
+  sync(peers: readonly Peer[]) {
+    const current = new Set(peers.map(peer => peer.id))
+    for (const [id, puppet] of this.puppets) {
+      if (current.has(id)) continue
+      this.remove(puppet)
+      this.puppets.delete(id)
+    }
+    for (const peer of peers) {
+      let puppet = this.puppets.get(peer.id)
+      if (!puppet) {
+        puppet = this.create(peer, peer.name)
+        this.puppets.set(peer.id, puppet)
+      }
+      puppet.target.set(...peer.pose.position)
+      puppet.yaw = peer.pose.yaw + Math.PI
+      this.move(puppet, peer)
+    }
+  }
+
+  update(dt: number, eye: Vector3) {
+    const weight = 1 - Math.exp(-dt * 19)
+    for (const puppet of this.puppets.values()) {
+      if (puppet.node.position.distanceToSquared(puppet.target) > 36) puppet.node.position.copy(puppet.target)
+      else puppet.node.position.lerp(puppet.target, weight)
+      const angle = puppet.yaw - puppet.node.rotation.y
+      puppet.node.rotation.y += Math.atan2(Math.sin(angle), Math.cos(angle)) * weight
+      const distance = puppet.node.position.distanceToSquared(eye)
+      if (puppet.label) puppet.label.visible = distance < 35 ** 2 && distance > .55
+      this.animate(puppet, dt)
+    }
+    if (this.local?.node.visible) this.animate(this.local, dt)
+  }
+
+  private remove(puppet: Puppet) {
+    this.object.remove(puppet.node)
+    puppet.mixer?.stopAllAction()
+    puppet.label?.material.map?.dispose()
+    puppet.label?.material.dispose()
+  }
+
+  private move(puppet: Puppet, frame: AvatarFrame) {
+    puppet.motion = frame.motion
+    if (puppet.strike === frame.strike) return
+    puppet.strike = frame.strike
+    puppet.work = .43
+    if (puppet.clips?.get('Work') === puppet.current) puppet.current?.reset().play()
+  }
+
+  private animate(puppet: Puppet, dt: number) {
+    const next = puppet.clips?.get(puppet.work > 0 ? 'Work' : puppet.motion)
+    if (next && next !== puppet.current) {
+      puppet.current?.fadeOut(.12)
+      next.reset().setEffectiveWeight(1).fadeIn(.12).play()
+      puppet.current = next
+    }
+    puppet.work = Math.max(0, puppet.work - dt)
+    puppet.mixer?.update(dt)
+  }
+
+  private create(frame: AvatarFrame, name?: string) {
+    const node = new Group()
+    node.position.set(...frame.pose.position)
+    node.rotation.y = frame.pose.yaw + Math.PI
+    const label = name ? nameplate(name) : undefined
+    if (label) node.add(label)
+    this.object.add(node)
+    const puppet: Puppet = {
+      node, label, avatar: frame.avatar, target: node.position.clone(), yaw: node.rotation.y, motion: frame.motion, strike: frame.strike, work: 0,
+    }
+    let asset = this.models.get(frame.avatar)
+    if (!asset) {
+      asset = loadModel(`${import.meta.env.BASE_URL}characters/${frame.avatar}.glb`)
+      this.models.set(frame.avatar, asset)
+    }
+    void asset.then(({ scene, animations }) => {
+      if (node.parent !== this.object) return
+      const model = scene.clone(true)
+      node.add(model)
+      const mixer = new AnimationMixer(model)
+      puppet.mixer = mixer
+      puppet.clips = new Map(animations.map(clip => {
+        const action = mixer.clipAction(clip)
+        if (clip.name === 'Jump' || clip.name === 'Work') {
+          action.setLoop(LoopOnce, 1)
+          action.clampWhenFinished = true
+        }
+        return [clip.name, action]
+      }))
+    }).catch(error => console.warn('Figur konnte nicht geladen werden.', error))
+    return puppet
+  }
+}

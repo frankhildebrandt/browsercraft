@@ -1,0 +1,25 @@
+# Blender für Würfelwild
+
+Der Workflow verwendet [Blender 5.2 LTS](https://www.blender.org/download/LTS/). Der npm-Befehl findet Blender unter macOS in `~/Applications` oder `/Applications` und sucht zusätzlich im `PATH`. Setze `BLENDER_BIN` auf die ausführbare Datei, wenn Blender an einem anderen Ort installiert ist.
+
+```sh
+npm run blender -- --version
+npm run blender -- tools/blender/smoke.py
+```
+
+Der zweite Befehl erstellt eine kleine Küstenmarke und prüft den GLB-Export durch Rückimport in Blender. Die Dateien landen unter `.blender/smoke/`.
+
+| Datei | Zweck |
+| --- | --- |
+| `kuestenmarke.blend` | Editierbare Szene mit Kamera, Beleuchtung und gepackter Holztextur |
+| `kuestenmarke.glb` | Modell mit eingebetteten Materialien und Holztextur für Three.js |
+| `holz.png` | Separat verwendbare, prozedural erzeugte 128 × 128 Textur |
+| `kuestenmarke-vorschau.png` | Mit Cycles gerendertes Vorschaubild |
+
+Eigene Python-Skripte startest du mit `npm run blender -- pfad/zum/skript.py`. Argumente hinter dem Skriptpfad werden nach `--` übergeben. Die Skripte laufen ohne Oberfläche mit Werkseinstellungen und einem projektspezifischen Blender-Benutzerverzeichnis unter `.blender/user/`. Die generierten Dateien sind lokal. Für die Verwendung im Spiel übernimm fertige Assets gezielt und vermerke ihre Herkunft in `CLEAN_ROOM.md`.
+
+In der macOS-Agent-Sandbox schlug der Start von Metal fehl. Der Exporttest lief in einer lokalen Sitzung mit Metal-Zugriff erfolgreich.
+
+Mit `npm run blender -- tools/blender/tools.py` erzeugst du die sechs Werkzeugmodelle und Symbole unter `public/tools/` erneut. Blender speichert die editierbaren Szenen zusätzlich unter `.blender/tools/`. Das Spiel lädt die GLB-Dateien bei Auswahl und verwendet die PNG-Dateien für Katalog, Rezepte und Werkzeugleiste.
+
+`npm run blender -- tools/blender/characters.py` erzeugt Runa, Taro und Mira mit Pixelmustern als Meshfarben, sieben benannten GLB-Animationsclips und je einem 112 × 112 Pixel großen PNG-Porträt unter `public/characters/`. Die editierbaren Szenen liegen unter `.blender/characters/`.

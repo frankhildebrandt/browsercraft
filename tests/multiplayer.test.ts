@@ -1,0 +1,111 @@
+import { expect, test } from 'vitest'
+import { Room } from '../server/room'
+import { readClientMessage } from '../src/multiplayer/protocol'
+import type { Input, ServerMessage } from '../src/multiplayer/protocol'
+import { Block, Item } from '../src/world/blocks'
+import { GENERATOR_VERSION, cellIndex } from '../src/world/grid'
+import { World } from '../src/world/world'
+import { FALLING_WATER } from '../src/world/water-level'
+
+const code = 'A234567'
+const position: Input['pose'] = { position: [.5, 80, .5], yaw: 0, pitch: 0 }
+const floor = [-2, -3].flatMap(z => Array.from({ length: 80 }, (_, index) => cellIndex(0, index + 1, z) * 16 + Block.Stone))
+
+test('two peers share one authoritative edit and a stale target cannot place a second block', () => {
+  const room = new Room({
+    code, seed: 'Morgenbucht', generator: GENERATOR_VERSION, time: 78,
+    deltas: [...floor, cellIndex(0, 81, -3) * 16 + Block.Stone], fires: [],
+  })
+  const messages: ServerMessage[] = []
+  room.join('one', { name: 'Frank', avatar: 'runa' }, () => {})
+  room.join('two', { name: 'Mira', avatar: 'mira' }, message => messages.push(message))
+  const input: Input = { type: 'input', pose: position, place: true, mine: false, force: false,
+    item: Block.Boards, motion: 'Idle', target: [0, 81, -3] }
+  room.input('one', input)
+  room.input('two', input)
+  room.tick(.05)
+  expect(messages.filter(message => message.type === 'block')).toEqual([
+    { type: 'block', cell: [0, 81, -2], block: Block.Boards },
+  ])
+  const restored = new Room(room.snapshot())
+  const welcome = restored.join('three', { name: 'Taro', avatar: 'taro' }, () => {})
+  expect(welcome.deltas).toContain(cellIndex(0, 81, -2) * 16 + Block.Boards)
+})
+
+test('a remote air edit received before its column streams in keeps the block removed', () => {
+  const world = new World('client', 'Kiesel')
+  const y = world.terrain.surface(-1, 0)
+  world.applyRemote(-1, y, 0, Block.Air)
+  const generation = world.request(-1, 0)
+  world.acceptData(-1, 0, generation.revision, world.terrain.generate(-1, 0))
+  expect(world.read(-1, y, 0)).toBe(Block.Air)
+})
+
+test('the server keeps a block out of a second player’s body', () => {
+  const room = new Room({
+    code, seed: 'Morgenbucht', generator: GENERATOR_VERSION, time: 78,
+    deltas: [...floor, cellIndex(0, 81, -3) * 16 + Block.Stone], fires: [],
+  })
+  const replies: ServerMessage[] = []
+  room.join('one', { name: 'Frank', avatar: 'runa' }, message => replies.push(message))
+  room.join('two', { name: 'Mira', avatar: 'mira' }, () => {})
+  const input: Input = { type: 'input', pose: position, place: true, mine: false, force: false,
+    item: Block.Boards, motion: 'Idle', target: [0, 81, -3] }
+  room.input('one', input)
+  room.input('two', { ...input, pose: { ...position, position: [.5, 81, -1.65] }, place: false })
+  room.tick(.05)
+  expect(replies).toContainEqual({ type: 'notice', message: 'Jemand steht im Bauplatz.' })
+  expect(replies.some(message => message.type === 'block')).toBe(false)
+})
+
+test('a player can light a shared block and the server broadcasts the burnt cell', () => {
+  const room = new Room({
+    code, seed: 'Morgenbucht', generator: GENERATOR_VERSION, time: 78,
+    deltas: [...floor, cellIndex(0, 81, -3) * 16 + Block.Boards], fires: [],
+  })
+  const replies: ServerMessage[] = []
+  room.join('one', { name: 'Frank', avatar: 'runa' }, () => {})
+  room.join('two', { name: 'Mira', avatar: 'mira' }, message => replies.push(message))
+  room.input('one', { type: 'input', pose: position, place: true, mine: false, force: false,
+    item: Item.Firestarter, motion: 'Idle', target: [0, 81, -3] })
+  room.tick(.05)
+  expect(replies).toContainEqual({
+    type: 'fire', fires: [[cellIndex(0, 81, -3), Block.Boards, 20]],
+  })
+  for (let tick = 0; tick < 22; tick++) room.tick(.5)
+  expect(replies).toContainEqual({ type: 'block', cell: [0, 81, -3], block: Block.Air })
+})
+
+test('the multiplayer protocol rejects forged items, positions and room codes', () => {
+  expect(readClientMessage('[]')).toBeNull()
+  expect(readClientMessage('{"type":"join","name":"Mira","avatar":"mira","code":"../bad"}')).toBeNull()
+  const input: Input = { type: 'input', pose: position, place: true, mine: false, force: false,
+    item: Block.Boards, motion: 'Idle', target: [0, 81, -3] }
+  expect(readClientMessage(JSON.stringify(input))).toEqual(input)
+  expect(readClientMessage(JSON.stringify({ ...input, item: 999 }))).toBeNull()
+  expect(readClientMessage(JSON.stringify({ ...input, pose: { ...position, position: [0, -1, 0] } }))).toBeNull()
+})
+
+test('room physics broadcasts falling blocks and water levels to all peers and keeps them for late joiners', () => {
+  const room = new Room({
+    code, seed: 'Morgenbucht', generator: GENERATOR_VERSION, time: 78,
+    deltas: [cellIndex(2, 60, 0) * 16 + Block.Log, cellIndex(0, 60, 0) * 16 + Block.Water], fires: [],
+  })
+  const host: ServerMessage[] = []
+  const guest: ServerMessage[] = []
+  room.join('one', { name: 'Frank', avatar: 'runa' }, message => host.push(message))
+  room.join('two', { name: 'Mira', avatar: 'mira' }, message => guest.push(message))
+  room.tick(.1)
+  for (const messages of [host, guest]) {
+    expect(messages).toContainEqual({ type: 'block', cell: [2, 59, 0], block: Block.Log, falling: true })
+    expect(messages).toContainEqual(expect.objectContaining({
+      type: 'water', changes: expect.arrayContaining([[0, 59, 0, FALLING_WATER], [0, 60, 0, Block.Air]]),
+    }))
+  }
+  const welcome = room.join('three', { name: 'Taro', avatar: 'taro' }, () => {})
+  const replica = new World('replica', welcome.seed, Uint32Array.from(welcome.deltas), welcome.generator, false)
+  replica.acceptData(0, 0, replica.request(0, 0).revision, replica.terrain.generate(0, 0))
+  expect(replica.read(2, 59, 0)).toBe(Block.Log)
+  expect(replica.voxelAt(0, 59, 0)).toBe(FALLING_WATER)
+  expect(replica.voxelAt(0, 60, 0)).toBe(Block.Air)
+})

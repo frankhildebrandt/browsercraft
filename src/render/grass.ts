@@ -1,0 +1,105 @@
+import {
+  DoubleSide, Float32BufferAttribute, InstancedBufferGeometry, InstancedInterleavedBuffer, InterleavedBufferAttribute,
+  Mesh, MeshLambertMaterial, Sphere, Vector3,
+} from 'three'
+import { SIZE } from '../world/grid'
+
+const segments = 4
+const stride = 6
+
+export class GrassRenderer {
+  private readonly meshes = new Set<Mesh>()
+  private readonly clock = { value: 0 }
+  private readonly range = { value: 32 }
+  private readonly daylight = { value: 1 }
+  private readonly material = new MeshLambertMaterial({ color: 0x779c4c, side: DoubleSide })
+
+  constructor() {
+    this.material.onBeforeCompile = shader => {
+      shader.uniforms.grassClock = this.clock
+      shader.uniforms.grassRange = this.range
+      shader.uniforms.grassDaylight = this.daylight
+      shader.vertexShader = `
+        attribute vec3 grassRoot;
+        attribute vec3 grassShape;
+        uniform float grassClock;
+        uniform float grassRange;
+        varying vec2 grassTone;
+        ${shader.vertexShader}
+      `.replace('#include <beginnormal_vertex>', `
+        #include <beginnormal_vertex>
+        vec2 bladeAxis = vec2(cos(grassShape.y), sin(grassShape.y));
+        objectNormal = normalize(vec3(-bladeAxis.y * 0.72, 0.68, bladeAxis.x * 0.72));
+      `).replace('#include <begin_vertex>', `
+        vec3 root = (modelMatrix * vec4(grassRoot, 1.0)).xyz;
+        float fade = 1.0 - smoothstep(grassRange * 0.67, grassRange, distance(cameraPosition, root));
+        float phase = dot(root.xz, vec2(0.28, 0.19));
+        float gust = sin(phase - grassClock * 1.85) * 0.55
+          + sin(dot(root.xz, vec2(0.65, -0.35)) - grassClock * 2.7) * 0.23;
+        float ripples = sin(grassShape.y * 2.0 + grassClock * 3.8);
+        vec2 wind = vec2(0.84, 0.47);
+        float tip = position.y * position.y;
+        vec2 arch = vec2(-bladeAxis.y, bladeAxis.x) * 0.18;
+        vec2 sway = tip * (arch + wind * (0.14 + gust * 0.37 + ripples * 0.05));
+        vec3 transformed = grassRoot + fade * vec3(
+          (bladeAxis.x * position.x * grassShape.z + sway.x * grassShape.x),
+          position.y * grassShape.x * (1.0 - abs(gust) * tip * 0.07),
+          (bladeAxis.y * position.x * grassShape.z + sway.y * grassShape.x)
+        );
+        grassTone = vec2(position.y, fract(grassShape.y * 0.73));
+      `)
+      shader.fragmentShader = `uniform float grassDaylight;\nvarying vec2 grassTone;\n${shader.fragmentShader}`.replace('#include <color_fragment>', `
+        #include <color_fragment>
+        vec3 bladeTint = mix(vec3(0.53, 0.66, 0.43), vec3(1.18, 1.11, 0.81), pow(grassTone.x, 0.72));
+        diffuseColor.rgb *= bladeTint * mix(0.82, 1.13, grassTone.y);
+      `).replace('#include <emissivemap_fragment>', `
+        #include <emissivemap_fragment>
+        totalEmissiveRadiance += grassDaylight * grassTone.x * vec3(0.027, 0.043, 0.011);
+      `)
+    }
+  }
+
+  create(blades: Float32Array) {
+    const geometry = new InstancedBufferGeometry()
+    const vertices: number[] = []
+    const normals: number[] = []
+    const faces: number[] = []
+    for (let row = 0; row <= segments; row++) {
+      const t = row / segments
+      const width = (1 - t) ** .66
+      vertices.push(-width, t, 0, width, t, 0)
+      normals.push(0, 0, 1, 0, 0, 1)
+      if (row === segments) continue
+      const a = row * 2
+      faces.push(a, a + 1, a + 3, a, a + 3, a + 2)
+    }
+    geometry.setAttribute('position', new Float32BufferAttribute(vertices, 3))
+    geometry.setAttribute('normal', new Float32BufferAttribute(normals, 3))
+    geometry.setIndex(faces)
+    const instances = new InstancedInterleavedBuffer(blades, stride)
+    geometry.setAttribute('grassRoot', new InterleavedBufferAttribute(instances, 3, 0))
+    geometry.setAttribute('grassShape', new InterleavedBufferAttribute(instances, 3, 3))
+    geometry.instanceCount = blades.length / stride
+    geometry.boundingSphere = new Sphere(new Vector3(SIZE / 2, SIZE / 2, SIZE / 2), Math.sqrt(3) * SIZE / 2 + 1)
+    const mesh = new Mesh(geometry, this.material)
+    this.meshes.add(mesh)
+    return mesh
+  }
+
+  remove(mesh: Mesh) { this.meshes.delete(mesh) }
+
+  update(eye: Vector3, time: number, daylight: number, detailed: boolean) {
+    this.clock.value = time
+    this.daylight.value = daylight
+    this.range.value = detailed ? 31 : 16
+    for (const mesh of this.meshes) {
+      const matrix = mesh.matrixWorld.elements
+      const x = matrix[12], y = matrix[13], z = matrix[14]
+      const dx = Math.max(0, Math.abs(eye.x - x - SIZE / 2) - SIZE / 2)
+      const dy = Math.max(0, Math.abs(eye.y - y - SIZE / 2) - SIZE / 2 - .6)
+      const dz = Math.max(0, Math.abs(eye.z - z - SIZE / 2) - SIZE / 2)
+      mesh.visible = dx * dx + dy * dy + dz * dz < this.range.value ** 2
+      mesh.receiveShadow = detailed
+    }
+  }
+}
