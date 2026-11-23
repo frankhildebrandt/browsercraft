@@ -289,18 +289,19 @@ export class Terrain {
         const level = water[index]
         const liquid = riverbedWater?.[index] ? RIVER_WATER : Block.Water
         const [top, fill] = level > WATERLINE ? [rock, rock] : this.surfaceLayer(x, z, surface)
+        const strata = surface > level ? this.landscape?.rockColumn(x, z) : undefined
         const frozen = liquid === Block.Water && level === WATERLINE && Boolean(this.landscape?.frozen(x, z, surface))
         const dirt = 2 + Math.floor(hashAt(x, 0, z, this.seed) * 3)
         cells[index] = surface < 0 ? Block.Water : surface === 0 ? top : Block.Stone
         for (let y = 1; y <= Math.max(surface, level); y++) {
-          let block: number = rock
+          let block: number = y <= surface ? strata?.blockAt(y) ?? rock : rock
           if (y > surface) block = frozen && y === level ? Block.Ice : liquid
           else if (y === surface) block = top
           else if (surface > level && starterFuel(x, z, surface - y)) block = Block.BrownCoal
           else if (y >= surface - dirt) block = fill
           else if ((y < surface - 5 && hashAt(x, y, z, this.seed + 18) < .012)
             || (x >= 3 && x <= 4 && z >= 2 && z <= 3 && y === surface - 5)) block = Block.Ore
-          else if (y < surface - 5) block = veinBlock(x, y, z, rock, this.geology)
+          else if (y < surface - 5) block = veinBlock(x, y, z, block, this.geology)
           cells[index + y * AREA] = block
         }
         if (surface < level) {

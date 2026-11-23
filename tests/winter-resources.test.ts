@@ -3,7 +3,7 @@ import { blocks } from '../src/blocks/catalog'
 import { craftRecipe, recipes } from '../src/game/crafting'
 import { Inventory } from '../src/game/inventory'
 import { Block, Item } from '../src/world/block-ids'
-import { chunkOf, columnIndex, localOf } from '../src/world/grid'
+import { GENERATOR_VERSION, REGIONAL_SITE_GENERATOR_VERSION, chunkOf, columnIndex, localOf } from '../src/world/grid'
 import { Terrain } from '../src/world/terrain'
 import { faceTile } from '../src/world/tiles'
 import { IslandWeather, WEATHER_PHASE } from '../src/world/weather'
@@ -27,13 +27,30 @@ test('shallow lignite supplies the furnace and flint makes a firestarter', () =>
   expect(craftRecipe(inventory, ignition, 1, 'bench')).toBe('')
 })
 
-test('the alpine snowline mixes permanent snow and rock with a snow cap', () => {
-  const terrain = new Terrain('alpen:Hochgrat', undefined, 1024, 'oval', 'alpen')
+test('high alpine snow leaves varied stone visible and the same strata continue below ground', () => {
+  const seed = 'alpen:Hochgrat'
+  const old = new Terrain(seed, REGIONAL_SITE_GENERATOR_VERSION, 1024, 'oval', 'alpen')
+  const terrain = new Terrain(seed, GENERATOR_VERSION, 1024, 'oval', 'alpen')
+  const snow: ReadonlySet<number> = new Set([Block.Snow, Block.SnowyGranite, Block.Ice])
   const materials = new Set<number>()
+  let oldSnowline = Infinity, snowline = Infinity
+  let peak = { x: 0, z: 0, height: 0 }
   for (let z = -432; z < 432; z += 4) for (let x = -432; x < 432; x += 4) {
-    materials.add(terrain.sampleSurface(x, z)[1])
+    const [oldHeight, oldBlock] = old.sampleSurface(x, z)
+    if (snow.has(oldBlock)) oldSnowline = Math.min(oldSnowline, oldHeight)
+    const [height, block] = terrain.sampleSurface(x, z)
+    if (snow.has(block)) snowline = Math.min(snowline, height)
+    if (height > peak.height) peak = { x, z, height }
+    if (height >= 100) materials.add(block)
   }
-  for (const block of [Block.Granite, Block.SnowyGranite, Block.Snow]) expect(materials).toContain(block)
+  expect(snowline).toBeGreaterThan(oldSnowline + 55)
+  const rocks = [Block.Granite, Block.Shale, Block.BlueSlate, Block.Limestone, Block.Serpentine]
+  for (const block of [...rocks, Block.PaleScree, Block.SnowyGranite, Block.Snow]) expect(materials).toContain(block)
+  const { x, z, height } = peak
+  const column = terrain.generate(chunkOf(x), chunkOf(z))
+  const buried = new Set<number>()
+  for (let y = height - 160; y < height - 5; y++) buried.add(column[columnIndex(localOf(x), y, localOf(z))])
+  expect(rocks.filter(rock => buried.has(rock)).length).toBeGreaterThanOrEqual(3)
   expect(faceTile(Block.SnowyGranite, 1)).toBe(faceTile(Block.Snow, 1))
   expect(faceTile(Block.SnowyGranite, -1)).toBe(faceTile(Block.Granite, -1))
   expect(faceTile(Block.SnowyGranite, 0)).not.toBe(faceTile(Block.Snow, 0))

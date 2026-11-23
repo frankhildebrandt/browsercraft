@@ -104,7 +104,7 @@ Alle 56 Biome haben in Generator 30 je zwei zusätzliche regionale Fundorte und 
 
 Die Wetterautomatik unterscheidet unter anderem Monsunwälder, salzige Dünen, alpine Grate und stürmische Küsten. [Biomklima](src/world/biome-atmosphere.ts)
 
-Generator 31 gibt neuen Alpeninseln kantige Gipfel mit steilen Flanken und unterschiedlich ausgeprägten Graten. Die Gebirgszüge bleiben über Sättel verbunden. Inseln aus Generator 30 behalten ihr Gelände, ihre Bauten und ihren Fortschritt. Eine Alpeninsel erhält das neue Relief beim Erstellen oder beim bestätigten Zurücksetzen im Adminmenü. Spielstände vor Generator 30 werden gemäß der Entwicklungsregel neu erzeugt.
+Generator 31 gibt neuen Alpeninseln kantige Gipfel mit steilen Flanken und unterschiedlich ausgeprägten Graten. Die Gebirgszüge bleiben über Sättel verbunden. Die höhere Dauerschneegrenze lässt mehr von den gefalteten Lagen aus Granit, Kalkstein, Schiefer und Serpentin sichtbar. Auf den Flanken liegen Geröllfelder. Inseln aus Generator 30 behalten ihr Gelände, ihre Bauten und ihren Fortschritt. Eine Alpeninsel erhält das neue Relief beim Erstellen oder beim bestätigten Zurücksetzen im Adminmenü. Spielstände vor Generator 30 werden gemäß der Entwicklungsregel neu erzeugt.
 
 Der Name eines größeren Fundorts erscheint beim Betreten im HUD. Mit **F3** siehst du zusätzlich die Fundortdichte, die Anzahl der Orte und die Konfiguration des aktuellen Bauwerks. Seed und Bauplatz beeinflussen Fassaden, Dachformen, Baustoffe, Innenräume und einzelne Bauteile. [Stadtviertel](scenes/stadtviertel.ts) · [Ländliche Fundorte](scenes/laendliche-fundorte.ts)
 

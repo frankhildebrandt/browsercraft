@@ -72,7 +72,7 @@ export class AlpineRelief {
     const rise = Math.min(ALPINE_TERRAIN_LIMIT - 68, regionalRise * this.kind.height * (.84 + .18 * choice(1)))
     const stretch = Math.sqrt(outline.scale)
     const compactSnowline = 12 * (1 - smoothRelief(1, 2.25, outline.scale))
-    this.snowline = 83 + rise * .24 - compactSnowline
+    this.snowline = (angularSummits ? 76 + rise * .53 : 83 + rise * .24) - compactSnowline
     this.treeline = 59 + rise * .13
     this.clearing = Math.max(24, Math.min(62, 25 * stretch))
     this.shoreWidth = Math.min(360, 22 + 15 * Math.max(0, outline.scale - 2) ** .83)
