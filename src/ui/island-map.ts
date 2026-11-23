@@ -8,6 +8,7 @@ import type { ChartPoint } from '../world/sea-chart'
 import type { Terrain } from '../world/terrain'
 import { ChartViewport } from './chart-viewport'
 import { by, el } from './elements'
+import { IslandTrailLayer } from './island-trail-layer'
 
 export class IslandMap {
   private readonly map = by('island-map-viewport')
@@ -17,6 +18,7 @@ export class IslandMap {
   private readonly peerKey = by('island-map-peer-key')
   private readonly raster = document.createElement('canvas')
   private readonly view = new ChartViewport()
+  private readonly trails = new IslandTrailLayer()
   private session?: Session
   private peers: readonly Peer[] = []
   private readonly peerMarkers = new Map<string, HTMLElement>()
@@ -41,7 +43,7 @@ export class IslandMap {
         [event.clientX - left - this.map.clientLeft, event.clientY - top - this.map.clientTop])
     }, { passive: false })
     this.map.addEventListener('pointerdown', event => {
-      if (event.button !== 0) return
+      if (event.button !== 0 || (event.target instanceof Element && event.target.closest('[data-map-sign]'))) return
       this.drag = { id: event.pointerId, x: event.clientX, y: event.clientY }
       this.map.setPointerCapture(event.pointerId)
       this.map.focus({ preventScroll: true })
@@ -123,6 +125,7 @@ export class IslandMap {
     this.drag = undefined
     this.markers.replaceChildren()
     this.peerMarkers.clear()
+    this.trails.clear()
     if (this.frame !== undefined) cancelAnimationFrame(this.frame)
     this.frame = undefined
   }
@@ -139,6 +142,7 @@ export class IslandMap {
     }
     const pixels = islandMapWithBuildings(data, world.width, world.constructionBlocks(), world.depth)
     context.putImageData(new ImageData(pixels, data.side, data.rows), 0, 0)
+    this.trails.load(world)
     this.status.textContent = ''
     this.schedule()
   }
@@ -194,6 +198,7 @@ export class IslandMap {
     const [left, top] = view.project([terrain.minX, terrain.minZ])
     context.imageSmoothingEnabled = false
     context.drawImage(this.raster, left, top, terrain.width * view.scale, terrain.depth * view.scale)
+    this.trails.draw(context, view)
 
     const [dockX, , dockZ] = session.world.dock.position
     this.mark(context, view.project([dockX, dockZ]), '#9af4db')

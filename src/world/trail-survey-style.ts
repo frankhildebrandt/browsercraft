@@ -29,15 +29,17 @@ const limestone = { surface: Block.LimestoneAshlar, stairs: Block.LimestoneStair
 const timber = { surface: Block.LarchBoards, stairs: woodVariant(Block.OakStairs, larch) }
 
 /** Keep each material and width coherent along a whole leg of the ascent. */
-export function surveyTrailStyle(seed: number, [x, y, z]: Vec3, index: number, total: number, ledge: number): TrailStyle {
+export function surveyTrailStyle(seed: number, [x, y, z]: Vec3, index: number, total: number, ledge: number,
+  fullWidth = 4): TrailStyle {
   const section = Math.floor(index / TRAIL_STYLE_LENGTH)
   const roll = hashAt(x, 5801 + section, z, seed)
   const finish = roll < .23 ? timber : roll < .51 ? slate : roll < .68 ? limestone : paving
   const side = hashAt(x, 5803 + section, z, seed) < .5 ? -1 : 1
-  if (index < 6 || index > total - 9) return { ...finish, width: 4, side }
+  if (index < 6 || index > total - 9) return { ...finish, width: fullWidth, side }
   const pinch = hashAt(x, 5804 + section, z, seed)
-  const narrow = ledge >= 5 ? pinch < .82 : y > 110 && pinch < .31
-  const width = narrow ? 2 : pinch > .75 ? 3 : 4
+  const wide = fullWidth > 4
+  const narrow = wide ? ledge >= 6 && pinch < .7 : ledge >= 5 ? pinch < .82 : y > 110 && pinch < .31
+  const width = narrow ? 2 : (wide ? ledge >= 4 || pinch > .9 : pinch > .75) ? fullWidth - 1 : fullWidth
   const rail = narrow ? Block.RidgeRope :
     ledge >= 3 || (finish === timber && pinch > .41) ? Block.RidgeHandrail : undefined
   return { ...finish, width, rail, side }

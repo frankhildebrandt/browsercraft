@@ -68,7 +68,7 @@ export class GradedTrail {
     }
     const uphill = architectureDirections.findIndex(([dx, dz]) => (axis === 0 ? dx : dz) === sign * slope)
     if (styleSeed !== undefined) {
-      return this.variedTrail(centers, floors, side === 0 ? 0 : 2, slope, uphill, styleSeed, ground)
+      return this.variedTrail(centers, floors, side === 0 ? 0 : 2, slope, uphill, styleSeed, ground, width)
     }
     const rows: TrailRow[] = []
     for (const [i, [x, , z]] of centers.entries()) {
@@ -86,7 +86,7 @@ export class GradedTrail {
   }
 
   private static variedTrail(centers: readonly Vec3[], floors: readonly number[], side: 0 | 2,
-    slope: number, uphill: number, seed: number, ground: TrailGround) {
+    slope: number, uphill: number, seed: number, ground: TrailGround, width: number) {
     const offset = (at: Vec3, distance: number) =>
       ground(at[0] + (side === 0 ? distance : 0), at[2] + (side === 2 ? distance : 0))
     const ledges = new Map<number, number>()
@@ -98,8 +98,8 @@ export class GradedTrail {
         const depth = (distance: number) => anchor[1] - (offset(anchor, distance)?.[1] ?? anchor[1] - 9)
         ledges.set(section, Math.min(depth(-8), depth(8)))
       }
-      const style = surveyTrailStyle(seed, anchor, i, centers.length, ledges.get(section)!)
-      const lanes = [-1, 0, 1, 2].map(lane => {
+      const style = surveyTrailStyle(seed, anchor, i, centers.length, ledges.get(section)!, width)
+      const lanes = Array.from({ length: width }, (_, i) => i - Math.floor((width - 1) / 2)).map(lane => {
         const cell = offset(center, lane)
         if (!cell || Math.abs(cell[1] - y) > MAX_EARTHWORK) return
         const at: Vec3 = [cell[0], y, cell[2]]

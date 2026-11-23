@@ -2,7 +2,8 @@ import { architectureDirections } from '../blocks/geometry'
 import { Block } from './block-ids'
 import { connectDockTrail } from './dock-trail-approach'
 import { GradedTrail, trailKey as key, type TrailCell } from './graded-trail'
-import { CONNECTED_TRAILS_GENERATOR_VERSION, HEIGHT, MOUNTAIN_TRAILS_GENERATOR_VERSION, SUMMIT_VARIANTS_GENERATOR_VERSION, VARIED_TRAILS_GENERATOR_VERSION,
+import { CONNECTED_TRAILS_GENERATOR_VERSION, HEIGHT, LANTERN_TRAILS_GENERATOR_VERSION, MOUNTAIN_TRAILS_GENERATOR_VERSION,
+  SUMMIT_VARIANTS_GENERATOR_VERSION, VARIED_TRAILS_GENERATOR_VERSION,
   WIDE_TRAILS_GENERATOR_VERSION,
   chunkOf, columnKey, insideIsland, type Vec3 } from './grid'
 import type { MountainAscent } from './mountain-ascent'
@@ -18,6 +19,7 @@ import type { Terrain } from './terrain'
 import { TrailLanterns } from './trail-lanterns'
 import { TrailRails } from './trail-rails'
 import { TrailSigns, trailDirection, type TrailDirection } from './trail-signs'
+import { trailVerge } from './trail-verge'
 
 interface MountainTrail {
   readonly ascent: readonly Vec3[]
@@ -65,7 +67,12 @@ export class MountainTrails {
       features.push(trail.hut, trail.cross)
       if (trails.length >= (rich ? 3 : 2)) break
     }
+    if (this.broad) for (const trail of this.trails) {
+      this.widenApproach(trail.dockApproach!)
+      this.widenApproach(trail.hutApproach)
+    }
     if (this.connected) this.markTrailheads()
+    if (this.broad) this.lightTrails()
   }
 
   surface(x: number, z: number): [number, number] | undefined {
@@ -118,6 +125,7 @@ export class MountainTrails {
   private get wide() { return this.terrain.version >= WIDE_TRAILS_GENERATOR_VERSION }
   private get varied() { return this.terrain.version >= VARIED_TRAILS_GENERATOR_VERSION }
   private get connected() { return this.terrain.version >= CONNECTED_TRAILS_GENERATOR_VERSION }
+  private get broad() { return this.terrain.version >= LANTERN_TRAILS_GENERATOR_VERSION }
 
   private ground = (x: number, z: number): Vec3 | undefined => {
     const terrain = this.terrain
@@ -130,7 +138,7 @@ export class MountainTrails {
 
   private plan(route: MountainAscent, winding = true): MountainTrail | undefined {
     const grade = this.wide ? GradedTrail.survey(route.points.map(([x, z]) => [Math.round(x), Math.round(z)]),
-      this.ground, undefined, false, this.varied ? this.seed : undefined, winding) : undefined
+      this.ground, this.broad ? 5 : undefined, false, this.varied ? this.seed : undefined, winding) : undefined
     const ascent = this.wide ? grade?.centers : traceTrail(route.points, this.ground)
     if (!ascent || ascent.length < 20 || (grade ? [...grade.cells.values()].some(cell => this.occupied(cell.at)) :
       ascent.some(at => this.occupied(at)))) return
@@ -153,7 +161,7 @@ export class MountainTrails {
         const ground = this.ground(x, z)
         if (ground && !this.occupied(ground) && !inFootprint(ground, hut.prefab) && !inFootprint(ground, cross)) return ground
       }
-      this.lamps.addSections(grade, this.seed, verge)
+      if (!this.broad) this.lamps.addSections(grade, this.seed, verge)
       if (this.varied) {
         this.rails.protect(grade, verge)
         const widths = grade.rows.map(row => row.cells.length)
@@ -174,6 +182,32 @@ export class MountainTrails {
     const y = terrain.surface(x, z)
     if (y <= terrain.waterlineAt(x, z) || y >= HEIGHT - 8 || terrain.forbiddenPrefabGround(x, z, y)) return
     return [x, y, z]
+  }
+
+  private widenApproach(path: readonly Vec3[]) {
+    // Leave the last cell to the original junction or to the hut's doorway.
+    for (let i = 0; i < path.length - 1; i++) {
+      const [x, y, z] = path[i]
+      const center = this.cell(x, z)
+      if (!center || center.at[1] !== y) continue
+      for (const [dx, dz] of trailVerge(path, i)) for (const side of [-1, 1]) {
+        const nx = x + dx * side, nz = z + dz * side
+        if (this.occupied([nx, y, nz])) continue
+        const base = this.approachGround(nx, nz)
+        if (base && Math.abs(base[1] - y) <= 3) {
+          this.indexCell({ ...center, at: [nx, y, nz], nativeY: base[1] })
+        }
+      }
+    }
+  }
+
+  private lightTrails() {
+    const verge = (x: number, z: number) => this.occupied([x, 0, z]) ? undefined : this.approachGround(x, z)
+    const railing = (x: number, z: number) => this.rails.topAt(x, z)
+    for (const trail of this.trails) {
+      this.lamps.addGuideLights([...trail.dockApproach!, ...trail.ascent.slice(1)], this.seed, verge, railing)
+      this.lamps.addGuideLights(trail.hutApproach, this.seed, verge, railing)
+    }
   }
 
   private dockApproach(grade: GradedTrail, hut: IslandPrefab, cross: IslandPrefab) {

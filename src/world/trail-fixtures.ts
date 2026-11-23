@@ -10,6 +10,10 @@ export class TrailFixtures {
   private readonly columns = new Map<string, TrailFixture[]>()
 
   has(x: number, z: number) { return this.fixtures.has(trailKey(x, z)) }
+  topAt(x: number, z: number): Vec3 | undefined {
+    const fixture = this.fixtures.get(trailKey(x, z))
+    if (fixture) return [x, fixture.base[1] + fixture.stack.length, z]
+  }
   at(chunk: string): readonly TrailFixture[] { return this.columns.get(chunk) ?? [] }
 
   protected add(base: Vec3, stack: readonly number[]) {

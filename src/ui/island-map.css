@@ -27,6 +27,26 @@
 #island-map-viewport:active { cursor: grabbing; }
 #island-map-canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 #island-map-peers { position: absolute; inset: 0; pointer-events: none; }
+#island-map-signs { position: absolute; inset: 0; pointer-events: none; }
+.island-map-sign {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  width: 1.48rem;
+  height: 1.48rem;
+  padding: 0;
+  border: 2px solid #292419;
+  background: #f2deb3;
+  color: #2d2316;
+  line-height: 1;
+  pointer-events: auto;
+  cursor: pointer;
+}
+.island-map-sign:focus-visible, .island-map-sign[aria-pressed='true'] {
+  background: #fff2cd;
+  outline: 2px solid #f6a956;
+  z-index: 1;
+}
+#island-map-sign-info { margin: 0; font-size: .86rem; }
 .island-map-peer {
   position: absolute;
   display: inline-flex;
@@ -78,6 +98,8 @@
 .island-map-legend [data-marker='peer'] { --marker: #a9ccff; }
 .island-map-legend [data-marker='dock'] { --marker: #9af4db; }
 .island-map-legend [data-marker='lake'] { --marker: #3787b5; }
+.island-map-legend [data-marker='trail'] { --marker: #ffbc78; }
+.island-map-legend [data-marker='sign'] { --marker: #f2deb3; }
 
 @media (max-width: 560px) {
   #island-map { padding: .55rem; }

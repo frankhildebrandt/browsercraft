@@ -11,19 +11,26 @@ interface Candidate {
 
 /** Consider both sides of the centerline so a narrow tread can go around a ledge. */
 export function trailWidths(center: Vec3, lanes: readonly (TrailCell | undefined)[], style: TrailStyle): Candidate[] {
-  const options = [
+  const options = lanes.length === 4 ? [
     lanes,
     lanes.slice(0, 3),
     lanes.slice(0, 2),
     lanes.slice(1, 3),
+  ] : [
+    lanes,
+    style.side > 0 ? lanes.slice(1) : lanes.slice(0, -1),
+    style.side > 0 ? lanes.slice(0, -1) : lanes.slice(1),
+    lanes.slice(1, 4),
+    style.side > 0 ? lanes.slice(2, 4) : lanes.slice(1, 3),
+    style.side > 0 ? lanes.slice(1, 3) : lanes.slice(2, 4),
   ]
-  if (style.side > 0) [options[2], options[3]] = [options[3], options[2]]
+  if (lanes.length === 4 && style.side > 0) [options[2], options[3]] = [options[3], options[2]]
   return options.flatMap((cells, index) => {
-    if (style.width === 4 && cells.length < 4) {
+    if (style.width === lanes.length && cells.length < lanes.length) {
       if (lanes.every(cell => cell !== undefined)) return []
     }
     if (!cells.every((cell): cell is TrailCell => cell !== undefined)) return []
-    const cost = Math.abs(cells.length - style.width) * 4 + Number(index === 3)
+    const cost = Math.abs(cells.length - style.width) * 4 + (lanes.length === 4 ? Number(index === 3) : index * .1)
     return [{ row: { center, cells, rail: style.rail }, cost, score: Infinity }]
   })
 }

@@ -16,6 +16,7 @@ export const islandMapLayout = `
       <div id="island-map-viewport" role="group" tabindex="0" aria-label="Draufsicht der Insel" aria-describedby="island-map-help">
         <canvas id="island-map-canvas" aria-hidden="true"></canvas>
         <div id="island-map-peers" aria-label="Mitspieler auf dieser Insel"></div>
+        <div id="island-map-signs" aria-label="Wegweiser auf dieser Insel"></div>
         <span class="island-map-north" aria-label="Norden">N ↑</span>
         <p id="island-map-status" role="status"></p>
       </div>
@@ -23,8 +24,11 @@ export const islandMapLayout = `
         <ul class="island-map-legend" aria-label="Kartenlegende">
           <li data-marker="player">Du</li><li data-marker="peer" id="island-map-peer-key" hidden>Mitspieler</li>
           <li data-marker="dock">Bootssteg</li><li data-marker="lake">Bergsee</li>
+          <li data-marker="trail" id="island-map-trail-key" hidden>Wanderweg</li>
+          <li data-marker="sign" id="island-map-sign-key" hidden>Wegweiser</li>
         </ul>
         <p class="muted" id="island-map-help">Ziehen oder Pfeiltasten zum Verschieben · Mausrad oder +/− zum Zoomen</p>
       </footer>
+      <p class="muted" id="island-map-sign-info" role="status" hidden></p>
     </div>
   </section>`

@@ -1,4 +1,5 @@
 import { expect, test } from 'vitest'
+import { blocks } from '../src/blocks/catalog'
 import { PlayerController } from '../src/game/player'
 import { Block } from '../src/world/block-ids'
 import { cellCoordinates, chunkOf, columnIndex, columnKey, localOf, VARIED_TRAILS_GENERATOR_VERSION,
@@ -83,7 +84,7 @@ test.each([
 })
 
 test('ridge paths bend in both directions and use supported rope and timber railings outside the walkway', () => {
-  const terrain = new Terrain(ridgeSeed, undefined, 768, 'oval')
+  const terrain = new Terrain(ridgeSeed, VARIED_TRAILS_GENERATOR_VERSION, 768, 'oval')
   expect(terrain.hikingTrails.some(({ grade }) => {
     const side = grade!.axis === 0 ? 2 : 0
     const turns = new Set(grade!.centers.slice(1).map((center, i) => Math.sign(center[side] - grade!.centers[i][side])))
@@ -106,7 +107,7 @@ test('ridge paths bend in both directions and use supported rope and timber rail
 
 test('sparse trail lanterns are visible at a distance before loading their chunks', () => {
   const world = new World('trail-lanterns', seed, [], undefined, true, undefined, 768, 'oval')
-  const lanterns = [...world.terrain.trailLanternBlocks()].filter(([, block]) => block !== Block.StoneFence)
+  const lanterns = [...world.terrain.trailLanternBlocks()].filter(([, block]) => blocks[block]?.light)
   const lights = [...world.islandLightBlocks()].map(source => source?.cell)
   expect(world.columns.size).toBe(0)
   expect(lanterns.length).toBeGreaterThan(3)
