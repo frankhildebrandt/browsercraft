@@ -12,7 +12,7 @@ const RADIUS = .19
 const STEP = .12
 const MIN_DISTANCE = 1.05
 
-function cameraClear([x, y, z]: Vec3, read: BlockReader) {
+export function cameraClear([x, y, z]: Vec3, read: BlockReader) {
   const min: Vec3 = [x - RADIUS, y - RADIUS, z - RADIUS]
   const max: Vec3 = [x + RADIUS, y + RADIUS, z + RADIUS]
   for (let bx = Math.floor(x - RADIUS); bx <= Math.floor(x + RADIUS); bx++) {

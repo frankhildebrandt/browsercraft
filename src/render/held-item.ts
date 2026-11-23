@@ -26,6 +26,8 @@ export class HeldItem {
   private readonly key = new DirectionalLight(0xfff3dd)
   private readonly models = new Map<number, Group | null>()
   private lastStrike = -Infinity
+  private gait = 0
+  private gaitWeight = 0
 
   constructor() {
     this.key.position.set(-2, 4, 3)
@@ -39,11 +41,14 @@ export class HeldItem {
     return true
   }
 
-  reset() { this.lastStrike = -Infinity }
+  reset() {
+    this.lastStrike = -Infinity
+    this.gait = this.gaitWeight = 0
+  }
 
   /** Render the arm and any equipment after clearing the world's depth buffer. */
   render(gl: WebGLRenderer, id: number, avatar: Avatar, aspect: number, now: number, daylight: number,
-    underwater: boolean, exposure: number) {
+    underwater: boolean, exposure: number, elapsed: number, walkingSpeed: number) {
     const model = this.model(id)
     if (this.tool.children[0] !== (model ?? undefined)) {
       this.tool.clear()
@@ -55,10 +60,15 @@ export class HeldItem {
       this.camera.updateProjectionMatrix()
     }
     const swing = handReach(now - this.lastStrike)
+    this.gait = (this.gait + walkingSpeed * elapsed * 2.8) % (Math.PI * 2)
+    this.gaitWeight += (Math.min(1, walkingSpeed / 5) - this.gaitWeight) * -Math.expm1(-elapsed * 15)
+    const sway = Math.sin(this.gait) * this.gaitWeight * (1 - swing)
+    const rise = Math.cos(this.gait * 2) * this.gaitWeight * (1 - swing)
     const scale = Math.min(.66, aspect * .70)
     this.grip.scale.setScalar(scale)
-    this.grip.position.set(aspect * .33 - swing * aspect * .19, -.37 + Math.sin(now * 3) * .009 + swing * .10, -1.10 - swing * .37)
-    this.grip.rotation.set(-.24 - swing * .77, -.31 + swing * .34, .26 + swing * .59)
+    this.grip.position.set(aspect * .33 - swing * aspect * .19 + sway * .014,
+      -.37 + Math.sin(now * 3) * .009 + swing * .10 + rise * .012, -1.10 - swing * .37)
+    this.grip.rotation.set(-.24 - swing * .77, -.31 + swing * .34, .26 + swing * .59 + sway * .026)
     this.fill.intensity = (.66 + daylight * .69) * exposure
     this.key.intensity = (.56 + daylight * 1.74) * exposure
     this.fill.color.setHex(underwater ? 0xa9dce2 : 0xfff2db)

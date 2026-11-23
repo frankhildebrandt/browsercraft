@@ -8,6 +8,7 @@ import { isLava } from '../world/lava-level'
 import { climbFrame, findClimb } from './ledge'
 import type { Climb } from './ledge'
 import { ladderContact, ladderVelocity } from './ladder'
+import { PlayerPresentation } from './player-presentation'
 
 export const EYE = 1.62
 export const BODY_HEIGHT = 1.78
@@ -55,7 +56,12 @@ export class PlayerController {
   flying = false
   grounded = false
   swimming = false
+  private speed = 0
   private vertical = 0
+  private east = 0
+  private south = 0
+  private stairRise = 0
+  private readonly presentation = new PlayerPresentation()
   private jumpBase?: number
   private climb?: Climb
   private ladder?: number
@@ -83,16 +89,40 @@ export class PlayerController {
     this.pose.pitch = Math.max(-1.55, Math.min(1.55, this.pose.pitch - dy * sensitivity))
   }
 
+  get walkingSpeed() { return this.grounded && !this.flying && !this.swimming ? this.speed : 0 }
+
+  renderPose(blend: number) {
+    const { body, eyeBase } = this.presentation.sample(this.pose.position, blend)
+    const eye: Vec3 = [body[0], eyeBase + EYE, body[2]]
+    return { position: body, eye, yaw: this.pose.yaw, pitch: this.pose.pitch }
+  }
+
+  stopHorizontal() {
+    this.east = this.south = 0
+    this.speed = 0
+    this.presentation.reset()
+  }
+
   teleport(pose: Pose) {
     this.pose = pose
     this.flying = false
     this.grounded = false
+    this.stopHorizontal()
     this.vertical = 0
     this.jumpBase = this.climb = undefined
     this.ladder = undefined
   }
 
   step(input: Movement, dt: number): number {
+    const before: Vec3 = [...this.pose.position]
+    this.stairRise = 0
+    const moved = this.advance(input, dt)
+    this.speed = dt > 0 ? moved / dt : 0
+    this.presentation.advance(before, this.stairRise, dt)
+    return moved
+  }
+
+  private advance(input: Movement, dt: number): number {
     const { position, yaw } = this.pose
     const [x, y, z] = position
     const wasSwimming = this.swimming
@@ -111,6 +141,8 @@ export class PlayerController {
     const grip = ladder === undefined ? undefined : ladderVelocity(ladder, yaw, input, east, south, this.ladder === ladder)
     this.ladder = grip ? ladder : undefined
     if (grip) {
+      this.east = east
+      this.south = south
       this.move(0, grip[0] * dt)
       this.move(2, grip[2] * dt)
       const blocked = this.move(1, grip[1] * dt)
@@ -134,15 +166,22 @@ export class PlayerController {
     }
 
     const stepUp = this.grounded && this.vertical < 0 && !this.flying && !this.swimming
-    this.move(0, east * dt, stepUp)
-    this.move(2, south * dt, stepUp)
-    const collided = this.move(1, this.vertical * dt)
+    const response = this.flying || this.swimming ? .085 : forward || strafe ? .048 : .031
+    const weight = -Math.expm1(-dt / response)
+    this.east += (east - this.east) * weight
+    this.south += (south - this.south) * weight
+    this.move(0, this.east * dt, stepUp)
+    this.move(2, this.south * dt, stepUp)
+    const moved = Math.hypot(position[0] - x, position[2] - z)
+    let collided = this.move(1, this.vertical * dt)
+    if (stepUp && moved > EPSILON && !collided) collided = this.settleStep(y)
     this.grounded = collided && this.vertical < 0
     if (collided) this.vertical = 0
-    return Math.hypot(position[0] - x, position[2] - z)
+    return moved
   }
 
   private advanceClimb(dt: number) {
+    this.east = this.south = 0
     const climb = this.climb!
     const { axis } = climb
     const position = this.pose.position
@@ -195,9 +234,23 @@ export class PlayerController {
     position[axis] = end
     if (clearance && bodyClear(position, this.read)) {
       this.move(1, -STEP_UP)
+      this.stairRise += position[1] - height
       return true
     }
     position[1] = height
+    return false
+  }
+
+  /** Keep contact with the next tread while leaving deeper drops to gravity. */
+  private settleStep(floor: number) {
+    const { position } = this.pose
+    const falling = position[1]
+    const tread = floor - STEP_UP
+    if (tread < falling && this.move(1, tread - falling)) {
+      this.stairRise += position[1] - floor
+      return true
+    }
+    position[1] = falling
     return false
   }
 }

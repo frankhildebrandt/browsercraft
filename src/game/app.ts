@@ -236,6 +236,7 @@ export class App {
     if (state === 'playing') return
     if (state !== 'sailing') this.audio.weather()
     this.input.activate(null)
+    this.active?.session.player.stopHorizontal()
     this.view.motion = 'Idle'
     this.connection?.suspend()
     this.active?.interaction.reset()
@@ -1126,6 +1127,7 @@ export class App {
       }
     }
     this.view.draw(active, scene, weather, { now, elapsed, animation: this.animation, playing: this.state === 'playing',
+      blend: this.playState.frameBlend, reducedMotion: this.reducedMotion.matches,
       fps: freshStats && this.prefs.debug ? this.fps.fps : undefined })
     if (this.state === 'loading' && !this.changingWorld && !this.applyingUpdate) this.ui.loadingLandscape(this.renderer.hasIslandBackdrop)
   }

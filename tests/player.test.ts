@@ -1,6 +1,7 @@
 import { expect, test } from 'vitest'
 import { bodyClear, PlayerController } from '../src/game/player'
 import type { Movement } from '../src/game/player'
+import { architecturePlacement } from '../src/world/architecture-blocks'
 import { Block } from '../src/world/blocks'
 import { UNKNOWN } from '../src/world/grid'
 import type { BlockReader } from '../src/world/grid'
@@ -135,4 +136,49 @@ test('swimming up and forward lets the player climb onto a dry shore', () => {
   step(lake, { forward: 1, jump: true }, 72)
   expect(lake.pose.position[2]).toBeLessThan(-.3)
   expect(lake.pose.position[1]).toBeGreaterThanOrEqual(3.999)
+})
+
+test.each([false, true])('stairs keep ground contact and ease the view on descent=%s', down => {
+  const stair = architecturePlacement(Block.StoneStairs, 2)
+  const read: BlockReader = (_x, y, z) => {
+    const rise = Math.min(4, Math.max(0, -z))
+    if (y < rise || y < 1 || (z < -4 && y === 4)) return Block.Stone
+    return z < 0 && z >= -4 && y === rise ? stair : Block.Air
+  }
+  const player = new PlayerController({
+    position: down ? [.5, 5, -5.4] : [.5, 1, .7], yaw: down ? Math.PI : 0, pitch: 0,
+  }, read)
+  step(player)
+  let rise = 0
+  for (let tick = 0; tick < 92; tick++) {
+    const before = player.pose.position[1]
+    const eye = player.renderPose(1).eye[1]
+    step(player, { forward: 1 })
+    rise = Math.max(rise, Math.abs(player.pose.position[1] - before))
+    expect(player.grounded).toBe(true)
+    expect(bodyClear(player.pose.position, read)).toBe(true)
+    const first = player.renderPose(0).eye[1], last = player.renderPose(1).eye[1]
+    expect(first).toBeCloseTo(eye, 5)
+    expect(player.renderPose(.5).eye[1]).toBeCloseTo((first + last) / 2, 5)
+    expect(Math.abs(last - first)).toBeLessThan(.22)
+  }
+  expect(rise).toBeGreaterThan(.49)
+  expect(player.pose.position[1]).toBeCloseTo(down ? 1 : 5, 2)
+})
+
+test('walking eases into motion and neither pause nor teleport carries momentum into a new pose', () => {
+  const player = playerAt()
+  const first = player.step({ ...neutral, forward: 1 }, 1 / 60)
+  step(player, { forward: 1 }, 16)
+  const regular = player.step({ ...neutral, forward: 1 }, 1 / 60)
+  expect(first).toBeGreaterThan(0)
+  expect(first).toBeLessThan(regular * .5)
+  expect(regular).toBeCloseTo(4.7 / 60, 3)
+  const coast = player.step(neutral, 1 / 60)
+  expect(coast).toBeGreaterThan(0)
+  expect(coast).toBeLessThan(regular)
+  player.stopHorizontal()
+  expect(player.step(neutral, 1 / 60)).toBe(0)
+  player.teleport({ position: [10, 8, -5], yaw: 0, pitch: 0 })
+  expect(player.renderPose(0).position).toEqual([10, 8, -5])
 })

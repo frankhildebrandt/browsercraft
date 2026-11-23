@@ -1,6 +1,6 @@
 import type { ActiveIsland } from '../game/active-island'
 import type { Sound } from '../game/audio'
-import { FollowCamera } from '../game/follow-camera'
+import { cameraClear, FollowCamera } from '../game/follow-camera'
 import type { IslandMoment } from '../game/island-clock'
 import type { Pose } from '../game/player'
 import type { Session } from '../game/session'
@@ -19,7 +19,15 @@ import type { World } from '../world/world'
 import { prefabDetails } from './prefab-details'
 import type { Renderer } from './renderer'
 
-interface ViewFrame { now: number; elapsed: number; animation: number; playing: boolean; fps?: number }
+interface ViewFrame {
+  now: number
+  elapsed: number
+  animation: number
+  playing: boolean
+  blend: number
+  reducedMotion: boolean
+  fps?: number
+}
 
 /** Present an active island from the player's camera, using the authoritative session state. */
 export class IslandView {
@@ -40,12 +48,15 @@ export class IslandView {
   invalidateLights() { this.fireRefresh = 0 }
   swing(animation: number) { if (this.renderer.swingHeldItem(animation)) this.strikes++ }
 
-  playerCamera({ player, world }: Session, elapsed: number): Pose & { third: boolean } {
+  playerCamera({ player, world }: Session, elapsed: number, blend = 1): Pose & { third: boolean; avatarPose: Pose } {
     const { yaw, pitch } = player.pose
-    const eye = player.eye
+    const avatarPose = player.renderPose(blend)
+    const actual = player.eye
+    const eye = world.submerged(...actual) === world.submerged(...avatarPose.eye) &&
+      cameraClear(avatarPose.eye, world.read) ? avatarPose.eye : actual
     const behind = this.prefs.view === 'third' ?
       this.follow.position(eye, player.direction, yaw, world.read, elapsed, world.submerged) : null
-    return { position: behind ?? eye, yaw, pitch, third: behind !== null }
+    return { position: behind ?? eye, yaw, pitch, third: behind !== null, avatarPose }
   }
 
   lightSources(session: Session, now: number) {
@@ -65,25 +76,24 @@ export class IslandView {
     const { session, interaction, online } = active
     const { player, world } = session
     const { elapsed, animation, playing } = frame
-    const { position, yaw, pitch, third } = this.playerCamera(session, elapsed)
+    const { position, yaw, pitch, third, avatarPose } = this.playerCamera(session, elapsed, frame.blend)
     const submerged = world.submerged(...position)
     const avatar = online?.avatar ?? AVATARS[0].id
-    this.renderer.setLocalAvatar(third ? { avatar, pose: player.pose, motion: this.motion, strike: this.strikes } : undefined)
+    this.renderer.setLocalAvatar(third ? { avatar, pose: avatarPose, motion: this.motion, strike: this.strikes } : undefined)
     this.lightSources(session, frame.now)
     if (playing) this.weatherSound(weather, world, player.eye, submerged, animation)
     else if (!online) weather.flash = 0
     this.renderer.render(position, yaw, pitch, environment.time, animation, submerged, elapsed, weather, world, environment,
       third ? player.eye : position)
-    if (third && playing) {
+    if (playing && (third || interaction.hit)) {
       const distance = interaction.hit?.distance ?? REACH
       const eye = player.eye
       const direction = player.direction
       const target: Vec3 = [eye[0] + direction[0] * distance, eye[1] + direction[1] * distance, eye[2] + direction[2] * distance]
       this.hud.aimAt(this.renderer.project(target))
-    } else {
-      this.hud.aimAt()
-      if (playing) this.renderer.renderHeldItem(session.selectedId, avatar, animation)
-    }
+    } else this.hud.aimAt()
+    if (!third && playing) this.renderer.renderHeldItem(session.selectedId, avatar, animation,
+      elapsed, frame.reducedMotion ? 0 : player.walkingSpeed)
     if (this.prefs.debug && frame.fps !== undefined) this.debug(active, frame.fps)
   }
 

@@ -326,10 +326,10 @@ export class Renderer {
 
   resetHeldItem() { this.heldItem.reset() }
 
-  renderHeldItem(id: number, avatar: Avatar, now: number) {
+  renderHeldItem(id: number, avatar: Avatar, now: number, elapsed: number, walkingSpeed: number) {
     const local = this.fire.illuminationAt(this.camera.position)
     this.heldItem.render(this.gl, id, avatar, this.camera.aspect, now, this.atmosphere.daylight.value,
-      this.underwater.active.value, Math.min(1, this.underwater.skyOpen.value + local))
+      this.underwater.active.value, Math.min(1, this.underwater.skyOpen.value + local), elapsed, walkingSpeed)
   }
 
   updateFireSources(world: World, fire: Fires) {

@@ -31,6 +31,7 @@ export class PlayState {
 
   get screen() { return this.current }
   get control() { return this.mouse }
+  get frameBlend() { return this.screen === 'playing' ? this.remaining / STEP : 1 }
 
   get frameMode() {
     if (this.screen === 'island-map') return 'map'
