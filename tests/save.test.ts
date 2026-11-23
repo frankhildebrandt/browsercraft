@@ -5,7 +5,8 @@ import type { ExpeditionRecord } from '../src/save/expedition-record'
 import { makeRecord } from '../src/save/save-record'
 import { DEFAULT_BAR, Session } from '../src/game/session'
 import { Block, Item } from '../src/world/blocks'
-import { GENERATOR_VERSION, MOUNTAIN_GENERATOR_VERSION, SNOW_MINERALS_VERSION, cellIndex } from '../src/world/grid'
+import { ARCHITECTURE_VERSION, CROWN_GENERATOR_VERSION, EXPEDITION_GENERATOR_VERSION, FJORD_GENERATOR_VERSION, GENERATOR_VERSION, MOUNTAIN_ASCENT_VERSION, MOUNTAIN_GENERATOR_VERSION,
+  NECROPOLIS_GENERATOR_VERSION, RIFT_GENERATOR_VERSION, SNOW_MINERALS_VERSION, STEPPE_GENERATOR_VERSION, URBAN_REGION_VERSION, cellIndex } from '../src/world/grid'
 import { dockArrival } from '../src/world/island-admin'
 import { packBlockDelta } from '../src/world/voxel-delta'
 
@@ -117,7 +118,8 @@ test('loading a damaged island rebuilds it once and preserves the other islands 
 
 test.each([
   [2, 1], [3, MOUNTAIN_GENERATOR_VERSION - 1], [4, MOUNTAIN_GENERATOR_VERSION - 1],
-  [5, MOUNTAIN_GENERATOR_VERSION - 1], [7, SNOW_MINERALS_VERSION],
+  [5, MOUNTAIN_GENERATOR_VERSION - 1], [7, SNOW_MINERALS_VERSION], [7, MOUNTAIN_ASCENT_VERSION], [7, ARCHITECTURE_VERSION],
+  [7, URBAN_REGION_VERSION], [7, EXPEDITION_GENERATOR_VERSION], [7, FJORD_GENERATOR_VERSION], [7, RIFT_GENERATOR_VERSION], [7, NECROPOLIS_GENERATOR_VERSION], [7, STEPPE_GENERATOR_VERSION], [7, CROWN_GENERATOR_VERSION],
 ])('database version %d rebuilds generator %d with empty inventories and safe docks', async (version, generator) => {
   const db = new IDBFactory()
   const original = new Session('coast', 'Hafen', 'Kiesel', 'collect')

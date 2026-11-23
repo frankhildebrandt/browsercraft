@@ -7,6 +7,7 @@ import { aboveDoor } from '../../world/doors'
 import { UNKNOWN } from '../../world/grid'
 import type { Vec3 } from '../../world/grid'
 import type { Hit } from '../../world/raycast'
+import { isLava } from '../../world/lava-level'
 import { torchWall } from '../../world/torch-mount'
 import { torchAnchor, torchPlacement, wallTorchDirection } from '../../world/torch-state'
 import { canPlantTreeOn, saplings } from '../../world/tree-seeds'
@@ -22,6 +23,7 @@ export class BlockPlacement {
 
   plan(hit: Hit): Placement {
     const { selectedId, player, world } = this.session
+    if (selectedId === Block.Water && isLava(hit.block)) return { cell: hit.cell, block: Block.Water, replaces: hit.block }
     const joined = joinedSlab(selectedId, hit.block, hit.face[1])
     if (joined !== undefined) return { cell: hit.cell, block: joined, replaces: hit.block }
     const door = doorStates[selectedId]

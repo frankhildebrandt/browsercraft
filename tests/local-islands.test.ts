@@ -40,11 +40,13 @@ test('a random island proposal replaces the environment and layout in one save',
   source.time = 111
   source.weather.setOverride('blizzard')
   source.weather.skyOverride = 'violetAurora'
+  source.weather.effectOverride = 'iceDust'
   source.inventory.add(Block.Stone, 3)
   const map = LocalIslands.start(source)
   await service.put(makeRecord(source.snapshot(), 1, map.record), 0)
   const settings = randomIslandSettings('4e7e0021667ef507')
   const { environment, ...layout } = settings
+  expect(environment).toMatchObject({ weatherOverride: null, skyOverride: null, effectOverride: null })
   expect(validIslandAdmin({ type: 'island-reset', ...settings })).toBe(true)
   expect(randomIslandSettings(layout.seed)).toEqual(settings)
   expect(randomIslandSettings('7d73444deeacc850').environment).not.toEqual(environment)

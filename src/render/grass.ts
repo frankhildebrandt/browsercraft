@@ -7,6 +7,7 @@ import { GRASS_STRIDE } from '../world/grass-data'
 import type { GroundMist } from './ground-mist'
 import { snowRoofShader } from './ground-snow'
 import type { GroundSnow } from './ground-snow'
+import type { TerrainFog } from './terrain-fog'
 
 const segments = 4
 
@@ -18,7 +19,7 @@ export class GrassRenderer {
   private readonly wind = { value: new Vector2() }
   private readonly material = new MeshLambertMaterial({ color: 0x779c4c, side: DoubleSide })
 
-  constructor(groundMist: GroundMist, snow: GroundSnow) {
+  constructor(groundMist: GroundMist, snow: GroundSnow, fog: TerrainFog) {
     this.material.onBeforeCompile = shader => {
       Object.assign(shader.uniforms, snow.exposure)
       shader.uniforms.grassSnowCover = snow.cover
@@ -75,6 +76,7 @@ export class GrassRenderer {
       `)
     }
     groundMist.apply(this.material)
+    fog.apply(this.material)
   }
 
   create(blades: Float32Array) {

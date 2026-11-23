@@ -3,6 +3,7 @@ import { unitBox } from '../../blocks/geometry'
 import { doorStates } from '../construction'
 import { doorAt } from '../doors'
 import type { BlockReader, Vec3 } from '../grid'
+import { planterOffset, pottedPlantShapes } from '../potted-plants'
 import { torchMount } from '../torch-mount'
 import { ATLAS_SIZE, ATLAS_TILES, TILE_GUTTER, TILE_RESOLUTION, TILE_STRIDE, faceTile, forageTile, treeSpriteTile } from '../tiles'
 import { architectureMesh } from './architecture'
@@ -38,6 +39,11 @@ export function detailMesh(land: SurfaceBuffer, glass: SurfaceBuffer,
   cell: Vec3, base: number, id: number, read: BlockReader) {
   const [x, y, z] = cell
   const block = blocks[id]
+  const offset = planterOffset(id, x, y, z, read)
+  if (offset) {
+    for (const part of pottedPlantShapes(id, offset)) land.cuboid(x, y - base, z, part, ([, dy]) => faceTile(id, dy))
+    return
+  }
   switch (block.render) {
     case 'forage':
     case 'tree-sprite': {
@@ -71,10 +77,13 @@ export function miningSurfaces(id: number, [x, y, z]: Vec3, read: BlockReader) {
   const kind = blocks[id]?.render
   const at: BlockReader = (dx, dy, dz) => read(x + dx, y + dy, z + dz)
   const land = new SurfaceBuffer(), glass = new SurfaceBuffer()
-  if (kind === 'opaque' || kind === 'foliage') {
+  if ((kind === 'opaque' || kind === 'foliage') && !planterOffset(id, x, y, z, read)) {
     land.cuboid(0, 0, 0, unitBox, normal => {
       const neighbor = at(normal[0], normal[1], normal[2])
-      if (!hidesFace(neighbor, normal) && !(kind === 'foliage' && neighbor === id)) return faceTile(id, normal[1])
+      if (planterOffset(neighbor, normal[0], normal[1], normal[2], at) ||
+          (!hidesFace(neighbor, normal) && !(kind === 'foliage' && neighbor === id))) {
+        return faceTile(id, normal[1])
+      }
     })
   } else if (kind) detailMesh(land, glass, [0, 0, 0], 0, id, at)
   return { land: land.pack(), glass: glass.pack() }

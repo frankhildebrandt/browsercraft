@@ -1,9 +1,11 @@
 import type { Terrain } from '../../terrain'
 import type { Vec3 } from '../../grid'
 import type { MountainPoint } from '../../mountain-spine'
+import { Block } from '../../block-ids'
 import { WATERLINE } from '../../ocean'
 import riverBridge from './definitions/water/river-bridge'
 import summitBridge from './definitions/mountain/summit-bridge'
+import riftBridge from './definitions/rift-bridge'
 import { IslandPrefab, type PrefabFit } from './island-prefab'
 import { prefabPalette } from './palette'
 import type { PrefabDesign } from './prefab-design'
@@ -45,6 +47,29 @@ class Survey {
   seaGap() {
     for (let offset = -5; offset <= 5; offset++) if (this.ground(offset) >= WATERLINE) return false
     return true
+  }
+
+  lavaGap() {
+    for (let offset = -2; offset <= 2; offset++) {
+      if (this.terrain.sampleSurface(...this.point(offset))[1] !== Block.Lava) return false
+    }
+    return true
+  }
+}
+
+function riftSite(terrain: Terrain) {
+  const { rift } = terrain
+  if (!rift) return
+  for (const u of [0, 3, -3, 6, -6, 11, -11, 17, -17, 25, -25, 36, -36]) {
+    for (const side of [0, -2, 2]) {
+      const [x, z] = rift.point(u, side).map(Math.round)
+      const survey = new Survey(terrain, x, z, rift.bridgeAxis)
+      if (!survey.lavaGap()) continue
+      for (let length = 10; length <= 40; length++) {
+        const fit = survey.fit(length, 3, rift.lavaY + 12)
+        if (fit) return fit
+      }
+    }
   }
 }
 
@@ -121,5 +146,6 @@ export function planBridges(terrain: Terrain, islets: readonly MountainPoint[], 
   }
   build(riverSite(terrain), riverBridge)
   build(summitSite(terrain, islets), summitBridge)
+  build(riftSite(terrain), riftBridge)
   return bridges
 }

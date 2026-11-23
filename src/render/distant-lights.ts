@@ -3,6 +3,7 @@ import type { Fires, FireSource } from '../game/fire'
 import { hashAt } from '../world/noise'
 import type { World } from '../world/world'
 import { lightPosition } from './local-lights'
+import { aerialFogShader, makeFogUniforms } from './aerial-fog'
 
 const MAX_LIGHT_POINTS = 16_384
 
@@ -37,14 +38,12 @@ export class DistantLights {
 
   readonly object = new Points(this.geometry, new ShaderMaterial({
     transparent: true, depthWrite: false, blending: AdditiveBlending,
-    uniforms: { clock: { value: 0 }, pixelScale: { value: 540 }, daylight: { value: 1 },
-      fogNear: { value: 30 }, fogFar: { value: 400 }, islandVisibility: { value: 1 } },
+    uniforms: { clock: { value: 0 }, pixelScale: { value: 540 }, daylight: { value: 1 }, islandVisibility: { value: 1 } },
     vertexShader: `
+      ${aerialFogShader}
       uniform float clock;
       uniform float daylight;
       uniform float pixelScale;
-      uniform float fogNear;
-      uniform float fogFar;
       uniform float islandVisibility;
       attribute vec3 sparkle;
       attribute vec3 glowColor;
@@ -58,7 +57,9 @@ export class DistantLights {
         base = glowColor;
         bright = glowCore;
         float flicker = sparkle.x > 0.5 ? 0.94 + 0.06 * sin(clock * 6.0 + sparkle.y * 32.0) : 1.0;
-        float visibility = smoothstep(8.0, 22.0, length(view.xyz)) * (1.0 - smoothstep(fogNear, fogFar, depth));
+        vec3 offset = (modelMatrix * vec4(position, 1.0)).xyz - cameraPosition;
+        float transmission = 1.0 - aerialFogOpacity(cameraPosition, offset);
+        float visibility = smoothstep(8.0, 22.0, length(offset)) * transmission * transmission;
         strength = visibility * flicker * mix(1.0, 0.58, daylight) * sparkle.z * islandVisibility;
         gl_Position = strength > 0.006 ? projectionMatrix * view : vec4(2.0, 2.0, 2.0, 1.0);
         float minimum = clamp(pixelScale * 0.0065, 3.5, 6.0);
@@ -81,7 +82,8 @@ export class DistantLights {
     `,
   }))
 
-  constructor() {
+  constructor(fog = makeFogUniforms()) {
+    Object.assign(this.object.material.uniforms, fog)
     this.geometry.setAttribute('position', this.positions)
     this.geometry.setAttribute('sparkle', this.sparkle)
     this.geometry.setAttribute('glowColor', this.colors)
@@ -126,14 +128,12 @@ export class DistantLights {
     }
   }
 
-  animate(clock: number, pixelScale: number, daylight: number, fogNear: number, fogFar: number, islandVisibility: number) {
+  animate(clock: number, pixelScale: number, daylight: number, islandVisibility: number) {
     this.object.visible = islandVisibility > 0 && this.geometry.drawRange.count > 0
     const uniforms = this.object.material.uniforms
     uniforms.clock.value = clock
     uniforms.pixelScale.value = pixelScale
     uniforms.daylight.value = daylight
-    uniforms.fogNear.value = fogNear
-    uniforms.fogFar.value = Math.max(fogNear + .01, fogFar)
     uniforms.islandVisibility.value = islandVisibility
   }
 }

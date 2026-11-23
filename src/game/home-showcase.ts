@@ -2,8 +2,7 @@ import type { Renderer } from '../render/renderer'
 import { ChunkManager } from '../world/chunk-manager'
 import { columnKey } from '../world/grid'
 import type { SectionMesh } from '../world/mesher'
-import { DAY_LENGTH, skyPresets, timeForSky } from '../world/night-sky'
-import type { SkyPreset } from '../world/night-sky'
+import { DAY_LENGTH } from '../world/night-sky'
 import { hashAt, seedHash } from '../world/noise'
 import { IslandWeather, WEATHER_PHASE, advanceWind } from '../world/weather'
 import type { WindTravel } from '../world/weather'
@@ -14,7 +13,6 @@ import type { PreviewView } from './home-preview'
 const RADIUS = 3
 const INTERVAL = 15_000
 const PREFETCH_LEAD = 10_000
-const skyEvents = (Object.keys(skyPresets) as SkyPreset[]).filter(event => event !== 'quiet')
 type ColumnMesh = [x: number, z: number, sections: readonly SectionMesh[]]
 
 interface Preview {
@@ -83,13 +81,7 @@ export class HomeShowcase {
     const hash = seedHash(seed)
     const weather = new IslandWeather(seed, world.terrain.biome)
     const weatherTime = Math.floor(hashAt(0, 751, 0, hash) * 80) * WEATHER_PHASE + 22 + hashAt(0, 752, 0, hash) * 50
-    let time = hashAt(0, 750, 0, hash) * DAY_LENGTH
-    const conditions = weather.sample(weatherTime, time)
-    if (conditions.cloud < .65 && conditions.fog < .35 && hashAt(0, 753, 0, hash) < .58) {
-      const event = skyEvents[Math.floor(hashAt(0, 754, 0, hash) * skyEvents.length)]
-      weather.skyOverride = event
-      time = timeForSky(time, event)
-    }
+    const time = hashAt(0, 750, 0, hash) * DAY_LENGTH
     const meshes = new Map<string, ColumnMesh>()
     const chunks = new ChunkManager(world, {
       setColumn: (x, z, sections) => {

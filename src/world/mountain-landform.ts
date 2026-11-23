@@ -8,6 +8,17 @@ import { coastalSummits, summitNear } from './mountain-summit'
 import { hashAt, noise } from './noise'
 import { WATERLINE } from './ocean'
 
+function summitSite(outline: IslandShape, angle: number, reserved?: (x: number, z: number) => boolean) {
+  const site = (direction: number) => peakSite(outline, outline.point(Math.cos(direction) * .57, Math.sin(direction) * .57))
+  const first = site(angle)
+  if (!reserved?.(...first)) return first
+  for (const offset of [Math.PI / 6, -Math.PI / 6, Math.PI / 3, -Math.PI / 3, Math.PI / 2, -Math.PI / 2, Math.PI]) {
+    const alternative = site(angle + offset)
+    if (!reserved(...alternative) && outline.inlandDistance(...alternative) >= 24) return alternative
+  }
+  return first
+}
+
 /** Compose different mountain profiles with the surrounding island's existing terrain. */
 export class MountainLandform {
   readonly origin: MountainPoint
@@ -18,11 +29,12 @@ export class MountainLandform {
   private readonly inlandX: number
   private readonly inlandZ: number
 
-  constructor(readonly kind: MountainBiome, private readonly seed: number, outline: IslandShape) {
+  constructor(readonly kind: MountainBiome, private readonly seed: number, outline: IslandShape,
+    reserved?: (x: number, z: number) => boolean) {
     const choose = (slot: number) => hashAt(slot, 1639, 0, seed)
     this.angle = choose(0) * Math.PI * 2
     this.stretch = Math.sqrt(outline.scale)
-    this.origin = peakSite(outline, outline.point(Math.cos(this.angle) * .57, Math.sin(this.angle) * .57))
+    this.origin = summitSite(outline, this.angle, reserved)
     const offset = Math.hypot(...this.origin) || 1
     this.inlandX = -this.origin[0] / offset
     this.inlandZ = -this.origin[1] / offset

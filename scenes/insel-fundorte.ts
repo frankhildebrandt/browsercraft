@@ -5,7 +5,7 @@ import { Terrain } from '../src/world/terrain'
 import { defineScene } from '../tools/scenes/scene'
 
 const examples = {
-  bergsee: { index: 1, biome: 'alpen', family: 'beacon', offset: [11, 20, -30] },
+  bergsee: { index: 0, biome: 'alpen', family: 'beacon', offset: [11, 20, -30] },
   wald: { index: 4, biome: 'mammutwald', family: 'woodland-hut', offset: [-19, 11, 13] },
   kueste: { index: 10, biome: 'suedsee', family: 'stilt-house', offset: [14, 11, 17] },
   riff: { index: 0, biome: 'suedsee', family: 'reef', offset: [8, 4, 9] },
@@ -14,9 +14,10 @@ const examples = {
 export default defineScene(parameters => {
   const place = parameters.choice('ort', 'bergsee', ['bergsee', 'wald', 'kueste', 'riff'] as const)
   const { biome, index, family, offset } = examples[place]
-  const island = { seed: 'Lichtung ' + index, shape: 'wild', width: 512, biome } as const
+  const island = { seed: `Lichtung ${index}~normal`, shape: 'wild', width: 512, biome } as const
   const terrain = new Terrain(island.seed, undefined, island.width, island.shape, island.biome)
-  const feature = terrain.prefabs.find(prefab => prefab.design.family === family && (place !== 'bergsee' || prefab.y > 60))!
+  const feature = terrain.prefabs.find(prefab => prefab.design.family === family &&
+    (place !== 'bergsee' || (prefab.y > 60 && terrain.lakes.some(lake => lake.covers(prefab.x, prefab.z)))))!
   const { x, y, z } = feature
   const eye: Vec3 = [x + offset[0], Math.max(y + offset[1], terrain.surface(x + offset[0], z + offset[2]) + 2), z + offset[2]]
   const lake = place === 'bergsee' ? terrain.lakes.find(lake => lake.covers(x, z)) : undefined

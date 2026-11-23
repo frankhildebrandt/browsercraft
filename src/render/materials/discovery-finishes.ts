@@ -1,0 +1,71 @@
+import { fraction, noise, shade, tint } from './pattern'
+import type { DecorationFinish } from './expedition-finishes'
+
+export const discoveryFinishes = {
+  riftChisel: ({ u, v, edge, color, id }) => {
+    const left = Math.abs(u - .5)
+    const trace = Math.min(Math.abs(v - .22 - left * .79), Math.abs(v - .50 - left * .66))
+    const motif = trace < .038 || Math.abs(edge - .064) < .021
+    const grit = (noise(u, v, 18, id) - .5) * 25
+    return { color: shade(color, grit + (motif ? 26 : -21)), height: motif ? .79 : .46, roughness: .82 }
+  },
+  sulfurVeins: ({ u, v, id, color }) => {
+    const ripple = noise(u, v, 8, id)
+    const crack = Math.abs(Math.sin((v * 2 + u * .7 + ripple * .59) * Math.PI * 2))
+    const glow = Math.max(0, 1 - crack * 2.9)
+    return { color: tint(shade(color, ripple * 38 - 41), [203, 245, 78], glow * .94),
+      height: .52 + ripple * .16 - glow * .15, roughness: .37, emission: glow * .94 }
+  },
+  fjordKnot: ({ u, v, edge, color, id }) => {
+    const rise = Math.sin(u * Math.PI * 4) * .21
+    const upper = Math.abs(v - .5 - rise), lower = Math.abs(v - .5 + rise)
+    const ribbon = Math.min(upper, lower)
+    const seam = Math.abs(edge - .062) < .021
+    const raised = ribbon < .061 || seam
+    const grain = (noise(u, v, 18, id) - .5) * 18
+    const tone = raised ? (upper > lower ? 36 : 17) : -23
+    return { color: shade(color, tone + grain), height: raised ? .76 : .41, roughness: .79 }
+  },
+  sunCourse: ({ u, v, color, id }) => {
+    const row = Math.floor(v * 4), offset = fraction(u * 2 + row * .5)
+    const seam = Math.min(offset, 1 - offset, fraction(v * 4))
+    const groove = Math.abs(Math.sin((u + v * .49) * 44))
+    const sand = (noise(u, v, 19, id) - .5) * 26
+    return { color: shade(color, seam < .063 ? -44 : sand + groove * 13), height: seam < .063 ? .22 : .6, roughness: .83 }
+  },
+  tideInlay: ({ u, v, edge, color }) => {
+    const row = Math.sin(v * Math.PI * 8 + Math.sin(u * Math.PI * 4) * 1.2)
+    const bead = Math.sin(u * Math.PI * 18) * row
+    const joint = edge < .035 || Math.abs(row) < .085
+    return { color: joint ? shade(color, -42) : tint(color, [194, 224, 185], Math.max(0, bead) ** 3 * .85),
+      height: joint ? .24 : .68, roughness: .42 }
+  },
+  stormRivets: ({ u, v, edge, color, id }) => {
+    const bolt = Math.hypot(Math.abs(u - .5) - .36, Math.abs(v - .5) - .36) < .042
+    const angle = Math.abs(fraction(u * 2 - v * 2) - .5)
+    const patina = noise(u, v, 11, id)
+    const stripe = angle < .09 && edge > .16
+    return { color: shade(tint(color, [51, 133, 117], patina * .42), bolt ? 55 : stripe ? 28 : edge < .07 ? -37 : -4),
+      height: bolt ? .92 : stripe ? .75 : .55, roughness: .44 }
+  },
+  rimeveins: ({ u, v, color, id }) => {
+    const flow = Math.abs(Math.sin((u * 3 + v * .4 + noise(u, v, 7, id) * .26) * Math.PI * 2))
+    const band = v < .1 || v > .91
+    return { color: tint(shade(color, band ? -16 : flow * 21), [207, 234, 238], Math.max(0, flow - .9) * 8),
+      height: band ? .77 : .45 + flow * .23, roughness: .53 }
+  },
+  rootBraid: ({ u, v, color, id }) => {
+    const bulge = noise(u, v, 6, id)
+    const x = Math.cos((u + v * .52 + bulge * .08) * 36)
+    const z = Math.cos((v - u * .52 - bulge * .08) * 36)
+    const braid = Math.max(x, z) - Math.max(0, Math.min(x, z)) * .23
+    return { color: shade(color, braid * 62 - 15), height: .36 + braid * .33, roughness: .91 }
+  },
+  lens: ({ u, v, color }) => {
+    const distance = Math.hypot(u - .5, v - .5)
+    const ring = Math.cos(distance * 44)
+    const glass = distance < .43
+    return { color: glass ? tint(color, [255, 228, 156], .55 + ring * .24) : shade(color, -48),
+      height: .53 + ring * .13, roughness: .36, emission: glass ? .56 + ring * .27 : 0 }
+  },
+} satisfies Record<string, DecorationFinish>

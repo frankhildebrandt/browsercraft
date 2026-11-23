@@ -6,7 +6,7 @@ import { defineScene } from '../tools/scenes/scene'
 import type { SceneView } from '../tools/scenes/scene'
 
 export default defineScene(() => {
-  const island = { seed: 'Wasserlicht 1', biome: 'mondseen', width: 512, shape: 'wild' } as const
+  const island = { seed: 'Wasserlicht 1~normal', biome: 'mondseen', width: 512, shape: 'wild' } as const
   const terrain = new Terrain(island.seed, undefined, island.width, island.shape, island.biome)
   const [lake] = terrain.lakes
   const sanctuary = terrain.prefabs.find(feature => feature.design.family === 'sunken-sanctuary' && lake.covers(feature.x, feature.z))!

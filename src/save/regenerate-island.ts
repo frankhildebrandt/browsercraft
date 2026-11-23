@@ -9,6 +9,7 @@ import { validOutline } from '../world/island-outlines'
 import { playableGenerator } from '../world/grid'
 import { validIslandWidth } from '../world/island-size'
 import { DAY_LENGTH, validSkyOverride } from '../world/night-sky'
+import { validEffectOverride } from '../world/island-effects'
 import { Terrain } from '../world/terrain'
 import { validWeatherOverride, validWeatherTime, validWindTravel } from '../world/weather'
 import { makeRecord, readSaveIdentity } from './save-record'
@@ -39,7 +40,7 @@ export function recoverIsland(value: unknown, id: string): SaveRecord {
     biome: validIslandBiome(record.biome) ? record.biome : expedition?.islands.find(island => island.code === expedition.current)?.biome,
   })
   const keepCharacter = playableGenerator(generator)
-  const { revision, inventory, selected, bar, tutorial, time, weatherTime, windTravel, weatherOverride, skyOverride } = record
+  const { revision, inventory, selected, bar, tutorial, time, weatherTime, windTravel, weatherOverride, skyOverride, effectOverride } = record
   const hasRevision = typeof revision === 'number' && Number.isSafeInteger(revision) && revision > 0 && revision < Number.MAX_SAFE_INTEGER - 1
   return makeRecord({
     ...layout, id, name, mode, pose: atDock(layout), deltas: new Uint32Array(), fires: [], chests: [],
@@ -58,5 +59,6 @@ export function recoverIsland(value: unknown, id: string): SaveRecord {
     windTravel: validWindTravel(windTravel) ? windTravel : [0, 0],
     weatherOverride: validWeatherOverride(weatherOverride) ? weatherOverride : null,
     skyOverride: validSkyOverride(skyOverride) ? skyOverride : null,
+    effectOverride: validEffectOverride(effectOverride) ? effectOverride : null,
   }, hasRevision ? revision + 1 : Date.now(), expedition)
 }

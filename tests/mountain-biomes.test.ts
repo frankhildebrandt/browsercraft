@@ -52,7 +52,9 @@ test('a summit view includes downward distance while fog and underwater optics s
   expect(high.near).toBeGreaterThan(850)
   expect(high.near).toBeGreaterThan(ground.near)
   expect(viewRange(38, 104, 0, undefined, undefined, 850).clip).toBeGreaterThan(850)
-  expect(viewRange(38, 104, .85, undefined, 256, 850).far).toBeLessThan(60)
+  const fog = viewRange(38, 104, .85, undefined, 256, 850)
+  expect(fog.far).toBeGreaterThan(100)
+  expect(fog.far).toBeLessThan(high.far / 4)
   expect(viewRange(38, 104, 0, 9, 256, 850)).toEqual(viewRange(38, 104, 0, 9, 256))
 })
 

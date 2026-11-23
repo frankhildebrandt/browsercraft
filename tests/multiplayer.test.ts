@@ -84,7 +84,7 @@ test('the multiplayer protocol rejects forged items, positions and room codes', 
   const input: Input = { type: 'input', pose: position, place: true, mine: false, force: false,
     item: Block.Boards, motion: 'Idle', target: [0, 81, -3] }
   expect(readClientMessage(JSON.stringify(input))).toEqual(input)
-  expect(readClientMessage(JSON.stringify({ ...input, item: 999 }))).toBeNull()
+  expect(readClientMessage(JSON.stringify({ ...input, item: 0xffff }))).toBeNull()
   expect(readClientMessage(JSON.stringify({ ...input, pose: { ...position, position: [0, MIN_Y - 1, 0] } }))).toBeNull()
   expect(readClientMessage(JSON.stringify({ ...input, pose: { ...position, position: [0, -1, 0] }, target: [0, -2, -3] })))
     .toMatchObject({ pose: { position: [0, -1, 0] }, target: [0, -2, -3] })

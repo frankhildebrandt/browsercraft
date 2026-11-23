@@ -1,9 +1,10 @@
 import { blocks, isChest } from '../../blocks/catalog'
 import { itemInfo } from '../../items/catalog'
+import { expeditionResources } from '../../items/expedition-resources'
 import { toolName } from '../../items/tool'
-import { Block } from '../../world/block-ids'
 import { doorAt, removeDoor } from '../../world/doors'
 import { foodByBlock } from '../../world/foods'
+import { isLava } from '../../world/lava-level'
 import { leafLitter } from '../../world/tree-seeds'
 import type { Hit } from '../../world/raycast'
 import type { Session } from '../session'
@@ -42,7 +43,7 @@ export class BlockMining {
     }
     if (creative ? !block.creativeRemoval : !Number.isFinite(block.hardness)) {
       this.noticeMine(block.dock ? 'Der Bootssteg ist unzerstörbar.' :
-        hit.block === Block.Lava ? 'Lava kann nur im freien Bauen entfernt werden.' : 'Grundgestein bleibt fest.')
+        isLava(hit.block) ? 'Lava kann nur im freien Bauen entfernt werden.' : 'Grundgestein bleibt fest.')
       return false
     }
     if (!creative) {
@@ -71,8 +72,8 @@ export class BlockMining {
     this.stop()
     this.session.advance(1)
     this.feedback.changed(hit.cell, hit.face, hit.block, false)
-    const food = foodByBlock.get(hit.block)
-    if (food && next) this.feedback.notice(`${food.name} eingesammelt.`)
+    const resource = foodByBlock.get(hit.block) ?? expeditionResources.get(output.id)
+    if (resource && next) this.feedback.notice(`${resource.name} eingesammelt.`)
     if (litter?.seeds && next) this.feedback.notice(`Laub und ${litter.seed.name} eingesammelt.`)
     return true
   }

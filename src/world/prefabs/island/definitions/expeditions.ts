@@ -1,0 +1,52 @@
+import type { BiomeId } from '../../../biomes'
+import type { PrefabDesign } from '../prefab-design'
+import copperBazaar from './expeditions/copper-bazaar'
+import gloamGrove from './expeditions/gloam-grove'
+import northReservoir from './expeditions/north-reservoir'
+import pearlCourt from './expeditions/pearl-court'
+import rimeSignal from './expeditions/rime-signal'
+import rootPerches from './expeditions/root-perches'
+import sporeBoardwalk from './expeditions/spore-boardwalk'
+import stormBoatworks from './expeditions/storm-boatworks'
+import sunlensGallery from './expeditions/sunlens-gallery'
+import terraceVilla from './expeditions/terrace-villa'
+import thunderRing from './expeditions/thunder-ring'
+import wayfarerFarm from './expeditions/wayfarer-farm'
+import windStation from './expeditions/wind-station'
+import windbreakHall from './fjord/windbreak-hall'
+import boatstead from './fjord/boatstead'
+import windstoneTower from './fjord/windstone-tower'
+import drownedMooring from './fjord/drowned-mooring'
+import slagFort from './rift/slag-fort'
+import greenKiln from './rift/green-kiln'
+import fossilQuarry from './rift/fossil-quarry'
+import splitNeedle from './rift/split-needle'
+
+import suspendedAbbey from './nebelkrone/suspended-abbey'
+import ossuary from './nebelkrone/ossuary'
+import crypt from './nebelkrone/crypt'
+import watch from './nebelkrone/watch'
+
+import ribCrossing from './grauweite/rib-crossing'
+import springGarden from './grauweite/spring-garden'
+import windWatch from './grauweite/wind-watch'
+import saltHut from './grauweite/salt-hut'
+import waveCourt from './grauweite/wave-court'
+
+import crownFort from './kronenfall/crown-fort'
+import harvestChapel from './kronenfall/harvest-chapel'
+import fallowFarm from './kronenfall/fallow-farm'
+import marketCistern from './kronenfall/cistern'
+import tollHouse from './kronenfall/toll-house'
+import waysideShrine from './kronenfall/wayside-shrine'
+
+export const expeditionLandmarks: Readonly<Partial<Record<BiomeId, readonly PrefabDesign[]>>> = {
+  hafermark: [wayfarerFarm], sporendelta: [sporeBoardwalk], reifgrat: [rimeSignal], flutgarten: [pearlCourt],
+  nebelterrassen: [terraceVilla], windnadeln: [windStation], kupferarkaden: [copperBazaar], sturmwerften: [stormBoatworks],
+  daemmerhain: [gloamGrove], donnerweiden: [thunderRing], sonnengeoden: [sunlensGallery], wurzelwildnis: [rootPerches], nordwerk: [northReservoir],
+  windklamm: [windbreakHall, boatstead, windstoneTower, drownedMooring],
+  rotbruch: [slagFort, greenKiln, fossilQuarry, splitNeedle],
+  nebelkrone: [suspendedAbbey, ossuary, crypt, watch],
+  grauweite: [ribCrossing, springGarden, windWatch, saltHut, waveCourt],
+  kronenfall: [crownFort, harvestChapel, fallowFarm, marketCistern, tollHouse, waysideShrine],
+}

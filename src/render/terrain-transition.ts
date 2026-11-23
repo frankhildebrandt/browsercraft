@@ -9,6 +9,7 @@ import type { World } from '../world/world'
 import type { DetailRange } from './detail-range'
 import { distantBlockTextures } from './distant-block-textures'
 import type { GroundSnow } from './ground-snow'
+import type { TerrainFog } from './terrain-fog'
 import { fadeVoyageLand } from './voyage-fade'
 
 /** Publish the transition geometry and its matching overview mask together. */
@@ -21,12 +22,13 @@ export class TerrainTransitionView {
   private dirty = false
 
   constructor(private readonly palette: Uint8Array, atlas: Texture, visibility: { value: number },
-    private readonly detail: DetailRange, snow: GroundSnow) {
+    private readonly detail: DetailRange, snow: GroundSnow, fog: TerrainFog) {
     const material = new MeshLambertMaterial({ vertexColors: true, side: DoubleSide })
     material.customProgramCacheKey = () => 'terrain-transition-atlas'
     distantBlockTextures(material, atlas, { value: true }, true)
     snow.apply(material, 'transition')
     fadeVoyageLand(material, visibility)
+    fog.apply(material)
     this.mesh = new Mesh(new BufferGeometry(), material)
     this.mesh.visible = false
   }

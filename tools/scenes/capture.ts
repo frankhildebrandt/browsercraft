@@ -64,8 +64,9 @@ export function capture({ scene, views, report, lod, detailDistance }: BuiltScen
     const dx = target[0] - eye[0], dy = target[1] - eye[1], dz = target[2] - eye[2]
     const yaw = Math.atan2(-dx, -dz), pitch = Math.atan2(dy, Math.hypot(dx, dz))
     const submerged = world.submerged(...eye)
-    weather.setOverride(view.weather ?? 'clear')
+    weather.setOverride(view.weather === undefined ? 'clear' : view.weather)
     weather.skyOverride = view.sky ?? null
+    weather.effectOverride = view.effect ?? null
     const clock = view.weatherTime ?? 4 + scene.ticks * SIMULATION_STEP + index
     const conditions = weather.sample(clock, time)
     renderer.updateFireSources(world, scene.simulation.fire)

@@ -29,5 +29,5 @@ export function combinedLeafLitter(first: number, second: number) {
 
 const soils = new Set<number>([Block.Meadow, Block.Earth, Block.TilledEarth, Block.Sand, Block.DuneSand, Block.CoralSand,
   Block.RedSand, Block.WhiteSand, Block.JungleSoil, Block.PineDuff, Block.DarkSoil, Block.DryGrass, Block.AlpineTurf,
-  Block.Peat, Block.Silt, Block.Mud, Block.Moss, Block.RedClay, Block.AmberClay, Block.Terracotta, Block.Snow])
+  Block.Peat, Block.Silt, Block.Mud, Block.Moss, Block.RedClay, Block.AmberClay, Block.Terracotta, Block.Snow, Block.RedDust, Block.SpringLoam, Block.SteppeDust, Block.FallowTurf, Block.GloomClay])
 export const canPlantTreeOn = (id: number) => soils.has(id)

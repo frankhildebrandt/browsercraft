@@ -16,6 +16,6 @@ export function forageSpot(x: number, z: number, y: number, ground: number, biom
   if (x !== gx * GRID + Math.floor(hashAt(gx, 194, gz, seed) * GRID) ||
     z !== gz * GRID + Math.floor(hashAt(gx, 197, gz, seed) * GRID)) return false
   const moisture = noise(x / 20, z / 20, seed + 29)
-  const chance = biome === 'wueste' || biome === 'vulkan' || biome === 'winterlande' ? .3 : .52
+  const chance = biome === 'grauweite' ? ground === Block.SpringLoam ? .60 : .18 : biome === 'rotbruch' ? .19 : biome === 'wueste' || biome === 'vulkan' || biome === 'winterlande' ? .3 : .52
   return hashAt(gx, 207, gz, seed) < chance * (.65 + moisture * .6)
 }

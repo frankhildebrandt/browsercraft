@@ -4,6 +4,7 @@ import { boxOverlapsCell } from '../world/construction'
 import { solidOverlapsCell } from '../world/collision-shape'
 import type { Box } from '../blocks/geometry'
 import type { BlockReader, Vec3 } from '../world/grid'
+import { isLava } from '../world/lava-level'
 import { climbFrame, findClimb } from './ledge'
 import type { Climb } from './ledge'
 import { ladderContact, ladderVelocity } from './ladder'
@@ -48,7 +49,7 @@ function bodyContains(position: Vec3, read: BlockReader, matches: (id: number) =
 }
 
 export const bodyClear = (position: Vec3, read: BlockReader) => !bodyContains(position, read, isSolid, true)
-export const bodyInLava = (position: Vec3, read: BlockReader) => bodyContains(position, read, id => id === Block.Lava)
+export const bodyInLava = (position: Vec3, read: BlockReader) => bodyContains(position, read, isLava, true)
 
 export class PlayerController {
   flying = false

@@ -9,6 +9,7 @@ import { architectureStates } from './architecture-blocks'
 
 export const REACH = 6
 export interface Hit { block: number; cell: Vec3; face: Vec3; adjacent: Vec3; distance: number; height: number }
+interface Intersection { distance: number; axis: number; slope?: boolean }
 
 function intersectBox(origin: Vec3, delta: number[], cell: Vec3, [min, max]: Box, entry: number, reach: number) {
   let near = -Infinity, far = reach, axis = -1
@@ -30,6 +31,21 @@ function intersectBox(origin: Vec3, delta: number[], cell: Vec3, [min, max]: Box
   return far >= entry ? { distance: Math.max(entry, near), axis: near >= entry - 1e-9 ? axis : -1 } : undefined
 }
 
+function intersectBlock(id: number, cell: Vec3, origin: Vec3, delta: Vec3, read: BlockReader,
+  start: number, end: number, entry: number): Intersection | undefined {
+  const state = architectureStates.get(id)
+  const slope = state?.block.design.slope
+  if (slope) return slope.intersect(state.direction, cell, origin, delta, start, end, entry)
+  const shapes = blockShapes(id, cell, read, true)
+  if (!shapes) return { distance: start, axis: entry }
+  let nearest: Intersection | undefined
+  for (const shape of shapes) {
+    const hit = intersectBox(origin, delta, cell, shape, start, end)
+    if (hit && (!nearest || hit.distance < nearest.distance)) nearest = hit
+  }
+  return nearest
+}
+
 /** Traverse the cells with positive ray length and prefer X, Y, Z at exact ties. */
 export function raycast(origin: Vec3, direction: Vec3, read: BlockReader, reach = REACH, targetWater = false): Hit | null {
   const length = Math.hypot(...direction)
@@ -47,27 +63,32 @@ export function raycast(origin: Vec3, direction: Vec3, read: BlockReader, reach 
   for (let distance = 0; distance <= reach;) {
     const block = read(...cell)
     if (block === UNKNOWN) return null
-    if (blocks[block]?.target || (targetWater && isWater(block))) {
-      const state = architectureStates.get(block)
-      const slope = state?.block.design.slope
-      const shapes = slope ? undefined : blockShapes(block, cell, read, true)
-      let target: { distance: number; axis: number; slope?: boolean } | undefined = slope
-        ? slope.intersect(state.direction, cell, origin, delta, distance, Math.min(reach, ...next), entry)
-        : shapes ? undefined : { distance, axis: entry }
-      for (const shape of shapes ?? []) {
-        const hit = intersectBox(origin, delta, cell, shape, distance, reach)
-        if (hit && (!target || hit.distance < target.distance)) target = hit
-      }
-      if (target) {
-        const face: Vec3 = [0, 0, 0]
-        if (target.slope) face[1] = 1
-        else if (target.axis >= 0) face[target.axis] = -sign[target.axis]
-        return { block: isWater(block) ? Block.Water : block, cell, face,
-          adjacent: cell.map((value, axis) => value + face[axis]) as Vec3, distance: target.distance,
-          height: origin[1] + delta[1] * target.distance - cell[1] }
+    const boundary = Math.min(...next)
+    const end = Math.min(reach, boundary)
+    let selectedCell = cell, selected = block
+    let target = blocks[block]?.target || (targetWater && isWater(block))
+      ? intersectBlock(block, cell, origin, delta, read, distance, end, entry) : undefined
+    if (blocks[block]?.plantingSurface !== undefined) {
+      const above: Vec3 = [cell[0], cell[1] + 1, cell[2]]
+      const plant = read(...above)
+      if (blocks[plant]?.rootsOnPlanter && blocks[plant].target) {
+        const rooted = intersectBlock(plant, above, origin, delta, read, distance, end, entry)
+        if (rooted && (!target || rooted.distance < target.distance)) {
+          target = rooted
+          selected = plant
+          selectedCell = above
+        }
       }
     }
-    distance = Math.min(...next)
+    if (target) {
+      const face: Vec3 = [0, 0, 0]
+      if (target.slope) face[1] = 1
+      else if (target.axis >= 0) face[target.axis] = -sign[target.axis]
+      return { block: isWater(selected) ? Block.Water : selected, cell: selectedCell, face,
+        adjacent: selectedCell.map((value, axis) => value + face[axis]) as Vec3, distance: target.distance,
+        height: origin[1] + delta[1] * target.distance - selectedCell[1] }
+    }
+    distance = boundary
     if (!Number.isFinite(distance)) break
     entry = next.findIndex(value => Math.abs(value - distance) < 1e-10)
     for (let axis = 0; axis < 3; axis++) {

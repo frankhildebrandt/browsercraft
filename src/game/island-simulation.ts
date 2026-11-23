@@ -18,13 +18,19 @@ export class IslandSimulation {
     this.moment = { time: environment.time ?? 78, weatherTime: environment.weatherTime ?? 0,
       windTravel: environment.windTravel ? [...environment.windTravel] : [0, 0] }
     this.weather = new IslandWeather(world.seed, world.terrain.biome)
-    this.weather.setOverride(environment.weatherOverride ?? null)
-    this.weather.skyOverride = environment.skyOverride ?? null
+    this.applyAtmosphere(environment)
   }
 
   get environment(): Environment {
     return { ...this.moment, windTravel: [...this.moment.windTravel],
-      weatherOverride: this.weather.override, skyOverride: this.weather.skyOverride }
+      weatherOverride: this.weather.override, skyOverride: this.weather.skyOverride, effectOverride: this.weather.effectOverride }
+  }
+
+  applyAtmosphere(settings: Partial<IslandEnvironment>) {
+    this.moment.time = settings.time ?? this.moment.time
+    if (settings.weatherOverride !== undefined) this.weather.setOverride(settings.weatherOverride)
+    if (settings.skyOverride !== undefined) this.weather.skyOverride = settings.skyOverride
+    if (settings.effectOverride !== undefined) this.weather.effectOverride = settings.effectOverride
   }
 
   /** Advance the clock and world together. The change flags describe world and fire mutations. */
@@ -35,9 +41,10 @@ export class IslandSimulation {
       if (this.fire.relocate(from, to)) fireMoved = true
       if (drift && (from[0] !== to[0] || from[2] !== to[2])) drift(from, to, this.world.baseAt(...to))
     })
+    const lavaChanged = this.world.lava.advance(dt, occupied)
     const waterMoved = this.world.water.advance(dt)
     const fireChanged = this.fire.advance(dt) || fireMoved
     const treeGrew = this.world.growth.advance(dt, occupied)
-    return { changed: blocksMoved || waterMoved || fireChanged || treeGrew, fireChanged }
+    return { changed: blocksMoved || waterMoved || lavaChanged || fireChanged || treeGrew, fireChanged }
   }
 }

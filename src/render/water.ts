@@ -9,6 +9,8 @@ import { WATER_PLANE } from './reflection'
 import { waterOptics } from './underwater'
 import type { UnderwaterView } from './underwater'
 import { groundMistShader } from './ground-mist'
+import { aerialFogShader } from './aerial-fog'
+import type { AerialFogUniforms } from './aerial-fog'
 import type { GroundMist } from './ground-mist'
 import { terrainLightSampling } from './terrain-lighting'
 import type { TerrainLighting } from './terrain-lighting'
@@ -45,7 +47,6 @@ const vertex = `
   varying vec4 reflectionUV;
   varying float surfaceLevel;
   varying float depth;
-  varying float fogDepth;
   varying vec3 motion;
   varying float voxelDaylight;
 
@@ -75,7 +76,6 @@ const vertex = `
     faceNormal = normal;
     depth = waterDepth;
     voxelDaylight = skylight;
-    fogDepth = -view.z;
     motion = waterFlow;
     gl_Position = projectionMatrix * view;
   }
@@ -85,6 +85,7 @@ const fragment = `
   ${skyLight}
   ${waterOptics}
   ${groundMistShader}
+  ${aerialFogShader}
   ${terrainLightSampling}
   ${seaSwellShader}
   ${coastSampling}
@@ -96,8 +97,7 @@ const fragment = `
   uniform bool useReflection;
   uniform sampler2D reflection;
   uniform vec3 fogColor;
-  uniform float fogNear;
-  uniform float fogFar;
+  uniform vec3 shoreTint;
   uniform float reflectionHeight;
   uniform sampler2D chunkCoverage;
   varying vec3 surface;
@@ -105,7 +105,6 @@ const fragment = `
   varying vec4 reflectionUV;
   varying float surfaceLevel;
   varying float depth;
-  varying float fogDepth;
   varying vec3 motion;
   varying float voxelDaylight;
 
@@ -164,8 +163,7 @@ const fragment = `
 
   void main() {
     vec3 toEye = cameraPosition - surface;
-    // Use the same optical depth range for chunk water, the overview and the open sea.
-    float viewDepth = fogDepth;
+    float fog = aerialFogOpacity(cameraPosition, -toEye);
     vec2 waterPosition = surface.xz;
     float waterColumn = min(abs(depth), ${OVERVIEW_WATER_DEPTH}.0);
     if (depth < 0.0 && useCoastDepth) {
@@ -212,11 +210,10 @@ const fragment = `
     if (isUnderwater) {
       float transmission = airWindow(facing, waterLens(eyeWaterDepth)) * waterTransmission(length(toEye));
       vec3 color = fogColor * mix(0.72, 1.06, facing) + scatter;
-      float haze = smoothstep(fogNear, fogFar, viewDepth);
-      gl_FragColor = vec4(color, 1.0 - transmission * (1.0 - haze));
+      gl_FragColor = vec4(color, 1.0 - transmission * (1.0 - fog));
       #include <tonemapping_fragment>
       #include <colorspace_fragment>
-      gl_FragColor.rgb = mix(gl_FragColor.rgb, linearToOutputTexel(vec4(fogColor, 1.0)).rgb, haze);
+      gl_FragColor.rgb = mix(gl_FragColor.rgb, linearToOutputTexel(vec4(fogColor, 1.0)).rgb, fog);
       return;
     }
     vec3 reflectedRay = reflect(-eye, normal);
@@ -231,7 +228,7 @@ const fragment = `
     if (!above) fresnel *= 0.35;
     float travel = max(waterColumn - 0.1, 0.3) / max(0.44, facing);
     float absorption = 1.0 - exp(-travel * 0.18) * (1.0 - ocean);
-    vec3 shallowWater = vec3(0.12, 0.33, 0.26);
+    vec3 shallowWater = shoreTint;
     vec3 deepWater = mix(vec3(0.022, 0.105, 0.14), vec3(0.016, 0.072, 0.131), ocean);
     vec3 water = mix(shallowWater, deepWater, absorption) * mix(0.40, 1.0, daylight);
     water = mix(water, water * vec3(0.52, 0.65, 0.84), seaStorm * seaLevel);
@@ -265,26 +262,22 @@ const fragment = `
     float lowFog = groundMistOpacity(cameraPosition, cameraPosition - toEye);
     color = mix(color, groundMistColor, lowFog);
     opacity = mix(opacity, 1.0, lowFog);
-    float mist = max(mistAmount(), localHaze);
-    float horizonMix = ocean * float(above) * step(35.0, fogFar) * (1.0 - mist);
-    float fog = smoothstep(fogNear, mix(fogFar, max(fogFar, 158.0), horizonMix), viewDepth);
-    vec3 skyHorizon = skyRadiance(skyRay(normalize(vec3(-eye.x, 0.0001, -eye.z))));
-    gl_FragColor = vec4(mix(color, mix(fogColor, skyHorizon, horizonMix), fog), mix(opacity, 1.0, fog));
+    fog *= exteriorFog(voxelDaylight);
+    gl_FragColor = vec4(mix(color, fogSkyBackdrop(-eye), fog), mix(opacity, 1.0, fog));
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
-    // Three.js composites mesh fog after output conversion. Match its color on the water horizon.
-    gl_FragColor.rgb = mix(gl_FragColor.rgb, linearToOutputTexel(vec4(fogColor, 1.0)).rgb, fog * mist);
   }
 `
 
 export function makeWater(atmosphere: ReturnType<typeof makeAtmosphere>, water: UnderwaterView, groundMist: GroundMist,
-  lights: TerrainLighting, detail: DetailRange) {
+  lights: TerrainLighting, detail: DetailRange, fog: AerialFogUniforms) {
   return new ShaderMaterial({
     name: 'Würfelwild water',
     transparent: true, depthWrite: false, side: DoubleSide, forceSinglePass: true,
     uniforms: {
       ...atmosphere,
       ...groundMist.uniforms,
+      ...fog,
       ...lights.uniforms,
       ...detail.uniforms,
       clock: { value: 0 },
@@ -292,7 +285,7 @@ export function makeWater(atmosphere: ReturnType<typeof makeAtmosphere>, water: 
       seaDirection: { value: new Vector2(1, 0) }, seaPhase: { value: new Vector2() },
       seaSwell: { value: 0 }, seaChop: { value: 0 }, seaFoaminess: { value: 0 }, seaStorm: { value: 0 },
       isUnderwater: water.active, eyeWaterDepth: water.depth,
-      fogColor: { value: new Color() }, fogNear: { value: 30 }, fogFar: { value: 90 },
+      shoreTint: { value: new Color().setRGB(.12, .33, .26) }, fogColor: { value: water.haze },
       reflectionHeight: { value: WATER_PLANE },
       islandSize: { value: new Vector2(WIDTH, WIDTH) }, islandOrigin: { value: new Vector2(-WIDTH / 2, -WIDTH / 2) },
       coastUvScale: { value: new Vector2(1, 1) },

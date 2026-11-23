@@ -9,11 +9,13 @@ import type { Motion } from '../multiplayer/protocol'
 import type { Preferences } from '../save/preferences'
 import type { GameHud } from '../ui/game-hud'
 import { biomeName } from '../world/biomes'
+import { expeditionDensities } from '../world/expedition-density'
 import type { Vec3 } from '../world/grid'
 import { islandOutlines } from '../world/island-outlines'
 import { REACH } from '../world/raycast'
 import type { WeatherFrame } from '../world/weather'
 import type { World } from '../world/world'
+import { prefabDetails } from './prefab-details'
 import type { Renderer } from './renderer'
 
 interface ViewFrame { now: number; elapsed: number; animation: number; playing: boolean; fps?: number }
@@ -81,13 +83,17 @@ export class IslandView {
       this.hud.aimAt()
       if (playing) this.renderer.renderHeldItem(session.selectedId, avatar, animation)
     }
-    if (frame.fps !== undefined) this.debug(active, frame.fps)
+    if (this.prefs.debug && frame.fps !== undefined) this.debug(active, frame.fps)
   }
 
   private debug({ session, chunks }: ActiveIsland, fps: number) {
     const stats = this.renderer.stats
-    const position = session.player.pose.position.map(value => value.toFixed(1)).join(' / ')
-    const { width, depth, version, shape, biome } = session.world.terrain
+    const player = session.player.pose.position
+    const position = player.map(value => value.toFixed(1)).join(' / ')
+    const { terrain } = session.world
+    const { width, depth, version, shape, biome, harborProfile, urban } = terrain
+    const prefab = terrain.prefabAt(player)
+    const town = urban?.districtAt(player[0], player[2])
     this.hud.debug([
       `${fps} FPS · ${stats.width} × ${stats.height}`,
       `${chunks.loaded} Chunkspalten · ${chunks.pending} ausstehend`,
@@ -96,6 +102,12 @@ export class IslandView {
       `${biomeName(biome)} · ${islandOutlines[shape]}`,
       `${width} × ${depth} Blöcke · Generator v${version}`,
       `Seed ${session.seed}`,
+      `${expeditionDensities[terrain.discoveryDensity]} · ${terrain.prefabs.length} Fundorte`,
+      ...(harborProfile ? [`Steglandschaft ${harborProfile}`] : []),
+      ...(terrain.fjord ? [`${terrain.fjord.name} · ${Math.round(terrain.fjord.reach - terrain.fjord.head)} m Meeresarm`] : []),
+      ...(terrain.rift ? [`${terrain.rift.name} · Lava auf Y ${terrain.rift.lavaY}`] : []),
+      ...(urban ? [`${urban.districts.length} Orte · ${urban.roads.paths.length} Landstraßen${town ? ` · ${town.title}` : ''}`] : []),
+      ...(prefab ? prefabDetails(prefab) : []),
     ].join('\n'))
   }
 }

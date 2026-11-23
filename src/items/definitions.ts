@@ -4,6 +4,7 @@ import { ingots, metalTools } from '../world/metalworking'
 import { otherWoods, woodenItemBases, woodVariant } from '../world/wood-species'
 import { geologicalBlocks } from '../blocks/definitions/geology/catalog'
 import type { Tool } from './tool'
+import { expeditionResources } from './expedition-resources'
 
 export interface ItemInfo {
   readonly name: string
@@ -31,6 +32,7 @@ const equipment: readonly ItemEntry[] = [
 
 export function* equipmentAndResources(): Iterable<ItemEntry> {
   yield* equipment
+  yield* expeditionResources
   for (const food of foods) yield [food.item, { name: food.name, color: food.color }]
   for (const { gem, color } of geologicalBlocks) {
     if (gem) yield [gem[0], { name: gem[1], color }]

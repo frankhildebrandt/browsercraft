@@ -3,6 +3,8 @@ import { architectureDirections, architectureShape, architectureStates, connects
 import { boxOverlapsCell } from './construction'
 import type { Box } from '../blocks/geometry'
 import type { BlockReader, Vec3 } from './grid'
+import { isLava, lavaCorner } from './lava-level'
+import { planterOffset, pottedPlantShapes } from './potted-plants'
 import { torchMount } from './torch-mount'
 
 export const fenceWall = (id: number) => Boolean(blocks[id]?.occludes && blocks[id]?.solid)
@@ -15,7 +17,15 @@ export function ladderSupported(id: number, [x, y, z]: Vec3, read: BlockReader) 
 }
 
 export function blockShapes(id: number, cell: Vec3, read: BlockReader, detail = false): readonly Box[] | undefined {
+  if (isLava(id)) {
+    const [x, y, z] = cell
+    const top = Math.max(lavaCorner(read, x, y, z), lavaCorner(read, x + 1, y, z),
+      lavaCorner(read, x, y, z + 1), lavaCorner(read, x + 1, y, z + 1))
+    return [[[0, 0, 0], [1, top, 1]]]
+  }
   const block = blocks[id]
+  const offset = planterOffset(id, ...cell, read)
+  if (offset) return pottedPlantShapes(id, offset)
   if (block?.mountedModel) return block.mountedModel(torchMount(id, cell, read)).bounds
   const state = architectureStates.get(id)
   if (state) {
@@ -35,7 +45,12 @@ export function solidOverlapsCell(id: number, cell: Vec3, min: Vec3, max: Vec3, 
     return boxOverlapsCell(min, max, cell) && min[1] - cell[1] < slope.clearance(state.direction, min, max, cell) - 1e-5
   }
   const shapes = blockShapes(id, cell, read)
-  return shapes ? shapes.some(shape => boxOverlapsCell(min, max, cell, shape)) : boxOverlapsCell(min, max, cell)
+  if (shapes ? shapes.some(shape => boxOverlapsCell(min, max, cell, shape)) : boxOverlapsCell(min, max, cell)) return true
+  if (blocks[id]?.plantingSurface === undefined) return false
+  const above: Vec3 = [cell[0], cell[1] + 1, cell[2]]
+  const plant = read(...above)
+  const offset = planterOffset(plant, ...above, read)
+  return Boolean(offset && blocks[plant].solid && pottedPlantShapes(plant, offset).some(shape => boxOverlapsCell(min, max, above, shape)))
 }
 
 /** Check fence rails that would appear in neighboring cells after placement. */

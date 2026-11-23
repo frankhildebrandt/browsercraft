@@ -2,6 +2,12 @@ import { Block } from './block-ids'
 import type { Biome } from './biomes'
 import { aquaticBiomes } from './aquatic-biomes'
 import { mountainBiomes } from './mountain-biomes'
+import { expeditionBiomes } from './expedition-biomes'
+import { fjordBiome } from './fjord-biome'
+import { riftBiome } from './rift-biome'
+import { necropolisBiome } from './necropolis-biome'
+import { steppeBiome } from './steppe-biome'
+import { crownBiome } from './crown-biome'
 
 type Relief = 'grove' | 'ridge' | 'basin' | 'delta' | 'dune' | 'karst' | 'canyon'
 
@@ -69,6 +75,8 @@ export const expandedBiomes = {
 } as const satisfies Record<string, ExpandedBiome>
 
 export type ExpandedBiomeId = keyof typeof expandedBiomes
-const profiles: Readonly<Record<string, ExpandedBiome>> = { ...expandedBiomes, ...aquaticBiomes, ...mountainBiomes }
+const profiles: Readonly<Record<string, ExpandedBiome>> = {
+  ...expandedBiomes, ...aquaticBiomes, ...mountainBiomes, ...expeditionBiomes, ...fjordBiome, ...riftBiome, ...necropolisBiome, ...steppeBiome, ...crownBiome,
+}
 export const expansionProfile = (id: string): ExpandedBiome | undefined =>
   Object.hasOwn(profiles, id) ? profiles[id] : undefined

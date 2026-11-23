@@ -1,6 +1,9 @@
 export interface PrefabProfile {
   readonly width: number
   readonly length: number
+  readonly maxGroundRelief?: number
+  readonly waterBody?: 'freshwater' | 'ocean'
+  readonly minimumDryRise?: number
   readonly height: number
   readonly groundProbeReach: number
 }

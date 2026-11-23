@@ -2,6 +2,7 @@ import { sameCell } from '../../src/world/grid'
 import type { Vec3 } from '../../src/world/grid'
 import type { PatternId } from '../../src/world/weather'
 import type { SkyPreset } from '../../src/world/night-sky'
+import type { EffectId } from '../../src/world/island-effects'
 import type { LodQuality } from '../../src/world/lod-quality'
 import { SceneParameters } from './parameters'
 import { SceneWorld } from './scene-world'
@@ -13,8 +14,9 @@ export interface SceneView {
   target: Vec3
   time?: number
   weatherTime?: number
-  weather?: PatternId
+  weather?: PatternId | null
   sky?: SkyPreset
+  effect?: EffectId
   meshStage?: 'overview' | 'surface' | 'complete'
 }
 

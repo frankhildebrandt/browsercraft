@@ -22,10 +22,11 @@ export class WeatherAudio {
     const now = this.context.currentTime
     const shelter = covered ? .27 : 1
     const rain = weather?.rain ?? 0, wind = weather?.wind ?? 0
+    const ash = weather?.ash ?? 0
     this.rain.gain.gain.setTargetAtTime(rain * .5 * shelter, now, .22)
-    this.wind.gain.gain.setTargetAtTime(wind ** 1.35 * .54 * shelter, now, .24)
+    this.wind.gain.gain.setTargetAtTime(Math.min(.65, wind ** 1.35 * .54 + ash * .1) * shelter, now, .24)
     this.rain.filter.frequency.setTargetAtTime(covered ? 640 : 1480 + rain * 680, now, .24)
-    this.wind.filter.frequency.setTargetAtTime(145 + wind * (covered ? 85 : 330), now, .36)
+    this.wind.filter.frequency.setTargetAtTime(145 + wind * (covered ? 85 : 330) + ash * (covered ? 65 : 290), now, .36)
     if (weather?.thunder === undefined) return
     const event = world + ':' + weather.thunder
     if (event === this.lastThunder) return

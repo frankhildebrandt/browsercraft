@@ -1,0 +1,9 @@
+import { Block } from '../../../../../block-ids'
+import { defineRegionalSite } from '../../../parts/regional/design'
+import { kiln } from '../../../parts/regional/court'
+
+export default defineRegionalSite({
+  id: 'aschelande-kiln', biome: 'aschelande', name: 'Aschenziegelei mit Windfang', site: 'field',
+  profile: { width: 5, length: 4, height: 5, groundProbeReach: 7 },
+  furnishing: Block.CeramicJug, roof: Block.TuffBricks,
+}, kiln)

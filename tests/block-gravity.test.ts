@@ -19,10 +19,13 @@ function tick(world: World, count: number) {
 
 const settledMaterial = (id: number) => leafLitter.get(id)?.seed.leaves ?? id
 
-test('every movable material settles one block at a time and leaf sprites keep their material', () => {
+const fixed: number[] = [Block.Air, Block.Water, Block.Lava, Block.Base]
+const movable = Object.values(Block).filter(id => !fixed.includes(id) && !isDockBlock(id))
+const midpoint = Math.ceil(movable.length / 2)
+const groups = [movable.slice(0, midpoint), movable.slice(midpoint)].map((materials, index) => [index + 1, materials] as const)
+
+test.each(groups)('movable material group %i settles one block at a time and leaf sprites keep their material', (_, materials) => {
   const world = new World('fall', 'Seed')
-  const fixed: number[] = [Block.Air, Block.Water, Block.Lava, Block.Base]
-  const materials = Object.values(Block).filter(id => !fixed.includes(id) && !isDockBlock(id))
   const start = -Math.floor(materials.length / 2)
   for (let cx = chunkOf(start - 1); cx <= chunkOf(start + materials.length); cx++) load(world, cx)
   for (const [x, block] of materials.entries()) expect(world.set(start + x, 8, 8, block)).toBe(true)

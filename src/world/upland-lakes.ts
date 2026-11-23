@@ -4,9 +4,10 @@ import { hashAt } from './noise'
 import { WATERLINE } from './ocean'
 
 type Height = (x: number, z: number) => number
-const highlands = new Set<IslandBiome>(['alpen', 'smaragdtal', 'kristallhochland', 'frostfjord', 'zedernhochland', 'marmorkarst', 'mondseen'])
+const highlands = new Set<IslandBiome>(['alpen', 'smaragdtal', 'kristallhochland', 'frostfjord', 'zedernhochland', 'marmorkarst',
+  'mondseen', 'sonnengeoden', 'nebelterrassen', 'reifgrat', 'nordwerk'])
 const wet = new Set<IslandBiome>(['temperate', 'regenwald', 'nebelwald', 'mammutwald', 'nadelwald', 'herbstwald', 'birkenhain',
-  'winterlande', 'ebenholzdschungel', 'mediterran', 'klippen'])
+  'winterlande', 'ebenholzdschungel', 'mediterran', 'klippen', 'sporendelta', 'wurzelwildnis', 'daemmerhain'])
 const directions = Array.from({ length: 12 }, (_, i) => {
   const angle = i * Math.PI / 6
   return [Math.cos(angle), Math.sin(angle)] as const
@@ -28,6 +29,11 @@ export class UplandLake {
 
   covers(x: number, z: number) { return this.near(x, z) && this.distance(x, z) <= 1 }
 
+  proximity(x: number, z: number, range: number) {
+    if (Math.abs(x - this.x) > this.rx * range * 1.09 || Math.abs(z - this.z) > this.rz * range * 1.09) return Infinity
+    return this.distance(x, z)
+  }
+
   onShore(x: number, z: number) { return this.near(x, z) && this.distance(x, z) <= 1.3 }
 
   private near(x: number, z: number) {
@@ -48,15 +54,16 @@ export class UplandLake {
 export function placeUplandLakes(seed: number, width: number, biome: IslandBiome, surface: Height, depth = width,
   reserved?: (x: number, z: number, reach: number) => boolean): UplandLake[] {
   const highland = highlands.has(biome)
-  if (!highland && (!wet.has(biome) || hashAt(0, 505, 0, seed) > .55)) return []
+  const spring = biome === 'grauweite'
+  if (!highland && !spring && (!wet.has(biome) || hashAt(0, 505, 0, seed) > .55)) return []
   const lakes: UplandLake[] = []
   const span = Math.min(width, depth)
   const target = span >= 3072 ? Math.min(8, Math.ceil(span / 1400)) : biome === 'mondseen' && width >= 512 || width >= 1024 && hashAt(0, 506, 0, seed) > .68 ? 2 : 1
-  const attempts = biome === 'alpen' ? 320 : 100
+  const attempts = biome === 'alpen' ? 320 : spring ? 250 : 100
   for (let i = 0; i < attempts && lakes.length < target; i++) {
     const x = Math.floor((hashAt(i, 507, 0, seed) - .5) * width * .86)
     const z = Math.floor((hashAt(i, 508, 0, seed) - .5) * depth * .86)
-    const rx = Math.floor(12 + Math.min(16, span / 86) * hashAt(i, 509, 0, seed))
+    const rx = Math.floor((spring ? 9 : 12) + Math.min(16, span / 86) * hashAt(i, 509, 0, seed))
     const rz = Math.floor(rx * (.72 + hashAt(i, 510, 0, seed) * .49))
     const reach = Math.ceil(Math.max(rx, rz) * 1.43)
     if (x - reach <= islandMin(width) || x + reach >= islandMin(width) + width ||
@@ -65,13 +72,13 @@ export function placeUplandLakes(seed: number, width: number, biome: IslandBiome
     if (lakes.some(lake => Math.hypot(lake.x - x, lake.z - z) <= lake.reach + reach + 12)) continue
     if (reserved?.(x, z, reach)) continue
     const center = surface(x, z)
-    if (center < WATERLINE + (highland ? 16 : 9)) continue
+    if (center < WATERLINE + (highland ? 16 : spring ? 7 : 9)) continue
     const rim = directions.map(([dx, dz]) => surface(Math.round(x + dx * rx * 1.15), Math.round(z + dz * rz * 1.15)))
       .sort((a, b) => a - b)
     if (rim[0] < WATERLINE + 5 || rim[10] - rim[1] > (biome === 'alpen' ? 36 : 22)) continue
     const level = Math.min(center, rim[3] + 1) - 1
     if (level < WATERLINE + (highland ? 14 : 7) || center - level > 13) continue
-    const basinDepth = 4 + Math.floor(hashAt(i, 511, 0, seed) * (highland ? 10 : 7))
+    const basinDepth = 4 + Math.floor(hashAt(i, 511, 0, seed) * (highland ? 10 : spring ? 5 : 7))
     lakes.push(new UplandLake(x, z, level, rx, rz, basinDepth, hashAt(i, 512, 0, seed) * Math.PI * 2))
   }
   return lakes

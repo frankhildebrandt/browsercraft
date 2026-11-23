@@ -3,17 +3,24 @@ import type { BiomeId, LegacyBiomeId } from './biomes'
 import { AlpineRelief } from './alpine-relief'
 import { BiomeVariation, REGIONAL_TERRAIN_HEIGHT } from './biome-variation'
 import { expansionProfile } from './expanded-biomes'
+import type { ExpeditionDensity } from './expedition-density'
+import { FjordRelief } from './fjord-relief'
 import { expandedRelief } from './island-relief'
 import { Block } from './block-ids'
+import { HarborRelief } from './harbor-relief'
 import { HEIGHT } from './grid'
 import type { IslandShape } from './island-shape'
 import { hashAt, noise } from './noise'
 import { MountainAscents } from './mountain-ascent'
 import { isMountainBiome } from './mountain-biomes'
 import { MountainLandform } from './mountain-landform'
+import { CrownMarch } from './crown-biome'
+import { steppeHeight, steppeLayer } from './steppe-biome'
+import { necropolisTerrace } from './necropolis-biome'
+import { RiftRelief } from './rift-relief'
 import { coastalSummits } from './mountain-summit'
 import { islandCoastHeight, WATERLINE } from './ocean'
-import { URBAN_CORE, urbanStructure, urbanSurface } from './urban-layout'
+import { UrbanRegion } from './urban-region'
 
 const clamp = (value: number) => Math.min(1, Math.max(0, value))
 const smooth = (min: number, max: number, value: number) => {
@@ -31,28 +38,46 @@ export class BiomeLandscape {
   private readonly mountain?: MountainLandform
   private readonly variation?: BiomeVariation
   private readonly foothills: number
+  private readonly harbor?: HarborRelief
+  readonly urban?: UrbanRegion
+  readonly fjord?: FjordRelief
+  readonly rift?: RiftRelief
+  private readonly crown?: CrownMarch
   readonly ascents?: MountainAscents
   readonly expanded
   private readonly volcanic
   readonly terrainHeight: number
 
-  constructor(readonly id: BiomeId, private readonly seed: number, private readonly outline: IslandShape) {
+  constructor(readonly id: BiomeId, private readonly seed: number, private readonly outline: IslandShape, density: ExpeditionDensity) {
     this.landmark = outline.point(-.38, -.32)
     this.expanded = expansionProfile(id)
+    if (id === 'windklamm') this.fjord = new FjordRelief(seed, outline)
+    if (id === 'rotbruch') this.rift = new RiftRelief(seed, outline)
+    if (id === 'kronenfall') this.crown = new CrownMarch(seed, outline.scale)
     this.volcanic = this.expanded?.lava || id === 'vulkan'
     if (id === 'alpen') this.alpine = new AlpineRelief(seed, outline, this.landmark)
     else this.variation = new BiomeVariation(id, seed, outline.scale, this.landmark)
-    if (isMountainBiome(id)) this.mountain = new MountainLandform(id, seed, outline)
-    this.terrainHeight = this.alpine || this.mountain ? HEIGHT - 32 : REGIONAL_TERRAIN_HEIGHT
+    const mountain = isMountainBiome(id)
+    if (this.alpine || mountain || id === 'klippen' || id === 'frostfjord' || id === 'smaragdtal' || id === 'reifgrat' || id === 'windnadeln') {
+      this.harbor = new HarborRelief(seed, outline)
+    }
+    if (mountain) this.mountain = new MountainLandform(id, seed, outline, (x, z) => this.harbor!.protects(x, z))
+    this.terrainHeight = this.alpine || this.mountain ? HEIGHT - 32 : this.fjord ? 320 : REGIONAL_TERRAIN_HEIGHT
     this.foothills = this.alpine ? 90 * (1 - Math.exp(-.072 * Math.max(0, outline.scale - 8))) : 0
-    const ground = (x: number, z: number) => this.rawSurface(x, z)
+    const ground = (x: number, z: number) => this.naturalSurface(x, z)
+    if (id === 'urban' && (density === 'normal' || density === 'reich')) this.urban = new UrbanRegion(seed, outline, ground, density === 'reich')
     const summits = this.alpine?.summits ?? this.mountain?.summits(outline, ground) ??
       (id === 'klippen' ? coastalSummits(outline, ground) : undefined)
     if (summits) this.ascents = new MountainAscents(seed, outline, summits, ground)
   }
 
   get profile() { return biomes[this.id] }
-  get mountainRock() { return this.alpine ? Block.Granite : Block.Stone }
+  get mountainRock() {
+    if (this.alpine) return Block.Granite
+    if (this.fjord) return Block.FjordGneiss
+    return Block.Stone
+  }
+  get harborProfile() { return this.harbor?.name }
 
   get spawnLook() {
     if (!this.alpine) return
@@ -62,7 +87,8 @@ export class BiomeLandscape {
   }
 
   surface(x: number, z: number) {
-    const natural = this.rawSurface(x, z)
+    const raw = this.naturalSurface(x, z)
+    const natural = this.urban?.height(x, z, raw) ?? raw
     const graded = this.ascents?.height(x, z, natural) ?? natural
     if (graded === natural) return Math.floor(natural)
     const clearing = smooth(14, 25, Math.hypot(x, z))
@@ -71,15 +97,16 @@ export class BiomeLandscape {
     return Math.floor(natural + (graded - natural) * clearing * shore * harbor)
   }
 
-  private rawSurface(x: number, z: number) {
+  private naturalSurface(x: number, z: number) {
     const broad = noise(x / 58, z / 58, this.seed)
     const hills = noise(x / 25, z / 25, this.seed + 2)
     const detail = noise(x / 9, z / 9, this.seed + 3)
     const distance = Math.hypot(x, z)
-    const clearing = this.id === 'urban' ? 1 - smooth(URBAN_CORE, URBAN_CORE + 10, distance) : 1 - smooth(5, 22, distance)
+    const clearing = 1 - smooth(5, 22, distance)
     const start = this.id === 'urban' ? 38 : 36
     const cliff = this.id === 'klippen' && (Math.abs(x) > 9 || z < 0) ? 1.54 : 1
-    const coast = this.outline.inlandDistance(x, z) * cliff
+    const distanceToCoast = this.outline.inlandDistance(x, z)
+    const coast = distanceToCoast * cliff
     const landward = this.alpine ? coast + Math.max(0, coast - 10) * .65 : coast
     const hill = this.foothills && coast > 16 ? this.foothills * smooth(16, 100, coast) *
       smooth(.33, .83, noise(x / 345, z / 420, this.seed + 972)) * (.54 + .46 * hills) : 0
@@ -92,7 +119,13 @@ export class BiomeLandscape {
       if (rim < 1.65) return Math.floor(Math.max(WATERLINE + 10 + (1.65 - rim) * 11, inland))
     }
     const coastal = islandCoastHeight(landward, inland)
-    return Math.min(this.terrainHeight - 4, this.mountain?.height(coastal, x, z, coast) ?? coastal)
+    if (this.crown) return this.crown.height(coastal, x, z, coast)
+    if (this.id === 'grauweite') return steppeHeight(coastal, x, z, coast, this.seed, this.outline.scale)
+    if (this.id === 'nebelkrone') return necropolisTerrace(coastal, x, z, coast, this.seed, this.outline.scale)
+    if (this.fjord) return this.fjord.height(coastal, x, z, coast)
+    if (this.rift) return this.rift.height(coastal, x, z, coast)
+    const height = Math.min(this.terrainHeight - 4, this.mountain?.height(coastal, x, z, coast) ?? coastal)
+    return this.harbor?.height(height, x, z, distanceToCoast) ?? height
   }
 
   private relief(x: number, z: number, broad: number, hills: number, detail: number) {
@@ -132,6 +165,10 @@ export class BiomeLandscape {
     const detail = noise(x / 14, z / 14, this.seed + 41)
     if (this.volcanic && distance > 17 && this.lavaRadius(x, z) <= 1) return [Block.Lava, Block.Obsidian]
     if (distance < -10) return [Block.Sand, Block.Sand]
+    if (this.fjord) return this.fjord.layer(x, z, height, detail)
+    if (this.crown) return this.crown.layer(x, z, height, distance, detail)
+    if (this.id === 'grauweite') return steppeLayer(height, distance, detail)
+    if (this.rift) return this.rift.layer(x, z, height, distance, detail)
     if (height <= WATERLINE + 2 && (distance < 18 || height <= WATERLINE)) {
       if (this.id === 'suedsee' && height >= WATERLINE - 9 && height < WATERLINE - 1 && detail > .53) return [Block.Coral, Block.Sand]
       return [coast, fill]
@@ -159,7 +196,7 @@ export class BiomeLandscape {
         return [height > 51 || detail > .57 ? Block.Basalt : ground, fill]
       }
       case 'urban':
-        return [Math.hypot(x, z) <= URBAN_CORE ? urbanSurface(x, z) : Block.Meadow, fill]
+        return [this.urban?.surface(x, z) ?? Block.Meadow, fill]
       case 'regenwald':
         return [detail < .36 ? Block.Meadow : ground, fill]
       case 'nadelwald':
@@ -188,20 +225,23 @@ export class BiomeLandscape {
   }
 
   treeChance(x: number, z: number, height: number, forest: number) {
-    const treeline = this.alpine?.treeline ?? 81
+    const treeline = this.alpine?.treeline ?? (this.fjord ? 145 : 81)
     if (height <= WATERLINE || height > treeline) return 0
     if (this.ascents?.reserves(x, z, 3)) return 0
     if (this.volcanic && this.lavaRadius(x, z) < 1.65) return 0
-    if (this.id === 'urban' && Math.hypot(x, z) <= URBAN_CORE) return 0
+    if (this.urban?.reserves(x, z)) return 0
     if (this.id === 'wueste' && Math.hypot(x - 1, z - 9) > 7) return 0
     if (this.id === 'vulkan' && this.radius(x, z, 31) < 1.24) return 0
-    return this.profile.density * (.32 + forest * .95) * (this.variation?.treeCover(x, z) ?? 1)
+    return this.profile.density * (.32 + forest * .95) * (this.variation?.treeCover(x, z) ?? 1) *
+      (this.fjord?.treeCover(x, z, height) ?? this.crown?.treeCover(x, z) ?? 1)
   }
 
   decoration(x: number, z: number, height: number, top: number): readonly number[] {
     if (height <= WATERLINE || Math.hypot(x, z) < 8) return []
-    if (this.id === 'urban' && height >= 35) return urbanStructure(x, z, this.seed)
     const choice = hashAt(x, 182, z, this.seed)
+    if (this.id === 'grauweite' && height > WATERLINE + 7 &&
+      (top === Block.WindLimestone || top === Block.SteppeDust) && choice < .0015) return [Block.LimeRib]
+    if (this.rift && top === Block.Sulfur && choice < .075) return [Block.SulfurGlass]
     if (this.id === 'wueste' && top === Block.DuneSand && choice < .012) {
       return Array(2 + Math.floor(hashAt(x, 11, z, this.seed) * 4)).fill(Block.Cactus)
     }

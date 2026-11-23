@@ -15,10 +15,9 @@ import { ROOM_SIZE } from '../src/multiplayer/protocol'
 import { GENERATOR_VERSION, cellIndex, chunkOf, sameCell } from '../src/world/grid'
 import type { Vec3 } from '../src/world/grid'
 import { World } from '../src/world/world'
-import { timeForSky } from '../src/world/night-sky'
 import { islandName } from './island-name'
 import { inheritInventory, isCharacter } from './character-progress'
-import { creativeStatus, dockArrival } from '../src/world/island-admin'
+import { atmosphereEdit, creativeStatus, dockArrival } from '../src/world/island-admin'
 import type { IslandAdminCommand, IslandResetSettings } from '../src/world/island-admin'
 
 interface Member {
@@ -266,20 +265,9 @@ export class Room {
       if (command.type === 'island-reset') {
         this.resetIsland(command, write)
       } else {
-        const record = this.snapshot()
-        const detail = command.type === 'island-sky' ? 'Himmel übernommen.' :
-          command.type === 'island-time' ? 'Tageszeit übernommen.' : 'Wetter übernommen.'
-        if (command.type === 'island-time') record.time = command.time
-        else if (command.type === 'island-weather') record.weatherOverride = command.weather
-        else {
-          record.skyOverride = command.sky
-          record.time = timeForSky(record.time, command.sky)
-        }
-        write(record)
-        const { moment, weather } = this.island
-        moment.time = record.time
-        weather.setOverride(record.weatherOverride ?? null)
-        weather.skyOverride = record.skyOverride ?? null
+        const [changes, detail] = atmosphereEdit(command, this.island.moment.time)
+        write({ ...this.snapshot(), ...changes })
+        this.island.applyAtmosphere(changes)
         this.dirty = false
         reply(true, detail)
       }

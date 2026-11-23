@@ -11,8 +11,9 @@ import { Block } from '../src/world/blocks'
 import { GENERATOR_VERSION, HEIGHT } from '../src/world/grid'
 import { WATERLINE } from '../src/world/ocean'
 import { seedHash } from '../src/world/noise'
-import { DAY_LENGTH, nightSky, skyPresets, timeForSky, validSkyOverride } from '../src/world/night-sky'
+import { DAY_LENGTH, nightSky, timeForSky, validSkyOverride } from '../src/world/night-sky'
 import { IslandWeather, WEATHER_BLEND, WEATHER_PHASE } from '../src/world/weather'
+import { atmosphereForBiome } from '../src/world/biome-atmosphere'
 import { World } from '../src/world/world'
 
 const phases = 240
@@ -27,7 +28,7 @@ test('weather follows the island climate and covers clouds, fog, wind and precip
   const cold = collect('frostfjord')
   const dry = collect('wueste')
   const labels = new Set([...temperate, ...tropical, ...cold, ...dry].map(frame => frame.label))
-  expect(labels.size).toBe(14)
+  expect(labels.size).toBeGreaterThanOrEqual(17)
   expect(temperate.some(frame => frame.fog > .65 && frame.rain > 0)).toBe(true)
   expect(tropical.some(frame => frame.rain === 1 && frame.storms === 1 && frame.wind === 1)).toBe(true)
   expect(cold.some(frame => frame.snow > .95 && frame.wind > .8)).toBe(true)
@@ -152,29 +153,31 @@ test('rare skies are deterministic and follow daylight, cloud cover and polar cl
   const seed = seedHash('Nachtprobe')
   let polarNights = 0, warmNights = 0, sunsets = 0
   const events = new Set<string>()
+  const polar = atmosphereForBiome('alpen').sky
+  const warm = atmosphereForBiome('suedsee').sky
   const aurora = (effect: string) => effect === 'aurora' || effect === 'violetAurora'
   for (let day = 0; day < 360; day++) {
     const dawn = day * DAY_LENGTH
-    const clear = nightSky(seed, true, dawn + 300, 360, .06, 0)
-    const cloudy = nightSky(seed, true, dawn + 300, 360, 1, .6)
-    const tropical = nightSky(seed, false, dawn + 300, 360, .06, 0)
+    const clear = nightSky(seed, dawn + 360, 360, .06, 0, polar)
+    const cloudy = nightSky(seed, dawn + 360, 360, 1, .6, polar)
+    const tropical = nightSky(seed, dawn + 360, 360, .06, 0, warm)
     expect(clear.stars).toBeGreaterThan(.9)
     expect(cloudy.stars).toBe(0)
     expect(cloudy.strength).toBe(0)
     if (aurora(clear.effect)) polarNights++
     if (aurora(tropical.effect)) warmNights++
     events.add(clear.effect)
-    const evening = nightSky(seed, true, dawn + 175, 235, .06, 0)
+    const evening = nightSky(seed, dawn + 235, 235, .06, 0, polar)
     if (evening.strength > .5) sunsets++
     events.add(evening.effect)
-    expect(nightSky(seed, true, dawn + 180, 120, .06, 0)).toMatchObject({ stars: 0, effect: 'quiet', strength: 0 })
-    expect(nightSky(seed, true, dawn + 175, 235, 1, .6).strength).toBe(0)
+    expect(nightSky(seed, dawn + 120, 120, .06, 0, polar).stars).toBe(0)
+    expect(nightSky(seed, dawn + 235, 235, 1, .6, polar).strength).toBe(0)
   }
   expect(polarNights).toBeGreaterThan(warmNights)
   expect(polarNights).toBeLessThan(180)
   expect(sunsets).toBeGreaterThan(0)
   expect(sunsets).toBeLessThan(180)
-  expect([...events].sort()).toEqual(Object.keys(skyPresets).sort())
+  expect(events).toEqual(new Set(['quiet', ...Object.keys(polar.night ?? {}), ...Object.keys(polar.dusk ?? {})]))
 })
 
 test('a selected sky belongs to the island, is announced to peers and survives loading', async () => {

@@ -1,15 +1,26 @@
 import { Color, Vector2 } from 'three'
 import { expect, test } from 'vitest'
+import { BiomeLook } from '../src/render/biome-look'
+import { DistantLights } from '../src/render/distant-lights'
+import { makeAtmosphere } from '../src/render/environment'
+import { FireEffects } from '../src/render/fire-effects'
 import { GroundMist, groundMistStrength } from '../src/render/ground-mist'
+import { MistFloor } from '../src/render/mist-floor'
 import { Precipitation } from '../src/render/precipitation'
+import { TerrainFog } from '../src/render/terrain-fog'
+import { UnderwaterView } from '../src/render/underwater'
+import { weatherRange } from '../src/render/view-range'
+import { Block } from '../src/world/block-ids'
+import { AREA, HEIGHT, columnIndex } from '../src/world/grid'
+import { World } from '../src/world/world'
 
-test('ground mist follows weather density and uses the existing precipitation cover map', () => {
+test('ground mist follows weather density and shares the precipitation grid origin', () => {
   expect(groundMistStrength(0)).toBe(0)
   expect(groundMistStrength(.28)).toBeLessThan(groundMistStrength(.67))
   expect(groundMistStrength(.86)).toBe(1)
   const precipitation = new Precipitation()
   const mist = new GroundMist(precipitation.ground, { value: new Color() })
-  expect(mist.uniforms.groundMistRoof).toBe(precipitation.ground.rainCeiling)
+  expect(mist.uniforms.groundMistFloor).toBe(precipitation.ground.mistFloor)
   expect(mist.uniforms.groundMistOrigin).toBe(precipitation.ground.rainOrigin)
   mist.update(.7, -3, 2, false)
   const drift = mist.uniforms.groundMistDrift.value
@@ -17,4 +28,49 @@ test('ground mist follows weather density and uses the existing precipitation co
   expect(drift.x).toBeLessThan(0)
   expect(drift.y).toBeGreaterThan(0)
   expect(mist.uniforms.groundMistSteps.value).toBe(3)
+})
+
+test('fog in dry biomes opens a longer view while damp biomes carry more low mist', () => {
+  const look = new BiomeLook()
+  look.update('gipsduenen', 1)
+  const dry = look.fogDensity(.86, 12)
+  const dryLayer = look.groundMist()
+  look.update('nebelwald', 1)
+  const wet = look.fogDensity(.86, 12)
+  expect(dry).toBeLessThan(wet)
+  expect(look.groundMist()).toBeGreaterThan(dryLayer)
+  expect(look.fogDensity(.86, 500)).toBeLessThan(wet)
+  expect(weatherRange(120, 1600, dry).far).toBeGreaterThan(weatherRange(120, 1600, wet).far)
+})
+
+test('fire and distant lights share the current atmospheric range and ground layer', () => {
+  const fog = new TerrainFog(makeAtmosphere(), new UnderwaterView())
+  const fire = new FireEffects(fog.uniforms)
+  const lights = new DistantLights(fog.uniforms)
+  fog.update(16, 147, .21, false, .24, 40, -20)
+  for (const main of [fire, lights]) {
+    const { fogDistances, lowlandMist, viewerExposure } = main.object.material.uniforms
+    expect(fogDistances).toBe(fog.uniforms.fogDistances)
+    expect(fogDistances.value.toArray()).toEqual([16, 147])
+    expect(lowlandMist.value).toBe(.24)
+    expect(viewerExposure.value).toBe(.21)
+  }
+})
+
+test('near ground mist stays below tree canopies and is masked in covered buildings', () => {
+  const world = new World('mist-floor', 'temperate:Test')
+  const mist = new MistFloor(1)
+  const x = 6, z = 4
+  const ground = 1 + Math.max(world.terrain.surface(x, z), world.terrain.waterlineAt(x, z))
+  const roof = ground + 6
+  const data = new Uint16Array(AREA * roof)
+  data[columnIndex(x, roof - 1, z)] = Block.Leaves
+  const revision = world.request(0, 0).revision
+  world.acceptData(0, 0, revision, data, null)
+
+  mist.write(0, world, x, z, roof)
+  expect(mist.texture.image.data?.[0]).toBe(ground)
+  expect(world.set(x, roof - 1, z, Block.Stone)).toBe(true)
+  mist.write(0, world, x, z, roof)
+  expect(mist.texture.image.data?.[0]).toBe(HEIGHT)
 })

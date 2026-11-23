@@ -6,7 +6,7 @@ import { BlockPlacement } from '../src/game/interaction/block-placement'
 import { Inventory } from '../src/game/inventory'
 import { Session } from '../src/game/session'
 import { Block, Item } from '../src/world/blocks'
-import { cellIndex } from '../src/world/grid'
+import { AREA, cellIndex } from '../src/world/grid'
 import type { Vec3 } from '../src/world/grid'
 import { meshColumn, miningSurfaces } from '../src/world/mesher'
 import { raycast } from '../src/world/raycast'
@@ -70,7 +70,8 @@ test('lights follow distant streamed columns and restored block edits', () => {
 
 test('torches contribute smaller merged shapes to chunk geometry', () => {
   const world = new World('light', 'Kiesel')
-  load(world)
+  const chunk = world.request(-1, 0)
+  world.acceptData(-1, 0, chunk.revision, new Uint16Array(AREA * 80))
   world.set(...torch, Block.Torch)
   const mesh = meshColumn(world.meshData(-1, 0)!, [], -1, 0).find(section => section.y === 64)?.land
   expect(mesh?.positions.length).toBeGreaterThan(0)

@@ -6,7 +6,7 @@ import { WATERLINE } from './ocean'
 import { RiverChannel } from './river-channel'
 
 const moist = new Set<IslandBiome>(['alpen', 'temperate', 'birkenhain', 'nadelwald', 'herbstwald', 'nebelwald',
-  'mammutwald', 'mangroven', 'regenwald', 'ebenholzdschungel', 'smaragdtal', 'mondseen', 'frostfjord', 'schlamm', 'sumpf'])
+  'mammutwald', 'mangroven', 'regenwald', 'ebenholzdschungel', 'smaragdtal', 'mondseen', 'frostfjord', 'schlamm', 'sumpf', 'kronenfall'])
 type Ground = (x: number, z: number) => number
 type Reserve = (x: number, z: number, reach: number) => boolean
 const directions = Array.from({ length: 16 }, (_, index) => [Math.cos(index * Math.PI / 8), Math.sin(index * Math.PI / 8)] as const)

@@ -7,7 +7,8 @@ import { RoomStore } from '../server/room-store'
 import type { SaveObjects } from '../server/save-files'
 import type { RoomRecord } from '../src/multiplayer/protocol'
 import { Block } from '../src/world/blocks'
-import { GENERATOR_VERSION, REGIONAL_ISLANDS_VERSION, SNOW_MINERALS_VERSION, cellIndex } from '../src/world/grid'
+import { ARCHITECTURE_VERSION, CROWN_GENERATOR_VERSION, EXPEDITION_GENERATOR_VERSION, FJORD_GENERATOR_VERSION, GENERATOR_VERSION, MOUNTAIN_ASCENT_VERSION,
+  NECROPOLIS_GENERATOR_VERSION, REGIONAL_ISLANDS_VERSION, RIFT_GENERATOR_VERSION, SNOW_MINERALS_VERSION, STEPPE_GENERATOR_VERSION, URBAN_REGION_VERSION, cellIndex } from '../src/world/grid'
 import { packBlockDelta } from '../src/world/voxel-delta'
 
 const directories: string[] = []
@@ -133,7 +134,8 @@ test('refuses to overwrite distinct pre-existing local and S3 worlds with the sa
   expect(restored.read(record.code)?.time).toBe(78)
 })
 
-test.each([REGIONAL_ISLANDS_VERSION, SNOW_MINERALS_VERSION])('startup resets generator %d once and preserves map links and WatchYT profiles', async generator => {
+test.each([REGIONAL_ISLANDS_VERSION, SNOW_MINERALS_VERSION, MOUNTAIN_ASCENT_VERSION, ARCHITECTURE_VERSION,
+  URBAN_REGION_VERSION, EXPEDITION_GENERATOR_VERSION, FJORD_GENERATOR_VERSION, RIFT_GENERATOR_VERSION, NECROPOLIS_GENERATOR_VERSION, STEPPE_GENERATOR_VERSION, CROWN_GENERATOR_VERSION])('startup resets generator %d once and preserves map links and WatchYT profiles', async generator => {
   const bucket = new Bucket()
   const key = record.code + '.json'
   const original = { ...record, generator, islandRevision: 4, width: 2048, depth: 1024, shape: 'atoll',

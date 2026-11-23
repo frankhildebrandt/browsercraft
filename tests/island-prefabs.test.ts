@@ -6,6 +6,8 @@ import { SIZE, cellIndex, chunkOf, columnIndex, localOf, type Vec3 } from '../sr
 import { seedHash } from '../src/world/noise'
 import { WATERLINE } from '../src/world/ocean'
 import { islandPrefabCatalog } from '../src/world/prefabs/island/catalog'
+import { expeditionLandmarks } from '../src/world/prefabs/island/definitions/expeditions'
+import { regionalSites } from '../src/world/prefabs/island/definitions/regional'
 import { IslandPrefab } from '../src/world/prefabs/island/island-prefab'
 import { prefabPalette } from '../src/world/prefabs/island/palette'
 import { PrefabBuilder } from '../src/world/prefabs/island/prefab-builder'
@@ -19,15 +21,22 @@ const { designs } = islandPrefabCatalog
 test('every prefab definition is registered in its placement pool', () => {
   const definitions = import.meta.glob<PrefabDesign>([
     '../src/world/prefabs/island/definitions/*/*/*.ts',
+    '../src/world/prefabs/island/definitions/expeditions/*.ts',
+    '../src/world/prefabs/island/definitions/fjord/*.ts',
+    '../src/world/prefabs/island/definitions/rift/*.ts',
+    '../src/world/prefabs/island/definitions/nebelkrone/*.ts',
+    '../src/world/prefabs/island/definitions/grauweite/*.ts',
+    '../src/world/prefabs/island/definitions/kronenfall/*.ts',
     '!../src/world/prefabs/island/definitions/**/index.ts',
   ], { import: 'default', eager: true })
   const entries = Object.entries(definitions)
   expect(designs).toHaveLength(entries.length)
   expect(new Set(designs)).toEqual(new Set(Object.values(definitions)))
   for (const [path, design] of entries) {
-    const pool = path.includes('/underwater/')
-      ? islandPrefabCatalog.underwater
-      : islandPrefabCatalog.forSite(design.site)
+    const pool = path.includes('/underwater/') ? islandPrefabCatalog.underwater :
+      path.includes('/regional/') ? [...regionalSites.values()].flat() :
+      path.includes('/expeditions/') || path.includes('/fjord/') || path.includes('/rift/') || path.includes('/nebelkrone/') || path.includes('/grauweite/') || path.includes('/kronenfall/') ? Object.values(expeditionLandmarks).flat() :
+      design.landmark ? islandPrefabCatalog.landmarksFor(design.site) : islandPrefabCatalog.forSite(design.site)
     expect(pool).toContain(design)
   }
 })
@@ -99,13 +108,13 @@ test('some seeds leave the island wild, others mix discoveries and keep the dock
       const terrain = new Terrain('Entdecker ' + index, undefined, 512, 'wild', biome)
       counts.add(terrain.prefabs.length)
       for (const p of terrain.prefabs) {
-        if (!p.fit) seen.add(p.design.family)
+        if (!p.fit && !p.design.landmark) seen.add(p.design.family)
         expect(p.minZ > 20 && p.minX <= 16 && p.maxX >= -16).toBe(false)
-        expect(Math.hypot(p.x, p.z)).toBeGreaterThanOrEqual(36)
+        expect(Math.hypot(p.x, p.z)).toBeGreaterThanOrEqual(p.design.site === 'urban' ? 14 : 36)
       }
     }
   }
-  expect(seen).toEqual(new Set(designs.map(design => design.family)))
+  expect(seen).toEqual(new Set(designs.filter(design => !design.landmark).map(design => design.family)))
   expect(counts.has(0)).toBe(true)
   expect(Math.max(...counts)).toBeGreaterThan(5)
 })
@@ -179,7 +188,7 @@ test('a mountain lake holds real water at its own level and has a closed bank', 
 
 test('prefab edits persist as deltas and can remove and restore a distant light', () => {
   const makeWorld = (deltas: Iterable<number> = []) =>
-    new World('alpen', 'Lichtung 2', deltas, undefined, true, undefined, 512, 'wild', 'alpen')
+    new World('alpen', 'Lichtung 2~normal', deltas, undefined, true, undefined, 512, 'wild', 'alpen')
   const world = makeWorld()
   const beacon = world.terrain.prefabs.find(p => p.design.family === 'beacon')!
   expect([beacon.design.id, beacon.x, beacon.y, beacon.z, beacon.rotation]).toEqual(['beacon-1', -162, 30, 60, 1])

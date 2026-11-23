@@ -4,6 +4,7 @@ import { cellCoordinates, cellIndex, inBounds, MAX_ISLAND_WIDTH } from './grid'
 import type { Vec3 } from './grid'
 import { CONSTRUCTION_TILE as SIZE } from './construction-tiles'
 import { miningSurfaces } from './mesher'
+import { planterOffset } from './potted-plants'
 import type { SurfaceMesh } from './mesher'
 import { ATLAS_SIZE, ATLAS_TILES, TILE_STRIDE, faceTile } from './tiles'
 
@@ -68,7 +69,7 @@ export function constructionMesh(coord: Vec3, payload: Float64Array, palette: Ui
     const local: Vec3 = [x - origin[0], y - origin[1], z - origin[2]]
     if (local.some(value => value < 0 || value >= SIZE)) continue
     const kind = blocks[id].render
-    if (kind !== 'opaque' && kind !== 'foliage') {
+    if ((kind !== 'opaque' && kind !== 'foliage') || planterOffset(id, x, y, z, read)) {
       const { land } = miningSurfaces(id, [x, y, z], read)
       if (land) detail(land, local)
       continue
@@ -76,8 +77,9 @@ export function constructionMesh(coord: Vec3, payload: Float64Array, palette: Ui
     for (const axis of axes) {
       const u = (axis + 1) % 3, v = (axis + 2) % 3
       for (const direction of signs) {
-        const other = read(x + (axis === 0 ? direction : 0), y + (axis === 1 ? direction : 0), z + (axis === 2 ? direction : 0))
-        if (blocks[other]?.occludes || (kind === 'foliage' && other === id)) continue
+        const nx = x + (axis === 0 ? direction : 0), ny = y + (axis === 1 ? direction : 0), nz = z + (axis === 2 ? direction : 0)
+        const other = read(nx, ny, nz)
+        if ((blocks[other]?.occludes || (kind === 'foliage' && other === id)) && !planterOffset(other, nx, ny, nz, read)) continue
         const face = axis * 2 + Number(direction > 0)
         const plane = face * planeSize + local[axis] + Number(direction > 0)
         let mask = planes.get(plane)

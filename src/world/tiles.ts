@@ -9,6 +9,7 @@ import { harborFinish } from './harbor-materials'
 import { otherWoods, woodVariant } from './wood-species'
 import { Tile, TreeTile, WoodTile, biomeTile, decorativeTile, doorTile, geologyTile, speciesRingsTile, woodTile } from './atlas-layout'
 import { leafLitter, saplings } from './tree-seeds'
+import { flowingLava, LAVA_STRENGTH } from './lava-level'
 
 export * from './atlas-layout'
 
@@ -38,6 +39,7 @@ class BlockFaceAtlas {
       const cap = block.finish === 'wood' ? speciesRingsTile(block.id) : side
       this.set(block.id, side, cap, cap)
     }
+    for (let level = 1; level <= LAVA_STRENGTH; level++) this.copyFinish(flowingLava(level), Block.Lava)
     for (const block of decorativeBlocks) this.set(block.id, decorativeTile(block.id)!, decorativeTile(block.id, true))
     doorStates.forEach((state, id) => {
       if (state) this.set(id, doorTile(state.kind.index, state.upper))

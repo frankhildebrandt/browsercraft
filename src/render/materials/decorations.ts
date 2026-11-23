@@ -3,7 +3,11 @@ import { decorativeBlocks } from '../../world/decorations'
 import type { DecorationPattern } from '../../world/decorations'
 import { decorativeTile } from '../../world/tiles'
 import { expeditionFinishes } from './expedition-finishes'
+import { discoveryFinishes } from './discovery-finishes'
 import type { DecorationFace, DecorationFinish } from './expedition-finishes'
+import { crownFinishes } from './crown-finishes'
+import { steppeFinishes } from './steppe-finishes'
+import { necropolisFinishes } from './necropolis-finishes'
 import { floraFinishes } from './flora-finishes'
 import { cells, field, fraction, hexColor, noise, shade, tint } from './pattern'
 import type { RGB, Sample } from './pattern'
@@ -24,9 +28,14 @@ function timber(u: number, v: number, id: number, color: RGB): RGB {
   return shade(color, (field(u, v, 9, 74, id) - .5) * 29 + Math.sin(v * 211 + noise(u, v, 8, id) * 2) * 4)
 }
 
+const bookColors: readonly RGB[] = [[119, 51, 52], [43, 82, 91], [145, 108, 59], [81, 61, 99], [68, 100, 72]]
 const finishes: Record<DecorationPattern, DecorationFinish> = {
   ...expeditionFinishes,
+  ...discoveryFinishes,
   ...floraFinishes,
+  ...necropolisFinishes,
+  ...steppeFinishes,
+  ...crownFinishes,
   brick: face => masonry(face, 3, false),
   ashlar: face => masonry(face, 2, true),
   tiles: ({ u, v, color }) => {
@@ -101,6 +110,28 @@ const finishes: Record<DecorationPattern, DecorationFinish> = {
   panel: ({ u, v, id, edge, color }) => {
     const trim = edge < .08 || Math.abs(edge - .19) < .025
     return { color: timber(v, u, id, shade(color, trim ? 26 : -13)), height: trim ? .78 : .39, roughness: .6 }
+  },
+  books: ({ u, v, id, edge, color }) => {
+    const row = fraction(v * 3), spine = Math.floor(u * 11)
+    const frame = edge < .068 || row < .13
+    const gap = seam(u * 11) < .075 || row > .72 + (spine % 4) * .046
+    const strip = row > .56 && row < .62
+    return { color: frame ? timber(u, v, id, color) : gap ? shade(color, -42) :
+      shade(bookColors[(spine + Math.floor(v * 3) * 3) % bookColors.length], strip ? 52 : 0),
+    height: frame ? .8 : gap ? .25 : .62,
+    roughness: .74 }
+  },
+  canvas: ({ u, v, id, edge, color }) => {
+    const yarn = Math.cos(u * 310) * Math.cos(v * 325)
+    const stitching = Math.abs(edge - .065) < .012 && fraction(Math.max(u, v) * 36) < .56
+    const fold = field(u, v, 6, 2, id) - .5
+    return { color: shade(color, (stitching ? 26 : edge < .07 ? -12 : 0) + yarn * 5 + fold * 29),
+      height: stitching ? .72 : .47 + yarn * .05, roughness: .94 }
+  },
+  hay: ({ u, v, id, color }) => {
+    const ties = Math.abs(Math.abs(u - .5) - .23) < .028
+    const fibers = field(u + .13 * v, v, 88, 7, id) - .5
+    return { color: shade(color, ties ? -72 : fibers * 85), height: ties ? .78 : .48 + fibers * .28, roughness: .92 }
   },
   weave: ({ u, v, color }) => {
     const warp = (Math.floor(u * 20) + Math.floor(v * 20)) % 2 === 0

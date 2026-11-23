@@ -24,7 +24,7 @@ import type { State } from '../ui/ui'
 import { biomeName } from '../world/biomes'
 import { ChunkManager } from '../world/chunk-manager'
 import type { ChartPoint, Destination } from '../world/sea-chart'
-import { creativeStatus } from '../world/island-admin'
+import { atmosphereEdit, creativeStatus } from '../world/island-admin'
 import type { IslandAdminCommand, IslandResetSettings } from '../world/island-admin'
 import { SIZE, chunkOf, columnKey, sameCell } from '../world/grid'
 import type { Vec3 } from '../world/grid'
@@ -32,7 +32,7 @@ import { World } from '../world/world'
 import { blendWeather } from '../world/weather'
 import { IslandClock } from './island-clock'
 import type { IslandMoment } from './island-clock'
-import { DAY_LENGTH, timeForSky } from '../world/night-sky'
+import { DAY_LENGTH } from '../world/night-sky'
 import { Sound } from './audio'
 import { InventoryCommands } from './inventory-commands'
 import { FrameStats } from './fps'
@@ -697,7 +697,7 @@ export class App {
       (active.kind === 'online' && !active.online.canAdmin)) return
     const { session } = active
     const { biome, width, depth, shape } = session.world.terrain
-    this.ui.admin.show(session.name, { seed: session.seed, biome, width, depth, shape }, session.time, session.weather.override, session.weather.skyOverride,
+    this.ui.admin.show(session.name, { seed: session.seed, biome, width, depth, shape }, session.island.environment,
       session.mode === 'collect' ? session.temporaryCreative : undefined)
     this.playState.moveTo('admin')
   }
@@ -728,17 +728,15 @@ export class App {
       this.setTemporaryCreative(active, command.enabled)
       this.adminFeedback(creativeStatus(session.temporaryCreative))
     } else {
-      const detail = command.type === 'island-sky' ? 'Himmel übernommen.' :
-        command.type === 'island-time' ? 'Tageszeit übernommen.' : 'Wetter übernommen.'
-      if (command.type === 'island-time') session.time = command.time
-      else if (command.type === 'island-weather') session.weather.setOverride(command.weather)
-      else {
-        session.weather.skyOverride = command.sky
-        session.time = timeForSky(session.time, command.sky)
-        this.ui.admin.setSky(command.sky, session.time)
-      }
-      this.ui.admin.status(detail)
-      active.save.change()
+      const [changes, detail] = atmosphereEdit(command, session.time)
+      session.island.applyAtmosphere(changes)
+      this.ui.admin.updateAtmosphere(changes)
+      this.ui.admin.status('Speichert …')
+      void active.save.flush().then(saved => {
+        if (this.active === active && this.state === 'admin') {
+          this.ui.admin.status(saved ? detail : active.save.notice.text, !saved)
+        }
+      })
     }
   }
 
@@ -1020,15 +1018,22 @@ export class App {
   }
 
   private syncClock({ session, clock }: Pick<OnlineIsland, 'session' | 'clock'>,
-    message: Pick<IslandMoment, 'time'> & Partial<IslandMoment> & Pick<Welcome, 'weatherOverride' | 'skyOverride'>, reset = false) {
-    const sky = message.skyOverride ?? null
-    if (this.state === 'admin' && (session.weather.skyOverride !== sky || Math.abs(session.time - message.time) > .5)) {
-      this.ui.admin.setSky(sky, message.time)
+    message: Pick<IslandMoment, 'time'> & Partial<IslandMoment> & Pick<Welcome, 'weatherOverride' | 'skyOverride' | 'effectOverride'>, reset = false) {
+    const weatherOverride = message.weatherOverride ?? null
+    const skyOverride = message.skyOverride ?? null
+    const effectOverride = message.effectOverride ?? null
+    if (this.state === 'admin') {
+      const { weather } = session
+      this.ui.admin.updateAtmosphere({
+        ...(Math.abs(session.time - message.time) > .5 && { time: message.time }),
+        ...(weather.override !== weatherOverride && { weatherOverride }),
+        ...(weather.skyOverride !== skyOverride && { skyOverride }),
+        ...(weather.effectOverride !== effectOverride && { effectOverride }),
+      })
     }
     const moment: IslandMoment = { time: message.time, weatherTime: message.weatherTime ?? 0, windTravel: message.windTravel ?? [0, 0] }
     session.island.moment = moment
-    session.weather.setOverride(message.weatherOverride ?? null)
-    session.weather.skyOverride = sky
+    session.island.applyAtmosphere({ weatherOverride, skyOverride, effectOverride })
     clock.receive(moment, performance.now(), reset)
   }
 

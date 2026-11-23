@@ -346,6 +346,78 @@ Ein 20 Block tiefes Reservoir füllt durch eine einen Block hohe Öffnung an ein
 
 Ein Dammbruchtest vergleicht bei gleichem Anfangspegel Öffnungen von 1 × 1, 6 × 1 und 6 × 6 Blöcken. Nach fünf simulierten Sekunden hat die größte Öffnung am meisten Wasser übertragen. Das Gesamtvolumen bleibt in allen drei Fällen exakt erhalten. Typprüfung, 432 Tests, beide Produktionsbuilds und die Frostfjord-Szenenprüfung bestanden. [Dammbruchtest](tests/water-flow.test.ts)
 
+## Stadtquartiere, Landbauten und Baumaterialien
+
+Generator 22 registriert 250 Inselentwürfe. Die Tests prüfen die reproduzierbare Platzierung und Variantenwahl, Bauteile über negative Chunkgrenzen, Wohnhäuser auf kleinen Atollen und Archipelen sowie Eingänge und Treppen aller zehn Stadthäuser und Funktionsbauten in vier Ausrichtungen mit der Spielerphysik. Weitere Tests prüfen die sechs Materialserien auf passende Atlasflächen, Rezepte und das Verbinden der Halbblöcke. IndexedDB und der Mehrspielerspeicher wurden beim einmaligen Wechsel von Generator 21 auf 22 geprüft. [Gebäudetests](tests/architecture-prefabs.test.ts) · [Materialtests](tests/architecture-blocks.test.ts)
+
+Die Szenenwerkstatt prüfte das Stadtviertel und die fünf Beispiele für Bauernhof, Scheune, Zeltlager, Denkmal und Gipfelwarte nach je 120 Simulationsschritten. System-WebKit auf macOS zeichnete Straßenansicht, Fassade und Innenraum in 980 × 580 Pixeln sowie die fünf Fundorte in 940 × 560 Pixeln. Die Stadtprobe enthält neun Grundstücke einschließlich Gartenhof und Brunnenplatz. Typprüfung, 539 Tests, beide Produktionsbuilds und `git diff --check` bestanden. [Stadtviertel](scenes/stadtviertel.ts) · [Ländliche Fundorte](scenes/laendliche-fundorte.ts)
+
+## Hafenlandschaften und verbundene Städte
+
+Generator 23 wurde mit 549 Tests, Typprüfung und beiden Produktionsbuilds geprüft. Die Tests vergleichen das Küstenrelief über 20 Alpen-Seeds, prüfen den Straßenanschluss an die Stadtviertel und validieren echte Asphaltvoxel, begehbare Höhenstufen und die Reihenfolgeunabhängigkeit der Chunks. IndexedDB und S3 wurden beim Wechsel von Generator 22 auf 23 geprüft. [Siedlungstests](tests/settlements.test.ts)
+
+System-WebKit renderte zwei Alpenhäfen mit flacher Küste beziehungsweise Felsbucht bei 920 × 540 Pixeln. Die Urban-Probe bei 960 × 560 Pixeln zeigte zwei Orte mit 26 Gebäuden und einer gemeinsamen Landstraße. Die Übersicht benötigte 853.897 Dreiecke und 1.106 Draw Calls, die Straßenansicht 282.180 Dreiecke und 260 Draw Calls. Die Szenenwerkstatt erfasst dabei keine Laufzeit-FPS. [Hafenszene](scenes/hafenrelief.ts) · [Stadtnetz](scenes/stadtnetz.ts)
+
+## Expeditionsbiome und Fundortdichte
+
+Generator 24 bestand Typprüfung, 581 Tests und beide Produktionsbuilds. Die Tests prüfen die Seed-Auswahl, alle 13 regionalen Baupläne als echte Voxel, den unberührten Hafen, die versunkenen Perlenfunde und die Werkbankkette von der geborgenen Sonnenlinse zum neuen Leuchtblock. IndexedDB und S3 wurden beim Wechsel von Generator 23 auf 24 geprüft. [Expeditionstests](tests/expeditions.test.ts) · [Interaktionen](tests/interaction.test.ts)
+
+Die Szenenwerkstatt renderte Bogenmarkt, Perlenhof, Lichterhain, Sonnenlinsengalerie und Wurzelsteigen mit System-WebKit bei 960 × 540 Pixeln. Je Szene waren 81 Chunkspalten geladen und 60 Simulationsschritte ausgeführt. Die Aufnahmen benötigten 108.710 bis 208.056 Dreiecke und 106 bis 128 Draw Calls. [Szenenparameter](scenes/expeditionsfund.ts)
+
+Auf macOS ARM64 mit Node.js 26.12.0 wurden 624 Planungen gemessen, je zwölf Seeds pro neuem Biom und Einstellung auf ovalen Inseln mit 1.024 × 1.024 Blöcken. Der Median lag bei null, einem, elf und 22 Fundorten. Die dichte Einstellung erreichte in dieser Probe 32 Fundorte. Ihre Planungszeit lag bei 1,92 ms im Median und 3,02 ms am 95. Perzentil. Die Zeitmessung erfasst die erste Abfrage der Fundorte samt nötiger Seen- und Flussplanung. Laufzeit-FPS wurden für diese Änderung nicht gemessen.
+
+## Windklamm
+
+Typprüfung, 594 Tests und beide Produktionsbuilds bestanden. Die Fjordtests prüfen den durchgehenden Meeresspiegel vom Fjordkopf bis zur Mündung in fünf Inselformen, Gneis, Hochweiden und Nadelwald in den Worldgen-Daten, die Fundortdichte, die Unterwasserlage des Kettenkais und die Werkbankrezepte. Die Speicherprüfungen decken den Wechsel von Generator 24 auf 25 in IndexedDB und S3 ab. [Fjordtests](tests/fjord.test.ts)
+
+System-WebKit renderte auf macOS ARM64 vier Ansichten bei 1.120 × 630 Pixeln. Das Panorama mit 529 geladenen Chunkspalten und LOD-Qualität „Hoch“ zeigte einen 194 Meter langen Meeresarm. Es umfasste rund 1,22 Millionen Dreiecke und 667 Draw Calls. Die drei Nahaufnahmen mit 121 Chunkspalten und Standard-LOD lagen bei 193.592 bis 553.974 Dreiecken und 119 bis 186 Draw Calls. Die Szene verifizierte alle vier regionalen Fundorte und den Tauchgang. Laufzeit-FPS wurden dabei nicht erfasst. [Prüfszene](scenes/windklamm.ts)
+
+## Rotbruch und Inselatmosphäre
+
+Die Rotbruch-Szene bestätigte fünf regionale Fundorte, Lava in der Brandschlucht und eine 69 Block lange Glutbrücke. Die Tests prüfen begehbare Landungen, lokal auffindbare Rohstoffe und den Funkenflug über offener Lava. IndexedDB und S3 wurden beim Wechsel von Generator 25 auf 26 geprüft. [Rotbruchtests](tests/rotbruch.test.ts) · [Prüfszene](scenes/rotbruch.ts)
+
+Die Atmosphärentests prüfen die automatische Auswahl für alle Biome, die unabhängige Speicherung der drei Einstellungen in IndexedDB und das Laden der Optionen beim Mehrspieler-Beitritt. Zwei lokale WebSocket-Clients prüften den Sync mit dem gebauten Server. Nach einem Serverneustart kamen alle drei gespeicherten Werte zurück. Das Zurückstellen des Umgebungseffekts auf Automatisch ließ die Wetter- und Himmelsauswahl erhalten. [Atmosphärentests](tests/island-atmosphere.test.ts)
+
+System-WebKit zeichnete auf macOS ARM64 elf Ansichten bei 1.120 × 630 Pixeln, darunter Sternennebel und Leuchtsporen über den Mondseen, Perlmuttwolken in der Südsee und Asche mit Funkenflug in Rotbruch. Mit 81 Chunkspalten lagen die zehn Automatik- und Vergleichsaufnahmen bei 73.139 bis 218.866 Dreiecken und 66 bis 117 Draw Calls. Die Rotbruch-Nahaufnahme mit 121 Spalten benötigte 170.732 Dreiecke und 154 Draw Calls. Die Werkstatt erfasst keine Laufzeit-FPS. Typprüfung, 607 Tests, beide Produktionsbuilds und `git diff --check` bestanden. [Atmosphärenszene](scenes/insel-atmosphaere.ts)
+
+## Nebelkrone
+
+Generator 27 bestand die Typprüfung, 615 Tests und beide Produktionsbuilds. Die Tests prüfen die Seed-Auswahl, Fundorte auf kleinen Inseln, die Startressourcen, die Rezepte sowie den synchronisierten Grabdunst, Irrlichter und beide neuen Himmelsereignisse. Die Spielerphysik läuft von der Treppe bis in die erhöhte Abtei und hinab in die trockene Gruft. Die Abtei hält nach 120 Simulationsschritten. Die Speicherprüfungen decken den einmaligen Wechsel von Generator 26 auf 27 in IndexedDB und S3 ab. [Biomtests](tests/nebelkrone.test.ts)
+
+System-WebKit zeichnete auf macOS ARM64 fünf Ansichten mit je 81 geladenen Chunkspalten bei 1.120 × 630 Pixeln. Sichtbar waren die Abtei mit Grablichthimmel und Irrlichtern, die grün beleuchtete Gruft sowie die Korona über der Abtei. Die Aufnahmen lagen bei 69.170 bis 151.086 Dreiecken und 75 bis 130 Draw Calls. Laufzeit-FPS wurden dabei nicht erhoben. [Prüfszene](scenes/nebelkrone.ts)
+
+## Grauweite
+
+Typprüfung, 623 Tests und beide Produktionsbuilds bestanden. Die Tests prüfen trockene Steppenflächen und grüne Quellufer, begehbare Rippenbögen nach 120 Simulationsschritten, den Aufstieg auf die Kalkgratwarte, den über Wasser stehenden Pfahlbau, den vollständig versunkenen Wellenhof, die Materialrezepte und den einmaligen Wechsel von Generator 27 auf 28 in IndexedDB und S3. [Biomtests](tests/grauweite.test.ts)
+
+System-WebKit auf macOS ARM64 zeichnete alle fünf Fundorte des Seeds `grauweite:Windbecken 0~reich` bei 1.120 × 630 Pixeln. Mit 72 bis 81 geladenen Chunkspalten umfassten die Ansichten 108.791 bis 154.101 Dreiecke und 123 bis 142 Draw Calls. Laufzeit-FPS wurden dabei nicht gemessen. [Prüfszene](scenes/grauweite.ts)
+
+## Kronenfall
+
+Typprüfung, 632 Tests und beide Produktionsbuilds bestanden. Die Tests prüfen die Seed-Auswahl, Startressourcen, Flussmündung und Hafen, sechs regionale Fundorte, den Aufstieg vom Gelände bis in den Burghof und den Abstieg zur Zisterne. Im Test bleiben die Wasserbecken, die Kapellenfenster und die Gerstenreihen nach 120 Simulationsschritten intakt. Weitere Tests prüfen Texturen, Rezepte und die einmalige Neugenerierung von Generator 28 auf 29 in IndexedDB und im S3-Speicherpfad. [Biomtests](tests/kronenfall.test.ts)
+
+System-WebKit zeichnete auf macOS ARM64 sieben Ansichten bei 1.120 × 630 Pixeln mit jeweils 81 geladenen Chunkspalten. Die Ansichten umfassten 84.707 bis 152.763 Dreiecke und 74 bis 119 Draw Calls. Laufzeit-FPS wurden dabei nicht gemessen. [Prüfszene](scenes/kronenfall.ts)
+
 ## Grenzen der Abnahme
 
 Chrome, Firefox und Safari sowie die Wiedergabe über physische Lautsprecher bleiben offen. Die ursprüngliche Browserabnahme wechselte nach zwei Zeitüberschreitungen des T3-Snapshots zu Edge. Vite meldet für das größte minifizierte JS-Bundle seine 500-kB-Größenwarnung. Das Bundle liegt bei rund 875 kB beziehungsweise 253 kB gzip-komprimiert.
+
+## Regionale Fundorte in Generator 30
+
+Die Generatorprüfung fand alle 112 Entwürfe auf Inseln der jeweils zugehörigen 56 Biome. Sie prüft die drei Bauvarianten je Entwurf, die 56 Werkbankrezepte, die Übereinstimmung von Fernansicht und Blockdaten an repräsentativen Stellen und freie Durchgänge in den Riffbögen. Im Mondsee liegt der geprüfte Bau vollständig unter dem Wasserspiegel eines höher gelegenen Süßwassersees. Die Speicherprüfungen decken die einmalige Neugenerierung von Generator 29 auf 30 in IndexedDB und im S3-Speicherpfad ab. [Regionale Tests](tests/regional-biomes.test.ts)
+
+Acht Ansichten wurden mit System-WebKit auf macOS ARM64 bei 1.120 × 630 Pixeln gerendert und gesichtet. Jede Szene lädt 49 Chunkspalten einer 768 × 768 großen Insel und berechnet vor der Aufnahme 120 Simulationsschritte. Die Einzelbilder enthielten 40.368 bis 228.180 Dreiecke sowie 66 bis 133 Draw Calls. Die Szene lässt sich etwa mit `npm run scene -- biom-fundorte --set biom=mondseen --set ort=reef` reproduzieren. Für Laufzeit-FPS ist ein interaktiver Benchmark erforderlich. [Prüfszene](scenes/biom-fundorte.ts)
+
+Typprüfung, 640 Tests, beide Produktionsbuilds und `git diff --check` bestanden. Vite weist weiterhin auf zwei Client-Bundles mit mehr als 500 kB vor gzip hin.
+
+## Lavafluss und Abkühlung
+
+Die neun neuen Tests prüfen die langsamere Abwärtsbewegung, den Durchfluss über Chunkgrenzen, die endliche Lavamenge nach dem Laden, die drei Gesteinsprodukte, den Erhalt angrenzenden und verdrängten Wassers, die Platzierung im Kreativmodus, Server-Blockereignisse auf einem Client mit noch ungeladener Chunkspalte und übereinstimmende Eckhöhen an Meshgrenzen. Typprüfung, 649 Tests, beide Produktionsbuilds und `git diff --check` bestanden.
+
+Die Szenenwerkstatt prüfte den Lavakanal nach 55 Simulationsschritten. Alle drei Gesteinsprodukte erschienen und die vom Wasser getrennte Lavaprobe behielt ihre 24 Volumeneinheiten. System-WebKit zeichnete auf macOS ARM64 ein Einzelbild mit 1.120 × 630 Pixeln, 24.656 Dreiecken und 19 Draw Calls. Die Rotbruch-Szene bestätigte außerdem ihren generierten Lavastreifen und die Glutbrücke. [Lavakanal](scenes/lavakanal.ts) · [Lavatests](tests/lava-flow.test.ts)
+
+## Nebel über Detailblöcken und Fern-LOD
+
+Die Sichtprüfung in System-WebKit auf macOS ARM64 deckte Kronenfall, Nebelkrone bei Nacht, Frostfjord bei Schneesturm, Südsee bei Nebelregen, Aschelande und Alpen ab. Die Kronenfall-Szene zeigt dieselbe Kameraposition bei klarer Sicht, Wetternebel und reinem Bodennebel. Drei gesetzte Leuchtblöcke verteilen sich auf unterschiedliche Entfernungen. Die Höhlenprobe zeigt die beleuchtete Innenwand und den Nebel auf der gegenüberliegenden Felswand. Die 1.120 × 630 großen Einzelbilder umfassten 14 bis 149 Draw Calls und rund 44.000 bis 138.100 Dreiecke. In der Alpenprobe ist an derselben steilen LOD-Kante sowohl im Nebel als auch bei klarer Sicht ein schmaler Geometriespalt sichtbar. [Biomnebel](scenes/biom-nebel.ts) · [Höhlenöffnung](scenes/nebelkante.ts)
+
+Typprüfung, 652 Tests, Client- und Serverbuild sowie `git diff --check` bestanden. Die gezielten Tests prüfen den klimabhängigen Sichtbereich, gemeinsame Nebelwerte für Feuer und Fernlichter und den Bodennebel unter Baumkronen und Gebäudedächern. [Nebeltests](tests/ground-mist.test.ts)

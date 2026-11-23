@@ -1,7 +1,7 @@
 import type { IslandPrefab } from './island-prefab'
 import type { PrefabProfile } from './prefab-profile'
 
-export type PrefabSite = 'field' | 'forest' | 'mountain' | 'shore' | 'shallows' | 'reef'
+export type PrefabSite = 'field' | 'forest' | 'mountain' | 'shore' | 'shallows' | 'reef' | 'urban'
 type PrefabShape = (prefab: IslandPrefab) => void
 
 export interface PrefabDesign {
@@ -13,6 +13,7 @@ export interface PrefabDesign {
   readonly profile: PrefabProfile
   /** Starting offset in the biome's trim cycle. */
   readonly trimOffset: number
+  readonly landmark?: true
   readonly shape: PrefabShape
 }
 

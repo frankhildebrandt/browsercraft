@@ -1,0 +1,12 @@
+import { Block } from '../../../../../block-ids'
+import { defineLandmark } from '../../../parts/building/landmark'
+
+export default defineLandmark({ id: 'urban-speicher', name: 'Güterspeicher mit Ladehof', site: 'urban', family: 'town-industry',
+  size: [8, 7], levels: 2, storey: 5, finish: 'brick', facades: ['Werkstatttore'], roofs: ['Sägezahn', 'Walmdach'],
+  interior: ['Lager'] }, (p, { l, trim }) => {
+  for (const x of [-5, 5]) {
+    p.post(x, 0, l + 3, trim)
+    p.box(x, 1, l + 3, x, 2, l + 3, Block.FreightCrate)
+    p.box(x, 4, l, x, 4, l + 2, Block.IronCasement)
+  }
+})

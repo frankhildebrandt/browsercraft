@@ -1,4 +1,5 @@
 import { expect, test } from 'vitest'
+import { craftRecipe, recipes } from '../src/game/crafting'
 import { InteractionSystem } from '../src/game/interaction'
 import { INVENTORY_SIZE, STACK_LIMIT } from '../src/game/inventory'
 import { Session } from '../src/game/session'
@@ -59,6 +60,22 @@ test('forage can be harvested by hand, stacks, and stays intact when the invento
   expect(session.world.read(0, 26, 0)).toBe(Block.Air)
   expect(session.inventory.slots[0]).toEqual({ id: food.item, count: 3 })
   expect(notices).toContain('Oliven eingesammelt.')
+})
+
+test('an expedition lens yields its prism and the same prism can build a new lamp at a bench', () => {
+  const { session, notices, set, action } = setUp('collect')
+  set(0, 26, 0, Block.Sunlens)
+  action('mine', 30)
+  expect(session.world.read(0, 26, 0)).toBe(Block.Air)
+  expect(session.inventory.count(Item.Sunprism)).toBe(1)
+  expect(session.inventory.count(Block.Sunlens)).toBe(0)
+  expect(notices).toContain('Sonnenprisma eingesammelt.')
+  session.inventory.add(Item.CopperIngot, 1)
+  const recipe = recipes.find(recipe => recipe.result.id === Block.Sunlens)!
+  expect(craftRecipe(session.inventory, recipe, 1)).toMatch(/Werkbank/)
+  expect(craftRecipe(session.inventory, recipe, 1, 'bench')).toBe('')
+  expect(session.inventory.count(Item.Sunprism)).toBe(0)
+  expect(session.inventory.count(Block.Sunlens)).toBe(1)
 })
 
 test('seam placement updates the neighboring world cell and protects the player body', () => {

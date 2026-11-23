@@ -34,7 +34,7 @@ function makePattern() {
 }
 
 export const groundMistShader = `
-  uniform sampler2D groundMistRoof;
+  uniform sampler2D groundMistFloor;
   uniform sampler2D groundMistPattern;
   uniform vec2 groundMistOrigin;
   uniform vec2 groundMistDrift;
@@ -52,10 +52,10 @@ export const groundMistShader = `
     for (int i = 0; i < 6; i++) {
       if (i >= groundMistSteps) break;
       vec3 p = eye + stride * (float(i) + 0.5);
-      vec2 roofUV = (p.xz - groundMistOrigin) / ${PRECIPITATION_GRID}.0;
-      float edge = max(abs(roofUV.x - 0.5), abs(roofUV.y - 0.5));
+      vec2 floorUV = (p.xz - groundMistOrigin) / ${PRECIPITATION_GRID}.0;
+      float edge = max(abs(floorUV.x - 0.5), abs(floorUV.y - 0.5));
       if (edge >= 0.5) continue;
-      float fromGround = p.y - texture2D(groundMistRoof, roofUV).r;
+      float fromGround = p.y - texture2D(groundMistFloor, floorUV).r;
       if (fromGround <= 0.0 || fromGround >= 3.4) continue;
       vec2 drifted = p.xz - groundMistDrift + vec2(p.y * 1.35, p.y * 0.72);
       float cloudBand = texture2D(groundMistPattern, drifted / ${TILE_PERIOD}.0).r;
@@ -66,13 +66,13 @@ export const groundMistShader = `
   }
 `
 
-/** Sample short view rays over the shared roof map to keep mist low and outdoors. */
+/** Sample short view rays over the natural floor, excluding covered cells. */
 export class GroundMist {
   readonly uniforms
 
   constructor(ground: Precipitation['ground'], color: { value: Color }) {
     this.uniforms = {
-      groundMistRoof: ground.rainCeiling,
+      groundMistFloor: ground.mistFloor,
       groundMistOrigin: ground.rainOrigin,
       groundMistColor: color,
       groundMistPattern: { value: makePattern() },

@@ -25,7 +25,7 @@ export class PrefabBuilder {
     part(frame, options)
   }
 
-  private world(x: number, y: number, z: number): Vec3 {
+  world(x: number, y: number, z: number): Vec3 {
     const [wx, wy, wz] = this.origin
     switch (this.rotation) {
       case 1: return [wx - z, wy + y, wz + x]

@@ -6,15 +6,17 @@ import { BlockType } from '../block-type'
 import type { LightEmission } from '../light'
 
 export const decorationCategories = {
-  wood: 'Holz & Flechtwerk', stone: 'Stein & Relief', ceramic: 'Keramik & Fliesen', metal: 'Metall & Gitter',
+  wood: 'Holz & Flechtwerk', masonry: 'Massivblöcke', stone: 'Stein & Relief', ceramic: 'Keramik & Fliesen', metal: 'Metall & Gitter',
   interior: 'Inneneinrichtung', garden: 'Garten & Wege', light: 'Laternen', shore: 'Küste & Riff',
+  ornaments: 'Ornamente & Stuck', rural: 'Hof & Zeltlager',
 } as const
 export type DecorationCategory = keyof typeof decorationCategories
 export type DecorationPattern = 'brick' | 'ashlar' | 'tiles' | 'relief' | 'glaze' | 'rosette' | 'mosaic' |
   'metal' | 'pillar' | 'polished' | 'terrazzo' | 'roof' | 'parquet' | 'boards' | 'panel' | 'weave' |
   'rug' | 'seat' | 'planter' | 'soil' | 'mossStone' | 'lattice' | 'lantern' |
   'coral' | 'polyps' | 'shell' | 'rope' | 'fungus' | 'compass' | 'signal' |
-  'fronds' | 'lanternweed' | 'starwort' | 'moonbell' | 'veil' | 'glowMoss'
+  'fronds' | 'lanternweed' | 'starwort' | 'moonbell' | 'veil' | 'glowMoss' | 'books' | 'canvas' | 'hay' |
+  'sunCourse' | 'tideInlay' | 'stormRivets' | 'rimeveins' | 'rootBraid' | 'lens' | 'fjordKnot' | 'riftChisel' | 'sulfurVeins' | 'boneCarving' | 'witchlight' | 'runicInlay' | 'limestoneRib' | 'springMosaic' | 'wovenSteppe' | 'saltCrystal' | 'brokenCrown' | 'courtSetts' | 'brambleBadge' | 'wardLight'
 
 interface DecorationOptions {
   category: DecorationCategory
@@ -24,8 +26,11 @@ interface DecorationOptions {
   solid?: boolean
   fuel?: boolean
   aquatic?: boolean
+  plantingSurface?: number
+  rootsOnPlanter?: boolean
   light?: LightEmission
   harvestByHand?: boolean
+  drop?: number
   output?: number
   ingredients?: ReadonlyArray<readonly [id: number, count: number]>
 }
@@ -45,9 +50,10 @@ export class DecorativeBlock extends BlockType {
       ? { render: 'opaque' }
       : { render: 'furniture', box: isBoxParts(shape) ? enclosingBox(shape) : undefined, parts: shape }
     super(id, name, color, options.harvestByHand ? .24 : fuel ? .46 : 1, {
-      ...geometry, solid: options.solid, occludes: !shape && pattern !== 'lattice',
+      ...geometry, solid: options.solid, drop: options.drop, occludes: !shape && pattern !== 'lattice',
       tier: fuel || options.harvestByHand ? 0 : 1, preferredTool: fuel ? 'axe' : undefined,
       burnTicks: fuel ? 20 : undefined, light: options.light, aquatic: options.aquatic,
+      plantingSurface: options.plantingSurface, rootsOnPlanter: options.rootsOnPlanter,
     })
     this.category = category
     this.pattern = pattern

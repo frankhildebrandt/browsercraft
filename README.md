@@ -38,6 +38,8 @@ npm run scene -- inselstart
 npm run scene -- detailgrat --set sichtweite=16
 npm run scene -- regionalalpen --set format=quadrat
 npm run scene -- schneefall
+npm run scene -- stadtviertel --set seed=0
+npm run scene -- laendliche-fundorte --set ort=zelte
 ```
 
 Die Bilder liegen unter `artifacts/scenes/<szenenname>/`. Die zugehörige `scene.json` enthält Seed, Chunkbereich, Parameter, Kameras, Messwerte und die tatsächlich aufgenommenen Bilder. `--out <ordner>` hält Varianten getrennt. Mit `--size 1280x720` setzt du die Auflösung. Pro Aufruf teilen sich alle Kameras Texturen und Chunkmeshes.
@@ -82,7 +84,29 @@ Klicke auf das Meer, um einen Kurs in Grad zu wählen. Die Karte zeichnet ab der
 
 Der Seed bestimmt Landfläche, Küstenform und den Bootssteg. Jede Insel hat einen Hafen mit eigener Plattformform und wechselnden Materialien. Am Zugang stehen Rundbögen, Giebeltore, Tore mit Doppelbalken, Arkaden oder Wachtürme. Manche Anleger tragen Möwen oder Laternenfiguren auf Sockeln. Der Anlegebereich und die Fahrrinne sind vor Bebauung geschützt. Die Durchgänge lassen Platz über den Spielfiguren, und am Spawn bleibt der Deckbereich nach oben frei.
 
-Der Generator wählt aus 224 Entwürfen für Bauwerke und natürliche Fundorte. Dazu gehören Riffe, Wracks, Pfahlhäuser, Waldruinen, Hochsitze, Felsentore und Gipfelwarten. Das Biom beeinflusst die Auswahl und Baustoffe. Seed und Standort variieren Größe, Ausrichtung und Details. Bei sechs Entwürfen können sich auch Dachform, Grundriss oder die Anordnung von Bauteilen ändern. Manche Inseln bleiben wild, andere haben mehrere Fundorte. Geeignete Hänge und Hochflächen können eigene Bergseen mit schwimmbarem Wasser oberhalb des Meeres enthalten. Jeder Entwurf enthält seine konkreten Bauanweisungen in einer eigenen Datei. [Prefab-Verzeichnis](src/world/prefabs/island/definitions)
+Der Generator wählt aus 398 Entwürfen für Bauwerke und natürliche Fundorte. Er kann eine Insel unberührt lassen, einen einzelnen Fundort platzieren, mehrere Fundorte verstreuen oder weite Teile erschließen. Auf einer unberührten Insel bleibt der Bootssteg als Zugang erhalten. Starte am Steg eine Expedition oder wähle beim Zurücksetzen in der **Inselverwaltung** die gewünschte **Fundortdichte**. Die Seed-Endungen `~wild`, `~vereinzelt`, `~normal` und `~reich` funktionieren auch beim direkten Erstellen einer Welt. [Prefab-Verzeichnis](src/world/prefabs/island/definitions)
+
+In den Flutgärten kannst du zu Perlenhöfen tauchen. Auf Windnadeln und im Nordwerk führen Ausflüge zu Wetterwarten und Speichern. Im Dämmerhain wachsen Glutsporlinge zwischen alten Pfaden, in der Wurzelwildnis führen Holzstufen zu erhöhten Plattformen. Die 13 neuen Biome bringen regionale Nahrung, Materialien und Bauweisen mit. Sonnenlinsen, Perlennester und Kobaltfahnen lassen sich von Hand bergen. Aus den Funden entstehen an der Werkbank neue Linsen, Flutmosaik und Sturmkupferblech. [Expeditionsszene](scenes/expeditionsfund.ts)
+
+**Windklamm** ist ein Fjordbiom mit offenem Meerzugang, Felswänden, Lärchenwäldern und goldgrünen Hochweiden. Schnee bleibt meist den höchsten Flanken vorbehalten. In den Landebuchten kann eine Teerholzwerft stehen, hoch über dem Wasser eine Windwehr oder eine Signalwarte. Mit etwas Glück findest du beim Tauchen den versunkenen Kettenkai. Fjordquader, Teerholzbohlen, Flechtbandsteine und Windlaternen sind an der Werkbank herstellbar. Für die gezeigte Insel wähle in der Inselverwaltung 1.024 × 1.024 Blöcke, die Form **Oval** und den Seed `windklamm:Kaltwasser~reich`. [Windklamm-Prüfszene](scenes/windklamm.ts)
+
+**Rotbruch** ist eine rote Ödnis mit verzweigten Lavaspalten, kargen Tafelbergen und seltenen Akazien. Im Sammelmodus findest du Glutdornschoten und versteinerte Rippen. Aus Narbenfels, Glasschutt, Schwefel und Obsidian fertigt die Werkbank Schlackenziegel, Brandgratreliefs und grün leuchtendes Schwefelglas. Die Expedition kann zur Schlackenfeste, zu Grünbrandöfen, zum Rippenfeld oder zur Gespaltenen Brandnadel führen. Eine Glutbrücke entsteht, wenn der Generator zwei begehbare Landungen über derselben Lavaspalte findet. Das Beispiel nutzt **Oval**, **1.024 × 1.024 Blöcke** und `rotbruch:Schlackentor 5~reich`. [Rotbruch-Prüfszene](scenes/rotbruch.ts)
+
+**Nebelkrone** ist ein dunkles Inselmoor aus Grautorf, Grabschiefer und Bleichkies. Je nach Seed und Fundortdichte findest du die Schwebende Abtei, die Arkaden der Stille, eine Versunkene Gruft oder die Irrlichtwarte. Die Abtei steht über dem Moor auf schmalen Pfeilern. Ihre breite Treppe und die Gruft lassen sich im Sammelmodus zu Fuß erkunden. Grabschiefer, Bleichkies, Quarz und Leuchtkristalle liefern die Zutaten für das Kryptenmauerwerk, den Knochenfries, Irrlichtglas, Gratpfeiler, Runenpflaster und Kryptentreppen. Nebelbeeren wachsen im Moor. Für alle vier Fundorte wähle **Oval**, **512 × 512 Blöcke** und `nebelkrone:Glockenmoor 1~reich`. [Nebelkrone-Prüfszene](scenes/nebelkrone.ts)
+
+**Grauweite** ist eine graue Kalksteppe mit rauer Muschelküste. An echten Süßwasserseen wechselt der Steppenstaub zu grünem Quellrasen mit Akazien und Dornbirnen. Fossile Kalkrippen bilden die Rippenrast. Je nach Seed und Fundortdichte stehen außerdem ein Quellgarten, eine Kalkgratwarte, eine Salzhütte auf Pfählen oder ein versunkener Wellenhof auf der Insel. Aus den regionalen Materialien entstehen unter anderem Windkalkquader, Quellmosaik, Windtuch und Salzlaternen. Die Wetterautomatik mischt trockenen Dunst und Sandböen mit Küstenwind. Alle fünf Fundorte findest du mit **Oval**, **512 × 512 Blöcken** und `grauweite:Windbecken 0~reich`. [Grauweite-Prüfszene](scenes/grauweite.ts)
+
+**Kronenfall** verbindet niedrige Ahornrücken, karge Brachen und nasse Senken mit den Ruinen eines alten Königreichs. Zur Feste Dornkrone gehören ein begehbares Tor, ein Hof und ein offener Thronsaal. Daneben können die Kapelle der stillen Ernte, der Brachenhof mit erntbarer Graugerste, die Zisterne am alten Markt, das Uferzollhaus Grauwehr und ein verwilderter Wegschrein entstehen. Kronenquader, Hofpflaster, Dornwappen, Wachtlaternen, Pilgerfenster und Kronenstufen lassen sich an der Werkbank herstellen. Für alle sechs Fundorte wähle **Oval**, **768 × 768 Blöcke** und `kronenfall:Dornmark 0~reich`. [Kronenfall-Prüfszene](scenes/kronenfall.ts)
+
+Auf großen Urban-Inseln wächst das Straßennetz des Hauptorts. Je nach Seed finden bis zu vier weitere Orte Platz. Wo das Gelände eine trockene Verbindung zulässt, führen asphaltierte Landstraßen von einem Ortsnetz ins nächste. Auf Gebirgsinseln kann der Steg an einer flachen Küste, sanften Hügeln, einer Talbucht oder einer Felsbucht liegen. Die F3-Anzeige nennt den Küstentyp beziehungsweise die Anzahl der Orte und Landstraßen.
+
+Alle 56 Biome haben in Generator 30 je zwei zusätzliche regionale Fundorte und einen passenden Werkbankblock. In den Alpen stehen Schutzhütten und Gratwarten, im Mittelmeerraum Terrassen mit einem Presshaus, im Regenwald Kronenstege und in Urban ein Lagerhaus mit Ladebuchten. Im Mondsee liegen begehbare Uferbauten und betauchbare Ruinen mit Leuchtpflanzen. [Regionale Fundorte](src/world/prefabs/island/definitions/regional) · [Materialien](src/blocks/definitions/decoration/regional)
+
+Die Wetterautomatik unterscheidet unter anderem Monsunwälder, salzige Dünen, alpine Grate und stürmische Küsten. Generator 30 erzeugt beim Laden ältere Inseln gemäß der bestehenden Entwicklungsregel neu. Dabei werden ihre Bauten und Inventare zurückgesetzt. [Biomklima](src/world/biome-atmosphere.ts)
+
+Der Name eines größeren Fundorts erscheint beim Betreten im HUD. Mit **F3** siehst du zusätzlich die Fundortdichte, die Anzahl der Orte und die Konfiguration des aktuellen Bauwerks. Seed und Bauplatz beeinflussen Fassaden, Dachformen, Baustoffe, Innenräume und einzelne Bauteile. [Stadtviertel](scenes/stadtviertel.ts) · [Ländliche Fundorte](scenes/laendliche-fundorte.ts)
+
+Im Kreativkatalog findest du unter **Massivblöcke**, **Treppen** und **Halbblöcke** sechs aufeinander abgestimmte Materialserien aus Klinker, Ziegel und Quaderstein. Zwei Halbblöcke desselben Materials lassen sich zu einer vollen Zelle verbinden. Stuckgesims, Rosette, Schlussstein und Bronzemedaillon stehen unter **Ornamente & Stuck**. Unter **Hof & Zeltlager** findest du Heuballen und Zelttuch. Zwei passende schräge Zeltplanen findest du unter **Dachblöcke**. Die Werkbank bietet Rezepte für die Materialien, Bauformen und Ornamente. Bücherregale und Frachtverschläge lassen sich an Fundorten bergen oder im Kreativkatalog auswählen.
 
 Korallen, Perlmuscheln, Waldporlinge, Vermessungssteine und versteinerte Muschelreliefs findest du im Sammelmodus an Fundorten. Taurollen, Bakenfeuer, Schnitzpfähle, salzgebleichte Planken und Windrosenmosaike kannst du auch an der Werkbank fertigen. Alle elf Blöcke stehen im Kreativkatalog.
 
@@ -96,13 +120,13 @@ Im Mehrspieler wird beim Besuch einer früheren Survival-Insel ein alter Inselbe
 
 ### Inselverwaltung
 
-Öffne **Pause → Adminmenü**, um Tageszeit, Wetter und Himmel einzustellen. Wetter und Himmel haben jeweils einen Automatikmodus. Bei einem gewählten Himmelsereignis springt die Uhr bei Bedarf in die passende Nacht oder Abenddämmerung. Im Mehrspieler übernehmen alle auf der Insel dieselben Einstellungen. Sie bleiben beim Speichern und Laden erhalten.
+Öffne **Pause → Adminmenü**, um Tageszeit, Wetter, Himmel und Umgebungseffekte einzustellen. Neue Inseln starten bei Wetter, Himmel und Effekten jeweils auf **Automatisch**. Jede der drei Auswahlen lässt sich separat ändern. Bei einem gewählten Himmelsereignis springt die Uhr bei Bedarf in die passende Tageszeit. Im Mehrspieler übernehmen alle auf der Insel dieselben Einstellungen. Sie bleiben beim Speichern und Laden erhalten.
 
 Auf einer Survival-Insel schaltet **Temporäres Creative** nur deinen Charakter auf freies Bauen um. Du kannst fliegen, sofort abbauen und unbegrenzt Materialien aus dem Katalog verwenden. Beim Ausschalten kehrst du zu deinem Survival-Inventar zurück. Bauten bleiben gespeichert. Inselwechsel, Zurücksetzen, Neuladen und eine neue Mehrspieler-Verbindung beenden den Modus.
 
 Wähle Seed, Biom, Größe und Form der Insel. **Zufällig** füllt das Seed-Feld mit einem Vorschlag. Erst **Insel zurücksetzen** erzeugt die Insel mit den gewählten Einstellungen neu. Bauten, Geländeänderungen, platzierte Kisten samt Inhalt und Feuer gehen dabei verloren. Inselname, Routen und getragene Inventare bleiben erhalten. Alle verbundenen Spieler landen am neuen Bootssteg. Gespeicherte Positionen dieser Insel beginnen dort ebenfalls neu.
 
-**Zufällige Insel** würfelt Seed, Biom, Größe, Form, Tageszeit, Wetter und Himmel zusammen aus. Prüfe oder ändere den Vorschlag und bestätige dann **Insel zurücksetzen**, um alle Werte gemeinsam zu übernehmen.
+**Zufällige Insel** würfelt Seed, Biom, Größe, Form und Tageszeit aus. Die Vorschläge starten mit automatischem Wetter, Himmel und Effekten für das neue Biom. Prüfe oder ändere den Vorschlag und bestätige dann **Insel zurücksetzen**, um alle Werte gemeinsam zu übernehmen.
 
 Im Einzelspieler steht das Menü in jedem Spielstand zur Verfügung. Im Mehrspieler verwaltet die Person, die eine Insel angelegt oder entdeckt hat, diese Insel. Für bestehende Inseln ohne gespeicherten Besitzer kann der Server über `WUERFELWILD_ADMIN_DISCORD_IDS` eine kommagetrennte Liste von Discord-Benutzer-IDs mit inselübergreifenden Adminrechten hinterlegen. Die Rechte werden mit dem bestätigten WatchYT-Konto abgeglichen.
 
@@ -159,7 +183,7 @@ Alle 30 Biome enthalten dieselben 17 mineralischen Rohstoffe. Die Adern liegen i
 
 Aus jedem Stamm entstehen drei Bretter seiner Holzart. Eiche, Birke, Lärche, Mammutbaum, Mangrove, Akazie, Zeder, Ahorn und Ebenholz haben eigene Farben und Maserungen. Die Holzart geht beim Herstellen auf Stäbe, Werkzeuggriffe, Werkbänke, Kisten, Bauteile und passende Dekorationen über. Verlangt ein Holzrezept Bretter und Stäbe, müssen beide aus derselben Holzart stammen. Die Varianten und Lava sind im Kreativkatalog verfügbar.
 
-Vulkan, Basaltwüste und Aschelande erzeugen Lavabecken mit animierter Glut. Die Lava bleibt in ihren Zellen. Im Sammelmodus verursacht Berührung Schaden. Erreicht die Gesundheit null, kehrst du mit deinem Rucksack zum Startpunkt zurück.
+Vulkan, Basaltwüste und Aschelande erzeugen Lavabecken mit animierter Glut. Lava fließt langsam bergab und verteilt sich in freien Zellen. Beim Kontakt mit Wasser wird aus stehender Lava Obsidian. Fließende Lava erstarrt an tiefem Wasser zu Basalt und an flachem Wasser zu Naturstein. Im freien Bauen kannst du Wasser direkt auf eine anvisierte Lavazelle setzen. Im Sammelmodus verursacht Berührung Schaden. Erreicht die Gesundheit null, kehrst du mit deinem Rucksack zum Startpunkt zurück. [Prüfszene](scenes/lavakanal.ts)
 
 ### Schmelzofen und Metallwerkzeuge
 
@@ -167,17 +191,23 @@ Baue den Schmelzofen aus acht Natursteinen an der Werkbank und platziere ihn. Re
 
 Schmiede an der Werkbank aus Kupfer-, Eisen- oder Titanbarren und zwei Holzstäben eine Spitzhacke, Axt oder Schaufel. Spitzhacke und Axt brauchen drei Barren, die Schaufel einen. Metallwerkzeuge bauen schneller ab als Steinwerkzeuge. Titan ist die schnellste Stufe.
 
-### Wetter und Nachthimmel
+### Wetter, Himmel und Umgebungseffekte
 
-Das Wetter wechselt automatisch. Das HUD zeigt die aktuelle Lage. Möglich sind unter anderem klarer Himmel, leichte oder dichte Bewölkung, Nebel, leichter und starker Regen, Monsun, Gewitter und Schnee. Die Muster mischen Nebelregen, Schneeregen, Schneestürme und Monsungewitter. In trockenen Biomen kommt Regen seltener vor. Tropen bringen häufiger Monsun, kalte Inseln häufiger Schnee.
+Das Wetter wechselt automatisch. Das HUD zeigt die aktuelle Lage. Möglich sind unter anderem klarer Himmel, leichte oder dichte Bewölkung, Nebel, leichter und starker Regen, Monsun, Gewitter und Schnee. Die Muster mischen Nebelregen, Schneeregen, Schneestürme und Monsungewitter. 21 Klimaprofile stimmen Wetter, Himmel und Effekte auf die Biome ab. Die Farben für Horizont, Tageslicht und flaches Wasser richten sich ebenfalls nach dem Biom. Küsten bekommen häufiger Gischt und Sturm, Tropen bringen Perlmuttwolken und Monsun, kalte Inseln Schnee, Eiskristalle und Nebensonnen. Auf trockenen Inseln kommen Hitzedunst und Sandstürme vor.
 
 Schneefall überzieht freie Böden, Felsflächen und Dächer mit einer sichtbaren Schneedecke. Im natürlichen Wetterverlauf wächst sie über mehrere Sekunden und taut nach dem Schneefall langsam ab. Überdachte Böden bleiben frei. Die Schneedecke ist ein Grafikeffekt.
 
-Dichter Nebel legt sich auch über den Himmel und den Meereshorizont. Gelände und Wasser gehen in dieselbe Nebelfarbe über. Die Sicht im Nebel hängt von der Wetterlage ab.
+Dichte, Farbe und Ausdehnung des Nebels folgen Klima, Wetterlage und Höhe des Betrachters. Detailblöcke, Fernlandschaft, Wasser und Himmel gehen am Horizont ineinander über. Ferne Lichtpunkte verblassen stärker als große Silhouetten. Wind bewegt den Bodennebel über natürlichem Gelände und Wasser, auch in entfernten Tälern und Buchten. [Nebel-Prüfszene](scenes/biom-nebel.ts)
 
 Der Wind bewegt Gras und Wolken und beeinflusst die Niederschlagsrichtung. Regen erzeugt Ringe auf Wasser und dunkelt Boden im Freien ab. Auf flachen Stellen glänzt die Nässe, und auftreffende Tropfen erzeugen kurze Ringe. Nach dem Regen trocknet die Oberfläche allmählich. Dächer und Gelände fangen sichtbaren Niederschlag ab und dämpfen die Wettergeräusche. Die Wassermenge ergibt sich aus den Wasserzellen. Donner folgt dem Blitz mit kurzer Verzögerung. Wettergeräusche verwenden die allgemeine Lautstärkeregelung und Stummschaltung.
 
 Bei klarem Himmel sind nachts mehr Sterne sichtbar. In manchen Nächten leuchten die Milchstraße, Sternschnuppen, silberblaue Nachtwolken, ein Mondhalo oder ein Kupfermond. Grüne und violette Polarlichter erscheinen häufiger über kalten Biomen. Einige Sonnenuntergänge färben den Himmel violett-orange oder goldfarben. Alle Spieler derselben Mehrspielerinsel sehen dieselben Himmelsereignisse. Beim erneuten Beitritt übernimmt der Browser den aktuellen Inselstand.
+
+Umgebungseffekte wie Bodennebel, Glühwürmchen oder Leuchtsporen wechseln in eigenen Phasen. Mit **Keine Umgebungseffekte** bleiben Niederschlag und andere Wettereffekte aktiv. [Atmosphären-Prüfszene](scenes/insel-atmosphaere.ts)
+
+Über Rotbruch können tagsüber dunkle Wolken im **Schwefelhimmel** und nachts kupferrote **Glutnächte** aufziehen. **Ascheregen**, **Rotstaubsturm** und **Glutgewitter** treiben Asche mit dem Wind. Das Glutgewitter bringt außerdem Blitze und glimmende Funken ohne Regen. Wenn Funkenflug aktiv ist, steigen über offener Lava in der Umgebung zusätzliche Funken auf. Dächer schützen vor Asche. Die Effekte sind auch im Adminmenü auswählbar.
+
+In Nebelkrone ziehen **Grabdunst** und **Moorböen** auf. **Irrlichter** schweben bodennah, vor allem in der Dunkelheit. Der **Grablichthimmel** zieht grünviolette Wolkenbänder über die Insel. Bei einer **Sonnenfinsternis** dimmen Gelände und Wasser zusammen mit dem Himmel ab. Wetter, Himmel und Effekte kannst du einzeln im Adminmenü wählen.
 
 ### Updates während des Spielens
 
@@ -240,7 +270,7 @@ Modus und Seed gehören zur Welt. Ein leerer Seed erzeugt beim Anlegen einen Zuf
 | **V** | Zwischen Ego- und Drittpersonansicht wechseln |
 | **T** | Am Bootssteg die Inselkarte öffnen |
 | **E**, **Esc** | Inventar oder Katalog öffnen. Mit Esc pausieren und fortsetzen. |
-| **F3** | Leistungsdaten und aktuelle Inselkonfiguration ein- oder ausblenden |
+| **F3** | Leistungsdaten, Insel- und Prefab-Konfiguration ein- oder ausblenden |
 | **F5** | Temporäres Creative im Einzelspieler oder mit Insel-Adminrechten umschalten |
 | **F6** | Draufsicht der aktuellen Insel öffnen und schließen |
 
@@ -351,7 +381,7 @@ In feuchten Biomen können Flüsse aus dem Hochland bis zur Küste führen. Ihr 
 
 Wer das Flussufer oder das Flussbett direkt aufgräbt, kann Wasser in einen tiefer liegenden Kanal oder ein Becken leiten. Die Öffnung speist den Abzweig, während der Pegel im Fluss erhalten bleibt. Ein Block in der Öffnung stoppt den Zufluss. Das bereits abgeflossene Wasser bleibt Teil der normalen Wassersimulation.
 
-Generator 21 baut Spielstände aus Generatorversion 1 bis 20 einmalig neu auf. Im Einzelspieler geschieht das beim Öffnen des aktualisierten Browserspeichers für die aktive und die besuchten Inseln, im Mehrspieler beim Serverstart. Der Reset leert Inventare und Kisten, entfernt Blockänderungen und Feuer und setzt die Spielfiguren an die neuen Bootsstege. Namen, Seeds, Inselkonfiguration, Kartenpositionen, Routen und WatchYT-Profile bleiben erhalten.
+Generator 26 baut Spielstände aus Generatorversion 1 bis 25 einmalig neu auf. Im Einzelspieler geschieht das beim Öffnen des aktualisierten Browserspeichers für die aktive und die besuchten Inseln, im Mehrspieler beim Serverstart. Der Reset leert Inventare und Kisten, entfernt Blockänderungen und Feuer und setzt die Spielfiguren an die neuen Bootsstege. Namen, Seeds, Inselkonfiguration, Kartenpositionen, Routen und WatchYT-Profile bleiben erhalten.
 
 Die Anleitung für neue Blöcke erklärt die Definitionsdateien, Materialfamilien und stabilen IDs. [Einen Block ergänzen](ARCHITECTURE.md#einen-block-ergänzen)
 

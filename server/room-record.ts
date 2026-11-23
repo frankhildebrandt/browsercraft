@@ -9,6 +9,7 @@ import { upgradedLayout } from '../src/world/island-layout-upgrade'
 import { validSavedOutline } from '../src/world/island-outlines'
 import { islandDimensions, validSavedSize } from '../src/world/island-size'
 import { DAY_LENGTH, validSkyOverride } from '../src/world/night-sky'
+import { validEffectOverride } from '../src/world/island-effects'
 import { validChartCell } from '../src/world/sea-chart'
 import { deltaFitsIsland } from '../src/world/voxel-delta'
 import { validWeatherOverride, validWeatherTime, validWindTravel } from '../src/world/weather'
@@ -37,13 +38,14 @@ function validIdentity(code: string, value: RoomRecord & { format: number }) {
 }
 
 function validState(room: RoomRecord) {
-  const { seed, generator, width, depth, shape, biome, time, weatherTime, weatherOverride, skyOverride, windTravel,
+  const { seed, generator, width, depth, shape, biome, time, weatherTime, weatherOverride, skyOverride, effectOverride, windTravel,
     deltas, fires, players, positions, mode, islandRevision } = room
   if (!validSavedSize(width, depth, generator) || !validSavedOutline(shape, generator) ||
     biome !== undefined && !validIslandBiome(biome) || !Array.isArray(deltas)) return false
   const size = islandDimensions(seed, generator, width, depth)
   return validTime(time) && (weatherTime === undefined || validWeatherTime(weatherTime)) &&
     (weatherOverride === undefined || validWeatherOverride(weatherOverride)) && (skyOverride === undefined || validSkyOverride(skyOverride)) &&
+    (effectOverride === undefined || validEffectOverride(effectOverride)) &&
     (windTravel === undefined || validWindTravel(windTravel)) && (islandRevision === undefined || validIslandRevision(islandRevision)) &&
     deltas.every(delta => deltaFitsIsland(delta, size.width, size.depth)) && validFires(fires, size.width, size.depth) &&
     (players === undefined || mode === 'collect' && validPlayers(players)) &&
@@ -68,7 +70,7 @@ function recoverPlayers(players: unknown): RoomRecord['players'] {
 
 export function resetRoom(room: RoomRecord, recover: boolean): RoomRecord {
   const { code, island, seed, generator, width, depth, shape, biome, location, mode, owner, time, weatherTime, weatherOverride,
-    skyOverride, windTravel, islandRevision, players } = room
+    skyOverride, effectOverride, windTravel, islandRevision, players } = room
   const size = validSavedSize(width, depth, generator) ? { width, depth } : {}
   const layout = upgradedLayout({ seed, generator, ...size,
     shape: validSavedOutline(shape, generator) ? shape : undefined, biome: validIslandBiome(biome) ? biome : undefined })
@@ -77,6 +79,7 @@ export function resetRoom(room: RoomRecord, recover: boolean): RoomRecord {
     weatherTime: validWeatherTime(weatherTime) ? weatherTime : undefined,
     weatherOverride: validWeatherOverride(weatherOverride) ? weatherOverride : undefined,
     skyOverride: validSkyOverride(skyOverride) ? skyOverride : undefined,
+    effectOverride: validEffectOverride(effectOverride) ? effectOverride : undefined,
     windTravel: validWindTravel(windTravel) ? windTravel : undefined,
     islandRevision: islandRevision === undefined ? 1 : validIslandRevision(islandRevision) && islandRevision < Number.MAX_SAFE_INTEGER
       ? islandRevision + 1 : Date.now(),

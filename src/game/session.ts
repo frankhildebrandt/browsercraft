@@ -12,6 +12,7 @@ import type { IslandOutline } from '../world/island-outlines'
 import type { IslandBiome } from '../world/biomes'
 import type { PatternId, WindTravel } from '../world/weather'
 import type { SkyPreset } from '../world/night-sky'
+import type { EffectId } from '../world/island-effects'
 import { IslandSimulation } from './island-simulation'
 import { stationFor } from './crafting'
 import { Fires } from './fire'
@@ -44,6 +45,7 @@ export interface SessionData {
   weatherTime?: number
   weatherOverride?: PatternId | null
   skyOverride?: SkyPreset | null
+  effectOverride?: EffectId | null
   windTravel?: WindTravel
   tutorial: Tutorial
   deltas: VoxelDeltas

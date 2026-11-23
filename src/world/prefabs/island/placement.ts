@@ -1,14 +1,18 @@
 import { Block } from '../../block-ids'
 import type { IslandBiome } from '../../biomes'
-import { chunkOf, columnKey } from '../../grid'
+import type { ExpeditionDensity } from '../../expedition-density'
+import { HEIGHT, chunkOf, columnKey } from '../../grid'
 import type { Vec3 } from '../../grid'
-import { hashAt } from '../../noise'
+import { hashAt, seedHash } from '../../noise'
 import { WATERLINE } from '../../ocean'
 import type { UplandLake } from '../../upland-lakes'
+import type { UrbanRegion } from '../../urban-region'
+import { PALM_REACH } from '../../palm-shape'
 import { islandPrefabCatalog, prefabSites, type PrefabCatalog } from './catalog'
-import type { PrefabDesign } from './prefab-design'
+import type { PrefabDesign, PrefabSite } from './prefab-design'
 import { IslandPrefab } from './island-prefab'
 import { prefabPalette } from './palette'
+import { planTown } from './urban-placement'
 
 interface PrefabTerrain {
   readonly width: number
@@ -18,7 +22,10 @@ interface PrefabTerrain {
   readonly maxX: number
   readonly maxZ: number
   readonly biome: IslandBiome
+  readonly discoveryDensity?: ExpeditionDensity
+  regionalPrefabSite?(site: PrefabSite, attempt: number, seed: number): [number, number] | undefined
   readonly lakes: readonly UplandLake[]
+  readonly urban?: UrbanRegion
   reservesMountainAscent?(x: number, z: number, reach: number): boolean
   surface(x: number, z: number): number
   waterlineAt(x: number, z: number): number
@@ -26,11 +33,21 @@ interface PrefabTerrain {
   forestCoverage(x: number, z: number, height: number, block: number): number
 }
 
+const nativeLandmarks = new Set<IslandBiome>(['urban', 'nebelkrone', 'grauweite', 'kronenfall'])
 const divingBiomes = new Set<IslandBiome>(['mondseen', 'leuchtmoor', 'kelpkueste', 'perlenlagune',
-  'nebelwald', 'sumpf', 'mangroven', 'suedsee', 'smaragdtal', 'kristallhochland'])
+  'nebelwald', 'sumpf', 'mangroven', 'suedsee', 'smaragdtal', 'kristallhochland', 'flutgarten', 'sturmwerften', 'sporendelta', 'sonnengeoden', 'windklamm'])
 
 function nearHarbor(x: number, z: number, reach: number) {
   return Math.abs(x) < reach + 19 && z + reach > 20
+}
+
+function freshwaterBank(lake: UplandLake, bearing: number, spacing: number): [number, number, number] {
+  const angle = bearing * Math.PI * 2
+  const radius = 1.37 + spacing * .65
+  const x = lake.x + Math.cos(angle) * lake.rx * radius
+  const z = lake.z + Math.sin(angle) * lake.rz * radius
+  const facing = Math.round(Math.atan2(x - lake.x, lake.z - z) / (Math.PI / 2) + 4) % 4
+  return [x, z, facing]
 }
 
 export class IslandPrefabs {
@@ -39,12 +56,11 @@ export class IslandPrefabs {
 
   constructor(private readonly terrain: PrefabTerrain, private readonly seed: number,
     private readonly catalog: PrefabCatalog = islandPrefabCatalog, crossings: readonly IslandPrefab[] = []) {
-    const features = this.plan(crossings)
-    this.planUnderwater(features)
-    this.features = features
+    this.features = this.planFeatures(crossings)
     for (const feature of this.features) {
-      for (let z = chunkOf(feature.minZ - 5); z <= chunkOf(feature.maxZ + 5); z++) {
-        for (let x = chunkOf(feature.minX - 5); x <= chunkOf(feature.maxX + 5); x++) {
+      const margin = feature.design.landmark ? PALM_REACH : 5
+      for (let z = chunkOf(feature.minZ - margin); z <= chunkOf(feature.maxZ + margin); z++) {
+        for (let x = chunkOf(feature.minX - margin); x <= chunkOf(feature.maxX + margin); x++) {
           const key = columnKey(x, z)
           const cached = this.columns.get(key)
           if (cached) cached.push(feature)
@@ -56,10 +72,156 @@ export class IslandPrefabs {
 
   at(cx: number, cz: number): readonly IslandPrefab[] { return this.columns.get(columnKey(cx, cz)) ?? [] }
 
-  private plan(crossings: readonly IslandPrefab[]) {
+  featureAt(position: Vec3) {
+    return this.at(chunkOf(position[0]), chunkOf(position[2])).find(prefab => prefab.contains(position))
+  }
+
+  private make(design: PrefabDesign, x: number, y: number, z: number, hue: number, facing?: number) {
+    return new IslandPrefab(design, [x, y, z], this.seed, prefabPalette(this.terrain.biome, design, hue),
+      (px, pz) => this.terrain.surface(px, pz), undefined, facing)
+  }
+
+  private planFeatures(crossings: readonly IslandPrefab[]) {
+    const { discoveryDensity = 'normal', biome } = this.terrain
+    if (discoveryDensity === 'wild') return []
+    const sparse = discoveryDensity === 'vereinzelt'
+    const dense = discoveryDensity === 'reich'
+    const features = [...crossings, ...this.planCity(crossings)]
+    this.planRegional(features, discoveryDensity)
+    if (sparse) return features.length ? features : this.plan(features, 1)
+    const result = this.plan(features, undefined, dense)
+    this.planUnderwater(result, dense)
+    if (!nativeLandmarks.has(biome)) this.planLandmarks(result, dense)
+    return result
+  }
+
+  /** Give an expedition biome a characteristic site before spending the generic placement budget. */
+  private planRegional(placed: IslandPrefab[], density: ExpeditionDensity) {
+    const { biome } = this.terrain
+    const authored = this.catalog.regionalFor(biome)
+    const signatures = this.catalog.signaturesFor(biome)
+    const alternatives = hashAt(0, 3001, 0, this.seed) < .5 ? signatures : [...signatures].reverse()
+    const existingBudget = Math.min(2, authored.length)
+    const designs = density === 'normal'
+      ? [...authored.slice(0, existingBudget), ...alternatives, ...authored.slice(existingBudget)]
+      : [...authored, ...alternatives]
+    const normalBudget = Math.max(2, existingBudget + Number(signatures.length > 0))
+    let remaining = density === 'vereinzelt' ? 1 : density === 'normal' ? normalBudget : designs.length
+    for (const design of designs) {
+      remaining -= this.placeRegional(design, placed, designs.length === 1 ? remaining : 1)
+      if (!remaining) return
+    }
+  }
+
+  private placeRegional(design: PrefabDesign, placed: IslandPrefab[], target: number) {
+    const { width, depth, lakes } = this.terrain
+    const localSeed = design.family === 'regional' ? this.seed ^ seedHash(design.id) : this.seed
+    let found = 0
+    for (let attempt = 0; attempt < 310 && found < target; attempt++) {
+      const roll = (tag: number) => hashAt(attempt, tag, found, localSeed)
+      const waterBody = design.profile.waterBody
+      if (waterBody === 'freshwater' && !lakes.length) return found
+      const lake = waterBody === 'freshwater' || (waterBody !== 'ocean' && design.site === 'reef' && roll(2411) < .32)
+        ? lakes[Math.floor(roll(2412) * lakes.length)] : undefined
+      const approach = lake && waterBody === 'freshwater' && design.site === 'shore'
+        ? freshwaterBank(lake, roll(2413), roll(2414)) : undefined
+      const regional = roll(2416) < .85 ? this.terrain.regionalPrefabSite?.(design.site, attempt, this.seed) : undefined
+      const lakeSpread = waterBody === 'freshwater' ? 1.42 : 1
+      const x = Math.floor(approach?.[0] ?? regional?.[0] ??
+        (lake ? lake.x + (roll(2413) - .5) * lake.rx * lakeSpread : (roll(2413) - .5) * (width - 30)))
+      const z = Math.floor(approach?.[1] ?? regional?.[1] ??
+        (lake ? lake.z + (roll(2414) - .5) * lake.rz * lakeSpread : (roll(2414) - .5) * (depth - 30)))
+      if (Math.hypot(x, z) < 44 || nearHarbor(x, z, 12) ||
+        placed.some(p => p.design === design && Math.hypot(p.x - x, p.z - z) < 95)) continue
+      const y = this.findBase(design, x, z)
+      if (y === undefined) continue
+      const facing = approach?.[2] ?? (design.site === 'mountain' ? this.uphillFacing(x, z, design.profile.length + 3) : undefined)
+      const prefab = this.make(design, x, y, z, Math.floor(roll(2415) * 24), facing)
+      if (!this.fits(prefab, placed) || !this.usable(prefab)) continue
+      placed.push(prefab)
+      found++
+    }
+    return found
+  }
+
+  private planCity(crossings: readonly IslandPrefab[]): IslandPrefab[] {
+    const { urban } = this.terrain
+    if (!urban) return []
+    const city: IslandPrefab[] = []
+    for (const district of urban.districts) {
+      const town = planTown(this.catalog.landmarksFor('urban'), this.seed, district, (design, [x, z, facing], placed) => {
+        const y = this.findBase(design, x, z)
+        if (y === undefined) return
+        const candidate = this.make(design, x, y, z, Math.floor(hashAt(x, 2104, z, this.seed) * 24), facing)
+        if (candidate.minX <= 5 && candidate.maxX >= -5 && candidate.minZ <= 5 && candidate.maxZ >= -5) return
+        if (!this.fits(candidate, [...crossings, ...city, ...placed]) || !this.usable(candidate)) return
+        candidate.describe('Ort', district.title)
+        return candidate
+      })
+      city.push(...town)
+    }
+    return city
+  }
+
+  /** Feature-sized discoveries use the same bounded placement budget on large and small islands. */
+  private planLandmarks(placed: IslandPrefab[], dense: boolean) {
+    const { biome, width, depth, lakes } = this.terrain
+    if (!dense && hashAt(0, 2110, 0, this.seed) < .3) return
+    const target = Math.min(dense ? 6 : 5, (dense ? 2 : 1) + Math.floor(Math.sqrt(width * depth) / 720))
+    const sites = prefabSites(biome)
+    const used = new Set<PrefabSite>()
+    for (let attempt = 0; attempt < 92 + target * 36 && used.size < target; attempt++) {
+      const roll = (tag: number) => hashAt(attempt, tag, 0, this.seed)
+      const site = sites[Math.floor(roll(2111) * sites.length)]
+      if (used.has(site)) continue
+      const pool = this.catalog.landmarksFor(site)
+      if (!pool.length) continue
+      const design = pool[Math.floor(roll(2112) * pool.length)]
+      const aquatic = site === 'reef' || site === 'shallows' || site === 'shore'
+      const lake = aquatic ? lakes[Math.floor(roll(2113) * lakes.length)] : undefined
+      const byLake = Boolean(lake && roll(2114) < .5)
+      const radius = site === 'shore' ? 1.15 + roll(2116) * .35 : roll(2116) * .8
+      const x = Math.floor(byLake ? lake!.x + lake!.rx * Math.cos(roll(2115) * Math.PI * 2) * radius
+        : (roll(2115) * 2 - 1) * (width / 2 - 17))
+      const z = Math.floor(byLake ? lake!.z + lake!.rz * Math.sin(roll(2115) * Math.PI * 2) * radius
+        : (roll(2117) * 2 - 1) * (depth / 2 - 17))
+      if (Math.hypot(x, z) < 50 || nearHarbor(x, z, 15)) continue
+      const y = this.findBase(design, x, z)
+      if (y === undefined) continue
+      const facing = site === 'mountain' ? this.uphillFacing(x, z, design.profile.length + 3) : undefined
+      const candidate = this.make(design, x, y, z, Math.floor(roll(2118) * 24), facing)
+      if (!this.fits(candidate, placed) || !this.usable(candidate)) continue
+      placed.push(candidate)
+      used.add(site)
+    }
+  }
+
+  private uphillFacing(x: number, z: number, reach: number) {
+    const heights = [this.terrain.surface(x, z + reach), this.terrain.surface(x - reach, z),
+      this.terrain.surface(x, z - reach), this.terrain.surface(x + reach, z)]
+    return heights.indexOf(Math.max(...heights))
+  }
+
+  private usable(prefab: IslandPrefab) {
+    const { design: { site }, y, minX, minZ, maxX, maxZ } = prefab
+    if (site === 'reef') return this.submerged(prefab)
+    if (site === 'shallows') return true
+    const [frontX, , frontZ] = prefab.world(0, 0, prefab.length + 5)
+    if (this.terrain.surface(frontX, frontZ) < y - 5) return false
+    for (let z = minZ; z <= maxZ; z++) for (let x = minX; x <= maxX; x++) {
+      const ground = this.terrain.surface(x, z)
+      if (ground > y || ground <= this.terrain.waterlineAt(x, z)) return false
+      if (this.terrain.urban?.roads.surface(x, z) === Block.Asphalt) return false
+    }
+    return true
+  }
+
+  private plan(crossings: readonly IslandPrefab[], limit?: number, dense = false) {
     const { width, depth, biome } = this.terrain
-    if (hashAt(0, 601, 0, this.seed) < .13) return [...crossings]
-    const target = 1 + Math.floor(hashAt(0, 602, 0, this.seed) * Math.min(24, 5 + Math.sqrt(width * depth) / 100))
+    if (limit === undefined && !dense && hashAt(0, 601, 0, this.seed) < .13) return [...crossings]
+    const size = Math.sqrt(width * depth)
+    const baseline = 1 + Math.floor(hashAt(0, 602, 0, this.seed) * Math.min(24, 5 + size / 100))
+    const target = limit ?? (dense ? Math.min(42, baseline + 6 + Math.floor(size / 300)) : baseline)
     const sites = prefabSites(biome)
     const result: IslandPrefab[] = [...crossings]
     const used = new Set<string>()
@@ -91,11 +253,11 @@ export class IslandPrefabs {
   }
 
   /** Search both freshwater basins and coastal shelves for structures that stay entirely submerged. */
-  private planUnderwater(placed: IslandPrefab[]) {
+  private planUnderwater(placed: IslandPrefab[], dense: boolean) {
     const { biome, width, depth, lakes } = this.terrain
     const pool = this.catalog.underwater
-    if (!pool.length || !divingBiomes.has(biome) || hashAt(0, 1400, 0, this.seed) < .19) return
-    const target = width >= 768 ? 2 : 1
+    if (!pool.length || !divingBiomes.has(biome) || (!dense && hashAt(0, 1400, 0, this.seed) < .19)) return
+    const target = (width >= 768 ? 2 : 1) + Number(dense)
     let count = 0
     for (let attempt = 0; attempt < 220 && count < target; attempt++) {
       const roll = (tag: number) => hashAt(attempt, tag, 0, this.seed)
@@ -130,31 +292,36 @@ export class IslandPrefabs {
   private fits(prefab: IslandPrefab, placed: readonly IslandPrefab[]) {
     const { minX, maxX, minZ, maxZ } = prefab
     const { terrain } = this
-    if (minX < terrain.minX || maxX > terrain.maxX || minZ < terrain.minZ || maxZ > terrain.maxZ) return false
+    if (minX < terrain.minX || maxX > terrain.maxX || minZ < terrain.minZ || maxZ > terrain.maxZ || prefab.topY >= HEIGHT) return false
     if (terrain.reservesMountainAscent?.((minX + maxX) / 2, (minZ + maxZ) / 2, Math.hypot(maxX - minX, maxZ - minZ) / 2 + 1)) return false
-    if (terrain.lakes.some(({ x, z }) =>
+    if (prefab.design.profile.waterBody !== 'freshwater' && terrain.lakes.some(({ x, z }) =>
       minX <= x + 3 && maxX >= x - 3 && minZ <= z + 3 && maxZ >= z - 3)) return false
     if (minX <= 19 && maxX >= -19 && maxZ > 20) return false
     return !placed.some(p => p.minX <= maxX + 2 && p.maxX >= minX - 2 && p.minZ <= maxZ + 2 && p.maxZ >= minZ - 2)
   }
 
-  private findBase({ site, family, profile }: PrefabDesign, x: number, z: number) {
+  private findBase({ site, family, profile, landmark }: PrefabDesign, x: number, z: number) {
     const { terrain } = this
-    const water = (site === 'shore' ? terrain.lakes.find(lake => lake.onShore(x, z))?.level : undefined) ??
-      terrain.waterlineAt(x, z)
+    if (site !== 'urban' && (terrain.urban?.reserves(x, z) || terrain.urban?.roads.reserves(x, z, profile.groundProbeReach))) return
+    const surfaceWater = terrain.waterlineAt(x, z)
+    if (profile.waterBody === 'ocean' && surfaceWater !== WATERLINE) return
+    const lake = site === 'shore' && profile.waterBody !== 'ocean'
+      ? terrain.lakes.find(lake => profile.waterBody === 'freshwater' ? lake.proximity(x, z, 2.25) <= 2.25 : lake.onShore(x, z))
+      : undefined
+    if (profile.waterBody === 'freshwater' && !lake && (site !== 'reef' || surfaceWater <= WATERLINE)) return
+    const water = lake?.level ?? surfaceWater
     const center = terrain.surface(x, z)
     const depth = water - center
     if (terrain.forbiddenPrefabGround(x, z, center)) return
     const wet = site === 'reef' || site === 'shallows'
     if (wet && (depth < (site === 'reef' ? 6 : 2) || depth > 20)) return
-    if (!wet && depth >= 0) return
+    if (!wet && depth >= -(profile.minimumDryRise ?? 0)) return
     if (site === 'mountain' && center < 55) return
-    if (site === 'shore' && center > water + 8) return
+    if (site === 'shore' && center > water + (landmark ? 15 : 8)) return
     if (site === 'field' && center > WATERLINE + 65) return
-    const trees = terrain.forestCoverage(x, z, center, Block.Meadow)
-    if (site === 'forest' && trees < .23) return
+    if (site === 'forest' && terrain.forestCoverage(x, z, center, Block.Meadow) < (landmark ? .17 : .23)) return
 
-    const reach = profile.groundProbeReach
+    const reach = profile.groundProbeReach - (site === 'urban' && profile.width <= 4 ? 1 : 0)
     const points: Vec3[] = [[-reach, 0, -reach], [-reach, 0, 0], [-reach, 0, reach], [0, 0, -reach], [0, 0, reach],
       [reach, 0, -reach], [reach, 0, 0], [reach, 0, reach]]
     let low = center, high = center
@@ -167,13 +334,14 @@ export class IslandPrefabs {
       nearWater ||= level >= height
       if (terrain.forbiddenPrefabGround(px, pz, height)) return
       if (wet && (level !== water || height > water - Number(site === 'reef') || height < water - 24)) return
-      if (!wet && site !== 'shore' && level >= height) return
+      if (!wet && site !== 'shore' && level + (profile.minimumDryRise ?? 0) >= height) return
     }
-    if (site === 'shore' && !nearWater && center > water + 3) return
-    if (high - low > (site === 'mountain' ? 15 : wet ? 12 : 8)) return
+    if (site === 'shore' && !nearWater && !landmark && center > water + 3) return
+    const maxGroundRelief = profile.maxGroundRelief ?? (site === 'mountain' ? landmark ? 10 : 15 : wet ? 12 : landmark ? 5 : 8)
+    if (high - low > maxGroundRelief) return
     if (site === 'reef') return high + 1
-    if (site === 'shallows') return family === 'wreck' ? Math.max(high + 1, water - 3) : water + Number(family === 'stilt-house')
+    if (site === 'shallows') return family === 'wreck' ? Math.max(high + 1, water - 3) : water + Number(family === 'stilt-house' || landmark === true)
     if (family === 'summit-marker' || family === 'fallen-log' || family === 'shore-arch') return center + 1
-    return Math.max(high, center + 1)
+    return landmark ? high + 1 : Math.max(high, center + 1)
   }
 }

@@ -15,6 +15,7 @@ export class FloraBlock extends DecorativeBlock {
     if (!options.shape) throw new TypeError(`Pflanze „${name}“ (${id}) benötigt mindestens einen Quader (shape).`)
     super(id, name, color, {
       ...options, category: options.aquatic ? 'shore' : 'garden', solid: false, harvestByHand: true,
+      rootsOnPlanter: !options.aquatic,
     })
   }
 }

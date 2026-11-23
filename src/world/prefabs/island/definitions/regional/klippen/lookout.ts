@@ -1,0 +1,9 @@
+import { Block } from '../../../../../block-ids'
+import { defineRegionalSite } from '../../../parts/regional/design'
+import { lookout } from '../../../parts/regional/landmarks'
+
+export default defineRegionalSite({
+  id: 'klippen-lookout', biome: 'klippen', name: 'Klippenwacht an der Brandung', site: 'shore',
+  profile: { width: 3, length: 3, height: 6, groundProbeReach: 5 },
+  furnishing: Block.RopeCoil, roof: Block.BlueSlate,
+}, lookout)

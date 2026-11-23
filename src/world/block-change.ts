@@ -9,5 +9,6 @@ export type BlockChange = BlockWrite & (
   { kind: 'edit' } |
   { kind: 'gravity'; driftFrom?: Vec3 } |
   { kind: 'growth' } |
-  { kind: 'pickup' }
+  { kind: 'pickup' } |
+  { kind: 'lava' }
 )

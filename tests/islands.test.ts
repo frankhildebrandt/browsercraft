@@ -150,7 +150,7 @@ test('an admin can reset a room with its existing island settings', () => {
   expect(snapshots[1]).toMatchObject({ seed: differentSeed, biome: 'alpen', islandRevision: 2 })
   expect(new Room(snapshots[1]).join('late', profile, () => {})).toMatchObject({ seed: differentSeed, biome: 'alpen' })
 
-  const environment = { time: 235, weatherOverride: 'clear', skyOverride: 'goldSunset' } as const
+  const environment = { time: 235, weatherOverride: 'clear', skyOverride: 'goldSunset', effectOverride: 'sand' } as const
   const replacement = { ...edit, environment }
   expect(readClientMessage(JSON.stringify(replacement))).toEqual(replacement)
   expect(readClientMessage(JSON.stringify({ ...edit, environment: { ...environment, time: 480 } }))).toBeNull()

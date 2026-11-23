@@ -25,7 +25,7 @@ test('distant lamps remain visible with their chunks unloaded and disappear on c
   const fire = new Fires(world)
   const lights = new DistantLights()
   lights.update(world, fire)
-  lights.animate(0, 540, 0, 43, 440, 1)
+  lights.animate(0, 540, 0, 1)
   expect(lights.object.visible).toBe(true)
   const positions = lights.object.geometry.getAttribute('position')
   const drawn = () => Array.from({ length: lights.object.geometry.drawRange.count }, (_, i) => positions.getX(i))
@@ -53,14 +53,14 @@ test('light sources reach farther and keep the point-light budget in both qualit
     { cell: [0, 0, -8], kind: 'campfire', light: campfireLight },
     ...Array.from({ length: 10 }, (_, i): FireSource => ({ cell: [i * 3 - 14, 0, -20], kind: 'torch', light: torchLight })),
   ])
-  fire.animate(0, 540, camera, 43, 74, true)
+  fire.animate(0, 540, camera, 74, true)
   expect(fire.lights.filter(light => light.intensity > 0)).toHaveLength(8)
   expect(fire.lights.map(light => light.distance)).toEqual(expect.arrayContaining([18, 20, 24]))
   const lamp = fire.lights.find(light => light.distance === glowLight.reach)!
   expect(lamp.color.getHex()).toBe(glowLight.color)
   expect(lamp.intensity).toBe(glowLight.power)
 
-  fire.animate(1, 540, camera, 43, 74, false)
+  fire.animate(1, 540, camera, 74, false)
   expect(fire.lights.filter(light => light.visible)).toHaveLength(4)
 })
 
@@ -83,7 +83,7 @@ test.each(['offen', 'zu'])('a hidden torch lights a connected cave but not a sea
   const effects = new FireEffects()
   effects.update([source])
   for (const detailed of [true, false]) {
-    effects.animate(0, 540, camera, 43, 74, detailed, scene.world.read)
+    effects.animate(0, 540, camera, 74, detailed, scene.world.read)
     const active = effects.lights.find(light => light.intensity > 0)
     expect(active?.position.toArray()).toEqual(opening === 'offen' ? [x, y, z] : undefined)
   }
@@ -99,7 +99,7 @@ test.each([true, false])('rotating the camera keeps the same light and flame in 
     camera.updateMatrixWorld()
     // The normal refresh during a turn used to drop lights and flame particles outside the frustum.
     effects.update([source])
-    effects.animate(0, 540, camera, 43, 74, detailed)
+    effects.animate(0, 540, camera, 74, detailed)
     expect(effects.lights.find(light => light.intensity > 0)?.position.toArray()).toEqual(expected)
     expect(effects.object.geometry.drawRange.count).toBe(7)
   }
@@ -115,7 +115,7 @@ test('the third-person camera can move separately from the player without changi
     camera.lookAt(...eye)
     camera.updateMatrixWorld()
     effects.update(sources)
-    effects.animate(0, 540, camera, 43, 74, true, scene.world.read, eye)
+    effects.animate(0, 540, camera, 74, true, scene.world.read, eye)
     expect(effects.lights.find(light => light.intensity > 0)?.position.toArray()).toEqual(lightPosition(sources[0]))
   }
 })

@@ -25,6 +25,16 @@ const forms: Record<Exclude<IslandBiome, 'alpen'>, readonly Form[]> = {
   mondseen: ['terraces', 'lagoons', 'hills'], leuchtmoor: wetlands,
   kelpkueste: ['fjords', 'hills', 'terraces'], perlenlagune: ['lagoons', 'karst', 'lagoons'],
   koenigsgipfel: woods, kreidebruch: ['terraces', 'hills'], tafelkrone: ['ravines', 'terraces'],
+  hafermark: ['hills', 'terraces'], sporendelta: wetlands, reifgrat: ['fjords', 'ravines'],
+  flutgarten: ['lagoons', 'channels'], nebelterrassen: ['terraces', 'hills'], windnadeln: ['karst', 'mesas'],
+  kupferarkaden: ['hills', 'terraces'], sturmwerften: ['fjords', 'channels'], daemmerhain: ['ravines', 'hills'],
+  donnerweiden: ['hills', 'mesas'], sonnengeoden: ['karst', 'lagoons'], wurzelwildnis: tropical,
+  nordwerk: ['terraces', 'fjords'],
+  windklamm: ['hills', 'terraces'],
+  rotbruch: ['terraces', 'mesas'],
+  nebelkrone: ['channels', 'terraces', 'ravines'],
+  grauweite: ['terraces', 'hills', 'ravines'],
+  kronenfall: ['hills', 'terraces', 'ravines'],
 }
 
 export class BiomeVariation {

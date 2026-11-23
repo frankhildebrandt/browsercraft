@@ -1,11 +1,14 @@
 import { Block } from './block-ids'
 import { AREA, GENERATOR_VERSION, SIZE, chunkOf, columnIndex, islandMin, playableGenerator } from './grid'
+import type { Vec3 } from './grid'
 import { BiomeLandscape } from './biome-landscape'
 import { BiomeVariation, REGIONAL_TERRAIN_HEIGHT } from './biome-variation'
 import { islandBiome } from './biomes'
+import { expeditionDensity, islandLayoutSeed, type ExpeditionDensity } from './expedition-density'
 import type { IslandBiome } from './biomes'
 import { foodForBiome } from './foods'
 import { forageSpot } from './forage'
+import { springMoisture } from './steppe-biome'
 import { starterFuel, veinBlock } from './geology'
 import type { Geology } from './geology'
 import { IslandShape } from './island-shape'
@@ -24,6 +27,7 @@ import type { TreeAnchor, TreeKind } from './tree-crowns'
 import { PrefabColumn } from './prefabs/prefab-column'
 import { planBridges } from './prefabs/island/bridge-placement'
 import { IslandPrefabs } from './prefabs/island/placement'
+import type { PrefabSite } from './prefabs/island/prefab-design'
 import { TreePrefab } from './prefabs/tree'
 import { placeUplandLakes } from './upland-lakes'
 import type { UplandLake } from './upland-lakes'
@@ -43,6 +47,7 @@ export class Terrain {
   readonly depth: IslandWidth
   readonly shape: IslandOutline
   readonly geology: Geology
+  readonly discoveryDensity: ExpeditionDensity
   private readonly landscape?: BiomeLandscape
   private readonly regional?: BiomeVariation
   private readonly seed: number
@@ -59,7 +64,8 @@ export class Terrain {
     readonly biomeOverride?: IslandBiome, depth = width) {
     if (!playableGenerator(version)) throw new Error('Die Insel muss mit dem aktuellen Generator neu erzeugt werden.')
     if (width !== undefined && !validIslandSize(width, depth, version)) throw new Error('Diese Inselgröße ist nicht verfügbar.')
-    this.seed = seedHash(seed)
+    this.seed = seedHash(islandLayoutSeed(seed, version))
+    this.discoveryDensity = expeditionDensity(seed)
     const dimensions = islandDimensions(seed, version, width, depth)
     this.width = dimensions.width
     this.depth = dimensions.depth
@@ -67,7 +73,7 @@ export class Terrain {
     this.outline = new IslandShape(this.seed, this.width, this.shape, this.depth)
     this.biome = biomeOverride ?? islandBiome(seed, version)
     this.flora = new IslandFlora(this.biome, this.seed)
-    if (this.biome !== 'temperate') this.landscape = new BiomeLandscape(this.biome, this.seed, this.outline)
+    if (this.biome !== 'temperate') this.landscape = new BiomeLandscape(this.biome, this.seed, this.outline, this.discoveryDensity)
     this.geology = { seed: this.seed, minerals: this.landscape?.expanded?.minerals }
     this.ridge = this.outline.point(-.42, -.31)
     this.lake = this.outline.point(.43, -.35)
@@ -88,6 +94,14 @@ export class Terrain {
   }
 
   get spawnLook() { return this.landscape?.spawnLook }
+  get harborProfile() { return this.landscape?.harborProfile }
+  get fjord() { return this.landscape?.fjord }
+  get rift() { return this.landscape?.rift }
+  get urban() { return this.landscape?.urban }
+
+  regionalPrefabSite(site: PrefabSite, attempt: number, seed: number) {
+    return this.fjord?.landmarkSite(site, attempt, seed) ?? this.rift?.landmarkSite(site, attempt, seed)
+  }
 
   get mountainAscents() { return this.landscape?.ascents?.routes ?? [] }
 
@@ -108,10 +122,13 @@ export class Terrain {
 
   get prefabs() { return this.prefabPlan.features }
 
+  prefabAt(position: Vec3) { return this.prefabPlan.featureAt(position) }
+
   private get prefabPlan() {
     if (!this.islandPrefabs) {
       const seed = this.seed ^ seedHash(`${this.biome}:${this.width}:${this.shape}`)
-      const crossings = planBridges(this, this.outline.islets(), seed)
+      const crossings = this.discoveryDensity === 'wild' || this.discoveryDensity === 'vereinzelt' ? [] :
+        planBridges(this, this.outline.islets(), seed)
       this.islandPrefabs = new IslandPrefabs(this, seed, undefined, crossings)
     }
     return this.islandPrefabs
@@ -212,11 +229,14 @@ export class Terrain {
 
   private treeChance(x: number, z: number, height?: number) {
     const forest = noise(x / 29, z / 29, this.seed + 8)
-    return this.landscape?.treeChance(x, z, height ?? this.surface(x, z), forest) ??
-      (forest > .52 ? .72 : .08) * (this.regional?.treeCover(x, z) ?? 1)
+    if (!this.landscape) return (forest > .52 ? .72 : .08) * (this.regional?.treeCover(x, z) ?? 1)
+    const ground = height ?? this.surface(x, z)
+    const density = this.landscape.treeChance(x, z, ground, forest)
+    return this.biome === 'grauweite' ? Math.max(density, springMoisture(this.lakes, x, z, ground) * (.38 + .33 * forest)) : density
   }
 
   private surfaceLayer(x: number, z: number, height: number) {
+    if (this.biome === 'grauweite' && springMoisture(this.lakes, x, z, height) > .24) return [Block.SpringLoam, Block.Earth]
     return this.landscape?.layer(x, z, height) ?? this.temperateLayer(x, z, height)
   }
 
@@ -331,8 +351,10 @@ export class Terrain {
       if (y < this.waterlineAt(x, z)) return
       if (this.landscape ? y <= WATERLINE : this.temperateSurface(x, z, y) !== Block.Meadow) return
       if (this.landscape?.layer(x, z, y)[0] === Block.Lava) return
-      if (this.prefabPlan.at(chunkOf(x), chunkOf(z)).some(feature =>
-        x >= feature.minX - 1 && x <= feature.maxX + 1 && z >= feature.minZ - 1 && z <= feature.maxZ + 1)) return
+      if (this.prefabPlan.at(chunkOf(x), chunkOf(z)).some(feature => {
+        const margin = !feature.design.landmark ? 1 : profile?.tree === 'palm' ? PALM_REACH : CROWN_RADIUS
+        return x >= feature.minX - margin && x <= feature.maxX + margin && z >= feature.minZ - margin && z <= feature.maxZ + margin
+      })) return
       const kind = profile?.tree ?? starter ?? treeKind(y, hashAt(x, 73, z, this.seed))
       if (kind === 'palm' && starter) style = hashAt(x, 84, z, this.seed)
       visit({ x, y, z, kind, height: height + (profile ? profile.treeHeight - 4 : 0), style, leaves, snow, log })

@@ -11,6 +11,7 @@ import { pixel } from './materials/surface'
 import type { Surface } from './materials/surface'
 import { toolAsset } from './tool-assets'
 import { metalIcon } from './metal-icons'
+import { expeditionIcon } from './expedition-icons'
 import { architectureIcon, glazingIcon } from './architecture-icons'
 import { decorationIcon } from './decoration-icon'
 import { woodBase, woodVariantOf } from '../world/wood-species'
@@ -169,7 +170,7 @@ export function makeIcons(atlas: HTMLCanvasElement) {
       const y = Math.floor(tile / ATLAS_TILES) * TILE_STRIDE + TILE_GUTTER
       context.imageSmoothingEnabled = false
       context.drawImage(atlas, x, y, TILE_RESOLUTION, TILE_RESOLUTION, 2, 0, 44, 46)
-    } else if (!metalIcon(context, id)) {
+    } else if (!expeditionIcon(context, id) && !metalIcon(context, id)) {
       const draw = (tile: number, transform: [number, number, number, number, number, number], shade: number) => {
         const x = tile % ATLAS_TILES * TILE_STRIDE + TILE_GUTTER
         const y = Math.floor(tile / ATLAS_TILES) * TILE_STRIDE + TILE_GUTTER

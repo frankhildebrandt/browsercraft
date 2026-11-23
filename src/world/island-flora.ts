@@ -25,6 +25,14 @@ const habitats: Partial<Record<IslandBiome, Habitat>> = {
   vulkan: { seaGrowth: .045 },
   basaltwueste: { seaGrowth: .045 },
   salzpfanne: { seaGrowth: .045 },
+  sporendelta: { land: [Block.GroundSpore, Block.BogFern, .1], lake: [Block.TideBlossom, .32], seaGrowth: .32 },
+  flutgarten: { coast: [Block.TideBlossom, .47], seaGrowth: .43 },
+  nebelterrassen: { land: [Block.GlowMoss, Block.BogFern, .05], lake: [Block.TideBlossom, .31] },
+  daemmerhain: { land: [Block.GroundSpore, Block.Moonbell, .16], lake: [Block.Starwort, .33], seaGrowth: .19 },
+  sonnengeoden: { land: [Block.GlowMoss, Block.GroundSpore, .08], lake: [Block.TideBlossom, .34] },
+  wurzelwildnis: { land: [Block.GroundSpore, Block.BogFern, .11], lake: [Block.Lanternweed, .29] },
+  sturmwerften: { coast: [Block.TideBlossom, .15], seaGrowth: .3 },
+  windklamm: { seaGrowth: .34 },
 }
 
 export class IslandFlora {

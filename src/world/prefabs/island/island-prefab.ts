@@ -1,4 +1,5 @@
 import type { Vec3 } from '../../grid'
+import { Block } from '../../block-ids'
 import { hashAt, seedHash } from '../../noise'
 import type { VoxelBrush, VoxelPrefab } from '../voxel-brush'
 import type { PrefabDesign } from './prefab-design'
@@ -6,6 +7,7 @@ import { PrefabBuilder, type PrefabPalette, type TerrainHeight } from './prefab-
 
 type Box = readonly [from: Vec3, to: Vec3, block: number]
 export interface PrefabFit { rotation: 0 | 1; halfLength: number; halfWidth: number }
+const bearings = ['Süd', 'West', 'Nord', 'Ost'] as const
 
 export class IslandPrefab extends PrefabBuilder implements VoxelPrefab {
   readonly x: number
@@ -16,16 +18,18 @@ export class IslandPrefab extends PrefabBuilder implements VoxelPrefab {
   readonly height: number
   readonly seed: number
   private readonly boxes: Box[] = []
+  private readonly settings = new Map<string, string | number>()
   minX: number
   maxX: number
   minZ: number
   maxZ: number
+  minY: number
   topY: number
 
   constructor(readonly design: PrefabDesign, at: Vec3, seed: number, palette: PrefabPalette, surface: TerrainHeight,
-    readonly fit?: PrefabFit) {
+    readonly fit?: PrefabFit, facing?: number) {
     const designSeed = seed ^ seedHash(design.id)
-    const rotation = fit?.rotation ?? Math.floor(hashAt(at[0], at[1] + 1, at[2], designSeed) * 4)
+    const rotation = fit?.rotation ?? facing ?? Math.floor(hashAt(at[0], at[1] + 1, at[2], designSeed) * 4)
     super(at, rotation, palette, surface, (from, to, block) => this.add(from, to, block))
     this.seed = designSeed
     this.x = at[0]
@@ -33,7 +37,7 @@ export class IslandPrefab extends PrefabBuilder implements VoxelPrefab {
     this.z = at[2]
     this.minX = this.maxX = this.x
     this.minZ = this.maxZ = this.z
-    this.topY = this.y
+    this.minY = this.topY = this.y
     const { width, length, height } = design.profile
     this.width = width + Number(this.roll(2) > .64)
     this.length = length + Number(this.roll(3) > .58)
@@ -46,7 +50,18 @@ export class IslandPrefab extends PrefabBuilder implements VoxelPrefab {
   /** Choose a repeatable look for a named feature, independent of other choices. */
   appearance<const Style>(feature: string, options: readonly [Style, ...Style[]]): Style {
     const roll = hashAt(this.x, this.y, this.z, this.seed ^ seedHash(feature))
-    return options[Math.floor(roll * options.length)]
+    const value = options[Math.floor(roll * options.length)]
+    if (typeof value === 'string' || typeof value === 'number') this.describe(feature, value)
+    return value
+  }
+
+  describe(label: string, value: string | number) { this.settings.set(label, value) }
+  get configuration(): ReadonlyMap<string, string | number> { return this.settings }
+  get bearing() { return bearings[this.rotation] }
+
+  contains([x, y, z]: Vec3) {
+    return x >= this.minX && x < this.maxX + 1 && z >= this.minZ && z < this.maxZ + 1 &&
+      y >= this.minY && y <= this.topY + 1
   }
 
   private add(from: Vec3, to: Vec3, block: number) {
@@ -54,6 +69,7 @@ export class IslandPrefab extends PrefabBuilder implements VoxelPrefab {
     this.maxX = Math.max(this.maxX, from[0], to[0])
     this.minZ = Math.min(this.minZ, from[2], to[2])
     this.maxZ = Math.max(this.maxZ, from[2], to[2])
+    this.minY = Math.min(this.minY, from[1], to[1])
     this.topY = Math.max(this.topY, from[1], to[1])
     this.boxes.push([from, to, block])
   }
@@ -68,12 +84,20 @@ export class IslandPrefab extends PrefabBuilder implements VoxelPrefab {
 
   /** Resolve the final above-ground voxels represented by the distant construction mesh. */
   *overview(): IterableIterator<[Vec3, number]> {
-    const layers = new Map<string, [Vec3, number]>()
+    const layers = new Map<number, [Vec3, number]>()
+    const width = this.maxX - this.minX + 1, depth = this.maxZ - this.minZ + 1
+    const floors = new Int16Array(width * depth).fill(-32768)
     for (const [a, b, block] of this.boxes) {
       for (let z = Math.min(a[2], b[2]); z <= Math.max(a[2], b[2]); z++) {
         for (let x = Math.min(a[0], b[0]); x <= Math.max(a[0], b[0]); x++) {
-          const bottom = Math.max(this.surface(x, z) + 1, Math.min(a[1], b[1]))
-          for (let y = bottom; y <= Math.max(a[1], b[1]); y++) layers.set(`${x},${y},${z}`, [[x, y, z], block])
+          const address = (x - this.minX) + (z - this.minZ) * width
+          if (floors[address] === -32768) floors[address] = this.surface(x, z)
+          const bottom = Math.max(floors[address] + 1, Math.min(a[1], b[1]))
+          for (let y = bottom; y <= Math.max(a[1], b[1]); y++) {
+            const address3d = address + (y - this.minY) * width * depth
+            if (block === Block.Air) layers.delete(address3d)
+            else layers.set(address3d, [[x, y, z], block])
+          }
         }
       }
     }

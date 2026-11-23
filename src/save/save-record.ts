@@ -10,6 +10,7 @@ import { validOffshore } from '../game/offshore'
 import { islandBiome, validIslandBiome } from '../world/biomes'
 import { validWeatherOverride, validWeatherTime, validWindTravel } from '../world/weather'
 import { DAY_LENGTH, validSkyOverride } from '../world/night-sky'
+import { validEffectOverride } from '../world/island-effects'
 import type { IslandBiome } from '../world/biomes'
 import { validExpedition } from './expedition-record'
 import type { ExpeditionRecord } from './expedition-record'
@@ -80,6 +81,7 @@ export function parseRecord(value: unknown, id: string, allowObsolete = false): 
       !finite(record.time, 0, DAY_LENGTH) || (record.weatherTime !== undefined && !validWeatherTime(record.weatherTime)) ||
       (record.weatherOverride !== undefined && !validWeatherOverride(record.weatherOverride)) ||
       (record.skyOverride !== undefined && !validSkyOverride(record.skyOverride)) ||
+      (record.effectOverride !== undefined && !validEffectOverride(record.effectOverride)) ||
       (record.windTravel !== undefined && !validWindTravel(record.windTravel)) ||
       !integer(record.tutorial, 0, 5) || !integer(record.selected, 0, HOTBAR_SIZE - 1) ||
       !Array.isArray(xyz) || xyz.length !== 3 || !finite(xyz[0], Number.MIN_SAFE_INTEGER, Number.MAX_SAFE_INTEGER) ||

@@ -13,8 +13,9 @@ export function previewRange(radius: number, aspect: number, fov: number, fog = 
 
 export function weatherRange(near: number, far: number, fog: number) {
   if (fog <= 0) return { near, far }
-  const limit = 48 + 700 * (1 - fog) ** 3 / fog
-  return { near: Math.min(near * (1 - fog * .88), limit * (.66 - fog * .60)), far: Math.min(far, limit) }
+  const density = Math.min(1, fog)
+  const limit = 104 + 1100 * (1 - density) ** 2 / density
+  return { near: Math.min(near * (1 - density * .67), limit * (.49 - density * .32)), far: Math.min(far, limit) }
 }
 
 /** Fit a clear-weather view to the full island diagonal, including tall builds and deep valleys. */

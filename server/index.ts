@@ -65,7 +65,7 @@ function createIsland(seed: string, owner: string, name?: string, location?: Isl
   const worldSeed = seed.trim() || code
   const record: RoomRecord = { code, seed: worldSeed, generator: GENERATOR_VERSION, time: 78, deltas: [], fires: [],
     ...discoverIslandDimensions(worldSeed, GENERATOR_VERSION), shape: islandOutline(worldSeed, GENERATOR_VERSION),
-    mode: 'collect', island, owner, location: site }
+    mode: 'collect', island, owner, location: site, weatherOverride: null, skyOverride: null, effectOverride: null }
   store.write(record)
   network.add({ code, name: island, mode: 'collect', count: 0, location: site,
     biome: islandBiome(record.seed, record.generator) })
@@ -251,7 +251,7 @@ live.on('connection', (socket, request) => {
       }
       return
     }
-    if (message.type === 'island-time' || message.type === 'island-weather' || message.type === 'island-sky' ||
+    if (message.type === 'island-time' || message.type === 'island-weather' || message.type === 'island-sky' || message.type === 'island-effect' ||
       message.type === 'island-reset' || message.type === 'player-creative') {
       room?.administer(id, message, record => {
         store.write(record)

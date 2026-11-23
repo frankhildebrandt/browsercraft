@@ -17,6 +17,7 @@ import { distantTrees } from './distant-trees'
 import { DistantConstructions } from './distant-constructions'
 import { distantBlockTextures } from './distant-block-textures'
 import type { GroundSnow } from './ground-snow'
+import type { TerrainFog } from './terrain-fog'
 import { LodCoverage } from './lod-coverage'
 import { LodGround } from './lod-ground'
 import { TerrainTransitionView } from './terrain-transition'
@@ -42,9 +43,9 @@ export class DistantTerrain {
   readonly coastUvScale = { value: new Vector2(1, 1) }
 
   constructor(private readonly palette: Uint8Array, atlas: Texture, voyageVisibility: { value: number },
-    detail: DetailRange, snow: GroundSnow, private readonly buildOverview?: BuildOverview) {
+    detail: DetailRange, snow: GroundSnow, fog: TerrainFog, private readonly buildOverview?: BuildOverview) {
     this.ground = new LodGround(this.coverage, palette, detail)
-    this.transition = new TerrainTransitionView(palette, atlas, voyageVisibility, detail, snow)
+    this.transition = new TerrainTransitionView(palette, atlas, voyageVisibility, detail, snow, fog)
     const constructionMaterial = new MeshLambertMaterial({
       vertexColors: true, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1,
     })
@@ -113,6 +114,7 @@ export class DistantTerrain {
     snow.apply(this.material, 'overview')
     distantBlockTextures(constructionMaterial, atlas, this.textured)
     snow.apply(constructionMaterial, 'construction')
+    for (const material of [this.material, this.treeMaterial, constructionMaterial]) fog.apply(material)
   }
 
   get ready() { return this.mesh !== undefined }

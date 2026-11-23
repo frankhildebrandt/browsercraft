@@ -24,6 +24,18 @@ const styles: Partial<Record<IslandBiome, Stone>> = {
   klippen: [Block.Chalk, Block.Shale],
   mondseen: [Block.SlateMosaic, Block.QuartzPillar], leuchtmoor: [Block.MossCobble, Block.Serpentine],
   kelpkueste: [Block.BlueSlate, Block.OxidizedCopper], perlenlagune: [Block.Travertine, Block.ShellRelief],
+  hafermark: [Block.LimestoneAshlar, Block.SunstoneBrick], sporendelta: [Block.VioletTuff, Block.RootWicker],
+  reifgrat: [Block.RimeShale, Block.RimeveinPillar], flutgarten: [Block.TideLimestone, Block.TideMosaic],
+  nebelterrassen: [Block.TideLimestone, Block.GreenCeramic], windnadeln: [Block.SunstoneBrick, Block.StormCopper],
+  kupferarkaden: [Block.SunstoneBrick, Block.StormCopper], sturmwerften: [Block.TideLimestone, Block.StormCopper],
+  daemmerhain: [Block.VioletTuff, Block.RootWicker], donnerweiden: [Block.SunstoneBrick, Block.CompassMosaic],
+  sonnengeoden: [Block.VioletTuff, Block.SunstoneBrick], wurzelwildnis: [Block.MossCobble, Block.RootWicker],
+  nordwerk: [Block.RimeShale, Block.StormCopper],
+  windklamm: [Block.FjordStonework, Block.KnotworkStone],
+  rotbruch: [Block.SlagBrick, Block.ScorchedKeystone],
+  nebelkrone: [Block.CryptMasonry, Block.OssuaryRelief],
+  grauweite: [Block.WindAshlar, Block.WaveCarving],
+  kronenfall: [Block.CrownAshlar, Block.BrambleRelief],
 }
 const boards: Partial<Record<number, number>> = {
   [Block.BirchLog]: Block.BirchBoards, [Block.LarchLog]: Block.LarchBoards, [Block.RedwoodLog]: Block.RedwoodBoards,
@@ -43,7 +55,13 @@ export function prefabPalette(biome: IslandBiome, design: PrefabDesign, hue: num
   const reef = design.family === 'reef'
   const growth = reef ? (biome === 'suedsee' || biome === 'mediterran' || biome === 'perlenlagune' ? Block.Coral : Block.Serpentine)
     : biome === 'wueste' || biome === 'gipsduenen' || biome === 'salzpfanne' ? Block.Cactus
+    : biome === 'rotbruch' ? Block.CinderThorn
+    : biome === 'nebelkrone' ? Block.MistBerryBramble
+    : biome === 'grauweite' ? Block.ThornPearBush
+    : biome === 'kronenfall' ? Block.GreyBarleyPatch
     : biome === 'temperate' ? Block.Leaves : biomes[biome].leaves
-  const light = [Block.CopperLantern, Block.QuartzLantern, Block.Glow][hue % 3]
+  const light = biome === 'windklamm' ? Block.FjordBeacon : biome === 'rotbruch' ? Block.SulfurGlass :
+    biome === 'nebelkrone' ? Block.Witchglass : biome === 'grauweite' ? Block.SaltLantern :
+    biome === 'kronenfall' ? Block.WardLantern : [Block.CopperLantern, Block.QuartzLantern, Block.Glow][hue % 3]
   return { stone, trim, beam, wood: boards[beam] ?? Block.Boards, growth, light }
 }

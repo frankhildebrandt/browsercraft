@@ -4,10 +4,12 @@ import { validIslandSize } from './island-size'
 import type { IslandWidth } from './island-size'
 import { validOutline } from './island-outlines'
 import type { IslandOutline } from './island-outlines'
-import { DAY_LENGTH, validSkyOverride } from './night-sky'
+import { DAY_LENGTH, timeForSky, validSkyOverride } from './night-sky'
 import type { SkyPreset } from './night-sky'
 import { validWeatherOverride } from './weather'
 import type { PatternId } from './weather'
+import { validEffectOverride } from './island-effects'
+import type { EffectId } from './island-effects'
 import type { Pose } from '../game/player'
 import type { Vec3 } from './grid'
 
@@ -23,6 +25,7 @@ export interface IslandEnvironment {
   time: number
   weatherOverride: PatternId | null
   skyOverride: SkyPreset | null
+  effectOverride: EffectId | null
 }
 
 export interface IslandResetSettings extends IslandLayout {
@@ -33,10 +36,14 @@ export const ISLAND_SEED_LIMIT = 80
 export const validIslandSeed = (value: unknown): value is string =>
   typeof value === 'string' && value.length <= ISLAND_SEED_LIMIT && Boolean(value.trim())
 
-export type IslandAdminCommand =
+export type AtmosphereCommand =
   { type: 'island-time'; time: number } |
   { type: 'island-weather'; weather: PatternId | null } |
   { type: 'island-sky'; sky: SkyPreset | null } |
+  { type: 'island-effect'; effect: EffectId | null }
+
+export type IslandAdminCommand =
+  AtmosphereCommand |
   { type: 'player-creative'; enabled: boolean } |
   ({ type: 'island-reset' } & IslandResetSettings)
 
@@ -44,17 +51,28 @@ const validTime = (time: unknown): time is number => typeof time === 'number' &&
 
 function validEnvironment(value: unknown) {
   if (!value || typeof value !== 'object') return false
-  const { time, weatherOverride, skyOverride } = value as Partial<IslandEnvironment>
-  return validTime(time) && validWeatherOverride(weatherOverride) && validSkyOverride(skyOverride)
+  const { time, weatherOverride, skyOverride, effectOverride } = value as Partial<IslandEnvironment>
+  return validTime(time) && validWeatherOverride(weatherOverride) && validSkyOverride(skyOverride) && validEffectOverride(effectOverride)
 }
 
 export function validIslandAdmin(command: IslandAdminCommand) {
   if (command.type === 'island-time') return validTime(command.time)
   if (command.type === 'island-weather') return validWeatherOverride(command.weather)
   if (command.type === 'island-sky') return validSkyOverride(command.sky)
+  if (command.type === 'island-effect') return validEffectOverride(command.effect)
   if (command.type === 'player-creative') return typeof command.enabled === 'boolean'
   return validIslandSeed(command.seed) && validIslandBiome(command.biome) && validIslandSize(command.width, command.depth) && validOutline(command.shape) &&
     (command.environment === undefined || validEnvironment(command.environment))
+}
+
+export function atmosphereEdit(command: AtmosphereCommand, time: number):
+  [changes: Partial<IslandEnvironment>, message: string] {
+  switch (command.type) {
+    case 'island-time': return [{ time: command.time }, 'Tageszeit übernommen.']
+    case 'island-weather': return [{ weatherOverride: command.weather }, 'Wetter übernommen.']
+    case 'island-sky': return [{ time: timeForSky(time, command.sky), skyOverride: command.sky }, 'Himmel übernommen.']
+    case 'island-effect': return [{ effectOverride: command.effect }, 'Umgebungseffekt übernommen.']
+  }
 }
 
 export const creativeStatus = (enabled: boolean) => enabled ? 'Creative für deinen Charakter aktiv.' : 'Dein Charakter ist wieder im Survival-Modus.'

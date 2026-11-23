@@ -4,11 +4,13 @@ import { AREA, MIN_Y, SIZE, WIDTH, insideIsland } from './grid'
 import { grassType, growGrass } from './grass-data'
 import { noise } from './noise'
 import { WATERLINE, oceanBlock } from './ocean'
+import { isLava, lavaCorner } from './lava-level'
 import { floodedReefOrnament } from './reef-water'
 import { FALLING_WATER, RIVER_WATER, isWater, waterHeight } from './water-level'
 import { openSwellCorner } from './water-surface'
 import { ATLAS_SIZE, ATLAS_TILES, TILE_GUTTER, TILE_RESOLUTION, TILE_STRIDE, faceTile } from './tiles'
 import { woodVariantOf } from './wood-species'
+import { planterOffset } from './potted-plants'
 import { detailMesh } from './mesh/details'
 import { boundaryFaces, hidesFace, solidSectionFaces } from './mesh/occlusion'
 import { meshColumnAt, sample, surrounding, visibleSections } from './mesh/neighborhood'
@@ -76,8 +78,10 @@ export function meshColumn(data: MeshColumn, neighbors: NeighborData, cx = 0, cz
       if (!faces) continue
       const id = dense ? surface[offset + index] : sample(data, x, y, z)
       if (id === Block.Air) continue
-      const kind = blocks[id]?.render
-      if (kind === 'forage' || kind === 'tree-sprite' || kind === 'torch' || kind === 'architecture' || kind === 'furniture') {
+      const block = blocks[id]
+      const kind = block?.render
+      if (kind === 'forage' || kind === 'tree-sprite' || kind === 'torch' || kind === 'architecture' || kind === 'furniture' ||
+          (block?.rootsOnPlanter && planterOffset(id, x, y, z, read))) {
         detailMesh(land, glass, [x, y, z], base, id, read)
         continue
       }
@@ -90,6 +94,8 @@ export function meshColumn(data: MeshColumn, neighbors: NeighborData, cx = 0, cz
         growGrass(grass, x, y - base, z, cx * SIZE + x, cz * SIZE + z, growth)
       }
       const liquid = isWater(id)
+      const lava = isLava(id) ? [lavaCorner(read, x, y, z), lavaCorner(read, x + 1, y, z),
+        lavaCorner(read, x, y, z + 1), lavaCorner(read, x + 1, y, z + 1)] : undefined
       const target = liquid ? water : land
       for (let direction = 0; direction < FACES.length; direction++) {
         if (!(faces & (1 << direction))) continue
@@ -100,11 +106,13 @@ export function meshColumn(data: MeshColumn, neighbors: NeighborData, cx = 0, cz
           !meshColumnAt(data, neighbors, x + dx, z + dz)) continue
         const neighbor = read(x + dx, y + dy, z + dz)
         if (liquid && (isWater(neighbor) || floodedReefOrnament(neighbor, read, x + dx, y + dy, z + dz))) continue
-        if (kind === 'foliage' && neighbor === id) continue
-        if (hidesFace(neighbor, face.normal)) {
-          // An overhang only hides the water face when the liquid actually reaches it.
-          const gap = liquid && dy > 0 &&
-            face.vertices.some(([vx, , vz]) => waterVertices.at(x + vx, y, z + vz).height < 1)
+        if (lava && isLava(neighbor)) continue
+        if (kind === 'foliage' && neighbor === id && !planterOffset(neighbor, x + dx, y + dy, z + dz, read)) continue
+        if (hidesFace(neighbor, face.normal) && !planterOffset(neighbor, x + dx, y + dy, z + dz, read)) {
+          // An overhang only hides a fluid face when the fluid reaches it.
+          const gap = dy > 0 && ((liquid &&
+            face.vertices.some(([vx, , vz]) => waterVertices.at(x + vx, y, z + vz).height < 1)) ||
+            lava?.some(height => height < 1))
           if (!gap) continue
         }
         if (liquid && dy === 0) {
@@ -122,7 +130,7 @@ export function meshColumn(data: MeshColumn, neighbors: NeighborData, cx = 0, cz
         for (let corner = 0; corner < 4; corner++) {
           const [vx, vy, vz] = face.vertices[corner]
           const surface = liquid ? waterVertices.at(x + vx, y, z + vz) : undefined
-          const height = surface && vy ? surface.height : vy
+          const height = !vy ? 0 : surface?.height ?? lava?.[vx + vz * 2] ?? vy
           if (surface && dy > 0 && height === 0) ramp = true
           target.positions.push(x + vx, y - base + height, z + vz)
           target.normals.push(dx, dy, dz)

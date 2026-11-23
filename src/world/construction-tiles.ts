@@ -1,7 +1,7 @@
-import { Block } from './block-ids'
 import { blocks } from '../blocks/catalog'
 import { cellCoordinates } from './grid'
 import type { Vec3 } from './grid'
+import { isLava } from './lava-level'
 
 export const CONSTRUCTION_TILE = 32
 
@@ -15,8 +15,9 @@ export const tileCoord = (cell: Vec3): Vec3 => [
 ]
 
 function structural(id?: number) {
-  const kind = id === undefined ? undefined : blocks[id]?.render
-  return (kind === 'opaque' && id !== Block.Lava) || kind === 'architecture' || kind === 'furniture' || kind === 'foliage'
+  if (id === undefined) return false
+  const kind = blocks[id]?.render
+  return (kind === 'opaque' && !isLava(id)) || kind === 'architecture' || kind === 'furniture' || kind === 'foliage'
 }
 
 export class ConstructionTiles {

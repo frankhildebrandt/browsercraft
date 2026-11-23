@@ -1,0 +1,12 @@
+import { Block } from '../../../../../block-ids'
+import { defineLandmark } from '../../../parts/building/landmark'
+
+export default defineLandmark({ id: 'urban-orangerie', name: 'Städtische Orangerie', site: 'urban', family: 'town-garden',
+  size: [7, 8], levels: 1, storey: 5, finish: 'brick', facades: ['Glasfront'], roofs: ['Glasdach'],
+  interior: ['Pflanzenhaus'] }, (p, { w, l }) => {
+  for (const x of [-w + 1, w - 1]) {
+    p.post(x, 0, l + 2, Block.LimestoneAshlar)
+    p.cell(x, 1, l + 2, Block.ClayPlanter)
+    p.cell(x, 2, l + 2, Block.Moonbell)
+  }
+})

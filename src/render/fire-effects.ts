@@ -6,6 +6,7 @@ import { hashAt } from '../world/noise'
 import type { BlockReader, Vec3 } from '../world/grid'
 import { LightVisibility } from './light-visibility'
 import { isFlame, lightPosition, pickLocalLights } from './local-lights'
+import { aerialFogShader, makeFogUniforms } from './aerial-fog'
 
 const VISIBLE_FIRES = 36
 const FIRE_DETAIL_DISTANCE = 34
@@ -19,8 +20,6 @@ export class FireEffects {
   private readonly shapes = new BufferAttribute(new Float32Array(MAX_PARTICLES * 4), 4).setUsage(DynamicDrawUsage)
   private readonly clock = { value: 0 }
   private readonly pixelScale = { value: 540 }
-  private readonly fogNear = { value: 43 }
-  private readonly fogFar = { value: 74 }
   private sources: readonly FireSource[] = []
   private layoutDirty = true
   private detailed = true
@@ -30,15 +29,16 @@ export class FireEffects {
   readonly object = new Points(this.geometry, new ShaderMaterial({
     transparent: true,
     depthWrite: false,
-    uniforms: { clock: this.clock, pixelScale: this.pixelScale, fogNear: this.fogNear, fogFar: this.fogFar },
+    uniforms: { clock: this.clock, pixelScale: this.pixelScale },
     vertexShader: `
+      ${aerialFogShader}
       uniform float clock;
       uniform float pixelScale;
       attribute vec4 shape;
       varying float life;
       varying float variant;
       varying float seed;
-      varying float depth;
+      varying float fogTransmission;
       void main() {
         seed = shape.x;
         variant = shape.z;
@@ -52,22 +52,21 @@ export class FireEffects {
           + (smoke * life * life + ember * life * 0.39) * vec2(0.53, 0.34);
         sway.x += life * sin(clock * 2.8 + seed * 12.0) * 0.13;
         float lift = life * (0.97 + smoke * 1.46 + ember * 0.94);
-        vec4 view = modelViewMatrix * vec4(position + vec3(sway.x, lift, sway.y) * scale, 1.0);
+        vec4 world = modelMatrix * vec4(position + vec3(sway.x, lift, sway.y) * scale, 1.0);
+        vec4 view = viewMatrix * world;
         float size = (0.54 + seed * 0.21) * (1.0 - 0.64 * life);
         size = mix(size, 0.48 + 0.98 * life, smoke);
         size = mix(size, 0.055, ember);
-        depth = -view.z;
+        fogTransmission = 1.0 - aerialFogOpacity(cameraPosition, world.xyz - cameraPosition);
         gl_Position = projectionMatrix * view;
         gl_PointSize = clamp(pixelScale * size * scale / max(0.12, -view.z), 1.0, 130.0);
       }
     `,
     fragmentShader: `
-      uniform float fogNear;
-      uniform float fogFar;
       varying float life;
       varying float variant;
       varying float seed;
-      varying float depth;
+      varying float fogTransmission;
       void main() {
         vec2 uv = (gl_PointCoord - 0.5) * 2.0;
         uv.x *= 1.28;
@@ -84,16 +83,15 @@ export class FireEffects {
           color = vec3(2.8, 1.1, 0.25);
           alpha = edge * decay;
         }
-        float mist = smoothstep(fogNear, fogFar, depth);
-        alpha *= 1.0 - mist;
-        gl_FragColor = vec4(color, alpha);
+        gl_FragColor = vec4(color, alpha * fogTransmission);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
       }
     `,
   }))
 
-  constructor() {
+  constructor(fog = makeFogUniforms()) {
+    Object.assign(this.object.material.uniforms, fog)
     this.geometry.setAttribute('position', this.positions)
     this.geometry.setAttribute('shape', this.shapes)
     this.geometry.setDrawRange(0, 0)
@@ -173,7 +171,7 @@ export class FireEffects {
     }
   }
 
-  animate(now: number, pixelScale: number, camera: PerspectiveCamera, fogNear: number, fogFar: number,
+  animate(now: number, pixelScale: number, camera: PerspectiveCamera, fogFar: number,
     detailed: boolean, occluders?: BlockReader, focus: Vec3 = camera.position.toArray()) {
     if (this.layoutDirty || this.detailed !== detailed || this.occluders !== occluders) {
       this.layoutDirty = false
@@ -183,8 +181,6 @@ export class FireEffects {
     }
     this.clock.value = now
     this.pixelScale.value = pixelScale
-    this.fogNear.value = fogNear
-    this.fogFar.value = Math.max(fogNear + .01, fogFar)
     for (const [index, profile] of this.activeLights.entries()) {
       const flicker = profile.flicker ? 1 + Math.sin(now * 14 + index) * .16 + Math.sin(now * 7.3) * .11 : 1
       this.lights[index].intensity = profile.power * flicker

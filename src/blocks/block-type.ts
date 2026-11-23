@@ -11,7 +11,7 @@ export type CraftStation = 'bench' | 'furnace'
 type BlockProperties = Partial<Pick<BlockType,
   'drop' | 'dropCount' | 'build' | 'creative' | 'solid' | 'target' | 'occludes' | 'tier' |
   'preferredTool' | 'burnTicks' | 'light' | 'litLight' | 'tree' | 'dock' | 'falls' | 'floats' | 'skyTransmission' | 'transmitsLocalLight' |
-  'creativeRemoval' | 'use' | 'textures' | 'grass' | 'tilled' | 'aquatic'>>
+  'creativeRemoval' | 'use' | 'textures' | 'grass' | 'tilled' | 'aquatic' | 'plantingSurface' | 'rootsOnPlanter'>>
 export type BlockOptions = BlockProperties & BlockGeometry
 
 /** One shared definition per voxel state. Chunks and saves hold only its numeric ID. */
@@ -30,6 +30,8 @@ export class BlockType {
   readonly light?: LightEmission
   readonly litLight?: LightEmission
   readonly aquatic?: boolean
+  readonly plantingSurface?: number
+  readonly rootsOnPlanter: boolean
   readonly tree?: 'trunk' | 'canopy'
   readonly dock: boolean
   readonly falls: boolean
@@ -64,6 +66,8 @@ export class BlockType {
     this.light = options.light
     this.litLight = options.litLight
     this.aquatic = options.aquatic
+    this.plantingSurface = options.plantingSurface
+    this.rootsOnPlanter = options.rootsOnPlanter ?? options.tree === 'canopy'
     this.tree = options.tree
     this.dock = options.dock ?? false
     this.falls = options.falls ?? !this.dock

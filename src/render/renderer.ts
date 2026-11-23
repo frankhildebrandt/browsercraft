@@ -10,6 +10,7 @@ import type { SectionMesh, SurfaceMesh } from '../world/mesher'
 import type { Fires } from '../game/fire'
 import type { VoyageView } from '../game/voyage'
 import type { IslandMoment } from '../game/island-clock'
+import { BiomeLook } from './biome-look'
 import { Boat } from './boat'
 import { CampfireModels } from './campfire'
 import { DistantLights } from './distant-lights'
@@ -48,7 +49,7 @@ import { previewRange, viewRange, weatherRange } from './view-range'
 import { applyWaterLighting } from './water-caustics'
 import { applySkylight } from './skylight-material'
 import { TerrainLighting } from './terrain-lighting'
-import { applyTerrainFog } from './terrain-fog'
+import { TerrainFog } from './terrain-fog'
 import { skyExposure } from '../world/skylight'
 import { caveDaylight } from '../world/cave-daylight'
 import { fadeVoyageLand } from './voyage-fade'
@@ -90,24 +91,32 @@ export class Renderer {
   private readonly openSeaMeshes = new Set<Mesh>()
   private commonSea = false
   private readonly fog = new Fog(0xb7d9d4, 40, 88)
+  private readonly riftLava = { value: 0 }
+  private readonly look = new BiomeLook()
+  private readonly sandHorizon = new Color(0xd9ac78)
+  private readonly eclipseSky = new Color(0x32364f)
+  private readonly eclipseHorizon = new Color(0x768d82)
+  private readonly ashHorizon = new Color(0xa1653e)
+  private readonly emberHorizon = new Color(0x633424)
   private readonly lighting = new SkyLighting()
   private readonly atmosphere = makeAtmosphere()
   private readonly underwater = new UnderwaterView()
+  private readonly terrainFog = new TerrainFog(this.atmosphere, this.underwater)
   private readonly sky = makeSky(this.atmosphere, this.underwater)
   private readonly precipitation = new Precipitation()
   private readonly snow = new GroundSnow(this.precipitation.ground)
   private readonly groundMist = new GroundMist(this.precipitation.ground, this.atmosphere.mistColor)
   private readonly terrainLighting = new TerrainLighting()
-  private readonly water = makeWater(this.atmosphere, this.underwater, this.groundMist, this.terrainLighting, this.detail)
+  private readonly water = makeWater(this.atmosphere, this.underwater, this.groundMist, this.terrainLighting, this.detail, this.terrainFog.uniforms)
   private readonly glass = glassMaterial()
-  private readonly grass = new GrassRenderer(this.groundMist, this.snow)
+  private readonly grass = new GrassRenderer(this.groundMist, this.snow, this.terrainFog)
   private readonly groundWetness = { value: 0 }
   private readonly heldItem = new HeldItem()
   private readonly avatars = new Avatars()
   private readonly projected = new Vector3()
   private readonly campfires = new CampfireModels()
-  private readonly fire = new FireEffects()
-  private readonly distantLights = new DistantLights()
+  private readonly fire = new FireEffects(this.terrainFog.uniforms)
+  private readonly distantLights = new DistantLights(this.terrainFog.uniforms)
   private readonly reflection = new WaterReflection()
   private readonly ocean: OceanRenderer
   private readonly boat = new Boat()
@@ -149,7 +158,7 @@ export class Renderer {
     this.gl.toneMapping = ACESFilmicToneMapping
     const atlas = makeAtlas()
     const map = texture(atlas.image)
-    this.distantTerrain = new DistantTerrain(atlas.palette, map, this.voyageVisibility, this.detail, this.snow, buildOverview)
+    this.distantTerrain = new DistantTerrain(atlas.palette, map, this.voyageVisibility, this.detail, this.snow, this.terrainFog, buildOverview)
     this.icon = makeIcons(atlas.image)
     this.ocean = new OceanRenderer(this.water, atlas.image)
     for (const surface of this.ocean.water) this.reflection.add(surface)
@@ -163,21 +172,21 @@ export class Renderer {
       ...base, roughness: 1, metalness: 0, normalMap: texture(atlas.normal, false), roughnessMap: texture(atlas.roughness, false),
     })
     for (const land of [this.simpleLand, this.detailedLand]) {
-      animateLava(land, this.atmosphere.clock)
+      animateLava(land, this.atmosphere.clock, this.riftLava)
       applyGroundRain(land, this.precipitation.ground, this.atmosphere, this.groundWetness)
       applyWaterLighting(land, this.underwater, this.atmosphere)
       applySkylight(land)
       this.terrainLighting.apply(land)
-      applyTerrainFog(land, this.underwater)
       this.groundMist.apply(land)
+      this.terrainFog.apply(land, true)
       fadeVoyageLand(land, this.voyageVisibility)
       this.distantTerrain.ground.apply(land, true)
       this.snow.apply(land, 'voxel')
     }
     applySkylight(this.glass)
     this.terrainLighting.apply(this.glass)
-    applyTerrainFog(this.glass, this.underwater)
     this.groundMist.apply(this.glass)
+    this.terrainFog.apply(this.glass, true)
     fadeVoyageLand(this.glass, this.voyageVisibility)
     this.camera.rotation.order = 'YXZ'
     this.camera.layers.enable(WATER_LAYER)
@@ -378,8 +387,12 @@ export class Renderer {
     const dusk = Math.max(0, 1 - Math.abs(this.direction.y) * 4.8) * .55
     const air = this.atmosphere
     const sky = weather.sky
+    const eclipse = sky.effect === 'eclipse' ? sky.strength : 0
+    air.solarVeil.value = eclipse
+    const land = this.voyage?.land ?? 1
+    this.look.update(world?.terrain.biome, land)
     const seaMist = this.voyage?.seaMist ?? 0
-    const fog = Math.max(weather.fog, seaMist * .88)
+    const fog = Math.max(this.look.fogDensity(weather.fog, eye[1] - WATER_PLANE), seaMist * .88)
     air.sunDirection.value.copy(this.direction)
     const turn = this.voyage?.skyTurn ?? 0
     air.skyRotation.value.set(Math.cos(turn), Math.sin(turn))
@@ -402,12 +415,27 @@ export class Renderer {
     air.horizon.value.copy(this.nightHorizon).lerp(this.dayHorizon, daylight).lerp(this.dawnHorizon, dusk)
     air.topColor.value.lerp(this.overcastTop, daylight * weather.cloud * .72).multiplyScalar(1 - weather.cloud * .29)
     air.horizon.value.lerp(this.overcastHorizon, daylight * Math.max(fog, weather.cloud * .7))
+    this.look.sky(air.topColor.value, air.horizon.value, daylight, fog)
+    this.look.coast(water.shoreTint.value)
+    this.riftLava.value = world?.terrain.biome === 'rotbruch' ? land : 0
+    if (sky.effect === 'sulfurSky') {
+      air.topColor.value.lerp(this.eveningViolet, sky.strength * .57)
+      air.horizon.value.lerp(this.ashHorizon, sky.strength * .66)
+    } else if (sky.effect === 'emberNight') {
+      air.horizon.value.lerp(this.emberHorizon, sky.strength * .72)
+    }
+    air.horizon.value.lerp(this.ashHorizon, (1 - weather.sand) * weather.ash * (.20 + .23 * daylight))
+    air.horizon.value.lerp(this.sandHorizon, weather.sand * (.18 + .47 * daylight))
     if (sky.effect === 'sunset' || sky.effect === 'goldSunset') {
       const gold = sky.effect === 'goldSunset'
       air.topColor.value.lerp(gold ? this.eveningAmber : this.eveningViolet, sky.strength * .86)
       air.horizon.value.lerp(gold ? this.eveningGold : this.eveningPeach, sky.strength * .87)
     }
-    air.daylight.value = daylight
+    if (eclipse > 0) {
+      air.topColor.value.lerp(this.eclipseSky, eclipse * .92)
+      air.horizon.value.lerp(this.eclipseHorizon, eclipse * .83)
+    }
+    air.daylight.value = daylight * (1 - eclipse * .76)
     air.clock.value = effectsTime
     this.water.uniforms.clock.value = animation
     air.cloudiness.value = weather.cloud
@@ -415,13 +443,16 @@ export class Renderer {
     air.weatherMist.value = fog
     air.seaMist.value = seaMist
     air.localHaze.value = this.previewRadius === undefined ? 0 : 1
-    air.mistColor.value.copy(air.horizon.value).lerp(this.overcastHorizon, .34 * fog * daylight)
+    air.mistColor.value.copy(air.horizon.value)
+    this.look.fogTint(air.mistColor.value, daylight, fog)
     if (weather.lightningBearing !== undefined) {
       air.lightningHeading.value.set(Math.sin(weather.lightningBearing), Math.cos(weather.lightningBearing))
     }
     air.airWind.value.set(weather.east, weather.south)
     air.cloudDrift.value.set(windEast * .065, windSouth * .065)
     air.rainfall.value = weather.rain
+    air.ash.value = weather.ash
+    air.embers.value = weather.embers
     this.groundWetness.value = world && !submerged ? weather.wetness : 0
     this.snow.cover.value = world && !submerged ? weather.snowCover : 0
     air.starLight.value = sky.stars
@@ -431,7 +462,7 @@ export class Renderer {
     air.skyHeading.value.set(Math.sin(sky.bearing), -Math.cos(sky.bearing))
     air.skyVariant.value = sky.variant
     air.moonPhase.value = sky.moonPhase
-    const directSun = Math.max(0, this.direction.y) * (1 - weather.cloud * .86)
+    const directSun = Math.max(0, this.direction.y) * (1 - weather.cloud * .86) * (1 - eclipse * .87)
     const x = Math.floor(eye[0]), y = eye[1], z = Math.floor(eye[2])
     const column = world?.skyColumn(x, z)
     const exposure = this.voyage || !world || !column ? 1 :
@@ -445,14 +476,14 @@ export class Renderer {
       ? viewRange(this.fogNear, this.fogFar, fog, waterDepth, extended ? world?.width ?? WIDTH : undefined,
         Math.max(0, y - WATER_PLANE) * Math.max(0, -Math.sin(pitch)), world?.depth)
       : previewRange(this.previewRadius, this.camera.aspect, this.camera.fov, fog)
-    const land = this.voyage?.land ?? 1
     this.voyageVisibility.value = land
     const emptySea = this.voyage ? weatherRange(110, 560, fog) : range
     this.fog.near = emptySea.near + (range.near - emptySea.near) * land
     this.fog.far = emptySea.far + (range.far - emptySea.far) * land
-    this.water.uniforms.fogNear.value = this.fog.near
-    this.water.uniforms.fogFar.value = this.fog.far
-    this.water.uniforms.fogColor.value.copy(this.fog.color)
+    const mist = weather.effect.id === 'mist' ? weather.effect.strength : 0
+    const groundMist = world && !submerged
+      ? Math.max(groundMistStrength(weather.fog) * .58, mist * .75) * this.look.groundMist() : 0
+    this.terrainFog.update(this.fog.near, this.fog.far, exposure, submerged, groundMist * .50, windEast, windSouth)
     const clip = this.voyage ? Math.max(range.clip, 1024) : range.clip
     if (clip !== this.camera.far) {
       this.camera.far = clip
@@ -490,22 +521,27 @@ export class Renderer {
     }
     this.avatars.update(elapsed, this.camera.position)
     const pixelScale = this.canvas.height * this.camera.projectionMatrix.elements[5] * .5
-    this.distantLights.animate(effectsTime, pixelScale, daylight, this.fog.near, this.fog.far, land)
+    this.distantLights.animate(effectsTime, pixelScale, daylight, land)
     const lightX = Math.floor(lightFocus[0]), lightZ = Math.floor(lightFocus[2])
     const lightRoof = lightX === x && lightZ === z ? column?.roof : world?.skyColumn(lightX, lightZ).roof
-    this.fire.animate(effectsTime, pixelScale, this.camera, range.localNear, range.localFar, this.quality === 'normal',
+    this.fire.animate(effectsTime, pixelScale, this.camera, range.localFar, this.quality === 'normal',
       lightRoof !== undefined && lightFocus[1] < lightRoof ? world?.read : undefined, lightFocus)
     this.terrainLighting.prepare(world, lightFocus)
     this.ocean.update(this.camera.position, this.terrain.visible ? this.columns.values() : [],
       extended || this.voyage ? clip + SIZE : undefined, this.distantTerrain.object.visible, sea.swell > 0)
     this.grass.update(this.camera.position, effectsTime, daylight, this.quality === 'normal', weather.east, weather.south)
-    const groundMist = world && !submerged ? groundMistStrength(weather.fog) : 0
     this.groundMist.update(groundMist, windEast, windSouth, this.quality === 'normal')
+    const lavaLevel = world?.terrain.rift?.lavaY
+    const nearbyLava = land > .05 && (weather.effect.id === 'embers' || weather.embers > .015) &&
+      (lavaLevel === undefined || Math.abs(eye[1] - lavaLevel) < 17)
     this.precipitation.update(this.camera.position, effectsTime, animation, windEast, windSouth,
-      weather, daylight, this.quality === 'normal', submerged, world, groundMist > .01)
+      weather, daylight, this.quality === 'normal', submerged, world, groundMist > .01, nearbyLava)
     this.sky.position.copy(this.camera.position)
     const updateShadow = this.lighting.update(this.camera, this.direction, daylight, animation, weather.cloud, weather.flash)
+    this.look.lighting(this.lighting.sun.color, this.lighting.ambient.color, daylight)
     const light = this.lighting.sun
+    light.intensity *= 1 - eclipse * .88
+    this.lighting.ambient.intensity *= 1 - eclipse * .37
     const reflection = submerged || exposure === 0 || (light.castShadow && !light.shadow.map)
       ? null : this.reflection.capture(this.gl, this.scene, this.camera, this.sky, animation)
     this.water.uniforms.reflection.value = reflection

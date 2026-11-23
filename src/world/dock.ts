@@ -3,6 +3,7 @@ import { WIDTH, cellIndex, islandMin } from './grid'
 import type { Vec3 } from './grid'
 import { DOCK_DECK as DECK, HARBOR_CEILING, HarborLayout } from './harbor'
 import { seedHash } from './noise'
+import { splitExpeditionSeed } from './expedition-density'
 import { OCEAN_FLOOR, OCEAN_SURFACE, WATERLINE } from './ocean'
 import type { VoxelBrush, VoxelPrefab } from './prefabs/voxel-brush'
 
@@ -24,7 +25,7 @@ export class DockLayout implements VoxelPrefab {
     const boundary = islandMin(depth) + depth - 1
     let shore = boundary
     while (shore > 20 && Math.max(surface(-1, shore), surface(0, shore), surface(1, shore)) <= WATERLINE) shore--
-    this.harbor = new HarborLayout(seedHash(seed), shore, boundary, surface)
+    this.harbor = new HarborLayout(seedHash(splitExpeditionSeed(seed).base), shore, boundary, surface)
     const { end } = this.harbor
     this.position = [.5, DECK + 1, end - 1.5]
     this.moored = [.5, MOORED_BOAT_HEIGHT, end + 8.8]

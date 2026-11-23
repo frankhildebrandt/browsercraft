@@ -5,7 +5,6 @@ import { makeSurfaces } from '../src/render/materials'
 import { biomes, islandBiome } from '../src/world/biomes'
 import { Block, Item, blocks, catalog, itemInfo } from '../src/world/blocks'
 import { expandedBiomes } from '../src/world/expanded-biomes'
-import { mountainBiomes } from '../src/world/mountain-biomes'
 import { veinBlock } from '../src/world/geology'
 import { geologyMaterials, minerals, woodSpecies } from '../src/world/geology-materials'
 import { AREA, GENERATOR_VERSION, MIN_Y, SIZE, WIDTH, cellIndex, chunkOf, columnIndex } from '../src/world/grid'
@@ -20,7 +19,7 @@ import { woods, woodVariant } from '../src/world/wood-species'
 
 test('17 new profiles extend the pool without changing the version 7 biome assignment', () => {
   expect(Object.keys(expandedBiomes)).toHaveLength(17)
-  expect(Object.keys(biomes)).toHaveLength(34 + Object.keys(mountainBiomes).length)
+  expect(Object.keys(biomes)).toHaveLength(55)
   for (const id of Object.keys(expandedBiomes)) {
     expect(islandBiome(id + ':Probe', 7)).not.toBe(id)
     expect(islandBiome(id + ':Probe', GENERATOR_VERSION)).toBe(id)

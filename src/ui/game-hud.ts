@@ -4,11 +4,13 @@ import type { InteractionSystem } from '../game/interaction'
 import { MAX_HEALTH, OFFSHORE_GRACE } from '../game/offshore'
 import type { Session } from '../game/session'
 import { itemInfo } from '../items/catalog'
+import { expeditionResources } from '../items/expedition-resources'
 import { toolName } from '../items/tool'
 import { Block } from '../world/block-ids'
 import { biomeName } from '../world/biomes'
 import { architectureStates } from '../world/architecture-blocks'
 import { doorStates } from '../world/construction'
+import { isLava } from '../world/lava-level'
 import { isLeafLitter, saplings } from '../world/tree-seeds'
 import type { ElementCache } from './element-cache'
 import { slot } from './elements'
@@ -54,7 +56,10 @@ export class GameHud {
     const outside = !world.contains(x, z)
     const movement = session.player.flying ? ' · Flug' : session.player.swimming ? ' · Schwimmen' : ''
     const mode = session.temporaryCreative ? ' · Creative' : ''
-    this.dom.text('hud-world', `${session.name} · ${outside ? 'Offenes Meer' : biomeName(session.world.terrain.biome)}${mode}${movement}`)
+    const { terrain } = world
+    const place = outside ? 'Offenes Meer' : biomeName(terrain.biome)
+    const landmark = outside ? undefined : terrain.prefabAt(session.player.pose.position)?.design
+    this.dom.text('hud-world', `${session.name} · ${place}${landmark?.landmark ? ` · ${landmark.name}` : ''}${mode}${movement}`)
     const selected = stacks[session.selected]
     this.dom.text('selection-name', selected ? `${itemInfo(selected.id)!.name} · ${free ? '∞' : selected.count}` : 'Hand')
     const edge = !outside && world.terrain.edgeDistance(x, z) < .8
@@ -75,6 +80,7 @@ export class GameHud {
     this.dom.get('target-tag').hidden = !hit
     if (hit) {
       const block = blocks[hit.block]
+      const relic = expeditionResources.get(block.drop)
       const door = doorStates[hit.block]
       const part = architectureStates.get(hit.block)
       this.dom.text('target-name', block.name)
@@ -82,7 +88,7 @@ export class GameHud {
       const use = control === 'lock' ? 'Rechtsklick' : 'K'
       const burning = session.fire.has(hit.cell)
       if (hit.block === Block.Water) detail = control === 'lock' ? 'Links entfernen' : 'J zum Entfernen'
-      else if (hit.block === Block.Lava) detail = !free ? 'Verbrennungsgefahr' : control === 'lock' ? 'Links entfernen' : 'J zum Entfernen'
+      else if (isLava(hit.block)) detail = !free ? 'Verbrennungsgefahr' : control === 'lock' ? 'Links entfernen' : 'J zum Entfernen'
       else if (!Number.isFinite(block.hardness)) detail = block.dock ? 'Unzerstörbar' : 'Fest'
       else if (!free && block.station) detail = control === 'lock' ? 'Rechtsklick zum Benutzen' : 'K zum Benutzen'
       else if (itemInfo(session.selectedId)?.tool?.kind === 'firestarter') {
@@ -97,6 +103,7 @@ export class GameHud {
       else if (itemInfo(session.selectedId)?.tool?.kind === 'hoe') detail = interaction.placement || `${use} zum Hacken`
       else if (burning) detail = 'Brennt'
       else if (block.render === 'forage' && !free) detail = control === 'lock' ? 'Links zum Ernten' : 'J zum Ernten'
+      else if (relic && !free) detail = `${relic.name} bergen · ${control === 'lock' ? 'Links halten' : 'J halten'}`
       else if (isLeafLitter(hit.block) && !free) detail = 'Beim Drüberlaufen einsammeln'
       else if (selected && saplings.has(selected.id)) detail = interaction.placement || `${use} zum Pflanzen`
       else if (interaction.placement && selected && itemInfo(selected.id)?.block !== undefined) detail = interaction.placement

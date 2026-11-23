@@ -20,6 +20,7 @@ import type { IslandAdminCommand } from '../world/island-admin'
 import type { IslandWidth } from '../world/island-size'
 import type { IslandOutline } from '../world/island-outlines'
 import type { SkyPreset } from '../world/night-sky'
+import type { EffectId } from '../world/island-effects'
 import type { IslandBiome } from '../world/biomes'
 
 export { ISLAND_NAME_LIMIT, validIslandName } from '../world/sea-chart'
@@ -80,6 +81,7 @@ export interface RoomRecord {
   weatherTime?: number
   weatherOverride?: PatternId | null
   skyOverride?: SkyPreset | null
+  effectOverride?: EffectId | null
   islandRevision?: number
   owner?: string
   windTravel?: WindTravel
@@ -109,7 +111,7 @@ export type ServerMessage = Welcome |
   { type: 'sail-refused'; message: string } |
   { type: 'admin-result'; success: boolean; message: string; creative?: boolean } |
   ({ type: 'state'; time: number; weatherTime: number; windTravel: WindTravel; peers: Peer[] } &
-    Pick<RoomRecord, 'weatherOverride' | 'skyOverride'>) |
+    Pick<RoomRecord, 'weatherOverride' | 'skyOverride' | 'effectOverride'>) |
   ({ type: 'block' } & BlockChange) |
   { type: 'water'; changes: FlowChange[] } |
   { type: 'fire'; fires: FireRecord[] } |
@@ -152,7 +154,7 @@ export function readClientMessage(raw: string): ClientMessage | null {
   try { message = JSON.parse(raw) } catch { return null }
   if (!message || typeof message !== 'object') return null
   if (message.type !== 'host' && message.islandRevision !== undefined && !validIslandRevision(message.islandRevision)) return null
-  if (message.type === 'island-time' || message.type === 'island-weather' || message.type === 'island-sky' ||
+  if (message.type === 'island-time' || message.type === 'island-weather' || message.type === 'island-sky' || message.type === 'island-effect' ||
     message.type === 'island-reset' || message.type === 'player-creative') {
     return validIslandAdmin(message) ? message : null
   }

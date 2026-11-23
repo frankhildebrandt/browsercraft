@@ -3,16 +3,17 @@ import { craftRecipe, recipes } from '../src/game/crafting'
 import { Inventory } from '../src/game/inventory'
 import { bodyClear, bodyIntersects, PlayerController } from '../src/game/player'
 import { Block, Item, blocks, catalog, itemInfo } from '../src/world/blocks'
-import { architectureBlocks, architecturePlacement } from '../src/world/architecture-blocks'
+import { Slab, architectureBlocks, architecturePlacement, joinedSlab } from '../src/world/architecture-blocks'
 import { blockShapes, fenceExtensionBlocked } from '../src/world/collision-shape'
 import { AREA, SIZE, cellIndex, columnIndex } from '../src/world/grid'
 import type { BlockReader } from '../src/world/grid'
 import { meshColumn } from '../src/world/mesher'
 import { raycast } from '../src/world/raycast'
+import { faceTile } from '../src/world/tiles'
 import { packBlockDelta, unpackDelta, validPackedDelta } from '../src/world/voxel-delta'
 
 test('all architecture materials have workable recipes and only canonical items appear in the catalog', () => {
-  expect(architectureBlocks).toHaveLength(90)
+  expect(architectureBlocks).toHaveLength(107)
   for (const block of architectureBlocks) {
     const recipe = recipes.find(entry => entry.result.id === block.id)!
     const pack = new Inventory()
@@ -36,6 +37,26 @@ test('all architecture materials have workable recipes and only canonical items 
   inventory.add(Block.Coal, 1)
   expect(craftRecipe(inventory, furnace, 1, 'furnace')).toBe('')
   expect(inventory.count(Item.Glass)).toBe(3)
+})
+
+test.each([
+  [Block.HoneyClinker, Block.HoneyStairs, Block.HoneyHalf],
+  [Block.GraphiteClinker, Block.GraphiteStairs, Block.GraphiteHalf],
+  [Block.SandstoneAshlar, Block.SandstoneAshlarStairs, Block.SandstoneAshlarHalf],
+  [Block.SlateAshlar, Block.SlateAshlarStairs, Block.SlateAshlarHalf],
+  [Block.FlemishBrick, Block.FlemishStairs, Block.FlemishHalf],
+  [Block.LimestoneAshlar, Block.LimestoneStairs, Block.LimestoneHalf],
+])('masonry family %i matches surfaces and merges both orientations of its halves', (material, stair, slab) => {
+  expect(blocks[material].occludes).toBe(true)
+  const lower = architecturePlacement(slab, 0)
+  const upper = architecturePlacement(slab, 0, { cell: [0, 0, 0], face: [0, -1, 0], read: () => Block.Air })
+  expect(lower).toBe(slab + Slab.Lower)
+  expect(upper).toBe(slab + Slab.Upper)
+  expect(joinedSlab(slab, lower, 1)).toBe(slab + Slab.Full)
+  expect(joinedSlab(slab, upper, -1)).toBe(slab + Slab.Full)
+  expect(blocks[slab + Slab.Full].dropCount).toBe(2)
+  expect(faceTile(architecturePlacement(stair, 3), 0)).toBe(faceTile(material, 0))
+  expect(faceTile(upper, 0)).toBe(faceTile(material, 0))
 })
 
 test('windows rotate with placement and are solid along the glass', () => {

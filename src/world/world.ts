@@ -2,13 +2,15 @@ import { isChest, blocks, isDockBlock, isTreeFoliage } from '../blocks/catalog'
 import { Block } from './block-ids'
 import { DockLayout } from './dock'
 import { PrefabColumn } from './prefabs/prefab-column'
-import { AREA, HEIGHT, MIN_Y, SIZE, UNKNOWN, cellCoordinates, cellIndex, chunkOf, columnCoordinates, columnIndex, columnKey, inBounds, insideIsland, localOf, sameCell } from './grid'
+import { HEIGHT, MIN_Y, SIZE, UNKNOWN, cellCoordinates, cellIndex, chunkOf, columnCoordinates, columnIndex, columnKey, inBounds, insideIsland, localOf, sameCell } from './grid'
 import type { BlockReader, Vec3 } from './grid'
 import { Terrain } from './terrain'
 import { BlockGravity, canFall, floatsOn } from './block-gravity'
 import type { BlockChange, BlockWrite } from './block-change'
 import { WATERLINE, oceanBlock } from './ocean'
 import { WaterFlow } from './water-flow'
+import { LavaFlow } from './lava-flow'
+import { cooledLava, isLava } from './lava-level'
 import { CARDINALS, MESH_NEIGHBORS, RIVER_WATER, WATER_STRENGTH, flowingWater, isFlow, isWater, mobileWaterStrength, waterStrength } from './water-level'
 import { waterSurfaceAt } from './water-surface'
 import { ColumnSkylight, oceanSkylight, unloadedSkylight } from './skylight'
@@ -30,11 +32,12 @@ import { hashAt, seedHash } from './noise'
 import { TreeGrowth } from './tree-growth'
 import { combinedLeafLitter, isLeafLitter, saplings, seedForLeaves } from './tree-seeds'
 import { leafLanding } from './leaf-landing'
+import { planterOffset } from './potted-plants'
+import { PrecipitationSurface } from './precipitation-surface'
 import type { FireSource } from '../game/fire'
 
 export { validPackedDelta } from './voxel-delta'
 const emitsLight = (id: number) => Boolean(blocks[id]?.light)
-const blocksPrecipitation = (id: number) => blocks[id]?.solid || id === Block.Lava || isWater(id)
 const revealRiver = (block: number, original: number | undefined) =>
   original === RIVER_WATER && (block === Block.Air || block === Block.Water) ? RIVER_WATER : block
 
@@ -44,7 +47,9 @@ function blockLight(cell: Vec3, id: number, read?: BlockReader): FireSource {
   const source = { cell, kind: light.kind, light }
   const flame = block.mountedModel?.(torchMount(id, cell, read)).flame
   if (flame) return { ...source, flame }
-  if (block.box && light.surfaceOffset !== undefined) return { ...source, height: block.box[1][1] + light.surfaceOffset }
+  const offset = read ? planterOffset(id, ...cell, read) : 0
+  if (block.box && light.surfaceOffset !== undefined) return { ...source, height: block.box[1][1] + light.surfaceOffset + offset }
+  if (offset) return { ...source, height: light.height + offset }
   return source
 }
 
@@ -69,6 +74,7 @@ export class World {
   readonly terrain: Terrain
   readonly dock: DockLayout
   readonly water = new WaterFlow(this)
+  readonly lava = new LavaFlow(this)
   readonly gravity: BlockGravity
   readonly growth: TreeGrowth
   readonly chests: ChestStorage
@@ -79,6 +85,7 @@ export class World {
   private lightChanges = 0
   private liquids = new Map<string, Map<number, number>>()
   private revision = 0
+  private readonly weatherSurface = new PrecipitationSurface()
   private readonly leafSeed: number
 
   constructor(readonly id: string, readonly seed: string, deltas: Iterable<number> = [], generator?: number,
@@ -196,6 +203,11 @@ export class World {
     return this.changes.get(columnKey(chunkOf(x), chunkOf(z)))?.get(cellIndex(x, y, z))?.id ?? UNKNOWN
   }
 
+  private readonly knownConstructionAt = (x: number, y: number, z: number) => {
+    const block = this.knownBlockAt(x, y, z)
+    return block === UNKNOWN ? this.generatedConstructionAt(cellIndex(x, y, z)) ?? UNKNOWN : block
+  }
+
   voxelAt = (x: number, y: number, z: number): number => {
     if (!this.inBounds(x, y, z)) return oceanBlock(y)
     const column = this.columns.get(columnKey(chunkOf(x), chunkOf(z)))
@@ -231,25 +243,7 @@ export class World {
     if (!this.contains(x, z)) return WATERLINE + 1
     const column = this.columns.get(columnKey(chunkOf(x), chunkOf(z)))
     if (!column?.data) return HEIGHT
-    const lx = localOf(x), lz = localOf(z)
-    const index = columnIndex(lx, 0, lz)
-    let highest = MIN_Y + 1
-    for (const [cy, data] of column.sections) {
-      const base = cy * SIZE
-      for (let row = SIZE - 1; row >= 0 && base + row + 1 > highest; row--) {
-        if (!blocksPrecipitation(data[index + row * AREA])) continue
-        highest = base + row + 1
-        break
-      }
-    }
-    for (let y = column.data.length / AREA - 1; y >= 0 && y + 1 > highest; y--) {
-      if (blocksPrecipitation(column.data[index + y * AREA])) return y + 1
-    }
-    if (highest >= 0) return highest
-    for (let y = -1; y >= highest; y--) {
-      if (blocksPrecipitation(columnVoxel(column, lx, y, lz))) return y + 1
-    }
-    return highest
+    return this.weatherSurface.ceiling(column, column.data, localOf(x), localOf(z))
   }
 
   meshData(cx: number, cz: number): ColumnVoxels | undefined {
@@ -271,7 +265,9 @@ export class World {
   }
 
   *islandLightBlocks() {
-    for (const [index, id] of this.placedLights) yield blockLight(cellCoordinates(index), id)
+    for (const [index, id] of this.placedLights) {
+      yield blockLight(cellCoordinates(index), id, blocks[id].rootsOnPlanter ? this.knownConstructionAt : undefined)
+    }
     if (!this.prefabLights) {
       this.prefabLights = new Map()
       for (const [index, id] of this.generatedPrefabBlocks()) {
@@ -280,7 +276,9 @@ export class World {
     }
     for (const [index, id] of this.prefabLights) {
       const [x, y, z] = cellCoordinates(index)
-      if (!this.changes.get(columnKey(chunkOf(x), chunkOf(z)))?.has(index)) yield blockLight([x, y, z], id)
+      if (!this.changes.get(columnKey(chunkOf(x), chunkOf(z)))?.has(index)) {
+        yield blockLight([x, y, z], id, blocks[id].rootsOnPlanter ? this.knownConstructionAt : undefined)
+      }
     }
     for (const cell of this.dock.torchCells()) {
       if (this.inBounds(...cell)) yield blockLight(cell, Block.DockTorch)
@@ -321,6 +319,7 @@ export class World {
     this.invalidateAt(chunkOf(x), chunkOf(z), localOf(x), localOf(z))
     if (this.authoritative) {
       this.water.wake(x, y, z)
+      this.lava.wake(x, y, z)
       if (blocks[this.baseAt(x, y + 1, z)]?.floats || blocks[this.baseAt(x, y - 1, z)]?.floats) this.gravity.wake(x, y, z)
     }
     this.onFlow?.(x, y, z, level)
@@ -342,11 +341,32 @@ export class World {
     if (!this.editableCell(cell, block)) return false
     const old = this.baseAt(x, y, z)
     if (old === UNKNOWN || old === Block.Base || revealRiver(block, old) === RIVER_WATER) return false
+    const voxel = this.voxelAt(x, y, z)
+    if (this.authoritative) {
+      if (block === Block.Water && isLava(voxel)) return this.solidifyLava(cell, cooledLava(voxel, WATER_STRENGTH))
+      if (isLava(block) && isWater(voxel)) {
+        const water = this.water.makeRoom(cell, mobileWaterStrength(voxel))
+        return water !== null && this.commitBlockChanges([{ kind: 'lava', cell, block: cooledLava(block, waterStrength(voxel)) }], { water })
+      }
+    }
     if (old === block) return this.restoreLiquid(cell, block)
-    const volume = mobileWaterStrength(this.voxelAt(x, y, z))
-    const water = this.authoritative && volume && (canFall(block) || block === Block.Lava) && !this.riverFeeds(x, y, z)
+    const volume = mobileWaterStrength(voxel)
+    const water = this.authoritative && volume && canFall(block) && !this.riverFeeds(x, y, z)
       ? this.water.makeRoom(cell, volume) : []
     return water !== null && this.commitBlockChanges([{ kind: 'edit', cell, block }], { water })
+  }
+
+  moveLava(from: Vec3, to: Vec3, remaining: number, received: number) {
+    const target = this.voxelAt(...to)
+    if (!this.authoritative || !isLava(this.voxelAt(...from)) || (target !== Block.Air && !isLava(target))) return false
+    return this.commitBlockChanges([
+      { kind: 'lava', cell: from, block: remaining },
+      { kind: 'lava', cell: to, block: received },
+    ])
+  }
+
+  solidifyLava(cell: Vec3, rock: number) {
+    return this.authoritative && isLava(this.voxelAt(...cell)) && this.commitBlockChanges([{ kind: 'lava', cell, block: rock }])
   }
 
   growSapling(root: Vec3, sapling: number, writes: Iterable<BlockWrite>, occupied?: (cell: Vec3) => boolean): boolean {
@@ -495,6 +515,7 @@ export class World {
     if (this.authoritative) {
       this.water.wake(x, y, z)
       this.water.wake(x, y + 1, z)
+      this.lava.wake(x, y, z)
       this.gravity.wake(x, y, z)
       if (isLeafLitter(old)) this.gravity.wake(x, y + 1, z)
       this.growth.track(cellIndex(x, y, z), block)
@@ -539,10 +560,12 @@ export class World {
         const [x, y, z] = cellCoordinates(index)
         this.water.wake(x, y, z)
         this.water.wake(x, y + 1, z)
+        this.lava.wake(x, y, z)
         this.gravity.wake(x, y, z)
         this.growth.track(index, delta.id)
       }
       this.wakeSeams(cx, cz)
+      this.lava.columnLoaded(cx, cz, data)
       this.gravity.columnLoaded(cx, cz, data)
     }
     this.invalidateNeighbors(cx, cz)
@@ -581,6 +604,7 @@ export class World {
         if (!column.flow?.size) this.liquids.delete(key)
       } else if (this.authoritative) {
         this.water.wake(x, y, z)
+        this.lava.wake(x, y, z)
       }
     }
   }
@@ -632,7 +656,9 @@ export class World {
     if (delta.size) this.changes.set(key, delta)
     else this.changes.delete(key)
     const after = delta.get(address)?.id
-    if (before !== after && this.prefabLights?.has(address)) this.lightChanges++
+    if (before !== after && (this.prefabLights?.has(address) ||
+        blocks[before ?? value.original ?? UNKNOWN]?.plantingSurface !== undefined ||
+        blocks[after ?? value.original ?? UNKNOWN]?.plantingSurface !== undefined)) this.lightChanges++
     if (notify && before !== after) this.onBlockDelta?.(address, after)
     return before !== after
   }

@@ -2,9 +2,11 @@ import { BackSide, Color, Mesh, ShaderMaterial, SphereGeometry, Vector2, Vector3
 import { waterOptics } from './underwater'
 import type { UnderwaterView } from './underwater'
 import { skyEvents } from './sky-events'
+import { skyPresets } from '../world/night-sky'
 
 export function makeAtmosphere() {
   return {
+    solarVeil: { value: 0 },
     topColor: { value: new Color() },
     horizon: { value: new Color() },
     sunDirection: { value: new Vector3() },
@@ -22,6 +24,8 @@ export function makeAtmosphere() {
     skyRotation: { value: new Vector2(1, 0) },
     lightningHeading: { value: new Vector2(0, 1) },
     rainfall: { value: 0 },
+    ash: { value: 0 },
+    embers: { value: 0 },
     starLight: { value: 0 },
     skyEffect: { value: 0 },
     skyStrength: { value: 0 },
@@ -32,19 +36,24 @@ export function makeAtmosphere() {
   }
 }
 
+export type Atmosphere = ReturnType<typeof makeAtmosphere>
+
 export const skyLight = `
   uniform vec3 topColor;
   uniform vec3 horizon;
   uniform vec3 sunDirection;
   uniform float daylight;
+  uniform float solarVeil;
   uniform float cloudiness;
   uniform float stormFlash;
   uniform float weatherMist;
   uniform float localHaze;
+  uniform float seaMist;
+  uniform vec3 mistColor;
   uniform vec2 skyRotation;
 
   float mistAmount() {
-    return smoothstep(0.04, 0.65, weatherMist);
+    return smoothstep(0.11, 0.82, weatherMist);
   }
 
   vec3 skyRay(vec3 ray) {
@@ -57,10 +66,25 @@ export const skyLight = `
     float facing = max(dot(ray, sunDirection), 0.0);
     float sunAboveHorizon = smoothstep(-0.09, 0.18, sunDirection.y);
     vec3 air = mix(horizon, topColor, pow(height, 0.46));
-    float light = 1.0 - 0.86 * cloudiness;
+    float light = (1.0 - 0.86 * cloudiness) * (1.0 - solarVeil * .88);
     air += vec3(0.44, 0.23, 0.09) * pow(facing, 9.0) * sunAboveHorizon * light;
     air += vec3(1.0, 0.71, 0.41) * pow(facing, 65.0) * sunAboveHorizon * 0.27 * light;
     return air + vec3(0.18, 0.23, 0.33) * stormFlash;
+  }
+
+  vec3 skyMistTint(vec3 ray) {
+    return mix(mistColor, topColor, smoothstep(0.01, 0.72, ray.y) * 0.47);
+  }
+
+  float skyMistCoverage(vec3 ray) {
+    float zenith = smoothstep(0.015, 0.66, ray.y);
+    float weatherVeil = mistAmount() * mix(1.0, 0.55, zenith);
+    float horizonVeil = localHaze * (1.0 - smoothstep(0.0, 0.19, ray.y));
+    return max(max(weatherVeil, horizonVeil), seaMist);
+  }
+
+  vec3 fogSkyBackdrop(vec3 ray) {
+    return mix(skyRadiance(skyRay(ray)), skyMistTint(ray), skyMistCoverage(ray));
   }
 `
 
@@ -69,15 +93,15 @@ const skyFragment = `
   ${waterOptics}
   uniform bool detailed;
   uniform bool isUnderwater;
-  uniform float seaMist;
   uniform float eyeWaterDepth;
   uniform float waterSkyExposure;
   uniform vec3 underwaterHaze;
-  uniform vec3 mistColor;
   uniform vec2 cloudDrift;
   uniform vec2 skyOrigin;
   uniform vec2 lightningHeading;
   uniform float starLight;
+  uniform float ash;
+  uniform float embers;
   uniform float clock;
   varying vec3 vDirection;
 
@@ -129,7 +153,17 @@ const skyFragment = `
     float facing = dot(ray, sunDirection);
     float sunDisk = smoothstep(0.99956, 0.99970, facing) * smoothstep(-0.04, 0.04, sunDirection.y);
     float openSky = max(skyPriority * 0.91, 1.0 - smoothstep(0.3, 0.88, cloudiness));
-    color += vec3(5.8, 4.15, 2.52) * sunDisk * openSky;
+    float sulfur = skyEffect == ${skyPresets.sulfurSky.code} ? skyStrength : 0.0;
+    color += mix(vec3(5.8, 4.15, 2.52), vec3(6.3, 2.5, 0.65), sulfur) * sunDisk * openSky * (1.0 - solarVeil);
+    if (solarVeil > .01 && facing > .993) {
+      float radius = sqrt(max(0.0, 2.0 * (1.0 - facing)));
+      float rim = exp(-abs(radius - .026) * 150.0);
+      float scattering = exp(-radius * 31.0);
+      float disk = 1.0 - smoothstep(.023, .026, radius);
+      float edge = 1.0 - smoothstep(.075, .118, radius);
+      vec3 corona = vec3(1.08, 1.31, 1.19) * (rim * 2.0 + scattering * .34) * (1.0 - disk) * edge;
+      color = mix(color, color * (1.0 - .94 * disk) + corona, openSky * solarVeil);
+    }
     if (daylight < 0.99) color += moonLight(ray, openSky);
 
     vec2 point = ray.xz / (1.0 + abs(ray.y));
@@ -138,7 +172,7 @@ const skyFragment = `
       float dim = stars(point * 319.0 + 43.7, 0.953) * 0.36;
       color += vec3(1.0, 1.05, 1.21) * (bright + dim) * starLight * smoothstep(0.018, 0.25, height);
     }
-    if (skyStrength > 0.01) color += nightEvent(ray, point) * skyStrength * smoothstep(0.015, 0.12, height);
+    if (skyStrength > 0.01) color += localSkyEvent(ray, point) * skyStrength * smoothstep(0.015, 0.12, height);
 
     if (ray.y > 0.015) {
       vec2 p = ray.xz * 1.8 / (height + 0.09) + skyOrigin * 0.022 - cloudDrift + vec2(2.5, 5.7);
@@ -150,21 +184,20 @@ const skyFragment = `
         vec3 rim = mix(vec3(0.64, 0.76, 0.89), vec3(1.13, 0.88, 0.65), pow(max(facing, 0.0), 6.0));
         vec3 litCloud = mix(vec3(0.33, 0.43, 0.55), rim, lighting);
         vec3 darkCloud = vec3(0.038, 0.058, 0.085) * (0.7 + 0.3 * lighting);
+        float soot = max(ash, sulfur * .65);
+        litCloud = mix(litCloud, mix(vec3(.18, .058, .04), vec3(.46, .21, .054), lighting), soot);
+        darkCloud = mix(darkCloud, vec3(.057, .018, .015) * lighting, soot);
         litCloud *= mix(1.0, 0.42, cloudiness * cloudiness);
         vec3 flash = vec3(0.21, 0.28, 0.40) * stormFlash;
         color = mix(color, mix(darkCloud, litCloud, daylight) + flash, cloud * (0.94 - skyPriority * 0.71));
       }
     }
-    if (stormFlash > 0.04) color += vec3(0.76, 0.91, 1.22) * lightning(ray) * stormFlash * 2.5;
+    if (stormFlash > 0.04) color += mix(vec3(0.76, 0.91, 1.22), vec3(1.17, 0.69, 0.30), embers) * lightning(ray) * stormFlash * 2.5;
     return color;
   }
 
-  vec3 skyMist(vec3 color, vec3 ray, vec3 tint) {
-    float zenith = smoothstep(0.015, 0.65, ray.y);
-    float overhead = mix(0.50, 0.90, smoothstep(0.43, 0.92, weatherMist));
-    vec3 mist = linearToOutputTexel(vec4(mistColor * tint, 1.0)).rgb;
-    float haze = max(mistAmount() * mix(1.0, overhead, zenith), localHaze * (1.0 - smoothstep(0.0, 0.19, ray.y)));
-    return mix(color, mist, max(haze, seaMist));
+  vec3 skyWithMist(vec3 ray) {
+    return mix(skyColor(skyRay(ray)), skyMistTint(ray), skyMistCoverage(ray));
   }
 
   void main() {
@@ -179,21 +212,19 @@ const skyFragment = `
         return;
       }
       vec3 airRay = refract(ray, vec3(0.0, -1.0, 0.0), index);
-      gl_FragColor = vec4(skyColor(skyRay(airRay)) * vec3(0.61, 0.83, 0.94), 1.0);
+      gl_FragColor = vec4(skyWithMist(airRay) * vec3(0.61, 0.83, 0.94), 1.0);
       #include <tonemapping_fragment>
       #include <colorspace_fragment>
-      gl_FragColor.rgb = skyMist(gl_FragColor.rgb, airRay, vec3(0.61, 0.83, 0.94));
       gl_FragColor = mix(haze, gl_FragColor, visibility);
       return;
     }
-    gl_FragColor = vec4(skyColor(skyRay(ray)), 1.0);
+    gl_FragColor = vec4(skyWithMist(ray), 1.0);
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
-    gl_FragColor.rgb = skyMist(gl_FragColor.rgb, ray, vec3(1.0));
   }
 `
 
-export function makeSky(atmosphere: ReturnType<typeof makeAtmosphere>, water: UnderwaterView) {
+export function makeSky(atmosphere: Atmosphere, water: UnderwaterView) {
   const material = new ShaderMaterial({
     name: 'Würfelwild atmosphere',
     vertexShader: `

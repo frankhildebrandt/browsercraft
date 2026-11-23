@@ -10,7 +10,31 @@ Die Flächen des Schmelzofens sind prozedural erzeugt. Inventarsymbole für Barr
 
 Kisten, Türen und Dekoblöcke verwenden eigene prozedurale Atlasflächen für Holzmaserung, Beschläge, Mauerfugen, Fliesen und Reliefs. Teppichmuster, Flechtwerk, Gitteröffnungen und leuchtende Laternenflächen entstehen aus denselben Verfahren. Canvas erzeugt die zugehörigen Inventarsymbole im Browser. [Kisten und Türen](src/render/materials/construction.ts) · [Dekorationsmuster](src/render/materials/decorations.ts) · [Inventarsymbole](src/render/textures.ts)
 
-Die 224 Inselentwürfe entstehen aus eigenen Voxel-Bauplänen. Korallen, Perlmuscheln, Waldporlinge und Bakenfeuer verwenden lokal definierte Teilformen und prozedurale Materialflächen. Ihre Symbole projizieren dieselben Teilformen in Canvas. [Inselentwürfe](src/world/prefabs/island/catalog.ts) · [Neue Materialflächen](src/render/materials/expedition-finishes.ts) · [Dekosymbole](src/render/decoration-icon.ts)
+Die 271 Inselentwürfe entstehen aus eigenen Voxel-Bauplänen. Korallen, Perlmuscheln, Waldporlinge und Bakenfeuer verwenden lokal definierte Teilformen und prozedurale Materialflächen. Ihre Symbole projizieren dieselben Teilformen in Canvas. [Inselentwürfe](src/world/prefabs/island/catalog.ts) · [Materialflächen](src/render/materials/expedition-finishes.ts) · [Dekosymbole](src/render/decoration-icon.ts)
+
+Für die Expeditionen dienten öffentliche Blizzard-Beschreibungen als Anregung für Landschaftskontraste und die Arten von Orten, die eine Reise lohnend machen. Das Inselnetz in Würfelwild setzt auf dauerhafte, frei erkundbare Ziele und unterschiedlich dichte Besiedlung. Die Namen, Landschaftsalgorithmen, Grundrisse, Materialmuster, Gegenstände und Rezepte entstanden im Repository. Verwendet wurden die öffentlichen Beschreibungen. Spielquellcode, Modelle, Bilder und Kartenlayouts von Blizzard wurden nicht übernommen. [Inselexpeditions-Vorschau](https://worldofwarcraft.blizzard.com/en-us/news/21664945) · [Neue Entwürfe](src/world/prefabs/island/definitions/expeditions) · [Materialmuster](src/render/materials/discovery-finishes.ts)
+
+| Referenz | Motiv für Würfelwild | Eigener Fundort |
+| --- | --- | --- |
+| [Classic](https://worldofwarcraft.blizzard.com/en-us/news/23090134/wow-classic-primer-for-new-players) | Offenes Wegeland mit Höfen in der Hafermark | Wegbauernhof |
+| [The Burning Crusade](https://worldofwarcraft.blizzard.com/en-us/news/23625673/world-of-warcraft-burning-crusade-classic-deep-dive) | Fremdartige Feuchtgebiete und Pilzfarben im Sporendelta | Sporenpfahlwerk |
+| [Wrath of the Lich King](https://worldofwarcraft.blizzard.com/en-gb/news/23850850/wrath-classic-zone-guide-the-storm-peaks-and-icecrown) | Schnee, raues Gebirge und weite Wege am Reifgrat | Reifgrat-Signalwacht |
+| [Cataclysm](https://worldofwarcraft.blizzard.com/en-us/news/24095666) | Versunkene Bauwerke und Meeresflora in den Flutgärten | Versunkener Perlenhof |
+| [Mists of Pandaria](https://worldofwarcraft.blizzard.com/en-gb/news/24213958/unveiling-pandaria-a-journey-through-the-zones-of-mists-of-pandaria-classic) | Nebel, Hänge und Terrassengärten | Terrassenherberge |
+| [Warlords of Draenor](https://worldofwarcraft.blizzard.com/en-us/news/15108050) | Felsnadeln und hoch gelegene Aussichtspunkte | Windmesser am Fels |
+| [Legion](https://worldofwarcraft.blizzard.com/en-gb/news/20266226/legion-zone-overview-suramar) | Gärten und reich verzierte Stadtarchitektur | Bogenmarkt der Kupfergärten |
+| [Battle for Azeroth](https://worldofwarcraft.blizzard.com/en-us/news/21952595) | Seefahrt, Werften und windgeprägte Küsten | Sturmwerft mit Bootsschuppen |
+| [Shadowlands](https://worldofwarcraft.blizzard.com/en-us/news/23434527) | Nächtlicher Wald mit eigenleuchtender Flora | Lichterhain im Dämmerhain |
+| [Dragonflight](https://worldofwarcraft.blizzard.com/en-us/news/23874317/adventure-lies-ahead-in-the-new-dragonflight-dungeons) | Offene windige Ebenen und gesetzte Steine | Windring auf den Donnerweiden |
+| [The War Within](https://worldofwarcraft.blizzard.com/en-us/news/24125258) | Kristalle als Lichtquelle in steiniger Umgebung | Sonnenlinsengalerie |
+| [Midnight](https://worldofwarcraft.blizzard.com/en-us/midnight) | Dichte, von Wurzeln geprägte Urwälder | Wurzelsteigen |
+| [The Last Titan, Vorabankündigung](https://worldofwarcraft.blizzard.com/en-us/news/24301145) | Rückkehr in einen eisigen Norden als Ausgangsidee | Nordwerk-Speicher |
+
+Die Beschreibung des Heulenden Fjords war die Referenz für den Wechsel zwischen steilen Küsten, Wald, offenen Hochweiden und befestigten Anlandungen. Für Windklamm wurden Verlauf und Höhenprofil des Fjords, die vier Baupläne, Flechtbandmuster und Materialien eigens entworfen. [Blizzards Zonenführer](https://worldofwarcraft.blizzard.com/en-gb/news/23816544/gu%C3%ADa-de-zonas-de-wrath-classic-tundra-boreal-y-fiordo-aquilonal) · [Fjordrelief](src/world/fjord-relief.ts) · [Fjordbauten](src/world/prefabs/island/definitions/fjord)
+
+Für Rotbruch dienten Blizzards Beschreibungen einer kargen, zerbrochenen Landschaft mit befestigten Außenposten als Anregung. Die verzweigten Lavaspalten, Voxelbauwerke, Schwefelglasmuster, Wolken, Asche und Gluteffekte stammen aus eigener prozeduraler Gestaltung. [Blizzards Zonenbeschreibung](https://worldofwarcraft.blizzard.com/en-us/news/23670020/return-to-outland-on-june-1-in-burning-crusade-classic) · [Referenz zur Festung](https://worldofwarcraft.blizzard.com/en-us/news/19803331) · [Rotbruch-Entwürfe](src/world/prefabs/island/definitions/rift)
+
+Für die städtischen Gebäude dienten historische Erker, dekorative Gesimse und Ladebuchten als architektonische Anregung. Die Voxel-Grundrisse, Ornamente, Möbel und Materialmuster wurden für Würfelwild entworfen. [National Park Service zu den Reihenhäusern in Greater U Street](https://npgallery.nps.gov/pdfhost/docs/NRHP/Text/98001557.pdf) · [Historic England zum ehemaligen Grape-Street-Lagerhaus](https://historicengland.org.uk/listing/the-list/list-entry/1457402?section=overview)
 
 Leuchtpflanzen und versunkene Ruinen verwenden eigene Voxel-Formen. Die Emissionskarten der Pflanzen erzeugt Canvas aus prozeduralen Mustern und pflanzenspezifischen Farben. [Flora-Materialien](src/render/materials/flora-finishes.ts) · [Unterwasserbauten](src/world/prefabs/island/submerged-shapes.ts)
 
@@ -39,3 +63,20 @@ Three.js rendert die Szene über WebGL2. Vite erzeugt den statischen Build. Type
 Die Entwicklungsabhängigkeiten Vite, Vitest und die Three.js-Typdefinitionen verwenden MIT. TypeScript und fake-indexeddb verwenden Apache-2.0. Die Lizenztexte sind in den jeweiligen npm-Paketen enthalten.
 
 Der optionale serverseitige S3-Speicher verwendet das unter Apache-2.0 lizenzierte AWS SDK für JavaScript. Der SDK-Client stellt den allgemeinen Objektzugriff bereit, Würfelwild definiert das Format, die Wiederherstellung und die lokale Warteschlange. [AWS SDK für JavaScript](https://docs.aws.amazon.com/AWSJavaScriptSDK/v3/latest/client/s3/)
+
+Nebelkrone greift das Motiv einer über dem Land aufragenden Nekropole auf. Die Moorterrassen, die Grundrisse mit begehbaren Treppen, die Schnitz- und Glasmuster sowie der Grablichthimmel und die Finsternis wurden eigens für Würfelwild entworfen. [Blizzards Beschreibung der Nekropole](https://worldofwarcraft.blizzard.com/en-us/news/23572632/wow-classic-naxxramas-is-now-live) · [Nebelkrone-Entwürfe](src/world/prefabs/island/definitions/nebelkrone)
+
+Für Grauweite diente Desolace als Referenz für die karge Kalklandschaft mit Fossilien, Küstensiedlungen und grünen Wasserstellen. Relief, Wasserbecken, Baupläne und prozedurale Materialflächen wurden für Würfelwild entworfen. [Desolace-Zonenbeschreibung](https://warcraft.wiki.gg/wiki/Desolace) · [Grauweite-Entwürfe](src/world/prefabs/island/definitions/grauweite)
+
+Kronenfall greift das Motiv der verfallenen Hauptstadt über tiefer liegenden Räumen aus Lordaeron auf. Festung, Thronsaal, Kapelle und Hof wurden als eigene Voxelbaupläne angelegt. Das Dornwappen, die Glasfarbe und die weiteren Materialmuster wurden für diese Insel gezeichnet oder prozedural erzeugt. [Blizzards Beschreibung der Ruinen](https://worldofwarcraft.blizzard.com/de-de/news/24301455) · [Kronenfall-Entwürfe](src/world/prefabs/island/definitions/kronenfall)
+
+Für Generator 30 wurden Fotoquellen für Gelände, Materialwahl und Bauweisen verglichen. Die regionalen Entwürfe verwenden eigene Voxelpläne, vorhandene parametrische Voxelbauteile und lokal erzeugte Texturen. [Entwürfe](src/world/prefabs/island/definitions/regional) · [Materialdefinitionen](src/blocks/definitions/decoration/regional)
+
+| Bildreferenz | Gestaltungsmotiv in Würfelwild |
+|---|---|
+| [Nationalpark Cinque Terre](https://www.parconazionale5terre.it/dettaglio.php?id=65103) | Terrassenstaffelung und warme Mauern am Olivenhang |
+| [Rifugio Alimonta in den Dolomiten](https://www.campigliodolomiti.it/de/wanderroute/wanderung-zur-alimonta-hutte-rifugio-alimonta) | Kompakte Schutzhütten an steilen Flanken |
+| [National Park Service · Jean Lafitte](https://www.nps.gov/jela/planyourvisit/hours.htm) | Stege und erhöhte Laufwege im Feuchtgebiet |
+| [Havsutsikt · Tropische Küstenlebensräume](https://www.havet.nu/havsutsikt/artikel/lankar-i-tropiska-havslandskap) | Mangrovenkanäle und unterschiedliche Tiefenstufen im Riff |
+| [Cape Evans · Historische Hütten](https://parkerlab.bio.uci.edu/nonscientific_adventures/HistoricHuts.html) | Wettergeschützte Unterstände in den kalten Biomen |
+| [Waterfront Warehouse Courtyard](https://www.58fore.com/) | Ladebuchten und ein von Backstein geprägter Güterhof |

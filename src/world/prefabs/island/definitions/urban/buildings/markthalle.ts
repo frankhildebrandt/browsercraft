@@ -1,0 +1,11 @@
+import { Block } from '../../../../../block-ids'
+import { defineLandmark } from '../../../parts/building/landmark'
+
+export default defineLandmark({ id: 'urban-markthalle', name: 'Überdachte Markthalle', site: 'urban', family: 'town-civic',
+  size: [8, 7], levels: 1, storey: 5, finish: 'brick', facades: ['Arkaden'], roofs: ['Glasdach', 'Walmdach'],
+  interior: ['Markthalle'] }, (p, { l, wall }) => {
+  for (const x of [-4, 4]) {
+    p.post(x, 3, l + 2, wall)
+    p.cell(x, 4, l + 2, Block.CopperLantern)
+  }
+})
