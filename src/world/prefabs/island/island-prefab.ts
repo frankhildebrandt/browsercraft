@@ -3,7 +3,7 @@ import { Block } from '../../block-ids'
 import { hashAt, seedHash } from '../../noise'
 import type { VoxelBrush, VoxelPrefab } from '../voxel-brush'
 import type { PrefabDesign } from './prefab-design'
-import { PrefabBuilder, type PrefabPalette, type TerrainHeight } from './prefab-builder'
+import { PrefabBuilder, type PrefabAccess, type PrefabPalette, type TerrainHeight } from './prefab-builder'
 
 type Box = readonly [from: Vec3, to: Vec3, block: number]
 export interface PrefabFit { rotation: 0 | 1; halfLength: number; halfWidth: number }
@@ -18,6 +18,7 @@ export class IslandPrefab extends PrefabBuilder implements VoxelPrefab {
   readonly height: number
   readonly seed: number
   private readonly boxes: Box[] = []
+  readonly accessPoints: PrefabAccess[] = []
   private readonly settings = new Map<string, string | number>()
   minX: number
   maxX: number
@@ -30,7 +31,8 @@ export class IslandPrefab extends PrefabBuilder implements VoxelPrefab {
     readonly fit?: PrefabFit, facing?: number) {
     const designSeed = seed ^ seedHash(design.id)
     const rotation = fit?.rotation ?? facing ?? Math.floor(hashAt(at[0], at[1] + 1, at[2], designSeed) * 4)
-    super(at, rotation, palette, surface, (from, to, block) => this.add(from, to, block))
+    super(at, rotation, palette, surface, (from, to, block) => this.add(from, to, block),
+      point => this.accessPoints.push(point))
     this.seed = designSeed
     this.x = at[0]
     this.y = at[1]
@@ -62,6 +64,14 @@ export class IslandPrefab extends PrefabBuilder implements VoxelPrefab {
   contains([x, y, z]: Vec3) {
     return x >= this.minX && x < this.maxX + 1 && z >= this.minZ && z < this.maxZ + 1 &&
       y >= this.minY && y <= this.topY + 1
+  }
+
+  /** Find the final material written by this prefab at a specific voxel. */
+  writtenBlock([x, y, z]: Vec3) {
+    for (let i = this.boxes.length - 1; i >= 0; i--) {
+      const [a, b, block] = this.boxes[i]
+      if (between(x, a[0], b[0]) && between(y, a[1], b[1]) && between(z, a[2], b[2])) return block
+    }
   }
 
   private add(from: Vec3, to: Vec3, block: number) {
@@ -104,3 +114,5 @@ export class IslandPrefab extends PrefabBuilder implements VoxelPrefab {
     yield* layers.values()
   }
 }
+
+const between = (value: number, a: number, b: number) => value >= Math.min(a, b) && value <= Math.max(a, b)

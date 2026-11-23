@@ -12,7 +12,7 @@ const sameColumn = (x: number, z: number, point: Vec3) => x === point[0] && z ==
 /** Share a quiet stretch of existing approach where possible, leaving a flat junction. */
 export function connectDockTrail(head: Vec3, grade: GradedTrail, connected: readonly (readonly Vec3[])[],
   cellAt: (x: number, z: number) => TrailCell | undefined, ground: TrailGround,
-  budget: TrailSearchBudget): DockTrailApproach | undefined {
+  budget: TrailSearchBudget, bypass?: (a: Vec3, b: Vec3, ground: TrailGround) => readonly TrailCell[] | undefined): DockTrailApproach | undefined {
   const [x, y, z] = grade.centers[0]
   const next = grade.centers[1]
   const foot: Vec3 = grade.axis === 0 ? [x - Math.sign(next[0] - x), y, z] : [x, y, z - Math.sign(next[2] - z)]
@@ -39,7 +39,7 @@ export function connectDockTrail(head: Vec3, grade: GradedTrail, connected: read
     if (!available(target[0], target[2])) continue
     const long = distance(target) > 1500
     const route = searchTrail(foot, target, available, long ? 24 : 12, budget) ??
-      searchTrail(foot, target, available, long ? 12 : 7, budget)
+      searchTrail(foot, target, available, long ? 12 : 7, budget) ?? bypass?.(foot, target, available)
     if (!route) continue
     return { cells: route, path: [...path.slice(0, index), ...route.map(cell => cell.at).reverse(), grade.centers[0]] }
   }

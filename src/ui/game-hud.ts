@@ -66,8 +66,9 @@ export class GameHud {
     const mode = session.temporaryCreative ? ' · Creative' : ''
     const { terrain } = world
     const place = outside ? 'Offenes Meer' : biomeName(terrain.biome)
-    const landmark = outside ? undefined : terrain.prefabAt(session.player.pose.position)?.design
-    this.dom.text('hud-world', `${session.name} · ${place}${landmark?.landmark ? ` · ${landmark.name}` : ''}${mode}${movement}`)
+    const landmark = outside ? undefined : terrain.prefabAt(session.player.pose.position)
+    const landmarkName = landmark?.configuration.get('Gipfelname') ?? landmark?.design.name
+    this.dom.text('hud-world', `${session.name} · ${place}${landmark?.design.landmark ? ` · ${landmarkName}` : ''}${mode}${movement}`)
     const selected = stacks[session.selected]
     this.dom.text('selection-name', selected ? `${itemInfo(selected.id)!.name} · ${free ? '∞' : selected.count}` : 'Hand')
     const edge = !outside && world.terrain.edgeDistance(x, z) < .8
@@ -96,7 +97,7 @@ export class GameHud {
       const use = control === 'lock' ? 'Rechtsklick' : 'K'
       const burning = session.fire.has(hit.cell)
       const directions = hit.block === Block.TrailSign ? terrain.trailDirections(hit.cell) : undefined
-      if (directions) detail = directions.map(direction => trailHint(direction, session.player.pose.yaw)).join(' · ')
+      if (directions) detail = directions.map(direction => trailHint(direction, session.player.pose.yaw)).join('\n')
       else if (hit.block === Block.Water) detail = control === 'lock' ? 'Links entfernen' : 'J zum Entfernen'
       else if (isLava(hit.block)) detail = !free ? 'Verbrennungsgefahr' : control === 'lock' ? 'Links entfernen' : 'J zum Entfernen'
       else if (!Number.isFinite(block.hardness)) detail = block.dock ? 'Unzerstörbar' : 'Fest'

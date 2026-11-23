@@ -10,6 +10,7 @@ export interface PrefabPalette {
 }
 
 export type TerrainHeight = (x: number, z: number) => number
+export interface PrefabAccess { readonly at: Vec3; readonly outward: readonly [number, number] }
 type AddBox = (from: Vec3, to: Vec3, block: number) => void
 type PrefabPart<Options> = (builder: PrefabBuilder, options: Options) => void
 type QuarterTurn = 0 | 1 | 2 | 3
@@ -17,11 +18,13 @@ type QuarterTurn = 0 | 1 | 2 | 3
 /** Draw a prefab in local coordinates while sharing its world-space voxel output. */
 export class PrefabBuilder {
   constructor(private readonly origin: Vec3, readonly rotation: number, readonly palette: PrefabPalette,
-    protected readonly surface: TerrainHeight, private readonly addBox: AddBox) {}
+    protected readonly surface: TerrainHeight, private readonly addBox: AddBox,
+    private readonly addAccess?: (access: PrefabAccess) => void) {}
 
   /** Compose a part in this frame with an offset and an optional clockwise quarter turn. */
   place<Options>(part: PrefabPart<Options>, at: Vec3, options: Options, turn: QuarterTurn = 0) {
-    const frame = new PrefabBuilder(this.world(...at), (this.rotation + turn) % 4, this.palette, this.surface, this.addBox)
+    const frame = new PrefabBuilder(this.world(...at), (this.rotation + turn) % 4, this.palette, this.surface,
+      this.addBox, this.addAccess)
     part(frame, options)
   }
 
@@ -44,6 +47,13 @@ export class PrefabBuilder {
   ground(x: number, z: number) {
     const [wx, y, wz] = this.world(x, 0, z)
     return this.surface(wx, wz) - y
+  }
+
+  /** Register the public approach at the foot of an entrance. */
+  access(x: number, z: number) {
+    const at = this.world(x, this.ground(x, z), z)
+    const [nx, , nz] = this.world(x, 0, z + 1)
+    this.addAccess?.({ at, outward: [nx - at[0], nz - at[2]] })
   }
 
   /** Extend a local post to the terrain underneath it. */

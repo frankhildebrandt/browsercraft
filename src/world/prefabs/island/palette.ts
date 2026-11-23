@@ -47,7 +47,7 @@ const shoreWood: Partial<Record<IslandBiome, number>> = {
   regenwald: Block.EbonyLog, nadelwald: Block.CedarLog, winterlande: Block.LarchLog, mediterran: Block.AcaciaLog,
 }
 
-export function prefabPalette(biome: IslandBiome, design: PrefabDesign, hue: number): PrefabPalette {
+export function prefabPalette(biome: IslandBiome, design: Pick<PrefabDesign, 'family' | 'trimOffset'>, hue: number): PrefabPalette {
   const [stone, accent] = styles[biome] ?? [Block.CutStone, Block.Limestone]
   const beam = expansionProfile(biome)?.log ?? shoreWood[biome] ?? Block.Log
   const trims = [accent, stone, accent, Block.OxidizedCopper, accent, stone, accent, Block.CutStone]

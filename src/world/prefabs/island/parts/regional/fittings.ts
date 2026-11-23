@@ -13,7 +13,10 @@ export function approach(p: IslandPrefab, start: number, elevation = 0, x = 0) {
   const limit = start + 6
   for (let z = start; z <= limit; z++) {
     const y = elevation - (z - start)
-    if (p.ground(x, z) >= y && p.ground(x + 1, z) >= y) break
+    if (p.ground(x, z) >= y && p.ground(x + 1, z) >= y) {
+      for (const lane of [x, x + 1]) if (p.ground(lane, z) <= y + 1) p.access(lane, z)
+      break
+    }
     for (const dx of [x, x + 1]) {
       if (p.ground(dx, z) >= y) continue
       p.post(dx, y - 1, z, p.palette.stone)

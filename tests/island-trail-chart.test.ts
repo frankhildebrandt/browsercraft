@@ -9,13 +9,12 @@ const seed = 'alpen:Graubünden-3~reich'
 test.each([CONNECTED_TRAILS_GENERATOR_VERSION, undefined])('the overview charts the routes, forks and surviving signs for %s', version => {
   const terrain = new Terrain(seed, version, 768, 'oval')
   const { paths, signs } = islandTrailChart(terrain, [])
-  expect(paths).toHaveLength(6)
+  expect(paths).toHaveLength(6 + terrain.accessRoutes.length)
   const [x, , z] = terrain.dock.position
   expect(paths[0][0]).toEqual([x, z])
   expect(paths[3][0]).toEqual([x, z])
   expect(signs.some(sign => sign.directions.some(direction => direction.name === 'Almhütte'))).toBe(true)
-  expect(signs.some(sign => sign.directions.length === 2 &&
-    sign.directions.every(direction => direction.name.startsWith('Gipfel')))).toBe(true)
+  expect(signs.some(sign => sign.directions.filter(direction => direction.name.startsWith('Gipfel')).length === 2)).toBe(true)
   const [marker] = [...terrain.trailSignBlocks()].filter(([, block]) => block === Block.TrailSign)
   const erased = islandTrailChart(terrain, [[cellIndex(...marker[0]), Block.Air]])
   expect(erased.paths).toEqual(paths)

@@ -1,5 +1,6 @@
 import { Block } from './block-ids'
 import { ALPINE_HORNS_GENERATOR_VERSION, ALPINE_RANGES_GENERATOR_VERSION, AREA, CONNECTED_TRAILS_GENERATOR_VERSION, GENERATOR_VERSION, SIZE,
+  TRAIL_NETWORK_GENERATOR_VERSION,
   VARIED_TRAILS_GENERATOR_VERSION, chunkOf, columnIndex, islandMin, playableGenerator } from './grid'
 import { alpineRange } from './alpine-ranges'
 import type { Vec3 } from './grid'
@@ -67,6 +68,7 @@ export class Terrain {
   private riverChannels?: readonly RiverChannel[]
   private islandPrefabs?: IslandPrefabs
   private mountainTrails?: MountainTrails
+  private trailsPrepared = false
   private dockLayout?: DockLayout
 
   constructor(seed: string, readonly version = GENERATOR_VERSION, width?: IslandWidth, shape?: IslandOutline,
@@ -137,10 +139,34 @@ export class Terrain {
 
   get mountainAscents() { return this.landscape?.ascents?.routes ?? [] }
   get hikingTrails() { return this.trailPlan.trails }
-  trailLanternBlocks() { return this.trailPlan.lanternBlocks() }
+  get accessRoutes() {
+    this.prepareTrails()
+    return this.trailPlan.accessRoutes
+  }
+  trailWorkBlocks() {
+    this.prepareTrails()
+    return this.trailPlan.workBlocks()
+  }
+  trailLanternBlocks() {
+    this.prepareTrails()
+    return this.trailPlan.lanternBlocks()
+  }
   trailRailBlocks() { return this.trailPlan.railBlocks() }
-  trailSignBlocks() { return this.trailPlan.signBlocks() }
-  trailDirections(at: Vec3) { return this.trailPlan.directions(at) }
+  trailSignBlocks() {
+    this.prepareTrails()
+    return this.trailPlan.signBlocks()
+  }
+  trailDirections(at: Vec3) {
+    this.prepareTrails()
+    return this.trailPlan.directions(at)
+  }
+
+  /** Resolve routes after prefab placement without adding trail work to site-only surveys. */
+  prepareTrails() {
+    if (this.version < TRAIL_NETWORK_GENERATOR_VERSION || this.trailsPrepared) return
+    this.trailPlan.extend(this.prefabPlan)
+    this.trailsPrepared = true
+  }
   reservesTrail(prefab: IslandPrefab) {
     return this.version >= CONNECTED_TRAILS_GENERATOR_VERSION && this.trailPlan.intersects(prefab)
   }
@@ -179,6 +205,10 @@ export class Terrain {
 
   surface(x: number, z: number): number {
     return this.surfaceFromBase(x, z, this.landscapeHeight(x, z), this.riverAt(x, z))
+  }
+
+  naturalSurfaceBlock(x: number, z: number) {
+    return this.surfaceLayer(x, z, this.surface(x, z))[0]
   }
 
   private riverAt(x: number, z: number) {
@@ -253,6 +283,7 @@ export class Terrain {
   }
 
   sampleSurface(x: number, z: number): [height: number, block: number] {
+    this.prepareTrails()
     const river = this.riverAt(x, z)
     const height = this.surfaceFromBase(x, z, this.landscapeHeight(x, z), river)
     const level = this.waterline(x, z, river)
@@ -265,7 +296,7 @@ export class Terrain {
 
   /** Estimate the visible canopy from the same density and treeline as the voxel trees. */
   forestCoverage(x: number, z: number, height: number, block: number) {
-    if (height <= this.waterlineAt(x, z) || block === Block.Lava || block === Block.Water || this.trailPlan.has(x, z) ||
+    if (height <= this.waterlineAt(x, z) || block === Block.Lava || block === Block.Water || this.trailPlan.hasSurfaceTrail(x, z) ||
       (!this.landscape && block !== Block.Meadow)) return 0
     return this.treeChance(x, z, height) * Math.min(1, Math.max(0, (Math.hypot(x, z) - 14) / 8))
   }
@@ -299,6 +330,7 @@ export class Terrain {
     const water = new Int16Array(AREA)
     const riverbedWater = this.rivers.length ? new Uint8Array(AREA) : undefined
     let oceanFloor: Int16Array<ArrayBuffer> | null = null
+    this.prepareTrails()
     const features = this.prefabPlan.at(cx, cz)
     let peak = WATERLINE
     for (let index = 0; index < AREA; index++) {
@@ -385,6 +417,7 @@ export class Terrain {
 
   /** Enumerate natural trunk anchors independently of the loaded columns. */
   visitTrees(minX: number, minZ: number, maxX: number, maxZ: number, visit: (tree: TreeAnchor) => void) {
+    this.prepareTrails()
     const inside = (x: number, z: number) => x >= Math.max(this.minX, minX) && x <= Math.min(this.maxX, maxX) &&
       z >= Math.max(this.minZ, minZ) && z <= Math.min(this.maxZ, maxZ)
     const profile = this.landscape?.profile

@@ -51,7 +51,7 @@ class Survey {
 
   lavaGap() {
     for (let offset = -2; offset <= 2; offset++) {
-      if (this.terrain.sampleSurface(...this.point(offset))[1] !== Block.Lava) return false
+      if (this.terrain.naturalSurfaceBlock(...this.point(offset)) !== Block.Lava) return false
     }
     return true
   }

@@ -10,6 +10,8 @@ export interface TrailCell {
   readonly at: Vec3
   readonly nativeY?: number
   readonly surface?: number
+  readonly work?: 'deck' | 'tunnel'
+  readonly columnSupport?: boolean
   stair?: number
 }
 

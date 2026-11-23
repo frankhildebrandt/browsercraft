@@ -172,6 +172,7 @@ export class World {
 
   private generatedPrefabBlocks() {
     if (this.prefabBlocks) return this.prefabBlocks
+    this.terrain.prepareTrails()
     const result = new Map<number, number>()
     for (const feature of this.terrain.prefabs) {
       for (const [cell, block] of feature.overview()) result.set(cellIndex(...cell), block)
@@ -179,6 +180,7 @@ export class World {
     for (const [cell, block] of this.terrain.trailLanternBlocks()) result.set(cellIndex(...cell), block)
     for (const [cell, block] of this.terrain.trailRailBlocks()) result.set(cellIndex(...cell), block)
     for (const [cell, block] of this.terrain.trailSignBlocks()) result.set(cellIndex(...cell), block)
+    for (const [cell, block] of this.terrain.trailWorkBlocks()) result.set(cellIndex(...cell), block)
     return this.prefabBlocks = result
   }
 

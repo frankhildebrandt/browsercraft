@@ -39,6 +39,10 @@ export function islandTrailChart(terrain: Terrain, edits: Iterable<[number, numb
     const center = trail.grade?.centers.find(at => trail.grade!.axis === 0 ? at[0] === fork[0] : at[2] === fork[2])
     paths.push(chartLine(trail.ascent), chartLine(center ? [center, ...trail.hutApproach] : trail.hutApproach))
   }
+  for (const route of terrain.accessRoutes) {
+    const [x, y, z] = terrain.dock.position
+    paths.push(chartLine(route.kind === 'building' ? [[Math.floor(x), y, Math.floor(z)], ...route.path] : route.path))
+  }
   const signs: ChartTrailSign[] = []
   if (paths.length) {
     const overrides = new Map(edits)

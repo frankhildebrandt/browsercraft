@@ -11,7 +11,10 @@ function approach(p: IslandPrefab, { w, l, facade, trim, approachStair }: Buildi
   const stair = approachStair + (p.rotation + 2) % 4
   for (let step = 0; step <= 5; step++) {
     const z = l + 1 + step
-    if (p.ground(0, z) >= -step) break
+    if (p.ground(0, z) >= -step) {
+      if (p.ground(0, z) <= 1 - step) p.access(0, z)
+      break
+    }
     for (let x = -width; x <= width; x++) {
       p.post(x, -step - 1, z, trim)
       p.cell(x, -step, z, stair)
