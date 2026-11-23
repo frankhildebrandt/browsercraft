@@ -1,3 +1,4 @@
+import { AlpineHorn } from './alpine-horn'
 import { HEIGHT } from './grid'
 import { rockTerraces, smoothRelief } from './island-relief'
 import type { IslandShape } from './island-shape'
@@ -15,7 +16,7 @@ const massifs = [
   { shape: 'needles', height: 1.12, width: .73, cliff: 1, slope: 1.48 },
 ] as const
 type Massif = typeof massifs[number]
-interface Peak { point: Point; along: Point; radius: number; flank: number; height: number; phase: number; step: number }
+interface Peak { point: Point; along: Point; radius: number; flank: number; height: number; phase: number; step: number; horn?: AlpineHorn }
 interface Crest { point: Point; dx: number; dz: number; inverseLength: number; height: number; end: number; width: number }
 interface ReliefCell { ridge: Crest[]; peaks: Peak[] }
 
@@ -60,8 +61,10 @@ export class AlpineRelief {
   private readonly coastVariation: number
   private readonly cells: Map<number, ReliefCell>
   private readonly cellSize: number
+  private readonly maximumRelief: number
+  private hornScale = 1
 
-  constructor(private readonly seed: number, outline: IslandShape, primary: Point) {
+  constructor(private readonly seed: number, outline: IslandShape, primary: Point, angularSummits: boolean) {
     const choice = (slot: number) => hashAt(slot, 977, 0, seed)
     this.kind = massifs[Math.floor(choice(0) * massifs.length)]
     const effectiveScale = (outline.scale + Math.sqrt(outline.width * outline.depth) / 256) / 2
@@ -88,7 +91,7 @@ export class AlpineRelief {
     }
     const spacing = Math.max(1, Math.ceil(path.length / Math.min(28, 6 + effectiveScale * .8)))
     const positions = [this.landmark, ...path.filter((point, i) => point !== this.landmark && i % spacing === 0)]
-    const peaks = positions.map((point, i) => {
+    const peaks: Peak[] = positions.map((point, i) => {
       const distance = Math.hypot(...point) || 1
       const height = heights[path.indexOf(point)]
       const radius = (56 + choice(i + 44) * 33) * outline.scale ** .53 * this.kind.width
@@ -105,8 +108,11 @@ export class AlpineRelief {
       peaks.push({ point: island, along: [island[0] / length, island[1] / length], height, radius,
         flank: Math.max(radius * 1.33, height * .93), phase: choice(i + 122) * Math.PI * 2, step: 10 + height * .023 })
     }
+    if (angularSummits) this.addHorns(peaks, outline)
     this.peaks = peaks
     this.summits = peaks.map(peak => peak.point)
+    // Leave room for the tips even when an entire massif approaches the height ceiling.
+    this.maximumRelief = angularSummits ? Math.max(rise, ...peaks.map(peak => peak.height + (peak.horn?.rise ?? 0))) + 6 : 0
     this.cells = this.indexRelief()
   }
 
@@ -116,7 +122,7 @@ export class AlpineRelief {
     const cell = this.cells.get(this.key(Math.floor(x / this.cellSize), Math.floor(z / this.cellSize)))
     if (!cell) return base
     let relief = this.saddle(x, z, cell.ridge)
-    for (const { point, along: [ax, az], height, radius, flank, phase, step } of cell.peaks) {
+    for (const { point, along: [ax, az], height, radius, flank, phase, step, horn } of cell.peaks) {
       const dx = x - point[0], dz = z - point[1]
       const length = dx * ax + dz * az, across = dz * ax - dx * az
       const reach = length < 0 ? flank : radius
@@ -133,19 +139,39 @@ export class AlpineRelief {
       }
       const cliff = exposed * smoothRelief(.18, .38, radial) * (1 - smoothRelief(.80, 1, radial)) * this.kind.cliff
       rock += (rockTerraces(rock, step) - rock) * cliff
-      relief = Math.max(relief, rock)
+      relief = Math.max(relief, rock + (horn?.height(length, across) ?? 0) * this.hornScale)
     }
     const scree = (noise(x / 13, z / 13, this.seed + 946) - .5) * 11 * smoothRelief(12, 83, relief)
     const clearing = smoothRelief(14, this.clearing, fromStart)
     const shoreWidth = coast < this.shoreWidth * 1.55 ? this.shoreWidth * (.83 +
       .72 * smoothRelief(.25, .75, noise(x / this.coastVariation, z / this.coastVariation, this.seed + 999))) : this.shoreWidth
     const shore = smoothRelief(11, shoreWidth, coast)
-    return Math.min(ALPINE_TERRAIN_LIMIT, base + (relief + scree) * clearing * shore)
+    const scale = this.maximumRelief ? Math.min(1, (ALPINE_TERRAIN_LIMIT - base) / this.maximumRelief) : 1
+    return Math.min(ALPINE_TERRAIN_LIMIT, base + (relief + scree) * clearing * shore * scale)
   }
 
   glacier(x: number, z: number, height: number) {
     if (this.kind.shape !== 'cirque' || height < this.snowline - 10 || height > this.snowline + this.peaks[0].height * .17) return false
     return noise(x / 46, z / 53, this.seed + 985) > .63
+  }
+
+  /** Scale the summit extensions down if a narrow island leaves too little room to ascend. */
+  moderateHorns() { this.hornScale = .35 }
+
+  /** Feature a high summit where the coastal and starting-area blends leave room for it. */
+  private addHorns(peaks: Peak[], outline: IslandShape) {
+    const prominence = ({ point, height }: Peak) => {
+      const coast = outline.inlandDistance(...point)
+      const inland = coast + Math.max(0, coast - 10) * .65
+      return height * smoothRelief(11, this.shoreWidth, inland) * smoothRelief(14, this.clearing, Math.hypot(...point))
+    }
+    const lead = peaks.reduce((best, peak) => prominence(peak) > prominence(best) ? peak : best)
+    const frequency = this.kind.shape === 'needles' ? .73 : this.kind.shape === 'summits' ? .36 : .52
+    for (const [i, peak] of peaks.entries()) {
+      if (peak !== lead && hashAt(i, 3112, 0, this.seed) >= frequency) continue
+      const character = hashAt(i, 3111, 0, this.seed)
+      peak.horn = new AlpineHorn(peak.height, peak.radius, character, hashAt(i, 3113, 0, this.seed) * Math.PI * 2)
+    }
   }
 
   /** Join the whole range with walkable saddles and shared foothills. */

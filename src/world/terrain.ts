@@ -1,5 +1,5 @@
 import { Block } from './block-ids'
-import { AREA, GENERATOR_VERSION, SIZE, chunkOf, columnIndex, islandMin, playableGenerator } from './grid'
+import { ALPINE_HORNS_GENERATOR_VERSION, AREA, GENERATOR_VERSION, SIZE, chunkOf, columnIndex, islandMin, playableGenerator } from './grid'
 import type { Vec3 } from './grid'
 import { BiomeLandscape } from './biome-landscape'
 import { BiomeVariation, REGIONAL_TERRAIN_HEIGHT } from './biome-variation'
@@ -73,7 +73,8 @@ export class Terrain {
     this.outline = new IslandShape(this.seed, this.width, this.shape, this.depth)
     this.biome = biomeOverride ?? islandBiome(seed, version)
     this.flora = new IslandFlora(this.biome, this.seed)
-    if (this.biome !== 'temperate') this.landscape = new BiomeLandscape(this.biome, this.seed, this.outline, this.discoveryDensity)
+    if (this.biome !== 'temperate') this.landscape = new BiomeLandscape(this.biome, this.seed, this.outline, this.discoveryDensity,
+      version >= ALPINE_HORNS_GENERATOR_VERSION)
     this.geology = { seed: this.seed, minerals: this.landscape?.expanded?.minerals }
     this.ridge = this.outline.point(-.42, -.31)
     this.lake = this.outline.point(.43, -.35)

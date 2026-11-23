@@ -1,9 +1,10 @@
+import { createHash } from 'node:crypto'
 import { expect, test } from 'vitest'
 import { blocks } from '../src/blocks/catalog'
 import { viewRange } from '../src/render/view-range'
 import { Block } from '../src/world/block-ids'
 import { islandBiome } from '../src/world/biomes'
-import { GENERATOR_VERSION, HEIGHT, chunkOf, columnIndex, localOf } from '../src/world/grid'
+import { GENERATOR_VERSION, HEIGHT, REGIONAL_SITE_GENERATOR_VERSION, chunkOf, columnIndex, localOf } from '../src/world/grid'
 import { IslandShape } from '../src/world/island-shape'
 import { mountainSpine } from '../src/world/mountain-spine'
 import { seedHash } from '../src/world/noise'
@@ -106,6 +107,23 @@ test('a compact alpine island uses lower terrain when there is no room for a lon
   expect(highest).toBeLessThan(140)
 })
 
-test('the previous generator cannot be instantiated again', () => {
-  expect(() => new Terrain('alpen:Hochgrat', GENERATOR_VERSION - 1)).toThrow('neu erzeugt')
+test('generator 30 rebuilds the previous alpine voxel data for existing saves', () => {
+  const terrain = new Terrain('alpen:Hochgrat', REGIONAL_SITE_GENERATOR_VERSION, 768, 'wild', 'alpen')
+  const blocks = terrain.generate(-7, -5)
+  const fingerprint = createHash('sha256').update(new Uint8Array(blocks.buffer, blocks.byteOffset, blocks.byteLength)).digest('hex')
+  expect(fingerprint).toBe('5f473c9d08478329d73bafa07eb59af51657236552214f30b00dcb484e05a7fe')
+  expect(() => new Terrain('alpen:Hochgrat', REGIONAL_SITE_GENERATOR_VERSION - 1)).toThrow('neu erzeugt')
+})
+
+test('a seeded alpine horn rises sharply from the same mountainside', () => {
+  const seed = 'alpen:Schneekamm'
+  const previous = new Terrain(seed, REGIONAL_SITE_GENERATOR_VERSION, 1024, 'archipelago', 'alpen')
+  const alpine = new Terrain(seed, GENERATOR_VERSION, 1024, 'archipelago', 'alpen')
+  const x = -260, z = -119
+  const height = alpine.surface(x, z)
+  expect(height).toBeGreaterThan(previous.surface(x, z) + 50)
+  const drops = Array.from({ length: 12 }, (_, i) => height -
+    alpine.surface(x + 16 * Math.cos(i * Math.PI / 6), z + 16 * Math.sin(i * Math.PI / 6)))
+  expect(drops.filter(drop => drop > 50).length).toBeGreaterThanOrEqual(8)
+  expect(alpine.mountainAscents.length).toBeGreaterThan(0)
 })

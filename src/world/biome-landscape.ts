@@ -48,14 +48,15 @@ export class BiomeLandscape {
   private readonly volcanic
   readonly terrainHeight: number
 
-  constructor(readonly id: BiomeId, private readonly seed: number, private readonly outline: IslandShape, density: ExpeditionDensity) {
+  constructor(readonly id: BiomeId, private readonly seed: number, private readonly outline: IslandShape, density: ExpeditionDensity,
+    alpineHorns: boolean) {
     this.landmark = outline.point(-.38, -.32)
     this.expanded = expansionProfile(id)
     if (id === 'windklamm') this.fjord = new FjordRelief(seed, outline)
     if (id === 'rotbruch') this.rift = new RiftRelief(seed, outline)
     if (id === 'kronenfall') this.crown = new CrownMarch(seed, outline.scale)
     this.volcanic = this.expanded?.lava || id === 'vulkan'
-    if (id === 'alpen') this.alpine = new AlpineRelief(seed, outline, this.landmark)
+    if (id === 'alpen') this.alpine = new AlpineRelief(seed, outline, this.landmark, alpineHorns)
     else this.variation = new BiomeVariation(id, seed, outline.scale, this.landmark)
     const mountain = isMountainBiome(id)
     if (this.alpine || mountain || id === 'klippen' || id === 'frostfjord' || id === 'smaragdtal' || id === 'reifgrat' || id === 'windnadeln') {
@@ -68,7 +69,14 @@ export class BiomeLandscape {
     if (id === 'urban' && (density === 'normal' || density === 'reich')) this.urban = new UrbanRegion(seed, outline, ground, density === 'reich')
     const summits = this.alpine?.summits ?? this.mountain?.summits(outline, ground) ??
       (id === 'klippen' ? coastalSummits(outline, ground) : undefined)
-    if (summits) this.ascents = new MountainAscents(seed, outline, summits, ground)
+    if (summits) {
+      const pointedSummits = this.alpine !== undefined && alpineHorns
+      this.ascents = new MountainAscents(seed, outline, summits, ground, pointedSummits)
+      if (this.alpine && pointedSummits && !this.ascents.routes.length) {
+        this.alpine.moderateHorns()
+        this.ascents = new MountainAscents(seed, outline, summits, ground, pointedSummits)
+      }
+    }
   }
 
   get profile() { return biomes[this.id] }

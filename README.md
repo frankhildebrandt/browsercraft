@@ -102,7 +102,9 @@ Auf großen Urban-Inseln wächst das Straßennetz des Hauptorts. Je nach Seed fi
 
 Alle 56 Biome haben in Generator 30 je zwei zusätzliche regionale Fundorte und einen passenden Werkbankblock. In den Alpen stehen Schutzhütten und Gratwarten, im Mittelmeerraum Terrassen mit einem Presshaus, im Regenwald Kronenstege und in Urban ein Lagerhaus mit Ladebuchten. Im Mondsee liegen begehbare Uferbauten und betauchbare Ruinen mit Leuchtpflanzen. [Regionale Fundorte](src/world/prefabs/island/definitions/regional) · [Materialien](src/blocks/definitions/decoration/regional)
 
-Die Wetterautomatik unterscheidet unter anderem Monsunwälder, salzige Dünen, alpine Grate und stürmische Küsten. Generator 30 erzeugt beim Laden ältere Inseln gemäß der bestehenden Entwicklungsregel neu. Dabei werden ihre Bauten und Inventare zurückgesetzt. [Biomklima](src/world/biome-atmosphere.ts)
+Die Wetterautomatik unterscheidet unter anderem Monsunwälder, salzige Dünen, alpine Grate und stürmische Küsten. [Biomklima](src/world/biome-atmosphere.ts)
+
+Generator 31 gibt neuen Alpeninseln kantige Gipfel mit steilen Flanken und unterschiedlich ausgeprägten Graten. Die Gebirgszüge bleiben über Sättel verbunden. Inseln aus Generator 30 behalten ihr Gelände, ihre Bauten und ihren Fortschritt. Eine Alpeninsel erhält das neue Relief beim Erstellen oder beim bestätigten Zurücksetzen im Adminmenü. Spielstände vor Generator 30 werden gemäß der Entwicklungsregel neu erzeugt.
 
 Der Name eines größeren Fundorts erscheint beim Betreten im HUD. Mit **F3** siehst du zusätzlich die Fundortdichte, die Anzahl der Orte und die Konfiguration des aktuellen Bauwerks. Seed und Bauplatz beeinflussen Fassaden, Dachformen, Baustoffe, Innenräume und einzelne Bauteile. [Stadtviertel](scenes/stadtviertel.ts) · [Ländliche Fundorte](scenes/laendliche-fundorte.ts)
 

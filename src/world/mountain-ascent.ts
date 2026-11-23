@@ -46,7 +46,8 @@ export class MountainAscents {
   readonly routes: MountainAscent[] = []
   private readonly cells = new Map<number, Segment[]>()
 
-  constructor(seed: number, outline: IslandShape, summits: readonly MountainPoint[], ground: Height) {
+  constructor(seed: number, outline: IslandShape, summits: readonly MountainPoint[], ground: Height,
+    private readonly taperSummits = false) {
     for (const [index, point] of summits.entries()) {
       const summit = ground(...point)
       if (summit < MIN_SUMMIT) continue
@@ -122,9 +123,12 @@ export class MountainAscents {
     for (const segment of segments) {
       const t = projection(segment, x, z)
       const offset = distance(segment, x, z, t)
-      const { foot, summit, width } = segment.ascent
+      const { foot, summit, width: shoulder } = segment.ascent
+      const progress = (segment.index + t) / SEGMENTS
+      const taper = this.taperSummits ? .7 * smoothRelief(165, 250, summit) * smoothRelief(.62, 1, progress) : 0
+      const width = Math.max(12, shoulder * (1 - taper))
       if (offset >= width) continue
-      const target = heightAt(foot, summit, (segment.index + t) / SEGMENTS)
+      const target = heightAt(foot, summit, progress)
       if (offset < closest) {
         closest = offset
         center = target
