@@ -99,7 +99,7 @@ test('some seeds leave the island wild, others mix discoveries and keep the dock
       const terrain = new Terrain('Entdecker ' + index, undefined, 512, 'wild', biome)
       counts.add(terrain.prefabs.length)
       for (const p of terrain.prefabs) {
-        seen.add(p.design.family)
+        if (!p.fit) seen.add(p.design.family)
         expect(p.minZ > 20 && p.minX <= 16 && p.maxX >= -16).toBe(false)
         expect(Math.hypot(p.x, p.z)).toBeGreaterThanOrEqual(36)
       }

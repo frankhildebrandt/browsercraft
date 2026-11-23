@@ -45,13 +45,15 @@ export class UplandLake {
   }
 }
 
-export function placeUplandLakes(seed: number, width: number, biome: IslandBiome, surface: Height, depth = width): UplandLake[] {
+export function placeUplandLakes(seed: number, width: number, biome: IslandBiome, surface: Height, depth = width,
+  reserved?: (x: number, z: number, reach: number) => boolean): UplandLake[] {
   const highland = highlands.has(biome)
   if (!highland && (!wet.has(biome) || hashAt(0, 505, 0, seed) > .55)) return []
   const lakes: UplandLake[] = []
   const span = Math.min(width, depth)
   const target = span >= 3072 ? Math.min(8, Math.ceil(span / 1400)) : biome === 'mondseen' && width >= 512 || width >= 1024 && hashAt(0, 506, 0, seed) > .68 ? 2 : 1
-  for (let i = 0; i < 100 && lakes.length < target; i++) {
+  const attempts = biome === 'alpen' ? 320 : 100
+  for (let i = 0; i < attempts && lakes.length < target; i++) {
     const x = Math.floor((hashAt(i, 507, 0, seed) - .5) * width * .86)
     const z = Math.floor((hashAt(i, 508, 0, seed) - .5) * depth * .86)
     const rx = Math.floor(12 + Math.min(16, span / 86) * hashAt(i, 509, 0, seed))
@@ -61,6 +63,7 @@ export function placeUplandLakes(seed: number, width: number, biome: IslandBiome
       z - reach <= islandMin(depth) || z + reach >= islandMin(depth) + depth ||
       Math.hypot(x, z) < reach + 32 || (Math.abs(x) < reach + 18 && z > 0)) continue
     if (lakes.some(lake => Math.hypot(lake.x - x, lake.z - z) <= lake.reach + reach + 12)) continue
+    if (reserved?.(x, z, reach)) continue
     const center = surface(x, z)
     if (center < WATERLINE + (highland ? 16 : 9)) continue
     const rim = directions.map(([dx, dz]) => surface(Math.round(x + dx * rx * 1.15), Math.round(z + dz * rz * 1.15)))

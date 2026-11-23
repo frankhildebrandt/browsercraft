@@ -9,7 +9,7 @@ import { BlockGravity, canFall, floatsOn } from './block-gravity'
 import type { BlockChange, BlockWrite } from './block-change'
 import { WATERLINE, oceanBlock } from './ocean'
 import { WaterFlow } from './water-flow'
-import { CARDINALS, MESH_NEIGHBORS, WATER_STRENGTH, flowingWater, isFlow, isWater, waterStrength } from './water-level'
+import { CARDINALS, MESH_NEIGHBORS, RIVER_WATER, WATER_STRENGTH, flowingWater, isFlow, isWater, mobileWaterStrength, waterStrength } from './water-level'
 import { waterSurfaceAt } from './water-surface'
 import { ColumnSkylight, oceanSkylight, unloadedSkylight } from './skylight'
 import { CAVE_LIGHT_REACH } from './cave-daylight'
@@ -35,6 +35,8 @@ import type { FireSource } from '../game/fire'
 export { validPackedDelta } from './voxel-delta'
 const emitsLight = (id: number) => Boolean(blocks[id]?.light)
 const blocksPrecipitation = (id: number) => blocks[id]?.solid || id === Block.Lava || isWater(id)
+const revealRiver = (block: number, original: number | undefined) =>
+  original === RIVER_WATER && (block === Block.Air || block === Block.Water) ? RIVER_WATER : block
 
 function blockLight(cell: Vec3, id: number, read?: BlockReader): FireSource {
   const block = blocks[id]
@@ -330,9 +332,9 @@ export class World {
     const cell: Vec3 = [x, y, z]
     if (!this.editableCell(cell, block)) return false
     const old = this.baseAt(x, y, z)
-    if (old === UNKNOWN || old === Block.Base) return false
+    if (old === UNKNOWN || old === Block.Base || revealRiver(block, old) === RIVER_WATER) return false
     if (old === block) return this.restoreLiquid(cell, block)
-    const volume = waterStrength(this.voxelAt(x, y, z))
+    const volume = mobileWaterStrength(this.voxelAt(x, y, z))
     const water = this.authoritative && volume && (canFall(block) || block === Block.Lava)
       ? this.water.makeRoom(cell, volume) : []
     return water !== null && this.commitBlockChanges([{ kind: 'edit', cell, block }], { water })
@@ -365,7 +367,7 @@ export class World {
     const block = this.baseAt(...from)
     const below = this.baseAt(...to)
     const debris = isLeafLitter(below)
-    if (!canFall(block) || to[1] === MIN_Y || (below !== Block.Air && below !== Block.Water && !debris)) return false
+    if (!canFall(block) || to[1] === MIN_Y || (below !== Block.Air && !isWater(below) && !debris)) return false
     const sideways = Math.abs(to[0] - from[0]) + Math.abs(to[2] - from[2])
     const intended = to
     if (sideways && (sideways !== 1 || !isTreeFoliage(block) || this.voxelAt(...to) !== Block.Air ||
@@ -391,7 +393,7 @@ export class World {
         }
       }
     }
-    const displaced = waterStrength(this.voxelAt(...to))
+    const displaced = mobileWaterStrength(this.voxelAt(...to))
     const door = doorStates[block]
     const above: Vec3 = [from[0], from[1] + 1, from[2]]
     const upper = door && !door.upper ? doorId(door.kind, door.facing, door.open, true) : undefined
@@ -417,10 +419,11 @@ export class World {
     const liquid = this.voxelAt(...to)
     if (to[0] !== from[0] || to[1] !== from[1] + 1 || to[2] !== from[2] ||
       !this.inBounds(...to) || !floatsOn(block, liquid) || this.dock.voxel(...to) !== undefined) return false
+    const displaced = mobileWaterStrength(liquid)
     if (!this.commitBlockChanges([
       { kind: 'gravity', cell: from, block: Block.Air },
       { kind: 'gravity', cell: to, block },
-    ], { water: [{ cell: from, level: flowingWater(waterStrength(liquid)) }] })) return false
+    ], { water: displaced ? [{ cell: from, level: flowingWater(displaced) }] : undefined })) return false
     moved?.(from, to)
     return true
   }
@@ -460,23 +463,25 @@ export class World {
   private writeBlock([x, y, z]: Vec3, block: number, old: number) {
     const key = columnKey(chunkOf(x), chunkOf(z))
     const column = this.columns.get(key)
+    const index = cellIndex(x, y, z)
+    const original = this.changes.get(key)?.get(index)?.original ?? (old === UNKNOWN ? undefined : old)
+    const id = revealRiver(block, original)
     if (column?.data) {
       const lx = localOf(x), lz = localOf(z)
       const address = columnIndex(lx, y, lz)
-      writeColumnVoxel({ ...column, data: column.data }, lx, y, lz, block)
-      if (emitsLight(block)) (column.lights ??= new Map()).set(address, block)
+      writeColumnVoxel({ ...column, data: column.data }, lx, y, lz, id)
+      if (emitsLight(id)) (column.lights ??= new Map()).set(address, id)
       else if (emitsLight(old)) column.lights?.delete(address)
     }
     this.storeFlow(x, y, z, undefined)
-    const index = cellIndex(x, y, z)
-    const original = this.changes.get(key)?.get(index)?.original ?? (old === UNKNOWN ? undefined : old)
-    if (this.record(x, y, z, { id: block, original }, false)) return { index, block: block === original ? undefined : block }
+    if (this.record(x, y, z, { id, original }, false)) return { index, block: id === original ? undefined : id }
   }
 
   private refreshBlock([x, y, z]: Vec3, block: number, old: number) {
     if (old === UNKNOWN) return
-    const opening = blocks[old].solid && !blocks[block].occludes
-    const relight = blocks[old].occludes !== blocks[block].occludes || blocks[old].skyTransmission !== blocks[block].skyTransmission
+    const previous = blocks[old === RIVER_WATER ? Block.Water : old]
+    const opening = previous.solid && !blocks[block].occludes
+    const relight = previous.occludes !== blocks[block].occludes || previous.skyTransmission !== blocks[block].skyTransmission
     this.invalidateAt(chunkOf(x), chunkOf(z), localOf(x), localOf(z), opening, relight)
     if (this.authoritative) {
       this.water.wake(x, y, z)
@@ -543,8 +548,9 @@ export class World {
       if (this.dock.voxel(x, y, z) !== undefined) continue
       const lx = localOf(x), lz = localOf(z)
       delta.original = columnVoxel(layer, lx, y, lz)
-      writeColumnVoxel(layer, lx, y, lz, delta.id)
-      if (delta.id === delta.original) this.record(x, y, z, delta)
+      const id = revealRiver(delta.id, delta.original)
+      writeColumnVoxel(layer, lx, y, lz, id)
+      if (id === delta.original) this.record(x, y, z, { id, original: delta.original })
     }
     column.lights = undefined
     for (const [cy, data] of [[0, layer.data] as const, ...layer.sections]) {

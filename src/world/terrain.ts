@@ -16,9 +16,13 @@ import { islandOutline } from './island-outlines'
 import type { IslandOutline } from './island-outlines'
 import { hashAt, noise, seedHash } from './noise'
 import { PALM_REACH } from './palm-shape'
+import { riverbed, type RiverChannel, type RiverSample } from './river-channel'
+import { planRivers } from './river-plan'
+import { RIVER_WATER } from './water-level'
 import { CROWN_RADIUS, treeKind } from './tree-crowns'
 import type { TreeAnchor, TreeKind } from './tree-crowns'
 import { PrefabColumn } from './prefabs/prefab-column'
+import { planBridges } from './prefabs/island/bridge-placement'
 import { IslandPrefabs } from './prefabs/island/placement'
 import { TreePrefab } from './prefabs/tree'
 import { placeUplandLakes } from './upland-lakes'
@@ -30,6 +34,8 @@ export { WATERLINE } from './ocean'
 type StarterTree = readonly [x: number, z: number, kind: TreeKind]
 const TREES: readonly StarterTree[] = [[1, 7, 'oak'], [7, 1, 'poplar'], [-7, 3, 'willow'], [9, -5, 'spruce']]
 const TREE_GRID = 5
+const inRiver = (sample: RiverSample | undefined, level: number) =>
+  sample !== undefined && sample.distance <= sample.width && sample.level === level
 
 export class Terrain {
   readonly biome: IslandBiome
@@ -46,6 +52,7 @@ export class Terrain {
   private readonly starterTrees: readonly StarterTree[]
   private readonly flora: IslandFlora
   private uplandLakes?: readonly UplandLake[]
+  private riverChannels?: readonly RiverChannel[]
   private islandPrefabs?: IslandPrefabs
 
   constructor(seed: string, readonly version = GENERATOR_VERSION, width?: IslandWidth, shape?: IslandOutline,
@@ -82,27 +89,59 @@ export class Terrain {
 
   get spawnLook() { return this.landscape?.spawnLook }
 
+  get mountainAscents() { return this.landscape?.ascents?.routes ?? [] }
+
+  reservesMountainAscent(x: number, z: number, reach: number) {
+    return this.landscape?.ascents?.reserves(x, z, reach) ?? false
+  }
+
   get lakes() {
-    return this.uplandLakes ??= placeUplandLakes(this.seed, this.width, this.biome, (x, z) => this.landscapeHeight(x, z), this.depth)
+    return this.uplandLakes ??= placeUplandLakes(this.seed, this.width, this.biome, (x, z) => this.landscapeHeight(x, z), this.depth,
+      (x, z, reach) => this.reservesMountainAscent(x, z, reach))
+  }
+
+  get rivers() {
+    return this.riverChannels ??= planRivers(this.seed, this.biome, this.outline, (x, z) => this.landscapeHeight(x, z),
+      (x, z, reach) => Math.hypot(x, z) < 37 + reach || (Math.abs(x) < 19 + reach && z > 8) ||
+        this.reservesMountainAscent(x, z, reach) || this.lakes.some(lake => Math.hypot(x - lake.x, z - lake.z) < lake.reach + reach))
   }
 
   get prefabs() { return this.prefabPlan.features }
 
   private get prefabPlan() {
-    return this.islandPrefabs ??= new IslandPrefabs(this, this.seed ^ seedHash(`${this.biome}:${this.width}:${this.shape}`))
+    if (!this.islandPrefabs) {
+      const seed = this.seed ^ seedHash(`${this.biome}:${this.width}:${this.shape}`)
+      const crossings = planBridges(this, this.outline.islets(), seed)
+      this.islandPrefabs = new IslandPrefabs(this, seed, undefined, crossings)
+    }
+    return this.islandPrefabs
   }
 
   surface(x: number, z: number): number {
-    return this.surfaceFromBase(x, z, this.landscapeHeight(x, z))
+    return this.surfaceFromBase(x, z, this.landscapeHeight(x, z), this.riverAt(x, z))
   }
 
-  private surfaceFromBase(x: number, z: number, base: number) {
+  private riverAt(x: number, z: number) {
+    let nearest: RiverSample | undefined
+    for (const river of this.rivers) {
+      const sample = river.sample(x, z)
+      if (sample && (!nearest || sample.distance < nearest.distance)) nearest = sample
+    }
+    return nearest
+  }
+
+  private surfaceFromBase(x: number, z: number, base: number, river: RiverSample | undefined) {
     let height = base
     for (const lake of this.lakes) height = lake.terrain(x, z, height)
-    return height
+    return river ? riverbed(height, river) : height
   }
 
-  waterlineAt(x: number, z: number) { return this.lakes.find(lake => lake.covers(x, z))?.level ?? WATERLINE }
+  waterlineAt(x: number, z: number) { return this.waterline(x, z, this.riverAt(x, z)) }
+
+  private waterline(x: number, z: number, river: RiverSample | undefined) {
+    return this.lakes.find(lake => lake.covers(x, z))?.level ??
+      (river && river.distance <= river.width ? river.level : WATERLINE)
+  }
 
   private landscapeHeight(x: number, z: number, floor = this.seaFloor(x, z)): number {
     if (floor < OCEAN_FLOOR) return floor
@@ -154,10 +193,11 @@ export class Terrain {
   }
 
   sampleSurface(x: number, z: number): [height: number, block: number] {
-    const height = this.surface(x, z)
-    const level = this.waterlineAt(x, z)
+    const river = this.riverAt(x, z)
+    const height = this.surfaceFromBase(x, z, this.landscapeHeight(x, z), river)
+    const level = this.waterline(x, z, river)
     if (level > WATERLINE && height < level) return [level, Block.Water]
-    if (this.landscape?.frozen(x, z, height)) return [WATERLINE, Block.Ice]
+    if (!inRiver(river, level) && this.landscape?.frozen(x, z, height)) return [WATERLINE, Block.Ice]
     return [height, this.surfaceLayer(x, z, height)[0]]
   }
 
@@ -194,15 +234,18 @@ export class Terrain {
     const startZ = cz * SIZE
     const heights = new Int16Array(AREA)
     const water = new Int16Array(AREA)
+    const riverbedWater = this.rivers.length ? new Uint8Array(AREA) : undefined
     let oceanFloor: Int16Array<ArrayBuffer> | null = null
     const features = this.prefabPlan.at(cx, cz)
     let peak = WATERLINE
     for (let index = 0; index < AREA; index++) {
       const x = startX + index % SIZE, z = startZ + Math.floor(index / SIZE)
       const floor = this.seaFloor(x, z)
-      heights[index] = this.surfaceFromBase(x, z, this.landscapeHeight(x, z, floor))
+      const river = this.riverAt(x, z)
+      heights[index] = this.surfaceFromBase(x, z, this.landscapeHeight(x, z, floor), river)
       if (floor < 0) (oceanFloor ??= new Int16Array(AREA))[index] = floor
-      water[index] = this.waterlineAt(x, z)
+      water[index] = this.waterline(x, z, river)
+      if (riverbedWater && inRiver(river, water[index])) riverbedWater[index] = 1
       peak = Math.max(peak, heights[index], water[index])
     }
     let limit = this.landscape?.terrainHeight ?? REGIONAL_TERRAIN_HEIGHT
@@ -223,13 +266,14 @@ export class Terrain {
         const index = columnIndex(lx, 0, lz)
         const surface = heights[index]
         const level = water[index]
+        const liquid = riverbedWater?.[index] ? RIVER_WATER : Block.Water
         const [top, fill] = level > WATERLINE ? [rock, rock] : this.surfaceLayer(x, z, surface)
-        const frozen = level === WATERLINE && Boolean(this.landscape?.frozen(x, z, surface))
+        const frozen = liquid === Block.Water && level === WATERLINE && Boolean(this.landscape?.frozen(x, z, surface))
         const dirt = 2 + Math.floor(hashAt(x, 0, z, this.seed) * 3)
         cells[index] = surface < 0 ? Block.Water : surface === 0 ? top : Block.Stone
         for (let y = 1; y <= Math.max(surface, level); y++) {
           let block: number = rock
-          if (y > surface) block = frozen && y === level ? Block.Ice : Block.Water
+          if (y > surface) block = frozen && y === level ? Block.Ice : liquid
           else if (y === surface) block = top
           else if (surface > level && starterFuel(x, z, surface - y)) block = Block.BrownCoal
           else if (y >= surface - dirt) block = fill
@@ -239,7 +283,7 @@ export class Terrain {
           cells[index + y * AREA] = block
         }
         if (surface < level) {
-          const growth = this.flora.underwater(x, surface, z, level, frozen)
+          const growth = liquid === Block.Water ? this.flora.underwater(x, surface, z, level, frozen) : undefined
           if (growth) for (let offset = 1; offset <= growth.height; offset++) {
             cells[index + (surface + offset) * AREA] = growth.id
           }

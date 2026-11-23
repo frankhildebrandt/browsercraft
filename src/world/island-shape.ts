@@ -44,6 +44,10 @@ export class IslandShape {
 
   offshoreShelf(x: number, z: number) { return this.silhouette?.offshoreShelf(x / this.stretchX, z / this.stretchZ) ?? 0 }
 
+  islets(): [number, number][] {
+    return this.silhouette?.islets().map(([x, z]) => [x * this.stretchX, z * this.stretchZ]) ?? []
+  }
+
   inlandDistance(x: number, z: number) {
     x /= this.stretchX
     z /= this.stretchZ

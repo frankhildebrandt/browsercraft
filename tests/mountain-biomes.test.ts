@@ -1,8 +1,9 @@
 import { expect, test } from 'vitest'
+import { blocks } from '../src/blocks/catalog'
 import { viewRange } from '../src/render/view-range'
 import { Block } from '../src/world/block-ids'
 import { islandBiome } from '../src/world/biomes'
-import { GENERATOR_VERSION } from '../src/world/grid'
+import { GENERATOR_VERSION, HEIGHT, chunkOf, columnIndex, localOf } from '../src/world/grid'
 import { IslandShape } from '../src/world/island-shape'
 import { mountainSpine } from '../src/world/mountain-spine'
 import { seedHash } from '../src/world/noise'
@@ -53,6 +54,54 @@ test('a summit view includes downward distance while fog and underwater optics s
   expect(viewRange(38, 104, 0, undefined, undefined, 850).clip).toBeGreaterThan(850)
   expect(viewRange(38, 104, .85, undefined, 256, 850).far).toBeLessThan(60)
   expect(viewRange(38, 104, 0, 9, 256, 850)).toEqual(viewRange(38, 104, 0, 9, 256))
+})
+
+test.each([
+  ['alpen', 10000, 6144, 'oval', 'Hochgrat', 750],
+  ['koenigsgipfel', 512, 512, 'wild', 'Neuland', 170],
+  ['kreidebruch', 2048, 1024, 'elbow', 'Schneepass', 175],
+  ['tafelkrone', 1024, 1024, 'atoll', 'Hochgrat', 260],
+] as const)('a dry and climbable shoulder reaches the high ground in %s', (biome, width, depth, shape, seed, height) => {
+  const terrain = new Terrain(`${biome}:${seed}`, GENERATOR_VERSION, width, shape, biome, depth)
+  const route = terrain.mountainAscents.reduce((best, ascent) => ascent.summit > best.summit ? ascent : best)
+  expect(route.summit).toBeGreaterThan(height)
+  expect(route.summit).toBeLessThanOrEqual(HEIGHT - 64)
+  expect(route.summit - route.foot).toBeGreaterThan(85)
+
+  let steepest = 0, flooded = false
+  for (const [index, [x, z]] of route.points.slice(0, -1).entries()) {
+    const [endX, endZ] = route.points[index + 1]
+    const dx = endX - x, dz = endZ - z
+    const count = Math.ceil(Math.hypot(dx, dz) * 2)
+    for (let step = 0; step <= count; step++) {
+      const bx = Math.round(x + dx * step / count), bz = Math.round(z + dz * step / count)
+      const y = terrain.surface(bx, bz)
+      flooded ||= y <= terrain.waterlineAt(bx, bz)
+      for (const [ox, oz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        steepest = Math.max(steepest, Math.abs(y - terrain.surface(bx + ox, bz + oz)))
+      }
+    }
+  }
+  expect(steepest).toBeLessThanOrEqual(2)
+  expect(flooded).toBe(false)
+  for (const point of [route.points[0], route.points[4], route.points.at(-1)!]) {
+    const [x, z] = point.map(Math.round)
+    const y = terrain.surface(x, z)
+    const data = terrain.generate(chunkOf(x), chunkOf(z))
+    expect(blocks[data[columnIndex(localOf(x), y, localOf(z))]]?.solid).toBe(true)
+    for (const offset of [1, 2]) expect(blocks[data[columnIndex(localOf(x), y + offset, localOf(z))]]?.solid).toBe(false)
+  }
+})
+
+test('a compact alpine island uses lower terrain when there is no room for a long uphill shoulder', () => {
+  const terrain = new Terrain('alpen:Felspfad', GENERATOR_VERSION, 256, 'wild', 'alpen')
+  expect(terrain.mountainAscents).toHaveLength(0)
+  let highest = 0
+  for (let x = terrain.minX; x <= terrain.maxX; x += 2) for (let z = terrain.minZ; z <= terrain.maxZ; z += 2) {
+    highest = Math.max(highest, terrain.surface(x, z))
+  }
+  expect(highest).toBeGreaterThan(110)
+  expect(highest).toBeLessThan(140)
 })
 
 test('the previous generator cannot be instantiated again', () => {

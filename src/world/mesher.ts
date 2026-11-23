@@ -5,7 +5,7 @@ import { grassType, growGrass } from './grass-data'
 import { noise } from './noise'
 import { WATERLINE, oceanBlock } from './ocean'
 import { floodedReefOrnament } from './reef-water'
-import { FALLING_WATER, isWater, waterHeight } from './water-level'
+import { FALLING_WATER, RIVER_WATER, isWater, waterHeight } from './water-level'
 import { openSwellCorner } from './water-surface'
 import { ATLAS_SIZE, ATLAS_TILES, TILE_GUTTER, TILE_RESOLUTION, TILE_STRIDE, faceTile } from './tiles'
 import { woodVariantOf } from './wood-species'
@@ -96,7 +96,7 @@ export function meshColumn(data: MeshColumn, neighbors: NeighborData, cx = 0, cz
         const face = FACES[direction]
         const [dx, dy, dz] = face.normal
         // A natural sea cell at a loading boundary continues into the ocean backdrop.
-        if (id === Block.Water && dy === 0 && y <= WATERLINE && (boundaryFaces(x, row, z) & (1 << direction)) &&
+        if ((id === Block.Water || id === RIVER_WATER) && dy === 0 && y <= WATERLINE && (boundaryFaces(x, row, z) & (1 << direction)) &&
           !meshColumnAt(data, neighbors, x + dx, z + dz)) continue
         const neighbor = read(x + dx, y + dy, z + dz)
         if (liquid && (isWater(neighbor) || floodedReefOrnament(neighbor, read, x + dx, y + dy, z + dz))) continue
@@ -113,7 +113,7 @@ export function meshColumn(data: MeshColumn, neighbors: NeighborData, cx = 0, cz
           if (!waterVertices.at(x + ax, y, z + az).height && !waterVertices.at(x + bx, y, z + bz).height) continue
         }
         const first = target.positions.length / 3
-        const tile = faceTile(id, dy)
+        const tile = faceTile(liquid ? Block.Water : id, dy)
         const u = tile % ATLAS_TILES * TILE_STRIDE + TILE_GUTTER
         const v = Math.floor(tile / ATLAS_TILES) * TILE_STRIDE + TILE_GUTTER
         if (liquid && (dy !== 1 || y !== WATERLINE)) onlySeaTops = false

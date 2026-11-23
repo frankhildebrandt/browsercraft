@@ -73,6 +73,14 @@ export class IslandSilhouette {
     return submarineShelf(this.layout, u, v, this.stretch)
   }
 
+  islets(): [number, number][] {
+    if (this.layout !== 'archipelago') return []
+    return ARCHIPELAGO_CENTERS.map(([x, z]) => {
+      const u = x * this.mirror
+      return [(u * this.cos - z * this.sin) * this.scale, (u * this.sin + z * this.cos) * this.scale]
+    })
+  }
+
   distance(x: number, z: number) {
     const u = (x * this.cos + z * this.sin) / this.scale * this.mirror
     const v = (-x * this.sin + z * this.cos) / this.scale

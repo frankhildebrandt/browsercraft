@@ -345,7 +345,11 @@ Spielstände sind an Browserprofil und Website-Origin gebunden. Ein anderer Port
 
 Im Mehrspieler stellt der Server eindeutig zuordenbare beschädigte Inseln wieder her. Inselcode, Routen und gültige Charakterdaten bleiben erhalten. Die Inselrevision steigt und die Spieler starten am neu erzeugten Bootssteg. Bei konfiguriertem S3 wird die Wiederherstellung dort gespeichert.
 
-Generator 20 baut Spielstände aus Generatorversion 1 bis 19 einmalig neu auf. Im Einzelspieler geschieht das beim Öffnen des aktualisierten Browserspeichers für die aktive und die besuchten Inseln, im Mehrspieler beim Serverstart. Der Reset leert Inventare und Kisten, entfernt Blockänderungen und Feuer und setzt die Spielfiguren an die neuen Bootsstege. Namen, Seeds, Inselkonfiguration, Kartenpositionen, Routen und WatchYT-Profile bleiben erhalten.
+Generator 21 sucht für hohe Gipfel und Klippen nach trockenen, zusammenhängenden Anstiegsseiten. Die Flanken passen sich dem Relief an und behalten auf den übrigen Seiten ihre Felsabbrüche. Auf Inseln mit wenig Platz fällt das Relief niedriger aus. Entlang der Anstiege reichen Springen und Klettern.
+
+In feuchten Biomen können Flüsse aus dem Hochland bis zur Küste führen. Ihr Wasserstand gehört zum generierten Flussbett und bleibt ohne laufende Wasserphysik erhalten. Ein gesetzter Block belegt die Flusszelle. Sobald er entfernt wird, liegt dort wieder Flusswasser. Flussbrücken passen sich an die Ufer an. Auf manchen Alpen-Archipelen verbinden Hochbrücken zwei ähnlich hohe Felsflanken über dem Meer. Deck, Geländer und Beleuchtung variieren mit der Insel. Beide Brückentypen werden als normale Weltblöcke erzeugt.
+
+Generator 21 baut Spielstände aus Generatorversion 1 bis 20 einmalig neu auf. Im Einzelspieler geschieht das beim Öffnen des aktualisierten Browserspeichers für die aktive und die besuchten Inseln, im Mehrspieler beim Serverstart. Der Reset leert Inventare und Kisten, entfernt Blockänderungen und Feuer und setzt die Spielfiguren an die neuen Bootsstege. Namen, Seeds, Inselkonfiguration, Kartenpositionen, Routen und WatchYT-Profile bleiben erhalten.
 
 Die Anleitung für neue Blöcke erklärt die Definitionsdateien, Materialfamilien und stabilen IDs. [Einen Block ergänzen](ARCHITECTURE.md#einen-block-ergänzen)
 

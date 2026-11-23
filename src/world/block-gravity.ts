@@ -17,7 +17,7 @@ const CANOPY_DRIFT = .48
 const CONNECTIONS: readonly Vec3[] = [...CARDINALS.map(([x, z]): Vec3 => [x, 0, z]), [0, 1, 0], [0, -1, 0]]
 
 export const canFall = (id: number) => blocks[id]?.falls ?? false
-const hasSupport = (id: number) => id !== Block.Air && id !== Block.Water
+const hasSupport = (id: number) => id !== Block.Air && !isWater(id)
 export const floatsOn = (block: number, below: number) =>
   blocks[block]?.floats === true && isWater(below) && below !== FALLING_WATER
 

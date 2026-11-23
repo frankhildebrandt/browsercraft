@@ -8,8 +8,10 @@ import { Block } from './block-ids'
 import { HEIGHT } from './grid'
 import type { IslandShape } from './island-shape'
 import { hashAt, noise } from './noise'
+import { MountainAscents } from './mountain-ascent'
 import { isMountainBiome } from './mountain-biomes'
 import { MountainLandform } from './mountain-landform'
+import { coastalSummits } from './mountain-summit'
 import { islandCoastHeight, WATERLINE } from './ocean'
 import { URBAN_CORE, urbanStructure, urbanSurface } from './urban-layout'
 
@@ -29,6 +31,7 @@ export class BiomeLandscape {
   private readonly mountain?: MountainLandform
   private readonly variation?: BiomeVariation
   private readonly foothills: number
+  readonly ascents?: MountainAscents
   readonly expanded
   private readonly volcanic
   readonly terrainHeight: number
@@ -42,6 +45,10 @@ export class BiomeLandscape {
     if (isMountainBiome(id)) this.mountain = new MountainLandform(id, seed, outline)
     this.terrainHeight = this.alpine || this.mountain ? HEIGHT - 32 : REGIONAL_TERRAIN_HEIGHT
     this.foothills = this.alpine ? 90 * (1 - Math.exp(-.072 * Math.max(0, outline.scale - 8))) : 0
+    const ground = (x: number, z: number) => this.rawSurface(x, z)
+    const summits = this.alpine?.summits ?? this.mountain?.summits(outline, ground) ??
+      (id === 'klippen' ? coastalSummits(outline, ground) : undefined)
+    if (summits) this.ascents = new MountainAscents(seed, outline, summits, ground)
   }
 
   get profile() { return biomes[this.id] }
@@ -55,6 +62,16 @@ export class BiomeLandscape {
   }
 
   surface(x: number, z: number) {
+    const natural = this.rawSurface(x, z)
+    const graded = this.ascents?.height(x, z, natural) ?? natural
+    if (graded === natural) return Math.floor(natural)
+    const clearing = smooth(14, 25, Math.hypot(x, z))
+    const shore = smooth(2, 9, this.outline.inlandDistance(x, z))
+    const harbor = 1 - smooth(16, 21, z) * (1 - smooth(13, 19, Math.abs(x)))
+    return Math.floor(natural + (graded - natural) * clearing * shore * harbor)
+  }
+
+  private rawSurface(x: number, z: number) {
     const broad = noise(x / 58, z / 58, this.seed)
     const hills = noise(x / 25, z / 25, this.seed + 2)
     const detail = noise(x / 9, z / 9, this.seed + 3)
@@ -75,7 +92,7 @@ export class BiomeLandscape {
       if (rim < 1.65) return Math.floor(Math.max(WATERLINE + 10 + (1.65 - rim) * 11, inland))
     }
     const coastal = islandCoastHeight(landward, inland)
-    return Math.min(this.terrainHeight - 4, Math.floor(this.mountain?.height(coastal, x, z, coast) ?? coastal))
+    return Math.min(this.terrainHeight - 4, this.mountain?.height(coastal, x, z, coast) ?? coastal)
   }
 
   private relief(x: number, z: number, broad: number, hills: number, detail: number) {
@@ -173,6 +190,7 @@ export class BiomeLandscape {
   treeChance(x: number, z: number, height: number, forest: number) {
     const treeline = this.alpine?.treeline ?? 81
     if (height <= WATERLINE || height > treeline) return 0
+    if (this.ascents?.reserves(x, z, 3)) return 0
     if (this.volcanic && this.lavaRadius(x, z) < 1.65) return 0
     if (this.id === 'urban' && Math.hypot(x, z) <= URBAN_CORE) return 0
     if (this.id === 'wueste' && Math.hypot(x - 1, z - 9) > 7) return 0

@@ -5,6 +5,7 @@ import type { PrefabDesign } from './prefab-design'
 import { PrefabBuilder, type PrefabPalette, type TerrainHeight } from './prefab-builder'
 
 type Box = readonly [from: Vec3, to: Vec3, block: number]
+export interface PrefabFit { rotation: 0 | 1; halfLength: number; halfWidth: number }
 
 export class IslandPrefab extends PrefabBuilder implements VoxelPrefab {
   readonly x: number
@@ -21,9 +22,10 @@ export class IslandPrefab extends PrefabBuilder implements VoxelPrefab {
   maxZ: number
   topY: number
 
-  constructor(readonly design: PrefabDesign, at: Vec3, seed: number, palette: PrefabPalette, surface: TerrainHeight) {
+  constructor(readonly design: PrefabDesign, at: Vec3, seed: number, palette: PrefabPalette, surface: TerrainHeight,
+    readonly fit?: PrefabFit) {
     const designSeed = seed ^ seedHash(design.id)
-    const rotation = Math.floor(hashAt(at[0], at[1] + 1, at[2], designSeed) * 4)
+    const rotation = fit?.rotation ?? Math.floor(hashAt(at[0], at[1] + 1, at[2], designSeed) * 4)
     super(at, rotation, palette, surface, (from, to, block) => this.add(from, to, block))
     this.seed = designSeed
     this.x = at[0]

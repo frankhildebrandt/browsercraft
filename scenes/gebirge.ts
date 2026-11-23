@@ -1,6 +1,7 @@
 import { chunkOf } from '../src/world/grid'
 import { Terrain } from '../src/world/terrain'
 import { defineScene } from '../tools/scenes/scene'
+import type { SceneView } from '../tools/scenes/scene'
 
 /** Inspect the whole silhouette and the drop from the high terrain to the coast. */
 export default defineScene(parameters => {
@@ -17,12 +18,24 @@ export default defineScene(parameters => {
     }
   }
   const cx = chunkOf(peak.x), cz = chunkOf(peak.z)
+  const approach = [...terrain.mountainAscents].sort((a, b) => b.summit - a.summit)[0]
+  const views: SceneView[] = [
+    { name: 'panorama', eye: [310, peak.y + 115, 360], target: [0, peak.y * .55, 0], time: 144, meshStage: 'overview' },
+    { name: 'blick-vom-gipfel', eye: [peak.x + .5, peak.y + 9, peak.z + .5],
+      target: [0, 40, 0], time: 144, meshStage: 'surface' },
+  ]
+  if (approach) {
+    const [fx, fz] = approach.points[0], [px, pz] = approach.points.at(-1)!
+    const dx = px - fx, dz = pz - fz
+    const gain = approach.summit - approach.foot
+    const x = fx - dx * .16 + dz * .12, z = fz - dz * .16 - dx * .12
+    const y = Math.max(terrain.surface(x, z) + 65, approach.foot + gain * .86)
+    views.push({ name: 'aufstiegsseite', eye: [x, y, z],
+      target: [fx + dx * .62, approach.foot + gain * .53, fz + dz * .62], time: 127, meshStage: 'overview' })
+  }
   return {
     island: { seed, width, shape, biome }, lod: 'high', chunks: { x: [cx - 1, cx + 1], z: [cz - 1, cz + 1] },
-    views: [
-      { name: 'panorama', eye: [310, peak.y + 115, 360], target: [0, peak.y * .55, 0], time: 144, meshStage: 'overview' },
-      { name: 'blick-vom-gipfel', eye: [peak.x + .5, peak.y + 9, peak.z + .5],
-        target: [0, 40, 0], time: 144, meshStage: 'surface' },
-    ],
+    views,
+    build: () => ({ gipfel: peak.y, aufstiege: terrain.mountainAscents.length, anstiegBis: approach ? Math.floor(approach.summit) : 0 }),
   }
 })

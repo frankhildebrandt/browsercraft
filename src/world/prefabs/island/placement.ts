@@ -19,6 +19,7 @@ interface PrefabTerrain {
   readonly maxZ: number
   readonly biome: IslandBiome
   readonly lakes: readonly UplandLake[]
+  reservesMountainAscent?(x: number, z: number, reach: number): boolean
   surface(x: number, z: number): number
   waterlineAt(x: number, z: number): number
   forbiddenPrefabGround(x: number, z: number, height: number): boolean
@@ -37,8 +38,8 @@ export class IslandPrefabs {
   private readonly columns = new Map<string, IslandPrefab[]>()
 
   constructor(private readonly terrain: PrefabTerrain, private readonly seed: number,
-    private readonly catalog: PrefabCatalog = islandPrefabCatalog) {
-    const features = this.plan()
+    private readonly catalog: PrefabCatalog = islandPrefabCatalog, crossings: readonly IslandPrefab[] = []) {
+    const features = this.plan(crossings)
     this.planUnderwater(features)
     this.features = features
     for (const feature of this.features) {
@@ -55,14 +56,14 @@ export class IslandPrefabs {
 
   at(cx: number, cz: number): readonly IslandPrefab[] { return this.columns.get(columnKey(cx, cz)) ?? [] }
 
-  private plan() {
+  private plan(crossings: readonly IslandPrefab[]) {
     const { width, depth, biome } = this.terrain
-    if (hashAt(0, 601, 0, this.seed) < .13) return []
+    if (hashAt(0, 601, 0, this.seed) < .13) return [...crossings]
     const target = 1 + Math.floor(hashAt(0, 602, 0, this.seed) * Math.min(24, 5 + Math.sqrt(width * depth) / 100))
     const sites = prefabSites(biome)
-    const result: IslandPrefab[] = []
+    const result: IslandPrefab[] = [...crossings]
     const used = new Set<string>()
-    for (let attempt = 0; attempt < Math.min(520, 42 * target) && result.length < target; attempt++) {
+    for (let attempt = 0; attempt < Math.min(520, 42 * target) && result.length < target + crossings.length; attempt++) {
       const roll = (id: number) => hashAt(attempt, id, 0, this.seed)
       const site = sites[Math.floor(roll(603) * sites.length)]
       const pool = this.catalog.forSite(site)
@@ -130,6 +131,7 @@ export class IslandPrefabs {
     const { minX, maxX, minZ, maxZ } = prefab
     const { terrain } = this
     if (minX < terrain.minX || maxX > terrain.maxX || minZ < terrain.minZ || maxZ > terrain.maxZ) return false
+    if (terrain.reservesMountainAscent?.((minX + maxX) / 2, (minZ + maxZ) / 2, Math.hypot(maxX - minX, maxZ - minZ) / 2 + 1)) return false
     if (terrain.lakes.some(({ x, z }) =>
       minX <= x + 3 && maxX >= x - 3 && minZ <= z + 3 && maxZ >= z - 3)) return false
     if (minX <= 19 && maxX >= -19 && maxZ > 20) return false

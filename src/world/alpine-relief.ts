@@ -51,11 +51,13 @@ export class AlpineRelief {
   readonly landmark: Point
   readonly snowline: number
   readonly treeline: number
+  readonly summits: readonly Point[]
   private readonly kind: Massif
   private readonly peaks: Peak[]
   private readonly ridge: Crest[]
   private readonly clearing: number
   private readonly shoreWidth: number
+  private readonly coastVariation: number
   private readonly cells: Map<number, ReliefCell>
   private readonly cellSize: number
 
@@ -70,6 +72,7 @@ export class AlpineRelief {
     this.treeline = 59 + rise * .13
     this.clearing = Math.max(24, Math.min(62, 25 * stretch))
     this.shoreWidth = Math.min(360, 22 + 15 * Math.max(0, outline.scale - 2) ** .83)
+    this.coastVariation = 65 * outline.scale ** .58
     const path = mountainSpine(outline, peakSite(outline, primary), this.clearing)
     const main = Math.floor(path.length * (.30 + choice(2) * .4))
     this.landmark = path[main]
@@ -84,14 +87,25 @@ export class AlpineRelief {
     }
     const spacing = Math.max(1, Math.ceil(path.length / Math.min(28, 6 + effectiveScale * .8)))
     const positions = [this.landmark, ...path.filter((point, i) => point !== this.landmark && i % spacing === 0)]
-    this.peaks = positions.map((point, i) => {
+    const peaks = positions.map((point, i) => {
       const distance = Math.hypot(...point) || 1
       const height = heights[path.indexOf(point)]
       const radius = (56 + choice(i + 44) * 33) * outline.scale ** .53 * this.kind.width
-      return { point, along: [point[0] / distance, point[1] / distance], height, radius,
+      return { point, along: [point[0] / distance, point[1] / distance] as Point, height, radius,
         flank: Math.max(radius * 1.58, height * .89), phase: choice(i + 57) * Math.PI * 2,
         step: 9 + choice(i + 69) * 7 + height * .016 }
     })
+    for (const [i, island] of outline.islets().entries()) {
+      const inland = outline.inlandDistance(...island)
+      if (inland < 24 || path.some(([x, z]) => Math.hypot(x - island[0], z - island[1]) < inland * 1.28)) continue
+      const length = Math.hypot(...island)
+      const height = rise * (.48 + .17 * choice(i + 112))
+      const radius = inland * (1.07 + .15 * choice(i + 117))
+      peaks.push({ point: island, along: [island[0] / length, island[1] / length], height, radius,
+        flank: Math.max(radius * 1.33, height * .93), phase: choice(i + 122) * Math.PI * 2, step: 10 + height * .023 })
+    }
+    this.peaks = peaks
+    this.summits = peaks.map(peak => peak.point)
     this.cells = this.indexRelief()
   }
 
@@ -122,8 +136,8 @@ export class AlpineRelief {
     }
     const scree = (noise(x / 13, z / 13, this.seed + 946) - .5) * 11 * smoothRelief(12, 83, relief)
     const clearing = smoothRelief(14, this.clearing, fromStart)
-    const shoreWidth = this.shoreWidth > 28 && coast < this.shoreWidth * 1.25
-      ? this.shoreWidth * (.80 + noise(x / 210, z / 240, this.seed + 999) * .43) : this.shoreWidth
+    const shoreWidth = coast < this.shoreWidth * 1.55 ? this.shoreWidth * (.83 +
+      .72 * smoothRelief(.25, .75, noise(x / this.coastVariation, z / this.coastVariation, this.seed + 999))) : this.shoreWidth
     const shore = smoothRelief(11, shoreWidth, coast)
     return Math.min(ALPINE_TERRAIN_LIMIT, base + (relief + scree) * clearing * shore)
   }

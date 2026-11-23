@@ -1,4 +1,4 @@
-import { isFlow } from '../world/water-level'
+import { isFlow, RIVER_WATER } from '../world/water-level'
 import { validateBlockGeometry } from './block-geometry'
 import type { BlockType } from './block-type'
 
@@ -18,7 +18,7 @@ export class BlockRegistry {
       for (let offset = 0; offset < count; offset++) {
         const block = type.stateAt(offset)
         const { id } = block
-        if (!Number.isInteger(id) || id < 0 || id > 0xffff || isFlow(id)) {
+        if (!Number.isInteger(id) || id < 0 || id > 0xffff || isFlow(id) || id === RIVER_WATER) {
           throw new RangeError(`Ungültige Block-ID ${id} für ${type.name}.`)
         }
         if (states[id]) throw new Error(`Block-ID ${id} ist durch ${states[id].name} und ${type.name} belegt.`)

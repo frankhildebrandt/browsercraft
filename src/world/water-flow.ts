@@ -160,6 +160,7 @@ export class WaterFlow {
   private passable(x: number, y: number, z: number) {
     if (y <= MIN_Y || !this.world.inBounds(x, y, z) || this.world.dock.voxel(x, y, z) !== undefined) return false
     const id = this.world.baseAt(x, y, z)
+    // Baked river voxels are excluded even when the player digs an open outlet next to them.
     return id === Block.Air || id === Block.Water
   }
 
