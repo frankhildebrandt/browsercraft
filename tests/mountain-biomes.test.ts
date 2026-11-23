@@ -4,7 +4,7 @@ import { blocks } from '../src/blocks/catalog'
 import { viewRange } from '../src/render/view-range'
 import { Block } from '../src/world/block-ids'
 import { islandBiome } from '../src/world/biomes'
-import { ALPINE_HORNS_GENERATOR_VERSION, GENERATOR_VERSION, HEIGHT, REGIONAL_SITE_GENERATOR_VERSION, chunkOf, columnIndex, localOf } from '../src/world/grid'
+import { ALPINE_HORNS_GENERATOR_VERSION, ALPINE_RANGES_GENERATOR_VERSION, GENERATOR_VERSION, HEIGHT, REGIONAL_SITE_GENERATOR_VERSION, chunkOf, columnIndex, localOf } from '../src/world/grid'
 import { IslandShape } from '../src/world/island-shape'
 import { mountainSpine } from '../src/world/mountain-spine'
 import { seedHash } from '../src/world/noise'
@@ -65,7 +65,7 @@ test.each([
   ['kreidebruch', 2048, 1024, 'elbow', 'Schneepass', 175],
   ['tafelkrone', 1024, 1024, 'atoll', 'Hochgrat', 260],
 ] as const)('a dry and climbable shoulder reaches the high ground in %s', (biome, width, depth, shape, seed, height) => {
-  const terrain = new Terrain(`${biome}:${seed}`, GENERATOR_VERSION, width, shape, biome, depth)
+  const terrain = new Terrain(`${biome}:${seed}`, ALPINE_RANGES_GENERATOR_VERSION, width, shape, biome, depth)
   const route = terrain.mountainAscents.reduce((best, ascent) => ascent.summit > best.summit ? ascent : best)
   expect(route.summit).toBeGreaterThan(height)
   expect(route.summit).toBeLessThanOrEqual(HEIGHT - 64)

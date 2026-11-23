@@ -18,6 +18,7 @@ import { islandDimensions, validIslandSize } from './island-size'
 import type { IslandWidth } from './island-size'
 import { islandOutline } from './island-outlines'
 import type { IslandOutline } from './island-outlines'
+import { MountainTrails } from './mountain-trails'
 import { hashAt, noise, seedHash } from './noise'
 import { PALM_REACH } from './palm-shape'
 import { riverbed, type RiverChannel, type RiverSample } from './river-channel'
@@ -60,6 +61,7 @@ export class Terrain {
   private uplandLakes?: readonly UplandLake[]
   private riverChannels?: readonly RiverChannel[]
   private islandPrefabs?: IslandPrefabs
+  private mountainTrails?: MountainTrails
 
   constructor(seed: string, readonly version = GENERATOR_VERSION, width?: IslandWidth, shape?: IslandOutline,
     readonly biomeOverride?: IslandBiome, depth = width) {
@@ -109,6 +111,9 @@ export class Terrain {
   }
 
   get mountainAscents() { return this.landscape?.ascents?.routes ?? [] }
+  get hikingTrails() { return this.trailPlan.trails }
+
+  private get trailPlan() { return this.mountainTrails ??= new MountainTrails(this, this.seed) }
 
   reservesMountainAscent(x: number, z: number, reach: number) {
     return this.landscape?.ascents?.reserves(x, z, reach) ?? false
@@ -133,8 +138,8 @@ export class Terrain {
     if (!this.islandPrefabs) {
       const seed = this.seed ^ seedHash(`${this.biome}:${this.width}:${this.shape}`)
       const crossings = this.discoveryDensity === 'wild' || this.discoveryDensity === 'vereinzelt' ? [] :
-        planBridges(this, this.outline.islets(), seed)
-      this.islandPrefabs = new IslandPrefabs(this, seed, undefined, crossings)
+        planBridges(this, this.outline.islets(), seed).filter(bridge => !this.trailPlan.intersects(bridge))
+      this.islandPrefabs = new IslandPrefabs(this, seed, undefined, [...crossings, ...this.trailPlan.features])
     }
     return this.islandPrefabs
   }
@@ -220,6 +225,7 @@ export class Terrain {
     const level = this.waterline(x, z, river)
     if (level > WATERLINE && height < level) return [level, Block.Water]
     if (!inRiver(river, level) && this.landscape?.frozen(x, z, height)) return [WATERLINE, Block.Ice]
+    if (this.trailPlan.has(x, z)) return [height, Block.GardenPaving]
     return [height, this.surfaceLayer(x, z, height)[0]]
   }
 
@@ -227,7 +233,7 @@ export class Terrain {
 
   /** Estimate the visible canopy from the same density and treeline as the voxel trees. */
   forestCoverage(x: number, z: number, height: number, block: number) {
-    if (height <= this.waterlineAt(x, z) || block === Block.Lava || block === Block.Water ||
+    if (height <= this.waterlineAt(x, z) || block === Block.Lava || block === Block.Water || this.trailPlan.has(x, z) ||
       (!this.landscape && block !== Block.Meadow)) return 0
     return this.treeChance(x, z, height) * Math.min(1, Math.max(0, (Math.hypot(x, z) - 14) / 8))
   }
@@ -331,6 +337,7 @@ export class Terrain {
     this.placeTrees(column)
     for (const index of plants) if (cells[index] === Block.Air) cells[index] = food.block
     for (const [index, block] of landFlora) if (cells[index] === Block.Air) cells[index] = block
+    this.trailPlan.stamp(column, cx, cz)
     for (const feature of features) column.place(feature)
     if (oceanFloor) {
       for (let i = 0; i < AREA; i++) if (cells[i] !== Block.Water) oceanFloor[i] = 0
@@ -353,6 +360,7 @@ export class Terrain {
     const log = this.landscape?.expanded?.log ?? Block.Log
     const snow = this.biome === 'winterlande' || Boolean(this.landscape?.expanded?.frozen)
     const emit = (x: number, z: number, height: number, style: number, starter?: TreeKind) => {
+      if (this.trailPlan.has(x, z)) return
       const y = this.surface(x, z)
       if (y < this.waterlineAt(x, z)) return
       if (this.landscape ? y <= WATERLINE : this.temperateSurface(x, z, y) !== Block.Meadow) return
