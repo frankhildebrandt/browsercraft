@@ -6,6 +6,7 @@ import { SUBMERGED_EDGE } from '../world/overview-edges'
 import type { TerrainOverview } from '../world/terrain-overview'
 import { TerrainTransition } from '../world/terrain-transition'
 import type { World } from '../world/world'
+import type { AlpineRockPalette } from './alpine-rock-palette'
 import type { DetailRange } from './detail-range'
 import { distantBlockTextures } from './distant-block-textures'
 import type { GroundSnow } from './ground-snow'
@@ -21,11 +22,11 @@ export class TerrainTransitionView {
   private transition?: TerrainTransition
   private dirty = false
 
-  constructor(private readonly palette: Uint8Array, atlas: Texture, visibility: { value: number },
+  constructor(private readonly rock: AlpineRockPalette, atlas: Texture, visibility: { value: number },
     private readonly detail: DetailRange, snow: GroundSnow, fog: TerrainFog) {
     const material = new MeshLambertMaterial({ vertexColors: true, side: DoubleSide })
     material.customProgramCacheKey = () => 'terrain-transition-atlas'
-    distantBlockTextures(material, atlas, { value: true }, true)
+    distantBlockTextures(material, atlas, { value: true }, rock, true)
     snow.apply(material, 'transition')
     fadeVoyageLand(material, visibility)
     fog.apply(material)
@@ -49,7 +50,7 @@ export class TerrainTransitionView {
     transitionCoverage.value = new DataTexture(new Uint8Array(side * terrain.depth / SIZE), side, terrain.depth / SIZE, RedFormat)
     transitionCoverage.value.needsUpdate = true
     const surface = (x: number, z: number) => terrain.sampleSurface(x, z)
-    this.transition = new TerrainTransition(terrain.width, overview, this.palette, surface, (x, z) => {
+    this.transition = new TerrainTransition(terrain.width, overview, this.rock.forBiome(terrain.biome), surface, (x, z) => {
       const [height, block] = surface(x, z)
       if (height < SUBMERGED_EDGE || block === Block.Water || world.baseAt(x, height, z) !== block) return
       return height + 1

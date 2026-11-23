@@ -1,4 +1,5 @@
 import { blocks } from '../blocks/catalog'
+import { alpineRockColors } from './alpine-rock-colors'
 import { Block } from './block-ids'
 import { cellCoordinates, islandMin } from './grid'
 import { WATERLINE } from './ocean'
@@ -17,10 +18,10 @@ const deepSea = [19, 54, 76]
 const lake = [55, 135, 181]
 const limit = (value: number) => Math.max(0, Math.min(1, value))
 
-const palette = blocks.map(block => {
-  const rgb = Number.parseInt(block.color.slice(1), 16)
-  return [rgb >> 16 & 255, rgb >> 8 & 255, rgb & 255]
-})
+const rgb = (color: number) => [color >> 16 & 255, color >> 8 & 255, color & 255]
+const palette = blocks.map(block => rgb(Number.parseInt(block.color.slice(1), 16)))
+const alpinePalette = palette.slice()
+for (const [id, color] of alpineRockColors) alpinePalette[id] = rgb(color)
 
 /** Sample a north-up chart at a bounded resolution, without generating chunk voxels. */
 export function islandMapData(terrain: Terrain): IslandMapData {
@@ -33,6 +34,7 @@ export function islandMapData(terrain: Terrain): IslandMapData {
   const surface = new Uint16Array(heights.length)
   const pixels = new Uint8ClampedArray(heights.length * 4)
   const canopy = palette[terrain.forestLeaves]
+  const groundPalette = terrain.biome === 'alpen' ? alpinePalette : palette
 
   for (let row = 0; row < rows; row++) for (let column = 0; column < side; column++) {
     const index = row * side + column
@@ -46,7 +48,7 @@ export function islandMapData(terrain: Terrain): IslandMapData {
     const ground = heights[index], id = surface[index]
     const isLake = id === Block.Water && ground > WATERLINE
     const isSea = ground < WATERLINE
-    const color = isLake ? lake : isSea ? deepSea : palette[id]
+    const color = isLake ? lake : isSea ? deepSea : groundPalette[id]
     const depth = isSea ? limit((WATERLINE - ground) / 45) : 1
     const trees = isSea || isLake ? 0 : .7 * terrain.forestCoverage(xAt(column), zAt(row), ground, id)
     const west = heights[row * side + Math.max(0, column - 1)]

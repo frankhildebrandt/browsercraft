@@ -6,6 +6,8 @@ Der Texturatlas enthält lokal erzeugte Materialflächen mit je 128 × 128 Pixel
 
 Die sammelbaren Nahrungspflanzen verwenden eigene prozedurale Pixelmuster und Farben. Aus denselben Mustern entstehen ihre Inventarsymbole. [Pflanzenmuster](src/render/materials/forage-surfaces.ts)
 
+Die Fotos der Matterhorn-Nordwand und der Drei Zinnen dienten als Farbreferenz für verwitterte Alpenfelsen. Der Renderer verwendet eine eigene Palette aus gedämpften Grautönen und behält die lokal erzeugten Materialtexturen. [Matterhorn, Paul Asman und Jill Lenoble](https://commons.wikimedia.org/wiki/File:North_Face.jpg) · [Drei Zinnen, Marco (Satyricon86)](https://commons.wikimedia.org/wiki/File:Cima_Grande_di_Lavaredo.jpg)
+
 Die Flächen des Schmelzofens sind prozedural erzeugt. Inventarsymbole für Barren und Metallwerkzeuge entstehen aus eigenen Canvas-Formen. In der Ich-Perspektive verwenden die Metallwerkzeuge die vorhandenen Werkzeugmodelle mit angepassten Materialien für die Metallköpfe. [Ofentextur](src/render/materials/furnace.ts) · [Metallsymbole](src/render/metal-icons.ts) · [Werkzeugmaterialien](src/render/held-tool.ts)
 
 Kisten, Türen und Dekoblöcke verwenden eigene prozedurale Atlasflächen für Holzmaserung, Beschläge, Mauerfugen, Fliesen und Reliefs. Teppichmuster, Flechtwerk, Gitteröffnungen und leuchtende Laternenflächen entstehen aus denselben Verfahren. Canvas erzeugt die zugehörigen Inventarsymbole im Browser. [Kisten und Türen](src/render/materials/construction.ts) · [Dekorationsmuster](src/render/materials/decorations.ts) · [Inventarsymbole](src/render/textures.ts)

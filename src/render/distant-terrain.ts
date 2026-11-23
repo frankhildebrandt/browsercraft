@@ -11,6 +11,7 @@ import { lodProfiles } from '../world/lod-quality'
 import type { IslandOverview, TerrainOverview } from '../world/terrain-overview'
 import type { OverviewReply, OverviewRequest } from '../world/terrain-overview.worker'
 import type { World } from '../world/world'
+import type { AlpineRockPalette } from './alpine-rock-palette'
 import { detailGrainShader, detailRangeShader } from './detail-range'
 import type { DetailRange } from './detail-range'
 import { distantTrees } from './distant-trees'
@@ -42,14 +43,14 @@ export class DistantTerrain {
   private depth?: DataTexture
   readonly coastUvScale = { value: new Vector2(1, 1) }
 
-  constructor(private readonly palette: Uint8Array, atlas: Texture, voyageVisibility: { value: number },
+  constructor(private readonly rock: AlpineRockPalette, atlas: Texture, voyageVisibility: { value: number },
     detail: DetailRange, snow: GroundSnow, fog: TerrainFog, private readonly buildOverview?: BuildOverview) {
-    this.ground = new LodGround(this.coverage, palette, detail)
-    this.transition = new TerrainTransitionView(palette, atlas, voyageVisibility, detail, snow, fog)
+    this.ground = new LodGround(this.coverage, rock.forBiome(), detail)
+    this.transition = new TerrainTransitionView(rock, atlas, voyageVisibility, detail, snow, fog)
     const constructionMaterial = new MeshLambertMaterial({
       vertexColors: true, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1,
     })
-    this.constructions = new DistantConstructions(palette, constructionMaterial, detail, this.coverage)
+    this.constructions = new DistantConstructions(rock, constructionMaterial, detail, this.coverage)
     this.object.add(this.constructions.object, this.transition.mesh)
     for (const material of [this.material, this.treeMaterial, constructionMaterial]) {
       const tree = material === this.treeMaterial
@@ -128,7 +129,7 @@ export class DistantTerrain {
     }
     this.ground.apply(this.material, false)
     snow.apply(this.material, 'overview')
-    distantBlockTextures(constructionMaterial, atlas, this.textured)
+    distantBlockTextures(constructionMaterial, atlas, this.textured, rock)
     snow.apply(constructionMaterial, 'construction')
     for (const material of [this.material, this.treeMaterial, constructionMaterial]) fog.apply(material)
   }
@@ -181,8 +182,9 @@ export class DistantTerrain {
     this.worker = undefined
     const { world, quality } = this
     if (!world) return
+    const palette = this.rock.forBiome(world.terrain.biome)
     if (this.buildOverview) {
-      const overview = this.buildOverview(world, this.palette, quality)
+      const overview = this.buildOverview(world, palette, quality)
       this.install(overview, overview.forest)
       return
     }
@@ -203,7 +205,7 @@ export class DistantTerrain {
       }
       worker.onerror = worker.onmessageerror = () => { complete() }
       const { width, depth, shape, biome, version: generator } = world.terrain
-      worker.postMessage({ seed: world.seed, width, depth, shape, biome, generator, palette: this.palette, quality,
+      worker.postMessage({ seed: world.seed, width, depth, shape, biome, generator, palette, quality,
         boot: !this.ready } satisfies OverviewRequest)
     } catch {
       this.worker?.terminate()
@@ -248,7 +250,7 @@ export class DistantTerrain {
 
   private installTrees(forest: ForestBatch[]) {
     this.clearTrees()
-    this.trees = forest.map(batch => distantTrees(batch, this.palette, this.treeMaterial, lodProfiles[this.quality].crownSides))
+    this.trees = forest.map(batch => distantTrees(batch, this.rock.forBiome(), this.treeMaterial, lodProfiles[this.quality].crownSides))
     for (const tree of this.trees) this.object.add(tree)
   }
 }

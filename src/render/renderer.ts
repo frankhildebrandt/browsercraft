@@ -10,6 +10,7 @@ import type { SectionMesh, SurfaceMesh } from '../world/mesher'
 import type { Fires } from '../game/fire'
 import type { VoyageView } from '../game/voyage'
 import type { IslandMoment } from '../game/island-clock'
+import { AlpineRockPalette } from './alpine-rock-palette'
 import { BiomeLook } from './biome-look'
 import { Boat } from './boat'
 import { CampfireModels } from './campfire'
@@ -86,6 +87,7 @@ export class Renderer {
   private readonly camera = new PerspectiveCamera(69, 1, .055, 174)
   private readonly terrain = new Group()
   private readonly detail = new DetailRange()
+  private readonly alpineRock: AlpineRockPalette
   private readonly distantTerrain: DistantTerrain
   private readonly columns = new Map<string, Group>()
   private readonly openSeaMeshes = new Set<Mesh>()
@@ -158,7 +160,8 @@ export class Renderer {
     this.gl.toneMapping = ACESFilmicToneMapping
     const atlas = makeAtlas()
     const map = texture(atlas.image)
-    this.distantTerrain = new DistantTerrain(atlas.palette, map, this.voyageVisibility, this.detail, this.snow, this.terrainFog, buildOverview)
+    this.alpineRock = new AlpineRockPalette(atlas.palette)
+    this.distantTerrain = new DistantTerrain(this.alpineRock, map, this.voyageVisibility, this.detail, this.snow, this.terrainFog, buildOverview)
     this.icon = makeIcons(atlas.image)
     this.ocean = new OceanRenderer(this.water, atlas.image)
     for (const surface of this.ocean.water) this.reflection.add(surface)
@@ -173,6 +176,7 @@ export class Renderer {
     })
     for (const land of [this.simpleLand, this.detailedLand]) {
       animateLava(land, this.atmosphere.clock, this.riftLava)
+      this.alpineRock.apply(land)
       applyGroundRain(land, this.precipitation.ground, this.atmosphere, this.groundWetness)
       applyWaterLighting(land, this.underwater, this.atmosphere)
       applySkylight(land)
@@ -390,7 +394,9 @@ export class Renderer {
     const eclipse = sky.effect === 'eclipse' ? sky.strength : 0
     air.solarVeil.value = eclipse
     const land = this.voyage?.land ?? 1
-    this.look.update(world?.terrain.biome, land)
+    const biome = world?.terrain.biome
+    this.alpineRock.uniforms.alpineRockActive.value = biome === 'alpen'
+    this.look.update(biome, land)
     const seaMist = this.voyage?.seaMist ?? 0
     const fog = Math.max(this.look.fogDensity(weather.fog, eye[1] - WATER_PLANE), seaMist * .88)
     air.sunDirection.value.copy(this.direction)

@@ -6,6 +6,7 @@ import { CONSTRUCTION_TILE, ConstructionTiles } from '../world/construction-tile
 import { SIZE } from '../world/grid'
 import type { Vec3 } from '../world/grid'
 import type { World } from '../world/world'
+import type { AlpineRockPalette } from './alpine-rock-palette'
 import type { DetailRange } from './detail-range'
 import type { LodCoverage } from './lod-coverage'
 
@@ -23,7 +24,7 @@ export class DistantConstructions {
   private revision = 0
   private nextJob = 0
 
-  constructor(private readonly palette: Uint8Array, private readonly material: MeshLambertMaterial,
+  constructor(private readonly rock: AlpineRockPalette, private readonly material: MeshLambertMaterial,
     private readonly detail: DetailRange, private readonly coverage: LodCoverage) {}
 
   setSource(world?: World) {
@@ -106,7 +107,7 @@ export class DistantConstructions {
     worker.onerror = worker.onmessageerror = () => {
       if (this.worker === worker) this.stopWorker()
     }
-    worker.postMessage({ palette: this.palette } satisfies ConstructionRequest)
+    worker.postMessage({ palette: this.rock.forBiome(this.world?.terrain.biome) } satisfies ConstructionRequest)
     return worker
   }
 

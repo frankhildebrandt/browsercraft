@@ -1,13 +1,17 @@
 import type { MeshLambertMaterial, Texture } from 'three'
 import { ATLAS_SIZE, ATLAS_TILES, TILE_GUTTER, TILE_RESOLUTION, TILE_STRIDE } from '../world/tiles'
+import { alpineRockShader } from './alpine-rock-palette'
+import type { AlpineRockPalette } from './alpine-rock-palette'
 
 /** Repeat one texture per block across merged faces, fading to the average once texels become too small. */
-export function distantBlockTextures(material: MeshLambertMaterial, atlas: Texture, enabled: { value: boolean }, transition = false) {
+export function distantBlockTextures(material: MeshLambertMaterial, atlas: Texture, enabled: { value: boolean },
+  rock: AlpineRockPalette, transition = false) {
   const compile = material.onBeforeCompile
   material.onBeforeCompile = (shader, renderer) => {
     compile.call(material, shader, renderer)
     shader.uniforms.distantBlockAtlas = { value: atlas }
     shader.uniforms.showDistantBlockTextures = enabled
+    Object.assign(shader.uniforms, rock.uniforms)
     shader.vertexShader = `
       attribute float constructionTile;
       attribute float constructionShade;
@@ -20,7 +24,7 @@ export function distantBlockTextures(material: MeshLambertMaterial, atlas: Textu
       distantBlockMaterial = vec2(constructionTile, constructionShade);
       ${transition ? 'distantTextureWeight = textureWeight;' : ''}
     `)
-    shader.fragmentShader = `
+    shader.fragmentShader = alpineRockShader + `
       uniform sampler2D distantBlockAtlas;
       uniform bool showDistantBlockTextures;
       varying vec2 distantBlockUV;
@@ -39,7 +43,7 @@ export function distantBlockTextures(material: MeshLambertMaterial, atlas: Textu
           float gradScale = ${TILE_RESOLUTION}.0 / ${ATLAS_SIZE}.0;
           vec4 texel = textureGrad(distantBlockAtlas, atlasUV, dx * gradScale, dy * gradScale);
           ${transition ? '' : 'if (detail > 0.5 && texel.a < 0.5) discard;'}
-          diffuseColor.rgb = mix(diffuseColor.rgb, texel.rgb * distantBlockMaterial.y, detail);
+          diffuseColor.rgb = mix(diffuseColor.rgb, alpineRockColor(texel.rgb, cell) * distantBlockMaterial.y, detail);
         }
       }
     `)
