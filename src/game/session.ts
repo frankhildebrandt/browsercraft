@@ -1,18 +1,17 @@
 import { isChest, blocks } from '../blocks/catalog'
 import { Block } from '../world/block-ids'
 import { isCreativeItem } from '../items/catalog'
-import { MIN_Y, SIZE, SURFACE_HEIGHT, UNKNOWN } from '../world/grid'
+import { GENERATOR_VERSION, MIN_Y, SIZE, SURFACE_HEIGHT, UNKNOWN } from '../world/grid'
 import type { Vec3 } from '../world/grid'
 import type { VoxelDeltas } from '../world/voxel-delta'
 import { REACH } from '../world/raycast'
 import { World } from '../world/world'
-import { IslandWeather } from '../world/weather'
+import { discoverIslandDimensions } from '../world/island-size'
 import type { IslandWidth } from '../world/island-size'
 import type { IslandOutline } from '../world/island-outlines'
 import type { IslandBiome } from '../world/biomes'
 import type { PatternId, WindTravel } from '../world/weather'
 import type { SkyPreset } from '../world/night-sky'
-import { IslandClock } from './island-clock'
 import { IslandSimulation } from './island-simulation'
 import { stationFor } from './crafting'
 import { Fires } from './fire'
@@ -24,6 +23,7 @@ import type { Slots } from './inventory'
 import { PlayerCharacter } from './player-character'
 import type { OffshoreState } from './offshore'
 import { PlayerController, bodyClear, bodyInLava } from './player'
+import { LeafPickups } from './leaf-pickups'
 import type { Pose } from './player'
 
 export type Mode = 'free' | 'collect'
@@ -52,6 +52,7 @@ export interface SessionData {
   chests?: ChestRecord[]
   generator?: number
   width?: IslandWidth
+  depth?: IslandWidth
   shape?: IslandOutline
   biome?: IslandBiome
 }
@@ -65,16 +66,18 @@ export class Session {
   readonly island: IslandSimulation
   get world() { return this.island.world }
   get fire() { return this.island.fire }
+  get weather() { return this.island.weather }
+  get time() { return this.island.moment.time }
+  set time(value: number) { this.island.moment.time = value }
+  get weatherTime() { return this.island.moment.weatherTime }
+  set weatherTime(value: number) { this.island.moment.weatherTime = value }
+  get windTravel() { return this.island.moment.windTravel }
+  set windTravel(value: WindTravel) { this.island.moment.windTravel = value }
   readonly player: PlayerController
   readonly character: PlayerCharacter
   get inventory() { return this.character.inventory }
   get offshore() { return this.character.offshore }
   readonly bar: number[]
-  readonly weather: IslandWeather
-  readonly onlineClock = new IslandClock()
-  time: number
-  weatherTime: number
-  windTravel: WindTravel
   tutorial: Tutorial
   station: Vec3 | null = null
   chest: Vec3 | null = null
@@ -83,24 +86,21 @@ export class Session {
   private creativeOverride = false
   private regularSlot: number
   private creativeSlot = 0
+  readonly leafPickups = new LeafPickups(this)
 
   constructor(
     readonly id: string, readonly name: string, readonly seed: string, readonly mode: Mode, saved?: SessionData,
-    realm?: { world: World; fire: Fires },
+    realm?: IslandSimulation | { world: World; fire: Fires },
   ) {
+    const dimensions = saved ?? (realm ? undefined : discoverIslandDimensions(seed, GENERATOR_VERSION))
     const world = realm?.world ?? new World(id, seed, saved?.deltas, saved?.generator,
-      true, saved?.chests, saved?.width, saved?.shape, saved?.biome)
-    this.island = realm instanceof IslandSimulation ? realm : new IslandSimulation(world, realm?.fire ?? new Fires(world, saved?.fires))
+      true, saved?.chests, dimensions?.width, saved?.shape, saved?.biome, dimensions?.depth)
+    this.island = realm instanceof IslandSimulation ? realm :
+      new IslandSimulation(world, realm?.fire ?? new Fires(world, saved?.fires), saved)
     this.player = new PlayerController(saved ? structuredClone(saved.pose) : startPose(this.world), this.world.read, this.world.submerged)
     this.character = new PlayerCharacter(saved?.inventory, saved?.offshore)
     this.bar = saved?.bar.slice() ?? DEFAULT_BAR.slice()
     this.regularSlot = saved?.selected ?? 0
-    this.time = saved?.time ?? 78
-    this.weatherTime = saved?.weatherTime ?? 0
-    this.windTravel = saved?.windTravel ? [...saved.windTravel] : [0, 0]
-    this.weather = new IslandWeather(seed, this.world.terrain.biome)
-    this.weather.setOverride(saved?.weatherOverride ?? null)
-    this.weather.skyOverride = saved?.skyOverride ?? null
     this.tutorial = saved?.tutorial ?? 0
   }
 
@@ -235,14 +235,11 @@ export class Session {
     return {
       id: this.id, name: this.name, seed: this.seed, mode: this.mode, pose: structuredClone(this.player.pose),
       ...this.character.snapshot(), bar: this.bar.slice(), selected: this.savedSelection,
-      time: this.time, weatherTime: this.weatherTime, tutorial: this.tutorial, deltas: this.world.snapshot(),
-      weatherOverride: this.weather.override,
-      skyOverride: this.weather.skyOverride,
-      windTravel: [...this.windTravel],
+      ...this.island.environment, tutorial: this.tutorial, deltas: this.world.snapshot(),
       fires: this.fire.snapshot(),
       chests: this.world.chests.snapshot(),
       generator: this.world.terrain.version,
-      width: this.world.width,
+      width: this.world.width, depth: this.world.depth,
       shape: this.world.terrain.shape,
       biome: this.world.terrain.biomeOverride,
     }

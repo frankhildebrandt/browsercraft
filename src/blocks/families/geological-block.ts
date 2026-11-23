@@ -4,7 +4,7 @@ import { BlockType } from '../block-type'
 
 type Finish = 'rock' | 'sand' | 'soil' | 'lava' | 'ore' | 'gem' | 'wood' | 'leaves'
 type Gem = readonly [id: number, name: string]
-interface GeologyOptions extends BlockOptions { hardness?: number; gem?: Gem }
+type GeologyOptions = BlockOptions & { hardness?: number; gem?: Gem }
 
 const profiles = {
   lava: { hardness: Infinity, solid: false, falls: false, creativeRemoval: true, drop: Block.Air },

@@ -99,10 +99,10 @@ export class Precipitation {
   }
 
   update(eye: Vector3, time: number, localTime: number, east: number, south: number, weather: WeatherFrame, daylight: number, detailed: boolean,
-    submerged: boolean, world?: World) {
+    submerged: boolean, world?: World, groundMist = false) {
     const active = Boolean(world && !submerged && Math.max(weather.rain, weather.snow) > .015)
     const x = Math.floor(eye.x) - HALF, z = Math.floor(eye.z) - HALF
-    if (world && !submerged && (active || weather.wetness > .015) &&
+    if (world && !submerged && (active || Math.max(weather.wetness, weather.snowCover) > .015 || groundMist) &&
       (world !== this.previousWorld || localTime - this.refreshed > .25 ||
         Math.abs(x - this.origin.x) > 2 || Math.abs(z - this.origin.y) > 2)) {
       for (let row = 0; row < PRECIPITATION_GRID; row++) {

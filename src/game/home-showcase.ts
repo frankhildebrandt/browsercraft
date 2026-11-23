@@ -46,7 +46,7 @@ export class HomeShowcase {
     if (!this.next && now >= this.retryAt && switchAt - now <= PREFETCH_LEAD) this.next = this.prepare()
     const next = this.next
     next?.chunks.update(next.view.eye, RADIUS)
-    if (next && next.chunks.pending === 0 && now >= switchAt) {
+    if (next && next.chunks.pendingSurface === 0 && now >= switchAt) {
       this.shown?.chunks.dispose()
       this.shown = next
       this.shownAt = now
@@ -95,6 +95,14 @@ export class HomeShowcase {
       setColumn: (x, z, sections) => {
         if (this.shown?.world === world) this.renderer.setColumn(x, z, sections)
         else meshes.set(columnKey(x, z), [x, z, sections])
+      },
+      appendColumn: (x, z, sections) => {
+        if (this.shown?.world === world) this.renderer.appendColumn(x, z, sections)
+        else {
+          const key = columnKey(x, z)
+          const column = meshes.get(key)
+          if (column) meshes.set(key, [x, z, [...column[2], ...sections]])
+        }
       },
       removeColumn: (x, z) => {
         if (this.shown?.world === world) this.renderer.removeColumn(x, z)

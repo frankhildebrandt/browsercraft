@@ -3,13 +3,13 @@ import type { MeshLambertMaterial } from 'three'
 import type { ConstructionMesh } from '../world/construction-overview'
 import type { ConstructionReply, ConstructionRequest } from '../world/construction-overview.worker'
 import { CONSTRUCTION_TILE, ConstructionTiles } from '../world/construction-tiles'
-import { SIZE, columnKey } from '../world/grid'
+import { SIZE } from '../world/grid'
 import type { Vec3 } from '../world/grid'
 import type { World } from '../world/world'
+import type { DetailRange } from './detail-range'
+import type { LodCoverage } from './lod-coverage'
 
 const JOB_INTERVAL = .035
-const COLUMNS = CONSTRUCTION_TILE / SIZE
-const FULL_DETAIL = (1 << COLUMNS ** 2) - 1
 
 export class DistantConstructions {
   readonly object = new Group()
@@ -17,14 +17,14 @@ export class DistantConstructions {
   private tiles = new ConstructionTiles()
   private readonly dirty = new Map<string, number>()
   private readonly meshes = new Map<string, Mesh>()
-  private readonly detailed = new Map<string, number>()
   private worker?: Worker
   private job?: string
   private failed = false
   private revision = 0
   private nextJob = 0
 
-  constructor(private readonly palette: Uint8Array, private readonly material: MeshLambertMaterial) {}
+  constructor(private readonly palette: Uint8Array, private readonly material: MeshLambertMaterial,
+    private readonly detail: DetailRange, private readonly coverage: LodCoverage) {}
 
   setSource(world?: World) {
     if (this.world?.onBlockDelta === this.track) this.world.onBlockDelta = undefined
@@ -34,31 +34,15 @@ export class DistantConstructions {
     this.failed = false
     this.nextJob = 0
     this.dirty.clear()
-    this.detailed.clear()
     for (const key of this.meshes.keys()) this.remove(key)
     this.world = world
     if (world) world.onBlockDelta = this.track
     this.reload()
   }
 
-  setColumn(x: number, z: number, drawn: boolean) {
-    const tx = Math.floor(x / COLUMNS), tz = Math.floor(z / COLUMNS)
-    const key = columnKey(tx, tz)
-    const before = this.detailed.get(key) ?? 0
-    const bit = 1 << ((z - tz * COLUMNS) * COLUMNS + x - tx * COLUMNS)
-    const after = drawn ? before | bit : before & ~bit
-    if (after) this.detailed.set(key, after)
-    else this.detailed.delete(key)
-    if ((before === FULL_DETAIL) === (after === FULL_DETAIL)) return
-    for (const mesh of this.meshes.values()) {
-      if (mesh.position.x === tx * CONSTRUCTION_TILE && mesh.position.z === tz * CONSTRUCTION_TILE) {
-        mesh.visible = after !== FULL_DETAIL
-      }
-    }
-  }
-
   /** Prioritize near edits without blocking normal chunk work or queuing duplicate jobs. */
-  update(now: number, eye: Vec3) {
+  update(now: number, eye: Vec3, coverageChanged: boolean) {
+    if (coverageChanged) for (const mesh of this.meshes.values()) this.updateVisibility(mesh)
     if (!this.dirty.size || this.failed || this.job || now < this.nextJob) return
     let nearest = Infinity, key: string | undefined
     for (const candidate of this.dirty.keys()) {
@@ -84,7 +68,7 @@ export class DistantConstructions {
 
   private readonly track = (index?: number, block?: number) => {
     if (index === undefined) this.reload()
-    else for (const key of this.tiles.set(index, block)) this.mark(key)
+    else for (const key of this.tiles.set(index, block ?? this.world?.generatedConstructionAt(index))) this.mark(key)
   }
 
   private reload() {
@@ -144,9 +128,15 @@ export class DistantConstructions {
     geometry.computeBoundingSphere()
     const mesh = new Mesh(geometry, this.material)
     mesh.position.set(x * CONSTRUCTION_TILE, y * CONSTRUCTION_TILE, z * CONSTRUCTION_TILE)
-    mesh.visible = this.detailed.get(columnKey(x, z)) !== FULL_DETAIL
+    this.updateVisibility(mesh)
     this.meshes.set(key, mesh)
     this.object.add(mesh)
+  }
+
+  private updateVisibility(mesh: Mesh) {
+    const { x, y, z } = mesh.position
+    mesh.visible = !(this.detail.containsCube(x, y, z, CONSTRUCTION_TILE) &&
+      this.coverage.covers(x / SIZE, z / SIZE, CONSTRUCTION_TILE / SIZE))
   }
 
   private remove(key: string) {

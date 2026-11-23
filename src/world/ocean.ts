@@ -1,7 +1,9 @@
 import { Block } from './block-ids'
 import { HEIGHT, MIN_Y } from './grid'
+import { WATER_SURFACE_OFFSET } from './water-level'
 
 export const WATERLINE = 30
+export const OCEAN_SURFACE = WATERLINE + WATER_SURFACE_OFFSET
 export const OCEAN_FLOOR = 12
 
 function smooth(low: number, high: number, value: number) {

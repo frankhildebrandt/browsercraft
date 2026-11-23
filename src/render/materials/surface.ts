@@ -9,6 +9,7 @@ export interface Surface {
   heights: Float32Array
   roughness: Uint8ClampedArray
   emission: Uint8ClampedArray
+  emissionTint?: RGB
 }
 
 export const pixel = (x: number, y: number) => wrap(x) + wrap(y) * TILE_RESOLUTION

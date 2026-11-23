@@ -10,15 +10,19 @@ Die Flächen des Schmelzofens sind prozedural erzeugt. Inventarsymbole für Barr
 
 Kisten, Türen und Dekoblöcke verwenden eigene prozedurale Atlasflächen für Holzmaserung, Beschläge, Mauerfugen, Fliesen und Reliefs. Teppichmuster, Flechtwerk, Gitteröffnungen und leuchtende Laternenflächen entstehen aus denselben Verfahren. Canvas erzeugt die zugehörigen Inventarsymbole im Browser. [Kisten und Türen](src/render/materials/construction.ts) · [Dekorationsmuster](src/render/materials/decorations.ts) · [Inventarsymbole](src/render/textures.ts)
 
-Fensterrahmen, Zaunriegel und Treppen entstehen aus eigenen Quaderformen und nutzen die vorhandenen Materialflächen. Die transparente Fensterfläche erhält einen lokal gezeichneten Farbverlauf mit dezenten Lichtstreifen. [Glasfläche](src/render/window-glass.ts) · [Blockformen](src/world/architecture-shapes.ts)
+Die 224 Inselentwürfe entstehen aus eigenen Voxel-Bauplänen. Korallen, Perlmuscheln, Waldporlinge und Bakenfeuer verwenden lokal definierte Teilformen und prozedurale Materialflächen. Ihre Symbole projizieren dieselben Teilformen in Canvas. [Inselentwürfe](src/world/prefabs/island/catalog.ts) · [Neue Materialflächen](src/render/materials/expedition-finishes.ts) · [Dekosymbole](src/render/decoration-icon.ts)
 
-Dachschrägen und Halbblöcke verwenden lokal definierte Keil- und Quaderformen mit vorhandenen prozeduralen Materialflächen. Ihre Inventarsymbole entstehen aus Canvas-Polygonen. [Dachgeometrie](src/world/roof-shape.ts) · [Inventarsymbole](src/render/architecture-icons.ts)
+Leuchtpflanzen und versunkene Ruinen verwenden eigene Voxel-Formen. Die Emissionskarten der Pflanzen erzeugt Canvas aus prozeduralen Mustern und pflanzenspezifischen Farben. [Flora-Materialien](src/render/materials/flora-finishes.ts) · [Unterwasserbauten](src/world/prefabs/island/submerged-shapes.ts)
+
+Fensterrahmen, Zaunriegel und Treppen entstehen aus eigenen Quaderformen und nutzen die vorhandenen Materialflächen. Die transparente Fensterfläche erhält einen lokal gezeichneten Farbverlauf mit dezenten Lichtstreifen. [Glasfläche](src/render/window-glass.ts) · [Blockformen](src/blocks/definitions/architecture)
+
+Dachschrägen und Halbblöcke verwenden lokal definierte Keil- und Quaderformen mit vorhandenen prozeduralen Materialflächen. Ihre Inventarsymbole entstehen aus Canvas-Polygonen. [Dachgeometrie](src/blocks/definitions/architecture/roof/oak-roof.ts) · [Inventarsymbole](src/render/architecture-icons.ts)
 
 Die Startansicht, Dialograhmen, Tasten und Kartenmarker im Pixelstil sind mit CSS gestaltet. Überschriften verwenden die lokal mitgelieferte Schrift Pixelify Sans unter der SIL Open Font License 1.1. [Schriftquelle](https://github.com/google/fonts/tree/92345ac0dbb28d27dbd32f3a782e84c55eaac214/ofl/pixelifysans) · [Lizenztext](public/licenses/PixelifySans-OFL.txt)
 
 Die Pixelinsel auf dem Ladescreen wurde für Würfelwild aus selbst gezeichneten Farbflächen und Wasserpixeln erzeugt. [Ladeillustration](src/ui/boot-island.png)
 
-Leiterschienen, Sprossen und Zauntorflügel entstehen aus prozeduralen Quadern. Die eigenen Inventarsymbole werden in Canvas gezeichnet. [Blockformen](src/world/ladder-gate-shapes.ts) · [Symbole](src/render/architecture-icons.ts)
+Leiterschienen, Sprossen und Zauntorflügel entstehen aus prozeduralen Quadern. Die eigenen Inventarsymbole werden in Canvas gezeichnet. [Leiterform](src/blocks/definitions/architecture/ladder/oak-ladder.ts) · [Torform](src/blocks/definitions/architecture/gate/oak-gate.ts) · [Symbole](src/render/architecture-icons.ts)
 
 Wolken, Nebel, Blitze, Sternenfelder, Polarlicht, Regen und Schnee verwenden prozedurale Farb- und Geometriemuster. Regenrauschen, Wind und Donner entstehen aus lokal erzeugtem Rauschen mit Web-Audio-Filtern und Hüllkurven. [Himmel](src/render/environment.ts) · [Partikel](src/render/precipitation.ts) · [Ton](src/game/weather-audio.ts)
 

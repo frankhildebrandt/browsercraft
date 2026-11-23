@@ -1,13 +1,15 @@
 import { ISLAND_NAME_LIMIT } from '../multiplayer/protocol'
 import { MAX_VIEW_DISTANCE, MIN_VIEW_DISTANCE } from '../world/grid'
 import { islandAdminLayout } from './island-admin'
+import { islandMapLayout } from './island-map-layout'
 import { lodProfiles } from '../world/lod-quality'
 
 export const controls = `
   <span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> Bewegen</span>
   <span><kbd>Leertaste</kbd> Springen und klettern</span>
   <span><kbd>E</kbd> Inventar</span>
-  <span><kbd>T</kbd> Inselkarte am Steg</span>
+  <span><kbd>T</kbd> Weltkarte am Steg</span>
+  <span><kbd>F6</kbd> Inselkarte</span>
   <span><kbd>Esc</kbd> Pause / weiter</span>
 `
 
@@ -96,6 +98,7 @@ export const layout = `
         <div class="quick-controls">${controls}</div>
         <p>Maus zum Umsehen · Links abbauen · Rechts bauen oder Werkbank benutzen · Strg + Rechts auf die Werkbank bauen · 1–8 oder Mausrad zum Auswählen.</p>
         <p>Shift für Tempo · F oder zweimal kurz die Leertaste schaltet den Flug im freien Bauen um · Q zum Sinken · F3 für Leistungsdaten.</p>
+        <p>F5 schaltet temporäres Creative im Einzelspieler und mit Insel-Adminrechten um.</p>
         <p>Mit der Leertaste springst du eine Blockstufe. Drücke sie beim Anlaufen an einer freien Kante, um bis zu zwei Blöcke hochzuklettern.</p>
         <p>An Leitern kletterst du mit W oder Leertaste hoch und mit S oder Q hinunter. Zauntore öffnest und schließt du mit Rechtsklick oder K.</p>
         <p>Mit Ziehen spielen · Linke Taste ziehen zum Umsehen · J zum Abbauen · K zum Bauen oder Benutzen · Strg + K für eine Werkbankfläche.</p>
@@ -118,7 +121,7 @@ export const layout = `
       <div class="actions"><button type="button" data-home>Zur Weltübersicht</button><button type="button" id="reload">Seite neu laden</button><button type="button" data-apply-update hidden>Client-Update anwenden</button></div>
     </div>
   </section>
-  <section id="harbor" class="screen centered" aria-label="Inselkarte" hidden>
+  <section id="harbor" class="screen centered" aria-label="Weltkarte" hidden>
     <div class="panel harbor-panel">
       <header class="panel-head">
         <div><p class="eyebrow" id="harbor-origin"></p><h2 tabindex="-1">Weltkarte</h2></div>
@@ -146,6 +149,7 @@ export const layout = `
       </div>
     </div>
   </section>
+  ${islandMapLayout}
   <section id="sailing" class="screen" aria-label="Überfahrt" hidden>
     <div class="voyage-card">
       <p class="eyebrow" id="sailing-phase" role="status"></p>

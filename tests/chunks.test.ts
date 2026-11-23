@@ -2,7 +2,32 @@ import { expect, test } from 'vitest'
 import { applyReply } from '../src/world/jobs'
 import { World } from '../src/world/world'
 import { Block } from '../src/world/blocks'
+import { AREA, SIZE, columnIndex } from '../src/world/grid'
+import { MeshPublication } from '../src/world/mesh-publication'
+import { GeneratedColumns } from '../src/world/generated-columns'
 const SEED = 'Morgenbucht'
+
+test('exposing a face on a chunk seam publishes both current meshes together', () => {
+  const world = new World('mine', SEED)
+  const commits: number[] = []
+  const publication = new MeshPublication(x => commits.push(x))
+  world.onMeshOpening = columns => publication.join(columns)
+  const west = world.request(-1, 0), east = world.request(0, 0)
+  const data = new Uint16Array(AREA * SIZE)
+  data[columnIndex(15, 5, 8)] = Block.Stone
+  world.acceptData(-1, 0, west.revision, data)
+  world.acceptData(0, 0, east.revision, new Uint16Array(AREA * SIZE).fill(Block.Stone))
+  world.acceptMesh(-1, 0, west.revision)
+  world.acceptMesh(0, 0, east.revision)
+  expect(world.set(-1, 5, 8, Block.Air)).toBe(true)
+  publication.accept(west, { revision: west.revision, sections: [] })
+  expect(commits).toEqual([])
+  world.set(-2, 5, 8, Block.Stone)
+  publication.accept(east, { revision: east.revision, sections: [] })
+  expect(commits).toEqual([])
+  publication.accept(west, { revision: west.revision, sections: [] })
+  expect(commits).toEqual([-1, 0])
+})
 
 test('stale meshes cannot overwrite edits or reappear after a column reload', () => {
   const world = new World('west', SEED)
@@ -58,4 +83,43 @@ test('restoring the generated block removes its formerly saved air override', ()
   expect(loaded.read(-1, y, 0)).toBe(Block.Air)
   expect(loaded.set(-1, y, 0, ground)).toBe(true)
   expect(loaded.snapshot()).toHaveLength(0)
+})
+
+test('cached surface data remains pristine when the active column has changed', () => {
+  const world = new World('cached', SEED)
+  const cache = new GeneratedColumns()
+  const key = '-1,0'
+  const source = world.terrain.generateColumn(-1, 0)
+  cache.remember(key, source)
+  const column = world.request(-1, 0)
+  world.acceptData(-1, 0, column.revision, source.data, source.oceanFloor)
+  const y = world.terrain.surface(-1, 0)
+  const ground = world.read(-1, y, 0)
+  expect(world.set(-1, y, 0, Block.Air)).toBe(true)
+  world.remove(-1, 0)
+  const reload = world.request(-1, 0)
+  const saved = cache.get(key)!
+  expect(saved.data[columnIndex(15, y, 0)]).toBe(ground)
+  world.acceptData(-1, 0, reload.revision, saved.data, saved.oceanFloor)
+  expect(world.read(-1, y, 0)).toBe(Block.Air)
+  expect(cache.get(key)?.data[columnIndex(15, y, 0)]).toBe(ground)
+})
+
+test('the byte budget evicts the oldest unused generated column', () => {
+  const column = { data: new Uint16Array([1]), oceanFloor: new Int16Array([-272]) }
+  const cache = new GeneratedColumns(8)
+  cache.remember('a', column)
+  cache.remember('b', column)
+  expect(cache.get('a')).toEqual(column)
+  cache.remember('c', column)
+  expect(cache.get('b')).toBeUndefined()
+  expect(cache.get('a')).toEqual(column)
+})
+
+test('the seabed profile generated in the worker matches the original height query', () => {
+  const world = new World('shore', '4e03c3c1a8b5674c', [], undefined, true, undefined, 2048, 'elbow', 'mondseen')
+  for (const [x, z] of [[-16, 45], [-13, 45], [-2, 43]]) {
+    const generated = world.terrain.generateColumn(x, z)
+    expect(generated.oceanFloor ?? undefined).toEqual(world.terrain.underwaterFloors(x, z, generated.data))
+  }
 })

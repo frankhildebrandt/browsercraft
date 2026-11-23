@@ -1,0 +1,21 @@
+import type { IslandPrefab } from './island-prefab'
+import type { PrefabProfile } from './prefab-profile'
+
+export type PrefabSite = 'field' | 'forest' | 'mountain' | 'shore' | 'shallows' | 'reef'
+type PrefabShape = (prefab: IslandPrefab) => void
+
+export interface PrefabDesign {
+  /** Stable identifier used to seed the generated shape. */
+  readonly id: string
+  readonly name: string
+  readonly family: string
+  readonly site: PrefabSite
+  readonly profile: PrefabProfile
+  /** Starting offset in the biome's trim cycle. */
+  readonly trimOffset: number
+  readonly shape: PrefabShape
+}
+
+export function definePrefab(design: Omit<PrefabDesign, 'shape'>, shape: PrefabShape): PrefabDesign {
+  return { ...design, shape }
+}

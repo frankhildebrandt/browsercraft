@@ -1,4 +1,6 @@
 export const WOOD_ID_STRIDE = 1024
+// 832–835 are placed torch states per wood species, encoded separately from inventory materials.
+export const WALL_TORCH_BASE = 832
 
 export const Block = {
   Air: 0, Meadow: 1, Earth: 2, Stone: 3, Sand: 4, Log: 5, Leaves: 6,
@@ -38,6 +40,10 @@ export const Block = {
   RedCarpet: 518, BlueCarpet: 519, MossCarpet: 520, WickerStool: 521, WoodenSeat: 522,
   StonePlanter: 523, ClayPlanter: 524, GardenPaving: 525, BasaltEdging: 526, MossTrellis: 527,
   CopperLantern: 528, PaperLantern: 529, QuartzLantern: 530, CopperGrille: 531,
+  FanCoral: 536, TubeCoral: 537, PearlShell: 538, SurveyStone: 539, SeaBeacon: 540,
+  RopeCoil: 541, Driftwood: 542, ShelfFungus: 543, RootTotem: 544, CompassMosaic: 545, ShellRelief: 546,
+  Lanternweed: 547, Starwort: 548, RibbonKelp: 549, Eelgrass: 550,
+  Moonbell: 551, VeilMushroom: 552, GlowMoss: 553, BogFern: 554,
   // Windows reserve two states each, stairs four.
   OakWindow: 560, BirchWindow: 562, StoneWindow: 564, CopperWindow: 566, IronWindow: 568,
   OakStairs: 580, BirchStairs: 584, StoneStairs: 588, SandstoneStairs: 592,
@@ -52,6 +58,7 @@ export const Block = {
   CedarRoof: 784, BasaltRoof: 788, CopperRoof: 792, SandstoneRoof: 796,
   OakHalf: 800, BirchHalf: 803, LarchHalf: 806, RedwoodHalf: 809, StoneHalf: 812,
   SandstoneHalf: 815, BasaltHalf: 818, BrickHalf: 821, MarbleHalf: 824, QuartzHalf: 827,
+  BrownCoal: 900, Flint: 901, SnowyGranite: 902,
   BirchBoards: 1031, LarchBoards: 2055, RedwoodBoards: 3079, MangroveBoards: 4103,
   AcaciaBoards: 5127, CedarBoards: 6151, MapleBoards: 7175, EbonyBoards: 8199,
 } as const

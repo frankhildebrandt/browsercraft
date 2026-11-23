@@ -27,7 +27,7 @@ const patterns = {
 }
 
 export type PatternId = keyof typeof patterns
-export const weatherChoices = Object.entries(patterns).map(([id, { label }]) => [id, label] as const)
+export const weatherChoices = (Object.keys(patterns) as PatternId[]).map(id => [id, patterns[id].label] as const)
 export const validWeatherOverride = (value: unknown): value is PatternId | null =>
   value === null || (typeof value === 'string' && Object.hasOwn(patterns, value))
 type Weights = Partial<Record<PatternId, number>>
@@ -39,13 +39,17 @@ const dry: Weights = { clear: 47, clouds: 19, overcast: 8, wind: 23, drizzle: 3,
 const climate: Partial<Record<IslandBiome, Weights>> = {
   regenwald: tropical, sumpf: tropical, schlamm: tropical, suedsee: tropical, mangroven: tropical,
   nebelwald: { ...tropical, fog: 22, mistRain: 18 }, ebenholzdschungel: tropical,
+  mondseen: { ...temperate, clear: 33, fog: 16 }, leuchtmoor: { ...tropical, fog: 24, mistRain: 15 },
+  kelpkueste: { ...temperate, wind: 32, drizzle: 16 }, perlenlagune: tropical,
   alpen: cold, winterlande: cold, frostfjord: cold, kristallhochland: cold, zedernhochland: cold,
+  koenigsgipfel: cold, kreidebruch: { ...temperate, wind: 28 }, tafelkrone: dry,
   wueste: dry, steppe: dry, basaltwueste: dry, salzpfanne: dry, gipsduenen: dry, kupfercanyon: dry, vulkan: dry,
 }
 
 export interface WeatherFrame extends Conditions {
   label: string
   wetness: number
+  snowCover: number
   east: number
   south: number
   flash: number
@@ -55,11 +59,13 @@ export interface WeatherFrame extends Conditions {
 }
 export type WindTravel = [east: number, south: number]
 export const clearWeather: WeatherFrame = {
-  ...patterns.clear, wetness: 0, east: .12, south: .07, flash: 0, sky: calmSky,
+  ...patterns.clear, wetness: 0, snowCover: 0, east: .12, south: .07, flash: 0, sky: calmSky,
 }
 export const WEATHER_PHASE = 96
 export const WEATHER_BLEND = 14
 const GROUND_DRY_SECONDS = 48
+const SNOW_SETTLE_SECONDS = 52
+const SNOW_MELT_SECONDS = 78
 const LIGHTNING_INTERVAL = 8
 const phaseBlend = (time: number, seconds = WEATHER_BLEND) => {
   const t = Math.min(1, (time % WEATHER_PHASE) / seconds)
@@ -79,12 +85,13 @@ export function advanceWind(travel: WindTravel, time: number, dt: number, climat
 }
 
 export function blendWeather(from: WeatherFrame, to: WeatherFrame, alpha: number): WeatherFrame {
-  const blend = (key: keyof Conditions | 'wetness' | 'east' | 'south' | 'flash') =>
+  const blend = (key: keyof Conditions | 'wetness' | 'snowCover' | 'east' | 'south' | 'flash') =>
     from[key] + (to[key] - from[key]) * alpha
   return {
     label: alpha < .5 ? from.label : to.label,
     cloud: blend('cloud'), fog: blend('fog'), rain: blend('rain'), snow: blend('snow'), wind: blend('wind'),
     wetness: blend('wetness'),
+    snowCover: blend('snowCover'),
     east: blend('east'), south: blend('south'), storms: blend('storms'), flash: blend('flash'),
     sky: blendSky(from.sky, to.sky, alpha),
     lightningBearing: to.lightningBearing ?? from.lightningBearing,
@@ -122,6 +129,9 @@ export class IslandWeather {
     this.prepare(time)
     const frame = blendWeather(this.start, this.end, phaseBlend(time))
     frame.wetness = Math.max(frame.rain, this.start.rain * (1 - phaseBlend(time, GROUND_DRY_SECONDS)))
+    // Recover accumulation directly from the shared weather clock, including on a late join.
+    const snowBlend = phaseBlend(time, this.end.snow >= this.start.snow ? SNOW_SETTLE_SECONDS : SNOW_MELT_SECONDS)
+    frame.snowCover = Math.max(frame.snow * .24, this.start.snow + (this.end.snow - this.start.snow) * snowBlend)
     const sky = nightSky(this.seed, this.polar, time, dayTime, frame.cloud, frame.fog, this.skyOverride)
     const label = sky.strength > .25 ? skyPresets[sky.effect].label : sky.stars > .75 ? 'Sternennacht' : frame.label
     const strikes = Math.floor(time / LIGHTNING_INTERVAL)

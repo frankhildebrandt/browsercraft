@@ -2,10 +2,13 @@ import { Block } from './block-ids'
 import { blocks, isTreeFoliage, isTreeTrunk } from '../blocks/catalog'
 import { AREA, MIN_Y, SIZE, UNKNOWN, cellCoordinates, cellIndex, chunkOf, columnKey, compareCells } from './grid'
 import type { Vec3 } from './grid'
-import { CARDINALS } from './water-level'
+import { CARDINALS, FALLING_WATER, isWater } from './water-level'
 import { hashAt, seedHash } from './noise'
 import { CROWN_RADIUS } from './tree-crowns'
+import { torchWall } from './torch-mount'
+import { torchAnchor, wallTorchDirection } from './torch-state'
 import type { World } from './world'
+import { isLeafLitter } from './tree-seeds'
 
 const TICK = .10
 const CHECKS_PER_TICK = 512
@@ -15,6 +18,8 @@ const CONNECTIONS: readonly Vec3[] = [...CARDINALS.map(([x, z]): Vec3 => [x, 0, 
 
 export const canFall = (id: number) => blocks[id]?.falls ?? false
 const hasSupport = (id: number) => id !== Block.Air && id !== Block.Water
+export const floatsOn = (block: number, below: number) =>
+  blocks[block]?.floats === true && isWater(below) && below !== FALLING_WATER
 
 export class BlockGravity {
   private readonly pending = new Set<number>()
@@ -39,9 +44,17 @@ export class BlockGravity {
     for (const index of this.waiting.get(key) ?? []) this.schedule(index)
     this.waiting.delete(key)
     for (let address = AREA; address < data.length; address++) {
-      if (!canFall(data[address]) || hasSupport(data[address - AREA])) continue
-      const index = cellIndex(cx * SIZE + address % SIZE, Math.floor(address / AREA),
-        cz * SIZE + Math.floor(address / SIZE) % SIZE)
+      const block = data[address]
+      if (!canFall(block)) continue
+      const below = data[address - AREA]
+      const grounded = hasSupport(below) && !isLeafLitter(below)
+      const floating = blocks[block].floats
+      if (grounded && !floating) continue
+      const x = cx * SIZE + address % SIZE, y = Math.floor(address / AREA)
+      const z = cz * SIZE + Math.floor(address / SIZE) % SIZE
+      if (floating && !floatsOn(block, this.world.voxelAt(x, y + 1, z)) &&
+        (grounded || floatsOn(block, this.world.voxelAt(x, y - 1, z)))) continue
+      const index = cellIndex(x, y, z)
       if (!this.pending.has(index)) this.natural.add(index)
     }
   }
@@ -70,8 +83,24 @@ export class BlockGravity {
       if (movement >= MOVES_PER_TICK) break
       if (!(this.pending.delete(index) || this.natural.delete(index)) || visited.has(index)) continue
       const [x, y, z] = cellCoordinates(index)
-      if (!canFall(this.world.baseAt(x, y, z)) || this.supported(x, y - 1, z)) continue
-      const component = this.unsupportedLayer(index, visited)
+      const block = this.world.baseAt(x, y, z)
+      if (!canFall(block)) continue
+      const mount = wallTorchDirection(block)
+      if (mount !== undefined) {
+        const [wx, wy, wz] = torchAnchor([x, y, z], mount)
+        const wall = this.world.baseAt(wx, wy, wz)
+        if (wall === UNKNOWN) this.waitForColumn(index, wx, wz)
+        else if (!torchWall(wall) && this.world.detachWallTorch([x, y, z])) movement++
+        continue
+      }
+      if (floatsOn(block, this.world.voxelAt(x, y + 1, z))) {
+        const above: Vec3 = [x, y + 1, z]
+        if (occupied?.(above)) this.schedule(index)
+        else if (this.world.raiseFloatingBlock([x, y, z], above, moved)) movement++
+        continue
+      }
+      if (this.supported(x, y - 1, z)) continue
+      const component = isLeafLitter(block) ? [[x, y, z] as Vec3] : this.unsupportedLayer(index, visited)
       if (!component.length) continue
       if (occupied && component.some(cell => occupied([cell[0], cell[1] - 1, cell[2]]))) {
         this.schedule(index)
@@ -153,13 +182,10 @@ export class BlockGravity {
         if (ny < bottom || !this.world.inBounds(nx, ny, nz)) continue
         const block = this.world.baseAt(nx, ny, nz)
         if (block === UNKNOWN) {
-          const key = columnKey(chunkOf(nx), chunkOf(nz))
-          let waiting = this.waiting.get(key)
-          if (!waiting) this.waiting.set(key, waiting = new Set())
-          waiting.add(index)
+          this.waitForColumn(index, nx, nz)
           return []
         }
-        if (!canFall(block)) continue
+        if (!canFall(block) || isLeafLitter(block) || wallTorchDirection(block) !== undefined) continue
         const address = cellIndex(nx, ny, nz)
         if (seen.has(address)) continue
         seen.add(address)
@@ -173,12 +199,22 @@ export class BlockGravity {
     if (y > MIN_Y && this.world.inBounds(x, y, z) && canFall(this.world.baseAt(x, y, z))) this.schedule(cellIndex(x, y, z))
   }
 
+  private waitForColumn(index: number, x: number, z: number) {
+    const key = columnKey(chunkOf(x), chunkOf(z))
+    let waiting = this.waiting.get(key)
+    if (!waiting) this.waiting.set(key, waiting = new Set())
+    waiting.add(index)
+  }
+
   private schedule(index: number) {
     this.natural.delete(index)
     this.pending.add(index)
   }
 
   private supported(x: number, y: number, z: number) {
-    return hasSupport(this.world.baseAt(x, y, z)) || this.world.dock.voxel(x, y, z) !== undefined
+    const below = this.world.baseAt(x, y, z)
+    if (isLeafLitter(below)) return false
+    return hasSupport(below) || this.world.dock.voxel(x, y, z) !== undefined ||
+      floatsOn(this.world.baseAt(x, y + 1, z), this.world.voxelAt(x, y, z))
   }
 }

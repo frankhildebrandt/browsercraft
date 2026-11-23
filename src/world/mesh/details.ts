@@ -1,37 +1,23 @@
 import { blocks } from '../../blocks/catalog'
-import { blockBox, doorStates } from '../construction'
+import { unitBox } from '../../blocks/geometry'
+import { doorStates } from '../construction'
 import { doorAt } from '../doors'
 import type { BlockReader, Vec3 } from '../grid'
-import { woodVariantOf } from '../wood-species'
-import { ATLAS_SIZE, ATLAS_TILES, TILE_GUTTER, TILE_RESOLUTION, TILE_STRIDE, Tile, faceTile, forageTile } from '../tiles'
+import { torchMount } from '../torch-mount'
+import { ATLAS_SIZE, ATLAS_TILES, TILE_GUTTER, TILE_RESOLUTION, TILE_STRIDE, faceTile, forageTile, treeSpriteTile } from '../tiles'
 import { architectureMesh } from './architecture'
 import { hidesFace } from './occlusion'
 import { SurfaceBuffer, UV } from './surface-buffer'
+import { torchMesh } from './torch'
 
-const TORCH_PARTS = [
-  { edge: .055, bottom: 0, top: .63, tile: Tile.Bark },
-  { edge: .094, bottom: .54, top: .70, tile: Tile.Bedrock },
-  { edge: .073, bottom: .70, top: .79, tile: Tile.Glow },
-]
-
-function torchMesh(target: SurfaceBuffer, x: number, y: number, z: number, id: number) {
-  const wood = woodVariantOf(id)
-  for (const { edge, bottom, top, tile } of TORCH_PARTS) {
-    const surface = wood && tile === Tile.Bark ? faceTile(wood.boards, 0) : tile
-    target.cuboid(x, y, z, [[.5 - edge, bottom, .5 - edge], [.5 + edge, top, .5 + edge]], () => surface)
-  }
-}
-
-/** Crossed, double-sided geometry keeps a forage plant within its walkable voxel. */
-function forageMesh(target: SurfaceBuffer, x: number, y: number, z: number, id: number) {
-  const tile = forageTile(id)
+/** Crossed, double-sided geometry for small, walkable plants and drops. */
+function spriteMesh(target: SurfaceBuffer, x: number, y: number, z: number, tile: number, low: number, high: number, height: number) {
   const u = tile % ATLAS_TILES * TILE_STRIDE + TILE_GUTTER
   const v = Math.floor(tile / ATLAS_TILES) * TILE_STRIDE + TILE_GUTTER
-  const low = .08, high = .92
   for (const direction of [1, -1]) {
     const startZ = direction > 0 ? low : high
     const endZ = direction > 0 ? high : low
-    const corners = [[low, 0, startZ], [high, 0, endZ], [high, .86, endZ], [low, .86, startZ]]
+    const corners = [[low, 0, startZ], [high, 0, endZ], [high, height, endZ], [low, height, startZ]]
     for (const side of [1, -1]) {
       const first = target.positions.length / 3
       for (let corner = 0; corner < 4; corner++) {
@@ -51,12 +37,23 @@ function forageMesh(target: SurfaceBuffer, x: number, y: number, z: number, id: 
 export function detailMesh(land: SurfaceBuffer, glass: SurfaceBuffer,
   cell: Vec3, base: number, id: number, read: BlockReader) {
   const [x, y, z] = cell
-  switch (blocks[id].render) {
-    case 'forage': return forageMesh(land, x, y - base, z, id)
-    case 'torch': return torchMesh(land, x, y - base, z, id)
+  const block = blocks[id]
+  switch (block.render) {
+    case 'forage':
+    case 'tree-sprite': {
+      const [[low], [high, height]] = (block.sprite ?? block.box)!
+      const tile = block.render === 'forage' ? forageTile(id) : treeSpriteTile(id)
+      return spriteMesh(land, x, y - base, z, tile, low, high, height)
+    }
+    case 'torch': return torchMesh(land, [x, y - base, z], id, block.mountedModel!(torchMount(id, cell, read)))
     case 'architecture': return architectureMesh(land, glass, cell, base, id, read)
     case 'furniture': {
-      const box = blockBox(id)!
+      const parts = block.parts
+      if (parts) {
+        for (const part of parts) land.cuboid(x, y - base, z, part, ([, dy]) => faceTile(id, dy))
+        return
+      }
+      const box = block.box!
       const door = doorStates[id]
       const paired = door && doorAt(cell, read)?.paired
       land.cuboid(x, y - base, z, box, ([dx, dy, dz]) => {
@@ -75,7 +72,7 @@ export function miningSurfaces(id: number, [x, y, z]: Vec3, read: BlockReader) {
   const at: BlockReader = (dx, dy, dz) => read(x + dx, y + dy, z + dz)
   const land = new SurfaceBuffer(), glass = new SurfaceBuffer()
   if (kind === 'opaque' || kind === 'foliage') {
-    land.cuboid(0, 0, 0, [[0, 0, 0], [1, 1, 1]], normal => {
+    land.cuboid(0, 0, 0, unitBox, normal => {
       const neighbor = at(normal[0], normal[1], normal[2])
       if (!hidesFace(neighbor, normal) && !(kind === 'foliage' && neighbor === id)) return faceTile(id, normal[1])
     })

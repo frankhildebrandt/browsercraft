@@ -6,7 +6,9 @@ interface InputEvents {
   select(index: number, relative: boolean): void
   inventory(): void
   harbor(): void
+  islandMap(): void
   fly(trigger: 'key' | 'double-space'): boolean
+  creative(): void
   view(): void
   blur(): void
   debug(): void
@@ -15,7 +17,7 @@ interface InputEvents {
 
 const TRACKED = new Set([
   'KeyW', 'KeyA', 'KeyS', 'KeyD', 'Space', 'ShiftLeft', 'ShiftRight', 'ControlLeft', 'ControlRight',
-  'KeyQ', 'KeyF', 'KeyE', 'KeyJ', 'KeyK', 'KeyV', 'KeyT', 'F3',
+  'KeyQ', 'KeyF', 'KeyE', 'KeyJ', 'KeyK', 'KeyV', 'KeyT', 'F3', 'F5', 'F6',
 ])
 const DOUBLE_TAP_MS = 300
 
@@ -97,6 +99,7 @@ export class InputManager {
   private onKeyDown = (event: KeyboardEvent) => {
     if (!this.control || editable(event.target)) return
     const { code } = event
+    if ((code === 'F5' || code === 'F6') && (event.ctrlKey || event.metaKey || event.altKey || event.shiftKey)) return
     const slot = /^Digit([1-8])$/.exec(code)
     if (!TRACKED.has(code) && !slot) return
     event.preventDefault()
@@ -111,6 +114,8 @@ export class InputManager {
       this.events.fly('key')
     }
     if (code === 'F3') this.events.debug()
+    if (code === 'F5') this.events.creative()
+    if (code === 'F6') this.events.islandMap()
     if (code === 'Space') this.pressSpace(event.timeStamp)
     if (this.control === 'drag' && code === 'KeyJ') this.mineTap = true
     if (this.control === 'drag' && code === 'KeyK') {

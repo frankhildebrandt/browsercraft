@@ -1,0 +1,108 @@
+import { expect, test } from 'vitest'
+import { SIMULATION_STEP } from '../src/game/island-simulation'
+import { PlayState } from '../src/game/play-state'
+
+function setup(control: 'drag' | 'lock', active = false) {
+  const availability = { hasIsland: true, contextLost: false, updating: false, voyaging: false }
+  const calls: string[] = []
+  const pointer = {
+    active,
+    release() { this.active = false; calls.push('release') },
+    request() { calls.push('request') },
+  }
+  const state = new PlayState(control, {
+    pointer, availability: () => availability,
+    screenChanged: screen => calls.push(screen),
+    showMap: () => calls.push('show-map'), hideMap: () => calls.push('hide-map'),
+    showPause: (_detail, _title, held) => calls.push(held ? 'pause-held' : 'pause-released'),
+    resumeFeedback: () => calls.push('resume-sound'),
+    preparePlay: () => calls.push('resume-island'),
+    activatePlay: control => calls.push(`input-${control}`),
+    clearMarks: () => {},
+  })
+  state.moveTo('playing')
+  calls.length = 0
+  return { state, calls, pointer, availability }
+}
+
+function key(code: string, options: { repeat?: boolean; ctrlKey?: boolean } = {}) {
+  return {
+    key: code, code, repeat: false, ctrlKey: false, metaKey: false, altKey: false, shiftKey: false,
+    defaultPrevented: false, propagationStopped: false, ...options,
+    preventDefault() { this.defaultPrevented = true },
+    stopPropagation() { this.propagationStopped = true },
+  }
+}
+
+test('the map freezes play and reopens input only after pointer capture', () => {
+  const { state, calls, pointer } = setup('lock', true)
+  let steps = 0
+  const step = () => { steps++ }
+  state.advanceFrame(SIMULATION_STEP / 2, step)
+  state.openMap()
+  expect(state.frameMode).toBe('map')
+  expect(calls).toEqual(['island-map', 'release', 'show-map'])
+
+  state.advanceFrame(1, step)
+  state.menuKey(key('F6', { ctrlKey: true }))
+  const repeated = key('F6', { repeat: true })
+  state.menuKey(repeated)
+  expect(repeated.defaultPrevented).toBe(true)
+  expect(state.screen).toBe('island-map')
+  expect(steps).toBe(0)
+
+  const toggle = key('F6')
+  state.menuKey(toggle)
+  expect(toggle.propagationStopped).toBe(true)
+  expect(calls.slice(-2)).toEqual(['resume-sound', 'request'])
+  expect(state.screen).toBe('island-map')
+  pointer.active = true
+  state.play('lock')
+  expect(calls.slice(-4)).toEqual(['resume-island', 'hide-map', 'playing', 'input-lock'])
+  state.advanceFrame(SIMULATION_STEP / 2, step)
+  expect(steps).toBe(0)
+  state.advanceFrame(SIMULATION_STEP / 2, step)
+  expect(steps).toBe(1)
+})
+
+test('Escape pauses with capture held, and releasing capture leaves drag available', () => {
+  const { state, calls, pointer } = setup('lock', true)
+  state.menuKey(key('Escape'))
+  expect(state.frameMode).toBe('menu')
+  expect(calls).toEqual(['pause-held', 'pause'])
+  expect(pointer.active).toBe(true)
+  let steps = 0
+  state.advanceFrame(1, () => { steps++ })
+  expect(steps).toBe(0)
+
+  pointer.active = false
+  expect(state.pointerLost()).toBe('released')
+  state.resume('drag')
+  expect(state.screen).toBe('playing')
+  expect(state.control).toBe('drag')
+  expect(calls.slice(-5)).toEqual(['resume-sound', 'release', 'resume-island', 'playing', 'input-drag'])
+})
+
+test('a slow frame runs up to five ticks and stops immediately when play ends', () => {
+  const { state } = setup('drag')
+  const steps: number[] = []
+  state.advanceFrame(1, dt => steps.push(dt))
+  expect(steps).toEqual(Array(5).fill(SIMULATION_STEP))
+
+  steps.length = 0
+  state.advanceFrame(1, dt => {
+    steps.push(dt)
+    state.pause()
+  })
+  expect(steps).toEqual([SIMULATION_STEP])
+  expect(state.screen).toBe('pause')
+})
+
+test('a refused pointer request leaves the map for the pause menu', () => {
+  const { state, calls } = setup('lock')
+  state.openMap()
+  state.closeMap()
+  expect(state.pointerUnavailable()).toBe(true)
+  expect(state.screen).toBe('pause')
+  expect(calls.slice(-4)).toEqual(['pause-released', 'hide-map', 'pause', 'release'])
+})

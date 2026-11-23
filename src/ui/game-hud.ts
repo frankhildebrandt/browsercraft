@@ -9,6 +9,7 @@ import { Block } from '../world/block-ids'
 import { biomeName } from '../world/biomes'
 import { architectureStates } from '../world/architecture-blocks'
 import { doorStates } from '../world/construction'
+import { isLeafLitter, saplings } from '../world/tree-seeds'
 import type { ElementCache } from './element-cache'
 import { slot } from './elements'
 
@@ -56,7 +57,7 @@ export class GameHud {
     this.dom.text('hud-world', `${session.name} · ${outside ? 'Offenes Meer' : biomeName(session.world.terrain.biome)}${mode}${movement}`)
     const selected = stacks[session.selected]
     this.dom.text('selection-name', selected ? `${itemInfo(selected.id)!.name} · ${free ? '∞' : selected.count}` : 'Hand')
-    const edge = !outside && Math.min(x - world.min, z - world.min, world.max + 1 - x, world.max + 1 - z) < .8
+    const edge = !outside && world.terrain.edgeDistance(x, z) < .8
     const hint = control === 'lock' ? 'Links abbauen · Rechts bauen · E Inventar · Esc Pause'
       : 'Ziehen zum Umsehen · J abbauen · K bauen · E Inventar · Esc Pause'
     this.dom.text('play-hint', edge ? `Baugrenze · ${hint} · V Kamera` : `${hint} · V Kamera`)
@@ -96,6 +97,8 @@ export class GameHud {
       else if (itemInfo(session.selectedId)?.tool?.kind === 'hoe') detail = interaction.placement || `${use} zum Hacken`
       else if (burning) detail = 'Brennt'
       else if (block.render === 'forage' && !free) detail = control === 'lock' ? 'Links zum Ernten' : 'J zum Ernten'
+      else if (isLeafLitter(hit.block) && !free) detail = 'Beim Drüberlaufen einsammeln'
+      else if (selected && saplings.has(selected.id)) detail = interaction.placement || `${use} zum Pflanzen`
       else if (interaction.placement && selected && itemInfo(selected.id)?.block !== undefined) detail = interaction.placement
       this.dom.text('target-extra', detail)
       const progress = this.dom.get<HTMLProgressElement>('mine-progress')

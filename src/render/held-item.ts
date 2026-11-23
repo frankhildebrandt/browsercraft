@@ -42,7 +42,8 @@ export class HeldItem {
   reset() { this.lastStrike = -Infinity }
 
   /** Render the arm and any equipment after clearing the world's depth buffer. */
-  render(gl: WebGLRenderer, id: number, avatar: Avatar, aspect: number, now: number, daylight: number, underwater: boolean) {
+  render(gl: WebGLRenderer, id: number, avatar: Avatar, aspect: number, now: number, daylight: number,
+    underwater: boolean, exposure: number) {
     const model = this.model(id)
     if (this.tool.children[0] !== (model ?? undefined)) {
       this.tool.clear()
@@ -58,8 +59,8 @@ export class HeldItem {
     this.grip.scale.setScalar(scale)
     this.grip.position.set(aspect * .33 - swing * aspect * .19, -.37 + Math.sin(now * 3) * .009 + swing * .10, -1.10 - swing * .37)
     this.grip.rotation.set(-.24 - swing * .77, -.31 + swing * .34, .26 + swing * .59)
-    this.fill.intensity = .66 + daylight * .69
-    this.key.intensity = .56 + daylight * 1.74
+    this.fill.intensity = (.66 + daylight * .69) * exposure
+    this.key.intensity = (.56 + daylight * 1.74) * exposure
     this.fill.color.setHex(underwater ? 0xa9dce2 : 0xfff2db)
     this.key.color.setHex(underwater ? 0x8cc7d6 : 0xfff3dd)
 

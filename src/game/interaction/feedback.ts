@@ -1,5 +1,5 @@
 import type { Vec3 } from '../../world/grid'
-import type { Box } from '../../world/construction'
+import type { Box } from '../../blocks/geometry'
 
 export interface InteractionFeedback {
   notice(message: string): void

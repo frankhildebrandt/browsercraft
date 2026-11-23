@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest'
 import { Terrain } from '../src/world/terrain'
 import { Block } from '../src/world/blocks'
-import { GENERATOR_VERSION, columnIndex, localOf, SIZE } from '../src/world/grid'
+import { GENERATOR_VERSION, MOUNTAIN_GENERATOR_VERSION, columnIndex, localOf, SIZE } from '../src/world/grid'
 
 test('terrain depends on seed and world coordinates, independent of load order', () => {
   const west = new Terrain('Morgenbucht')
@@ -45,5 +45,5 @@ test('distinct tree species grow near the temperate spawn', () => {
 })
 
 test('obsolete saves cannot run an old terrain engine', () => {
-  expect(() => new Terrain('Morgenbucht', GENERATOR_VERSION - 1)).toThrow('aktuellen Generator')
+  expect(() => new Terrain('Morgenbucht', MOUNTAIN_GENERATOR_VERSION - 1)).toThrow('aktuellen Generator')
 })

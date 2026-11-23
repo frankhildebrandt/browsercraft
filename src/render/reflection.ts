@@ -2,12 +2,11 @@ import {
   Frustum, Matrix4, PerspectiveCamera, Plane, Vector3, WebGLRenderTarget,
 } from 'three'
 import type { Mesh, Object3D, Scene, WebGLRenderer } from 'three'
-import { WATER_SURFACE_OFFSET } from '../world/water-level'
-import { WATERLINE } from '../world/ocean'
+import { OCEAN_SURFACE } from '../world/ocean'
 
 export const WATER_LAYER = 1
 export const OVERLAY_LAYER = 2
-export const WATER_PLANE = WATERLINE + WATER_SURFACE_OFFSET
+export const WATER_PLANE = OCEAN_SURFACE
 
 const BIAS = new Matrix4().set(
   .5, 0, 0, .5,
@@ -85,7 +84,7 @@ export class WaterReflection {
   }
 
   private hasVisibleWater() {
-    for (const mesh of this.water) if (mesh.visible && this.frustum.intersectsObject(mesh)) return true
+    for (const mesh of this.water) if (mesh.visible && mesh.parent?.visible && this.frustum.intersectsObject(mesh)) return true
     return false
   }
 }

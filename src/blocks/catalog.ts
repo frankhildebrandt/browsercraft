@@ -6,16 +6,22 @@ import { forageBlocks } from './definitions/forage/catalog'
 import { geologicalBlocks } from './definitions/geology/catalog'
 import { dockBlocks } from './definitions/harbor/catalog'
 import { terrainBlocks } from './definitions/terrain/catalog'
+import { treeBlocks } from './definitions/trees/catalog'
 import { woodenVariants } from './definitions/wood/catalog'
 import { BlockRegistry } from './registry'
+import { burningLight, lightKinds, type LightEmission } from './light'
 
 export const blockRegistry = new BlockRegistry([
   ...basicBlocks, ...terrainBlocks, ...geologicalBlocks, ...forageBlocks, ...dockBlocks,
-  ...doorKinds, ...decorativeBlocks, ...architectureBlocks, ...woodenVariants,
+  ...doorKinds, ...decorativeBlocks, ...architectureBlocks, ...woodenVariants, ...treeBlocks,
 ])
 
 /** Hot paths index the shared state objects directly by their persisted IDs. */
 export const blocks = blockRegistry.byId
+export const lightEmissions = [...new Set([
+  burningLight, ...blockRegistry.types.flatMap(block => [block.light, block.litLight].filter((light): light is LightEmission => Boolean(light))),
+])].sort((a, b) => lightKinds.indexOf(a.kind) - lightKinds.indexOf(b.kind))
+export const MAX_LIGHT_REACH = Math.max(...lightEmissions.map(light => light.reach))
 export const catalog = blockRegistry.creativeIds
 export const isCreativeMaterial = (id: number) => blocks[id]?.creative ?? false
 export const isSolid = (id: number) => blocks[id]?.solid ?? true

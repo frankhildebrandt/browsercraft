@@ -2,7 +2,36 @@ import { expect, test } from 'vitest'
 import { meshColumn } from '../src/world/mesher'
 import { Block } from '../src/world/blocks'
 import { AREA, HEIGHT, SIZE, columnIndex } from '../src/world/grid'
-import type { SurfaceMesh } from '../src/world/mesher'
+import type { SurfaceMesh, WaterMesh } from '../src/world/mesher'
+import { WATERLINE } from '../src/world/ocean'
+import { meshLayers } from '../src/world/mesh/priority'
+import { flowingWater } from '../src/world/water-level'
+import { waterSurfaceAt } from '../src/world/water-surface'
+
+function waterEdge(mesh: WaterMesh, x: number, z: number) {
+  return Array.from(mesh.depth).flatMap((depth, i) => {
+    const p = i * 3
+    return mesh.normals[p + 1] === 1 && mesh.positions[p] === x && mesh.positions[p + 2] === z
+      ? [{ height: mesh.positions[p + 1], depth, flow: [...mesh.flow.slice(p, p + 3)] }] : []
+  })
+}
+
+test('initial and deferred passes preserve the full mesh and prioritize deep cave starts', () => {
+  const surface = new Uint16Array(AREA * SIZE * 5).fill(Block.Stone)
+  const cave = new Uint16Array(AREA * SIZE).fill(Block.Stone)
+  cave[columnIndex(9, 4, 9)] = Block.Air
+  const data = { data: surface, sections: new Map([[-8, cave]]) }
+  const onLand = meshLayers(data, [], 82)
+  expect(onLand.surface[0]).toBe(4)
+  expect(onLand.surface).not.toContain(-8)
+  expect(onLand.depth).toContain(-8)
+  const inCave = meshLayers(data, [], -8 * SIZE + 4)
+  expect(inCave.surface).toContain(-8)
+  const complete = meshColumn(data, [])
+  const split = [...meshColumn(data, [], 0, 0, undefined, onLand.surface),
+    ...meshColumn(data, [], 0, 0, undefined, onLand.depth)].sort((a, b) => a.y - b.y)
+  expect(split).toEqual(complete)
+})
 
 test('a neighbor hides the shared seam face and unloading restores it', () => {
   const here = new Uint16Array(AREA * HEIGHT)
@@ -31,6 +60,78 @@ test('water surface vertices carry the depth of the liquid beneath them', () => 
   const water = meshColumn(data, [])[1].water!
   const topDepths = Array.from(water.depth).filter((_, index) => water.normals[index * 3 + 1] === 1)
   expect(topDepths).toEqual([3, 3, 3, 3])
+})
+
+test('flow and transparency meet at the same water corners across a chunk seam', () => {
+  const west = new Uint16Array(AREA * SIZE * 2), east = west.slice()
+  for (let z = 7; z <= 8; z++) {
+    west[columnIndex(SIZE - 1, 15, z)] = Block.Water
+    west[columnIndex(SIZE - 1, 16, z)] = flowingWater(48)
+    east[columnIndex(0, 16, z)] = flowingWater(16)
+  }
+  const sample = (data: Uint16Array, neighbors: Array<Uint16Array | undefined>, cx: number, edge: number) => {
+    const mesh = meshColumn(data, neighbors, cx, 0).find(section => section.y === SIZE)!.water!
+    return waterEdge(mesh, edge, 8)
+  }
+  const expected = { height: .5, depth: 1, flow: [1, 0, 0] }
+  expect(sample(west, [undefined, east], -1, SIZE)).toEqual([expected, expected])
+  expect(sample(east, [west], 0, 0)).toEqual([expected, expected])
+})
+
+test('a draining surface ramps into the lower water across horizontal and vertical chunk seams', () => {
+  const west = new Uint16Array(AREA * SIZE * 2), east = west.slice()
+  for (let z = 7; z <= 8; z++) {
+    west[columnIndex(SIZE - 1, 15, z)] = Block.Water
+    west[columnIndex(SIZE - 1, 16, z)] = flowingWater(48)
+    east[columnIndex(0, 15, z)] = flowingWater(32)
+  }
+  const high = meshColumn(west, [undefined, east], -1, 0).find(section => section.y === SIZE)!.water!
+  const low = meshColumn(east, [west], 0, 0).find(section => section.y === 0)!.water!
+  const fromAbove = waterEdge(high, SIZE, 8), fromBelow = waterEdge(low, 0, 8)
+  expect(fromAbove).toHaveLength(2)
+  expect(fromAbove).toEqual(fromBelow.map(vertex => ({ ...vertex, height: vertex.height - SIZE })))
+  expect(fromAbove.every(vertex => vertex.height === 0)).toBe(true)
+  expect(Array.from(high.depth).some((_, i) => high.normals[i * 3] === 1 && high.positions[i * 3] === SIZE)).toBe(false)
+
+  const read = (x: number, y: number, z: number) => (x < 0 ? west : east)[columnIndex((x + SIZE) % SIZE, y, z)] ?? Block.Air
+  expect(waterSurfaceAt(read, -.5, SIZE, 7.5)).toBe(.75)
+  expect(waterSurfaceAt(read, -.01, SIZE, 7.5)).toBeCloseTo(.015)
+})
+
+test('open sea uses the shared surface across unloaded neighbors and restores real water walls at obstructions', () => {
+  const data = new Uint16Array(AREA * (WATERLINE + 3))
+  data.fill(Block.Water, 0, (WATERLINE + 1) * AREA)
+  const sea = { data, sections: new Map(), oceanFloor: new Int16Array(AREA).fill(-48) }
+  const surface = (neighbors: Parameters<typeof meshColumn>[1]) => meshColumn(sea, neighbors).find(section => section.y === SIZE)!
+  expect(surface([]).openSea).toBe(true)
+  expect(surface([]).water?.indices.length).toBe(AREA * 6)
+  const obstruction = { ...sea, data: data.slice() }
+  obstruction.data[columnIndex(0, WATERLINE, 5)] = Block.Air
+  expect(surface([undefined, obstruction]).openSea).toBe(false)
+  expect(surface([undefined, obstruction]).water?.indices.length).toBeGreaterThan(AREA * 6)
+})
+
+test('swell is continuous at a sea chunk seam and stays level against ice', () => {
+  const west = new Uint16Array(AREA * 32)
+  const east = west.slice()
+  for (const water of [west, east]) {
+    for (let z = 5; z < 7; z++) for (let x = 0; x < SIZE; x++) {
+      water[columnIndex(x, WATERLINE - 1, z)] = Block.Water
+      water[columnIndex(x, WATERLINE, z)] = Block.Water
+    }
+  }
+  const sharedCorners = (samples: Uint16Array, other: Uint16Array | undefined, x: number, boundary: number) => {
+    const water = meshColumn(samples, x < 0 ? [undefined, other] : [other], x, 0)
+      .find(section => section.y === SIZE)!.water!
+    return Array.from(water.swell).filter((_, i) => water.normals[i * 3 + 1] === 1 &&
+      water.positions[i * 3] === boundary && water.positions[i * 3 + 2] === 6)
+  }
+  expect(sharedCorners(west, east, -1, SIZE)).toEqual([255, 255])
+  expect(sharedCorners(east, west, 0, 0)).toEqual([255, 255])
+  expect(sharedCorners(west, undefined, -1, SIZE)).toEqual([255, 255])
+  east[columnIndex(0, WATERLINE + 1, 5)] = Block.Ice
+  expect(sharedCorners(west, east, -1, SIZE)).toEqual([0, 0])
+  expect(sharedCorners(east, west, 0, 0)).toEqual([0])
 })
 
 test('terrain tint is continuous at a chunk seam', () => {

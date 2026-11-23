@@ -44,7 +44,7 @@ export const skyLight = `
   uniform vec2 skyRotation;
 
   float mistAmount() {
-    return smoothstep(0.04, 0.75, weatherMist);
+    return smoothstep(0.04, 0.65, weatherMist);
   }
 
   vec3 skyRay(vec3 ray) {
@@ -71,6 +71,7 @@ const skyFragment = `
   uniform bool isUnderwater;
   uniform float seaMist;
   uniform float eyeWaterDepth;
+  uniform float waterSkyExposure;
   uniform vec3 underwaterHaze;
   uniform vec3 mistColor;
   uniform vec2 cloudDrift;
@@ -171,7 +172,7 @@ const skyFragment = `
     if (isUnderwater) {
       float travel = eyeWaterDepth / max(ray.y, 0.001);
       float index = waterLens(eyeWaterDepth);
-      float visibility = airWindow(ray.y, index) * (1.0 - smoothstep(10.0, 22.0, travel));
+      float visibility = waterSkyExposure * airWindow(ray.y, index) * (1.0 - smoothstep(10.0, 22.0, travel));
       vec4 haze = linearToOutputTexel(vec4(underwaterHaze, 1.0));
       if (visibility <= 0.0) {
         gl_FragColor = haze;
@@ -204,7 +205,7 @@ export function makeSky(atmosphere: ReturnType<typeof makeAtmosphere>, water: Un
     `,
     fragmentShader: skyFragment, side: BackSide, depthWrite: false, depthTest: false,
     uniforms: { ...atmosphere, detailed: { value: true }, isUnderwater: water.active, eyeWaterDepth: water.depth,
-      underwaterHaze: { value: water.haze } },
+      underwaterHaze: { value: water.haze }, waterSkyExposure: water.skyOpen },
   })
   const sky = new Mesh(new SphereGeometry(145, 24, 16), material)
   sky.frustumCulled = false

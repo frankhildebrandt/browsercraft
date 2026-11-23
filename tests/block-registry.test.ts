@@ -27,7 +27,9 @@ test('encoded states retain their canonical item and reserve their entire ID ran
   expect(registry.creativeIds).toEqual([birchDoor.id, stoneHalf.id])
   expect(registry.get(stoneHalf.id + 2)).toMatchObject({ drop: stoneHalf.id, dropCount: 2, occludes: true })
   const openUpper = birchDoor.stateId(3, true, true)
-  expect(registry.get(openUpper)).toMatchObject({ drop: birchDoor.id, creative: false })
+  expect(registry.get(openUpper)).toMatchObject({
+    drop: birchDoor.id, creative: false, box: [[0, 0, .86], [1, 1, 1]],
+  })
   const collision = new BlockType(openUpper, 'Overlap', '#fff', 1)
   expect(() => new BlockRegistry([birchDoor, collision])).toThrow(/belegt/)
   expect(() => new BlockRegistry([collision, birchDoor])).toThrow(/belegt/)
@@ -35,6 +37,21 @@ test('encoded states retain their canonical item and reserve their entire ID ran
 
 test.each([-1, .5, 17, 80, 128, 65536])('rejects block ID %s before the world uses it', id => {
   expect(() => new BlockRegistry([new BlockType(id, 'Test', '#fff', 1)])).toThrow(RangeError)
+})
+
+test('rejects unchecked geometry returned by a secondary state factory', () => {
+  class UncheckedStates extends BlockType {
+    override get stateCount() { return 2 }
+
+    override stateAt(offset: number): BlockType {
+      if (offset === 0) return this
+      const state = new BlockType(this.id + offset, 'Ungültiger Folgezustand', '#fff', 1)
+      return Object.assign(state, { render: 'torch' })
+    }
+  }
+
+  const type = new UncheckedStates(65000, 'Test', '#fff', 1)
+  expect(() => new BlockRegistry([type])).toThrow(/Ungültiger Folgezustand.*65001.*torch.*mountedModel/)
 })
 
 test('items cannot shadow block states or other resources', () => {

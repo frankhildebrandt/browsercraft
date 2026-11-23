@@ -8,13 +8,15 @@
   },
   "scripts": {
     "dev": "vite",
-    "build": "tsc --noEmit && vite build",
+    "build": "npm run typecheck && vite build",
     "update:client": "node tools/publish-client.mjs",
     "preview": "vite preview",
     "build:server": "vite build --ssr server/index.ts --outDir dist-server --target node22",
     "multiplayer": "npm run build && npm run build:server && node dist-server/index.js",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "npm run check:core && tsc --noEmit",
+    "check:core": "node --experimental-strip-types tools/check-core.ts",
     "test": "vitest run",
+    "scene": "node tools/scenes/run.mjs",
     "blender": "node tools/blender/run.mjs"
   },
   "dependencies": {

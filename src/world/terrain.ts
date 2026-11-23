@@ -1,23 +1,28 @@
 import { Block } from './block-ids'
-import { AREA, GENERATOR_VERSION, SIZE, columnIndex } from './grid'
+import { AREA, GENERATOR_VERSION, SIZE, chunkOf, columnIndex, islandMin, playableGenerator } from './grid'
 import { BiomeLandscape } from './biome-landscape'
 import { BiomeVariation, REGIONAL_TERRAIN_HEIGHT } from './biome-variation'
 import { islandBiome } from './biomes'
 import type { IslandBiome } from './biomes'
 import { foodForBiome } from './foods'
 import { forageSpot } from './forage'
-import { veinBlock } from './geology'
+import { starterFuel, veinBlock } from './geology'
 import type { Geology } from './geology'
 import { IslandShape } from './island-shape'
-import { islandWidth } from './island-size'
+import { IslandFlora } from './island-flora'
+import { islandDimensions, validIslandSize } from './island-size'
 import type { IslandWidth } from './island-size'
 import { islandOutline } from './island-outlines'
 import type { IslandOutline } from './island-outlines'
 import { hashAt, noise, seedHash } from './noise'
+import { PALM_REACH } from './palm-shape'
 import { CROWN_RADIUS, treeKind } from './tree-crowns'
 import type { TreeAnchor, TreeKind } from './tree-crowns'
 import { PrefabColumn } from './prefabs/prefab-column'
+import { IslandPrefabs } from './prefabs/island/placement'
 import { TreePrefab } from './prefabs/tree'
+import { placeUplandLakes } from './upland-lakes'
+import type { UplandLake } from './upland-lakes'
 
 import { OCEAN_FLOOR, WATERLINE, deepOceanFloor, islandCoastHeight, islandSeabed } from './ocean'
 
@@ -29,6 +34,7 @@ const TREE_GRID = 5
 export class Terrain {
   readonly biome: IslandBiome
   readonly width: IslandWidth
+  readonly depth: IslandWidth
   readonly shape: IslandOutline
   readonly geology: Geology
   private readonly landscape?: BiomeLandscape
@@ -38,15 +44,22 @@ export class Terrain {
   private readonly ridge: [number, number]
   private readonly lake: [number, number]
   private readonly starterTrees: readonly StarterTree[]
+  private readonly flora: IslandFlora
+  private uplandLakes?: readonly UplandLake[]
+  private islandPrefabs?: IslandPrefabs
 
   constructor(seed: string, readonly version = GENERATOR_VERSION, width?: IslandWidth, shape?: IslandOutline,
-    readonly biomeOverride?: IslandBiome) {
-    if (version !== GENERATOR_VERSION) throw new Error('Die Insel muss mit dem aktuellen Generator neu erzeugt werden.')
+    readonly biomeOverride?: IslandBiome, depth = width) {
+    if (!playableGenerator(version)) throw new Error('Die Insel muss mit dem aktuellen Generator neu erzeugt werden.')
+    if (width !== undefined && !validIslandSize(width, depth, version)) throw new Error('Diese Inselgröße ist nicht verfügbar.')
     this.seed = seedHash(seed)
-    this.width = islandWidth(seed, version, width)
+    const dimensions = islandDimensions(seed, version, width, depth)
+    this.width = dimensions.width
+    this.depth = dimensions.depth
     this.shape = islandOutline(seed, version, shape)
-    this.outline = new IslandShape(this.seed, this.width, this.shape)
+    this.outline = new IslandShape(this.seed, this.width, this.shape, this.depth)
     this.biome = biomeOverride ?? islandBiome(seed, version)
+    this.flora = new IslandFlora(this.biome, this.seed)
     if (this.biome !== 'temperate') this.landscape = new BiomeLandscape(this.biome, this.seed, this.outline)
     this.geology = { seed: this.seed, minerals: this.landscape?.expanded?.minerals }
     this.ridge = this.outline.point(-.42, -.31)
@@ -58,10 +71,40 @@ export class Terrain {
     this.starterTrees = look ? alpineStarterTrees(look.yaw) : TREES
   }
 
+  get minX() { return islandMin(this.width) }
+  get minZ() { return islandMin(this.depth) }
+  get maxX() { return this.minX + this.width - 1 }
+  get maxZ() { return this.minZ + this.depth - 1 }
+
+  edgeDistance(x: number, z: number) {
+    return Math.min(x - this.minX, this.maxX + 1 - x, z - this.minZ, this.maxZ + 1 - z)
+  }
+
   get spawnLook() { return this.landscape?.spawnLook }
 
+  get lakes() {
+    return this.uplandLakes ??= placeUplandLakes(this.seed, this.width, this.biome, (x, z) => this.landscapeHeight(x, z), this.depth)
+  }
+
+  get prefabs() { return this.prefabPlan.features }
+
+  private get prefabPlan() {
+    return this.islandPrefabs ??= new IslandPrefabs(this, this.seed ^ seedHash(`${this.biome}:${this.width}:${this.shape}`))
+  }
+
   surface(x: number, z: number): number {
-    const floor = this.seaFloor(x, z)
+    return this.surfaceFromBase(x, z, this.landscapeHeight(x, z))
+  }
+
+  private surfaceFromBase(x: number, z: number, base: number) {
+    let height = base
+    for (const lake of this.lakes) height = lake.terrain(x, z, height)
+    return height
+  }
+
+  waterlineAt(x: number, z: number) { return this.lakes.find(lake => lake.covers(x, z))?.level ?? WATERLINE }
+
+  private landscapeHeight(x: number, z: number, floor = this.seaFloor(x, z)): number {
     if (floor < OCEAN_FLOOR) return floor
     if (this.landscape) return this.landscape.surface(x, z)
     const broad = noise(x / 64, z / 64, this.seed)
@@ -82,7 +125,7 @@ export class Terrain {
   private seaFloor(x: number, z: number) {
     const outline = this.outline
     const distance = outline.inlandDistance(x, z)
-    const edge = this.width / 2 - Math.max(Math.abs(x + .5), Math.abs(z + .5))
+    const edge = this.edgeDistance(x + .5, z + .5)
     if (distance < -17) {
       const shelf = outline.offshoreShelf(x, z)
       const bank = shelf > 0 ? 2 - noise(x / 39, z / 42, this.seed + 1117) * 21 : 0
@@ -112,6 +155,8 @@ export class Terrain {
 
   sampleSurface(x: number, z: number): [height: number, block: number] {
     const height = this.surface(x, z)
+    const level = this.waterlineAt(x, z)
+    if (level > WATERLINE && height < level) return [level, Block.Water]
     if (this.landscape?.frozen(x, z, height)) return [WATERLINE, Block.Ice]
     return [height, this.surfaceLayer(x, z, height)[0]]
   }
@@ -120,7 +165,8 @@ export class Terrain {
 
   /** Estimate the visible canopy from the same density and treeline as the voxel trees. */
   forestCoverage(x: number, z: number, height: number, block: number) {
-    if (height <= WATERLINE || block === Block.Lava || (!this.landscape && block !== Block.Meadow)) return 0
+    if (height <= this.waterlineAt(x, z) || block === Block.Lava || block === Block.Water ||
+      (!this.landscape && block !== Block.Meadow)) return 0
     return this.treeChance(x, z, height) * Math.min(1, Math.max(0, (Math.hypot(x, z) - 14) / 8))
   }
 
@@ -134,21 +180,41 @@ export class Terrain {
     return this.landscape?.layer(x, z, height) ?? this.temperateLayer(x, z, height)
   }
 
+  forbiddenPrefabGround(x: number, z: number, height: number) {
+    return Boolean(this.landscape?.frozen(x, z, height)) || this.surfaceLayer(x, z, height)[0] === Block.Lava
+  }
+
   generate(cx: number, cz: number): Uint16Array<ArrayBuffer> {
+    return this.generateColumn(cx, cz).data
+  }
+
+  /** Generate the dense surface and its seabed profile in the same pass. */
+  generateColumn(cx: number, cz: number) {
     const startX = cx * SIZE
     const startZ = cz * SIZE
     const heights = new Int16Array(AREA)
+    const water = new Int16Array(AREA)
+    let oceanFloor: Int16Array<ArrayBuffer> | null = null
+    const features = this.prefabPlan.at(cx, cz)
     let peak = WATERLINE
     for (let index = 0; index < AREA; index++) {
-      const height = this.surface(startX + index % SIZE, startZ + Math.floor(index / SIZE))
-      heights[index] = height
-      peak = Math.max(peak, height)
+      const x = startX + index % SIZE, z = startZ + Math.floor(index / SIZE)
+      const floor = this.seaFloor(x, z)
+      heights[index] = this.surfaceFromBase(x, z, this.landscapeHeight(x, z, floor))
+      if (floor < 0) (oceanFloor ??= new Int16Array(AREA))[index] = floor
+      water[index] = this.waterlineAt(x, z)
+      peak = Math.max(peak, heights[index], water[index])
     }
-    const limit = this.landscape?.terrainHeight ?? REGIONAL_TERRAIN_HEIGHT
+    let limit = this.landscape?.terrainHeight ?? REGIONAL_TERRAIN_HEIGHT
+    for (const feature of features) {
+      peak = Math.max(peak, feature.topY)
+      limit = Math.max(limit, Math.ceil((feature.topY + 1) / SIZE) * SIZE)
+    }
     const terrainHeight = Math.min(limit, Math.ceil((peak + 32) / SIZE) * SIZE)
     const cells = new Uint16Array(AREA * terrainHeight)
     const food = foodForBiome.get(this.biome)!
     const plants: number[] = []
+    const landFlora: [address: number, block: number][] = []
     const rock = this.landscape?.mountainRock ?? Block.Stone
     for (let lz = 0; lz < SIZE; lz++) {
       for (let lx = 0; lx < SIZE; lx++) {
@@ -156,20 +222,32 @@ export class Terrain {
         const z = startZ + lz
         const index = columnIndex(lx, 0, lz)
         const surface = heights[index]
-        const [top, fill] = this.surfaceLayer(x, z, surface)
-        const frozen = this.landscape?.frozen(x, z, surface)
+        const level = water[index]
+        const [top, fill] = level > WATERLINE ? [rock, rock] : this.surfaceLayer(x, z, surface)
+        const frozen = level === WATERLINE && Boolean(this.landscape?.frozen(x, z, surface))
         const dirt = 2 + Math.floor(hashAt(x, 0, z, this.seed) * 3)
         cells[index] = surface < 0 ? Block.Water : surface === 0 ? top : Block.Stone
-        for (let y = 1; y <= Math.max(surface, WATERLINE); y++) {
+        for (let y = 1; y <= Math.max(surface, level); y++) {
           let block: number = rock
-          if (y > surface) block = frozen && y === WATERLINE ? Block.Ice : Block.Water
+          if (y > surface) block = frozen && y === level ? Block.Ice : Block.Water
           else if (y === surface) block = top
+          else if (surface > level && starterFuel(x, z, surface - y)) block = Block.BrownCoal
           else if (y >= surface - dirt) block = fill
           else if ((y < surface - 5 && hashAt(x, y, z, this.seed + 18) < .012)
             || (x >= 3 && x <= 4 && z >= 2 && z <= 3 && y === surface - 5)) block = Block.Ore
           else if (y < surface - 5) block = veinBlock(x, y, z, rock, this.geology)
           cells[index + y * AREA] = block
         }
+        if (surface < level) {
+          const growth = this.flora.underwater(x, surface, z, level, frozen)
+          if (growth) for (let offset = 1; offset <= growth.height; offset++) {
+            cells[index + (surface + offset) * AREA] = growth.id
+          }
+        } else if (surface + 1 < terrainHeight) {
+          const plant = this.flora.land(x, surface, z, top)
+          if (plant !== undefined) landFlora.push([index + (surface + 1) * AREA, plant])
+        }
+        if (surface < level && level > WATERLINE) continue
         const decoration = this.landscape?.decoration(x, z, surface, top) ?? []
         for (let offset = 0; offset < decoration.length && surface + 1 + offset < terrainHeight; offset++) {
           cells[index + (surface + 1 + offset) * AREA] = decoration[offset]
@@ -179,9 +257,16 @@ export class Terrain {
         }
       }
     }
-    this.placeTrees(new PrefabColumn(cells, cx, cz))
+    const column = new PrefabColumn(cells, cx, cz)
+    this.placeTrees(column)
     for (const index of plants) if (cells[index] === Block.Air) cells[index] = food.block
-    return cells
+    for (const [index, block] of landFlora) if (cells[index] === Block.Air) cells[index] = block
+    for (const feature of features) column.place(feature)
+    if (oceanFloor) {
+      for (let i = 0; i < AREA; i++) if (cells[i] !== Block.Water) oceanFloor[i] = 0
+      if (!oceanFloor.some(height => height < 0)) oceanFloor = null
+    }
+    return { data: cells, oceanFloor }
   }
 
   private temperateLayer(x: number, z: number, height: number): [number, number] {
@@ -191,18 +276,21 @@ export class Terrain {
 
   /** Enumerate natural trunk anchors independently of the loaded columns. */
   visitTrees(minX: number, minZ: number, maxX: number, maxZ: number, visit: (tree: TreeAnchor) => void) {
-    const edge = this.width / 2
-    const inside = (x: number, z: number) => x >= Math.max(-edge, minX) && x <= Math.min(edge - 1, maxX) &&
-      z >= Math.max(-edge, minZ) && z <= Math.min(edge - 1, maxZ)
+    const inside = (x: number, z: number) => x >= Math.max(this.minX, minX) && x <= Math.min(this.maxX, maxX) &&
+      z >= Math.max(this.minZ, minZ) && z <= Math.min(this.maxZ, maxZ)
     const profile = this.landscape?.profile
     const leaves = profile?.leaves ?? Block.Leaves
     const log = this.landscape?.expanded?.log ?? Block.Log
     const snow = this.biome === 'winterlande' || Boolean(this.landscape?.expanded?.frozen)
     const emit = (x: number, z: number, height: number, style: number, starter?: TreeKind) => {
       const y = this.surface(x, z)
+      if (y < this.waterlineAt(x, z)) return
       if (this.landscape ? y <= WATERLINE : this.temperateSurface(x, z, y) !== Block.Meadow) return
       if (this.landscape?.layer(x, z, y)[0] === Block.Lava) return
+      if (this.prefabPlan.at(chunkOf(x), chunkOf(z)).some(feature =>
+        x >= feature.minX - 1 && x <= feature.maxX + 1 && z >= feature.minZ - 1 && z <= feature.maxZ + 1)) return
       const kind = profile?.tree ?? starter ?? treeKind(y, hashAt(x, 73, z, this.seed))
+      if (kind === 'palm' && starter) style = hashAt(x, 84, z, this.seed)
       visit({ x, y, z, kind, height: height + (profile ? profile.treeHeight - 4 : 0), style, leaves, snow, log })
     }
     for (const [x, z, kind] of this.starterTrees) if (inside(x, z)) emit(x, z, 5, .3, kind)
@@ -221,8 +309,9 @@ export class Terrain {
 
   /** Stamp parts from anchors on both sides of each chunk edge. */
   private placeTrees(column: PrefabColumn) {
-    this.visitTrees(column.minX - CROWN_RADIUS, column.minZ - CROWN_RADIUS, column.maxX + CROWN_RADIUS,
-      column.maxZ + CROWN_RADIUS, tree => column.place(new TreePrefab(tree, this.seed)))
+    const reach = this.landscape?.profile.tree === 'palm' ? PALM_REACH : CROWN_RADIUS
+    this.visitTrees(column.minX - reach, column.minZ - reach, column.maxX + reach, column.maxZ + reach,
+      tree => column.place(new TreePrefab(tree, this.seed)))
   }
 }
 

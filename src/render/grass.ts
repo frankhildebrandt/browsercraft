@@ -4,6 +4,9 @@ import {
 } from 'three'
 import { SIZE } from '../world/grid'
 import { GRASS_STRIDE } from '../world/grass-data'
+import type { GroundMist } from './ground-mist'
+import { snowRoofShader } from './ground-snow'
+import type { GroundSnow } from './ground-snow'
 
 const segments = 4
 
@@ -15,8 +18,10 @@ export class GrassRenderer {
   private readonly wind = { value: new Vector2() }
   private readonly material = new MeshLambertMaterial({ color: 0x779c4c, side: DoubleSide })
 
-  constructor() {
+  constructor(groundMist: GroundMist, snow: GroundSnow) {
     this.material.onBeforeCompile = shader => {
+      Object.assign(shader.uniforms, snow.exposure)
+      shader.uniforms.grassSnowCover = snow.cover
       shader.uniforms.grassClock = this.clock
       shader.uniforms.grassRange = this.range
       shader.uniforms.grassDaylight = this.daylight
@@ -28,7 +33,10 @@ export class GrassRenderer {
         uniform float grassClock;
         uniform float grassRange;
         uniform vec2 grassWind;
+        uniform float grassSnowCover;
         varying vec3 grassTone;
+        varying float grassFrost;
+        ${snowRoofShader}
         ${shader.vertexShader}
       `.replace('#include <beginnormal_vertex>', `
         #include <beginnormal_vertex>
@@ -36,6 +44,7 @@ export class GrassRenderer {
         objectNormal = normalize(vec3(-bladeAxis.y * 0.72, 0.68, bladeAxis.x * 0.72));
       `).replace('#include <begin_vertex>', `
         vec3 root = (modelMatrix * vec4(grassRoot, 1.0)).xyz;
+        grassFrost = grassSnowCover > 0.015 ? snowExposure(root, 1.0) * grassSnowCover : 0.0;
         float fade = 1.0 - smoothstep(grassRange * 0.67, grassRange, distance(cameraPosition, root));
         float phase = dot(root.xz, vec2(0.28, 0.19));
         float gust = sin(phase - grassClock * 1.85) * 0.55
@@ -47,23 +56,25 @@ export class GrassRenderer {
         vec2 sway = tip * (arch + wind * (0.14 + gust * 0.37 + ripples * 0.05));
         vec3 transformed = grassRoot + fade * vec3(
           (bladeAxis.x * position.x * grassShape.z + sway.x * grassShape.x),
-          position.y * grassShape.x * (1.0 - abs(gust) * tip * 0.07),
+          position.y * grassShape.x * (1.0 - abs(gust) * tip * 0.07) * (1.0 - grassFrost * 0.55),
           (bladeAxis.y * position.x * grassShape.z + sway.y * grassShape.x)
         );
         grassTone = vec3(position.y, fract(grassShape.y * 0.73), grassType);
       `)
-      shader.fragmentShader = `uniform float grassDaylight;\nvarying vec3 grassTone;\n${shader.fragmentShader}`.replace('#include <color_fragment>', `
+      shader.fragmentShader = `uniform float grassDaylight;\nvarying vec3 grassTone;\nvarying float grassFrost;\n${shader.fragmentShader}`.replace('#include <color_fragment>', `
         #include <color_fragment>
         vec3 bladeTint = mix(vec3(0.53, 0.66, 0.43), vec3(1.18, 1.11, 0.81), pow(grassTone.x, 0.72));
         if (grassTone.z > 2.5) bladeTint *= vec3(1.14, 1.08, 0.94);
         else if (grassTone.z > 1.5) bladeTint *= vec3(0.62, 1.05, 0.82);
         else if (grassTone.z > 0.5) bladeTint *= vec3(2.65, 1.12, 0.78);
         diffuseColor.rgb *= bladeTint * mix(0.82, 1.13, grassTone.y);
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.69, 0.76, 0.82), grassFrost * smoothstep(0.08, 0.76, grassTone.x));
       `).replace('#include <emissivemap_fragment>', `
         #include <emissivemap_fragment>
         totalEmissiveRadiance += grassDaylight * grassTone.x * vec3(0.027, 0.043, 0.011);
       `)
     }
+    groundMist.apply(this.material)
   }
 
   create(blades: Float32Array) {

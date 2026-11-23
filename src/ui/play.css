@@ -1,5 +1,10 @@
 .pause-panel, .loading-panel, .error-panel { display: grid; gap: .9rem; }
-#loading { background: radial-gradient(ellipse at 50% 34%, #283f47, #12252c 82%); }
+#loading { isolation: isolate; background: #12252c40; }
+#loading::before { content: ''; position: absolute; inset: 0; z-index: -1;
+  background: radial-gradient(ellipse at 50% 34%, #283f47, #12252c 82%); transition: opacity .18s ease; }
+#loading[data-landscape]::before { opacity: 0; }
+#loading[data-landscape] .boot-island { display: none; }
+@media (prefers-reduced-motion: reduce) { #loading::before { transition: none; } }
 .loading-panel { width: min(100%, 30rem); text-align: center; justify-items: center; }
 .loading-panel .boot-progress { margin: 0; }
 .resume-actions > .primary { min-width: 9rem; }

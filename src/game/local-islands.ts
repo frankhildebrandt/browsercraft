@@ -1,7 +1,7 @@
 import type { ExpeditionRecord } from '../save/expedition-record'
 import type { SaveRecord } from '../save/save-record'
 import { islandBiome } from '../world/biomes'
-import type { IslandLayout } from '../world/island-admin'
+import type { IslandResetSettings } from '../world/island-admin'
 import { dockArrival } from '../world/island-admin'
 import { GENERATOR_VERSION } from '../world/grid'
 import { IslandNetwork } from '../world/island-network'
@@ -46,9 +46,10 @@ export class LocalIslands {
     return new LocalIslands({ ...this.record, current: island.code, islands })
   }
 
-  regenerate(source: Session, { seed, biome, width, shape }: IslandLayout) {
+  regenerate(source: Session, { seed, biome, width, depth = width, shape, environment }: IslandResetSettings) {
     const next = new Session(source.id, source.name, seed, source.mode, {
-      ...source.snapshot(), seed, generator: GENERATOR_VERSION, width, shape, biome, deltas: new Uint32Array(), fires: [], chests: [],
+      ...source.snapshot(), ...environment, seed, generator: GENERATOR_VERSION, width, depth, shape, biome,
+      deltas: new Uint32Array(), fires: [], chests: [],
     })
     next.player.teleport(dockArrival(next.world.dock.position))
     const islands = this.record.islands.map(island => island.code === this.record.current ? { ...island, biome } : island)

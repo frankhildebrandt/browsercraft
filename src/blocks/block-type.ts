@@ -1,13 +1,18 @@
 import { toolTier } from '../items/tool'
 import type { Tool, ToolTier } from '../items/tool'
 import type { FaceTextures } from './block-surface'
+import { validateBlockGeometry, type BlockGeometry, type MountModel, type RenderKind } from './block-geometry'
+import type { ArchitectureForm } from './families/architecture-form'
+import type { Box } from './geometry'
+import type { LightEmission } from './light'
 
 export type CraftStation = 'bench' | 'furnace'
-type RenderKind = 'empty' | 'opaque' | 'foliage' | 'water' | 'campfire' | 'torch' | 'forage' | 'furniture' | 'architecture'
 
-export type BlockOptions = Partial<Pick<BlockType,
-  'drop' | 'dropCount' | 'build' | 'creative' | 'solid' | 'target' | 'occludes' | 'render' | 'tier' |
-  'preferredTool' | 'burnTicks' | 'glows' | 'tree' | 'dock' | 'falls' | 'creativeRemoval' | 'use' | 'textures' | 'grass' | 'tilled'>>
+type BlockProperties = Partial<Pick<BlockType,
+  'drop' | 'dropCount' | 'build' | 'creative' | 'solid' | 'target' | 'occludes' | 'tier' |
+  'preferredTool' | 'burnTicks' | 'light' | 'litLight' | 'tree' | 'dock' | 'falls' | 'floats' | 'skyTransmission' | 'transmitsLocalLight' |
+  'creativeRemoval' | 'use' | 'textures' | 'grass' | 'tilled' | 'aquatic'>>
+export type BlockOptions = BlockProperties & BlockGeometry
 
 /** One shared definition per voxel state. Chunks and saves hold only its numeric ID. */
 export class BlockType {
@@ -22,15 +27,26 @@ export class BlockType {
   readonly tier: ToolTier
   readonly preferredTool?: 'axe' | 'shovel'
   readonly burnTicks?: number
-  readonly glows?: boolean
+  readonly light?: LightEmission
+  readonly litLight?: LightEmission
+  readonly aquatic?: boolean
   readonly tree?: 'trunk' | 'canopy'
   readonly dock: boolean
   readonly falls: boolean
+  readonly floats: boolean
+  readonly skyTransmission?: number
+  readonly transmitsLocalLight?: boolean
   readonly creativeRemoval: boolean
   readonly use?: CraftStation | 'chest'
   readonly textures?: FaceTextures
+  readonly box?: Box
+  readonly parts?: readonly Box[]
+  readonly sprite?: Box
+  readonly mountedModel?: MountModel
+  readonly design?: ArchitectureForm
   readonly grass?: 'meadow' | 'dry' | 'tropical' | 'alpine'
   readonly tilled?: number
+  readonly #options: BlockOptions
 
   constructor(readonly id: number, readonly name: string, readonly color: string,
     readonly hardness: number, options: BlockOptions = {}) {
@@ -45,15 +61,27 @@ export class BlockType {
     this.tier = options.tier ?? 0
     this.preferredTool = options.preferredTool
     this.burnTicks = options.burnTicks
-    this.glows = options.glows
+    this.light = options.light
+    this.litLight = options.litLight
+    this.aquatic = options.aquatic
     this.tree = options.tree
     this.dock = options.dock ?? false
     this.falls = options.falls ?? !this.dock
+    this.floats = options.floats ?? false
+    this.skyTransmission = options.skyTransmission
+    this.transmitsLocalLight = options.transmitsLocalLight
     this.creativeRemoval = options.creativeRemoval ?? Number.isFinite(hardness)
     this.use = options.use
     this.textures = options.textures
+    this.box = options.box
+    this.parts = options.parts
+    this.sprite = options.sprite
+    this.mountedModel = options.mountedModel
+    this.design = options.design
     this.grass = options.grass
     this.tilled = options.tilled
+    validateBlockGeometry(this)
+    this.#options = { ...options }
   }
 
   get stateCount(): number { return 1 }
@@ -63,9 +91,15 @@ export class BlockType {
     return offset === 0 ? this : this.secondaryState(offset)
   }
 
-  protected secondaryState(offset: number, overrides: BlockOptions = {}): BlockType {
+  protected optionsWith(properties: BlockProperties, geometry?: BlockGeometry): BlockOptions {
+    if (!geometry) return { ...this.#options, ...properties }
+    const { render, box, parts, sprite, mountedModel, design, ...shared } = this.#options
+    return { ...shared, ...properties, ...geometry }
+  }
+
+  protected secondaryState(offset: number, overrides: BlockProperties = {}, geometry?: BlockGeometry): BlockType {
     return new BlockType(this.id + offset, this.name, this.color, this.hardness,
-      { ...this, build: false, creative: false, ...overrides })
+      this.optionsWith({ drop: this.drop, build: false, creative: false, ...overrides }, geometry))
   }
 
   acceptsTool(tool?: Tool) { return toolTier(tool) >= this.tier }

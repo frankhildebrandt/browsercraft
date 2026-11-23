@@ -3,6 +3,7 @@ import './ui/home.css'
 import './ui/play.css'
 import './ui/inventory.css'
 import './ui/harbor.css'
+import './ui/island-map.css'
 import './ui/dialogs.css'
 
 const canvas = document.querySelector<HTMLCanvasElement>('#world')!

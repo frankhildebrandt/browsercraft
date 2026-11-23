@@ -1,6 +1,6 @@
 import { validIslandBiome } from './biomes'
 import type { IslandBiome } from './biomes'
-import { validIslandWidth } from './island-size'
+import { validIslandSize } from './island-size'
 import type { IslandWidth } from './island-size'
 import { validOutline } from './island-outlines'
 import type { IslandOutline } from './island-outlines'
@@ -15,7 +15,18 @@ export interface IslandLayout {
   seed: string
   biome: IslandBiome
   width: IslandWidth
+  depth?: IslandWidth
   shape: IslandOutline
+}
+
+export interface IslandEnvironment {
+  time: number
+  weatherOverride: PatternId | null
+  skyOverride: SkyPreset | null
+}
+
+export interface IslandResetSettings extends IslandLayout {
+  environment?: IslandEnvironment
 }
 
 export const ISLAND_SEED_LIMIT = 80
@@ -27,14 +38,23 @@ export type IslandAdminCommand =
   { type: 'island-weather'; weather: PatternId | null } |
   { type: 'island-sky'; sky: SkyPreset | null } |
   { type: 'player-creative'; enabled: boolean } |
-  ({ type: 'island-reset' } & IslandLayout)
+  ({ type: 'island-reset' } & IslandResetSettings)
+
+const validTime = (time: unknown): time is number => typeof time === 'number' && Number.isFinite(time) && time >= 0 && time < DAY_LENGTH
+
+function validEnvironment(value: unknown) {
+  if (!value || typeof value !== 'object') return false
+  const { time, weatherOverride, skyOverride } = value as Partial<IslandEnvironment>
+  return validTime(time) && validWeatherOverride(weatherOverride) && validSkyOverride(skyOverride)
+}
 
 export function validIslandAdmin(command: IslandAdminCommand) {
-  if (command.type === 'island-time') return Number.isFinite(command.time) && command.time >= 0 && command.time < DAY_LENGTH
+  if (command.type === 'island-time') return validTime(command.time)
   if (command.type === 'island-weather') return validWeatherOverride(command.weather)
   if (command.type === 'island-sky') return validSkyOverride(command.sky)
   if (command.type === 'player-creative') return typeof command.enabled === 'boolean'
-  return validIslandSeed(command.seed) && validIslandBiome(command.biome) && validIslandWidth(command.width) && validOutline(command.shape)
+  return validIslandSeed(command.seed) && validIslandBiome(command.biome) && validIslandSize(command.width, command.depth) && validOutline(command.shape) &&
+    (command.environment === undefined || validEnvironment(command.environment))
 }
 
 export const creativeStatus = (enabled: boolean) => enabled ? 'Creative für deinen Charakter aktiv.' : 'Dein Charakter ist wieder im Survival-Modus.'

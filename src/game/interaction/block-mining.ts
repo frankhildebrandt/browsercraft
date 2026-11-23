@@ -4,8 +4,10 @@ import { toolName } from '../../items/tool'
 import { Block } from '../../world/block-ids'
 import { doorAt, removeDoor } from '../../world/doors'
 import { foodByBlock } from '../../world/foods'
+import { leafLitter } from '../../world/tree-seeds'
 import type { Hit } from '../../world/raycast'
 import type { Session } from '../session'
+import { planLeafPickup } from '../leaf-pickups'
 import type { InteractionFeedback } from './feedback'
 
 export class BlockMining {
@@ -52,7 +54,10 @@ export class BlockMining {
       this.progress += dt / block.miningSeconds(tool)
       if (this.progress < 1) return false
     }
-    const next = creative ? null : inventory.plan([], { id: block.drop, count: block.dropCount ?? 1 })
+    const litter = leafLitter.get(hit.block)
+    const output = { id: block.drop, count: block.dropCount ?? 1 }
+    const next = creative ? null : litter ? planLeafPickup(inventory, litter)
+      : inventory.plan([], output)
     if (!creative && !next) {
       this.noticeMine('Inventar voll. Der Block bleibt erhalten.')
       return false
@@ -68,6 +73,7 @@ export class BlockMining {
     this.feedback.changed(hit.cell, hit.face, hit.block, false)
     const food = foodByBlock.get(hit.block)
     if (food && next) this.feedback.notice(`${food.name} eingesammelt.`)
+    if (litter?.seeds && next) this.feedback.notice(`Laub und ${litter.seed.name} eingesammelt.`)
     return true
   }
 

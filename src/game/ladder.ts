@@ -1,6 +1,5 @@
 import { architectureDirections, architectureStates } from '../world/architecture-blocks'
 import { boxOverlapsCell } from '../world/construction'
-import { ladders } from '../world/ladder-gate-shapes'
 import type { BlockReader, Vec3 } from '../world/grid'
 import type { Movement } from './player'
 
@@ -11,7 +10,7 @@ export function ladderContact([x, y, z]: Vec3, read: BlockReader): number | unde
     for (let bz = Math.floor(min[2]); bz <= Math.floor(max[2]); bz++) {
       for (let bx = Math.floor(min[0]); bx <= Math.floor(max[0]); bx++) {
         const state = architectureStates.get(read(bx, by, bz))
-        if (state?.block.form === 'ladder' && boxOverlapsCell(min, max, [bx, by, bz], ladders[state.direction].grip[0])) {
+        if (state?.block.form === 'ladder' && boxOverlapsCell(min, max, [bx, by, bz], state.block.shape(state)![0])) {
           return state.direction
         }
       }

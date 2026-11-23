@@ -4,7 +4,10 @@ import {
 import type { Pose } from '../game/player'
 import type { BoatFrame } from '../game/voyage'
 import { MOORED_BOAT } from '../world/dock'
+import type { Vec3 } from '../world/grid'
 import { oarStroke, rowPhase } from './oar-stroke'
+import { boatWaterMotion, swellVisibility } from './sea-state'
+import type { SeaFrame, SeaState } from './sea-state'
 
 type Piece = [x: number, y: number, z: number, width: number, height: number, depth: number]
 const SEAT = .24
@@ -66,12 +69,18 @@ export class Boat {
     this.object.add(this.boat, this.wake)
   }
 
-  update(frame: BoatFrame | undefined, time: number) {
+  update(frame: BoatFrame | undefined, time: number, sea: SeaState, eye: Vec3, seaFrame?: SeaFrame) {
     const [x, y, z] = frame?.position ?? this.mooring
     const strength = frame?.wake ?? 0
     const heading = frame?.heading ?? this.mooringHeading
-    this.boat.position.set(x, y + Math.sin(time * 2.3) * .075, z)
-    this.boat.rotation.set(Math.cos(time * 2.1) * .023, heading, Math.sin(time * 1.9) * .033, 'YXZ')
+    const wave = boatWaterMotion(x, z, sea, seaFrame)
+    const exposure = swellVisibility(Math.hypot(x - eye[0], z - eye[2]))
+    const heave = wave.height * exposure + Math.sin(time * 2.3) * .025 - .046 * exposure
+    const sin = Math.sin(heading), cos = Math.cos(heading)
+    const pitch = -(wave.x * sin + wave.z * cos) * .77 * exposure
+    const roll = (wave.x * cos - wave.z * sin) * .71 * exposure
+    this.boat.position.set(x, y + heave, z)
+    this.boat.rotation.set(pitch, heading, roll, 'YXZ')
     this.rowing.phase = rowPhase(time)
     this.oars.forEach((oar, index) => {
       const side = index ? 1 : -1
@@ -81,10 +90,10 @@ export class Boat {
       oar.localToWorld(this.rowing.grips[1 - index].set(-side * .50, 0, 0))
     })
     this.wake.visible = strength > .01
-    this.wake.position.set(x, y + .04, z)
-    this.wake.rotation.y = heading
+    this.wake.position.set(x, y + heave + .04, z)
+    this.wake.rotation.copy(this.boat.rotation)
     this.wake.scale.set(1, 1, .8 + .26 * strength)
-    this.foam.opacity = strength * (.38 + Math.sin(time * 7) * .07)
+    this.foam.opacity = strength * (.38 + sea.foam * .15 + Math.sin(time * 7) * .07)
   }
 
   get riderPose(): Pose {

@@ -1,8 +1,11 @@
-import { BufferAttribute, BufferGeometry, DynamicDrawUsage, Frustum, Matrix4, PointLight, Points, ShaderMaterial, Sphere } from 'three'
-import type { PerspectiveCamera } from 'three'
+import { BufferAttribute, BufferGeometry, DynamicDrawUsage, PointLight, Points, ShaderMaterial } from 'three'
+import type { PerspectiveCamera, Vector3 } from 'three'
 import type { FireSource } from '../game/fire'
+import type { LightEmission } from '../blocks/light'
 import { hashAt } from '../world/noise'
-import { lightProfile, pickLocalLights } from './local-lights'
+import type { BlockReader, Vec3 } from '../world/grid'
+import { LightVisibility } from './light-visibility'
+import { isFlame, lightPosition, pickLocalLights } from './local-lights'
 
 const VISIBLE_FIRES = 36
 const FIRE_DETAIL_DISTANCE = 34
@@ -18,14 +21,12 @@ export class FireEffects {
   private readonly pixelScale = { value: 540 }
   private readonly fogNear = { value: 43 }
   private readonly fogFar = { value: 74 }
-  private readonly projection = new Matrix4()
-  private readonly frustum = new Frustum()
-  private readonly bounds = new Sphere()
   private sources: readonly FireSource[] = []
   private layoutDirty = true
   private detailed = true
+  private occluders?: BlockReader
   readonly lights = Array.from({ length: MAX_LIGHTS }, () => new PointLight(0xffffff, 0, 0, 1.45))
-  private readonly activeLights: FireSource['kind'][] = []
+  private readonly activeLights: LightEmission[] = []
   readonly object = new Points(this.geometry, new ShaderMaterial({
     transparent: true,
     depthWrite: false,
@@ -107,26 +108,36 @@ export class FireEffects {
     this.layoutDirty = true
   }
 
-  private layout(camera: PerspectiveCamera, fogFar: number, detailed: boolean) {
-    this.frustum.setFromProjectionMatrix(this.projection.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse))
-    const view = camera.matrixWorldInverse.elements
-    const candidates = this.sources.map(source => {
-      const [x, y, z] = source.cell
-      const height = source.height ?? lightProfile[source.kind].height
-      const point = this.bounds.center.set(x + .5, y + height, z + .5)
-      const depth = -(view[2] * point.x + view[6] * point.y + view[10] * point.z + view[14])
-      const distance = point.distanceToSquared(camera.position)
-      this.bounds.radius = lightProfile[source.kind].reach
-      const lightsTerrain = depth - this.bounds.radius < fogFar && this.frustum.intersectsSphere(this.bounds)
-      this.bounds.radius = 2
-      const particles = source.kind !== 'glow' && distance < FIRE_DETAIL_DISTANCE ** 2 && this.frustum.intersectsSphere(this.bounds)
-      return { ...source, height, distance, lightsTerrain, particles }
-    }).filter(source => source.particles || source.lightsTerrain).sort((a, b) => a.distance - b.distance)
+  illuminationAt(eye: Vector3) {
+    let strength = 0
+    for (const light of this.lights) {
+      if (!light.visible) continue
+      const distance = light.position.distanceToSquared(eye)
+      if (distance < light.distance ** 2) strength += .55 * light.intensity / Math.max(4, distance)
+    }
+    return strength
+  }
+
+  private layout(camera: PerspectiveCamera, focus: Vec3, fogFar: number, detailed: boolean) {
+    // Budget lights by distance from the player. Screen clipping belongs to the GPU.
+    const tangent = Math.tan(camera.fov * Math.PI / 360)
+    const horizon = Math.min(fogFar, camera.far) * Math.hypot(1, tangent, tangent * camera.aspect)
+    const visibility = this.occluders && new LightVisibility(this.occluders, focus)
+    const [x, y, z] = visibility?.center ?? focus
+    const candidates = []
+    for (const source of this.sources) {
+      const location = lightPosition(source)
+      const distance = (location[0] - x) ** 2 + (location[1] - y) ** 2 + (location[2] - z) ** 2
+      const lightsTerrain = distance < (horizon + source.light.reach) ** 2
+      const particles = isFlame(source.kind) && distance < FIRE_DETAIL_DISTANCE ** 2
+      if (lightsTerrain || particles) candidates.push({ ...source, location, distance, lightsTerrain, particles })
+    }
+    candidates.sort((a, b) => a.distance - b.distance)
 
     const fires = candidates.filter(source => source.particles).slice(0, VISIBLE_FIRES)
     let cursor = 0
     for (let index = fires.length - 1; index >= 0; index--) {
-      const { cell: [x, y, z], kind: sourceKind } = fires[index]
+      const { cell: [x, y, z], kind: sourceKind, flame } = fires[index]
       const torch = sourceKind === 'torch'
       const campfire = sourceKind === 'campfire'
       for (let particle = (torch ? 7 : PARTICLES_PER_FIRE) - 1; particle >= 0; particle--) {
@@ -134,7 +145,8 @@ export class FireEffects {
         const seed = hashAt(x, y * 31 + particle, z, 921)
         const angle = hashAt(x, y * 31 + particle, z, 631) * Math.PI * 2
         const height = torch ? .71 : campfire ? .20 : .74
-        this.positions.setXYZ(cursor, x + .5, y + height + (kind === 1 ? .59 : 0), z + .5)
+        this.positions.setXYZ(cursor, x + (flame?.[0] ?? .5), y + (flame?.[1] ?? height) + (kind === 1 ? .59 : 0),
+          z + (flame?.[2] ?? .5))
         this.shapes.setXYZW(cursor, seed, angle, kind, torch ? 2 : Number(campfire))
         cursor++
       }
@@ -142,17 +154,17 @@ export class FireEffects {
     this.geometry.setDrawRange(0, cursor)
     this.positions.needsUpdate = this.shapes.needsUpdate = cursor > 0
     this.object.visible = cursor > 0
-    const selected = pickLocalLights(candidates.filter(source => source.lightsTerrain), detailed ? MAX_LIGHTS : 4)
+    const selected = pickLocalLights(candidates.filter(source => source.lightsTerrain), detailed ? MAX_LIGHTS : 4,
+      ({ cell, location, light }) => !visibility || visibility.illuminates(cell, location, light.reach))
     const slots = Math.ceil(selected.length / 4) * 4
     this.activeLights.length = selected.length
     for (const [index, light] of this.lights.entries()) {
       const source = selected[index]
       light.visible = index < slots
       if (source) {
-        const { cell: [x, y, z], kind, height } = source
-        const profile = lightProfile[kind]
-        this.activeLights[index] = kind
-        light.position.set(x + .5, y + height, z + .5)
+        const { light: profile, location } = source
+        this.activeLights[index] = profile
+        light.position.set(...location)
         light.distance = profile.reach
         light.color.setHex(profile.color)
       } else {
@@ -161,19 +173,21 @@ export class FireEffects {
     }
   }
 
-  animate(now: number, pixelScale: number, camera: PerspectiveCamera, fogNear: number, fogFar: number, detailed: boolean) {
-    if (this.layoutDirty || this.detailed !== detailed) {
+  animate(now: number, pixelScale: number, camera: PerspectiveCamera, fogNear: number, fogFar: number,
+    detailed: boolean, occluders?: BlockReader, focus: Vec3 = camera.position.toArray()) {
+    if (this.layoutDirty || this.detailed !== detailed || this.occluders !== occluders) {
       this.layoutDirty = false
       this.detailed = detailed
-      this.layout(camera, fogFar, detailed)
+      this.occluders = occluders
+      this.layout(camera, focus, fogFar, detailed)
     }
     this.clock.value = now
     this.pixelScale.value = pixelScale
     this.fogNear.value = fogNear
     this.fogFar.value = Math.max(fogNear + .01, fogFar)
-    for (const [index, kind] of this.activeLights.entries()) {
-      const flicker = kind === 'glow' ? 1 : 1 + Math.sin(now * 14 + index) * .16 + Math.sin(now * 7.3) * .11
-      this.lights[index].intensity = lightProfile[kind].power * flicker
+    for (const [index, profile] of this.activeLights.entries()) {
+      const flicker = profile.flicker ? 1 + Math.sin(now * 14 + index) * .16 + Math.sin(now * 7.3) * .11 : 1
+      this.lights[index].intensity = profile.power * flicker
     }
   }
 }

@@ -1,0 +1,17 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "lib": ["ES2022"],
+    "types": []
+  },
+  "files": [
+    "tools/core-check/globals.d.ts",
+    "src/game/island-simulation.ts",
+    "src/world/world.ts",
+    "src/game/player-character.ts",
+    "src/game/player-step.ts",
+    "src/game/session.ts",
+    "src/game/interaction.ts"
+  ],
+  "include": []
+}

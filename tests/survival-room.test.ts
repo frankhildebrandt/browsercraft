@@ -115,7 +115,7 @@ test('two miners get one log total and only its owner can spend it or recover it
     room.tick(.05)
   }
   expect(messages.filter(message => message.type === 'block' && message.block === Block.Air &&
-    !message.falling && message.cell.join() === target.join())).toHaveLength(1)
+    message.kind === 'edit' && message.cell.join() === target.join())).toHaveLength(1)
   room.command('a', { type: 'stop' })
   room.command('a', { type: 'craft', recipe: 0, amount: 1 })
   room.command('b', { type: 'stop' })
@@ -158,7 +158,7 @@ test('Survival placement consumes one item and leaving the menu does not clear t
   room.join('a', frank, reply => messages.push(reply), owner)
   room.input('a', { ...input, item: Block.Log, place: true })
   room.tick(.05)
-  expect(messages).toContainEqual({ type: 'block', cell: [0, 81, -2], block: Block.Boards })
+  expect(messages).toContainEqual({ type: 'block', kind: 'edit', cell: [0, 81, -2], block: Block.Boards })
   expect(room.snapshot().players?.[owner].inventory[0]).toEqual({ id: Block.Boards, count: 1 })
   room.command('a', { type: 'stop' })
   room.command('a', { type: 'move', from: 0, to: 9 })
@@ -212,7 +212,7 @@ test('holding to mine expires after an interrupted connection and offshore death
   room.join('a', frank, reply => messages.push(reply), owner)
   room.input('a', { ...input, mine: true, held: true })
   for (let tick = 0; tick < 20; tick++) room.tick(.05)
-  expect(messages.some(message => message.type === 'block' && !message.falling)).toBe(false)
+  expect(messages.some(message => message.type === 'block' && message.kind === 'edit')).toBe(false)
   // Start the offshore check from the saved health before land recovery.
   const offshore = new Room(saved)
   offshore.join('a', frank, reply => messages.push(reply), owner)

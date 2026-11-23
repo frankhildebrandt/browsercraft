@@ -1,0 +1,57 @@
+import type { Vec3 } from '../../grid'
+
+export interface PrefabPalette {
+  stone: number
+  trim: number
+  wood: number
+  beam: number
+  growth: number
+  light: number
+}
+
+export type TerrainHeight = (x: number, z: number) => number
+type AddBox = (from: Vec3, to: Vec3, block: number) => void
+type PrefabPart<Options> = (builder: PrefabBuilder, options: Options) => void
+type QuarterTurn = 0 | 1 | 2 | 3
+
+/** Draw a prefab in local coordinates while sharing its world-space voxel output. */
+export class PrefabBuilder {
+  constructor(private readonly origin: Vec3, readonly rotation: number, readonly palette: PrefabPalette,
+    protected readonly surface: TerrainHeight, private readonly addBox: AddBox) {}
+
+  /** Compose a part in this frame with an offset and an optional clockwise quarter turn. */
+  place<Options>(part: PrefabPart<Options>, at: Vec3, options: Options, turn: QuarterTurn = 0) {
+    const frame = new PrefabBuilder(this.world(...at), (this.rotation + turn) % 4, this.palette, this.surface, this.addBox)
+    part(frame, options)
+  }
+
+  private world(x: number, y: number, z: number): Vec3 {
+    const [wx, wy, wz] = this.origin
+    switch (this.rotation) {
+      case 1: return [wx - z, wy + y, wz + x]
+      case 2: return [wx - x, wy + y, wz - z]
+      case 3: return [wx + z, wy + y, wz - x]
+      default: return [wx + x, wy + y, wz + z]
+    }
+  }
+
+  cell(x: number, y: number, z: number, block: number) { this.box(x, y, z, x, y, z, block) }
+
+  box(x0: number, y0: number, z0: number, x1: number, y1: number, z1: number, block: number) {
+    this.addBox(this.world(x0, y0, z0), this.world(x1, y1, z1), block)
+  }
+
+  ground(x: number, z: number) {
+    const [wx, y, wz] = this.world(x, 0, z)
+    return this.surface(wx, wz) - y
+  }
+
+  /** Extend a local post to the terrain underneath it. */
+  post(x: number, y: number, z: number, block: number) {
+    const at = this.world(x, y, z)
+    const floor = this.surface(at[0], at[2])
+    this.addBox([at[0], Math.max(1, Math.min(floor, at[1])), at[2]], at, block)
+  }
+
+  lantern(x: number, y: number, z: number) { this.cell(x, y, z, this.palette.light) }
+}

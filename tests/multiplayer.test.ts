@@ -5,8 +5,9 @@ import type { Input, ServerMessage } from '../src/multiplayer/protocol'
 import { Block, Item } from '../src/world/blocks'
 import { GENERATOR_VERSION, MIN_Y, cellIndex } from '../src/world/grid'
 import { packBlockDelta } from '../src/world/voxel-delta'
+import { leafLitter, seedForLeaves } from '../src/world/tree-seeds'
 import { World } from '../src/world/world'
-import { FALLING_WATER } from '../src/world/water-level'
+import { FALLING_WATER, WATER_STRENGTH, flowingWater } from '../src/world/water-level'
 
 const code = 'A234567'
 const position: Input['pose'] = { position: [.5, 80, .5], yaw: 0, pitch: 0 }
@@ -26,7 +27,7 @@ test('two peers share one authoritative edit and a stale target cannot place a s
   room.input('two', input)
   room.tick(.05)
   expect(messages.filter(message => message.type === 'block')).toEqual([
-    { type: 'block', cell: [0, 81, -2], block: Block.Boards },
+    { type: 'block', kind: 'edit', cell: [0, 81, -2], block: Block.Boards },
   ])
   const restored = new Room(room.snapshot())
   const welcome = restored.join('three', { name: 'Taro', avatar: 'taro' }, () => {})
@@ -74,7 +75,7 @@ test('a player can light a shared block and the server broadcasts the burnt cell
     type: 'fire', fires: [[cellIndex(0, 81, -3), Block.Boards, 20]],
   })
   for (let tick = 0; tick < 22; tick++) room.tick(.5)
-  expect(replies).toContainEqual({ type: 'block', cell: [0, 81, -3], block: Block.Air })
+  expect(replies).toContainEqual({ type: 'block', kind: 'edit', cell: [0, 81, -3], block: Block.Air })
 })
 
 test('the multiplayer protocol rejects forged items, positions and room codes', () => {
@@ -93,7 +94,8 @@ test('room physics broadcasts falling blocks and water levels to all peers and k
   const height = 84
   const room = new Room({
     code, seed: 'Morgenbucht', generator: GENERATOR_VERSION, time: 78,
-    deltas: [packBlockDelta(cellIndex(2, height, 0), Block.Log), packBlockDelta(cellIndex(0, height, 0), Block.Water)], fires: [],
+    deltas: [packBlockDelta(cellIndex(2, height, 0), Block.Log), packBlockDelta(cellIndex(0, height, 0), Block.Water),
+      packBlockDelta(cellIndex(4, height, 0), Block.PalmLeaves)], fires: [],
   })
   const host: ServerMessage[] = []
   const guest: ServerMessage[] = []
@@ -101,15 +103,55 @@ test('room physics broadcasts falling blocks and water levels to all peers and k
   room.join('two', { name: 'Mira', avatar: 'mira' }, message => guest.push(message))
   room.tick(.1)
   for (const messages of [host, guest]) {
-    expect(messages).toContainEqual({ type: 'block', cell: [2, height - 1, 0], block: Block.Log, falling: true })
+    expect(messages).toContainEqual({ type: 'block', kind: 'gravity', cell: [2, height - 1, 0], block: Block.Log })
+    expect(messages.some(message => message.type === 'block' && message.kind === 'gravity' && message.cell[0] === 4 && message.cell[1] === height - 1 &&
+      leafLitter.get(message.block)?.seed.leaves === Block.PalmLeaves)).toBe(true)
     expect(messages).toContainEqual(expect.objectContaining({
       type: 'water', changes: expect.arrayContaining([[0, height - 1, 0, FALLING_WATER], [0, height, 0, Block.Air]]),
     }))
   }
   const welcome = room.join('three', { name: 'Taro', avatar: 'taro' }, () => {})
-  const replica = new World('replica', welcome.seed, Uint32Array.from(welcome.deltas), welcome.generator, false)
+  const replica = new World('replica', welcome.seed, welcome.deltas, welcome.generator, false)
   replica.acceptData(0, 0, replica.request(0, 0).revision, replica.terrain.generate(0, 0))
   expect(replica.read(2, height - 1, 0)).toBe(Block.Log)
+  expect(leafLitter.get(replica.read(4, height - 1, 0))?.seed.leaves).toBe(Block.PalmLeaves)
   expect(replica.voxelAt(0, height - 1, 0)).toBe(FALLING_WATER)
   expect(replica.voxelAt(0, height, 0)).toBe(Block.Air)
+})
+
+test('a connected peer receives the water moved into the cell vacated by floating ice', () => {
+  const y = 84, x = 8, z = 8
+  const basin = [[x - 1, z], [x + 1, z], [x, z - 1], [x, z + 1], [x, z]].flatMap(([bx, bz]) =>
+    Array.from({ length: bx === x && bz === z ? y - 1 : y }, (_, i) => packBlockDelta(cellIndex(bx, i + 1, bz), Block.Stone)))
+  const room = new Room({ code, seed: 'Morgenbucht', generator: GENERATOR_VERSION, time: 78, fires: [],
+    deltas: [...basin, packBlockDelta(cellIndex(x, y, z), Block.Ice), packBlockDelta(cellIndex(x, y + 1, z), Block.Water)] })
+  const messages: ServerMessage[] = []
+  room.join('one', { name: 'Frank', avatar: 'runa' }, message => messages.push(message))
+  room.tick(.1)
+
+  expect(messages).toContainEqual({ type: 'block', kind: 'gravity', cell: [x, y, z], block: Block.Air })
+  expect(messages).toContainEqual({ type: 'block', kind: 'gravity', cell: [x, y + 1, z], block: Block.Ice })
+  expect(messages).toContainEqual({ type: 'water', changes: expect.arrayContaining([[x, y, z, flowingWater(WATER_STRENGTH)]]) })
+})
+
+test('walking over shared leaf litter updates the collecting player and removes the sprite for everyone', () => {
+  const seed = 'temperate:Samenfund'
+  const species = seedForLeaves(Block.Leaves, 'temperate')!
+  const terrain = new World('measure', seed).terrain
+  const x = 8, z = 9, y = terrain.surface(x, z) + 1
+  const room = new Room({ code, seed, generator: GENERATOR_VERSION, time: 78, mode: 'collect', fires: [],
+    deltas: [packBlockDelta(cellIndex(x, y, z), species.litter + 1), packBlockDelta(cellIndex(x, y + 1, z), Block.Air)] })
+  const host: ServerMessage[] = [], guest: ServerMessage[] = []
+  const account = '1'.repeat(64)
+  room.join('one', { name: 'Frank', avatar: 'runa' }, message => host.push(message), account)
+  room.join('two', { name: 'Mira', avatar: 'mira' }, message => guest.push(message), '2'.repeat(64))
+  room.input('one', { type: 'input', pose: { position: [x + .5, y, z + .5], yaw: 0, pitch: 0 }, motion: 'Walk',
+    item: Block.Air, slot: 0, mine: false, place: false, force: false, target: null })
+  room.tick(.1)
+  room.tick(.1)
+  expect(guest).toContainEqual({ type: 'block', kind: 'pickup', cell: [x, y, z], block: Block.Air })
+  expect(host).toContainEqual(expect.objectContaining({ type: 'player', player: { inventory: expect.arrayContaining([
+    { id: species.id, count: 1 }, { id: Block.Leaves, count: 1 },
+  ]), offshore: expect.anything() } }))
+  expect(room.snapshot().players?.[account]?.inventory.filter(item => item?.id === species.id)).toEqual([{ id: species.id, count: 1 }])
 })

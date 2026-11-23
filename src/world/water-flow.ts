@@ -2,20 +2,20 @@ import { Block } from './block-ids'
 import { HEIGHT, MIN_Y, cellCoordinates, cellIndex, compareCells } from './grid'
 import type { Vec3 } from './grid'
 import { CARDINALS, FALLING_WATER, WATER_STRENGTH, flowingWater, waterStrength } from './water-level'
+import { WaterPressure } from './water-pressure'
 import type { World } from './world'
 
-const TICK = .10
+const TICK = 1 / 15
 const WORK_LIMIT = 512
-const PRESSURE_LIMIT = 512
 const NEIGHBORS: readonly Vec3[] = [...CARDINALS.map(([x, z]): Vec3 => [x, 0, z]), [0, 1, 0], [0, -1, 0]]
 
-interface Surface { cell: Vec3; volume: number; head: number }
 interface Displacement { cell: Vec3; level: number }
 
 export class WaterFlow {
   private readonly pending = new Set<number>()
   private readonly amounts = new Map<number, number>()
   private readonly falling = new Set<number>()
+  private readonly pressure = new WaterPressure((x, y, z) => this.pressureLevel(x, y, z))
   private timer = 0
   private rotation = 0
 
@@ -33,7 +33,7 @@ export class WaterFlow {
       this.timer = 0
       return false
     }
-    this.timer += dt
+    this.timer += Math.min(dt, TICK)
     if (this.timer + 1e-9 < TICK) return false
     this.timer = Math.max(0, this.timer - TICK)
     this.amounts.clear()
@@ -49,7 +49,7 @@ export class WaterFlow {
       this.pending.delete(index)
       this.move(index)
     }
-    this.equalizePools(ready)
+    this.pressure.equalize(ready, this.amounts)
     let changed = false
     for (const [index, amount] of this.amounts) {
       const cell = cellCoordinates(index)
@@ -59,56 +59,14 @@ export class WaterFlow {
     return changed
   }
 
-  /** Communicating pools can exchange volume through a saturated connection. */
-  private equalizePools(ready: readonly number[]) {
-    const visited = new Set<number>()
-    for (const index of ready) {
-      if (visited.size >= PRESSURE_LIMIT) break
-      const [x, y, z] = cellCoordinates(index)
-      if (!this.full(x, y, z) && (y <= 1 || !this.full(x, y - 1, z))) continue
-      const start = this.full(x, y, z) ? index : cellIndex(x, y - 1, z)
-      if (visited.has(start)) continue
-      visited.add(start)
-      const queue = [start]
-      let highest: Surface | undefined
-      let lowest: Surface | undefined
-      for (let cursor = 0; cursor < queue.length; cursor++) {
-        const [px, py, pz] = cellCoordinates(queue[cursor])
-        const top: Vec3 = [px, py + 1, pz]
-        if (this.passable(...top)) {
-          const volume = this.amount(...top)
-          if (volume < WATER_STRENGTH) {
-            const surface = { cell: top, volume, head: top[1] * WATER_STRENGTH + volume }
-            if (!lowest || surface.head < lowest.head) lowest = surface
-            if (!highest || surface.head > highest.head) {
-              highest = volume ? surface : { cell: [px, py, pz], volume: WATER_STRENGTH, head: surface.head }
-            }
-          }
-        }
-        for (const [dx, dy, dz] of NEIGHBORS) {
-          if (visited.size >= PRESSURE_LIMIT) break
-          const nx = px + dx, ny = py + dy, nz = pz + dz
-          if (!this.world.inBounds(nx, ny, nz) || !this.full(nx, ny, nz)) continue
-          const neighbor = cellIndex(nx, ny, nz)
-          if (visited.has(neighbor)) continue
-          visited.add(neighbor)
-          queue.push(neighbor)
-        }
-      }
-      if (!highest || !lowest) continue
-      const half = Math.floor((highest.head - lowest.head) / 2)
-      const volume = Math.min(half, highest.volume, WATER_STRENGTH - lowest.volume)
-      if (volume <= 0) continue
-      this.amounts.set(cellIndex(...lowest.cell), lowest.volume + volume)
-      this.amounts.set(cellIndex(...highest.cell), highest.volume - volume)
-    }
-  }
-
-  private full(x: number, y: number, z: number) {
-    if (this.amount(x, y, z) !== WATER_STRENGTH) return false
+  private pressureLevel(x: number, y: number, z: number) {
+    if (!this.passable(x, y, z)) return -1
     const index = cellIndex(x, y, z)
-    return !this.falling.has(index) &&
-      (this.world.voxelAt(x, y, z) !== FALLING_WATER || this.amounts.has(index))
+    if (this.falling.has(index)) return -1
+    const updated = this.amounts.get(index)
+    if (updated !== undefined) return updated
+    const voxel = this.world.voxelAt(x, y, z)
+    return voxel === FALLING_WATER ? -1 : waterStrength(voxel)
   }
 
   /** Send the available volume down first, then balance neighboring surfaces. */

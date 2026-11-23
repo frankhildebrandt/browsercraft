@@ -3,7 +3,7 @@ import {
   Group, InstancedMesh, LinearFilter, LinearMipmapLinearFilter, Mesh, MeshLambertMaterial, MeshStandardMaterial,
   PerspectiveCamera, Scene, SRGBColorSpace, Vector3, WebGLRenderer,
 } from 'three'
-import { SIZE, WIDTH, chunkOf, columnKey, localOf } from '../world/grid'
+import { SIZE, WIDTH, columnKey } from '../world/grid'
 import type { BlockReader, Vec3 } from '../world/grid'
 import type { Hit } from '../world/raycast'
 import type { SectionMesh, SurfaceMesh } from '../world/mesher'
@@ -13,11 +13,15 @@ import type { IslandMoment } from '../game/island-clock'
 import { Boat } from './boat'
 import { CampfireModels } from './campfire'
 import { DistantLights } from './distant-lights'
+import { DetailRange } from './detail-range'
 import { DistantTerrain } from './distant-terrain'
+import type { BuildOverview } from './distant-terrain'
 import { makeAtmosphere, makeSky } from './environment'
 import { FireEffects } from './fire-effects'
 import { GrassRenderer } from './grass'
 import { applyGroundRain } from './ground-rain'
+import { GroundSnow } from './ground-snow'
+import { GroundMist, groundMistStrength } from './ground-mist'
 import { HeldItem } from './held-item'
 import { animateLava } from './lava'
 import { OceanRenderer } from './ocean'
@@ -29,6 +33,7 @@ import { OVERLAY_LAYER, WATER_LAYER, WATER_PLANE, WaterReflection } from './refl
 import { SkyLighting } from './sun'
 import { atlasMipmaps, makeAtlas, makeIcons } from './textures'
 import { makeWater } from './water'
+import { SEA_WAVE_HEIGHT, seaState } from './sea-state'
 import { Precipitation } from './precipitation'
 import { clearWeather } from '../world/weather'
 import { DAY_LENGTH, skyPresets } from '../world/night-sky'
@@ -38,10 +43,14 @@ import type { LodQuality } from '../world/lod-quality'
 import { glassMaterial } from './window-glass'
 import { BlockOutline } from './block-outline'
 import { BlockCracks } from './block-cracks'
-import { hideVoxelFaces } from './hide-voxel'
 import { UnderwaterView } from './underwater'
 import { previewRange, viewRange, weatherRange } from './view-range'
 import { applyWaterLighting } from './water-caustics'
+import { applySkylight } from './skylight-material'
+import { TerrainLighting } from './terrain-lighting'
+import { applyTerrainFog } from './terrain-fog'
+import { skyExposure } from '../world/skylight'
+import { caveDaylight } from '../world/cave-daylight'
 import { fadeVoyageLand } from './voyage-fade'
 
 export type Quality = 'normal' | 'reduced'
@@ -64,6 +73,7 @@ function geometry(surface: SurfaceMesh) {
   result.setAttribute('normal', new BufferAttribute(surface.normals, 3))
   result.setAttribute('color', new BufferAttribute(surface.colors, 3, true))
   result.setAttribute('uv', new BufferAttribute(surface.uv, 2))
+  if (surface.skylight) result.setAttribute('skylight', new BufferAttribute(surface.skylight, 1, true))
   result.setIndex(new BufferAttribute(surface.indices, 1))
   result.computeBoundingSphere()
   return result
@@ -74,17 +84,23 @@ export class Renderer {
   private readonly scene = new Scene()
   private readonly camera = new PerspectiveCamera(69, 1, .055, 174)
   private readonly terrain = new Group()
+  private readonly detail = new DetailRange()
   private readonly distantTerrain: DistantTerrain
   private readonly columns = new Map<string, Group>()
+  private readonly openSeaMeshes = new Set<Mesh>()
+  private commonSea = false
   private readonly fog = new Fog(0xb7d9d4, 40, 88)
   private readonly lighting = new SkyLighting()
   private readonly atmosphere = makeAtmosphere()
   private readonly underwater = new UnderwaterView()
   private readonly sky = makeSky(this.atmosphere, this.underwater)
-  private readonly water = makeWater(this.atmosphere, this.underwater)
-  private readonly glass = glassMaterial()
-  private readonly grass = new GrassRenderer()
   private readonly precipitation = new Precipitation()
+  private readonly snow = new GroundSnow(this.precipitation.ground)
+  private readonly groundMist = new GroundMist(this.precipitation.ground, this.atmosphere.mistColor)
+  private readonly terrainLighting = new TerrainLighting()
+  private readonly water = makeWater(this.atmosphere, this.underwater, this.groundMist, this.terrainLighting, this.detail)
+  private readonly glass = glassMaterial()
+  private readonly grass = new GrassRenderer(this.groundMist, this.snow)
   private readonly groundWetness = { value: 0 }
   private readonly heldItem = new HeldItem()
   private readonly avatars = new Avatars()
@@ -117,20 +133,23 @@ export class Renderer {
   private readonly eveningGold = new Color(0xffc072)
   private readonly eveningAmber = new Color(0xae5b4b)
   private quality: Quality = 'normal'
+  private detailRadius = 64
   private fogNear = 43
   private fogFar = 74
   private previewRadius?: number
+  private presented = false
+  private backdropVisible = false
   readonly particles = new Particles()
   readonly icon: (id: number) => string
 
-  constructor(readonly canvas: HTMLCanvasElement) {
+  constructor(readonly canvas: HTMLCanvasElement, buildOverview?: BuildOverview) {
     const context = canvas.getContext('webgl2', { alpha: false, antialias: false, powerPreference: 'high-performance' })
     if (!context) throw new Error('WebGL2 ist hier nicht verfügbar. Würfelwild benötigt einen Desktopbrowser mit aktivierter Hardwarebeschleunigung.')
     this.gl = new WebGLRenderer({ canvas, context, antialias: false })
     this.gl.toneMapping = ACESFilmicToneMapping
     const atlas = makeAtlas()
     const map = texture(atlas.image)
-    this.distantTerrain = new DistantTerrain(atlas.palette, map, this.voyageVisibility)
+    this.distantTerrain = new DistantTerrain(atlas.palette, map, this.voyageVisibility, this.detail, this.snow, buildOverview)
     this.icon = makeIcons(atlas.image)
     this.ocean = new OceanRenderer(this.water, atlas.image)
     for (const surface of this.ocean.water) this.reflection.add(surface)
@@ -147,8 +166,18 @@ export class Renderer {
       animateLava(land, this.atmosphere.clock)
       applyGroundRain(land, this.precipitation.ground, this.atmosphere, this.groundWetness)
       applyWaterLighting(land, this.underwater, this.atmosphere)
+      applySkylight(land)
+      this.terrainLighting.apply(land)
+      applyTerrainFog(land, this.underwater)
+      this.groundMist.apply(land)
       fadeVoyageLand(land, this.voyageVisibility)
+      this.distantTerrain.ground.apply(land, true)
+      this.snow.apply(land, 'voxel')
     }
+    applySkylight(this.glass)
+    this.terrainLighting.apply(this.glass)
+    applyTerrainFog(this.glass, this.underwater)
+    this.groundMist.apply(this.glass)
     fadeVoyageLand(this.glass, this.voyageVisibility)
     this.camera.rotation.order = 'YXZ'
     this.camera.layers.enable(WATER_LAYER)
@@ -176,8 +205,9 @@ export class Renderer {
     const cap = detailed ? 1 : .62
     this.gl.setPixelRatio(Math.min(devicePixelRatio, cap, 1920 / width, 1080 / height))
     this.gl.setSize(width, height, false)
-    this.fogNear = Math.max(17, distance * SIZE - 21)
-    this.fogFar = distance * SIZE + 10
+    this.detailRadius = distance * SIZE
+    this.fogNear = Math.max(17, this.detailRadius - 21)
+    this.fogFar = this.detailRadius + 10
     this.camera.aspect = width / height
     this.camera.updateProjectionMatrix()
     this.gl.shadowMap.enabled = detailed
@@ -192,47 +222,60 @@ export class Renderer {
 
   setColumn(x: number, z: number, sections: readonly SectionMesh[]) {
     this.removeColumn(x, z, false)
-    this.distantTerrain.setColumn(x, z, true)
+    this.distantTerrain.setColumn(x, z, true, sections.some(section => section.openSea))
+    this.appendColumn(x, z, sections)
+  }
+
+  appendColumn(x: number, z: number, sections: readonly SectionMesh[]) {
     if (!sections.length) return
-    const column = new Group()
-    column.position.set(x * SIZE, 0, z * SIZE)
+    const key = columnKey(x, z)
+    let column = this.columns.get(key)
+    if (!column) {
+      column = new Group()
+      column.position.set(x * SIZE, 0, z * SIZE)
+      this.columns.set(key, column)
+      this.terrain.add(column)
+    }
     for (const section of sections) {
+      const layer = new Group()
+      layer.position.y = section.y
+      layer.visible = this.detail.intersects(column.position.x, section.y, column.position.z)
+      column.add(layer)
       if (section.land) {
         const mesh = new Mesh(geometry(section.land))
         this.styleLand(mesh)
         this.landMeshes.add(mesh)
-        mesh.position.y = section.y
-        column.add(mesh)
+        layer.add(mesh)
       }
       if (section.glass) {
         const pane = new Mesh(geometry(section.glass), this.glass)
-        pane.position.y = section.y
-        column.add(pane)
+        layer.add(pane)
       }
       if (section.water) {
         const surface = geometry(section.water)
         surface.setAttribute('waterDepth', new BufferAttribute(section.water.depth, 1))
         surface.setAttribute('waterFlow', new BufferAttribute(section.water.flow, 3))
+        surface.setAttribute('waterSwell', new BufferAttribute(section.water.swell, 1, true))
+        if (section.y <= WATER_PLANE && WATER_PLANE < section.y + SIZE) surface.boundingSphere!.radius += SEA_WAVE_HEIGHT
         const mesh = new Mesh(surface, this.water)
-        mesh.position.y = section.y
+        if (section.openSea) {
+          this.openSeaMeshes.add(mesh)
+          mesh.visible = !this.commonSea
+        }
         mesh.layers.set(WATER_LAYER)
         if (section.y <= WATER_PLANE && WATER_PLANE < section.y + SIZE) this.reflection.add(mesh)
-        column.add(mesh)
+        layer.add(mesh)
       }
       if (section.grass) {
         const blades = this.grass.create(section.grass)
-        blades.position.y = section.y
-        column.add(blades)
+        layer.add(blades)
       }
       if (section.campfires) {
         for (const model of this.campfires.create(section.campfires)) {
-          model.position.y = section.y
-          column.add(model)
+          layer.add(model)
         }
       }
     }
-    this.columns.set(columnKey(x, z), column)
-    this.terrain.add(column)
     column.updateMatrixWorld(true)
     this.lighting.invalidate()
   }
@@ -242,28 +285,19 @@ export class Renderer {
     const key = columnKey(x, z)
     const column = this.columns.get(key)
     if (!column) return
-    for (const child of column.children as Mesh[]) {
-      this.landMeshes.delete(child)
-      this.reflection.remove(child)
-      this.grass.remove(child)
-      if (child instanceof InstancedMesh) child.dispose()
-      else child.geometry.dispose()
+    for (const layer of column.children) {
+      for (const child of layer.children as Mesh[]) {
+        this.landMeshes.delete(child)
+        this.openSeaMeshes.delete(child)
+        this.reflection.remove(child)
+        this.grass.remove(child)
+        if (child instanceof InstancedMesh) child.dispose()
+        else child.geometry.dispose()
+      }
     }
     this.terrain.remove(column)
     this.columns.delete(key)
     this.lighting.invalidate()
-  }
-
-  hideBrokenCell([x, y, z]: Vec3) {
-    const column = this.columns.get(columnKey(chunkOf(x), chunkOf(z)))
-    if (!column) return
-    const base = chunkOf(y) * SIZE
-    const cell: Vec3 = [localOf(x), localOf(y), localOf(z)]
-    for (const child of column.children) {
-      if (child.position.y !== base || !(child instanceof Mesh)) continue
-      if (child instanceof InstancedMesh) this.campfires.hide(child, cell)
-      else hideVoxelFaces(child.geometry, cell)
-    }
   }
 
   mark(target?: Pick<Hit, 'cell' | 'block'>, place?: { cell: Vec3; block: number; allowed: boolean }, read?: BlockReader, mining = 0) {
@@ -280,16 +314,21 @@ export class Renderer {
   resetHeldItem() { this.heldItem.reset() }
 
   renderHeldItem(id: number, avatar: Avatar, now: number) {
-    this.heldItem.render(this.gl, id, avatar, this.camera.aspect, now, this.atmosphere.daylight.value, this.underwater.active.value)
+    const local = this.fire.illuminationAt(this.camera.position)
+    this.heldItem.render(this.gl, id, avatar, this.camera.aspect, now, this.atmosphere.daylight.value,
+      this.underwater.active.value, Math.min(1, this.underwater.skyOpen.value + local))
   }
 
   updateFireSources(world: World, fire: Fires) {
-    this.fire.update(fire.sources())
+    const sources = fire.sources()
+    this.fire.update(sources)
+    this.terrainLighting.setSources(world, sources)
     this.distantLights.update(world, fire)
   }
 
   clearFireSources() {
     this.fire.update([])
+    this.terrainLighting.setSources()
     this.distantLights.clear()
   }
 
@@ -303,10 +342,14 @@ export class Renderer {
 
   setIsland(world?: World, previewRadius?: number) {
     this.previewRadius = previewRadius
+    this.presented = !world
+    this.backdropVisible = false
     this.distantTerrain.setSource(world)
   }
 
   get islandPrepared() { return !this.distantTerrain.preparing }
+  get islandPresented() { return this.presented }
+  get hasIslandBackdrop() { return this.backdropVisible }
 
   setLodQuality(quality: LodQuality) { this.distantTerrain.setQuality(quality) }
 
@@ -326,7 +369,7 @@ export class Renderer {
   }
 
   render(eye: Vec3, yaw: number, pitch: number, time: number, animation: number, submerged: boolean,
-    elapsed = 0, weather: WeatherFrame = clearWeather, world?: World, environment?: IslandMoment) {
+    elapsed = 0, weather: WeatherFrame = clearWeather, world?: World, environment?: IslandMoment, lightFocus = eye) {
     const effectsTime = environment?.weatherTime ?? animation
     const [windEast, windSouth] = environment?.windTravel ?? [weather.east * animation, weather.south * animation]
     const angle = time / DAY_LENGTH * Math.PI * 2
@@ -344,6 +387,16 @@ export class Renderer {
     const seaFrame = this.voyage?.seaFrame
     if (seaFrame) this.water.uniforms.seaFrameOffset.value.set(...seaFrame.offset)
     this.water.uniforms.seaFrameBlend.value = seaFrame?.blend ?? 0
+    const sea = seaState(weather, effectsTime)
+    const water = this.water.uniforms
+    water.seaDirection.value.set(...sea.direction)
+    water.seaPhase.value.set(...sea.phase)
+    water.seaSwell.value = sea.swell
+    water.seaChop.value = sea.chop
+    water.seaFoaminess.value = sea.foam
+    water.seaStorm.value = sea.storm
+    // Above the surface, the nearest wave crest has to hide the waves behind it.
+    this.water.depthWrite = sea.swell > 0 && !submerged
     this.direction.applyAxisAngle(this.up, turn)
     air.topColor.value.copy(this.nightTop).lerp(this.dayTop, daylight)
     air.horizon.value.copy(this.nightHorizon).lerp(this.dayHorizon, daylight).lerp(this.dawnHorizon, dusk)
@@ -370,6 +423,7 @@ export class Renderer {
     air.cloudDrift.value.set(windEast * .065, windSouth * .065)
     air.rainfall.value = weather.rain
     this.groundWetness.value = world && !submerged ? weather.wetness : 0
+    this.snow.cover.value = world && !submerged ? weather.snowCover : 0
     air.starLight.value = sky.stars
     air.skyEffect.value = skyPresets[sky.effect].code
     air.skyStrength.value = sky.strength
@@ -378,13 +432,18 @@ export class Renderer {
     air.skyVariant.value = sky.variant
     air.moonPhase.value = sky.moonPhase
     const directSun = Math.max(0, this.direction.y) * (1 - weather.cloud * .86)
-    this.underwater.update(eye, submerged, daylight, directSun, world)
+    const x = Math.floor(eye[0]), y = eye[1], z = Math.floor(eye[2])
+    const column = world?.skyColumn(x, z)
+    const exposure = this.voyage || !world || !column ? 1 :
+      skyExposure(column, y) || caveDaylight(world.voxelAt, world.skyColumn, x, y, z)
+    this.underwater.update(eye, submerged, daylight, directSun, exposure, world)
     this.fog.color.copy(submerged ? this.underwater.haze : air.mistColor.value)
     this.scene.background = submerged ? this.fog.color : null
     const extended = this.distantTerrain.ready && !submerged
     const waterDepth = submerged ? this.underwater.depth.value : undefined
     const range = this.previewRadius === undefined
-      ? viewRange(this.fogNear, this.fogFar, fog, waterDepth, extended ? world?.width ?? WIDTH : undefined)
+      ? viewRange(this.fogNear, this.fogFar, fog, waterDepth, extended ? world?.width ?? WIDTH : undefined,
+        Math.max(0, y - WATER_PLANE) * Math.max(0, -Math.sin(pitch)), world?.depth)
       : previewRange(this.previewRadius, this.camera.aspect, this.camera.fov, fog)
     const land = this.voyage?.land ?? 1
     this.voyageVisibility.value = land
@@ -394,7 +453,6 @@ export class Renderer {
     this.water.uniforms.fogNear.value = this.fog.near
     this.water.uniforms.fogFar.value = this.fog.far
     this.water.uniforms.fogColor.value.copy(this.fog.color)
-    this.water.uniforms.coastMapWidth.value = world?.width ?? WIDTH
     const clip = this.voyage ? Math.max(range.clip, 1024) : range.clip
     if (clip !== this.camera.far) {
       this.camera.far = clip
@@ -402,17 +460,29 @@ export class Renderer {
     }
     this.terrain.visible = land > 0
     this.distantTerrain.object.visible = extended && this.terrain.visible
-    this.distantTerrain.updateConstructions(animation, eye)
-    this.water.uniforms.useCoastDepth.value = this.distantTerrain.object.visible
+    const rangeChanged = this.detail.update(eye, this.detailRadius, this.distantTerrain.object.visible)
+    if (rangeChanged) {
+      for (const column of this.columns.values()) {
+        for (const layer of column.children) {
+          layer.visible = this.detail.intersects(column.position.x, layer.position.y, column.position.z)
+        }
+      }
+    }
+    this.distantTerrain.update(animation, eye, this.distantTerrain.object.visible, rangeChanged)
+    if (this.commonSea !== this.distantTerrain.object.visible) {
+      this.commonSea = this.distantTerrain.object.visible
+      for (const mesh of this.openSeaMeshes) mesh.visible = !this.commonSea
+    }
+    this.water.uniforms.useCoastDepth.value = this.commonSea
+    this.water.uniforms.islandSize.value = this.distantTerrain.projection.islandSize.value
+    this.water.uniforms.islandOrigin.value = this.distantTerrain.projection.islandOrigin.value
+    this.water.uniforms.coastUvScale.value = this.distantTerrain.coastUvScale.value
     this.water.uniforms.coastDepth.value = this.distantTerrain.coastDepth
-    this.water.uniforms.chunkCoverage.value = this.distantTerrain.chunkMask
+    this.water.uniforms.chunkCoverage.value = this.distantTerrain.waterMask
     this.camera.position.set(...eye)
     this.camera.rotation.set(pitch, yaw, 0)
     this.camera.updateMatrixWorld()
-    const projection = this.camera.projectionMatrix.elements
-    this.water.uniforms.waterViewport.value.set(this.canvas.width, this.canvas.height)
-    this.water.uniforms.waterProjection.value.set(projection[0], projection[5])
-    this.boat.update(this.voyage?.boat, animation)
+    this.boat.update(this.voyage?.boat, animation, sea, eye, seaFrame)
     if (this.voyage) {
       const { avatar, rider } = this.voyage
       if (rider) this.avatars.setLocal(rider.visible ? { avatar, pose: rider.pose, motion: rider.motion, strike: 0 } : undefined)
@@ -421,22 +491,30 @@ export class Renderer {
     this.avatars.update(elapsed, this.camera.position)
     const pixelScale = this.canvas.height * this.camera.projectionMatrix.elements[5] * .5
     this.distantLights.animate(effectsTime, pixelScale, daylight, this.fog.near, this.fog.far, land)
-    this.fire.animate(effectsTime, pixelScale, this.camera, range.localNear, range.localFar, this.quality === 'normal')
+    const lightX = Math.floor(lightFocus[0]), lightZ = Math.floor(lightFocus[2])
+    const lightRoof = lightX === x && lightZ === z ? column?.roof : world?.skyColumn(lightX, lightZ).roof
+    this.fire.animate(effectsTime, pixelScale, this.camera, range.localNear, range.localFar, this.quality === 'normal',
+      lightRoof !== undefined && lightFocus[1] < lightRoof ? world?.read : undefined, lightFocus)
+    this.terrainLighting.prepare(world, lightFocus)
     this.ocean.update(this.camera.position, this.terrain.visible ? this.columns.values() : [],
-      extended || this.voyage ? clip + SIZE : undefined, this.distantTerrain.object.visible)
+      extended || this.voyage ? clip + SIZE : undefined, this.distantTerrain.object.visible, sea.swell > 0)
     this.grass.update(this.camera.position, effectsTime, daylight, this.quality === 'normal', weather.east, weather.south)
+    const groundMist = world && !submerged ? groundMistStrength(weather.fog) : 0
+    this.groundMist.update(groundMist, windEast, windSouth, this.quality === 'normal')
     this.precipitation.update(this.camera.position, effectsTime, animation, windEast, windSouth,
-      weather, daylight, this.quality === 'normal', submerged, world)
+      weather, daylight, this.quality === 'normal', submerged, world, groundMist > .01)
     this.sky.position.copy(this.camera.position)
     const updateShadow = this.lighting.update(this.camera, this.direction, daylight, animation, weather.cloud, weather.flash)
     const light = this.lighting.sun
-    const reflection = submerged || (light.castShadow && !light.shadow.map)
+    const reflection = submerged || exposure === 0 || (light.castShadow && !light.shadow.map)
       ? null : this.reflection.capture(this.gl, this.scene, this.camera, this.sky, animation)
     this.water.uniforms.reflection.value = reflection
     this.water.uniforms.useReflection.value = Boolean(reflection)
     this.water.uniforms.reflectionMatrix.value.copy(this.reflection.matrix)
     this.gl.shadowMap.needsUpdate = updateShadow
     this.gl.render(this.scene, this.camera)
+    this.presented ||= this.islandPrepared
+    this.backdropVisible = this.distantTerrain.object.visible && exposure > 0
   }
 
   private styleLand(mesh: Mesh) {

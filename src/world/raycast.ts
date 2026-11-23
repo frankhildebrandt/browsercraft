@@ -1,12 +1,11 @@
 import { Block } from './block-ids'
 import { blocks } from '../blocks/catalog'
 import { blockShapes } from './collision-shape'
-import type { Box } from './construction'
+import type { Box } from '../blocks/geometry'
 import { UNKNOWN } from './grid'
 import type { BlockReader, Vec3 } from './grid'
 import { isWater } from './water-level'
 import { architectureStates } from './architecture-blocks'
-import { intersectRoof } from './roof-shape'
 
 export const REACH = 6
 export interface Hit { block: number; cell: Vec3; face: Vec3; adjacent: Vec3; distance: number; height: number }
@@ -50,10 +49,10 @@ export function raycast(origin: Vec3, direction: Vec3, read: BlockReader, reach 
     if (block === UNKNOWN) return null
     if (blocks[block]?.target || (targetWater && isWater(block))) {
       const state = architectureStates.get(block)
-      const roof = state?.block.form === 'roof'
-      const shapes = roof ? undefined : blockShapes(block, cell, read, true)
-      let target: { distance: number; axis: number; slope?: boolean } | undefined = roof
-        ? intersectRoof(state.direction, cell, origin, delta, distance, Math.min(reach, ...next), entry)
+      const slope = state?.block.design.slope
+      const shapes = slope ? undefined : blockShapes(block, cell, read, true)
+      let target: { distance: number; axis: number; slope?: boolean } | undefined = slope
+        ? slope.intersect(state.direction, cell, origin, delta, distance, Math.min(reach, ...next), entry)
         : shapes ? undefined : { distance, axis: entry }
       for (const shape of shapes ?? []) {
         const hit = intersectBox(origin, delta, cell, shape, distance, reach)

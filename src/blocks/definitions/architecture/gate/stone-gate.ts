@@ -1,4 +1,5 @@
 import { Block } from '../../../../world/block-ids'
 import { ArchitecturalBlock } from '../../../families/architectural-block'
+import { gateForm } from './oak-gate'
 
-export default new ArchitecturalBlock(Block.StoneGate, 'Steinzauntor', '#8a989d', 'gate', Block.CutStone)
+export default new ArchitecturalBlock(Block.StoneGate, 'Steinzauntor', '#8a989d', gateForm, Block.CutStone)

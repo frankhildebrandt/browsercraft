@@ -1,5 +1,5 @@
 import { blocks } from '../../blocks/catalog'
-import { architectureDirections, architectureStates, Slab } from '../architecture-blocks'
+import { architectureStates } from '../architecture-blocks'
 import { AREA, SIZE } from '../grid'
 import type { BlockReader } from '../grid'
 import { FACES } from './surface-buffer'
@@ -7,18 +7,15 @@ import { FACES } from './surface-buffer'
 const OCCLUDES = Uint8Array.from(blocks, block => Number(block?.occludes ?? false))
 const partial = new Uint8Array(blocks.length)
 for (const [id, { block }] of architectureStates) {
-  if (block.form === 'slab' || block.form === 'roof') partial[id] = 1
+  if (block.design.coversFace) partial[id] = 1
 }
 
 /** Return whether the neighbor fills the entire boundary in the given direction. */
-export function hidesFace(neighbor: number, [dx, dy, dz]: number[]) {
+export function hidesFace(neighbor: number, normal: readonly number[]) {
   if (OCCLUDES[neighbor]) return true
   if (!partial[neighbor]) return false
-  const state = architectureStates.get(neighbor)
-  if (state?.block.form === 'slab') return dy !== 0 && state.direction === (dy > 0 ? Slab.Lower : Slab.Upper)
-  if (state?.block.form !== 'roof') return false
-  const [rx, rz] = architectureDirections[state.direction]
-  return dy > 0 || (dy === 0 && dx === -rx && dz === -rz)
+  const state = architectureStates.get(neighbor)!
+  return state.block.design.coversFace!(state.direction, normal)
 }
 
 export function boundaryFaces(x: number, y: number, z: number) {

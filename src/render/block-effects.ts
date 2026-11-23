@@ -1,8 +1,8 @@
 import { blocks } from '../blocks/catalog'
 import type { Sound } from '../game/audio'
 import type { Session } from '../game/session'
-import type { ServerMessage } from '../multiplayer/protocol'
 import { toggledGate } from '../world/architecture-blocks'
+import type { BlockChange } from '../world/block-change'
 import { Block } from '../world/block-ids'
 import { doorStates } from '../world/construction'
 import { sameCell } from '../world/grid'
@@ -10,35 +10,24 @@ import type { Vec3 } from '../world/grid'
 import type { Hit } from '../world/raycast'
 import type { Renderer } from './renderer'
 
-type BlockChange = Extract<ServerMessage, { type: 'block' }>
-
 export class BlockEffects {
-  constructor(private readonly renderer: Renderer, private readonly audio: Sound) {}
+  constructor(private readonly renderer: Pick<Renderer, 'particles'>, private readonly audio: Pick<Sound, 'play'>) {}
 
   local(session: Session, cell: Vec3, face: Vec3, id: number, placed: boolean, hit: Hit | null) {
-    if (!placed) {
-      this.renderer.hideBrokenCell(cell)
-      const door = doorStates[id]
-      if (door) {
-        const [x, y, z] = cell
-        const other: Vec3 = [x, y + (door.upper ? -1 : 1), z]
-        if (session.world.read(...other) === Block.Air) this.renderer.hideBrokenCell(other)
-      }
-    }
     this.renderer.particles.burst(cell, face, blocks[id].color, placed,
       !placed && hit ? this.impactPoint(session, hit) : undefined)
     this.audio.play(placed ? 'place' : 'mine')
   }
 
   remote(session: Session, change: BlockChange, previous: number, hit: Hit | null, playing: boolean) {
-    const { cell, block, falling, driftFrom } = change
-    if (playing && driftFrom) this.drift(session, driftFrom, cell, block)
+    const { cell, block } = change
+    if (change.kind === 'gravity' && playing && change.driftFrom) this.drift(session, change.driftFrom, cell, block)
+    if (change.kind !== 'edit') return
     const placed = block !== Block.Air
-    if (!placed && !falling) this.renderer.hideBrokenCell(cell)
     const [x, y, z] = session.player.eye
     const material = placed ? block : previous
     const color = blocks[material]?.color
-    if (falling || doorStates[material]?.upper || !color || Math.hypot(x - cell[0], y - cell[1], z - cell[2]) >= 9) return
+    if (doorStates[material]?.upper || !color || Math.hypot(x - cell[0], y - cell[1], z - cell[2]) >= 9) return
     const toggled = (doorStates[previous] && doorStates[block]) || toggledGate(previous) === block
     if (!toggled) {
       const aimed = !placed && hit && hit.block === previous && sameCell(hit.cell, cell)
@@ -50,7 +39,6 @@ export class BlockEffects {
   drift(session: Session, from: Vec3, to: Vec3, block: number) {
     const [x, y, z] = session.player.pose.position
     if (Math.hypot(from[0] - x, from[1] - y, from[2] - z) > 24) return
-    this.renderer.hideBrokenCell(from)
     this.renderer.particles.burst(from, [to[0] - from[0], 0, to[2] - from[2]], blocks[block].color, true)
   }
 

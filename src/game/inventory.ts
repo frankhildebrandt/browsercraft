@@ -14,9 +14,15 @@ export function stackLimit(id: number): number {
 }
 
 export function validSlots(value: unknown): value is Slots {
-  return Array.isArray(value) && value.length === INVENTORY_SIZE && Array.from(value).every(stack =>
-    stack === null || (stack && Number.isInteger(stack.id) && stack.id !== Block.Water && itemInfo(stack.id) &&
-      Number.isInteger(stack.count) && stack.count >= 1 && stack.count <= stackLimit(stack.id)))
+  return Array.isArray(value) && value.length === INVENTORY_SIZE && Array.from(value).every(validSlot)
+}
+
+export function validSlot(value: unknown): value is Stack | null {
+  if (value === null) return true
+  if (!value || typeof value !== 'object') return false
+  const { id, count } = value as Partial<Stack>
+  return typeof id === 'number' && Number.isInteger(id) && id !== Block.Water && Boolean(itemInfo(id)) &&
+    typeof count === 'number' && Number.isInteger(count) && count >= 1 && count <= stackLimit(id)
 }
 
 function stackInto(slots: Slots, { id, count }: Stack): boolean {
@@ -92,12 +98,12 @@ export class Inventory {
   }
 
   /** Evaluate the complete exchange after ingredients release their slots. */
-  plan(ingredients: readonly Stack[], output: Stack): Slots | null {
+  plan(ingredients: readonly Stack[], output: Stack, ...additionalOutputs: Stack[]): Slots | null {
     const slots = this.snapshot()
     for (const ingredient of ingredients) {
       if (!takeFrom(slots, ingredient)) return null
     }
-    return stackInto(slots, output) ? slots : null
+    return stackInto(slots, output) && additionalOutputs.every(stack => stackInto(slots, stack)) ? slots : null
   }
 
   exchange(ingredients: readonly Stack[], output: Stack): boolean {

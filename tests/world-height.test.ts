@@ -117,6 +117,6 @@ test.each(['Lotsenholm', 'Hochgrat', 'Abendfelsen'])('new alpine peaks rise abov
   expect(peak.y).toBeGreaterThan(SURFACE_HEIGHT)
   expect(HEIGHT - 1 - peak.y).toBeGreaterThanOrEqual(63)
   const data = terrain.generate(chunkOf(peak.x), chunkOf(peak.z))
-  expect(data[columnIndex(localOf(peak.x), peak.y, localOf(peak.z))]).toBe(Block.Snow)
+  expect([Block.Snow, Block.SnowyGranite]).toContain(data[columnIndex(localOf(peak.x), peak.y, localOf(peak.z))])
   expect(startPose(new World('alps', seed)).pitch).toBeGreaterThan(0)
 })

@@ -1,7 +1,10 @@
 import { Block } from './block-ids'
+import { aquaticBiomes } from './aquatic-biomes'
 import { expandedBiomes } from './expanded-biomes'
-import { BIOME_GENERATOR_VERSION, GEOLOGY_GENERATOR_VERSION, LARGE_ISLAND_GENERATOR_VERSION } from './grid'
+import { BIOME_GENERATOR_VERSION, FLORA_GENERATOR_VERSION, GEOLOGY_GENERATOR_VERSION, LARGE_ISLAND_GENERATOR_VERSION,
+  MOUNTAIN_GENERATOR_VERSION } from './grid'
 import { hashAt, seedHash } from './noise'
+import { mountainBiomes } from './mountain-biomes'
 import type { TreeKind } from './tree-crowns'
 
 export interface Biome {
@@ -42,13 +45,16 @@ const legacyBiomes = {
     tree: 'palm', leaves: Block.PalmLeaves, density: .49, treeHeight: 5 },
 } as const satisfies Record<string, Biome>
 
-export const biomes = { ...legacyBiomes, ...expandedBiomes }
+const establishedBiomes = { ...legacyBiomes, ...expandedBiomes }
+export const biomes = { ...establishedBiomes, ...aquaticBiomes, ...mountainBiomes }
 export type LegacyBiomeId = keyof typeof legacyBiomes
 export type BiomeId = keyof typeof biomes
 export type IslandBiome = BiomeId | 'temperate'
 export const validBiome = (value: unknown): value is BiomeId => typeof value === 'string' && Object.hasOwn(biomes, value)
 export const validIslandBiome = (value: unknown): value is IslandBiome => value === 'temperate' || validBiome(value)
-const ids = Object.keys(biomes) as BiomeId[]
+const ids = Object.keys(establishedBiomes) as BiomeId[]
+const aquaticIds = Object.keys(aquaticBiomes) as BiomeId[]
+const mountainIds = Object.keys(mountainBiomes) as BiomeId[]
 const legacyIds = Object.keys(legacyBiomes) as LegacyBiomeId[]
 
 export function islandBiome(seed: string, generator: number): IslandBiome {
@@ -57,7 +63,20 @@ export function islandBiome(seed: string, generator: number): IslandBiome {
   const prefix = separator < 0 ? '' : seed.slice(0, separator).toLowerCase()
   if (generator >= LARGE_ISLAND_GENERATOR_VERSION && prefix === 'temperate') return 'temperate'
   const pool: readonly BiomeId[] = generator < GEOLOGY_GENERATOR_VERSION ? legacyIds : ids
-  return pool.find(id => id === prefix) ?? pool[Math.floor(hashAt(0, 253, 0, seedHash(seed)) * pool.length)]
+  const hash = seedHash(seed)
+  const named = pool.find(id => id === prefix)
+  if (named) return named
+  if (generator >= MOUNTAIN_GENERATOR_VERSION) {
+    const namedMountain = mountainIds.find(id => id === prefix)
+    if (namedMountain) return namedMountain
+  }
+  if (generator >= FLORA_GENERATOR_VERSION) {
+    if (aquaticIds.includes(prefix as BiomeId)) return prefix as BiomeId
+    const roll = hashAt(0, 255, 0, hash)
+    if (roll < .16) return aquaticIds[Math.floor(roll * aquaticIds.length / .16)]
+    if (generator >= MOUNTAIN_GENERATOR_VERSION && roll < .32) return mountainIds[Math.floor((roll - .16) * mountainIds.length / .16)]
+  }
+  return pool[Math.floor(hashAt(0, 253, 0, hash) * pool.length)]
 }
 
 export const biomeName = (id: IslandBiome) => id === 'temperate' ? 'Gemäßigte Insel' : biomes[id].name

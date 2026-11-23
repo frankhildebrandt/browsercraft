@@ -7,6 +7,7 @@ import { bark, lantern, planks, rings } from './wood'
 import { noise, tint } from './pattern'
 import { biomeSurfaces } from './biome-surfaces'
 import { forageSurfaces } from './forage-surfaces'
+import { treeSpriteSurfaces } from './tree-sprite-surfaces'
 import { geologySurfaces } from './geology-surfaces'
 import { furnaceSurface } from './furnace'
 import { constructionSurfaces } from './construction'
@@ -18,6 +19,7 @@ export function makeSurfaces(): Record<number, Surface> {
   return {
     ...biomeSurfaces(),
     ...forageSurfaces(),
+    ...treeSpriteSurfaces(),
     ...geologySurfaces(),
     ...constructionSurfaces(),
     ...decorationSurfaces(),

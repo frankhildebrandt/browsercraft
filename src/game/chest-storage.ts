@@ -11,23 +11,27 @@ export type ChestRecord = [index: number, slots: Slots]
 export interface ChestView { cell: Vec3; slots: Slots }
 export const TRANSFER_SLOTS = INVENTORY_SIZE * 2
 
-export function validChests(value: unknown, deltas: Iterable<number>, width?: number): value is ChestRecord[] {
+export function validChests(value: unknown, deltas: Iterable<number>, width?: number, depth = width,
+  validGenerated?: (indices: ReadonlySet<number>) => boolean): value is ChestRecord[] {
   if (!Array.isArray(value)) return false
   const keys = new Set<number>()
   for (const entry of value) {
-    if (!Array.isArray(entry) || entry.length !== 2 || !validCellIndex(entry[0], width) ||
+    if (!Array.isArray(entry) || entry.length !== 2 || !validCellIndex(entry[0], width, depth) ||
       keys.has(entry[0]) || !validSlots(entry[1]) || !entry[1].some(Boolean)) return false
     keys.add(entry[0])
   }
   if (!keys.size) return true
-  const present = new Set<number>()
+  const edited = new Map<number, boolean>()
   for (const packed of deltas) {
     const { kind, index, id } = unpackDelta(packed)
     if (kind === 'flow' || !keys.has(index)) continue
-    if (isChest(id)) present.add(index)
-    else present.delete(index)
+    edited.set(index, isChest(id))
   }
-  return present.size === keys.size
+  for (const [index, chest] of edited) {
+    if (!chest) return false
+    keys.delete(index)
+  }
+  return keys.size === 0 || (validGenerated?.(keys) ?? false)
 }
 
 export class ChestStorage {

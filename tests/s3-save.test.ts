@@ -1,4 +1,4 @@
-import { mkdtempSync, rmSync } from 'node:fs'
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, expect, test } from 'vitest'
@@ -7,7 +7,8 @@ import { RoomStore } from '../server/room-store'
 import type { SaveObjects } from '../server/save-files'
 import type { RoomRecord } from '../src/multiplayer/protocol'
 import { Block } from '../src/world/blocks'
-import { GENERATOR_VERSION, cellIndex } from '../src/world/grid'
+import { GENERATOR_VERSION, REGIONAL_ISLANDS_VERSION, SNOW_MINERALS_VERSION, cellIndex } from '../src/world/grid'
+import { packBlockDelta } from '../src/world/voxel-delta'
 
 const directories: string[] = []
 const account = 'a'.repeat(64)
@@ -132,10 +133,10 @@ test('refuses to overwrite distinct pre-existing local and S3 worlds with the sa
   expect(restored.read(record.code)?.time).toBe(78)
 })
 
-test('startup resets obsolete islands and character inventory once while preserving map links and WatchYT profiles', async () => {
+test.each([REGIONAL_ISLANDS_VERSION, SNOW_MINERALS_VERSION])('startup resets generator %d once and preserves map links and WatchYT profiles', async generator => {
   const bucket = new Bucket()
   const key = record.code + '.json'
-  const original = { ...record, generator: GENERATOR_VERSION - 1, islandRevision: 4, width: 768, shape: 'atoll',
+  const original = { ...record, generator, islandRevision: 4, width: 2048, depth: 1024, shape: 'atoll',
     location: { cell: [1, -2], position: [309, -412], parent: 'B234567' }, format: 1 }
   await bucket.write(key, JSON.stringify(original))
   await bucket.write('profiles/' + account + '.json', JSON.stringify({ avatar: 'mira', code: record.code }))
@@ -143,7 +144,7 @@ test('startup resets obsolete islands and character inventory once while preserv
   await store.open()
   const current = store.read(record.code)!
   expect(current).toMatchObject({
-    generator: GENERATOR_VERSION, islandRevision: 5, width: 768, shape: 'atoll',
+    generator: GENERATOR_VERSION, islandRevision: 5, width: 2048, depth: 1024, shape: 'atoll',
     location: original.location, seed: original.seed, island: original.island, deltas: [], fires: [], chests: [],
   })
   expect(current.positions).toBeUndefined()
@@ -157,4 +158,42 @@ test('startup resets obsolete islands and character inventory once while preserv
   const restarted = new RoomStore(directory(), bucket)
   await restarted.open()
   expect(restarted.read(record.code)).toEqual(current)
+})
+
+test.each(['disk', 'S3'] as const)('recovers a damaged %s island once and retains healthy islands and character slots', async backend => {
+  const bucket = backend === 'S3' ? new Bucket() : undefined
+  const path = directory()
+  const put = async (key: string, value: unknown) => {
+    const body = JSON.stringify(value)
+    if (bucket) await bucket.write(key, body)
+    else writeFileSync(join(path, key), body)
+  }
+  const otherCode = 'B234567'
+  const link = { cell: [1, -2], parent: otherCode }
+  const progress = record.players![account]
+  const inventory = progress.inventory.slice()
+  inventory[1] = { id: 65535, count: 1 }
+  await put(record.code + '.json', { ...record, format: 1, islandRevision: 7, width: 512, shape: 'oval', location: link,
+    players: { [account]: { ...progress, inventory } }, deltas: [...record.deltas, packBlockDelta(cellIndex(1, 32, 1), 65535)] })
+  await put(otherCode + '.json', { ...record, code: otherCode, format: 1, island: 'Nebeninsel' })
+  const store = new RoomStore(path, bucket)
+  await store.open()
+  const restored = store.read(record.code)!
+  expect(store.wasRecovered(record.code)).toBe(true)
+  expect(store.wasRecovered(otherCode)).toBe(false)
+  expect(restored).toMatchObject({ seed: record.seed, island: 'Lotsenholm', location: link, width: 512, shape: 'oval',
+    islandRevision: 8, deltas: [], fires: [], chests: [], players: record.players })
+  expect(restored.positions).toBeUndefined()
+  const room = new Room(restored, store.wasRecovered(record.code))
+  const welcome = room.join('test', { name: 'Mira', avatar: 'mira' }, () => {}, account,
+    { resume: record.positions![account], islandRevision: 7, rememberPosition: true })
+  expect(welcome.recovered).toBe(true)
+  expect(welcome.pose).not.toEqual(record.positions![account])
+  expect(room.departure('test').avatar).toBe('mira')
+  expect(store.read(otherCode)?.deltas).toEqual(record.deltas)
+
+  const restarted = new RoomStore(bucket ? directory() : path, bucket)
+  await restarted.open()
+  expect(restarted.read(record.code)?.islandRevision).toBe(8)
+  expect(restarted.wasRecovered(record.code)).toBe(false)
 })

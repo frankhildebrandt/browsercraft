@@ -22,6 +22,9 @@ const forms: Record<Exclude<IslandBiome, 'alpen'>, readonly Form[]> = {
   ebenholzdschungel: tropical, basaltwueste: volcanic, aschelande: volcanic, salzpfanne: ['lagoons', 'mesas', 'dunes'],
   gipsduenen: dry, marmorkarst: highlands, kupfercanyon: ['ravines', 'mesas', 'terraces'],
   smaragdtal: highlands, frostfjord: cold, kristallhochland: ['terraces', 'karst', 'fjords'],
+  mondseen: ['terraces', 'lagoons', 'hills'], leuchtmoor: wetlands,
+  kelpkueste: ['fjords', 'hills', 'terraces'], perlenlagune: ['lagoons', 'karst', 'lagoons'],
+  koenigsgipfel: woods, kreidebruch: ['terraces', 'hills'], tafelkrone: ['ravines', 'terraces'],
 }
 
 export class BiomeVariation {

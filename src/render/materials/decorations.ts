@@ -2,16 +2,17 @@ import { Block } from '../../world/block-ids'
 import { decorativeBlocks } from '../../world/decorations'
 import type { DecorationPattern } from '../../world/decorations'
 import { decorativeTile } from '../../world/tiles'
+import { expeditionFinishes } from './expedition-finishes'
+import type { DecorationFace, DecorationFinish } from './expedition-finishes'
+import { floraFinishes } from './flora-finishes'
 import { cells, field, fraction, hexColor, noise, shade, tint } from './pattern'
 import type { RGB, Sample } from './pattern'
 import { paint } from './surface'
 import type { Surface } from './surface'
 
-interface Face { u: number; v: number; id: number; color: RGB; edge: number }
-type Finish = (face: Face) => Sample
 const seam = (x: number) => Math.min(fraction(x), 1 - fraction(x))
 
-function masonry({ u, v, id, color }: Face, rows: number, wide: boolean): Sample {
+function masonry({ u, v, id, color }: DecorationFace, rows: number, wide: boolean): Sample {
   const row = Math.floor(v * rows)
   const joint = Math.min(seam(u * (wide && row % 2 ? 3 : 2) + row * .5), seam(v * rows))
   const warmth = (noise(u, v, 4, id * 3) - .5) * 25
@@ -23,7 +24,9 @@ function timber(u: number, v: number, id: number, color: RGB): RGB {
   return shade(color, (field(u, v, 9, 74, id) - .5) * 29 + Math.sin(v * 211 + noise(u, v, 8, id) * 2) * 4)
 }
 
-const finishes: Record<DecorationPattern, Finish> = {
+const finishes: Record<DecorationPattern, DecorationFinish> = {
+  ...expeditionFinishes,
+  ...floraFinishes,
   brick: face => masonry(face, 3, false),
   ashlar: face => masonry(face, 2, true),
   tiles: ({ u, v, color }) => {
@@ -153,12 +156,16 @@ const finishes: Record<DecorationPattern, Finish> = {
 
 export function decorationSurfaces(): Record<number, Surface> {
   const textures: Record<number, Surface> = {}
-  for (const { id, color, pattern, top } of decorativeBlocks) {
+  for (const { id, color, pattern, top, light } of decorativeBlocks) {
     const base = hexColor(color)
-    const surface = (name: DecorationPattern) => paint((u, v) => {
-      const grit = (noise(u, v, 66, id) - .5) * 14 + (noise(u, v, 7, id + 37) - .5) * 22
-      return finishes[name]({ u, v, id, color: shade(base, grit), edge: Math.min(u, v, 1 - u, 1 - v) })
-    })
+    const surface = (name: DecorationPattern) => {
+      const tile = paint((u, v) => {
+        const grit = (noise(u, v, 66, id) - .5) * 14 + (noise(u, v, 7, id + 37) - .5) * 22
+        return finishes[name]({ u, v, id, color: shade(base, grit), edge: Math.min(u, v, 1 - u, 1 - v) })
+      })
+      if (light?.tintSurface) tile.emissionTint = tint(base, [255, 255, 255], .20)
+      return tile
+    }
     textures[decorativeTile(id)!] = surface(pattern)
     if (top) textures[decorativeTile(id, true)!] = surface(top)
   }

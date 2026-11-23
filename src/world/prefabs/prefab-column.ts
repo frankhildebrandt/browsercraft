@@ -1,29 +1,25 @@
 import { AREA, SIZE, columnIndex } from '../grid'
-
-export interface VoxelPrefab { stamp(column: PrefabColumn): void }
-type ReplaceRule = (existing: number, incoming: number) => boolean
+import { VoxelBrush } from './voxel-brush'
+import type { ReplaceRule } from './voxel-brush'
+export type { VoxelPrefab } from './voxel-brush'
 
 /** Write a world-space prefab into a single generated column, including over chunk seams. */
-export class PrefabColumn {
-  readonly minX: number
-  readonly minZ: number
-  readonly maxX: number
-  readonly maxZ: number
+export class PrefabColumn extends VoxelBrush {
   readonly height: number
 
   constructor(private readonly data: Uint16Array, cx: number, cz: number) {
-    this.minX = cx * SIZE
-    this.minZ = cz * SIZE
-    this.maxX = this.minX + SIZE - 1
-    this.maxZ = this.minZ + SIZE - 1
+    super([cx * SIZE, 0, cz * SIZE], [(cx + 1) * SIZE - 1, data.length / AREA - 1, (cz + 1) * SIZE - 1])
     this.height = data.length / AREA
   }
 
-  place(prefab: VoxelPrefab) { prefab.stamp(this) }
-
-  write(x: number, y: number, z: number, block: number, replace?: ReplaceRule) {
-    if (x < this.minX || x > this.maxX || z < this.minZ || z > this.maxZ || y < 0 || y >= this.height) return
+  protected paint(x: number, y: number, z: number, block: number, replace?: ReplaceRule) {
     const index = columnIndex(x - this.minX, y, z - this.minZ)
     if (!replace || replace(this.data[index], block)) this.data[index] = block
+  }
+
+  protected override paintRow(x0: number, x1: number, y: number, z: number, block: number, replace?: ReplaceRule) {
+    if (replace) return super.paintRow(x0, x1, y, z, block, replace)
+    const start = columnIndex(x0 - this.minX, y, z - this.minZ)
+    this.data.fill(block, start, start + x1 - x0 + 1)
   }
 }

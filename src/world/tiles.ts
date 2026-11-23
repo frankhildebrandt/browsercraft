@@ -7,9 +7,16 @@ import { Block } from './block-ids'
 import { doorStates } from './construction'
 import { harborFinish } from './harbor-materials'
 import { otherWoods, woodVariant } from './wood-species'
-import { Tile, WoodTile, biomeTile, decorativeTile, doorTile, geologyTile, speciesRingsTile, woodTile } from './atlas-layout'
+import { Tile, TreeTile, WoodTile, biomeTile, decorativeTile, doorTile, geologyTile, speciesRingsTile, woodTile } from './atlas-layout'
+import { leafLitter, saplings } from './tree-seeds'
 
 export * from './atlas-layout'
+
+export function treeSpriteTile(id: number) {
+  const sapling = saplings.get(id)
+  if (sapling) return TreeTile.Shoot + sapling.stage
+  return leafLitter.get(id)?.seeds ? TreeTile.Seeded : TreeTile.Leaves
+}
 
 /** Resolve material families once. The mesher reads three flat tile slots per state. */
 class BlockFaceAtlas {
@@ -21,7 +28,11 @@ class BlockFaceAtlas {
       if (typeof faces === 'string') this.set(block.id, Tile[faces])
       else if (faces) this.set(block.id, Tile[faces.side], Tile[faces.top ?? faces.side], Tile[faces.bottom ?? faces.side])
     }
-    for (const block of terrainBlocks) this.set(block.id, biomeTile(block.id))
+    for (const block of terrainBlocks) {
+      const side = biomeTile(block.id)
+      const cover = block.faceCover
+      this.set(block.id, side, cover ? biomeTile(cover.top) : side, cover ? biomeTile(cover.bottom) : side)
+    }
     for (const block of geologicalBlocks) {
       const side = geologyTile(block.id)
       const cap = block.finish === 'wood' ? speciesRingsTile(block.id) : side
@@ -41,6 +52,8 @@ class BlockFaceAtlas {
     }
     for (const [id, state] of architectureStates) this.copyFinish(id, state.block.finish)
     for (const [id, finish] of harborFinish) this.copyFinish(id, finish)
+    for (const id of saplings.keys()) this.set(id, treeSpriteTile(id))
+    for (const id of leafLitter.keys()) this.set(id, treeSpriteTile(id))
   }
 
   get(id: number, dy: number): number {

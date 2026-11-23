@@ -7,9 +7,21 @@ import { MIN_Y, SIZE } from '../world/grid'
 import { WATERLINE } from '../world/ocean'
 import { ATLAS_TILES, TILE_GUTTER, TILE_RESOLUTION, TILE_STRIDE, Tile } from '../world/tiles'
 import { WATER_LAYER, WATER_PLANE } from './reflection'
+import { applySkylight } from './skylight-material'
+import { SEA_GRID_RADIUS } from './sea-state'
 
 const RADIUS = 320
 const DEPTH = WATERLINE - MIN_Y
+
+function oceanSurface(cells: number) {
+  const plane = new PlaneGeometry(1, 1, cells, cells).rotateX(-Math.PI / 2)
+  const vertices = plane.attributes.position.count
+  plane.setAttribute('waterDepth', new Float32BufferAttribute(new Float32Array(vertices).fill(-DEPTH), 1))
+  plane.setAttribute('waterFlow', new Float32BufferAttribute(new Float32Array(vertices * 3), 3))
+  plane.setAttribute('waterSwell', new Float32BufferAttribute(new Float32Array(vertices).fill(1), 1))
+  plane.setAttribute('skylight', new Float32BufferAttribute(new Float32Array(vertices).fill(1), 1))
+  return plane
+}
 
 function seaFloor(atlas: HTMLCanvasElement, tile: number) {
   const sand = document.createElement('canvas')
@@ -35,23 +47,27 @@ export class OceanRenderer {
   readonly object = new Group()
   readonly water: Mesh[] = []
   private readonly bottom: Mesh[] = []
+  private readonly flat = oceanSurface(1)
+  private readonly waves = oceanSurface(SEA_GRID_RADIUS * 2 + 2)
+
   constructor(material: ShaderMaterial, atlas: HTMLCanvasElement) {
-    const flat = new PlaneGeometry(1, 1).rotateX(-Math.PI / 2)
-    flat.setAttribute('waterDepth', new Float32BufferAttribute([-DEPTH, -DEPTH, -DEPTH, -DEPTH], 1))
-    flat.setAttribute('waterFlow', new Float32BufferAttribute(new Float32Array(12), 3))
+    const floor = new PlaneGeometry(1, 1).rotateX(-Math.PI / 2)
+    floor.setAttribute('skylight', new Float32BufferAttribute(new Float32Array(4), 1))
     const bedrock = seaFloor(atlas, Tile.Bedrock)
+    applySkylight(bedrock)
     for (let index = 0; index < 4; index++) {
-      const surface = new Mesh(flat, material)
+      const surface = new Mesh(this.flat, material)
       surface.layers.set(WATER_LAYER)
+      surface.frustumCulled = false
       this.water.push(surface)
-      const bottom = new Mesh(flat, bedrock)
+      const bottom = new Mesh(floor, bedrock)
       this.bottom.push(bottom)
       this.object.add(surface, bottom)
     }
   }
 
   /** With a coverage map, the water plane can fill gaps between individual loaded columns. */
-  update(eye: Vector3, columns: Iterable<Object3D>, radius = RADIUS, maskedSurface = false) {
+  update(eye: Vector3, columns: Iterable<Object3D>, radius = RADIUS, maskedSurface = false, swelled = false) {
     const left = Math.floor(eye.x) - radius
     const right = left + radius * 2
     const north = Math.floor(eye.z) - radius
@@ -81,6 +97,13 @@ export class OceanRenderer {
       surface.scale.set(right - left, 1, south - north)
       surface.position.set((left + right) / 2, WATER_PLANE, (north + south) / 2)
       for (let i = 1; i < this.water.length; i++) this.water[i].visible = false
+    }
+    for (const surface of this.water) {
+      if (!surface.visible) continue
+      const { position, scale } = surface
+      const nearby = Math.abs(position.x - eye.x) < scale.x / 2 + SEA_GRID_RADIUS &&
+        Math.abs(position.z - eye.z) < scale.z / 2 + SEA_GRID_RADIUS
+      surface.geometry = swelled && nearby ? this.waves : this.flat
     }
     this.object.updateMatrixWorld(true)
   }

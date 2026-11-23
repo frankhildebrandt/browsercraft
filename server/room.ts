@@ -4,6 +4,8 @@ import { craftRecipe, recipes } from '../src/game/crafting'
 import { InteractionSystem } from '../src/game/interaction'
 import { bodyClear, bodyIntersects, bodyIntersectsBlock } from '../src/game/player'
 import type { Pose } from '../src/game/player'
+import { stepPlayer } from '../src/game/player-step'
+import type { PlayerPickup } from '../src/game/player-step'
 import { Session, startPose } from '../src/game/session'
 import type { Mode } from '../src/game/session'
 import type {
@@ -13,13 +15,11 @@ import { ROOM_SIZE } from '../src/multiplayer/protocol'
 import { GENERATOR_VERSION, cellIndex, chunkOf, sameCell } from '../src/world/grid'
 import type { Vec3 } from '../src/world/grid'
 import { World } from '../src/world/world'
-import { DAY_LENGTH, timeForSky } from '../src/world/night-sky'
-import { advanceWind, IslandWeather } from '../src/world/weather'
-import type { WindTravel } from '../src/world/weather'
+import { timeForSky } from '../src/world/night-sky'
 import { islandName } from './island-name'
 import { inheritInventory, isCharacter } from './character-progress'
 import { creativeStatus, dockArrival } from '../src/world/island-admin'
-import type { IslandAdminCommand, IslandLayout } from '../src/world/island-admin'
+import type { IslandAdminCommand, IslandResetSettings } from '../src/world/island-admin'
 
 interface Member {
   view: Peer
@@ -57,10 +57,6 @@ export class Room {
   private get world() { return this.island.world }
   private get fire() { return this.island.fire }
   private readonly waterChanges = new Map<number, FlowChange>()
-  private time: number
-  private weatherTime: number
-  private windTravel: WindTravel
-  private weather: IslandWeather
   readonly code: string
   readonly name: string
   readonly mode: Mode
@@ -71,7 +67,7 @@ export class Room {
   private readonly positions: Map<string, Pose>
   dirty = true
 
-  constructor(record: RoomRecord) {
+  constructor(record: RoomRecord, private recovered = false) {
     this.code = record.code
     this.name = islandName(record)
     this.mode = record.mode ?? 'free'
@@ -80,14 +76,8 @@ export class Room {
     this.islandRevision = record.islandRevision ?? 0
     this.players = new Map(Object.entries(record.players ?? {}))
     this.positions = new Map(Object.entries(record.positions ?? {}))
-    this.time = record.time
-    this.weatherTime = record.weatherTime ?? 0
-    this.windTravel = record.windTravel ?? [0, 0]
-    const world = new World(record.code, record.seed, record.deltas, record.generator, true, record.chests, record.width, record.shape, record.biome)
-    this.island = new IslandSimulation(world, new Fires(world, record.fires))
-    this.weather = new IslandWeather(this.world.seed, this.world.terrain.biome)
-    this.weather.setOverride(record.weatherOverride ?? null)
-    this.weather.skyOverride = record.skyOverride ?? null
+    const world = new World(record.code, record.seed, record.deltas, record.generator, true, record.chests, record.width, record.shape, record.biome, record.depth)
+    this.island = new IslandSimulation(world, new Fires(world, record.fires), record)
     this.bindWorld()
   }
 
@@ -96,13 +86,13 @@ export class Room {
       this.dirty = true
       this.waterChanges.set(cellIndex(x, y, z), [x, y, z, level])
     }
-    this.world.onEdit = (x, y, z, block, falling, driftFrom) => {
+    this.world.onBlockChange = change => {
+      const { cell, block } = change
       this.dirty = true
-      this.waterChanges.delete(cellIndex(x, y, z))
-      this.broadcast({ type: 'block', cell: [x, y, z], block, falling, driftFrom })
+      if (this.world.voxelAt(...cell) === block) this.waterChanges.delete(cellIndex(...cell))
+      this.broadcast({ type: 'block', ...change })
       for (const member of this.members.values()) {
         const station = member.session.station
-        const cell: Vec3 = [x, y, z]
         if (station && sameCell(station, cell) && !member.session.activeStation) {
           member.session.station = null
           this.syncPlayer(member)
@@ -169,11 +159,10 @@ export class Room {
 
   private welcome(member: Member, legacyPending?: true, reset?: true): Welcome {
     return { type: 'welcome', id: member.view.id, pose: member.view.pose, code: this.code, mode: this.mode, seed: this.world.seed,
-      island: this.name, islandRevision: this.islandRevision, admin: member.admin, reset,
-      generator: this.world.terrain.version, width: this.world.width, shape: this.world.terrain.shape,
+      island: this.name, islandRevision: this.islandRevision, admin: member.admin, reset, ...(this.recovered && { recovered: true }),
+      generator: this.world.terrain.version, width: this.world.width, depth: this.world.depth, shape: this.world.terrain.shape,
       biome: this.world.terrain.biomeOverride,
-      time: this.time, weatherTime: this.weatherTime, weatherOverride: this.weather.override, skyOverride: this.weather.skyOverride,
-      deltas: Array.from(this.world.snapshot()), windTravel: this.windTravel,
+      ...this.island.environment, deltas: Array.from(this.world.snapshot()),
       fires: this.fire.snapshot(), player: this.mode === 'collect' ? member.session.character.snapshot() : undefined,
       legacyPending }
   }
@@ -287,9 +276,10 @@ export class Room {
           record.time = timeForSky(record.time, command.sky)
         }
         write(record)
-        this.time = record.time
-        this.weather.setOverride(record.weatherOverride ?? null)
-        this.weather.skyOverride = record.skyOverride ?? null
+        const { moment, weather } = this.island
+        moment.time = record.time
+        weather.setOverride(record.weatherOverride ?? null)
+        weather.skyOverride = record.skyOverride ?? null
         this.dirty = false
         reply(true, detail)
       }
@@ -299,12 +289,9 @@ export class Room {
     }
   }
 
-  private resetIsland({ seed, biome, width, shape }: IslandLayout, write: (record: RoomRecord) => void) {
-    const world = new World(this.code, seed, [], GENERATOR_VERSION, true, undefined, width, shape, biome)
-    const island = new IslandSimulation(world)
-    const weather = new IslandWeather(seed, world.terrain.biome)
-    weather.setOverride(this.weather.override)
-    weather.skyOverride = this.weather.skyOverride
+  private resetIsland({ seed, biome, width, depth = width, shape, environment }: IslandResetSettings, write: (record: RoomRecord) => void) {
+    const world = new World(this.code, seed, [], GENERATOR_VERSION, true, undefined, width, shape, biome, depth)
+    const island = new IslandSimulation(world, undefined, { ...this.island.environment, ...environment })
     const positions = new Map([...this.positions.keys()].map(key => [key, dockArrival(world.dock.position)] as const))
     const next = Array.from(this.members.values(), (member, index) => {
       const before = member.session
@@ -318,10 +305,11 @@ export class Room {
       return { member, session, pose }
     })
     const islandRevision = this.islandRevision + 1
-    write({ ...this.snapshot(), seed, generator: GENERATOR_VERSION, width, shape, biome, islandRevision,
+    write({ ...this.snapshot(), seed, generator: GENERATOR_VERSION, width, depth, shape, biome, islandRevision,
+      ...island.environment,
       deltas: [], chests: [], fires: [], positions: Object.fromEntries(positions) })
     this.island = island
-    this.weather = weather
+    this.recovered = false
     this.islandRevision = islandRevision
     this.positions.clear()
     for (const [key, pose] of positions) this.positions.set(key, pose)
@@ -343,9 +331,6 @@ export class Room {
 
   tick(dt: number) {
     if (!this.size) return
-    this.time = (this.time + dt) % DAY_LENGTH
-    this.windTravel = advanceWind(this.windTravel, this.weatherTime, dt, this.weather)
-    this.weatherTime += dt
     this.dirty = true
     for (const member of this.members.values()) {
       const [x, , z] = member.view.pose.position
@@ -361,9 +346,12 @@ export class Room {
     })
     if (fireChanged) this.syncFire()
     for (const member of this.members.values()) {
-      if (member.session.stepHazards(dt)) {
-        if (!member.session.offshore.health) {
-          this.returnPlayer(member, member.session.inLava ? 'lava' : 'sea')
+      const { healthChanged, hazard } = stepPlayer(member.session, dt, {
+        collectLeaves: !member.menu, onPickup: pickup => this.sendPickup(member, pickup),
+      })
+      if (healthChanged) {
+        if (hazard) {
+          this.returnPlayer(member, hazard)
           continue
         }
         this.checkpoint(member, member.session.character.snapshot())
@@ -381,20 +369,16 @@ export class Room {
       this.broadcast({ type: 'water', changes: Array.from(this.waterChanges.values()) })
       this.waterChanges.clear()
     }
-    this.broadcast({ type: 'state', time: this.time, weatherTime: this.weatherTime, weatherOverride: this.weather.override,
-      skyOverride: this.weather.skyOverride,
-      windTravel: this.windTravel,
-      peers: [...this.members.values()].map(member => member.view) })
+    this.broadcast({ type: 'state', ...this.island.environment, peers: [...this.members.values()].map(member => member.view) })
   }
 
   snapshot(): RoomRecord {
     return {
-      code: this.code, island: this.name, seed: this.world.seed, generator: this.world.terrain.version, width: this.world.width,
+      code: this.code, island: this.name, seed: this.world.seed, generator: this.world.terrain.version, width: this.world.width, depth: this.world.depth,
       shape: this.world.terrain.shape,
       biome: this.world.terrain.biomeOverride,
-      time: this.time, weatherTime: this.weatherTime, weatherOverride: this.weather.override, skyOverride: this.weather.skyOverride,
+      ...this.island.environment,
       islandRevision: this.islandRevision, owner: this.owner,
-      windTravel: this.windTravel,
       deltas: Array.from(this.world.snapshot()), fires: this.fire.snapshot(),
       chests: this.world.chests.snapshot(),
       mode: this.mode, location: this.location, players: this.mode === 'collect' ? Object.fromEntries(this.players) : undefined,
@@ -466,6 +450,16 @@ export class Room {
     member.send({ type: 'chest', chest: session.chestView, player })
   }
 
+  private sendPickup(member: Member, pickup: PlayerPickup) {
+    if (pickup === 'full') {
+      member.send({ type: 'notice', message: 'Inventar voll. Das Laub bleibt liegen.' })
+      return
+    }
+    if (pickup.fireChanged) this.syncFire()
+    this.syncPlayer(member)
+    if (pickup.bundle.seeds) member.send({ type: 'notice', message: `${pickup.bundle.seed.name} eingesammelt.` })
+  }
+
   private syncPlayer(member: Member) {
     if (this.mode !== 'collect' || !member.account) return
     const player = member.session.character.snapshot()
@@ -534,9 +528,9 @@ export class Room {
   }
 
   private loadNear([x, , z]: Vec3) {
-    const min = chunkOf(this.world.min), max = chunkOf(this.world.max)
-    for (let cz = Math.max(min, chunkOf(z) - 1); cz <= Math.min(max, chunkOf(z) + 1); cz++) {
-      for (let cx = Math.max(min, chunkOf(x) - 1); cx <= Math.min(max, chunkOf(x) + 1); cx++) {
+    const { minX, minZ, maxX, maxZ } = this.world.terrain
+    for (let cz = Math.max(chunkOf(minZ), chunkOf(z) - 1); cz <= Math.min(chunkOf(maxZ), chunkOf(z) + 1); cz++) {
+      for (let cx = Math.max(chunkOf(minX), chunkOf(x) - 1); cx <= Math.min(chunkOf(maxX), chunkOf(x) + 1); cx++) {
         const column = this.world.request(cx, cz)
         if (!column.data) this.world.acceptData(cx, cz, column.revision, this.world.terrain.generate(cx, cz))
       }

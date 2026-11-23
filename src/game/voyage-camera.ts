@@ -26,8 +26,8 @@ export function bowShot([x, y, z]: Vec3, side: number, departure: number, search
 
 /** Find a readable skyline target without loading or meshing any extra chunks. */
 export function islandFocus(terrain: Terrain, dock: Vec3): Vec3 {
-  const half = terrain.width / 2
-  const step = Math.max(8, Math.floor(terrain.width / 22))
+  const { width, depth, minX, maxX, minZ, maxZ } = terrain
+  const stepX = Math.max(8, Math.floor(width / 22)), stepZ = Math.max(8, Math.floor(depth / 22))
   let best: Vec3 = [0, WATERLINE + 6, dock[2] - 32]
   let score = -Infinity
   const probe = (x: number, z: number) => {
@@ -38,13 +38,13 @@ export function islandFocus(terrain: Terrain, dock: Vec3): Vec3 {
     best = [x + .5, height + 1, z + .5]
     score = candidate
   }
-  for (let z = -half; z < half; z += step) {
-    for (let x = -half; x < half; x += step) probe(x, z)
+  for (let z = minZ; z <= maxZ; z += stepZ) {
+    for (let x = minX; x <= maxX; x += stepX) probe(x, z)
   }
   const [x, , z] = best.map(Math.floor)
-  for (let dz = -step; dz <= step; dz += Math.max(1, Math.floor(step / 5))) {
-    for (let dx = -step; dx <= step; dx += Math.max(1, Math.floor(step / 5))) {
-      if (Math.abs(x + dx) < half && Math.abs(z + dz) < half) probe(x + dx, z + dz)
+  for (let dz = -stepZ; dz <= stepZ; dz += Math.max(1, Math.floor(stepZ / 5))) {
+    for (let dx = -stepX; dx <= stepX; dx += Math.max(1, Math.floor(stepX / 5))) {
+      if (x + dx >= minX && x + dx <= maxX && z + dz >= minZ && z + dz <= maxZ) probe(x + dx, z + dz)
     }
   }
   return best

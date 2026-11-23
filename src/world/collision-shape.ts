@@ -1,10 +1,9 @@
 import { blocks } from '../blocks/catalog'
-import { architectureDirections, architectureStates, connectsFence } from './architecture-blocks'
-import { architectureShape, fenceLinks } from './architecture-shapes'
-import { blockBox, boxOverlapsCell } from './construction'
-import type { Box } from './construction'
+import { architectureDirections, architectureShape, architectureStates, connectsFence, fenceLinks } from './architecture-blocks'
+import { boxOverlapsCell } from './construction'
+import type { Box } from '../blocks/geometry'
 import type { BlockReader, Vec3 } from './grid'
-import { roofClearance } from './roof-shape'
+import { torchMount } from './torch-mount'
 
 export const fenceWall = (id: number) => Boolean(blocks[id]?.occludes && blocks[id]?.solid)
 
@@ -16,16 +15,24 @@ export function ladderSupported(id: number, [x, y, z]: Vec3, read: BlockReader) 
 }
 
 export function blockShapes(id: number, cell: Vec3, read: BlockReader, detail = false): readonly Box[] | undefined {
-  const form = architectureStates.get(id)?.block.form
-  if (form) return architectureShape(id, form === 'fence' ? fenceLinks(cell, read, fenceWall) : 0, detail && form !== 'gate')
-  const box = blockBox(id)
+  const block = blocks[id]
+  if (block?.mountedModel) return block.mountedModel(torchMount(id, cell, read)).bounds
+  const state = architectureStates.get(id)
+  if (state) {
+    const { form } = state.block
+    return state.block.shape(state, form === 'fence' ? fenceLinks(cell, read, fenceWall) : 0, detail && form !== 'gate')
+  }
+  const parts = block?.parts
+  if (parts) return parts
+  const box = block?.box
   return box ? [box] : undefined
 }
 
 export function solidOverlapsCell(id: number, cell: Vec3, min: Vec3, max: Vec3, read: BlockReader) {
   const state = architectureStates.get(id)
-  if (state?.block.form === 'roof') {
-    return boxOverlapsCell(min, max, cell) && min[1] - cell[1] < roofClearance(state.direction, min, max, cell) - 1e-5
+  const slope = state?.block.design.slope
+  if (slope) {
+    return boxOverlapsCell(min, max, cell) && min[1] - cell[1] < slope.clearance(state.direction, min, max, cell) - 1e-5
   }
   const shapes = blockShapes(id, cell, read)
   return shapes ? shapes.some(shape => boxOverlapsCell(min, max, cell, shape)) : boxOverlapsCell(min, max, cell)

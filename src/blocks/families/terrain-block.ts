@@ -3,12 +3,13 @@ import type { BlockOptions } from '../block-type'
 
 type RGB = readonly [number, number, number]
 type Pattern = 'grain' | 'bands' | 'clods' | 'leaves' | 'needles' | 'reeds' | 'cactus' |
-  'brick' | 'ice' | 'cracks' | 'embers' | 'coral' | 'bamboo'
-export interface TerrainPalette { dark: RGB; light: RGB; pattern: Pattern }
+  'brick' | 'ice' | 'embers' | 'coral' | 'bamboo' | 'snow-cap'
+export type TerrainPalette = { dark: RGB; light: RGB } &
+  ({ pattern: Pattern } | { pattern: 'cracks'; roughness?: number })
 
 export class TerrainBlock extends BlockType {
   constructor(id: number, name: string, color: string, hardness: number,
-    readonly palette: TerrainPalette, options: BlockOptions = {}) {
+    readonly palette: TerrainPalette, options: BlockOptions = {}, readonly faceCover?: { top: number; bottom: number }) {
     super(id, name, color, hardness, options)
   }
 }

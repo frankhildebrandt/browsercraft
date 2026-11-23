@@ -1,8 +1,7 @@
-import { BufferAttribute, BufferGeometry, Matrix4 } from 'three'
+import { Matrix4 } from 'three'
 import { expect, test } from 'vitest'
 import { crackPixels, crackStage } from '../src/render/crack-pattern'
 import { handReach } from '../src/render/held-item'
-import { hideVoxelFaces } from '../src/render/hide-voxel'
 import { Particles } from '../src/render/particles'
 import { Block } from '../src/world/blocks'
 import { AREA, SIZE, columnIndex } from '../src/world/grid'
@@ -47,18 +46,15 @@ test('the arm advances and returns to rest, and instanced debris expires within 
   expect(debris.object.count).toBe(0)
 })
 
-test('broken voxels vanish from their section immediately without hiding their neighbors', () => {
+test('newly exposed faces are in the same mesh revision that removes the mined block', () => {
   const voxels = new Uint16Array(AREA * SIZE)
   voxels[columnIndex(2, 4, 2)] = Block.Stone
   voxels[columnIndex(3, 4, 2)] = Block.Stone
-  const { positions, normals, indices } = meshColumn(voxels, [])[0].land!
-  const section = new BufferGeometry()
-    .setAttribute('position', new BufferAttribute(positions, 3))
-    .setAttribute('normal', new BufferAttribute(normals, 3))
-    .setIndex(new BufferAttribute(indices, 1))
-  hideVoxelFaces(section, [2, 4, 2])
-  expect(section.drawRange.count).toBe(30)
-  expect([...indices.subarray(0, 30)].every(index => positions[index * 3] >= 3)).toBe(true)
-  hideVoxelFaces(section, [3, 4, 2])
-  expect(section.drawRange.count).toBe(0)
+  const before = meshColumn(voxels, [])[0].land!
+  voxels[columnIndex(2, 4, 2)] = Block.Air
+  const after = meshColumn(voxels, [])[0].land!
+  expect(before.indices).toHaveLength(60)
+  expect(after.indices).toHaveLength(36)
+  expect(after.positions.every((value, i) => i % 3 !== 0 || value >= 3)).toBe(true)
+  expect(after.indices.filter(i => after.positions[i * 3] === 3 && after.normals[i * 3] === -1)).toHaveLength(6)
 })

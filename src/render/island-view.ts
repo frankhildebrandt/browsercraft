@@ -40,7 +40,8 @@ export class IslandView {
   playerCamera({ player, world }: Session, elapsed: number): Pose & { third: boolean } {
     const { yaw, pitch } = player.pose
     const eye = player.eye
-    const behind = this.prefs.view === 'third' ? this.follow.position(eye, player.direction, yaw, world.read, elapsed) : null
+    const behind = this.prefs.view === 'third' ?
+      this.follow.position(eye, player.direction, yaw, world.read, elapsed, world.submerged) : null
     return { position: behind ?? eye, yaw, pitch, third: behind !== null }
   }
 
@@ -68,7 +69,8 @@ export class IslandView {
     this.lightSources(session, frame.now)
     if (playing) this.weatherSound(weather, world, player.eye, submerged, animation)
     else if (!online) weather.flash = 0
-    this.renderer.render(position, yaw, pitch, environment.time, animation, submerged, elapsed, weather, world, environment)
+    this.renderer.render(position, yaw, pitch, environment.time, animation, submerged, elapsed, weather, world, environment,
+      third ? player.eye : position)
     if (third && playing) {
       const distance = interaction.hit?.distance ?? REACH
       const eye = player.eye
@@ -85,14 +87,14 @@ export class IslandView {
   private debug({ session, chunks }: ActiveIsland, fps: number) {
     const stats = this.renderer.stats
     const position = session.player.pose.position.map(value => value.toFixed(1)).join(' / ')
-    const { width, version, shape, biome } = session.world.terrain
+    const { width, depth, version, shape, biome } = session.world.terrain
     this.hud.debug([
       `${fps} FPS · ${stats.width} × ${stats.height}`,
       `${chunks.loaded} Chunkspalten · ${chunks.pending} ausstehend`,
       `${stats.triangles} Dreiecke · ${stats.calls} Draw Calls`,
       `${stats.geometries} GPU-Geometrien · X / Y / Z ${position}`,
       `${biomeName(biome)} · ${islandOutlines[shape]}`,
-      `${width} × ${width} Blöcke · Generator v${version}`,
+      `${width} × ${depth} Blöcke · Generator v${version}`,
       `Seed ${session.seed}`,
     ].join('\n'))
   }

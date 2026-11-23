@@ -1,24 +1,38 @@
+import { LEGACY_ISLAND_WIDTH, SIZE } from './grid'
+import { Block } from './block-ids'
 import { noise } from './noise'
 import { lodProfiles } from './lod-quality'
 import type { LodQuality } from './lod-quality'
+import { forestOverview } from './forest-overview'
 import type { ForestBatch } from './forest-overview'
 import { WATERLINE } from './ocean'
 import type { Terrain } from './terrain'
 import { faceTile } from './tiles'
+import { terrainAppearance } from './terrain-appearance'
+import type { TerrainAppearance } from './terrain-appearance'
 import { terrainNormals } from './terrain-normals'
+import { SUBMERGED_EDGE, overviewEdges } from './overview-edges'
+import type { OverviewEdges } from './overview-edges'
 
 export interface TerrainOverview {
   positions: Float32Array<ArrayBuffer>
   normals: Float32Array<ArrayBuffer>
+  snowRetention: Uint8Array<ArrayBuffer>
   colors: Uint8Array<ArrayBuffer>
   indices: Uint32Array<ArrayBuffer>
   depth: Uint8Array<ArrayBuffer>
   side: number
+  rows: number
+  appearance: TerrainAppearance
+  edges: OverviewEdges
 }
 
 export type IslandOverview = TerrainOverview & { forest: ForestBatch[] }
 
-const SUBMERGED_EDGE = WATERLINE - 5
+export function islandOverview(terrain: Terrain, palette: Uint8Array, quality: LodQuality): IslandOverview {
+  return { ...terrainOverview(terrain, palette, quality), forest: forestOverview(terrain, quality) }
+}
+
 export const OVERVIEW_WATER_DEPTH = 36
 
 function needsDetail(a: number, b: number, c: number, d: number, center: number) {
@@ -31,29 +45,42 @@ function needsDetail(a: number, b: number, c: number, d: number, center: number)
   return shore || steep || curved
 }
 
+const regionalBudget: Record<LodQuality, number> = { low: 400, standard: 645, high: 820, ultra: 1024, cinematic: 1280 }
+
+function overviewStep(terrain: Terrain, quality: LodQuality) {
+  const longest = Math.max(terrain.width, terrain.depth)
+  let step: number = lodProfiles[quality].terrainStep
+  if (longest <= LEGACY_ISLAND_WIDTH) return step
+  while (longest / step > regionalBudget[quality] && step < SIZE) step *= 2
+  return step
+}
+
 /** Refine steep or coastal tiles, sharing edge samples across both resolutions. */
 export function terrainOverview(terrain: Terrain, palette: Uint8Array, quality: LodQuality = 'standard'): TerrainOverview {
-  const { terrainStep: step, fullDetail } = lodProfiles[quality]
-  const half = terrain.width / 2
-  const side = terrain.width / step + 1
-  const samples = side ** 2
+  const { fullDetail } = lodProfiles[quality]
+  const step = overviewStep(terrain, quality)
+  // A final padded ocean tile keeps the grid regular when an axis has an odd number of chunks.
+  const tiles = Math.ceil(terrain.width / (2 * step))
+  const rowsOfTiles = Math.ceil(terrain.depth / (2 * step))
+  const side = tiles * 2 + 1
+  const rows = rowsOfTiles * 2 + 1
+  const samples = side * rows
   const heights = new Int16Array(samples)
   const blocks = new Uint16Array(samples)
   const depth = new Uint8Array(samples)
-  const offsetX = (index: number) => index % side * step - half
-  const offsetZ = (index: number) => Math.floor(index / side) * step - half
+  const offsetX = (index: number) => index % side * step + terrain.minX
+  const offsetZ = (index: number) => Math.floor(index / side) * step + terrain.minZ
   for (let i = 0; i < samples; i++) {
-    const [height, block] = terrain.sampleSurface(Math.min(offsetX(i), half - 1), Math.min(offsetZ(i), half - 1))
+    const [height, block] = terrain.sampleSurface(Math.min(offsetX(i), terrain.maxX), Math.min(offsetZ(i), terrain.maxZ))
     heights[i] = height
     blocks[i] = block
     depth[i] = Math.round(Math.min(OVERVIEW_WATER_DEPTH, Math.max(0, WATERLINE - height)) * (255 / OVERVIEW_WATER_DEPTH))
   }
 
-  const tiles = (side - 1) / 2
-  const detail = new Uint8Array(tiles ** 2)
+  const detail = new Uint8Array(tiles * rowsOfTiles)
   let visible = 0
   const cornerIndex = (x: number, z: number) => (z * side + x) * 2
-  for (let z = 0; z < tiles; z++) {
+  for (let z = 0; z < rowsOfTiles; z++) {
     for (let x = 0; x < tiles; x++) {
       const a = cornerIndex(x, z), c = a + 2 * side
       const high = Math.max(heights[a], heights[a + 1], heights[a + 2], heights[a + side], heights[a + side + 1],
@@ -66,24 +93,29 @@ export function terrainOverview(terrain: Terrain, palette: Uint8Array, quality: 
 
   const positions = new Float32Array(samples * 3)
   const colors = new Uint8Array(positions.length)
+  const snowRetention = new Uint8Array(samples)
   const indices = new Uint32Array(visible * 24)
   const usedVertices = new Int32Array(samples).fill(-1)
   const leaves = faceTile(terrain.forestLeaves, 1) * 3
   let vertices = 0, used = 0
 
-  const vertex = (i: number) => {
-    if (usedVertices[i] !== -1) return usedVertices[i]
+  const colorAt = (i: number, rgb: Uint8Array, offset: number) => {
     const x = offsetX(i), z = offsetZ(i), height = heights[i], block = blocks[i]
-    const index = vertices++
-    usedVertices[i] = index
-    positions.set([x, Math.max(SUBMERGED_EDGE, height + 1), z], index * 3)
     const top = faceTile(block, 1) * 3
     const canopy = Math.min(.62, terrain.forestCoverage(x, z, height, block) * .74)
     const shade = .78 + noise(x / 11, z / 11, 270) * .15 + noise(x / 4, z / 4, 671) * .07
     for (let channel = 0; channel < 3; channel++) {
-      colors[index * 3 + channel] = Math.round(shade *
+      rgb[offset + channel] = Math.round(shade *
         (palette[top + channel] * (1 - canopy) + palette[leaves + channel] * canopy * .78))
     }
+  }
+  const vertex = (i: number) => {
+    if (usedVertices[i] !== -1) return usedVertices[i]
+    const index = vertices++
+    usedVertices[i] = index
+    positions.set([offsetX(i), Math.max(SUBMERGED_EDGE, heights[i] + 1), offsetZ(i)], index * 3)
+    snowRetention[index] = blocks[i] !== Block.Water && blocks[i] !== Block.Lava && heights[i] >= WATERLINE ? 255 : 0
+    colorAt(i, colors, index * 3)
     return index
   }
   const triangle = (a: number, b: number, c: number) => {
@@ -93,7 +125,7 @@ export function terrainOverview(terrain: Terrain, palette: Uint8Array, quality: 
     indices[used++] = vertex(c)
   }
 
-  for (let z = 0; z < tiles; z++) {
+  for (let z = 0; z < rowsOfTiles; z++) {
     for (let x = 0; x < tiles; x++) {
       const tile = z * tiles + x
       if (!detail[tile]) continue
@@ -101,7 +133,7 @@ export function terrainOverview(terrain: Terrain, palette: Uint8Array, quality: 
       const middle = a + side + 1
       const fine = detail[tile] === 2
       const left = fine || (x > 0 && detail[tile - 1] === 2)
-      const bottom = fine || (z + 1 < tiles && detail[tile + tiles] === 2)
+      const bottom = fine || (z + 1 < rowsOfTiles && detail[tile + tiles] === 2)
       const right = fine || (x + 1 < tiles && detail[tile + 1] === 2)
       const top = fine || (z > 0 && detail[tile - tiles] === 2)
       if (left || bottom || right || top) {
@@ -126,6 +158,11 @@ export function terrainOverview(terrain: Terrain, palette: Uint8Array, quality: 
   }
   const points = positions.slice(0, vertices * 3)
   const triangles = indices.slice(0, used)
-  return { positions: points, normals: terrainNormals(points, triangles), colors: colors.slice(0, vertices * 3),
-    indices: triangles, depth, side }
+  const appearance = terrainAppearance(side, step, heights, (sample, albedo, offset) => {
+    const index = usedVertices[sample]
+    if (index < 0) colorAt(sample, albedo, offset)
+    else for (let channel = 0; channel < 3; channel++) albedo[offset + channel] = colors[index * 3 + channel]
+  }, rows)
+  return { positions: points, normals: terrainNormals(points, triangles), snowRetention: snowRetention.slice(0, vertices), colors: colors.slice(0, vertices * 3),
+    indices: triangles, depth, side, rows, appearance, edges: overviewEdges(usedVertices, heights, side, step, rows) }
 }

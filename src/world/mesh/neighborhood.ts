@@ -15,12 +15,16 @@ export function sample(column: MeshColumn | undefined, x: number, y: number, z: 
 export function surrounding(column: MeshColumn, neighbors: NeighborData, x: number, y: number, z: number): number {
   if (y < MIN_Y) return Block.Base
   if (y >= HEIGHT) return Block.Air
+  return sample(meshColumnAt(column, neighbors, x, z), localOf(x), y, localOf(z))
+}
+
+export function meshColumnAt(column: MeshColumn, neighbors: NeighborData, x: number, z: number) {
   const outX = x < 0 || x >= SIZE
   const outZ = z < 0 || z >= SIZE
-  if (!outX && !outZ) return sample(column, x, y, z)
+  if (!outX && !outZ) return column
   const neighbor = outX && outZ ? 4 + Number(x >= SIZE) + Number(z >= SIZE) * 2 :
     outX ? Number(x >= SIZE) : 2 + Number(z >= SIZE)
-  return sample(neighbors[neighbor], localOf(x), y, localOf(z))
+  return neighbors[neighbor]
 }
 
 /** Include the untouched stone immediately bordering edited underground sections. */

@@ -3,20 +3,38 @@ import type { SessionSave } from '../save/session-save'
 import type { ChunkManager } from '../world/chunk-manager'
 import type { InteractionSystem } from './interaction'
 import type { InventoryCommands } from './inventory-commands'
+import type { IslandClock } from './island-clock'
 import type { LocalIslands } from './local-islands'
 import type { Session } from './session'
 
-export interface IslandOptions {
-  online?: OnlineClient
-  local?: LocalIslands
-  legacyPending?: true
-  islandRevision?: number
+interface LocalSource {
+  kind: 'local'
+  local: LocalIslands
+  online?: never
 }
 
-export interface ActiveIsland extends IslandOptions {
+interface OnlineSource {
+  kind: 'online'
+  online: OnlineClient
+  clock: IslandClock
+  legacyPending?: true
+  islandRevision: number
+  local?: never
+}
+
+interface IslandViewState {
   session: Session
   chunks: ChunkManager
   interaction: InteractionSystem
   inventory: InventoryCommands
-  save?: SessionSave
+}
+
+export type LocalIsland = IslandViewState & LocalSource & { save: SessionSave }
+export type OnlineIsland = IslandViewState & OnlineSource & { save?: never }
+export type ActiveIsland = LocalIsland | OnlineIsland
+export type IslandStart = (LocalSource & { revision: number }) | OnlineSource
+
+export function islandMoment(active: ActiveIsland, now: number) {
+  const { island, weather } = active.session
+  return active.kind === 'online' ? active.clock.sample(now, weather) : island.moment
 }

@@ -1,4 +1,4 @@
-import { blocks, isCreativeMaterial } from '../../blocks/catalog'
+import { blocks, isCreativeMaterial, isTorch } from '../../blocks/catalog'
 import { architecturePlacement, architectureStates, joinedSlab } from '../../world/architecture-blocks'
 import { Block } from '../../world/block-ids'
 import { blockShapes, fenceExtensionBlocked, ladderSupported } from '../../world/collision-shape'
@@ -7,6 +7,9 @@ import { aboveDoor } from '../../world/doors'
 import { UNKNOWN } from '../../world/grid'
 import type { Vec3 } from '../../world/grid'
 import type { Hit } from '../../world/raycast'
+import { torchWall } from '../../world/torch-mount'
+import { torchAnchor, torchPlacement, wallTorchDirection } from '../../world/torch-state'
+import { canPlantTreeOn, saplings } from '../../world/tree-seeds'
 import { WATER_STRENGTH, waterStrength } from '../../world/water-level'
 import { bodyIntersects, bodyIntersectsBlock } from '../player'
 import type { Session } from '../session'
@@ -24,7 +27,9 @@ export class BlockPlacement {
     const door = doorStates[selectedId]
     const facing = doorFacing(player.pose.yaw)
     const cell = hit.adjacent
-    const block = door ? doorId(door.kind, facing) : architecturePlacement(selectedId, facing, {
+    if (door) return { cell, block: doorId(door.kind, facing) }
+    if (isTorch(selectedId)) return { cell, block: torchPlacement(selectedId, hit.face) }
+    const block = architecturePlacement(selectedId, facing, {
       cell, face: hit.face, height: hit.height, read: world.read,
     })
     return { cell, block }
@@ -35,7 +40,7 @@ export class BlockPlacement {
     const available = creative ? isCreativeMaterial(selectedId) : blocks[selectedId]?.build && inventory.slots[selected]
     if (!available) return 'Wähle einen verfügbaren Baublock.'
     const door = doorStates[selectedId]
-    const reason = this.placeCellReason(cell, block, Boolean(door), replaces)
+    const reason = this.placeCellReason(cell, block, Boolean(door) || saplings.has(block), replaces)
     if (reason || !door) return reason
     return this.placeCellReason(aboveDoor(cell), block, true) ? 'Für die Tür müssen zwei Zellen übereinander frei und trocken sein.' : ''
   }
@@ -47,13 +52,17 @@ export class BlockPlacement {
     const existing = world.read(...cell)
     if (existing === UNKNOWN) return 'Der Bereich lädt noch.'
     if (existing !== replaces && existing !== Block.Air && (dry || existing !== Block.Water)) return 'Dieser Platz ist belegt.'
+    if (saplings.has(placed)) return canPlantTreeOn(world.read(cell[0], cell[1] - 1, cell[2])) ? ''
+      : 'Pflanze den Samen auf Erde, Sand oder natürlichen Boden.'
     if (!ladderSupported(placed, cell, world.read)) return 'Die Leiter braucht eine feste Seitenwand.'
+    const mount = wallTorchDirection(placed)
+    if (mount !== undefined && !torchWall(world.read(...torchAnchor(cell, mount)))) return 'Die Wandfackel braucht eine feste Seitenwand.'
     if (selectedId === Block.Water && waterStrength(world.voxelAt(...cell)) === WATER_STRENGTH) return 'Diese Zelle ist bereits voll Wasser.'
     if (architectureStates.get(placed)?.block.form === 'roof') {
       if (bodyIntersectsBlock(player.pose.position, cell, placed, world.read)) return 'Du stehst im Bauplatz.'
       if (this.feedback.occupied?.(cell, undefined, placed)) return 'Jemand steht im Bauplatz.'
     } else {
-      const parts = architectureStates.has(placed) ? blockShapes(placed, cell, world.read) : undefined
+      const parts = architectureStates.has(placed) || isTorch(placed) ? blockShapes(placed, cell, world.read) : undefined
       const bounds = parts ?? [undefined]
       if (bounds.some(part => bodyIntersects(player.pose.position, cell, part))) return 'Du stehst im Bauplatz.'
       if (bounds.some(part => this.feedback.occupied?.(cell, part))) return 'Jemand steht im Bauplatz.'

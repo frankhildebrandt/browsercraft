@@ -1,0 +1,92 @@
+import { INVENTORY_SIZE, validSlot, validSlots } from '../src/game/inventory'
+import { MAX_HEALTH, validOffshore } from '../src/game/offshore'
+import { validCode, validIslandName, validPose } from '../src/multiplayer/protocol'
+import type { RoomRecord, StoredPlayer } from '../src/multiplayer/protocol'
+import { validIslandBiome } from '../src/world/biomes'
+import { playableGenerator, validSavedGenerator } from '../src/world/grid'
+import { validIslandRevision, validIslandSeed } from '../src/world/island-admin'
+import { upgradedLayout } from '../src/world/island-layout-upgrade'
+import { validSavedOutline } from '../src/world/island-outlines'
+import { islandDimensions, validSavedSize } from '../src/world/island-size'
+import { DAY_LENGTH, validSkyOverride } from '../src/world/night-sky'
+import { validChartCell } from '../src/world/sea-chart'
+import { deltaFitsIsland } from '../src/world/voxel-delta'
+import { validWeatherOverride, validWeatherTime, validWindTravel } from '../src/world/weather'
+import { validFires } from '../src/game/fire'
+import { validSavedChests } from '../src/save/saved-chests'
+
+export const accountKey = (key: string) => /^[a-f0-9]{64}$/.test(key)
+const object = (value: unknown): value is Record<string, unknown> => Boolean(value && typeof value === 'object' && !Array.isArray(value))
+const validCheckpoint = (value: unknown): value is number => validIslandRevision(value) && value > 0
+const validTime = (time: number) => Number.isFinite(time) && time >= 0 && time < DAY_LENGTH
+
+function validPlayers(players: unknown) {
+  return object(players) && Object.entries(players).every(([key, player]) =>
+    accountKey(key) && object(player) && validSlots(player.inventory) && validOffshore(player.offshore) &&
+    (player.revision === undefined || validCheckpoint(player.revision)))
+}
+
+function validIdentity(code: string, value: RoomRecord & { format: number }) {
+  const { format, seed, island, generator, location, owner, mode } = value
+  return format === 1 && value.code === code && validIslandSeed(seed) && validSavedGenerator(generator) &&
+    (island === undefined || validIslandName(island)) && (owner === undefined || typeof owner === 'string' && accountKey(owner)) &&
+    (mode === undefined || mode === 'free' || mode === 'collect') &&
+    (location === undefined || location && validChartCell(location.cell) &&
+      (location.position === undefined || validChartCell(location.position)) &&
+      (location.parent === undefined || validCode(location.parent) && location.parent !== code))
+}
+
+function validState(room: RoomRecord) {
+  const { seed, generator, width, depth, shape, biome, time, weatherTime, weatherOverride, skyOverride, windTravel,
+    deltas, fires, players, positions, mode, islandRevision } = room
+  if (!validSavedSize(width, depth, generator) || !validSavedOutline(shape, generator) ||
+    biome !== undefined && !validIslandBiome(biome) || !Array.isArray(deltas)) return false
+  const size = islandDimensions(seed, generator, width, depth)
+  return validTime(time) && (weatherTime === undefined || validWeatherTime(weatherTime)) &&
+    (weatherOverride === undefined || validWeatherOverride(weatherOverride)) && (skyOverride === undefined || validSkyOverride(skyOverride)) &&
+    (windTravel === undefined || validWindTravel(windTravel)) && (islandRevision === undefined || validIslandRevision(islandRevision)) &&
+    deltas.every(delta => deltaFitsIsland(delta, size.width, size.depth)) && validFires(fires, size.width, size.depth) &&
+    (players === undefined || mode === 'collect' && validPlayers(players)) &&
+    (positions === undefined || object(positions) && Object.entries(positions).every(([key, pose]) => accountKey(key) && validPose(pose))) &&
+    validSavedChests(room, size)
+}
+
+function recoverPlayers(players: unknown): RoomRecord['players'] {
+  if (!object(players)) return
+  const recovered: Record<string, StoredPlayer> = {}
+  for (const [key, player] of Object.entries(players)) {
+    if (!accountKey(key) || !object(player) || !Array.isArray(player.inventory)) continue
+    const slots = player.inventory
+    recovered[key] = {
+      inventory: Array.from({ length: INVENTORY_SIZE }, (_, i) => validSlot(slots[i]) ? slots[i] : null),
+      offshore: validOffshore(player.offshore) ? player.offshore : { health: MAX_HEALTH, exposure: 0 },
+      revision: validCheckpoint(player.revision) ? player.revision : undefined,
+    }
+  }
+  return recovered
+}
+
+export function resetRoom(room: RoomRecord, recover: boolean): RoomRecord {
+  const { code, island, seed, generator, width, depth, shape, biome, location, mode, owner, time, weatherTime, weatherOverride,
+    skyOverride, windTravel, islandRevision, players } = room
+  const size = validSavedSize(width, depth, generator) ? { width, depth } : {}
+  const layout = upgradedLayout({ seed, generator, ...size,
+    shape: validSavedOutline(shape, generator) ? shape : undefined, biome: validIslandBiome(biome) ? biome : undefined })
+  return {
+    ...layout, code, island, location, mode, owner, time: validTime(time) ? time : 78,
+    weatherTime: validWeatherTime(weatherTime) ? weatherTime : undefined,
+    weatherOverride: validWeatherOverride(weatherOverride) ? weatherOverride : undefined,
+    skyOverride: validSkyOverride(skyOverride) ? skyOverride : undefined,
+    windTravel: validWindTravel(windTravel) ? windTravel : undefined,
+    islandRevision: islandRevision === undefined ? 1 : validIslandRevision(islandRevision) && islandRevision < Number.MAX_SAFE_INTEGER
+      ? islandRevision + 1 : Date.now(),
+    deltas: [], fires: [], chests: [], players: recover && playableGenerator(generator) && mode === 'collect' ? recoverPlayers(players) : undefined,
+  }
+}
+
+/** Validate the island identity independently of the data that can be rebuilt. */
+export function decodeRoom(code: string, body: string): { record: RoomRecord; recovered: boolean } {
+  const saved = JSON.parse(body) as RoomRecord & { format: number }
+  if (!saved || !validIdentity(code, saved)) throw new Error('Der Raumspielstand ist beschädigt oder inkompatibel.')
+  return validState(saved) ? { record: saved, recovered: false } : { record: resetRoom(saved, true), recovered: true }
+}

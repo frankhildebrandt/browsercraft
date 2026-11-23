@@ -3,6 +3,7 @@ import { solidOverlapsCell } from '../world/collision-shape'
 import type { BlockReader, Vec3 } from '../world/grid'
 
 export type ViewMode = 'first' | 'third'
+type Submersion = (x: number, y: number, z: number) => boolean
 
 const BOOM = 3.65
 const SHOULDER = .82
@@ -34,8 +35,8 @@ export class FollowCamera {
     this.extension = 1
   }
 
-  /** Sweep a small camera volume from the eyes to the offset behind the shoulder. */
-  position(eye: Vec3, direction: Vec3, yaw: number, read: BlockReader, elapsed: number): Vec3 | null {
+  /** Sweep from the eyes without putting the camera through walls or across a waterline. */
+  position(eye: Vec3, direction: Vec3, yaw: number, read: BlockReader, elapsed: number, submerged?: Submersion): Vec3 | null {
     const delta: Vec3 = [
       -direction[0] * BOOM + Math.cos(yaw) * SHOULDER,
       -direction[1] * BOOM + LIFT,
@@ -44,9 +45,11 @@ export class FollowCamera {
     const at = (t: number): Vec3 => [eye[0] + delta[0] * t, eye[1] + delta[1] * t, eye[2] + delta[2] * t]
     const length = Math.hypot(...delta)
     const steps = Math.ceil(length / STEP)
+    const wetsEyes = submerged?.(...eye)
     let limit = 1
     for (let step = 1; step <= steps; step++) {
-      if (cameraClear(at(step / steps), read)) continue
+      const candidate = at(step / steps)
+      if (submerged?.(...candidate) === wetsEyes && cameraClear(candidate, read)) continue
       limit = (step - 1) / steps
       break
     }

@@ -1,44 +1,20 @@
-import { validFires } from '../src/game/fire'
-import { validChests } from '../src/game/chest-storage'
-import { validSlots } from '../src/game/inventory'
-import { validOffshore } from '../src/game/offshore'
-import { AVATARS, validCode, validIslandName, validPose } from '../src/multiplayer/protocol'
+import { AVATARS, validCode } from '../src/multiplayer/protocol'
 import type { Avatar, CharacterProgress, Island, RoomRecord } from '../src/multiplayer/protocol'
-import { GENERATOR_VERSION, validSavedGenerator } from '../src/world/grid'
-import { upgradedLayout } from '../src/world/island-layout-upgrade'
-import { validChartCell } from '../src/world/sea-chart'
-import { validWeatherOverride, validWeatherTime, validWindTravel } from '../src/world/weather'
-import { validIslandRevision } from '../src/world/island-admin'
-import { DAY_LENGTH, validSkyOverride } from '../src/world/night-sky'
-import { deltaFitsIsland } from '../src/world/voxel-delta'
-import { islandWidth, validSavedWidth } from '../src/world/island-size'
-import { validSavedOutline } from '../src/world/island-outlines'
+import { playableGenerator } from '../src/world/grid'
 import { isCharacter } from './character-progress'
-import { islandBiome, validIslandBiome } from '../src/world/biomes'
+import { islandBiome } from '../src/world/biomes'
 import { islandName } from './island-name'
+import { accountKey, decodeRoom, resetRoom } from './room-record'
 import { SaveFiles } from './save-files'
 import type { SaveObjects } from './save-files'
 
 interface CharacterProfile { avatar: Avatar; code: string }
 
-const accountKey = (key: string) => /^[a-f0-9]{64}$/.test(key)
-
-function validPlayers(players: unknown) {
-  return players !== null && typeof players === 'object' && !Array.isArray(players) &&
-    Object.entries(players).every(([key, player]) =>
-      accountKey(key) && player && validSlots(player.inventory) && validOffshore(player.offshore) &&
-      (player.revision === undefined || (Number.isSafeInteger(player.revision) && player.revision > 0)))
-}
-
-function validPositions(positions: unknown) {
-  return positions !== null && typeof positions === 'object' && !Array.isArray(positions) &&
-    Object.entries(positions).every(([account, pose]) => accountKey(account) && validPose(pose))
-}
-
 export class RoomStore {
   private readonly files: SaveFiles
   private islands?: Map<string, Island>
   private readonly characters = new Map<string, CharacterProgress>()
+  private readonly recovered = new Set<string>()
 
   constructor(directory: string, objects?: SaveObjects) {
     this.files = new SaveFiles(directory, objects)
@@ -47,17 +23,19 @@ export class RoomStore {
   async open() {
     await this.files.open((key, body) => {
       if (key.startsWith('profiles/')) this.parseProfile(body)
-      else this.parseRoom(key.slice(0, -5), body)
+      else decodeRoom(key.slice(0, -5), body)
     })
-    const upgrades: RoomRecord[] = []
+    const upgrades: { record: RoomRecord; recovered: boolean }[] = []
     for (const file of this.files.keys()) {
       if (file.startsWith('profiles/')) continue
-      const room = this.read(file.slice(0, -5))!
-      if (room.generator === GENERATOR_VERSION) continue
-      upgrades.push({ ...room, ...upgradedLayout(room), islandRevision: (room.islandRevision ?? 0) + 1,
-        deltas: [], fires: [], chests: [], players: undefined, positions: undefined })
+      const saved = decodeRoom(file.slice(0, -5), this.files.read(file)!)
+      if (saved.recovered) upgrades.push(saved)
+      else if (!playableGenerator(saved.record.generator)) upgrades.push({ record: resetRoom(saved.record, false), recovered: false })
     }
-    for (const room of upgrades) this.write(room)
+    for (const { record, recovered } of upgrades) {
+      if (recovered) this.saveRecovery(record)
+      else this.write(record)
+    }
     if (upgrades.length) await this.files.flush()
   }
 
@@ -67,38 +45,18 @@ export class RoomStore {
 
   read(code: string): RoomRecord | undefined {
     const body = this.files.read(this.roomKey(code))
-    if (body !== undefined) return this.parseRoom(code, body)
+    if (body === undefined) return
+    const { record, recovered } = decodeRoom(code, body)
+    if (recovered) this.saveRecovery(record)
+    return record
   }
 
-  private parseRoom(code: string, body: string): RoomRecord {
-    const saved = JSON.parse(body) as RoomRecord & { format: number }
-    const width = saved && typeof saved.seed === 'string' ? islandWidth(saved.seed, saved.generator, saved.width) : 0
-    if (!saved || saved.format !== 1 || saved.code !== code || typeof saved.seed !== 'string' ||
-      saved.seed.length < 1 || saved.seed.length > 80 ||
-      (saved.island !== undefined && !validIslandName(saved.island)) ||
-      (saved.location !== undefined && (!saved.location || !validChartCell(saved.location.cell) ||
-        (saved.location.position !== undefined && !validChartCell(saved.location.position)) ||
-        (saved.location.parent !== undefined && (!validCode(saved.location.parent) || saved.location.parent === code)))) ||
-      !validSavedGenerator(saved.generator) ||
-      !validSavedWidth(saved.width, saved.generator) ||
-      !validSavedOutline(saved.shape, saved.generator) ||
-      (saved.biome !== undefined && !validIslandBiome(saved.biome)) ||
-      !Number.isFinite(saved.time) || saved.time < 0 || saved.time >= DAY_LENGTH ||
-      (saved.weatherTime !== undefined && !validWeatherTime(saved.weatherTime)) ||
-      (saved.weatherOverride !== undefined && !validWeatherOverride(saved.weatherOverride)) ||
-      (saved.skyOverride !== undefined && !validSkyOverride(saved.skyOverride)) ||
-      (saved.islandRevision !== undefined && !validIslandRevision(saved.islandRevision)) ||
-      (saved.owner !== undefined && (typeof saved.owner !== 'string' || !accountKey(saved.owner))) ||
-      (saved.windTravel !== undefined && !validWindTravel(saved.windTravel)) ||
-      !Array.isArray(saved.deltas) || !saved.deltas.every(delta => deltaFitsIsland(delta, width)) ||
-      (saved.chests !== undefined && !validChests(saved.chests, saved.deltas, width)) ||
-      !validFires(saved.fires, width) ||
-      (saved.mode !== undefined && saved.mode !== 'free' && saved.mode !== 'collect') ||
-      (saved.players !== undefined && (saved.mode !== 'collect' || !validPlayers(saved.players))) ||
-      (saved.positions !== undefined && !validPositions(saved.positions))) {
-      throw new Error('Der Raumspielstand ist beschädigt oder inkompatibel.')
-    }
-    return saved
+  wasRecovered(code: string) { return this.recovered.has(code) }
+
+  private saveRecovery(record: RoomRecord) {
+    this.write(record)
+    this.recovered.add(record.code)
+    console.warn(`Insel ${record.code} wurde wegen eines beschädigten Spielstands neu erzeugt.`)
   }
 
   write(record: RoomRecord) {

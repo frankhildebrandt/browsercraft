@@ -34,9 +34,10 @@ const doors = chest + 2
 const decorSides = new TileRange(doors + doorKinds.length * 2, decorativeBlocks)
 const decorTops = new TileRange(decorSides.end, decorativeBlocks.filter(block => block.top))
 const WOOD_TILES = 6
+const treeTiles = decorTops.end + otherWoods.length * WOOD_TILES
 
 export const TILE_RESOLUTION = 128
-export const ATLAS_TILES = Math.ceil(Math.sqrt(decorTops.end + otherWoods.length * WOOD_TILES))
+export const ATLAS_TILES = Math.ceil(Math.sqrt(treeTiles + 6))
 export const TILE_GUTTER = 16
 export const TILE_STRIDE = TILE_RESOLUTION + TILE_GUTTER * 2
 export const ATLAS_SIZE = TILE_STRIDE * ATLAS_TILES
@@ -56,3 +57,5 @@ export const decorativeTile = (id: number, top = false) => (top ? decorTops.get(
 export const WoodTile = { Boards: 0, Bench: 1, BenchTop: 2, Chest: 3, ChestTop: 4, Glow: 5 } as const
 export const woodTile = (wood: Wood, face: typeof WoodTile[keyof typeof WoodTile]) =>
   decorTops.end + (wood.index - 1) * WOOD_TILES + face
+export const TreeTile = { Leaves: treeTiles, Seeded: treeTiles + 1, Shoot: treeTiles + 2, Sapling: treeTiles + 3,
+  YoungTree: treeTiles + 4, Seed: treeTiles + 5 } as const

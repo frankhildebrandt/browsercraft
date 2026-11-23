@@ -1,3 +1,4 @@
+import { architectureDirections } from '../blocks/geometry'
 import { architectureBlocks } from '../blocks/definitions/architecture/catalog'
 import { ArchitecturalBlock, Slab } from '../blocks/families/architectural-block'
 import type { BlockReader, Vec3 } from './grid'
@@ -5,7 +6,7 @@ import type { BlockReader, Vec3 } from './grid'
 export { architectureBlocks, Slab }
 export { architectureCategories } from '../blocks/families/architectural-block'
 export type { ArchitecturalBlock as ArchitectureBlock }
-export const architectureDirections: ReadonlyArray<readonly [dx: number, dz: number]> = [[0, 1], [-1, 0], [0, -1], [1, 0]]
+export { architectureDirections }
 
 export const architectureStates = new Map(architectureBlocks.flatMap(block =>
   Array.from({ length: block.stateCount }, (_, offset) => [block.id + offset, block.orientation(offset)] as const)))
@@ -54,4 +55,19 @@ export function toggledGate(id: number): number | undefined {
 export function connectsFence(id: number, direction: number) {
   const state = architectureStates.get(id)
   return state?.block.form === 'fence' || (state?.block.form === 'gate' && state.direction !== direction % 2)
+}
+
+// Connections use authoritative neighboring voxels, including across chunk seams.
+export function fenceLinks([x, y, z]: Vec3, read: BlockReader, solidWall: (id: number) => boolean) {
+  let mask = 0
+  for (const [i, [dx, dz]] of architectureDirections.entries()) {
+    const neighbor = read(x + dx, y, z + dz)
+    if (solidWall(neighbor) || connectsFence(neighbor, i)) mask |= 1 << i
+  }
+  return mask
+}
+
+export function architectureShape(id: number, connections = 0, mesh = false) {
+  const state = architectureStates.get(id)
+  return state?.block.shape(state, connections, mesh)
 }

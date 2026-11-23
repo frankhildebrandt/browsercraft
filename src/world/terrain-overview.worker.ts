@@ -1,26 +1,44 @@
 import { Terrain } from './terrain'
-import { forestOverview } from './forest-overview'
 import type { IslandOutline } from './island-outlines'
 import type { IslandWidth } from './island-size'
 import type { IslandBiome } from './biomes'
 import type { LodQuality } from './lod-quality'
+import { forestOverview } from './forest-overview'
+import type { ForestBatch } from './forest-overview'
 import { terrainOverview } from './terrain-overview'
-import type { IslandOverview } from './terrain-overview'
+import type { TerrainOverview } from './terrain-overview'
+import { LEGACY_ISLAND_WIDTH } from './grid'
 
 export interface OverviewRequest {
   seed: string
   generator: number
   width: IslandWidth
+  depth: IslandWidth
   shape: IslandOutline
   biome: IslandBiome
   palette: Uint8Array
   quality: LodQuality
+  boot: boolean
 }
 
+export interface OverviewReply { terrain?: TerrainOverview; forest?: ForestBatch[]; final: boolean }
+
 const scope = self as DedicatedWorkerGlobalScope
-scope.onmessage = ({ data: { seed, generator, width, shape, biome, palette, quality } }: MessageEvent<OverviewRequest>) => {
-  const terrain = new Terrain(seed, generator, width, shape, biome)
-  const mesh: IslandOverview = { ...terrainOverview(terrain, palette, quality), forest: forestOverview(terrain, quality) }
-  scope.postMessage(mesh, [mesh.positions.buffer, mesh.normals.buffer, mesh.colors.buffer, mesh.indices.buffer, mesh.depth.buffer,
-    ...mesh.forest.map(batch => batch.instances.buffer)])
+function publish(mesh: TerrainOverview | undefined, final: boolean, forest?: ForestBatch[]) {
+  const transfer = mesh ? [mesh.positions.buffer, mesh.normals.buffer, mesh.colors.buffer, mesh.indices.buffer, mesh.depth.buffer, mesh.snowRetention.buffer,
+    mesh.appearance.albedo.buffer, mesh.appearance.elevation.buffer,
+    mesh.edges.eastWest.buffer, mesh.edges.northSouth.buffer] : []
+  scope.postMessage({ terrain: mesh, forest, final } satisfies OverviewReply,
+    [...transfer, ...(forest ?? []).map(batch => batch.instances.buffer)])
+}
+
+scope.onmessage = ({ data: { seed, generator, width, depth, shape, biome, palette, quality, boot } }: MessageEvent<OverviewRequest>) => {
+  const terrain = new Terrain(seed, generator, width, shape, biome, depth)
+  const span = Math.max(width, depth)
+  const regional = span > LEGACY_ISLAND_WIDTH
+  const fastStart = boot && (regional || span >= 1024 && (quality === 'ultra' || quality === 'cinematic'))
+  const first = regional && (quality === 'low' || quality === 'standard') ? quality : regional ? 'low' : 'standard'
+  if (fastStart) publish(terrainOverview(terrain, palette, first), false)
+  const forest = forestOverview(terrain, quality)
+  publish(fastStart && first === quality ? undefined : terrainOverview(terrain, palette, quality), true, forest)
 }

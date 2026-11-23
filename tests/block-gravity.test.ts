@@ -2,6 +2,7 @@ import { expect, test } from 'vitest'
 import { Block, isDockBlock } from '../src/world/blocks'
 import { AREA, HEIGHT, SIZE, chunkOf, columnIndex } from '../src/world/grid'
 import type { Vec3 } from '../src/world/grid'
+import { leafLitter } from '../src/world/tree-seeds'
 import { WATER_STRENGTH, flowingWater, waterStrength } from '../src/world/water-level'
 import { World, validPackedDelta } from '../src/world/world'
 
@@ -16,7 +17,9 @@ function tick(world: World, count: number) {
   for (let t = 0; t < count; t++) world.gravity.advance(.1)
 }
 
-test('every movable material settles one block at a time without changing material', () => {
+const settledMaterial = (id: number) => leafLitter.get(id)?.seed.leaves ?? id
+
+test('every movable material settles one block at a time and leaf sprites keep their material', () => {
   const world = new World('fall', 'Seed')
   const fixed: number[] = [Block.Air, Block.Water, Block.Lava, Block.Base]
   const materials = Object.values(Block).filter(id => !fixed.includes(id) && !isDockBlock(id))
@@ -24,9 +27,9 @@ test('every movable material settles one block at a time without changing materi
   for (let cx = chunkOf(start - 1); cx <= chunkOf(start + materials.length); cx++) load(world, cx)
   for (const [x, block] of materials.entries()) expect(world.set(start + x, 8, 8, block)).toBe(true)
   tick(world, 1)
-  expect(materials.map((_, x) => world.read(start + x, 7, 8))).toEqual(materials)
+  expect(materials.map((_, x) => settledMaterial(world.read(start + x, 7, 8)))).toEqual(materials)
   tick(world, 12)
-  expect(materials.map((_, x) => world.read(start + x, 1, 8))).toEqual(materials)
+  expect(materials.map((_, x) => settledMaterial(world.read(start + x, 1, 8)))).toEqual(materials)
   expect(materials.map((_, x) => world.read(start + x, 2, 8))).toEqual(materials.map(() => Block.Air))
   expect(world.snapshot().every(validPackedDelta)).toBe(true)
 })
@@ -55,7 +58,7 @@ test('loaded unsupported terrain falls and displaces the water underneath it', (
   world.writeFlow(8, 2, 8, flowingWater(WATER_STRENGTH / 2))
   expect(world.gravity.advance(.1, () => true)).toBe(false)
   expect(world.gravity.advance(.1)).toBe(true)
-  expect(world.read(8, 2, 8)).toBe(Block.Leaves)
+  expect(leafLitter.get(world.read(8, 2, 8))?.seed.leaves).toBe(Block.Leaves)
   expect(waterStrength(world.voxelAt(8, 3, 8))).toBe(WATER_STRENGTH / 2)
 })
 
@@ -72,7 +75,7 @@ test('a hanging block can be braced by a connected layer above it', () => {
   expect(world.read(9, 4, 8)).toBe(Block.Air)
   let fallen = 0
   for (let z = 5; z <= 11; z++) for (let x = 5; x <= 11; x++) for (let y = 1; y <= 3; y++) {
-    if (world.read(x, y, z) === Block.Leaves) fallen++
+    if (leafLitter.get(world.read(x, y, z))?.seed.leaves === Block.Leaves) fallen++
   }
   expect(fallen).toBe(2)
 })
@@ -86,11 +89,10 @@ test('a falling tree sheds some canopy blocks outward and saves them at their ne
       for (const y of [3, 4]) world.set(x, y, z, Block.OliveLeaves)
     }
     const slips: Array<{ from: Vec3; to: Vec3 }> = []
-    world.onEdit = (x, y, z, id, falling, driftFrom) => {
-      if (driftFrom) {
-        expect(falling).toBe(true)
-        expect(id).toBe(Block.OliveLeaves)
-        slips.push({ from: driftFrom, to: [x, y, z] })
+    world.onBlockChange = change => {
+      if (change.kind === 'gravity' && change.driftFrom) {
+        expect(leafLitter.get(change.block)?.seed.leaves).toBe(Block.OliveLeaves)
+        slips.push({ from: change.driftFrom, to: change.cell })
       }
     }
     tick(world, 8)
@@ -113,7 +115,7 @@ test('a falling tree sheds some canopy blocks outward and saves them at their ne
   let leaves = 0
   for (let z = 5; z <= 11; z++) for (let x = 5; x <= 11; x++) for (let y = 1; y <= 5; y++) {
     expect(restored.read(x, y, z)).toBe(world.read(x, y, z))
-    if (world.read(x, y, z) === Block.OliveLeaves) leaves++
+    if (settledMaterial(world.read(x, y, z)) === Block.OliveLeaves) leaves++
   }
   expect(leaves).toBe(8)
 })
@@ -137,5 +139,5 @@ test('a leaf can drift only through loaded, vacant, dry cells and other building
   world.writeFlow(...to, Block.Air)
   expect(world.dropBlock(from, to)).toBe(true)
   expect(world.read(...from)).toBe(Block.Air)
-  expect(world.read(...to)).toBe(Block.OliveLeaves)
+  expect(leafLitter.get(world.read(...to))?.seed.leaves).toBe(Block.OliveLeaves)
 })

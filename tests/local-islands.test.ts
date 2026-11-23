@@ -7,6 +7,8 @@ import { SaveService } from '../src/save/save-service'
 import { SessionSave } from '../src/save/session-save'
 import { Block } from '../src/world/blocks'
 import { chunkOf } from '../src/world/grid'
+import { validIslandAdmin } from '../src/world/island-admin'
+import { randomIslandSettings } from '../src/world/random-island'
 import { chartDistance, islandPosition } from '../src/world/sea-chart'
 
 function discover(map: LocalIslands, code: string) {
@@ -30,6 +32,29 @@ test('the local chart uses the same course, range and discovery rules as multipl
   expect(remote.chart().routes.map(island => island.code)).toEqual([first.island.code])
   expect(() => remote.destination(start.chart().origin, () => 'unused')).toThrow(/keine bekannte Route/)
   expect(new Set(remote.record.islands.map(island => island.name)).size).toBe(3)
+})
+
+test('a random island proposal replaces the environment and layout in one save', async () => {
+  const service = new SaveService(new IDBFactory())
+  const source = new Session('random', 'Testinsel', 'alpen:Vorher', 'collect')
+  source.time = 111
+  source.weather.setOverride('blizzard')
+  source.weather.skyOverride = 'violetAurora'
+  source.inventory.add(Block.Stone, 3)
+  const map = LocalIslands.start(source)
+  await service.put(makeRecord(source.snapshot(), 1, map.record), 0)
+  const settings = randomIslandSettings('4e7e0021667ef507')
+  const { environment, ...layout } = settings
+  expect(validIslandAdmin({ type: 'island-reset', ...settings })).toBe(true)
+  expect(randomIslandSettings(layout.seed)).toEqual(settings)
+  expect(randomIslandSettings('7d73444deeacc850').environment).not.toEqual(environment)
+  const { next, local } = map.regenerate(source, settings)
+  expect(await new SessionSave(source, service, 1, () => {}, map.record).replace(next, local.record)).toBe(2)
+  const record = await service.load(source.id)
+  expect(record).toMatchObject({ ...layout, ...environment, name: source.name,
+    pose: { position: next.world.dock.position }, inventory: source.inventory.snapshot(),
+    expedition: { current: source.id, islands: [{ code: source.id, name: source.name, biome: layout.biome }] },
+  })
 })
 
 test('a version-one IndexedDB world becomes an expedition and resumes its current island after reload', async () => {

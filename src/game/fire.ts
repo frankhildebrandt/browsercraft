@@ -1,5 +1,6 @@
 import { isCampfire, isChest, blocks } from '../blocks/catalog'
 import { Block } from '../world/block-ids'
+import { burningLight, type LightEmission } from '../blocks/light'
 import { doorAt, removeDoor } from '../world/doors'
 import { UNKNOWN, cellCoordinates, cellIndex, validCellIndex } from '../world/grid'
 import type { Vec3 } from '../world/grid'
@@ -11,9 +12,9 @@ const MAX_ACTIVE = 256
 const NEIGHBORS: readonly Vec3[] = [[1, 0, 0], [-1, 0, 0], [0, 0, 1], [0, 0, -1], [0, 1, 0], [0, -1, 0]]
 
 export type FireRecord = [cell: number, block: number, remaining: number]
-export interface FireSource { cell: Vec3; kind: 'campfire' | 'burning' | 'torch' | 'glow'; height?: number }
+export interface FireSource { cell: Vec3; kind: LightEmission['kind']; light: LightEmission; height?: number; flame?: Vec3 }
 
-export function validFires(value: unknown, width?: number): value is FireRecord[] {
+export function validFires(value: unknown, width?: number, depth = width): value is FireRecord[] {
   if (!Array.isArray(value) || value.length > MAX_ACTIVE) return false
   const seen = new Set<number>()
   for (const entry of value) {
@@ -21,7 +22,7 @@ export function validFires(value: unknown, width?: number): value is FireRecord[
     const [cell, block, remaining] = entry
     if (![cell, block, remaining].every(Number.isInteger)) return false
     const fuel = blocks[block]?.burnTicks
-    if (!validCellIndex(cell, width) || seen.has(cell) || fuel === undefined) return false
+    if (!validCellIndex(cell, width, depth) || seen.has(cell) || fuel === undefined) return false
     if (fuel === 0 ? remaining !== 0 : remaining <= 0 || remaining > fuel) return false
     seen.add(cell)
   }
@@ -140,7 +141,8 @@ export class Fires {
       const cell = cellCoordinates(index)
       const current = includeUnloaded ? this.world.knownBlockAt(...cell) : this.world.baseAt(...cell)
       if (current === block || (includeUnloaded && current === UNKNOWN)) {
-        yield { cell, kind: isCampfire(block) ? 'campfire' : 'burning' }
+        const light = blocks[block].litLight ?? burningLight
+        yield { cell, kind: light.kind, light }
       }
     }
   }

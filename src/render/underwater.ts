@@ -1,10 +1,9 @@
 import { Color } from 'three'
-import { blocks } from '../blocks/catalog'
-import { isWater, waterHeight } from '../world/water-level'
+import { WATER_DAYLIGHT_LIMIT, waterDaylight } from '../world/skylight'
+import { isWater } from '../world/water-level'
+import { waterSurfaceAt } from '../world/water-surface'
 import type { Vec3 } from '../world/grid'
 import type { World } from '../world/world'
-
-const MAX_DEPTH = 24
 
 export const waterOptics = `
   float waterLens(float depth) {
@@ -26,37 +25,36 @@ export class UnderwaterView {
   readonly depth = { value: 0 }
   readonly surface = { value: 0 }
   readonly sunlight = { value: 0 }
+  readonly skyOpen = { value: 1 }
   readonly haze = new Color()
   private readonly shallows = new Color(0x478c9a)
   private readonly deep = new Color(0x15445b)
   private readonly night = new Color(0x0c2638)
 
   /** Sample the water above the camera for depth, including pools below roofs. */
-  update(eye: Vec3, submerged: boolean, daylight: number, sun: number, world?: World) {
+  update(eye: Vec3, submerged: boolean, daylight: number, sun: number, exposure: number, world?: World) {
     this.active.value = submerged
+    this.skyOpen.value = exposure
     if (!submerged) return
 
     const [x, y, z] = eye
     const bx = Math.floor(x), bz = Math.floor(z)
     const start = Math.floor(y)
     let surface = y
-    let covered = false
     if (world) {
-      for (let by = start; by <= start + MAX_DEPTH; by++) {
-        const voxel = world.voxelAt(bx, by, bz)
-        if (!isWater(voxel)) {
-          covered = blocks[voxel]?.solid ?? true
-          break
-        }
-        surface = by + waterHeight(voxel)
-      }
+      const max = start + WATER_DAYLIGHT_LIMIT
+      let top = start
+      while (top < max && isWater(world.voxelAt(bx, top + 1, bz))) top++
+      if (isWater(world.voxelAt(bx, top, bz))) surface = top + waterSurfaceAt(world.voxelAt, x, top, z)
     }
 
     const depth = Math.max(0, surface - y)
-    const shade = Math.max(covered ? .68 : 0, Math.min(1, depth / MAX_DEPTH))
+    const shade = Math.min(1, depth / 24)
+    const transmission = Math.min(exposure, waterDaylight(depth))
     this.haze.copy(this.shallows).lerp(this.deep, shade).lerp(this.night, 1 - daylight)
+      .multiplyScalar(transmission)
     this.depth.value = depth
     this.surface.value = surface
-    this.sunlight.value = covered ? 0 : sun * (1 - shade)
+    this.sunlight.value = sun * transmission * (1 - shade)
   }
 }

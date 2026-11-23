@@ -1,0 +1,25 @@
+import type { Vec3 } from '../world/grid'
+
+export const lightKinds = ['torch', 'campfire', 'burning', 'glow', 'bloom', 'spore'] as const
+
+export interface DistantGlow { readonly color: Vec3; readonly core: Vec3 }
+
+export interface LightEmission {
+  readonly kind: typeof lightKinds[number]
+  readonly color: number
+  readonly reach: number
+  readonly power: number
+  readonly height: number
+  readonly flicker?: boolean
+  readonly surfaceOffset?: number
+  readonly flameOffset?: number
+  readonly tintSurface?: boolean
+  readonly distant: DistantGlow
+}
+
+export const fireGlow: DistantGlow = { color: [1, .35, .09], core: [3.1, 2.3, 1.36] }
+
+/** Default light for combustible blocks while they are on fire. */
+export const burningLight: LightEmission = {
+  kind: 'burning', color: 0xff8b37, reach: 24, power: 22, height: 1.38, flicker: true, distant: fireGlow,
+}

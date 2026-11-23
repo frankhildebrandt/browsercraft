@@ -1,13 +1,14 @@
-import { Block } from '../../world/block-ids'
 import { terrainBlocks } from '../../blocks/definitions/terrain/catalog'
-import type { TerrainPalette } from '../../blocks/families/terrain-block'
+import type { TerrainBlock } from '../../blocks/families/terrain-block'
 import { biomeTile } from '../../world/tiles'
 import { cells, field, fraction, noise, shade, smooth, tint } from './pattern'
 import type { Sample } from './pattern'
 import { paint } from './surface'
 import type { Surface } from './surface'
 
-function sample(block: number, { dark, light, pattern }: TerrainPalette, u: number, v: number): Sample {
+function sample(definition: TerrainBlock, u: number, v: number): Sample {
+  const { id: block, palette, render } = definition
+  const { dark, light, pattern } = palette
   const broad = noise(u, v, 6, block * 13)
   const grain = noise(u, v, 47, block * 17)
   const base = broad * .68 + grain * .32
@@ -23,6 +24,13 @@ function sample(block: number, { dark, light, pattern }: TerrainPalette, u: numb
       const relief = smooth(.32, .67, noise(u, v, 24, block))
       return { ...texture, color: shade(color, (relief - .5) * 26), height: texture.height + relief * .13 }
     }
+    case 'snow-cap': {
+      const stone = shade(color, (noise(u, v, 24, block) - .5) * 27)
+      const rim = .20 + field(u, v, 7, 3, block) * .22 + grain * .13
+      const snow = 1 - smooth(rim - .025, rim + .045, v)
+      return { color: tint(stone, [224 + grain * 26, 234 + grain * 17, 242 + grain * 11], snow),
+        height: texture.height * (1 - snow) + snow * (.62 + grain * .09), roughness: .94 }
+    }
     case 'leaves': {
       const veins = field(u + v * 2, v, 18, 8, block)
       return { ...texture, color: shade(color, (veins - .5) * 34), alpha: smooth(.28, .56, broad * .69 + veins * .31) }
@@ -30,7 +38,7 @@ function sample(block: number, { dark, light, pattern }: TerrainPalette, u: numb
     case 'needles': {
       const fibres = field(u + v * 3, v, 49, 8, block)
       return { ...texture, color: shade(color, (fibres - .5) * 39),
-        alpha: block === Block.Needles ? smooth(.27, .54, broad * .75 + fibres * .25) : 1 }
+        alpha: render === 'foliage' ? smooth(.27, .54, broad * .75 + fibres * .25) : 1 }
     }
     case 'reeds':
     case 'bamboo': {
@@ -58,7 +66,7 @@ function sample(block: number, { dark, light, pattern }: TerrainPalette, u: numb
       const vein = Math.abs(noise(u, v, 12, block) - .5)
       const edge = smooth(.009, .057, vein)
       return { ...texture, color: shade(color, (edge - 1) * 28), height: .17 + edge * .37 + grain * .11,
-        roughness: block === Block.Mud ? .64 : .91 }
+        roughness: palette.roughness ?? .91 }
     }
     case 'embers': {
       const pocket = cells(u, v, 5, block)
@@ -75,5 +83,5 @@ function sample(block: number, { dark, light, pattern }: TerrainPalette, u: numb
 
 export function biomeSurfaces(): Record<number, Surface> {
   return Object.fromEntries(terrainBlocks.map(block =>
-    [biomeTile(block.id), paint((u, v) => sample(block.id, block.palette, u, v))]))
+    [biomeTile(block.id), paint((u, v) => sample(block, u, v))]))
 }

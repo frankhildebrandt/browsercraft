@@ -17,7 +17,8 @@ function recipe(id: number, count: number, ingredients: ReadonlyArray<readonly [
   return { result: { id, count }, ingredients: ingredients.map(([id, count]) => ({ id, count })), station }
 }
 
-const decorationRecipe = ({ id, output, ingredients }: typeof decorativeBlocks[number]) => recipe(id, output, ingredients, 'bench')
+const decorationRecipes = ({ id, output, ingredients }: typeof decorativeBlocks[number]) =>
+  ingredients ? [recipe(id, output, ingredients, 'bench')] : []
 const architectureRecipe = (block: typeof architectureBlocks[number]) => recipe(block.id, block.output, block.ingredients, 'bench')
 
 const materialRecipes = [
@@ -41,7 +42,7 @@ const materialRecipes = [
   ...metalTools.map(({ id, ingot, bars }) => recipe(id, 1, [[ingot, bars], [Item.Rod, 2]], 'bench')),
   recipe(Block.Chest, 1, [[Block.Boards, 6]], 'bench'),
   ...doorKinds.map(kind => recipe(kind.id, 2, [[kind.timber.boards, 4]], 'bench')),
-  ...decorativeBlocks.map(decorationRecipe),
+  ...decorativeBlocks.flatMap(decorationRecipes),
   ...[Block.Sand, Block.DuneSand, Block.RedSand, Block.WhiteSand, Block.CoralSand].map(sand =>
     recipe(Item.Glass, 3, [[sand, 3], [Block.Coal, 1]], 'furnace')),
   ...architectureBlocks.map(architectureRecipe),
@@ -55,4 +56,6 @@ const woodVariants = otherWoods.flatMap(wood => timberRecipes.map(({ result, ing
   lanterns.has(result.id) ? result.id : woodVariant(result.id, wood), result.count,
   ingredients.map(item => [woodIngredient(item.id, wood), item.count]), station)))
 
-export const recipes = new RecipeRegistry([...materialRecipes, ...woodVariants], publishedRecipeSlots).entries
+export const recipes = new RecipeRegistry([...materialRecipes, ...woodVariants,
+  recipe(Item.Firestarter, 1, [[Block.Flint, 1], [Item.Rod, 1]], 'bench'),
+], publishedRecipeSlots).entries

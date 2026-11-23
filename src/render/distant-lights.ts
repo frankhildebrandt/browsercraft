@@ -2,10 +2,9 @@ import { AdditiveBlending, BufferAttribute, BufferGeometry, DynamicDrawUsage, Po
 import type { Fires, FireSource } from '../game/fire'
 import { hashAt } from '../world/noise'
 import type { World } from '../world/world'
-import { lightProfile } from './local-lights'
+import { lightPosition } from './local-lights'
 
 const MAX_LIGHT_POINTS = 16_384
-const variant = (kind: FireSource['kind']) => kind === 'glow' ? 2 : kind === 'torch' ? 0 : 1
 
 /** Keep isolated lights and combine exceptionally dense clusters into brighter points. */
 function groupLights(sources: readonly FireSource[]) {
@@ -29,6 +28,8 @@ export class DistantLights {
   private readonly geometry = new BufferGeometry()
   private readonly positions = new BufferAttribute(new Float32Array(MAX_LIGHT_POINTS * 3), 3).setUsage(DynamicDrawUsage)
   private readonly sparkle = new BufferAttribute(new Float32Array(MAX_LIGHT_POINTS * 3), 3).setUsage(DynamicDrawUsage)
+  private readonly colors = new BufferAttribute(new Float32Array(MAX_LIGHT_POINTS * 3), 3).setUsage(DynamicDrawUsage)
+  private readonly cores = new BufferAttribute(new Float32Array(MAX_LIGHT_POINTS * 3), 3).setUsage(DynamicDrawUsage)
   private world?: World
   private fire?: Fires
   private blocksRevision = -1
@@ -46,14 +47,18 @@ export class DistantLights {
       uniform float fogFar;
       uniform float islandVisibility;
       attribute vec3 sparkle;
+      attribute vec3 glowColor;
+      attribute vec3 glowCore;
       varying float strength;
-      varying float kind;
+      varying vec3 base;
+      varying vec3 bright;
       void main() {
         vec4 view = modelViewMatrix * vec4(position, 1.0);
         float depth = -view.z;
-        kind = sparkle.x;
-        float flicker = kind == 2.0 ? 1.0 : 0.94 + 0.06 * sin(clock * 6.0 + sparkle.y * 32.0);
-        float visibility = smoothstep(8.0, 22.0, depth) * (1.0 - smoothstep(fogNear, fogFar, depth));
+        base = glowColor;
+        bright = glowCore;
+        float flicker = sparkle.x > 0.5 ? 0.94 + 0.06 * sin(clock * 6.0 + sparkle.y * 32.0) : 1.0;
+        float visibility = smoothstep(8.0, 22.0, length(view.xyz)) * (1.0 - smoothstep(fogNear, fogFar, depth));
         strength = visibility * flicker * mix(1.0, 0.58, daylight) * sparkle.z * islandVisibility;
         gl_Position = strength > 0.006 ? projectionMatrix * view : vec4(2.0, 2.0, 2.0, 1.0);
         float minimum = clamp(pixelScale * 0.0065, 3.5, 6.0);
@@ -62,14 +67,14 @@ export class DistantLights {
     `,
     fragmentShader: `
       varying float strength;
-      varying float kind;
+      varying vec3 base;
+      varying vec3 bright;
       void main() {
         float radius = length(gl_PointCoord * 2.0 - 1.0);
         if (radius >= 1.0) discard;
         float core = 1.0 - smoothstep(0.06, 0.55, radius);
         float halo = 1.0 - smoothstep(0.05, 1.0, radius);
-        vec3 warm = kind == 2.0 ? vec3(1.0, 0.65, 0.28) : vec3(1.0, 0.35, 0.09);
-        gl_FragColor = vec4(mix(warm, vec3(3.1, 2.3, 1.36), core), strength * (0.26 * halo * halo + 0.74 * core));
+        gl_FragColor = vec4(mix(base, bright, core), strength * (0.26 * halo * halo + 0.74 * core));
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
       }
@@ -79,6 +84,8 @@ export class DistantLights {
   constructor() {
     this.geometry.setAttribute('position', this.positions)
     this.geometry.setAttribute('sparkle', this.sparkle)
+    this.geometry.setAttribute('glowColor', this.colors)
+    this.geometry.setAttribute('glowCore', this.cores)
     this.object.frustumCulled = false
     this.object.renderOrder = 1
     this.clear()
@@ -100,15 +107,18 @@ export class DistantLights {
     this.fireRevision = fire.lightRevision
 
     let count = 0
-    for (const { source: { cell: [x, y, z], kind, height }, count: group } of
+    for (const { source, count: group } of
       groupLights([...world.islandLightBlocks(), ...fire.flames(true)])) {
-      this.positions.setXYZ(count, x + .5, y + (height ?? lightProfile[kind].height), z + .5)
-      this.sparkle.setXYZ(count, variant(kind), hashAt(x, y, z, 921), Math.min(2.4, 1 + Math.log2(group) * .23))
+      const { cell: [x, y, z], light } = source
+      this.positions.setXYZ(count, ...lightPosition(source))
+      this.sparkle.setXYZ(count, Number(Boolean(light.flicker)), hashAt(x, y, z, 921), Math.min(2.4, 1 + Math.log2(group) * .23))
+      this.colors.setXYZ(count, ...light.distant.color)
+      this.cores.setXYZ(count, ...light.distant.core)
       count++
     }
     this.geometry.setDrawRange(0, count)
     if (count) {
-      for (const attribute of [this.positions, this.sparkle]) {
+      for (const attribute of [this.positions, this.sparkle, this.colors, this.cores]) {
         attribute.clearUpdateRanges()
         attribute.addUpdateRange(0, count * 3)
         attribute.needsUpdate = true

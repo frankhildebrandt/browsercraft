@@ -1,15 +1,8 @@
-import type { Box } from '../construction'
+import { boxFaces as FACES, type Box } from '../../blocks/geometry'
 import type { Vec3 } from '../grid'
 import { ATLAS_SIZE, ATLAS_TILES, TILE_GUTTER, TILE_RESOLUTION, TILE_STRIDE } from '../atlas-layout'
 
-export const FACES = [
-  { normal: [-1, 0, 0], vertices: [[0, 0, 0], [0, 0, 1], [0, 1, 1], [0, 1, 0]], shade: .81 },
-  { normal: [1, 0, 0], vertices: [[1, 0, 1], [1, 0, 0], [1, 1, 0], [1, 1, 1]], shade: .94 },
-  { normal: [0, 0, -1], vertices: [[1, 0, 0], [0, 0, 0], [0, 1, 0], [1, 1, 0]], shade: .88 },
-  { normal: [0, 0, 1], vertices: [[0, 0, 1], [1, 0, 1], [1, 1, 1], [0, 1, 1]], shade: .96 },
-  { normal: [0, 1, 0], vertices: [[0, 1, 1], [1, 1, 1], [1, 1, 0], [0, 1, 0]], shade: 1 },
-  { normal: [0, -1, 0], vertices: [[0, 0, 0], [1, 0, 0], [1, 0, 1], [0, 0, 1]], shade: .66 },
-]
+export { FACES }
 export const UV = [[0, 0], [1, 0], [1, 1], [0, 1]]
 
 export interface SurfaceMesh {
@@ -18,13 +11,20 @@ export interface SurfaceMesh {
   colors: Uint8Array<ArrayBuffer>
   uv: Float32Array<ArrayBuffer>
   indices: Uint32Array<ArrayBuffer>
+  skylight?: Uint8Array<ArrayBuffer>
 }
-export interface WaterMesh extends SurfaceMesh { depth: Float32Array<ArrayBuffer>; flow: Float32Array<ArrayBuffer> }
+export interface WaterMesh extends SurfaceMesh {
+  depth: Float32Array<ArrayBuffer>
+  /** Horizontal current and splash amount. A negative splash marks a supported surface step. */
+  flow: Float32Array<ArrayBuffer>
+  swell: Uint8Array<ArrayBuffer>
+}
 export interface SectionMesh {
   y: number
   land?: SurfaceMesh
   glass?: SurfaceMesh
   water?: WaterMesh
+  openSea?: boolean
   grass?: Float32Array<ArrayBuffer>
   campfires?: Uint8Array<ArrayBuffer>
 }

@@ -1,130 +1,23 @@
-import cutStone from './stone/cut-stone'
-import marbleTiles from './stone/marble-tiles'
-import basaltBricks from './stone/basalt-bricks'
-import sandstoneCarving from './stone/sandstone-carving'
-import glazedTerracotta from './ceramic/glazed-terracotta'
-import slateMosaic from './stone/slate-mosaic'
-import copperPanel from './metal/copper-panel'
-import quartzPillar from './stone/quartz-pillar'
-import oakParquet from './wood/oak-parquet'
-import birchParquet from './wood/birch-parquet'
-import larchParquet from './wood/larch-parquet'
-import redwoodParquet from './wood/redwood-parquet'
-import mangroveParquet from './wood/mangrove-parquet'
-import acaciaParquet from './wood/acacia-parquet'
-import cedarParquet from './wood/cedar-parquet'
-import mapleParquet from './wood/maple-parquet'
-import ebonyParquet from './wood/ebony-parquet'
-import woodPaneling from './wood/wood-paneling'
-import bambooSlats from './wood/bamboo-slats'
-import wickerBlock from './wood/wicker-block'
-import graniteAshlar from './stone/granite-ashlar'
-import limestoneAshlar from './stone/limestone-ashlar'
-import tuffBricks from './stone/tuff-bricks'
-import flemishBrick from './stone/flemish-brick'
-import travertineTile from './stone/travertine-tile'
-import plasterMolding from './stone/plaster-molding'
-import polishedObsidian from './stone/polished-obsidian'
-import jadeInlay from './stone/jade-inlay'
-import marbleFrieze from './stone/marble-frieze'
-import mossCobble from './stone/moss-cobble'
-import graniteColumn from './stone/granite-column'
-import basaltColumn from './stone/basalt-column'
-import blueCeramic from './ceramic/blue-ceramic'
-import coralCeramic from './ceramic/coral-ceramic'
-import greenCeramic from './ceramic/green-ceramic'
-import ivoryTile from './ceramic/ivory-tile'
-import delftTile from './ceramic/delft-tile'
-import ochreTile from './ceramic/ochre-tile'
-import clayRoofTile from './ceramic/clay-roof-tile'
-import terrazzo from './ceramic/terrazzo'
-import ironCasement from './metal/iron-casement'
-import tinPlate from './metal/tin-plate'
-import silverRelief from './metal/silver-relief'
-import goldFiligree from './metal/gold-filigree'
-import oxidizedCopper from './metal/oxidized-copper'
-import copperGrille from './metal/copper-grille'
-import brassPanel from './metal/brass-panel'
-import redCarpet from './interior/red-carpet'
-import blueCarpet from './interior/blue-carpet'
-import mossCarpet from './interior/moss-carpet'
-import wickerStool from './interior/wicker-stool'
-import woodenSeat from './interior/wooden-seat'
-import stonePlanter from './garden/stone-planter'
-import clayPlanter from './garden/clay-planter'
-import gardenPaving from './garden/garden-paving'
-import basaltEdging from './garden/basalt-edging'
-import mossTrellis from './garden/moss-trellis'
-import copperLantern from './light/copper-lantern'
-import paperLantern from './light/paper-lantern'
-import quartzLantern from './light/quartz-lantern'
-import birchWoodPaneling from './wood/birch-wood-paneling'
-import birchWickerBlock from './wood/birch-wicker-block'
-import birchWickerStool from './interior/birch-wicker-stool'
-import birchWoodenSeat from './interior/birch-wooden-seat'
-import birchMossTrellis from './garden/birch-moss-trellis'
-import birchPaperLantern from './light/birch-paper-lantern'
-import larchWoodPaneling from './wood/larch-wood-paneling'
-import larchWickerBlock from './wood/larch-wicker-block'
-import larchWickerStool from './interior/larch-wicker-stool'
-import larchWoodenSeat from './interior/larch-wooden-seat'
-import larchMossTrellis from './garden/larch-moss-trellis'
-import larchPaperLantern from './light/larch-paper-lantern'
-import redwoodWoodPaneling from './wood/redwood-wood-paneling'
-import redwoodWickerBlock from './wood/redwood-wicker-block'
-import redwoodWickerStool from './interior/redwood-wicker-stool'
-import redwoodWoodenSeat from './interior/redwood-wooden-seat'
-import redwoodMossTrellis from './garden/redwood-moss-trellis'
-import redwoodPaperLantern from './light/redwood-paper-lantern'
-import mangroveWoodPaneling from './wood/mangrove-wood-paneling'
-import mangroveWickerBlock from './wood/mangrove-wicker-block'
-import mangroveWickerStool from './interior/mangrove-wicker-stool'
-import mangroveWoodenSeat from './interior/mangrove-wooden-seat'
-import mangroveMossTrellis from './garden/mangrove-moss-trellis'
-import mangrovePaperLantern from './light/mangrove-paper-lantern'
-import acaciaWoodPaneling from './wood/acacia-wood-paneling'
-import acaciaWickerBlock from './wood/acacia-wicker-block'
-import acaciaWickerStool from './interior/acacia-wicker-stool'
-import acaciaWoodenSeat from './interior/acacia-wooden-seat'
-import acaciaMossTrellis from './garden/acacia-moss-trellis'
-import acaciaPaperLantern from './light/acacia-paper-lantern'
-import cedarWoodPaneling from './wood/cedar-wood-paneling'
-import cedarWickerBlock from './wood/cedar-wicker-block'
-import cedarWickerStool from './interior/cedar-wicker-stool'
-import cedarWoodenSeat from './interior/cedar-wooden-seat'
-import cedarMossTrellis from './garden/cedar-moss-trellis'
-import cedarPaperLantern from './light/cedar-paper-lantern'
-import mapleWoodPaneling from './wood/maple-wood-paneling'
-import mapleWickerBlock from './wood/maple-wicker-block'
-import mapleWickerStool from './interior/maple-wicker-stool'
-import mapleWoodenSeat from './interior/maple-wooden-seat'
-import mapleMossTrellis from './garden/maple-moss-trellis'
-import maplePaperLantern from './light/maple-paper-lantern'
-import ebonyWoodPaneling from './wood/ebony-wood-paneling'
-import ebonyWickerBlock from './wood/ebony-wicker-block'
-import ebonyWickerStool from './interior/ebony-wicker-stool'
-import ebonyWoodenSeat from './interior/ebony-wooden-seat'
-import ebonyMossTrellis from './garden/ebony-moss-trellis'
-import ebonyPaperLantern from './light/ebony-paper-lantern'
+import { sortDefinitions } from '../../sort-definitions'
+import type { DecorativeBlock } from '../../families/decorative-block'
 
-export const decorativeBlocks = [
-  cutStone, marbleTiles, basaltBricks, sandstoneCarving, glazedTerracotta, slateMosaic, copperPanel,
-  quartzPillar, oakParquet, birchParquet, larchParquet, redwoodParquet, mangroveParquet, acaciaParquet,
-  cedarParquet, mapleParquet, ebonyParquet, woodPaneling, bambooSlats, wickerBlock, graniteAshlar,
-  limestoneAshlar, tuffBricks, flemishBrick, travertineTile, plasterMolding, polishedObsidian,
-  jadeInlay, marbleFrieze, mossCobble, graniteColumn, basaltColumn, blueCeramic, coralCeramic,
-  greenCeramic, ivoryTile, delftTile, ochreTile, clayRoofTile, terrazzo, ironCasement, tinPlate,
-  silverRelief, goldFiligree, oxidizedCopper, copperGrille, brassPanel, redCarpet, blueCarpet,
-  mossCarpet, wickerStool, woodenSeat, stonePlanter, clayPlanter, gardenPaving, basaltEdging,
-  mossTrellis, copperLantern, paperLantern, quartzLantern, birchWoodPaneling, birchWickerBlock,
-  birchWickerStool, birchWoodenSeat, birchMossTrellis, birchPaperLantern, larchWoodPaneling,
-  larchWickerBlock, larchWickerStool, larchWoodenSeat, larchMossTrellis, larchPaperLantern,
-  redwoodWoodPaneling, redwoodWickerBlock, redwoodWickerStool, redwoodWoodenSeat, redwoodMossTrellis,
-  redwoodPaperLantern, mangroveWoodPaneling, mangroveWickerBlock, mangroveWickerStool,
-  mangroveWoodenSeat, mangroveMossTrellis, mangrovePaperLantern, acaciaWoodPaneling, acaciaWickerBlock,
-  acaciaWickerStool, acaciaWoodenSeat, acaciaMossTrellis, acaciaPaperLantern, cedarWoodPaneling,
-  cedarWickerBlock, cedarWickerStool, cedarWoodenSeat, cedarMossTrellis, cedarPaperLantern,
-  mapleWoodPaneling, mapleWickerBlock, mapleWickerStool, mapleWoodenSeat, mapleMossTrellis,
-  maplePaperLantern, ebonyWoodPaneling, ebonyWickerBlock, ebonyWickerStool, ebonyWoodenSeat,
-  ebonyMossTrellis, ebonyPaperLantern,
-] as const
+// These published slots also determine the decoration atlas. New IDs follow them in ID order.
+const atlasOrder = [
+  257, 258, 259, 260, 261, 262, 263, 264, 480, 481, 482, 483,
+  484, 485, 486, 487, 488, 489, 490, 491, 492, 493, 494, 495,
+  496, 497, 498, 499, 500, 501, 502, 503, 504, 505, 506, 507,
+  508, 509, 510, 511, 512, 513, 514, 516, 517, 531, 515, 518,
+  519, 520, 521, 522, 523, 524, 525, 526, 527, 528, 529, 530,
+  1513, 1515, 1545, 1546, 1551, 1553, 2537, 2539, 2569, 2570, 2575, 2577,
+  3561, 3563, 3593, 3594, 3599, 3601, 4585, 4587, 4617, 4618, 4623, 4625,
+  5609, 5611, 5641, 5642, 5647, 5649, 6633, 6635, 6665, 6666, 6671, 6673,
+  7657, 7659, 7689, 7690, 7695, 7697, 8681, 8683, 8713, 8714, 8719, 8721,
+  536, 537, 538, 539, 540, 541, 542, 543, 544, 545, 546, 547,
+  548, 549, 550, 551, 552, 553, 554,
+]
+const slotById = new Map(atlasOrder.map((id, slot) => [id, slot]))
+
+export const decorativeBlocks = sortDefinitions(Object.values(import.meta.glob<DecorativeBlock>([
+  './**/*.ts', '!./**/catalog.ts',
+], { eager: true, import: 'default' })),
+  block => slotById.get(block.id) ?? atlasOrder.length)

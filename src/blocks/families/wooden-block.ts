@@ -7,6 +7,6 @@ export class WoodenBlock extends BlockType {
   forWood(wood: Wood): WoodenBlock {
     const id = woodVariant(this.id, wood)
     const name = this.id === Block.Boards ? wood.prefix + 'bretter' : `${this.name} (${wood.name})`
-    return new WoodenBlock(id, name, wood.color, this.hardness, { ...this, drop: id })
+    return new WoodenBlock(id, name, wood.color, this.hardness, this.optionsWith({ drop: id }))
   }
 }

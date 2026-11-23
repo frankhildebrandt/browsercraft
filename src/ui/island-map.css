@@ -1,0 +1,63 @@
+.island-map-panel {
+  width: min(100%, 1060px);
+  display: grid;
+  gap: .75rem;
+}
+.island-map-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: .45rem 1rem;
+}
+.island-map-tools p { margin: 0; font-size: .84rem; }
+#island-map-detail { font-variant-numeric: tabular-nums; }
+#island-map-viewport {
+  position: relative;
+  display: grid;
+  place-items: center;
+  height: clamp(240px, 62vh, 780px);
+  overflow: hidden;
+  background: #13364c;
+  border: 1px solid var(--border);
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+#island-map-viewport:active { cursor: grabbing; }
+#island-map-canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.island-map-north {
+  position: absolute;
+  top: .7rem;
+  left: .85rem;
+  color: #f5e9bc;
+  font-family: var(--pixel-font), monospace;
+  font-weight: 700;
+}
+#island-map-status { position: relative; margin: 0; padding: .6rem 1rem; background: #112b3c; }
+#island-map-status:empty { display: none; }
+.island-map-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .45rem .9rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: .84rem;
+}
+.island-map-legend li::before {
+  content: '';
+  display: inline-block;
+  width: .62rem;
+  height: .62rem;
+  background: var(--marker);
+  margin-right: .4rem;
+}
+.island-map-legend [data-marker='player'] { --marker: #ffd27f; }
+.island-map-legend [data-marker='dock'] { --marker: #9af4db; }
+.island-map-legend [data-marker='lake'] { --marker: #3787b5; }
+
+@media (max-width: 560px) {
+  #island-map { padding: .55rem; }
+  .island-map-panel { padding: .85rem; }
+}

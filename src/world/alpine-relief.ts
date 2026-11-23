@@ -2,6 +2,9 @@ import { HEIGHT } from './grid'
 import { rockTerraces, smoothRelief } from './island-relief'
 import type { IslandShape } from './island-shape'
 import { hashAt, noise } from './noise'
+import { mountainSpine } from './mountain-spine'
+import type { MountainPoint as Point } from './mountain-spine'
+import { mountainSpurs } from './mountain-spurs'
 
 export const ALPINE_TERRAIN_LIMIT = HEIGHT - 64
 
@@ -12,11 +15,19 @@ const massifs = [
   { shape: 'needles', height: 1.12, width: .73, cliff: 1, slope: 1.48 },
 ] as const
 type Massif = typeof massifs[number]
-type Point = [number, number]
 interface Peak { point: Point; along: Point; radius: number; flank: number; height: number; phase: number; step: number }
+interface Crest { point: Point; dx: number; dz: number; inverseLength: number; height: number; end: number; width: number }
+interface ReliefCell { ridge: Crest[]; peaks: Peak[] }
+
+function crests(path: Point[], heights: number[], width: number): Crest[] {
+  return path.slice(0, -1).map((point, i) => {
+    const dx = path[i + 1][0] - point[0], dz = path[i + 1][1] - point[1]
+    return { point, dx, dz, inverseLength: 1 / (dx ** 2 + dz ** 2), height: heights[i], end: heights[i + 1], width }
+  })
+}
 
 /** Keep tall features inland, including on narrow or ring-shaped islands. */
-function peakSite(outline: IslandShape, desired: Point) {
+export function peakSite(outline: IslandShape, desired: Point) {
   let best = desired
   let score = -Infinity
   for (const distance of [0, 10, 20, 33]) {
@@ -42,45 +53,55 @@ export class AlpineRelief {
   readonly treeline: number
   private readonly kind: Massif
   private readonly peaks: Peak[]
-  private readonly ridge?: Peak
+  private readonly ridge: Crest[]
   private readonly clearing: number
+  private readonly shoreWidth: number
+  private readonly cells: Map<number, ReliefCell>
+  private readonly cellSize: number
 
   constructor(private readonly seed: number, outline: IslandShape, primary: Point) {
     const choice = (slot: number) => hashAt(slot, 977, 0, seed)
     this.kind = massifs[Math.floor(choice(0) * massifs.length)]
-    const rise = (151 + (outline.scale - 1) * 96) * this.kind.height * (.75 + .25 * choice(1))
+    const effectiveScale = (outline.scale + Math.sqrt(outline.width * outline.depth) / 256) / 2
+    const regionalRise = 150 + 740 * (1 - Math.exp(-.104 * (effectiveScale - 1)))
+    const rise = Math.min(ALPINE_TERRAIN_LIMIT - 68, regionalRise * this.kind.height * (.84 + .18 * choice(1)))
     const stretch = Math.sqrt(outline.scale)
-    this.landmark = peakSite(outline, primary)
     this.snowline = 83 + rise * .24
     this.treeline = 59 + rise * .13
-    this.clearing = Math.max(30, Math.min(92, Math.hypot(...this.landmark) * .45))
-    const positions: Point[] = [this.landmark]
-    const rotation = choice(2) * Math.PI * 2
-    for (let i = 0; i < (outline.scale >= 3 ? 6 : 4); i++) {
-      const angle = rotation + i * Math.PI / 3 + choice(i + 3) * .46
-      const reach = .39 + choice(i + 11) * .41
-      const point = peakSite(outline, outline.point(Math.cos(angle) * reach, Math.sin(angle) * reach))
-      if (positions.every(other => Math.hypot(point[0] - other[0], point[1] - other[1]) > 22 * stretch)) positions.push(point)
+    this.clearing = Math.max(24, Math.min(62, 25 * stretch))
+    this.shoreWidth = Math.min(360, 22 + 15 * Math.max(0, outline.scale - 2) ** .83)
+    const path = mountainSpine(outline, peakSite(outline, primary), this.clearing)
+    const main = Math.floor(path.length * (.30 + choice(2) * .4))
+    this.landmark = path[main]
+    const heights = path.map((_, i) => rise * (i === main ? 1 : .62 + choice(i + 11) * .32))
+    const ridgeWidth = (65 + choice(3) * 26) * outline.scale ** .57 * this.kind.width
+    this.cellSize = Math.max(128, Math.round(ridgeWidth))
+    this.ridge = crests(path, heights, ridgeWidth)
+    for (const spur of mountainSpurs(outline, path, ridgeWidth, seed)) {
+      const start = heights[spur.index]
+      const ridge = spur.path.map((_, i) => start * (1 - .61 * i / (spur.path.length - 1)))
+      this.ridge.push(...crests(spur.path, ridge, ridgeWidth * .73))
     }
+    const spacing = Math.max(1, Math.ceil(path.length / Math.min(28, 6 + effectiveScale * .8)))
+    const positions = [this.landmark, ...path.filter((point, i) => point !== this.landmark && i % spacing === 0)]
     this.peaks = positions.map((point, i) => {
       const distance = Math.hypot(...point) || 1
-      const height = rise * (i === 0 ? 1 : .38 + choice(i + 32) * .49)
-      const radius = (46 + choice(i + 44) * 23) * stretch * this.kind.width
+      const height = heights[path.indexOf(point)]
+      const radius = (56 + choice(i + 44) * 33) * outline.scale ** .53 * this.kind.width
       return { point, along: [point[0] / distance, point[1] / distance], height, radius,
         flank: Math.max(radius * 1.58, height * .89), phase: choice(i + 57) * Math.PI * 2,
         step: 9 + choice(i + 69) * 7 + height * .016 }
     })
-    if (this.kind.shape === 'ridge') {
-      const [first, ...others] = this.peaks
-      this.ridge = others.find(peak => Math.hypot(peak.point[0] - first.point[0], peak.point[1] - first.point[1]) < first.flank)
-    }
+    this.cells = this.indexRelief()
   }
 
   height(x: number, z: number, base: number, coast: number) {
     const fromStart = Math.hypot(x, z)
     if (coast <= 11 || fromStart <= 14) return base
-    let relief = this.saddle(x, z)
-    for (const { point, along: [ax, az], height, radius, flank, phase, step } of this.peaks) {
+    const cell = this.cells.get(this.key(Math.floor(x / this.cellSize), Math.floor(z / this.cellSize)))
+    if (!cell) return base
+    let relief = this.saddle(x, z, cell.ridge)
+    for (const { point, along: [ax, az], height, radius, flank, phase, step } of cell.peaks) {
       const dx = x - point[0], dz = z - point[1]
       const length = dx * ax + dz * az, across = dz * ax - dx * az
       const reach = length < 0 ? flank : radius
@@ -101,7 +122,9 @@ export class AlpineRelief {
     }
     const scree = (noise(x / 13, z / 13, this.seed + 946) - .5) * 11 * smoothRelief(12, 83, relief)
     const clearing = smoothRelief(14, this.clearing, fromStart)
-    const shore = smoothRelief(11, 27, coast)
+    const shoreWidth = this.shoreWidth > 28 && coast < this.shoreWidth * 1.25
+      ? this.shoreWidth * (.80 + noise(x / 210, z / 240, this.seed + 999) * .43) : this.shoreWidth
+    const shore = smoothRelief(11, shoreWidth, coast)
     return Math.min(ALPINE_TERRAIN_LIMIT, base + (relief + scree) * clearing * shore)
   }
 
@@ -110,17 +133,38 @@ export class AlpineRelief {
     return noise(x / 46, z / 53, this.seed + 985) > .63
   }
 
-  /** Connect one pair of summits with a lower saddle and room to follow its crest. */
-  private saddle(x: number, z: number) {
-    if (!this.ridge) return 0
-    const crest = this.peaks[0], other = this.ridge
-    const dx = other.point[0] - crest.point[0], dz = other.point[1] - crest.point[1]
-    const u = x - crest.point[0], v = z - crest.point[1]
-    const progress = (u * dx + v * dz) / (dx ** 2 + dz ** 2)
-    if (progress <= 0 || progress >= 1) return 0
-    const distance = Math.hypot(u - dx * progress, v - dz * progress)
-    const width = (crest.radius + other.radius) * .33
-    const height = crest.height + (other.height - crest.height) * progress
-    return height * (.80 - Math.sin(progress * Math.PI) * .18) * (1 - smoothRelief(.02, 1, distance / width))
+  /** Join the whole range with walkable saddles and shared foothills. */
+  private saddle(x: number, z: number, ridge: Crest[]) {
+    let relief = 0
+    for (const { point, dx, dz, inverseLength, height, end, width } of ridge) {
+      const u = x - point[0], v = z - point[1]
+      const t = Math.max(0, Math.min(1, (u * dx + v * dz) * inverseLength))
+      const distance = Math.hypot(u - dx * t, v - dz * t)
+      if (distance >= width) continue
+      const saddle = (height + (end - height) * t) * (.85 - .16 * Math.sin(t * Math.PI))
+      relief = Math.max(relief, saddle * (1 - smoothRelief(.06, 1, distance / width)))
+    }
+    return relief
+  }
+
+  private key(x: number, z: number) { return x + z * 65_536 }
+
+  /** Skip ridge segments and summits whose maximum reach cannot affect this area. */
+  private indexRelief() {
+    const cells = new Map<number, ReliefCell>()
+    const include = (x: number, z: number, dx: number, dz: number, reach: number, append: (cell: ReliefCell) => void) => {
+      const cellOf = (value: number) => Math.floor(value / this.cellSize)
+      for (let row = cellOf(z + Math.min(0, dz) - reach); row <= cellOf(z + Math.max(0, dz) + reach); row++) {
+        for (let col = cellOf(x + Math.min(0, dx) - reach); col <= cellOf(x + Math.max(0, dx) + reach); col++) {
+          const key = this.key(col, row)
+          let cell = cells.get(key)
+          if (!cell) cells.set(key, cell = { ridge: [], peaks: [] })
+          append(cell)
+        }
+      }
+    }
+    for (const crest of this.ridge) include(...crest.point, crest.dx, crest.dz, crest.width, cell => cell.ridge.push(crest))
+    for (const peak of this.peaks) include(...peak.point, 0, 0, Math.max(peak.flank, peak.radius) * 1.12, cell => cell.peaks.push(peak))
+    return cells
   }
 }

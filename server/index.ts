@@ -8,7 +8,7 @@ import { PROTOCOL, readClientMessage, validCode } from '../src/multiplayer/proto
 import type { AccountInfo, Avatar, Connect, RoomRecord, ServerMessage } from '../src/multiplayer/protocol'
 import { GENERATOR_VERSION } from '../src/world/grid'
 import { islandBiome } from '../src/world/biomes'
-import { islandWidth } from '../src/world/island-size'
+import { discoverIslandDimensions } from '../src/world/island-size'
 import { islandOutline } from '../src/world/island-outlines'
 import type { IslandLocation } from '../src/world/sea-chart'
 import { IslandNetwork } from './island-network'
@@ -49,7 +49,7 @@ function loadIsland(code: string): Room {
   if (rooms.size >= MAX_ROOMS) throw new Error('Der Server betreibt gerade zu viele Inseln.')
   const saved = store.read(code)
   if (!saved) throw new Error('Diese Insel ist nicht mehr erreichbar.')
-  const room = new Room(saved)
+  const room = new Room(saved, store.wasRecovered(code))
   rooms.set(code, room)
   return room
 }
@@ -64,7 +64,7 @@ function createIsland(seed: string, owner: string, name?: string, location?: Isl
   const island = network.allocateName(name)
   const worldSeed = seed.trim() || code
   const record: RoomRecord = { code, seed: worldSeed, generator: GENERATOR_VERSION, time: 78, deltas: [], fires: [],
-    width: islandWidth(worldSeed, GENERATOR_VERSION), shape: islandOutline(worldSeed, GENERATOR_VERSION),
+    ...discoverIslandDimensions(worldSeed, GENERATOR_VERSION), shape: islandOutline(worldSeed, GENERATOR_VERSION),
     mode: 'collect', island, owner, location: site }
   store.write(record)
   network.add({ code, name: island, mode: 'collect', count: 0, location: site,

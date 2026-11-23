@@ -1,8 +1,10 @@
 import { Block, Item } from '../world/block-ids'
-import { ATLAS_SIZE, ATLAS_TILES, TILE_GUTTER, TILE_RESOLUTION, TILE_STRIDE, Tile, doorTile, faceTile, forageTile } from '../world/tiles'
-import { blockBox, doorStates } from '../world/construction'
+import { blocks } from '../blocks/catalog'
+import { ATLAS_SIZE, ATLAS_TILES, TILE_GUTTER, TILE_RESOLUTION, TILE_STRIDE, Tile, TreeTile, doorTile, faceTile, forageTile } from '../world/tiles'
+import { doorStates } from '../world/construction'
 import { architectureStates } from '../world/architecture-blocks'
 import { foodByItem } from '../world/foods'
+import { saplings } from '../world/tree-seeds'
 import { minerals } from '../world/geology-materials'
 import { makeSurfaces } from './materials'
 import { pixel } from './materials/surface'
@@ -10,6 +12,7 @@ import type { Surface } from './materials/surface'
 import { toolAsset } from './tool-assets'
 import { metalIcon } from './metal-icons'
 import { architectureIcon, glazingIcon } from './architecture-icons'
+import { decorationIcon } from './decoration-icon'
 import { woodBase, woodVariantOf } from '../world/wood-species'
 
 function canvas(width: number, height = width) {
@@ -62,6 +65,7 @@ export function makeAtlas() {
     averageTile(surface, palette, tile)
     const left = tile % ATLAS_TILES * TILE_STRIDE
     const top = Math.floor(tile / ATLAS_TILES) * TILE_STRIDE
+    const [red, green, blue] = surface.emissionTint ?? [255, 199, 110]
     for (let py = 0; py < TILE_STRIDE; py++) {
       for (let px = 0; px < TILE_STRIDE; px++) {
         const x = px - TILE_GUTTER
@@ -72,9 +76,9 @@ export function makeAtlas() {
         color.buffer.data.set(surface.colors.subarray(offset, offset + 4), index)
         normal.buffer.data.set(reliefNormal(surface, tile, x, y), index)
         const matte = surface.roughness[source]
-        const glow = surface.emission[source]
+        const glow = surface.emission[source] / 255
         roughness.buffer.data.set([matte, matte, matte, 255], index)
-        light.buffer.data.set([glow, glow * .78, glow * .43, 255], index)
+        light.buffer.data.set([glow * red, glow * green, glow * blue, 255], index)
       }
     }
   }
@@ -159,8 +163,8 @@ export function makeIcons(atlas: HTMLCanvasElement) {
         const y = Math.floor(tile / ATLAS_TILES) * TILE_STRIDE + TILE_GUTTER
         context.drawImage(atlas, x, y, TILE_RESOLUTION, TILE_RESOLUTION, 12, upper ? 3 : 24, 22, 21)
       }
-    } else if (food) {
-      const tile = forageTile(food.block)
+    } else if (food || saplings.has(id)) {
+      const tile = food ? forageTile(food.block) : TreeTile.Seed
       const x = tile % ATLAS_TILES * TILE_STRIDE + TILE_GUTTER
       const y = Math.floor(tile / ATLAS_TILES) * TILE_STRIDE + TILE_GUTTER
       context.imageSmoothingEnabled = false
@@ -178,12 +182,16 @@ export function makeIcons(atlas: HTMLCanvasElement) {
           context.fillRect(0, 0, 1, 1)
         }
       }
-      const box = blockBox(id)
-      const height = Math.max(3, (box?.[1][1] ?? 1) * 20)
-      const top = 14 + (20 - height) * .45
-      draw(faceTile(id, 0), [17, 9, 0, height, 7, top], .23)
-      draw(faceTile(id, 0), [17, -9, 0, height, 24, top + 9], .06)
-      draw(faceTile(id, 1), [17, -9, 17, 9, 7, top], 0)
+      const parts = blocks[id]?.parts
+      if (parts && parts.length > 1) decorationIcon(id, parts, draw)
+      else {
+        const box = blocks[id]?.box
+        const height = Math.max(3, (box?.[1][1] ?? 1) * 20)
+        const top = 14 + (20 - height) * .45
+        draw(faceTile(id, 0), [17, 9, 0, height, 7, top], .23)
+        draw(faceTile(id, 0), [17, -9, 0, height, 24, top + 9], .06)
+        draw(faceTile(id, 1), [17, -9, 17, 9, 7, top], 0)
+      }
     }
     const url = image.toDataURL()
     icons.set(id, url)

@@ -1,0 +1,28 @@
+import { chunkOf } from '../src/world/grid'
+import { Terrain } from '../src/world/terrain'
+import { defineScene } from '../tools/scenes/scene'
+
+/** Inspect the whole silhouette and the drop from the high terrain to the coast. */
+export default defineScene(parameters => {
+  const biome = parameters.choice('biom', 'alpen', ['alpen', 'koenigsgipfel', 'kreidebruch', 'tafelkrone'] as const)
+  const shape = parameters.choice('form', 'wild', ['wild', 'atoll', 'elbow', 'archipelago'] as const)
+  const seed = `${biome}:Hochgrat`
+  const width = 768
+  const terrain = new Terrain(seed, undefined, width, shape)
+  let peak = { x: 0, z: 0, y: 0 }
+  for (let z = -width / 2; z < width / 2; z += 6) {
+    for (let x = -width / 2; x < width / 2; x += 6) {
+      const y = terrain.surface(x, z)
+      if (y > peak.y) peak = { x, z, y }
+    }
+  }
+  const cx = chunkOf(peak.x), cz = chunkOf(peak.z)
+  return {
+    island: { seed, width, shape, biome }, lod: 'high', chunks: { x: [cx - 1, cx + 1], z: [cz - 1, cz + 1] },
+    views: [
+      { name: 'panorama', eye: [310, peak.y + 115, 360], target: [0, peak.y * .55, 0], time: 144, meshStage: 'overview' },
+      { name: 'blick-vom-gipfel', eye: [peak.x + .5, peak.y + 9, peak.z + .5],
+        target: [0, 40, 0], time: 144, meshStage: 'surface' },
+    ],
+  }
+})

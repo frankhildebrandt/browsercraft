@@ -8,6 +8,8 @@ import { Block } from './block-ids'
 import { HEIGHT } from './grid'
 import type { IslandShape } from './island-shape'
 import { hashAt, noise } from './noise'
+import { isMountainBiome } from './mountain-biomes'
+import { MountainLandform } from './mountain-landform'
 import { islandCoastHeight, WATERLINE } from './ocean'
 import { URBAN_CORE, urbanStructure, urbanSurface } from './urban-layout'
 
@@ -17,10 +19,16 @@ const smooth = (min: number, max: number, value: number) => {
   return t * t * (3 - 2 * t)
 }
 
+function snowyRock(height: number, snowline: number, windExposure: number) {
+  return height >= snowline - 9 && (height < snowline + 18 || windExposure > .65)
+}
+
 export class BiomeLandscape {
   private readonly landmark: [number, number]
   private readonly alpine?: AlpineRelief
+  private readonly mountain?: MountainLandform
   private readonly variation?: BiomeVariation
+  private readonly foothills: number
   readonly expanded
   private readonly volcanic
   readonly terrainHeight: number
@@ -31,7 +39,9 @@ export class BiomeLandscape {
     this.volcanic = this.expanded?.lava || id === 'vulkan'
     if (id === 'alpen') this.alpine = new AlpineRelief(seed, outline, this.landmark)
     else this.variation = new BiomeVariation(id, seed, outline.scale, this.landmark)
-    this.terrainHeight = this.alpine ? HEIGHT - 32 : REGIONAL_TERRAIN_HEIGHT
+    if (isMountainBiome(id)) this.mountain = new MountainLandform(id, seed, outline)
+    this.terrainHeight = this.alpine || this.mountain ? HEIGHT - 32 : REGIONAL_TERRAIN_HEIGHT
+    this.foothills = this.alpine ? 90 * (1 - Math.exp(-.072 * Math.max(0, outline.scale - 8))) : 0
   }
 
   get profile() { return biomes[this.id] }
@@ -54,7 +64,9 @@ export class BiomeLandscape {
     const cliff = this.id === 'klippen' && (Math.abs(x) > 9 || z < 0) ? 1.54 : 1
     const coast = this.outline.inlandDistance(x, z) * cliff
     const landward = this.alpine ? coast + Math.max(0, coast - 10) * .65 : coast
-    const relief = this.relief(x, z, broad, hills, detail)
+    const hill = this.foothills && coast > 16 ? this.foothills * smooth(16, 100, coast) *
+      smooth(.33, .83, noise(x / 345, z / 420, this.seed + 972)) * (.54 + .46 * hills) : 0
+    const relief = this.relief(x, z, broad, hills, detail) + hill
     const natural = this.alpine?.height(x, z, relief, landward) ?? this.variation?.height(relief, x, z) ?? relief
     const inland = natural * (1 - clearing) + start * clearing
     if (this.volcanic && coast > 17) {
@@ -62,15 +74,14 @@ export class BiomeLandscape {
       if (rim <= 1) return WATERLINE + 9
       if (rim < 1.65) return Math.floor(Math.max(WATERLINE + 10 + (1.65 - rim) * 11, inland))
     }
-    return Math.min(this.terrainHeight - 4, Math.floor(islandCoastHeight(landward, inland)))
+    const coastal = islandCoastHeight(landward, inland)
+    return Math.min(this.terrainHeight - 4, Math.floor(this.mountain?.height(coastal, x, z, coast) ?? coastal))
   }
 
   private relief(x: number, z: number, broad: number, hills: number, detail: number) {
     const ridge = 1 - Math.abs(2 * hills - 1)
     const hill = Math.max(0, 1 - this.radius(x, z, 64))
-    if (this.expanded) {
-      return expandedRelief(this.expanded.relief, x - this.landmark[0], z - this.landmark[1], broad, hills, detail)
-    }
+    if (this.expanded) return expandedRelief(this.expanded.relief, x - this.landmark[0], z - this.landmark[1], broad, hills, detail)
     switch (this.id as LegacyBiomeId) {
       case 'mediterran': return 31 + broad * 10 + hills * 12 + detail * 4 + hill * 15
       case 'sumpf': return 26 + broad * 6 + hills * 5 + detail * 2 - 3 * (1 - smooth(.22, .48, hills))
@@ -109,6 +120,9 @@ export class BiomeLandscape {
       return [coast, fill]
     }
     if (this.expanded) {
+      const mountain = this.mountain?.rock(x, z, height)
+      if (this.id === 'koenigsgipfel' && mountain === Block.Snow && detail > .49) return [Block.SnowyGranite, fill]
+      if (mountain !== undefined) return [mountain, fill]
       const crest = this.expanded.frozen ? height > 62 || detail > .78 : detail > .58 || (height > 55 && detail > .45)
       return [crest ? this.expanded.accent : ground, fill]
     }
@@ -140,7 +154,8 @@ export class BiomeLandscape {
       case 'alpen': {
         const alpine = this.alpine!
         const snowline = alpine.snowline + detail * 28
-        const top = alpine.glacier(x, z, height) ? Block.Ice : height >= snowline ? Block.Snow :
+        const top = alpine.glacier(x, z, height) ? Block.Ice : snowyRock(height, snowline, noise(x / 34, z / 42, this.seed + 123))
+          ? Block.SnowyGranite : height >= snowline ? Block.Snow :
           height > alpine.treeline - 7 ? Block.Granite : ground
         return [top, fill]
       }

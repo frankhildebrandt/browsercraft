@@ -1,0 +1,41 @@
+import { expect, test } from 'vitest'
+import fackelgang from '../scenes/fackelgang'
+import verdeckt from '../scenes/verdeckt'
+import { LIGHT_FIELD_SIDE, TerrainLightField } from '../src/render/terrain-light-field'
+import type { Vec3 } from '../src/world/grid'
+
+function redAt(field: TerrainLightField, origin: Vec3, [x, y, z]: Vec3) {
+  const side = LIGHT_FIELD_SIDE
+  return field.pixels[(x - origin[0] + (y - origin[1]) * side + (z - origin[2]) * side ** 2) * 4]
+}
+
+test('voxel lighting reaches the open corner and leaves the chamber dark once it is sealed', () => {
+  const field = new TerrainLightField()
+  const origin: Vec3 = [-12, 16, -12]
+  const floor: Vec3 = [5, 32, 2]
+  for (const durchgang of ['offen', 'zu']) {
+    const { scene } = verdeckt({ durchgang })
+    field.rebuild(scene.world.voxelAt, origin, scene.simulation.fire.sources())
+    expect(redAt(field, origin, floor) > 0).toBe(durchgang === 'offen')
+    expect(redAt(field, origin, [5, 32, 5])).toBe(0)
+  }
+})
+
+test('each end of a torchlit corridor keeps its lighting when the volume origin moves', () => {
+  const { scene } = fackelgang()
+  const sources = scene.simulation.fire.sources()
+  const field = new TerrainLightField()
+  const front: Vec3 = [3, 33, 2], back: Vec3 = [4, 33, 9]
+  const origin: Vec3 = [-16, 16, -16]
+  field.rebuild(scene.world.voxelAt, origin, sources)
+  const near = redAt(field, origin, front), far = redAt(field, origin, back)
+  expect(Math.min(near, far)).toBeGreaterThan(50)
+
+  const shifted: Vec3 = [-8, 16, -24]
+  field.rebuild(scene.world.voxelAt, shifted, [...sources].reverse())
+  expect([redAt(field, shifted, front), redAt(field, shifted, back)]).toEqual([near, far])
+
+  field.rebuild(scene.world.voxelAt, shifted, sources.filter(source => source.cell[2] !== 8))
+  expect(redAt(field, shifted, front)).toBe(near)
+  expect(redAt(field, shifted, back)).toBeLessThan(far)
+})

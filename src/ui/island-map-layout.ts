@@ -1,0 +1,28 @@
+export const islandMapLayout = `
+  <section id="island-map" class="screen centered" role="dialog" aria-modal="true" aria-labelledby="island-map-title" hidden>
+    <div class="panel island-map-panel">
+      <header class="panel-head">
+        <div><p class="eyebrow">Inselkarte</p><h2 id="island-map-title" tabindex="-1"></h2></div>
+        <button type="button" id="close-island-map" aria-keyshortcuts="F6 Escape">Schließen</button>
+      </header>
+      <div class="island-map-tools">
+        <p class="muted" id="island-map-detail"></p>
+        <div class="chart-tools">
+          <button type="button" id="island-map-out" aria-label="Herauszoomen">−</button>
+          <button type="button" id="island-map-in" aria-label="Hineinzoomen">+</button>
+          <button type="button" id="island-map-fit">Ganze Insel</button>
+        </div>
+      </div>
+      <div id="island-map-viewport" role="group" tabindex="0" aria-label="Draufsicht der Insel" aria-describedby="island-map-help">
+        <canvas id="island-map-canvas" aria-hidden="true"></canvas>
+        <span class="island-map-north" aria-label="Norden">N ↑</span>
+        <p id="island-map-status" role="status"></p>
+      </div>
+      <footer class="island-map-tools">
+        <ul class="island-map-legend" aria-label="Kartenlegende">
+          <li data-marker="player">Du</li><li data-marker="dock">Bootssteg</li><li data-marker="lake">Bergsee</li>
+        </ul>
+        <p class="muted" id="island-map-help">Ziehen oder Pfeiltasten zum Verschieben · Mausrad oder +/− zum Zoomen</p>
+      </footer>
+    </div>
+  </section>`

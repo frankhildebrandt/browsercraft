@@ -1,40 +1,6 @@
-import limestone from './limestone'
-import terracotta from './terracotta'
-import oliveLeaves from './olive-leaves'
-import peat from './peat'
-import reeds from './reeds'
-import willowLeaves from './willow-leaves'
-import duneSand from './dune-sand'
-import sandstone from './sandstone'
-import cactus from './cactus'
-import dryGrass from './dry-grass'
-import redClay from './red-clay'
-import basalt from './basalt'
-import cinder from './cinder'
-import emberstone from './emberstone'
-import asphalt from './asphalt'
-import brick from './brick'
-import concrete from './concrete'
-import jungleSoil from './jungle-soil'
-import jungleLeaves from './jungle-leaves'
-import bamboo from './bamboo'
-import pineDuff from './pine-duff'
-import needles from './needles'
-import mud from './mud'
-import silt from './silt'
-import snow from './snow'
-import ice from './ice'
-import alpineTurf from './alpine-turf'
-import granite from './granite'
-import chalk from './chalk'
-import shale from './shale'
-import coralSand from './coral-sand'
-import coral from './coral'
-import palmLeaves from './palm-leaves'
+import type { TerrainBlock } from '../../families/terrain-block'
+import { sortDefinitions } from '../../sort-definitions'
 
-export const terrainBlocks = [
-  limestone, terracotta, oliveLeaves, peat, reeds, willowLeaves, duneSand, sandstone, cactus, dryGrass,
-  redClay, basalt, cinder, emberstone, asphalt, brick, concrete, jungleSoil, jungleLeaves, bamboo,
-  pineDuff, needles, mud, silt, snow, ice, alpineTurf, granite, chalk, shale, coralSand, coral,
-  palmLeaves,
-] as const
+export const terrainBlocks = sortDefinitions(Object.values(import.meta.glob<TerrainBlock>([
+  './**/*.ts', '!./**/catalog.ts',
+], { eager: true, import: 'default' })))

@@ -1,4 +1,5 @@
 import { Block } from '../world/block-ids'
+import type { BlockChange } from '../world/block-change'
 import { isCreativeItem, itemInfo } from '../items/catalog'
 import { recipes } from '../game/crafting'
 import { HEIGHT, MAX_ISLAND_WIDTH, MIN_Y, inBounds } from '../world/grid'
@@ -72,6 +73,7 @@ export interface RoomRecord {
   seed: string
   generator: number
   width?: IslandWidth
+  depth?: IslandWidth
   shape?: IslandOutline
   biome?: IslandBiome
   time: number
@@ -100,7 +102,7 @@ export interface AccountInfo {
 }
 export type Welcome = {
   type: 'welcome'; id: string; pose: Pose; mode: Mode; island: string; player?: PlayerProgress; legacyPending?: true
-  admin?: true; reset?: true
+  admin?: true; reset?: true; recovered?: true
 } &
   Omit<RoomRecord, 'players' | 'positions' | 'chests' | 'mode' | 'island' | 'owner'>
 export type ServerMessage = Welcome |
@@ -108,7 +110,7 @@ export type ServerMessage = Welcome |
   { type: 'admin-result'; success: boolean; message: string; creative?: boolean } |
   ({ type: 'state'; time: number; weatherTime: number; windTravel: WindTravel; peers: Peer[] } &
     Pick<RoomRecord, 'weatherOverride' | 'skyOverride'>) |
-  { type: 'block'; cell: Vec3; block: number; falling?: true; driftFrom?: Vec3 } |
+  ({ type: 'block' } & BlockChange) |
   { type: 'water'; changes: FlowChange[] } |
   { type: 'fire'; fires: FireRecord[] } |
   { type: 'player'; player: PlayerProgress; station: Vec3 | null } |

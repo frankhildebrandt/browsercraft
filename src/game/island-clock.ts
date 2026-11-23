@@ -3,6 +3,12 @@ import { advanceWind } from '../world/weather'
 import type { IslandWeather, WindTravel } from '../world/weather'
 
 export interface IslandMoment { time: number; weatherTime: number; windTravel: WindTravel }
+
+export function advanceIslandMoment({ time, weatherTime, windTravel }: IslandMoment, dt: number, weather: IslandWeather): IslandMoment {
+  return { time: (time + dt) % DAY_LENGTH, weatherTime: weatherTime + dt,
+    windTravel: advanceWind(windTravel, weatherTime, dt, weather) }
+}
+
 const MAX_PREDICTION = .1
 
 export class IslandClock {
@@ -18,10 +24,8 @@ export class IslandClock {
 
   /** Carry the most recent server moment across the gap between broadcasts. */
   sample(now: number, climate: IslandWeather): IslandMoment {
-    const { time, weatherTime, windTravel } = this.moment
+    const { weatherTime } = this.moment
     this.previous = Math.max(this.previous, weatherTime + Math.min(MAX_PREDICTION, Math.max(0, now - this.arrival) / 1000))
-    const ahead = this.previous - weatherTime
-    return { time: (time + ahead) % DAY_LENGTH, weatherTime: this.previous,
-      windTravel: advanceWind(windTravel, weatherTime, ahead, climate) }
+    return advanceIslandMoment(this.moment, this.previous - weatherTime, climate)
   }
 }

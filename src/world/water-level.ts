@@ -1,6 +1,6 @@
 import { Block } from './block-ids'
 
-export const WATER_SURFACE_OFFSET = .9
+export const WATER_SURFACE_OFFSET = 1
 export const WATER_STRENGTH = 64
 export const FALLING_WATER = 128
 const FLOW_OFFSET = 16

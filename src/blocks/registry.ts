@@ -1,4 +1,5 @@
 import { isFlow } from '../world/water-level'
+import { validateBlockGeometry } from './block-geometry'
 import type { BlockType } from './block-type'
 
 export class BlockRegistry {
@@ -21,6 +22,7 @@ export class BlockRegistry {
           throw new RangeError(`Ungültige Block-ID ${id} für ${type.name}.`)
         }
         if (states[id]) throw new Error(`Block-ID ${id} ist durch ${states[id].name} und ${type.name} belegt.`)
+        validateBlockGeometry(block)
         states[id] = block
       }
     }

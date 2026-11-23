@@ -1,11 +1,23 @@
 # Abnahme
 
+## Lokale Szenenwerkstatt
+
+Unter macOS 26.6.2 auf ARM64 zeichnete das System-WebKit zwei Torbogenansichten und drei Ansichten der Frostfjord-Eisrinne mit 960 × 540 Pixeln. Der reine Node-Lauf und die Aufnahmen lieferten dieselben Messwerte. Nach dem Abbau von 36 Eisblöcken lag der Wasserspiegel nach 150 Schritten auf beiden Seiten der Chunkgrenze bei Y=30. Die einzeln aufgenommene Wasserlinie war bytegleich mit dem PNG aus der Serie.
+
+Ein gemessener Aufruf mit Node.js 26.12.0 benötigte für die Frostfjord-Prüfung 0,55 Sekunden. Die einzelne Wasserlinienaufnahme benötigte mit bereits kompiliertem WebKit-Helfer 3,23 Sekunden einschließlich Programmstart und PNG-Ausgabe. Chromium Headless mit SwiftShader zeichnete auf demselben Mac eine 640 × 360 Pixel große Variante des elf Blöcke weiten Basalttors. Die strenge Typprüfung, 335 Tests sowie Client- und Serverbuild bestanden.
+
 ## Objektorientierte Blockdefinitionen
 
 - Node.js 26.12.0 bestand die strenge Typprüfung, 320 Tests in 42 Dateien und beide Produktionsbuilds. Vite meldete für das Three.js-Bundle 569 kB nach Minifizierung und 144 kB mit gzip.
 - Vor und nach dem Umbau wurden die materialbezogenen Eigenschaften aller 729 Blockzustände verglichen. Dazu gehörten unter anderem Werkzeugstufe, Drops, Texturfelder, Kollisionsformen und gespeicherte Blockwerte. Auch die 542 Gegenstandszuordnungen, die 443 Rezeptplätze und die Geländedaten von je vier Chunkspalten pro Biom stimmten überein. Die Geländeprobe umfasste alle 31 Biome.
 - Chromium Headless mit SwiftShader prüfte den Produktionsclient über einen lokalen Spielserver. Eine neue Insel im freien Bauen ließ sich betreten. Ego- und Drittpersonkamera und die Leistungsanzeige funktionierten. Der Katalog zeigte 488 Materialien und Werkzeuge. Ein zugewiesenes Birkenfenster lag nach bestätigter IndexedDB-Speicherung, Seitenreload und Fortsetzen wieder im ausgewählten Werkzeugleistenplatz.
 - Ein isolierter WatchYT-Test mit lokalem Kontodienst und WebSocket prüfte den gebauten Mehrspielerserver. Er lud einen zuvor gespeicherten Generator-13-Inselstand samt Blockänderung und Kartenposition. Der Charakter trat mit Protokoll 30, seiner gespeicherten Figur und 14 Eichenbrettern bei.
+
+Nach der automatischen Einbindung der Blockmodule und der Auslagerung der Bauformen ergab der Vorher-Nachher-Vergleich identische Prüfsummen für die 444 Definitionen, die Eigenschaften, Formen und Texturzuordnungen der 1.546 Zustände, die 391 Creative-Block-IDs und alle 449 Rezepte in ihrer Reihenfolge. Typprüfung, 430 Tests, beide Produktionsbuilds und die Szenenprüfung für den Torbogendurchgang bestanden. [Blockdefinitionen](src/blocks/definitions) · [Bauformen](src/blocks/definitions/architecture)
+
+Beim Zusammenlegen der Geometrie mit den Basisblöcken ergab der Vergleich für alle 1.546 Zustände dieselben Eigenschaften, Auswahl- und Kollisionsformen sowie Texturzuordnungen. Typprüfung, 432 Tests, beide Produktionsbuilds und die Szenenprüfungen für Wandfackel und Torbogen bestanden. [Blockgeometrie](src/blocks/geometry.ts) · [Wandfackeltests](tests/torches.test.ts)
+
+Nach dem Umstellen der restlichen Geometriezugriffe und der Lichtprofile stimmten die Prüfsummen für Blockzustände, Formen, Texturzuordnungen und Rezepte weiterhin überein. Die Lichttests prüfen Farbe und Stärke der nahen Leuchten sowie die Übernahme der Fernfarben. System-WebKit renderte die Wandfackel und den leuchtenden See bei 640 × 360 Pixeln. [Lichttests](tests/light-rendering.test.ts)
 
 ## Umgebung
 
@@ -297,6 +309,42 @@ Typprüfung, 301 Tests und der Client-Build bestanden. Edge Headless 158.0.4370.
 GitOps-Revision `a90f150` veröffentlichte den aktuellen Spielstand der Anwendung mit Client `f2a74c7c-d6a7-41dd-9b86-7de287d65cb8` und Mehrspielerprotokoll 29. Der Container-Build bestand 309 Tests und behielt die 22 Dateien des vorherigen Client-Manifests. Ein isolierter Test mit Kopien aller 32 Inseln und beider Spielerprofile bestätigte den authentifizierten Beitritt zu Neuland mit einer Testsitzung.
 
 Argo CD meldete `Synced` und `Healthy`. Alle 32 Inseln und beide Spielerprofile blieben erhalten. Die 34 aktiven Dateien stimmten bytegenau mit dem privaten S3-Speicher überein. Die öffentliche Spielseite leitet zur WatchYT-Anmeldung weiter. Anonyme Spielinhalte und WebSocket-Upgrades liefern HTTP 401. Der direkte Spielport ist von außen unerreichbar.
+
+## Insel-Prefabs und Bergseen
+
+Typprüfung, 358 Tests, Client- und Serverbuild sowie `git diff --check` bestanden. Die Tests prüfen alle 200 Layouts, die Platzierung über negative Chunkgrenzen, leere Inseln, den freien Hafenbereich und die Wiederherstellung bearbeiteter Prefabs einschließlich ihrer Fernlichter. Ein Bergseetest bestätigt die geschlossene Uferlinie, Schwimmen am tatsächlichen Pegel und konstantes Volumen beim Öffnen des Seebodens. Weitere Tests prüfen die Migration lokaler Spielstände aus IndexedDB-Version 2 und 3 sowie Rezeptverfügbarkeit, Geometrie und Wasserdarstellung der neuen Dekoblöcke.
+
+Die Szenenwerkstatt renderte Bergsee, Hochsitz, Pfahlhaus und Riff mit System-WebKit bei 960 × 540 Pixeln und prüfte die Bauwerke nach einer simulierten Sekunde. Der Alpenprobesee hatte eine Oberfläche auf Y=87. Das Riff wurde unter Wasser aufgenommen. Die Aufnahmen meldeten 83.898 bis 141.198 Dreiecke und 105 bis 203 Draw Calls. Die bestehende Eisrinnenprüfung im Frostfjord bestand ebenfalls.
+
+Bei 960 Planungen auf macOS ARM64 mit Node.js 26.12.0, je 32 Seeds für die 30 benannten Biome und 2.048 Blöcken Inselbreite, erschienen alle 200 Entwürfe. Die Messung für Standortsuche und Aufbau der Bauliste lag bei 0,41 ms im Median und 0,97 ms am 95. Perzentil. Sie umfasst die Seenplanung und misst weder Chunk-Meshing noch FPS.
+
+## Leuchtflora und Unterwasserbauten
+
+Typprüfung, 370 Tests und beide Produktionsbuilds bestanden. Die Tests prüfen die neuen Block- und Gegenstands-IDs, die Emissionsfarben, die Beleuchtung im und über dem Wasser, Voxel-Deltas für gesammelte Pflanzen und den einmaligen Reset älterer Inseln einschließlich Generator 14. Browser- und S3-Migration wurden mit isolierten Spielständen ausgeführt.
+
+System-WebKit renderte die Szene `wasserlicht` bei 960 × 540 Pixeln mit 81 geladenen Chunkspalten. Nach einer simulierten Sekunde enthielt der geprüfte Mondsee 144 leuchtende Pflanzen und ein vollständig versunkenes Quellheiligtum. Drei Aufnahmen zeigen den See vom Ufer, den Tauchgang und die Mondkelche. Je nach Ansicht wurden 119.914 bis 188.108 Dreiecke und 89 bis 139 Draw Calls erfasst. [Nachtszene](scenes/wasserlicht.ts)
+
+## Regionale Inseln und Alpenrelief
+
+Typprüfung, 418 Tests sowie Client- und Serverbuild bestanden. Die Tests prüfen die 26 Formate, die getrennten Weltgrenzen, gespeicherte Block- und Wasserdeltas an äußeren Koordinaten sowie die Wiederherstellung von Generator-17-Spielständen. Die Prüfszene `regionalalpen` zeigte beim Seed `alpen:Hochgrat` auf 10.000 × 6.144 und 10.000 × 10.000 Blöcken Gipfel auf etwa Y=798 und Y=836. System-WebKit zeichnete die Panorama- und Gipfelansichten mit Standard-LOD bei 1.024 × 576 Pixeln in 15 bis 37 Draw Calls. In der Nahaufnahme sind an einzelnen steilen Gipfelflanken dunkle LOD-Kanten sichtbar. [Prüfszene](scenes/regionalalpen.ts)
+
+Ein separater Aufruf des Übersicht-Workers für 10.000 × 6.144 Blöcke auf macOS ARM64 mit Node.js 26.12.0 lieferte Höhenraster und Baumdaten in rund 190 ms. Der Aufruf testete die Nachrichten des Workers im selben Node-Prozess. Damit ist die Rechenzeit dieses Aufrufs gemessen. Laufzeit-FPS und Browser-Worker-Transfer sind separate Messgrößen.
+
+## Schnee, Rohstoffe und Prefab-Dateien
+
+Die WebKit-Szene `schneefall` bei 960 × 540 Pixeln zeigte Kohärenz zwischen Schneefall, Auflage auf Stein, Gras und Dach sowie schneefreiem Boden darunter. Die regionale Alpenszene zeigte die Schneeauflage auch aus der Ferne bei 840 × 472 Pixeln. Tests prüfen Braunkohle als Brennstoff, den Feuerstarter aus Feuerstein, Schneegranit an der Schneegrenze, Abtauen nach einem Wetterwechsel und die einmalige Neugenerierung älterer Rechteckinseln in IndexedDB und S3. [Schneeszene](scenes/schneefall.ts) · [Alpenszene](scenes/regionalalpen.ts)
+
+Für alle 224 Prefabs wurden IDs, Namen und Reihenfolge sowie die bei drei Seeds und Positionen erzeugten Voxel vor und nach dem Aufteilen verglichen. Die Prüfsummen stimmten überein. [Prefab-Katalog](src/world/prefabs/island/catalog.ts)
+
+Nach dem Verschieben der konkreten Bauanweisungen und dem Verschachteln der Bauteile ergab derselbe Vergleich erneut identische Prüfsummen. Typprüfung, 422 Tests und beide Produktionsbuilds bestanden. Ein gezielter Test prüft verschachtelte Versätze und Drehungen sowie Geländeanschlüsse in Weltkoordinaten. [Prefab-Tests](tests/island-prefabs.test.ts)
+
+Mit Generator 20 erzeugen sechs Entwürfe je drei unterschiedliche Voxel-Geometrien auch bei gleichen Maßen und gleicher Drehung. Die Tests prüfen die Wiederholbarkeit und den einmaligen Reset von Generator 19 für aktive und besuchte Browserinseln sowie für Mehrspieler-Spielstände in S3. Typprüfung, 430 Tests und beide Produktionsbuilds bestanden. [Prefab-Tests](tests/island-prefabs.test.ts) · [Browser-Speichertests](tests/save.test.ts) · [S3-Speichertests](tests/s3-save.test.ts)
+
+## Druckausgleich durch tiefe Durchlässe
+
+Ein 20 Block tiefes Reservoir füllt durch eine einen Block hohe Öffnung an einer Chunkgrenze ein zweites Becken. Der Test prüft das Volumen vor und nach dem Transfer, die Fortsetzung nach dem Laden und die Höhe des berechneten Wassermeshes. Die Frostfjord-Eisrinne ergab weiterhin auf beiden Seiten Y=30. Typprüfung, 431 Tests und beide Produktionsbuilds bestanden. [Wassertests](tests/water-flow.test.ts)
+
+Ein Dammbruchtest vergleicht bei gleichem Anfangspegel Öffnungen von 1 × 1, 6 × 1 und 6 × 6 Blöcken. Nach fünf simulierten Sekunden hat die größte Öffnung am meisten Wasser übertragen. Das Gesamtvolumen bleibt in allen drei Fällen exakt erhalten. Typprüfung, 432 Tests, beide Produktionsbuilds und die Frostfjord-Szenenprüfung bestanden. [Dammbruchtest](tests/water-flow.test.ts)
 
 ## Grenzen der Abnahme
 

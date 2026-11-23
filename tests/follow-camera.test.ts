@@ -29,3 +29,16 @@ test('nearby terrain or unloaded cells force an eye-level fallback', () => {
     expect(new FollowCamera().position(eye, forward, 0, (_, __, z) => z === 0 ? obstacle : Block.Air, .016)).toBeNull()
   }
 })
+
+test('the shoulder camera stops at the same waterline as the eyes', () => {
+  const open = () => Block.Air
+  const water = (_x: number, y: number) => y < 2.85
+  const wetCamera = new FollowCamera().position(eye, forward, 0, open, .016, water)!
+  expect(wetCamera[1]).toBeLessThan(2.85)
+  expect(wetCamera[2]).toBeGreaterThan(1)
+
+  const lowerWater = (_x: number, y: number) => y < 2.46
+  const dryCamera = new FollowCamera().position(eye, [0, .15, -.989], 0, open, .016, lowerWater)!
+  expect(dryCamera[1]).toBeGreaterThanOrEqual(2.46)
+  expect(dryCamera[2]).toBeGreaterThan(1)
+})

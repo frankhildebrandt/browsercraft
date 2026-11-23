@@ -4,6 +4,7 @@ import type { Mode, Session } from '../game/session'
 import type { Preferences } from '../save/preferences'
 import type { WorldEntry } from '../save/save-record'
 import { biomeName } from '../world/biomes'
+import { SIZE } from '../world/grid'
 import { readLodQuality } from '../world/lod-quality'
 import type { Control } from '../game/input'
 import { GameHud } from './game-hud'
@@ -17,8 +18,9 @@ import type { ChestCommand, Connect, Destination } from '../multiplayer/protocol
 import type { ChartPoint } from '../world/sea-chart'
 import type { IslandAdminCommand } from '../world/island-admin'
 import { IslandAdminView } from './island-admin'
+import { IslandMap } from './island-map'
 
-export type State = 'home' | 'loading' | 'playing' | 'inventory' | 'pause' | 'admin' | 'error' | 'harbor' | 'sailing'
+export type State = 'home' | 'loading' | 'playing' | 'inventory' | 'pause' | 'admin' | 'error' | 'harbor' | 'island-map' | 'sailing'
 
 interface Actions {
   create(name: string, seed: string, mode: Mode): void
@@ -35,6 +37,7 @@ interface Actions {
   return(): void
   inventoryClose(): void
   harborClose(): void
+  islandMapClose(): void
   applyUpdate(): void
   sail(destination: Destination, origin: ChartPoint): void
   skipVoyage(): void
@@ -46,11 +49,12 @@ interface Actions {
   chest(command: ChestCommand): void
 }
 
-const views = ['home', 'loading', 'inventory', 'pause', 'admin', 'error', 'harbor', 'sailing', 'hud'] as const
+const views = ['home', 'loading', 'inventory', 'pause', 'admin', 'error', 'harbor', 'island-map', 'sailing', 'hud'] as const
 
 export class UI {
   readonly lobby: OnlineLobby
   readonly harbor: Harbor
+  readonly islandMap: IslandMap
   readonly admin: IslandAdminView
   private readonly inventory: InventoryView
   private readonly screens: Record<(typeof views)[number], HTMLElement>
@@ -63,6 +67,7 @@ export class UI {
     this.hud = new GameHud(this.dom, icon)
     this.lobby = new OnlineLobby(actions.connect)
     this.harbor = new Harbor(actions.sail, actions.harborClose, actions.skipVoyage)
+    this.islandMap = new IslandMap(actions.islandMapClose)
     this.admin = new IslandAdminView(actions.administer, actions.adminClose)
     this.screens = Object.fromEntries(views.map(view => [view, by(view)])) as typeof this.screens
     this.inventory = new InventoryView(this.dom.get('inventory-content'), icon, actions)
@@ -130,9 +135,12 @@ export class UI {
   }
 
   loading(title: string, detail: string) {
+    this.loadingLandscape(false)
     this.dom.text('loading-title', title)
     this.dom.text('loading-detail', detail)
   }
+
+  loadingLandscape(visible: boolean) { this.screens.loading.toggleAttribute('data-landscape', visible) }
 
   release(available: boolean, applying = false) {
     this.dom.get('hud-update').hidden = !available
@@ -220,7 +228,7 @@ export class UI {
     }
     for (const key of ['muted', 'tutorial', 'debug'] as const) this.dom.get<HTMLInputElement>(key).checked = preferences[key]
     this.dom.get('sensitivity-out').textContent = `${Math.round(preferences.sensitivity * 100)} %`
-    this.dom.get('distance-out').textContent = `${preferences.distance} Chunks`
+    this.dom.get('distance-out').textContent = `${preferences.distance * SIZE} m`
     this.dom.get('volume-out').textContent = `${Math.round(preferences.volume * 100)} %`
     this.dom.get('debug-panel').hidden = !preferences.debug
   }

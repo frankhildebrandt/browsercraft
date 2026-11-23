@@ -1,9 +1,11 @@
 import { Block } from './block-ids'
 import type { Biome } from './biomes'
+import { aquaticBiomes } from './aquatic-biomes'
+import { mountainBiomes } from './mountain-biomes'
 
 type Relief = 'grove' | 'ridge' | 'basin' | 'delta' | 'dune' | 'karst' | 'canyon'
 
-interface ExpandedBiome extends Biome {
+export interface ExpandedBiome extends Biome {
   log: number
   relief: readonly [base: number, broad: number, hills: number, detail: number, shape: Relief, strength: number]
   accent: number
@@ -67,5 +69,6 @@ export const expandedBiomes = {
 } as const satisfies Record<string, ExpandedBiome>
 
 export type ExpandedBiomeId = keyof typeof expandedBiomes
-export const expansionProfile = (id: string): ExpandedBiome | undefined => Object.hasOwn(expandedBiomes, id)
-  ? expandedBiomes[id as ExpandedBiomeId] : undefined
+const profiles: Readonly<Record<string, ExpandedBiome>> = { ...expandedBiomes, ...aquaticBiomes, ...mountainBiomes }
+export const expansionProfile = (id: string): ExpandedBiome | undefined =>
+  Object.hasOwn(profiles, id) ? profiles[id] : undefined

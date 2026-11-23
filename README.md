@@ -1,6 +1,6 @@
 # Würfelwild
 
-Eine eigenständige Voxel-Sandbox für den Desktopbrowser. Erkunde eine generierte Insel, trage Gelände ab und baue mit echten, kollidierbaren Blöcken. Neue Inseln haben je nach Seed eine Baufläche von 512 × 512 bis 2.048 × 2.048 Blöcken. Sie reicht von Y=−300 bis Y=1023. Strände gehen in einen Meeresboden über, der auf offener See bis zum Grundgestein bei Y=−300 abfällt. Mit **Q** tauchst du ab. Innerhalb der Baufläche kannst du auf dem Meeresboden bauen.
+Eine eigenständige Voxel-Sandbox für den Desktopbrowser. Erkunde eine generierte Insel, trage Gelände ab und baue mit echten, kollidierbaren Blöcken. Im Adminmenü stehen 26 quadratische und rechteckige Inselmaße bis 10.000 × 10.000 Blöcke zur Auswahl. Die Maße geben zuerst die Ost-West- und dann die Nord-Süd-Ausdehnung an. Neue und entdeckte Inseln können per Seed eines der 20 regionalen Formate erhalten. Die Bauhöhe reicht von Y=−300 bis Y=1023. Strände gehen in einen Meeresboden über, der auf offener See bis zum Grundgestein bei Y=−300 abfällt. Mit **Q** tauchst du ab. Innerhalb der Baufläche kannst du auf dem Meeresboden bauen.
 
 ## Lokal starten
 
@@ -21,6 +21,30 @@ npm test
 npm run build
 npm run preview
 ```
+
+## Szenenwerkstatt
+
+Mit einem Befehl baust du einen Torbogen und erhältst zwei PNG-Aufnahmen aus dem Spielrenderer. Die Werkstatt arbeitet lokal in einer eigenen Welt im Arbeitsspeicher.
+
+```sh
+npm run scene
+npm run scene -- torbogen --set breite=11 --set material=basalt --view gesamt
+npm run scene -- frostfjord --set ticks=150 --view wasserlinie
+npm run scene -- frostfjord --check
+npm run scene -- insel-fundorte --set ort=riff
+npm run scene -- lod-kante --set lod=low
+npm run scene -- lod-meer
+npm run scene -- inselstart
+npm run scene -- detailgrat --set sichtweite=16
+npm run scene -- regionalalpen --set format=quadrat
+npm run scene -- schneefall
+```
+
+Die Bilder liegen unter `artifacts/scenes/<szenenname>/`. Die zugehörige `scene.json` enthält Seed, Chunkbereich, Parameter, Kameras, Messwerte und die tatsächlich aufgenommenen Bilder. `--out <ordner>` hält Varianten getrennt. Mit `--size 1280x720` setzt du die Auflösung. Pro Aufruf teilen sich alle Kameras Texturen und Chunkmeshes.
+
+Auf macOS nutzt die Aufnahme das System-WebKit in einer unsichtbaren Ansicht. Der erste Aufruf kompiliert den kleinen Helfer mit den Xcode Command Line Tools. Als zweiter Aufnahmeweg lässt sich ein vorhandenes Chromium Headless über `WUERFELWILD_CHROMIUM` angeben. `--check` führt die Szene und ihre Sollwertprüfungen direkt in Node.js aus. Eine Abweichung liefert Exitcode 1. Im Aufnahmemodus bleiben die Bilder der Abweichung zur Diagnose erhalten.
+
+Eine neue Datei `scenes/<name>.ts` mit einem Standardexport aus `defineScene` genügt. `npm run scene -- --list` findet sie automatisch. Der Torbogen zeigt die parametrische Bauweise, die Eisrinne einen nachgestellten Abbau mit Wasserphysik. [Torbogen](scenes/torbogen.ts) · [Prefab des Torbogens](scenes/prefabs/stone-arch.ts) · [Frostfjord](scenes/frostfjord.ts)
 
 ## Mehrspieler
 
@@ -58,6 +82,12 @@ Klicke auf das Meer, um einen Kurs in Grad zu wählen. Die Karte zeichnet ab der
 
 Der Seed bestimmt Landfläche, Küstenform und den Bootssteg. Jede Insel hat einen Hafen mit eigener Plattformform und wechselnden Materialien. Am Zugang stehen Rundbögen, Giebeltore, Tore mit Doppelbalken, Arkaden oder Wachtürme. Manche Anleger tragen Möwen oder Laternenfiguren auf Sockeln. Der Anlegebereich und die Fahrrinne sind vor Bebauung geschützt. Die Durchgänge lassen Platz über den Spielfiguren, und am Spawn bleibt der Deckbereich nach oben frei.
 
+Der Generator wählt aus 224 Entwürfen für Bauwerke und natürliche Fundorte. Dazu gehören Riffe, Wracks, Pfahlhäuser, Waldruinen, Hochsitze, Felsentore und Gipfelwarten. Das Biom beeinflusst die Auswahl und Baustoffe. Seed und Standort variieren Größe, Ausrichtung und Details. Bei sechs Entwürfen können sich auch Dachform, Grundriss oder die Anordnung von Bauteilen ändern. Manche Inseln bleiben wild, andere haben mehrere Fundorte. Geeignete Hänge und Hochflächen können eigene Bergseen mit schwimmbarem Wasser oberhalb des Meeres enthalten. Jeder Entwurf enthält seine konkreten Bauanweisungen in einer eigenen Datei. [Prefab-Verzeichnis](src/world/prefabs/island/definitions)
+
+Korallen, Perlmuscheln, Waldporlinge, Vermessungssteine und versteinerte Muschelreliefs findest du im Sammelmodus an Fundorten. Taurollen, Bakenfeuer, Schnitzpfähle, salzgebleichte Planken und Windrosenmosaike kannst du auch an der Werkbank fertigen. Alle elf Blöcke stehen im Kreativkatalog.
+
+In den **Mondseen**, im **Leuchtmoor** und in ausgewählten bestehenden Biomen findest du leuchtende Flora. Sternquell und Laternentang beleuchten Wasser und Untergrund in Türkis, Mondkelche und Schleierleuchtlinge leuchten violett. Die **Tangwälder** bilden mehrstöckige Tangbestände, die **Perlenlagune** sandige Buchten mit Seegras und Korallen. Im Wasser verbergen sich auch versunkene Stege, Rifftore und Quellheiligtümer. Die acht neuen Pflanzen lassen sich von Hand sammeln und wieder setzen.
+
 Der Survival-Rucksack reist mit dem Charakter. Auf Kreativinseln nutzt du den Materialkatalog. Dein Rucksack steht auf der nächsten Survival-Insel wieder zur Verfügung. Bauten und Kisten bleiben auf der jeweiligen Insel.
 
 Im Einzelspieler bildet jeder Spielstand ein eigenes Inselnetz. Eine vorhandene Welt wird zur Startinsel und behält Seed, Modus, Position und Änderungen. Entdeckungen, Inselzustände und Charakterfortschritt bleiben in IndexedDB. **Fortsetzen** lädt die zuletzt besuchte Insel mit der gespeicherten Position. Dafür brauchst du keinen Spielserver.
@@ -71,6 +101,8 @@ Im Mehrspieler wird beim Besuch einer früheren Survival-Insel ein alter Inselbe
 Auf einer Survival-Insel schaltet **Temporäres Creative** nur deinen Charakter auf freies Bauen um. Du kannst fliegen, sofort abbauen und unbegrenzt Materialien aus dem Katalog verwenden. Beim Ausschalten kehrst du zu deinem Survival-Inventar zurück. Bauten bleiben gespeichert. Inselwechsel, Zurücksetzen, Neuladen und eine neue Mehrspieler-Verbindung beenden den Modus.
 
 Wähle Seed, Biom, Größe und Form der Insel. **Zufällig** füllt das Seed-Feld mit einem Vorschlag. Erst **Insel zurücksetzen** erzeugt die Insel mit den gewählten Einstellungen neu. Bauten, Geländeänderungen, platzierte Kisten samt Inhalt und Feuer gehen dabei verloren. Inselname, Routen und getragene Inventare bleiben erhalten. Alle verbundenen Spieler landen am neuen Bootssteg. Gespeicherte Positionen dieser Insel beginnen dort ebenfalls neu.
+
+**Zufällige Insel** würfelt Seed, Biom, Größe, Form, Tageszeit, Wetter und Himmel zusammen aus. Prüfe oder ändere den Vorschlag und bestätige dann **Insel zurücksetzen**, um alle Werte gemeinsam zu übernehmen.
 
 Im Einzelspieler steht das Menü in jedem Spielstand zur Verfügung. Im Mehrspieler verwaltet die Person, die eine Insel angelegt oder entdeckt hat, diese Insel. Für bestehende Inseln ohne gespeicherten Besitzer kann der Server über `WUERFELWILD_ADMIN_DISCORD_IDS` eine kommagetrennte Liste von Discord-Benutzer-IDs mit inselübergreifenden Adminrechten hinterlegen. Die Rechte werden mit dem bestätigten WatchYT-Konto abgeglichen.
 
@@ -92,7 +124,7 @@ Wenn du ein bestimmtes Biom ausprobieren möchtest, beginne den Seed mit dem Kü
 | Nadelwald | `nadelwald` | Fichtenhänge, Nadelwaldboden und Nadelzweige | Steinpilz |
 | Schlamm | `schlamm` | Schlickbänke, flache Rinnen und schlammige Ufer | Wasserkastanien |
 | Winterlande | `winterlande` | Schnee, vereiste Teiche und verschneite Fichten | Winterbeeren |
-| Alpen | `alpen` | Alpenrasen, steile Granithänge und Schneegipfel | Preiselbeeren |
+| Alpen | `alpen` | Alpenrasen, Granithänge, Schneegranit und Schneegipfel | Preiselbeeren |
 | Klippen | `klippen` | Steile Küsten aus Kreidefels und Schiefer | Sanddornbeeren |
 | Südsee | `suedsee` | Helle Korallenstrände, Palmen und flache Riffe | Ananas |
 | Birkenhain | `birkenhain` | Helle Birkenstämme, Moos und weiße Ufer | Birkenpilz |
@@ -113,7 +145,7 @@ Wenn du ein bestimmtes Biom ausprobieren möchtest, beginne den Seed mit dem Kü
 | Frostfjord | `frostfjord` | Schneehänge und vereiste Rinnen aus Blauschiefer | Moltebeeren |
 | Kristallhochland | `kristallhochland` | Blauschieferrücken mit Amethystaufschlüssen | Bergheidelbeeren |
 
-Alle 30 Biome haben tiefe See und mehrere Reliefvarianten. Wüsten wechseln etwa zwischen Dünen, Tafelbergen und Schluchten. Sümpfe bilden verzweigte Wasserläufe, flache Lagunen oder trockene Hügel. In den Alpen variieren Höhe und Form der Gebirgszüge mit dem Seed und der Inselgröße. Steile Granitwände, Kare mit Eisfeldern und Schneekämme wechseln mit breiteren Aufstiegsflanken. Das natürliche Relief reicht maximal bis Y 960, die Baugrenze liegt bei Y 1023.
+Alle 30 Biome haben tiefe See und mehrere Reliefvarianten. Wüsten wechseln etwa zwischen Dünen, Tafelbergen und Schluchten. Sümpfe bilden verzweigte Wasserläufe, flache Lagunen oder trockene Hügel. In den Alpen skalieren Höhe und Ausdehnung der Gebirgszüge mit beiden Inselmaßen. Auf großen Inseln bilden Hauptkämme und Seitengrate mehrere Gipfel, Kare und Täler. Breitere Vorberge und Küstenhänge verbinden das Hochland mit den Stränden. Das natürliche Relief reicht maximal bis Y 960, die Baugrenze liegt bei Y 1023.
 
 Der Seed wählt zusätzlich zwischen 15 Inselformen. Darunter sind T, L, O mit Lagune, I, U, Y, Rechteck, Quadrat, Kreuz, Sichel, Raute, Doppelinsel, Oval, Archipel und die organische Küste. Ausrichtung, Proportionen und Küstenverlauf variieren je nach Seed.
 
@@ -131,13 +163,15 @@ Vulkan, Basaltwüste und Aschelande erzeugen Lavabecken mit animierter Glut. Die
 
 ### Schmelzofen und Metallwerkzeuge
 
-Baue den Schmelzofen aus acht Natursteinen an der Werkbank und platziere ihn. Rechtsklick oder **K** im Ziehmodus öffnet die Schmelzansicht. Kupfer, Eisen, Zinn, Silber, Gold und Titan ergeben je einen Barren pro Erz. Pro Barren verbrauchst du eine Steinkohle, für Titan zwei. Die Barren landen im Rucksack.
+Baue den Schmelzofen aus acht Natursteinen an der Werkbank und platziere ihn. Rechtsklick oder **K** im Ziehmodus öffnet die Schmelzansicht. Kupfer, Eisen, Zinn, Silber, Gold und Titan ergeben je einen Barren pro Erz. Pro Barren verbrauchst du eine Kohle, für Titan zwei. Braunkohleflöze liegen dicht unter der Oberfläche und liefern denselben Brennstoff. Aus Feuerstein und einem Holzstab kannst du an der Werkbank einen Feuerstarter herstellen. Die Barren landen im Rucksack.
 
 Schmiede an der Werkbank aus Kupfer-, Eisen- oder Titanbarren und zwei Holzstäben eine Spitzhacke, Axt oder Schaufel. Spitzhacke und Axt brauchen drei Barren, die Schaufel einen. Metallwerkzeuge bauen schneller ab als Steinwerkzeuge. Titan ist die schnellste Stufe.
 
 ### Wetter und Nachthimmel
 
 Das Wetter wechselt automatisch. Das HUD zeigt die aktuelle Lage. Möglich sind unter anderem klarer Himmel, leichte oder dichte Bewölkung, Nebel, leichter und starker Regen, Monsun, Gewitter und Schnee. Die Muster mischen Nebelregen, Schneeregen, Schneestürme und Monsungewitter. In trockenen Biomen kommt Regen seltener vor. Tropen bringen häufiger Monsun, kalte Inseln häufiger Schnee.
+
+Schneefall überzieht freie Böden, Felsflächen und Dächer mit einer sichtbaren Schneedecke. Im natürlichen Wetterverlauf wächst sie über mehrere Sekunden und taut nach dem Schneefall langsam ab. Überdachte Böden bleiben frei. Die Schneedecke ist ein Grafikeffekt.
 
 Dichter Nebel legt sich auch über den Himmel und den Meereshorizont. Gelände und Wasser gehen in dieselbe Nebelfarbe über. Die Sicht im Nebel hängt von der Wetterlage ab.
 
@@ -207,6 +241,10 @@ Modus und Seed gehören zur Welt. Ein leerer Seed erzeugt beim Anlegen einen Zuf
 | **T** | Am Bootssteg die Inselkarte öffnen |
 | **E**, **Esc** | Inventar oder Katalog öffnen. Mit Esc pausieren und fortsetzen. |
 | **F3** | Leistungsdaten und aktuelle Inselkonfiguration ein- oder ausblenden |
+| **F5** | Temporäres Creative im Einzelspieler oder mit Insel-Adminrechten umschalten |
+| **F6** | Draufsicht der aktuellen Insel öffnen und schließen |
+
+Die Inselkarte zeigt Gelände, Bergseen, sichtbare Bauten, Bootssteg und deinen Standort. Mit Mausrad oder **+/−** zoomst du, mit Ziehen oder den Pfeiltasten verschiebst du die Karte. **Ganze Insel** stellt die Übersicht wieder her.
 
 Wähle **Mit Ziehen spielen**, wenn der Browser die Mausfreigabe einschränkt oder du lieber mit gedrückter linker Maustaste schaust. **J** baut ab, **K** platziert oder benutzt den anvisierten Block, **Strg + K** baut an dessen Oberfläche.
 
@@ -243,7 +281,7 @@ Es gibt **108 Dekoblöcke** für Holz, Stein, Keramik, Metall, Innenräume und G
 
 Fenster, Treppen und Zäune gibt es in allen neun Holzarten und in Varianten aus Stein oder Metall. Fenster und Treppen richten sich beim Platzieren nach dem Blick aus. Die Fenster lassen Licht und Sicht durch und halten die Spielfigur auf. Über die halben Stufen läufst du ohne Sprung. Zäune verbinden sich automatisch mit benachbarten Zäunen und massiven Wänden.
 
-Im Sammelmodus schmilzt der Schmelzofen aus drei Sandblöcken und einer Steinkohle drei Glasscheiben. An der Werkbank entstehen daraus die Fenster. Treppen und Zäune haben eigene Werkbankrezepte.
+Im Sammelmodus schmilzt der Schmelzofen aus drei Sandblöcken und einer Kohle drei Glasscheiben. An der Werkbank entstehen daraus die Fenster. Treppen und Zäune haben eigene Werkbankrezepte.
 
 **Leitern** aus Holz, Eisen oder Kupfer setzt du an feste Seitenwände. Mit **W** in Richtung der Leiter oder der **Leertaste** kletterst du hoch. Mit **S** oder **Q** steigst du hinunter. Halte am Ende **W**, um auf die obere Plattform zu treten.
 
@@ -271,9 +309,17 @@ Je nach Biom und Seed wachsen Eichen, stufige Fichten, schmale Pappeln, breitkro
 
 Im Pausenmenü unter **Grafikqualität** ist **Realistisch** vorausgewählt. Dieser Modus nutzt dynamische Sonnenschatten, Materialrelief und Landschaftsspiegelungen im Wasser. **Reduziert** senkt die Renderauflösung und verwendet einfachere Beleuchtung und Himmelsspiegelungen.
 
-Die **Detail-Sichtweite** regelt den Radius der detaillierten Chunkspalten von 2 bis 16 (32 bis 256 Blöcke). Der Ausgangswert beträgt 4 Chunkspalten. Die **LOD-Qualität** reicht von **Sparsam** über **Standard**, **Hoch** und **Sehr hoch** bis **Panorama**. Ab **Hoch** zeigen entfernte Spielerbauten auch Blocktexturen. **Sehr hoch** zeichnet auch flaches Gelände im Zwei-Block-Raster und erhöht Baumdichte sowie Kronendetails. **Panorama** tastet das Gelände im Ein-Block-Raster ab und erhält mehr entfernte Bäume. Die Einstellung lässt sich während des Spiels ändern und wird im Browser gespeichert.
+Die **Detail-Sichtweite** regelt den räumlichen Radius um die Kamera von 32 bis 256 Metern in Schritten von 16 Metern. Der Ausgangswert beträgt 64 Meter. Sobald die Fernansicht verfügbar ist, zeichnet das Spiel Detailblöcke nur in Chunkabschnitten, die diese Kugel berühren. Die natürliche Oberfläche und Bäume gehen in einem bis zu 64 Meter breiten Bereich in die Fernansicht über. Beim Blick aus großer Höhe übernimmt die Ferndarstellung auch direkt unter der Kamera. Die **LOD-Qualität** reicht von **Sparsam** bis **Panorama**. Ab **Hoch** zeigen entfernte Spielerbauten auch Blocktexturen. Das Geländeraster reicht auf klassischen Inseln bis zu einem Block in **Panorama**. Regionale Inseln verwenden abhängig von Qualität und Ausdehnung ein gröberes Raster und eine begrenzte Anzahl entfernter Baumkronen. Die Einstellung lässt sich während des Spiels ändern und wird im Browser gespeichert.
 
-Die Fernansicht enthält Spielerbauten aus gespeicherten Blockänderungen sowie den generierten Bootssteg samt Verzierungen. Beim Näherkommen übernehmen die detaillierten Chunks mit Glas und Änderungen an der natürlichen Landschaft. Die Fernsicht berücksichtigt Breite und Höhe der Insel. Bei klarem Wetter erreicht die Kamera auf der größten Insel rund 6.000 Blöcke, sodass bei freier Sicht auch die gegenüberliegende Küste sichtbar bleibt. Nebel und Unterwassertrübung verkürzen die Sicht.
+Ein Chunk breites Zwischenmesh verbindet das Voxelgelände mit dem Höhenprofil der Fernansicht. Kleine Nahtflächen schließen Lücken an natürlichen Geländekanten. Geländetexturen und Beleuchtung gehen schrittweise in die Fernansicht über. Entfernte Nadelbäume haben abgestufte Kronen.
+
+Tiefes, freies Meer nutzt oberhalb der Wasserlinie eine gemeinsame Oberfläche über Detailgrenzen hinweg. Für kürzlich erkundete Chunks hält das Spiel bis zu 16 MiB unveränderte Generatordaten inklusive Meeresboden im Speicher. Änderungen werden nach dem Laden der Generatordaten angewendet.
+
+Beim Öffnen einer Welt erscheint zuerst die Fernansicht hinter dem Ladepanel. Bei großen Inseln mit sehr hoher LOD-Qualität wird die Ferngeometrie danach verfeinert. Chunk-Worker zeichnen zuerst die Außenflächen und Abschnitte auf Spielerhöhe. Tiefere Abschnitte ergänzen die vorhandenen Meshes anschließend. Beim Blick von oben berücksichtigt die Sichtweite den Höhenunterschied zum Meer.
+
+Die Alpen folgen einer zusammenhängenden Kette mit Pässen, schneebedeckten Gipfeln und Felsflanken. Königsgipfel bildet einen dominanten Einzelberg, Kreidebruch helle Küstenabbrüche und Tafelkrone gestufte Sandsteinplateaus mit Schluchten.
+
+Die Fernansicht enthält Spielerbauten aus gespeicherten Blockänderungen sowie den generierten Bootssteg samt Verzierungen. Beim Näherkommen übernehmen die detaillierten Chunks mit Glas und Änderungen an der natürlichen Landschaft. Die Fernsicht berücksichtigt die Diagonale aus beiden Inselmaßen und der vertikalen Ausdehnung. Bei klarem Wetter reicht sie auch auf der größten Insel bis zur gegenüberliegenden Küste, sofern das Gelände den Blick freigibt. Nebel und Unterwassertrübung verkürzen die Sicht.
 
 Auf freiem Wiesenboden wachsen dreidimensionale Grashalme, die sich in Böen biegen.
 
@@ -281,19 +327,25 @@ Auf freiem Wiesenboden wachsen dreidimensionale Grashalme, die sich in Böen bie
 
 Holz, Stein, Erde und alle weiteren beweglichen Blöcke fallen, sobald ihnen die Abstützung fehlt. Eine Verbindung zu einer tragenden Wand, einem Pfeiler oder anderen abgestützten Blöcken hält auch einen Überhang. Grundgestein bleibt fest. Fallende Blöcke verdrängen Wasser.
 
-Wenn ein Baum absackt, kann sich Laub an freien Kronenrändern lösen und seitlich nach unten fallen. Die Laubblöcke bleiben im Spielstand erhalten und können dort abgebaut werden, wo sie landen.
+Fallende Laubblöcke werden zu kleinen Blattsprites. Am Boden verteilen sie sich auf freie Nachbarfelder. Mehrere Blätter derselben Art können sich einen Sprite teilen. Im Sammelmodus sammelst du die Funde beim Drüberlaufen ein. Goldbraune Samen im Laub bringen zusätzlich die Saat der Baumart. Wähle den Samen in der Werkzeugleiste und pflanze ihn mit **Rechtsklick** oder **K** auf geeigneten Boden wie Erde oder Sand. Bei freiem Platz wächst daraus in rund 36 Spielsekunden ein Baum. Laubdrops und abgeschlossene Wachstumsstufen bleiben im Spielstand erhalten.
+
+Palmen haben je nach Standort schräg gestufte Stämme und unterschiedlich lange, nach unten gebogene Wedel. Stamm und Wedel greifen auch über Chunkgrenzen hinweg ineinander. Eine verwurzelte Palme steht stabil, nach einem Schnitt im Stamm kann sie absacken.
 
 Wasser fließt nach unten und gleicht seine Höhe in verbundenen Becken aus, auch durch einen untergetauchten Durchlass. Die vorhandene Wassermenge bleibt beim Fließen und Verdrängen erhalten. Im **Freien Bauen** füllt **Wasser** aus dem Katalog eine Zielzelle einmalig. Mit dem ausgewählten Wasserwerkzeug kannst du eine anvisierte Zelle auch leeren. Der äußere Ozean liegt außerhalb der Flüssigkeitssimulation. Blockpositionen und Wasserstände werden gespeichert. Im Mehrspieler berechnet der Server dieselben Regeln für alle.
 
 Jenseits der Baugrenze kannst du weiterschwimmen und im **Freien Bauen** weiterfliegen. Im Sammelmodus kostet das offene Meer nach vier Sekunden im Wasser langsam Leben. Innerhalb der Baufläche erholst du dich. Beim Ertrinken startest du mit deinem Inventar am Startpunkt.
 
+Windrichtung und Windstärke bestimmen den Seegang. Starkregen verstärkt den Wellengang, bei rauer See bilden sich Schaumkronen und Brandung. Das Boot hebt und neigt sich mit den Wellen. Die Wellenform wird auf der GPU erzeugt. Die Flüssigkeitssimulation berechnet den Wasserstand und das Volumen in Blöcken.
+
 ## Speichern
 
 IndexedDB speichert jede Welt unter einer eigenen ID. Blockänderungen einschließlich Luft, Inventar, Blickrichtung, Position, Werkzeugleiste, Einführung, Weltzeit und aktive Feuer werden zusammen gespeichert. Autosave bündelt Aktionen nach etwa zweieinhalb Sekunden und speichert spätestens im regulären 18-Sekunden-Takt. Im Pausenmenü kannst du zusätzlich ausdrücklich speichern. **Gespeichert** erscheint nach dem Abschluss der Transaktion.
 
-Spielstände sind an Browserprofil und Website-Origin gebunden. Ein anderer Port oder Browser hat seinen eigenen Speicher. Bei blockiertem Speicher weist das Spiel auf den Fehler hin und hält den Fortschritt beim Wechsel zur Weltübersicht im Speicher des geöffneten Tabs. Beschädigte oder fremd versionierte Einträge führen auf einen Fehlerbildschirm mit Rückkehr zur Weltübersicht.
+Spielstände sind an Browserprofil und Website-Origin gebunden. Ein anderer Port oder Browser hat seinen eigenen Speicher. Bei blockiertem Speicher weist das Spiel auf den Fehler hin und hält den Fortschritt beim Wechsel zur Weltübersicht im Speicher des geöffneten Tabs. Lässt sich eine beschädigte lokale Insel noch eindeutig zuordnen, erzeugt das Spiel sie beim Laden neu und meldet den Reset am Bootssteg. Dabei werden Bauten, Geländeänderungen, Kisten und Feuer dieser Insel zurückgesetzt. Gültiges Inventar und die Inselkarte bleiben erhalten. Bei fehlender Zuordnung oder einem unbekannten Speicherformat führt der Fehlerbildschirm zurück zur Weltübersicht.
 
-Spielstände aus Generatorversion 1 bis 12 werden einmalig mit Generator 13 neu aufgebaut. Im Einzelspieler geschieht das beim Öffnen des Browserspeichers für die aktive und alle besuchten Inseln. Im Mehrspieler geschieht es beim Serverstart. Der Reset leert Inventare und Kisten, entfernt Blockänderungen und Feuer und setzt die Spielfiguren an die neuen Bootsstege. Namen, Seeds, Inselkonfiguration, Kartenpositionen, Routen und WatchYT-Profile bleiben erhalten. Neue Spielstände verwenden Generator 13.
+Im Mehrspieler stellt der Server eindeutig zuordenbare beschädigte Inseln wieder her. Inselcode, Routen und gültige Charakterdaten bleiben erhalten. Die Inselrevision steigt und die Spieler starten am neu erzeugten Bootssteg. Bei konfiguriertem S3 wird die Wiederherstellung dort gespeichert.
+
+Generator 20 baut Spielstände aus Generatorversion 1 bis 19 einmalig neu auf. Im Einzelspieler geschieht das beim Öffnen des aktualisierten Browserspeichers für die aktive und die besuchten Inseln, im Mehrspieler beim Serverstart. Der Reset leert Inventare und Kisten, entfernt Blockänderungen und Feuer und setzt die Spielfiguren an die neuen Bootsstege. Namen, Seeds, Inselkonfiguration, Kartenpositionen, Routen und WatchYT-Profile bleiben erhalten.
 
 Die Anleitung für neue Blöcke erklärt die Definitionsdateien, Materialfamilien und stabilen IDs. [Einen Block ergänzen](ARCHITECTURE.md#einen-block-ergänzen)
 

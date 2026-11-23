@@ -4,5 +4,6 @@ dist-server/
 .multiplayer/
 coverage/
 .blender/
+artifacts/scenes/
 __pycache__/
 .DS_Store

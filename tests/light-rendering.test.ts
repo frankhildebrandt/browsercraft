@@ -1,12 +1,20 @@
 import { PerspectiveCamera } from 'three'
+import { campfireLight } from '../src/blocks/definitions/basic/campfire'
+import { glowLight } from '../src/blocks/definitions/basic/glow'
+import { torchLight } from '../src/blocks/definitions/basic/torch'
 import { expect, test } from 'vitest'
+import lichtspalt, { eyePositions, lightCell as slitLight } from '../scenes/lichtspalt'
+import verdeckt, { eye, lightCell } from '../scenes/verdeckt'
 import { Fires } from '../src/game/fire'
 import type { FireSource } from '../src/game/fire'
 import { DistantLights } from '../src/render/distant-lights'
 import { FireEffects } from '../src/render/fire-effects'
-import { pickLocalLights } from '../src/render/local-lights'
+import { LightVisibility } from '../src/render/light-visibility'
+import { lightPosition, pickLocalLights } from '../src/render/local-lights'
 import { Block } from '../src/world/blocks'
 import { cellIndex, GENERATOR_VERSION } from '../src/world/grid'
+import type { Vec3 } from '../src/world/grid'
+import { raycast } from '../src/world/raycast'
 import { packBlockDelta } from '../src/world/voxel-delta'
 import { World } from '../src/world/world'
 
@@ -22,6 +30,11 @@ test('distant lamps remain visible with their chunks unloaded and disappear on c
   const positions = lights.object.geometry.getAttribute('position')
   const drawn = () => Array.from({ length: lights.object.geometry.drawRange.count }, (_, i) => positions.getX(i))
   expect(drawn()).toEqual(expect.arrayContaining([-47.5, 48.5]))
+  const color = lights.object.geometry.getAttribute('glowColor')
+  const glowIndex = drawn().indexOf(-47.5)
+  expect(color.getX(glowIndex)).toBeCloseTo(glowLight.distant.color[0])
+  expect(color.getY(glowIndex)).toBeCloseTo(glowLight.distant.color[1])
+  expect(color.getZ(glowIndex)).toBeCloseTo(glowLight.distant.color[2])
 
   world.applyRemote(48, 62, -121, Block.Air)
   lights.update(world, fire)
@@ -36,20 +49,84 @@ test('light sources reach farther and keep the point-light budget in both qualit
   camera.updateMatrixWorld()
   const fire = new FireEffects()
   fire.update([
-    { cell: [0, 0, -4], kind: 'glow' },
-    { cell: [0, 0, -8], kind: 'campfire' },
-    ...Array.from({ length: 10 }, (_, i): FireSource => ({ cell: [i * 3 - 14, 0, -20], kind: 'torch' })),
+    { cell: [0, 0, -4], kind: 'glow', light: glowLight },
+    { cell: [0, 0, -8], kind: 'campfire', light: campfireLight },
+    ...Array.from({ length: 10 }, (_, i): FireSource => ({ cell: [i * 3 - 14, 0, -20], kind: 'torch', light: torchLight })),
   ])
   fire.animate(0, 540, camera, 43, 74, true)
   expect(fire.lights.filter(light => light.intensity > 0)).toHaveLength(8)
   expect(fire.lights.map(light => light.distance)).toEqual(expect.arrayContaining([18, 20, 24]))
+  const lamp = fire.lights.find(light => light.distance === glowLight.reach)!
+  expect(lamp.color.getHex()).toBe(glowLight.color)
+  expect(lamp.intensity).toBe(glowLight.power)
 
   fire.animate(1, 540, camera, 43, 74, false)
   expect(fire.lights.filter(light => light.visible)).toHaveLength(4)
 })
 
 test('a cluster of nearby torches leaves room for the next area in the lighting budget', () => {
-  const cluster: FireSource[] = [0, 1, 2, 3, 4].map(x => ({ cell: [x, 1, 1], kind: 'torch' }))
-  const farther: FireSource = { cell: [14, 1, 1], kind: 'campfire' }
+  const cluster: FireSource[] = [0, 1, 2, 3, 4].map(x => ({ cell: [x, 1, 1], kind: 'torch', light: torchLight }))
+  const farther: FireSource = { cell: [14, 1, 1], kind: 'campfire', light: campfireLight }
   expect(pickLocalLights([...cluster, farther], 4)).toEqual([cluster[0], farther, cluster[1], cluster[2]])
+})
+
+test.each(['offen', 'zu'])('a hidden torch lights a connected cave but not a sealed room (%s)', opening => {
+  const { scene } = verdeckt({ durchgang: opening })
+  const source = scene.simulation.fire.sources().find(candidate => candidate.cell.every((value, axis) => value === lightCell[axis]))!
+  const [x, y, z] = lightPosition(source)
+  expect(raycast(eye, [x - eye[0], y - eye[1], z - eye[2]], scene.world.read)?.block).toBe(Block.Stone)
+
+  const camera = new PerspectiveCamera(69, 16 / 9, .055, 174)
+  camera.position.set(...eye)
+  camera.lookAt(3.1, eye[1] - .7, 5.5)
+  camera.updateMatrixWorld()
+  const effects = new FireEffects()
+  effects.update([source])
+  for (const detailed of [true, false]) {
+    effects.animate(0, 540, camera, 43, 74, detailed, scene.world.read)
+    const active = effects.lights.find(light => light.intensity > 0)
+    expect(active?.position.toArray()).toEqual(opening === 'offen' ? [x, y, z] : undefined)
+  }
+})
+
+test.each([true, false])('rotating the camera keeps the same light and flame in the budget (detailed %s)', detailed => {
+  const camera = new PerspectiveCamera(69, 16 / 9, .055, 174)
+  const effects = new FireEffects()
+  const source: FireSource = { cell: [0, 0, -27], kind: 'torch', light: torchLight }
+  const expected = lightPosition(source)
+  for (const yaw of [0, Math.PI / 2, Math.PI, -Math.PI / 2]) {
+    camera.rotation.y = yaw
+    camera.updateMatrixWorld()
+    // The normal refresh during a turn used to drop lights and flame particles outside the frustum.
+    effects.update([source])
+    effects.animate(0, 540, camera, 43, 74, detailed)
+    expect(effects.lights.find(light => light.intensity > 0)?.position.toArray()).toEqual(expected)
+    expect(effects.object.geometry.drawRange.count).toBe(7)
+  }
+})
+
+test('the third-person camera can move separately from the player without changing the cave light', () => {
+  const { scene } = verdeckt()
+  const camera = new PerspectiveCamera(69, 16 / 9, .055, 174)
+  const effects = new FireEffects()
+  const sources = scene.simulation.fire.sources()
+  for (const offset of [-2, 2]) {
+    camera.position.set(eye[0] + offset, eye[1], eye[2] - .8)
+    camera.lookAt(...eye)
+    camera.updateMatrixWorld()
+    effects.update(sources)
+    effects.animate(0, 540, camera, 43, 74, true, scene.world.read, eye)
+    expect(effects.lights.find(light => light.intensity > 0)?.position.toArray()).toEqual(lightPosition(sources[0]))
+  }
+})
+
+test.each(['offen', 'zu'])('a sub-voxel shift cannot toggle light at a narrow chunk seam (%s)', durchgang => {
+  const { scene } = lichtspalt({ durchgang })
+  const lamp = scene.simulation.fire.sources().find(source => source.cell.every((value, axis) => value === slitLight[axis]))!
+  const position = lightPosition(lamp)
+  for (const eye of eyePositions) {
+    const direction = position.map((value, axis) => value - eye[axis]) as Vec3
+    expect(raycast(eye, direction, scene.world.read, Math.hypot(...direction))?.block).toBe(Block.Stone)
+    expect(new LightVisibility(scene.world.read, eye).illuminates(slitLight, position, 18)).toBe(durchgang === 'offen')
+  }
 })

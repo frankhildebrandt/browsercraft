@@ -6,5 +6,6 @@ node_modules
 dist
 dist-server
 coverage
+artifacts/scenes
 *.log
 **/.DS_Store

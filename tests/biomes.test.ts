@@ -59,7 +59,7 @@ test.each(cases)('%s is a complete island with its own materials, safe arrival a
 })
 
 test('plain seeds distribute biomes while old layout metadata still resolves their biome', () => {
-  const assigned = new Set(Array.from({ length: 200 }, (_, index) => islandBiome('Insel ' + index, GENERATOR_VERSION)))
+  const assigned = new Set(Array.from({ length: 512 }, (_, index) => islandBiome('Insel ' + index, GENERATOR_VERSION)))
   expect(assigned.size).toBe(Object.keys(biomes).length)
   expect(islandBiome('vulkan:Kiesel', 5)).toBe('temperate')
 })
