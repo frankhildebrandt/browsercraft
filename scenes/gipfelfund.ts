@@ -1,4 +1,4 @@
-import { chunkOf } from '../src/world/grid'
+import { chunkOf, VARIED_TRAILS_GENERATOR_VERSION } from '../src/world/grid'
 import { Terrain } from '../src/world/terrain'
 import { defineScene } from '../tools/scenes/scene'
 
@@ -11,8 +11,9 @@ const sites = {
 export default defineScene(parameters => {
   const site = parameters.choice('fundort', 'schieferwacht', ['schieferwacht', 'glockenrast', 'frostmal'] as const)
   const [index, name] = sites[site]
-  const island = { seed: `alpen:Graubünden-${index}~reich`, width: 768, shape: 'oval' } as const
-  const terrain = new Terrain(island.seed, undefined, island.width, island.shape)
+  const island = { seed: `alpen:Graubünden-${index}~reich`, width: 768, shape: 'oval',
+    generator: VARIED_TRAILS_GENERATOR_VERSION } as const
+  const terrain = new Terrain(island.seed, island.generator, island.width, island.shape)
   const summit = terrain.hikingTrails.find(({ cross }) => cross.configuration.get('Fundort') === name)?.cross
   if (!summit) throw new Error('Der Gipfelfund fehlt in dieser Szene.')
   const cx = chunkOf(summit.x), cz = chunkOf(summit.z)

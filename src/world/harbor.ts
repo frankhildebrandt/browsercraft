@@ -27,7 +27,7 @@ export class HarborLayout {
   private readonly shape: number
   private readonly ornaments = new Map<number, number>()
 
-  constructor(seed: number, shore: number, readonly boundary: number, surface: Surface) {
+  constructor(seed: number, shore: number, readonly boundary: number, surface: Surface, private readonly ramp = false) {
     const { choose, gate, palette } = harborStyle(seed)
     this.neck = 3 + choose(0, 2)
     this.edge = this.neck + 3 + choose(1, 2)
@@ -66,7 +66,7 @@ export class HarborLayout {
     }
   }
 
-  private deck(z: number) { return Math.max(DOCK_DECK, this.entranceHeight - Math.floor((z - this.start) / 2)) }
+  deck(z: number) { return Math.max(DOCK_DECK, this.entranceHeight - Math.floor((z - this.start) / 2)) }
 
   deckEdge(z: number) {
     if (z >= this.landing) {
@@ -90,7 +90,9 @@ export class HarborLayout {
     const edge = this.deckEdge(z)
     if (side > edge) return
     const deck = this.deck(z)
-    if (y > deck) return this.ornaments.get(cellIndex(x, y, z)) ?? Block.Air
+    if (y > deck) return this.ornaments.get(cellIndex(x, y, z)) ??
+      (this.ramp && side <= 1 && z > this.start && y === deck + 1 && this.deck(z - 1) > deck
+        ? Block.StoneStairs + 2 : Block.Air)
     if (y === deck) {
       if (side === edge) return this.trim
       return side > 2 && (z - this.start) % 4 === 0 ? this.accent : Block.Dock

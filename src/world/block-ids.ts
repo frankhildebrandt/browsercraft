@@ -52,7 +52,7 @@ export const Block = {
   OakStairs: 580, BirchStairs: 584, StoneStairs: 588, SandstoneStairs: 592,
   BasaltStairs: 596, BrickStairs: 600, MarbleStairs: 604,
   OakFence: 620, BirchFence: 621, LarchFence: 622, RedwoodFence: 623,
-  StoneFence: 624, IronFence: 625, CopperFence: 626, RidgeRope: 627, RidgeHandrail: 628,
+  StoneFence: 624, IronFence: 625, CopperFence: 626, RidgeRope: 627, RidgeHandrail: 628, TrailSign: 629,
   // Masonry stairs reserve four directions and matching halves three fill states.
   HoneyStairs: 632, GraphiteStairs: 636, SandstoneAshlarStairs: 640, SlateAshlarStairs: 644,
   FlemishStairs: 648, LimestoneStairs: 652,

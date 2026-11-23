@@ -12,8 +12,16 @@ import { architectureStates } from '../world/architecture-blocks'
 import { doorStates } from '../world/construction'
 import { isLava } from '../world/lava-level'
 import { isLeafLitter, saplings } from '../world/tree-seeds'
+import type { TrailDirection } from '../world/trail-signs'
 import type { ElementCache } from './element-cache'
 import { slot } from './elements'
+
+const directionArrows = ['↑', '↖', '←', '↙', '↓', '↘', '→', '↗']
+function trailHint({ dx, dz, name, distance }: TrailDirection, yaw: number) {
+  const turn = Math.atan2(-dx, -dz) - yaw
+  const eighth = Math.round(turn * 4 / Math.PI)
+  return `${directionArrows[(eighth % 8 + 8) % 8]} ${name} ${distance} m`
+}
 
 export class GameHud {
   private previousBar = ''
@@ -87,7 +95,9 @@ export class GameHud {
       let detail = ''
       const use = control === 'lock' ? 'Rechtsklick' : 'K'
       const burning = session.fire.has(hit.cell)
-      if (hit.block === Block.Water) detail = control === 'lock' ? 'Links entfernen' : 'J zum Entfernen'
+      const directions = hit.block === Block.TrailSign ? terrain.trailDirections(hit.cell) : undefined
+      if (directions) detail = directions.map(direction => trailHint(direction, session.player.pose.yaw)).join(' · ')
+      else if (hit.block === Block.Water) detail = control === 'lock' ? 'Links entfernen' : 'J zum Entfernen'
       else if (isLava(hit.block)) detail = !free ? 'Verbrennungsgefahr' : control === 'lock' ? 'Links entfernen' : 'J zum Entfernen'
       else if (!Number.isFinite(block.hardness)) detail = block.dock ? 'Unzerstörbar' : 'Fest'
       else if (!free && block.station) detail = control === 'lock' ? 'Rechtsklick zum Benutzen' : 'K zum Benutzen'

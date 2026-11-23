@@ -1,5 +1,5 @@
 import { Block } from './block-ids'
-import { ALPINE_HORNS_GENERATOR_VERSION, ALPINE_RANGES_GENERATOR_VERSION, AREA, GENERATOR_VERSION, SIZE,
+import { ALPINE_HORNS_GENERATOR_VERSION, ALPINE_RANGES_GENERATOR_VERSION, AREA, CONNECTED_TRAILS_GENERATOR_VERSION, GENERATOR_VERSION, SIZE,
   VARIED_TRAILS_GENERATOR_VERSION, chunkOf, columnIndex, islandMin, playableGenerator } from './grid'
 import { alpineRange } from './alpine-ranges'
 import type { Vec3 } from './grid'
@@ -32,6 +32,7 @@ import type { TreeAnchor, TreeKind } from './tree-crowns'
 import { PrefabColumn } from './prefabs/prefab-column'
 import { planBridges } from './prefabs/island/bridge-placement'
 import { IslandPrefabs } from './prefabs/island/placement'
+import type { IslandPrefab } from './prefabs/island/island-prefab'
 import type { PrefabSite } from './prefabs/island/prefab-design'
 import { TreePrefab } from './prefabs/tree'
 import { placeUplandLakes } from './upland-lakes'
@@ -121,7 +122,7 @@ export class Terrain {
       const site = this.coastalDock
         ? chooseDockSite(this.seed, this.width, this.maxZ, surface,
           (x, z) => this.outline.inlandDistance(x, z) >= -9) : undefined
-      this.dockLayout = new DockLayout(this.sourceSeed, surface, this.depth, site)
+      this.dockLayout = new DockLayout(this.sourceSeed, surface, this.depth, site, this.version >= CONNECTED_TRAILS_GENERATOR_VERSION)
     }
     return this.dockLayout
   }
@@ -138,6 +139,11 @@ export class Terrain {
   get hikingTrails() { return this.trailPlan.trails }
   trailLanternBlocks() { return this.trailPlan.lanternBlocks() }
   trailRailBlocks() { return this.trailPlan.railBlocks() }
+  trailSignBlocks() { return this.trailPlan.signBlocks() }
+  trailDirections(at: Vec3) { return this.trailPlan.directions(at) }
+  reservesTrail(prefab: IslandPrefab) {
+    return this.version >= CONNECTED_TRAILS_GENERATOR_VERSION && this.trailPlan.intersects(prefab)
+  }
 
   private get trailPlan() { return this.mountainTrails ??= new MountainTrails(this, this.seed) }
 

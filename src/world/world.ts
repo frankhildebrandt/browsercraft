@@ -178,6 +178,7 @@ export class World {
     }
     for (const [cell, block] of this.terrain.trailLanternBlocks()) result.set(cellIndex(...cell), block)
     for (const [cell, block] of this.terrain.trailRailBlocks()) result.set(cellIndex(...cell), block)
+    for (const [cell, block] of this.terrain.trailSignBlocks()) result.set(cellIndex(...cell), block)
     return this.prefabBlocks = result
   }
 

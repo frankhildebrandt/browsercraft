@@ -1,4 +1,5 @@
 import { isDockBlock } from '../blocks/catalog'
+import { Block } from './block-ids'
 import { WIDTH, cellIndex, islandMin } from './grid'
 import type { Vec3 } from './grid'
 import { DOCK_DECK as DECK, HARBOR_CEILING, HarborLayout } from './harbor'
@@ -23,17 +24,19 @@ export class DockLayout implements VoxelPrefab {
   readonly centerX: number
   private readonly harbor: HarborLayout
 
-  constructor(seed: string, surface: (x: number, z: number) => number, depth: number = WIDTH, site?: DockSite) {
+  constructor(seed: string, surface: (x: number, z: number) => number, depth: number = WIDTH, site?: DockSite, ramp = false) {
     const boundary = islandMin(depth) + depth - 1
     this.centerX = site?.x ?? 0
     const localSurface = (x: number, z: number) => surface(x + this.centerX, z)
     let shore = site?.shore ?? boundary
     if (!site) while (shore > 20 && Math.max(localSurface(-1, shore), localSurface(0, shore), localSurface(1, shore)) <= WATERLINE) shore--
-    this.harbor = new HarborLayout(seedHash(splitExpeditionSeed(seed).base), shore, boundary, localSurface)
+    this.harbor = new HarborLayout(seedHash(splitExpeditionSeed(seed).base), shore, boundary, localSurface, ramp)
     const { end } = this.harbor
     this.position = [this.centerX + .5, DECK + 1, end - 1.5]
     this.moored = [this.centerX + .5, MOORED_BOAT_HEIGHT, end + 8.8]
   }
+
+  get trailHead(): Vec3 { return [this.centerX, this.harbor.deck(this.harbor.start), this.harbor.start] }
 
   atLanding([x, y, z]: Vec3) {
     const { landing, end } = this.harbor
@@ -52,7 +55,7 @@ export class DockLayout implements VoxelPrefab {
       for (let x = this.centerX - channelEdge; x <= this.centerX + channelEdge; x++) {
         for (let y = OCEAN_FLOOR; y <= HARBOR_CEILING; y++) {
           const block = this.voxel(x, y, z)
-          if (block !== undefined && isDockBlock(block)) yield [cellIndex(x, y, z), block]
+          if (block !== undefined && (isDockBlock(block) || block === Block.StoneStairs + 2)) yield [cellIndex(x, y, z), block]
         }
       }
     }

@@ -1,14 +1,13 @@
-import { DockLayout } from '../src/world/dock'
-import { chunkOf } from '../src/world/grid'
+import { chunkOf, WIDE_TRAILS_GENERATOR_VERSION } from '../src/world/grid'
 import { Terrain } from '../src/world/terrain'
 import { defineScene } from '../tools/scenes/scene'
 
 export default defineScene(parameters => {
   const type = parameters.choice('typ', 'flach', ['flach', 'fels'] as const)
   const seed = type === 'flach' ? 'alpen:Hafen 9' : 'alpen:Hafen 16'
-  const island = { seed, width: 1024, shape: 'oval', biome: 'alpen' } as const
-  const terrain = new Terrain(seed, undefined, island.width, island.shape, island.biome)
-  const dock = new DockLayout(seed, (x, z) => terrain.surface(x, z), terrain.depth)
+  const island = { seed, width: 1024, shape: 'oval', biome: 'alpen', generator: WIDE_TRAILS_GENERATOR_VERSION } as const
+  const terrain = new Terrain(seed, island.generator, island.width, island.shape, island.biome)
+  const { dock } = terrain
   const [, y, z] = dock.position
   return {
     island, detailDistance: 12,

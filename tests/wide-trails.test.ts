@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest'
 import { PlayerController } from '../src/game/player'
 import { Block } from '../src/world/block-ids'
-import { cellCoordinates, chunkOf, columnIndex, columnKey, GENERATOR_VERSION, localOf,
+import { cellCoordinates, chunkOf, columnIndex, columnKey, localOf, VARIED_TRAILS_GENERATOR_VERSION,
   WIDE_TRAILS_GENERATOR_VERSION, type Vec3 } from '../src/world/grid'
 import { Terrain } from '../src/world/terrain'
 import { World } from '../src/world/world'
@@ -32,8 +32,8 @@ function walkTo(player: PlayerController, [x, , z]: Vec3) {
 test.each([
   { seed, version: WIDE_TRAILS_GENERATOR_VERSION, design: 'gipfelkreuz', widths: [4] },
   { seed: 'alpen:Graubünden-10~reich', version: WIDE_TRAILS_GENERATOR_VERSION, design: 'umgekehrtes-gipfelkreuz', widths: [4] },
-  { seed: ridgeSeed, version: GENERATOR_VERSION, design: 'gipfelkreuz', widths: [2, 4] },
-  { seed: 'alpen:Graubünden-10~reich', version: GENERATOR_VERSION, design: 'umgekehrtes-gipfelkreuz', widths: [2, 3, 4] },
+  { seed: ridgeSeed, version: VARIED_TRAILS_GENERATOR_VERSION, design: 'gipfelkreuz', widths: [2, 4] },
+  { seed: 'alpen:Graubünden-10~reich', version: VARIED_TRAILS_GENERATOR_VERSION, design: 'umgekehrtes-gipfelkreuz', widths: [2, 3, 4] },
 ])('the ascent in $seed reaches $design without jumps in generator $version', ({ seed, version, design, widths }) => {
   const terrain = new Terrain(seed, version, 768, 'oval')
   const trail = terrain.hikingTrails.find(trail => trail.cross.design.id === design)!
