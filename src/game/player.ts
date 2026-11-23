@@ -19,22 +19,22 @@ const JUMP_SPEED = 7.17
 export interface Pose { position: Vec3; yaw: number; pitch: number }
 export interface Movement { forward: number; strafe: number; jump: boolean; descend: boolean; fast: boolean }
 
-function bounds([x, y, z]: Vec3): [Vec3, Vec3] {
+export function bodyBounds([x, y, z]: Vec3): [Vec3, Vec3] {
   return [[x - RADIUS, y, z - RADIUS], [x + RADIUS, y + BODY_HEIGHT, z + RADIUS]]
 }
 
 export function bodyIntersects(position: Vec3, cell: Vec3, box?: Box): boolean {
-  const [min, max] = bounds(position)
+  const [min, max] = bodyBounds(position)
   return boxOverlapsCell(min, max, cell, box)
 }
 
 export function bodyIntersectsBlock(position: Vec3, cell: Vec3, block: number, read: BlockReader) {
-  const [min, max] = bounds(position)
+  const [min, max] = bodyBounds(position)
   return solidOverlapsCell(block, cell, min, max, read)
 }
 
 function bodyContains(position: Vec3, read: BlockReader, matches: (id: number) => boolean, useShape = false): boolean {
-  const [min, max] = bounds(position)
+  const [min, max] = bodyBounds(position)
   for (let y = Math.floor(min[1] + EPSILON); y <= Math.floor(max[1] - EPSILON); y++) {
     for (let z = Math.floor(min[2] + EPSILON); z <= Math.floor(max[2] - EPSILON); z++) {
       for (let x = Math.floor(min[0] + EPSILON); x <= Math.floor(max[0] - EPSILON); x++) {

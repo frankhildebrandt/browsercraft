@@ -89,14 +89,30 @@ export class DistantTerrain {
           varying vec3 islandPosition;
           uniform sampler2D chunkCoverage;
           uniform vec2 islandSize; uniform vec2 islandOrigin;
-          ${terrain ? 'uniform bool transitionActive; uniform sampler2D transitionCoverage;' : ''}
+          ${terrain ? `
+            uniform bool transitionActive;
+            uniform sampler2D transitionCoverage;
+
+            // Keep the overview under the rim of a strip. A steep seam can expose it
+            // between adjacent surfaces that meet at different projected heights.
+            bool coveredByTransition(vec2 uv) {
+              if (!transitionActive || texture2D(transitionCoverage, uv).r <= 0.5) return false;
+              const float overlap = 2.0;
+              vec2 dx = vec2(overlap / islandSize.x, 0.0);
+              vec2 dz = vec2(0.0, overlap / islandSize.y);
+              return texture2D(transitionCoverage, uv - dx).r > 0.5 &&
+                texture2D(transitionCoverage, uv + dx).r > 0.5 &&
+                texture2D(transitionCoverage, uv - dz).r > 0.5 &&
+                texture2D(transitionCoverage, uv + dz).r > 0.5;
+            }
+          ` : ''}
           ${tree ? `${detailGrainShader}\nvarying vec3 treePosition; uniform sampler2D treeLodEdge;` : ''}
         ` + shader.fragmentShader.replace('#include <clipping_planes_fragment>', `
           #include <clipping_planes_fragment>
           vec2 coverageUV = (islandPosition.xz - islandOrigin) / islandSize;
           bool residentColumn = texture2D(chunkCoverage, coverageUV).r > 0.5;
           ${!tree ? `if (residentColumn && ${terrain ? 'inDetailInterior(islandPosition)' : 'inDetailSection(islandPosition)'}) discard;` : ''}
-          ${terrain ? 'if (transitionActive && texture2D(transitionCoverage, coverageUV).r > 0.5) discard;' : ''}
+          ${terrain ? 'if (coveredByTransition(coverageUV)) discard;' : ''}
           ${tree ? `
             float outside = 0.5 - texture2D(treeLodEdge, coverageUV).r;
             float distanceToTree = distance(treePosition, detailEye);

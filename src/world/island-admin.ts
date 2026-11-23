@@ -42,8 +42,12 @@ export type AtmosphereCommand =
   { type: 'island-sky'; sky: SkyPreset | null } |
   { type: 'island-effect'; effect: EffectId | null }
 
+export type PlayerAdminCommand = { type: 'player-admin'; target: string; enabled: boolean } |
+  { type: 'player-teleport'; target: string; direction: 'go' | 'bring' }
+
 export type IslandAdminCommand =
   AtmosphereCommand |
+  PlayerAdminCommand |
   { type: 'player-creative'; enabled: boolean } |
   ({ type: 'island-reset' } & IslandResetSettings)
 
@@ -61,8 +65,19 @@ export function validIslandAdmin(command: IslandAdminCommand) {
   if (command.type === 'island-sky') return validSkyOverride(command.sky)
   if (command.type === 'island-effect') return validEffectOverride(command.effect)
   if (command.type === 'player-creative') return typeof command.enabled === 'boolean'
+  if (command.type === 'player-admin' || command.type === 'player-teleport') {
+    return typeof command.target === 'string' && /^[\w-]{1,64}$/.test(command.target) &&
+      (command.type === 'player-admin' ? typeof command.enabled === 'boolean' :
+        command.direction === 'go' || command.direction === 'bring')
+  }
   return validIslandSeed(command.seed) && validIslandBiome(command.biome) && validIslandSize(command.width, command.depth) && validOutline(command.shape) &&
     (command.environment === undefined || validEnvironment(command.environment))
+}
+
+export function isIslandAdminCommand<T extends { type: string }>(message: T): message is T & IslandAdminCommand {
+  return message.type === 'island-time' || message.type === 'island-weather' || message.type === 'island-sky' ||
+    message.type === 'island-effect' || message.type === 'island-reset' || message.type === 'player-creative' ||
+    message.type === 'player-admin' || message.type === 'player-teleport'
 }
 
 export function atmosphereEdit(command: AtmosphereCommand, time: number):

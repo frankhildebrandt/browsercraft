@@ -199,10 +199,8 @@ export class TerrainTransition {
       if (height === undefined) continue
       const a = edge[start + Math.floor(t / step) * stride]
       const b = edge[start + (Math.floor(t / step) + 1) * stride]
-      const insetX = dx === 0 ? Math.sign(a.x - vx - .5) * .002 : 0
-      const insetZ = dz === 0 ? Math.sign(a.z - vz - .5) * .002 : 0
-      const point = (u: number): GroundPoint => ({ ...a, x: mix(a.x, b.x, u) + insetX,
-        z: mix(a.z, b.z, u) + insetZ, y: mix(a.y, b.y, u) })
+      const point = (u: number): GroundPoint => ({ ...a, x: mix(a.x, b.x, u),
+        z: mix(a.z, b.z, u), y: mix(a.y, b.y, u) })
       const left = point(t % step / step), right = point((t % step + 1) / step)
       if (Math.abs(left.y - height) < .001 && Math.abs(right.y - height) < .001) continue
       const tile = faceTile(this.surface(vx, vz)[1], 0)

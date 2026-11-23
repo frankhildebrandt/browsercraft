@@ -75,7 +75,7 @@ test('a transition strip fits the overview and only stitches published terrain',
   const mesh = blend.build(covered)
   expect([...mesh.mask]).toEqual([255, 255, 255, 0, 255, 0, 255, 0, 255, 255, 255, 0, 0, 0, 0, 0])
   const at = (x: number, z: number) => mesh.positions.flatMap((value, i) =>
-    i % 3 === 0 && Math.abs(value - x) < .003 && mesh.positions[i + 2] === z ? [mesh.positions[i + 1]] : [])
+    i % 3 === 0 && value === x && mesh.positions[i + 2] === z ? [mesh.positions[i + 1]] : [])
   expect(at(16, -10)).not.toHaveLength(0)
   expect(at(16, -10).every(height => height === 48)).toBe(true)
   expect(at(0, -8)).toContain(43)

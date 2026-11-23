@@ -7,6 +7,7 @@ import { WebSocket, WebSocketServer } from 'ws'
 import { PROTOCOL, readClientMessage, validCode } from '../src/multiplayer/protocol'
 import type { AccountInfo, Avatar, Connect, RoomRecord, ServerMessage } from '../src/multiplayer/protocol'
 import { GENERATOR_VERSION } from '../src/world/grid'
+import { isIslandAdminCommand } from '../src/world/island-admin'
 import { islandBiome } from '../src/world/biomes'
 import { discoverIslandDimensions } from '../src/world/island-size'
 import { islandOutline } from '../src/world/island-outlines'
@@ -251,8 +252,7 @@ live.on('connection', (socket, request) => {
       }
       return
     }
-    if (message.type === 'island-time' || message.type === 'island-weather' || message.type === 'island-sky' || message.type === 'island-effect' ||
-      message.type === 'island-reset' || message.type === 'player-creative') {
+    if (isIslandAdminCommand(message)) {
       room?.administer(id, message, record => {
         store.write(record)
         if (message.type === 'island-reset') network.setBiome(record.code, message.biome)

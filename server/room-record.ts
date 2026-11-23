@@ -17,6 +17,9 @@ import { validFires } from '../src/game/fire'
 import { validSavedChests } from '../src/save/saved-chests'
 
 export const accountKey = (key: string) => /^[a-f0-9]{64}$/.test(key)
+export const MAX_ISLAND_ADMINS = 128
+const validAdministrators = (value: unknown): value is string[] =>
+  Array.isArray(value) && value.length <= MAX_ISLAND_ADMINS && value.every(key => typeof key === 'string' && accountKey(key))
 const object = (value: unknown): value is Record<string, unknown> => Boolean(value && typeof value === 'object' && !Array.isArray(value))
 const validCheckpoint = (value: unknown): value is number => validIslandRevision(value) && value > 0
 const validTime = (time: number) => Number.isFinite(time) && time >= 0 && time < DAY_LENGTH
@@ -28,9 +31,10 @@ function validPlayers(players: unknown) {
 }
 
 function validIdentity(code: string, value: RoomRecord & { format: number }) {
-  const { format, seed, island, generator, location, owner, mode } = value
+  const { format, seed, island, generator, location, owner, mode, administrators } = value
   return format === 1 && value.code === code && validIslandSeed(seed) && validSavedGenerator(generator) &&
     (island === undefined || validIslandName(island)) && (owner === undefined || typeof owner === 'string' && accountKey(owner)) &&
+    (administrators === undefined || validAdministrators(administrators)) &&
     (mode === undefined || mode === 'free' || mode === 'collect') &&
     (location === undefined || location && validChartCell(location.cell) &&
       (location.position === undefined || validChartCell(location.position)) &&
@@ -75,7 +79,7 @@ export function resetRoom(room: RoomRecord, recover: boolean): RoomRecord {
   const layout = upgradedLayout({ seed, generator, ...size,
     shape: validSavedOutline(shape, generator) ? shape : undefined, biome: validIslandBiome(biome) ? biome : undefined })
   return {
-    ...layout, code, island, location, mode, owner, time: validTime(time) ? time : 78,
+    ...layout, code, island, location, mode, owner, administrators: room.administrators, time: validTime(time) ? time : 78,
     weatherTime: validWeatherTime(weatherTime) ? weatherTime : undefined,
     weatherOverride: validWeatherOverride(weatherOverride) ? weatherOverride : undefined,
     skyOverride: validSkyOverride(skyOverride) ? skyOverride : undefined,

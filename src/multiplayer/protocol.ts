@@ -15,7 +15,7 @@ import type { Mode } from '../game/session'
 import { validCourse, validIslandName } from '../world/sea-chart'
 import type { IslandLocation } from '../world/sea-chart'
 import type { PatternId, WindTravel } from '../world/weather'
-import { validIslandAdmin, validIslandRevision } from '../world/island-admin'
+import { isIslandAdminCommand, validIslandAdmin, validIslandRevision } from '../world/island-admin'
 import type { IslandAdminCommand } from '../world/island-admin'
 import type { IslandWidth } from '../world/island-size'
 import type { IslandOutline } from '../world/island-outlines'
@@ -46,6 +46,7 @@ export interface Input extends Actions {
   target: Vec3 | null
   slot?: number
   held?: boolean
+  movementRevision?: number
 }
 
 export interface Profile { name: string; avatar: Avatar }
@@ -65,6 +66,8 @@ export interface Peer extends Profile {
   pose: Pose
   motion: Motion
   strike: number
+  adminRole?: 'fixed' | 'delegated'
+  canReceiveAdmin?: true
 }
 
 export interface RoomRecord {
@@ -84,6 +87,7 @@ export interface RoomRecord {
   effectOverride?: EffectId | null
   islandRevision?: number
   owner?: string
+  administrators?: string[]
   windTravel?: WindTravel
   deltas: number[]
   fires: FireRecord[]
@@ -106,10 +110,12 @@ export type Welcome = {
   type: 'welcome'; id: string; pose: Pose; mode: Mode; island: string; player?: PlayerProgress; legacyPending?: true
   admin?: true; reset?: true; recovered?: true
 } &
-  Omit<RoomRecord, 'players' | 'positions' | 'chests' | 'mode' | 'island' | 'owner'>
+  Omit<RoomRecord, 'players' | 'positions' | 'chests' | 'mode' | 'island' | 'owner' | 'administrators'>
 export type ServerMessage = Welcome |
   { type: 'sail-refused'; message: string } |
   { type: 'admin-result'; success: boolean; message: string; creative?: boolean } |
+  { type: 'admin-role'; admin: boolean } |
+  { type: 'teleport'; pose: Pose; movementRevision: number } |
   ({ type: 'state'; time: number; weatherTime: number; windTravel: WindTravel; peers: Peer[] } &
     Pick<RoomRecord, 'weatherOverride' | 'skyOverride' | 'effectOverride'>) |
   ({ type: 'block' } & BlockChange) |
@@ -154,14 +160,14 @@ export function readClientMessage(raw: string): ClientMessage | null {
   try { message = JSON.parse(raw) } catch { return null }
   if (!message || typeof message !== 'object') return null
   if (message.type !== 'host' && message.islandRevision !== undefined && !validIslandRevision(message.islandRevision)) return null
-  if (message.type === 'island-time' || message.type === 'island-weather' || message.type === 'island-sky' || message.type === 'island-effect' ||
-    message.type === 'island-reset' || message.type === 'player-creative') {
+  if (isIslandAdminCommand(message)) {
     return validIslandAdmin(message) ? message : null
   }
   if (message.type === 'input') {
     const { target, item, motion, mine, place, force } = message
     if (!validPose(message.pose) || !integer(item, 0, 0xffff) || (item !== Block.Air && !itemInfo(item)) || !MOTIONS.includes(motion) ||
       (message.slot !== undefined && !integer(message.slot, 0, HOTBAR_SIZE - 1)) ||
+      (message.movementRevision !== undefined && !validIslandRevision(message.movementRevision)) ||
       (message.held !== undefined && typeof message.held !== 'boolean') ||
       (message.interact !== undefined && typeof message.interact !== 'boolean') ||
       typeof mine !== 'boolean' || typeof place !== 'boolean' || typeof force !== 'boolean') return null

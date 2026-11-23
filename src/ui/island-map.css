@@ -26,6 +26,27 @@
 }
 #island-map-viewport:active { cursor: grabbing; }
 #island-map-canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+#island-map-peers { position: absolute; inset: 0; pointer-events: none; }
+.island-map-peer {
+  position: absolute;
+  display: inline-flex;
+  align-items: center;
+  gap: .3rem;
+  transform: translate(-6px, -50%);
+  color: #eefbff;
+  font-size: .76rem;
+  font-weight: 700;
+  text-shadow: 0 1px 3px #102126, 0 0 4px #102126;
+  white-space: nowrap;
+}
+.island-map-peer::before {
+  content: '';
+  width: 8px;
+  height: 8px;
+  border: 2px solid #102126;
+  border-radius: 50%;
+  background: #a9ccff;
+}
 .island-map-north {
   position: absolute;
   top: .7rem;
@@ -54,6 +75,7 @@
   margin-right: .4rem;
 }
 .island-map-legend [data-marker='player'] { --marker: #ffd27f; }
+.island-map-legend [data-marker='peer'] { --marker: #a9ccff; }
 .island-map-legend [data-marker='dock'] { --marker: #9af4db; }
 .island-map-legend [data-marker='lake'] { --marker: #3787b5; }
 

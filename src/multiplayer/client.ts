@@ -73,6 +73,7 @@ export class OnlineClient {
   private retries = 0
   private waiting?: OnlineStatus
   private latestPose?: Pose
+  private movementRevision = 0
   private transferring = false
   id = ''
   code = ''
@@ -125,12 +126,19 @@ export class OnlineClient {
         this.canAdmin = message.admin === true
         this.islandRevision = message.islandRevision ?? 0
         this.latestPose = message.pose
+        this.movementRevision = 0
         this.pending = undefined
         this.elapsed = .05
         this.transferring = false
         this.retries = 0
         this.waiting = undefined
         this.status('online')
+      }
+      if (message.type === 'admin-role') this.canAdmin = message.admin
+      if (message.type === 'teleport') {
+        this.latestPose = message.pose
+        this.movementRevision = message.movementRevision
+        this.pending = undefined
       }
       if (message.type === 'sail-refused') {
         clearTimeout(this.timeout)
@@ -197,7 +205,7 @@ export class OnlineClient {
     this.elapsed += dt
     if (this.elapsed < .05 || socket.bufferedAmount > 65536) return
     this.elapsed %= .05
-    socket.send(JSON.stringify({ type: 'input', ...this.pending, islandRevision: this.islandRevision }))
+    socket.send(JSON.stringify({ type: 'input', ...this.pending, islandRevision: this.islandRevision, movementRevision: this.movementRevision }))
     this.pending = undefined
   }
 

@@ -15,12 +15,14 @@ export const islandMapLayout = `
       </div>
       <div id="island-map-viewport" role="group" tabindex="0" aria-label="Draufsicht der Insel" aria-describedby="island-map-help">
         <canvas id="island-map-canvas" aria-hidden="true"></canvas>
+        <div id="island-map-peers" aria-label="Mitspieler auf dieser Insel"></div>
         <span class="island-map-north" aria-label="Norden">N ↑</span>
         <p id="island-map-status" role="status"></p>
       </div>
       <footer class="island-map-tools">
         <ul class="island-map-legend" aria-label="Kartenlegende">
-          <li data-marker="player">Du</li><li data-marker="dock">Bootssteg</li><li data-marker="lake">Bergsee</li>
+          <li data-marker="player">Du</li><li data-marker="peer" id="island-map-peer-key" hidden>Mitspieler</li>
+          <li data-marker="dock">Bootssteg</li><li data-marker="lake">Bergsee</li>
         </ul>
         <p class="muted" id="island-map-help">Ziehen oder Pfeiltasten zum Verschieben · Mausrad oder +/− zum Zoomen</p>
       </footer>

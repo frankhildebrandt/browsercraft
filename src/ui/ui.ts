@@ -167,6 +167,10 @@ export class UI {
     this.dom.get('save').hidden = Boolean(code)
   }
 
+  adminAccess(admin: boolean) {
+    this.dom.get('open-admin').hidden = !admin
+  }
+
   pause(session: Session, title: string, detail: string, control: Control, pointerAvailable: boolean,
     pointerHeld: boolean, fullscreenAvailable: boolean, admin: boolean) {
     this.dom.text('pause-mode', `${session.name} · ${biomeName(session.world.terrain.biome)} · ${session.temporaryCreative ? 'Temporäres Creative' : modeName(session.mode)}`)
@@ -174,7 +178,7 @@ export class UI {
     this.dom.text('pause-detail', pointerHeld ? 'Esc setzt das Spiel mit Mausfang fort. Mit Tab wählst du eine Menüaktion.' : detail)
     this.dom.get('fullscreen-resume').hidden = !fullscreenAvailable || pointerHeld
     this.dom.get('release-mouse').hidden = !pointerHeld
-    this.dom.get('open-admin').hidden = !admin
+    this.adminAccess(admin)
     const main = this.screens.pause.querySelector<HTMLButtonElement>('.primary')!
     const alternate = this.screens.pause.querySelector<HTMLButtonElement>('[data-resume]:not(.primary)')!
     main.dataset.resume = control

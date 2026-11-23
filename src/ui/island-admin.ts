@@ -10,6 +10,7 @@ import { effectPresets, validEffectOverride } from '../world/island-effects'
 import { randomIslandSettings } from '../world/random-island'
 import { validWeatherOverride, weatherChoices } from '../world/weather'
 import { by, el } from './elements'
+import { IslandPlayersAdmin, islandPlayersAdminLayout } from './island-players-admin'
 
 export const islandAdminLayout = `
   <section id="admin" class="screen centered" aria-label="Inselverwaltung" hidden>
@@ -22,6 +23,7 @@ export const islandAdminLayout = `
         <span>Temporäres Creative<small id="admin-creative-help">Für deinen Charakter auf dieser Insel. Im Spiel auch mit F5.</small></span>
         <input id="admin-creative" type="checkbox" role="switch" aria-label="Temporäres Creative" aria-describedby="admin-creative-help">
       </label>
+      ${islandPlayersAdminLayout}
       <form id="admin-time-form" class="admin-setting">
         <label>Tageszeit<input id="admin-time" type="time" required></label>
         <button type="submit">Zeit übernehmen</button>
@@ -63,6 +65,7 @@ const sunrise = 6 * 60
 const randomSeed = () => Array.from(crypto.getRandomValues(new Uint32Array(2)), word => word.toString(16).padStart(8, '0')).join('')
 
 export class IslandAdminView {
+  readonly players: IslandPlayersAdmin
   private readonly creative = by<HTMLInputElement>('admin-creative')
   private readonly time = by<HTMLInputElement>('admin-time')
   private readonly weather = by<HTMLSelectElement>('admin-weather')
@@ -78,6 +81,7 @@ export class IslandAdminView {
   private randomDraft = false
 
   constructor(action: (command: IslandAdminCommand) => void, close: () => void) {
+    this.players = new IslandPlayersAdmin(action)
     const option = (value: string, name: string) => {
       const node = el('option', '', name)
       node.value = value

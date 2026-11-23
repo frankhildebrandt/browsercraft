@@ -17,6 +17,8 @@ import type { Vec3 } from '../src/world/grid'
 import { World } from '../src/world/world'
 import { islandName } from './island-name'
 import { inheritInventory, isCharacter } from './character-progress'
+import { accountKey, MAX_ISLAND_ADMINS } from './room-record'
+import { teleportLanding } from './player-teleport'
 import { atmosphereEdit, creativeStatus, dockArrival } from '../src/world/island-admin'
 import type { IslandAdminCommand, IslandResetSettings } from '../src/world/island-admin'
 
@@ -28,7 +30,7 @@ interface Member {
   input?: Input
   column?: string
   account?: string
-  admin?: true
+  movementRevision: number
   positionKey?: string
   revision: number
   menu: boolean
@@ -61,6 +63,7 @@ export class Room {
   readonly mode: Mode
   private readonly location: RoomRecord['location']
   private readonly owner: RoomRecord['owner']
+  private readonly administrators: Set<string>
   private islandRevision: number
   private readonly players: Map<string, StoredPlayer>
   private readonly positions: Map<string, Pose>
@@ -72,6 +75,7 @@ export class Room {
     this.mode = record.mode ?? 'free'
     this.location = record.location
     this.owner = record.owner
+    this.administrators = new Set(record.administrators)
     this.islandRevision = record.islandRevision ?? 0
     this.players = new Map(Object.entries(record.players ?? {}))
     this.positions = new Map(Object.entries(record.positions ?? {}))
@@ -121,8 +125,10 @@ export class Room {
     const pose = atDock ? this.spawnDock() : this.arrivalPose(session, resume ?? savedPose)
     session.player.teleport(pose)
     const view: Peer = { ...profile, id, pose, motion: 'Idle', strike: 0 }
-    const admin = options.admin || (account !== undefined && account === this.owner) ? true : undefined
-    const member = { view, send, session, account, admin, positionKey, revision: saved?.revision ?? 0,
+    if (account && accountKey(account)) view.canReceiveAdmin = true
+    if (options.admin || (account !== undefined && account === this.owner)) view.adminRole = 'fixed'
+    else if (account && this.administrators.has(account)) view.adminRole = 'delegated'
+    const member = { view, send, session, account, positionKey, revision: saved?.revision ?? 0, movementRevision: 0,
       menu: Boolean(atDock || resume || savedPose), holdTime: 0,
       progress: 0, progressTarget: null, progressSlot: 0 } satisfies Omit<Member, 'interaction'>
     const joined: Member = { ...member, interaction: this.interaction(member) }
@@ -158,7 +164,8 @@ export class Room {
 
   private welcome(member: Member, legacyPending?: true, reset?: true): Welcome {
     return { type: 'welcome', id: member.view.id, pose: member.view.pose, code: this.code, mode: this.mode, seed: this.world.seed,
-      island: this.name, islandRevision: this.islandRevision, admin: member.admin, reset, ...(this.recovered && { recovered: true }),
+      island: this.name, islandRevision: this.islandRevision, admin: member.view.adminRole ? true : undefined,
+      reset, ...(this.recovered && { recovered: true }),
       generator: this.world.terrain.version, width: this.world.width, depth: this.world.depth, shape: this.world.terrain.shape,
       biome: this.world.terrain.biomeOverride,
       ...this.island.environment, deltas: Array.from(this.world.snapshot()),
@@ -197,7 +204,7 @@ export class Room {
 
   input(id: string, input: Input) {
     const member = this.members.get(id)
-    if (!member || member.menu) return
+    if (!member || member.menu || (input.movementRevision ?? 0) !== member.movementRevision) return
     const { session } = member
     if (!session.creative) {
       if (input.slot === undefined || input.motion === 'Fly') return
@@ -252,7 +259,7 @@ export class Room {
     const member = this.members.get(id)
     if (!member) return
     const reply = (success: boolean, message: string) => member.send({ type: 'admin-result', success, message })
-    if (!member.admin) return reply(false, 'Du hast keine Adminrechte für diese Insel.')
+    if (!member.view.adminRole) return reply(false, 'Du hast keine Adminrechte für diese Insel.')
     if (command.type === 'player-creative') {
       if (this.mode === 'free') return reply(false, 'Diese Insel ist bereits im freien Bauen.')
       if (member.session.setTemporaryCreative(command.enabled)) {
@@ -264,6 +271,19 @@ export class Room {
     try {
       if (command.type === 'island-reset') {
         this.resetIsland(command, write)
+      } else if (command.type === 'player-admin' || command.type === 'player-teleport') {
+        const target = this.members.get(command.target)
+        if (!target || target === member) return reply(false, 'Wähle einen anderen Spieler auf dieser Insel.')
+        if (command.type === 'player-admin') {
+          const error = this.changeAdmin(target, command.enabled, write)
+          if (error) return reply(false, error)
+          reply(true, command.enabled ? `${target.view.name} hat jetzt Adminrechte auf dieser Insel.` :
+            `Die Adminrechte von ${target.view.name} wurden entzogen.`)
+        } else {
+          const [mover, anchor] = command.direction === 'go' ? [member, target] : [target, member]
+          if (!this.teleportPlayer(mover, anchor)) return reply(false, 'Beim Zielspieler ist kein sicherer Landeplatz frei.')
+          reply(true, command.direction === 'go' ? `Zu ${target.view.name} teleportiert.` : `${target.view.name} wurde zu dir teleportiert.`)
+        }
       } else {
         const [changes, detail] = atmosphereEdit(command, this.island.moment.time)
         write({ ...this.snapshot(), ...changes })
@@ -275,6 +295,41 @@ export class Room {
       console.error(`Inselverwaltung für ${this.code} konnte nicht gespeichert werden.`, error)
       reply(false, 'Die Änderung konnte nicht gespeichert werden.')
     }
+  }
+
+  private changeAdmin(target: Member, enabled: boolean, write: (record: RoomRecord) => void) {
+    const { account, view } = target
+    if (!account || !view.canReceiveAdmin) return 'Dieser Spieler hat kein speicherbares Konto.'
+    if (view.adminRole === 'fixed') return 'Diese Adminrechte sind fest zugewiesen.'
+    if (this.administrators.has(account) === enabled) return
+    if (enabled && this.administrators.size >= MAX_ISLAND_ADMINS) return 'Diese Insel hat bereits die maximale Anzahl an Admins.'
+    const next = new Set(this.administrators)
+    if (enabled) next.add(account)
+    else next.delete(account)
+    write({ ...this.snapshot(), administrators: [...next] })
+    if (enabled) this.administrators.add(account)
+    else this.administrators.delete(account)
+    view.adminRole = enabled ? 'delegated' : undefined
+    if (!enabled && target.session.setTemporaryCreative(false)) this.clearActions(target)
+    target.send({ type: 'admin-role', admin: enabled })
+  }
+
+  private teleportPlayer(mover: Member, anchor: Member) {
+    const { position: center } = anchor.view.pose
+    if (!this.world.contains(Math.floor(center[0]), Math.floor(center[2]))) return false
+    this.loadNear(center)
+    const occupied = [...this.members.values()].filter(member => member !== mover).map(member => member.view.pose.position)
+    const position = teleportLanding(this.world, center, occupied)
+    if (!position) return false
+    const pose = { ...mover.view.pose, position }
+    this.clearActions(mover)
+    mover.session.station = null
+    mover.session.closeChest()
+    mover.session.player.teleport(pose)
+    mover.view.pose = pose
+    this.rememberPosition(mover)
+    mover.send({ type: 'teleport', pose, movementRevision: ++mover.movementRevision })
+    return true
   }
 
   private resetIsland({ seed, biome, width, depth = width, shape, environment }: IslandResetSettings, write: (record: RoomRecord) => void) {
@@ -311,6 +366,7 @@ export class Room {
       member.view.strike = member.progress = member.holdTime = 0
       member.progressTarget = null
       member.column = member.input = member.held = undefined
+      member.movementRevision = 0
       member.menu = true
     }
     this.dirty = false
@@ -367,6 +423,7 @@ export class Room {
       biome: this.world.terrain.biomeOverride,
       ...this.island.environment,
       islandRevision: this.islandRevision, owner: this.owner,
+      administrators: this.administrators.size ? [...this.administrators] : undefined,
       deltas: Array.from(this.world.snapshot()), fires: this.fire.snapshot(),
       chests: this.world.chests.snapshot(),
       mode: this.mode, location: this.location, players: this.mode === 'collect' ? Object.fromEntries(this.players) : undefined,
@@ -376,6 +433,10 @@ export class Room {
 
   private stop(member: Member) {
     member.menu = true
+    this.clearActions(member)
+  }
+
+  private clearActions(member: Member) {
     member.view.motion = 'Idle'
     member.input = member.held = undefined
     member.interaction.stopMining()

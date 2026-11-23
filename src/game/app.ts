@@ -8,7 +8,7 @@ import { Renderer } from '../render/renderer'
 import { OnlineClient, islands, multiplayerAccount, multiplayerAvailable, multiplayerProtocol } from '../multiplayer/client'
 import type { OnlineStatus } from '../multiplayer/client'
 import { AVATARS } from '../multiplayer/protocol'
-import type { Connect, ServerMessage, Welcome } from '../multiplayer/protocol'
+import type { Connect, Peer, ServerMessage, Welcome } from '../multiplayer/protocol'
 import { readPreferences, writePreferences } from '../save/preferences'
 import type { Preferences } from '../save/preferences'
 import { SaveService } from '../save/save-service'
@@ -77,6 +77,7 @@ export class App {
   private readonly prefs = readPreferences()
   private readonly drafts = new Map<string, Draft>()
   private active?: ActiveIsland
+  private peers: readonly Peer[] = []
   private connection?: OnlineClient
   private continuation?: OnlineResume
   private applyingUpdate = false
@@ -434,7 +435,7 @@ export class App {
       this.setTemporaryCreative(this.active, false)
       if (this.state === 'admin') this.ui.admin.status('Creative wurde beim Verbindungsabbruch beendet.')
     }
-    this.renderer.setPeers([])
+    this.updatePeers([])
     if (this.voyage && !this.voyage.accepted) this.voyage.failure = 'Die Verbindung wurde während der Überfahrt unterbrochen.'
     if (status === 'upgrade') {
       this.ui.network('Client-Update für den Mehrspieler erforderlich.')
@@ -508,10 +509,28 @@ export class App {
     if (message.type === 'admin-result') {
       if (message.success && message.creative !== undefined) this.setTemporaryCreative(active, message.creative)
       this.adminFeedback(message.message, !message.success)
+    } else if (message.type === 'admin-role') {
+      this.ui.adminAccess(message.admin)
+      if (!message.admin) {
+        this.setTemporaryCreative(active, false)
+        this.closeAdmin()
+      }
+      this.ui.feedback(message.admin ? 'Du hast jetzt Adminrechte auf dieser Insel.' : 'Deine Adminrechte für diese Insel wurden entzogen.')
+    } else if (message.type === 'teleport') {
+      session.player.teleport(message.pose)
+      session.station = null
+      session.closeChest()
+      active.interaction.reset()
+      this.input.releaseActions()
+      this.renderer.mark()
+      if (this.state === 'inventory') this.ui.updateInventory(session)
+      if (this.state === 'island-map') this.ui.islandMap.show(session)
+      this.updateHud()
+      this.ui.feedback('Teleportiert.')
     } else if (message.type === 'state') {
       this.syncClock(active, message)
       this.ui.room(connection.code, message.peers.length, session.mode)
-      if (!this.voyage) this.renderer.setPeers(message.peers.filter(peer => peer.id !== connection.id))
+      if (!this.voyage) this.updatePeers(message.peers.filter(peer => peer.id !== connection.id))
       const strike = message.peers.find(peer => peer.id === connection.id)?.strike ?? 0
       if (strike > this.lastStrike && this.state === 'playing') this.view.swing(this.animation)
       this.lastStrike = strike
@@ -574,6 +593,8 @@ export class App {
     interaction.reset()
     this.input.releaseActions()
     this.lastStrike = 0
+    this.ui.adminAccess(active.online.canAdmin)
+    if (!active.online.canAdmin) this.closeAdmin()
     this.view.invalidateLights()
     if (this.state === 'playing') active.online.command({ type: 'resume' })
     if (this.state === 'inventory') this.ui.updateInventory(session)
@@ -662,7 +683,7 @@ export class App {
     }
     this.renderer.particles.clear()
     this.renderer.clearFireSources()
-    this.renderer.setPeers([])
+    this.updatePeers([])
     this.renderer.setLocalAvatar()
     this.ui.room()
     this.view.invalidateLights()
@@ -699,6 +720,7 @@ export class App {
     const { biome, width, depth, shape } = session.world.terrain
     this.ui.admin.show(session.name, { seed: session.seed, biome, width, depth, shape }, session.island.environment,
       session.mode === 'collect' ? session.temporaryCreative : undefined)
+    this.ui.admin.players.update(active.kind === 'online' ? this.peers : undefined)
     this.playState.moveTo('admin')
   }
 
@@ -727,7 +749,7 @@ export class App {
     } else if (command.type === 'player-creative') {
       this.setTemporaryCreative(active, command.enabled)
       this.adminFeedback(creativeStatus(session.temporaryCreative))
-    } else {
+    } else if (command.type !== 'player-admin' && command.type !== 'player-teleport') {
       const [changes, detail] = atmosphereEdit(command, session.time)
       session.island.applyAtmosphere(changes)
       this.ui.admin.updateAtmosphere(changes)
@@ -885,9 +907,16 @@ export class App {
     this.active?.chunks.dispose()
     this.renderer.particles.clear()
     this.renderer.clearFireSources()
-    this.renderer.setPeers([])
+    this.updatePeers([])
     this.view.invalidateLights()
     if (this.voyage) this.voyage.accepted = true
+  }
+
+  private updatePeers(peers: readonly Peer[]) {
+    this.peers = peers
+    this.renderer.setPeers(peers)
+    this.ui.islandMap.setPeers(peers)
+    if (this.state === 'admin') this.ui.admin.players.update(peers)
   }
 
   private clearVoyage() {

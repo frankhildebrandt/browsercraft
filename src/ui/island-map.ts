@@ -1,4 +1,5 @@
 import type { Session } from '../game/session'
+import type { Peer } from '../multiplayer/protocol'
 import { biomeName } from '../world/biomes'
 import { islandMapWithBuildings } from '../world/island-map-data'
 import type { IslandMapData } from '../world/island-map-data'
@@ -6,15 +7,19 @@ import type { IslandMapRequest } from '../world/island-map.worker'
 import type { ChartPoint } from '../world/sea-chart'
 import type { Terrain } from '../world/terrain'
 import { ChartViewport } from './chart-viewport'
-import { by } from './elements'
+import { by, el } from './elements'
 
 export class IslandMap {
   private readonly map = by('island-map-viewport')
   private readonly canvas = by<HTMLCanvasElement>('island-map-canvas')
   private readonly status = by('island-map-status')
+  private readonly markers = by('island-map-peers')
+  private readonly peerKey = by('island-map-peer-key')
   private readonly raster = document.createElement('canvas')
   private readonly view = new ChartViewport()
   private session?: Session
+  private peers: readonly Peer[] = []
+  private readonly peerMarkers = new Map<string, HTMLElement>()
   private worker?: Worker
   private cache?: { terrain: Terrain; data: IslandMapData }
   private fitScale = 1
@@ -105,11 +110,19 @@ export class IslandMap {
     }
   }
 
+  setPeers(peers: readonly Peer[]) {
+    this.peers = peers
+    this.peerKey.hidden = !peers.length
+    if (this.session) this.drawPeers()
+  }
+
   hide() {
     this.worker?.terminate()
     this.worker = undefined
     this.session = undefined
     this.drag = undefined
+    this.markers.replaceChildren()
+    this.peerMarkers.clear()
     if (this.frame !== undefined) cancelAnimationFrame(this.frame)
     this.frame = undefined
   }
@@ -186,6 +199,28 @@ export class IslandMap {
     this.mark(context, view.project([dockX, dockZ]), '#9af4db')
     const { position: [x, , z], yaw } = session.player.pose
     this.mark(context, view.project([x, z]), '#ffd27f', yaw)
+    this.drawPeers()
+  }
+
+  private drawPeers() {
+    if (!this.session || this.status.textContent) return
+    for (const [id, node] of this.peerMarkers) {
+      if (this.peers.some(peer => peer.id === id)) continue
+      node.remove()
+      this.peerMarkers.delete(id)
+    }
+    for (const { id, name, pose: { position: [x, , z] } } of this.peers) {
+      let node = this.peerMarkers.get(id)
+      if (!node) {
+        node = el('span', 'island-map-peer', name)
+        this.markers.append(node)
+        this.peerMarkers.set(id, node)
+      }
+      const [left, top] = this.view.project([x, z])
+      node.hidden = left < 0 || left > this.view.width || top < 0 || top > this.view.height
+      node.style.left = `${Math.round(left)}px`
+      node.style.top = `${Math.round(top)}px`
+    }
   }
 
   /** Draw the dock or a player arrow in screen pixels so it stays legible while zooming. */

@@ -130,6 +130,8 @@ Wähle Seed, Biom, Größe und Form der Insel. **Zufällig** füllt das Seed-Fel
 
 Im Einzelspieler steht das Menü in jedem Spielstand zur Verfügung. Im Mehrspieler verwaltet die Person, die eine Insel angelegt oder entdeckt hat, diese Insel. Für bestehende Inseln ohne gespeicherten Besitzer kann der Server über `WUERFELWILD_ADMIN_DISCORD_IDS` eine kommagetrennte Liste von Discord-Benutzer-IDs mit inselübergreifenden Adminrechten hinterlegen. Die Rechte werden mit dem bestätigten WatchYT-Konto abgeglichen.
 
+Unter **Spieler online** können Inseladmins anderen verbundenen Spielern Adminrechte erteilen oder entziehen. Erteilte Rechte bleiben für das jeweilige Konto auf dieser Insel gespeichert. Inselbesitzer und serverseitig eingetragene Admins behalten ihre fest zugewiesenen Rechte. Mit **Zum Spieler teleportieren** und **Spieler zu mir holen** lässt sich ein Spieler an einen freien, begehbaren Platz in der Nähe des anderen versetzen.
+
 ### Inselbiome
 
 Jede neue Insel hat genau ein Biom. Der Seed bestimmt das Biom, die Küstenform und die Details. Bei einer Entdeckung bleibt es dauerhaft derselben Insel zugeordnet. Das aktuelle Biom steht im HUD und am Anleger. Die Routenliste zeigt auch die Biome der Zielinseln.
@@ -274,7 +276,7 @@ Modus und Seed gehören zur Welt. Ein leerer Seed erzeugt beim Anlegen einen Zuf
 | **F5** | Temporäres Creative im Einzelspieler oder mit Insel-Adminrechten umschalten |
 | **F6** | Draufsicht der aktuellen Insel öffnen und schließen |
 
-Die Inselkarte zeigt Gelände, Bergseen, sichtbare Bauten, Bootssteg und deinen Standort. Mit Mausrad oder **+/−** zoomst du, mit Ziehen oder den Pfeiltasten verschiebst du die Karte. **Ganze Insel** stellt die Übersicht wieder her.
+Die Inselkarte zeigt Gelände, Bergseen, sichtbare Bauten, Bootssteg und deinen Standort. Im Mehrspieler siehst du außerdem Namen und aktuelle Positionen der verbundenen Mitspieler auf der Insel. Mit Mausrad oder **+/−** zoomst du, mit Ziehen oder den Pfeiltasten verschiebst du die Karte. **Ganze Insel** stellt die Übersicht wieder her.
 
 Wähle **Mit Ziehen spielen**, wenn der Browser die Mausfreigabe einschränkt oder du lieber mit gedrückter linker Maustaste schaust. **J** baut ab, **K** platziert oder benutzt den anvisierten Block, **Strg + K** baut an dessen Oberfläche.
 
