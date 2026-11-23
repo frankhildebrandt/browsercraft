@@ -37,9 +37,10 @@ export function alpineRange(seed: string, hash: number): AlpineRange {
 export function alpinePeakShape(range: AlpineRange | undefined, radial: number, outward: boolean, slope: number) {
   const unit = Math.max(0, 1 - radial)
   if (range === 'montblanc') return Math.max(0, 1 - radial ** 1.69)
-  if (range === 'dreizinnen') return .62 * (1 - smoothRelief(.16, .61, radial)) + .38 * unit
+  if (range === 'dreizinnen') return .66 * (1 - smoothRelief(.21, .49, radial)) + .34 * unit
   if (range === 'jura') return .55 * (1 - smoothRelief(.23, .64, radial)) + .45 * unit
   if (range === 'seiseralm') return unit ** 1.5
+  if (range === 'saentis') return unit ** (outward ? .89 : 1.27)
   if (range === 'eiger') return unit ** (outward ? .66 : 1.24)
   return unit ** slope
 }

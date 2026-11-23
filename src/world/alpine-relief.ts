@@ -29,6 +29,17 @@ function crests(path: Point[], heights: number[], width: number): Crest[] {
   })
 }
 
+/** Orient stratified ridges along the local spine and put the escarpment on the outer side. */
+function crestNormal(path: readonly Point[], index: number, outward: Point): Point {
+  const [x, z] = path[Math.max(0, index - 1)]
+  const [nextX, nextZ] = path[Math.min(path.length - 1, index + 1)]
+  const dx = nextX - x, dz = nextZ - z
+  const length = Math.hypot(dx, dz)
+  if (!length) return outward
+  const side = (outward[0] * dz - outward[1] * dx) >= 0 ? 1 : -1
+  return [side * dz / length, -side * dx / length]
+}
+
 /** Keep tall features inland, including on narrow or ring-shaped islands. */
 export function peakSite(outline: IslandShape, desired: Point) {
   let best = desired
@@ -105,10 +116,13 @@ export class AlpineRelief {
     const positions = [this.landmark, ...path.filter((point, i) => point !== this.landmark && i % spacing === 0)]
     const peaks: Peak[] = positions.map((point, i) => {
       const distance = Math.hypot(...point) || 1
-      const height = heights[path.indexOf(point)]
+      const index = path.indexOf(point)
+      const height = heights[index]
       const radius = (56 + choice(i + 44) * 33) * outline.scale ** .53 * width
       const north = (choice(510) - .5) * .85
-      const along: Point = range === 'eiger' ? [Math.sin(north), -Math.cos(north)] : [point[0] / distance, point[1] / distance]
+      const outward: Point = [point[0] / distance, point[1] / distance]
+      const along: Point = range === 'eiger' ? [Math.sin(north), -Math.cos(north)] :
+        range === 'saentis' ? crestNormal(path, index, outward) : outward
       return { point, along, height, radius,
         flank: Math.max(radius * 1.58, height * .89), phase: choice(i + 57) * Math.PI * 2,
         step: 9 + choice(i + 69) * 7 + height * .016 }
@@ -139,9 +153,12 @@ export class AlpineRelief {
     for (const { point, along: [ax, az], height, radius, flank, phase, step, horn } of cell.peaks) {
       const dx = x - point[0], dz = z - point[1]
       const length = dx * ax + dz * az, across = dz * ax - dx * az
-      const reach = length < 0 ? flank : this.range === 'eiger' ? radius * .62 : radius
-      const span = this.range === 'eiger' ? radius * 1.25 : radius
-      const distance = Math.hypot(length / reach, across / span)
+      const frontWidth = this.range === 'eiger' ? .62 : this.range === 'saentis' ? .76 : 1
+      const reach = length < 0 ? flank : radius * frontWidth
+      const span = this.range === 'saentis' ? radius * 1.45 : this.range === 'eiger' ? radius * 1.25 : radius
+      const u = length / reach, v = across / span
+      const rounded = Math.hypot(u, v)
+      const distance = this.range === 'dreizinnen' ? rounded * .47 + Math.max(Math.abs(u), Math.abs(v)) * .53 : rounded
       if (distance >= 1.12) continue
       const angle = Math.atan2(across, length)
       const exposed = smoothRelief(-.56, .05, length / radius)

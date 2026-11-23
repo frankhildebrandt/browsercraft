@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { alpineRange, alpineRangeIds } from '../src/world/alpine-ranges'
+import { alpinePeakShape, alpineRange, alpineRangeIds } from '../src/world/alpine-ranges'
 import type { AlpineRange } from '../src/world/alpine-ranges'
 import { Block } from '../src/world/block-ids'
 import { HEIGHT } from '../src/world/grid'
@@ -18,6 +18,15 @@ test('each alpine seed can choose a named reference or roll among all eight rang
     return alpineRange(seed, seedHash(seed))
   }))
   expect(rolled).toEqual(new Set(alpineRangeIds))
+})
+
+test('the ice dome, terraced tower and asymmetric north face have distinct cross sections', () => {
+  expect(alpinePeakShape('montblanc', .4, true, 1.18)).toBeGreaterThan(.75)
+  expect(alpinePeakShape('matterhorn', .4, true, 1.18)).toBeLessThan(.6)
+  const towerLedge = alpinePeakShape('dreizinnen', .21, true, 1.18)
+  const towerFoot = alpinePeakShape('dreizinnen', .49, true, 1.18)
+  expect(towerLedge - towerFoot).toBeGreaterThan(.7)
+  expect(alpinePeakShape('eiger', .6, true, 1.18)).toBeGreaterThan(alpinePeakShape('eiger', .6, false, 1.18) + .2)
 })
 
 function sampleRange(id: AlpineRange) {
