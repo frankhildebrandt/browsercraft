@@ -1,28 +1,60 @@
-import { Block } from './blocks'
+import { blockRegistry } from '../blocks/catalog'
+import { decorativeBlocks } from '../blocks/definitions/decoration/catalog'
+import { geologicalBlocks } from '../blocks/definitions/geology/catalog'
+import { terrainBlocks } from '../blocks/definitions/terrain/catalog'
+import { architectureStates } from './architecture-blocks'
+import { Block } from './block-ids'
+import { doorStates } from './construction'
+import { harborFinish } from './harbor-materials'
+import { otherWoods, woodVariant } from './wood-species'
+import { Tile, WoodTile, biomeTile, decorativeTile, doorTile, geologyTile, speciesRingsTile, woodTile } from './atlas-layout'
 
-export const TILE_RESOLUTION = 128
-export const ATLAS_TILES = 5
-export const TILE_GUTTER = 16
-export const TILE_STRIDE = TILE_RESOLUTION + TILE_GUTTER * 2
-export const ATLAS_SIZE = TILE_STRIDE * ATLAS_TILES
+export * from './atlas-layout'
 
-export const Tile = {
-  Meadow: 0, Turf: 1, Earth: 2, Stone: 3, Sand: 4, Bark: 5, Rings: 6,
-  Leaves: 7, Boards: 8, Slabs: 9, Bench: 10, BenchTop: 11, Ore: 12, Glow: 13, Bedrock: 14, Water: 15, Furrows: 16,
-} as const
+/** Resolve material families once. The mesher reads three flat tile slots per state. */
+class BlockFaceAtlas {
+  private readonly faces = new Uint16Array(blockRegistry.byId.length * 3)
 
-const side: Record<number, number> = {
-  [Block.Meadow]: Tile.Turf, [Block.Earth]: Tile.Earth, [Block.Stone]: Tile.Stone,
-  [Block.Sand]: Tile.Sand, [Block.Log]: Tile.Bark, [Block.Leaves]: Tile.Leaves,
-  [Block.Boards]: Tile.Boards, [Block.Slabs]: Tile.Slabs, [Block.Bench]: Tile.Bench,
-  [Block.Ore]: Tile.Ore, [Block.Glow]: Tile.Glow, [Block.Base]: Tile.Bedrock, [Block.Water]: Tile.Water,
-  [Block.TilledEarth]: Tile.Earth, [Block.Dock]: Tile.Boards,
+  constructor() {
+    for (const block of blockRegistry.types) {
+      const faces = block.textures
+      if (typeof faces === 'string') this.set(block.id, Tile[faces])
+      else if (faces) this.set(block.id, Tile[faces.side], Tile[faces.top ?? faces.side], Tile[faces.bottom ?? faces.side])
+    }
+    for (const block of terrainBlocks) this.set(block.id, biomeTile(block.id))
+    for (const block of geologicalBlocks) {
+      const side = geologyTile(block.id)
+      const cap = block.finish === 'wood' ? speciesRingsTile(block.id) : side
+      this.set(block.id, side, cap, cap)
+    }
+    for (const block of decorativeBlocks) this.set(block.id, decorativeTile(block.id)!, decorativeTile(block.id, true))
+    doorStates.forEach((state, id) => {
+      if (state) this.set(id, doorTile(state.kind.index, state.upper))
+    })
+    for (const wood of otherWoods) {
+      const boards = woodTile(wood, WoodTile.Boards)
+      const chest = woodTile(wood, WoodTile.ChestTop)
+      this.set(wood.boards, boards)
+      this.set(woodVariant(Block.Bench, wood), woodTile(wood, WoodTile.Bench), woodTile(wood, WoodTile.BenchTop), boards)
+      this.set(woodVariant(Block.Chest, wood), woodTile(wood, WoodTile.Chest), chest, chest)
+      this.set(woodVariant(Block.Glow, wood), woodTile(wood, WoodTile.Glow))
+    }
+    for (const [id, state] of architectureStates) this.copyFinish(id, state.block.finish)
+    for (const [id, finish] of harborFinish) this.copyFinish(id, finish)
+  }
+
+  get(id: number, dy: number): number {
+    return this.faces[id * 3 + (dy > 0 ? 1 : dy < 0 ? 2 : 0)] ?? Tile.Meadow
+  }
+
+  private set(id: number, side: number, top = side, bottom = side) {
+    this.faces.set([side, top, bottom], id * 3)
+  }
+
+  private copyFinish(id: number, finish: number) {
+    this.set(id, this.get(finish, 0), this.get(finish, 1), this.get(finish, -1))
+  }
 }
 
-export function faceTile(block: number, dy: number): number {
-  if (block === Block.Meadow && dy) return dy > 0 ? Tile.Meadow : Tile.Earth
-  if (block === Block.TilledEarth && dy > 0) return Tile.Furrows
-  if (block === Block.Log && dy) return Tile.Rings
-  if (block === Block.Bench && dy) return dy > 0 ? Tile.BenchTop : Tile.Boards
-  return side[block] ?? 0
-}
+const atlas = new BlockFaceAtlas()
+export const faceTile = (id: number, dy: number) => atlas.get(id, dy)

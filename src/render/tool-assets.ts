@@ -1,4 +1,7 @@
-import { Item } from '../world/blocks'
+import { Item } from '../world/block-ids'
+import { metalToolById } from '../world/metalworking'
+import { mediaUrl } from '../update/version'
+import { woodBase } from '../world/wood-species'
 
 const toolAssets: Partial<Record<number, string>> = {
   [Item.WoodPick]: 'wood-pick',
@@ -10,6 +13,9 @@ const toolAssets: Partial<Record<number, string>> = {
 }
 
 export function toolAsset(id: number, extension: 'glb' | 'png'): string | undefined {
-  const name = toolAssets[id]
-  return name ? `${import.meta.env.BASE_URL}tools/${name}.${extension}` : undefined
+  const base = woodBase(id)
+  if (extension === 'png' && base !== id) return
+  const metal = metalToolById.get(base)
+  const name = toolAssets[base] ?? (metal && extension === 'glb' ? (metal.kind === 'pick' ? 'stone-pick' : metal.kind) : undefined)
+  return name ? mediaUrl(`tools/${name}.${extension}`) : undefined
 }

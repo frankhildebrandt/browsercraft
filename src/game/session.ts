@@ -1,15 +1,29 @@
-import { Block, blocks, isCreativeItem } from '../world/blocks'
-import { COAST_GENERATOR_VERSION, HEIGHT, SIZE, inBounds, insideIsland } from '../world/grid'
+import { isChest, blocks } from '../blocks/catalog'
+import { Block } from '../world/block-ids'
+import { isCreativeItem } from '../items/catalog'
+import { MIN_Y, SIZE, SURFACE_HEIGHT, UNKNOWN } from '../world/grid'
 import type { Vec3 } from '../world/grid'
+import type { VoxelDeltas } from '../world/voxel-delta'
 import { REACH } from '../world/raycast'
 import { World } from '../world/world'
+import { IslandWeather } from '../world/weather'
+import type { IslandWidth } from '../world/island-size'
+import type { IslandOutline } from '../world/island-outlines'
+import type { IslandBiome } from '../world/biomes'
+import type { PatternId, WindTravel } from '../world/weather'
+import type { SkyPreset } from '../world/night-sky'
+import { IslandClock } from './island-clock'
+import { IslandSimulation } from './island-simulation'
+import { stationFor } from './crafting'
 import { Fires } from './fire'
 import type { FireRecord } from './fire'
+import type { ChestRecord, ChestView } from './chest-storage'
+import { fillChestSlot, moveChestStack } from './chest-storage'
 import { HOTBAR_SIZE, Inventory } from './inventory'
 import type { Slots } from './inventory'
-import { OffshoreHealth } from './offshore'
+import { PlayerCharacter } from './player-character'
 import type { OffshoreState } from './offshore'
-import { PlayerController, bodyClear } from './player'
+import { PlayerController, bodyClear, bodyInLava } from './player'
 import type { Pose } from './player'
 
 export type Mode = 'free' | 'collect'
@@ -27,81 +41,162 @@ export interface SessionData {
   bar: number[]
   selected: number
   time: number
+  weatherTime?: number
+  weatherOverride?: PatternId | null
+  skyOverride?: SkyPreset | null
+  windTravel?: WindTravel
   tutorial: Tutorial
-  deltas: Uint32Array
+  deltas: VoxelDeltas
   offshore?: OffshoreState
   fires?: FireRecord[]
+  chests?: ChestRecord[]
   generator?: number
+  width?: IslandWidth
+  shape?: IslandOutline
+  biome?: IslandBiome
 }
 
 export function startPose(world: World): Pose {
-  return { position: [.5, world.terrain.surface(0, 0) + 1, .5], yaw: -.12, pitch: -.14 }
+  const look = world.terrain.spawnLook ?? { yaw: -.12, pitch: -.14 }
+  return { position: [.5, world.terrain.surface(0, 0) + 1, .5], ...look }
 }
 
 export class Session {
-  readonly world: World
+  readonly island: IslandSimulation
+  get world() { return this.island.world }
+  get fire() { return this.island.fire }
   readonly player: PlayerController
-  readonly inventory: Inventory
+  readonly character: PlayerCharacter
+  get inventory() { return this.character.inventory }
+  get offshore() { return this.character.offshore }
   readonly bar: number[]
-  readonly offshore: OffshoreHealth
-  readonly fire: Fires
-  selected: number
+  readonly weather: IslandWeather
+  readonly onlineClock = new IslandClock()
   time: number
+  weatherTime: number
+  windTravel: WindTravel
   tutorial: Tutorial
-  bench: Vec3 | null = null
+  station: Vec3 | null = null
+  chest: Vec3 | null = null
+  remoteChest: ChestView | null = null
   private distance = 0
+  private creativeOverride = false
+  private regularSlot: number
+  private creativeSlot = 0
 
   constructor(
     readonly id: string, readonly name: string, readonly seed: string, readonly mode: Mode, saved?: SessionData,
     realm?: { world: World; fire: Fires },
   ) {
-    this.world = realm?.world ?? new World(id, seed, saved?.deltas, saved?.generator === 1 ? COAST_GENERATOR_VERSION : saved?.generator)
+    const world = realm?.world ?? new World(id, seed, saved?.deltas, saved?.generator,
+      true, saved?.chests, saved?.width, saved?.shape, saved?.biome)
+    this.island = realm instanceof IslandSimulation ? realm : new IslandSimulation(world, realm?.fire ?? new Fires(world, saved?.fires))
     this.player = new PlayerController(saved ? structuredClone(saved.pose) : startPose(this.world), this.world.read, this.world.submerged)
-    this.inventory = new Inventory(saved?.inventory)
-    this.offshore = new OffshoreHealth(saved?.offshore)
-    this.fire = realm?.fire ?? new Fires(this.world, saved?.fires)
+    this.character = new PlayerCharacter(saved?.inventory, saved?.offshore)
     this.bar = saved?.bar.slice() ?? DEFAULT_BAR.slice()
-    this.selected = saved?.selected ?? 0
+    this.regularSlot = saved?.selected ?? 0
     this.time = saved?.time ?? 78
+    this.weatherTime = saved?.weatherTime ?? 0
+    this.windTravel = saved?.windTravel ? [...saved.windTravel] : [0, 0]
+    this.weather = new IslandWeather(seed, this.world.terrain.biome)
+    this.weather.setOverride(saved?.weatherOverride ?? null)
+    this.weather.skyOverride = saved?.skyOverride ?? null
     this.tutorial = saved?.tutorial ?? 0
   }
 
-  stepOffshore(dt: number): boolean {
-    if (this.mode !== 'collect') return false
+  get inLava() { return bodyInLava(this.player.pose.position, this.world.read) }
+
+  get temporaryCreative() { return this.creativeOverride }
+  get creative() { return this.mode === 'free' || this.temporaryCreative }
+  get selected() { return this.temporaryCreative ? this.creativeSlot : this.regularSlot }
+  get savedSelection() { return this.regularSlot }
+
+  setTemporaryCreative(enabled: boolean): boolean {
+    if (this.mode !== 'collect' || this.temporaryCreative === enabled) return false
+    this.creativeOverride = enabled
+    if (!enabled) this.player.flying = false
+    this.station = null
+    this.closeChest()
+    return true
+  }
+
+  stepHazards(dt: number): boolean {
+    if (this.creative) return false
     const [x, y, z] = this.player.pose.position
-    const outside = !insideIsland(x, z)
-    return this.offshore.advance(dt, outside, outside && this.world.submerged(x, y + .05, z))
+    const outside = !this.world.contains(x, z)
+    return this.offshore.advance(dt, outside, outside && this.world.submerged(x, y + .05, z), !outside && this.inLava)
   }
 
   get selectedId() {
-    return (this.mode === 'free' ? this.bar[this.selected] : this.inventory.slots[this.selected]?.id) ?? Block.Air
+    return (this.creative ? this.bar[this.selected] : this.inventory.slots[this.selected]?.id) ?? Block.Air
   }
 
-  get hasBench() {
-    const cell = this.bench
-    if (!cell || this.world.read(...cell) !== Block.Bench) return false
+  get activeStation() {
+    const cell = this.station
+    if (!cell) return
+    const station = stationFor(this.world.read(...cell))
+    if (!station) return
+    return this.canReach(cell) ? station : undefined
+  }
+
+  get activeChest() {
+    const cell = this.chest
+    return cell && isChest(this.world.read(...cell)) && this.canReach(cell) && !this.fire.has(cell) ? cell : null
+  }
+
+  get chestView(): ChestView | null {
+    if (this.remoteChest) return this.remoteChest
+    const cell = this.activeChest
+    return cell ? { cell, slots: this.world.chests.read(cell).slots } : null
+  }
+
+  moveChest(from: number, to: number) {
+    const cell = this.activeChest
+    if (!cell) return false
+    const chest = this.world.chests.read(cell)
+    const pack = new Inventory(this.inventory.slots)
+    if (!moveChestStack(chest, pack, from, to, this.creative) || !this.world.chests.write(cell, chest)) return false
+    this.inventory.slots = pack.slots
+    return true
+  }
+
+  fillChest(slot: number, id: number | null) {
+    const cell = this.activeChest
+    if (!cell || !this.creative) return false
+    const chest = this.world.chests.read(cell)
+    return fillChestSlot(chest, slot, id) && this.world.chests.write(cell, chest)
+  }
+
+  closeChest() {
+    this.chest = null
+    this.remoteChest = null
+  }
+
+  private canReach(cell: Vec3) {
     const distance = Math.hypot(...this.player.eye.map((value, axis) => value - Math.max(cell[axis], Math.min(cell[axis] + 1, value))))
     return distance <= REACH + 1e-5
   }
 
   select(index: number) {
-    this.selected = (index + HOTBAR_SIZE) % HOTBAR_SIZE
+    const slot = (index + HOTBAR_SIZE) % HOTBAR_SIZE
+    if (this.temporaryCreative) this.creativeSlot = slot
+    else this.regularSlot = slot
   }
 
   moved(distance: number): boolean {
-    if (this.tutorial !== 0) return false
+    if (this.temporaryCreative || this.tutorial !== 0) return false
     this.distance += distance
     return this.distance >= 1.6 && this.advance(0)
   }
 
   advance(step: Tutorial): boolean {
-    if (this.tutorial !== step) return false
+    if (this.temporaryCreative || this.tutorial !== step) return false
     this.tutorial = Math.min(5, step + 1) as Tutorial
     return true
   }
 
   assign(index: number, id: number): boolean {
-    if (this.mode !== 'free' || !isCreativeItem(id) || index < 0 || index >= HOTBAR_SIZE) return false
+    if (!this.creative || !isCreativeItem(id) || index < 0 || index >= HOTBAR_SIZE) return false
     this.bar[index] = id
     this.select(index)
     return true
@@ -122,10 +217,11 @@ export class Session {
   }
 
   private returnColumn(x: number, z: number): Vec3 | null {
+    if (this.world.baseAt(x, 0, z) === UNKNOWN) return null
     const originY = this.world.terrain.surface(x, z) + 1
-    for (let offset = 0; offset < HEIGHT; offset++) {
+    for (let offset = 0; offset < SURFACE_HEIGHT; offset++) {
       for (const y of offset ? [originY + offset, originY - offset] : [originY]) {
-        if (y < 1 || !inBounds(x, y + 1, z)) continue
+        if (y <= MIN_Y || !this.world.inBounds(x, y + 1, z)) continue
         if (this.world.read(x, y, z) !== Block.Air || this.world.read(x, y + 1, z) !== Block.Air) continue
         if (!blocks[this.world.read(x, y - 1, z)]?.solid) continue
         const position: Vec3 = [x + .5, y, z + .5]
@@ -138,11 +234,17 @@ export class Session {
   snapshot(): SessionData {
     return {
       id: this.id, name: this.name, seed: this.seed, mode: this.mode, pose: structuredClone(this.player.pose),
-      inventory: this.inventory.snapshot(), bar: this.bar.slice(), selected: this.selected,
-      time: this.time, tutorial: this.tutorial, deltas: this.world.snapshot(),
-      offshore: this.mode === 'collect' ? this.offshore.snapshot() : undefined,
+      ...this.character.snapshot(), bar: this.bar.slice(), selected: this.savedSelection,
+      time: this.time, weatherTime: this.weatherTime, tutorial: this.tutorial, deltas: this.world.snapshot(),
+      weatherOverride: this.weather.override,
+      skyOverride: this.weather.skyOverride,
+      windTravel: [...this.windTravel],
       fires: this.fire.snapshot(),
+      chests: this.world.chests.snapshot(),
       generator: this.world.terrain.version,
+      width: this.world.width,
+      shape: this.world.terrain.shape,
+      biome: this.world.terrain.biomeOverride,
     }
   }
 }

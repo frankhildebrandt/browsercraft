@@ -1,0 +1,24 @@
+import { by } from './elements'
+
+type TextId = 'loading-title' | 'loading-detail' | 'pause-mode' | 'pause-title' | 'pause-detail' | 'pause-save' |
+  'error-title' | 'error-detail' | 'hud-world' | 'hud-weather' | 'hud-save' | 'debug-panel' | 'target-name' | 'target-extra' |
+  'tutorial-counter' | 'tutorial-title' | 'tutorial-body' | 'selection-name' | 'play-hint' | 'toast' | 'offshore-text' | 'offshore-value' |
+  'inventory-title' | 'inventory-context' | 'pause-room' | 'hud-room'
+
+export class ElementCache {
+  private readonly nodes = new Map<string, HTMLElement>()
+
+  get<T extends HTMLElement = HTMLElement>(id: string): T {
+    let node = this.nodes.get(id)
+    if (!node) {
+      node = by(id)
+      this.nodes.set(id, node)
+    }
+    return node as T
+  }
+
+  text(id: TextId, text: string) {
+    const node = this.get(id)
+    if (node.textContent !== text) node.textContent = text
+  }
+}

@@ -1,0 +1,20 @@
+import type { IslandBiome } from '../../world/biomes'
+import { BlockType } from '../block-type'
+
+export interface FoodPlant {
+  readonly biome: IslandBiome
+  readonly block: number
+  readonly item: number
+  readonly name: string
+  readonly plant: string
+  readonly shape: 'brush' | 'cactus' | 'grain' | 'pod' | 'mushroom' | 'rosette'
+  readonly color: string
+}
+
+export class ForageBlock extends BlockType {
+  constructor(readonly food: FoodPlant) {
+    super(food.block, food.plant, food.color, .24, {
+      drop: food.item, solid: false, occludes: false, render: 'forage', build: false, burnTicks: 8,
+    })
+  }
+}

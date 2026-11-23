@@ -1,0 +1,99 @@
+import type { ActiveIsland } from '../game/active-island'
+import type { Sound } from '../game/audio'
+import { FollowCamera } from '../game/follow-camera'
+import type { IslandMoment } from '../game/island-clock'
+import type { Pose } from '../game/player'
+import type { Session } from '../game/session'
+import { AVATARS } from '../multiplayer/protocol'
+import type { Motion } from '../multiplayer/protocol'
+import type { Preferences } from '../save/preferences'
+import type { GameHud } from '../ui/game-hud'
+import { biomeName } from '../world/biomes'
+import type { Vec3 } from '../world/grid'
+import { islandOutlines } from '../world/island-outlines'
+import { REACH } from '../world/raycast'
+import type { WeatherFrame } from '../world/weather'
+import type { World } from '../world/world'
+import type { Renderer } from './renderer'
+
+interface ViewFrame { now: number; elapsed: number; animation: number; playing: boolean; fps?: number }
+
+/** Present an active island from the player's camera, using the authoritative session state. */
+export class IslandView {
+  private readonly follow = new FollowCamera()
+  private strikes = 0
+  motion: Motion = 'Idle'
+  private fireRefresh = 0
+  private weatherAudioRefresh = 0
+
+  constructor(private readonly renderer: Renderer, private readonly hud: GameHud,
+    private readonly audio: Sound, private readonly prefs: Preferences) {}
+
+  resetCamera() { this.follow.reset() }
+  beginIsland() {
+    this.resetCamera()
+    this.strikes = 0
+  }
+  invalidateLights() { this.fireRefresh = 0 }
+  swing(animation: number) { if (this.renderer.swingHeldItem(animation)) this.strikes++ }
+
+  playerCamera({ player, world }: Session, elapsed: number): Pose & { third: boolean } {
+    const { yaw, pitch } = player.pose
+    const eye = player.eye
+    const behind = this.prefs.view === 'third' ? this.follow.position(eye, player.direction, yaw, world.read, elapsed) : null
+    return { position: behind ?? eye, yaw, pitch, third: behind !== null }
+  }
+
+  lightSources(session: Session, now: number) {
+    if (now < this.fireRefresh) return
+    this.renderer.updateFireSources(session.world, session.fire)
+    this.fireRefresh = now + 120
+  }
+
+  weatherSound(weather: WeatherFrame, world: World, [x, y, z]: Vec3, submerged: boolean, animation: number) {
+    if (animation < this.weatherAudioRefresh || document.hidden) return
+    this.weatherAudioRefresh = animation + .12
+    const covered = submerged || world.precipitationCeiling(Math.floor(x), Math.floor(z)) > y
+    this.audio.weather(weather, covered, world.id)
+  }
+
+  draw(active: ActiveIsland, environment: IslandMoment, weather: WeatherFrame, frame: ViewFrame) {
+    const { session, interaction, online } = active
+    const { player, world } = session
+    const { elapsed, animation, playing } = frame
+    const { position, yaw, pitch, third } = this.playerCamera(session, elapsed)
+    const submerged = world.submerged(...position)
+    const avatar = online?.avatar ?? AVATARS[0].id
+    this.renderer.setLocalAvatar(third ? { avatar, pose: player.pose, motion: this.motion, strike: this.strikes } : undefined)
+    this.lightSources(session, frame.now)
+    if (playing) this.weatherSound(weather, world, player.eye, submerged, animation)
+    else if (!online) weather.flash = 0
+    this.renderer.render(position, yaw, pitch, environment.time, animation, submerged, elapsed, weather, world, environment)
+    if (third && playing) {
+      const distance = interaction.hit?.distance ?? REACH
+      const eye = player.eye
+      const direction = player.direction
+      const target: Vec3 = [eye[0] + direction[0] * distance, eye[1] + direction[1] * distance, eye[2] + direction[2] * distance]
+      this.hud.aimAt(this.renderer.project(target))
+    } else {
+      this.hud.aimAt()
+      if (playing) this.renderer.renderHeldItem(session.selectedId, avatar, animation)
+    }
+    if (frame.fps !== undefined) this.debug(active, frame.fps)
+  }
+
+  private debug({ session, chunks }: ActiveIsland, fps: number) {
+    const stats = this.renderer.stats
+    const position = session.player.pose.position.map(value => value.toFixed(1)).join(' / ')
+    const { width, version, shape, biome } = session.world.terrain
+    this.hud.debug([
+      `${fps} FPS · ${stats.width} × ${stats.height}`,
+      `${chunks.loaded} Chunkspalten · ${chunks.pending} ausstehend`,
+      `${stats.triangles} Dreiecke · ${stats.calls} Draw Calls`,
+      `${stats.geometries} GPU-Geometrien · X / Y / Z ${position}`,
+      `${biomeName(biome)} · ${islandOutlines[shape]}`,
+      `${width} × ${width} Blöcke · Generator v${version}`,
+      `Seed ${session.seed}`,
+    ].join('\n'))
+  }
+}

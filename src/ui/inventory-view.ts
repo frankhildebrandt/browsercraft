@@ -1,27 +1,41 @@
-import { catalog, itemInfo, toolCatalog } from '../world/blocks'
-import { craftStatus, recipes } from '../game/crafting'
 import { HOTBAR_SIZE } from '../game/inventory'
 import type { Session } from '../game/session'
-import { button, el, iconNode, slot } from './elements'
+import type { ChestCommand } from '../multiplayer/protocol'
+import { el, slot } from './elements'
+import { ChestPanel } from './chest-view'
+import { MaterialCatalog } from './material-catalog'
+import { InventoryHover } from './inventory-hover'
+import { RecipeBook } from './recipe-book'
 
 interface Actions {
   choose(slot: number): void
   assign(slot: number, id: number): void
   move(from: number, to: number): void
   craft(recipe: number, amount: number): void
+  chest(command: ChestCommand): void
 }
 
 export class InventoryView {
   private source: number | null = null
   private assigned = 0
   private current: string | undefined
+  private readonly chest: ChestPanel
+  private readonly materialsCatalog: MaterialCatalog
+  private readonly hover = new InventoryHover()
+  private readonly recipes: RecipeBook
 
-  constructor(private readonly root: HTMLElement, private readonly icon: (id: number) => string, private readonly actions: Actions) {}
+  constructor(private readonly root: HTMLElement, private readonly icon: (id: number) => string, private readonly actions: Actions) {
+    this.chest = new ChestPanel(icon, actions.chest)
+    this.materialsCatalog = new MaterialCatalog(icon, id => actions.assign(this.assigned, id), this.hover)
+    this.recipes = new RecipeBook(icon, this.hover, actions.craft)
+  }
 
   open(session: Session) {
     this.source = null
+    this.recipes.reset()
     this.assigned = session.selected
     this.current = session.id
+    this.chest.reset(session.selectedId)
     this.render(session)
   }
 
@@ -29,11 +43,16 @@ export class InventoryView {
     if (this.current !== session.id) return
     const focus = (document.activeElement as HTMLElement | null)?.dataset.focus
     const scroll = this.root.querySelector('.recipe-list')?.scrollTop ?? 0
-    this.root.replaceChildren(session.mode === 'free' ? this.materials(session) : this.supplies(session))
+    this.hover.clear()
+    const chest = session.chestView
+    this.root.replaceChildren(chest ? this.chest.render(session, chest, () => this.render(session))
+      : session.creative ? this.materials(session) : this.supplies(session))
     const list = this.root.querySelector('.recipe-list')
     if (list) list.scrollTop = scroll
     if (focus) {
-      const next = [...this.root.querySelectorAll<HTMLButtonElement>('[data-focus]')].find(node => node.dataset.focus === focus)
+      const choices = [...this.root.querySelectorAll<HTMLElement>('[data-focus]')]
+      const next = choices.find(node => node.dataset.focus === focus) ??
+        choices.find(node => focus.startsWith('craft-all-') && node.dataset.focus === focus.replace('craft-all-', 'craft-'))
       next?.focus({ preventScroll: true })
     }
   }
@@ -52,16 +71,7 @@ export class InventoryView {
       bar.append(node)
     })
     view.append(el('p', 'muted', 'Wähle einen Platz in der Leiste und dann ein Material oder Werkzeug.'), bar)
-    for (const [label, ids] of [['Baumaterial', catalog], ['Werkzeuge', toolCatalog]] as const) {
-      const choices = el('div', 'catalog')
-      for (const id of ids) {
-        const node = button('', () => this.actions.assign(this.assigned, id), 'material')
-        node.dataset.focus = `material-${id}`
-        node.append(iconNode(id, this.icon), el('span', '', itemInfo(id)!.name))
-        choices.append(node)
-      }
-      view.append(el('h3', '', label), choices)
-    }
+    view.append(this.materialsCatalog.render())
     return view
   }
 
@@ -91,43 +101,7 @@ export class InventoryView {
       ;(index < HOTBAR_SIZE ? selections : bag).append(node)
     })
     storage.append(el('h4', '', 'Werkzeugleiste'), selections, el('h4', '', 'Rucksack'), bag)
-    const recipesArea = el('div', 'recipes')
-    recipesArea.append(el('h3', '', 'Herstellung'), el('p', 'muted', session.hasBench
-      ? 'Werkbank geöffnet. Alle Rezepte stehen zur Verfügung.'
-      : 'Stelle Bretter und Stäbe von Hand her. Benutze eine platzierte Werkbank für weitere Rezepte.'))
-    const list = el('div', 'recipe-list')
-    for (const [index, recipe] of recipes.entries()) {
-      const status = craftStatus(session.inventory, recipe, session.hasBench)
-      const result = el('article', 'recipe')
-      const info = el('div', 'recipe-info')
-      const name = itemInfo(recipe.result.id)!.name
-      info.append(el('h4', '', `${recipe.result.count} × ${name}`))
-      const ingredients = el('ul', 'ingredients')
-      for (const item of recipe.ingredients) {
-        const have = session.inventory.count(item.id)
-        const entry = el('li', have < item.count ? 'missing' : '', `${itemInfo(item.id)!.name} ${have}/${item.count}`)
-        entry.title = 'Vorhanden / benötigt'
-        ingredients.append(entry)
-      }
-      info.append(ingredients, el('p', 'recipe-status', [
-        recipe.bench ? 'Werkbank' : 'Von Hand', `${status.maximum * recipe.result.count} Stück herstellbar`, status.reason,
-      ].filter(Boolean).join(' · ')))
-      const actions = el('div', 'recipe-actions')
-      const make = button('Herstellen', () => this.actions.craft(index, 1))
-      make.dataset.focus = `craft-${index}`
-      make.setAttribute('aria-label', `${name} herstellen`)
-      make.disabled = Boolean(status.reason)
-      actions.append(make)
-      if (status.maximum > 1) {
-        const all = button(`Alle ×${status.maximum}`, () => this.actions.craft(index, status.maximum))
-        all.dataset.focus = `craft-all-${index}`
-        actions.append(all)
-      }
-      result.append(iconNode(recipe.result.id, this.icon), info, actions)
-      list.append(result)
-    }
-    recipesArea.append(list)
-    grid.append(storage, recipesArea)
+    grid.append(storage, this.recipes.render(session))
     return grid
   }
 }

@@ -1,4 +1,4 @@
-import { Block } from './blocks'
+import { Block } from './block-ids'
 
 export const WATER_SURFACE_OFFSET = .9
 export const WATER_STRENGTH = 64

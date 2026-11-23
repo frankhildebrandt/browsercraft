@@ -1,0 +1,58 @@
+import birchBoards from './birch/birch-boards'
+import birchBench from './birch/birch-bench'
+import birchChest from './birch/birch-chest'
+import birchTorch from './birch/birch-torch'
+import birchGlow from './birch/birch-glow'
+import birchCampfire from './birch/birch-campfire'
+import larchBoards from './larch/larch-boards'
+import larchBench from './larch/larch-bench'
+import larchChest from './larch/larch-chest'
+import larchTorch from './larch/larch-torch'
+import larchGlow from './larch/larch-glow'
+import larchCampfire from './larch/larch-campfire'
+import redwoodBoards from './redwood/redwood-boards'
+import redwoodBench from './redwood/redwood-bench'
+import redwoodChest from './redwood/redwood-chest'
+import redwoodTorch from './redwood/redwood-torch'
+import redwoodGlow from './redwood/redwood-glow'
+import redwoodCampfire from './redwood/redwood-campfire'
+import mangroveBoards from './mangrove/mangrove-boards'
+import mangroveBench from './mangrove/mangrove-bench'
+import mangroveChest from './mangrove/mangrove-chest'
+import mangroveTorch from './mangrove/mangrove-torch'
+import mangroveGlow from './mangrove/mangrove-glow'
+import mangroveCampfire from './mangrove/mangrove-campfire'
+import acaciaBoards from './acacia/acacia-boards'
+import acaciaBench from './acacia/acacia-bench'
+import acaciaChest from './acacia/acacia-chest'
+import acaciaTorch from './acacia/acacia-torch'
+import acaciaGlow from './acacia/acacia-glow'
+import acaciaCampfire from './acacia/acacia-campfire'
+import cedarBoards from './cedar/cedar-boards'
+import cedarBench from './cedar/cedar-bench'
+import cedarChest from './cedar/cedar-chest'
+import cedarTorch from './cedar/cedar-torch'
+import cedarGlow from './cedar/cedar-glow'
+import cedarCampfire from './cedar/cedar-campfire'
+import mapleBoards from './maple/maple-boards'
+import mapleBench from './maple/maple-bench'
+import mapleChest from './maple/maple-chest'
+import mapleTorch from './maple/maple-torch'
+import mapleGlow from './maple/maple-glow'
+import mapleCampfire from './maple/maple-campfire'
+import ebonyBoards from './ebony/ebony-boards'
+import ebonyBench from './ebony/ebony-bench'
+import ebonyChest from './ebony/ebony-chest'
+import ebonyTorch from './ebony/ebony-torch'
+import ebonyGlow from './ebony/ebony-glow'
+import ebonyCampfire from './ebony/ebony-campfire'
+
+export const woodenVariants = [
+  birchBoards, birchBench, birchChest, birchTorch, birchGlow, birchCampfire, larchBoards, larchBench,
+  larchChest, larchTorch, larchGlow, larchCampfire, redwoodBoards, redwoodBench, redwoodChest,
+  redwoodTorch, redwoodGlow, redwoodCampfire, mangroveBoards, mangroveBench, mangroveChest,
+  mangroveTorch, mangroveGlow, mangroveCampfire, acaciaBoards, acaciaBench, acaciaChest, acaciaTorch,
+  acaciaGlow, acaciaCampfire, cedarBoards, cedarBench, cedarChest, cedarTorch, cedarGlow,
+  cedarCampfire, mapleBoards, mapleBench, mapleChest, mapleTorch, mapleGlow, mapleCampfire,
+  ebonyBoards, ebonyBench, ebonyChest, ebonyTorch, ebonyGlow, ebonyCampfire,
+] as const

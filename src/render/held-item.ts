@@ -1,0 +1,106 @@
+import { DirectionalLight, Group, HemisphereLight, Mesh, MeshStandardMaterial, PerspectiveCamera, Scene } from 'three'
+import type { WebGLRenderer } from 'three'
+import { loadModel } from './models'
+import { toolAsset } from './tool-assets'
+import { metalToolById } from '../world/metalworking'
+import type { Avatar } from '../multiplayer/protocol'
+import { HandModel } from './hand-model'
+import { woodBase, woodVariantOf } from '../world/wood-species'
+
+const SWING_SECONDS = .32
+
+/** Reach the block quickly and ease the hand back to its rest position. */
+export function handReach(elapsed: number) {
+  const phase = elapsed / SWING_SECONDS
+  if (phase <= 0 || phase >= 1) return 0
+  return phase < .27 ? (phase / .27) ** 2 : ((1 - phase) / .73) ** 2
+}
+
+export class HeldItem {
+  private readonly scene = new Scene()
+  private readonly camera = new PerspectiveCamera(48, 1, .055, 4)
+  private readonly grip = new Group()
+  private readonly tool = new Group()
+  private readonly hand = new HandModel()
+  private readonly fill = new HemisphereLight(0xfff2db, 0x879daf)
+  private readonly key = new DirectionalLight(0xfff3dd)
+  private readonly models = new Map<number, Group | null>()
+  private lastStrike = -Infinity
+
+  constructor() {
+    this.key.position.set(-2, 4, 3)
+    this.grip.add(this.tool, this.hand.object)
+    this.scene.add(this.grip, this.key, this.fill)
+  }
+
+  strike(now: number) {
+    if (now - this.lastStrike < SWING_SECONDS) return false
+    this.lastStrike = now
+    return true
+  }
+
+  reset() { this.lastStrike = -Infinity }
+
+  /** Render the arm and any equipment after clearing the world's depth buffer. */
+  render(gl: WebGLRenderer, id: number, avatar: Avatar, aspect: number, now: number, daylight: number, underwater: boolean) {
+    const model = this.model(id)
+    if (this.tool.children[0] !== (model ?? undefined)) {
+      this.tool.clear()
+      if (model) this.tool.add(model)
+    }
+    this.hand.style(avatar, Boolean(model))
+    if (this.camera.aspect !== aspect) {
+      this.camera.aspect = aspect
+      this.camera.updateProjectionMatrix()
+    }
+    const swing = handReach(now - this.lastStrike)
+    const scale = Math.min(.66, aspect * .70)
+    this.grip.scale.setScalar(scale)
+    this.grip.position.set(aspect * .33 - swing * aspect * .19, -.37 + Math.sin(now * 3) * .009 + swing * .10, -1.10 - swing * .37)
+    this.grip.rotation.set(-.24 - swing * .77, -.31 + swing * .34, .26 + swing * .59)
+    this.fill.intensity = .66 + daylight * .69
+    this.key.intensity = .56 + daylight * 1.74
+    this.fill.color.setHex(underwater ? 0xa9dce2 : 0xfff2db)
+    this.key.color.setHex(underwater ? 0x8cc7d6 : 0xfff3dd)
+
+    const autoClear = gl.autoClear
+    const autoReset = gl.info.autoReset
+    gl.autoClear = false
+    gl.info.autoReset = false
+    try {
+      gl.clearDepth()
+      gl.render(this.scene, this.camera)
+    } finally {
+      gl.autoClear = autoClear
+      gl.info.autoReset = autoReset
+    }
+  }
+
+  private model(id: number) {
+    const cached = this.models.get(id)
+    if (cached !== undefined) return cached
+    const url = toolAsset(id, 'glb')
+    this.models.set(id, null)
+    if (!url) return null
+    void loadModel(url).then(asset => {
+      const metal = metalToolById.get(woodBase(id))
+      const wood = woodVariantOf(id)
+      if (metal || wood) asset.scene.traverse(object => {
+        if (!(object instanceof Mesh)) return
+        for (const material of Array.isArray(object.material) ? object.material : [object.material]) {
+          if (!(material instanceof MeshStandardMaterial)) continue
+          if (metal && (material.name === 'Blaugrauer Stein' || material.name === 'Polierte Steinkante')) {
+            material.color.set(metal.color)
+            material.metalness = .65
+            material.roughness = .35
+          }
+          if (wood && ['Esche', 'Helle Holzfaser', 'Dunkles Hartholz'].includes(material.name)) {
+            material.color.set(wood.color).multiplyScalar(material.name === 'Esche' ? .8 : material.name === 'Helle Holzfaser' ? 1.12 : .66)
+          }
+        }
+      })
+      this.models.set(id, asset.scene)
+    }).catch(error => console.warn('Werkzeugmodell konnte nicht geladen werden.', error))
+    return null
+  }
+}

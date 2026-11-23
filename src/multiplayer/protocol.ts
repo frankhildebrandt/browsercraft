@@ -1,12 +1,28 @@
-import { Block, itemInfo } from '../world/blocks'
-import { inBounds } from '../world/grid'
+import { Block } from '../world/block-ids'
+import { isCreativeItem, itemInfo } from '../items/catalog'
+import { recipes } from '../game/crafting'
+import { HEIGHT, MAX_ISLAND_WIDTH, MIN_Y, inBounds } from '../world/grid'
 import type { Vec3 } from '../world/grid'
 import type { FireRecord } from '../game/fire'
+import { TRANSFER_SLOTS } from '../game/chest-storage'
+import type { ChestRecord, ChestView } from '../game/chest-storage'
 import type { Pose } from '../game/player'
 import { HOTBAR_SIZE, INVENTORY_SIZE, STACK_LIMIT } from '../game/inventory'
-import type { Slots } from '../game/inventory'
-import type { OffshoreState } from '../game/offshore'
+import type { PlayerProgress } from '../game/player-character'
+import type { Hazard, OffshoreState } from '../game/offshore'
 import type { Mode } from '../game/session'
+import { validCourse, validIslandName } from '../world/sea-chart'
+import type { IslandLocation } from '../world/sea-chart'
+import type { PatternId, WindTravel } from '../world/weather'
+import { validIslandAdmin, validIslandRevision } from '../world/island-admin'
+import type { IslandAdminCommand } from '../world/island-admin'
+import type { IslandWidth } from '../world/island-size'
+import type { IslandOutline } from '../world/island-outlines'
+import type { SkyPreset } from '../world/night-sky'
+import type { IslandBiome } from '../world/biomes'
+
+export { ISLAND_NAME_LIMIT, validIslandName } from '../world/sea-chart'
+export type { ChartIsland, ChartNetwork, Destination, Island, SeaChart } from '../world/sea-chart'
 
 export const AVATARS = [
   { id: 'runa', name: 'Runa' },
@@ -17,9 +33,9 @@ export type Avatar = typeof AVATARS[number]['id']
 export const MOTIONS = ['Idle', 'Walk', 'Run', 'Jump', 'Swim', 'Fly'] as const
 export type Motion = typeof MOTIONS[number]
 export const ROOM_SIZE = 8
-export const PROTOCOL = 5
+export { PROTOCOL } from './version'
 
-export interface Actions { mine: boolean; place: boolean; force: boolean }
+export interface Actions { mine: boolean; place: boolean; force: boolean; interact?: boolean }
 export interface Input extends Actions {
   type: 'input'
   pose: Pose
@@ -31,14 +47,17 @@ export interface Input extends Actions {
 }
 
 export interface Profile { name: string; avatar: Avatar }
-export type Connect = Profile & { key?: string } &
-  ({ type: 'host'; seed: string; mode?: Mode; island?: string } | { type: 'join'; code: string })
-export interface Sail { type: 'sail'; code: string; key: string }
+export type Connect = Profile & { key?: string; protocol?: number; account?: 'watchyt' } &
+  ({ type: 'host'; seed: string; mode?: Mode; island?: string } |
+    { type: 'join'; code: string; legacyKey?: string; resume?: Pose; islandRevision?: number })
+export type Sail = { type: 'sail'; code: string; legacyKey?: string } | { type: 'explore'; course: number }
+export type ChestCommand = { type: 'chest-move'; from: number; to: number } |
+  { type: 'chest-fill'; slot: number; id: number | null }
 export type Command =
-  { type: 'stop' | 'resume' | 'return' } |
+  { type: 'stop' | 'resume' | 'return' | 'chest-close' } |
   { type: 'move'; from: number; to: number } |
-  { type: 'craft'; recipe: number; amount: number }
-export type ClientMessage = Connect | Input | Command | Sail
+  { type: 'craft'; recipe: number; amount: number } | ChestCommand
+export type ClientMessage = Connect | ((Input | Command | Sail | IslandAdminCommand) & { islandRevision?: number })
 export interface Peer extends Profile {
   id: string
   pose: Pose
@@ -49,45 +68,65 @@ export interface Peer extends Profile {
 export interface RoomRecord {
   code: string
   island?: string
+  location?: IslandLocation
   seed: string
   generator: number
+  width?: IslandWidth
+  shape?: IslandOutline
+  biome?: IslandBiome
   time: number
+  weatherTime?: number
+  weatherOverride?: PatternId | null
+  skyOverride?: SkyPreset | null
+  islandRevision?: number
+  owner?: string
+  windTravel?: WindTravel
   deltas: number[]
   fires: FireRecord[]
+  chests?: ChestRecord[]
   mode?: Mode
-  players?: Record<string, PlayerProgress>
+  players?: Record<string, StoredPlayer>
+  positions?: Record<string, Pose>
 }
 
-export interface PlayerProgress { inventory: Slots; offshore: OffshoreState }
+export type { PlayerProgress }
+export type StoredPlayer = PlayerProgress & { revision?: number }
+export type CharacterProgress = PlayerProgress & { revision: number }
 export type FlowChange = [x: number, y: number, z: number, level: number]
-export interface Island {
-  code: string
-  name: string
-  mode: Mode
-  count: number
+export interface AccountInfo {
+  enabled: boolean
+  unavailable?: true
+  profile?: { name: string; avatar?: Avatar; code?: string; startCode?: string }
 }
-export type Welcome = { type: 'welcome'; id: string; pose: Pose; mode: Mode; island: string; player?: PlayerProgress } &
-  Omit<RoomRecord, 'players' | 'mode' | 'island'>
+export type Welcome = {
+  type: 'welcome'; id: string; pose: Pose; mode: Mode; island: string; player?: PlayerProgress; legacyPending?: true
+  admin?: true; reset?: true
+} &
+  Omit<RoomRecord, 'players' | 'positions' | 'chests' | 'mode' | 'island' | 'owner'>
 export type ServerMessage = Welcome |
   { type: 'sail-refused'; message: string } |
-  { type: 'state'; time: number; peers: Peer[] } |
-  { type: 'block'; cell: Vec3; block: number; falling?: true } |
+  { type: 'admin-result'; success: boolean; message: string; creative?: boolean } |
+  ({ type: 'state'; time: number; weatherTime: number; windTravel: WindTravel; peers: Peer[] } &
+    Pick<RoomRecord, 'weatherOverride' | 'skyOverride'>) |
+  { type: 'block'; cell: Vec3; block: number; falling?: true; driftFrom?: Vec3 } |
   { type: 'water'; changes: FlowChange[] } |
   { type: 'fire'; fires: FireRecord[] } |
-  { type: 'player'; player: PlayerProgress; bench: Vec3 | null } |
+  { type: 'player'; player: PlayerProgress; station: Vec3 | null } |
   { type: 'health'; offshore: OffshoreState } |
   { type: 'mining'; target: Vec3 | null; slot: number; progress: number } |
-  { type: 'bench'; cell: Vec3 } |
-  { type: 'return'; pose: Pose; drowned: boolean } |
-  { type: 'notice' | 'error'; message: string }
+  { type: 'station'; cell: Vec3 } |
+  { type: 'chest'; chest: ChestView | null; open?: true; player?: PlayerProgress } |
+  { type: 'return'; pose: Pose; cause?: Hazard } |
+  { type: 'notice'; message: string } |
+  { type: 'error'; message: string; retry?: true; upgrade?: true }
 
 export const validCode = (value: unknown): value is string =>
   typeof value === 'string' && /^[A-HJ-NP-Z2-9]{7}$/.test(value)
 
-export const validIslandName = (name: unknown): name is string =>
-  typeof name === 'string' && name.length <= 42 && Boolean(name.trim()) && !/[\u0000-\u001f\u007f]/u.test(name)
-
 const validKey = (value: unknown): value is string => typeof value === 'string' && /^[a-f0-9]{32}$/.test(value)
+const optionalKey = (value: unknown) => value === undefined || validKey(value)
+const validSeed = (value: unknown) => typeof value === 'string' && value.length <= 80
+const validMode = (value: unknown) => value === 'free' || value === 'collect'
 
 function finite(value: unknown, minimum: number, maximum: number): value is number {
   return typeof value === 'number' && Number.isFinite(value) && value >= minimum && value <= maximum
@@ -97,10 +136,10 @@ const integer = (value: unknown, min: number, max: number) => finite(value, min,
 
 function vector(value: unknown): value is Vec3 {
   return Array.isArray(value) && value.length === 3 &&
-    finite(value[0], -1_000_000, 1_000_000) && finite(value[1], 0, 1_000_000) && finite(value[2], -1_000_000, 1_000_000)
+    finite(value[0], -1_000_000, 1_000_000) && finite(value[1], MIN_Y, HEIGHT) && finite(value[2], -1_000_000, 1_000_000)
 }
 
-function pose(value: unknown): value is Pose {
+export function validPose(value: unknown): value is Pose {
   if (!value || typeof value !== 'object') return false
   const { position, yaw, pitch } = value as Partial<Pose>
   return vector(position) && finite(yaw, -7, 7) && finite(pitch, -1.55, 1.55)
@@ -110,27 +149,42 @@ export function readClientMessage(raw: string): ClientMessage | null {
   let message: ClientMessage
   try { message = JSON.parse(raw) } catch { return null }
   if (!message || typeof message !== 'object') return null
+  if (message.type !== 'host' && message.islandRevision !== undefined && !validIslandRevision(message.islandRevision)) return null
+  if (message.type === 'island-time' || message.type === 'island-weather' || message.type === 'island-sky' ||
+    message.type === 'island-reset' || message.type === 'player-creative') {
+    return validIslandAdmin(message) ? message : null
+  }
   if (message.type === 'input') {
     const { target, item, motion, mine, place, force } = message
-    if (!pose(message.pose) || !integer(item, 0, 255) || (item !== Block.Air && !itemInfo(item)) || !MOTIONS.includes(motion) ||
+    if (!validPose(message.pose) || !integer(item, 0, 0xffff) || (item !== Block.Air && !itemInfo(item)) || !MOTIONS.includes(motion) ||
       (message.slot !== undefined && !integer(message.slot, 0, HOTBAR_SIZE - 1)) ||
       (message.held !== undefined && typeof message.held !== 'boolean') ||
+      (message.interact !== undefined && typeof message.interact !== 'boolean') ||
       typeof mine !== 'boolean' || typeof place !== 'boolean' || typeof force !== 'boolean') return null
-    return target === null || (vector(target) && target.every(Number.isInteger) && inBounds(...target)) ? message : null
+    return target === null || (vector(target) && target.every(Number.isInteger) && inBounds(...target, MAX_ISLAND_WIDTH)) ? message : null
   }
-  if (message.type === 'stop' || message.type === 'resume' || message.type === 'return') return message
-  if (message.type === 'sail') return validCode(message.code) && validKey(message.key) ? message : null
+  if (message.type === 'stop' || message.type === 'resume' || message.type === 'return' || message.type === 'chest-close') return message
+  if (message.type === 'sail') return validCode(message.code) && optionalKey(message.legacyKey) ? message : null
+  if (message.type === 'explore') return validCourse(message.course) ? message : null
   if (message.type === 'move') return integer(message.from, 0, INVENTORY_SIZE - 1) &&
     integer(message.to, 0, INVENTORY_SIZE - 1) ? message : null
-  if (message.type === 'craft') return integer(message.recipe, 0, 255) &&
+  if (message.type === 'chest-move') return integer(message.from, 0, TRANSFER_SLOTS - 1) &&
+    integer(message.to, 0, TRANSFER_SLOTS - 1) ? message : null
+  if (message.type === 'chest-fill') return integer(message.slot, 0, INVENTORY_SIZE - 1) &&
+    (message.id === null || (integer(message.id, 0, 0xffff) && message.id !== Block.Water && isCreativeItem(message.id))) ? message : null
+  if (message.type === 'craft') return integer(message.recipe, 0, recipes.length - 1) &&
     integer(message.amount, 1, INVENTORY_SIZE * STACK_LIMIT) ? message : null
   if (message.type !== 'host' && message.type !== 'join') return null
   if (typeof message.name !== 'string' || !message.name.trim() || message.name.length > 24 ||
     /[\u0000-\u001f\u007f]/u.test(message.name) || !AVATARS.some(avatar => avatar.id === message.avatar)) return null
   message.name = message.name.trim()
-  if (message.key !== undefined && !validKey(message.key)) return null
-  if (message.type === 'join') return validCode(message.code) ? message : null
-  return typeof message.seed === 'string' && message.seed.length <= 80 &&
+  if (!optionalKey(message.key) || (message.account !== undefined && message.account !== 'watchyt') ||
+    (message.protocol !== undefined && !integer(message.protocol, 1, Number.MAX_SAFE_INTEGER))) return null
+  if (message.type === 'join') {
+    return validCode(message.code) && optionalKey(message.legacyKey) &&
+      (message.resume === undefined || validPose(message.resume)) ? message : null
+  }
+  return validSeed(message.seed) &&
     (message.island === undefined || validIslandName(message.island)) &&
-    (message.mode === undefined || message.mode === 'free' || message.mode === 'collect') ? message : null
+    (message.mode === undefined || validMode(message.mode)) ? message : null
 }

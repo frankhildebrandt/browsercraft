@@ -3,14 +3,26 @@ import './ui/home.css'
 import './ui/play.css'
 import './ui/inventory.css'
 import './ui/harbor.css'
-import { App } from './game/app'
+import './ui/dialogs.css'
 
 const canvas = document.querySelector<HTMLCanvasElement>('#world')!
 const root = document.querySelector<HTMLElement>('#interface')!
+const boot = document.querySelector<HTMLElement>('#boot')!
 
-try {
-  new App(canvas, root)
-} catch (error) {
+function revealInterface() {
+  boot.hidden = true
+  root.inert = false
+}
+
+async function start() {
+  const { App } = await import('./game/app')
+  // Give the document a paint before constructing the renderer and texture atlas.
+  await new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve())))
+  new App(canvas, root, revealInterface)
+}
+
+void start().catch(error => {
+  revealInterface()
   const overlay = document.createElement('section')
   overlay.className = 'screen centered'
   const panel = document.createElement('div')
@@ -25,4 +37,4 @@ try {
   panel.append(title, detail, retry)
   overlay.append(panel)
   root.replaceChildren(overlay)
-}
+})

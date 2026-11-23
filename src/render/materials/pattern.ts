@@ -26,6 +26,9 @@ export function tint(a: RGB, b: RGB, value: number): RGB {
 }
 
 export const shade = ([r, g, b]: RGB, amount: number): RGB => [r + amount, g + amount, b + amount]
+export const hexColor = (color: string): RGB => [
+  Number.parseInt(color.slice(1, 3), 16), Number.parseInt(color.slice(3, 5), 16), Number.parseInt(color.slice(5, 7), 16),
+]
 
 /** Sample a value-noise lattice with a constant period in tile coordinates. */
 export function field(u: number, v: number, width: number, height: number, seed: number) {

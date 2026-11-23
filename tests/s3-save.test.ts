@@ -1,0 +1,160 @@
+import { mkdtempSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { afterEach, expect, test } from 'vitest'
+import { Room } from '../server/room'
+import { RoomStore } from '../server/room-store'
+import type { SaveObjects } from '../server/save-files'
+import type { RoomRecord } from '../src/multiplayer/protocol'
+import { Block } from '../src/world/blocks'
+import { GENERATOR_VERSION, cellIndex } from '../src/world/grid'
+
+const directories: string[] = []
+const account = 'a'.repeat(64)
+const record: RoomRecord = {
+  code: 'A234567', island: 'Lotsenholm', seed: 'suedsee:Kiesel', mode: 'collect', generator: GENERATOR_VERSION,
+  time: 78, deltas: [cellIndex(-1, 32, -1) * 16 + Block.Air], fires: [],
+  players: { [account]: {
+    inventory: [{ id: Block.Boards, count: 3 }, ...Array(23).fill(null)],
+    offshore: { health: 100, exposure: 0 }, revision: 2,
+  } },
+  positions: { [account]: { position: [.5, 33, 42.5], yaw: .4, pitch: -.2 } },
+}
+
+function directory() {
+  const path = mkdtempSync(join(tmpdir(), 'wuerfelwild-s3-'))
+  directories.push(path)
+  return path
+}
+
+class Bucket implements SaveObjects {
+  private readonly contents = new Map<string, string>()
+
+  async list() { return [...this.contents.keys()] }
+  async read(key: string) { return this.contents.get(key)! }
+  async write(key: string, body: string) { this.contents.set(key, body) }
+}
+
+afterEach(() => {
+  for (const path of directories.splice(0)) rmSync(path, { recursive: true, force: true })
+})
+
+test('restores island edits, inventory, position and WatchYT profile from a bucket onto an empty disk', async () => {
+  const path = directory()
+  const local = new RoomStore(path)
+  local.write(record)
+  local.rememberProfile(account, { avatar: 'mira', code: record.code })
+
+  const bucket = new Bucket()
+  const online = new RoomStore(path, bucket)
+  await online.open()
+  await online.flush()
+
+  const restored = new RoomStore(directory(), bucket)
+  await restored.open()
+  expect(restored.list()).toEqual([{ code: record.code, name: 'Lotsenholm', mode: 'collect', count: 0, biome: 'suedsee' }])
+  expect(restored.read(record.code)?.deltas).toEqual(record.deltas)
+  expect(restored.read(record.code)?.positions).toEqual(record.positions)
+  expect(restored.character(account)).toEqual(record.players?.[account])
+  expect(restored.profile(account)).toEqual({ avatar: 'mira', code: record.code })
+})
+
+test('retains newer local saves across an upload outage, restart and retry', async () => {
+  class InterruptedBucket extends Bucket {
+    offline = false
+
+    override async write(key: string, body: string) {
+      if (this.offline) throw new Error('S3 unreachable')
+      return super.write(key, body)
+    }
+  }
+  const bucket = new InterruptedBucket()
+  const path = directory()
+  const original = new RoomStore(path, bucket)
+  await original.open()
+  original.write(record)
+  await original.flush()
+
+  bucket.offline = true
+  original.write({ ...record, time: 124 })
+  await expect(original.flush()).rejects.toThrow('S3 unreachable')
+  expect(new RoomStore(path).read(record.code)?.time).toBe(124)
+
+  bucket.offline = false
+  const restarted = new RoomStore(path, bucket)
+  await restarted.open()
+  expect(restarted.read(record.code)?.time).toBe(124)
+  await restarted.flush()
+  const restored = new RoomStore(directory(), bucket)
+  await restored.open()
+  expect(restored.read(record.code)?.time).toBe(124)
+})
+
+test('a save made while S3 is uploading an older revision remains queued', async () => {
+  let release!: () => void
+  const blocked = new Promise<void>(resolve => { release = resolve })
+  class DelayedBucket extends Bucket {
+    override async write(key: string, body: string) {
+      await blocked
+      return super.write(key, body)
+    }
+  }
+  const bucket = new DelayedBucket()
+  const store = new RoomStore(directory(), bucket)
+  await store.open()
+  store.write(record)
+  const previous = store.flush()
+  store.write({ ...record, time: 93 })
+  release()
+  await previous
+  expect(store.read(record.code)?.time).toBe(93)
+
+  await store.flush()
+  const restored = new RoomStore(directory(), bucket)
+  await restored.open()
+  expect(restored.read(record.code)?.time).toBe(93)
+})
+
+test('refuses to overwrite distinct pre-existing local and S3 worlds with the same code', async () => {
+  const bucket = new Bucket()
+  const remote = new RoomStore(directory(), bucket)
+  await remote.open()
+  remote.write(record)
+  await remote.flush()
+
+  const path = directory()
+  const local = new RoomStore(path)
+  local.write({ ...record, time: 75 })
+  await expect(new RoomStore(path, bucket).open()).rejects.toThrow('Beide Kopien bleiben erhalten')
+  expect(new RoomStore(path).read(record.code)?.time).toBe(75)
+  const restored = new RoomStore(directory(), bucket)
+  await restored.open()
+  expect(restored.read(record.code)?.time).toBe(78)
+})
+
+test('startup resets obsolete islands and character inventory once while preserving map links and WatchYT profiles', async () => {
+  const bucket = new Bucket()
+  const key = record.code + '.json'
+  const original = { ...record, generator: GENERATOR_VERSION - 1, islandRevision: 4, width: 768, shape: 'atoll',
+    location: { cell: [1, -2], position: [309, -412], parent: 'B234567' }, format: 1 }
+  await bucket.write(key, JSON.stringify(original))
+  await bucket.write('profiles/' + account + '.json', JSON.stringify({ avatar: 'mira', code: record.code }))
+  const store = new RoomStore(directory(), bucket)
+  await store.open()
+  const current = store.read(record.code)!
+  expect(current).toMatchObject({
+    generator: GENERATOR_VERSION, islandRevision: 5, width: 768, shape: 'atoll',
+    location: original.location, seed: original.seed, island: original.island, deltas: [], fires: [], chests: [],
+  })
+  expect(current.positions).toBeUndefined()
+  expect(store.character(account)).toBeUndefined()
+  expect(store.profile(account)).toEqual({ avatar: 'mira', code: record.code })
+  const room = new Room(current)
+  const fresh = room.join('test', { name: 'Mira', avatar: 'mira' }, () => {}, account,
+    { resume: record.positions![account], islandRevision: 4, rememberPosition: true })
+  expect(fresh.player?.inventory.every(slot => slot === null)).toBe(true)
+  expect(room.departure('test').avatar).toBe('mira')
+  const restarted = new RoomStore(directory(), bucket)
+  await restarted.open()
+  expect(restarted.read(record.code)).toEqual(current)
+})

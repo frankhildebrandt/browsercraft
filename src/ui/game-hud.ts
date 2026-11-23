@@ -1,0 +1,127 @@
+import { blocks, isCampfire, isChest } from '../blocks/catalog'
+import type { Control } from '../game/input'
+import type { InteractionSystem } from '../game/interaction'
+import { MAX_HEALTH, OFFSHORE_GRACE } from '../game/offshore'
+import type { Session } from '../game/session'
+import { itemInfo } from '../items/catalog'
+import { toolName } from '../items/tool'
+import { Block } from '../world/block-ids'
+import { biomeName } from '../world/biomes'
+import { architectureStates } from '../world/architecture-blocks'
+import { doorStates } from '../world/construction'
+import type { ElementCache } from './element-cache'
+import { slot } from './elements'
+
+export class GameHud {
+  private previousBar = ''
+  private aimPosition = '50% 50%'
+
+  constructor(private readonly dom: ElementCache, private readonly icon: (id: number) => string) {}
+
+  debug(text: string) {
+    this.dom.text('debug-panel', text)
+  }
+
+  weather(label: string) { this.dom.text('hud-weather', label) }
+
+  aimAt([x, y]: readonly [number, number] = [50, 50]) {
+    const left = `${Math.round(x * 10) / 10}%`
+    const top = `${Math.round(y * 10) / 10}%`
+    const position = `${left} ${top}`
+    if (position === this.aimPosition) return
+    this.aimPosition = position
+    const { style } = this.dom.get('hud')
+    style.setProperty('--aim-x', left)
+    style.setProperty('--aim-y', top)
+  }
+
+  render(session: Session, interaction: InteractionSystem, control: Control, tutorial: boolean) {
+    const free = session.creative
+    const stacks = free ? session.bar.map(id => ({ id, count: 0 })) : session.inventory.slots.slice(0, 8)
+    const signature = JSON.stringify([session.id, session.selected, stacks])
+    if (signature !== this.previousBar) {
+      this.previousBar = signature
+      const hotbar = this.dom.get('hotbar')
+      hotbar.replaceChildren(...stacks.map((stack, index) => {
+        const cell = slot(index, stack?.id ?? 0, stack ? free ? '∞' : String(stack.count) : '', this.icon)
+        cell.classList.toggle('chosen', session.selected === index)
+        return cell
+      }))
+    }
+    const [x, , z] = session.player.pose.position
+    const { world } = session
+    const outside = !world.contains(x, z)
+    const movement = session.player.flying ? ' · Flug' : session.player.swimming ? ' · Schwimmen' : ''
+    const mode = session.temporaryCreative ? ' · Creative' : ''
+    this.dom.text('hud-world', `${session.name} · ${outside ? 'Offenes Meer' : biomeName(session.world.terrain.biome)}${mode}${movement}`)
+    const selected = stacks[session.selected]
+    this.dom.text('selection-name', selected ? `${itemInfo(selected.id)!.name} · ${free ? '∞' : selected.count}` : 'Hand')
+    const edge = !outside && Math.min(x - world.min, z - world.min, world.max + 1 - x, world.max + 1 - z) < .8
+    const hint = control === 'lock' ? 'Links abbauen · Rechts bauen · E Inventar · Esc Pause'
+      : 'Ziehen zum Umsehen · J abbauen · K bauen · E Inventar · Esc Pause'
+    this.dom.text('play-hint', edge ? `Baugrenze · ${hint} · V Kamera` : `${hint} · V Kamera`)
+    const { health, exposure } = session.offshore
+    const hot = !free && session.inLava
+    const exposeHealth = !free && (outside || hot || health < MAX_HEALTH)
+    this.dom.get('offshore-warning').hidden = !exposeHealth
+    if (exposeHealth) {
+      this.dom.text('offshore-text', hot ? 'Lava · Verlasse das Becken' : !outside ? 'Du erholst dich'
+        : exposure >= OFFSHORE_GRACE ? 'Offenes Meer · Du verlierst Leben' : 'Offenes Meer · Kehre zur Küste zurück')
+      this.dom.get<HTMLProgressElement>('offshore-health').value = health
+      this.dom.text('offshore-value', `${Math.ceil(health)} %`)
+    }
+    const hit = interaction.hit
+    this.dom.get('target-tag').hidden = !hit
+    if (hit) {
+      const block = blocks[hit.block]
+      const door = doorStates[hit.block]
+      const part = architectureStates.get(hit.block)
+      this.dom.text('target-name', block.name)
+      let detail = ''
+      const use = control === 'lock' ? 'Rechtsklick' : 'K'
+      const burning = session.fire.has(hit.cell)
+      if (hit.block === Block.Water) detail = control === 'lock' ? 'Links entfernen' : 'J zum Entfernen'
+      else if (hit.block === Block.Lava) detail = !free ? 'Verbrennungsgefahr' : control === 'lock' ? 'Links entfernen' : 'J zum Entfernen'
+      else if (!Number.isFinite(block.hardness)) detail = block.dock ? 'Unzerstörbar' : 'Fest'
+      else if (!free && block.station) detail = control === 'lock' ? 'Rechtsklick zum Benutzen' : 'K zum Benutzen'
+      else if (itemInfo(session.selectedId)?.tool?.kind === 'firestarter') {
+        detail = isCampfire(hit.block) && burning ? `Strg + ${use} zum Löschen` : interaction.placement || `${use} zum Entzünden`
+      }
+      else if (isChest(hit.block)) detail = burning ? 'Brennt' : `${use} zum Öffnen`
+      else if (door) detail = burning ? 'Brennt' : `${use} zum ${door.open ? 'Schließen' : 'Öffnen'}`
+      else if (part?.block.form === 'gate') detail = burning ? 'Brennt' : `${use} zum ${part.open ? 'Schließen' : 'Öffnen'}`
+      else if (part?.block.form === 'ladder' && !burning) detail = 'W zum Hochklettern · S oder Q zum Absteigen'
+      else if (isCampfire(hit.block) && !selected) detail = burning ? `${use} zum Löschen` : 'Mit Feueranzünder entzünden'
+      else if (!free && !block.acceptsTool(itemInfo(session.selectedId)?.tool)) detail = `Braucht ${toolName(block.tier)}`
+      else if (itemInfo(session.selectedId)?.tool?.kind === 'hoe') detail = interaction.placement || `${use} zum Hacken`
+      else if (burning) detail = 'Brennt'
+      else if (block.render === 'forage' && !free) detail = control === 'lock' ? 'Links zum Ernten' : 'J zum Ernten'
+      else if (interaction.placement && selected && itemInfo(selected.id)?.block !== undefined) detail = interaction.placement
+      this.dom.text('target-extra', detail)
+      const progress = this.dom.get<HTMLProgressElement>('mine-progress')
+      progress.hidden = interaction.progress <= 0
+      progress.value = interaction.progress
+    }
+    this.tutorial(session, control, tutorial)
+  }
+
+  private tutorial(session: Session, control: Control, enabled: boolean) {
+    const visible = enabled && !session.temporaryCreative && session.tutorial < 5
+    this.dom.get('tutorial-card').hidden = !visible
+    if (!visible) return
+    const mine = control === 'lock' ? 'die linke Maustaste' : 'J'
+    const place = control === 'lock' ? 'Rechtsklick' : 'K'
+    const steps = [
+      ['Erkunde die Lichtung', 'Lauf mit W, A, S und D ein paar Schritte.'],
+      ['Baue einen Block ab', `Visiere einen Block an und halte ${mine}.`],
+      ['Setze einen Block', `Wähle einen Baublock mit 1–8 und platziere ihn mit ${place}.`],
+      ['Öffne dein Inventar', 'Drücke E, um Materialien und Rezepte zu sehen.'],
+      session.mode === 'collect' ? ['Stelle Bretter her', 'Sammle mit der Hand einen Holzstamm. Wähle im Inventar das Bretter-Rezept.']
+        : ['Wähle dein Material', 'Weise im Materialkatalog einen neuen Baublock der Leiste zu.'],
+    ]
+    const [title, body] = steps[session.tutorial]
+    this.dom.text('tutorial-counter', `Einführung · ${session.tutorial + 1} / 5`)
+    this.dom.text('tutorial-title', title)
+    this.dom.text('tutorial-body', body)
+  }
+}

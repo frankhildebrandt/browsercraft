@@ -1,9 +1,16 @@
-import { Block, Item } from '../world/blocks'
-import { ATLAS_SIZE, ATLAS_TILES, TILE_GUTTER, TILE_RESOLUTION, TILE_STRIDE, Tile, faceTile } from '../world/tiles'
+import { Block, Item } from '../world/block-ids'
+import { ATLAS_SIZE, ATLAS_TILES, TILE_GUTTER, TILE_RESOLUTION, TILE_STRIDE, Tile, doorTile, faceTile, forageTile } from '../world/tiles'
+import { blockBox, doorStates } from '../world/construction'
+import { architectureStates } from '../world/architecture-blocks'
+import { foodByItem } from '../world/foods'
+import { minerals } from '../world/geology-materials'
 import { makeSurfaces } from './materials'
 import { pixel } from './materials/surface'
 import type { Surface } from './materials/surface'
 import { toolAsset } from './tool-assets'
+import { metalIcon } from './metal-icons'
+import { architectureIcon, glazingIcon } from './architecture-icons'
+import { woodBase, woodVariantOf } from '../world/wood-species'
 
 function canvas(width: number, height = width) {
   const image = document.createElement('canvas')
@@ -27,13 +34,32 @@ function reliefNormal(surface: Surface, tile: number, x: number, y: number): [nu
   return [127.5 * (1 + dx / length), 127.5 * (1 + dy / length), 127.5 * (1 + 1 / length), 255]
 }
 
+function averageTile(surface: Surface, palette: Uint8Array, tile: number) {
+  const sums = [0, 0, 0]
+  let count = 0
+  for (let y = 0; y < TILE_RESOLUTION; y += 4) {
+    for (let x = 0; x < TILE_RESOLUTION; x += 4) {
+      const index = (x + y * TILE_RESOLUTION) * 4
+      if (surface.colors[index + 3] < 128) continue
+      for (let channel = 0; channel < 3; channel++) {
+        const srgb = surface.colors[index + channel] / 255
+        sums[channel] += srgb <= .04045 ? srgb / 12.92 : ((srgb + .055) / 1.055) ** 2.4
+      }
+      count++
+    }
+  }
+  for (let channel = 0; channel < 3; channel++) palette[tile * 3 + channel] = Math.round(255 * sums[channel] / Math.max(1, count))
+}
+
 export function makeAtlas() {
   const color = channelAtlas()
   const normal = channelAtlas()
   const roughness = channelAtlas()
   const light = channelAtlas()
+  const palette = new Uint8Array(ATLAS_TILES ** 2 * 3)
   for (const [id, surface] of Object.entries(makeSurfaces())) {
     const tile = Number(id)
+    averageTile(surface, palette, tile)
     const left = tile % ATLAS_TILES * TILE_STRIDE
     const top = Math.floor(tile / ATLAS_TILES) * TILE_STRIDE
     for (let py = 0; py < TILE_STRIDE; py++) {
@@ -53,7 +79,7 @@ export function makeAtlas() {
     }
   }
   for (const channel of [color, normal, roughness, light]) channel.context.putImageData(channel.buffer, 0, 0)
-  return { image: color.image, normal: normal.image, roughness: roughness.image, light: light.image }
+  return { image: color.image, normal: normal.image, roughness: roughness.image, light: light.image, palette }
 }
 
 /** Stop downsampling while each tile still has a full texel of its own padding. */
@@ -69,7 +95,7 @@ export function atlasMipmaps(base: HTMLCanvasElement) {
   return layers
 }
 
-function resourceIcon(context: CanvasRenderingContext2D, id: number) {
+function resourceIcon(context: CanvasRenderingContext2D, id: number, color = '#ce965d') {
   const pixel = (x: number, y: number, w: number, h: number, color: string) => {
     context.fillStyle = color
     context.fillRect(x * 3, y * 3, w * 3, h * 3)
@@ -82,8 +108,25 @@ function resourceIcon(context: CanvasRenderingContext2D, id: number) {
     pixel(10, 6, 1, 4, '#4f8e89')
     return
   }
-  for (let y = 5; y < 14; y++) pixel(18 - y, y, 2, 1, '#ce965d')
+  for (let y = 5; y < 14; y++) pixel(18 - y, y, 2, 1, color)
   for (let y = 6; y < 14; y++) pixel(19 - y, y, 1, 1, '#8e533d')
+}
+
+function gemIcon(context: CanvasRenderingContext2D, color: string) {
+  const faces = [
+    [[7, 18], [15, 9], [33, 9], [41, 18], [24, 41]],
+    [[15, 9], [33, 9], [29, 18], [19, 18]],
+    [[7, 18], [19, 18], [24, 41]],
+    [[29, 18], [41, 18], [24, 41]],
+  ]
+  for (const [index, points] of faces.entries()) {
+    context.beginPath()
+    context.moveTo(...points[0] as [number, number])
+    for (const [x, y] of points.slice(1)) context.lineTo(x, y)
+    context.closePath()
+    context.fillStyle = index === 0 ? color : ['','#ffffff99','#00000035','#00000060'][index]
+    context.fill()
+  }
 }
 
 export function makeIcons(atlas: HTMLCanvasElement) {
@@ -95,9 +138,34 @@ export function makeIcons(atlas: HTMLCanvasElement) {
     if (previous) return previous
     const image = canvas(48)
     const context = image.getContext('2d')!
-    if (id === Block.Campfire) campfireIcon(context)
-    else if (id >= 32) resourceIcon(context, id)
-    else {
+    const food = foodByItem.get(id)
+    const gem = minerals.find(material => material.drop?.[0] === id)
+    const door = doorStates[id]
+    const architecture = architectureStates.get(id)?.block
+    const base = woodBase(id)
+    const wood = woodVariantOf(id)
+    if (base === Block.Campfire) campfireIcon(context, wood?.color)
+    else if (base === Block.Torch) torchIcon(context, wood?.color)
+    else if (base === Item.Rod || id === Item.Crystal) resourceIcon(context, id, wood?.color)
+    else if (id === Item.Glass) glazingIcon(context)
+    else if (architecture) architectureIcon(context, architecture)
+    else if (gem) gemIcon(context, gem.color)
+    else if (door) {
+      context.fillStyle = '#422f27'
+      context.fillRect(12, 3, 25, 43)
+      for (const upper of [true, false]) {
+        const tile = doorTile(door.kind.index, upper)
+        const x = tile % ATLAS_TILES * TILE_STRIDE + TILE_GUTTER
+        const y = Math.floor(tile / ATLAS_TILES) * TILE_STRIDE + TILE_GUTTER
+        context.drawImage(atlas, x, y, TILE_RESOLUTION, TILE_RESOLUTION, 12, upper ? 3 : 24, 22, 21)
+      }
+    } else if (food) {
+      const tile = forageTile(food.block)
+      const x = tile % ATLAS_TILES * TILE_STRIDE + TILE_GUTTER
+      const y = Math.floor(tile / ATLAS_TILES) * TILE_STRIDE + TILE_GUTTER
+      context.imageSmoothingEnabled = false
+      context.drawImage(atlas, x, y, TILE_RESOLUTION, TILE_RESOLUTION, 2, 0, 44, 46)
+    } else if (!metalIcon(context, id)) {
       const draw = (tile: number, transform: [number, number, number, number, number, number], shade: number) => {
         const x = tile % ATLAS_TILES * TILE_STRIDE + TILE_GUTTER
         const y = Math.floor(tile / ATLAS_TILES) * TILE_STRIDE + TILE_GUTTER
@@ -110,9 +178,12 @@ export function makeIcons(atlas: HTMLCanvasElement) {
           context.fillRect(0, 0, 1, 1)
         }
       }
-      draw(faceTile(id, 0), [17, 9, 0, 20, 7, 14], .23)
-      draw(faceTile(id, 0), [17, -9, 0, 20, 24, 23], .06)
-      draw(faceTile(id, 1), [17, -9, 17, 9, 7, 14], 0)
+      const box = blockBox(id)
+      const height = Math.max(3, (box?.[1][1] ?? 1) * 20)
+      const top = 14 + (20 - height) * .45
+      draw(faceTile(id, 0), [17, 9, 0, height, 7, top], .23)
+      draw(faceTile(id, 0), [17, -9, 0, height, 24, top + 9], .06)
+      draw(faceTile(id, 1), [17, -9, 17, 9, 7, top], 0)
     }
     const url = image.toDataURL()
     icons.set(id, url)
@@ -120,7 +191,22 @@ export function makeIcons(atlas: HTMLCanvasElement) {
   }
 }
 
-function campfireIcon(context: CanvasRenderingContext2D) {
+function torchIcon(context: CanvasRenderingContext2D, color = '#ba7e48') {
+  context.translate(24, 27)
+  context.rotate(.42)
+  const fill = (x: number, y: number, width: number, height: number, color: string) => {
+    context.fillStyle = color
+    context.fillRect(x, y, width, height)
+  }
+  fill(-4, -8, 8, 23, '#704626')
+  fill(-3, -7, 4, 20, color)
+  fill(-6, -14, 12, 9, '#423333')
+  fill(-5, -21, 10, 10, '#e36728')
+  fill(-3, -27, 7, 14, '#ffa137')
+  fill(-2, -21, 5, 9, '#ffe39a')
+}
+
+function campfireIcon(context: CanvasRenderingContext2D, color = '#a97148') {
   context.lineCap = 'round'
   context.lineWidth = 6
   for (let index = 0; index < 8; index++) {
@@ -131,7 +217,7 @@ function campfireIcon(context: CanvasRenderingContext2D) {
     context.fill()
   }
   context.beginPath()
-  context.strokeStyle = '#a97148'
+  context.strokeStyle = color
   context.moveTo(15, 26)
   context.lineTo(31, 35)
   context.moveTo(18, 34)

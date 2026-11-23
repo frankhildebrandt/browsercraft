@@ -1,0 +1,187 @@
+import { biomes } from './biomes'
+import type { BiomeId, LegacyBiomeId } from './biomes'
+import { AlpineRelief } from './alpine-relief'
+import { BiomeVariation, REGIONAL_TERRAIN_HEIGHT } from './biome-variation'
+import { expansionProfile } from './expanded-biomes'
+import { expandedRelief } from './island-relief'
+import { Block } from './block-ids'
+import { HEIGHT } from './grid'
+import type { IslandShape } from './island-shape'
+import { hashAt, noise } from './noise'
+import { islandCoastHeight, WATERLINE } from './ocean'
+import { URBAN_CORE, urbanStructure, urbanSurface } from './urban-layout'
+
+const clamp = (value: number) => Math.min(1, Math.max(0, value))
+const smooth = (min: number, max: number, value: number) => {
+  const t = clamp((value - min) / (max - min))
+  return t * t * (3 - 2 * t)
+}
+
+export class BiomeLandscape {
+  private readonly landmark: [number, number]
+  private readonly alpine?: AlpineRelief
+  private readonly variation?: BiomeVariation
+  readonly expanded
+  private readonly volcanic
+  readonly terrainHeight: number
+
+  constructor(readonly id: BiomeId, private readonly seed: number, private readonly outline: IslandShape) {
+    this.landmark = outline.point(-.38, -.32)
+    this.expanded = expansionProfile(id)
+    this.volcanic = this.expanded?.lava || id === 'vulkan'
+    if (id === 'alpen') this.alpine = new AlpineRelief(seed, outline, this.landmark)
+    else this.variation = new BiomeVariation(id, seed, outline.scale, this.landmark)
+    this.terrainHeight = this.alpine ? HEIGHT - 32 : REGIONAL_TERRAIN_HEIGHT
+  }
+
+  get profile() { return biomes[this.id] }
+  get mountainRock() { return this.alpine ? Block.Granite : Block.Stone }
+
+  get spawnLook() {
+    if (!this.alpine) return
+    const [x, z] = this.alpine.landmark.map(Math.round)
+    const rise = this.surface(x, z) - this.surface(0, 0) - 2.6
+    return { yaw: Math.atan2(.5 - x, .5 - z), pitch: .66 * Math.atan2(rise, Math.hypot(x - .5, z - .5)) }
+  }
+
+  surface(x: number, z: number) {
+    const broad = noise(x / 58, z / 58, this.seed)
+    const hills = noise(x / 25, z / 25, this.seed + 2)
+    const detail = noise(x / 9, z / 9, this.seed + 3)
+    const distance = Math.hypot(x, z)
+    const clearing = this.id === 'urban' ? 1 - smooth(URBAN_CORE, URBAN_CORE + 10, distance) : 1 - smooth(5, 22, distance)
+    const start = this.id === 'urban' ? 38 : 36
+    const cliff = this.id === 'klippen' && (Math.abs(x) > 9 || z < 0) ? 1.54 : 1
+    const coast = this.outline.inlandDistance(x, z) * cliff
+    const landward = this.alpine ? coast + Math.max(0, coast - 10) * .65 : coast
+    const relief = this.relief(x, z, broad, hills, detail)
+    const natural = this.alpine?.height(x, z, relief, landward) ?? this.variation?.height(relief, x, z) ?? relief
+    const inland = natural * (1 - clearing) + start * clearing
+    if (this.volcanic && coast > 17) {
+      const rim = this.lavaRadius(x, z)
+      if (rim <= 1) return WATERLINE + 9
+      if (rim < 1.65) return Math.floor(Math.max(WATERLINE + 10 + (1.65 - rim) * 11, inland))
+    }
+    return Math.min(this.terrainHeight - 4, Math.floor(islandCoastHeight(landward, inland)))
+  }
+
+  private relief(x: number, z: number, broad: number, hills: number, detail: number) {
+    const ridge = 1 - Math.abs(2 * hills - 1)
+    const hill = Math.max(0, 1 - this.radius(x, z, 64))
+    if (this.expanded) {
+      return expandedRelief(this.expanded.relief, x - this.landmark[0], z - this.landmark[1], broad, hills, detail)
+    }
+    switch (this.id as LegacyBiomeId) {
+      case 'mediterran': return 31 + broad * 10 + hills * 12 + detail * 4 + hill * 15
+      case 'sumpf': return 26 + broad * 6 + hills * 5 + detail * 2 - 3 * (1 - smooth(.22, .48, hills))
+      case 'wueste': {
+        const dune = .5 + .5 * Math.sin(x * .106 + z * .061 + hills * 4 + broad * 2)
+        return 31 + broad * 9 + dune ** 2 * (5 + hills * 14) + detail * 2
+      }
+      case 'steppe': return 32 + broad * 10 + hills * 5 + detail * 1.8 + hill * 5
+      case 'vulkan': {
+        const radius = this.radius(x, z, 31) + (detail - .5) * .21
+        const rim = Math.exp(-((radius - .8) ** 2) / .12)
+        return 33 + broad * 8 + hills * 4 + rim * (33 + detail * 9) - (1 - smooth(.28, .72, radius)) * 3
+      }
+      case 'urban': return 34 + broad * 8 + detail * 2
+      case 'regenwald': return 30 + broad * 11 + hills * 16 + detail * 5 + hill * 16 - 8 * (1 - smooth(.19, .41, broad))
+      case 'nadelwald': return 32 + broad * 11 + hills * 13 + detail * 4 + hill * 13
+      case 'schlamm': return 29 + broad * 7 + hills * 4 + ridge * 3 - 6 * (1 - smooth(.05, .25, ridge))
+      case 'winterlande': {
+        const pond = smooth(.2, .63, this.radius(x, z, 21))
+        return 25 + (broad * 11 + hills * 9 + detail * 2 + hill * 11) * pond
+      }
+      case 'alpen': return 32 + 10 * broad + ridge ** 3 * 8
+      case 'klippen': return 46 + broad * 10 + hills * 4 + detail * 3 + hill * 9
+      case 'suedsee': return 31 + broad * 5 + hills * 4 + detail * 2 - 8 * (1 - smooth(.24, .72, this.radius(x, z, 33)))
+    }
+  }
+
+  layer(x: number, z: number, height: number): [top: number, fill: number] {
+    const [ground, fill, coast] = this.profile.terrain
+    const distance = this.outline.inlandDistance(x, z)
+    const detail = noise(x / 14, z / 14, this.seed + 41)
+    if (this.volcanic && distance > 17 && this.lavaRadius(x, z) <= 1) return [Block.Lava, Block.Obsidian]
+    if (distance < -10) return [Block.Sand, Block.Sand]
+    if (height <= WATERLINE + 2 && (distance < 18 || height <= WATERLINE)) {
+      if (this.id === 'suedsee' && height >= WATERLINE - 9 && height < WATERLINE - 1 && detail > .53) return [Block.Coral, Block.Sand]
+      return [coast, fill]
+    }
+    if (this.expanded) {
+      const crest = this.expanded.frozen ? height > 62 || detail > .78 : detail > .58 || (height > 55 && detail > .45)
+      return [crest ? this.expanded.accent : ground, fill]
+    }
+    switch (this.id as LegacyBiomeId) {
+      case 'mediterran':
+        return [height > 47 || detail > .67 ? Block.Limestone : detail < .34 ? Block.Terracotta : ground, fill]
+      case 'sumpf':
+        return [height <= WATERLINE + 4 && detail < .54 ? Block.Mud : ground, fill]
+      case 'wueste':
+        if (Math.hypot(x - 1, z - 9) < 6) return [Block.Meadow, Block.Earth]
+        return [height > 49 && detail > .56 ? Block.Sandstone : ground, fill]
+      case 'steppe':
+        return [detail < .37 ? Block.RedClay : ground, fill]
+      case 'vulkan': {
+        const radius = this.radius(x, z, 31)
+        if (radius < .42 && detail > .39) return [Block.Emberstone, Block.Basalt]
+        return [height > 51 || detail > .57 ? Block.Basalt : ground, fill]
+      }
+      case 'urban':
+        return [Math.hypot(x, z) <= URBAN_CORE ? urbanSurface(x, z) : Block.Meadow, fill]
+      case 'regenwald':
+        return [detail < .36 ? Block.Meadow : ground, fill]
+      case 'nadelwald':
+        return [height > 54 ? Block.Stone : detail < .36 ? Block.Meadow : ground, fill]
+      case 'schlamm':
+        return [detail > .65 ? Block.Silt : ground, fill]
+      case 'winterlande':
+        return [ground, fill]
+      case 'alpen': {
+        const alpine = this.alpine!
+        const snowline = alpine.snowline + detail * 28
+        const top = alpine.glacier(x, z, height) ? Block.Ice : height >= snowline ? Block.Snow :
+          height > alpine.treeline - 7 ? Block.Granite : ground
+        return [top, fill]
+      }
+      case 'klippen':
+        return [height <= 36 || detail > .72 ? Block.Shale : ground, fill]
+      case 'suedsee':
+        return [height > 38 && detail > .56 ? Block.Meadow : ground, fill]
+    }
+  }
+
+  frozen(x: number, z: number, surface: number) {
+    return (this.id === 'winterlande' || this.expanded?.frozen) && surface < WATERLINE && this.outline.inlandDistance(x, z) > 17
+  }
+
+  treeChance(x: number, z: number, height: number, forest: number) {
+    const treeline = this.alpine?.treeline ?? 81
+    if (height <= WATERLINE || height > treeline) return 0
+    if (this.volcanic && this.lavaRadius(x, z) < 1.65) return 0
+    if (this.id === 'urban' && Math.hypot(x, z) <= URBAN_CORE) return 0
+    if (this.id === 'wueste' && Math.hypot(x - 1, z - 9) > 7) return 0
+    if (this.id === 'vulkan' && this.radius(x, z, 31) < 1.24) return 0
+    return this.profile.density * (.32 + forest * .95) * (this.variation?.treeCover(x, z) ?? 1)
+  }
+
+  decoration(x: number, z: number, height: number, top: number): readonly number[] {
+    if (height <= WATERLINE || Math.hypot(x, z) < 8) return []
+    if (this.id === 'urban' && height >= 35) return urbanStructure(x, z, this.seed)
+    const choice = hashAt(x, 182, z, this.seed)
+    if (this.id === 'wueste' && top === Block.DuneSand && choice < .012) {
+      return Array(2 + Math.floor(hashAt(x, 11, z, this.seed) * 4)).fill(Block.Cactus)
+    }
+    if (this.id === 'sumpf' && top === Block.Mud && choice < .14) return [Block.Reeds]
+    if (this.id === 'regenwald' && top === Block.JungleSoil && choice < .027) return [Block.Bamboo, Block.Bamboo, Block.Bamboo]
+    return []
+  }
+
+  private radius(x: number, z: number, scale: number) {
+    return Math.hypot(x - this.landmark[0], z - this.landmark[1]) / scale
+  }
+
+  private lavaRadius(x: number, z: number) {
+    return this.radius(x, z, this.id === 'basaltwueste' ? 13 : 9) + (noise(x / 13, z / 13, this.seed + 37) - .5) * .36
+  }
+}

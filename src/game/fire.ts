@@ -1,5 +1,7 @@
-import { Block, blocks } from '../world/blocks'
-import { HEIGHT, UNKNOWN, WIDTH, cellCoordinates, cellIndex, inBounds } from '../world/grid'
+import { isCampfire, isChest, blocks } from '../blocks/catalog'
+import { Block } from '../world/block-ids'
+import { doorAt, removeDoor } from '../world/doors'
+import { UNKNOWN, cellCoordinates, cellIndex, validCellIndex } from '../world/grid'
 import type { Vec3 } from '../world/grid'
 import type { World } from '../world/world'
 
@@ -9,9 +11,9 @@ const MAX_ACTIVE = 256
 const NEIGHBORS: readonly Vec3[] = [[1, 0, 0], [-1, 0, 0], [0, 0, 1], [0, 0, -1], [0, 1, 0], [0, -1, 0]]
 
 export type FireRecord = [cell: number, block: number, remaining: number]
-export interface FireSource { cell: Vec3; campfire: boolean }
+export interface FireSource { cell: Vec3; kind: 'campfire' | 'burning' | 'torch' | 'glow'; height?: number }
 
-export function validFires(value: unknown): value is FireRecord[] {
+export function validFires(value: unknown, width?: number): value is FireRecord[] {
   if (!Array.isArray(value) || value.length > MAX_ACTIVE) return false
   const seen = new Set<number>()
   for (const entry of value) {
@@ -19,7 +21,7 @@ export function validFires(value: unknown): value is FireRecord[] {
     const [cell, block, remaining] = entry
     if (![cell, block, remaining].every(Number.isInteger)) return false
     const fuel = blocks[block]?.burnTicks
-    if (cell < WIDTH ** 2 || cell >= WIDTH ** 2 * HEIGHT || seen.has(cell) || fuel === undefined) return false
+    if (!validCellIndex(cell, width) || seen.has(cell) || fuel === undefined) return false
     if (fuel === 0 ? remaining !== 0 : remaining <= 0 || remaining > fuel) return false
     seen.add(cell)
   }
@@ -29,24 +31,29 @@ export function validFires(value: unknown): value is FireRecord[] {
 export class Fires {
   private readonly burning = new Map<number, FireRecord>()
   private elapsed = 0
+  private lightChanges = 0
 
   constructor(private readonly world: World, saved: FireRecord[] = []) {
     this.replace(saved)
   }
 
+  get lightRevision() { return this.lightChanges }
+
   replace(records: FireRecord[]) {
     this.burning.clear()
     for (const record of records) this.burning.set(record[0], [...record])
+    this.lightChanges++
   }
 
   has(cell: Vec3) {
-    return inBounds(...cell) && this.burning.has(cellIndex(...cell))
+    return this.world.inBounds(...cell) && this.burning.has(cellIndex(...cell))
   }
 
   ignitionReason(cell: Vec3): string {
-    if (!inBounds(...cell) || blocks[this.world.baseAt(...cell)]?.burnTicks === undefined) {
+    if (!this.world.inBounds(...cell) || blocks[this.world.baseAt(...cell)]?.burnTicks === undefined) {
       return 'Nur Holz, Laub und Lagerfeuer lassen sich anzünden.'
     }
+    if (isChest(this.world.baseAt(...cell)) && this.world.chests.hasItems(cell)) return 'Leere die Kiste zuerst.'
     if (this.has(cell)) return 'Das brennt bereits.'
     if (this.wet(cell)) return 'Das ist zu nass zum Anzünden.'
     if (this.burning.size >= MAX_ACTIVE) return 'Es brennen bereits zu viele Feuer.'
@@ -58,11 +65,18 @@ export class Fires {
     const index = cellIndex(...cell)
     const block = this.world.baseAt(...cell)
     this.burning.set(index, [index, block, blocks[block].burnTicks!])
+    this.lightChanges++
     return true
   }
 
   extinguish(cell: Vec3): boolean {
-    return inBounds(...cell) && this.burning.delete(cellIndex(...cell))
+    return this.world.inBounds(...cell) && this.forget(cellIndex(...cell))
+  }
+
+  private forget(index: number) {
+    if (!this.burning.delete(index)) return false
+    this.lightChanges++
+    return true
   }
 
   relocate(from: Vec3, to: Vec3): boolean {
@@ -72,6 +86,7 @@ export class Fires {
     this.burning.delete(address)
     const destination = cellIndex(...to)
     this.burning.set(destination, [destination, record[1], record[2]])
+    this.lightChanges++
     return true
   }
 
@@ -90,12 +105,19 @@ export class Fires {
         const cell = cellCoordinates(index)
         const current = this.world.baseAt(...cell)
         if (current === UNKNOWN) continue
-        if (current !== block || this.wet(cell)) changed = this.burning.delete(index) || changed
-        else if (block !== Block.Campfire) {
+        if (current !== block || this.wet(cell)) changed = this.forget(index) || changed
+        else if (!isCampfire(block)) {
           record[2]--
           if (record[2] === 0) {
-            this.world.set(...cell, Block.Air)
-            this.burning.delete(index)
+            if (isChest(block) && this.world.chests.hasItems(cell)) {
+              this.forget(index)
+              changed = true
+              continue
+            }
+            const door = doorAt(cell, this.world.read)
+            if (door?.paired) this.extinguish(door.other)
+            removeDoor(this.world, cell)
+            this.forget(index)
             changed = true
           } else if (blocks[block].burnTicks! - record[2] >= SPREAD_TICKS) {
             for (const [dx, dy, dz] of NEIGHBORS) {
@@ -108,16 +130,19 @@ export class Fires {
     return changed
   }
 
-  sources([x, y, z]: Vec3, radius: number): FireSource[] {
-    const result: Array<FireSource & { distance: number }> = []
+  sources(): FireSource[] {
+    return [...this.world.loadedLightBlocks(), ...this.flames(false)]
+  }
+
+  /** Use the saved fire records for distant flames, including fires paused outside loaded chunks. */
+  *flames(includeUnloaded: boolean): IterableIterator<FireSource> {
     for (const [index, block] of this.burning.values()) {
       const cell = cellCoordinates(index)
-      const distance = (cell[0] + .5 - x) ** 2 + (cell[1] + .5 - y) ** 2 + (cell[2] + .5 - z) ** 2
-      if (distance <= radius ** 2 && this.world.baseAt(...cell) === block) {
-        result.push({ cell, campfire: block === Block.Campfire, distance })
+      const current = includeUnloaded ? this.world.knownBlockAt(...cell) : this.world.baseAt(...cell)
+      if (current === block || (includeUnloaded && current === UNKNOWN)) {
+        yield { cell, kind: isCampfire(block) ? 'campfire' : 'burning' }
       }
     }
-    return result.sort((a, b) => a.distance - b.distance)
   }
 
   snapshot(): FireRecord[] {

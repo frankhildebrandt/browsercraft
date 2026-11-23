@@ -1,7 +1,11 @@
+import type { WeatherFrame } from '../world/weather'
+import { WeatherAudio } from './weather-audio'
+
 export class Sound {
   private context?: AudioContext
   private master?: GainNode
   private noise?: AudioBuffer
+  private weatherAudio?: WeatherAudio
   private volume = .55
   private muted = false
 
@@ -28,6 +32,12 @@ export class Sound {
       }
       if (this.context.state !== 'running') void this.context.resume().catch(() => undefined)
     } catch { /* Audio is optional on constrained devices. */ }
+  }
+
+  weather(frame?: WeatherFrame, covered = false, world?: string) {
+    if (!this.context || !this.master || this.context.state !== 'running') return
+    if (frame) this.weatherAudio ??= new WeatherAudio(this.context, this.master)
+    this.weatherAudio?.sync(frame, covered, world)
   }
 
   play(kind: 'mine' | 'place' | 'ui' | 'fire') {

@@ -1,4 +1,7 @@
-import { BackSide, Color, Mesh, ShaderMaterial, SphereGeometry, Vector3 } from 'three'
+import { BackSide, Color, Mesh, ShaderMaterial, SphereGeometry, Vector2, Vector3 } from 'three'
+import { waterOptics } from './underwater'
+import type { UnderwaterView } from './underwater'
+import { skyEvents } from './sky-events'
 
 export function makeAtmosphere() {
   return {
@@ -7,6 +10,25 @@ export function makeAtmosphere() {
     sunDirection: { value: new Vector3() },
     daylight: { value: 1 },
     clock: { value: 0 },
+    cloudiness: { value: .06 },
+    stormFlash: { value: 0 },
+    weatherMist: { value: 0 },
+    localHaze: { value: 0 },
+    seaMist: { value: 0 },
+    mistColor: { value: new Color() },
+    airWind: { value: new Vector2() },
+    cloudDrift: { value: new Vector2() },
+    skyOrigin: { value: new Vector2() },
+    skyRotation: { value: new Vector2(1, 0) },
+    lightningHeading: { value: new Vector2(0, 1) },
+    rainfall: { value: 0 },
+    starLight: { value: 0 },
+    skyEffect: { value: 0 },
+    skyStrength: { value: 0 },
+    skyPriority: { value: 0 },
+    skyHeading: { value: new Vector2(0, -1) },
+    skyVariant: { value: .5 },
+    moonPhase: { value: .5 },
   }
 }
 
@@ -15,22 +37,47 @@ export const skyLight = `
   uniform vec3 horizon;
   uniform vec3 sunDirection;
   uniform float daylight;
+  uniform float cloudiness;
+  uniform float stormFlash;
+  uniform float weatherMist;
+  uniform float localHaze;
+  uniform vec2 skyRotation;
+
+  float mistAmount() {
+    return smoothstep(0.04, 0.75, weatherMist);
+  }
+
+  vec3 skyRay(vec3 ray) {
+    float c = skyRotation.x, s = skyRotation.y;
+    return vec3(c * ray.x - s * ray.z, ray.y, s * ray.x + c * ray.z);
+  }
 
   vec3 skyRadiance(vec3 ray) {
     float height = max(ray.y, 0.0);
     float facing = max(dot(ray, sunDirection), 0.0);
     float sunAboveHorizon = smoothstep(-0.09, 0.18, sunDirection.y);
     vec3 air = mix(horizon, topColor, pow(height, 0.46));
-    air += vec3(0.44, 0.23, 0.09) * pow(facing, 9.0) * sunAboveHorizon;
-    air += vec3(1.0, 0.71, 0.41) * pow(facing, 65.0) * sunAboveHorizon * 0.27;
-    return air;
+    float light = 1.0 - 0.86 * cloudiness;
+    air += vec3(0.44, 0.23, 0.09) * pow(facing, 9.0) * sunAboveHorizon * light;
+    air += vec3(1.0, 0.71, 0.41) * pow(facing, 65.0) * sunAboveHorizon * 0.27 * light;
+    return air + vec3(0.18, 0.23, 0.33) * stormFlash;
   }
 `
 
 const skyFragment = `
   ${skyLight}
-  uniform float clock;
+  ${waterOptics}
   uniform bool detailed;
+  uniform bool isUnderwater;
+  uniform float seaMist;
+  uniform float eyeWaterDepth;
+  uniform vec3 underwaterHaze;
+  uniform vec3 mistColor;
+  uniform vec2 cloudDrift;
+  uniform vec2 skyOrigin;
+  uniform vec2 lightningHeading;
+  uniform float starLight;
+  uniform float clock;
   varying vec3 vDirection;
 
   float hash(vec2 p) {
@@ -52,41 +99,100 @@ const skyFragment = `
       + noise(swirl * swirl * p - 3.4) * 0.12 + noise(p * 7.93) * 0.06;
   }
 
-  void main() {
-    vec3 ray = normalize(vDirection);
+  float lightning(vec3 ray) {
+    float side = ray.x * lightningHeading.y - ray.z * lightningHeading.x;
+    float forward = dot(ray.xz, lightningHeading);
+    float high = ray.y;
+    float path = (noise(vec2(high * 67.0, 6.2)) - 0.5) * 0.043 + sin(high * 37.0) * 0.011;
+    float end = smoothstep(0.015, 0.08, high) * (1.0 - smoothstep(0.36, 0.48, high));
+    float antialias = fwidth(side) * 1.3;
+    float core = 1.0 - smoothstep(0.001, max(0.002, antialias), abs(side - path));
+    float branch = abs(side - path - (0.27 - high) * 0.28);
+    float fork = (1.0 - smoothstep(0.0006, max(0.002, antialias), branch)) *
+      smoothstep(0.1, 0.16, high) * (1.0 - smoothstep(0.25, 0.27, high));
+    return (core + fork * 0.37) * end * smoothstep(0.65, 0.8, forward);
+  }
+
+  float stars(vec2 point, float threshold) {
+    float value = hash(floor(point));
+    vec2 offset = vec2(hash(floor(point) + 17.5), hash(floor(point) - 41.0)) * 0.5 + 0.25;
+    float radius = length(fract(point) - offset);
+    return smoothstep(threshold, 1.0, value) * (1.0 - smoothstep(0.012, 0.19, radius));
+  }
+
+  ${skyEvents}
+
+  vec3 skyColor(vec3 ray) {
     float height = max(ray.y, 0.0);
     vec3 color = skyRadiance(ray);
     float facing = dot(ray, sunDirection);
     float sunDisk = smoothstep(0.99956, 0.99970, facing) * smoothstep(-0.04, 0.04, sunDirection.y);
-    color += vec3(5.8, 4.15, 2.52) * sunDisk;
-    float moonDisk = smoothstep(0.99970, 0.99980, dot(ray, -sunDirection)) * (1.0 - daylight);
-    color += vec3(0.52, 0.66, 0.86) * moonDisk;
+    float openSky = max(skyPriority * 0.91, 1.0 - smoothstep(0.3, 0.88, cloudiness));
+    color += vec3(5.8, 4.15, 2.52) * sunDisk * openSky;
+    if (daylight < 0.99) color += moonLight(ray, openSky);
 
-    vec2 stars = ray.xz / (1.0 + abs(ray.y)) * 258.0;
-    float star = smoothstep(0.987, 1.0, hash(floor(stars))) *
-      (1.0 - smoothstep(0.01, 0.23, length(fract(stars) - 0.5)));
-    color += vec3(0.45, 0.59, 0.78) * star * (1.0 - daylight) * smoothstep(0.05, 0.41, height);
+    vec2 point = ray.xz / (1.0 + abs(ray.y));
+    if (starLight > 0.01) {
+      float bright = stars(point * 164.0, 0.984);
+      float dim = stars(point * 319.0 + 43.7, 0.953) * 0.36;
+      color += vec3(1.0, 1.05, 1.21) * (bright + dim) * starLight * smoothstep(0.018, 0.25, height);
+    }
+    if (skyStrength > 0.01) color += nightEvent(ray, point) * skyStrength * smoothstep(0.015, 0.12, height);
 
     if (ray.y > 0.015) {
-      vec2 drift = vec2(clock * 0.010, -clock * 0.004);
-      vec2 p = ray.xz * 1.8 / (height + 0.09) + cameraPosition.xz * 0.022 + drift + vec2(2.5, 5.7);
+      vec2 p = ray.xz * 1.8 / (height + 0.09) + skyOrigin * 0.022 - cloudDrift + vec2(2.5, 5.7);
       float density = cloudShape(p);
-      float cloud = smoothstep(0.49, 0.69, density) * smoothstep(0.015, 0.17, height);
+      float threshold = mix(0.76, 0.25, cloudiness);
+      float cloud = smoothstep(threshold, threshold + 0.19, density) * smoothstep(0.015, 0.17, height);
       if (cloud > 0.01) {
         float lighting = detailed ? clamp(0.6 + (density - cloudShape(p + sunDirection.xz * 0.24)) * 3.8, 0.0, 1.0) : 0.7;
         vec3 rim = mix(vec3(0.64, 0.76, 0.89), vec3(1.13, 0.88, 0.65), pow(max(facing, 0.0), 6.0));
         vec3 litCloud = mix(vec3(0.33, 0.43, 0.55), rim, lighting);
         vec3 darkCloud = vec3(0.038, 0.058, 0.085) * (0.7 + 0.3 * lighting);
-        color = mix(color, mix(darkCloud, litCloud, daylight), cloud * 0.94);
+        litCloud *= mix(1.0, 0.42, cloudiness * cloudiness);
+        vec3 flash = vec3(0.21, 0.28, 0.40) * stormFlash;
+        color = mix(color, mix(darkCloud, litCloud, daylight) + flash, cloud * (0.94 - skyPriority * 0.71));
       }
     }
-    gl_FragColor = vec4(color, 1.0);
+    if (stormFlash > 0.04) color += vec3(0.76, 0.91, 1.22) * lightning(ray) * stormFlash * 2.5;
+    return color;
+  }
+
+  vec3 skyMist(vec3 color, vec3 ray, vec3 tint) {
+    float zenith = smoothstep(0.015, 0.65, ray.y);
+    float overhead = mix(0.50, 0.90, smoothstep(0.43, 0.92, weatherMist));
+    vec3 mist = linearToOutputTexel(vec4(mistColor * tint, 1.0)).rgb;
+    float haze = max(mistAmount() * mix(1.0, overhead, zenith), localHaze * (1.0 - smoothstep(0.0, 0.19, ray.y)));
+    return mix(color, mist, max(haze, seaMist));
+  }
+
+  void main() {
+    vec3 ray = normalize(vDirection);
+    if (isUnderwater) {
+      float travel = eyeWaterDepth / max(ray.y, 0.001);
+      float index = waterLens(eyeWaterDepth);
+      float visibility = airWindow(ray.y, index) * (1.0 - smoothstep(10.0, 22.0, travel));
+      vec4 haze = linearToOutputTexel(vec4(underwaterHaze, 1.0));
+      if (visibility <= 0.0) {
+        gl_FragColor = haze;
+        return;
+      }
+      vec3 airRay = refract(ray, vec3(0.0, -1.0, 0.0), index);
+      gl_FragColor = vec4(skyColor(skyRay(airRay)) * vec3(0.61, 0.83, 0.94), 1.0);
+      #include <tonemapping_fragment>
+      #include <colorspace_fragment>
+      gl_FragColor.rgb = skyMist(gl_FragColor.rgb, airRay, vec3(0.61, 0.83, 0.94));
+      gl_FragColor = mix(haze, gl_FragColor, visibility);
+      return;
+    }
+    gl_FragColor = vec4(skyColor(skyRay(ray)), 1.0);
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
+    gl_FragColor.rgb = skyMist(gl_FragColor.rgb, ray, vec3(1.0));
   }
 `
 
-export function makeSky(atmosphere: ReturnType<typeof makeAtmosphere>) {
+export function makeSky(atmosphere: ReturnType<typeof makeAtmosphere>, water: UnderwaterView) {
   const material = new ShaderMaterial({
     name: 'Würfelwild atmosphere',
     vertexShader: `
@@ -97,7 +203,8 @@ export function makeSky(atmosphere: ReturnType<typeof makeAtmosphere>) {
       }
     `,
     fragmentShader: skyFragment, side: BackSide, depthWrite: false, depthTest: false,
-    uniforms: { ...atmosphere, detailed: { value: true } },
+    uniforms: { ...atmosphere, detailed: { value: true }, isUnderwater: water.active, eyeWaterDepth: water.depth,
+      underwaterHaze: { value: water.haze } },
   })
   const sky = new Mesh(new SphereGeometry(145, 24, 16), material)
   sky.frustumCulled = false

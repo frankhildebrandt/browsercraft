@@ -5,6 +5,7 @@ import { Session } from '../src/game/session'
 import { Block, Item } from '../src/world/blocks'
 import { AREA, HEIGHT, chunkOf, columnIndex, localOf } from '../src/world/grid'
 import type { Vec3 } from '../src/world/grid'
+import { foodForBiome } from '../src/world/foods'
 
 function setUp(mode: 'free' | 'collect') {
   const session = new Session('interactions', 'Interaction world', 'Seed', mode)
@@ -12,7 +13,7 @@ function setUp(mode: 'free' | 'collect') {
   const notices: string[] = []
   const effects: Array<{ cell: Vec3; id: number; placed: boolean }> = []
   const interaction = new InteractionSystem(session, {
-    notice: message => notices.push(message), useBench: cell => { session.bench = cell },
+    notice: message => notices.push(message), useStation: cell => { session.station = cell },
     changed: (cell, _face, id, placed) => effects.push({ cell, id, placed }),
     fireChanged: () => {},
   })
@@ -42,6 +43,24 @@ test('a full inventory leaves the block and quantities unchanged', () => {
   expect(notices).toEqual(['Inventar voll. Der Block bleibt erhalten.'])
 })
 
+test('forage can be harvested by hand, stacks, and stays intact when the inventory is full', () => {
+  const food = foodForBiome.get('mediterran')!
+  const { session, notices, interaction, set, action } = setUp('collect')
+  set(0, 26, 0, food.block)
+  session.inventory.slots.fill({ id: Block.Sand, count: STACK_LIMIT })
+  action('mine', 30)
+  expect(session.world.read(0, 26, 0)).toBe(food.block)
+  expect(session.inventory.count(food.item)).toBe(0)
+  expect(notices).toContain('Inventar voll. Der Block bleibt erhalten.')
+
+  session.inventory.slots[0] = { id: food.item, count: 2 }
+  interaction.reset()
+  action('mine', 30)
+  expect(session.world.read(0, 26, 0)).toBe(Block.Air)
+  expect(session.inventory.slots[0]).toEqual({ id: food.item, count: 3 })
+  expect(notices).toContain('Oliven eingesammelt.')
+})
+
 test('seam placement updates the neighboring world cell and protects the player body', () => {
   const { session, set, action, notices, effects, interaction } = setUp('free')
   session.select(1)
@@ -57,19 +76,50 @@ test('seam placement updates the neighboring world cell and protects the player 
   expect(session.world.read(-1, 26, 0)).toBe(Block.Air)
 })
 
+test('slabs placed on a side use the hit height and can be joined and recovered in collect mode', () => {
+  const { session, interaction, set, action, notices } = setUp('collect')
+  set(1, 26, 0, Block.Stone)
+  session.inventory.add(Block.OakHalf, 2)
+  action('place')
+  expect(session.world.read(0, 26, 0)).toBe(Block.OakHalf + 1)
+  expect(session.inventory.count(Block.OakHalf)).toBe(1)
+
+  session.player.teleport({ position: [.5, 23.5, .5], yaw: 0, pitch: 1.4 })
+  interaction.reset()
+  interaction.aim()
+  expect(interaction.preview).toEqual({ cell: [0, 26, 0], block: Block.OakHalf + 2, allowed: true })
+  action('place')
+  expect(session.world.read(0, 26, 0)).toBe(Block.OakHalf + 2)
+  expect(session.inventory.count(Block.OakHalf)).toBe(0)
+
+  session.inventory.slots.fill({ id: Block.OakHalf, count: STACK_LIMIT })
+  session.inventory.slots[0] = { id: Block.OakHalf, count: STACK_LIMIT - 1 }
+  interaction.reset()
+  action('mine', 40)
+  expect(notices).toContain('Inventar voll. Der Block bleibt erhalten.')
+  expect(session.world.read(0, 26, 0)).toBe(Block.OakHalf + 2)
+  expect(session.inventory.slots[0]?.count).toBe(STACK_LIMIT - 1)
+
+  session.inventory.slots[0] = { id: Block.OakHalf, count: STACK_LIMIT - 2 }
+  interaction.reset()
+  action('mine', 40)
+  expect(session.world.read(0, 26, 0)).toBe(Block.Air)
+  expect(session.inventory.slots[0]?.count).toBe(STACK_LIMIT)
+})
+
 test('normal use checks a placed bench while forced placement consumes only the selected stack', () => {
   const { session, set, action, interaction } = setUp('collect')
   set(1, 26, 0, Block.Bench)
   session.inventory.add(Block.Boards, 2)
   action('place')
-  expect(session.hasBench).toBe(true)
+  expect(session.activeStation).toBe('bench')
   expect(session.inventory.count(Block.Boards)).toBe(2)
   interaction.reset()
   action('place', 1, true)
   expect(session.world.read(0, 26, 0)).toBe(Block.Boards)
   expect(session.inventory.count(Block.Boards)).toBe(1)
   session.player.pose.position[0] -= 10
-  expect(session.hasBench).toBe(false)
+  expect(session.activeStation).toBeUndefined()
 })
 
 test('tool choice and release reset the same mining target, and stone unlocks ore', () => {
@@ -89,6 +139,65 @@ test('tool choice and release reset the same mining target, and stone unlocks or
   action('mine', 23)
   expect(session.world.read(0, 26, 0)).toBe(Block.Air)
   expect(session.inventory.count(Item.Crystal)).toBe(1)
+})
+
+test('wood mines iron and copper while stone unlocks titanium and yields a diamond', () => {
+  const { session, set, action, notices, interaction } = setUp('collect')
+  session.inventory.add(Item.WoodPick, 1)
+  session.inventory.add(Item.StonePick, 1)
+  for (const id of [Block.IronOre, Block.CopperOre]) {
+    set(0, 26, 0, id)
+    interaction.reset()
+    action('mine', 90)
+    expect(session.world.read(0, 26, 0)).toBe(Block.Air)
+    expect(session.inventory.count(id)).toBe(1)
+  }
+  for (const [id, drop] of [[Block.TitaniumOre, Block.TitaniumOre], [Block.DiamondOre, Item.Diamond]]) {
+    set(0, 26, 0, id)
+    interaction.reset()
+    session.select(0)
+    action('mine', 1)
+    expect(notices.at(-1)).toBe('Benötigt Steinspitzhacke.')
+    expect(session.world.read(0, 26, 0)).toBe(id)
+    interaction.reset()
+    session.select(1)
+    action('mine', 90)
+    expect(session.world.read(0, 26, 0)).toBe(Block.Air)
+    expect(session.inventory.count(drop)).toBe(1)
+  }
+})
+
+test('metal picks mine the same rock faster than stone and keep their level requirements', () => {
+  const progress = [Item.StonePick, Item.CopperPick, Item.IronPick, Item.TitaniumPick].map(id => {
+    const { session, set, action, interaction } = setUp('collect')
+    set(0, 26, 0, Block.DiamondOre)
+    expect(session.inventory.add(id, 1)).toBe(true)
+    action('mine', 5)
+    return interaction.progress
+  })
+  expect(progress[0]).toBeGreaterThan(0)
+  expect(progress.every((value, index) => !index || value > progress[index - 1])).toBe(true)
+})
+
+test('lava remains in place, hurts survival players and can be removed in free building', () => {
+  const survival = setUp('collect')
+  const creative = setUp('free')
+  for (const { set, session } of [survival, creative]) {
+    set(0, 26, 0, Block.Lava)
+    session.world.gravity.wake(0, 26, 0)
+    session.world.gravity.advance(1)
+    expect(session.world.read(0, 26, 0)).toBe(Block.Lava)
+    session.player.teleport({ position: [-.08, 26.2, .5], yaw: 0, pitch: 0 })
+    expect(session.inLava).toBe(true)
+    session.stepHazards(1)
+    session.player.teleport({ position: [-1.5, 25, .5], yaw: -Math.PI / 2, pitch: 0 })
+  }
+  expect(survival.session.offshore.health).toBe(64)
+  expect(creative.session.offshore.health).toBe(100)
+  survival.action('mine')
+  creative.action('mine')
+  expect(survival.session.world.read(0, 26, 0)).toBe(Block.Lava)
+  expect(creative.session.world.read(0, 26, 0)).toBe(Block.Air)
 })
 
 test.each([

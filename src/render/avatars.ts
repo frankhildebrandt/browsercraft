@@ -3,8 +3,11 @@ import type { AnimationAction } from 'three'
 import type { GLTF } from 'three/addons/loaders/GLTFLoader.js'
 import type { Avatar, Motion, Peer } from '../multiplayer/protocol'
 import { loadModel } from './models'
+import { mediaUrl } from '../update/version'
+import { rowingHands } from './rowing-pose'
+import type { RowingPose } from './rowing-pose'
 
-export type AvatarFrame = Pick<Peer, 'avatar' | 'pose' | 'motion' | 'strike'>
+export type AvatarFrame = Pick<Peer, 'avatar' | 'pose' | 'strike'> & { motion: Motion | 'Row'; rowing?: RowingPose }
 
 interface Puppet {
   node: Group
@@ -12,12 +15,14 @@ interface Puppet {
   label?: Sprite
   target: Vector3
   yaw: number
-  motion: Motion
+  motion: AvatarFrame['motion']
   strike: number
   work: number
   mixer?: AnimationMixer
   clips?: Map<string, AnimationAction>
   current?: AnimationAction
+  rowing?: RowingPose
+  hands?: ReturnType<typeof rowingHands>
 }
 
 function nameplate(name: string) {
@@ -111,6 +116,7 @@ export class Avatars {
 
   private move(puppet: Puppet, frame: AvatarFrame) {
     puppet.motion = frame.motion
+    puppet.rowing = frame.rowing
     if (puppet.strike === frame.strike) return
     puppet.strike = frame.strike
     puppet.work = .43
@@ -125,7 +131,12 @@ export class Avatars {
       puppet.current = next
     }
     puppet.work = Math.max(0, puppet.work - dt)
+    if (next && puppet.rowing) {
+      next.setEffectiveTimeScale(0)
+      next.time = ((puppet.rowing.phase + .25) % 1) * next.getClip().duration
+    }
     puppet.mixer?.update(dt)
+    if (puppet.rowing) puppet.hands?.(puppet.rowing)
   }
 
   private create(frame: AvatarFrame, name?: string) {
@@ -140,13 +151,14 @@ export class Avatars {
     }
     let asset = this.models.get(frame.avatar)
     if (!asset) {
-      asset = loadModel(`${import.meta.env.BASE_URL}characters/${frame.avatar}.glb`)
+      asset = loadModel(mediaUrl(`characters/${frame.avatar}.glb`))
       this.models.set(frame.avatar, asset)
     }
     void asset.then(({ scene, animations }) => {
       if (node.parent !== this.object) return
       const model = scene.clone(true)
       node.add(model)
+      puppet.hands = rowingHands(model)
       const mixer = new AnimationMixer(model)
       puppet.mixer = mixer
       puppet.clips = new Map(animations.map(clip => {

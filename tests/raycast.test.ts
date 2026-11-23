@@ -5,7 +5,7 @@ import { UNKNOWN } from '../src/world/grid'
 
 test('a negative-coordinate hit resolves the entry face and placement cell', () => {
   expect(raycast([.5, 2.5, -.5], [-1, 0, 0], x => x === -2 ? Block.Stone : Block.Air)).toEqual({
-    block: Block.Stone, cell: [-2, 2, -1], face: [1, 0, 0], adjacent: [-1, 2, -1], distance: 1.5,
+    block: Block.Stone, cell: [-2, 2, -1], face: [1, 0, 0], adjacent: [-1, 2, -1], distance: 1.5, height: .5,
   })
 })
 

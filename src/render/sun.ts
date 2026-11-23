@@ -50,14 +50,14 @@ export class SkyLighting {
   invalidate() { this.dirty = true }
 
   /** Fit the shadow volume around the player and snap it to the light-space texel grid. */
-  update(camera: PerspectiveCamera, direction: Vector3, daylight: number, now: number) {
+  update(camera: PerspectiveCamera, direction: Vector3, daylight: number, now: number, cloud: number, flash: number) {
     const sunHeight = Math.max(0, direction.y)
-    this.sun.intensity = .075 + Math.pow(sunHeight, .75) * 2.88
+    this.sun.intensity = .075 + Math.pow(sunHeight, .75) * 2.88 * (1 - cloud * .83) + flash * 1.45
     this.sun.color.copy(this.eveningSun).lerp(this.daylightSun, Math.min(1, sunHeight * 2.7))
     if (direction.y < 0) this.sun.color.set(0x9bb7ff)
     this.ambient.color.copy(this.nightSky).lerp(this.daylightSky, daylight)
     this.ambient.groundColor.copy(this.nightGround).lerp(this.daylightGround, daylight)
-    this.ambient.intensity = .72 + daylight * .88
+    this.ambient.intensity = .72 + daylight * (.88 - cloud * .4) + flash * .52
 
     camera.getWorldDirection(this.ahead)
     const focus = this.sun.target.position.copy(camera.position)

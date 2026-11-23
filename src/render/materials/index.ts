@@ -5,10 +5,23 @@ import { paint } from './surface'
 import type { Surface } from './surface'
 import { bark, lantern, planks, rings } from './wood'
 import { noise, tint } from './pattern'
+import { biomeSurfaces } from './biome-surfaces'
+import { forageSurfaces } from './forage-surfaces'
+import { geologySurfaces } from './geology-surfaces'
+import { furnaceSurface } from './furnace'
+import { constructionSurfaces } from './construction'
+import { decorationSurfaces } from './decorations'
+import { woodenSurfaces } from './wooden-surfaces'
 
 export function makeSurfaces(): Record<number, Surface> {
   const grass = meadow()
   return {
+    ...biomeSurfaces(),
+    ...forageSurfaces(),
+    ...geologySurfaces(),
+    ...constructionSurfaces(),
+    ...decorationSurfaces(),
+    ...woodenSurfaces(),
     [Tile.Meadow]: grass,
     [Tile.Turf]: turf(grass),
     [Tile.Earth]: paint(soil),
@@ -23,7 +36,9 @@ export function makeSurfaces(): Record<number, Surface> {
     [Tile.Bench]: paint((u, v) => planks(u, v, 'bench')),
     [Tile.BenchTop]: paint((u, v) => planks(u, v, 'benchTop')),
     [Tile.Ore]: paint((u, v) => rock(u, v, 'ore')),
-    [Tile.Glow]: paint(lantern),
+    [Tile.FurnaceSide]: paint((u, v) => furnaceSurface(u, v)),
+    [Tile.FurnaceTop]: paint((u, v) => furnaceSurface(u, v, true)),
+    [Tile.Glow]: paint((u, v) => lantern(u, v)),
     [Tile.Bedrock]: paint((u, v) => rock(u, v, 'bedrock')),
     [Tile.Water]: paint((u, v) => ({
       color: tint([33, 98, 138], [108, 192, 213], noise(u, v, 7, 401)), height: .5, roughness: .25,

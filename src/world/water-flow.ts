@@ -1,6 +1,5 @@
-import { Block } from './blocks'
-import { dockVoxel } from './dock'
-import { cellCoordinates, cellIndex, inBounds } from './grid'
+import { Block } from './block-ids'
+import { HEIGHT, MIN_Y, cellCoordinates, cellIndex, compareCells } from './grid'
 import type { Vec3 } from './grid'
 import { CARDINALS, FALLING_WATER, WATER_STRENGTH, flowingWater, waterStrength } from './water-level'
 import type { World } from './world'
@@ -45,7 +44,7 @@ export class WaterFlow {
       if (ready.length >= WORK_LIMIT) break
       ready.push(index)
     }
-    ready.sort((a, b) => a - b)
+    ready.sort(compareCells)
     for (const index of ready) {
       this.pending.delete(index)
       this.move(index)
@@ -89,7 +88,7 @@ export class WaterFlow {
         for (const [dx, dy, dz] of NEIGHBORS) {
           if (visited.size >= PRESSURE_LIMIT) break
           const nx = px + dx, ny = py + dy, nz = pz + dz
-          if (!inBounds(nx, ny, nz) || !this.full(nx, ny, nz)) continue
+          if (!this.world.inBounds(nx, ny, nz) || !this.full(nx, ny, nz)) continue
           const neighbor = cellIndex(nx, ny, nz)
           if (visited.has(neighbor)) continue
           visited.add(neighbor)
@@ -147,6 +146,7 @@ export class WaterFlow {
 
   /** Find enough connected capacity before committing a block in a wet cell. */
   makeRoom(cell: Vec3, volume: number): Displacement[] | null {
+    const required = volume
     const queue = [cell]
     const seen = new Set([cellIndex(...cell)])
     const edits: Displacement[] = []
@@ -168,15 +168,39 @@ export class WaterFlow {
         queue.push(next)
       }
     }
+    const shafts = new Set<string>()
+    // The local flood search is intentionally short. An open, deep water column can reach capacity above it.
+    for (const [x, y, z] of queue) {
+      const key = `${x},${z}`
+      if (shafts.has(key)) continue
+      if (shafts.size === 16) break
+      shafts.add(key)
+      const displaced = this.displaceUp(x, y, z, required)
+      if (displaced) return displaced
+    }
+    return null
+  }
+
+  private displaceUp(x: number, y: number, z: number, volume: number): Displacement[] | null {
+    const edits: Displacement[] = []
+    for (let top = y + 1; top < HEIGHT && this.passable(x, top, z); top++) {
+      const depth = waterStrength(this.world.voxelAt(x, top, z))
+      const transfer = Math.min(WATER_STRENGTH - depth, volume)
+      if (!transfer) continue
+      edits.push({ cell: [x, top, z], level: flowingWater(depth + transfer) })
+      volume -= transfer
+      if (!volume) return edits
+    }
     return null
   }
 
   private amount(x: number, y: number, z: number) {
-    return this.amounts.get(cellIndex(x, y, z)) ?? waterStrength(this.world.voxelAt(x, y, z))
+    const changed = this.world.inBounds(x, y, z) ? this.amounts.get(cellIndex(x, y, z)) : undefined
+    return changed ?? waterStrength(this.world.voxelAt(x, y, z))
   }
 
   private passable(x: number, y: number, z: number) {
-    if (y <= 0 || !inBounds(x, y, z) || dockVoxel(x, y, z) !== undefined) return false
+    if (y <= MIN_Y || !this.world.inBounds(x, y, z) || this.world.dock.voxel(x, y, z) !== undefined) return false
     const id = this.world.baseAt(x, y, z)
     return id === Block.Air || id === Block.Water
   }

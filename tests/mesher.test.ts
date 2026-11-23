@@ -68,6 +68,6 @@ test('a free-standing campfire produces a model position without a full terrain 
   data[columnIndex(15, 21, 6)] = Block.Campfire
   const [section] = meshColumn(data, [])
   expect(section.y).toBe(16)
-  expect(section.campfires).toEqual(new Uint8Array([15, 5, 6]))
+  expect(section.campfires).toEqual(new Uint8Array([15, 5, 6, 0]))
   expect(section.land).toBeUndefined()
 })

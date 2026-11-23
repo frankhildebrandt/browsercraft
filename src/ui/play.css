@@ -1,13 +1,29 @@
 .pause-panel, .loading-panel, .error-panel { display: grid; gap: .9rem; }
-.loading-panel { width: min(100%, 385px); text-align: center; justify-items: center; }
-.loading-panel .crest { animation: finding 1.6s alternate infinite ease-in-out; }
-@keyframes finding { from { transform: translateY(0); } to { transform: translateY(-7px); } }
+#loading { background: radial-gradient(ellipse at 50% 34%, #283f47, #12252c 82%); }
+.loading-panel { width: min(100%, 30rem); text-align: center; justify-items: center; }
+.loading-panel .boot-progress { margin: 0; }
 .resume-actions > .primary { min-width: 9rem; }
 .settings { display: grid; grid-template-columns: 1fr 1fr; gap: .65rem 1rem; padding-top: .85rem; border-top: 1px solid var(--border); }
 .settings label { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: .35rem; font-size: .87rem; font-weight: 650; }
 .settings label > input[type="range"], .settings select { grid-column: 1 / -1; width: 100%; margin: 0; }
 .settings output { font-size: .8rem; color: var(--accent); }
 .settings label.check { display: flex; align-items: center; gap: .35rem; }
+.admin-panel, .admin-reset { display: grid; gap: .9rem; }
+.admin-setting { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: .75rem; }
+.admin-setting > small { grid-column: 1 / -1; }
+.admin-panel label { display: grid; gap: .35rem; }
+.admin-panel .admin-creative { grid-template-columns: 1fr auto; align-items: center; gap: .75rem; cursor: pointer; }
+.admin-creative small { display: block; margin-top: .2rem; color: var(--muted); }
+.admin-creative input { appearance: none; display: grid; align-items: center; width: 2.65rem; height: 1.55rem; margin: 0; padding: .2rem; border: 1px solid var(--border); background: var(--raised); cursor: pointer; }
+.admin-creative input::after { content: ''; width: .95rem; height: .95rem; background: var(--muted); }
+.admin-creative input:checked { background: var(--mint); }
+.admin-creative input:checked::after { justify-self: end; background: var(--mint-ink); }
+@media (forced-colors: active) { .admin-creative input { appearance: auto; } .admin-creative input::after { display: none; } }
+.admin-panel select, .admin-panel input[type="time"] { width: 100%; }
+.admin-reset { padding-top: 1rem; border-top: 1px solid var(--border); }
+.admin-reset p { color: var(--muted); font-size: .88rem; }
+.admin-panel .admin-confirm { display: flex; align-items: center; }
+@media (max-width: 420px) { .admin-setting { grid-template-columns: 1fr; } }
 .control-details { color: var(--muted); font-size: .86rem; }
 .control-details summary { cursor: pointer; color: var(--text); font-weight: 700; }
 .control-details p, .control-details .quick-controls { margin-top: .5rem; }
@@ -15,11 +31,15 @@
 
 #hud { position: absolute; inset: 0; pointer-events: none; text-shadow: 0 2px 4px #102322db; }
 .hud-top { position: absolute; top: 1rem; left: 1rem; right: 1rem; display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; }
+.hud-world-group { display: flex; flex-wrap: wrap; gap: .35rem; }
+#hud-weather { font-weight: 560; color: #e3f0ed; }
 .world-chip, #hud-save:not(:empty), #debug-panel, #selection-name, #play-hint, #target-tag {
   background: #182e2bde; border: 1px solid #c6e2cd3d; border-radius: 9px; padding: .38rem .57rem;
 }
 .world-chip { display: flex; align-items: center; gap: .45rem; font-size: .86rem; font-weight: 740; }
 .world-chip .crest { width: 17px; height: 19px; }
+#hud-activity { position: absolute; top: 6.8rem; right: max(1rem, 2vw); display: grid; gap: .35rem; justify-items: end; max-width: min(25rem, 75vw); }
+[data-apply-update] { justify-self: start; color: var(--mint); }
 #hud-save { max-width: min(29rem, 55vw); }
 #offshore-warning {
   position: absolute; top: 3.8rem; left: 50%; transform: translateX(-50%);
@@ -32,8 +52,10 @@
 #offshore-value { min-width: 3rem; text-align: right; font-variant-numeric: tabular-nums; }
 #debug-panel {
   position: absolute; left: 1rem; top: 3.65rem;
+  max-width: calc(100% - 2rem);
   font: .8rem/1.5 ui-monospace, SFMono-Regular, monospace;
   white-space: pre-line;
+  overflow-wrap: anywhere;
 }
 .reticle { position: absolute; top: var(--aim-y, 50%); left: var(--aim-x, 50%); width: 17px; height: 17px; transform: translate(-50%, -50%); filter: drop-shadow(0 1px 1px #142923); }
 .reticle::before, .reticle::after { content: ""; position: absolute; inset: 7.5px 0; height: 2px; background: #fcffd5ec; border-radius: 2px; }

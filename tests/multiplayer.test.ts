@@ -3,7 +3,8 @@ import { Room } from '../server/room'
 import { readClientMessage } from '../src/multiplayer/protocol'
 import type { Input, ServerMessage } from '../src/multiplayer/protocol'
 import { Block, Item } from '../src/world/blocks'
-import { GENERATOR_VERSION, cellIndex } from '../src/world/grid'
+import { GENERATOR_VERSION, MIN_Y, cellIndex } from '../src/world/grid'
+import { packBlockDelta } from '../src/world/voxel-delta'
 import { World } from '../src/world/world'
 import { FALLING_WATER } from '../src/world/water-level'
 
@@ -83,13 +84,16 @@ test('the multiplayer protocol rejects forged items, positions and room codes', 
     item: Block.Boards, motion: 'Idle', target: [0, 81, -3] }
   expect(readClientMessage(JSON.stringify(input))).toEqual(input)
   expect(readClientMessage(JSON.stringify({ ...input, item: 999 }))).toBeNull()
-  expect(readClientMessage(JSON.stringify({ ...input, pose: { ...position, position: [0, -1, 0] } }))).toBeNull()
+  expect(readClientMessage(JSON.stringify({ ...input, pose: { ...position, position: [0, MIN_Y - 1, 0] } }))).toBeNull()
+  expect(readClientMessage(JSON.stringify({ ...input, pose: { ...position, position: [0, -1, 0] }, target: [0, -2, -3] })))
+    .toMatchObject({ pose: { position: [0, -1, 0] }, target: [0, -2, -3] })
 })
 
 test('room physics broadcasts falling blocks and water levels to all peers and keeps them for late joiners', () => {
+  const height = 84
   const room = new Room({
     code, seed: 'Morgenbucht', generator: GENERATOR_VERSION, time: 78,
-    deltas: [cellIndex(2, 60, 0) * 16 + Block.Log, cellIndex(0, 60, 0) * 16 + Block.Water], fires: [],
+    deltas: [packBlockDelta(cellIndex(2, height, 0), Block.Log), packBlockDelta(cellIndex(0, height, 0), Block.Water)], fires: [],
   })
   const host: ServerMessage[] = []
   const guest: ServerMessage[] = []
@@ -97,15 +101,15 @@ test('room physics broadcasts falling blocks and water levels to all peers and k
   room.join('two', { name: 'Mira', avatar: 'mira' }, message => guest.push(message))
   room.tick(.1)
   for (const messages of [host, guest]) {
-    expect(messages).toContainEqual({ type: 'block', cell: [2, 59, 0], block: Block.Log, falling: true })
+    expect(messages).toContainEqual({ type: 'block', cell: [2, height - 1, 0], block: Block.Log, falling: true })
     expect(messages).toContainEqual(expect.objectContaining({
-      type: 'water', changes: expect.arrayContaining([[0, 59, 0, FALLING_WATER], [0, 60, 0, Block.Air]]),
+      type: 'water', changes: expect.arrayContaining([[0, height - 1, 0, FALLING_WATER], [0, height, 0, Block.Air]]),
     }))
   }
   const welcome = room.join('three', { name: 'Taro', avatar: 'taro' }, () => {})
   const replica = new World('replica', welcome.seed, Uint32Array.from(welcome.deltas), welcome.generator, false)
   replica.acceptData(0, 0, replica.request(0, 0).revision, replica.terrain.generate(0, 0))
-  expect(replica.read(2, 59, 0)).toBe(Block.Log)
-  expect(replica.voxelAt(0, 59, 0)).toBe(FALLING_WATER)
-  expect(replica.voxelAt(0, 60, 0)).toBe(Block.Air)
+  expect(replica.read(2, height - 1, 0)).toBe(Block.Log)
+  expect(replica.voxelAt(0, height - 1, 0)).toBe(FALLING_WATER)
+  expect(replica.voxelAt(0, height, 0)).toBe(Block.Air)
 })

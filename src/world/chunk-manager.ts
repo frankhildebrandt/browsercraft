@@ -1,10 +1,11 @@
-import { MAX, MIN, chunkOf, columnKey } from './grid'
+import { chunkOf, columnKey } from './grid'
 import type { Vec3 } from './grid'
 import { applyReply } from './jobs'
 import type { Job, Reply } from './jobs'
 import type { SectionMesh } from './mesher'
 import { MESH_NEIGHBORS } from './water-level'
 import type { Column, World } from './world'
+import { columnBuffers } from './column-voxels'
 
 interface Sink {
   setColumn(x: number, z: number, sections: readonly SectionMesh[]): void
@@ -12,8 +13,6 @@ interface Sink {
 }
 
 interface WorkerSlot { worker: Worker; busy?: string }
-const MIN_CHUNK = chunkOf(MIN)
-const MAX_CHUNK = chunkOf(MAX)
 const POOL_SIZE = 2
 
 export class ChunkManager {
@@ -61,8 +60,9 @@ export class ChunkManager {
         this.sink.removeColumn(column.x, column.z)
       }
       this.desired = []
-      for (let wz = Math.max(MIN_CHUNK, cz - radius); wz <= Math.min(MAX_CHUNK, cz + radius); wz++) {
-        for (let wx = Math.max(MIN_CHUNK, cx - radius); wx <= Math.min(MAX_CHUNK, cx + radius); wx++) {
+      const min = chunkOf(this.world.min), max = chunkOf(this.world.max)
+      for (let wz = Math.max(min, cz - radius); wz <= Math.min(max, cz + radius); wz++) {
+        for (let wx = Math.max(min, cx - radius); wx <= Math.min(max, cx + radius); wx++) {
           this.desired.push(this.world.request(wx, wz))
         }
       }
@@ -99,17 +99,18 @@ export class ChunkManager {
         !this.slots.some(other => other.busy === columnKey(candidate.x, candidate.z)))
       if (!column) return
       const { x, z, revision } = column
-      const key = { world: this.world.id, x, z, revision }
+      const key = { world: this.world.id, x, z, revision, width: this.world.width, generator: this.world.terrain.version }
       slot.busy = columnKey(x, z)
       if (!column.data) {
-        const job: Job = { ...key, kind: 'generate', seed: this.world.seed, generator: this.world.terrain.version }
+        const { shape, biome } = this.world.terrain
+        const job: Job = { ...key, kind: 'generate', seed: this.world.seed, shape, biome }
         slot.worker.postMessage(job)
         continue
       }
       const data = this.world.meshData(x, z)!
       const neighbors = MESH_NEIGHBORS.map(([dx, dz]) => this.world.meshData(x + dx, z + dz))
       const job: Job = { ...key, kind: 'mesh', data, neighbors }
-      slot.worker.postMessage(job, [data.buffer, ...neighbors.flatMap(neighbor => neighbor ? [neighbor.buffer] : [])])
+      slot.worker.postMessage(job, [...columnBuffers(data), ...neighbors.flatMap(neighbor => neighbor ? columnBuffers(neighbor) : [])])
     }
   }
 }

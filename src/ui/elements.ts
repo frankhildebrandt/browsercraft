@@ -1,4 +1,4 @@
-import { itemInfo } from '../world/blocks'
+import { itemInfo } from '../items/catalog'
 
 export function el<K extends keyof HTMLElementTagNameMap>(tag: K, className?: string, text?: string) {
   const node = document.createElement(tag)
@@ -26,6 +26,8 @@ export function iconNode(id: number, icon: (id: number) => string) {
   return image
 }
 
+export function slot(index: number, id: number, count: string, icon: (id: number) => string, action: () => void): HTMLButtonElement
+export function slot(index: number, id: number, count: string, icon: (id: number) => string): HTMLDivElement
 export function slot(index: number, id: number, count: string, icon: (id: number) => string, action?: () => void) {
   const node = action ? button('', action, 'slot') : el('div', 'slot')
   const name = itemInfo(id)?.name ?? 'Leer'

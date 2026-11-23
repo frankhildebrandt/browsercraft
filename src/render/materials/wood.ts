@@ -1,5 +1,5 @@
 import { field, fraction, mix, noise, shade, smooth, tint } from './pattern'
-import type { Sample } from './pattern'
+import type { RGB, Sample } from './pattern'
 
 export function bark(u: number, v: number): Sample {
   const warp = field(u, v, 5, 6, 441)
@@ -32,39 +32,41 @@ export function rings(u: number, v: number): Sample {
   }
 }
 
-export function planks(u: number, v: number, kind: 'boards' | 'bench' | 'benchTop' = 'boards'): Sample {
+export function planks(u: number, v: number, kind: 'boards' | 'bench' | 'benchTop' = 'boards', palette?: RGB, species = 0): Sample {
   const row = fraction(v * 4)
   const seam = smooth(0, .085, Math.min(row, 1 - row))
-  const weather = field(u, v, 5, 9, 501)
-  const knotX = u - .62
+  const weather = field(u, v, 5, 9, 501 + species * 31)
+  const knotX = u - (.62 - species * .049)
   const knotY = (v - .36) * 3.2
   const knot = Math.exp(-(knotX * knotX + knotY * knotY) * 89)
   const bend = (weather - .5) * .062 + knot * .048
-  const grain = field(u, v + bend, 8, 67, 762)
-  const stripe = field(u, v + bend, 3, 27, 875)
-  const timber = tint([126, 81, 48], [187, 143, 91], grain * .38 + stripe * .43 + weather * .19)
-  let color = shade(tint([61, 42, 30], timber, seam), -knot * 34)
+  const grain = field(u, v + bend, 8, 67 + species * 2, 762 + species * 17)
+  const stripe = field(u, v + bend, 3, 27, 875 + species * 19)
+  const timber = tint(palette ? shade(palette, -27) : [126, 81, 48], palette ? shade(palette, 27) : [187, 143, 91],
+    grain * .38 + stripe * .43 + weather * .19)
+  const jointColor = palette ? shade(palette, -65) : [61, 42, 30] as const
+  let color = shade(tint(jointColor, timber, seam), -knot * 34)
   let height = mix(.32, .49 + (grain - .5) * .12, seam) - knot * .055
   if (kind === 'bench') {
     const frame = 1 - smooth(.085, .125, Math.min(u, 1 - u, v))
-    color = tint(color, shade(bark(u, v).color, -2), frame)
+    color = tint(color, palette ? shade(timber, -35) : shade(bark(u, v).color, -2), frame)
     height += frame * .12
   } else if (kind === 'benchTop') {
     const column = fraction(u * 4)
     const joint = 1 - smooth(.024, .06, Math.min(column, 1 - column))
-    color = tint(color, [84, 59, 42], joint * .72)
+    color = tint(color, palette ? jointColor : [84, 59, 42], joint * .72)
     height -= joint * .10
   }
   return { color, height, roughness: .79 - grain * .16 }
 }
 
-export function lantern(u: number, v: number): Sample {
+export function lantern(u: number, v: number, frame: RGB = [105, 72, 40]): Sample {
   const border = Math.min(u, v, 1 - u, 1 - v)
   const glass = smooth(.078, .095, border)
   const panel = smooth(.46, .68, 1 - Math.hypot((u - .5) * 1.1, (v - .5) * 1.1))
   const mottling = noise(u, v, 14, 471)
   const ornament = 1 - smooth(.015, .031, Math.min(Math.abs(u + v - 1), Math.abs(u - v)))
-  const brass = shade([105, 72, 40], (mottling - .5) * 45 + smooth(.022, .055, border) * 22)
+  const brass = shade(frame, (mottling - .5) * 45 + smooth(.022, .055, border) * 22)
   const enamel = tint([190, 123, 53], [255, 228, 150], panel * .82 + mottling * .18)
   return {
     color: tint(brass, tint(enamel, [167, 105, 50], ornament * .19), glass),

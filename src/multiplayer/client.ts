@@ -1,98 +1,203 @@
 import { PROTOCOL } from './protocol'
-import type { Command, Connect, Input, Island, ServerMessage } from './protocol'
+import type { AccountInfo, Command, Connect, Destination, Input, Sail, SeaChart, ServerMessage } from './protocol'
+import type { Pose } from '../game/player'
+import type { IslandAdminCommand } from '../world/island-admin'
 
 const identities = new Map<string, string>()
-const storageKey = (code: string, name: string) => `wuerfelwild.room-key.${code}.${name}`
+const legacyAddress = (code: string, name: string) => `wuerfelwild.room-key.${code}.${name}`
+const characterAddress = (name: string) => `wuerfelwild.character-key.${name}`
 
-function identity(profile: Connect) {
-  if (profile.type === 'join') {
-    const address = storageKey(profile.code, profile.name)
-    let saved = identities.get(address)
-    try { saved ??= localStorage.getItem(address) ?? undefined } catch { /* The in-memory key still works. */ }
-    if (saved && /^[a-f0-9]{32}$/.test(saved)) return saved
-  }
-  return Array.from(crypto.getRandomValues(new Uint8Array(16)), byte => byte.toString(16).padStart(2, '0')).join('')
+function savedKey(address: string) {
+  let saved = identities.get(address)
+  try { saved ??= localStorage.getItem(address) ?? undefined } catch { /* The in-memory key still works. */ }
+  return saved && /^[a-f0-9]{32}$/.test(saved) ? saved : undefined
+}
+
+function identity(name: string) {
+  const address = characterAddress(name)
+  const key = savedKey(address) ??
+    Array.from(crypto.getRandomValues(new Uint8Array(16)), byte => byte.toString(16).padStart(2, '0')).join('')
+  identities.set(address, key)
+  try { localStorage.setItem(address, key) } catch { /* Keep the key for this tab. */ }
+  return key
+}
+
+export async function multiplayerProtocol(): Promise<number | undefined> {
+  const abort = new AbortController()
+  const timeout = window.setTimeout(() => abort.abort(), 2500)
+  try {
+    const response = await fetch(new URL('api/online', document.baseURI), { cache: 'no-store', signal: abort.signal })
+    if (response.ok) return (await response.json()).protocol
+  } catch { /* The current client can continue in the local world. */ }
+  finally { clearTimeout(timeout) }
 }
 
 export async function multiplayerAvailable() {
-  try {
-    const response = await fetch(new URL('api/online', document.baseURI))
-    return response.ok && (await response.json()).protocol === PROTOCOL
-  } catch {
-    return false
-  }
+  return await multiplayerProtocol() === PROTOCOL
 }
 
-export async function islands(signal: AbortSignal): Promise<Island[]> {
-  const response = await fetch(new URL('api/islands', document.baseURI), { signal })
+export async function multiplayerAccount(): Promise<AccountInfo> {
+  const abort = new AbortController()
+  const timeout = window.setTimeout(() => abort.abort(), 4000)
+  try {
+    const response = await fetch(new URL('api/account', document.baseURI), {
+      cache: 'no-store', signal: abort.signal,
+    })
+    if (response.ok || response.status === 503) {
+      const info = await response.json()
+      if (typeof info?.enabled === 'boolean') return info
+    }
+  } catch { /* Standalone static builds can use the local world selector. */ }
+  finally { clearTimeout(timeout) }
+  return { enabled: false }
+}
+
+export async function islands(from: string, signal: AbortSignal): Promise<SeaChart> {
+  const url = new URL('api/islands', document.baseURI)
+  url.searchParams.set('from', from)
+  const response = await fetch(url, { signal })
   if (!response.ok) throw new Error('Die Inselkarte ist gerade nicht erreichbar.')
   return response.json()
 }
 
+export type OnlineStatus = 'online' | 'reconnecting' | 'upgrade'
+
 export class OnlineClient {
-  private readonly socket: WebSocket
+  private socket?: WebSocket
+  private readonly key?: string
   private intentional = false
   private elapsed = .05
   private pending?: Omit<Input, 'type'>
-  private timeout: number
-  private transfer?: { code: string; key: string }
+  private timeout?: number
+  private retryTimer?: number
+  private retries = 0
+  private waiting?: OnlineStatus
+  private latestPose?: Pose
+  private transferring = false
   id = ''
   code = ''
+  canAdmin = false
+  islandRevision = 0
   readonly avatar: Connect['avatar']
 
-  constructor(private readonly profile: Connect, receive: (message: ServerMessage) => void,
-    private readonly lost: (message: string) => void) {
+  constructor(private readonly profile: Connect, private readonly receive: (message: ServerMessage) => void,
+    private readonly lost: (message: string) => void, private readonly status: (status: OnlineStatus) => void,
+    private readonly autoRetry = false) {
     this.avatar = profile.avatar
+    if (!profile.account) this.key = identity(profile.name)
+    this.open()
+  }
+
+  get connected() {
+    return Boolean(this.id && this.socket?.readyState === WebSocket.OPEN)
+  }
+
+  get canReload() {
+    if (this.profile.account) return true
+    try { return localStorage.getItem(characterAddress(this.profile.name)) === this.key }
+    catch { return false }
+  }
+
+  resumeAt(code: string, pose: Pose): Extract<Connect, { type: 'join' }> {
+    return { type: 'join', code, name: this.profile.name, avatar: this.avatar,
+      resume: pose, account: this.profile.account, islandRevision: this.islandRevision }
+  }
+
+  private open() {
+    this.retryTimer = undefined
     const url = new URL('live', document.baseURI)
     url.protocol = url.protocol === 'https:' ? 'wss:' : 'ws:'
-    this.socket = new WebSocket(url)
-    const key = identity(profile)
-    this.timeout = window.setTimeout(() => {
-      this.close()
-      lost('Der Mehrspieler-Server antwortet nicht.')
-    }, 9500)
-    this.socket.addEventListener('open', () => this.socket.send(JSON.stringify({ ...profile, key })))
-    this.socket.addEventListener('message', ({ data }) => {
+    const socket = this.socket = new WebSocket(url)
+    this.timeout = window.setTimeout(() => socket.close(), 9500)
+    socket.addEventListener('open', () => {
+      const profile = this.code && this.latestPose ? this.resumeAt(this.code, this.latestPose) : this.profile
+      const legacyKey = !profile.account && profile.type === 'join' ? savedKey(legacyAddress(profile.code, profile.name)) : undefined
+      socket.send(JSON.stringify({ ...profile, key: this.key, legacyKey, protocol: PROTOCOL }))
+    })
+    socket.addEventListener('message', ({ data }) => {
+      if (socket !== this.socket || this.intentional) return
       let message: ServerMessage
       try { message = JSON.parse(String(data)) } catch { return }
       if (message.type === 'welcome') {
         clearTimeout(this.timeout)
         this.id = message.id
         this.code = message.code
-        if (message.mode === 'collect') {
-          const address = storageKey(message.code, profile.name)
-          const islandKey = this.transfer?.code === message.code ? this.transfer.key : key
-          identities.set(address, islandKey)
-          try { localStorage.setItem(address, islandKey) } catch { /* Keep the key for this tab. */ }
-        }
-        this.transfer = undefined
+        this.canAdmin = message.admin === true
+        this.islandRevision = message.islandRevision ?? 0
+        this.latestPose = message.pose
+        this.pending = undefined
+        this.elapsed = .05
+        this.transferring = false
+        this.retries = 0
+        this.waiting = undefined
+        this.status('online')
       }
       if (message.type === 'sail-refused') {
         clearTimeout(this.timeout)
-        this.transfer = undefined
+        this.transferring = false
       }
-      if (message.type === 'error') this.close()
-      receive(message)
+      if (message.type === 'error') {
+        if (message.upgrade) {
+          this.waiting = 'upgrade'
+          this.status('upgrade')
+          socket.close()
+          return
+        }
+        if (message.retry && this.restoring) {
+          socket.close()
+          return
+        }
+        this.close()
+      }
+      this.receive(message)
     })
-    this.socket.addEventListener('close', () => {
+    socket.addEventListener('close', () => {
+      if (socket !== this.socket) return
       clearTimeout(this.timeout)
-      if (!this.intentional) lost(this.id ? 'Die Verbindung zum Raum wurde getrennt.' : 'Der Mehrspieler-Server ist nicht erreichbar.')
+      this.socket = undefined
+      this.id = ''
+      this.transferring = false
+      this.pending = undefined
+      this.elapsed = .05
+      if (this.intentional) return
+      if (!this.restoring && this.waiting !== 'upgrade') {
+        this.lost('Der Mehrspieler-Server ist nicht erreichbar.')
+        return
+      }
+      if (!this.waiting) {
+        this.waiting = 'reconnecting'
+        this.status('reconnecting')
+      }
+      this.retryTimer = window.setTimeout(() => this.open(), Math.min(5000, 300 * 2 ** this.retries++))
     })
   }
 
+  private get restoring() {
+    return Boolean(this.code || (this.profile.type === 'join' && (this.profile.resume || (this.autoRetry && this.retries < 4))))
+  }
+
+  reconnect() {
+    if (this.intentional || this.retryTimer === undefined) return
+    clearTimeout(this.retryTimer)
+    this.open()
+  }
+
   step(dt: number, input: Omit<Input, 'type'>) {
-    if (!this.id || this.socket.readyState !== WebSocket.OPEN) return
+    this.latestPose = input.pose
+    const socket = this.socket
+    if (!this.id || socket?.readyState !== WebSocket.OPEN) return
     const same = this.pending && this.pending.item === input.item && this.pending.slot === input.slot &&
       this.pending.target?.every((value, index) => value === input.target?.[index])
     const force = input.place ? input.force : Boolean(same && this.pending?.force)
     const bufferedMine = same && this.pending?.mine && !(this.pending.held && !input.held)
     this.pending = {
       ...input, force, mine: input.mine || Boolean(bufferedMine), place: input.place || Boolean(same && this.pending?.place),
+      interact: input.interact || Boolean(same && this.pending?.interact),
     }
     this.elapsed += dt
-    if (this.elapsed < .05 || this.socket.bufferedAmount > 65536) return
+    if (this.elapsed < .05 || socket.bufferedAmount > 65536) return
     this.elapsed %= .05
-    this.socket.send(JSON.stringify({ type: 'input', ...this.pending }))
+    socket.send(JSON.stringify({ type: 'input', ...this.pending, islandRevision: this.islandRevision }))
     this.pending = undefined
   }
 
@@ -102,25 +207,30 @@ export class OnlineClient {
     this.command({ type: 'stop' })
   }
 
-  command(command: Command) {
-    if (this.id && this.socket.readyState === WebSocket.OPEN) this.socket.send(JSON.stringify(command))
+  command(command: Command | IslandAdminCommand) {
+    if (!this.id || this.socket?.readyState !== WebSocket.OPEN) return false
+    this.socket.send(JSON.stringify({ ...command, islandRevision: this.islandRevision }))
+    return true
   }
 
-  sail(code: string): boolean {
-    if (!this.id || this.transfer || this.socket.readyState !== WebSocket.OPEN) return false
-    const key = identity({ type: 'join', code, name: this.profile.name, avatar: this.avatar })
-    this.transfer = { code, key }
-    this.socket.send(JSON.stringify({ type: 'sail', code, key }))
-    this.timeout = window.setTimeout(() => {
-      this.close()
-      this.lost('Die Verbindung zur Zielinsel hat zu lange gedauert.')
-    }, 9500)
+  sail(destination: Destination): boolean {
+    const socket = this.socket
+    if (!this.id || this.transferring || socket?.readyState !== WebSocket.OPEN) return false
+    const request: Sail = 'code' in destination ? {
+      type: 'sail', code: destination.code,
+      legacyKey: this.profile.account ? undefined : savedKey(legacyAddress(destination.code, this.profile.name)),
+    } : { type: 'explore', course: destination.explore }
+    this.transferring = true
+    socket.send(JSON.stringify({ ...request, islandRevision: this.islandRevision }))
+    this.timeout = window.setTimeout(() => socket.close(), 9500)
     return true
   }
 
   close() {
     this.intentional = true
     clearTimeout(this.timeout)
-    this.socket.close()
+    clearTimeout(this.retryTimer)
+    this.retryTimer = undefined
+    this.socket?.close()
   }
 }

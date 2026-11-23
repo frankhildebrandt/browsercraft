@@ -1,10 +1,13 @@
-import { Block, itemInfo } from '../world/blocks'
+import { Block } from '../world/block-ids'
+import { itemInfo } from '../items/catalog'
 
 export const HOTBAR_SIZE = 8
 export const INVENTORY_SIZE = 24
 export const STACK_LIMIT = 50
 export interface Stack { id: number; count: number }
 export type Slots = Array<Stack | null>
+
+const copySlots = (slots: Slots): Slots => slots.map(stack => stack ? { ...stack } : null)
 
 export function stackLimit(id: number): number {
   return itemInfo(id)?.tool ? 1 : STACK_LIMIT
@@ -50,12 +53,11 @@ export class Inventory {
   slots: Slots
 
   constructor(slots: Slots = Array<null>(INVENTORY_SIZE).fill(null)) {
-    this.slots = slots.map(stack => stack ? { ...stack } : null)
+    this.slots = copySlots(slots)
   }
 
-  snapshot(): Slots {
-    return this.slots.map(stack => stack ? { ...stack } : null)
-  }
+  snapshot(): Slots { return copySlots(this.slots) }
+  restore(slots: Slots) { this.slots = copySlots(slots) }
 
   count(id: number): number {
     return this.slots.reduce((sum, stack) => sum + (stack?.id === id ? stack.count : 0), 0)
@@ -72,10 +74,10 @@ export class Inventory {
     return true
   }
 
-  move(from: number, to: number): boolean {
+  move(from: number, to: number, destination: Inventory = this): boolean {
     const source = this.slots[from]
-    if (!source || from === to || to < 0 || to >= this.slots.length) return false
-    const target = this.slots[to]
+    if (!source || (this === destination && from === to) || !Number.isInteger(to) || to < 0 || to >= destination.slots.length) return false
+    const target = destination.slots[to]
     if (target?.id === source.id && stackLimit(source.id) > 1) {
       const amount = Math.min(source.count, stackLimit(source.id) - target.count)
       if (!amount) return false
@@ -85,7 +87,7 @@ export class Inventory {
       return true
     }
     this.slots[from] = target
-    this.slots[to] = source
+    destination.slots[to] = source
     return true
   }
 

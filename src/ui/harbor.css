@@ -1,19 +1,89 @@
 .harbor-panel {
-  width: min(100%, 580px);
+  width: min(100%, 1400px);
   display: grid;
-  gap: .85rem;
+  gap: 1rem;
 }
+.harbor-content { display: grid; grid-template-columns: minmax(0, 1fr) minmax(226px, 290px); gap: 1rem; }
+.harbor-map-view { display: grid; gap: .45rem; min-width: 0; }
+.chart-tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: .35rem; }
+.chart-tools button { min-height: 34px; padding: .28rem .59rem; font-size: .82rem; }
+.chart-tools button[aria-label] { width: 36px; font-size: 1rem; }
+#chart-help { font-size: .79rem; }
+.harbor-routes { display: grid; align-content: start; min-width: 0; gap: .75rem; }
 #harbor-status:empty { display: none; }
 #harbor-islands {
   display: grid;
   gap: .5rem;
-  max-height: min(46vh, 360px);
+  max-height: min(42vh, 420px);
   list-style: none;
   overflow: auto;
   margin: 0;
   padding: .25rem;
 }
 #harbor-islands:empty { display: none; }
+#harbor-chart {
+  position: relative;
+  align-self: start;
+  height: clamp(340px, 62vh, 730px);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: #142f3c;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  overflow: hidden;
+}
+#harbor-chart.chart-dragging { cursor: grabbing; }
+#harbor-chart canvas { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: inherit; }
+#harbor-chart .chart-marker {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  min-height: 0;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 50%;
+  background: transparent;
+}
+.chart-marker::before {
+  content: '';
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: #84d7b4;
+}
+.chart-current::before { background: #f4edc5; box-shadow: 0 0 0 4px #f4edc540; }
+.chart-distant::before { border: 2px solid #a1bbc4; background: #1d4150; }
+.chart-label {
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: min(190px, 29vw);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  padding: .18rem .45rem;
+  border: 1px solid #d4e8e254;
+  border-radius: 5px;
+  color: #f3f4e8;
+  background: #162f38f2;
+  font-size: .81rem;
+  font-weight: 700;
+}
+#harbor-chart button.chart-marker:not(:disabled):is(:hover, :focus-visible) {
+  z-index: 1;
+  border-color: #cce9dd;
+  background: #fcffed24;
+}
+#harbor-chart .chart-marker:disabled { opacity: 1; }
+.chart-marker:disabled::before { background: #9ab0af; }
+.chart-marker:disabled .chart-label { color: #bbc8c7; }
+#harbor-coordinates { margin: 0; font-size: .85rem; font-variant-numeric: tabular-nums; }
 .island-destination {
   padding: .65rem .75rem;
   border: 1px solid var(--border);
@@ -27,6 +97,15 @@
 .island-destination small { display: block; color: var(--muted); }
 .island-destination strong { overflow-wrap: anywhere; }
 .island-destination button { flex: none; }
+@media (max-width: 900px) {
+  .harbor-content { grid-template-columns: minmax(0, 1fr); }
+  #harbor-chart { height: clamp(300px, 60vh, 560px); }
+  #harbor-islands { grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); }
+}
+@media (max-width: 520px) {
+  #harbor { padding: .65rem; }
+  .harbor-panel { padding: .85rem; }
+}
 #dock-guide { position: absolute; top: 4.2rem; right: max(1rem, 2vw); }
 #dock-arrow { display: inline-block; color: var(--accent); font-weight: 800; }
 #sailing {
@@ -48,3 +127,8 @@
 }
 .voyage-card h2 { font-size: clamp(1.4rem, 3.4vw, 2rem); overflow-wrap: anywhere; }
 #sailing-progress { display: block; width: 100%; height: .32rem; margin-top: .6rem; accent-color: var(--mint); }
+#sailing-skip {
+  margin-top: .75rem;
+  pointer-events: auto;
+  border-radius: 0;
+}

@@ -1,7 +1,15 @@
 export const OFFSHORE_GRACE = 4
 const DAMAGE_PER_SECOND = 7.5
+const LAVA_DAMAGE_PER_SECOND = 36
 const RECOVERY_PER_SECOND = 18
 export const MAX_HEALTH = 100
+export type Hazard = 'sea' | 'lava'
+
+export function returnMessage(cause?: Hazard) {
+  if (cause === 'lava') return 'Du bist in Lava geraten. Dein Inventar ist bei dir.'
+  if (cause === 'sea') return 'Du bist im offenen Meer ertrunken. Dein Inventar ist bei dir.'
+  return 'Du bist wieder am Startpunkt.'
+}
 
 export interface OffshoreState { health: number; exposure: number }
 
@@ -17,10 +25,12 @@ export class OffshoreHealth {
   exposure = 0
 
   constructor(saved?: OffshoreState) {
-    if (saved) {
-      this.health = saved.health
-      this.exposure = saved.exposure
-    }
+    if (saved) this.restore(saved)
+  }
+
+  restore({ health, exposure }: OffshoreState) {
+    this.health = health
+    this.exposure = exposure
   }
 
   reset() {
@@ -28,9 +38,12 @@ export class OffshoreHealth {
     this.exposure = 0
   }
 
-  advance(dt: number, outside: boolean, wet: boolean): boolean {
+  advance(dt: number, outside: boolean, wet: boolean, inLava = false): boolean {
     const { health, exposure } = this
-    if (!outside) {
+    if (inLava) {
+      this.exposure = 0
+      this.health = Math.max(0, health - LAVA_DAMAGE_PER_SECOND * dt)
+    } else if (!outside) {
       this.exposure = 0
       this.health = Math.min(MAX_HEALTH, health + RECOVERY_PER_SECOND * dt)
     } else if (wet) {

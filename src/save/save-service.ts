@@ -1,8 +1,29 @@
 import { entryOf, parseRecord } from './save-record'
 import type { SaveRecord, WorldEntry } from './save-record'
+import { GENERATOR_VERSION } from '../world/grid'
+import { regenerateIsland } from './regenerate-island'
 
 const STORE = 'worlds'
+const ISLANDS = 'visited-islands'
 const DATABASE = 'wuerfelwild'
+
+function upgradeIslands(store: IDBObjectStore) {
+  const request = store.openCursor()
+  request.onsuccess = () => {
+    const cursor = request.result
+    if (!cursor) return
+    const id = Array.isArray(cursor.primaryKey) ? cursor.primaryKey[0] : cursor.primaryKey
+    let record: SaveRecord
+    try {
+      record = parseRecord(cursor.value, String(id), true)
+    } catch {
+      cursor.continue()
+      return
+    }
+    if (record.generator < GENERATOR_VERSION) cursor.update(regenerateIsland(record))
+    cursor.continue()
+  }
+}
 
 export class SaveService {
   private connection?: Promise<IDBDatabase>
@@ -27,14 +48,22 @@ export class SaveService {
     })
   }
 
-  async load(id: string): Promise<SaveRecord> {
+  load(id: string): Promise<SaveRecord> {
+    return this.read(STORE, id, id, 'Diese Welt wurde nicht gefunden.')
+  }
+
+  loadIsland(id: string, code: string): Promise<SaveRecord> {
+    return this.read(ISLANDS, [id, code], id, 'Der Spielstand der Zielinsel wurde nicht gefunden.')
+  }
+
+  private async read(store: string, key: IDBValidKey, id: string, missing: string): Promise<SaveRecord> {
     const db = await this.database()
     return new Promise((resolve, reject) => {
-      const transaction = db.transaction(STORE)
-      const request = transaction.objectStore(STORE).get(id)
+      const transaction = db.transaction(store)
+      const request = transaction.objectStore(store).get(key)
       transaction.oncomplete = () => {
         try {
-          if (request.result === undefined) throw new Error('Diese Welt wurde nicht gefunden.')
+          if (request.result === undefined) throw new Error(missing)
           resolve(parseRecord(request.result, id))
         } catch (error) {
           reject(error)
@@ -45,16 +74,31 @@ export class SaveService {
   }
 
   put(record: SaveRecord, expected: number): Promise<void> {
-    const save = this.tail.then(() => this.write(record, expected))
+    return this.enqueue(() => this.write(record, expected))
+  }
+
+  transfer(arrival: SaveRecord, departure: SaveRecord, expected: number): Promise<void> {
+    return this.enqueue(() => this.write(arrival, expected, departure))
+  }
+
+  private enqueue(write: () => Promise<void>): Promise<void> {
+    const save = this.tail.then(write)
     this.tail = save.catch(() => undefined)
     return save
   }
 
-  private async write(record: SaveRecord, expected: number): Promise<void> {
+  private async write(record: SaveRecord, expected: number, departure?: SaveRecord): Promise<void> {
     parseRecord(record, record.id)
+    const source = departure?.expedition?.current
+    const destination = record.expedition?.current
+    if (departure) {
+      parseRecord(departure, record.id)
+      if (!source || !destination || source === destination || departure.revision !== record.revision ||
+        !record.expedition?.islands.some(island => island.code === source)) throw new Error('Die Inselreise ist ungültig.')
+    }
     const db = await this.database()
     return new Promise((resolve, reject) => {
-      const transaction = db.transaction(STORE, 'readwrite')
+      const transaction = db.transaction(departure ? [STORE, ISLANDS] : STORE, 'readwrite')
       const store = transaction.objectStore(STORE)
       const read = store.get(record.id)
       let failure: unknown
@@ -62,6 +106,11 @@ export class SaveService {
         try {
           const revision = read.result === undefined ? 0 : parseRecord(read.result, record.id).revision
           if (revision !== expected) throw new Error('Die Welt wurde in einem anderen Tab geändert. Diese Sitzung kann den neueren Stand nicht überschreiben.')
+          if (departure && source && destination) {
+            const islands = transaction.objectStore(ISLANDS)
+            islands.put({ ...departure, expedition: undefined }, [record.id, source])
+            islands.delete([record.id, destination])
+          }
           store.put(record, record.id)
         } catch (error) {
           failure = error
@@ -77,8 +126,16 @@ export class SaveService {
     this.connection ??= new Promise<IDBDatabase>((resolve, reject) => {
       const factory = this.factory ?? globalThis.indexedDB
       if (!factory) throw new Error('IndexedDB ist in diesem Browser nicht verfügbar.')
-      const request = factory.open(DATABASE, 1)
-      request.onupgradeneeded = () => request.result.createObjectStore(STORE)
+      const request = factory.open(DATABASE, 3)
+      request.onupgradeneeded = ({ oldVersion }) => {
+        if (oldVersion < 1) request.result.createObjectStore(STORE)
+        if (oldVersion < 2) request.result.createObjectStore(ISLANDS)
+        if (oldVersion > 0 && oldVersion < 3) {
+          const transaction = request.transaction!
+          upgradeIslands(transaction.objectStore(STORE))
+          upgradeIslands(transaction.objectStore(ISLANDS))
+        }
+      }
       request.onsuccess = () => {
         const db = request.result
         db.onversionchange = () => {

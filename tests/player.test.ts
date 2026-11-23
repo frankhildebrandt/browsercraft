@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { PlayerController } from '../src/game/player'
+import { bodyClear, PlayerController } from '../src/game/player'
 import type { Movement } from '../src/game/player'
 import { Block } from '../src/world/blocks'
 import { UNKNOWN } from '../src/world/grid'
@@ -56,6 +56,73 @@ test('input in midair does not refresh vertical velocity', () => {
   step(pressed, { jump: true }, 35)
   step(regular, {}, 35)
   expect(pressed.pose.position).toEqual(regular.pose.position)
+})
+
+test('a normal jump peaks just above a single block', () => {
+  const player = playerAt()
+  step(player)
+  step(player, { jump: true })
+  let peak = player.pose.position[1]
+  for (let i = 0; i < 40; i++) {
+    step(player)
+    peak = Math.max(peak, player.pose.position[1])
+  }
+  expect(peak - 1).toBeGreaterThan(1)
+  expect(peak - 1).toBeLessThan(1.08)
+})
+
+test('Space toward a nearby two-block ledge climbs it with a swept path', () => {
+  const ledge: BlockReader = (_x, y, z) => y < 1 || (z < 0 && y < 3) ? Block.Stone : Block.Air
+  const player = playerAt(ledge)
+  step(player, { forward: 1 }, 16)
+  expect(player.pose.position[1]).toBeCloseTo(1, 3)
+  step(player, { forward: 1, jump: true })
+  expect(player.pose.position[1]).toBeLessThan(1.4)
+  for (let i = 0; i < 44; i++) {
+    step(player, { forward: 1 })
+    expect(bodyClear(player.pose.position, ledge)).toBe(true)
+  }
+  expect(player.pose.position[1]).toBeCloseTo(3, 3)
+  expect(player.pose.position[2]).toBeLessThan(-.3)
+})
+
+test('a running jump can grab the same ledge while still rising', () => {
+  const ledge: BlockReader = (_x, y, z) => y < 1 || (z < 0 && y < 3) ? Block.Stone : Block.Air
+  const player = new PlayerController({ position: [.5, 1, 1.3], yaw: 0, pitch: 0 }, ledge)
+  step(player)
+  step(player, { forward: 1, jump: true }, 16)
+  step(player, { forward: 1 }, 40)
+  expect(player.pose.position[1]).toBeCloseTo(3, 3)
+  expect(player.pose.position[2]).toBeLessThan(-.3)
+})
+
+test('higher walls, low ceilings and unloaded ledges cannot be climbed', () => {
+  const worlds: BlockReader[] = [
+    (_x, y, z) => y < 1 || (z < 0 && y < 4) ? Block.Stone : Block.Air,
+    (_x, y, z) => y < 1 || (z < 0 && y < 3) || y === 4 ? Block.Stone : Block.Air,
+    (_x, y, z) => z < 0 ? UNKNOWN : y < 1 ? Block.Stone : Block.Air,
+  ]
+  for (const read of worlds) {
+    const player = playerAt(read)
+    step(player, { forward: 1 }, 16)
+    step(player, { forward: 1, jump: true }, 70)
+    expect(player.pose.position[2]).toBeGreaterThan(.29)
+    expect(player.pose.position[1]).toBeLessThan(2.09)
+  }
+})
+
+test('new obstructions abort a climb before the player enters them', () => {
+  let overhang = false
+  const cliff: BlockReader = (_x, y, z) => y < 1 || (z < 0 && y < 3) ||
+    (overhang && z >= 0 && y === 4) ? Block.Stone : Block.Air
+  const player = playerAt(cliff)
+  step(player, { forward: 1 }, 16)
+  step(player, { forward: 1, jump: true }, 4)
+  overhang = true
+  step(player, { forward: 1 }, 45)
+  expect(bodyClear(player.pose.position, cliff)).toBe(true)
+  expect(player.pose.position[2]).toBeGreaterThan(.29)
+  expect(player.pose.position[1]).toBeCloseTo(1, 3)
 })
 
 test('swimming up and forward lets the player climb onto a dry shore', () => {

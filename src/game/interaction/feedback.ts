@@ -1,0 +1,12 @@
+import type { Vec3 } from '../../world/grid'
+import type { Box } from '../../world/construction'
+
+export interface InteractionFeedback {
+  notice(message: string): void
+  changed(cell: Vec3, face: Vec3, id: number, placed: boolean): void
+  fireChanged(cell: Vec3, lit: boolean): void
+  useStation(cell: Vec3): void
+  useChest?(cell: Vec3): void
+  barrierChanged?(): void
+  occupied?(cell: Vec3, box?: Box, block?: number): boolean
+}

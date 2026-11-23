@@ -8,7 +8,6 @@ interface InputEvents {
   harbor(): void
   fly(trigger: 'key' | 'double-space'): boolean
   view(): void
-  pause(): void
   blur(): void
   debug(): void
   releasedMine(): void
@@ -16,7 +15,7 @@ interface InputEvents {
 
 const TRACKED = new Set([
   'KeyW', 'KeyA', 'KeyS', 'KeyD', 'Space', 'ShiftLeft', 'ShiftRight', 'ControlLeft', 'ControlRight',
-  'KeyQ', 'KeyF', 'KeyE', 'KeyJ', 'KeyK', 'KeyV', 'KeyT', 'Escape', 'F3',
+  'KeyQ', 'KeyF', 'KeyE', 'KeyJ', 'KeyK', 'KeyV', 'KeyT', 'F3',
 ])
 const DOUBLE_TAP_MS = 300
 
@@ -58,7 +57,14 @@ export class InputManager {
     this.keys.clear()
     this.drag = undefined
     this.lastSpace = null
-    this.mine = this.place = this.mineTap = this.placeTap = this.forceTap = this.jumpTap = false
+    this.jumpTap = false
+    this.releaseActions()
+  }
+
+  releaseActions() {
+    this.mine = this.place = this.mineTap = this.placeTap = this.forceTap = false
+    this.keys.delete('KeyJ')
+    this.keys.delete('KeyK')
   }
 
   movement(): Movement {
@@ -77,6 +83,7 @@ export class InputManager {
       mine: this.miningHeld || this.mineTap,
       held: this.miningHeld,
       place: this.place || this.placeTap || (this.control === 'drag' && this.keys.has('KeyK')),
+      interact: this.placeTap,
       force: this.forceTap || this.keys.has('ControlLeft') || this.keys.has('ControlRight'),
     }
     this.mineTap = this.placeTap = this.forceTap = false
@@ -96,7 +103,6 @@ export class InputManager {
     if (event.repeat || this.keys.has(code)) return
     this.keys.add(code)
     if (slot) this.events.select(Number(slot[1]) - 1, false)
-    if (code === 'Escape') this.events.pause()
     if (code === 'KeyE') this.events.inventory()
     if (code === 'KeyT') this.events.harbor()
     if (code === 'KeyV') this.events.view()

@@ -169,12 +169,20 @@ def pose(pivots, clip, phase):
         elif clip == 'Fly':
             arm.rotation_euler.y = side * (-.45 + .085 * wave)
             leg.rotation_euler.x = -.11
+        elif clip == 'Row':
+            body.location.z = -.405 + .016 * wave
+            body.rotation_euler.x = -.10 + .085 * wave
+            leg.rotation_euler.x = -1.32
+            foot.rotation_euler.x = 1.03
+            arm.rotation_euler.x = -.89 + .32 * wave
+            arm.rotation_euler.y = side * (-.44 - .08 * wave)
+            hand.rotation_euler.x = -.47 - .22 * wave
 
 
 def animations(scene, pivots):
     scene.render.fps = 24
     for name, duration in [('Idle', 48), ('Walk', 18), ('Run', 13), ('Jump', 19),
-                           ('Work', 9), ('Swim', 24), ('Fly', 30)]:
+                           ('Work', 9), ('Swim', 24), ('Fly', 30), ('Row', 22)]:
         for frame in range(duration + 1):
             pose(pivots, name, frame / duration)
             for obj in pivots.values():
@@ -221,6 +229,7 @@ def portrait(scene, output):
 def main():
     assets = Path.cwd() / 'public' / 'characters'
     sources = Path.cwd() / '.blender' / 'characters'
+    models_only = '--models-only' in sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else False
     assets.mkdir(parents=True, exist_ok=True)
     sources.mkdir(parents=True, exist_ok=True)
     for name, palette in CHARACTERS.items():
@@ -240,7 +249,8 @@ def main():
         portrait(scene, assets / f'{name}.png')
         bpy.context.preferences.filepaths.save_version = 0
         bpy.ops.wm.save_as_mainfile(filepath=str(sources / f'{name}.blend'))
-        bpy.ops.render.render(write_still=True)
+        if not models_only:
+            bpy.ops.render.render(write_still=True)
 
 
 if __name__ == '__main__':

@@ -1,0 +1,128 @@
+:root {
+  --pixel-font: "Pixelify Sans", ui-monospace, monospace;
+  --pixel-edge: #6b8372;
+  --pixel-recess: #142b26;
+}
+
+.panel, .voyage-card, .world-library, #new-world {
+  position: relative;
+  border: 2px solid var(--pixel-edge);
+  border-radius: 0;
+  background: linear-gradient(180deg, #263f35, #192e28 180px);
+  box-shadow: inset 0 0 0 3px #142822, 0 0 0 4px #10221e, 7px 9px 0 #091a15a8;
+}
+
+.panel::before, .voyage-card::before, .world-library::before, #new-world::before {
+  content: "";
+  position: absolute;
+  inset: -2px;
+  pointer-events: none;
+  background:
+    linear-gradient(var(--accent), var(--accent)) left top / 13px 2px,
+    linear-gradient(var(--accent), var(--accent)) left top / 2px 8px,
+    linear-gradient(var(--accent), var(--accent)) right top / 13px 2px,
+    linear-gradient(var(--accent), var(--accent)) right top / 2px 8px,
+    linear-gradient(var(--pixel-edge), var(--pixel-edge)) left bottom / 13px 3px,
+    linear-gradient(var(--pixel-edge), var(--pixel-edge)) right bottom / 13px 3px;
+  background-repeat: no-repeat;
+}
+
+:is(.panel, .voyage-card, .world-library) h2 {
+  font-family: var(--pixel-font);
+  font-weight: 700;
+  letter-spacing: 0;
+  line-height: 1.08;
+  text-shadow: 2px 2px #0b1c16;
+}
+
+.panel .eyebrow, .voyage-card .eyebrow {
+  font-family: ui-monospace, monospace;
+  letter-spacing: .09em;
+}
+
+.panel-head {
+  padding-bottom: .72rem;
+  border-bottom: 2px solid #0f221d;
+  box-shadow: 0 1px #526657;
+}
+
+:is(.panel, .home) button:not(.chart-marker) {
+  border: 2px solid #668071;
+  border-radius: 0;
+  background-color: #304a3e;
+  box-shadow: inset 0 2px #50695a, inset 0 -2px #1a332b;
+}
+
+:is(.panel, .home) button:not(.chart-marker, :disabled):hover {
+  background-color: #3c5c4d;
+  border-color: #9ab6a1;
+}
+
+:is(.panel, .home) button.primary {
+  color: #14271e;
+  border-color: #d0dc9c;
+  background-color: #b9cf8b;
+  box-shadow: inset 0 2px #dce8ac, inset 0 -2px #819e61;
+}
+
+:is(.panel, .home) button.primary:not(:disabled):hover {
+  background-color: #d2e0a7;
+  border-color: #edf0ba;
+}
+
+:is(.panel, .home) button:not(.chart-marker):active {
+  box-shadow: inset 0 2px #162c24;
+}
+
+:is(.panel, .home) :is(button, input, select, summary, #harbor-chart):focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+:is(.panel, .home) :is(input:not([type="checkbox"], [type="radio"], [type="range"]), select, kbd,
+  .chest-storage, .island-destination, #harbor-chart, .chart-label) {
+  border-radius: 0;
+}
+
+:is(.panel, .home) :is(input:not([type="checkbox"], [type="radio"], [type="range"]), select, .island-destination) {
+  background-color: var(--pixel-recess);
+  border-color: #536c60;
+}
+
+.panel button.slot {
+  background-color: var(--pixel-recess);
+  box-shadow: inset 2px 2px #10211d, inset -2px -2px #426052;
+}
+
+.panel button.slot.chosen {
+  border-color: var(--accent);
+  background-color: #355344;
+  box-shadow: inset 0 0 0 2px #84683f;
+}
+
+#harbor-chart .chart-marker, #harbor-chart .chart-marker::before {
+  border-radius: 0;
+}
+
+#harbor-chart .chart-current::before {
+  background: #dce6af;
+  transform: rotate(45deg);
+}
+
+#sailing-progress {
+  appearance: none;
+  height: 10px;
+  border: 1px solid var(--pixel-edge);
+  border-radius: 0;
+  background: var(--pixel-recess);
+  overflow: hidden;
+  --sail-fill: repeating-linear-gradient(90deg, #bdce88 0 7px, #829f62 7px 9px);
+}
+
+#sailing-progress::-webkit-progress-bar { background: var(--pixel-recess); }
+#sailing-progress::-webkit-progress-value { background: var(--sail-fill); }
+#sailing-progress::-moz-progress-bar { background: var(--sail-fill); }
+
+@media (max-width: 520px) {
+  #harbor-chart { height: clamp(260px, 46vh, 420px); }
+}

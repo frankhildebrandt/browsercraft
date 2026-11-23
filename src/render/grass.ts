@@ -1,17 +1,18 @@
 import {
   DoubleSide, Float32BufferAttribute, InstancedBufferGeometry, InstancedInterleavedBuffer, InterleavedBufferAttribute,
-  Mesh, MeshLambertMaterial, Sphere, Vector3,
+  Mesh, MeshLambertMaterial, Sphere, Vector2, Vector3,
 } from 'three'
 import { SIZE } from '../world/grid'
+import { GRASS_STRIDE } from '../world/grass-data'
 
 const segments = 4
-const stride = 6
 
 export class GrassRenderer {
   private readonly meshes = new Set<Mesh>()
   private readonly clock = { value: 0 }
   private readonly range = { value: 32 }
   private readonly daylight = { value: 1 }
+  private readonly wind = { value: new Vector2() }
   private readonly material = new MeshLambertMaterial({ color: 0x779c4c, side: DoubleSide })
 
   constructor() {
@@ -19,12 +20,15 @@ export class GrassRenderer {
       shader.uniforms.grassClock = this.clock
       shader.uniforms.grassRange = this.range
       shader.uniforms.grassDaylight = this.daylight
+      shader.uniforms.grassWind = this.wind
       shader.vertexShader = `
         attribute vec3 grassRoot;
         attribute vec3 grassShape;
+        attribute float grassType;
         uniform float grassClock;
         uniform float grassRange;
-        varying vec2 grassTone;
+        uniform vec2 grassWind;
+        varying vec3 grassTone;
         ${shader.vertexShader}
       `.replace('#include <beginnormal_vertex>', `
         #include <beginnormal_vertex>
@@ -37,7 +41,7 @@ export class GrassRenderer {
         float gust = sin(phase - grassClock * 1.85) * 0.55
           + sin(dot(root.xz, vec2(0.65, -0.35)) - grassClock * 2.7) * 0.23;
         float ripples = sin(grassShape.y * 2.0 + grassClock * 3.8);
-        vec2 wind = vec2(0.84, 0.47);
+        vec2 wind = grassWind * 1.35;
         float tip = position.y * position.y;
         vec2 arch = vec2(-bladeAxis.y, bladeAxis.x) * 0.18;
         vec2 sway = tip * (arch + wind * (0.14 + gust * 0.37 + ripples * 0.05));
@@ -46,11 +50,14 @@ export class GrassRenderer {
           position.y * grassShape.x * (1.0 - abs(gust) * tip * 0.07),
           (bladeAxis.y * position.x * grassShape.z + sway.y * grassShape.x)
         );
-        grassTone = vec2(position.y, fract(grassShape.y * 0.73));
+        grassTone = vec3(position.y, fract(grassShape.y * 0.73), grassType);
       `)
-      shader.fragmentShader = `uniform float grassDaylight;\nvarying vec2 grassTone;\n${shader.fragmentShader}`.replace('#include <color_fragment>', `
+      shader.fragmentShader = `uniform float grassDaylight;\nvarying vec3 grassTone;\n${shader.fragmentShader}`.replace('#include <color_fragment>', `
         #include <color_fragment>
         vec3 bladeTint = mix(vec3(0.53, 0.66, 0.43), vec3(1.18, 1.11, 0.81), pow(grassTone.x, 0.72));
+        if (grassTone.z > 2.5) bladeTint *= vec3(1.14, 1.08, 0.94);
+        else if (grassTone.z > 1.5) bladeTint *= vec3(0.62, 1.05, 0.82);
+        else if (grassTone.z > 0.5) bladeTint *= vec3(2.65, 1.12, 0.78);
         diffuseColor.rgb *= bladeTint * mix(0.82, 1.13, grassTone.y);
       `).replace('#include <emissivemap_fragment>', `
         #include <emissivemap_fragment>
@@ -76,10 +83,11 @@ export class GrassRenderer {
     geometry.setAttribute('position', new Float32BufferAttribute(vertices, 3))
     geometry.setAttribute('normal', new Float32BufferAttribute(normals, 3))
     geometry.setIndex(faces)
-    const instances = new InstancedInterleavedBuffer(blades, stride)
+    const instances = new InstancedInterleavedBuffer(blades, GRASS_STRIDE)
     geometry.setAttribute('grassRoot', new InterleavedBufferAttribute(instances, 3, 0))
     geometry.setAttribute('grassShape', new InterleavedBufferAttribute(instances, 3, 3))
-    geometry.instanceCount = blades.length / stride
+    geometry.setAttribute('grassType', new InterleavedBufferAttribute(instances, 1, 6))
+    geometry.instanceCount = blades.length / GRASS_STRIDE
     geometry.boundingSphere = new Sphere(new Vector3(SIZE / 2, SIZE / 2, SIZE / 2), Math.sqrt(3) * SIZE / 2 + 1)
     const mesh = new Mesh(geometry, this.material)
     this.meshes.add(mesh)
@@ -88,10 +96,11 @@ export class GrassRenderer {
 
   remove(mesh: Mesh) { this.meshes.delete(mesh) }
 
-  update(eye: Vector3, time: number, daylight: number, detailed: boolean) {
+  update(eye: Vector3, time: number, daylight: number, detailed: boolean, east: number, south: number) {
     this.clock.value = time
     this.daylight.value = daylight
     this.range.value = detailed ? 31 : 16
+    this.wind.value.set(east, south)
     for (const mesh of this.meshes) {
       const matrix = mesh.matrixWorld.elements
       const x = matrix[12], y = matrix[13], z = matrix[14]

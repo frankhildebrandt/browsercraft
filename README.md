@@ -1,6 +1,6 @@
 # Würfelwild
 
-Eine eigenständige Voxel-Sandbox für den Desktopbrowser. Erkunde eine generierte Insel, trage Gelände ab und baue mit echten, kollidierbaren Blöcken. Die Baufläche ist 256 × 256 Blöcke groß und 96 Blöcke hoch. Strände verbinden die Insel mit dem offenen Meer.
+Eine eigenständige Voxel-Sandbox für den Desktopbrowser. Erkunde eine generierte Insel, trage Gelände ab und baue mit echten, kollidierbaren Blöcken. Neue Inseln haben je nach Seed eine Baufläche von 512 × 512 bis 2.048 × 2.048 Blöcken. Sie reicht von Y=−300 bis Y=1023. Strände gehen in einen Meeresboden über, der auf offener See bis zum Grundgestein bei Y=−300 abfällt. Mit **Q** tauchst du ab. Innerhalb der Baufläche kannst du auf dem Meeresboden bauen.
 
 ## Lokal starten
 
@@ -12,6 +12,8 @@ npm run dev
 ```
 
 Öffne die von Vite angezeigte URL in einem Desktopbrowser mit WebGL2 und Web-Worker-Unterstützung. `npm run build` erstellt `dist/`. `npm run preview` startet einen lokalen HTTP-Server für diesen Build. Zur statischen Bereitstellung genügt der Inhalt von `dist/` auf einem HTTP(S)-Server. Im Einzelspieler laufen Spiel und Speicherung lokal im Browser.
+
+Beim Öffnen zeigt Würfelwild einen Pixelart-Ladescreen. Die Startansicht wechselt etwa alle 15 Sekunden zu einer neuen zufälligen Vorschauinsel. Die Kamera blickt vom Land, von der Küste oder vom Meer aus auf geladene Detail-Chunks. Tageszeit, Wetter und Himmelsereignisse variieren. Die nächste Ansicht wird im Hintergrund vorbereitet.
 
 ```sh
 npm run typecheck
@@ -26,16 +28,167 @@ npm run preview
 npm run multiplayer
 ```
 
-Öffne [http://127.0.0.1:4180/](http://127.0.0.1:4180/) und klappe **Mehrspieler** auf. Wähle einen Spielernamen und eine Figur. Die Person, die den Raum erstellt, wählt **Freies Bauen** oder **Survival** und gibt den siebenstelligen Code weiter. Die anderen treten mit dem Code bei und übernehmen den Modus des Raums. Für Mitspieler im selben LAN starte mit `HOST=0.0.0.0 npm run multiplayer` und teile die LAN-Adresse des Servers mit Port 4180 sowie den Code. Ein Link mit `?room=RAUMCODE` füllt das Codefeld vor.
+Öffne die lokale Spielseite und klappe **Mehrspieler** auf. Wähle einen Spielernamen und eine Figur. Beim Erstellen kannst du der Survival-Insel einen Namen geben. Andere können der Insel direkt mit ihrem siebenstelligen Code beitreten. Für Mitspieler im selben LAN starte mit `HOST=0.0.0.0 npm run multiplayer` und teile die LAN-Adresse des Servers mit Port 4180 sowie den Code. Ein Link mit `?room=RAUMCODE` füllt das Codefeld vor. [Lokale Spielseite](http://127.0.0.1:4180/)
+
+Neu angelegte oder entdeckte Inseln erhalten automatisch einen freien Kurznamen wie **Falkenbucht** oder **Schattenhain**. Bei vergebenen Wunschnamen vergibt der Server einen eindeutigen Zusatz wie **Falkenbucht · K7M4**. Die Zusätze unterstützen einen 128-Bit-Namensraum und wachsen bei Überschneidungen. Der Name wird im Inselspielstand gespeichert. Bei bereits bestehenden doppelten Namen behält eine Insel den bisherigen Namen. Die anderen erhalten je einen Zusatz.
 
 Bis zu acht Personen teilen eine Raumwelt. Im Survival sammelt jede Person für ihr eigenes Inventar und kann gemeinsame Werkbänke benutzen. Nur die Person, deren Abbau zuerst abgeschlossen ist, erhält den Rohstoff. Beim Setzen wird ein Block verbraucht. Das offene Meer kostet wie im Einzelspieler Leben. Nach dem Ertrinken behältst du dein Inventar. Mitspieler sehen deine Figur und deinen Spielernamen.
 
-Blöcke, Feuer und Tageszeit gehören dem Raum. **Esc** pausiert die eigene Steuerung. Die Raumwelt läuft weiter, solange jemand verbunden ist. Der Server speichert Welt und persönliche Survival-Inventare in `.multiplayer/`. Beim Wiederbeitritt mit demselben Browserprofil und Spielernamen erhältst du dein Inventar zurück. Der Raumcode funktioniert auch nach einem Serverneustart. Bestehende Kreativräume behalten ihren Modus. Lokale Einzelspielerwelten bleiben in IndexedDB. `PORT` und `WUERFELWILD_DATA` können Serverport und Speicherordner ändern.
+Blöcke, Feuer und Tageszeit gehören dem Raum. **Esc** pausiert die eigene Steuerung und setzt sie wieder fort. Die Raumwelt läuft weiter, solange jemand verbunden ist. Der Server speichert Welten und Survival-Rucksäcke in `.multiplayer/`. Beim Wiederbeitritt mit demselben Browserprofil und Spielernamen erhältst du deinen Rucksack zurück. Der Raumcode funktioniert auch nach einem Serverneustart. Bestehende Kreativräume behalten ihren Modus. Lokale Einzelspielerwelten bleiben in IndexedDB. `PORT` und `WUERFELWILD_DATA` können Serverport und Speicherordner ändern.
+
+### Mehrspielerwelten in S3 sichern
+
+Ohne S3-Konfiguration arbeitet der Server mit seinem lokalen Speicherverzeichnis. Mit `WUERFELWILD_S3_BUCKET` sichert er Mehrspielerwelten, Survival-Inventare und WatchYT-Charakterprofile zusätzlich in einem privaten S3-Bucket. Bestehende lokale Spielstände werden dabei übernommen. Mit einem leeren Datenverzeichnis stellt der Server die gesicherten Inseln aus dem Bucket wieder her.
+
+| Einstellung | Bedeutung |
+| --- | --- |
+| `WUERFELWILD_S3_BUCKET` | Name des privaten Buckets |
+| `WUERFELWILD_S3_ENDPOINT` | Eigener Endpoint für kompatible Dienste wie RustFS. Ohne Angabe nutzt das SDK AWS S3. |
+| `WUERFELWILD_S3_PREFIX` | Pfad im Bucket. Standard ist `wuerfelwild/v1`. |
+| `AWS_REGION` | Standard ist `us-east-1`. |
+| `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, optional `AWS_SESSION_TOKEN` | Zugangsdaten aus der Umgebung oder einer vom AWS SDK unterstützten Identität |
+
+Der Server benötigt Zugriff zum Auflisten, Lesen und Schreiben der eigenen Objekte. Betreibe pro Kombination aus Bucket und Präfix eine schreibende Instanz mit dauerhaftem lokalem Datenverzeichnis. Bei einem Ausfall während des Spiels bleiben neue Stände lokal unter `.s3-pending/` erhalten und werden bei der nächsten Sicherungsrunde erneut übertragen. Beim Start mit konfiguriertem S3 prüft der Server den Bucket, bevor er Beitritte annimmt. Wenn zwei unterschiedliche bestehende Kopien denselben Schlüssel verwenden, bricht er den Start ab und bewahrt beide.
+
+## Zwischen Inseln reisen
+
+Jede Insel hat einen unzerstörbaren Bootssteg an der Südküste. Im Einzel- und Mehrspieler zeigt der Richtungspfeil zum Anleger. Drücke dort **T**, um die Weltkarte zu öffnen. Verschiebe die Karte durch Ziehen oder mit den Pfeiltasten und zoome mit dem Mausrad oder **+/−**. **Gesamtes Netz** zeigt die bereits entdeckten Inseln und ihre Verbindungen. **Aktuelle Insel** bringt dich zurück zum Anleger. Jede bekannte Insel innerhalb des äußeren Kreises von 660 Metern ist direkt per Klick oder über **Ablegen** in der Liste erreichbar. Weiter entfernte Ziele erreichst du über Zwischenstopps.
+
+Klicke auf das Meer, um einen Kurs in Grad zu wählen. Die Karte zeichnet ab der aktuellen Insel eine gestrichelte Kurslinie und einen 440 Meter breiten Suchstreifen. Bestätige die Abfahrt mit **Erkunden**. Auf der Suchfahrt hebt sich die Kamera und schwenkt über den Horizont. Die Fundchance liegt bei 65 Prozent. Bei Erfolg erscheint eine neue Survival-Insel an einem freien Ort im Streifen. Jede Insel innerhalb der Bootsreichweite von 660 Metern gehört danach zu den direkten Zielen. Bei einer erfolglosen Fahrt kehrst du zum Ausgangssteg zurück. Auf der Anfahrt gibt der Dunst die Küste frei, und die Kamera richtet sich auf die Silhouette der Insel. Die Überfahrt dauert je nach Entfernung 30 bis 90 Sekunden. Mit **Überfahrt überspringen** geht es direkt weiter, sobald der Bootssteg geladen ist.
+
+Der Seed bestimmt Landfläche, Küstenform und den Bootssteg. Jede Insel hat einen Hafen mit eigener Plattformform und wechselnden Materialien. Am Zugang stehen Rundbögen, Giebeltore, Tore mit Doppelbalken, Arkaden oder Wachtürme. Manche Anleger tragen Möwen oder Laternenfiguren auf Sockeln. Der Anlegebereich und die Fahrrinne sind vor Bebauung geschützt. Die Durchgänge lassen Platz über den Spielfiguren, und am Spawn bleibt der Deckbereich nach oben frei.
+
+Der Survival-Rucksack reist mit dem Charakter. Auf Kreativinseln nutzt du den Materialkatalog. Dein Rucksack steht auf der nächsten Survival-Insel wieder zur Verfügung. Bauten und Kisten bleiben auf der jeweiligen Insel.
+
+Im Einzelspieler bildet jeder Spielstand ein eigenes Inselnetz. Eine vorhandene Welt wird zur Startinsel und behält Seed, Modus, Position und Änderungen. Entdeckungen, Inselzustände und Charakterfortschritt bleiben in IndexedDB. **Fortsetzen** lädt die zuletzt besuchte Insel mit der gespeicherten Position. Dafür brauchst du keinen Spielserver.
+
+Im Mehrspieler wird beim Besuch einer früheren Survival-Insel ein alter Inselbestand einmalig in den Rucksack übernommen. Reicht der Platz nicht, bleibt der Altbestand dort gespeichert, bis du mit genügend freien Plätzen erneut beitrittst.
+
+### Inselverwaltung
+
+Öffne **Pause → Adminmenü**, um Tageszeit, Wetter und Himmel einzustellen. Wetter und Himmel haben jeweils einen Automatikmodus. Bei einem gewählten Himmelsereignis springt die Uhr bei Bedarf in die passende Nacht oder Abenddämmerung. Im Mehrspieler übernehmen alle auf der Insel dieselben Einstellungen. Sie bleiben beim Speichern und Laden erhalten.
+
+Auf einer Survival-Insel schaltet **Temporäres Creative** nur deinen Charakter auf freies Bauen um. Du kannst fliegen, sofort abbauen und unbegrenzt Materialien aus dem Katalog verwenden. Beim Ausschalten kehrst du zu deinem Survival-Inventar zurück. Bauten bleiben gespeichert. Inselwechsel, Zurücksetzen, Neuladen und eine neue Mehrspieler-Verbindung beenden den Modus.
+
+Wähle Seed, Biom, Größe und Form der Insel. **Zufällig** füllt das Seed-Feld mit einem Vorschlag. Erst **Insel zurücksetzen** erzeugt die Insel mit den gewählten Einstellungen neu. Bauten, Geländeänderungen, platzierte Kisten samt Inhalt und Feuer gehen dabei verloren. Inselname, Routen und getragene Inventare bleiben erhalten. Alle verbundenen Spieler landen am neuen Bootssteg. Gespeicherte Positionen dieser Insel beginnen dort ebenfalls neu.
+
+Im Einzelspieler steht das Menü in jedem Spielstand zur Verfügung. Im Mehrspieler verwaltet die Person, die eine Insel angelegt oder entdeckt hat, diese Insel. Für bestehende Inseln ohne gespeicherten Besitzer kann der Server über `WUERFELWILD_ADMIN_DISCORD_IDS` eine kommagetrennte Liste von Discord-Benutzer-IDs mit inselübergreifenden Adminrechten hinterlegen. Die Rechte werden mit dem bestätigten WatchYT-Konto abgeglichen.
+
+### Inselbiome
+
+Jede neue Insel hat genau ein Biom. Der Seed bestimmt das Biom, die Küstenform und die Details. Bei einer Entdeckung bleibt es dauerhaft derselben Insel zugeordnet. Das aktuelle Biom steht im HUD und am Anleger. Die Routenliste zeigt auch die Biome der Zielinseln.
+
+Wenn du ein bestimmtes Biom ausprobieren möchtest, beginne den Seed mit dem Kürzel und einem Doppelpunkt, etwa `vulkan:Morgenbucht`. Im Mehrspieler gilt das Seed-Feld für manuell angelegte Inseln. Unkartierte Inseln erhalten beim Entdecken automatisch ein Biom.
+
+| Biom | Seed-Kürzel | Landschaft und Materialien | Sammelbares Lebensmittel |
+| --- | --- | --- | --- |
+| Mediterran | `mediterran` | Hügelland mit Kalkstein, Terrakotta und Olivenlaub | Oliven |
+| Sumpf | `sumpf` | Flache Wasserarme, Torf, Schilf und Weidenlaub | Moosbeeren |
+| Wüste | `wueste` | Dünen, Sandstein, Kakteen und Bäume an einer kleinen Oase | Kaktusfrucht |
+| Steppe | `steppe` | Offene Grasflächen mit trockenem Steppengras und rotem Lehm | Wildhirse |
+| Vulkan | `vulkan` | Krater mit Basalt, Vulkanasche und leuchtendem Glutgestein | Feigen |
+| Urban | `urban` | Straßennetz, Ziegelruinen und Beton | Äpfel |
+| Regenwald | `regenwald` | Hohe tropische Bäume, Dschungelboden und Bambus | Kakaofrucht |
+| Nadelwald | `nadelwald` | Fichtenhänge, Nadelwaldboden und Nadelzweige | Steinpilz |
+| Schlamm | `schlamm` | Schlickbänke, flache Rinnen und schlammige Ufer | Wasserkastanien |
+| Winterlande | `winterlande` | Schnee, vereiste Teiche und verschneite Fichten | Winterbeeren |
+| Alpen | `alpen` | Alpenrasen, steile Granithänge und Schneegipfel | Preiselbeeren |
+| Klippen | `klippen` | Steile Küsten aus Kreidefels und Schiefer | Sanddornbeeren |
+| Südsee | `suedsee` | Helle Korallenstrände, Palmen und flache Riffe | Ananas |
+| Birkenhain | `birkenhain` | Helle Birkenstämme, Moos und weiße Ufer | Birkenpilz |
+| Herbstwald | `herbstwald` | Ahorn mit orangefarbenem Herbstlaub und Bernsteinlehm | Haselnüsse |
+| Mammutwald | `mammutwald` | Hohe Mammutbäume über dunklem Waldboden | Himbeeren |
+| Mangroven | `mangroven` | Flache Wasserläufe, Schlick und Mangrovenholz | Nipa-Frucht |
+| Savanne | `savanne` | Roter Sand und vereinzelte Akazien | Tamarinde |
+| Zedernhochland | `zedernhochland` | Blauschiefergrate mit Zedern | Zedernkerne |
+| Nebelwald | `nebelwald` | Bewaldete Senken mit Moos und grünem Serpentin | Pfifferling |
+| Ebenholzdschungel | `ebenholzdschungel` | Dichte, hohe Baumkronen und helle Ufer | Wilde Mango |
+| Basaltwüste | `basaltwueste` | Lavabecken zwischen Basalt- und Obsidiankanten | Feigenkaktusfrucht |
+| Aschelande | `aschelande` | Lavabecken zwischen Tuff, Asche und Bimsstein | Aschebeeren |
+| Salzpfanne | `salzpfanne` | Flache Senken mit Salzkruste | Queller |
+| Gipsdünen | `gipsduenen` | Helle Dünen über Gipsstein | Wüstendattel |
+| Marmorkarst | `marmorkarst` | Marmorkuppen mit Travertinufern | Wilde Mispel |
+| Kupfercanyon | `kupfercanyon` | Terrassen aus Eisenfels und Terrakotta | Pinienkerne |
+| Smaragdtal | `smaragdtal` | Eingeschnittenes Tal mit Serpentin und Lärchen | Waldmeister |
+| Frostfjord | `frostfjord` | Schneehänge und vereiste Rinnen aus Blauschiefer | Moltebeeren |
+| Kristallhochland | `kristallhochland` | Blauschieferrücken mit Amethystaufschlüssen | Bergheidelbeeren |
+
+Alle 30 Biome haben tiefe See und mehrere Reliefvarianten. Wüsten wechseln etwa zwischen Dünen, Tafelbergen und Schluchten. Sümpfe bilden verzweigte Wasserläufe, flache Lagunen oder trockene Hügel. In den Alpen variieren Höhe und Form der Gebirgszüge mit dem Seed und der Inselgröße. Steile Granitwände, Kare mit Eisfeldern und Schneekämme wechseln mit breiteren Aufstiegsflanken. Das natürliche Relief reicht maximal bis Y 960, die Baugrenze liegt bei Y 1023.
+
+Der Seed wählt zusätzlich zwischen 15 Inselformen. Darunter sind T, L, O mit Lagune, I, U, Y, Rechteck, Quadrat, Kreuz, Sichel, Raute, Doppelinsel, Oval, Archipel und die organische Küste. Ausrichtung, Proportionen und Küstenverlauf variieren je nach Seed.
+
+Ein gemeinsamer Meeresboden verbindet die Teilinseln eines Archipels. Auch Lagunen und die Gewässer zwischen Doppelinseln haben eine flachere Bank. Zur offenen See hin sinkt der Boden bis zum Grundgestein ab.
+
+Im Sammelmodus hältst du beim Anvisieren einer Nahrungspflanze kurz die linke Maustaste gedrückt. Im Ziehmodus verwendest du dazu **J**. Die Ernte landet direkt im Rucksack und reist mit der Figur. Bei vollem Rucksack bleibt die Pflanze stehen. Auf älteren gemäßigten Inseln wachsen Brombeeren.
+
+### Bergbau, Holz und Lava
+
+Alle 30 Biome enthalten dieselben 17 mineralischen Rohstoffe. Die Adern liegen in unterschiedlichen Tiefen. Eisen, Kupfer, Zinn und Kohle findest du vergleichsweise nah an der Oberfläche. Diamant, Titan und Saphir liegen in der Tiefe unter Y = −118. Einzelne Biome haben reichere Vorkommen bestimmter Rohstoffe. Mit der Holzspitzhacke kannst du mit Eisen und Kupfer beginnen. Titan, Gold und Edelsteine erfordern eine Steinspitzhacke. Diamant-, Rubin-, Saphir-, Smaragd-, Opal- und Granatadern geben einzelne Edelsteine fürs Inventar.
+
+Aus jedem Stamm entstehen drei Bretter seiner Holzart. Eiche, Birke, Lärche, Mammutbaum, Mangrove, Akazie, Zeder, Ahorn und Ebenholz haben eigene Farben und Maserungen. Die Holzart geht beim Herstellen auf Stäbe, Werkzeuggriffe, Werkbänke, Kisten, Bauteile und passende Dekorationen über. Verlangt ein Holzrezept Bretter und Stäbe, müssen beide aus derselben Holzart stammen. Die Varianten und Lava sind im Kreativkatalog verfügbar.
+
+Vulkan, Basaltwüste und Aschelande erzeugen Lavabecken mit animierter Glut. Die Lava bleibt in ihren Zellen. Im Sammelmodus verursacht Berührung Schaden. Erreicht die Gesundheit null, kehrst du mit deinem Rucksack zum Startpunkt zurück.
+
+### Schmelzofen und Metallwerkzeuge
+
+Baue den Schmelzofen aus acht Natursteinen an der Werkbank und platziere ihn. Rechtsklick oder **K** im Ziehmodus öffnet die Schmelzansicht. Kupfer, Eisen, Zinn, Silber, Gold und Titan ergeben je einen Barren pro Erz. Pro Barren verbrauchst du eine Steinkohle, für Titan zwei. Die Barren landen im Rucksack.
+
+Schmiede an der Werkbank aus Kupfer-, Eisen- oder Titanbarren und zwei Holzstäben eine Spitzhacke, Axt oder Schaufel. Spitzhacke und Axt brauchen drei Barren, die Schaufel einen. Metallwerkzeuge bauen schneller ab als Steinwerkzeuge. Titan ist die schnellste Stufe.
+
+### Wetter und Nachthimmel
+
+Das Wetter wechselt automatisch. Das HUD zeigt die aktuelle Lage. Möglich sind unter anderem klarer Himmel, leichte oder dichte Bewölkung, Nebel, leichter und starker Regen, Monsun, Gewitter und Schnee. Die Muster mischen Nebelregen, Schneeregen, Schneestürme und Monsungewitter. In trockenen Biomen kommt Regen seltener vor. Tropen bringen häufiger Monsun, kalte Inseln häufiger Schnee.
+
+Dichter Nebel legt sich auch über den Himmel und den Meereshorizont. Gelände und Wasser gehen in dieselbe Nebelfarbe über. Die Sicht im Nebel hängt von der Wetterlage ab.
+
+Der Wind bewegt Gras und Wolken und beeinflusst die Niederschlagsrichtung. Regen erzeugt Ringe auf Wasser und dunkelt Boden im Freien ab. Auf flachen Stellen glänzt die Nässe, und auftreffende Tropfen erzeugen kurze Ringe. Nach dem Regen trocknet die Oberfläche allmählich. Dächer und Gelände fangen sichtbaren Niederschlag ab und dämpfen die Wettergeräusche. Die Wassermenge ergibt sich aus den Wasserzellen. Donner folgt dem Blitz mit kurzer Verzögerung. Wettergeräusche verwenden die allgemeine Lautstärkeregelung und Stummschaltung.
+
+Bei klarem Himmel sind nachts mehr Sterne sichtbar. In manchen Nächten leuchten die Milchstraße, Sternschnuppen, silberblaue Nachtwolken, ein Mondhalo oder ein Kupfermond. Grüne und violette Polarlichter erscheinen häufiger über kalten Biomen. Einige Sonnenuntergänge färben den Himmel violett-orange oder goldfarben. Alle Spieler derselben Mehrspielerinsel sehen dieselben Himmelsereignisse. Beim erneuten Beitritt übernimmt der Browser den aktuellen Inselstand.
+
+### Updates während des Spielens
+
+```sh
+npm run update:client
+```
+
+Der Befehl baut und veröffentlicht den Browser-Client bei laufendem Server. Offene Tabs laden die neue Version im Hintergrund und übernehmen sie automatisch, sobald der aktuelle Stand sicher gespeichert und der Mehrspieler-Server kompatibel ist. Laufende Überfahrten und das Bearbeiten von Textfeldern verzögern den Wechsel. Danach öffnet sich dieselbe Welt oder Insel. Die Maussteuerung wird über **Fortsetzen** wieder aktiviert.
+
+Für Änderungen am Spielserver baust du zuerst mit `npm run build:server` und startest den Prozess kontrolliert neu. Der Server speichert vor dem Beenden die Inseln. Verbundene Browser bleiben in der Welt und verbinden sich automatisch erneut. Während dieser kurzen Unterbrechung kannst du dich weiter bewegen. Abbau, Bauen und Herstellung benötigen eine aktive Serververbindung und werden während der Unterbrechung verworfen.
+
+### WatchYT und Deployment
+
+Würfelwild kann direkt als eigenständige Anwendung oder in WatchYT gespielt werden. WatchYT stellt die eingebettete und die eigenständige Kontoansicht unter `/wuerfelwild/` bereit. Beide verwenden denselben Server, dieselbe Discord-ID aus der WatchYT-Anmeldung und damit denselben Survival-Rucksack. Die zuletzt benutzte Insel und Figur stehen nach der Anmeldung wieder zur Auswahl. Einzelspielerwelten liegen weiterhin im Browser. Vorhandene Gastcharaktere behalten ihre eigene Identität.
+
+Der Würfelwild-Node-Dienst läuft auf Port 4180. Für einen gemeinsamen lokalen Start gelten diese Einstellungen.
+
+| Dienst | Einstellung |
+| --- | --- |
+| Würfelwild | `WATCHYT_URL=http://127.0.0.1:3000` |
+| WatchYT | `WUERFELWILD_UPSTREAM=http://127.0.0.1:4180` |
+
+Im Hosting verwendest du für beide Variablen die intern erreichbaren Origins. Der WatchYT-Proxy muss HTTP und WebSocket-Upgrades weiterleiten. Er entfernt `/wuerfelwild` aus dem Pfad und reicht die öffentliche Origin und die WatchYT-Sitzung an den Game-Dienst weiter. Das Frontend des Spiels bleibt am WatchYT-Origin. Der Game-Dienst braucht keine Discord-Zugangsdaten und kein WatchYT-Sitzungsgeheimnis.
+
+Der WatchYT-iframe verwendet `/wuerfelwild/?embed=watchyt`. Seine Sandbox erlaubt Skripte, dieselbe Origin, Formulare, Pointer Lock und die durch einen Nutzerklick ausgelöste Navigation des Hauptfensters zum Login.
+
+Im iframe verbindet Würfelwild ein bestätigtes WatchYT-Profil automatisch mit seiner zuletzt besuchten Insel. Der Server speichert die Position und Blickrichtung der Figur beim Autosave und beim Trennen der Verbindung. Nach dem Neuladen kehrt der Charakter dorthin zurück. Ohne freien gespeicherten Standort erscheint er am Startpunkt der Insel. Ist keine letzte Insel bekannt, führt ein Neuladen zur vorhandenen Startinsel am Kartenursprung. Beim ersten Besuch und nach einem fehlgeschlagenen Beitritt bleibt die Mehrspielerlobby verfügbar. Einladungen mit `?room=RAUMCODE` und die eigenständige Ansicht verwenden weiterhin den manuellen Beitritt.
+
+```sh
+docker build -t wuerfelwild .
+docker run --rm -p 127.0.0.1:4180:4180 -v wuerfelwild-data:/data wuerfelwild
+```
+
+Für einen eingebetteten Container setze zusätzlich `WATCHYT_URL` auf die über das gemeinsame Netz erreichbare WatchYT-Origin. Binde `/data` dauerhaft ein und sichere es zusammen mit den Welten. Betreibe eine schreibende Würfelwild-Instanz pro Datenverzeichnis. Für den Healthcheck steht `GET /healthz` bereit.
+
+### Privater Betrieb hinter WatchYT
+
+Setze in Produktion `WUERFELWILD_WATCHYT_ONLY=1`. Der Dienst benötigt dann `WATCHYT_URL` und liefert Spielseite, Inhalte und WebSocket nur mit einer bestätigten Discord-Sitzung von WatchYT aus. Ein Browser ohne Sitzung wird beim Öffnen der Spielseite zur WatchYT-Anmeldung geführt. `/healthz` bleibt für den internen Healthcheck offen.
+
+Laufen beide Dienste auf demselben Host, binde Würfelwild mit `HOST=127.0.0.1` und setze in WatchYT `WUERFELWILD_UPSTREAM=http://127.0.0.1:4180`. Bei getrennten Containern laufen beide im selben privaten Netzwerk. Verwende für `WUERFELWILD_UPSTREAM` den internen Game-Dienstnamen und veröffentliche keinen Game-Port. Die öffentliche URL ist ausschließlich `/wuerfelwild/` auf der vorhandenen WatchYT-Origin. Nutze für den finalen Funktionstest ein gültiges WatchYT-Konto und prüfe zusätzlich den Zugriff ohne Sitzung sowie die externe Unerreichbarkeit des Game-Ports.
 
 ## Spielmodi
 
 - **Freies Bauen** ist vorausgewählt. Die Werkzeugleiste enthält acht Plätze mit unbegrenztem Material. Im Katalog kannst du die Plätze neu belegen. Mit **F** oder zweimal kurzem Tippen auf die **Leertaste** schaltest du den Flug um.
-- **Erkunden und Sammeln** beginnt mit leeren Taschen. Holz und Wiesenboden kannst du mit der Hand abbauen. Verarbeite Holz zu Brettern und Stäben, platziere eine Werkbank und benutze sie. Die Holzspitzhacke erschließt Naturstein, mit der Steinspitzhacke gewinnst du Leuchtkristalle aus Leuchterz. Ein Leuchtblock entsteht an der Werkbank aus einem Kristall und zwei Brettern.
+- **Erkunden und Sammeln** beginnt für neue Charaktere mit leeren Taschen. Holz und Wiesenboden kannst du mit der Hand abbauen. Verarbeite Holz zu Brettern und Stäben, platziere eine Werkbank und benutze sie. Die Holzspitzhacke erschließt Naturstein, mit der Steinspitzhacke gewinnst du Leuchtkristalle aus Leuchterz. Ein Leuchtblock entsteht an der Werkbank aus einem Kristall und zwei Brettern.
 
 Modus und Seed gehören zur Welt. Ein leerer Seed erzeugt beim Anlegen einen Zufallsseed. **Morgenbucht** ist der Seed der Startvorschau. Die Einführung reagiert auf ausgeführte Aktionen und lässt sich in der Pause ausblenden.
 
@@ -44,19 +197,26 @@ Modus und Seed gehören zur Welt. Ein leerer Seed erzeugt beim Anlegen einen Zuf
 | Eingabe | Aktion |
 | --- | --- |
 | **W A S D**, Maus | Bewegen und umsehen |
-| **Leertaste**, **Shift** | Springen oder schwimmen, mit Shift schneller bewegen |
+| **Leertaste**, **Shift** | Eine Blockstufe springen, beim Anlaufen an einer Kante bis zu zwei Blöcke klettern oder schwimmen. Mit Shift schneller bewegen. |
 | **F** oder **2× Leertaste** | Flug im freien Bauen ein- oder ausschalten |
-| **Leertaste**, **Q** im Flug | Steigen oder sinken |
+| **Leertaste**, **Q** im Flug oder Wasser | Steigen oder sinken |
 | **Linksklick** | Abbauen. Im Sammelmodus gedrückt halten. |
-| **Rechtsklick**, **Strg + Rechtsklick** | Platzieren oder Werkbank benutzen. Mit Strg auf die Werkbankfläche bauen. |
+| **Rechtsklick**, **Strg + Rechtsklick** | Platzieren oder Werkbank, Schmelzofen, Kiste und Tür benutzen. Mit Strg an der jeweiligen Oberfläche bauen. |
 | **1–8**, **Mausrad** | Werkzeugleistenplatz auswählen |
 | **V** | Zwischen Ego- und Drittpersonansicht wechseln |
-| **E**, **Esc** | Inventar oder Katalog öffnen, pausieren und Maus freigeben |
-| **F3** | Leistungsdaten ein- oder ausblenden |
+| **T** | Am Bootssteg die Inselkarte öffnen |
+| **E**, **Esc** | Inventar oder Katalog öffnen. Mit Esc pausieren und fortsetzen. |
+| **F3** | Leistungsdaten und aktuelle Inselkonfiguration ein- oder ausblenden |
 
-Wähle **Mit Ziehen spielen**, wenn der Browser die Mausfreigabe einschränkt oder du lieber mit gedrückter linker Maustaste schaust. **J** baut ab, **K** platziert oder benutzt die Werkbank, **Strg + K** baut an ihr.
+Wähle **Mit Ziehen spielen**, wenn der Browser die Mausfreigabe einschränkt oder du lieber mit gedrückter linker Maustaste schaust. **J** baut ab, **K** platziert oder benutzt den anvisierten Block, **Strg + K** baut an dessen Oberfläche.
+
+In Browsern mit Keyboard Lock hält **Vollbild mit Mausfang** die Maus auch im Pausenmenü gefangen. Drücke kurz **Esc** zum Pausieren oder Fortsetzen. **Tab** und **Enter** bedienen das Menü, auch die Schaltfläche **Maus freigeben**. Gibt der Browser die Maus frei, versucht **Esc**, sie erneut zu fangen. Falls der Browser dazu eine neue Eingabe verlangt, fängt **Enter** oder ein Klick auf **Fortsetzen** die Maus wieder.
 
 In der Drittpersonansicht siehst du deine Spielfigur über die Schulter. Im Mehrspieler erscheint die gewählte Figur, im Einzelspieler Runa. Bei sehr engen Stellen wechselt die Kamera vorübergehend in die Ego-Ansicht. Die Kameraeinstellung findest du auch im Pausenmenü.
+
+In der Ego-Ansicht siehst du beim Abbauen den Schlag deiner Hand oder deines Werkzeugs. Im Sammelmodus breiten sich Risse bis zum Bruch aus. Der Block zerfällt in animierte Splitter. Beim freien Bauen bricht er sofort.
+
+Materialkatalog und Herstellung zeigen ihre Einträge als Symbole. Fahre mit der Maus über ein Symbol oder fokussiere es per Tab, um Name und beim Rezept die Zutatensymbole zu sehen. Die Zahlen an den Zutaten zeigen Vorrat und Bedarf. Über den Zutatensymbolen erscheinen deren Namen. Ein Klick auf ein herstellbares Rezept produziert einmal. **Alle** im Hinweis stellt die maximal mögliche Menge her.
 
 ## Werkzeuge
 
@@ -71,23 +231,57 @@ Drücke im **Freien Bauen** auf **E** und weise unter **Werkzeuge** ein Modell e
 | Holzfälleraxt | 3 Natursteine und 2 Holzstäbe. Baut Stämme, Bretter und Werkbänke im Sammelmodus schneller ab. |
 | Feueranzünder | 1 Naturstein und 1 Holzstab. Entzündet Holz, Laub und Lagerfeuer per Rechtsklick oder **K**. |
 
+## Kisten, Türen und Dekoblöcke
+
+Eine **Kiste** entsteht aus sechs Brettern an der Werkbank. Öffne sie mit Rechtsklick oder **K**. Sie bietet 24 Plätze. Klicke im Sammelmodus auf den gewünschten Stapel und dann auf seinen Zielplatz. Im freien Bauen kannst du einen Platz mit einem Stapel aus deiner Werkzeugleiste füllen, Stapel verschieben und Plätze leeren. Im Mehrspieler teilen sich alle dieselbe Kiste und öffnen sie nacheinander. Der Inhalt bleibt beim Speichern, auf der Insel und beim Herunterfallen erhalten. Leere eine Kiste vor dem Abbau oder Anzünden.
+
+**Türen** gibt es aus Standardholz, Birke, Lärche, Mammutbaum, Mangrove, Akazie, Zeder, Ahorn und Ebenholz. Sie brauchen zwei freie, trockene Zellen übereinander. Rechtsklick oder **K** öffnet und schließt das Türblatt. Beim Abbau erhältst du eine Tür zurück.
+
+Es gibt **108 Dekoblöcke** für Holz, Stein, Keramik, Metall, Innenräume und Gärten. Damit kannst du Parkett, Kassettentäfelung, Reliefs, Dachziegel, Gitter, Teppiche, Hocker, Pflanzkübel und Beeteinfassungen bauen. Dekorative Laternen beleuchten ihre Umgebung. Teppiche sind begehbar. Im freien Bauen findest du die Blöcke über **Kategorie → Alle Dekoblöcke** oder die Materialsuche. Im Sammelmodus stellst du sie an der Werkbank her und findest sie über die Rezeptsuche.
+
+### Fenster, Treppen und Zäune
+
+Fenster, Treppen und Zäune gibt es in allen neun Holzarten und in Varianten aus Stein oder Metall. Fenster und Treppen richten sich beim Platzieren nach dem Blick aus. Die Fenster lassen Licht und Sicht durch und halten die Spielfigur auf. Über die halben Stufen läufst du ohne Sprung. Zäune verbinden sich automatisch mit benachbarten Zäunen und massiven Wänden.
+
+Im Sammelmodus schmilzt der Schmelzofen aus drei Sandblöcken und einer Steinkohle drei Glasscheiben. An der Werkbank entstehen daraus die Fenster. Treppen und Zäune haben eigene Werkbankrezepte.
+
+**Leitern** aus Holz, Eisen oder Kupfer setzt du an feste Seitenwände. Mit **W** in Richtung der Leiter oder der **Leertaste** kletterst du hoch. Mit **S** oder **Q** steigst du hinunter. Halte am Ende **W**, um auf die obere Plattform zu treten.
+
+**Zauntore** gibt es passend zu allen Zaunmaterialien. Sie passen ihre Ausrichtung an angrenzende Zäune an. Mit **Rechtsklick** oder **K** im Ziehmodus öffnest und schließt du sie am Torflügel. Leitern und Zauntore findest du im Materialkatalog oder in der Rezeptliste der Werkbank.
+
+### Dachblöcke und Halbblöcke
+
+**Dachblöcke** gibt es aus neun Holzarten, Tonziegeln, Schiefer, Basalt, Kupfer und Sandstein. Die Schräge steigt in Blickrichtung an. Setze für ein Satteldach zwei Reihen aus entgegengesetzten Richtungen. Die Spielfigur kann die Schräge hinauflaufen.
+
+**Halbblöcke** gibt es aus neun Holzarten, Naturstein, Sandstein, Basalt, Ziegel, Marmor und Quarz. Ziele beim seitlichen Platzieren auf die gewünschte Hälfte. Auf einer Oberseite entsteht ein unterer Halbblock, an einer Unterseite ein oberer. Setze einen Halbblock gleichen Materials auf die freie Mittelfläche, um beide zu verbinden. Beim Abbau erhältst du beide zurück, wenn dein Inventar Platz dafür hat.
+
+Im freien Bauen findest du beide unter ihrer eigenen Kategorie. Im Sammelmodus ergeben drei passende Materialblöcke an der Werkbank vier Dachblöcke oder sechs Halbblöcke.
+
 ## Feuer und Bäume
 
 Stelle ein **Lagerfeuer** im Inventar aus 3 Stämmen und 4 Natursteinen her. Im freien Bauen findest du es unter **Baumaterial**. Platziere es und benutze den **Feueranzünder** darauf. Mit **Strg + Rechtsklick** oder **Strg + K** löschst du es mit dem Feueranzünder in der Hand. Im Sammelmodus geht das auch mit leerer Hand. Wasser an der Seite oder von oben löscht ebenfalls.
 
+Aus einem Holzstab und einem Brett entstehen im Inventar zwei **Fackeln**. Im freien Bauen stehen sie im Materialkatalog. Platzierte Fackeln leuchten sofort und entzünden keine Nachbarblöcke. Fackeln beleuchten ihre Umgebung bis zu 18 Blöcke weit, Leuchtblöcke bis zu 20 und brennende Lagerfeuer bis zu 24. Bei freier Sicht erscheinen platzierte Lichtquellen und brennende Lagerfeuer auch jenseits geladener Chunks als Leuchtpunkte. Wetternebel begrenzt ihre Sichtbarkeit.
+
 Holzstämme, Bretter, Werkbänke und Laub brennen ab. Offene Brände greifen auf benachbarte Holzblöcke über. Die Feuerstelle hält ein Lagerfeuer in seiner Steinrunde. Feuer pausiert in entladenen Bereichen und setzt sich nach der Rückkehr fort.
 
-Neu angelegte Welten enthalten Eichen, stufige Fichten, schmale Pappeln und breitkronige Weiden. Bestehende Welten behalten ihre ursprüngliche Baumverteilung und können alle neuen Werkzeuge und Feuerfunktionen nutzen.
+Je nach Biom und Seed wachsen Eichen, stufige Fichten, schmale Pappeln, breitkronige Weiden und weitere Baumarten.
 
 ## Grafik und Wasser
 
 Im Pausenmenü unter **Grafikqualität** ist **Realistisch** vorausgewählt. Dieser Modus nutzt dynamische Sonnenschatten, Materialrelief und Landschaftsspiegelungen im Wasser. **Reduziert** senkt die Renderauflösung und verwendet einfachere Beleuchtung und Himmelsspiegelungen.
+
+Die **Detail-Sichtweite** regelt den Radius der detaillierten Chunkspalten von 2 bis 16 (32 bis 256 Blöcke). Der Ausgangswert beträgt 4 Chunkspalten. Die **LOD-Qualität** reicht von **Sparsam** über **Standard**, **Hoch** und **Sehr hoch** bis **Panorama**. Ab **Hoch** zeigen entfernte Spielerbauten auch Blocktexturen. **Sehr hoch** zeichnet auch flaches Gelände im Zwei-Block-Raster und erhöht Baumdichte sowie Kronendetails. **Panorama** tastet das Gelände im Ein-Block-Raster ab und erhält mehr entfernte Bäume. Die Einstellung lässt sich während des Spiels ändern und wird im Browser gespeichert.
+
+Die Fernansicht enthält Spielerbauten aus gespeicherten Blockänderungen sowie den generierten Bootssteg samt Verzierungen. Beim Näherkommen übernehmen die detaillierten Chunks mit Glas und Änderungen an der natürlichen Landschaft. Die Fernsicht berücksichtigt Breite und Höhe der Insel. Bei klarem Wetter erreicht die Kamera auf der größten Insel rund 6.000 Blöcke, sodass bei freier Sicht auch die gegenüberliegende Küste sichtbar bleibt. Nebel und Unterwassertrübung verkürzen die Sicht.
 
 Auf freiem Wiesenboden wachsen dreidimensionale Grashalme, die sich in Böen biegen.
 
 ## Schwerkraft und Wasser
 
 Holz, Stein, Erde und alle weiteren beweglichen Blöcke fallen, sobald ihnen die Abstützung fehlt. Eine Verbindung zu einer tragenden Wand, einem Pfeiler oder anderen abgestützten Blöcken hält auch einen Überhang. Grundgestein bleibt fest. Fallende Blöcke verdrängen Wasser.
+
+Wenn ein Baum absackt, kann sich Laub an freien Kronenrändern lösen und seitlich nach unten fallen. Die Laubblöcke bleiben im Spielstand erhalten und können dort abgebaut werden, wo sie landen.
 
 Wasser fließt nach unten und gleicht seine Höhe in verbundenen Becken aus, auch durch einen untergetauchten Durchlass. Die vorhandene Wassermenge bleibt beim Fließen und Verdrängen erhalten. Im **Freien Bauen** füllt **Wasser** aus dem Katalog eine Zielzelle einmalig. Mit dem ausgewählten Wasserwerkzeug kannst du eine anvisierte Zelle auch leeren. Der äußere Ozean liegt außerhalb der Flüssigkeitssimulation. Blockpositionen und Wasserstände werden gespeichert. Im Mehrspieler berechnet der Server dieselben Regeln für alle.
 
@@ -99,9 +293,11 @@ IndexedDB speichert jede Welt unter einer eigenen ID. Blockänderungen einschlie
 
 Spielstände sind an Browserprofil und Website-Origin gebunden. Ein anderer Port oder Browser hat seinen eigenen Speicher. Bei blockiertem Speicher weist das Spiel auf den Fehler hin und hält den Fortschritt beim Wechsel zur Weltübersicht im Speicher des geöffneten Tabs. Beschädigte oder fremd versionierte Einträge führen auf einen Fehlerbildschirm mit Rückkehr zur Weltübersicht.
 
-Spielstände aus der ersten Generatorversion übernehmen beim Öffnen die Küstenform der zweiten Version. Gespeicherte Blockänderungen und Inventare werden übernommen. Das neu erzeugte Gelände im Küstenstreifen kann die Umgebung bestehender Bauten verändern.
+Spielstände aus Generatorversion 1 bis 12 werden einmalig mit Generator 13 neu aufgebaut. Im Einzelspieler geschieht das beim Öffnen des Browserspeichers für die aktive und alle besuchten Inseln. Im Mehrspieler geschieht es beim Serverstart. Der Reset leert Inventare und Kisten, entfernt Blockänderungen und Feuer und setzt die Spielfiguren an die neuen Bootsstege. Namen, Seeds, Inselkonfiguration, Kartenpositionen, Routen und WatchYT-Profile bleiben erhalten. Neue Spielstände verwenden Generator 13.
 
-Die [Architektur](ARCHITECTURE.md), [Abnahme](VERIFICATION.md), [Asset-Herkunft](CLEAN_ROOM.md) und [Lizenzhinweise](public/THIRD-PARTY-LICENSES.txt) stehen im Repository.
+Die Anleitung für neue Blöcke erklärt die Definitionsdateien, Materialfamilien und stabilen IDs. [Einen Block ergänzen](ARCHITECTURE.md#einen-block-ergänzen)
+
+Weitere Projektdokumentation findest du unter [Architektur](ARCHITECTURE.md), [Abnahme](VERIFICATION.md), [Asset-Herkunft](CLEAN_ROOM.md) und [Lizenzhinweise](public/THIRD-PARTY-LICENSES.txt).
 
 ## Assets mit Blender erstellen
 

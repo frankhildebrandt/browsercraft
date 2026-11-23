@@ -2,8 +2,11 @@ import { IDBFactory } from 'fake-indexeddb'
 import { expect, test } from 'vitest'
 import { SaveService } from '../src/save/save-service'
 import { makeRecord } from '../src/save/save-record'
-import { Session } from '../src/game/session'
+import { DEFAULT_BAR, Session } from '../src/game/session'
 import { Block, Item } from '../src/world/blocks'
+import { GENERATOR_VERSION, cellIndex } from '../src/world/grid'
+import { dockArrival } from '../src/world/island-admin'
+import { packBlockDelta } from '../src/world/voxel-delta'
 
 test('a creative tool assignment survives saving and reloading', async () => {
   const service = new SaveService(new IDBFactory())
@@ -53,7 +56,7 @@ test('another tab cannot overwrite a newer revision or an incompatible save', as
   const invalid = { ...makeRecord(session.snapshot(), 2), format: 999 }
   await expect(first.put(invalid, 1)).rejects.toThrow(/Version/)
   await new Promise<void>((resolve, reject) => {
-    const request = db.open('wuerfelwild', 1)
+    const request = db.open('wuerfelwild')
     request.onerror = () => reject(request.error)
     request.onsuccess = () => {
       const database = request.result
@@ -67,27 +70,45 @@ test('another tab cannot overwrite a newer revision or an incompatible save', as
   await expect(second.put(makeRecord(session.snapshot(), 3), 2)).rejects.toThrow(/Version/)
 })
 
-test('old worlds keep their edits after adopting the coast, and offshore health can be saved', async () => {
-  const service = new SaveService(new IDBFactory())
-  const seed = 'Küste'
-  const original = new Session('coast', 'Hafen', seed, 'collect')
-  const world = original.world
-  const column = world.request(7, 0)
-  world.acceptData(7, 0, column.revision, world.terrain.generate(7, 0))
-  expect(world.set(127, 40, 3, Block.Boards)).toBe(true)
-  const legacy = { ...makeRecord(original.snapshot(), 1), generator: 1, offshore: undefined }
-  await service.put(legacy, 0)
-  const loaded = await service.load(original.id)
-  const migrated = new Session(loaded.id, loaded.name, seed, loaded.mode, loaded)
-  const nextColumn = migrated.world.request(7, 0)
-  migrated.world.acceptData(7, 0, nextColumn.revision, migrated.world.terrain.generate(7, 0))
-  expect(migrated.world.read(127, 40, 3)).toBe(Block.Boards)
-  migrated.player.pose.position = [600, 30.5, -700]
-  migrated.stepOffshore(6)
-  await service.put(makeRecord(migrated.snapshot(), 2), 1)
-  const refreshed = await service.load(original.id)
-  expect(refreshed.generator).toBe(2)
-  expect(refreshed.pose.position).toEqual([600, 30.5, -700])
-  expect(refreshed.offshore).toEqual({ health: 85, exposure: 4 })
-  expect(refreshed.deltas).toEqual(legacy.deltas)
+test('the database upgrade refreshes old main and visited islands with empty inventories and safe docks', async () => {
+  const db = new IDBFactory()
+  const original = new Session('coast', 'Hafen', 'Kiesel', 'collect')
+  original.inventory.add(Block.Boards, 7)
+  original.player.pose.position = [600, 30.5, -700]
+  const legacy = {
+    ...makeRecord(original.snapshot(), 1), generator: 1, width: undefined, shape: undefined, biome: undefined,
+    deltas: Uint32Array.of(packBlockDelta(cellIndex(127, 40, 3), Block.Boards)),
+  }
+  const expedition = {
+    title: original.name, current: original.id,
+    islands: [
+      { code: original.id, name: original.name, mode: 'collect', count: 0, location: { cell: [0, 0] }, biome: 'temperate' },
+      { code: 'neighbor', name: 'Nebeninsel', mode: 'collect', count: 0, location: { cell: [1, 0] }, biome: 'alpen' },
+    ],
+  }
+  await new Promise<void>((resolve, reject) => {
+    const request = db.open('wuerfelwild', 2)
+    request.onupgradeneeded = () => {
+      const main = request.result.createObjectStore('worlds')
+      const visited = request.result.createObjectStore('visited-islands')
+      main.put({ ...legacy, expedition }, original.id)
+      visited.put({ ...legacy, generator: GENERATOR_VERSION - 1, name: 'Nebeninsel', biome: 'alpen', width: 512, shape: 'oval' },
+        [original.id, 'neighbor'])
+    }
+    request.onsuccess = () => { request.result.close(); resolve() }
+    request.onerror = () => reject(request.error)
+  })
+  const service = new SaveService(db)
+  const migrated = await service.load(original.id)
+  const neighbor = await service.loadIsland(original.id, 'neighbor')
+  expect(migrated.expedition).toEqual(expedition)
+  expect(neighbor).toMatchObject({ width: 512, shape: 'oval', biome: 'alpen' })
+  for (const stored of [migrated, neighbor]) {
+    expect(stored).toMatchObject({ generator: GENERATOR_VERSION, revision: 2, bar: DEFAULT_BAR, selected: 0 })
+    expect(stored.deltas).toHaveLength(0)
+    expect(stored.inventory.every(slot => slot === null)).toBe(true)
+    const restored = new Session(stored.id, stored.name, stored.seed, stored.mode, stored)
+    expect(restored.player.pose).toEqual(dockArrival(restored.world.dock.position))
+  }
+  expect((await new SaveService(db).load(original.id)).revision).toBe(2)
 })

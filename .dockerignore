@@ -1,0 +1,10 @@
+.git
+.blender
+.multiplayer
+.env*
+node_modules
+dist
+dist-server
+coverage
+*.log
+**/.DS_Store

@@ -19,7 +19,7 @@ test('crafting uses freed slots and fails atomically when the output has no room
     index === 0 ? { id: Block.Log, count: 2 } : { id: Block.Stone, count: STACK_LIMIT }))
   const recipe = recipes[0]
   const before = inventory.snapshot()
-  expect(craftStatus(inventory, recipe, false).maximum).toBe(2)
+  expect(craftStatus(inventory, recipe).maximum).toBe(2)
   expect(inventory.exchange(recipe.ingredients, recipe.result)).toBe(false)
   expect(inventory.snapshot()).toEqual(before)
   expect(inventory.exchange([{ id: Block.Log, count: 2 }], { id: Block.Boards, count: 6 })).toBe(true)
@@ -34,14 +34,14 @@ test('every recipe is obtainable from gathered materials and tools occupy their 
   inventory.add(Block.Log, 5)
   function make(index: number, bench = false) {
     const recipe = recipes[index]
-    expect(craftStatus(inventory, recipe, bench).reason).toBe('')
+    expect(craftStatus(inventory, recipe, bench ? 'bench' : undefined).reason).toBe('')
     expect(inventory.exchange(recipe.ingredients, recipe.result)).toBe(true)
   }
   for (let index = 0; index < 5; index++) make(0)
   make(1)
   make(1)
   make(2)
-  expect(craftStatus(inventory, recipes[3], false).reason).toMatch(/Werkbank/)
+  expect(craftStatus(inventory, recipes[3]).reason).toMatch(/Werkbank/)
   make(3, true)
   inventory.add(Block.Stone, 6)
   make(4, true)
@@ -65,8 +65,8 @@ test.each([
   inventory.add(Item.Rod, 4)
   const recipe = recipes.find(recipe => recipe.result.id === id)
   if (!recipe) throw new Error('Tool recipe is missing')
-  expect(craftStatus(inventory, recipe, false).maximum).toBe(0)
-  expect(craftStatus(inventory, recipe, true).maximum).toBe(2)
+  expect(craftStatus(inventory, recipe).maximum).toBe(0)
+  expect(craftStatus(inventory, recipe, 'bench').maximum).toBe(2)
   expect(inventory.exchange(recipe.ingredients, recipe.result)).toBe(true)
   expect(inventory.exchange(recipe.ingredients, recipe.result)).toBe(true)
   expect(inventory.slots.filter(stack => stack?.id === id)).toEqual([{ id, count: 1 }, { id, count: 1 }])
@@ -81,9 +81,9 @@ test('a campfire can be crafted by hand and its firestarter needs a workbench', 
   inventory.add(Item.Rod, 1)
   const campfire = recipes.find(recipe => recipe.result.id === Block.Campfire)!
   const firestarter = recipes.find(recipe => recipe.result.id === Item.Firestarter)!
-  expect(craftStatus(inventory, campfire, false).maximum).toBe(1)
-  expect(craftStatus(inventory, firestarter, false).maximum).toBe(0)
-  expect(craftStatus(inventory, firestarter, true).maximum).toBe(1)
+  expect(craftStatus(inventory, campfire).maximum).toBe(1)
+  expect(craftStatus(inventory, firestarter).maximum).toBe(0)
+  expect(craftStatus(inventory, firestarter, 'bench').maximum).toBe(1)
   expect(inventory.exchange(campfire.ingredients, campfire.result)).toBe(true)
   expect(inventory.exchange(firestarter.ingredients, firestarter.result)).toBe(true)
   expect(inventory.count(Block.Campfire)).toBe(1)

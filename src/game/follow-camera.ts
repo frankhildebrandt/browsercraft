@@ -1,4 +1,5 @@
-import { isSolid } from '../world/blocks'
+import { isSolid } from '../blocks/catalog'
+import { solidOverlapsCell } from '../world/collision-shape'
 import type { BlockReader, Vec3 } from '../world/grid'
 
 export type ViewMode = 'first' | 'third'
@@ -11,10 +12,15 @@ const STEP = .12
 const MIN_DISTANCE = 1.05
 
 function cameraClear([x, y, z]: Vec3, read: BlockReader) {
+  const min: Vec3 = [x - RADIUS, y - RADIUS, z - RADIUS]
+  const max: Vec3 = [x + RADIUS, y + RADIUS, z + RADIUS]
   for (let bx = Math.floor(x - RADIUS); bx <= Math.floor(x + RADIUS); bx++) {
     for (let by = Math.floor(y - RADIUS); by <= Math.floor(y + RADIUS); by++) {
       for (let bz = Math.floor(z - RADIUS); bz <= Math.floor(z + RADIUS); bz++) {
-        if (isSolid(read(bx, by, bz))) return false
+        const id = read(bx, by, bz)
+        if (!isSolid(id)) continue
+        const cell: Vec3 = [bx, by, bz]
+        if (solidOverlapsCell(id, cell, min, max, read)) return false
       }
     }
   }

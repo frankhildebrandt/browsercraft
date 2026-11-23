@@ -29,6 +29,7 @@ export class WaterReflection {
 
   add(mesh: Mesh) { this.water.add(mesh) }
   remove(mesh: Mesh) { this.water.delete(mesh) }
+  invalidate() { this.updated = -Infinity }
 
   resize(enabled: boolean, width: number, height: number) {
     if (!enabled) {
@@ -42,7 +43,7 @@ export class WaterReflection {
     if (this.target?.width === w && this.target.height === h) return
     if (this.target) this.target.setSize(w, h)
     else this.target = new WebGLRenderTarget(w, h)
-    this.updated = -Infinity
+    this.invalidate()
   }
 
   /** Render one clipped mirror view for all visible water chunks, up to 30 times per second. */

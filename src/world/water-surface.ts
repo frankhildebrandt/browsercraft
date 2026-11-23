@@ -1,4 +1,4 @@
-import { blocks } from './blocks'
+import { blocks } from '../blocks/catalog'
 import type { BlockReader, Vec3 } from './grid'
 import { CARDINALS, FALLING_WATER, WATER_STRENGTH, isWater, waterHeight, waterStrength } from './water-level'
 
