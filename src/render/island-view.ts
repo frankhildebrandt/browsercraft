@@ -8,6 +8,7 @@ import { AVATARS } from '../multiplayer/protocol'
 import type { Motion } from '../multiplayer/protocol'
 import type { Preferences } from '../save/preferences'
 import type { GameHud } from '../ui/game-hud'
+import { alpineRanges } from '../world/alpine-ranges'
 import { biomeName } from '../world/biomes'
 import { expeditionDensities } from '../world/expedition-density'
 import type { Vec3 } from '../world/grid'
@@ -91,7 +92,7 @@ export class IslandView {
     const player = session.player.pose.position
     const position = player.map(value => value.toFixed(1)).join(' / ')
     const { terrain } = session.world
-    const { width, depth, version, shape, biome, harborProfile, urban } = terrain
+    const { width, depth, version, shape, biome, harborProfile, alpineRange, urban } = terrain
     const prefab = terrain.prefabAt(player)
     const town = urban?.districtAt(player[0], player[2])
     this.hud.debug([
@@ -100,6 +101,7 @@ export class IslandView {
       `${stats.triangles} Dreiecke · ${stats.calls} Draw Calls`,
       `${stats.geometries} GPU-Geometrien · X / Y / Z ${position}`,
       `${biomeName(biome)} · ${islandOutlines[shape]}`,
+      ...(alpineRange ? [alpineRanges[alpineRange].name] : []),
       `${width} × ${depth} Blöcke · Generator v${version}`,
       `Seed ${session.seed}`,
       `${expeditionDensities[terrain.discoveryDensity]} · ${terrain.prefabs.length} Fundorte`,

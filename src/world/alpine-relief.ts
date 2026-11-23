@@ -1,4 +1,6 @@
 import { AlpineHorn } from './alpine-horn'
+import { alpinePeakShape, alpineRanges } from './alpine-ranges'
+import type { AlpineRange } from './alpine-ranges'
 import { HEIGHT } from './grid'
 import { rockTerraces, smoothRelief } from './island-relief'
 import type { IslandShape } from './island-shape'
@@ -52,6 +54,7 @@ export class AlpineRelief {
   readonly landmark: Point
   readonly snowline: number
   readonly treeline: number
+  readonly grassline: number
   readonly summits: readonly Point[]
   private readonly kind: Massif
   private readonly peaks: Peak[]
@@ -62,26 +65,35 @@ export class AlpineRelief {
   private readonly cells: Map<number, ReliefCell>
   private readonly cellSize: number
   private readonly maximumRelief: number
+  private readonly valley?: { axis: Point; width: number }
   private hornScale = 1
 
-  constructor(private readonly seed: number, outline: IslandShape, primary: Point, angularSummits: boolean) {
+  constructor(private readonly seed: number, outline: IslandShape, primary: Point, angularSummits: boolean,
+    private readonly range?: AlpineRange) {
     const choice = (slot: number) => hashAt(slot, 977, 0, seed)
     this.kind = massifs[Math.floor(choice(0) * massifs.length)]
+    const profile = range ? alpineRanges[range] : undefined
     const effectiveScale = (outline.scale + Math.sqrt(outline.width * outline.depth) / 256) / 2
     const regionalRise = 150 + 740 * (1 - Math.exp(-.104 * (effectiveScale - 1)))
-    const rise = Math.min(ALPINE_TERRAIN_LIMIT - 68, regionalRise * this.kind.height * (.84 + .18 * choice(1)))
+    const rise = Math.min(ALPINE_TERRAIN_LIMIT - 68, regionalRise * this.kind.height * (.84 + .18 * choice(1)) * (profile?.height ?? 1))
     const stretch = Math.sqrt(outline.scale)
     const compactSnowline = 12 * (1 - smoothRelief(1, 2.25, outline.scale))
-    this.snowline = (angularSummits ? 76 + rise * .53 : 83 + rise * .24) - compactSnowline
+    this.snowline = (profile?.snow === null ? Infinity : angularSummits ? 76 + rise * (profile?.snow ?? .53) : 83 + rise * .24) - compactSnowline
     this.treeline = 59 + rise * .13
+    this.grassline = profile ? 52 + rise * profile.grass : this.treeline - 7
     this.clearing = Math.max(24, Math.min(62, 25 * stretch))
-    this.shoreWidth = Math.min(360, 22 + 15 * Math.max(0, outline.scale - 2) ** .83)
+    this.shoreWidth = Math.min(360, (22 + 15 * Math.max(0, outline.scale - 2) ** .83) * (range === 'montblanc' ? 1.32 : 1))
     this.coastVariation = 65 * outline.scale ** .58
     const path = mountainSpine(outline, peakSite(outline, primary), this.clearing)
     const main = Math.floor(path.length * (.30 + choice(2) * .4))
     this.landmark = path[main]
     const heights = path.map((_, i) => rise * (i === main ? 1 : .62 + choice(i + 11) * .32))
-    const ridgeWidth = (65 + choice(3) * 26) * outline.scale ** .57 * this.kind.width
+    const width = this.kind.width * (profile?.width ?? 1)
+    const ridgeWidth = (65 + choice(3) * 26) * outline.scale ** .57 * width
+    if (range === 'graubuenden') {
+      const direction = choice(512) * Math.PI
+      this.valley = { axis: [Math.cos(direction), Math.sin(direction)], width: ridgeWidth * .6 }
+    }
     this.cellSize = Math.max(128, Math.round(ridgeWidth))
     this.ridge = crests(path, heights, ridgeWidth)
     for (const spur of mountainSpurs(outline, path, ridgeWidth, seed)) {
@@ -94,8 +106,10 @@ export class AlpineRelief {
     const peaks: Peak[] = positions.map((point, i) => {
       const distance = Math.hypot(...point) || 1
       const height = heights[path.indexOf(point)]
-      const radius = (56 + choice(i + 44) * 33) * outline.scale ** .53 * this.kind.width
-      return { point, along: [point[0] / distance, point[1] / distance] as Point, height, radius,
+      const radius = (56 + choice(i + 44) * 33) * outline.scale ** .53 * width
+      const north = (choice(510) - .5) * .85
+      const along: Point = range === 'eiger' ? [Math.sin(north), -Math.cos(north)] : [point[0] / distance, point[1] / distance]
+      return { point, along, height, radius,
         flank: Math.max(radius * 1.58, height * .89), phase: choice(i + 57) * Math.PI * 2,
         step: 9 + choice(i + 69) * 7 + height * .016 }
     })
@@ -125,21 +139,30 @@ export class AlpineRelief {
     for (const { point, along: [ax, az], height, radius, flank, phase, step, horn } of cell.peaks) {
       const dx = x - point[0], dz = z - point[1]
       const length = dx * ax + dz * az, across = dz * ax - dx * az
-      const reach = length < 0 ? flank : radius
-      const distance = Math.hypot(length / reach, across / radius)
+      const reach = length < 0 ? flank : this.range === 'eiger' ? radius * .62 : radius
+      const span = this.range === 'eiger' ? radius * 1.25 : radius
+      const distance = Math.hypot(length / reach, across / span)
       if (distance >= 1.12) continue
       const angle = Math.atan2(across, length)
       const exposed = smoothRelief(-.56, .05, length / radius)
       const folds = Math.sin(angle * 4 + phase) * .12 + Math.sin(angle * 7 - phase) * .045
       const radial = distance * (1 + folds * exposed)
-      let rock = height * Math.max(0, 1 - radial) ** this.kind.slope
-      if (this.kind.shape === 'cirque') {
+      let rock = height * alpinePeakShape(this.range, radial, length >= 0, this.kind.slope)
+      if ((!this.range && this.kind.shape === 'cirque') || this.range === 'jura' || this.range === 'graubuenden') {
         const bowl = Math.hypot((length - radius * .15) / radius, (across - radius * .18) / (radius * .8))
-        rock -= height * .23 * (1 - smoothRelief(.08, .47, bowl)) * smoothRelief(.08, .45, radial)
+        const depth = this.range === 'jura' ? .46 : this.range === 'graubuenden' ? .35 : .23
+        rock -= height * depth * (1 - smoothRelief(.08, .47, bowl)) * smoothRelief(.08, .45, radial)
       }
-      const cliff = exposed * smoothRelief(.18, .38, radial) * (1 - smoothRelief(.80, 1, radial)) * this.kind.cliff
+      const terrace = this.range === 'saentis' || this.range === 'jura' ? 1 : this.range === 'montblanc' ? .34 : this.kind.cliff
+      const cliff = exposed * smoothRelief(.18, .38, radial) * (1 - smoothRelief(.80, 1, radial)) * terrace
       rock += (rockTerraces(rock, step) - rock) * cliff
       relief = Math.max(relief, rock + (horn?.height(length, across) ?? 0) * this.hornScale)
+    }
+    if (this.valley) {
+      const { axis: [ax, az], width } = this.valley
+      const across = x * ax + z * az, along = z * ax - x * az
+      const center = width * (.88 + .47 * Math.sin(along / (width * 2.5)))
+      relief *= .46 + .54 * smoothRelief(.14, 1.05, Math.abs(across - center) / width)
     }
     const scree = (noise(x / 13, z / 13, this.seed + 946) - .5) * 11 * smoothRelief(12, 83, relief)
     const clearing = smoothRelief(14, this.clearing, fromStart)
@@ -151,8 +174,23 @@ export class AlpineRelief {
   }
 
   glacier(x: number, z: number, height: number) {
+    if (this.range) return this.range === 'montblanc' && this.glacierTongue(x, z, height)
     if (this.kind.shape !== 'cirque' || height < this.snowline - 10 || height > this.snowline + this.peaks[0].height * .17) return false
     return noise(x / 46, z / 53, this.seed + 985) > .63
+  }
+
+  /** Follow sheltered slopes downhill from the ice cap in linked glacier tongues. */
+  private glacierTongue(x: number, z: number, height: number) {
+    if (height < this.snowline - 20 || height > this.snowline + 28 + this.peaks[0].height * .08) return false
+    const cell = this.cells.get(this.key(Math.floor(x / this.cellSize), Math.floor(z / this.cellSize)))
+    return cell?.peaks.some(({ point, along: [ax, az], radius, flank, phase }) => {
+      const dx = x - point[0], dz = z - point[1]
+      const downhill = -(dx * ax + dz * az) / flank
+      if (downhill < .24 || downhill > .82) return false
+      const bend = Math.sin(downhill * 5 + phase) * .17
+      const bank = .09 + (1 - downhill) * .12
+      return Math.abs((dz * ax - dx * az) / radius - bend) < bank
+    }) ?? false
   }
 
   /** Scale the summit extensions down if a narrow island leaves too little room to ascend. */
@@ -166,9 +204,10 @@ export class AlpineRelief {
       return height * smoothRelief(11, this.shoreWidth, inland) * smoothRelief(14, this.clearing, Math.hypot(...point))
     }
     const lead = peaks.reduce((best, peak) => prominence(peak) > prominence(best) ? peak : best)
-    const frequency = this.kind.shape === 'needles' ? .73 : this.kind.shape === 'summits' ? .36 : .52
+    const frequency = this.range ? alpineRanges[this.range].horns : this.kind.shape === 'needles' ? .73 : this.kind.shape === 'summits' ? .36 : .52
     for (const [i, peak] of peaks.entries()) {
-      if (peak !== lead && hashAt(i, 3112, 0, this.seed) >= frequency) continue
+      const featured = peak === lead && (!this.range || this.range === 'matterhorn' || this.range === 'eiger' || this.range === 'graubuenden')
+      if (!featured && (hashAt(i, 3112, 0, this.seed) >= frequency || peak === lead && this.range === 'montblanc')) continue
       const character = hashAt(i, 3111, 0, this.seed)
       peak.horn = new AlpineHorn(peak.height, peak.radius, character, hashAt(i, 3113, 0, this.seed) * Math.PI * 2)
     }

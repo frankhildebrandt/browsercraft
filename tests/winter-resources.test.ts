@@ -3,7 +3,7 @@ import { blocks } from '../src/blocks/catalog'
 import { craftRecipe, recipes } from '../src/game/crafting'
 import { Inventory } from '../src/game/inventory'
 import { Block, Item } from '../src/world/block-ids'
-import { GENERATOR_VERSION, REGIONAL_SITE_GENERATOR_VERSION, chunkOf, columnIndex, localOf } from '../src/world/grid'
+import { ALPINE_HORNS_GENERATOR_VERSION, REGIONAL_SITE_GENERATOR_VERSION, chunkOf, columnIndex, localOf } from '../src/world/grid'
 import { Terrain } from '../src/world/terrain'
 import { faceTile } from '../src/world/tiles'
 import { IslandWeather, WEATHER_PHASE } from '../src/world/weather'
@@ -30,7 +30,7 @@ test('shallow lignite supplies the furnace and flint makes a firestarter', () =>
 test('high alpine snow leaves varied stone visible and the same strata continue below ground', () => {
   const seed = 'alpen:Hochgrat'
   const old = new Terrain(seed, REGIONAL_SITE_GENERATOR_VERSION, 1024, 'oval', 'alpen')
-  const terrain = new Terrain(seed, GENERATOR_VERSION, 1024, 'oval', 'alpen')
+  const terrain = new Terrain(seed, ALPINE_HORNS_GENERATOR_VERSION, 1024, 'oval', 'alpen')
   const snow: ReadonlySet<number> = new Set([Block.Snow, Block.SnowyGranite, Block.Ice])
   const materials = new Set<number>()
   let oldSnowline = Infinity, snowline = Infinity

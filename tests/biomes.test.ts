@@ -21,7 +21,7 @@ const materials: Record<LegacyBiomeId, number[]> = {
   nadelwald: [Block.PineDuff, Block.Needles],
   schlamm: [Block.Mud, Block.Silt],
   winterlande: [Block.Snow, Block.Ice, Block.Needles],
-  alpen: [Block.AlpineTurf, Block.Granite, Block.Snow],
+  alpen: [Block.AlpineTurf, Block.Granite],
   klippen: [Block.Chalk, Block.Shale],
   suedsee: [Block.CoralSand, Block.Coral, Block.PalmLeaves],
 }

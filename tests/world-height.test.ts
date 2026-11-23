@@ -5,7 +5,7 @@ import { Session, startPose } from '../src/game/session'
 import { makeRecord } from '../src/save/save-record'
 import { SaveService } from '../src/save/save-service'
 import { Block } from '../src/world/blocks'
-import { GENERATOR_VERSION, HEIGHT, MAX, MIN, MIN_Y, SIZE, SURFACE_HEIGHT,
+import { ALPINE_HORNS_GENERATOR_VERSION, GENERATOR_VERSION, HEIGHT, MAX, MIN, MIN_Y, SIZE, SURFACE_HEIGHT,
   cellIndex, chunkOf, columnIndex, localOf } from '../src/world/grid'
 import { meshColumn } from '../src/world/mesher'
 import { Terrain } from '../src/world/terrain'
@@ -104,9 +104,9 @@ test('an existing island saves blocks, water and player position up to the raise
   expect(restored.world.voxelAt(3, y, 1)).toBe(FALLING_WATER)
 })
 
-test.each(['Lotsenholm', 'Hochgrat', 'Abendfelsen'])('new alpine peaks rise above the former ceiling in %s', name => {
+test.each(['Lotsenholm', 'Hochgrat', 'Abendfelsen'])('generator 31 rebuilds the original high alpine peaks in %s', name => {
   const seed = 'alpen:' + name
-  const terrain = new Terrain(seed, GENERATOR_VERSION)
+  const terrain = new Terrain(seed, ALPINE_HORNS_GENERATOR_VERSION)
   let peak = { x: 0, z: 0, y: 0 }
   for (let z = -terrain.width / 2; z < terrain.width / 2; z += 4) {
     for (let x = -terrain.width / 2; x < terrain.width / 2; x += 4) {
@@ -118,5 +118,5 @@ test.each(['Lotsenholm', 'Hochgrat', 'Abendfelsen'])('new alpine peaks rise abov
   expect(HEIGHT - 1 - peak.y).toBeGreaterThanOrEqual(63)
   const data = terrain.generate(chunkOf(peak.x), chunkOf(peak.z))
   expect([Block.Snow, Block.SnowyGranite]).toContain(data[columnIndex(localOf(peak.x), peak.y, localOf(peak.z))])
-  expect(startPose(new World('alps', seed)).pitch).toBeGreaterThan(0)
+  expect(startPose(new World('alps', seed, [], ALPINE_HORNS_GENERATOR_VERSION)).pitch).toBeGreaterThan(0)
 })

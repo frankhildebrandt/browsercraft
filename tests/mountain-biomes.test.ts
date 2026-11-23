@@ -4,7 +4,7 @@ import { blocks } from '../src/blocks/catalog'
 import { viewRange } from '../src/render/view-range'
 import { Block } from '../src/world/block-ids'
 import { islandBiome } from '../src/world/biomes'
-import { GENERATOR_VERSION, HEIGHT, REGIONAL_SITE_GENERATOR_VERSION, chunkOf, columnIndex, localOf } from '../src/world/grid'
+import { ALPINE_HORNS_GENERATOR_VERSION, GENERATOR_VERSION, HEIGHT, REGIONAL_SITE_GENERATOR_VERSION, chunkOf, columnIndex, localOf } from '../src/world/grid'
 import { IslandShape } from '../src/world/island-shape'
 import { mountainSpine } from '../src/world/mountain-spine'
 import { seedHash } from '../src/world/noise'
@@ -13,7 +13,7 @@ import { Terrain } from '../src/world/terrain'
 test.each(['wild', 'atoll', 'elbow', 'archipelago'] as const)('the alpine crest stays connected above the foothills on %s', shape => {
   const seed = 'alpen:Hochgrat'
   const outline = new IslandShape(seedHash(seed), 1024, shape)
-  const terrain = new Terrain(seed, GENERATOR_VERSION, 1024, shape, 'alpen')
+  const terrain = new Terrain(seed, ALPINE_HORNS_GENERATOR_VERSION, 1024, shape, 'alpen')
   const path = mountainSpine(outline, outline.point(-.38, -.32), 50)
   expect(path.length).toBeGreaterThan(2)
   for (const [i, start] of path.slice(0, -1).entries()) {
@@ -97,7 +97,7 @@ test.each([
 })
 
 test('a compact alpine island uses lower terrain when there is no room for a long uphill shoulder', () => {
-  const terrain = new Terrain('alpen:Felspfad', GENERATOR_VERSION, 256, 'wild', 'alpen')
+  const terrain = new Terrain('alpen:Felspfad', ALPINE_HORNS_GENERATOR_VERSION, 256, 'wild', 'alpen')
   expect(terrain.mountainAscents).toHaveLength(0)
   let highest = 0
   for (let x = terrain.minX; x <= terrain.maxX; x += 2) for (let z = terrain.minZ; z <= terrain.maxZ; z += 2) {
@@ -107,18 +107,21 @@ test('a compact alpine island uses lower terrain when there is no room for a lon
   expect(highest).toBeLessThan(140)
 })
 
-test('generator 30 rebuilds the previous alpine voxel data for existing saves', () => {
-  const terrain = new Terrain('alpen:Hochgrat', REGIONAL_SITE_GENERATOR_VERSION, 768, 'wild', 'alpen')
+test.each([
+  [REGIONAL_SITE_GENERATOR_VERSION, '5f473c9d08478329d73bafa07eb59af51657236552214f30b00dcb484e05a7fe'],
+  [ALPINE_HORNS_GENERATOR_VERSION, '6b6737ce61d9219da723870ad64e37ed611ac893243609f46a2a7a37a8b2fec7'],
+] as const)('generator %i rebuilds the previous alpine voxel data for existing saves', (version, expected) => {
+  const terrain = new Terrain('alpen:Hochgrat', version, 768, 'wild', 'alpen')
   const blocks = terrain.generate(-7, -5)
   const fingerprint = createHash('sha256').update(new Uint8Array(blocks.buffer, blocks.byteOffset, blocks.byteLength)).digest('hex')
-  expect(fingerprint).toBe('5f473c9d08478329d73bafa07eb59af51657236552214f30b00dcb484e05a7fe')
+  expect(fingerprint).toBe(expected)
   expect(() => new Terrain('alpen:Hochgrat', REGIONAL_SITE_GENERATOR_VERSION - 1)).toThrow('neu erzeugt')
 })
 
 test('a seeded alpine horn rises sharply from the same mountainside', () => {
   const seed = 'alpen:Schneekamm'
   const previous = new Terrain(seed, REGIONAL_SITE_GENERATOR_VERSION, 1024, 'archipelago', 'alpen')
-  const alpine = new Terrain(seed, GENERATOR_VERSION, 1024, 'archipelago', 'alpen')
+  const alpine = new Terrain(seed, ALPINE_HORNS_GENERATOR_VERSION, 1024, 'archipelago', 'alpen')
   const x = -260, z = -119
   const height = alpine.surface(x, z)
   expect(height).toBeGreaterThan(previous.surface(x, z) + 50)

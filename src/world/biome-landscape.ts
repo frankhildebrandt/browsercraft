@@ -2,6 +2,7 @@ import { biomes } from './biomes'
 import type { BiomeId, LegacyBiomeId } from './biomes'
 import { AlpineRelief } from './alpine-relief'
 import { AlpineStrata } from './alpine-strata'
+import type { AlpineRange } from './alpine-ranges'
 import { BiomeVariation, REGIONAL_TERRAIN_HEIGHT } from './biome-variation'
 import { expansionProfile } from './expanded-biomes'
 import type { ExpeditionDensity } from './expedition-density'
@@ -51,7 +52,7 @@ export class BiomeLandscape {
   readonly terrainHeight: number
 
   constructor(readonly id: BiomeId, private readonly seed: number, private readonly outline: IslandShape, density: ExpeditionDensity,
-    alpineHorns: boolean) {
+    alpineHorns: boolean, readonly alpineRange?: AlpineRange) {
     this.landmark = outline.point(-.38, -.32)
     this.expanded = expansionProfile(id)
     if (id === 'windklamm') this.fjord = new FjordRelief(seed, outline)
@@ -59,8 +60,8 @@ export class BiomeLandscape {
     if (id === 'kronenfall') this.crown = new CrownMarch(seed, outline.scale)
     this.volcanic = this.expanded?.lava || id === 'vulkan'
     if (id === 'alpen') {
-      this.alpine = new AlpineRelief(seed, outline, this.landmark, alpineHorns)
-      if (alpineHorns) this.alpineStrata = new AlpineStrata(seed)
+      this.alpine = new AlpineRelief(seed, outline, this.landmark, alpineHorns, alpineRange)
+      if (alpineHorns) this.alpineStrata = new AlpineStrata(seed, alpineRange)
     } else this.variation = new BiomeVariation(id, seed, outline.scale, this.landmark)
     const mountain = isMountainBiome(id)
     if (this.alpine || mountain || id === 'klippen' || id === 'frostfjord' || id === 'smaragdtal' || id === 'reifgrat' || id === 'windnadeln') {
@@ -222,7 +223,12 @@ export class BiomeLandscape {
         const alpine = this.alpine!
         const snowline = alpine.snowline + detail * 28
         const glacier = alpine.glacier(x, z, height)
-        if (this.alpineStrata) return this.alpineStrata.surface(x, z, height, snowline, alpine.treeline, glacier)
+        if (this.alpineStrata) {
+          const exposed = this.alpineRange && height > WATERLINE + 24 && height <= alpine.grassline &&
+            (height - this.surface(x - 3, z) > 10 || height - this.surface(x + 3, z) > 10 ||
+              height - this.surface(x, z - 3) > 10 || height - this.surface(x, z + 3) > 10)
+          return this.alpineStrata.surface(x, z, height, snowline, exposed ? -Infinity : alpine.grassline, glacier)
+        }
         const top = glacier ? Block.Ice : snowyRock(height, snowline, noise(x / 34, z / 42, this.seed + 123))
           ? Block.SnowyGranite : height >= snowline ? Block.Snow :
           height > alpine.treeline - 7 ? Block.Granite : ground

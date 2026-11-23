@@ -1,5 +1,6 @@
 import { Block } from './block-ids'
-import { ALPINE_HORNS_GENERATOR_VERSION, AREA, GENERATOR_VERSION, SIZE, chunkOf, columnIndex, islandMin, playableGenerator } from './grid'
+import { ALPINE_HORNS_GENERATOR_VERSION, ALPINE_RANGES_GENERATOR_VERSION, AREA, GENERATOR_VERSION, SIZE, chunkOf, columnIndex, islandMin, playableGenerator } from './grid'
+import { alpineRange } from './alpine-ranges'
 import type { Vec3 } from './grid'
 import { BiomeLandscape } from './biome-landscape'
 import { BiomeVariation, REGIONAL_TERRAIN_HEIGHT } from './biome-variation'
@@ -64,7 +65,8 @@ export class Terrain {
     readonly biomeOverride?: IslandBiome, depth = width) {
     if (!playableGenerator(version)) throw new Error('Die Insel muss mit dem aktuellen Generator neu erzeugt werden.')
     if (width !== undefined && !validIslandSize(width, depth, version)) throw new Error('Diese Inselgröße ist nicht verfügbar.')
-    this.seed = seedHash(islandLayoutSeed(seed, version))
+    const layoutSeed = islandLayoutSeed(seed, version)
+    this.seed = seedHash(layoutSeed)
     this.discoveryDensity = expeditionDensity(seed)
     const dimensions = islandDimensions(seed, version, width, depth)
     this.width = dimensions.width
@@ -74,7 +76,8 @@ export class Terrain {
     this.biome = biomeOverride ?? islandBiome(seed, version)
     this.flora = new IslandFlora(this.biome, this.seed)
     if (this.biome !== 'temperate') this.landscape = new BiomeLandscape(this.biome, this.seed, this.outline, this.discoveryDensity,
-      version >= ALPINE_HORNS_GENERATOR_VERSION)
+      version >= ALPINE_HORNS_GENERATOR_VERSION,
+      this.biome === 'alpen' && version >= ALPINE_RANGES_GENERATOR_VERSION ? alpineRange(layoutSeed, this.seed) : undefined)
     this.geology = { seed: this.seed, minerals: this.landscape?.expanded?.minerals }
     this.ridge = this.outline.point(-.42, -.31)
     this.lake = this.outline.point(.43, -.35)
@@ -95,6 +98,7 @@ export class Terrain {
   }
 
   get spawnLook() { return this.landscape?.spawnLook }
+  get alpineRange() { return this.landscape?.alpineRange }
   get harborProfile() { return this.landscape?.harborProfile }
   get fjord() { return this.landscape?.fjord }
   get rift() { return this.landscape?.rift }
@@ -359,7 +363,8 @@ export class Terrain {
       })) return
       const kind = profile?.tree ?? starter ?? treeKind(y, hashAt(x, 73, z, this.seed))
       if (kind === 'palm' && starter) style = hashAt(x, 84, z, this.seed)
-      visit({ x, y, z, kind, height: height + (profile ? profile.treeHeight - 4 : 0), style, leaves, snow, log })
+      const trunk = !starter && this.alpineRange === 'graubuenden' && hashAt(x, 3220, z, this.seed) < .56 ? Block.LarchLog : log
+      visit({ x, y, z, kind, height: height + (profile ? profile.treeHeight - 4 : 0), style, leaves, snow, log: trunk })
     }
     for (const [x, z, kind] of this.starterTrees) if (inside(x, z)) emit(x, z, 5, .3, kind)
     for (let gz = Math.floor(minZ / TREE_GRID); gz <= Math.floor(maxZ / TREE_GRID); gz++) {

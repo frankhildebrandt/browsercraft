@@ -28,7 +28,8 @@ export const STEPPE_GENERATOR_VERSION = 28
 export const CROWN_GENERATOR_VERSION = 29
 export const REGIONAL_SITE_GENERATOR_VERSION = 30
 export const ALPINE_HORNS_GENERATOR_VERSION = 31
-export const GENERATOR_VERSION = ALPINE_HORNS_GENERATOR_VERSION
+export const ALPINE_RANGES_GENERATOR_VERSION = 32
+export const GENERATOR_VERSION = ALPINE_RANGES_GENERATOR_VERSION
 export const REGISTRY_VERSION = 1
 export const MIN_VIEW_DISTANCE = 2
 export const MAX_VIEW_DISTANCE = 16
@@ -36,7 +37,7 @@ export const UNKNOWN = -1
 
 export const validSavedGenerator = (version: unknown): version is number =>
   typeof version === 'number' && Number.isInteger(version) && version >= 1 && version <= GENERATOR_VERSION
-export const playableGenerator = (version: number) => version === GENERATOR_VERSION || version === REGIONAL_SITE_GENERATOR_VERSION
+export const playableGenerator = (version: number) => validSavedGenerator(version) && version >= REGIONAL_SITE_GENERATOR_VERSION
 
 export type Vec3 = [number, number, number]
 export const sameCell = (a: Vec3, b: Vec3) => a[0] === b[0] && a[1] === b[1] && a[2] === b[2]

@@ -13,9 +13,9 @@ const harbor = (index: number) => {
   return { terrain, dock }
 }
 
-test('alpine docks vary while their inland mountains remain tall', () => {
+test('alpine docks vary independently of inland peak height', () => {
   const profiles = new Set<string>()
-  let flat = 0, high = 0
+  let flat = 0, high = 0, tallPeaks = 0
   for (let i = 0; i < 20; i++) {
     const { terrain, dock } = harbor(i)
     profiles.add(terrain.harborProfile!)
@@ -30,12 +30,15 @@ test('alpine docks vary while their inland mountains remain tall', () => {
     }
     if (waterfront <= WATERLINE + 34) flat++
     if (waterfront >= WATERLINE + 84) high++
-    expect(highest).toBeGreaterThan(230)
+    expect(highest).toBeGreaterThan(120)
+    if (highest > 230) tallPeaks++
   }
   expect(profiles).toEqual(new Set(['Flache Küste', 'Sanfte Küstenhügel', 'Talbucht', 'Felsbucht']))
   expect(flat).toBeGreaterThan(10)
   expect(high).toBeGreaterThan(0)
   expect(high).toBeLessThan(flat)
+  expect(tallPeaks).toBeGreaterThan(6)
+  expect(tallPeaks).toBeLessThan(20)
 })
 
 test('large Urban islands have more construction and support distinct settlements', () => {

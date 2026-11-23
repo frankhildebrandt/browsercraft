@@ -1,4 +1,5 @@
 import { chunkOf } from '../src/world/grid'
+import { alpineRangeIds } from '../src/world/alpine-ranges'
 import { Terrain } from '../src/world/terrain'
 import { defineScene } from '../tools/scenes/scene'
 import type { SceneView } from '../tools/scenes/scene'
@@ -7,7 +8,8 @@ import type { SceneView } from '../tools/scenes/scene'
 export default defineScene(parameters => {
   const biome = parameters.choice('biom', 'alpen', ['alpen', 'koenigsgipfel', 'kreidebruch', 'tafelkrone'] as const)
   const shape = parameters.choice('form', 'wild', ['wild', 'atoll', 'elbow', 'archipelago'] as const)
-  const seed = `${biome}:Hochgrat`
+  const reference = parameters.choice('vorbild', 'auto', ['auto', ...alpineRangeIds])
+  const seed = reference === 'auto' ? `${biome}:Hochgrat` : `${biome}:${reference}`
   const width = 768
   const terrain = new Terrain(seed, undefined, width, shape)
   let peak = { x: 0, z: 0, y: 0 }
@@ -36,6 +38,7 @@ export default defineScene(parameters => {
   return {
     island: { seed, width, shape, biome }, lod: 'high', chunks: { x: [cx - 1, cx + 1], z: [cz - 1, cz + 1] },
     views,
-    build: () => ({ gipfel: peak.y, aufstiege: terrain.mountainAscents.length, anstiegBis: approach ? Math.floor(approach.summit) : 0 }),
+    build: () => ({ gipfel: peak.y, aufstiege: terrain.mountainAscents.length, anstiegBis: approach ? Math.floor(approach.summit) : 0,
+      ...(terrain.alpineRange ? { gebirgsform: terrain.alpineRange } : {}) }),
   }
 })

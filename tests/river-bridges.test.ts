@@ -1,7 +1,7 @@
 import { expect, test, vi } from 'vitest'
 import { blocks } from '../src/blocks/catalog'
 import { Block } from '../src/world/block-ids'
-import { AREA, SIZE, cellIndex, chunkOf, columnIndex, localOf, type Vec3 } from '../src/world/grid'
+import { ALPINE_HORNS_GENERATOR_VERSION, AREA, SIZE, cellIndex, chunkOf, columnIndex, localOf, type Vec3 } from '../src/world/grid'
 import { meshColumn } from '../src/world/mesher'
 import { WATERLINE } from '../src/world/ocean'
 import { Terrain } from '../src/world/terrain'
@@ -9,7 +9,7 @@ import { packBlockDelta, packFlowDelta } from '../src/world/voxel-delta'
 import { RIVER_WATER, WATER_STRENGTH, flowingWater, waterStrength } from '../src/world/water-level'
 import { World } from '../src/world/world'
 
-const alpine = () => new Terrain('alpen:Drei-Gipfel', undefined, 1024, 'archipelago', 'alpen')
+const alpine = () => new Terrain('alpen:Drei-Gipfel', ALPINE_HORNS_GENERATOR_VERSION, 1024, 'archipelago', 'alpen')
 const riverIsland = () => new Terrain('alpen:Hochgrat', undefined, 768, 'wild', 'alpen')
 
 test('a generated torrent carries voxel water downhill into the sea', () => {
@@ -36,7 +36,7 @@ test('a generated torrent carries voxel water downhill into the sea', () => {
 })
 
 function riverWorld(authoritative = true, deltas: number[] = []) {
-  return new World('river', 'alpen:Drei-Gipfel', deltas, undefined, authoritative, undefined, 1024, 'archipelago', 'alpen')
+  return new World('river', 'alpen:Drei-Gipfel', deltas, ALPINE_HORNS_GENERATOR_VERSION, authoritative, undefined, 1024, 'archipelago', 'alpen')
 }
 
 function loadRiverCell(world: World, [x, , z]: Vec3) {
