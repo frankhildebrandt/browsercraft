@@ -100,15 +100,15 @@ test('new seeds yield different dry land sizes and different coastlines with rea
         if (world.terrain.surface(x, z) > WATERLINE) land.push(`${x},${z}`)
       }
     }
-    const cz = chunkOf(world.dock.position[2])
+    const cx = chunkOf(world.dock.position[0]), cz = chunkOf(world.dock.position[2])
     for (const z of [cz - 1, cz, cz + 1].filter(z => z <= chunkOf(world.max))) {
-      world.acceptData(0, z, world.request(0, z).revision, world.terrain.generate(0, z))
+      world.acceptData(cx, z, world.request(cx, z).revision, world.terrain.generate(cx, z))
     }
     const [x, y, z] = world.dock.position
     expect(world.dock.atLanding(world.dock.position)).toBe(true)
     expect(bodyClear(world.dock.position, world.read)).toBe(true)
     expect(world.read(Math.floor(x), y - 1, Math.floor(z))).toBe(Block.Dock)
-    expect(world.terrain.surface(0, Math.floor(world.dock.moored[2]))).toBeLessThanOrEqual(WATERLINE)
+    expect(world.terrain.surface(world.dock.centerX, Math.floor(world.dock.moored[2]))).toBeLessThanOrEqual(WATERLINE)
     expect(world.terrain.surface(0, 0)).toBeGreaterThan(WATERLINE)
     expect([world.min, world.max].every(edge => world.terrain.surface(edge, 0) <= WATERLINE &&
       world.terrain.surface(0, edge) <= WATERLINE)).toBe(true)

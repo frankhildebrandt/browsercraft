@@ -2,7 +2,6 @@ import { HOTBAR_SIZE, Inventory, validSlot } from '../game/inventory'
 import { DEFAULT_BAR } from '../game/session'
 import { isCreativeItem } from '../items/catalog'
 import { validIslandBiome } from '../world/biomes'
-import { DockLayout } from '../world/dock'
 import { dockArrival } from '../world/island-admin'
 import { upgradedLayout } from '../world/island-layout-upgrade'
 import { validOutline } from '../world/island-outlines'
@@ -17,7 +16,7 @@ import type { SaveRecord } from './save-record'
 
 function atDock(layout: ReturnType<typeof upgradedLayout>) {
   const terrain = new Terrain(layout.seed, layout.generator, layout.width, layout.shape, layout.biome, layout.depth)
-  return dockArrival(new DockLayout(layout.seed, (x, z) => terrain.surface(x, z), layout.depth).position)
+  return dockArrival(terrain.dock.position)
 }
 
 /** Start a fresh island at its dock while keeping the save slot and the island chart. */

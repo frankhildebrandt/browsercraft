@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import { Block } from '../src/world/block-ids'
-import { MOUNTAIN_TRAILS_GENERATOR_VERSION, chunkOf, columnIndex, columnKey, localOf, type Vec3 } from '../src/world/grid'
+import { MOUNTAIN_TRAILS_GENERATOR_VERSION, SUMMIT_VARIANTS_GENERATOR_VERSION, chunkOf, columnIndex, columnKey, localOf, type Vec3 } from '../src/world/grid'
 import { Terrain } from '../src/world/terrain'
 
 test.each([
@@ -9,7 +9,7 @@ test.each([
   [10, 'Frostmal', Block.TarredTimber, Block.QuartzLantern],
 ])('seed %i gives %s a low crossbeam and supported decorations away from the trail', (index, theme, beam, accent) => {
   const seed = `alpen:Graubünden-${index}~reich`
-  const terrain = new Terrain(seed, undefined, 768, 'oval')
+  const terrain = new Terrain(seed, SUMMIT_VARIANTS_GENERATOR_VERSION, 768, 'oval')
   const trail = terrain.hikingTrails.find(({ cross }) => cross.configuration.get('Fundort') === theme)!
   expect(trail).toBeDefined()
   const { cross, ascent } = trail
@@ -39,7 +39,7 @@ test.each([
     expect(read([x, y + 3, z])).toBe(Block.Air)
   }
 
-  const copy = new Terrain(seed, undefined, 768, 'oval').prefabAt([cross.x, cross.y + 1, cross.z])!
+  const copy = new Terrain(seed, SUMMIT_VARIANTS_GENERATOR_VERSION, 768, 'oval').prefabAt([cross.x, cross.y + 1, cross.z])!
   expect([...copy.overview()]).toEqual([...cross.overview()])
   const older = new Terrain(seed, MOUNTAIN_TRAILS_GENERATOR_VERSION, 768, 'oval')
   expect(older.hikingTrails.map(trail => trail.cross.design.id)).toContain('gipfelkreuz')

@@ -1,6 +1,8 @@
 import { architectureDirections } from '../blocks/geometry'
 import { Block } from './block-ids'
-import { HEIGHT, MOUNTAIN_TRAILS_GENERATOR_VERSION, SUMMIT_VARIANTS_GENERATOR_VERSION,
+import { GradedTrail, trailKey as key, type TrailCell } from './graded-trail'
+import { HEIGHT, MOUNTAIN_TRAILS_GENERATOR_VERSION, SUMMIT_VARIANTS_GENERATOR_VERSION, VARIED_TRAILS_GENERATOR_VERSION,
+  WIDE_TRAILS_GENERATOR_VERSION,
   chunkOf, columnKey, insideIsland, type Vec3 } from './grid'
 import type { MountainAscent } from './mountain-ascent'
 import { traceTrail } from './mountain-trail-path'
@@ -12,20 +14,17 @@ import { IslandPrefab } from './prefabs/island/island-prefab'
 import { prefabPalette } from './prefabs/island/palette'
 import type { PrefabColumn } from './prefabs/prefab-column'
 import type { Terrain } from './terrain'
+import { TrailLanterns } from './trail-lanterns'
+import { TrailRails } from './trail-rails'
 
 interface MountainTrail {
   readonly ascent: readonly Vec3[]
   readonly hutApproach: readonly Vec3[]
   readonly hut: IslandPrefab
   readonly cross: IslandPrefab
+  readonly grade?: GradedTrail
 }
 
-interface TrailCell {
-  readonly at: Vec3
-  stair?: number
-}
-
-const key = (x: number, z: number) => x + z * 65_536
 const inFootprint = ([x, , z]: Vec3, prefab: IslandPrefab) =>
   x >= prefab.minX && x <= prefab.maxX && z >= prefab.minZ && z <= prefab.maxZ
 
@@ -35,6 +34,8 @@ export class MountainTrails {
   readonly features: readonly IslandPrefab[]
   private readonly cells = new Map<number, TrailCell>()
   private readonly columns = new Map<string, TrailCell[]>()
+  private readonly lamps = new TrailLanterns()
+  private readonly rails = new TrailRails()
 
   constructor(private readonly terrain: Terrain, private readonly seed: number) {
     const trails: MountainTrail[] = []
@@ -46,17 +47,27 @@ export class MountainTrails {
     const rich = density === 'reich'
     for (const [index, route] of terrain.mountainAscents.entries()) {
       if (!rich && hashAt(index, 1391, 0, seed) > .74) continue
-      const trail = this.plan(route)
+      const trail = this.plan(route) ?? (this.varied ? this.plan(route, false) : undefined)
       if (!trail) continue
       trails.push(trail)
       features.push(trail.hut, trail.cross)
-      this.index(trail.ascent)
-      this.index(trail.hutApproach)
       if (trails.length >= (rich ? 3 : 2)) break
     }
   }
 
-  has(x: number, z: number) { return Number.isInteger(x) && Number.isInteger(z) && this.cells.has(key(x, z)) }
+  surface(x: number, z: number): [number, number] | undefined {
+    const cell = this.cell(x, z)
+    if (cell) return [cell.at[1], cell.surface ?? Block.GardenPaving]
+  }
+
+  private cell(x: number, z: number) {
+    if (Number.isInteger(x) && Number.isInteger(z)) return this.cells.get(key(x, z))
+  }
+
+  has(x: number, z: number) { return this.cell(x, z) !== undefined }
+  reserveTree(x: number, z: number) { return this.has(x, z) || this.lamps.has(x, z) || this.rails.has(x, z) }
+  lanternBlocks() { return this.lamps.overview() }
+  railBlocks() { return this.rails.overview() }
 
   intersects(prefab: IslandPrefab) {
     if (this.features.some(feature =>
@@ -64,52 +75,92 @@ export class MountainTrails {
       prefab.minZ <= feature.maxZ && prefab.maxZ >= feature.minZ)) return true
     for (let cz = chunkOf(prefab.minZ); cz <= chunkOf(prefab.maxZ); cz++) {
       for (let cx = chunkOf(prefab.minX); cx <= chunkOf(prefab.maxX); cx++) {
-        if (this.columns.get(columnKey(cx, cz))?.some(cell => inFootprint(cell.at, prefab))) return true
+        const chunk = columnKey(cx, cz)
+        if (this.columns.get(chunk)?.some(cell => inFootprint(cell.at, prefab)) ||
+          this.lamps.at(chunk).some(lamp => inFootprint(lamp.base, prefab)) ||
+          this.rails.at(chunk).some(rail => inFootprint(rail.base, prefab))) return true
       }
     }
     return false
   }
 
   stamp(column: PrefabColumn, cx: number, cz: number) {
-    for (const { at: [x, y, z], stair } of this.columns.get(columnKey(cx, cz)) ?? []) {
-      column.write(x, y, z, Block.GardenPaving)
-      column.fill([x, y + 1, z], [x, y + 3, z], Block.Air)
+    const chunk = columnKey(cx, cz)
+    for (const { at: [x, y, z], stair, nativeY = y, surface = Block.GardenPaving } of this.columns.get(chunk) ?? []) {
+      if (nativeY < y) column.fill([x, nativeY + 1, z], [x, y, z], Block.Stone)
+      column.write(x, y, z, surface)
+      column.fill([x, y + 1, z], [x, Math.max(nativeY, y + (this.wide ? 4 : 3)), z], Block.Air)
       if (stair !== undefined) column.write(x, y + 1, z, stair)
     }
+    this.lamps.stamp(column, chunk)
+    this.rails.stamp(column, chunk)
   }
+
+  private get wide() { return this.terrain.version >= WIDE_TRAILS_GENERATOR_VERSION }
+  private get varied() { return this.terrain.version >= VARIED_TRAILS_GENERATOR_VERSION }
 
   private ground = (x: number, z: number): Vec3 | undefined => {
     const terrain = this.terrain
-    if (!insideIsland(x, z, terrain.width, terrain.depth) || (Math.abs(x) < 22 && z > 19)) return
+    if (!insideIsland(x, z, terrain.width, terrain.depth) || (Math.abs(x) < 22 && z > 19) ||
+      terrain.reservesDock(x, x, z, z)) return
     const y = terrain.surface(x, z)
     if (y <= terrain.waterlineAt(x, z) || y >= HEIGHT - 8 || terrain.forbiddenPrefabGround(x, z, y)) return
     return [x, y, z]
   }
 
-  private plan(route: MountainAscent): MountainTrail | undefined {
-    const ascent = traceTrail(route.points, this.ground)
-    if (!ascent || ascent.length < 20 || ascent.some(at => this.occupied(at))) return
+  private plan(route: MountainAscent, winding = true): MountainTrail | undefined {
+    const grade = this.wide ? GradedTrail.survey(route.points.map(([x, z]) => [Math.round(x), Math.round(z)]),
+      this.ground, undefined, false, this.varied ? this.seed : undefined, winding) : undefined
+    const ascent = this.wide ? grade?.centers : traceTrail(route.points, this.ground)
+    if (!ascent || ascent.length < 20 || (grade ? [...grade.cells.values()].some(cell => this.occupied(cell.at)) :
+      ascent.some(at => this.occupied(at)))) return
     const summit = ascent.at(-1)!
     if (!this.summitFits(summit)) return
-    const hut = this.findHut(ascent)
+    const hut = this.findHut(ascent, grade)
     if (!hut) return
-    const cross = this.invertedSummit(summit, ascent, hut.prefab) ?? this.prefab(gipfelkreuz, summit)
+    const facing = grade ? this.approachBearing(grade) : undefined
+    const cross = this.invertedSummit(summit, ascent, hut.prefab, grade) ?? this.prefab(gipfelkreuz, summit, facing)
     cross.describe('Aufstieg', `${ascent.length - 1} m`)
     cross.describe('Höhengewinn', `${summit[1] - ascent[0][1]} m`)
-    return { ascent, hutApproach: hut.approach, hut: hut.prefab, cross }
+    if (grade) {
+      for (const cell of grade.cells.values()) this.indexCell(cell)
+      for (const cell of hut.branch!.cells.values()) this.indexCell(cell)
+      const verge = (x: number, z: number) => {
+        const ground = this.ground(x, z)
+        if (ground && !this.occupied(ground) && !inFootprint(ground, hut.prefab) && !inFootprint(ground, cross)) return ground
+      }
+      this.lamps.addSections(grade, this.seed, verge)
+      if (this.varied) {
+        this.rails.protect(grade, verge)
+        const widths = grade.rows.map(row => row.cells.length)
+        const narrowest = Math.min(...widths), widest = Math.max(...widths)
+        cross.describe('Wegbreite', narrowest === widest ? `${widest} Blöcke` : `${narrowest}–${widest} Blöcke`)
+      }
+    } else {
+      this.index(ascent)
+      this.index(hut.approach)
+    }
+    return { ascent, hutApproach: hut.approach, hut: hut.prefab, cross, grade }
   }
 
-  private invertedSummit(summit: Vec3, ascent: readonly Vec3[], hut: IslandPrefab) {
+  private approachBearing(grade: GradedTrail) {
+    const [x, , z] = grade.centers.at(-1)!
+    const [px, , pz] = grade.centers.at(-2)!
+    return architectureDirections.findIndex(([dx, dz]) => grade.axis === 0 ? dx === px - x : dz === pz - z)
+  }
+
+  private invertedSummit(summit: Vec3, ascent: readonly Vec3[], hut: IslandPrefab, grade?: GradedTrail) {
     const [sx, sy, sz] = summit
     if (this.terrain.version < SUMMIT_VARIANTS_GENERATOR_VERSION || hashAt(sx, sy + 4200, sz, this.seed) >= .19) return
     const path = new Map(ascent.slice(0, -1).map(([x, y, z]) => [key(x, z), y]))
     const [px, , pz] = ascent[ascent.length - 2]
-    const facing = architectureDirections.findIndex(([dx, dz]) => sx + dx === px && sz + dz === pz)
+    const facing = grade ? this.approachBearing(grade) : architectureDirections.findIndex(([dx, dz]) => sx + dx === px && sz + dz === pz)
     for (const direction of [facing, (facing + 2) % 4]) {
-      const cross = this.prefab(invertedCross, summit, direction)
+      const cross = this.prefab(invertedCross, grade ? [sx, sy + 1, sz] : summit, direction)
       const available = (x: number, z: number) => {
         const ground = this.ground(x, z)
-        if (ground && !path.has(key(x, z)) && !this.occupied(ground) && !inFootprint(ground, hut)) return ground
+        if (ground && !path.has(key(x, z)) && !grade?.cells.has(key(x, z)) &&
+          !this.occupied(ground) && !inFootprint(ground, hut)) return ground
       }
       if (decorateInvertedSummit(cross, available) < 3) continue
       const clear = [...cross.overview()].every(([at]) => {
@@ -131,26 +182,33 @@ export class MountainTrails {
     return true
   }
 
-  private findHut(ascent: readonly Vec3[]) {
-    const main = new Set(ascent.map(([x, , z]) => key(x, z)))
+  private findHut(ascent: readonly Vec3[], grade?: GradedTrail) {
+    const main = new Set((grade ? [...grade.cells.values()].map(cell => cell.at) : ascent).map(([x, , z]) => key(x, z)))
     const midpoint = Math.floor(ascent.length * .52)
     const reach = Math.min(40, Math.floor(ascent.length * .18))
     const directions = architectureDirections.length
     for (let delta = 0; delta <= reach; delta += 3) {
       for (const offset of delta ? [-delta, delta] : [0]) {
-        const [x, , z] = ascent[midpoint + offset]
+        const row = grade?.rows[midpoint + offset]
+        const [x, y, z] = ascent[midpoint + offset]
         const bearing = Math.floor(hashAt(x, 1392, z, this.seed) * directions)
         for (let turn = 0; turn < directions; turn++) {
           const direction = (bearing + turn) % directions
           const [dx, dz] = architectureDirections[direction]
-          const porchX = x + dx * 4, porchZ = z + dz * 4
-          const approach = traceTrail([[x, z], [porchX, porchZ]], this.ground)
+          if (grade && (grade.axis === 0 ? dx !== 0 : dz !== 0)) continue
+          const verge = row?.cells[dx + dz > 0 ? row.cells.length - 1 : 0]
+          const edge: Vec3 | undefined = verge && [verge.at[0], y + Number(verge.stair !== undefined), verge.at[2]]
+          const [startX, , startZ] = edge ?? [x, y, z]
+          const porchX = startX + dx * 4, porchZ = startZ + dz * 4
+          const branch = edge && GradedTrail.survey([[startX, startZ], [porchX, porchZ]], (px, pz) =>
+            px === startX && pz === startZ ? edge : this.ground(px, pz), 1, true)
+          const approach = row ? branch?.centers : traceTrail([[x, z], [porchX, porchZ]], this.ground)
           if (!approach || approach.slice(1).some(at => main.has(key(at[0], at[2])) || this.occupied(at))) continue
           const base = approach.at(-1)![1]
           const prefab = this.prefab(almhuette, [porchX + dx * 3, base, porchZ + dz * 3], (direction + 2) % directions)
           if (this.hutFits(prefab, main)) {
             prefab.describe('Zugang', 'Wanderweg zum Gipfel')
-            return { prefab, approach }
+            return { prefab, approach, branch }
           }
         }
       }
@@ -178,7 +236,7 @@ export class MountainTrails {
   }
 
   private occupied(at: Vec3) {
-    return this.has(at[0], at[2]) || this.features.some(feature => inFootprint(at, feature))
+    return this.reserveTree(at[0], at[2]) || this.features.some(feature => inFootprint(at, feature))
   }
 
   private index(path: readonly Vec3[]) {
@@ -195,11 +253,18 @@ export class MountainTrails {
           if (direction !== -1) cell.stair = Block.StoneStairs + direction
         }
       }
-      this.cells.set(address, cell)
-      const chunk = columnKey(chunkOf(x), chunkOf(z))
-      const cells = this.columns.get(chunk)
-      if (cells) cells.push(cell)
-      else this.columns.set(chunk, [cell])
+      this.indexCell(cell)
     }
+  }
+
+  private indexCell(cell: TrailCell) {
+    const [x, , z] = cell.at
+    const address = key(x, z)
+    if (this.cells.has(address)) return
+    this.cells.set(address, cell)
+    const chunk = columnKey(chunkOf(x), chunkOf(z))
+    const cells = this.columns.get(chunk)
+    if (cells) cells.push(cell)
+    else this.columns.set(chunk, [cell])
   }
 }

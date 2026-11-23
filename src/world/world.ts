@@ -1,6 +1,6 @@
 import { isChest, blocks, isDockBlock, isTreeFoliage } from '../blocks/catalog'
 import { Block } from './block-ids'
-import { DockLayout } from './dock'
+import type { DockLayout } from './dock'
 import { PrefabColumn } from './prefabs/prefab-column'
 import { HEIGHT, MIN_Y, SIZE, UNKNOWN, cellCoordinates, cellIndex, chunkOf, columnCoordinates, columnIndex, columnKey, inBounds, insideIsland, localOf, sameCell } from './grid'
 import type { BlockReader, Vec3 } from './grid'
@@ -94,7 +94,7 @@ export class World {
     this.gravity = new BlockGravity(this)
     this.growth = new TreeGrowth(this)
     this.leafSeed = seedHash(seed + ':tree-seeds')
-    this.dock = new DockLayout(seed, (x, z) => this.terrain.surface(x, z), this.depth)
+    this.dock = this.terrain.dock
     this.readSnapshot(deltas)
     this.chests = new ChestStorage(cell => this.baseAt(...cell), chests)
   }
@@ -176,6 +176,8 @@ export class World {
     for (const feature of this.terrain.prefabs) {
       for (const [cell, block] of feature.overview()) result.set(cellIndex(...cell), block)
     }
+    for (const [cell, block] of this.terrain.trailLanternBlocks()) result.set(cellIndex(...cell), block)
+    for (const [cell, block] of this.terrain.trailRailBlocks()) result.set(cellIndex(...cell), block)
     return this.prefabBlocks = result
   }
 

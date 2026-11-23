@@ -1,14 +1,15 @@
 import { expect, test } from 'vitest'
 import { Block } from '../src/world/block-ids'
 import { DockLayout } from '../src/world/dock'
-import { chunkOf, columnIndex, localOf } from '../src/world/grid'
+import { cellCoordinates, chunkOf, columnIndex, localOf, WIDE_TRAILS_GENERATOR_VERSION } from '../src/world/grid'
 import { WATERLINE } from '../src/world/ocean'
 import { Terrain } from '../src/world/terrain'
 import { TownRoads } from '../src/world/town-roads'
+import { World } from '../src/world/world'
 
 const harbor = (index: number) => {
   const seed = `alpen:Hafen ${index}`
-  const terrain = new Terrain(seed, undefined, 1024, 'oval', 'alpen')
+  const terrain = new Terrain(seed, WIDE_TRAILS_GENERATOR_VERSION, 1024, 'oval', 'alpen')
   const dock = new DockLayout(seed, (x, z) => terrain.surface(x, z), terrain.depth)
   return { terrain, dock }
 }
@@ -39,6 +40,32 @@ test('alpine docks vary independently of inland peak height', () => {
   expect(high).toBeLessThan(flat)
   expect(tallPeaks).toBeGreaterThan(6)
   expect(tallPeaks).toBeLessThan(20)
+})
+
+test('mountain islands move their landing toward an open view and keep the same berth in every chunk order', () => {
+  const seed = 'alpen:Graubünden-1~reich'
+  const world = new World('dock-view', seed, [], undefined, true, undefined, 768, 'oval')
+  const previous = new Terrain(seed, WIDE_TRAILS_GENERATOR_VERSION, 768, 'oval')
+  const forwardSlope = (terrain: Terrain) => {
+    const [x, y, z] = terrain.dock.position.map(Math.floor)
+    return Math.max(...[38, 49, 63, 82, 103, 132].map(distance =>
+      (terrain.surface(x, z - distance) - y) / distance))
+  }
+  expect(previous.dock.centerX).toBe(0)
+  expect(world.dock.centerX).not.toBe(0)
+  expect(forwardSlope(world.terrain)).toBeLessThan(forwardSlope(previous) / 2)
+  expect(world.dock.position).toEqual(new Terrain(seed, undefined, 768, 'oval').dock.position)
+  const [x, y, z] = world.dock.position.map(Math.floor)
+  const cx = chunkOf(x), cz = chunkOf(z)
+  const column = world.request(cx, cz)
+  world.acceptData(cx, cz, column.revision, world.terrain.generate(cx, cz))
+  expect(world.dock.atLanding(world.dock.position)).toBe(true)
+  expect(world.dock.moored[0]).toBe(world.dock.position[0])
+  expect(world.baseAt(x, y - 1, z)).toBe(Block.Dock)
+  expect(world.baseAt(x, y, z)).toBe(Block.Air)
+  expect([...world.dock.constructionBlocks()].some(([id]) => cellCoordinates(id).join() === [x, y - 1, z].join())).toBe(true)
+  expect(world.terrain.prefabs.every(prefab => !world.terrain.reservesDock(
+    prefab.minX, prefab.maxX, prefab.minZ, prefab.maxZ))).toBe(true)
 })
 
 test('large Urban islands have more construction and support distinct settlements', () => {

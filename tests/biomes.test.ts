@@ -69,8 +69,8 @@ test('harbors stay on open water across terrain variants', () => {
     for (let index = 0; index < 16; index++) {
       const seed = `${id}:Hafen ${index}`
       const world = new World('harbor', seed)
-      const [, , z] = world.dock.moored
-      expect(world.terrain.surface(0, Math.floor(z)), seed).toBeLessThanOrEqual(WATERLINE)
+      const [x, , z] = world.dock.moored
+      expect(world.terrain.surface(Math.floor(x), Math.floor(z)), seed).toBeLessThanOrEqual(WATERLINE)
     }
   }
 })

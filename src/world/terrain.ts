@@ -1,5 +1,6 @@
 import { Block } from './block-ids'
-import { ALPINE_HORNS_GENERATOR_VERSION, ALPINE_RANGES_GENERATOR_VERSION, AREA, GENERATOR_VERSION, SIZE, chunkOf, columnIndex, islandMin, playableGenerator } from './grid'
+import { ALPINE_HORNS_GENERATOR_VERSION, ALPINE_RANGES_GENERATOR_VERSION, AREA, GENERATOR_VERSION, SIZE,
+  VARIED_TRAILS_GENERATOR_VERSION, chunkOf, columnIndex, islandMin, playableGenerator } from './grid'
 import { alpineRange } from './alpine-ranges'
 import type { Vec3 } from './grid'
 import { BiomeLandscape } from './biome-landscape'
@@ -8,6 +9,8 @@ import { islandBiome } from './biomes'
 import { expeditionDensity, islandLayoutSeed, type ExpeditionDensity } from './expedition-density'
 import type { IslandBiome } from './biomes'
 import { foodForBiome } from './foods'
+import { DockLayout } from './dock'
+import { chooseDockSite } from './dock-site'
 import { forageSpot } from './forage'
 import { springMoisture } from './steppe-biome'
 import { starterFuel, veinBlock } from './geology'
@@ -53,6 +56,7 @@ export class Terrain {
   private readonly landscape?: BiomeLandscape
   private readonly regional?: BiomeVariation
   private readonly seed: number
+  private readonly sourceSeed: string
   private readonly outline: IslandShape
   private readonly ridge: [number, number]
   private readonly lake: [number, number]
@@ -62,12 +66,14 @@ export class Terrain {
   private riverChannels?: readonly RiverChannel[]
   private islandPrefabs?: IslandPrefabs
   private mountainTrails?: MountainTrails
+  private dockLayout?: DockLayout
 
   constructor(seed: string, readonly version = GENERATOR_VERSION, width?: IslandWidth, shape?: IslandOutline,
     readonly biomeOverride?: IslandBiome, depth = width) {
     if (!playableGenerator(version)) throw new Error('Die Insel muss mit dem aktuellen Generator neu erzeugt werden.')
     if (width !== undefined && !validIslandSize(width, depth, version)) throw new Error('Diese Inselgröße ist nicht verfügbar.')
     const layoutSeed = islandLayoutSeed(seed, version)
+    this.sourceSeed = seed
     this.seed = seedHash(layoutSeed)
     this.discoveryDensity = expeditionDensity(seed)
     const dimensions = islandDimensions(seed, version, width, depth)
@@ -105,6 +111,24 @@ export class Terrain {
   get fjord() { return this.landscape?.fjord }
   get rift() { return this.landscape?.rift }
   get urban() { return this.landscape?.urban }
+  private get coastalDock() {
+    return this.version >= VARIED_TRAILS_GENERATOR_VERSION && Boolean(this.harborProfile || this.fjord)
+  }
+
+  get dock() {
+    if (!this.dockLayout) {
+      const surface = (x: number, z: number) => this.surface(x, z)
+      const site = this.coastalDock
+        ? chooseDockSite(this.seed, this.width, this.maxZ, surface,
+          (x, z) => this.outline.inlandDistance(x, z) >= -9) : undefined
+      this.dockLayout = new DockLayout(this.sourceSeed, surface, this.depth, site)
+    }
+    return this.dockLayout
+  }
+
+  reservesDock(minX: number, maxX: number, minZ: number, maxZ: number) {
+    return this.coastalDock && this.dock.reserves(minX, maxX, minZ, maxZ)
+  }
 
   regionalPrefabSite(site: PrefabSite, attempt: number, seed: number) {
     return this.fjord?.landmarkSite(site, attempt, seed) ?? this.rift?.landmarkSite(site, attempt, seed)
@@ -112,6 +136,8 @@ export class Terrain {
 
   get mountainAscents() { return this.landscape?.ascents?.routes ?? [] }
   get hikingTrails() { return this.trailPlan.trails }
+  trailLanternBlocks() { return this.trailPlan.lanternBlocks() }
+  trailRailBlocks() { return this.trailPlan.railBlocks() }
 
   private get trailPlan() { return this.mountainTrails ??= new MountainTrails(this, this.seed) }
 
@@ -138,7 +164,8 @@ export class Terrain {
     if (!this.islandPrefabs) {
       const seed = this.seed ^ seedHash(`${this.biome}:${this.width}:${this.shape}`)
       const crossings = this.discoveryDensity === 'wild' || this.discoveryDensity === 'vereinzelt' ? [] :
-        planBridges(this, this.outline.islets(), seed).filter(bridge => !this.trailPlan.intersects(bridge))
+        planBridges(this, this.outline.islets(), seed).filter(bridge => !this.trailPlan.intersects(bridge) &&
+          !this.reservesDock(bridge.minX, bridge.maxX, bridge.minZ, bridge.maxZ))
       this.islandPrefabs = new IslandPrefabs(this, seed, undefined, [...crossings, ...this.trailPlan.features])
     }
     return this.islandPrefabs
@@ -225,8 +252,7 @@ export class Terrain {
     const level = this.waterline(x, z, river)
     if (level > WATERLINE && height < level) return [level, Block.Water]
     if (!inRiver(river, level) && this.landscape?.frozen(x, z, height)) return [WATERLINE, Block.Ice]
-    if (this.trailPlan.has(x, z)) return [height, Block.GardenPaving]
-    return [height, this.surfaceLayer(x, z, height)[0]]
+    return this.trailPlan.surface(x, z) ?? [height, this.surfaceLayer(x, z, height)[0]]
   }
 
   get forestLeaves() { return this.landscape?.profile.leaves ?? Block.Leaves }
@@ -360,7 +386,7 @@ export class Terrain {
     const log = this.landscape?.expanded?.log ?? Block.Log
     const snow = this.biome === 'winterlande' || Boolean(this.landscape?.expanded?.frozen)
     const emit = (x: number, z: number, height: number, style: number, starter?: TreeKind) => {
-      if (this.trailPlan.has(x, z)) return
+      if (this.trailPlan.reserveTree(x, z) || this.reservesDock(x - 2, x + 2, z - 2, z + 2)) return
       const y = this.surface(x, z)
       if (y < this.waterlineAt(x, z)) return
       if (this.landscape ? y <= WATERLINE : this.temperateSurface(x, z, y) !== Block.Meadow) return

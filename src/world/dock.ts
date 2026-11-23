@@ -5,6 +5,7 @@ import { DOCK_DECK as DECK, HARBOR_CEILING, HarborLayout } from './harbor'
 import { seedHash } from './noise'
 import { splitExpeditionSeed } from './expedition-density'
 import { OCEAN_FLOOR, OCEAN_SURFACE, WATERLINE } from './ocean'
+import type { DockSite } from './dock-site'
 import type { VoxelBrush, VoxelPrefab } from './prefabs/voxel-brush'
 
 export const DOCK_POSITION: Vec3 = [.5, DECK + 1, 121.5]
@@ -19,28 +20,36 @@ export function atDock([x, y, z]: Vec3, edge = 3, landing = 118, end = 123) {
 export class DockLayout implements VoxelPrefab {
   readonly position: Vec3
   readonly moored: Vec3
+  readonly centerX: number
   private readonly harbor: HarborLayout
 
-  constructor(seed: string, surface: (x: number, z: number) => number, depth: number = WIDTH) {
+  constructor(seed: string, surface: (x: number, z: number) => number, depth: number = WIDTH, site?: DockSite) {
     const boundary = islandMin(depth) + depth - 1
-    let shore = boundary
-    while (shore > 20 && Math.max(surface(-1, shore), surface(0, shore), surface(1, shore)) <= WATERLINE) shore--
-    this.harbor = new HarborLayout(seedHash(splitExpeditionSeed(seed).base), shore, boundary, surface)
+    this.centerX = site?.x ?? 0
+    const localSurface = (x: number, z: number) => surface(x + this.centerX, z)
+    let shore = site?.shore ?? boundary
+    if (!site) while (shore > 20 && Math.max(localSurface(-1, shore), localSurface(0, shore), localSurface(1, shore)) <= WATERLINE) shore--
+    this.harbor = new HarborLayout(seedHash(splitExpeditionSeed(seed).base), shore, boundary, localSurface)
     const { end } = this.harbor
-    this.position = [.5, DECK + 1, end - 1.5]
-    this.moored = [.5, MOORED_BOAT_HEIGHT, end + 8.8]
+    this.position = [this.centerX + .5, DECK + 1, end - 1.5]
+    this.moored = [this.centerX + .5, MOORED_BOAT_HEIGHT, end + 8.8]
   }
 
-  atLanding(position: Vec3) {
+  atLanding([x, y, z]: Vec3) {
     const { landing, end } = this.harbor
-    return atDock(position, this.harbor.deckEdge(Math.floor(position[2])), landing, end)
+    return atDock([x - this.centerX, y, z], this.harbor.deckEdge(Math.floor(z)), landing, end)
+  }
+
+  reserves(minX: number, maxX: number, minZ: number, maxZ: number) {
+    const { channelEdge, start, boundary } = this.harbor
+    return minX <= this.centerX + channelEdge && maxX >= this.centerX - channelEdge && minZ <= boundary && maxZ >= start - 10
   }
 
   /** Enumerate built dock cells from the same layout as the detailed chunks. */
   *constructionBlocks(): IterableIterator<[index: number, block: number]> {
     const { start, end, channelEdge } = this.harbor
     for (let z = start; z <= end; z++) {
-      for (let x = -channelEdge; x <= channelEdge; x++) {
+      for (let x = this.centerX - channelEdge; x <= this.centerX + channelEdge; x++) {
         for (let y = OCEAN_FLOOR; y <= HARBOR_CEILING; y++) {
           const block = this.voxel(x, y, z)
           if (block !== undefined && isDockBlock(block)) yield [cellIndex(x, y, z), block]
@@ -49,15 +58,17 @@ export class DockLayout implements VoxelPrefab {
     }
   }
 
-  torchCells(): Iterable<Vec3> { return this.harbor.torches }
+  *torchCells(): IterableIterator<Vec3> {
+    for (const [x, y, z] of this.harbor.torches) yield [x + this.centerX, y, z]
+  }
 
-  voxel(x: number, y: number, z: number): number | undefined { return this.harbor.voxel(x, y, z) }
+  voxel(x: number, y: number, z: number): number | undefined { return this.harbor.voxel(x - this.centerX, y, z) }
 
   /** Stamp infrastructure after terrain generation and before applying editable cells. */
   stamp(column: VoxelBrush) {
     const { channelEdge, start, boundary } = this.harbor
     for (let z = Math.max(column.minZ, start); z <= Math.min(column.maxZ, boundary); z++) {
-      for (let x = Math.max(column.minX, -channelEdge); x <= Math.min(column.maxX, channelEdge); x++) {
+      for (let x = Math.max(column.minX, this.centerX - channelEdge); x <= Math.min(column.maxX, this.centerX + channelEdge); x++) {
         for (let y = OCEAN_FLOOR; y <= HARBOR_CEILING; y++) {
           const id = this.voxel(x, y, z)
           if (id !== undefined) column.write(x, y, z, id)

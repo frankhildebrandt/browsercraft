@@ -112,6 +112,10 @@ Ab Generator 33 haben ausgewählte Berge einen gepflasterten Wanderweg mit Stein
 
 Ab Generator 34 stehen an manchen Gipfeln umgekehrte Kreuze mit eigenen, seedbasierten Fundorten. Die Dekoration passt sich dem Hang an und hält den Aufstieg frei.
 
+Ab Generator 35 sind neu erzeugte Aufstiegswege vier Blöcke breit. Die Steintreppen führen ohne Sprünge bis zum Gipfel und zur Almhütte. Einzelne Abschnitte sind mit Laternen am Wegrand beleuchtet. Ältere Inseln erhalten die breiten Wege beim Neugenerieren.
+
+Ab Generator 36 folgen Gipfelwege zusätzlichen Hangkurven und sind je nach Abschnitt zwei bis vier Blöcke breit. Naturstein, Schiefer, Kalkstein und Lärchenholz wechseln sich ab. An ausgesetzten Stellen stehen Gratseilgeländer oder Berghandläufe. Der Seed `alpen:Graubünden-3~reich` zeigt die Varianten auf einer ovalen Insel mit 768 × 768 Blöcken. Stege auf Gebirgsinseln suchen eine flachere, landeinwärts offene Stelle an der Küste. Bei älteren Generatoren bleiben die gespeicherten Stegpositionen erhalten.
+
 Der Name eines größeren Fundorts erscheint beim Betreten im HUD. Mit **F3** siehst du zusätzlich die Fundortdichte, die Anzahl der Orte und die Konfiguration des aktuellen Bauwerks. Seed und Bauplatz beeinflussen Fassaden, Dachformen, Baustoffe, Innenräume und einzelne Bauteile. [Stadtviertel](scenes/stadtviertel.ts) · [Ländliche Fundorte](scenes/laendliche-fundorte.ts)
 
 Im Kreativkatalog findest du unter **Massivblöcke**, **Treppen** und **Halbblöcke** sechs aufeinander abgestimmte Materialserien aus Klinker, Ziegel und Quaderstein. Zwei Halbblöcke desselben Materials lassen sich zu einer vollen Zelle verbinden. Stuckgesims, Rosette, Schlussstein und Bronzemedaillon stehen unter **Ornamente & Stuck**. Unter **Hof & Zeltlager** findest du Heuballen und Zelttuch. Zwei passende schräge Zeltplanen findest du unter **Dachblöcke**. Die Werkbank bietet Rezepte für die Materialien, Bauformen und Ornamente. Bücherregale und Frachtverschläge lassen sich an Fundorten bergen oder im Kreativkatalog auswählen.

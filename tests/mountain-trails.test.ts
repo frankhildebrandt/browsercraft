@@ -1,13 +1,13 @@
 import { expect, test } from 'vitest'
 import { blocks } from '../src/blocks/catalog'
 import { Block } from '../src/world/block-ids'
-import { ALPINE_RANGES_GENERATOR_VERSION, chunkOf, columnIndex, columnKey, localOf, type Vec3 } from '../src/world/grid'
+import { ALPINE_RANGES_GENERATOR_VERSION, SUMMIT_VARIANTS_GENERATOR_VERSION, chunkOf, columnIndex, columnKey, localOf, type Vec3 } from '../src/world/grid'
 import { Terrain } from '../src/world/terrain'
 
 const seed = 'alpen:Graubünden-1~reich'
 
 test('a dry trail crosses chunks and reaches both the hut entrance and the summit cross', () => {
-  const terrain = new Terrain(seed, undefined, 256, 'oval')
+  const terrain = new Terrain(seed, SUMMIT_VARIANTS_GENERATOR_VERSION, 256, 'oval')
   const [trail] = terrain.hikingTrails
   expect(trail).toBeDefined()
   expect(terrain.prefabs).toEqual(expect.arrayContaining([trail.hut, trail.cross]))
@@ -56,8 +56,8 @@ test('a dry trail crosses chunks and reaches both the hut entrance and the summi
 })
 
 test('trail placement is seed stable across chunk order and enabled only for new developed islands', () => {
-  const first = new Terrain(seed, undefined, 256, 'oval')
-  const second = new Terrain(seed, undefined, 256, 'oval')
+  const first = new Terrain(seed, SUMMIT_VARIANTS_GENERATOR_VERSION, 256, 'oval')
+  const second = new Terrain(seed, SUMMIT_VARIANTS_GENERATOR_VERSION, 256, 'oval')
   const east = first.generate(1, -3)
   const west = second.generate(-4, -2)
   expect(first.generate(-4, -2)).toEqual(west)

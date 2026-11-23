@@ -3,9 +3,9 @@ import { Terrain } from '../src/world/terrain'
 import { defineScene } from '../tools/scenes/scene'
 
 const sites = {
-  schieferwacht: [4, 'Schieferwacht'],
-  glockenrast: [8, 'Glockenrast'],
-  frostmal: [10, 'Frostmal'],
+  schieferwacht: [10, 'Schieferwacht'],
+  glockenrast: [16, 'Glockenrast'],
+  frostmal: [8, 'Frostmal'],
 } as const
 
 export default defineScene(parameters => {

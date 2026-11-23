@@ -1,7 +1,6 @@
 import { isChest } from '../blocks/catalog'
 import { validChests } from '../game/chest-storage'
 import type { IslandBiome } from '../world/biomes'
-import { DockLayout } from '../world/dock'
 import { cellCoordinates, chunkOf, columnIndex, columnKey, localOf, playableGenerator } from '../world/grid'
 import type { Vec3 } from '../world/grid'
 import type { IslandOutline } from '../world/island-outlines'
@@ -37,7 +36,7 @@ function validGeneratedChests({ seed, generator, shape, biome }: SavedChests, { 
   }
 
   const terrain = new Terrain(seed, generator, width, shape, biome, depth)
-  const dock = new DockLayout(seed, (x, z) => terrain.surface(x, z), depth)
+  const dock = terrain.dock
   for (const { cx, cz, cells } of columns.values()) {
     const data = terrain.generate(cx, cz)
     new PrefabColumn(data, cx, cz).place(dock)

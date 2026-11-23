@@ -27,6 +27,7 @@ interface PrefabTerrain {
   readonly lakes: readonly UplandLake[]
   readonly urban?: UrbanRegion
   reservesMountainAscent?(x: number, z: number, reach: number): boolean
+  reservesDock?(minX: number, maxX: number, minZ: number, maxZ: number): boolean
   surface(x: number, z: number): number
   waterlineAt(x: number, z: number): number
   forbiddenPrefabGround(x: number, z: number, height: number): boolean
@@ -293,6 +294,7 @@ export class IslandPrefabs {
     const { minX, maxX, minZ, maxZ } = prefab
     const { terrain } = this
     if (minX < terrain.minX || maxX > terrain.maxX || minZ < terrain.minZ || maxZ > terrain.maxZ || prefab.topY >= HEIGHT) return false
+    if (terrain.reservesDock?.(minX, maxX, minZ, maxZ)) return false
     if (terrain.reservesMountainAscent?.((minX + maxX) / 2, (minZ + maxZ) / 2, Math.hypot(maxX - minX, maxZ - minZ) / 2 + 1)) return false
     if (prefab.design.profile.waterBody !== 'freshwater' && terrain.lakes.some(({ x, z }) =>
       minX <= x + 3 && maxX >= x - 3 && minZ <= z + 3 && maxZ >= z - 3)) return false
