@@ -6,7 +6,7 @@ import { meshColumn } from '../src/world/mesher'
 import { WATERLINE } from '../src/world/ocean'
 import { Terrain } from '../src/world/terrain'
 import { packBlockDelta, packFlowDelta } from '../src/world/voxel-delta'
-import { RIVER_WATER } from '../src/world/water-level'
+import { RIVER_WATER, WATER_STRENGTH, flowingWater, waterStrength } from '../src/world/water-level'
 import { World } from '../src/world/world'
 
 const alpine = () => new Terrain('alpen:Drei-Gipfel', undefined, 1024, 'archipelago', 'alpen')
@@ -68,17 +68,61 @@ test('the river renders from source to sea without sustaining water updates', ()
     .some(section => section.water && y >= section.y && y < section.y + SIZE)).toBe(true)
 })
 
-test('excavating below the river does not drain it into a tunnel', () => {
-  const world = riverWorld()
+test('a river tap fills a diversion, survives reload and can be sealed', () => {
+  const world = riverWorld(), replica = riverWorld(false)
   const cell = world.terrain.rivers[0].points[1]
   const [x, , z] = cell
   loadRiverCell(world, cell)
+  loadRiverCell(replica, cell)
+  world.onBlockChange = ({ cell, block }) => replica.applyRemote(...cell, block)
+  world.onFlow = (x, y, z, level) => replica.applyFlow(x, y, z, level)
   const floor = world.terrain.surface(x, z)
-  expect(world.set(x, floor, z, Block.Air)).toBe(true)
-  for (let tick = 0; tick < 180; tick++) world.water.advance(1 / 60)
+  const intake: Vec3 = [x, floor, z]
+  const diversion: Vec3[] = [[x, floor - 1, z], [x, floor - 2, z], [x, floor - 3, z]]
+  for (const tunnel of diversion) expect(world.set(...tunnel, Block.Air)).toBe(true)
+  expect(world.set(...intake, Block.Air)).toBe(true)
+  for (let tick = 0; tick < 15; tick++) world.water.advance(1 / 15)
   expect(world.voxelAt(...cell)).toBe(RIVER_WATER)
-  expect(world.voxelAt(x, floor, z)).toBe(Block.Air)
-  expect(Array.from(world.snapshot())).toEqual([packBlockDelta(cellIndex(x, floor, z), Block.Air)])
+  for (const tunnel of [intake, ...diversion]) {
+    expect(waterStrength(world.voxelAt(...tunnel))).toBe(WATER_STRENGTH)
+    expect(replica.voxelAt(...tunnel)).toBe(world.voxelAt(...tunnel))
+  }
+  const reads = vi.spyOn(world, 'baseAt')
+  world.water.advance(1 / 15)
+  expect(reads).not.toHaveBeenCalled()
+  reads.mockRestore()
+
+  const restored = riverWorld(true, Array.from(world.snapshot()))
+  loadRiverCell(restored, cell)
+  expect(restored.voxelAt(...intake)).toBe(flowingWater(WATER_STRENGTH))
+  expect(restored.set(...intake, Block.Stone)).toBe(true)
+  for (const tunnel of diversion) expect(restored.writeFlow(...tunnel, Block.Air)).toBe(true)
+  for (let tick = 0; tick < 15; tick++) restored.water.advance(1 / 15)
+  for (const tunnel of diversion) expect(restored.voxelAt(...tunnel)).toBe(Block.Air)
+
+  expect(restored.set(...intake, Block.Air)).toBe(true)
+  for (let tick = 0; tick < 15; tick++) restored.water.advance(1 / 15)
+  for (const tunnel of diversion) expect(waterStrength(restored.voxelAt(...tunnel))).toBe(WATER_STRENGTH)
+  expect(restored.voxelAt(...cell)).toBe(RIVER_WATER)
+})
+
+test('a bank opening on a chunk seam starts flowing when the river column arrives', () => {
+  const world = riverWorld()
+  const river: Vec3 = [-1, 24, 8], intake: Vec3 = [0, 24, 8], channel: Vec3 = [1, 24, 8]
+  const load = (cx: number, water: boolean) => {
+    const data = new Uint16Array(AREA * SIZE * 2).fill(Block.Stone)
+    if (water) data[columnIndex(localOf(river[0]), river[1], river[2])] = RIVER_WATER
+    world.acceptData(cx, 0, world.request(cx, 0).revision, data, null)
+  }
+  load(0, false)
+  expect(world.set(...channel, Block.Air)).toBe(true)
+  expect(world.set(...intake, Block.Air)).toBe(true)
+  expect(world.water.advance(1 / 15)).toBe(false)
+  load(-1, true)
+  for (let tick = 0; tick < 15; tick++) world.water.advance(1 / 15)
+  expect(world.voxelAt(...river)).toBe(RIVER_WATER)
+  expect(waterStrength(world.voxelAt(...intake))).toBe(WATER_STRENGTH)
+  expect(waterStrength(world.voxelAt(...channel))).toBeGreaterThan(WATER_STRENGTH / 2)
 })
 
 test('removing an obstacle reveals the river locally, on a replica and after an old drained save', () => {

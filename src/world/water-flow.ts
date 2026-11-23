@@ -45,11 +45,18 @@ export class WaterFlow {
       ready.push(index)
     }
     ready.sort(compareCells)
+    const outlets = ready.filter(index => this.world.riverFeeds(...cellCoordinates(index)))
+    for (const index of outlets) this.amounts.set(index, WATER_STRENGTH)
     for (const index of ready) {
       this.pending.delete(index)
       this.move(index)
     }
     this.pressure.equalize(ready, this.amounts)
+    // Publish the refilled outlets together with their downstream transfers.
+    for (const index of outlets) {
+      this.amounts.set(index, WATER_STRENGTH)
+      this.falling.delete(index)
+    }
     let changed = false
     for (const [index, amount] of this.amounts) {
       const cell = cellCoordinates(index)
@@ -160,7 +167,7 @@ export class WaterFlow {
   private passable(x: number, y: number, z: number) {
     if (y <= MIN_Y || !this.world.inBounds(x, y, z) || this.world.dock.voxel(x, y, z) !== undefined) return false
     const id = this.world.baseAt(x, y, z)
-    // Baked river voxels are excluded even when the player digs an open outlet next to them.
+    // The river itself remains fixed. Excavated outlets supply the finite solver.
     return id === Block.Air || id === Block.Water
   }
 

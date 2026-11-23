@@ -180,6 +180,15 @@ export class World {
     return column?.data ? columnVoxel(column, localOf(x), y, localOf(z)) : UNKNOWN
   }
 
+  /** Only excavated banks and beds draw water from a loaded river face. */
+  riverFeeds(x: number, y: number, z: number): boolean {
+    const changes = this.changes.get(columnKey(chunkOf(x), chunkOf(z)))
+    const edit = changes?.get(cellIndex(x, y, z))
+    if (edit?.id !== Block.Air || edit.original === undefined || !blocks[edit.original]?.solid) return false
+    return this.baseAt(x, y + 1, z) === RIVER_WATER ||
+      CARDINALS.some(([dx, dz]) => this.baseAt(x + dx, y, z + dz) === RIVER_WATER)
+  }
+
   /** Read a known edit for display purposes even before a column has been generated. */
   knownBlockAt(x: number, y: number, z: number): number {
     const block = this.baseAt(x, y, z)
@@ -335,7 +344,7 @@ export class World {
     if (old === UNKNOWN || old === Block.Base || revealRiver(block, old) === RIVER_WATER) return false
     if (old === block) return this.restoreLiquid(cell, block)
     const volume = mobileWaterStrength(this.voxelAt(x, y, z))
-    const water = this.authoritative && volume && (canFall(block) || block === Block.Lava)
+    const water = this.authoritative && volume && (canFall(block) || block === Block.Lava) && !this.riverFeeds(x, y, z)
       ? this.water.makeRoom(cell, volume) : []
     return water !== null && this.commitBlockChanges([{ kind: 'edit', cell, block }], { water })
   }

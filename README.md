@@ -349,6 +349,8 @@ Generator 21 sucht für hohe Gipfel und Klippen nach trockenen, zusammenhängend
 
 In feuchten Biomen können Flüsse aus dem Hochland bis zur Küste führen. Ihr Wasserstand gehört zum generierten Flussbett und bleibt ohne laufende Wasserphysik erhalten. Ein gesetzter Block belegt die Flusszelle. Sobald er entfernt wird, liegt dort wieder Flusswasser. Flussbrücken passen sich an die Ufer an. Auf manchen Alpen-Archipelen verbinden Hochbrücken zwei ähnlich hohe Felsflanken über dem Meer. Deck, Geländer und Beleuchtung variieren mit der Insel. Beide Brückentypen werden als normale Weltblöcke erzeugt.
 
+Wer das Flussufer oder das Flussbett direkt aufgräbt, kann Wasser in einen tiefer liegenden Kanal oder ein Becken leiten. Die Öffnung speist den Abzweig, während der Pegel im Fluss erhalten bleibt. Ein Block in der Öffnung stoppt den Zufluss. Das bereits abgeflossene Wasser bleibt Teil der normalen Wassersimulation.
+
 Generator 21 baut Spielstände aus Generatorversion 1 bis 20 einmalig neu auf. Im Einzelspieler geschieht das beim Öffnen des aktualisierten Browserspeichers für die aktive und die besuchten Inseln, im Mehrspieler beim Serverstart. Der Reset leert Inventare und Kisten, entfernt Blockänderungen und Feuer und setzt die Spielfiguren an die neuen Bootsstege. Namen, Seeds, Inselkonfiguration, Kartenpositionen, Routen und WatchYT-Profile bleiben erhalten.
 
 Die Anleitung für neue Blöcke erklärt die Definitionsdateien, Materialfamilien und stabilen IDs. [Einen Block ergänzen](ARCHITECTURE.md#einen-block-ergänzen)
