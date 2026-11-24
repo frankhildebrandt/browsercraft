@@ -4,6 +4,7 @@ import type { GLTF } from 'three/addons/loaders/GLTFLoader.js'
 import type { AnimationClip } from 'three'
 import { decodeAppearance, isClassicAvatar } from '../characters/appearance'
 import type { Avatar, ClassicAvatar } from '../characters/appearance'
+import { followCape } from './characters/cape-motion'
 import { characterBounds, characterModel, disposeCharacter } from './characters/character-model'
 import { characterMotionClip, characterMotions } from './characters/character-motion'
 import type { Motion, Peer } from '../multiplayer/protocol'
@@ -25,6 +26,7 @@ interface Puppet {
   work: number
   customModel?: Group
   mixer?: AnimationMixer
+  cape?: ReturnType<typeof followCape>
   clips?: Map<string, AnimationAction>
   current?: AnimationAction
   rowing?: RowingPose
@@ -149,6 +151,7 @@ export class Avatars {
       next.time = ((puppet.rowing.phase + .25) % 1) * next.getClip().duration
     }
     puppet.mixer?.update(dt)
+    puppet.cape?.(dt)
     if (puppet.rowing) puppet.hands?.(puppet.rowing)
   }
 
@@ -165,6 +168,7 @@ export class Avatars {
     const appearance = decodeAppearance(frame.avatar)
     if (appearance) {
       const model = puppet.customModel = characterModel(appearance)
+      puppet.cape = followCape(model)
       if (label) label.position.y = characterBounds(model).max.y + .17
       node.add(model)
       this.animateModel(puppet, model, characterMotions.map(motion => characterMotionClip(appearance, motion)))

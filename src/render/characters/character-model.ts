@@ -6,6 +6,7 @@ import { folk, skinColors } from '../../characters/catalog'
 import type { FolkId } from '../../characters/catalog'
 import { pairedSlot } from '../../characters/wardrobe'
 import { characterBuild } from './character-build'
+import { capeTargetName } from './cape-motion'
 import type { CharacterBuild } from './character-build'
 import { backGear, gearPart, handSurface, headGear, sleeveGear } from './gear-mesh'
 import { characterHead } from './head'
@@ -15,6 +16,7 @@ import { PixelMesh, shade } from './pixel-mesh'
 import { chestPivotHeight, hipsHeight, legSideOffset, lowerLegLength, outsoleCenterZ, outsoleDepth, upperLegLength } from './rig-dimensions'
 import { wearTrailBoot } from './trail-boot'
 import { isTailoredChest } from './tailored-chest'
+import { fitTailoredBack, isTailoredBack } from './tailored-back'
 import { fitCalf, fitClovenHoof, fitLegCloth, fitLegProtection, isTailoredLeg } from './tailored-leg'
 import { wearBaseCloth } from './wardrobe-cloth'
 
@@ -43,10 +45,20 @@ function bodyParts(body: Group, upperBody: Group, { gear }: Appearance, build: C
   }
   torso.box(0, 1.351, 0, neck, .143, chestDepth * .59, skin)
   gearPart(torso, 'chest', chest, [0, 1.116, .008], [build.chest, .394, chestDepth + .022], anatomy)
-  backGear(torso, back, build.chest, chestDepth, anatomy)
+  const backCut = bodyGearVariant('back', back.piece)?.id
+  const textile = isTailoredBack(backCut)
+    ? fitTailoredBack(backCut, back, chest, Math.max(build.chest, shoulders * .92), chestDepth,
+      [Boolean(gear.rightShoulder.piece), Boolean(gear.leftShoulder.piece)])
+    : undefined
+  if (!textile) backGear(torso, back, build.chest, chestDepth, anatomy)
   const torsoMesh = torso.mesh()
   torsoMesh.position.y = -chestPivotHeight
   upperBody.add(torsoMesh)
+  if (textile) {
+    textile.position.y = -chestPivotHeight
+    upperBody.add(textile)
+    if (backCut === 'shortCape') joint(upperBody, capeTargetName)
+  }
 
   const pelvis = new PixelMesh()
   wearBaseCloth(pelvis, 'hips', [0, .876, .007], [hips, .117, waistDepth * 1.14], trousers)

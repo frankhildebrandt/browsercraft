@@ -4,6 +4,7 @@ import { folk } from '../../characters/catalog'
 import type { Motion } from '../../multiplayer/protocol'
 import { flyPose, jumpPose, rowPose, workPose } from './action-poses'
 import { characterBuild } from './character-build'
+import { capeGoal, capeTargetName, wearsShortCape } from './cape-motion'
 import type { MotionPose } from './motion-pose'
 import { neutralPose, sideNames } from './motion-pose'
 import type { MotionProfile } from './motion-profiles'
@@ -48,7 +49,7 @@ function motionDuration(motion: CharacterMotion, p: MotionProfile) {
   }
 }
 
-function bakeClip(motion: CharacterMotion, profile: MotionProfile, fit: StrideFit) {
+function bakeClip(motion: CharacterMotion, profile: MotionProfile, fit: StrideFit, cape: boolean) {
   const duration = motionDuration(motion, profile)
   const steps = Math.max(14, Math.ceil(duration * 28))
   const times = Array.from({ length: steps + 1 }, (_, index) => index / steps * duration)
@@ -74,20 +75,23 @@ function bakeClip(motion: CharacterMotion, profile: MotionProfile, fit: StrideFi
       rotation(`Stiefel_${side}`, p => p.limbs[index].shin), rotation(`Knie_${side}`, p => [-p.limbs[index].shin[0] * .42, 0, 0]),
       rotation(`Fuss_${side}`, p => p.limbs[index].foot))
   }
+  if (cape) tracks.push(new VectorKeyframeTrack(capeTargetName + '.position', times,
+    times.flatMap(time => capeGoal(motion, time / duration))))
   return new AnimationClip(motion, duration, tracks)
 }
 
 const cache = new Map<string, AnimationClip>()
 
 /** Share clips by folk and presentation, accounting for leg widths when calculating foot placement. */
-export function characterMotionClip({ features }: Appearance, motion: CharacterMotion) {
+export function characterMotionClip({ features, gear }: Appearance, motion: CharacterMotion) {
   const anatomy = folk[features.folk].anatomy
   const stride = motion === 'Walk' || motion === 'Run'
-  const key = `${anatomy}/${features.presentation}/${motion}/${stride ? features.body : ''}`
+  const cape = wearsShortCape(gear.back)
+  const key = `${anatomy}/${features.presentation}/${motion}/${stride ? features.body : ''}/${cape}`
   const cached = cache.get(key)
   if (cached) return cached
   const build = characterBuild(features)
-  const clip = bakeClip(motion, motionProfile(anatomy, features.presentation), { hipOffset: build.hips * legSideOffset, footSize: build.leg })
+  const clip = bakeClip(motion, motionProfile(anatomy, features.presentation), { hipOffset: build.hips * legSideOffset, footSize: build.leg }, cape)
   cache.set(key, clip)
   return clip
 }

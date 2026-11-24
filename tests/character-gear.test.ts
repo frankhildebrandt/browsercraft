@@ -5,6 +5,7 @@ import { bodyGearPiece, bodyGearVariants } from '../src/characters/body-gear-cat
 import { dyes, skinColors } from '../src/characters/catalog'
 import { gearPairs, wardrobe } from '../src/characters/wardrobe'
 import { characterModel, disposeCharacter } from '../src/render/characters/character-model'
+import { followCape } from '../src/render/characters/cape-motion'
 import { characterMotionClip } from '../src/render/characters/character-motion'
 import { gearPart } from '../src/render/characters/gear-mesh'
 import { PixelMesh } from '../src/render/characters/pixel-mesh'
@@ -271,5 +272,99 @@ test('the bare Auerochsenvolk hoof keeps a physical cleft between the rounded to
     .intersectObject(local)[0].point.z
   const cleft = front(0)
   for (const side of [-1, 1]) expect(front(side * .058) - cleft).toBeGreaterThan(.04)
+  disposeCharacter(model)
+})
+
+test.each([[0, 0], [5, 6]])('tailored back gear fits folk %i and build %i through its existing codes and dyes', (folk, body) => {
+  const appearance = defaultAppearance('taro')
+  Object.assign(appearance.features, { folk, body })
+  appearance.gear.leftShoulder = { ...gear, piece: 4 }
+  appearance.gear.chest = { ...gear, piece: bodyGearPiece('chest', 'scaleCuirass') }
+  for (const [cut, piece, name] of [['shortCape', 7, 'Mantelstoff'], ['wovenPack', 12, 'Flechtrucksack']] as const) {
+    expect(bodyGearPiece('back', cut)).toBe(piece)
+    appearance.gear.back = { piece, primary: 23, secondary: 20, trim: 9, pattern: 3 }
+    const decoded = decodeAppearance(encodeAppearance(appearance))!
+    expect(decoded.gear.back).toEqual(appearance.gear.back)
+    const model = characterModel(decoded)
+    const textile = model.getObjectByName(name) as Mesh
+    expect(textile).toBeInstanceOf(Mesh)
+    expect(textile.parent?.name).toBe('Oberkoerper')
+    for (const dye of [23, 20, 9]) expect(hasDye(textile, dye)).toBe(true)
+    expect(textile.geometry.getAttribute('normal').count).toBeGreaterThan(400)
+    expect(model.getObjectByName('Arm_right')).toBeDefined()
+    if (cut === 'shortCape') {
+      const upperWidth = (mesh: Mesh) => {
+        const points = mesh.geometry.getAttribute('position')
+        let right = 0, left = 0
+        for (let i = 0; i < points.count; i++) {
+          if (points.getY(i) < 1.19 || points.getY(i) > 1.26 || points.getZ(i) > 0) continue
+          left = Math.max(left, points.getX(i))
+          right = Math.max(right, -points.getX(i))
+        }
+        return { left, right }
+      }
+      model.updateMatrixWorld(true)
+      const torso = meshAt(model, 'Oberkoerper')
+      for (const y of [1.055, 1.17, 1.22]) {
+        const ray = new Raycaster(textile.localToWorld(new Vector3(0, y, -1)), new Vector3(0, 0, 1))
+        expect(ray.intersectObject(textile)[0].distance).toBeLessThan(ray.intersectObject(torso)[0].distance - .004)
+      }
+      const armored = upperWidth(textile)
+      const unequipped = characterModel({ ...decoded, gear: { ...decoded.gear, leftShoulder: { ...gear, piece: 0 } } })
+      const bare = upperWidth(unequipped.getObjectByName(name) as Mesh)
+      expect(bare.left - armored.left).toBeGreaterThan(.02)
+      expect(bare.right).toBeCloseTo(armored.right, 5)
+      disposeCharacter(unequipped)
+    }
+
+    const pattern = textile.geometry.getAttribute('position').array
+    decoded.gear.back.pattern = 7
+    const changed = characterModel(decoded)
+    expect((changed.getObjectByName(name) as Mesh).geometry.getAttribute('position').array).not.toEqual(pattern)
+    disposeCharacter(changed)
+    disposeCharacter(model)
+  }
+})
+
+test('the short cape keeps its shoulder seam fixed while its hem follows and settles after a run', () => {
+  const appearance = defaultAppearance()
+  appearance.gear.back = { ...gear, piece: bodyGearPiece('back', 'shortCape') }
+  const model = characterModel(appearance)
+  const cape = model.getObjectByName('Mantelstoff') as Mesh
+  expect(cape?.geometry.morphAttributes.position).toHaveLength(2)
+  const geometry = cape.geometry, base = geometry.getAttribute('position'), trail = geometry.morphAttributes.position![0]
+  let fixed = 0, loose = 0
+  for (let i = 0; i < base.count; i++) {
+    if (base.getY(i) > 1.20) {
+      expect(trail.getZ(i)).toBe(0)
+      fixed++
+    }
+    if (base.getY(i) < .86 && trail.getZ(i) < -.06) loose++
+  }
+  expect(fixed).toBeGreaterThan(20)
+  expect(loose).toBeGreaterThan(20)
+  const run = characterMotionClip(appearance, 'Run')
+  const bare = defaultAppearance()
+  expect(run.tracks.some(track => track.name === 'Mantelzug.position')).toBe(true)
+  expect(characterMotionClip(bare, 'Run').tracks.some(track => track.name === 'Mantelzug.position')).toBe(false)
+  const spring = followCape(model)!
+  const target = model.getObjectByName('Mantelzug')!
+  const weight = () => cape.morphTargetInfluences![0]
+  target.position.x = .72
+  spring(.016)
+  expect(weight()).toBeGreaterThan(0)
+  expect(weight()).toBeLessThan(.16)
+  for (let i = 0; i < 45; i++) spring(.016)
+  expect(weight()).toBeCloseTo(.72, 2)
+  target.position.x = 0
+  spring(.016)
+  expect(weight()).toBeGreaterThan(.5)
+  let rebound = 0
+  for (let i = 0; i < 40; i++) {
+    spring(.016)
+    rebound = Math.min(rebound, weight())
+  }
+  expect(rebound).toBeLessThan(-.06)
+  expect(Math.abs(weight())).toBeLessThan(.01)
   disposeCharacter(model)
 })

@@ -2,6 +2,7 @@ import { AnimationMixer, Color, DirectionalLight, HemisphereLight, OrthographicC
 import type { Group } from 'three'
 import type { Appearance } from '../../characters/appearance'
 import type { GearSlot } from '../../characters/wardrobe'
+import { followCape } from './cape-motion'
 import { characterBounds, characterModel, disposeCharacter } from './character-model'
 import { characterMotionClip } from './character-motion'
 import type { CharacterMotion } from './character-motion'
@@ -31,6 +32,7 @@ export class CharacterPreview {
   private model?: Group
   private appearance?: Appearance
   private mixer?: AnimationMixer
+  private cape?: ReturnType<typeof followCape>
   private motion?: CharacterMotion
   private target = new Vector3()
   private height = 2
@@ -54,6 +56,7 @@ export class CharacterPreview {
     this.clear()
     this.appearance = appearance
     this.model = characterModel(appearance)
+    this.cape = followCape(this.model)
     const bounds = characterBounds(this.model)
     const size = bounds.getSize(new Vector3())
     this.height = size.y
@@ -72,7 +75,10 @@ export class CharacterPreview {
     this.mixer.update(0)
   }
 
-  advance(seconds: number) { this.mixer?.update(seconds) }
+  advance(seconds: number) {
+    this.mixer?.update(seconds)
+    this.cape?.(seconds)
+  }
 
   draw(angle: number, detail: boolean | GearSlot) {
     if (!this.model) return
@@ -103,5 +109,6 @@ export class CharacterPreview {
     this.model = undefined
     this.appearance = undefined
     this.mixer = undefined
+    this.cape = undefined
   }
 }
