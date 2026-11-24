@@ -34,9 +34,11 @@ export function fitTailoredHeadwear(head: HeadShape, gear: Gear, kind: HeadwearK
     fit.sculpt(ox ? fitOxCheekGuards(headwearMeshes.fittings) : headwearMeshes.fittings, palette)
     const muzzleDepth = head.muzzle ? (head.muzzle.front + .027) / depth : 0
     const muzzleHalfWidth = head.muzzle ? head.muzzle.width / (width * capWidth * 2) : 0
-    const eyeDrop = head.human ? head.human.eyeY - .579 : 0
+    const uprightEye = head.human ?? head.elf
+    const eyeDrop = uprightEye ? uprightEye.eyeY - .579 : 0
     const raised = kind === 'visorOpen'
-    fit.sculpt(fittedVisor(raised, muzzleDepth, muzzleHalfWidth, eyeDrop, !!ox), palette)
+    const raiseBias = ox ? .29 : head.elf ? .30 : 0
+    fit.sculpt(fittedVisor(raised, muzzleDepth, muzzleHalfWidth, eyeDrop, !!ox, raiseBias), palette)
     if (raised) fit.inlay([0, .747, .244, .069], .628)
     else {
       // A shut visor shadows the brow badge. Keep the selected motif on its exposed lower plate.
@@ -71,12 +73,12 @@ function fitOxCheekGuards(guards: MeshTemplate): MeshTemplate {
 }
 
 function fittedVisor(raised: boolean, muzzleDepth: number, muzzleHalfWidth: number, eyeDrop: number,
-  ox: boolean): MeshTemplate {
+  ox: boolean, raiseBias: number): MeshTemplate {
   const closed = headwearMeshes.visor
   const position = raised ? headwearMeshes.raisedVisor : closed
   if (!muzzleDepth && !eyeDrop) return position
   // Fit the face plate in its closed pose, leaving the temple pins in place.
-  const extraRaise = raised && ox ? .29 : 0
+  const extraRaise = raised ? raiseBias : 0
   const sin = Math.sin(raisedVisorAngle + extraRaise), cos = Math.cos(raisedVisorAngle + extraRaise)
   const extraSin = Math.sin(extraRaise), extraCos = Math.cos(extraRaise)
   const [pivotY, pivotZ] = visorHinge

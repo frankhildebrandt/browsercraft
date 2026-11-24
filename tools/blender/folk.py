@@ -9,11 +9,11 @@ import bpy
 sys.path.insert(0, str(Path(__file__).parent))
 from character_pixels import pixel_material, rgb, tint
 from explorer_eyes import build_explorer_eyes
-from explorer_face import features, front_depth, front_triangles, relief
+from explorer_face import front_depth, front_triangles, relief
 from explorer_mesh import ExplorerMesh
 from eye_meshes import ALMOND
-from face_meshes import skull
-from folk_meshes import elf_ear, ox_ear, ox_horn, ox_lips, ox_skull
+from face_meshes import lips as portrait_lips
+from folk_meshes import elf_ear, elf_nose, elf_skull, ox_ear, ox_horn, ox_lips, ox_skull
 from wardrobe import aim, export_runtime, palette
 
 
@@ -23,21 +23,26 @@ def mount(kind, label, x, yaw, forms):
     head.location.x = x
     head.rotation_euler.z = radians(yaw)
     mesh = ExplorerMesh()
-    elf = kind == 'elf'
+    elf = kind.startswith('elf')
+    narrow = kind == 'elf-narrow'
     broad = kind == 'buffalo'
-    skin = rgb('bd947b' if elf else '928272')
-    hair = rgb('68463c' if kind == 'elf' else '4c423a')
+    skin = rgb('654034' if narrow else 'd9ad8c' if elf else '928272')
     skin_colors = [tint(skin, factor) for factor in (.91, 1., 1.10, .81, .64)]
-    width, height, depth = (.345, .365, .329) if elf else (.451, .347, .362) if broad else (.339, .397, .336)
-    crown = skull(.86, 1.04, .87, .98) if elf else forms['oxBroad' if broad else 'oxLong']
+    if elf:
+        width, height, depth = (.3072, .385, .3072) if narrow else (.4505, .3471, .36225)
+        crown = forms['elfSlender' if narrow else 'elfBroad']
+    else:
+        width, height, depth = (.451, .347, .362) if broad else (.339, .397, .336)
+        crown = forms['oxBroad' if broad else 'oxLong']
     surface_colors = skin_colors if elf else [skin, tint(skin, 1.055), tint(skin, .87), rgb('766859'),
                                                rgb('49392f'), rgb('5c4d3f')]
     points = mesh.add(crown, surface_colors, (0, 0, 0), (width, height, depth), blend=not elf)
     triangles = list(front_triangles(points, crown.faces))
     for side in (-1, 1):
         if elf:
-            mesh.add(forms['elfEar'], skin_colors, (side * width * .40, height * .515, depth * .168),
-                     (side * .193, height * .388, .110))
+            mesh.add(forms['elfEar'], skin_colors,
+                     (side * width * .414, height * (.516 if narrow else .514), depth * (.096 if narrow else .108)),
+                     (side * .171, height * .344, .110), blend=True)
         else:
             mesh.add(forms['oxBroadEar' if broad else 'oxEar'], skin_colors,
                      (side * width * .443, height * (.568 if broad else .674), depth * (-.132 if broad else -.147)),
@@ -48,7 +53,12 @@ def mount(kind, label, x, yaw, forms):
                       depth * (-.03 if broad else -.134)),
                      (side * (.242 if broad else .180), .211 if broad else .199, .164 if broad else .109), blend=True)
     if elf:
-        features(mesh, 'mira', skin, hair, triangles, skin_colors)
+        nose_fit = (.0585, .097, .033) if narrow else (.09856, .0743, .0286)
+        mesh.add(relief(forms['elfNose'], triangles, height * (.444 if narrow else .461), nose_fit),
+                 skin_colors, blend=True)
+        mesh.add(relief(portrait_lips(0), triangles, height * .205,
+                        (width * (.324 if narrow else .309), height * .17, .008), .00016),
+                 [tint(skin, factor) for factor in (.89, .86, .96, 1, .42, 1.22, .97)])
     else:
         mouth = relief(forms['oxLips'], triangles, height * (.126 if broad else .118),
                        (width * (.80 if broad else .73) * .76, height * .139, .009), .00016)
@@ -60,7 +70,9 @@ def mount(kind, label, x, yaw, forms):
     for face in obj.data.polygons:
         face.use_smooth = True
     if elf:
-        build_explorer_eyes('mira', head, skin, lambda x, y: front_depth(triangles, x, y), material)
+        fit = (width * (.226 if narrow else .224), height * (.564 if narrow else .559),
+               width * .171, height * .086, .25, '64875d', ALMOND)
+        build_explorer_eyes('mira', head, skin, lambda x, y: front_depth(triangles, x, y), material, fit=fit)
     else:
         fit = (width * (.331 if broad else .342), height * (.639 if broad else .651),
                width * .16, height * .065, .061, '55634b', ALMOND)
@@ -92,7 +104,8 @@ def studio(output):
 
 def main():
     bpy.ops.wm.read_factory_settings(use_empty=True)
-    forms = {'elfEar': elf_ear(), 'oxEar': ox_ear(), 'oxBroadEar': ox_ear(broad=True),
+    forms = {'elfEar': elf_ear(), 'elfBroad': elf_skull(broad=True), 'elfSlender': elf_skull(), 'elfNose': elf_nose(),
+             'oxEar': ox_ear(), 'oxBroadEar': ox_ear(broad=True),
              'oxHorn': ox_horn(), 'oxBroadHorn': ox_horn(broad=True),
              'oxLong': ox_skull(), 'oxBroad': ox_skull(broad=True),
              'oxLips': ox_lips(), 'oxLipsTeeth': ox_lips(show_teeth=True)}
@@ -100,7 +113,8 @@ def main():
     horn = palette('Horn', ['705b49', 'b19776', 'bda385', 'd7bf98'])
     muzzle = palette('Schnauze', ['928272', '978778', '887868', '6f6155', '44352f', '584b41'])
     lips = palette('Lippen', ['8d796c', '886f61', '978374', '928272', '58493e', 'd4bd9f', '93806f'])
-    materials = {'elfEar': ear, 'oxEar': ear, 'oxBroadEar': ear, 'oxHorn': horn, 'oxBroadHorn': horn,
+    materials = {'elfEar': ear, 'elfBroad': ear, 'elfSlender': ear, 'elfNose': ear,
+                 'oxEar': ear, 'oxBroadEar': ear, 'oxHorn': horn, 'oxBroadHorn': horn,
                  'oxLong': muzzle, 'oxBroad': muzzle,
                  'oxLips': lips, 'oxLipsTeeth': lips}
     parts = {name: shape.object(name, materials[name]) for name, shape in forms.items()}
@@ -115,10 +129,15 @@ def main():
             face.use_smooth = True
         obj.hide_render = True
         obj.hide_set(True)
-    left = [('cattle', 'Rindertyp · 45°', -1.015, 42), ('cattle', 'Rindertyp · Profil', -.369, 86)] if '--ox-study' in sys.argv else [
-        ('elf', 'Lichthain · 45°', -1.015, 42), ('elf', 'Lichthain · Profil', -.369, 86)]
-    for kind, label, x, yaw in [*left,
-        ('buffalo', 'Büffeltyp · 45°', .355, 42), ('buffalo', 'Büffeltyp · Profil', 1.00, 86)]:
+    narrow_elf = [('elf-narrow', 'Schmal · Dreiviertel', -1.015, 45), ('elf-narrow', 'Schmal · Profil', -.369, 90)]
+    buffalo = [('buffalo', 'Büffeltyp · 45°', .355, 42), ('buffalo', 'Büffeltyp · Profil', 1.00, 86)]
+    if '--elf-study' in sys.argv:
+        views = [*narrow_elf, ('elf-broad', 'Breit · Dreiviertel', .355, 45), ('elf-broad', 'Breit · Profil', 1.00, 90)]
+    elif '--ox-study' in sys.argv:
+        views = [('cattle', 'Rindertyp · 45°', -1.015, 42), ('cattle', 'Rindertyp · Profil', -.369, 86), *buffalo]
+    else:
+        views = [*narrow_elf, *buffalo]
+    for kind, label, x, yaw in views:
         mount(kind, label, x, yaw, forms)
     output = project / '.blender' / 'folk'
     output.mkdir(parents=True, exist_ok=True)

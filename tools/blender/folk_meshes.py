@@ -42,13 +42,100 @@ def auricle(outline, center, sweep):
 def elf_ear():
     # This is the right ear. The lower rim rolls into a small lobe at the jaw.
     outline = [
-        (-.24, -.24), (-.13, -.37), (.015, -.412), (.17, -.382), (.34, -.262),
+        (-.28, -.23), (-.18, -.355), (-.027, -.400), (.15, -.371), (.34, -.262),
         (.52, -.064), (.70, .181), (.86, .446), (.97, .673), (1.02, .838),
         (1.025, .905), (.975, .891), (.879, .814), (.743, .695), (.575, .543),
-        (.408, .409), (.24, .329), (.071, .319), (-.091, .254), (-.219, .129),
-        (-.286, -.027), (-.281, -.150),
+        (.408, .409), (.24, .337), (.068, .340), (-.107, .283), (-.257, .157),
+        (-.321, -.027), (-.319, -.140),
     ]
-    return auricle(outline, (.231, .058), .40)
+    mesh = auricle(outline, (.235, .058), .53)
+    # The upper root fades into the temple and the lower lobe seats behind the cheek.
+    mesh.points = [(x, y, z * (1 - .40 * bell(x, -.075, .31))
+                    - .049 * bell(x, .04, .27) * bell(y, .084, .34)) for x, y, z in mesh.points]
+    return mesh
+
+
+def elf_skull(*, broad=False):
+    # The upper cheek flares out under the outer eye. Lower down, the jaw
+    # has its own turn in front of the ear and a rounded chin in front.
+    sections = [
+        (-.049, .245, .266, .188, .033), (-.027, .293, .349, .216, .022),
+        (.003, .326, .404, .252, .012), (.042, .352, .435, .292, .006),
+        (.081, .374, .444, .333, .003), (.126, .389, .445, .366, .001),
+        (.171, .405, .450, .400, 0), (.215, .425, .458, .434, .004),
+        (.265, .440, .462, .461, .005), (.318, .452, .463, .484, .006),
+        (.370, .464, .466, .503, .007), (.424, .485, .473, .514, .004),
+        (.477, .501, .477, .526, .002), (.526, .503, .475, .531, 0),
+        (.575, .486, .474, .531, -.001), (.628, .478, .480, .527, -.003),
+        (.678, .480, .496, .522, -.006), (.728, .484, .499, .514, -.009),
+        (.781, .478, .493, .502, -.011), (.837, .449, .463, .478, -.018),
+        (.887, .400, .401, .440, -.025), (.936, .329, .321, .372, -.033),
+        (.970, .237, .233, .290, -.042), (.991, .133, .136, .155, -.048),
+        (.998, .047, .052, .070, -.052),
+    ]
+    steps = 40
+    angles = [(sin(-i * 2 * pi / steps), cos(-i * 2 * pi / steps)) for i in range(steps)]
+    rows = []
+    for y, span, front, back, offset in sections:
+        if broad:
+            span += .020 * bell(y, .118, .127) - .028 * bell(y, .217, .127) - .010 * bell(y, .49, .103)
+            front -= .013 * bell(y, .079, .096)
+        else:
+            span += .028 * bell(y, .169, .113)
+        loop = []
+        for s, c in angles:
+            x = s * span
+            lift = .159 * max(0, -c) ** .76 * bell(y, -.027, .232)
+            lift += .042 * bell(c, .06, .42) * bell(y, -.027, .147)
+            x *= 1 + (.068 if broad else .061) * bell(c, .22, .26) * bell(y, .176, .100)
+            x *= 1 + .028 * bell(c, .04, .36) * bell(y, .510, .135)
+            z = offset + (front * c ** .73 if c > 0 else -back * abs(c) ** .88)
+            if c > 0:
+                u = abs(x)
+                cheek_y = .431 + .49 * (u - .21)
+                cheek = .054 * bell(u, .302, .144) * bell(y, cheek_y, .104)
+                cheek += .017 * bell(u, .173, .118) * bell(y, .380, .126)
+                cheek -= .021 * bell(u, .350, .125) * bell(y, .298 + .31 * (u - .23), .124)
+                orbit = -.075 * bell(u, .224, .116) * bell(y, .552 + .17 * (u - .23), .071)
+                brow = .025 * bell(u, .226, .142) * bell(y, .657 + .12 * (u - .23), .067)
+                temple = .021 * bell(u, .423, .079) * bell(y, .593, .125)
+                chin = .037 * bell(u, 0, .172) * bell(y, .080, .067)
+                chin -= .019 * bell(u, 0, .142) * bell(y, .145, .034)
+                mouth = .025 * bell(u, .024, .194) * bell(y, .216, .091)
+                groove = (.011 * bell(u, .046, .028) - .017 * bell(u, 0, .032)) * bell(y, .269, .059)
+                z += c ** .47 * (cheek + orbit + brow + temple + chin + mouth + groove)
+            loop.append((x, y + lift, z))
+        rows.append(loop)
+    mesh = Garment()
+    loft(mesh, rows, [1] * (len(rows) - 1), (1, 1))
+    return mesh
+
+
+def elf_nose():
+    # The sidewalls and nasal root disappear into the continuous face plane.
+    # The tip turns over the short columella, with separate recessed nostrils.
+    sections = [
+        (-.52, .68, -.046, 0), (-.46, .84, .131, .10), (-.398, .99, .292, .24),
+        (-.327, 1.03, .535, .37), (-.258, 1.043, .747, .47), (-.184, .99, .871, .36),
+        (-.101, .926, .926, .20), (-.017, .805, .922, .082), (.094, .726, .797, .023),
+        (.215, .678, .654, 0), (.34, .65, .505, 0), (.477, .65, .334, 0),
+        (.60, .691, .173, 0), (.719, .751, .062, 0), (.838, .811, -.039, 0),
+    ]
+    columns = [i / 12 for i in range(-12, 13)]
+    rows = []
+    for y, breadth, ridge, wings in sections:
+        row = []
+        for u in columns:
+            edge = (1 - u * u) ** 1.48
+            tip = ridge * edge
+            ala = wings * bell(abs(u), .655, .24) * edge
+            nostril = .146 * bell(abs(u), .535, .135) * bell(y, -.352, .059)
+            row.append((.5 * breadth * u, y, tip + ala - nostril - .037))
+        rows.append(row)
+
+    mesh = Garment()
+    panel_rows(mesh, rows, lambda r, c: 4 if r in (2, 3) and 5.5 < abs(c + .5 - 12) < 7.75 else 1)
+    return mesh
 
 
 def ox_ear(*, broad=False):

@@ -2,7 +2,7 @@ import type { Mesh } from 'three'
 import { sculptedHairStyles } from '../../characters/catalog'
 import type { folk } from '../../characters/catalog'
 import type { PixelMesh } from './pixel-mesh'
-import type { HumanFace } from './face-profile'
+import type { ElfFace, HumanFace } from './face-profile'
 import type { OxProfile } from './ox-profile'
 import { shade } from './pixel-mesh'
 import { folkMeshes } from './folk-mesh-data'
@@ -30,6 +30,7 @@ export interface HeadShape {
   traits: number
   coverEars?: boolean
   human?: HumanFace
+  elf?: ElfFace
   ox?: OxProfile
   surface: ReturnType<typeof faceSurface>
   muzzle?: { y: number; front: number; width: number; surface: ReturnType<typeof faceSurface> }
@@ -56,18 +57,25 @@ function cuppedEars({ mesh, width, height, depth, skin, traits, coverEars, human
   }
 }
 
-function sculptedEars(head: HeadShape, elf: boolean) {
+function sculptedEars(head: HeadShape) {
   if (head.coverEars) return
   const { mesh, width, height, depth, skin, traits } = head
   const broad = head.ox?.broad
-  const form = elf ? folkMeshes.elfEar : broad ? folkMeshes.oxBroadEar : folkMeshes.oxEar
+  const form = broad ? folkMeshes.oxBroadEar : folkMeshes.oxEar
   const palette = [shade(skin, .91), skin, shade(skin, 1.13), shade(skin, .81), shade(skin, .64)]
   for (const side of [-1, 1]) {
-    mesh.sculpt(form, [side * width * (elf ? .40 : .443), height * (elf ? .515 : broad ? .568 : .674),
-      depth * (elf ? .168 : broad ? -.132 : -.147)],
-      [side * (elf ? .171 : broad ? .146 : .126) * traits, height * (elf ? .344 : broad ? .349 : .287) * traits,
-        elf ? .110 : .124],
+    mesh.sculpt(form, [side * width * .443, height * (broad ? .568 : .674), depth * (broad ? -.132 : -.147)],
+      [side * (broad ? .146 : .126) * traits, height * (broad ? .349 : .287) * traits, .124],
       palette, 'matte', true)
+  }
+}
+
+function elfEars({ mesh, width, height, depth, skin, traits, elf, coverEars }: HeadShape) {
+  if (!elf || coverEars) return
+  const palette = [shade(skin, .94), skin, shade(skin, 1.06), shade(skin, .87), shade(skin, .69)]
+  for (const side of [-1, 1]) {
+    mesh.sculpt(folkMeshes.elfEar, [side * width * .414, height * elf.earY, depth * elf.earZ],
+      [side * .171 * traits, height * .344 * traits, .110], palette, 'matte', true, true)
   }
 }
 
@@ -127,8 +135,8 @@ const detail: Record<Anatomy, (head: HeadShape, nose: number) => void> = {
   tusk: head => { ears(head, .071, .013); tusks(head, .076, .009) },
   gnome: head => cuppedEars(head, .145),
   dwarf: head => cuppedEars(head, .097),
-  elf: head => sculptedEars(head, true),
-  ox: head => { sculptedEars(head, false); oxHorns(head) },
+  elf: elfEars,
+  ox: head => { sculptedEars(head); oxHorns(head) },
   bone: (head, nose) => {
     const { width, height, skin } = head
     for (const side of [-1, 1]) {

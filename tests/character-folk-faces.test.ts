@@ -32,6 +32,53 @@ test.each([[2, 1], [3, 0]])('elf head %i has a high tapered ear with a curved sh
   head.eyeMesh?.geometry.dispose()
 })
 
+test.each([[2, 1], [3, 0]])('elf head %i separates nose and upper lip and turns the jaw into the nape', (form, presentation) => {
+  const appearance = appearanceFor(4, form, presentation)
+  Object.assign(appearance.features, { nose: 4, mouth: 0 })
+  const head = characterHead(appearance)
+  const face = head.mesh.mesh()
+  const depth = (x: number, y: number) => new Raycaster(
+    new Vector3(x * head.width, y * head.height, 1), new Vector3(0, 0, -1),
+  ).intersectObject(face)[0]?.point.z ?? -Infinity
+  const philtrumY = .251
+  const philtrum = depth(0, philtrumY)
+  expect(Math.abs(philtrum - head.surface.frontAt(0, philtrumY * head.height))).toBeLessThan(.004)
+  expect(depth(0, .385) - head.surface.frontAt(0, head.height * .385)).toBeGreaterThan(.012)
+  expect(depth(.175, .060)).toBeGreaterThan(head.depth * .24)
+
+  const vertices = face.geometry.attributes.position
+  let chin = Infinity, nape = Infinity
+  for (let i = 0; i < vertices.count; i++) {
+    if (vertices.getZ(i) > head.depth * .23) chin = Math.min(chin, vertices.getY(i))
+    if (vertices.getZ(i) < -head.depth * .29) nape = Math.min(nape, vertices.getY(i))
+  }
+  expect(nape - chin).toBeGreaterThan(head.height * .11)
+  const code = encodeAppearance(appearance)
+  expect(decodeAppearance(code)).toEqual(appearance)
+  face.geometry.dispose()
+  head.eyeMesh?.geometry.dispose()
+})
+
+test.each([[2, 1], [3, 0]])('the near elf eye remains visible at 45 degrees with head shape %i', (form, presentation) => {
+  const appearance = appearanceFor(4, form, presentation)
+  appearance.features.eyes = 0
+  const head = characterHead(appearance)
+  const eye = head.eyeMesh!
+  const x = head.width * head.elf!.eyeX, y = head.height * head.elf!.eyeY
+  const frontal = new Raycaster(new Vector3(x, y, 1), new Vector3(0, 0, -1))
+  const target = frontal.intersectObject(eye)[0].point
+  const toward = new Vector3(-1, 0, -1).normalize()
+  const ray = new Raycaster(target.addScaledVector(toward, -1), toward)
+  for (const kind of ['storm', 'visorOpen', 'visor'] as const) {
+    const mesh = new PixelMesh()
+    headGear({ ...head, mesh }, { ...appearance.gear.head, piece: headwearPiece(kind) })
+    const gear = mesh.mesh()
+    expect(ray.intersectObjects([eye, gear])[0]?.object === eye, kind).toBe(true)
+    gear.geometry.dispose()
+  }
+  eye.geometry.dispose()
+})
+
 test('ox profiles model the nose bridge and pad in one surface, with a longer narrow face', () => {
   const broad = characterHead(appearanceFor(5, 3, 0))
   const narrow = characterHead(appearanceFor(5, 2, 0))

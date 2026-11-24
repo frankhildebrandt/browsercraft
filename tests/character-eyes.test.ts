@@ -41,8 +41,9 @@ test.each([[0, 3, 0], [4, 2, 1], [5, 5, 1], [5, 2, 0]])(
     const color = geometry.attributes.color
     const iris = eyeColors[5][1]
     const white = head.ox ? 0xbba78d : 0xddd3c3
-    const eyeX = head.human?.eyeX ?? head.ox?.eyeX ?? .218
-    const eyeY = head.human?.eyeY ?? head.ox?.eyeY ?? .575
+    const landmarks = head.human ?? head.elf ?? head.ox
+    const eyeX = landmarks?.eyeX ?? .218
+    const eyeY = landmarks?.eyeY ?? .575
     const opticalColors = [white, shade(white, .81), shade(iris, .59), iris, shade(iris, 1.22), 0x242233, 0xf3e2c7]
       .map(color => new Color(color))
     const samples = () => {
@@ -136,7 +137,7 @@ test('the blink has a short hold and a slower reopening with repeatable phase at
   for (const model of [first, second]) disposeCharacter(model)
 })
 
-test.each([[0, 3, 'storm'], [5, 5, 'visorOpen'], [5, 2, 'storm']] as const)(
+test.each([[0, 3, 'storm'], [4, 2, 'storm'], [5, 5, 'visorOpen'], [5, 2, 'storm']] as const)(
   'folk %i can blink inside the visible opening with head shape %i and %s', (folk, form, kind) => {
     const appearance = defaultAppearance()
     changeFolk(appearance, folk)
@@ -148,8 +149,9 @@ test.each([[0, 3, 'storm'], [5, 5, 'visorOpen'], [5, 2, 'storm']] as const)(
     const blink = eyeMesh(model)
     const ray = new Raycaster()
     for (const side of [-1, 1]) {
-      const x = head.human?.eyeX ?? head.ox?.eyeX ?? .218
-      const y = head.human?.eyeY ?? head.ox?.eyeY ?? .575
+      const landmarks = head.human ?? head.elf ?? head.ox
+      const x = landmarks?.eyeX ?? .218
+      const y = landmarks?.eyeY ?? .575
       ray.set(new Vector3(side * head.width * x, head.height * y, 2), new Vector3(0, 0, -1))
       const fit = ray.intersectObject(face)[0]
       put(blink, 0, 0)
