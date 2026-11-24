@@ -30,10 +30,17 @@ def beast_skull(*, lynx=False):
         (.860, .400, .408, .432), (.910, .345, .341, .376), (.957, .245, .237, .279),
         (.991, .108, .104, .135),
     )
-    steps = 52
+    steps = 60
     directions = [(sin(-i * 2 * pi / steps), cos(-i * 2 * pi / steps)) for i in range(steps)]
     rows = []
-    for y, radius, front, rear in cat if lynx else fennec:
+    sections = cat if lynx else fennec
+    samples = []
+    for a, b in zip(sections, sections[1:]):
+        samples.append(a)
+        if .025 < a[0] < .91:
+            samples.append(tuple((lo + hi) * .5 for lo, hi in zip(a, b)))
+    samples.append(sections[-1])
+    for y, radius, front, rear in samples:
         row = []
         for s, c in directions:
             x = s * radius
@@ -45,43 +52,63 @@ def beast_skull(*, lynx=False):
                 ey = .553 if lynx else .525
                 eye_x = .229 if lynx else .222
                 outer = bell(u, eye_x, .099)
-                socket = -.106 * outer * bell(y, ey + .13 * (u - eye_x), .079)
-                brow = (.052 if lynx else .068) * bell(u, .210, .128) * bell(y, ey + .094, .081)
-                cheek = (.075 if lynx else .069) * bell(u, .319, .139) * bell(y, .419 + .22 * u, .126)
+                socket = -.075 * outer * bell(y, ey + .085 * (u - eye_x), .086)
+                brow = (.051 if lynx else .054) * bell(u, .214, .150) * bell(y, ey + .105, .085)
+                cheek = (.079 if lynx else .073) * bell(u, .319, .149) * bell(y, .406 + .22 * u, .139)
+                rim = .025 * bell(u, eye_x, .144) * bell(y, ey - .080, .045)
+                cheek += rim
                 cheek -= .021 * bell(u, .376, .114) * bell(y, .245, .106)
                 chin = .031 * bell(u, 0, .135) * bell(y, .075, .072)
                 smile = .016 * bell(u, .107, .083) * bell(y, .178, .050)
                 q = bell(y, .281, .126)
                 if lynx:
                     # Separate paired whisker pads with a recessed midline under the nose.
-                    pads = .118 * bell(u, .103, .071) * bell(y, .258, .076)
-                    pads -= .041 * bell(u, 0, .047) * bell(y, .240, .066)
+                    pads = .138 * bell(u, .105, .092) * bell(y, .251, .079)
+                    pads -= .047 * bell(u, 0, .044) * bell(y, .250, .075)
                     z = front * c ** (.74 - .06 * q) + c ** .44 * (pads + socket + brow + cheek + chin + smile)
                 else:
                     # The muzzle tapers toward the nose and rolls into an adult cheek.
                     wing = .058 * bell(u, .082, .105) * q
                     z = front * c ** (.76 + 1.26 * q) + c ** .44 * (wing + socket + brow + cheek + chin + smile)
+            # The cheek coat is a continuous part of the head. The crest of each
+            # shallow wave follows the nape rather than ending in a separate plate.
+            side = bell(c, .11 if lynx else .22, .45 if lynx else .36)
+            mass = bell(y, .318 if lynx else .343, .212 if lynx else .140)
+            sweep = 33 * (y + .147 * c + .036 * c * c) + .42
+            wave = .86 + .14 * cos(sweep)
+            x *= 1 + (.307 if lynx else .098) * mass * side * wave
+            z -= ((.088 if lynx else .026) + (.022 if lynx else .009) * sin(sweep)) * side * mass
+            lift -= (.131 if lynx else .051) * side * bell(y, .169, .161)
             row.append((x, y + lift, z))
         rows.append(row)
 
-    marks = ((.044, .752, .026, .089), (.112, .707, .027, .055), (.198, .766, .038, .065),
-             (.282, .674, .045, .042), (.340, .492, .054, .033), (.295, .421, .039, .028),
-             (.384, .389, .040, .026), (.267, .356, .026, .026), (.068, .844, .033, .042))
+    marks = ((.038, .707, .020, .058), (.068, .780, .016, .043), (.098, .815, .020, .027),
+             (.118, .732, .024, .049), (.169, .778, .027, .037), (.191, .683, .032, .037),
+             (.235, .752, .025, .032), (.269, .703, .018, .031), (.310, .644, .038, .027),
+             (.344, .627, .026, .021), (.363, .500, .041, .026), (.321, .457, .032, .028),
+             (.409, .459, .035, .021), (.288, .405, .025, .022), (.338, .401, .033, .020),
+             (.391, .353, .028, .019), (.274, .347, .017, .016), (.212, .408, .018, .019))
 
     def fur_swatch(y, x, c):
         u = abs(x)
-        if c > -.13 and y < (.273 if lynx else .205) + (.40 if lynx else .28) * u:
+        if lynx and c > .24:
+            for i, (px, py, w, h) in enumerate(marks):
+                shift = .018 * sin(47 * x + .88 * i)
+                slant = .74 * (u - px) if y > .57 else -.50 * (u - px)
+                if bell(u, px, w) * bell(y, py + shift + slant, h) > (.31 if i % 3 else .40):
+                    return 5
+        if c > -.36 and y < (.283 if lynx else .204) + (.391 if lynx else .292) * u:
+            if u > (.342 if lynx else .316):
+                return 3 if y < .371 + .034 * cos(21 * c + 12 * y) else 6
             return 3
-        if c > .39:
-            if lynx and any(bell(u, px, w) * bell(y, py + .018 * sin(29 * x), h) > .39
-                            for px, py, w, h in marks):
-                return 5
+        if c > .34:
             y_eye = .553 if lynx else .525
-            if bell(u, .225, .137) * bell(y, y_eye, .077) > .46:
+            orbit = bell(u, .229, .135) * bell(y, y_eye + (.11 if lynx else .04) * (u - .24), .068)
+            if orbit > .45:
                 return 4
-            if bell(u, .139, .104) * bell(y, y_eye - .112, .105) > .50:
+            if bell(u, .135, .126) * bell(y, y_eye - .119, .109) > .48:
                 return 2
-        return 0 if c < -.41 else 1
+        return 0 if c < -.38 else 1
 
     swatches = []
     for lower, upper in zip(rows, rows[1:]):
@@ -132,7 +159,11 @@ def beast_ear(*, lynx=False):
         for i in range(count):
             a, b = band * count + i, band * count + (i + 1) % count
             faces.append((a, b, b + count, a + count))
-            colors.append(swatch)
+            x, y = outline[i]
+            tone = 6 if band in (4, 5, 6) and (x < cx - .055 or y < .25) else swatch
+            if band in (6, 7) and y > .52 and x > cx + .1:
+                tone = 7
+            colors.append(tone)
     faces.append(tuple(range((len(rows) - 1) * count, len(rows) * count)))
     mesh = Garment()
     mesh.panel([p for row in rows for p in row], faces, [*colors, 4])
@@ -183,49 +214,31 @@ def beast_nose():
     return mesh
 
 
-def cheek_ruff(*, lynx=False):
-    # One coat volume with flattened, back-swept tips. The broad leading edge is buried in the cheek.
-    outline = (
-        (.299, .552, .328), (.394, .617, .254), (.475, .601, .167), (.558, .564, .092),
-        (.632, .513, -.046), (.610, .500, .072), (.661, .427, -.056), (.629, .425, .074),
-        (.644, .339, -.059), (.610, .341, .078), (.61, .234, -.045), (.575, .246, .085),
-        (.561, .128, -.042), (.529, .144, .092), (.487, .027, -.025), (.466, .052, .104),
-        (.418, -.041, -.017), (.392, .012, .138), (.342, .014, .225), (.303, .087, .285),
-        (.266, .164, .344), (.257, .238, .391), (.273, .327, .412), (.287, .412, .398),
-        (.294, .488, .365),
-    ) if lynx else (
-        (.315, .465, .288), (.411, .483, .217), (.476, .425, .123), (.504, .343, .073),
-        (.483, .348, .147), (.488, .257, .103), (.454, .270, .171), (.450, .192, .147),
-        (.414, .215, .218), (.388, .133, .212), (.327, .165, .283), (.262, .205, .349),
-        (.261, .278, .395), (.296, .353, .366),
+def beast_neck():
+    # Throat stays slim behind the jaw and carries into the shoulder girdle.
+    sections = (
+        (-.842, .816, .486, .51, -.063), (-.735, .779, .497, .496, -.063),
+        (-.605, .723, .513, .477, -.064), (-.495, .678, .541, .461, -.063),
+        (-.390, .626, .558, .438, -.064), (-.286, .571, .568, .401, -.053),
+        (-.190, .526, .564, .380, -.053), (-.085, .488, .539, .359, -.059),
+        (.022, .458, .517, .344, -.075), (.137, .431, .480, .317, -.087),
+        (.229, .385, .435, .276, -.083), (.306, .332, .360, .253, -.068),
     )
-    center = (.46, .338, .280) if lynx else (.386, .319, .269)
-    layers = ((.68, -.084), (.956, -.039), (1, -.013), (.943, .027), (.794, .064),
-              (.609, .087), (.417, .093), (.218, .091), (.089, .085))
+    steps = 42
+    directions = [(sin(-i * 2 * pi / steps), cos(-i * 2 * pi / steps)) for i in range(steps)]
     rows = []
-    for radius, lift in layers:
+    for y, spread, back, front, shift in sections:
         row = []
-        for px, py, pz in outline:
-            cx = center[0] - .06 * bell(py, .08, .15)
-            cy = center[1] + .38 * (py - center[1])
-            cz = center[2] - .034 * bell(py, .11, .14)
-            x = cx + radius * (px - cx)
-            y = cy + radius * (py - cy)
-            z = cz + radius * (pz - cz)
-            grain = .008 * sin(52 * (y + .28 * (x - .34) + .21 * (x - .39) ** 2))
-            z += lift + grain * bell(x, .49 if lynx else .41, .14) * bell(y, .30, .208)
-            row.append((x, y, z))
+        for s, c in directions:
+            trap = .044 * bell(abs(s), .95, .18) * bell(y, -.43, .44)
+            tendon = .043 * bell(abs(s), .65 + .17 * y, .23) * bell(y, -.24, .67) if c > 0 else 0
+            z = shift + (front * c ** .86 + tendon if c >= 0 else -back * abs(c) ** .95)
+            row.append(((spread + trap) * s, y + .071 * abs(s) ** 1.7 * bell(y, -.62, .37), z))
         rows.append(row)
-    n = len(outline)
-    faces, colors = [tuple(range(n))], [0]
-    for r, shade in enumerate((0, 0, 1, 2, 2, 3, 3, 3)):
-        for i in range(n):
-            a, b = r * n + i, r * n + (i + 1) % n
-            faces.append((b, a, a + n, b + n))
-            colors.append(shade)
-    faces.append(tuple(reversed(range((len(rows) - 1) * n, len(rows) * n))))
+    colors = [[3 if c > .83 - .072 * i else 6 if c > .42 - .024 * i else 0 if c < -.31 else 1
+               for _, c in directions] for i in range(len(rows) - 1)]
     mesh = Garment()
-    mesh.panel([p for row in rows for p in row], faces, [*colors, 3])
+    loft(mesh, rows, colors, (0, 1))
     return mesh
 
 

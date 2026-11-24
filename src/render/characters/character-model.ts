@@ -6,12 +6,14 @@ import { bodyGearVariant } from '../../characters/body-gear-catalog'
 import { folk, skinColors } from '../../characters/catalog'
 import type { FolkId } from '../../characters/catalog'
 import { pairedSlot } from '../../characters/wardrobe'
+import { beastFur, beastProfile } from './beast-profile'
 import { characterBuild } from './character-build'
 import { capeTargetName } from './cape-motion'
 import type { CharacterBuild } from './character-build'
 import { backGear, gearPart, handSurface, headGear, sleeveGear } from './gear-mesh'
 import { characterHead } from './head'
 import { armSwatches, handWristY } from './hand-surfaces'
+import { folkMeshes } from './folk-mesh-data'
 import { handMeshes } from './hand-mesh-data'
 import { PixelMesh, shade } from './pixel-mesh'
 import { portraitMeshes } from './portrait-mesh-data'
@@ -56,9 +58,15 @@ function bodyParts(body: Group, upperBody: Group, { gear }: Appearance, build: C
     wearBaseCloth(torso, 'tunic', [0, 1.111, .006], [Math.max(build.chest, shoulders * .98), .413, chestDepth], shirt)
   }
   const fittedNeck = anatomy === 'human' || anatomy === 'elf' || anatomy === 'tusk' || anatomy === 'troll'
-    || anatomy === 'dwarf' || anatomy === 'gnome' || anatomy === 'reef' || anatomy === 'scale' || anatomy === 'kobold' || anatomy === 'lynx'
-  torso.sculpt(fittedNeck ? portraitMeshes.humanNeck : portraitMeshes.neck, [0, fittedNeck ? 1.378 : 1.356, 0],
-    [neck, fittedNeck ? .197 : .153, chestDepth * .66], [skin, skin], 'matte', true)
+    || anatomy === 'dwarf' || anatomy === 'gnome' || anatomy === 'reef' || anatomy === 'scale'
+  const beast = beastProfile(anatomy)
+  if (beast) {
+    torso.sculpt(folkMeshes.beastNeck, [0, 1.392, 0], [neck * (beast.lynx ? 1.06 : 1), .205, chestDepth * .75],
+      beastFur(skin, beast), 'matte', true, true)
+  } else {
+    torso.sculpt(fittedNeck ? portraitMeshes.humanNeck : portraitMeshes.neck, [0, fittedNeck ? 1.378 : 1.356, 0],
+      [neck, fittedNeck ? .197 : .153, chestDepth * .66], [skin, skin], 'matte', true)
+  }
   gearPart(torso, 'chest', chest, [0, 1.116, .008], [build.chest, .394, chestDepth + .022], anatomy)
   const backCut = bodyGearVariant('back', back.piece)?.id
   const textile = isTailoredBack(backCut)

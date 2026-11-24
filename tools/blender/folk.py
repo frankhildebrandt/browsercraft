@@ -7,7 +7,7 @@ import sys
 import bpy
 
 sys.path.insert(0, str(Path(__file__).parent))
-from beast_meshes import beast_ear, beast_nose, beast_skull, cheek_ruff, fennec_fringe
+from beast_meshes import beast_ear, beast_neck, beast_nose, beast_skull, fennec_fringe
 from character_pixels import pixel_material, rgb, tint
 from coastal_meshes import coastal_skull, reef_fin, reef_gills, scale_crest, scale_nostril, scale_rostral, scale_shields
 from compact_meshes import basalt_beard, basalt_moustache, basalt_plait, compact_ear, compact_skull
@@ -27,15 +27,16 @@ def mount_beast(head, kind, label, forms):
     lynx = kind == 'lynx'
     skin = rgb('9d7554' if lynx else 'b47849')
     fur = [rgb(color) for color in (
-        ('8c694d', 'a37c57', 'b48c67', 'd6be9e', '806251', '6d5341') if lynx else
-        ('a46944', 'b87c4b', 'c18a59', 'dcb285', '886049', '79523b')
+        ('8c694d', 'a37c57', 'b48c67', 'd6be9e', '806251', '6d5341', 'c0a381') if lynx else
+        ('a46944', 'b87c4b', 'c18a59', 'dcb285', '886049', '79523b', 'ceaa80')
     )]
     width, height, depth = (.435, .351, .353) if lynx else (.358, .360, .336)
     mesh = ExplorerMesh()
+    mesh.add(forms['beastNeck'], fur, scale=(.191 if lynx else .140, .205, .222), blend=True)
     skull = forms['lynxSkull' if lynx else 'fennecSkull']
     points = mesh.add(skull, fur, scale=(width, height, depth), blend=True)
     triangles = list(front_triangles(points, skull.faces))
-    ear_palette = [fur[0], fur[1], fur[3], rgb('a87963'), rgb('785040'), rgb('443126')]
+    ear_palette = [fur[0], fur[1], fur[3], rgb('a87963'), rgb('654337'), rgb('443126'), rgb('c9a485'), rgb('895b4b')]
     pinna = forms['lynxEar' if lynx else 'fennecEar']
     span, rise, cup = width * (.372 if lynx else .546), height * (.621 if lynx else .977), depth * (.24 if lynx else .30)
     turn = .52 if lynx else .66
@@ -43,24 +44,10 @@ def mount_beast(head, kind, label, forms):
     fitted_ear.panel([(cos(turn) * x * span + sin(turn) * z * cup, y * rise,
                        cos(turn) * z * cup - sin(turn) * x * span) for x, y, z in pinna.points],
                      pinna.faces, pinna.swatches)
-    ruff = forms['lynxRuff' if lynx else 'fennecRuff']
-    fitted_ruff = Garment()
-    points = []
-    for u, v, w in ruff.points:
-        x, y, z = u * width, v * height, w * depth
-        skin_z = front_depth(triangles, x, y)
-        taper = max(0, min(1, (u - .285) / (.493 - .285)))
-        ease = 1 - taper * taper * (3 - 2 * taper)
-        z -= max(0, z - skin_z + .007) * ease if skin_z else 0
-        points.append((x, y, z))
-    fitted_ruff.panel(points, ruff.faces, ruff.swatches)
     for side in (-1, 1):
         mesh.add(fitted_ear, ear_palette,
                  (side * width * (.338 if lynx else .382), height * (.793 if lynx else .567),
                   depth * (-.078 if lynx else -.013)), (side, 1, 1), blend=True)
-        mesh.add(fitted_ruff, [fur[0], tint(fur[1], 1.05),
-                              tint(fur[3], 1.02) if lynx else fur[2], tint(fur[3], .93 if lynx else .82)],
-                 scale=(side, 1, 1), blend=True)
     nose = relief(forms['beastNose'], triangles, height * (.307 if lynx else .273),
                   (width * (.215 if lynx else .201), height * (.104 if lynx else .110),
                    depth * (.061 if lynx else .077)), -.0006)
@@ -69,7 +56,7 @@ def mount_beast(head, kind, label, forms):
     if lynx:
         lips.points = [(x, y - .107 * exp(-95 * x * x), z) for x, y, z in lips.points]
     mesh.add(relief(lips, triangles, height * (.178 if lynx else .154),
-                    (width * (.405 if lynx else .312), height * .128, .006), .00016),
+                    (width * (.405 if lynx else .312), height * .112, .0061), .001),
              [tint(fur[3], tone) for tone in (.90, .83, .96, 1, .39, 1.18, .97)])
     if not lynx:
         mesh.add(forms['fennecFringe'], [rgb(color) for color in ('473125', '69442d', '815635', '553923')],
@@ -80,9 +67,10 @@ def mount_beast(head, kind, label, forms):
     for face in obj.data.polygons:
         face.use_smooth = True
     fit = (width * (.225 if lynx else .22), height * (.553 if lynx else .525),
-           width * (.166 if lynx else .194), height * (.077 if lynx else .108),
+           width * (.174 if lynx else .194), height * (.085 if lynx else .108),
            .20 if lynx else .14, 'b2894d' if lynx else '875835', ALMOND)
-    build_explorer_eyes('taro', head, skin, lambda x, y: front_depth(triangles, x, y), material, fit=fit)
+    build_explorer_eyes('taro', head, skin, lambda x, y: front_depth(triangles, x, y), material, fit=fit,
+                        beast='lynx' if lynx else 'fennec')
 
 
 def mount_coastal(head, kind, label, forms):
@@ -320,7 +308,7 @@ def main():
              'scaleShields': scale_shields(), 'scaleRostral': scale_rostral(), 'scaleCrest': scale_crest(),
              'scaleNape': scale_crest(nape_only=True), 'fennecSkull': beast_skull(),
              'lynxSkull': beast_skull(lynx=True), 'fennecEar': beast_ear(), 'lynxEar': beast_ear(lynx=True),
-             'beastNose': beast_nose(), 'fennecRuff': cheek_ruff(), 'lynxRuff': cheek_ruff(lynx=True),
+             'beastNose': beast_nose(), 'beastNeck': beast_neck(),
              'fennecFringe': fennec_fringe()}
     ear = palette('Ohrmuschel', ['9d725f', 'b88973', 'c79780', '9c7063', '754c45'])
     horn = palette('Horn', ['705b49', 'b19776', 'bda385', 'd7bf98'])
@@ -332,10 +320,9 @@ def main():
     fin = palette('Flossenhaut und Strahlen', ['714e47', 'b17d64', '588c7b', 'd59d7e'])
     scale = palette('Glutschuppen', ['805441', 'a35947', 'b8745d', '955240', '50332e'])
     crest = palette('Nackenstacheln', ['935341', '9e653f', 'bc794f'])
-    tawny = palette('Fell', ['8c694d', 'a37c57', 'b48c67', 'd6be9e', '806251', '6d5341'])
-    pinna = palette('Ohrmuschel und Pinsel', ['8c694d', 'a37c57', 'd6be9e', 'a87963', '785040', '443126'])
+    tawny = palette('Fell', ['8c694d', 'a37c57', 'b48c67', 'd6be9e', '806251', '6d5341', 'c0a381'])
+    pinna = palette('Ohrmuschel und Pinsel', ['8c694d', 'a37c57', 'd6be9e', 'a87963', '654337', '443126', 'c9a485', '895b4b'])
     leather = palette('Nasenleder', ['231916', '574038', '70554b'])
-    ruff = palette('Wangenfell', ['8c694d', 'b48c67', 'ddc6a7', 'ccb497'])
     fringe = palette('Scheitel', ['473125', '69442d', '815635', '553923'])
     materials = {'elfEar': ear, 'elfBroad': ear, 'elfSlender': ear, 'elfNose': ear,
                  'oxEar': ear, 'oxBroadEar': ear, 'oxHorn': horn, 'oxBroadHorn': horn,
@@ -349,7 +336,7 @@ def main():
                  'scaleNostril': scale, 'scaleShields': scale, 'scaleRostral': scale,
                  'scaleCrest': crest, 'scaleNape': crest, 'fennecSkull': tawny, 'lynxSkull': tawny,
                  'fennecEar': pinna, 'lynxEar': pinna, 'beastNose': leather,
-                 'fennecRuff': ruff, 'lynxRuff': ruff, 'fennecFringe': fringe}
+                 'beastNeck': tawny, 'fennecFringe': fringe}
     parts = {name: shape.object(name, materials[name]) for name, shape in forms.items()}
     project = Path.cwd()
     export_runtime(parts, project / 'src/render/characters/folk-mesh-data.ts', script='folk.py', symbol='folkMeshes')

@@ -2,6 +2,7 @@ import { Mesh, Raycaster, Vector3 } from 'three'
 import { expect, test } from 'vitest'
 import { changeFolk, decodeAppearance, defaultAppearance, encodeAppearance } from '../src/characters/appearance'
 import { headwearPiece } from '../src/characters/headwear-catalog'
+import { characterBuild } from '../src/render/characters/character-build'
 import { characterModel, disposeCharacter } from '../src/render/characters/character-model'
 import { followBlink } from '../src/render/characters/eye-blink'
 import { headGear } from '../src/render/characters/gear-mesh'
@@ -14,6 +15,34 @@ function appearanceFor(folk: number, head: number, presentation: number) {
   Object.assign(appearance.features, { head, presentation, hair: 0, beard: 0, traits: 2, markings: 0 })
   return appearance
 }
+
+test('the broad lynx ruff is part of the main sculpted face instead of separate cheek pieces', () => {
+  const look = appearanceFor(15, 3, 0)
+  const head = characterHead(look)
+  const width = head.width * .527
+  expect(Number.isFinite(head.surface.frontAt(width, head.height * .350, NaN))).toBe(true)
+  expect(Number.isFinite(head.surface.frontAt(-width, head.height * .350, NaN))).toBe(true)
+  head.eyeMesh?.geometry.dispose()
+})
+
+test.each([9, 15])('folk %i has a neck that widens above the collar and still reaches the jaw', folk => {
+  const look = appearanceFor(folk, 3, 0)
+  look.gear.back.piece = 0
+  const model = characterModel(look)
+  const torso = model.getObjectByName('Oberkoerper')!.children.find(child => child instanceof Mesh) as Mesh
+  const position = torso.geometry.attributes.position
+  const span = (y: number) => {
+    let width = 0
+    for (let i = 0; i < position.count; i++) {
+      if (Math.abs(position.getY(i) - y) < .016) width = Math.max(width, Math.abs(position.getX(i)) * 2)
+    }
+    return width
+  }
+  expect(span(1.319)).toBeGreaterThan(characterBuild(look.features).neck * 1.11)
+  expect(span(1.424)).toBeGreaterThan(.075)
+  expect(span(1.424)).toBeLessThan(span(1.319) * .95)
+  disposeCharacter(model)
+})
 
 test('Stollenwichtel retain the raised open ear silhouette across the existing trait choices', () => {
   const appearance = appearanceFor(9, 1, 1)

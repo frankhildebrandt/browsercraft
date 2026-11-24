@@ -139,15 +139,15 @@ export function characterHead(appearance: Appearance): HeadShape {
   const skin = skinColors[f.skin][1]
   const crownRatio = crown * profile.crown
   const traits = [.78, 1, 1.23][f.traits]
+  const cut = headwearCatalog[appearance.gear.head.piece - 1]?.kind
+  const fitted = isTailoredHeadwear(cut)
   const oxHead = ox && fittedOxHead([width, height, depth], ox, f.nose, traits)
   const { template, surface } = oxHead ?? fittedSkull([width, height, depth],
     { chin: profile.chin, jaw: fittedJaw, cheek: profile.cheeks, crown: crownRatio },
     elf ? folkMeshes[elf.mesh] : human ? portraitMeshes[human.mesh]
       : tusked ? folkMeshes[tusked.skull] : compact ? folkMeshes[compact.skull]
         : coastal ? coastalSkull(coastal, f.head, f.nose, traits)
-          : beast ? beastSkull(beast, f.head, f.nose) : portraitMeshes.skull)
-  const cut = headwearCatalog[appearance.gear.head.piece - 1]?.kind
-  const fitted = isTailoredHeadwear(cut)
+          : beast ? beastSkull(beast, f.head, f.nose, traits, fitted) : portraitMeshes.skull)
   const coverEars = fitted && (cut !== 'storm' || !hoodHasSideOpenings(anatomy))
   const head: HeadShape = { mesh, width, height, depth, jawWidth, feminine, skin, hair: hairColors[f.hairColor][1], paint: dyes[f.paint][1],
     anatomy, coverEars, tailoredCover: fitted, human, elf, ox, tusked, compact, coastal, beast, template: coastal ? template : undefined, hairStyle: f.hair, traits, surface, muzzle: oxHead?.muzzle }

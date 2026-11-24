@@ -20,6 +20,25 @@ const put = (mesh: Mesh, half: number, shut: number) => {
   mesh.morphTargetInfluences![1] = shut
 }
 
+test.each([[9, 1, 1, 0], [15, 3, 0, 0], [15, 2, 1, 2]])(
+  'folk %i has a convex globe above the socket while retaining both blink targets', (folk, form, presentation, style) => {
+    const appearance = defaultAppearance()
+    changeFolk(appearance, folk)
+    Object.assign(appearance.features, { head: form, presentation, eyes: style })
+    const head = characterHead(appearance)
+    const eye = head.eyeMesh!
+    const { eyeX, eyeY } = head.beast!
+    const x = head.width * eyeX, y = head.height * eyeY
+    const ray = new Raycaster(new Vector3(x, y, 2), new Vector3(0, 0, -1))
+    const open = ray.intersectObject(eye)[0].point.z
+    const depth = open - head.surface.frontAt(x, y)
+    expect(depth / head.width).toBeGreaterThan(.019)
+    expect(depth / head.width).toBeLessThan(.035)
+    expect(eye.geometry.morphAttributes.position).toHaveLength(2)
+    eye.geometry.dispose()
+  },
+)
+
 test.each([[0, 3, 0], [1, 3, 0], [2, 2, 1], [3, 5, 0], [4, 2, 1], [5, 5, 1], [5, 2, 0],
   [8, 2, 1], [9, 1, 1], [11, 2, 1], [12, 3, 0], [15, 3, 0]])(
   'the fitted lids conceal the entire globe at full closure on folk %i and head %i', (folk, form, presentation) => {
@@ -41,7 +60,8 @@ test.each([[0, 3, 0], [1, 3, 0], [2, 2, 1], [3, 5, 0], [4, 2, 1], [5, 5, 1], [5,
     const ray = new Raycaster()
     const color = geometry.attributes.color
     const iris = eyeColors[5][1]
-    const white = head.ox ? 0xbba78d : head.beast?.lynx ? shade(iris, .66) : 0xddd3c3
+    const white = head.beast ? (head.beast.lynx ? shade(iris, .57) : shade(iris, .66).lerp(shade(0xa68d76, .82), .51))
+      : head.ox ? 0xbba78d : 0xddd3c3
     const landmarks = head.human ?? head.elf ?? head.ox ?? head.tusked ?? head.compact ?? head.coastal ?? head.beast
     const eyeX = landmarks?.eyeX ?? .218
     const eyeY = landmarks?.eyeY ?? .575
