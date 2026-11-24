@@ -5,10 +5,11 @@ interface ReefChamber {
   room: 'depot' | 'garden' | 'shrine'
   damaged: boolean
   pearls: number
+  seal?: number
 }
 
 /** Enclose a submerged annex while leaving its entrance and interior filled with water. */
-export function reefChamber(p: PrefabBuilder, { room, damaged, pearls }: ReefChamber) {
+export function reefChamber(p: PrefabBuilder, { room, damaged, pearls, seal }: ReefChamber) {
   const { stone, trim } = p.palette
   p.box(-2, 1, 0, 2, 3, 3, stone)
   p.box(-1, 1, 1, 1, 3, 2, Block.Water)
@@ -21,7 +22,7 @@ export function reefChamber(p: PrefabBuilder, { room, damaged, pearls }: ReefCha
   p.cell(0, 3, 0, Block.ShellRelief)
   switch (room) {
     case 'depot':
-      p.cell(0, 1, 0, Block.StoneGate + p.rotation % 2)
+      p.cell(0, 1, 0, seal ?? Block.StoneGate + p.rotation % 2)
       p.treasure(0, 1, 2, [{ id: Item.BrinePearl, count: pearls }, { id: Block.CeramicJug, count: 1 }])
       p.cell(-1, 1, 2, Block.DriftPearl)
       break
