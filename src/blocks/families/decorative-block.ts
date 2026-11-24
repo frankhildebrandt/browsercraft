@@ -19,7 +19,7 @@ export type DecorationPattern = 'brick' | 'ashlar' | 'tiles' | 'relief' | 'glaze
   'coral' | 'polyps' | 'shell' | 'rope' | 'fungus' | 'compass' | 'signal' |
   'fronds' | 'lanternweed' | 'starwort' | 'moonbell' | 'veil' | 'glowMoss' | 'books' | 'canvas' | 'hay' | 'millFurrows' | 'breadCrust' |
   'sunCourse' | 'tideInlay' | 'stormRivets' | 'rimeveins' | 'rootBraid' | 'lens' | 'fjordKnot' | 'riftChisel' | 'sulfurVeins' | 'fossilFrond' |
-  'boneCarving' | 'witchlight' | 'runicInlay' | 'limestoneRib' | 'springMosaic' | 'wovenSteppe' | 'saltCrystal' | 'brokenCrown' | 'courtSetts' | 'brambleBadge' | 'wardLight'
+  'boneCarving' | 'witchlight' | 'runicInlay' | 'limestoneRib' | 'springMosaic' | 'wovenSteppe' | 'saltCrystal' | 'brokenCrown' | 'courtSetts' | 'brambleBadge' | 'wardLight' | 'weatherDial'
 
 interface DecorationOptions {
   category: DecorationCategory
@@ -34,6 +34,7 @@ interface DecorationOptions {
   recipeStation?: CraftStation
   useReplacement?: number
   useLink?: BlockUseLink
+  inspection?: BlockType['inspection']
   plantingSurface?: number
   rootsOnPlanter?: boolean
   light?: LightEmission
@@ -70,6 +71,7 @@ export class DecorativeBlock extends BlockType {
       tier: fuel || options.harvestByHand ? 0 : 1, preferredTool: fuel ? 'axe' : undefined,
       burnTicks: fuel ? 20 : undefined, light: options.light, aquatic: options.aquatic,
       build: options.build, use: options.station, useReplacement: options.useReplacement, useLink: options.useLink,
+      inspection: options.inspection,
       plantingSurface: options.plantingSurface, rootsOnPlanter: options.rootsOnPlanter,
       audio: options.audio ?? decorationAudio(category, pattern),
     })

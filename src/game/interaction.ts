@@ -108,7 +108,11 @@ export class InteractionSystem {
     const gate = toggledGate(hit.block)
     const replacement = blocks[hit.block]?.useReplacement ?? gate
     if (!force && stationFor(hit.block) && !creative) this.feedback.useStation(hit.cell)
-    else if (itemInfo(selectedId)?.tool?.kind === 'firestarter') {
+    else if (!force && blocks[hit.block]?.inspection === 'weather') {
+      if (!interact) return
+      this.usedFurniture = true
+      this.readWeather()
+    } else if (itemInfo(selectedId)?.tool?.kind === 'firestarter') {
       if (force && isCampfire(hit.block)) {
         if (fire.extinguish(hit.cell)) this.feedback.fireChanged(hit.cell, false)
       } else if (fire.light(hit.cell)) this.feedback.fireChanged(hit.cell, true)
@@ -131,6 +135,13 @@ export class InteractionSystem {
       else this.feedback.notice('Benutze den Feueranzünder, um das Lagerfeuer zu entzünden.')
     } else if (itemInfo(selectedId)?.tool?.kind === 'hoe') this.till(hit)
     else this.place(hit)
+  }
+
+  private readWeather() {
+    const { weather, weatherTime, time } = this.session
+    const now = weather.sample(weatherTime, time)
+    const next = weather.forecast(weatherTime, time)
+    this.feedback.notice(`${now.label} · Wind ${Math.round(now.wind * 100)} % · Nächster Wetterabschnitt ${next.label}`)
   }
 
   private toggleDoor(hit: Hit) {

@@ -14,7 +14,7 @@ export interface BlockUseLink { readonly offset: Vec3; readonly from: number; re
 type BlockProperties = Partial<Pick<BlockType,
   'drop' | 'dropCount' | 'build' | 'creative' | 'solid' | 'target' | 'occludes' | 'tier' |
   'preferredTool' | 'burnTicks' | 'light' | 'litLight' | 'tree' | 'dock' | 'falls' | 'floats' | 'skyTransmission' | 'transmitsLocalLight' |
-  'creativeRemoval' | 'use' | 'useReplacement' | 'useLink' | 'textures' | 'grass' | 'tilled' | 'aquatic' | 'plantingSurface' |
+  'creativeRemoval' | 'use' | 'useReplacement' | 'useLink' | 'inspection' | 'textures' | 'grass' | 'tilled' | 'aquatic' | 'plantingSurface' |
   'rootsOnPlanter' | 'audio'>>
 export type BlockOptions = BlockProperties & BlockGeometry
 
@@ -46,6 +46,7 @@ export class BlockType {
   readonly use?: CraftStation | 'chest'
   readonly useReplacement?: number
   readonly useLink?: BlockUseLink
+  readonly inspection?: 'weather'
   readonly textures?: FaceTextures
   readonly box?: Box
   readonly parts?: readonly Box[]
@@ -85,6 +86,7 @@ export class BlockType {
     this.use = options.use
     this.useReplacement = options.useReplacement
     this.useLink = options.useLink
+    this.inspection = options.inspection
     this.textures = options.textures
     this.box = options.box
     this.parts = options.parts
