@@ -139,6 +139,10 @@ export const Block = {
   Deadwood: 16502,
   // Leaded glass reserves two orientations per color.
   RootAmberGlass: 16504, RootGreenGlass: 16506, RootVioletGlass: 16508,
+  // Climbing ivy reserves four backing wall directions.
+  WallIvy: 16510,
+  // The crypt lantern has an unlit and a lit state.
+  CryptLantern: 16514, LitCryptLantern: 16515,
   BirchBoards: 1031, LarchBoards: 2055, RedwoodBoards: 3079, MangroveBoards: 4103,
   AcaciaBoards: 5127, CedarBoards: 6151, MapleBoards: 7175, EbonyBoards: 8199,
 } as const
