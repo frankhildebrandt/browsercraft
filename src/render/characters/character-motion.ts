@@ -69,8 +69,8 @@ function bakeClip(motion: CharacterMotion, profile: MotionProfile, fit: StrideFi
   ]
   for (const [index, side] of sideNames.entries()) {
     tracks.push(rotation(`Arm_${side}`, p => p.limbs[index].arm), rotation(`Unterarm_${side}`, p => p.limbs[index].forearm),
-      rotation(`Bein_${side}`, p => p.limbs[index].thigh), rotation(`Stiefel_${side}`, p => p.limbs[index].shin),
-      rotation(`Fuss_${side}`, p => p.limbs[index].foot))
+      rotation(`Hand_${side}`, p => p.limbs[index].hand), rotation(`Bein_${side}`, p => p.limbs[index].thigh),
+      rotation(`Stiefel_${side}`, p => p.limbs[index].shin), rotation(`Fuss_${side}`, p => p.limbs[index].foot))
   }
   return new AnimationClip(motion, duration, tracks)
 }

@@ -1,4 +1,4 @@
-import { Color, Mesh, MeshStandardMaterial, Raycaster, Vector3 } from 'three'
+import { Color, Mesh, Raycaster, Vector3 } from 'three'
 import { expect, test } from 'vitest'
 import { decodeAppearance, defaultAppearance, encodeAppearance } from '../src/characters/appearance'
 import { bodyGearPiece, bodyGearVariants } from '../src/characters/body-gear-catalog'
@@ -139,17 +139,63 @@ test('left and right hands and boots retain their own pieces, dyes and patterns 
     const part = root.getObjectByName(name)!.children.find(child => child instanceof Mesh)!
     return Array.from(part.geometry.getAttribute('position').array).join(',')
   }
-  for (const joint of ['Unterarm_right', 'Unterarm_left', 'Fuss_right', 'Fuss_left']) {
+  for (const joint of ['Hand_right', 'Hand_left', 'Fuss_right', 'Fuss_left']) {
     expect(positions(customized, joint)).not.toBe(positions(original, joint))
   }
-  expect(positions(customized, 'Unterarm_right')).not.toBe(positions(customized, 'Unterarm_left'))
+  expect(positions(customized, 'Hand_right')).not.toBe(positions(customized, 'Hand_left'))
   expect(positions(customized, 'Fuss_right')).not.toBe(positions(customized, 'Fuss_left'))
   disposeCharacter(original)
   disposeCharacter(customized)
 
   const hand = new HandModel()
   hand.style(encodeAppearance(decoded), false)
-  expect(hand.object.children).toHaveLength(6)
-  const glove = hand.object.children[2] as Mesh<never, MeshStandardMaterial>
-  expect(glove.material.color.equals(new Color(dyes[decoded.gear.rightHand.primary][1]))).toBe(true)
+  expect(hasDye(meshAt(hand.object, 'Hand'), decoded.gear.rightHand.primary)).toBe(true)
+  expect(hasDye(meshAt(hand.object, 'Hand'), decoded.gear.leftHand.primary)).toBe(false)
+})
+
+function meshAt(root: ReturnType<typeof characterModel>, name: string) {
+  return root.getObjectByName(name)!.children.find(part => part instanceof Mesh)!
+}
+
+function hasDye(mesh: Mesh, dye: number) {
+  const color = mesh.geometry.getAttribute('color')
+  const { r, g, b } = new Color(dyes[dye][1])
+  for (let i = 0; i < color.count; i++) {
+    if (Math.abs(color.getX(i) - r) + Math.abs(color.getY(i) - g) + Math.abs(color.getZ(i) - b) < .0001) return true
+  }
+  return false
+}
+
+test('the fitted work glove and layered bracer share dyes and patterns between character and tool views', () => {
+  const appearance = defaultAppearance('taro')
+  const glove = { ...gear, piece: bodyGearPiece('hands', 'gripGlove') }
+  const wrist = { ...gear, primary: 3, piece: bodyGearPiece('wrists', 'scaleCuff') }
+  appearance.gear.rightHand = glove
+  appearance.gear.rightWrist = wrist
+  const thirdPerson = characterModel(appearance)
+  const view = new HandModel()
+  view.style(encodeAppearance(appearance), false)
+  const firstHand = meshAt(view.object, 'Hand')
+  const firstWrist = meshAt(view.object, 'Unterarm')
+  for (const [piece, third, first] of [
+    [glove, meshAt(thirdPerson, 'Hand_left'), firstHand],
+    [wrist, meshAt(thirdPerson, 'Unterarm_left'), firstWrist],
+  ] as const) {
+    for (const mesh of [third, first]) {
+      for (const dye of [piece.primary, piece.secondary, piece.trim]) expect(hasDye(mesh, dye)).toBe(true)
+    }
+  }
+  expect(firstWrist.geometry.groups).toHaveLength(2)
+  const openHand = firstHand.geometry.getAttribute('position').array
+  view.style(encodeAppearance(appearance), true)
+  const grip = meshAt(view.object, 'Hand')
+  expect(grip.geometry.getAttribute('position').array).not.toEqual(openHand)
+  expect(meshAt(view.object, 'Unterarm')).toBe(firstWrist)
+  for (const dye of [glove.primary, glove.secondary, glove.trim]) expect(hasDye(grip, dye)).toBe(true)
+  const gripColors = grip.geometry.getAttribute('color').array
+  glove.pattern = 5
+  view.style(encodeAppearance(appearance), true)
+  expect(meshAt(view.object, 'Hand').geometry.getAttribute('color').array).not.toEqual(gripColors)
+  disposeCharacter(thirdPerson)
+  disposeCharacter(view.object)
 })

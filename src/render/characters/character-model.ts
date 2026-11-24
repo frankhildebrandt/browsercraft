@@ -7,8 +7,10 @@ import type { FolkId } from '../../characters/catalog'
 import { pairedSlot } from '../../characters/wardrobe'
 import { characterBuild } from './character-build'
 import type { CharacterBuild } from './character-build'
-import { backGear, gearPart, headGear, sleeveGear } from './gear-mesh'
+import { backGear, gearPart, handSurface, headGear, sleeveGear } from './gear-mesh'
 import { characterHead } from './head'
+import { armSwatches, handWristY } from './hand-surfaces'
+import { handMeshes } from './hand-mesh-data'
 import { PixelMesh, shade } from './pixel-mesh'
 import { chestPivotHeight, hipsHeight, legSideOffset, lowerLegLength, outsoleCenterZ, outsoleDepth, upperLegLength } from './rig-dimensions'
 import { wearTrailBoot } from './trail-boot'
@@ -73,12 +75,13 @@ function armParts(body: Group, appearance: Appearance, side: number, label: stri
     wearBaseCloth(upper, 'sleeve', [0, -.062, 0], [.173 * size, .177, .189 * size], shirt)
   }
   gearPart(upper, shoulderSlot, gear[shoulderSlot], [side * .028, -.004, 0], [.222 * size, .162, .238 * size], anatomy)
-  lower.box(0, -.067, 0, .145 * size, .144, .168 * size, shade(skin, .91))
-  lower.box(0, -.174, .008, .138 * size, .121, .165 * size, skin)
+  lower.sculpt(handMeshes.forearm, [0, 0, 0], [size, 1, size], armSwatches(skin), 'matte', true)
   gearPart(lower, wristSlot, gear[wristSlot], [0, -.079, 0], [.167 * size, .118, .185 * size], anatomy)
-  gearPart(lower, handSlot, gear[handSlot], [0, -.177, .012], [.164 * size, .105, .186 * size], anatomy)
   arm.add(upper.mesh())
   forearm.add(lower.mesh())
+  const hand = new PixelMesh()
+  handSurface(hand, handSlot, gear[handSlot], skin, size, anatomy)
+  joint(forearm, `Hand_${label}`, 0, handWristY).add(hand.mesh())
 }
 
 function legParts(body: Group, { gear }: Appearance, side: number, label: string, hips: number, size: number, { skin, trousers }: BodyColors, anatomy: FolkId) {

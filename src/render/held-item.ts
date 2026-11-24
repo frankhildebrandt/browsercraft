@@ -67,7 +67,7 @@ export class HeldItem {
     const scale = Math.min(.66, aspect * .70)
     this.grip.scale.setScalar(scale)
     this.grip.position.set(aspect * .33 - swing * aspect * .19 + sway * .014,
-      -.37 + Math.sin(now * 3) * .009 + swing * .10 + rise * .012, -1.10 - swing * .37)
+      -.325 + Math.sin(now * 3) * .009 + swing * .10 + rise * .012, -1.10 - swing * .37)
     this.grip.rotation.set(-.24 - swing * .77, -.31 + swing * .34, .26 + swing * .59 + sway * .026)
     this.fill.intensity = (.66 + daylight * .69) * exposure
     this.key.intensity = (.56 + daylight * 1.74) * exposure

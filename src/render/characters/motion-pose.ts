@@ -9,6 +9,7 @@ export interface LimbPose {
   side: typeof sides[number]
   arm: Vec3
   forearm: Vec3
+  hand: Vec3
   thigh: Vec3
   shin: Vec3
   foot: Vec3
@@ -19,6 +20,7 @@ export function neutralPose(profile: MotionProfile) {
     side,
     arm: [.035, 0, side * profile.armSpace],
     forearm: [-profile.elbow, 0, 0],
+    hand: [0, 0, 0],
     thigh: [0, side * profile.armSpace * .41, 0],
     shin: [0, 0, 0],
     foot: [0, 0, 0],

@@ -3,6 +3,7 @@
 from character_pixels import rgb, tint
 from explorer_mesh import ExplorerMesh
 from footwear_meshes import walking_foot, walking_shaft
+from hand_meshes import glove_panels, hand as sculpted_hand
 from wardrobe_meshes import hips, sleeve, trousers, tunic
 
 
@@ -127,9 +128,15 @@ def explorer_arm(name, arm, hand, material, skin, jacket, trim, accent, side):
     lower = ExplorerMesh()
     lower.add(sleeve(), cloth_dyes(jacket), (0, -.057, .008), (.177 * size, .144, .205 * size))
     lower.soft_box((0, -.115, .013), (.176 * size, .040, .194 * size), tint(trim, .84))
-    hand_color = tint(LEATHER, 1.15) if name == 'taro' else skin
-    lower.soft_box((0, -.174, .010), (.147 * size, .124, .146 * size), hand_color, .23)
-    lower.soft_box((-side * .052 * size, -.164, .073 * size), (.052 * size, .069, .062 * size), tint(hand_color, 1.12), .23)
+    wrist = (0, -.124, .004)
+    fit = (side * size, 1, size)
+    if name == 'taro':
+        hand_dyes = [rgb('473024'), rgb('664433'), rgb('754f3a'), rgb('a67e50'), rgb('eabb55')]
+        lower.add(sculpted_hand(leather=True), hand_dyes, wrist, fit)
+        lower.add(glove_panels(), hand_dyes, wrist, fit)
+    else:
+        hand_dyes = [tint(skin, .79), skin, tint(skin, 1.08), tint(skin, 1.16)]
+        lower.add(sculpted_hand(), hand_dyes, wrist, fit)
     lower.attach(hand, material)
 
 

@@ -251,3 +251,22 @@ test('local custom avatars animate immediately, including rowing and a strike wi
   update(.20)
   expect(tool.quaternion.angleTo(balance.quaternion)).toBeLessThan(.5)
 })
+
+test('the tool wrist cocks before impact and follows through independently of the bracer', () => {
+  const avatar = defaultAppearance()
+  const model = characterModel(avatar)
+  const wrist = model.getObjectByName('Hand_left')!
+  expect(wrist.parent?.name).toBe('Unterarm_left')
+  const mixer = new AnimationMixer(model)
+  const work = characterMotionClip(avatar, 'Work')
+  mixer.clipAction(work).play()
+  const wristPitch = (phase: number) => {
+    mixer.setTime(work.duration * phase)
+    return wrist.rotation.x
+  }
+  expect(wristPitch(0)).toBeCloseTo(0)
+  expect(wristPitch(.35)).toBeLessThan(-.13)
+  expect(wristPitch(.59)).toBeGreaterThan(.12)
+  expect(wristPitch(.995)).toBeCloseTo(0)
+  disposeCharacter(model)
+})

@@ -10,6 +10,8 @@ import { shade } from './pixel-mesh'
 import { pixelPattern } from './gear-pattern'
 import { ArmorFit, isArmor } from './armor-fit'
 import { headArmor } from './armor-head'
+import { handMeshes } from './hand-mesh-data'
+import { armSwatches, wearGripGlove } from './hand-surfaces'
 import { footArmor, handArmor, legArmor, wristArmor } from './armor-limbs'
 import { backArmor, waistArmor } from './armor-torso'
 import { folkChest, folkFitting } from './folk-armor'
@@ -75,6 +77,20 @@ export function gearPart(mesh: PixelMesh, slot: Exclude<GearSlot, 'head'>, gear:
   guards[category](fit)
   const [rise, lightDepth, heavyDepth] = fittings[category]
   folkFitting(fit, style, rise, fit.heavy ? heavyDepth : lightDepth)
+}
+
+/** Fit a hand to the same wrist frame in the character rig and the viewmodel. */
+export function handSurface(mesh: PixelMesh, slot: Extract<GearSlot, 'leftHand' | 'rightHand'>, gear: Gear, skin: number, size: number, folk: FolkId, gripping = false) {
+  const side = gearMirror(slot)
+  if (bodyGearVariant('hands', gear.piece)?.id === 'gripGlove') {
+    const fit = new ArmorFit(mesh, gear, [0, -.053, .012 * size], [.164 * size, .105, .186 * size], { mirror: side, finish: 'matte' })
+    wearGripGlove(fit, gripping)
+    return
+  }
+  const covered = gear.piece === 2 || gear.piece === 5
+  mesh.sculpt(gripping ? handMeshes.skinGrip : handMeshes.skin, [0, 0, 0], [side * size, 1, size],
+    armSwatches(covered ? dyes[gear.primary][1] : skin), 'matte', true)
+  gearPart(mesh, slot, gear, [0, -.044, .003 * size], [.128 * size, .079, .110 * size], folk)
 }
 
 export function sleeveGear(mesh: PixelMesh, gear: Gear, size: number) {
