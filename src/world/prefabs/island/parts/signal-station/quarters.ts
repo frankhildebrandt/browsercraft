@@ -34,16 +34,18 @@ export function keepersQuarters(p: PrefabBuilder, { rooms, weathered, tile, loot
   p.place(slateGable, [0, 0, 0], { width: 4, length: 4, eaves: 6, wall: stone, tile })
 }
 
-/** Continue the paved passage onto the land behind the station. */
-export function landwardSteps(p: PrefabBuilder, { run }: { run: number }) {
-  const stairs = Block.SlateAshlarStairs + (p.rotation + 2) % 4
-  for (let step = 0; step <= 8; step++) {
+/** Continue an elevated entrance onto the first natural landing. */
+export function landwardSteps(p: PrefabBuilder, { run, drop = 8, stair = Block.SlateAshlarStairs, footing = Block.SlateAshlar }: {
+  run: number; drop?: number; stair?: number; footing?: number
+}) {
+  const stairs = stair + (p.rotation + 2) % 4
+  for (let step = 0; step <= drop; step++) {
     const z = run + step, y = -step
     if (p.ground(0, z) >= y) {
       p.access(0, z)
       return
     }
-    for (const x of [-1, 0, 1]) p.post(x, y - 1, z, Block.SlateAshlar)
+    for (const x of [-1, 0, 1]) p.post(x, y - 1, z, footing)
     p.box(-1, y, z, 1, y, z, stairs)
   }
 }

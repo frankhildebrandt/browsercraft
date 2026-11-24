@@ -132,6 +132,7 @@ export const Block = {
   // The hanger tips reserve twenty possible attachment heights each.
   HempBridgeTip: 16400, IronBridgeTip: 16424, CopperBridgeTip: 16448,
   AlpineTrailMarker: 16472, SandstoneTrailMarker: 16473, SlateTrailMarker: 16474,
+  // Mine tracks reserve two horizontal orientations.
   MineTrack: 16476,
   // Drying nets reserve one state for each horizontal axis.
   DryingNet: 16500,
