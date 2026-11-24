@@ -19,16 +19,19 @@ export function treeSpriteTile(id: number) {
   return leafLitter.get(id)?.seeds ? TreeTile.Seeded : TreeTile.Leaves
 }
 
-/** Resolve material families once. The mesher reads three flat tile slots per state. */
+const slotsPerState = 5
+
+/** Resolve material families once, including axis-specific faces when a material uses them. */
 class BlockFaceAtlas {
-  private readonly faces = new Uint16Array(blockRegistry.byId.length * 3)
+  private readonly faces = new Uint16Array(blockRegistry.byId.length * slotsPerState)
 
   constructor() {
-    for (const block of blockRegistry.types) {
+    blockRegistry.byId.forEach(block => {
       const faces = block.textures
       if (typeof faces === 'string') this.set(block.id, Tile[faces])
-      else if (faces) this.set(block.id, Tile[faces.side], Tile[faces.top ?? faces.side], Tile[faces.bottom ?? faces.side])
-    }
+      else if (faces) this.set(block.id, Tile[faces.side], Tile[faces.top ?? faces.side], Tile[faces.bottom ?? faces.side],
+        Tile[faces.x ?? faces.side], Tile[faces.z ?? faces.side])
+    })
     for (const block of terrainBlocks) {
       const side = biomeTile(block.id)
       const cover = block.faceCover
@@ -64,18 +67,19 @@ class BlockFaceAtlas {
     for (const id of leafLitter.keys()) this.set(id, treeSpriteTile(id))
   }
 
-  get(id: number, dy: number): number {
-    return this.faces[id * 3 + (dy > 0 ? 1 : dy < 0 ? 2 : 0)] ?? Tile.Meadow
+  get(id: number, dy: number, dx = 0, dz = 0): number {
+    const slot = dy > 0 ? 1 : dy < 0 ? 2 : dx ? 3 : dz ? 4 : 0
+    return this.faces[id * slotsPerState + slot] ?? Tile.Meadow
   }
 
-  private set(id: number, side: number, top = side, bottom = side) {
-    this.faces.set([side, top, bottom], id * 3)
+  private set(id: number, side: number, top = side, bottom = side, x = side, z = side) {
+    this.faces.set([side, top, bottom, x, z], id * slotsPerState)
   }
 
   private copyFinish(id: number, finish: number) {
-    this.set(id, this.get(finish, 0), this.get(finish, 1), this.get(finish, -1))
+    this.set(id, this.get(finish, 0), this.get(finish, 1), this.get(finish, -1), this.get(finish, 0, 1), this.get(finish, 0, 0, 1))
   }
 }
 
 const atlas = new BlockFaceAtlas()
-export const faceTile = (id: number, dy: number) => atlas.get(id, dy)
+export const faceTile = (id: number, dy: number, dx = 0, dz = 0) => atlas.get(id, dy, dx, dz)

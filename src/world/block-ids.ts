@@ -135,6 +135,8 @@ export const Block = {
   MineTrack: 16476,
   // Drying nets reserve one state for each horizontal axis.
   DryingNet: 16500,
+  // Deadwood reserves one state for each horizontal axis.
+  Deadwood: 16502,
   BirchBoards: 1031, LarchBoards: 2055, RedwoodBoards: 3079, MangroveBoards: 4103,
   AcaciaBoards: 5127, CedarBoards: 6151, MapleBoards: 7175, EbonyBoards: 8199,
 } as const
