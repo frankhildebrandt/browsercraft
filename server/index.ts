@@ -215,6 +215,18 @@ live.on('connection', (socket, request) => {
     if (binary || ++count > 55) { socket.close(1008, 'Zu viele oder ungültige Daten'); return }
     const message = readClientMessage(data.toString())
     if (!message) { socket.close(1008, 'Ungültige Eingabe'); return }
+    if (message.type === 'appearance') {
+      if (!room || !account) return
+      try {
+        if (watchytPlayer) store.rememberProfile(account, { avatar: message.avatar, code: room.code })
+        room.setAppearance(id, message.avatar)
+        send({ type: 'appearance', avatar: message.avatar })
+      } catch (error) {
+        console.error('Das Charakterprofil konnte nicht gespeichert werden.', error)
+        send({ type: 'appearance-refused', message: 'Die Figur konnte nicht gespeichert werden.' })
+      }
+      return
+    }
     if (room && message.type !== 'host' && message.type !== 'join' && (message.islandRevision ?? 0) !== room.revision) return
     if (message.type === 'input') {
       room?.input(id, message)
@@ -289,11 +301,13 @@ live.on('connection', (socket, request) => {
         socket.close(1000)
         return
       }
+      const savedProfile = identity ? store.profile(character) : undefined
       const connect = identity
-        ? followSavedIsland(message, code => network.has(code), store.profile(character), network.startCode) : message
+        ? followSavedIsland(message, code => network.has(code), savedProfile, network.startCode) : message
+      const avatar = message.type === 'join' && message.resume ? savedProfile?.avatar ?? connect.avatar : connect.avatar
       requested = getRoom(connect, character)
       const legacyKey = !identity && connect.type === 'join' ? connect.legacyKey : undefined
-      const welcome = requested.join(id, { name: identity?.name ?? connect.name, avatar: connect.avatar }, send, character, {
+      const welcome = requested.join(id, { name: identity?.name ?? connect.name, avatar }, send, character, {
         resume: connect.type === 'join' ? connect.resume : undefined,
         islandRevision: connect.type === 'join' ? connect.islandRevision : undefined,
         admin: Boolean(identity && admins.has(character)),
@@ -302,7 +316,7 @@ live.on('connection', (socket, request) => {
       })
       account = character
       watchytPlayer = Boolean(identity)
-      if (watchytPlayer) rememberCharacter(character, connect.avatar, requested.code)
+      if (watchytPlayer) rememberCharacter(character, avatar, requested.code)
       activeCharacters.add(character)
       room = requested
       clearTimeout(joinLimit)

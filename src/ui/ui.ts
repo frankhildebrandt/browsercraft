@@ -1,3 +1,6 @@
+import { avatarName } from '../characters/appearance'
+import type { Avatar } from '../characters/appearance'
+import { CharacterEditor } from './character-editor'
 import { stationLabel } from '../game/crafting'
 import { modeName } from '../game/session'
 import type { Mode, Session } from '../game/session'
@@ -20,9 +23,14 @@ import type { IslandAdminCommand } from '../world/island-admin'
 import { IslandAdminView } from './island-admin'
 import { IslandMap } from './island-map'
 
-export type State = 'home' | 'loading' | 'playing' | 'inventory' | 'pause' | 'admin' | 'error' | 'harbor' | 'island-map' | 'sailing'
+export type State = 'home' | 'loading' | 'playing' | 'inventory' | 'pause' | 'admin' | 'error' | 'harbor' | 'island-map' | 'sailing' | 'character-editor'
+
+export type CharacterTarget = 'local' | 'lobby' | 'game'
 
 interface Actions {
+  characterOpen(target: CharacterTarget): void
+  characterClose(): void
+  characterApply(avatar: Avatar): void
   create(name: string, seed: string, mode: Mode): void
   load(id: string): void
   connect(profile: Connect): void
@@ -49,9 +57,10 @@ interface Actions {
   chest(command: ChestCommand): void
 }
 
-const views = ['home', 'loading', 'inventory', 'pause', 'admin', 'error', 'harbor', 'island-map', 'sailing', 'hud'] as const
+const views = ['home', 'loading', 'inventory', 'pause', 'admin', 'error', 'harbor', 'island-map', 'sailing', 'character-editor', 'hud'] as const
 
 export class UI {
+  readonly character: CharacterEditor
   readonly lobby: OnlineLobby
   readonly harbor: Harbor
   readonly islandMap: IslandMap
@@ -62,10 +71,14 @@ export class UI {
   readonly hud: GameHud
   private toastTimer?: number
 
-  constructor(private readonly root: HTMLElement, icon: (id: number) => string, private readonly actions: Actions) {
+  constructor(private readonly root: HTMLElement, icon: (id: number) => string, private readonly actions: Actions, avatar: Avatar) {
     root.innerHTML = layout
     this.hud = new GameHud(this.dom, icon)
-    this.lobby = new OnlineLobby(actions.connect)
+    this.lobby = new OnlineLobby(actions.connect, avatar)
+    this.character = new CharacterEditor(actions.characterClose, actions.characterApply)
+    this.localAvatar(avatar)
+    root.querySelectorAll<HTMLElement>('[data-character]').forEach(node => node.addEventListener('click', () =>
+      actions.characterOpen(node.dataset.character as CharacterTarget)))
     this.harbor = new Harbor(actions.sail, actions.harborClose, actions.skipVoyage)
     this.islandMap = new IslandMap(actions.islandMapClose)
     this.admin = new IslandAdminView(actions.administer, actions.adminClose)
@@ -107,10 +120,16 @@ export class UI {
 
   state(state: State, focus = true) {
     const visible = state === 'playing' ? 'hud' : state
+    if (state !== 'character-editor' && !this.screens['character-editor'].hidden) this.character.hide()
     for (const view of views) this.screens[view].hidden = view !== visible
     this.root.dataset.state = state
     if (focus && state !== 'playing') this.screens[visible].querySelector<HTMLElement>('h1,h2')?.focus({ preventScroll: true })
     this.dom.get('toast').hidden = true
+  }
+
+  localAvatar(avatar: Avatar) {
+    by('local-character-name').textContent = avatarName(avatar)
+    this.lobby.setAvatar(avatar, false)
   }
 
   homePreparing(preparing: boolean) { this.screens.home.toggleAttribute('data-preparing', preparing) }
@@ -171,10 +190,11 @@ export class UI {
     this.dom.get('open-admin').hidden = !admin
   }
 
-  pause(session: Session, title: string, detail: string, control: Control, pointerAvailable: boolean,
+  pause(session: Session, avatar: Avatar, title: string, detail: string, control: Control, pointerAvailable: boolean,
     pointerHeld: boolean, fullscreenAvailable: boolean, admin: boolean) {
     this.dom.text('pause-mode', `${session.name} · ${biomeName(session.world.terrain.biome)} · ${session.temporaryCreative ? 'Temporäres Creative' : modeName(session.mode)}`)
     this.dom.text('pause-title', title)
+    this.dom.text('pause-character-name', avatarName(avatar))
     this.dom.text('pause-detail', pointerHeld ? 'Esc setzt das Spiel mit Mausfang fort. Mit Tab wählst du eine Menüaktion.' : detail)
     this.dom.get('fullscreen-resume').hidden = !fullscreenAvailable || pointerHeld
     this.dom.get('release-mouse').hidden = !pointerHeld

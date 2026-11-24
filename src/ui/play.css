@@ -8,6 +8,18 @@
 .loading-panel { width: min(100%, 30rem); text-align: center; justify-items: center; }
 .loading-panel .boot-progress { margin: 0; }
 .resume-actions > .primary { min-width: 9rem; }
+.pause-character {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: .5rem 1rem;
+  padding: .65rem .75rem;
+  background: var(--pixel-recess);
+  border: 1px solid var(--pixel-edge);
+}
+.pause-character > div { display: grid; gap: .12rem; }
+.pause-character small { color: var(--muted); }
 .settings { display: grid; grid-template-columns: 1fr 1fr; gap: .65rem 1rem; padding-top: .85rem; border-top: 1px solid var(--border); }
 .settings label { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: .35rem; font-size: .87rem; font-weight: 650; }
 .settings label > input[type="range"], .settings select { grid-column: 1 / -1; width: 100%; margin: 0; }

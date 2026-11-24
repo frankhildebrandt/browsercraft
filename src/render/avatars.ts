@@ -1,7 +1,11 @@
 import { AnimationMixer, CanvasTexture, Group, LoopOnce, Sprite, SpriteMaterial, SRGBColorSpace, Vector3 } from 'three'
 import type { AnimationAction } from 'three'
 import type { GLTF } from 'three/addons/loaders/GLTFLoader.js'
-import type { Avatar, Motion, Peer } from '../multiplayer/protocol'
+import type { AnimationClip } from 'three'
+import { decodeAppearance, isClassicAvatar } from '../characters/appearance'
+import type { Avatar, ClassicAvatar } from '../characters/appearance'
+import { characterBounds, characterModel, disposeCharacter } from './characters/character-model'
+import type { Motion, Peer } from '../multiplayer/protocol'
 import { loadModel } from './models'
 import { mediaUrl } from '../update/version'
 import { rowingHands } from './rowing-pose'
@@ -18,6 +22,7 @@ interface Puppet {
   motion: AvatarFrame['motion']
   strike: number
   work: number
+  customModel?: Group
   mixer?: AnimationMixer
   clips?: Map<string, AnimationAction>
   current?: AnimationAction
@@ -51,7 +56,7 @@ function nameplate(name: string) {
 export class Avatars {
   readonly object = new Group()
   private readonly puppets = new Map<string, Puppet>()
-  private readonly models = new Map<Avatar, Promise<GLTF>>()
+  private readonly models = new Map<ClassicAvatar, Promise<GLTF>>()
   private local?: Puppet
 
   setLocal(frame?: AvatarFrame) {
@@ -83,8 +88,14 @@ export class Avatars {
     }
     for (const peer of peers) {
       let puppet = this.puppets.get(peer.id)
-      if (!puppet) {
+      if (!puppet || puppet.avatar !== peer.avatar) {
+        const old = puppet
+        if (old) this.remove(old)
         puppet = this.create(peer, peer.name)
+        if (old) {
+          puppet.node.position.copy(old.node.position)
+          puppet.node.rotation.copy(old.node.rotation)
+        }
         this.puppets.set(peer.id, puppet)
       }
       puppet.target.set(...peer.pose.position)
@@ -110,6 +121,7 @@ export class Avatars {
   private remove(puppet: Puppet) {
     this.object.remove(puppet.node)
     puppet.mixer?.stopAllAction()
+    if (puppet.customModel) disposeCharacter(puppet.customModel)
     puppet.label?.material.map?.dispose()
     puppet.label?.material.dispose()
   }
@@ -149,27 +161,46 @@ export class Avatars {
     const puppet: Puppet = {
       node, label, avatar: frame.avatar, target: node.position.clone(), yaw: node.rotation.y, motion: frame.motion, strike: frame.strike, work: 0,
     }
-    let asset = this.models.get(frame.avatar)
-    if (!asset) {
-      asset = loadModel(mediaUrl(`characters/${frame.avatar}.glb`))
-      this.models.set(frame.avatar, asset)
-    }
-    void asset.then(({ scene, animations }) => {
-      if (node.parent !== this.object) return
-      const model = scene.clone(true)
+    const appearance = decodeAppearance(frame.avatar)
+    if (appearance) {
+      const model = puppet.customModel = characterModel(appearance)
+      if (label) label.position.y = characterBounds(model).max.y + .17
       node.add(model)
-      puppet.hands = rowingHands(model)
-      const mixer = new AnimationMixer(model)
-      puppet.mixer = mixer
-      puppet.clips = new Map(animations.map(clip => {
-        const action = mixer.clipAction(clip)
-        if (clip.name === 'Jump' || clip.name === 'Work') {
-          action.setLoop(LoopOnce, 1)
-          action.clampWhenFinished = true
-        }
-        return [clip.name, action]
-      }))
-    }).catch(error => console.warn('Figur konnte nicht geladen werden.', error))
+      void this.asset('runa').then(({ animations }) => this.animateModel(puppet, model, animations)).catch(modelError)
+    } else if (isClassicAvatar(frame.avatar)) {
+      void this.asset(frame.avatar).then(({ scene, animations }) => {
+        if (node.parent !== this.object) return
+        const model = scene.clone(true)
+        node.add(model)
+        this.animateModel(puppet, model, animations)
+      }).catch(modelError)
+    }
     return puppet
   }
+
+  private asset(avatar: ClassicAvatar) {
+    let asset = this.models.get(avatar)
+    if (!asset) {
+      asset = loadModel(mediaUrl(`characters/${avatar}.glb`))
+      this.models.set(avatar, asset)
+    }
+    return asset
+  }
+
+  private animateModel(puppet: Puppet, model: Group, animations: readonly AnimationClip[]) {
+    if (puppet.node.parent !== this.object) return
+    puppet.hands = rowingHands(model)
+    const mixer = new AnimationMixer(model)
+    puppet.mixer = mixer
+    puppet.clips = new Map(animations.map(clip => {
+      const action = mixer.clipAction(clip)
+      if (clip.name === 'Jump' || clip.name === 'Work') {
+        action.setLoop(LoopOnce, 1)
+        action.clampWhenFinished = true
+      }
+      return [clip.name, action]
+    }))
+  }
 }
+
+function modelError(error: unknown) { console.warn('Figurenanimation konnte nicht geladen werden.', error) }

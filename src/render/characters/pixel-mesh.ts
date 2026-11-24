@@ -1,0 +1,89 @@
+import { BoxGeometry, BufferGeometry, Color, Float32BufferAttribute, Mesh, MeshStandardMaterial, Vector3 } from 'three'
+import type { Vec3 } from '../../world/grid'
+
+export type PixelColor = number | Color
+export type Finish = 'matte' | 'metal'
+
+const cube = new BoxGeometry().toNonIndexed()
+const cubePositions = cube.getAttribute('position')
+const cubeNormals = cube.getAttribute('normal')
+const matteMaterial = new MeshStandardMaterial({ vertexColors: true, roughness: .86 })
+const metalMaterial = new MeshStandardMaterial({ vertexColors: true, roughness: .40, metalness: .34 })
+
+export const shade = (hex: PixelColor, factor: number) => new Color(hex).multiplyScalar(factor)
+
+interface Surface {
+  positions: number[]
+  normals: number[]
+  colors: number[]
+}
+const surface = (): Surface => ({ positions: [], normals: [], colors: [] })
+
+/** Collect joint geometry into at most one draw call per material finish. */
+export class PixelMesh {
+  private readonly surfaces = { matte: surface(), metal: surface() }
+
+  box(x: number, y: number, z: number, w: number, h: number, d: number, hex: PixelColor, finish: Finish = 'matte') {
+    const { positions, normals, colors } = this.surfaces[finish]
+    const { r, g, b } = new Color(hex)
+    for (let i = 0; i < cubePositions.count; i++) {
+      positions.push(x + w * cubePositions.getX(i), y + h * cubePositions.getY(i), z + d * cubePositions.getZ(i))
+      normals.push(cubeNormals.getX(i), cubeNormals.getY(i), cubeNormals.getZ(i))
+      colors.push(r, g, b)
+    }
+  }
+
+  pixel(x: number, y: number, z: number, w: number, h: number, hex: PixelColor, side = 1, finish: Finish = 'matte') {
+    const { positions, normals, colors } = this.surfaces[finish]
+    const { r, g, b } = new Color(hex)
+    const left = x - side * w / 2, right = x + side * w / 2, low = y - h / 2, high = y + h / 2
+    positions.push(left, low, z, right, low, z, right, high, z, left, low, z, right, high, z, left, high, z)
+    for (let i = 0; i < 6; i++) {
+      normals.push(0, 0, side)
+      colors.push(r, g, b)
+    }
+  }
+
+  /** Join convex XY sections, ordered counterclockwise and from back to front. */
+  plate(sections: readonly (readonly Vec3[])[], hex: PixelColor, finish: Finish = 'metal') {
+    const { positions, normals, colors } = this.surfaces[finish]
+    const { r, g, b } = new Color(hex)
+    const normal = new Vector3(), edge = new Vector3()
+    const triangle = (a: Vec3, next: Vec3, c: Vec3) => {
+      normal.set(next[0] - a[0], next[1] - a[1], next[2] - a[2])
+      edge.set(c[0] - a[0], c[1] - a[1], c[2] - a[2])
+      normal.cross(edge).normalize()
+      for (const vertex of [a, next, c]) {
+        positions.push(...vertex)
+        normals.push(normal.x, normal.y, normal.z)
+        colors.push(r, g, b)
+      }
+    }
+    const back = sections[0], front = sections[sections.length - 1]
+    for (let i = 1; i < front.length - 1; i++) {
+      triangle(front[0], front[i], front[i + 1])
+      triangle(back[0], back[i + 1], back[i])
+    }
+    for (let i = 1; i < sections.length; i++) {
+      const from = sections[i - 1], to = sections[i]
+      for (let j = 0; j < to.length; j++) {
+        const next = (j + 1) % to.length
+        triangle(from[j], from[next], to[next])
+        triangle(from[j], to[next], to[j])
+      }
+    }
+  }
+
+  mesh() {
+    const geometry = new BufferGeometry()
+    const { matte, metal } = this.surfaces
+    geometry.setAttribute('position', new Float32BufferAttribute(matte.positions.concat(metal.positions), 3))
+    geometry.setAttribute('normal', new Float32BufferAttribute(matte.normals.concat(metal.normals), 3))
+    geometry.setAttribute('color', new Float32BufferAttribute(matte.colors.concat(metal.colors), 3))
+    if (!metal.positions.length) return new Mesh(geometry, matteMaterial)
+    if (!matte.positions.length) return new Mesh(geometry, metalMaterial)
+    geometry.addGroup(0, matte.positions.length / 3, 0)
+    geometry.addGroup(matte.positions.length / 3, metal.positions.length / 3, 1)
+    return new Mesh(geometry, [matteMaterial, metalMaterial])
+  }
+}

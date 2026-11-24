@@ -106,3 +106,21 @@ test('a refused pointer request leaves the map for the pause menu', () => {
   expect(state.screen).toBe('pause')
   expect(calls.slice(-4)).toEqual(['pause-released', 'hide-map', 'pause', 'release'])
 })
+
+test('the character editor keeps the island paused until the player returns to the pause menu', () => {
+  const { state, pointer } = setup('lock', true)
+  state.pause(undefined, undefined, true)
+  state.moveTo('character-editor')
+
+  let steps = 0
+  state.advanceFrame(1, () => { steps++ })
+  state.resume('drag')
+  expect(steps).toBe(0)
+  expect(pointer.active).toBe(false)
+  expect(state.screen).toBe('character-editor')
+  expect(state.menuKey(key('Escape'))).toBe('character-editor')
+
+  state.pause()
+  expect(state.screen).toBe('pause')
+  expect(state.control).toBe('lock')
+})

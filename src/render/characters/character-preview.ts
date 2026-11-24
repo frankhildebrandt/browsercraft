@@ -1,0 +1,84 @@
+import { Color, DirectionalLight, HemisphereLight, OrthographicCamera, Scene, Vector3, WebGLRenderer } from 'three'
+import type { Group } from 'three'
+import type { Appearance } from '../../characters/appearance'
+import type { GearSlot } from '../../characters/wardrobe'
+import { characterBounds, characterModel, disposeCharacter } from './character-model'
+
+const gearFocus = {
+  head: ['Kopf', .20, .31],
+  leftShoulder: ['Arm_right', 0, .27],
+  rightShoulder: ['Arm_left', 0, .27],
+  chest: ['Koerper', 1.10, .38],
+  leftWrist: ['Unterarm_right', -.08, .21],
+  rightWrist: ['Unterarm_left', -.08, .21],
+  leftHand: ['Unterarm_right', -.17, .21],
+  rightHand: ['Unterarm_left', -.17, .21],
+  waist: ['Koerper', .87, .36],
+  leftLeg: ['Bein_right', -.17, .31],
+  rightLeg: ['Bein_left', -.17, .31],
+  leftFoot: ['Stiefel_right', -.26, .31],
+  rightFoot: ['Stiefel_left', -.26, .31],
+  back: ['Koerper', 1.02, .45],
+} as const satisfies Record<GearSlot, readonly [joint: string, offset: number, zoom: number]>
+
+export class CharacterPreview {
+  private readonly scene = new Scene()
+  private readonly camera = new OrthographicCamera()
+  private readonly gl: WebGLRenderer
+  private model?: Group
+  private target = new Vector3()
+  private height = 2
+  private breadth = 1
+
+  constructor(canvas: HTMLCanvasElement) {
+    this.gl = new WebGLRenderer({ canvas, alpha: true, antialias: false })
+    this.gl.setSize(216, 240, false)
+    this.gl.setClearAlpha(0)
+    const key = new DirectionalLight(0xffedcc, 2.05)
+    key.position.set(-2, 5, 4)
+    const rim = new DirectionalLight(0xaacced, 1.35)
+    rim.position.set(3, 2, -3)
+    const fill = new HemisphereLight(new Color(0xfff4de), new Color(0x7788a1), 1.35)
+    this.scene.add(key, rim, fill)
+    this.camera.near = .1
+    this.camera.far = 12
+  }
+
+  show(appearance: Appearance) {
+    this.clear()
+    this.model = characterModel(appearance)
+    const bounds = characterBounds(this.model)
+    const size = bounds.getSize(new Vector3())
+    this.height = size.y
+    this.breadth = Math.hypot(size.x, size.z)
+    bounds.getCenter(this.target)
+    this.scene.add(this.model)
+  }
+
+  draw(angle: number, detail: boolean | GearSlot) {
+    if (!this.model) return
+    const face = detail === true
+    const target = new Vector3(0, this.target.y + (face ? this.height * .30 : 0), 0)
+    let half = face ? this.height * .252 : Math.max(this.height * .566, this.breadth * .60)
+    if (typeof detail === 'string') {
+      const [joint, offset, zoom] = gearFocus[detail]
+      this.model.getObjectByName(joint)!.localToWorld(target.set(0, offset, 0))
+      half = zoom * this.model.scale.x
+    }
+    this.camera.left = -half * .9
+    this.camera.right = half * .9
+    this.camera.top = half
+    this.camera.bottom = -half
+    this.camera.updateProjectionMatrix()
+    this.camera.position.set(target.x + Math.sin(angle) * 4, target.y + .72, target.z + Math.cos(angle) * 4)
+    this.camera.lookAt(target)
+    this.gl.render(this.scene, this.camera)
+  }
+
+  clear() {
+    if (!this.model) return
+    this.scene.remove(this.model)
+    disposeCharacter(this.model)
+    this.model = undefined
+  }
+}

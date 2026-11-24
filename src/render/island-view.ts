@@ -4,7 +4,7 @@ import { cameraClear, FollowCamera } from '../game/follow-camera'
 import type { IslandMoment } from '../game/island-clock'
 import type { Pose } from '../game/player'
 import type { Session } from '../game/session'
-import { AVATARS } from '../multiplayer/protocol'
+import type { Avatar } from '../characters/appearance'
 import type { Motion } from '../multiplayer/protocol'
 import type { Preferences } from '../save/preferences'
 import type { GameHud } from '../ui/game-hud'
@@ -38,7 +38,7 @@ export class IslandView {
   private weatherAudioRefresh = 0
 
   constructor(private readonly renderer: Renderer, private readonly hud: GameHud,
-    private readonly audio: Sound, private readonly prefs: Preferences) {}
+    private readonly audio: Sound, private readonly prefs: Preferences, private readonly localAvatar: () => Avatar) {}
 
   resetCamera() { this.follow.reset() }
   beginIsland() {
@@ -78,7 +78,7 @@ export class IslandView {
     const { elapsed, animation, playing } = frame
     const { position, yaw, pitch, third, avatarPose } = this.playerCamera(session, elapsed, frame.blend)
     const submerged = world.submerged(...position)
-    const avatar = online?.avatar ?? AVATARS[0].id
+    const avatar = online?.avatar ?? this.localAvatar()
     this.renderer.setLocalAvatar(third ? { avatar, pose: avatarPose, motion: this.motion, strike: this.strikes } : undefined)
     this.lightSources(session, frame.now)
     if (playing) this.weatherSound(weather, world, player.eye, submerged, animation)

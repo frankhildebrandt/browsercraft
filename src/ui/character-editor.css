@@ -1,0 +1,81 @@
+#character-editor { background: #0c1a16c9; }
+.character-panel { width: min(100%, 62rem); }
+.character-workbench { display: grid; grid-template-columns: minmax(11rem, 16.5rem) minmax(0, 1fr); gap: 1.4rem; padding-top: 1rem; }
+.character-preview, .character-controls, .character-section { display: grid; align-content: start; gap: .65rem; min-width: 0; }
+.character-preview { position: sticky; top: 0; align-self: start; }
+.character-stage {
+  isolation: isolate;
+  display: grid;
+  place-items: center;
+  position: relative;
+  min-height: 13rem;
+  overflow: hidden;
+  border: 2px solid #54705f;
+  background: radial-gradient(ellipse at 50% 40%, #3c5b49, #122720 78%);
+}
+.character-stage::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 71% 9% 8%;
+  background: #131f1e94;
+  clip-path: polygon(14% 0, 86% 0, 100% 34%, 100% 67%, 86% 100%, 14% 100%, 0 67%, 0 34%);
+}
+.character-stage canvas { display: block; width: 100%; max-width: 216px; height: auto; image-rendering: pixelated; cursor: grab; touch-action: none; }
+.character-stage canvas:active { cursor: grabbing; }
+.character-stage img { display: block; width: 87%; max-width: 220px; aspect-ratio: 1; image-rendering: pixelated; object-fit: contain; }
+#character-preview-error { position: absolute; padding: .8rem; text-align: center; }
+.character-camera, .character-tabs, .character-slots { display: flex; flex-wrap: wrap; gap: .38rem; }
+.character-camera button { padding-inline: .47rem; flex: 1; min-height: 39px; font-size: .82rem; }
+#character-origin { font-size: .83rem; min-height: 2.5em; }
+.character-tabs { padding-bottom: .5rem; border-bottom: 1px solid var(--border); }
+.character-tabs button { flex: 1; }
+.character-panel button[aria-pressed="true"] { color: #ffe3a0; border-color: #c7ad70; background-color: #3e5342; }
+.character-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .65rem; }
+.character-panel label { display: grid; gap: .26rem; min-width: 0; font-size: .85rem; font-weight: 700; color: #e1e7d4; }
+.character-field-control { display: flex; align-items: center; min-width: 0; position: relative; }
+.character-field-control select { min-width: 0; }
+.character-field-control:has(.character-swatch) select { padding-left: 2.35rem; }
+.character-swatch {
+  position: absolute;
+  left: .62rem;
+  width: 1.15rem;
+  height: 1.15rem;
+  border: 1px solid #e8eccaaa;
+  box-shadow: 2px 2px #111d19;
+  pointer-events: none;
+}
+.character-folk-kit {
+  display: grid;
+  gap: .32rem;
+  padding: .65rem .75rem;
+  border: 1px solid var(--pixel-edge);
+  background: var(--pixel-recess);
+}
+.character-folk-kit p { font-size: .82rem; }
+.character-outfit, .character-code { display: flex; align-items: end; gap: .48rem; }
+.character-outfit label, .character-code label { flex: 1; }
+.character-slots button { align-items: center; display: inline-flex; gap: .34rem; font-size: .84rem; padding-inline: .56rem; }
+.character-slots button::before { content: ""; width: .4rem; height: .4rem; outline: 1px solid #96a996; }
+.character-slots button[data-equipped]::before { background: #b9cf8b; }
+.character-sharing { margin-top: .9rem; border-top: 1px solid var(--border); padding-top: .66rem; }
+.character-sharing summary { cursor: pointer; color: var(--mint); font-weight: 650; }
+.character-code { margin-top: .5rem; }
+.character-code input { font-family: ui-monospace, monospace; }
+.character-footer { display: flex; align-items: center; justify-content: space-between; gap: .6rem; margin-top: .9rem; }
+.character-footer button { flex: none; }
+.character-footer p { font-size: .88rem; }
+.home-character { display: grid; grid-template-columns: 1fr 1fr; gap: .55rem; }
+.home-character small { align-self: center; color: var(--muted); }
+@media (max-width: 650px) {
+  .character-workbench { grid-template-columns: 1fr; gap: .8rem; }
+  .character-preview { position: static; grid-template-columns: 1fr 1fr; align-items: start; }
+  .character-stage { grid-row: span 3; min-height: auto; }
+  .character-stage canvas, .character-stage img { width: auto; max-width: 100%; max-height: 185px; }
+}
+@media (max-width: 420px) {
+  .character-panel { padding: .75rem; }
+  .character-outfit, .character-code { flex-wrap: wrap; }
+  .character-outfit label, .character-code label { flex-basis: 100%; }
+  .character-fields { grid-template-columns: 1fr; }
+}

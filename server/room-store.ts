@@ -1,4 +1,5 @@
-import { AVATARS, validCode } from '../src/multiplayer/protocol'
+import { validAvatar } from '../src/characters/appearance'
+import { validCode } from '../src/multiplayer/protocol'
 import type { Avatar, CharacterProgress, Island, RoomRecord } from '../src/multiplayer/protocol'
 import { playableGenerator } from '../src/world/grid'
 import { isCharacter } from './character-progress'
@@ -81,7 +82,7 @@ export class RoomStore {
 
   private parseProfile(body: string): CharacterProfile {
     const saved = JSON.parse(body) as CharacterProfile | null
-    if (!saved || !validCode(saved.code) || !AVATARS.some(avatar => avatar.id === saved.avatar)) {
+    if (!saved || !validCode(saved.code) || !validAvatar(saved.avatar)) {
       throw new Error('Das gespeicherte Charakterprofil ist beschädigt.')
     }
     return saved

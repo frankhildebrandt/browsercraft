@@ -1,7 +1,8 @@
 import { HOTBAR_SIZE } from '../game/inventory'
 import type { Pose } from '../game/player'
-import { AVATARS, validCode, validPose } from '../multiplayer/protocol'
-import type { Avatar } from '../multiplayer/protocol'
+import { validCode, validPose } from '../multiplayer/protocol'
+import { validAvatar } from '../characters/appearance'
+import type { Avatar } from '../characters/appearance'
 import { isCreativeItem } from '../items/catalog'
 import { validIslandRevision } from '../world/island-admin'
 
@@ -35,7 +36,7 @@ export function takeResume(): Resume | undefined {
     const resume = JSON.parse(saved) as Resume
     if (resume?.type === 'local' && typeof resume.id === 'string' && resume.id.length) return resume
     if (resume?.type === 'online' && validCode(resume.code) && validPose(resume.pose) && typeof resume.name === 'string' &&
-      resume.name.trim().length && resume.name.length <= 24 && AVATARS.some(avatar => avatar.id === resume.avatar) &&
+      resume.name.trim().length && resume.name.length <= 24 && validAvatar(resume.avatar) &&
       (resume.account === undefined || resume.account === 'watchyt') &&
       (resume.islandRevision === undefined || validIslandRevision(resume.islandRevision)) &&
       typeof resume.flying === 'boolean' && Number.isInteger(resume.selected) && resume.selected >= 0 && resume.selected < HOTBAR_SIZE &&

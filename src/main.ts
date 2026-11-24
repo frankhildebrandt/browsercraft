@@ -5,6 +5,7 @@ import './ui/inventory.css'
 import './ui/harbor.css'
 import './ui/island-map.css'
 import './ui/dialogs.css'
+import './ui/character-editor.css'
 
 const canvas = document.querySelector<HTMLCanvasElement>('#world')!
 const root = document.querySelector<HTMLElement>('#interface')!

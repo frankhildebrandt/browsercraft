@@ -7,7 +7,8 @@ import { BlockEffects } from '../render/block-effects'
 import { Renderer } from '../render/renderer'
 import { OnlineClient, islands, multiplayerAccount, multiplayerAvailable, multiplayerProtocol } from '../multiplayer/client'
 import type { OnlineStatus } from '../multiplayer/client'
-import { AVATARS } from '../multiplayer/protocol'
+import type { Avatar } from '../characters/appearance'
+import { readAvatar, writeAvatar } from '../save/character-preference'
 import type { Connect, Peer, ServerMessage, Welcome } from '../multiplayer/protocol'
 import { readPreferences, writePreferences } from '../save/preferences'
 import type { Preferences } from '../save/preferences'
@@ -20,7 +21,7 @@ import { storeResume, takeResume } from '../update/resume'
 import type { OnlineResume } from '../update/resume'
 import { CLIENT_VERSION } from '../update/version'
 import { UI } from '../ui/ui'
-import type { State } from '../ui/ui'
+import type { CharacterTarget, State } from '../ui/ui'
 import { biomeName } from '../world/biomes'
 import { ChunkManager } from '../world/chunk-manager'
 import type { ChartPoint, Destination } from '../world/sea-chart'
@@ -75,6 +76,9 @@ export class App {
   private readonly service = new SaveService()
   private readonly fps = new FrameStats()
   private readonly prefs = readPreferences()
+  private avatar = readAvatar()
+  private characterTarget?: CharacterTarget
+  private applyingCharacter = false
   private readonly drafts = new Map<string, Draft>()
   private active?: ActiveIsland
   private peers: readonly Peer[] = []
@@ -107,6 +111,9 @@ export class App {
     this.ui = new UI(root, this.renderer.icon, {
       create: (name, seed, mode) => this.create(name, seed, mode), load: id => void this.load(id),
       connect: profile => this.connect(profile),
+      characterOpen: target => this.openCharacter(target),
+      characterClose: () => this.closeCharacter(),
+      characterApply: avatar => this.applyCharacter(avatar),
       resume: control => this.playState.resume(control), fullscreen: () => this.resumeFullscreen(), releaseMouse: () => this.playState.pause(),
       adminOpen: () => this.openAdmin(), adminClose: () => this.closeAdmin(), administer: command => this.administer(command),
       home: () => void this.home(), save: () => void this.localSave?.flush(),
@@ -120,8 +127,8 @@ export class App {
       craft: (index, amount) => this.inventory?.craft(index, amount),
       chest: command => this.inventory?.chest(command),
       setting: (key, value) => this.setting(key, value),
-    })
-    this.view = new IslandView(this.renderer, this.ui.hud, this.audio, this.prefs)
+    }, this.avatar)
+    this.view = new IslandView(this.renderer, this.ui.hud, this.audio, this.prefs, () => this.avatar)
     this.updates = new ClientUpdates(CLIENT_VERSION, release => {
       this.ui.release(Boolean(release), this.applyingUpdate)
       this.queueUpdate()
@@ -223,6 +230,10 @@ export class App {
   private get localSave() { return this.active?.kind === 'local' ? this.active.save : undefined }
 
   private changeScreen(state: State) {
+    if (state !== 'character-editor') {
+      this.characterTarget = undefined
+      this.applyingCharacter = false
+    }
     if (state !== 'harbor') {
       this.islandList?.abort()
       this.islandList = undefined
@@ -285,7 +296,7 @@ export class App {
   }
 
   private canApplyUpdate(automatic: boolean) {
-    if (this.contextLost || this.changingWorld || this.voyage || this.state === 'loading' || this.state === 'sailing' || this.state === 'admin' ||
+    if (this.contextLost || this.changingWorld || this.voyage || this.state === 'loading' || this.state === 'sailing' || this.state === 'admin' || this.state === 'character-editor' ||
       (this.state === 'error' && this.active)) return false
     const focus = document.activeElement
     return !automatic || this.state !== 'home' || !focus?.matches('input, textarea, select, [contenteditable="true"]')
@@ -430,6 +441,7 @@ export class App {
       this.ui.network()
       return
     }
+    if (this.applyingCharacter) this.characterRejected('Verbindung unterbrochen. Versuche es erneut, sobald du wieder verbunden bist.')
     this.input.releaseActions()
     this.active?.interaction.stopMining()
     if (this.active?.session.temporaryCreative) {
@@ -455,6 +467,7 @@ export class App {
       return
     }
     if (message.type === 'welcome') {
+      this.ui.lobby.setAvatar(connection.avatar, connection.usesAccount)
       const id = `online-${message.code}`
       const active = this.active
       const sameIsland = active?.kind === 'online' && active.online === connection && active.session.id === id
@@ -507,7 +520,17 @@ export class App {
     const active = this.active
     if (active?.kind !== 'online' || active.online !== connection) return
     const { session } = active
-    if (message.type === 'admin-result') {
+    if (message.type === 'appearance') {
+      if (connection.usesAccount) this.ui.lobby.setAvatar(connection.avatar)
+      const saved = connection.usesAccount || this.setLocalAvatar(connection.avatar)
+      if (this.applyingCharacter) {
+        this.applyingCharacter = false
+        this.ui.character.busy(false)
+        this.closeCharacter(saved ? 'Figur übernommen.' : 'Figur übernommen · nur für diese Sitzung.')
+      }
+    } else if (message.type === 'appearance-refused') {
+      if (this.applyingCharacter) this.characterRejected(message.message)
+    } else if (message.type === 'admin-result') {
       if (message.success && message.creative !== undefined) this.setTemporaryCreative(active, message.creative)
       this.adminFeedback(message.message, !message.success)
     } else if (message.type === 'admin-role') {
@@ -703,14 +726,67 @@ export class App {
     const close = this.playState.menuKey(event)
     if (close === 'admin') this.closeAdmin()
     else if (close === 'harbor') this.closeHarbor()
+    else if (close === 'character-editor') this.closeCharacter()
   }
 
   private showPause(detail = 'Fang die Maus oder wähle die Ziehsteuerung zum Weiterspielen.', title = 'Pause', held: boolean) {
     const active = this.active
     if (!active) return
     active.session.station = null
-    this.ui.pause(active.session, title, detail, this.control, this.pointer.supported, held, this.pointer.fullscreenAvailable,
+    this.ui.pause(active.session, active.online?.avatar ?? this.avatar, title, detail, this.control, this.pointer.supported, held, this.pointer.fullscreenAvailable,
       active.kind === 'local' || active.online.canAdmin)
+  }
+
+  private openCharacter(target: CharacterTarget) {
+    const active = this.active
+    if (this.applyingUpdate || this.changingWorld || this.applyingCharacter ||
+      (target === 'game' ? this.state !== 'pause' || !active : this.state !== 'home')) return
+    this.characterTarget = target
+    const avatar = target === 'lobby' ? this.ui.lobby.avatar : active?.online?.avatar ?? this.avatar
+    this.ui.character.open(avatar, active?.session.world.terrain.biome ?? 'temperate')
+    this.playState.moveTo('character-editor')
+  }
+
+  private closeCharacter(notice?: string) {
+    if (this.state !== 'character-editor' || this.applyingCharacter) return
+    if (this.active) this.playState.pause()
+    else this.playState.moveTo('home')
+    this.ui.character.restoreFocus()
+    if (notice) this.ui.feedback(notice)
+  }
+
+  private applyCharacter(avatar: Avatar) {
+    if (this.state !== 'character-editor' || this.applyingCharacter) return
+    const online = this.active?.online
+    if (online) {
+      if (!online.changeAppearance(avatar)) {
+        this.ui.character.message('Warte auf die Verbindung zum Mehrspieler-Server.')
+        return
+      }
+      this.applyingCharacter = true
+      this.ui.character.busy(true)
+      return
+    }
+    const account = this.characterTarget === 'lobby' && this.ui.lobby.usesAccount
+    if (account) {
+      this.ui.lobby.setAvatar(avatar)
+      this.closeCharacter('Figur für den nächsten Beitritt ausgewählt.')
+      return
+    }
+    const saved = this.setLocalAvatar(avatar)
+    this.closeCharacter(saved ? 'Figur übernommen.' : 'Figur übernommen · nur für diese Sitzung.')
+  }
+
+  private characterRejected(message: string) {
+    this.applyingCharacter = false
+    this.ui.character.busy(false)
+    this.ui.character.message(message)
+  }
+
+  private setLocalAvatar(avatar: Avatar) {
+    this.avatar = avatar
+    this.ui.localAvatar(avatar)
+    return writeAvatar(avatar)
   }
 
   private openAdmin() {
@@ -1154,7 +1230,7 @@ export class App {
       voyage.exploring ? 'Horizont absuchen' : 'Auf offener See' : voyage.berthing ? 'Anlegen' :
         voyage.failure ? 'Rückkehr zum Bootssteg' : voyage.exploring ? 'Land in Sicht' : 'Anfahrt zum Bootssteg'
     this.ui.harbor.voyage(name, voyage.skipping ? 'Bootssteg wird geladen …' : phase, progress, voyage.skipping)
-    this.renderer.setVoyage(shot, active.kind === 'online' ? active.online.avatar : AVATARS[0].id)
+    this.renderer.setVoyage(shot, active.online?.avatar ?? this.avatar)
     const scene = islandMoment(active, now)
     const blend = smooth(arrivalProgress)
     const { departureEnvironment: source, departureWeather } = voyage

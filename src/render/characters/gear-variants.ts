@@ -1,0 +1,34 @@
+import { bodyGearVariant } from '../../characters/body-gear-catalog'
+import type { BodyGearCategory, BodyGearVariant } from '../../characters/body-gear-catalog'
+import type { Gear } from '../../characters/wardrobe'
+import type { Vec3 } from '../../world/grid'
+import { ArmorFit } from './armor-fit'
+import { backDesigns } from './back-designs'
+import { beltDesigns } from './belt-designs'
+import { bootDesigns } from './boot-designs'
+import { bracerDesigns } from './bracer-designs'
+import { chestDesigns } from './chest-designs'
+import type { GearDesign } from './gear-design'
+import { gloveDesigns } from './glove-designs'
+import { legDesigns } from './leg-designs'
+import { plateEngraving, strikePlates } from './folk-plate'
+import type { Finish, PixelMesh } from './pixel-mesh'
+import { shade } from './pixel-mesh'
+
+const designs: Record<BodyGearVariant, GearDesign> = {
+  ...chestDesigns, ...gloveDesigns, ...bootDesigns, ...bracerDesigns, ...beltDesigns, ...legDesigns, ...backDesigns,
+}
+
+export function wearGearVariant(mesh: PixelMesh, category: BodyGearCategory, gear: Gear, position: Vec3,
+  dimensions: Vec3, mirror: number, facing: 1 | -1, armorFinish?: Finish) {
+  const item = bodyGearVariant(category, gear.piece)
+  if (!item) return false
+  const metal = item.material === 'Platte' || item.material === 'Lamellen'
+  const fit = new ArmorFit(mesh, gear, position, dimensions, { mirror, facing, finish: metal ? armorFinish : 'matte',
+    heavy: item.material === 'Platte' })
+  const { lining, plates, engraving, wraps } = designs[item.id]
+  if (lining) fit.box(0, 0, 0, ...lining, shade(fit.primary, .67), false)
+  strikePlates(fit, plates, 1, wraps ?? category === 'back')
+  plateEngraving(fit, engraving)
+  return true
+}

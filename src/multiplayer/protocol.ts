@@ -1,3 +1,5 @@
+import { validAvatar } from '../characters/appearance'
+import type { Avatar } from '../characters/appearance'
 import { Block } from '../world/block-ids'
 import type { BlockChange } from '../world/block-change'
 import { isCreativeItem, itemInfo } from '../items/catalog'
@@ -23,15 +25,11 @@ import type { SkyPreset } from '../world/night-sky'
 import type { EffectId } from '../world/island-effects'
 import type { IslandBiome } from '../world/biomes'
 
+export { AVATARS } from '../characters/appearance'
+export type { Avatar } from '../characters/appearance'
 export { ISLAND_NAME_LIMIT, validIslandName } from '../world/sea-chart'
 export type { ChartIsland, ChartNetwork, Destination, Island, SeaChart } from '../world/sea-chart'
 
-export const AVATARS = [
-  { id: 'runa', name: 'Runa' },
-  { id: 'taro', name: 'Taro' },
-  { id: 'mira', name: 'Mira' },
-] as const
-export type Avatar = typeof AVATARS[number]['id']
 export const MOTIONS = ['Idle', 'Walk', 'Run', 'Jump', 'Swim', 'Fly'] as const
 export type Motion = typeof MOTIONS[number]
 export const ROOM_SIZE = 8
@@ -60,7 +58,8 @@ export type Command =
   { type: 'stop' | 'resume' | 'return' | 'chest-close' } |
   { type: 'move'; from: number; to: number } |
   { type: 'craft'; recipe: number; amount: number } | ChestCommand
-export type ClientMessage = Connect | ((Input | Command | Sail | IslandAdminCommand) & { islandRevision?: number })
+export type AppearanceChange = { type: 'appearance'; avatar: Avatar }
+export type ClientMessage = Connect | AppearanceChange | ((Input | Command | Sail | IslandAdminCommand) & { islandRevision?: number })
 export interface Peer extends Profile {
   id: string
   pose: Pose
@@ -107,11 +106,12 @@ export interface AccountInfo {
   profile?: { name: string; avatar?: Avatar; code?: string; startCode?: string }
 }
 export type Welcome = {
-  type: 'welcome'; id: string; pose: Pose; mode: Mode; island: string; player?: PlayerProgress; legacyPending?: true
+  type: 'welcome'; avatar?: Avatar; id: string; pose: Pose; mode: Mode; island: string; player?: PlayerProgress; legacyPending?: true
   admin?: true; reset?: true; recovered?: true
 } &
   Omit<RoomRecord, 'players' | 'positions' | 'chests' | 'mode' | 'island' | 'owner' | 'administrators'>
-export type ServerMessage = Welcome |
+export type ServerMessage = Welcome | AppearanceChange |
+  { type: 'appearance-refused'; message: string } |
   { type: 'sail-refused'; message: string } |
   { type: 'admin-result'; success: boolean; message: string; creative?: boolean } |
   { type: 'admin-role'; admin: boolean } |
@@ -159,6 +159,7 @@ export function readClientMessage(raw: string): ClientMessage | null {
   let message: ClientMessage
   try { message = JSON.parse(raw) } catch { return null }
   if (!message || typeof message !== 'object') return null
+  if (message.type === 'appearance') return validAvatar(message.avatar) ? message : null
   if (message.type !== 'host' && message.islandRevision !== undefined && !validIslandRevision(message.islandRevision)) return null
   if (isIslandAdminCommand(message)) {
     return validIslandAdmin(message) ? message : null
@@ -186,7 +187,7 @@ export function readClientMessage(raw: string): ClientMessage | null {
     integer(message.amount, 1, INVENTORY_SIZE * STACK_LIMIT) ? message : null
   if (message.type !== 'host' && message.type !== 'join') return null
   if (typeof message.name !== 'string' || !message.name.trim() || message.name.length > 24 ||
-    /[\u0000-\u001f\u007f]/u.test(message.name) || !AVATARS.some(avatar => avatar.id === message.avatar)) return null
+    /[\u0000-\u001f\u007f]/u.test(message.name) || !validAvatar(message.avatar)) return null
   message.name = message.name.trim()
   if (!optionalKey(message.key) || (message.account !== undefined && message.account !== 'watchyt') ||
     (message.protocol !== undefined && !integer(message.protocol, 1, Number.MAX_SAFE_INTEGER))) return null

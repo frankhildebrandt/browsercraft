@@ -12,18 +12,20 @@ export function rowingHands(model: Object3D) {
     arm: model.getObjectByName(`Arm_${name}`), forearm: model.getObjectByName(`Unterarm_${name}`), side: index ? 1 : -1,
   }))
   const shoulder = new Vector3(), axis = new Vector3(), elbow = new Vector3(), pole = new Vector3(), target = new Vector3()
-  const parent = new Quaternion()
+  const parent = new Quaternion(), scale = new Vector3()
   return ({ grips }: RowingPose) => {
     arms.forEach(({ arm, forearm, side }, index) => {
       if (!arm?.parent || !forearm) return
       arm.getWorldPosition(shoulder)
-      const upper = forearm.position.length()
+      const linkScale = arm.getWorldScale(scale).y
+      const upper = forearm.position.length() * linkScale
+      const lower = FOREARM * linkScale
       axis.copy(grips[index]).sub(shoulder)
       const length = axis.length()
       if (length < .001) return
       axis.multiplyScalar(1 / length)
-      const reach = Math.min(upper + FOREARM - .003, Math.max(Math.abs(upper - FOREARM) + .003, length))
-      const along = (upper ** 2 - FOREARM ** 2 + reach ** 2) / (2 * reach)
+      const reach = Math.min(upper + lower - .003, Math.max(Math.abs(upper - lower) + .003, length))
+      const along = (upper ** 2 - lower ** 2 + reach ** 2) / (2 * reach)
       arm.parent.getWorldQuaternion(parent)
       pole.set(side * .8, -.63, .2).applyQuaternion(parent)
       pole.addScaledVector(axis, -pole.dot(axis)).normalize()

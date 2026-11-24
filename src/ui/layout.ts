@@ -1,3 +1,4 @@
+import { characterEditorLayout } from './character-editor-layout'
 import { ISLAND_NAME_LIMIT } from '../multiplayer/protocol'
 import { MAX_VIEW_DISTANCE, MIN_VIEW_DISTANCE } from '../world/grid'
 import { islandAdminLayout } from './island-admin'
@@ -33,6 +34,7 @@ export const layout = `
             <label><input type="radio" name="mode" value="free" checked><span><strong>Freies Bauen</strong><small>Unbegrenztes Material und Fliegen</small></span></label>
             <label><input type="radio" name="mode" value="collect"><span><strong>Erkunden und Sammeln</strong><small>Rohstoffe, Werkbank und Werkzeuge</small></span></label>
           </fieldset>
+          <div class="home-character"><button type="button" data-character="local">Figur bearbeiten</button><small id="local-character-name"></small></div>
           <button class="primary new-button" type="submit">Neue Welt</button>
         </form>
       </div>
@@ -50,10 +52,7 @@ export const layout = `
               <label>Raumcode<input name="room" maxlength="7" autocomplete="off" placeholder="ABCD234"></label>
             </div>
             <label>Inselname beim Erstellen<input name="island" maxlength="${ISLAND_NAME_LIMIT}" placeholder="Automatischer Name, wenn leer" autocomplete="off"></label>
-            <fieldset class="avatar-picker">
-              <legend>Figur</legend>
-              <div id="avatar-options"></div>
-            </fieldset>
+            <div class="home-character"><button type="button" data-character="lobby">Figur bearbeiten</button><small id="online-character-name"></small></div>
             <div class="actions online-actions">
               <button type="submit" id="online-host" value="host" disabled>Survival-Insel erstellen</button>
               <button type="submit" id="online-join" value="join" class="primary" disabled>Beitreten</button>
@@ -79,6 +78,10 @@ export const layout = `
       <p id="pause-room" class="room-note" hidden></p>
       <p id="pause-network" class="room-note" role="status" hidden></p>
       <div class="actions resume-actions"><button type="button" data-resume="lock" class="primary" aria-keyshortcuts="Escape">Fortsetzen</button><button type="button" data-resume="drag">Mit Ziehen spielen</button><button id="fullscreen-resume" type="button" hidden>Vollbild mit Mausfang</button><button id="release-mouse" type="button" hidden>Maus freigeben</button></div>
+      <div class="pause-character">
+        <div><strong>Spielfigur</strong><small id="pause-character-name"></small></div>
+        <button type="button" data-character="game" aria-controls="character-editor">Charaktereditor öffnen</button>
+      </div>
       <div class="actions"><button type="button" id="save">Speichern</button><button type="button" id="return">Zum Startpunkt</button><button id="open-admin" type="button" hidden>Adminmenü</button><button type="button" data-home>Zur Startansicht</button></div>
       <button type="button" data-apply-update hidden>Client-Update anwenden</button>
       <p id="pause-save" class="save-label" role="status"></p>
@@ -105,6 +108,7 @@ export const layout = `
       </details>
     </div>
   </section>
+  ${characterEditorLayout}
   ${islandAdminLayout}
   <section id="inventory" class="screen centered" aria-label="Inventar" hidden>
     <div class="panel inventory-panel">

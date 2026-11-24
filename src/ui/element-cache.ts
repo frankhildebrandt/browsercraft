@@ -3,7 +3,7 @@ import { by } from './elements'
 type TextId = 'loading-title' | 'loading-detail' | 'pause-mode' | 'pause-title' | 'pause-detail' | 'pause-save' |
   'error-title' | 'error-detail' | 'hud-world' | 'hud-weather' | 'hud-save' | 'debug-panel' | 'target-name' | 'target-extra' |
   'tutorial-counter' | 'tutorial-title' | 'tutorial-body' | 'selection-name' | 'play-hint' | 'toast' | 'offshore-text' | 'offshore-value' |
-  'inventory-title' | 'inventory-context' | 'pause-room' | 'hud-room'
+  'inventory-title' | 'inventory-context' | 'pause-room' | 'pause-character-name' | 'hud-room'
 
 export class ElementCache {
   private readonly nodes = new Map<string, HTMLElement>()

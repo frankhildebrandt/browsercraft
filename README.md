@@ -48,6 +48,16 @@ Auf macOS nutzt die Aufnahme das System-WebKit in einer unsichtbaren Ansicht. De
 
 Eine neue Datei `scenes/<name>.ts` mit einem Standardexport aus `defineScene` genügt. `npm run scene -- --list` findet sie automatisch. Der Torbogen zeigt die parametrische Bauweise, die Eisrinne einen nachgestellten Abbau mit Wasserphysik. [Torbogen](scenes/torbogen.ts) · [Prefab des Torbogens](scenes/prefabs/stone-arch.ts) · [Frostfjord](scenes/frostfjord.ts)
 
+## Charaktereditor
+
+Wähle **Figur bearbeiten** auf der Startansicht oder in der Mehrspieler-Lobby. Im Spiel erreichst du den Editor über **Esc → Charaktereditor öffnen**. Wähle aus 16 Völkern und passe Geschlecht, Größe, Körperbau, Gesicht, Haare und Farben an. Unter **Gesichtsausdruck** gibt es sechs Vorlagen von freundlich über grimmig bis zornig. Augenform und Mund bleiben separat einstellbar. In der Vorschau kannst du die Figur drehen und das Gesicht vergrößern. Runa, Taro und Mira findest du unter **Klassische Figuren**.
+
+Unter **Kleidung & Rüstung** kannst du vierzehn Plätze einzeln belegen und 109 Kleidungs- und Rüstungsformen kombinieren. Jedes Stück hat ein Pixelmuster und drei getrennte Farben. Brustharnische haben eine vorstehende Mittelrippe, Lamellenwesten überlappende Platten. Helme, Schulterstücke, Panzerhandschuhe, Knie- und Rückenplatten haben eigene räumliche Formen. In der Ego-Ansicht siehst du die Ausrüstung an der rechten Hand und am rechten Unterarm. Bei 32 Farben pro Kanal bieten allein die Farben eines voll belegten Outfits 32⁴² = 2²¹⁰ Kombinationen. Zehn Biom-Outfits liefern passende Startausrüstung, etwa Winterfell für Reifgrat, Bastgeflecht für die Flutgärten und Platten für Rotbruch. Kleidung und Rüstung bestimmen das Aussehen der Figur, auch beim Rudern und in der Drittpersonansicht.
+
+Die Form der Rüstung folgt dem gewählten Volk. Die Korallenleute tragen gewölbte Muschelplatten, die Grabwache trägt Rippenbögen und die Felsgeborenen tragen versetzte Steinplatten. Jedes Volk hat vier Heimatsets für Alltag, leichte Ausrüstung, Lamellen und schwere Rüstung. Wähle eines unter **Heimatset** und klicke **Heimatset anlegen**. Unter **Kopf** findest du zwölf Formen von der Wetterkapuze und Lederhaube bis zum Spangen-, Visier- und Kammhelm. Die Heimatsets kombinieren diese Kopfbedeckungen passend zu ihrer Ausrüstung. Unter **Linke Schulter** und **Rechte Schulter** kannst du vom Charakter aus gesehen je eine von dreizehn Formen wählen, getrennt färben oder eine Seite freilassen. Handgelenke, Handschuhe, Beinrüstung und Stiefel lassen sich ebenfalls links und rechts getrennt einstellen. Beim Import von WW1- und WW2-Codes verteilt der Editor gemeinsam gespeicherte Ausrüstung auf beide Seiten und übernimmt vorhandene asymmetrische Schultern. Neue Codes beginnen mit `ww3-`. Die angezeigten Biome markieren deine aktuelle Insel, wenn sie dazugehört. Anschließend kannst du jedes Stück, Muster und jede Farbe einzeln anpassen. **Detail** vergrößert den gerade ausgewählten Ausrüstungsplatz in der 3D-Vorschau. Biom-Outfits für Reisen wählst du weiterhin über **Biom-Outfit**.
+
+Mit **Figur übernehmen** speicherst du deine Wahl. Einzelspieler und Gäste verwenden dieselbe lokal gespeicherte Figur. Bei WatchYT trägt das Konto die Mehrspielerfigur über Inseln und Sitzungen hinweg. Unter **Charaktercode** kannst du eigene Figuren kopieren und in den Editor importieren.
+
 ## Mehrspieler
 
 ```sh
@@ -310,7 +320,7 @@ Wähle **Mit Ziehen spielen**, wenn der Browser die Mausfreigabe einschränkt od
 
 In Browsern mit Keyboard Lock hält **Vollbild mit Mausfang** die Maus auch im Pausenmenü gefangen. Drücke kurz **Esc** zum Pausieren oder Fortsetzen. **Tab** und **Enter** bedienen das Menü, auch die Schaltfläche **Maus freigeben**. Gibt der Browser die Maus frei, versucht **Esc**, sie erneut zu fangen. Falls der Browser dazu eine neue Eingabe verlangt, fängt **Enter** oder ein Klick auf **Fortsetzen** die Maus wieder.
 
-In der Drittpersonansicht siehst du deine Spielfigur über die Schulter. Im Mehrspieler erscheint die gewählte Figur, im Einzelspieler Runa. Bei sehr engen Stellen wechselt die Kamera vorübergehend in die Ego-Ansicht. Die Kameraeinstellung findest du auch im Pausenmenü.
+In der Drittpersonansicht siehst du deine Spielfigur über die Schulter. Im Einzel- und Mehrspieler erscheint deine gewählte Figur. Bei sehr engen Stellen wechselt die Kamera vorübergehend in die Ego-Ansicht. Die Kameraeinstellung findest du auch im Pausenmenü.
 
 In der Ego-Ansicht siehst du beim Abbauen den Schlag deiner Hand oder deines Werkzeugs. Im Sammelmodus breiten sich Risse bis zum Bruch aus. Der Block zerfällt in animierte Splitter. Beim freien Bauen bricht er sofort.
 

@@ -163,7 +163,7 @@ export class Room {
   }
 
   private welcome(member: Member, legacyPending?: true, reset?: true): Welcome {
-    return { type: 'welcome', id: member.view.id, pose: member.view.pose, code: this.code, mode: this.mode, seed: this.world.seed,
+    return { type: 'welcome', avatar: member.view.avatar, id: member.view.id, pose: member.view.pose, code: this.code, mode: this.mode, seed: this.world.seed,
       island: this.name, islandRevision: this.islandRevision, admin: member.view.adminRole ? true : undefined,
       reset, ...(this.recovered && { recovered: true }),
       generator: this.world.terrain.version, width: this.world.width, depth: this.world.depth, shape: this.world.terrain.shape,
@@ -193,6 +193,11 @@ export class Room {
 
   leave(id: string) {
     return this.members.delete(id)
+  }
+
+  setAppearance(id: string, avatar: Profile['avatar']) {
+    const member = this.members.get(id)
+    if (member) member.view.avatar = avatar
   }
 
   departure(id: string): Profile {

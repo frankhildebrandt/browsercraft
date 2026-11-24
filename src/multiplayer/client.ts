@@ -1,3 +1,5 @@
+import { validAvatar } from '../characters/appearance'
+import type { Avatar } from '../characters/appearance'
 import { PROTOCOL } from './protocol'
 import type { AccountInfo, Command, Connect, Destination, Input, Sail, SeaChart, ServerMessage } from './protocol'
 import type { Pose } from '../game/player'
@@ -79,12 +81,14 @@ export class OnlineClient {
   code = ''
   canAdmin = false
   islandRevision = 0
-  readonly avatar: Connect['avatar']
+  private appearance: Avatar
+  get avatar() { return this.appearance }
+  get usesAccount() { return this.profile.account === 'watchyt' }
 
   constructor(private readonly profile: Connect, private readonly receive: (message: ServerMessage) => void,
     private readonly lost: (message: string) => void, private readonly status: (status: OnlineStatus) => void,
     private readonly autoRetry = false) {
-    this.avatar = profile.avatar
+    this.appearance = profile.avatar
     if (!profile.account) this.key = identity(profile.name)
     this.open()
   }
@@ -122,6 +126,7 @@ export class OnlineClient {
       if (message.type === 'welcome') {
         clearTimeout(this.timeout)
         this.id = message.id
+        if (validAvatar(message.avatar)) this.appearance = message.avatar
         this.code = message.code
         this.canAdmin = message.admin === true
         this.islandRevision = message.islandRevision ?? 0
@@ -134,6 +139,7 @@ export class OnlineClient {
         this.waiting = undefined
         this.status('online')
       }
+      if (message.type === 'appearance' && validAvatar(message.avatar)) this.appearance = message.avatar
       if (message.type === 'admin-role') this.canAdmin = message.admin
       if (message.type === 'teleport') {
         this.latestPose = message.pose
@@ -218,6 +224,13 @@ export class OnlineClient {
   command(command: Command | IslandAdminCommand) {
     if (!this.id || this.socket?.readyState !== WebSocket.OPEN) return false
     this.socket.send(JSON.stringify({ ...command, islandRevision: this.islandRevision }))
+    return true
+  }
+
+  changeAppearance(avatar: Avatar) {
+    const socket = this.socket
+    if (!this.id || this.transferring || socket?.readyState !== WebSocket.OPEN) return false
+    socket.send(JSON.stringify({ type: 'appearance', avatar }))
     return true
   }
 

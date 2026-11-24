@@ -1,7 +1,8 @@
-import { AVATARS, validCode } from '../multiplayer/protocol'
-import type { AccountInfo, Avatar, Connect } from '../multiplayer/protocol'
-import { by, el } from './elements'
-import { mediaUrl } from '../update/version'
+import { AVATARS, avatarName, validAvatar } from '../characters/appearance'
+import type { Avatar } from '../characters/appearance'
+import { validCode } from '../multiplayer/protocol'
+import type { AccountInfo, Connect } from '../multiplayer/protocol'
+import { by } from './elements'
 
 const LAST_ROOM = 'wuerfelwild.online-room'
 
@@ -11,8 +12,8 @@ export function embeddedIslandJoin(info: AccountInfo, embedded: boolean, invited
   const returning = validCode(profile.code)
   const code = returning ? profile.code : reloaded ? profile.startCode : undefined
   if (!validCode(code)) return
-  const avatar = AVATARS.find(option => option.id === profile.avatar) ?? (returning ? undefined : AVATARS[0])
-  if (avatar) return { type: 'join', code, name: profile.name, avatar: avatar.id, account: 'watchyt' }
+  const avatar = validAvatar(profile.avatar) ? profile.avatar : returning ? undefined : AVATARS[0].id
+  if (avatar) return { type: 'join', code, name: profile.name, avatar, account: 'watchyt' }
 }
 
 function reloadedWindow() {
@@ -35,22 +36,21 @@ export class OnlineLobby {
   private ready = false
   private triedAutomaticJoin = false
 
-  constructor(connect: (profile: Connect) => void) {
-    const options = by('avatar-options')
-    for (const [index, avatar] of AVATARS.entries()) {
-      const label = el('label', 'avatar-option')
-      const radio = el('input')
-      radio.type = 'radio'
-      radio.name = 'avatar'
-      radio.value = avatar.id
-      radio.checked = index === 0
-      const picture = el('img')
-      picture.src = mediaUrl(`characters/${avatar.id}.png`)
-      picture.alt = ''
-      picture.loading = 'lazy'
-      label.append(radio, picture, el('span', '', avatar.name))
-      options.append(label)
-    }
+  private accountAvatar?: Avatar
+  private localAvatar: Avatar
+
+  get avatar() { return this.accountAvatar ?? this.localAvatar }
+  get usesAccount() { return this.account === 'watchyt' }
+
+  setAvatar(avatar: Avatar, account = this.usesAccount) {
+    if (account) this.accountAvatar = avatar
+    else this.localAvatar = avatar
+    by('online-character-name').textContent = avatarName(this.avatar)
+  }
+
+  constructor(connect: (profile: Connect) => void, avatar: Avatar) {
+    this.localAvatar = avatar
+    this.setAvatar(avatar, false)
     let invite = this.invite
     if (!invite) {
       try { invite = localStorage.getItem(LAST_ROOM) ?? undefined } catch { /* A room can still be joined by code. */ }
@@ -65,7 +65,7 @@ export class OnlineLobby {
       if (!this.ready) return
       const fields = new FormData(this.form)
       const name = String(fields.get('player')).trim()
-      const avatar = String(fields.get('avatar')) as Avatar
+      const avatar = this.avatar
       const code = String(fields.get('room')).trim().toUpperCase()
       const type = (event.submitter as HTMLButtonElement | null)?.value
       if (!name) {
@@ -98,9 +98,7 @@ export class OnlineLobby {
       name.value = profile.name
       name.readOnly = true
       if (!validCode(this.invite)) this.room.value = profile.code ?? ''
-      const avatar = Array.from(this.form.querySelectorAll<HTMLInputElement>('[name=avatar]'))
-        .find(option => option.value === profile.avatar)
-      if (avatar) avatar.checked = true
+      if (validAvatar(profile.avatar)) this.setAvatar(profile.avatar)
       this.panel.open = true
     }
     this.status.textContent = info.unavailable ? 'Die WatchYT-Anmeldung ist gerade nicht erreichbar.' +
