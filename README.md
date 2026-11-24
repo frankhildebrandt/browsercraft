@@ -41,6 +41,7 @@ npm run scene -- lotsenhaus --set signal=an
 npm run scene -- stadtbibliothek --set archiv=offen
 npm run scene -- sonnenlinsengalerie --set schloss=offen
 npm run scene -- windring --set wetter=gewitter
+npm run scene -- perlenhof --set muschel=offen
 npm run scene -- lod-kante --set lod=low
 npm run scene -- lod-meer
 npm run scene -- inselstart
@@ -113,6 +114,8 @@ Der Seed bestimmt Landfläche, Küstenform und den Bootssteg. Jede Insel hat ein
 Der Generator wählt aus 398 Entwürfen für Bauwerke und natürliche Fundorte. Er kann eine Insel unberührt lassen, einen einzelnen Fundort platzieren, mehrere Fundorte verstreuen oder weite Teile erschließen. Auf einer unberührten Insel bleibt der Bootssteg als Zugang erhalten. Starte am Steg eine Expedition oder wähle beim Zurücksetzen in der **Inselverwaltung** die gewünschte **Fundortdichte**. Die Seed-Endungen `~wild`, `~vereinzelt`, `~normal` und `~reich` funktionieren auch beim direkten Erstellen einer Welt. [Prefab-Verzeichnis](src/world/prefabs/island/definitions)
 
 In den Flutgärten kannst du zu Perlenhöfen tauchen. Auf Windnadeln und im Nordwerk führen Ausflüge zu Wetterwarten und Speichern. Im Dämmerhain wachsen Glutsporlinge zwischen alten Pfaden, in der Wurzelwildnis führen Holzstufen zu erhöhten Plattformen. Die 13 neuen Biome bringen regionale Nahrung, Materialien und Bauweisen mit. Sonnenlinsen, Perlennester und Kobaltfahnen lassen sich von Hand bergen. Aus den Funden entstehen an der Werkbank neue Linsen, Flutmosaik und Sturmkupferblech. [Expeditionsszene](scenes/expeditionsfund.ts)
+
+Der **versunkene Perlenhof** in den Flutgärten hat zwei Tauchgänge als Zugänge und je nach Seed zwei bis vier Riffkammern. Eine Leuchtmuschel öffnet sich beim Benutzen und gibt ihre Perle beim Sammeln frei. Hinter dem Steintor im Bergungslager steht eine gefüllte Kiste. Das Beispiel nutzt **Oval**, **1.024 × 1.024 Blöcke** und `flutgarten:Expedition 0~reich`. [Perlenhof-Prüfszene](scenes/perlenhof.ts)
 
 In den **Sonnengeoden** stehen zwei bis vier Kristallkammern mit farbigen Fenstern entlang der Sonnenlinsengalerie. Aktivierst du das Sonnenlichtschloss über dem hinteren Durchgang, öffnet sich die Schatzkammer. Darin liegen Sonnenprismen, Leuchtkristalle und ein weiteres Schloss. Das Beispiel nutzt **Oval**, **1.024 × 1.024 Blöcke** und `sonnengeoden:Expedition 0~reich`. [Sonnenlinsengalerie-Prüfszene](scenes/sonnenlinsengalerie.ts)
 
