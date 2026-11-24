@@ -133,6 +133,8 @@ export const Block = {
   HempBridgeTip: 16400, IronBridgeTip: 16424, CopperBridgeTip: 16448,
   AlpineTrailMarker: 16472, SandstoneTrailMarker: 16473, SlateTrailMarker: 16474,
   MineTrack: 16476,
+  // Drying nets reserve one state for each horizontal axis.
+  DryingNet: 16500,
   BirchBoards: 1031, LarchBoards: 2055, RedwoodBoards: 3079, MangroveBoards: 4103,
   AcaciaBoards: 5127, CedarBoards: 6151, MapleBoards: 7175, EbonyBoards: 8199,
 } as const

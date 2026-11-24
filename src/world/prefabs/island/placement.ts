@@ -353,7 +353,8 @@ export class IslandPrefabs {
       const y = this.findBase(design, x, z)
       if (y === undefined) continue
       const hue = Math.floor(hashAt(x, y, z, this.seed + 611) * 24)
-      const facing = design.profile.faceUphill ? this.siteFacing(design, x, z) ?? undefined : undefined
+      const facing = design.profile.faceWater || design.profile.faceUphill ? this.siteFacing(design, x, z) : undefined
+      if (facing === null) continue
       const prefab = this.make(design, x, y, z, hue, facing)
       if (!this.fits(prefab, result)) continue
       result.push(prefab)

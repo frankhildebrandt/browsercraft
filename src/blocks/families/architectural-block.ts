@@ -19,6 +19,7 @@ export class ArchitecturalBlock extends BlockType {
     super(id, name, color, options.wood ? .53 : .9, {
       render: 'architecture', design, occludes: false, solid: options.solid ?? form !== 'ladder', tier: options.wood || form === 'window' ? 0 : 1,
       preferredTool: options.wood ? 'axe' : undefined, burnTicks: options.wood ? 22 : undefined, audio: finish,
+      aquatic: form === 'ladder',
     })
     this.wood = options.wood
     this.tint = options.tint

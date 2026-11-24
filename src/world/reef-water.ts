@@ -2,7 +2,7 @@ import { blocks } from '../blocks/catalog'
 import type { BlockReader } from './grid'
 import { CARDINALS, isWater } from './water-level'
 
-/** The open space around a submerged reef ornament has the optics of the surrounding water. */
+/** Fill open space around reef ornaments and ladder rungs with the surrounding water. */
 export function floodedReefOrnament(id: number, read: BlockReader, x: number, y: number, z: number) {
   if (!blocks[id]?.aquatic) return false
   const above = read(x, y + 1, z)
