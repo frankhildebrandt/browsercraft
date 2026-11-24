@@ -43,6 +43,7 @@ export const bodyGearVariants = {
     { id: 'shieldBelt', name: 'Schildgürtel', material: 'Platte' },
     { id: 'hipApron', name: 'Hüftschürze', material: 'Leder' },
     { id: 'braidBelt', name: 'Bastbund', material: 'Geflecht' },
+    { id: 'workApron', name: 'Werkstattschürze', material: 'Stoff' },
   ],
   legs: [
     { id: 'tiedKnee', name: 'Kniebund', material: 'Stoff' },

@@ -44,7 +44,7 @@ export const gearPairs = {
 
 const rightSlots = new Set<GearSlot>(Object.values(gearPairs).map(pair => pair[1]))
 
-export function pairedSlot(category: keyof typeof gearPairs, side: number) {
+export function pairedSlot<C extends keyof typeof gearPairs>(category: C, side: number): (typeof gearPairs)[C][number] {
   // The character faces +Z, so the viewer-positive side is its left.
   return gearPairs[category][side > 0 ? 0 : 1]
 }

@@ -12,6 +12,7 @@ export const headwearCatalog = [
   { kind: 'spangen', name: 'Spangenhelm', material: 'Platte' },
   { kind: 'visor', name: 'Visierhelm', material: 'Platte' },
   { kind: 'crest', name: 'Kammhelm', material: 'Platte' },
+  { kind: 'visorOpen', name: 'Visierhelm (offen)', material: 'Platte' },
 ] as const
 
 export type HeadwearKind = typeof headwearCatalog[number]['kind']

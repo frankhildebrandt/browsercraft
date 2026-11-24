@@ -1,9 +1,11 @@
-import { AnimationClip, Euler, Quaternion, QuaternionKeyframeTrack, Vector3, VectorKeyframeTrack } from 'three'
+import { AnimationClip, Euler, NumberKeyframeTrack, Quaternion, QuaternionKeyframeTrack, Vector3, VectorKeyframeTrack } from 'three'
 import type { Appearance } from '../../characters/appearance'
 import { folk } from '../../characters/catalog'
+import { bodyGearVariant } from '../../characters/body-gear-catalog'
 import type { Motion } from '../../multiplayer/protocol'
 import { flyPose, jumpPose, rowPose, workPose } from './action-poses'
 import { characterBuild } from './character-build'
+import { capeGoal, capeTargetName, wearsShortCape } from './cape-motion'
 import type { MotionPose } from './motion-pose'
 import { neutralPose, sideNames } from './motion-pose'
 import type { MotionProfile } from './motion-profiles'
@@ -12,6 +14,7 @@ import { hipsHeight, legSideOffset } from './rig-dimensions'
 import type { StrideFit } from './stride-leg'
 import { idlePose, stridePose } from './stride-pose'
 import { swimPose } from './swim-pose'
+import { apronMeshName, apronPose, isApron } from './tailored-waist'
 
 export type CharacterMotion = Motion | 'Work' | 'Row'
 
@@ -48,7 +51,7 @@ function motionDuration(motion: CharacterMotion, p: MotionProfile) {
   }
 }
 
-function bakeClip(motion: CharacterMotion, profile: MotionProfile, fit: StrideFit) {
+function bakeClip(motion: CharacterMotion, profile: MotionProfile, fit: StrideFit, cape: boolean, apron: boolean) {
   const duration = motionDuration(motion, profile)
   const steps = Math.max(14, Math.ceil(duration * 28))
   const times = Array.from({ length: steps + 1 }, (_, index) => index / steps * duration)
@@ -64,13 +67,22 @@ function bakeClip(motion: CharacterMotion, profile: MotionProfile, fit: StrideFi
   const pelvis = new Vector3(0, hipsHeight, 0), offset = new Vector3(), rotated = new Vector3()
   const position = new VectorKeyframeTrack('Koerper.position', times, poses.flatMap(pose =>
     offset.set(...pose.offset).add(pelvis).sub(rotated.copy(pelvis).applyQuaternion(quaternion(pose.torso))).toArray()))
-  const tracks = [
+  const tracks: (VectorKeyframeTrack | QuaternionKeyframeTrack | NumberKeyframeTrack)[] = [
     position, rotation('Koerper', p => p.torso), rotation('Oberkoerper', p => p.upperBody), rotation('Kopf', p => p.head),
   ]
   for (const [index, side] of sideNames.entries()) {
+    // The cap shares the knee bend between the thigh and the shin.
     tracks.push(rotation(`Arm_${side}`, p => p.limbs[index].arm), rotation(`Unterarm_${side}`, p => p.limbs[index].forearm),
-      rotation(`Bein_${side}`, p => p.limbs[index].thigh), rotation(`Stiefel_${side}`, p => p.limbs[index].shin),
+      rotation(`Hand_${side}`, p => p.limbs[index].hand), rotation(`Bein_${side}`, p => p.limbs[index].thigh),
+      rotation(`Stiefel_${side}`, p => p.limbs[index].shin), rotation(`Knie_${side}`, p => [-p.limbs[index].shin[0] * .42, 0, 0]),
       rotation(`Fuss_${side}`, p => p.limbs[index].foot))
+  }
+  if (cape) tracks.push(new VectorKeyframeTrack(capeTargetName + '.position', times,
+    times.flatMap(time => capeGoal(motion, time / duration))))
+  if (apron) {
+    const amounts = poses.map(apronPose)
+    for (const channel of [0, 1, 2] as const) tracks.push(new NumberKeyframeTrack(
+      `${apronMeshName}.morphTargetInfluences[${channel}]`, times, amounts.map(values => values[channel])))
   }
   return new AnimationClip(motion, duration, tracks)
 }
@@ -78,14 +90,16 @@ function bakeClip(motion: CharacterMotion, profile: MotionProfile, fit: StrideFi
 const cache = new Map<string, AnimationClip>()
 
 /** Share clips by folk and presentation, accounting for leg widths when calculating foot placement. */
-export function characterMotionClip({ features }: Appearance, motion: CharacterMotion) {
+export function characterMotionClip({ features, gear }: Appearance, motion: CharacterMotion) {
   const anatomy = folk[features.folk].anatomy
   const stride = motion === 'Walk' || motion === 'Run'
-  const key = `${anatomy}/${features.presentation}/${motion}/${stride ? features.body : ''}`
+  const cape = wearsShortCape(gear.back)
+  const apron = isApron(bodyGearVariant('waist', gear.waist.piece)?.id)
+  const key = `${anatomy}/${features.presentation}/${motion}/${stride ? features.body : ''}/${cape}/${apron}`
   const cached = cache.get(key)
   if (cached) return cached
   const build = characterBuild(features)
-  const clip = bakeClip(motion, motionProfile(anatomy, features.presentation), { hipOffset: build.hips * legSideOffset, footSize: build.leg })
+  const clip = bakeClip(motion, motionProfile(anatomy, features.presentation), { hipOffset: build.hips * legSideOffset, footSize: build.leg }, cape, apron)
   cache.set(key, clip)
   return clip
 }

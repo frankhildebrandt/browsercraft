@@ -2,9 +2,11 @@ import { AnimationMixer, Color, DirectionalLight, HemisphereLight, OrthographicC
 import type { Group } from 'three'
 import type { Appearance } from '../../characters/appearance'
 import type { GearSlot } from '../../characters/wardrobe'
+import { followCape } from './cape-motion'
 import { characterBounds, characterModel, disposeCharacter } from './character-model'
 import { characterMotionClip } from './character-motion'
 import type { CharacterMotion } from './character-motion'
+import { blinkOffset, followBlink } from './eye-blink'
 import { chestPivotHeight, lowerLegLength } from './rig-dimensions'
 
 const gearFocus = {
@@ -14,11 +16,11 @@ const gearFocus = {
   chest: ['Oberkoerper', 1.10 - chestPivotHeight, .38],
   leftWrist: ['Unterarm_right', -.08, .21],
   rightWrist: ['Unterarm_left', -.08, .21],
-  leftHand: ['Unterarm_right', -.17, .21],
-  rightHand: ['Unterarm_left', -.17, .21],
+  leftHand: ['Hand_right', -.059, .15],
+  rightHand: ['Hand_left', -.059, .15],
   waist: ['Koerper', .87, .36],
-  leftLeg: ['Bein_right', -.17, .31],
-  rightLeg: ['Bein_left', -.17, .31],
+  leftLeg: ['Bein_right', -.243, .34],
+  rightLeg: ['Bein_left', -.243, .34],
   leftFoot: ['Fuss_right', lowerLegLength - .26, .31],
   rightFoot: ['Fuss_left', lowerLegLength - .26, .31],
   back: ['Oberkoerper', 1.02 - chestPivotHeight, .45],
@@ -31,6 +33,8 @@ export class CharacterPreview {
   private model?: Group
   private appearance?: Appearance
   private mixer?: AnimationMixer
+  private cape?: ReturnType<typeof followCape>
+  private blink?: ReturnType<typeof followBlink>
   private motion?: CharacterMotion
   private target = new Vector3()
   private height = 2
@@ -54,6 +58,8 @@ export class CharacterPreview {
     this.clear()
     this.appearance = appearance
     this.model = characterModel(appearance)
+    this.cape = followCape(this.model)
+    this.blink = followBlink(this.model, blinkOffset(appearance.features))
     const bounds = characterBounds(this.model)
     const size = bounds.getSize(new Vector3())
     this.height = size.y
@@ -66,13 +72,20 @@ export class CharacterPreview {
     if (!this.model || !this.appearance || this.motion === motion) return
     this.mixer?.stopAllAction()
     this.motion = motion
-    if (!motion) return
+    if (!motion) {
+      this.blink?.reset()
+      return
+    }
     this.mixer ??= new AnimationMixer(this.model)
     this.mixer.clipAction(characterMotionClip(this.appearance, motion)).reset().play()
     this.mixer.update(0)
   }
 
-  advance(seconds: number) { this.mixer?.update(seconds) }
+  advance(seconds: number) {
+    this.mixer?.update(seconds)
+    this.cape?.(seconds)
+    this.blink?.advance(seconds)
+  }
 
   draw(angle: number, detail: boolean | GearSlot) {
     if (!this.model) return
@@ -103,5 +116,7 @@ export class CharacterPreview {
     this.model = undefined
     this.appearance = undefined
     this.mixer = undefined
+    this.cape = undefined
+    this.blink = undefined
   }
 }

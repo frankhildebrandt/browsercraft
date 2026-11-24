@@ -1,4 +1,5 @@
-import { Box3, Group, Mesh } from 'three'
+import { Bone, Box3, Group, Mesh, SkinnedMesh } from 'three'
+import type { Object3D } from 'three'
 import type { Appearance } from '../../characters/appearance'
 import { baseClothingColors } from '../../characters/base-clothing'
 import { bodyGearVariant } from '../../characters/body-gear-catalog'
@@ -6,23 +7,39 @@ import { folk, skinColors } from '../../characters/catalog'
 import type { FolkId } from '../../characters/catalog'
 import { pairedSlot } from '../../characters/wardrobe'
 import { characterBuild } from './character-build'
+import { capeTargetName } from './cape-motion'
 import type { CharacterBuild } from './character-build'
-import { backGear, gearPart, headGear, sleeveGear } from './gear-mesh'
+import { backGear, gearPart, handSurface, headGear, sleeveGear } from './gear-mesh'
 import { characterHead } from './head'
+import { armSwatches, handWristY } from './hand-surfaces'
+import { handMeshes } from './hand-mesh-data'
 import { PixelMesh, shade } from './pixel-mesh'
-import { chestPivotHeight, hipsHeight, legSideOffset, lowerLegLength, outsoleCenterZ, outsoleDepth, upperLegLength } from './rig-dimensions'
+import { portraitMeshes } from './portrait-mesh-data'
+import { armElbowY, chestPivotHeight, hipsHeight, legSideOffset, lowerLegLength, outsoleCenterZ, outsoleDepth, upperLegLength } from './rig-dimensions'
 import { wearTrailBoot } from './trail-boot'
 import { isTailoredChest } from './tailored-chest'
+import { fitTailoredBack, isTailoredBack } from './tailored-back'
+import { fitWaist, isTailoredWaist } from './tailored-waist'
+import { fitCalf, fitClovenHoof, fitLegCloth, fitLegProtection, isTailoredLeg } from './tailored-leg'
+import { attachLongSleeve, wearsLongSleeves } from './tailored-sleeve'
 import { wearBaseCloth } from './wardrobe-cloth'
 
 type BodyColors = ReturnType<typeof baseClothingColors> & { skin: number }
 
-function joint(parent: Group, name: string, x = 0, y = 0, z = 0) {
+function joint(parent: Object3D, name: string, x = 0, y = 0, z = 0) {
   const group = new Group()
   group.name = name
   group.position.set(x, y, z)
   parent.add(group)
   return group
+}
+
+function armBone(parent: Object3D, name: string, x: number, y: number) {
+  const bone = new Bone()
+  bone.name = name
+  bone.position.set(x, y, 0)
+  parent.add(bone)
+  return bone
 }
 
 function bodyParts(body: Group, upperBody: Group, { gear }: Appearance, build: CharacterBuild, colors: BodyColors, anatomy: FolkId) {
@@ -38,17 +55,29 @@ function bodyParts(body: Group, upperBody: Group, { gear }: Appearance, build: C
   } else if (!chest.piece) {
     wearBaseCloth(torso, 'tunic', [0, 1.111, .006], [Math.max(build.chest, shoulders * .98), .413, chestDepth], shirt)
   }
-  torso.box(0, 1.351, 0, neck, .143, chestDepth * .59, skin)
+  torso.sculpt(portraitMeshes.neck, [0, 1.356, 0], [neck, .153, chestDepth * .66], [skin, skin], 'matte', true)
   gearPart(torso, 'chest', chest, [0, 1.116, .008], [build.chest, .394, chestDepth + .022], anatomy)
-  backGear(torso, back, build.chest, chestDepth, anatomy)
+  const backCut = bodyGearVariant('back', back.piece)?.id
+  const textile = isTailoredBack(backCut)
+    ? fitTailoredBack(backCut, back, chest, Math.max(build.chest, shoulders * .92), chestDepth,
+      [Boolean(gear.rightShoulder.piece), Boolean(gear.leftShoulder.piece)])
+    : undefined
+  if (!textile) backGear(torso, back, build.chest, chestDepth, anatomy)
   const torsoMesh = torso.mesh()
   torsoMesh.position.y = -chestPivotHeight
   upperBody.add(torsoMesh)
+  if (textile) {
+    textile.position.y = -chestPivotHeight
+    upperBody.add(textile)
+    if (backCut === 'shortCape') joint(upperBody, capeTargetName)
+  }
 
   const pelvis = new PixelMesh()
   wearBaseCloth(pelvis, 'hips', [0, .876, .007], [hips, .117, waistDepth * 1.14], trousers)
-  gearPart(pelvis, 'waist', waist, [0, .935, .007], [build.waist + .027, .094, waistDepth * 1.11], anatomy)
+  const waistCut = bodyGearVariant('waist', waist.piece)?.id
+  if (!isTailoredWaist(waistCut)) gearPart(pelvis, 'waist', waist, [0, .935, .007], [build.waist + .027, .094, waistDepth * 1.11], anatomy)
   body.add(pelvis.mesh())
+  if (isTailoredWaist(waistCut)) body.add(...fitWaist(waistCut, waist, chest, build))
 }
 
 function armParts(body: Group, appearance: Appearance, side: number, label: string, shoulder: number, size: number, { skin, shirt }: BodyColors, anatomy: FolkId) {
@@ -56,50 +85,49 @@ function armParts(body: Group, appearance: Appearance, side: number, label: stri
   const shoulderSlot = pairedSlot('shoulders', side)
   const wristSlot = pairedSlot('wrists', side)
   const handSlot = pairedSlot('hands', side)
-  const arm = joint(body, `Arm_${label}`, side * shoulder, 1.278 - chestPivotHeight)
-  const forearm = joint(arm, `Unterarm_${label}`, 0, -.23)
+  const arm = armBone(body, `Arm_${label}`, side * shoulder, 1.278 - chestPivotHeight)
+  const forearm = armBone(arm, `Unterarm_${label}`, 0, armElbowY)
   arm.rotation.z = side * .085
   const upper = new PixelMesh()
   const lower = new PixelMesh()
-  if (gear.chest.piece) {
-    if (bodyGearVariant('chest', gear.chest.piece)?.id === 'wrapCoat') {
-      upper.box(0, -.212, 0, .147 * size, .034, .165 * size, skin)
-    } else {
-      upper.box(0, -.105, 0, .149 * size, .243, .169 * size, skin)
-    }
+  const long = wearsLongSleeves(gear.chest)
+  if (!long) {
+    upper.box(0, -.105, 0, .149 * size, .243, .169 * size, skin)
     sleeveGear(upper, gear.chest, size)
-  } else {
-    upper.box(0, -.181, 0, .147 * size, .092, .165 * size, skin)
-    wearBaseCloth(upper, 'sleeve', [0, -.062, 0], [.173 * size, .177, .189 * size], shirt)
+    lower.sculpt(handMeshes.forearm, [0, 0, 0], [size, 1, size], armSwatches(skin), 'matte', true)
   }
   gearPart(upper, shoulderSlot, gear[shoulderSlot], [side * .028, -.004, 0], [.222 * size, .162, .238 * size], anatomy)
-  lower.box(0, -.067, 0, .145 * size, .144, .168 * size, shade(skin, .91))
-  lower.box(0, -.174, .008, .138 * size, .121, .165 * size, skin)
   gearPart(lower, wristSlot, gear[wristSlot], [0, -.079, 0], [.167 * size, .118, .185 * size], anatomy)
-  gearPart(lower, handSlot, gear[handSlot], [0, -.177, .012], [.164 * size, .105, .186 * size], anatomy)
-  arm.add(upper.mesh())
-  forearm.add(lower.mesh())
+  if (!long || gear[shoulderSlot].piece) arm.add(upper.mesh())
+  if (!long || gear[wristSlot].piece) forearm.add(lower.mesh())
+  if (long) attachLongSleeve(arm, forearm, gear.chest, gear[wristSlot], shirt, size, side, label)
+  const hand = new PixelMesh()
+  handSurface(hand, handSlot, gear[handSlot], skin, size, anatomy)
+  joint(forearm, `Hand_${label}`, 0, handWristY).add(hand.mesh())
 }
 
 function legParts(body: Group, { gear }: Appearance, side: number, label: string, hips: number, size: number, { skin, trousers }: BodyColors, anatomy: FolkId) {
   const leg = joint(body, `Bein_${label}`, side * hips * legSideOffset, hipsHeight)
   const shin = joint(leg, `Stiefel_${label}`, 0, -upperLegLength)
+  const knee = joint(shin, `Knie_${label}`)
   const ankle = joint(shin, `Fuss_${label}`, 0, -lowerLegLength)
   const thigh = new PixelMesh(), calf = new PixelMesh(), foot = new PixelMesh()
   const legSlot = pairedSlot('legs', side), footSlot = pairedSlot('feet', side)
   const legGear = gear[legSlot], footGear = gear[footSlot]
-  wearBaseCloth(thigh, 'trousers', [0, -.169, 0], [.212 * size, .416, .211 * size], trousers)
-  gearPart(thigh, legSlot, legGear, [0, legGear.piece === 6 ? -.132 : -.165, .003],
+  const cut = bodyGearVariant('legs', legGear.piece)?.id
+  fitLegCloth(thigh, calf, size, trousers)
+  if (isTailoredLeg(cut)) {
+    const cup = new PixelMesh()
+    fitLegProtection(thigh, cup, calf, cut, legGear, size, side)
+    knee.add(cup.mesh())
+  } else gearPart(thigh, legSlot, legGear, [0, legGear.piece === 6 ? -.132 : -.165, .003],
     [.222 * size, legGear.piece === 6 ? .288 : .386, .24 * size], anatomy)
-  if (wearTrailBoot(calf, foot, footGear, size, anatomy, side)) {
-    calf.box(0, -.070, 0, .146 * size, .158, .136 * size, skin)
-  } else {
+  if (!wearTrailBoot(calf, foot, footGear, size, anatomy, side)) {
     const hoof = anatomy === 'ox' || anatomy === 'satyr'
+    fitCalf(calf, size, skin, hoof)
     const sandal = footGear.piece === 6 || bodyGearVariant('feet', footGear.piece)?.id === 'strapSandal'
-    calf.box(0, -.129, 0, .177 * size, .276, .178 * size, skin)
-    calf.box(0, -.286, 0, .141 * size, .094, .131 * size, skin)
-    foot.box(0, -.352, .043, .19 * size, .167, .252 * size, hoof ? shade(skin, .41) : skin)
-    if (hoof && !footGear.piece) foot.pixel(0, -.367, .043 + .126 * size + .001, .018, .14, shade(skin, .15))
+    if (hoof && !footGear.piece) fitClovenHoof(foot, size, skin)
+    else foot.box(0, -.352, .043, .19 * size, .167, .252 * size, hoof ? shade(skin, .41) : skin)
     gearPart(foot, footSlot, footGear, [0, sandal ? -.359 : -.261, .035],
       [.213 * size, sandal ? .137 : .292, .276 * size], anatomy)
     if (footGear.piece) foot.box(0, -.413, outsoleCenterZ, .223 * size, .046, outsoleDepth * size, 0x302c33)
@@ -111,7 +139,7 @@ function legParts(body: Group, { gear }: Appearance, side: number, label: string
   ankle.add(footMesh)
 }
 
-/** Build a reusable rigid character rig with the same joints as the locomotion clips. */
+/** Build the character using the joints shared with the locomotion clips. */
 export function characterModel(appearance: Appearance) {
   const { features: f, gear } = appearance
   const origin = folk[f.folk]
@@ -123,7 +151,10 @@ export function characterModel(appearance: Appearance) {
   const upperBody = joint(body, 'Oberkoerper', 0, chestPivotHeight)
   const head = characterHead(appearance)
   headGear(head, gear.head)
-  joint(upperBody, 'Kopf', 0, 1.392 - chestPivotHeight).add(head.mesh.mesh())
+  const headJoint = joint(upperBody, 'Kopf', 0, 1.392 - chestPivotHeight)
+  headJoint.add(head.mesh.mesh())
+  if (head.hairMesh) headJoint.add(head.hairMesh)
+  if (head.eyeMesh) headJoint.add(head.eyeMesh)
   bodyParts(body, upperBody, appearance, build, colors, origin.anatomy)
   for (const [side, label] of [[-1, 'left'], [1, 'right']] as const) {
     armParts(upperBody, appearance, side, label, build.shoulders / 2 + .065 * build.arm, build.arm, colors, origin.anatomy)
@@ -136,5 +167,8 @@ export const characterBounds = (model: Group) => new Box3().setFromObject(model)
 
 /** Release the unique mesh buffers while retaining the shared vertex-color material. */
 export function disposeCharacter(model: Group) {
-  model.traverse(object => { if (object instanceof Mesh) object.geometry.dispose() })
+  model.traverse(object => {
+    if (object instanceof Mesh) object.geometry.dispose()
+    if (object instanceof SkinnedMesh) object.skeleton.dispose()
+  })
 }

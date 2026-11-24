@@ -10,14 +10,22 @@ import { bracerDesigns } from './bracer-designs'
 import { chestDesigns } from './chest-designs'
 import type { GearDesign } from './gear-design'
 import { gloveDesigns } from './glove-designs'
+import { wearGripGlove, wearLayeredBracer } from './hand-surfaces'
 import { legDesigns } from './leg-designs'
 import { plateEngraving, strikePlates } from './folk-plate'
 import type { Finish, PixelMesh } from './pixel-mesh'
 import { shade } from './pixel-mesh'
 import { isTailoredChest, wearTailoredChest } from './tailored-chest'
 import type { TailoredChest } from './tailored-chest'
+import { isTailoredLeg, wearTailoredLeg } from './tailored-leg'
+import type { TailoredLeg } from './tailored-leg'
+import { isTailoredBack, wearTailoredBack } from './tailored-back'
+import type { TailoredBack } from './tailored-back'
+import { isTailoredWaist, wearTailoredWaist } from './tailored-waist'
+import type { TailoredWaist } from './tailored-waist'
+import { wearBuckleCuff } from './tailored-sleeve'
 
-const designs: Record<Exclude<BodyGearVariant, TailoredChest>, GearDesign> = {
+const designs: Record<Exclude<BodyGearVariant, TailoredChest | TailoredLeg | TailoredBack | TailoredWaist | 'gripGlove' | 'scaleCuff' | 'buckleCuff'>, GearDesign> = {
   ...chestDesigns, ...gloveDesigns, ...bootDesigns, ...bracerDesigns, ...beltDesigns, ...legDesigns, ...backDesigns,
 }
 
@@ -30,6 +38,31 @@ export function wearGearVariant(mesh: PixelMesh, category: BodyGearCategory, gea
     heavy: item.material === 'Platte' })
   if (isTailoredChest(item.id)) {
     wearTailoredChest(fit, item.id)
+    return true
+  }
+  if (isTailoredLeg(item.id)) {
+    wearTailoredLeg(fit, fit, fit, item.id)
+    return true
+  }
+  if (isTailoredBack(item.id)) {
+    wearTailoredBack(fit, item.id)
+    return true
+  }
+  if (isTailoredWaist(item.id)) {
+    wearTailoredWaist(fit, fit, item.id)
+    return true
+  }
+  if (item.id === 'gripGlove') {
+    wearGripGlove(fit)
+    return true
+  }
+  if (item.id === 'scaleCuff') {
+    const leather = new ArmorFit(mesh, gear, position, dimensions, { mirror, facing, finish: 'matte' })
+    wearLayeredBracer(leather, fit)
+    return true
+  }
+  if (item.id === 'buckleCuff') {
+    wearBuckleCuff(fit)
     return true
   }
   const { lining, plates, engraving, wraps } = designs[item.id]

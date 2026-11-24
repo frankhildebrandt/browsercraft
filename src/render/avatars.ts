@@ -4,8 +4,10 @@ import type { GLTF } from 'three/addons/loaders/GLTFLoader.js'
 import type { AnimationClip } from 'three'
 import { decodeAppearance, isClassicAvatar } from '../characters/appearance'
 import type { Avatar, ClassicAvatar } from '../characters/appearance'
+import { followCape } from './characters/cape-motion'
 import { characterBounds, characterModel, disposeCharacter } from './characters/character-model'
 import { characterMotionClip, characterMotions } from './characters/character-motion'
+import { blinkOffset, followBlink } from './characters/eye-blink'
 import type { Motion, Peer } from '../multiplayer/protocol'
 import { loadModel } from './models'
 import { mediaUrl } from '../update/version'
@@ -13,6 +15,8 @@ import { rowingHands } from './rowing-pose'
 import type { RowingPose } from './rowing-pose'
 
 export type AvatarFrame = Pick<Peer, 'avatar' | 'pose' | 'strike'> & { motion: Motion | 'Row'; rowing?: RowingPose }
+
+const classicBlinkOffsets: Record<ClassicAvatar, number> = { runa: 0, taro: .096, mira: .168 }
 
 interface Puppet {
   node: Group
@@ -25,6 +29,8 @@ interface Puppet {
   work: number
   customModel?: Group
   mixer?: AnimationMixer
+  cape?: ReturnType<typeof followCape>
+  blink?: ReturnType<typeof followBlink>
   clips?: Map<string, AnimationAction>
   current?: AnimationAction
   rowing?: RowingPose
@@ -149,6 +155,8 @@ export class Avatars {
       next.time = ((puppet.rowing.phase + .25) % 1) * next.getClip().duration
     }
     puppet.mixer?.update(dt)
+    puppet.cape?.(dt)
+    puppet.blink?.advance(dt)
     if (puppet.rowing) puppet.hands?.(puppet.rowing)
   }
 
@@ -165,13 +173,17 @@ export class Avatars {
     const appearance = decodeAppearance(frame.avatar)
     if (appearance) {
       const model = puppet.customModel = characterModel(appearance)
+      puppet.cape = followCape(model)
+      puppet.blink = followBlink(model, blinkOffset(appearance.features))
       if (label) label.position.y = characterBounds(model).max.y + .17
       node.add(model)
       this.animateModel(puppet, model, characterMotions.map(motion => characterMotionClip(appearance, motion)))
     } else if (isClassicAvatar(frame.avatar)) {
-      void this.asset(frame.avatar).then(({ scene, animations }) => {
+      const avatar = frame.avatar
+      void this.asset(avatar).then(({ scene, animations }) => {
         if (node.parent !== this.object) return
         const model = scene.clone(true)
+        puppet.blink = followBlink(model, classicBlinkOffsets[avatar])
         node.add(model)
         this.animateModel(puppet, model, animations)
       }).catch(modelError)

@@ -8,3 +8,4 @@ export const legSideOffset = .254
 export const outsoleCenterZ = .039
 export const outsoleDepth = .31
 export const chestPivotHeight = .975
+export const armElbowY = -.230

@@ -29,6 +29,11 @@ export function workPose(pose: MotionPose, profile: MotionProfile, phase: number
   tool.arm[0] -= windup * (1.82 + profile.swing * .5) + hit * .58
   tool.arm[1] += .30 * windup
   tool.forearm[0] -= windup * (.74 + profile.elbow) + hit * .13
+  const release = Math.sin(Math.PI * phase)
+  // Cock the wrist after the elbow lifts, then let it follow the blow.
+  const wristLoad = phase < .41 ? smooth(phase / .41) : 1 - smooth(Math.min(1, (phase - .41) / .18))
+  tool.hand[0] = -.24 * wristLoad + .17 * hit * release
+  tool.hand[2] = -.09 * wristLoad + .06 * hit * release
   balance.arm[0] += .51 * hit - .29 * windup
   balance.arm[2] += .16 * (windup + hit)
 }

@@ -1,12 +1,6 @@
 import type { GearDesign } from './gear-design'
 
 export const backDesigns = {
-  shortCape: {
-    plates: [
-      ['fan', 0, .0, 1.19, 1.08, .67], ['ridge', .22, -.11, -.53, .77, .79, 'raised'],
-      ['slab', 0, .341, .69, .13, .82, 'trim'],
-    ], engraving: [[-.17, .16, .45, .35], .67],
-  },
   slingBag: {
     lining: [.91, .74, .92],
     plates: [
@@ -37,13 +31,5 @@ export const backDesigns = {
       ['slab', 0, .426, 1.13, .095, .80, 'trim'], ['slab', 0, -.42, .75, .075, .736, 'trim'],
       ['disc', -.47, .42, .16, .13, .85, 'trim'], ['disc', .47, .42, .16, .13, .85, 'trim'],
     ], engraving: [[.01, .02, .66, .69], .66],
-  },
-  wovenPack: {
-    lining: [.91, .90, 1.05],
-    plates: [
-      ['hex', 0, .04, .97, .91, .84], ['disc', 0, .37, 1.05, .29, .96, 'raised'],
-      ['slab', 0, -.34, .77, .151, .945, 'trim'],
-      ['lame', -.36, .06, .109, .72, .92, 'accent'], ['lame', .36, .06, .109, .72, .92, 'accent'],
-    ], engraving: [[0, .042, .67, .59], .84],
   },
 } as const satisfies Record<string, GearDesign>

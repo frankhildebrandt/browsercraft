@@ -45,7 +45,7 @@ function visibleFacets({ points, triangles }: MeshTemplate) {
 export function faceSurface(template: MeshTemplate, fallback: number) {
   const facets = visibleFacets(template)
   return {
-    frontAt(x: number, y: number) {
+    frontAt(x: number, y: number, outside = fallback) {
       const p: FacePoint = [x, y]
       let depth = -Infinity
       for (const { a, b, c, depthAt } of facets) {
@@ -53,7 +53,7 @@ export function faceSurface(template: MeshTemplate, fallback: number) {
           depth = Math.max(depth, depthAt(p))
         }
       }
-      return depth === -Infinity ? fallback : depth
+      return depth === -Infinity ? outside : depth
     },
     drape(outline: readonly FacePoint[], lift: number): MeshTemplate {
       const points = [], triangles = []

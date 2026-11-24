@@ -90,3 +90,4 @@ class PixelMesh:
         bpy.context.collection.objects.link(obj)
         obj.parent = pivot
         mesh.materials.append(material)
+        return obj

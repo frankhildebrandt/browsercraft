@@ -10,6 +10,8 @@ import { shade } from './pixel-mesh'
 import { pixelPattern } from './gear-pattern'
 import { ArmorFit, isArmor } from './armor-fit'
 import { headArmor } from './armor-head'
+import { handMeshes } from './hand-mesh-data'
+import { armSwatches, wearGripGlove } from './hand-surfaces'
 import { footArmor, handArmor, legArmor, wristArmor } from './armor-limbs'
 import { backArmor, waistArmor } from './armor-torso'
 import { folkChest, folkFitting } from './folk-armor'
@@ -17,7 +19,6 @@ import { folkArmorStyles } from './folk-armor-styles'
 import { fitHeadwear } from './headwear-models'
 import { wearGearVariant } from './gear-variants'
 import { wearShoulders } from './shoulder-wear'
-import { wearBaseCloth } from './wardrobe-cloth'
 
 const cuts = [
   [1, .89, 1], [1, .94, 1.025], [1.09, .98, 1.08], [1.12, 1, 1.16], [1.15, 1.08, 1.23], [1.04, .77, 1.01],
@@ -77,13 +78,23 @@ export function gearPart(mesh: PixelMesh, slot: Exclude<GearSlot, 'head'>, gear:
   folkFitting(fit, style, rise, fit.heavy ? heavyDepth : lightDepth)
 }
 
+/** Fit a hand to the same wrist frame in the character rig and the viewmodel. */
+export function handSurface(mesh: PixelMesh, slot: Extract<GearSlot, 'leftHand' | 'rightHand'>, gear: Gear, skin: number, size: number, folk: FolkId, gripping = false) {
+  const side = gearMirror(slot)
+  if (bodyGearVariant('hands', gear.piece)?.id === 'gripGlove') {
+    const fit = new ArmorFit(mesh, gear, [0, -.053, .012 * size], [.164 * size, .105, .186 * size], { mirror: side, finish: 'matte' })
+    wearGripGlove(fit, gripping)
+    return
+  }
+  const covered = gear.piece === 2 || gear.piece === 5
+  mesh.sculpt(gripping ? handMeshes.skinGrip : handMeshes.skin, [0, 0, 0], [side * size, 1, size],
+    armSwatches(covered ? dyes[gear.primary][1] : skin), 'matte', true)
+  gearPart(mesh, slot, gear, [0, -.044, .003 * size], [.128 * size, .079, .110 * size], folk)
+}
+
 export function sleeveGear(mesh: PixelMesh, gear: Gear, size: number) {
   const variant = bodyGearVariant('chest', gear.piece)
   if (variant?.id === 'huntingVest') return
-  if (variant?.id === 'wrapCoat') {
-    wearBaseCloth(mesh, 'sleeve', [0, -.099, 0], [.187 * size, .236, .212 * size], dyes[gear.primary][1])
-    return
-  }
   if (isArmor(gear) || variant) mesh.box(0, -.111, 0, .164 * size, .224, .179 * size, shade(dyes[gear.primary][1], .56))
   else gearPanel(mesh, gear, [0, -.105, 0], [.17 * size, gear.piece === 6 ? .097 : .145, .187 * size])
 }

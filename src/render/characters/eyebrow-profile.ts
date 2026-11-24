@@ -14,12 +14,13 @@ const profiles = [
 
 /** Drape a mirrored, tapered eyebrow over the matching front planes of the forehead. */
 export function eyebrowProfile(head: HeadShape, profile: number, side: number, x: number, y: number,
-  width: number, color: PixelColor, lift: number) {
+  width: number, color: PixelColor, lift: number, slant = 0) {
   const samples = profiles[profile - 1]
   const height = head.height * (head.feminine ? .068 : .081)
   for (let i = 1; i < samples.length; i++) {
-    const [innerX, innerY, innerThickness] = samples[i - 1]
-    const [outerX, outerY, outerThickness] = samples[i]
+    const [innerX, innerBase, innerThickness] = samples[i - 1]
+    const [outerX, outerBase, outerThickness] = samples[i]
+    const innerY = innerBase + innerX * slant, outerY = outerBase + outerX * slant
     const outline: FacePoint[] = [[side * innerX, innerY - innerThickness], [side * outerX, outerY - outerThickness],
       [side * outerX, outerY + outerThickness], [side * innerX, innerY + innerThickness]]
     if (side < 0) outline.reverse()

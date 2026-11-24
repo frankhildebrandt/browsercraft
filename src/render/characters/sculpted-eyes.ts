@@ -1,0 +1,60 @@
+import { Float32BufferAttribute } from 'three'
+import { eyeMeshes } from './eye-mesh-data'
+import type { HeadShape } from './folk-shapes'
+import { PixelMesh } from './pixel-mesh'
+import type { MeshTemplate, PixelColor } from './pixel-mesh'
+
+export interface EyeSocket {
+  side: number
+  x: number
+  y: number
+  width: number
+  height: number
+  tilt: number
+}
+
+/** Fit the globe and two lid poses to the face facets. */
+export function sculptEyes(head: HeadShape, sockets: readonly EyeSocket[], colors: readonly PixelColor[],
+  relief: number, round: boolean) {
+  const globe = round ? eyeMeshes.roundGlobe : eyeMeshes.globe
+  const lidsOpen = round ? eyeMeshes.roundLidsOpen : eyeMeshes.lidsOpen
+  const lidsHalf = round ? eyeMeshes.roundLidsHalf : eyeMeshes.lidsHalf
+  const lidsClosed = round ? eyeMeshes.roundLidsClosed : eyeMeshes.lidsClosed
+  const fit = (mesh: PixelMesh, template: MeshTemplate) => {
+    for (const { side, x, y, width, height, tilt } of sockets) {
+      const points = []
+      for (let i = 0; i < template.points.length; i += 3) {
+        const u = template.points[i], v = template.points[i + 1], bulge = template.points[i + 2]
+        const px = x + side * width * u
+        const py = y + height * (v + tilt * u)
+        const depth = head.surface.frontAt(px, py) + relief + width * bulge
+        points.push(px * side, py, depth)
+      }
+      mesh.sculpt({ points, triangles: template.triangles }, [0, 0, 0], [side, 1, 1], colors, 'matte', true)
+    }
+  }
+  const base = new PixelMesh()
+  fit(base, globe)
+  fit(base, lidsOpen)
+  const eye = base.mesh()
+  eye.name = 'Augenlider'
+  const opticalFloats = globe.triangles.length / 4 * 9 * sockets.length
+  const morphed = [lidsHalf, lidsClosed].map(template => {
+    const lids = new PixelMesh()
+    fit(lids, template)
+    return lids.mesh().geometry.attributes
+  })
+  for (const name of ['position', 'normal'] as const) {
+    eye.geometry.morphAttributes[name] = morphed.map((attributes, index) => {
+      const points = Float32Array.from(eye.geometry.attributes[name].array)
+      // Recess the optical layer under the skin at full closure.
+      if (name === 'position' && index === 1) {
+        for (let i = 2; i < opticalFloats; i += 3) points[i] -= .018
+      }
+      points.set(attributes[name].array, opticalFloats)
+      return new Float32BufferAttribute(points, 3)
+    })
+  }
+  eye.updateMorphTargets()
+  return eye
+}

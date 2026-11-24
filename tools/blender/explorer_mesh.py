@@ -12,7 +12,7 @@ class ExplorerMesh(PixelMesh):
         super().__init__()
         self.rise = rise
 
-    def add(self, shape, colors, origin=(0, 0, 0), scale=(1, 1, 1)):
+    def add(self, shape, colors, origin=(0, 0, 0), scale=(1, 1, 1), *, blend=False):
         x, y, z = origin
         width, height, depth = scale
         points = [(x + px * width, y + py * height - self.rise, z + pz * depth)
@@ -20,11 +20,23 @@ class ExplorerMesh(PixelMesh):
         offset = len(self.vertices)
         self.vertices.extend((px, -pz, py) for px, py, pz in points)
         reverse = width * height * depth < 0
+        palette = [tuple(channel / 255 for channel in color) + (1,) for color in colors]
+        blends = None
+        if blend:
+            incident = [[] for _ in points]
+            for face, slot in zip(shape.faces, shape.swatches, strict=True):
+                for index in face:
+                    incident[index].append(palette[slot])
+            blends = [tuple(sum(channels) / len(shades) for channels in zip(*shades, strict=True))
+                      for shades in incident]
         for face, color in zip(shape.faces, shape.swatches, strict=True):
-            order = reversed(face) if reverse else face
+            order = face[::-1] if reverse else face
             self.faces.append(tuple(offset + index for index in order))
-            shade = tuple(channel / 255 for channel in colors[color]) + (1,)
-            self.colors.extend(shade * len(face))
+            if blends is None:
+                self.colors.extend(palette[color] * len(face))
+            else:
+                for index in order:
+                    self.colors.extend(blends[index])
         return points
 
     def soft_box(self, position, size, color, edge=.17):
