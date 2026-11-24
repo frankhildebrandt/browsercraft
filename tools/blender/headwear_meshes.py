@@ -90,6 +90,7 @@ def hood(kind='regular'):
     gaps = {
         'ears': {(r, j) for r in (3, 4) for j in (3, 12)},
         'horns': {(r, j) for r in (4, 5) for j in (1, 2, 13, 14)},
+        'buffalo': {(4, 2), (4, 13)},
     }.get(kind, set())
 
     def color(row, col):
@@ -146,7 +147,7 @@ def neck_wrap():
     return mesh
 
 
-def crown(horned=False):
+def crown(horned=False, *, buffalo=False):
     mesh = Garment()
     angles = [i * 2 * pi / 24 for i in range(24)]
     rows = []
@@ -159,7 +160,10 @@ def crown(horned=False):
         rows.append([(sin(t) * rx, y - (1 - cos(t)) * skirt + .007 * abs(sin(3 * t)),
                       cos(t) * rz + offset) for t in angles])
     # Leave exit slots at the temples when this shell is fitted to a horned folk.
-    gaps = {(r, j) for r in (2, 3, 4) for j in (3, 4, 5, 6, 17, 18, 19, 20)} if horned else set()
+    if buffalo:
+        gaps = {(1, j) for j in (4, 5, 18, 19)}
+    else:
+        gaps = {(r, j) for r in (2, 3, 4) for j in (3, 4, 5, 6, 17, 18, 19, 20)} if horned else set()
     def color(r, j):
         if r == 0:
             return TRIM
@@ -169,7 +173,10 @@ def crown(horned=False):
 
     panels(mesh, rows, color, wrap=True, gaps=gaps, depth=.041)
     mesh.panel(rows[-1], [tuple(range(len(angles)))], [LIGHT])
-    if horned:
+    if buffalo:
+        for j in (4, 20):
+            seam(mesh, [rows[r][j] for r in (1, 2)], .010, TRIM)
+    elif horned:
         for j in (3, 20):
             seam(mesh, [rows[r][j] for r in (2, 3, 4, 5)], .011, TRIM)
     else:

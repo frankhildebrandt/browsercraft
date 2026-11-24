@@ -176,8 +176,9 @@ export function characterHead(appearance: Appearance): HeadShape {
     width: width * (beast.lynx ? .751 : .682),
     surface,
   }
-  const noseSkin = shade(skin, .49).lerp(shade(0x51443e, .79), .21)
-  const colors = ox ? [skin, shade(skin, 1.055), shade(skin, .87), noseSkin, shade(skin, .22), shade(noseSkin, .64)]
+  const noseSkin = shade(skin, .51).lerp(shade(0x51443e, .79), .29)
+  const colors = ox ? [skin, shade(skin, 1.10), shade(skin, .94), noseSkin, shade(skin, .17), shade(noseSkin, .62),
+    shade(noseSkin, 1.31), shade(skin, 1.05).lerp(shade(0x8e5d47, .90), .16)]
     : beast ? beastFur(skin, beast) : grave ? graveSkin(skin) : anatomy === 'stone' ? stoneColors(skin) : portraitSkin(skin)
   if (anatomy === 'human') {
     colors.push(shade(skin, 1.04).multiply(shade(0xffeee8, 1)), shade(skin, .92).multiply(shade(0xf8f4ff, 1)))

@@ -25,9 +25,11 @@ def main():
         'hood': hood().object('Wetterkapuze', cloth),
         'hoodEars': hood('ears').object('Kapuze mit Ohröffnungen', cloth),
         'hoodHorns': hood('horns').object('Kapuze mit Hornöffnungen', cloth),
+        'hoodBuffalo': hood('buffalo').object('Kapuze mit tiefen Hornöffnungen', cloth),
         'neckWrap': neck_wrap().object('Gefalteter Halsüberwurf', cloth),
         'crown': crown().object('Getriebene Helmglocke', metal),
         'crownHorns': crown(True).object('Helmglocke mit Hornaussparungen', metal),
+        'crownBuffalo': crown(buffalo=True).object('Helmglocke mit tiefen Hornaussparungen', metal),
         'fittings': helmet_fittings().object('Nackenlamellen, Wangenplatten und Scharnier', metal),
         'visor': visor().object('Gesenkter Gesichtsschutz', metal),
         'raisedVisor': raised.object('Hochgeklappter Gesichtsschutz', metal),
@@ -38,7 +40,7 @@ def main():
     with runtime_path.open('a', encoding='utf-8') as runtime:
         runtime.write(f'\nexport const raisedVisorAngle = {RAISE_ANGLE}\n')
         runtime.write(f'export const visorHinge = [{HINGE_Y}, {HINGE_Z}] as const\n')
-    for name in ['hoodEars', 'hoodHorns', 'crownHorns']:
+    for name in ['hoodEars', 'hoodHorns', 'hoodBuffalo', 'crownHorns', 'crownBuffalo']:
         objects[name].hide_render = True
         objects[name].hide_set(True)
     for name in ['hood', 'neckWrap']:

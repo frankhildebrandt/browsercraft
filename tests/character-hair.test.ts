@@ -113,8 +113,11 @@ test.each([[4, 2, 7], [5, 3, 3], [7, 5, 3], [10, 1, 8]])(
     const head = characterHead(appearance)
     const model = characterModel(appearance)
     const ray = new Raycaster()
-    const levels = folk === 4 ? [.45, .51, .58, .65] : [1.05, 1.15, 1.25, 1.35, 1.45]
-    const widths = folk === 4 ? [.52, .62, .72, .82] : [.26, .39, .52, .65, .78]
+    // The buffalo's horns rise from the temples and curve back inward.
+    const levels = folk === 4 ? [.45, .51, .58, .65]
+      : folk === 5 ? [1.015, 1.05, 1.09, 1.14, 1.18, 1.22] : [1.05, 1.15, 1.25, 1.35, 1.45]
+    const widths = folk === 4 ? [.52, .62, .72, .82]
+      : folk === 5 ? [.61, .66, .71, .75, .79, .83, .87, .91] : [.26, .39, .52, .65, .78]
     let hits = 0
     for (const height of levels) for (const width of widths) for (const sign of [-1, 1]) {
       ray.set(new Vector3(sign * head.width * width, head.height * height, 2), new Vector3(0, 0, -1))

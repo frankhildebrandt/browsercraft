@@ -19,7 +19,7 @@ from eye_meshes import ALMOND
 from face_meshes import lips as portrait_lips
 from face_meshes import neck as portrait_neck
 from face_meshes import nose as human_nose
-from folk_meshes import elf_ear, elf_nose, elf_skull, ox_ear, ox_horn, ox_lips, ox_skull
+from folk_meshes import bovine_lips, elf_ear, elf_nose, elf_skull, ox_ear, ox_horn, ox_lips, ox_neck, ox_skull
 from hornfolk_meshes import chin_spur, goat_ear, horned_wave, hornfolk_skull, keratin_horn
 from grave_meshes import grave_hair, grave_head, grave_neck, grave_nose
 from spore_stone_meshes import spore_crown, spore_ear, spore_skull, stone_relief
@@ -307,6 +307,10 @@ def mount_tusked(head, kind, label, forms):
     build_explorer_eyes('taro', head, skin, lambda x, y: front_depth(triangles, x, y), material, fit=fit)
 
 
+def mix_color(start, end, fraction):
+    return tuple(a + (b - a) * fraction for a, b in zip(start, end, strict=True))
+
+
 def mount(kind, label, x, yaw, forms):
     head = bpy.data.objects.new(label, None)
     bpy.context.collection.objects.link(head)
@@ -344,9 +348,13 @@ def mount(kind, label, x, yaw, forms):
     else:
         width, height, depth = (.451, .347, .362) if broad else (.339, .397, .336)
         crown = forms['oxBroad' if broad else 'oxLong']
-    surface_colors = skin_colors if elf else [skin, tint(skin, 1.055), tint(skin, .87), rgb('766859'),
-                                               rgb('49392f'), rgb('5c4d3f')]
-    points = mesh.add(crown, surface_colors, (0, 0, 0), (width, height, depth), blend=not elf)
+    surface_colors = skin_colors if elf else [skin, tint(skin, 1.10), tint(skin, .94), rgb('514035'),
+                                               rgb('231a17'), rgb('382820'), rgb('6d5644'), rgb('9b806a')]
+    if not elf:
+        mesh.add(forms['oxNeck'], [skin, tint(skin, 1.065), tint(skin, .89)],
+                 (0, -.190, 0), ((.190 if broad else .167), .218, .190), blend=True)
+    points = mesh.add(crown, surface_colors, (0, 0, 0), (width, height, depth),
+                      blend=not elf, tones=getattr(crown, 'tones', None))
     triangles = list(front_triangles(points, crown.faces))
     for side in (-1, 1):
         if elf:
@@ -354,14 +362,19 @@ def mount(kind, label, x, yaw, forms):
                      (side * width * .414, height * (.516 if narrow else .514), depth * (.096 if narrow else .108)),
                      (side * .171, height * .344, .110), blend=True)
         else:
-            mesh.add(forms['oxBroadEar' if broad else 'oxEar'], skin_colors,
-                     (side * width * .443, height * (.568 if broad else .674), depth * (-.132 if broad else -.147)),
-                     (side * (.146 if broad else .126), height * (.349 if broad else .287), .124))
+            ear_inner = mix_color(tint(skin, .75), tint(rgb('a65e50'), .83), .26)
+            ear_colors = [tint(skin, .91), skin, tint(skin, 1.09), ear_inner, tint(ear_inner, .72)]
+            mesh.add(forms['oxBroadEar' if broad else 'oxEar'], ear_colors,
+                     (side * width * (.445 if broad else .429), height * (.522 if broad else .693),
+                      depth * (-.08 if broad else -.107)),
+                     (side * (.145 if broad else .129), height * (.415 if broad else .325), .157 if broad else .132), blend=True)
+            root = mix_color(tint(skin, .64), tint(rgb('89755f'), .84), .44)
+            base = mix_color(root, tint(rgb('8d7862' if broad else 'b19776'), .95), .52 if broad else .73)
             mesh.add(forms['oxBroadHorn' if broad else 'oxHorn'],
-                     [tint(skin, .72), rgb('b19776'), rgb('bda385'), rgb('d7bf98')],
-                     (side * width * (.339 if broad else .363), height * (.842 if broad else .867),
-                      depth * (-.03 if broad else -.134)),
-                     (side * (.242 if broad else .180), .211 if broad else .199, .164 if broad else .109), blend=True)
+                     [root, base, rgb('786d61' if broad else 'bda385'), rgb('514a44' if broad else '9a8a75'),
+                      mix_color(base, root, .34)],
+                     (0, 0, 0), (side * width, height, depth), blend=True,
+                     tones=forms['oxBroadHorn' if broad else 'oxHorn'].tones)
     if elf:
         nose_fit = (.0585, .097, .033) if narrow else (.09856, .0743, .0286)
         mesh.add(relief(forms['elfNose'], triangles, height * (.444 if narrow else .461), nose_fit),
@@ -370,10 +383,10 @@ def mount(kind, label, x, yaw, forms):
                         (width * (.324 if narrow else .309), height * .17, .008), .00016),
                  [tint(skin, factor) for factor in (.89, .86, .96, 1, .42, 1.22, .97)])
     else:
-        mouth = relief(forms['oxLips'], triangles, height * (.126 if broad else .118),
-                       (width * (.80 if broad else .73) * .76, height * .139, .009), .00016)
-        mesh.add(mouth, [rgb('8d796c'), rgb('886f61'), rgb('978374'), skin,
-                         rgb('58493e'), rgb('d4bd9f'), rgb('93806f')])
+        mouth = relief(forms['bovineLips'], triangles, height * (.128 if broad else .121),
+                       (width * (.90 if broad else .80) * .86, height * .168, .017), .00016)
+        mesh.add(mouth, [rgb('745a4c'), rgb('806a5a'), rgb('8e7867'), skin,
+                         rgb('382a24'), rgb('d4bd9f'), rgb('8d7d70')], blend=True)
     material = pixel_material()
     obj = mesh.attach(head, material)
     obj.name = 'Form · ' + label
@@ -384,7 +397,7 @@ def mount(kind, label, x, yaw, forms):
                width * .171, height * .086, .25, '64875d', ALMOND)
         build_explorer_eyes('mira', head, skin, lambda x, y: front_depth(triangles, x, y), material, fit=fit)
     else:
-        fit = (width * (.331 if broad else .342), height * (.639 if broad else .651),
+        fit = (width * (.337 if broad else .352), height * (.639 if broad else .651),
                width * .16, height * .065, .061, '55634b', ALMOND)
         build_explorer_eyes('taro', head, skin, lambda x, y: front_depth(triangles, x, y), material, fit=fit)
 
@@ -419,6 +432,7 @@ def main():
              'oxHorn': ox_horn(), 'oxBroadHorn': ox_horn(broad=True),
              'oxLong': ox_skull(), 'oxBroad': ox_skull(broad=True),
              'oxLips': ox_lips(), 'oxLipsTeeth': ox_lips(show_teeth=True),
+             'bovineLips': bovine_lips(), 'bovineLipsTeeth': bovine_lips(show_teeth=True), 'oxNeck': ox_neck(),
              'karrukSkull': tusked_skull(), 'moorSkull': tusked_skull(moor=True),
              'karrukEar': tusked_ear(), 'moorEar': tusked_ear(moor=True),
              'karrukTusk': tusk(), 'moorTusk': tusk(moor=True), 'moorNose': moor_nose(),
@@ -445,7 +459,8 @@ def main():
              'graveHair': grave_hair()}
     ear = palette('Ohrmuschel', ['9d725f', 'b88973', 'c79780', '9c7063', '754c45'])
     horn = palette('Horn', ['705b49', 'b19776', 'bda385', 'd7bf98'])
-    muzzle = palette('Schnauze', ['928272', '978778', '887868', '6f6155', '44352f', '584b41'])
+    ox_keratin = palette('Rinderhorn und Hornwurzel', ['5d4d40', '8d7862', 'bda385', '665c52', '765e4b'])
+    muzzle = palette('Schnauze', ['928272', '9e8d7b', '8a7a6a', '514035', '231a17', '382820', '6d5644', '9b806a'])
     lips = palette('Lippen', ['8d796c', '886f61', '978374', '928272', '58493e', 'd4bd9f', '93806f'])
     enamel = palette('Zahnschmelz', ['b39b75', 'd3b988', 'ead8b4'])
     hair = palette('Barthaar und Bindungen', ['50362b', '724d39', '936849', '614131', '9c704b', 'b2855b'])
@@ -461,9 +476,10 @@ def main():
     rock = palette('Basalt und Verwitterung', ['524f48', '6e6862', '8e8274', '967253', '625b54'])
     ash = palette('Grabwache', ['897d70', 'aea08d', 'b2a690', 'b39d87', '958675'])
     materials = {'elfEar': ear, 'elfBroad': ear, 'elfSlender': ear, 'elfNose': ear,
-                 'oxEar': ear, 'oxBroadEar': ear, 'oxHorn': horn, 'oxBroadHorn': horn,
+                 'oxEar': ear, 'oxBroadEar': ear, 'oxHorn': ox_keratin, 'oxBroadHorn': ox_keratin,
                  'oxLong': muzzle, 'oxBroad': muzzle,
                  'oxLips': lips, 'oxLipsTeeth': lips,
+                 'bovineLips': lips, 'bovineLipsTeeth': lips, 'oxNeck': muzzle,
                  'karrukSkull': ear, 'moorSkull': ear, 'karrukEar': ear, 'moorEar': ear, 'moorNose': ear,
                  'karrukTusk': enamel, 'moorTusk': enamel, 'canineSeat': ear,
                  'basaltSkull': ear, 'funklingSkull': ear, 'basaltEar': ear, 'funklingEar': ear,
@@ -520,7 +536,8 @@ def main():
     elif '--elf-study' in sys.argv:
         views = [*narrow_elf, ('elf-broad', 'Breit · Dreiviertel', .355, 45), ('elf-broad', 'Breit · Profil', 1.00, 90)]
     elif '--ox-study' in sys.argv:
-        views = [('cattle', 'Rindertyp · 45°', -1.015, 42), ('cattle', 'Rindertyp · Profil', -.369, 86), *buffalo]
+        views = [('cattle', 'Rindertyp · 45°', -1.015, 45), ('cattle', 'Rindertyp · Profil', -.369, 90),
+                 ('buffalo', 'Büffeltyp · 45°', .355, 45), ('buffalo', 'Büffeltyp · Profil', 1.00, 90)]
     else:
         views = [*narrow_elf, *buffalo]
     for kind, label, x, yaw in views:
