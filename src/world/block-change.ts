@@ -5,6 +5,10 @@ export interface BlockWrite {
   block: number
 }
 
+export interface BlockTransition extends BlockWrite {
+  from: number
+}
+
 export type BlockChange = BlockWrite & (
   { kind: 'edit' } |
   { kind: 'gravity'; driftFrom?: Vec3 } |

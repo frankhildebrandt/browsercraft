@@ -39,6 +39,7 @@ npm run scene -- expeditionsfund --set biom=sporendelta
 npm run scene -- hangkloster
 npm run scene -- lotsenhaus --set signal=an
 npm run scene -- stadtbibliothek --set archiv=offen
+npm run scene -- sonnenlinsengalerie --set schloss=offen
 npm run scene -- lod-kante --set lod=low
 npm run scene -- lod-meer
 npm run scene -- inselstart
@@ -111,6 +112,8 @@ Der Seed bestimmt Landfläche, Küstenform und den Bootssteg. Jede Insel hat ein
 Der Generator wählt aus 398 Entwürfen für Bauwerke und natürliche Fundorte. Er kann eine Insel unberührt lassen, einen einzelnen Fundort platzieren, mehrere Fundorte verstreuen oder weite Teile erschließen. Auf einer unberührten Insel bleibt der Bootssteg als Zugang erhalten. Starte am Steg eine Expedition oder wähle beim Zurücksetzen in der **Inselverwaltung** die gewünschte **Fundortdichte**. Die Seed-Endungen `~wild`, `~vereinzelt`, `~normal` und `~reich` funktionieren auch beim direkten Erstellen einer Welt. [Prefab-Verzeichnis](src/world/prefabs/island/definitions)
 
 In den Flutgärten kannst du zu Perlenhöfen tauchen. Auf Windnadeln und im Nordwerk führen Ausflüge zu Wetterwarten und Speichern. Im Dämmerhain wachsen Glutsporlinge zwischen alten Pfaden, in der Wurzelwildnis führen Holzstufen zu erhöhten Plattformen. Die 13 neuen Biome bringen regionale Nahrung, Materialien und Bauweisen mit. Sonnenlinsen, Perlennester und Kobaltfahnen lassen sich von Hand bergen. Aus den Funden entstehen an der Werkbank neue Linsen, Flutmosaik und Sturmkupferblech. [Expeditionsszene](scenes/expeditionsfund.ts)
+
+In den **Sonnengeoden** stehen zwei bis vier Kristallkammern mit farbigen Fenstern entlang der Sonnenlinsengalerie. Aktivierst du das Sonnenlichtschloss über dem hinteren Durchgang, öffnet sich die Schatzkammer. Darin liegen Sonnenprismen, Leuchtkristalle und ein weiteres Schloss. Das Beispiel nutzt **Oval**, **1.024 × 1.024 Blöcke** und `sonnengeoden:Expedition 0~reich`. [Sonnenlinsengalerie-Prüfszene](scenes/sonnenlinsengalerie.ts)
 
 Im **Sporendelta** steht das Sporenpfahlwerk auf erhöhten Stegen. Je nach Seed verzweigt sich der Hauptsteg oder führt in Schleifen um zwei bis vier überdachte Flügel. Im Pilzarchiv steht eine Kiste mit Taukappen und einer Sporenlaterne. Die Laterne streut violette Lichtpartikel und lässt sich an der Werkbank herstellen. [Expeditionsszene](scenes/expeditionsfund.ts)
 

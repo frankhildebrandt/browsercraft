@@ -3,6 +3,7 @@ import { woodIngredient, woodVariant } from '../../world/wood-species'
 import type { Wood } from '../../world/wood-species'
 import { isBoxParts, type BlockGeometry, type BoxParts } from '../block-geometry'
 import { BlockType } from '../block-type'
+import type { BlockUseLink } from '../block-type'
 import type { LightEmission } from '../light'
 import { blockAudioProfiles, type BlockAudio } from '../block-audio'
 
@@ -30,6 +31,7 @@ interface DecorationOptions {
   aquatic?: boolean
   build?: boolean
   useReplacement?: number
+  useLink?: BlockUseLink
   plantingSurface?: number
   rootsOnPlanter?: boolean
   light?: LightEmission
@@ -64,7 +66,7 @@ export class DecorativeBlock extends BlockType {
       ...geometry, solid: options.solid, drop: options.drop, occludes: !shape && pattern !== 'lattice',
       tier: fuel || options.harvestByHand ? 0 : 1, preferredTool: fuel ? 'axe' : undefined,
       burnTicks: fuel ? 20 : undefined, light: options.light, aquatic: options.aquatic,
-      build: options.build, useReplacement: options.useReplacement,
+      build: options.build, useReplacement: options.useReplacement, useLink: options.useLink,
       plantingSurface: options.plantingSurface, rootsOnPlanter: options.rootsOnPlanter,
       audio: options.audio ?? decorationAudio(category, pattern),
     })
