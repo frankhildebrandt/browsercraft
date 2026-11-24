@@ -8,13 +8,6 @@ export const bracerDesigns = {
       ['ridge', .14, -.15, -.77, .27, .66], ['disc', .38, .03, .20, .22, .76, 'trim'],
     ], engraving: [[0, .13, .48, .14], .70],
   },
-  buckleCuff: {
-    lining: [1, .80, 1.07],
-    plates: [
-      ['slab', 0, .03, 1.03, .77, .74], ['hex', .16, .05, .49, .56, .98, 'trim'],
-      ['slab', .16, .05, .27, .34, 1.03],
-    ], engraving: [[-.235, .05, .28, .42], .74],
-  },
   roundBracer: {
     wraps: true,
     plates: [

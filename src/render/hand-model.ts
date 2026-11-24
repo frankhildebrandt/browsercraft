@@ -6,10 +6,8 @@ import { bodyGearPiece } from '../characters/body-gear-catalog'
 import { dyes, folk, skinColors } from '../characters/catalog'
 import { emptyGear } from '../characters/wardrobe'
 import { gearPart, handSurface } from './characters/gear-mesh'
-import { handMeshes } from './characters/hand-mesh-data'
-import { armSwatches } from './characters/hand-surfaces'
 import { PixelMesh, shade } from './characters/pixel-mesh'
-import { wearBaseCloth } from './characters/wardrobe-cloth'
+import { wearViewSleeve } from './characters/tailored-sleeve'
 
 const colors = {
   runa: [0xb77f5c, 0x318476, 0x6bc5a9],
@@ -43,9 +41,7 @@ export class HandModel {
     if (avatar !== this.avatar) {
       const forearm = new PixelMesh()
       const wrist = appearance?.gear.rightWrist ?? emptyGear()
-      forearm.sculpt(handMeshes.forearm, [0, .364, 0], [1, 2.62, 1], armSwatches(skin), 'matte', true)
-      wearBaseCloth(forearm, 'sleeve', [0, .380, 0], [.157, .526, .177], sleeve)
-      if (!wrist.piece) wearBaseCloth(forearm, 'sleeve', [0, .107, 0], [.134, .052, .149], trim)
+      wearViewSleeve(forearm, sleeve, trim, wrist, appearance?.gear.chest)
       gearPart(forearm, 'rightWrist', wrist, [0, .052, 0], [.167, .118, .185], anatomy)
       this.replace(this.forearm, forearm)
     }

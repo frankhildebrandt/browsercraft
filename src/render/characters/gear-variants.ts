@@ -23,8 +23,9 @@ import { isTailoredBack, wearTailoredBack } from './tailored-back'
 import type { TailoredBack } from './tailored-back'
 import { isTailoredWaist, wearTailoredWaist } from './tailored-waist'
 import type { TailoredWaist } from './tailored-waist'
+import { wearBuckleCuff } from './tailored-sleeve'
 
-const designs: Record<Exclude<BodyGearVariant, TailoredChest | TailoredLeg | TailoredBack | TailoredWaist | 'gripGlove' | 'scaleCuff'>, GearDesign> = {
+const designs: Record<Exclude<BodyGearVariant, TailoredChest | TailoredLeg | TailoredBack | TailoredWaist | 'gripGlove' | 'scaleCuff' | 'buckleCuff'>, GearDesign> = {
   ...chestDesigns, ...gloveDesigns, ...bootDesigns, ...bracerDesigns, ...beltDesigns, ...legDesigns, ...backDesigns,
 }
 
@@ -58,6 +59,10 @@ export function wearGearVariant(mesh: PixelMesh, category: BodyGearCategory, gea
   if (item.id === 'scaleCuff') {
     const leather = new ArmorFit(mesh, gear, position, dimensions, { mirror, facing, finish: 'matte' })
     wearLayeredBracer(leather, fit)
+    return true
+  }
+  if (item.id === 'buckleCuff') {
+    wearBuckleCuff(fit)
     return true
   }
   const { lining, plates, engraving, wraps } = designs[item.id]
