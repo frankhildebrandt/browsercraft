@@ -17,11 +17,40 @@ interface Surface {
   normals: number[]
   colors: number[]
 }
+export interface MeshTemplate {
+  points: readonly number[]
+  triangles: readonly number[]
+}
 const surface = (): Surface => ({ positions: [], normals: [], colors: [] })
 
 /** Collect joint geometry into at most one draw call per material finish. */
 export class PixelMesh {
   private readonly surfaces = { matte: surface(), metal: surface() }
+
+  /** Fit a Blender mesh to a joint and shade its faces with the chosen dye colors. */
+  sculpt(template: MeshTemplate, [x, y, z]: Vec3, [w, h, d]: Vec3, swatches: readonly PixelColor[], finish: Finish = 'matte') {
+    const { positions, normals, colors } = this.surfaces[finish]
+    const { points, triangles } = template
+    const palette = swatches.map(color => new Color(color))
+    const vertices = []
+    for (let i = 0; i < points.length; i += 3) {
+      vertices.push(new Vector3(x + w * points[i], y + h * points[i + 1], z + d * points[i + 2]))
+    }
+    const mirrored = w * h * d < 0
+    const normal = new Vector3(), edge = new Vector3()
+    for (let i = 0; i < triangles.length; i += 4) {
+      const a = vertices[triangles[i]]
+      const b = vertices[triangles[i + (mirrored ? 2 : 1)]]
+      const c = vertices[triangles[i + (mirrored ? 1 : 2)]]
+      const { r, g, b: blue } = palette[triangles[i + 3]]
+      normal.subVectors(b, a).cross(edge.subVectors(c, a)).normalize()
+      positions.push(a.x, a.y, a.z, b.x, b.y, b.z, c.x, c.y, c.z)
+      for (let vertex = 0; vertex < 3; vertex++) {
+        normals.push(normal.x, normal.y, normal.z)
+        colors.push(r, g, blue)
+      }
+    }
+  }
 
   box(x: number, y: number, z: number, w: number, h: number, d: number, hex: PixelColor, finish: Finish = 'matte') {
     const { positions, normals, colors } = this.surfaces[finish]

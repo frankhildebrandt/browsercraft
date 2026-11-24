@@ -3,6 +3,7 @@ import type { ArmorFit } from './armor-fit'
 import { folkShoulder } from './folk-armor'
 import type { ArmorStyle } from './folk-plate'
 import { shade } from './pixel-mesh'
+import { wardrobeMeshes } from './wardrobe-mesh-data'
 
 export function shoulderLamellar(fit: ArmorFit, style: ArmorStyle) {
   folkShoulder(fit, style)
@@ -14,18 +15,9 @@ export function shoulderLamellar(fit: ArmorFit, style: ArmorStyle) {
 }
 
 export function shoulderScales(fit: ArmorFit, style: ArmorStyle) {
-  fit.plate(plateShape.wing, [.37, .13, 1.51, .78], [-.53, .33, .64], fit.primary, .85)
-  for (const [row, y] of [-.44, -.16, .14].entries()) {
-    for (const [column, x] of [-.01, .33, .64].entries()) {
-      const face = .70 + row * .082 - column * .043
-      const color = shade(fit.primary, .71 + row * .15 + column * .027)
-      fit.plate(plateShape[style.insignia], [x + row * .039, y + column * .066, .50, .49],
-        [-.46 + row * .08, face - .12, face], color, .78)
-    }
-  }
-  fit.inlay([.38, .205, .205, .19], .821)
-  fit.rivet(.367, -.163, .749, .14)
-  fit.plate(plateShape.wing, [.60, .369, 1.04, .127], [-.32, .47, .87], fit.trim, .83)
+  fit.sculpt(wardrobeMeshes.pauldron, [shade(fit.primary, .51), fit.primary, fit.secondary, shade(fit.primary, 1.27)])
+  fit.plate(plateShape[style.insignia], [.15, .449, .26, .29], [.58, .73, .82], fit.trim, .88)
+  fit.inlay([.15, .449, .14, .15], .82)
 }
 
 export function shoulderBraces(fit: ArmorFit, style: ArmorStyle) {

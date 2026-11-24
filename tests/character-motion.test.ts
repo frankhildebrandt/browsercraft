@@ -51,6 +51,63 @@ test('all 32 movement profiles produce distinct, finite clips for all eight move
   for (const [motion, profiles] of shapes) expect(profiles.size, motion).toBe(32)
 })
 
+test('walking leads with the stepping hip and rotates the shoulders in opposition', () => {
+  const avatar = defaultAppearance()
+  const model = characterModel(avatar)
+  const mixer = new AnimationMixer(model)
+  const walk = characterMotionClip(avatar, 'Walk')
+  mixer.clipAction(walk).play()
+  const forward = (name: string) => model.getObjectByName(name)!.getWorldPosition(new Vector3()).z
+  const leftLead = (name: string) => forward(`${name}_left`) - forward(`${name}_right`)
+
+  mixer.update(0)
+  expect(leftLead('Bein')).toBeGreaterThan(.005)
+  expect(leftLead('Arm')).toBeLessThan(-.005)
+  mixer.update(walk.duration / 2)
+  expect(leftLead('Bein')).toBeLessThan(-.005)
+  expect(leftLead('Arm')).toBeGreaterThan(.005)
+  disposeCharacter(model)
+})
+
+test('walking transfers weight onto the planted leg and rises out of double support', () => {
+  const avatar = defaultAppearance()
+  const model = characterModel(avatar)
+  const mixer = new AnimationMixer(model)
+  const walk = characterMotionClip(avatar, 'Walk')
+  mixer.clipAction(walk).play()
+  const hip = (side: string) => model.getObjectByName(`Bein_${side}`)!.getWorldPosition(new Vector3())
+  const pelvis = () => hip('left').add(hip('right')).multiplyScalar(.5)
+
+  mixer.update(0)
+  const heelStrike = pelvis()
+  mixer.update(walk.duration / 4)
+  const leftSupport = pelvis()
+  expect(leftSupport.x).toBeLessThan(heelStrike.x - .01)
+  expect(leftSupport.y).toBeGreaterThan(heelStrike.y + .02)
+  mixer.update(walk.duration / 2)
+  const rightSupport = pelvis()
+  expect(rightSupport.x).toBeGreaterThan(heelStrike.x + .01)
+  expect(rightSupport.y).toBeGreaterThan(heelStrike.y + .02)
+  disposeCharacter(model)
+})
+
+test('idle breathing moves the chest relative to the pelvis', () => {
+  const avatar = defaultAppearance()
+  const model = characterModel(avatar)
+  const mixer = new AnimationMixer(model)
+  const idle = characterMotionClip(avatar, 'Idle')
+  mixer.clipAction(idle).play()
+  const shoulder = (side: string) => model.getObjectByName(`Arm_${side}`)!.getWorldPosition(new Vector3())
+  const torso = model.getObjectByName('Koerper')!
+  const chestDepth = () => torso.worldToLocal(shoulder('left').add(shoulder('right')).multiplyScalar(.5)).z
+
+  mixer.update(idle.duration / 4)
+  const inhale = chestDepth()
+  mixer.update(idle.duration / 2)
+  expect(inhale - chestDepth()).toBeGreaterThan(.012)
+  disposeCharacter(model)
+})
+
 test('reef swimming uses synchronous arm strokes and the generic stroke alternates arms', () => {
   const avatar = defaultAppearance()
   function arms(folkIndex: number) {

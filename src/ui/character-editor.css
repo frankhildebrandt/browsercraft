@@ -32,6 +32,10 @@
 .character-tabs button { flex: 1; }
 .character-panel button[aria-pressed="true"] { color: #ffe3a0; border-color: #c7ad70; background-color: #3e5342; }
 .character-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .65rem; }
+#character-base-clothing { margin: 0; padding: .48rem .65rem .65rem; min-width: 0; border: 1px solid var(--pixel-edge); }
+#character-base-clothing legend { padding-inline: .25rem; color: var(--mint); font-size: .83rem; font-weight: 650; }
+#character-base-clothing .character-base-clothing-toggle { display: flex; align-items: center; gap: .45rem; margin-top: .55rem; }
+#character-base-clothing-preview { margin: 0; }
 .character-panel label { display: grid; gap: .26rem; min-width: 0; font-size: .85rem; font-weight: 700; color: #e1e7d4; }
 .character-field-control { display: flex; align-items: center; min-width: 0; position: relative; }
 .character-field-control select { min-width: 0; }

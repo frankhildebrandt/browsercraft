@@ -1,5 +1,6 @@
 import { Box3, Group, Mesh } from 'three'
 import type { Appearance } from '../../characters/appearance'
+import { baseClothingColors } from '../../characters/base-clothing'
 import { bodyGearVariant } from '../../characters/body-gear-catalog'
 import { folk, skinColors } from '../../characters/catalog'
 import type { FolkId } from '../../characters/catalog'
@@ -9,10 +10,10 @@ import type { CharacterBuild } from './character-build'
 import { backGear, gearPart, headGear, sleeveGear } from './gear-mesh'
 import { characterHead } from './head'
 import { PixelMesh, shade } from './pixel-mesh'
-import { hipsHeight, upperLegLength } from './rig-dimensions'
+import { chestPivotHeight, hipsHeight, upperLegLength } from './rig-dimensions'
+import { wearBaseCloth } from './wardrobe-cloth'
 
-const underclothes = 0x4b4547
-const underpants = 0x3c3946
+type BodyColors = ReturnType<typeof baseClothingColors> & { skin: number }
 
 function joint(parent: Group, name: string, x = 0, y = 0, z = 0) {
   const group = new Group()
@@ -22,35 +23,49 @@ function joint(parent: Group, name: string, x = 0, y = 0, z = 0) {
   return group
 }
 
-function bodyParts(body: Group, { gear }: Appearance, build: CharacterBuild, skin: number, anatomy: FolkId) {
+function bodyParts(body: Group, upperBody: Group, { gear }: Appearance, build: CharacterBuild, colors: BodyColors, anatomy: FolkId) {
   const { shoulders, chestDepth, waistDepth, hips, neck } = build
   const { chest, waist, back } = gear
+  const { skin, shirt, trousers } = colors
   const torso = new PixelMesh()
-  const shirt = chest.piece ? skin : underclothes
-  torso.box(0, 1.265, -.004, shoulders * .97, .093, chestDepth * .83, shirt)
-  torso.box(0, 1.164, .007, build.chest * .95, .144, chestDepth, shirt)
-  torso.box(0, 1.044, -.004, (build.chest + build.waist) * .47, .117, chestDepth * .92, shade(shirt, .93))
-  torso.box(0, .946, 0, build.waist, .097, waistDepth, shirt)
-  torso.box(0, .876, .007, hips, .117, waistDepth * 1.14, underpants)
+  if (chest.piece) {
+    torso.box(0, 1.265, -.004, shoulders * .97, .093, chestDepth * .83, skin)
+    torso.box(0, 1.164, .007, build.chest * .95, .144, chestDepth, skin)
+    torso.box(0, 1.044, -.004, (build.chest + build.waist) * .47, .117, chestDepth * .92, shade(skin, .93))
+    torso.box(0, .946, 0, build.waist, .097, waistDepth, skin)
+  } else {
+    wearBaseCloth(torso, 'tunic', [0, 1.111, .006], [Math.max(build.chest, shoulders * .98), .413, chestDepth], shirt)
+  }
   torso.box(0, 1.351, 0, neck, .143, chestDepth * .59, skin)
   gearPart(torso, 'chest', chest, [0, 1.116, .008], [build.chest, .394, chestDepth + .022], anatomy)
-  gearPart(torso, 'waist', waist, [0, .935, .007], [build.waist + .027, .094, waistDepth * 1.11], anatomy)
   backGear(torso, back, build.chest, chestDepth, anatomy)
-  body.add(torso.mesh())
+  const torsoMesh = torso.mesh()
+  torsoMesh.position.y = -chestPivotHeight
+  upperBody.add(torsoMesh)
+
+  const pelvis = new PixelMesh()
+  wearBaseCloth(pelvis, 'hips', [0, .876, .007], [hips, .117, waistDepth * 1.14], trousers)
+  gearPart(pelvis, 'waist', waist, [0, .935, .007], [build.waist + .027, .094, waistDepth * 1.11], anatomy)
+  body.add(pelvis.mesh())
 }
 
-function armParts(body: Group, appearance: Appearance, side: number, label: string, shoulder: number, size: number, skin: number, anatomy: FolkId) {
+function armParts(body: Group, appearance: Appearance, side: number, label: string, shoulder: number, size: number, { skin, shirt }: BodyColors, anatomy: FolkId) {
   const { gear } = appearance
   const shoulderSlot = pairedSlot('shoulders', side)
   const wristSlot = pairedSlot('wrists', side)
   const handSlot = pairedSlot('hands', side)
-  const arm = joint(body, `Arm_${label}`, side * shoulder, 1.278)
+  const arm = joint(body, `Arm_${label}`, side * shoulder, 1.278 - chestPivotHeight)
   const forearm = joint(arm, `Unterarm_${label}`, 0, -.23)
   arm.rotation.z = side * .085
   const upper = new PixelMesh()
   const lower = new PixelMesh()
-  upper.box(0, -.105, 0, .149 * size, .243, .169 * size, skin)
-  sleeveGear(upper, gear.chest, size)
+  if (gear.chest.piece) {
+    upper.box(0, -.105, 0, .149 * size, .243, .169 * size, skin)
+    sleeveGear(upper, gear.chest, size)
+  } else {
+    upper.box(0, -.181, 0, .147 * size, .092, .165 * size, skin)
+    wearBaseCloth(upper, 'sleeve', [0, -.062, 0], [.173 * size, .177, .189 * size], shirt)
+  }
   gearPart(upper, shoulderSlot, gear[shoulderSlot], [side * .028, -.004, 0], [.222 * size, .162, .238 * size], anatomy)
   lower.box(0, -.067, 0, .145 * size, .144, .168 * size, shade(skin, .91))
   lower.box(0, -.174, .008, .138 * size, .121, .165 * size, skin)
@@ -60,14 +75,14 @@ function armParts(body: Group, appearance: Appearance, side: number, label: stri
   forearm.add(lower.mesh())
 }
 
-function legParts(body: Group, { gear }: Appearance, side: number, label: string, hips: number, size: number, skin: number, anatomy: FolkId) {
+function legParts(body: Group, { gear }: Appearance, side: number, label: string, hips: number, size: number, { skin, trousers }: BodyColors, anatomy: FolkId) {
   const leg = joint(body, `Bein_${label}`, side * hips * .254, hipsHeight)
   const shin = joint(leg, `Stiefel_${label}`, 0, -upperLegLength)
   const thigh = new PixelMesh(), foot = new PixelMesh()
   const legSlot = pairedSlot('legs', side), footSlot = pairedSlot('feet', side)
   const legGear = gear[legSlot], footGear = gear[footSlot]
   const sandal = footGear.piece === 6 || bodyGearVariant('feet', footGear.piece)?.id === 'strapSandal'
-  thigh.box(0, -.169, 0, .212 * size, .416, .211 * size, underpants)
+  wearBaseCloth(thigh, 'trousers', [0, -.169, 0], [.212 * size, .416, .211 * size], trousers)
   gearPart(thigh, legSlot, legGear, [0, legGear.piece === 6 ? -.132 : -.165, .003],
     [.222 * size, legGear.piece === 6 ? .288 : .386, .24 * size], anatomy)
   foot.box(0, -.129, 0, .177 * size, .276, .178 * size, skin)
@@ -86,17 +101,18 @@ export function characterModel(appearance: Appearance) {
   const { features: f, gear } = appearance
   const origin = folk[f.folk]
   const build = characterBuild(f)
-  const skin = skinColors[f.skin][1]
+  const colors = { ...baseClothingColors(appearance), skin: skinColors[f.skin][1] }
   const root = new Group()
   root.scale.setScalar(build.scale)
   const body = joint(root, 'Koerper')
+  const upperBody = joint(body, 'Oberkoerper', 0, chestPivotHeight)
   const head = characterHead(appearance)
   headGear(head, gear.head)
-  joint(body, 'Kopf', 0, 1.392).add(head.mesh.mesh())
-  bodyParts(body, appearance, build, skin, origin.anatomy)
+  joint(upperBody, 'Kopf', 0, 1.392 - chestPivotHeight).add(head.mesh.mesh())
+  bodyParts(body, upperBody, appearance, build, colors, origin.anatomy)
   for (const [side, label] of [[-1, 'left'], [1, 'right']] as const) {
-    armParts(body, appearance, side, label, build.shoulders / 2 + .065 * build.arm, build.arm, skin, origin.anatomy)
-    legParts(body, appearance, side, label, build.hips, build.leg, skin, origin.anatomy)
+    armParts(upperBody, appearance, side, label, build.shoulders / 2 + .065 * build.arm, build.arm, colors, origin.anatomy)
+    legParts(body, appearance, side, label, build.hips, build.leg, colors, origin.anatomy)
   }
   return root
 }

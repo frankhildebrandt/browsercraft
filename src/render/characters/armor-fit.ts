@@ -2,7 +2,7 @@ import { dyes } from '../../characters/catalog'
 import type { Gear } from '../../characters/wardrobe'
 import type { Vec3 } from '../../world/grid'
 import { pixelPattern } from './gear-pattern'
-import type { Finish, PixelColor, PixelMesh } from './pixel-mesh'
+import type { Finish, MeshTemplate, PixelColor, PixelMesh } from './pixel-mesh'
 
 type Outline = readonly (readonly [x: number, y: number])[]
 export type ArmorFace = readonly [x: number, y: number, width: number, height: number]
@@ -67,6 +67,11 @@ export class ArmorFit {
   box(x: number, y: number, z: number, w: number, h: number, d: number, color: PixelColor, metal = true) {
     const [sx, sy, sz] = this.size
     this.mesh.box(...this.point(x, y, z), sx * w, sy * h, sz * d, color, metal ? this.finish : 'matte')
+  }
+
+  sculpt(template: MeshTemplate, swatches: readonly PixelColor[]) {
+    const [w, h, d] = this.size
+    this.mesh.sculpt(template, this.origin, [w * this.side, h, d * this.facing], swatches, this.finish)
   }
 
   inlay([x, y, w, h]: ArmorFace, z: number) {

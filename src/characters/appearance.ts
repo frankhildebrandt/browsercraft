@@ -1,3 +1,5 @@
+import { baseClothingOptions } from './base-clothing'
+import type { BaseClothing } from './base-clothing'
 import { dyes, features, folk } from './catalog'
 import type { Feature } from './catalog'
 import { expressions } from './expressions'
@@ -8,19 +10,22 @@ export const AVATARS = [
   { id: 'runa', name: 'Runa' }, { id: 'taro', name: 'Taro' }, { id: 'mira', name: 'Mira' },
 ] as const
 export type ClassicAvatar = typeof AVATARS[number]['id']
-export type CustomAvatar = `ww${1 | 2 | 3}-${string}`
+export type CustomAvatar = `ww${1 | 2 | 3 | 4}-${string}`
 export type Avatar = ClassicAvatar | CustomAvatar
 
 export interface Appearance {
   features: Record<Feature, number>
   gear: Record<GearSlot, Gear>
+  baseClothing: BaseClothing
 }
 
 export const featureKeys = Object.keys(features) as Feature[]
-const prefix = 'ww3-'
-const digitFormat = /^ww[123]-[0-9a-f]+$/u
-const codeLength = (slots: readonly GearSlot[]) => prefix.length + (featureKeys.length + slots.length * gearFields.length) * 2
-export const characterCodeLength = codeLength(gearSlots)
+const prefixLength = 4
+const clothingBytes = 2
+const digitFormat = /^ww[1-4]-[0-9a-f]+$/u
+const codeLength = (slots: readonly GearSlot[], extraBytes = 0) =>
+  prefixLength + (featureKeys.length + slots.length * gearFields.length + extraBytes) * 2
+export const characterCodeLength = codeLength(gearSlots, clothingBytes)
 export const dyeCombinations = BigInt(dyes.length) ** BigInt(gearSlots.length * 3)
 
 function loadout(piece: number, primary: number, secondary: number, trim: number) {
@@ -38,7 +43,7 @@ export function defaultAppearance(avatar: ClassicAvatar = 'runa'): Appearance {
   for (const slot of ['head', 'leftShoulder', 'rightShoulder', 'leftHand', 'rightHand'] as const) gear[slot] = emptyGear()
   if (avatar === 'taro') Object.assign(base, { presentation: 0, hair: 3, iris: 1, eyes: 3, mouth: 4 })
   if (avatar === 'mira') Object.assign(base, { hair: 5, skin: 1, beardColor: 4, hairColor: 4, mouth: 1 })
-  return { features: base, gear }
+  return { features: base, gear, baseClothing: { shirt: 0, trousers: 0 } }
 }
 
 export function isClassicAvatar(value: unknown): value is ClassicAvatar {
@@ -52,6 +57,9 @@ export function encodeAppearance(appearance: Appearance): CustomAvatar {
     const gear = appearance.gear[slot]
     bytes.push(...gearFields.map(key => gear.piece ? gear[key] : 0))
   }
+  const { shirt, trousers } = appearance.baseClothing
+  const prefix = shirt || trousers ? 'ww4-' : 'ww3-'
+  if (prefix === 'ww4-') bytes.push(shirt, trousers)
   return `${prefix}${bytes.map(value => value.toString(16).padStart(2, '0')).join('')}`
 }
 
@@ -67,8 +75,8 @@ export function decodeAppearance(value: unknown): Appearance | undefined {
   if (typeof value !== 'string') return
   const version = Number(value[2])
   const slots = version === 1 ? ww1Slots : version === 2 ? ww2Slots : gearSlots
-  if (value.length !== codeLength(slots) || !digitFormat.test(value)) return
-  const read = (index: number) => Number.parseInt(value.slice(prefix.length + index * 2, prefix.length + index * 2 + 2), 16)
+  if (value.length !== codeLength(slots, version === 4 ? clothingBytes : 0) || !digitFormat.test(value)) return
+  const read = (index: number) => Number.parseInt(value.slice(prefixLength + index * 2, prefixLength + index * 2 + 2), 16)
   const entries = featureKeys.map((key, index) => [key, read(index)] as const)
   if (entries.some(([key, option]) => option >= features[key].length)) return
   const gear = {} as Appearance['gear']
@@ -81,7 +89,11 @@ export function decodeAppearance(value: unknown): Appearance | undefined {
     gear[slot] = { piece, pattern, primary, secondary, trim }
   }
   if (version < 3) expandGearPairs(gear)
-  return { features: Object.fromEntries(entries) as Appearance['features'], gear }
+  const clothingOffset = featureKeys.length + slots.length * gearFields.length
+  const shirt = version === 4 ? read(clothingOffset) : 0
+  const trousers = version === 4 ? read(clothingOffset + 1) : 0
+  if (shirt >= baseClothingOptions.shirt.length || trousers >= baseClothingOptions.trousers.length) return
+  return { features: Object.fromEntries(entries) as Appearance['features'], gear, baseClothing: { shirt, trousers } }
 }
 
 export function validAvatar(value: unknown): value is Avatar {
@@ -118,5 +130,6 @@ export function randomAppearance(random: () => number = Math.random): Appearance
       piece, pattern: pick(patterns.length, random), primary: outfitDye(0), secondary: outfitDye(1), trim: outfitDye(2),
     } : emptyGear()
   }
+  appearance.baseClothing = { shirt: outfitDye(1) + 1, trousers: outfitDye(0) + 1 }
   return appearance
 }

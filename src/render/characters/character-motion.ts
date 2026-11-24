@@ -62,7 +62,9 @@ function bakeClip(motion: CharacterMotion, profile: MotionProfile) {
   const pelvis = new Vector3(0, hipsHeight, 0), offset = new Vector3(), rotated = new Vector3()
   const position = new VectorKeyframeTrack('Koerper.position', times, poses.flatMap(pose =>
     offset.set(...pose.offset).add(pelvis).sub(rotated.copy(pelvis).applyQuaternion(quaternion(pose.torso))).toArray()))
-  const tracks = [position, rotation('Koerper', p => p.torso), rotation('Kopf', p => p.head)]
+  const tracks = [
+    position, rotation('Koerper', p => p.torso), rotation('Oberkoerper', p => p.upperBody), rotation('Kopf', p => p.head),
+  ]
   for (const [index, side] of sideNames.entries()) {
     tracks.push(rotation(`Arm_${side}`, p => p.limbs[index].arm), rotation(`Unterarm_${side}`, p => p.limbs[index].forearm),
       rotation(`Bein_${side}`, p => p.limbs[index].thigh), rotation(`Stiefel_${side}`, p => p.limbs[index].shin))

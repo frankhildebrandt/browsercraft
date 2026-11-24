@@ -42,6 +42,39 @@ test('a biome outfit survives copy and import with all equipped pieces, patterns
   expect(dyeCombinations).toBe(1n << 210n)
 })
 
+test('an undershirt and trousers can be dyed independently and retain their colors in a character code', () => {
+  const appearance = defaultAppearance()
+  expect(appearance.baseClothing).toEqual({ shirt: 0, trousers: 0 })
+  appearance.baseClothing.shirt = 13
+  appearance.baseClothing.trousers = 32
+  equipOutfit(appearance, 'winter')
+  equipFolkArmor(appearance, 'casual')
+  const code = encodeAppearance(appearance)
+  expect(code).toMatch(/^ww4-.*0d20$/)
+  expect(decodeAppearance(code)).toEqual(appearance)
+  expect(decodeAppearance(code.slice(0, -2) + '21')).toBeUndefined()
+})
+
+test('the character model shows both base clothing dyes with outer gear removed', () => {
+  const appearance = defaultAppearance()
+  for (const slot of gearSlots) appearance.gear[slot] = emptyGear()
+  appearance.baseClothing = { shirt: 14, trousers: 19 }
+  const model = characterModel(appearance)
+  const present = new Set<number>()
+  const expected = [new Color(0x882d4d), new Color(0x293c76)]
+  model.traverse(part => {
+    if (!(part instanceof Mesh)) return
+    const colors = part.geometry.getAttribute('color')
+    for (let i = 0; i < colors.count; i++) {
+      expected.forEach(({ r, g, b }, dye) => {
+        if (Math.abs(colors.getX(i) - r) + Math.abs(colors.getY(i) - g) + Math.abs(colors.getZ(i) - b) < .0001) present.add(dye)
+      })
+    }
+  })
+  disposeCharacter(model)
+  expect([...present].sort()).toEqual([0, 1])
+})
+
 test('every island biome recommends an outfit and regional examples equip appropriate materials', () => {
   expect(outfitForBiome('reifgrat')).toBe('winter')
   expect(outfitForBiome('rotbruch')).toBe('forge')
@@ -117,7 +150,7 @@ test('a custom avatar broadcasts to peers and persists for a returning WatchYT a
   const account = 'a'.repeat(64)
   const change = readClientMessage(JSON.stringify({ type: 'appearance', avatar }))
   expect(change).toEqual({ type: 'appearance', avatar })
-  expect(readClientMessage(JSON.stringify({ type: 'appearance', avatar: avatar.replace(/^ww3-../, 'ww3-ff') }))).toBeNull()
+  expect(readClientMessage(JSON.stringify({ type: 'appearance', avatar: avatar.replace(/^(ww4-)../, '$1ff') }))).toBeNull()
   expect(readClientMessage(JSON.stringify({ type: 'join', code, avatar, name: 'Mira' }))).toMatchObject({ avatar })
 
   const room = new Room({ code, seed: 'temperate:Samenfund', generator: GENERATOR_VERSION, time: 78, deltas: [], fires: [] })
@@ -145,7 +178,9 @@ test('the local figure survives reading the browser preference and invalid value
   vi.stubGlobal('localStorage', { getItem: (key: string) => data.get(key), setItem: (key: string, value: string) => data.set(key, value) })
   try {
     expect(readAvatar()).toBe('runa')
-    const avatar = encodeAppearance(defaultAppearance('mira'))
+    const appearance = defaultAppearance('mira')
+    appearance.baseClothing = { shirt: 4, trousers: 0 }
+    const avatar = encodeAppearance(appearance)
     expect(writeAvatar(avatar)).toBe(true)
     expect(readAvatar()).toBe(avatar)
     data.set([...data.keys()][0], 'invalid')
@@ -159,7 +194,7 @@ test('a cuirass projects farther than a tunic and has beveled metal surfaces', (
   const fit = (piece: number) => {
     changePiece(appearance, 'chest', piece, 'forge')
     const model = characterModel(appearance)
-    const torso = model.getObjectByName('Koerper')!.children.find(part => part instanceof Mesh)!
+    const torso = model.getObjectByName('Oberkoerper')!.children.find(part => part instanceof Mesh)!
     torso.geometry.computeBoundingBox()
     const depth = torso.geometry.boundingBox!.max.z
     const normals = torso.geometry.getAttribute('normal')
@@ -181,6 +216,7 @@ test('existing character codes keep their expressions after migrating to the new
     empty + leather.repeat(4)
   const appearance = decodeAppearance(olderCode)!
   expect(appearance.features).toMatchObject({ eyes: 0, mouth: 1 })
+  expect(appearance.baseClothing).toEqual({ shirt: 0, trousers: 0 })
   expect(encodeAppearance(appearance)).toMatch(/^ww3-/)
   expect(decodeAppearance(encodeAppearance(appearance))).toEqual(appearance)
 
