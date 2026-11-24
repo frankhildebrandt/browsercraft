@@ -11,6 +11,7 @@ import { GENERATOR_VERSION, RIFT_GENERATOR_VERSION, chunkOf } from '../src/world
 import type { Vec3 } from '../src/world/grid'
 import { timeForSky } from '../src/world/night-sky'
 import { seedHash } from '../src/world/noise'
+import sunkenCrypt from '../src/world/prefabs/island/definitions/nebelkrone/crypt'
 import suspendedAbbey from '../src/world/prefabs/island/definitions/nebelkrone/suspended-abbey'
 import { IslandPrefab } from '../src/world/prefabs/island/island-prefab'
 import { prefabPalette } from '../src/world/prefabs/island/palette'
@@ -108,8 +109,43 @@ test('the crypt stairs lead to a dry, illuminated chamber carved below grade', (
   expect(arrived[1]).toBeCloseTo(target[1])
   expect(Math.hypot(arrived[0] - target[0], arrived[2] - target[2])).toBeLessThan(.4)
   expect(world.submerged(...target)).toBe(false)
-  expect(world.read(...crypt.world(0, -depth, -crypt.length + 1))).toBe(Block.Chest)
-  expect(world.read(...crypt.world(crypt.width - 2, -depth + 2, -crypt.length + 2))).toBe(Block.Witchglass)
+  const chest = crypt.world(0, -depth, -crypt.length + 1)
+  expect(world.read(...chest)).toBe(Block.Chest)
+  expect(world.chests.read(chest).count(Item.Crystal)).toBeGreaterThan(0)
+  expect(world.read(...crypt.world(2, -depth + 2, -crypt.length + 1))).toBe(Block.Witchglass)
+})
+
+test('crypt seeds vary the burial chambers, access and glazing without changing the main passage', () => {
+  const counts = new Set<number>()
+  const rooms = new Set<string | number | undefined>()
+  const colors = new Set<string | number | undefined>()
+  const conditions = new Set<string | number | undefined>()
+  for (let seed = 0; seed < 36; seed++) {
+    const p = new IslandPrefab(sunkenCrypt, [44, 62, -32], seedHash(`Crypt ${seed}`),
+      prefabPalette('nebelkrone', sunkenCrypt, seed), () => 60, undefined, seed % 4)
+    const depth = Number(p.configuration.get('Treppenabstieg'))
+    const count = Number(p.configuration.get('Räume'))
+    const at = (x: number, y: number, z: number) => p.writtenBlock(p.world(x, y, z))
+    const firstRoom = -p.length + 3
+    counts.add(count)
+    rooms.add(p.configuration.get('Seitenkammern'))
+    colors.add(p.configuration.get('Glasfarbe'))
+    conditions.add(p.configuration.get('Erhaltung'))
+    expect(p.accessPoints).toHaveLength(1)
+    expect(at(0, -depth, firstRoom)).toBe(Block.Air)
+    const doors = [-4, 4].filter(x => at(x, -depth, firstRoom) === Block.Air)
+    expect(doors).toHaveLength(count - 2)
+    for (const x of doors) {
+      expect(at(x, -depth + 1, firstRoom)).toBe(Block.Air)
+      expect(at(Math.sign(x) * 3, -depth, firstRoom)).toBe(Block.Air)
+      expect(architectureStates.get(at(x, -depth + 2, firstRoom + 1)!)?.block.tint).not.toBeUndefined()
+    }
+    expect(p.chests).toHaveLength(count - 1)
+  }
+  expect(counts).toEqual(new Set([2, 3, 4]))
+  expect(rooms.size).toBe(4)
+  expect(colors.size).toBe(3)
+  expect(conditions.size).toBe(2)
 })
 
 test('abbey seeds move the rooms and select different room counts, proportions and preservation', () => {
@@ -147,6 +183,10 @@ test('materials and the shared island clock resolve the new visual presets', () 
   }
   expect(blocks[Block.MistBerryBramble].drop).toBe(Item.MistBerries)
   expect(blocks[Block.Witchglass].light?.reach).toBe(16)
+  expect(recipes.find(recipe => recipe.result.id === Block.CryptLantern)?.station).toBe('bench')
+  expect(blocks[Block.CryptLantern].useReplacement).toBe(Block.LitCryptLantern)
+  expect(blocks[Block.LitCryptLantern].useReplacement).toBe(Block.CryptLantern)
+  expect(blocks[Block.LitCryptLantern].light?.particles?.motion).toBe('mist')
   const world = new IslandWeather(seed, 'nebelkrone')
   const peer = new IslandWeather(seed, 'nebelkrone')
   const frames = Array.from({ length: 190 }, (_, i) => {
