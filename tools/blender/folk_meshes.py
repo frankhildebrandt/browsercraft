@@ -51,17 +51,19 @@ def elf_ear():
     return auricle(outline, (.231, .058), .40)
 
 
-def ox_ear():
+def ox_ear(*, broad=False):
     # Lower, swept to the sides, with a broad oval rather than a tall point.
     outline = [
         (-.20, -.15), (-.09, -.31), (.14, -.422), (.37, -.425), (.60, -.331),
         (.82, -.175), (.94, -.015), (.995, .105), (.929, .177), (.774, .222),
         (.54, .249), (.29, .231), (.086, .152), (-.099, .077), (-.216, -.018),
     ]
-    return auricle(outline, (.32, -.117), .28)
+    if broad:
+        outline = [(x, y - .59 * max(0, x) ** 1.4) for x, y in outline]
+    return auricle(outline, (.32, -.221 if broad else -.117), .31 if broad else .28)
 
 
-def ox_horn():
+def ox_horn(*, broad=False):
     # The keratin grows from a thick base, sweeps laterally, then curls upward and forward.
     sections = [
         ((-.05, -.02, -.09), .238, .41), ((.015, .145, -.068), .248, .46),
@@ -71,6 +73,15 @@ def ox_horn():
         ((.868, 1.018, .269), .036, .076), ((.887, 1.082, .313), .014, .028),
         ((.891, 1.102, .332), .006, .011),
     ]
+    if broad:
+        sections = [
+            ((-.25, .11, -.10), .221, .49), ((-.13, .09, -.065), .237, .53),
+            ((.08, .041, -.008), .237, .49), ((.35, -.05, -.06), .196, .402),
+            ((.58, -.05, -.125), .158, .320), ((.76, .09, -.092), .123, .242),
+            ((.84, .29, -.025), .093, .174), ((.82, .50, .089), .064, .107),
+            ((.72, .68, .214), .037, .061), ((.56, .806, .32), .014, .026),
+            ((.49, .834, .369), .005, .010),
+        ]
     centers = [Vector(point) for point, _, _ in sections]
     rows = []
     for i, (center, (_, spread, depth)) in enumerate(zip(centers, sections, strict=True)):
@@ -84,55 +95,86 @@ def ox_horn():
     return mesh
 
 
-def nostril_distance(u, y):
-    lateral = abs(u) - .545
-    tilt = .155 + .39 * lateral - .075 * (lateral / .18) ** 2
-    return hypot(lateral / .169, (y - tilt) / .092)
-
-
-def ox_muzzle():
-    # Height, width and projection from the lower lip through the bridge.
-    profile = [
-        (-.63, .382, -.031), (-.56, .542, .194), (-.48, .728, .477), (-.407, .858, .684),
-        (-.34, .934, .853), (-.275, .972, .905), (-.216, .992, .966), (-.164, 1, 1.007),
-        (-.116, 1.014, 1.025), (-.065, 1.026, 1.04), (-.018, 1.030, 1.040), (.024, 1.029, 1.038),
-        (.062, 1.028, 1.030), (.092, 1.021, 1.016), (.118, 1.008, 1.004), (.148, .994, .994),
-        (.176, .976, .977), (.204, .949, .956), (.235, .918, .921), (.27, .88, .87),
-        (.318, .810, .767), (.38, .698, .598), (.45, .557, .420), (.535, .440, .276),
-        (.626, .372, .155), (.715, .341, .073), (.81, .313, .022), (.877, .296, -.025),
+def ox_skull(*, broad=False):
+    # Height, half-span, bridge/nose projection and depth at the back of the head.
+    # Each loop continues through the jaw. The nose pad has no separate skin seam.
+    sections = [
+        (-.072, .210, .413, .198), (-.046, .260, .583, .251),
+        (-.014, .293, .696, .293), (.023, .318, .771, .326),
+        (.061, .337, .824, .370), (.094, .350, .854, .404),
+        (.124, .357, .875, .425), (.152, .363, .904, .440),
+        (.182, .368, .929, .454), (.209, .370, .944, .464),
+        (.236, .371, .953, .473), (.263, .371, .952, .482),
+        (.288, .372, .943, .489), (.315, .376, .915, .494),
+        (.350, .382, .880, .500), (.396, .392, .828, .508),
+        (.451, .414, .762, .515), (.510, .436, .693, .524),
+        (.568, .455, .626, .531), (.622, .481, .570, .533),
+        (.675, .480, .526, .532), (.730, .471, .489, .525),
+        (.785, .453, .454, .514), (.845, .416, .411, .495),
+        (.898, .361, .358, .454), (.943, .294, .281, .381),
+        (.977, .205, .170, .265), (.998, .074, .057, .113),
     ]
-    columns = [i / 18 for i in range(-18, 19)]
-    rows = []
-    for y, width, projection in profile:
-        row = []
-        for u in columns:
-            bowl = nostril_distance(u, y)
-            base = projection * (1 - abs(u) ** 2.8) ** 1.16
-            rim = .055 * bell(bowl, 1.01, .32)
-            cavity = -.278 * bell(bowl, .0, .76)
-            upper_lip = .054 * bell(abs(u), .32, .40) * bell(y, -.194, .066)
-            philtrum = -.028 * bell(u, 0, .106) * bell(y, -.132, .085)
-            lower_lip = .044 * bell(u, 0, .63) * bell(y, -.387, .079)
-            jaw_blend = .265 * bell(y, -.427, .218) * abs(u) ** 3.8
-            depth = base + rim + cavity + upper_lip + philtrum + lower_lip - jaw_blend - .027
-            row.append((u * width * .5, y, depth))
-        rows.append(row)
+    eye_x, eye_y = (.331, .639) if broad else (.342, .651)
+    steps = 48
 
-    def swatch(row, column):
-        y = (profile[row][0] + profile[row + 1][0]) / 2
-        u = (columns[column] + columns[column + 1]) / 2
-        bowl = nostril_distance(u, y)
-        pad = hypot(u / .873, (y - .064) / .310)
-        if bowl < .63:
+    def bowl(x_ratio, y):
+        across = x_ratio - .585
+        center_y = .274 + .19 * across - 1.32 * across ** 2
+        return hypot(across / .167, (y - center_y) / .057)
+
+    def tone(x_ratio, y, front):
+        if front <= 0:
+            return 0
+        nostril = bowl(x_ratio, y)
+        pad = hypot(x_ratio / .87, (y - .224) / .124)
+        if nostril < .70:
             return 4
-        if bowl < .92:
+        if nostril < .96:
             return 5
-        if bowl < 1.24 or pad < .91:
+        if nostril < 1.22 or pad < .95:
             return 3
-        return 2 if pad < 1.10 else 1
+        if pad < 1.12:
+            return 2
+        return 1 if y >= .70 and x_ratio < .56 else 0
 
+    def angle(step):
+        theta = -step * 2 * pi / steps
+        return abs(sin(theta)), cos(theta)
+
+    rows, tones = [], []
+    for index, (y, span, projection, back) in enumerate(sections):
+        if broad:
+            span += .034 * bell(y, .73, .22) + .039 * bell(y, .34, .23)
+            projection -= .091 * bell(y, .28, .27)
+            projection += .033 * bell(y, .78, .14)
+            back += .030 * bell(y, .48, .24)
+        loop = []
+        for step in range(steps):
+            s, front = angle(step)
+            x = span * sin(-step * 2 * pi / steps)
+            if front > 0:
+                # Broad alae and a solid bridge. The orbit sits outside the ridge.
+                nasal_round = .76 + .32 * bell(y, .37, .29)
+                z = projection * front ** nasal_round
+                z += .019 * bell(s, .63, .25) * bell(y, .235, .082)
+                z += .030 * bell(bowl(s, y), .98, .29) - .156 * bell(bowl(s, y), 0, .75)
+                z -= .017 * bell(s, 0, .17) * bell(y, .175, .041)
+                z -= .024 * bell(s, 0, .75) * bell(y, .134, .023)
+                z -= .086 * bell(abs(x), eye_x, .104) * bell(y, eye_y, .091)
+                z += .040 * bell(abs(x), eye_x, .133) * bell(y, eye_y + .099, .067)
+                z += (.075 if broad else .046) * bell(s, .87, .20) * bell(y, .377, .150)
+                z -= .043 * bell(s, .825, .15) * bell(y, .487 - .22 * (s - .65), .102)
+            else:
+                z = -back * abs(front) ** .88
+            # The lower mandible rises toward the throat and behind the ear.
+            lift = .124 * max(0, -front) ** .78 * bell(y, -.045, .25)
+            loop.append((x, y + lift, z))
+        rows.append(loop)
+        if index + 1 < len(sections):
+            middle_y = (y + sections[index + 1][0]) * .5
+            tones.append([tone(s, middle_y, front) for s, front in (angle(step + .5) for step in range(steps))])
     mesh = Garment()
-    panel_rows(mesh, rows, swatch)
+    loft(mesh, rows, tones, (0, 0))
     return mesh
 
 
@@ -151,7 +193,7 @@ def ox_lips(show_teeth=False):
         row = []
         for u in columns:
             fade = max(.025, (1 - u * u) ** .74)
-            seam = .032 * u * u - .019 * bell(abs(u), .66, .27)
+            seam = .043 * u * u - .018 * bell(abs(u), .61, .26)
             row.append((u / 2, y * fade + seam, z * fade - abs(u) ** 4 * .052))
         rows.append(row)
     swatches = [3, 3, 6, 2, 0, 4, 0, 6, 3, 3]

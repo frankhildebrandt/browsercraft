@@ -5,6 +5,7 @@ import { eyeExpression, mouthExpression } from './face-expression'
 import { faceProfile, humanFace } from './face-profile'
 import { folkDetails } from './folk-shapes'
 import type { HeadShape } from './folk-shapes'
+import { fittedOxHead, oxProfile } from './ox-profile'
 import { PixelMesh, shade } from './pixel-mesh'
 import { hoodHasSideOpenings, isTailoredHeadwear } from './tailored-headwear'
 import { fitSculptedHair, isSculptedHair } from './tailored-hair'
@@ -109,21 +110,27 @@ export function characterHead(appearance: Appearance): HeadShape {
   const width = w * profile.width, height = h * profile.height, depth = d * profile.depth
   const anatomy = folk[f.folk].anatomy
   const human = anatomy === 'human' ? humanFace(f.head) : undefined
+  const ox = anatomy === 'ox' ? oxProfile(f.head) : undefined
   const jawRatio = jaw * profile.jaw * (anatomy === 'dwarf' ? 1.07 : 1)
   const jawWidth = width * jawRatio
   const feminine = f.presentation === 1
   const mesh = new PixelMesh()
   const skin = skinColors[f.skin][1]
   const crownRatio = crown * profile.crown
-  const { template, surface } = fittedSkull([width, height, depth],
+  const traits = [.78, 1, 1.23][f.traits]
+  const oxHead = ox && fittedOxHead([width, height, depth], ox, f.nose, traits)
+  const { template, surface } = oxHead ?? fittedSkull([width, height, depth],
     { chin: profile.chin, jaw: jawRatio, cheek: profile.cheeks, crown: crownRatio },
     human ? portraitMeshes[human.mesh] : portraitMeshes.skull)
   const cut = headwearCatalog[appearance.gear.head.piece - 1]?.kind
   const fitted = isTailoredHeadwear(cut)
   const coverEars = fitted && (cut !== 'storm' || !hoodHasSideOpenings(anatomy))
   const head: HeadShape = { mesh, width, height, depth, jawWidth, feminine, skin, hair: hairColors[f.hairColor][1], paint: dyes[f.paint][1],
-    anatomy, coverEars, human, hairStyle: f.hair, traits: [.78, 1, 1.23][f.traits], surface }
-  mesh.sculpt(template, [0, 0, 0], [1, 1, 1], portraitSkin(skin), 'matte', true)
+    anatomy, coverEars, human, ox, hairStyle: f.hair, traits, surface, muzzle: oxHead?.muzzle }
+  const noseSkin = shade(skin, .49).lerp(shade(0x51443e, .79), .21)
+  const colors = ox ? [skin, shade(skin, 1.055), shade(skin, .87), noseSkin, shade(skin, .22), shade(noseSkin, .64)]
+    : portraitSkin(skin)
+  mesh.sculpt(template, [0, 0, 0], [1, 1, 1], colors, 'matte', true, !!ox)
   if (isSculptedHair(f.hair)) head.hairMesh = fitSculptedHair(head, cut, crownRatio, profile.cheeks)
   else if (anatomy !== 'spore' && !fitted) hairShape(head, f.hair, crownRatio)
   folkDetails(head, f.nose)

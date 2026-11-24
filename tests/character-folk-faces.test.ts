@@ -32,12 +32,31 @@ test.each([[2, 1], [3, 0]])('elf head %i has a high tapered ear with a curved sh
   head.eyeMesh?.geometry.dispose()
 })
 
+test('ox profiles model the nose bridge and pad in one surface, with a longer narrow face', () => {
+  const broad = characterHead(appearanceFor(5, 3, 0))
+  const narrow = characterHead(appearanceFor(5, 2, 0))
+  const slope = (head: typeof broad, from: number, to: number) =>
+    (head.surface.frontAt(0, from * head.height) - head.surface.frontAt(0, to * head.height)) / head.depth
+  for (const head of [broad, narrow]) {
+    expect(head.surface.frontAt(0, head.height * .24)).toBeCloseTo(
+      head.muzzle!.surface.frontAt(0, head.height * .24), 4,
+    )
+    expect(slope(head, .42, .64)).toBeGreaterThan(.12)
+    expect(slope(head, .26, .42)).toBeGreaterThan(.09)
+    const eye = head.eyeMesh!.geometry.attributes.position
+    const right = Array.from({ length: eye.count }, (_, i) => eye.getX(i)).filter(x => x > 0)
+    expect((Math.min(...right) + Math.max(...right)) * .5).toBeGreaterThan(head.width * .28)
+    head.eyeMesh!.geometry.dispose()
+  }
+  expect(slope(narrow, .26, .64)).toBeGreaterThan(slope(broad, .26, .64) + .07)
+})
+
 test.each([[3, 0], [2, 1]])('ox head %i fits recessed nostrils, expression and closed visor', (form, presentation) => {
   const appearance = appearanceFor(5, form, presentation)
   Object.assign(appearance.features, { nose: 2, mouth: 1 })
   const head = characterHead(appearance)
   const muzzle = head.muzzle!
-  const trough = (sign: number) => Math.max(...[.245, .265, .285, .305].flatMap(u => [.30, .32, .34].map(v => {
+  const trough = (sign: number) => Math.max(...[.245, .265, .285, .305, .325].flatMap(u => [.253, .272, .293].map(v => {
     const x = sign * muzzle.width * u, y = head.height * v
     const rim = Math.min(muzzle.surface.frontAt(x, y - head.height * .053),
       muzzle.surface.frontAt(x, y + head.height * .053))
@@ -48,17 +67,25 @@ test.each([[3, 0], [2, 1]])('ox head %i fits recessed nostrils, expression and c
   expect(Math.abs(trough(1) - trough(-1))).toBeLessThan(.005)
 
   const surface = head.mesh.mesh()
-  const fitted = (kind: 'visor' | 'visorOpen') => {
+  const fitted = (kind: 'storm' | 'visor' | 'visorOpen') => {
     const mesh = new PixelMesh()
     headGear({ ...head, mesh }, { ...appearance.gear.head, piece: headwearPiece(kind) })
     return mesh.mesh()
   }
   const front = (mesh: Mesh, x: number, y: number) =>
     new Raycaster(new Vector3(x, y, 1), new Vector3(0, 0, -1)).intersectObject(mesh)[0]?.point.z ?? -1
-  const closed = fitted('visor'), open = fitted('visorOpen')
+  const closed = fitted('visor'), open = fitted('visorOpen'), hood = fitted('storm')
   for (const sign of [-1, 1]) {
-    const x = sign * head.width * .218, y = head.height * .575
+    const x = sign * head.width * head.ox!.eyeX, y = head.height * head.ox!.eyeY
     expect(front(head.eyeMesh!, x, y)).toBeGreaterThan(front(surface, x, y))
+  }
+  const x = head.width * head.ox!.eyeX, y = head.height * head.ox!.eyeY
+  const iris = new Vector3(x, y, front(head.eyeMesh!, x, y))
+  const toward = new Vector3(-1, 0, -1).normalize()
+  const ray = new Raycaster(iris.addScaledVector(toward, -1), toward)
+  for (const [name, gear] of [['raised visor', open], ['storm hood', hood]] as const) {
+    const hit = ray.intersectObjects([head.eyeMesh!, gear])[0]
+    expect(hit?.object === head.eyeMesh, `${name} at ${hit?.faceIndex} ${hit?.point.toArray()}`).toBe(true)
   }
   for (const u of [0, -.31, .31]) {
     const x = muzzle.width * u
@@ -67,5 +94,5 @@ test.each([[3, 0], [2, 1]])('ox head %i fits recessed nostrils, expression and c
     expect(front(open, x, muzzle.y)).toBeLessThan(z)
   }
   expect(decodeAppearance(encodeAppearance(appearance))).toEqual(appearance)
-  for (const mesh of [surface, open, closed, head.eyeMesh!]) mesh.geometry.dispose()
+  for (const mesh of [surface, open, closed, hood, head.eyeMesh!]) mesh.geometry.dispose()
 })

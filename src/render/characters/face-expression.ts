@@ -31,26 +31,27 @@ const lids = [[-.5, 0], [-.29, -.47], [.25, -.44], [.5, .02], [.27, .48], [-.28,
 
 /** Follow the sculpted eye sockets and keep each expression readable in the world. */
 export function eyeExpression(head: HeadShape, f: Features) {
-  const { anatomy, width: w, height: h, hair, skin, feminine, human } = head
+  const { anatomy, width: w, height: h, hair, skin, feminine, human, ox } = head
   const eye = eyeShapes[f.eyes]
   const bone = anatomy === 'bone'
   const relief = bone ? .007 : .0025
-  const eyeW = w * eye.width * (feminine ? 1.07 : .98)
+  const eyeW = w * eye.width * (feminine ? 1.07 : .98) * (ox ? .86 : 1)
   const iris = eyeColors[f.iris][1]
   const brow = browColor(hair, skin)
+  if (ox) brow.lerp(shade(skin, .70), .57)
   const shadow = shade(skin, bone ? .23 : .63)
-  const white = bone ? shade(skin, .18) : eye.shadow >= 2 ? 0xc6b7a6 : 0xddd3c3
+  const white = bone ? shade(skin, .18) : ox ? 0xbba78d : eye.shadow >= 2 ? 0xc6b7a6 : 0xddd3c3
   const colors = [white, shade(white, .81), shade(iris, .59), iris, shade(iris, 1.22),
     bone ? shade(iris, 1.73) : 0x242233, 0xf3e2c7, skin, shade(skin, eye.shadow ? .87 : .94),
     shade(skin, bone ? .43 : .71).lerp(brow, .17), shade(skin, 1.01)]
   const sockets: EyeSocket[] = []
   for (const side of [-1, 1]) {
-    const x = side * w * (human?.eyeX ?? .218)
-    const y = h * ((human?.eyeY ?? .575) + (f.eyes === 6 ? side * .021 : 0))
+    const x = side * w * (human?.eyeX ?? ox?.eyeX ?? .218)
+    const y = h * ((human?.eyeY ?? ox?.eyeY ?? .575) + (f.eyes === 6 ? side * .021 : 0))
     const eyeH = h * eye.height * (feminine ? 1.13 : .93) * (f.eyes === 6 && side === -1 ? .75 : 1)
     const tilt = eye.tilt + (anatomy === 'elf' || anatomy === 'lynx' ? .16 : anatomy === 'ox' ? -.09 : 0)
     sockets.push({ side, x, y, width: eyeW, height: eyeH, tilt })
-    const browY = y + eyeH * .55 + h * (f.brows ? .049 : eye.lift)
+    const browY = y + eyeH * .55 + h * (f.brows ? .049 : eye.lift) * (ox ? .65 : 1)
     eyebrowProfile(head, f.brows || eye.shape, side, x, browY, eyeW * 1.24, brow, relief, f.brows ? 0 : eye.brow * 13)
     if (f.eyes === 5) faceDecal(head, side * w * .064, y + eyeH * .54, w * .043, h * .074, shadow, relief, lids)
   }
@@ -58,7 +59,7 @@ export function eyeExpression(head: HeadShape, f: Features) {
 }
 
 const mouthWidth = [.26, .27, .21, .32, .29, .38, .29, .24]
-const oxMouthWidth = [.76, .78, .64, .82, .77, .84, .77, .70]
+const oxMouthWidth = [.86, .88, .69, .92, .83, .89, .86, .76]
 const mouths = [portraitMeshes.mouth0, portraitMeshes.mouth1, portraitMeshes.mouth2, portraitMeshes.mouth3,
   portraitMeshes.mouth4, portraitMeshes.mouth5, portraitMeshes.mouth6, portraitMeshes.mouth7]
 const oxMouthCurves = [[0, 0, 1], [.14, 0, 1.08], [-.035, 0, .89], [.15, 0, 1.17],

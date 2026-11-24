@@ -28,8 +28,8 @@ def fit_eyes(mesh, geometry, swatches, front_at, fit, closed=False):
         mesh.add(fitted, swatches, scale=(side, 1, 1))
 
 
-def build_explorer_eyes(name, head, skin, front_at, material):
-    fit = FITS[name]
+def build_explorer_eyes(name, head, skin, front_at, material, *, fit=None):
+    fit = FITS[name] if fit is None else fit
     iris, form = rgb(fit[-2]), fit[-1]
     white = rgb('ddd3c3')
     swatches = [white, tint(white, .89), tint(iris, .69), iris, tint(iris, 1.17),
