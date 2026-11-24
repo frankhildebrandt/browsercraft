@@ -411,9 +411,10 @@ export class World {
     return water !== null && this.commitBlockChanges([{ kind: 'edit', cell, block }], { water })
   }
 
-  /** Replace a linked set only when every loaded, dry voxel still matches its expected state. */
+  /** Validate all loaded, dry states first, then write only the transitions that change a voxel. */
   replaceBlockStates(transitions: readonly BlockTransition[]): boolean {
     const cells = new Set<number>()
+    const changes: BlockChange[] = []
     for (const { cell, from, block } of transitions) {
       if (!this.editableCell(cell, block) || this.voxelAt(...cell) !== from ||
         isWater(from) || isWater(block) || isLava(from) || isLava(block)) return false
@@ -422,8 +423,9 @@ export class World {
       const original = this.changes.get(columnKey(chunkOf(x), chunkOf(z)))?.get(index)?.original
       if (cells.has(index) || revealRiver(block, original) !== block) return false
       cells.add(index)
+      if (block !== from) changes.push({ kind: 'edit', cell, block })
     }
-    return this.commitBlockChanges(transitions.map(({ cell, block }) => ({ kind: 'edit', cell, block })))
+    return this.commitBlockChanges(changes)
   }
 
   moveLava(from: Vec3, to: Vec3, remaining: number, received: number) {

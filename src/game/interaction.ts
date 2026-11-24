@@ -169,7 +169,8 @@ export class InteractionSystem {
       const [x, y, z] = hit.cell, [dx, dy, dz] = link.offset
       transitions.push({ cell: [x + dx, y + dy, z + dz], from: link.from, block: link.to })
     }
-    for (const { cell, block } of transitions) {
+    for (const { cell, block, from } of transitions) {
+      if (block === from) continue
       if (fire.has(cell)) return this.feedback.notice(`${label} brennt.`)
       if (blocks[block]?.solid && (blockShapes(block, cell, world.read) ?? [undefined]).some(box =>
         bodyIntersects(player.pose.position, cell, box) || this.feedback.occupied?.(cell, box))) {
@@ -177,11 +178,13 @@ export class InteractionSystem {
       }
     }
     if (links.length ? !world.replaceBlockStates(transitions) : !world.set(...hit.cell, next)) {
-      if (links.length) this.feedback.notice(`${label} klemmt.`)
+      if (links.length) this.feedback.notice(blocks[hit.block]?.useBlockedNotice ?? `${label} klemmt.`)
       return
     }
     this.stopMining()
     this.aim()
+    const tone = blocks[next]?.useTone
+    if (tone !== undefined) this.feedback.resonated?.(hit.cell, tone)
     const gate = architectureStates.get(next)
     if (gate?.block.form === 'gate') this.feedback.barrierChanged?.(hit.cell, next, gate.open === true)
   }

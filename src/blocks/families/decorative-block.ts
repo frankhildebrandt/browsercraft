@@ -35,6 +35,8 @@ interface DecorationOptions {
   recipeStation?: CraftStation
   useReplacement?: number
   useLinks?: readonly BlockUseLink[]
+  useTone?: number
+  useBlockedNotice?: string
   inspection?: BlockType['inspection']
   plantingSurface?: number
   rootsOnPlanter?: boolean
@@ -72,7 +74,7 @@ export class DecorativeBlock extends BlockType {
       tier: fuel || options.harvestByHand ? 0 : 1, preferredTool: fuel ? 'axe' : undefined,
       burnTicks: fuel ? 20 : undefined, light: options.light, aquatic: options.aquatic,
       build: options.build, use: options.station, useReplacement: options.useReplacement, useLinks: options.useLinks,
-      inspection: options.inspection,
+      useTone: options.useTone, useBlockedNotice: options.useBlockedNotice, inspection: options.inspection,
       plantingSurface: options.plantingSurface, rootsOnPlanter: options.rootsOnPlanter,
       audio: options.audio ?? decorationAudio(category, pattern),
     })

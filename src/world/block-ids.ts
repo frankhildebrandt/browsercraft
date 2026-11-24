@@ -120,6 +120,10 @@ export const Block = {
   // Dome cranks pair four shutter bearings with each diameter and two states.
   DomeCrank: 11262,
   TelescopeTube: 11286,
+  // Resonance bowls reserve a muted and tuned state for each pitch.
+  ResonanceBowl: 11288,
+  // Resonance seals pair three chords with four bearings and two states.
+  ResonanceSeal: 11294,
   // The three bridge cables reserve 104 oriented slope states each.
   HempBridgeCable: 16000, IronBridgeCable: 16112, CopperBridgeCable: 16224,
   HempBridgeHanger: 16336, IronBridgeHanger: 16337, CopperBridgeHanger: 16338,

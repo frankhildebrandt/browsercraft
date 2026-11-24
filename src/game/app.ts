@@ -751,6 +751,11 @@ export class App {
       },
       useStation: cell => this.openInventory(cell),
       useChest: cell => this.openInventory(null, cell),
+      resonated: (cell, frequency) => {
+        this.view.swing(this.animation)
+        this.audio.resonate(frequency, { cell, listener: session.player.pose })
+        this.localSave?.change()
+      },
       barrierChanged: (_cell, id, open) => {
         this.view.swing(this.animation)
         this.audio.play(open ? 'open' : 'close', id)

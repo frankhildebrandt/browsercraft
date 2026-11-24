@@ -5,6 +5,7 @@ import type { World } from '../world/world'
 import type { PlayerController, Pose } from './player'
 import { Footsteps, type Footstep } from './sound/footsteps'
 import { footstepLayers, groundWeather, type GroundWeather } from './sound/footing'
+import { resonanceNote } from './sound/resonance'
 import { SampleBank, type Mix } from './sound/sample-bank'
 import { awardClips, cues, SampleSelection, type Clip, type Cue, type SoundSurface } from './sound/samples'
 import { blockAudio, blockSound } from './sound/surfaces'
@@ -27,6 +28,7 @@ export class Sound {
   private ambience?: WeatherAudio
   private readonly selection = new SampleSelection()
   private readonly footsteps = new Footsteps()
+  private readonly resonances = new Map<number, AudioBuffer>()
   private volume = .55
   private muted = false
   private epoch = 0
@@ -101,6 +103,16 @@ export class Sound {
 
   achievement(tier: 1 | 2 | 3) {
     this.trigger(awardClips[tier - 1], { gain: .67 + tier * .08 }, false, 1500)
+  }
+
+  resonate(frequency: number, source: Source) {
+    const { context, samples, world } = this
+    if (!context || context.state !== 'running' || !world || this.muted || document.hidden) return
+    const { gain, pan } = this.spatial(source)
+    if (gain === 0) return
+    const note = this.resonances.get(frequency) ?? resonanceNote(context, frequency)
+    this.resonances.set(frequency, note)
+    samples.play(note, world, { gain: gain * .52, pan, cutoff: this.space?.submerged ? 630 : undefined })
   }
 
   play(kind: Cue, id?: number, source?: Source) {
