@@ -12,6 +12,7 @@ import { islandPrefabCatalog, prefabSites, type PrefabCatalog } from './catalog'
 import type { PrefabDesign, PrefabSite } from './prefab-design'
 import { IslandPrefab } from './island-prefab'
 import { prefabPalette } from './palette'
+import type { PrefabProfile } from './prefab-profile'
 import { planTown } from './urban-placement'
 
 interface PrefabTerrain {
@@ -140,7 +141,8 @@ export class IslandPrefabs {
       const x = draft.x + dx * distance, z = draft.z + dz * distance
       const y = this.findBase(design, x, z)
       if (y === undefined) continue
-      const facing = design.profile.faceWater ? this.waterFacing(x, z, design.profile.length) : draft.rotation
+      const facing = design.profile.faceWater ? this.siteFacing(design, x, z) : draft.rotation
+      if (facing === null) continue
       const prefab = this.make(design, x, y, z, Math.floor(draft.roll(50) * 24), facing)
       if (design.site === 'reef' && !this.submerged(prefab)) continue
       if (design.landmark && !this.usable(prefab)) continue
@@ -214,6 +216,7 @@ export class IslandPrefabs {
       const y = this.findBase(design, x, z)
       if (y === undefined) continue
       const facing = approach?.[2] ?? this.siteFacing(design, x, z)
+      if (facing === null) continue
       const prefab = this.make(design, x, y, z, Math.floor(roll(2415) * 24), facing)
       if (!this.fits(prefab, placed) || !this.usable(prefab)) continue
       placed.push(prefab)
@@ -267,6 +270,7 @@ export class IslandPrefabs {
       const y = this.findBase(design, x, z)
       if (y === undefined) continue
       const facing = this.siteFacing(design, x, z)
+      if (facing === null) continue
       const candidate = this.make(design, x, y, z, Math.floor(roll(2118) * 24), facing)
       if (!this.fits(candidate, placed) || !this.usable(candidate)) continue
       placed.push(candidate)
@@ -281,13 +285,22 @@ export class IslandPrefabs {
   }
 
   private siteFacing(design: PrefabDesign, x: number, z: number) {
-    if (design.profile.faceWater) return this.waterFacing(x, z, design.profile.length)
+    if (design.profile.faceWater) return this.waterFacing(x, z, design.profile)
     if (design.site === 'mountain') return this.uphillFacing(x, z, design.profile.length + 3)
   }
 
-  /** Face the direction with the lowest surveyed ground relative to the water level. */
-  private waterFacing(x: number, z: number, reach: number) {
-    const scores = [[0, 1], [-1, 0], [0, -1], [1, 0]].map(([dx, dz]) =>
+  /** Survey the closest ocean frontage for coastal sites and the lowest ground for other waterside sites. */
+  private waterFacing(x: number, z: number, { length: reach, faceWater }: PrefabProfile) {
+    const directions = [[0, 1], [-1, 0], [0, -1], [1, 0]]
+    if (faceWater === 'coast') {
+      const shores = directions.map(([dx, dz]) => [3, 11, 19, 27, 35, 43].find(offset => {
+        const distance = reach + offset, px = x + dx * distance, pz = z + dz * distance
+        return this.terrain.waterlineAt(px, pz) === WATERLINE && this.terrain.surface(px, pz) < WATERLINE
+      }) ?? Infinity)
+      const nearest = Math.min(...shores)
+      return Number.isFinite(nearest) ? shores.indexOf(nearest) : null
+    }
+    const scores = directions.map(([dx, dz]) =>
       [reach + 3, reach + 11, reach + 19].reduce((score, distance) => {
         const px = x + dx * distance, pz = z + dz * distance
         return score + this.terrain.surface(px, pz) - this.terrain.waterlineAt(px, pz)

@@ -37,6 +37,7 @@ npm run scene -- expeditionsfund --set biom=nordwerk
 npm run scene -- expeditionsfund --set biom=wurzelwildnis
 npm run scene -- expeditionsfund --set biom=sporendelta
 npm run scene -- hangkloster
+npm run scene -- lotsenhaus --set signal=an
 npm run scene -- lod-kante --set lod=low
 npm run scene -- lod-meer
 npm run scene -- inselstart
@@ -113,6 +114,8 @@ In den Flutgärten kannst du zu Perlenhöfen tauchen. Auf Windnadeln und im Nord
 Im **Sporendelta** steht das Sporenpfahlwerk auf erhöhten Stegen. Je nach Seed verzweigt sich der Hauptsteg oder führt in Schleifen um zwei bis vier überdachte Flügel. Im Pilzarchiv steht eine Kiste mit Taukappen und einer Sporenlaterne. Die Laterne streut violette Lichtpartikel und lässt sich an der Werkbank herstellen. [Expeditionsszene](scenes/expeditionsfund.ts)
 
 In den **Alpen** führt der beschilderte Pfad zum Hangkloster mit farbigen Fenstern. Unter der Pilgerhalle liegen je nach Seed zwei bis vier Felskammern. Die Treppe liegt links oder rechts in der Halle. Hinter einem Steintor steht eine Kiste mit Silber und Leuchtkristallen. Das Beispiel nutzt **Oval**, **1.024 × 1.024 Blöcke** und `alpen:Felskapelle 18~reich`. [Hangkloster-Prüfszene](scenes/hangkloster.ts)
+
+Am Ufer kann ein **Lotsenhaus mit Küstenfeuer** stehen. Der Seed bestimmt die Seite des Turms, zwei bis vier Turmgeschosse und zwei bis drei Wachträume. Im Lager findest du eine Kiste mit Kupfer und einer Küstenlinse. Auf der Turmgalerie kannst du das Küstenfeuer ein- und ausschalten. Das Beispiel nutzt **Oval**, **1.024 × 1.024 Blöcke** und `suedsee:Küstenfeuer 16~reich`. [Lotsenhaus-Prüfszene](scenes/lotsenhaus.ts)
 
 **Windklamm** ist ein Fjordbiom mit offenem Meerzugang, Felswänden, Lärchenwäldern und goldgrünen Hochweiden. Schnee bleibt meist den höchsten Flanken vorbehalten. In den Landebuchten kann eine Teerholzwerft stehen, hoch über dem Wasser eine Windwehr oder eine Signalwarte. Die Werft öffnet sich zum Wasser und hat je nach Seed eine oder zwei überdachte Hellingen mit hölzernen Rümpfen. Hinter der Halle liegen Werkraum, Taulager mit Vorratskiste und manchmal eine beheizbare Kammer. Mit etwas Glück findest du beim Tauchen den versunkenen Kettenkai. Fjordquader, Teerholzbohlen, Flechtbandsteine und Windlaternen sind an der Werkbank herstellbar. Für die gezeigte Insel wähle in der Inselverwaltung 1.024 × 1.024 Blöcke, die Form **Oval** und den Seed `windklamm:Kaltwasser~reich`. [Windklamm-Prüfszene](scenes/windklamm.ts)
 
