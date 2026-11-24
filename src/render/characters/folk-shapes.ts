@@ -4,6 +4,7 @@ import type { folk } from '../../characters/catalog'
 import type { PixelMesh } from './pixel-mesh'
 import type { ElfFace, HumanFace } from './face-profile'
 import type { OxProfile } from './ox-profile'
+import type { TuskProfile } from './tusk-profile'
 import { shade } from './pixel-mesh'
 import { folkMeshes } from './folk-mesh-data'
 import { portraitMeshes } from './portrait-mesh-data'
@@ -32,11 +33,10 @@ export interface HeadShape {
   human?: HumanFace
   elf?: ElfFace
   ox?: OxProfile
+  tusked?: TuskProfile
   surface: ReturnType<typeof faceSurface>
   muzzle?: { y: number; front: number; width: number; surface: ReturnType<typeof faceSurface> }
 }
-
-const bone = 0xeadcc5
 
 function ears({ mesh, width, height, skin, traits, coverEars }: HeadShape, length: number, lift: number, broad = .09) {
   if (coverEars) return
@@ -93,14 +93,13 @@ function horns({ mesh, skin, width, height, traits, feminine }: HeadShape, sprea
   }
 }
 
-function tusks({ mesh, height, depth, jawWidth, traits, feminine }: HeadShape, length: number, curve: number) {
-  const rise = length * traits * (feminine ? .78 : 1.16)
-  const width = feminine ? .034 : .050
+function tuskedEars({ mesh, width, height, depth, skin, traits, tusked, coverEars }: HeadShape) {
+  if (!tusked || coverEars) return
+  const palette = [shade(skin, .93), skin, shade(skin, 1.08), shade(skin, .86), shade(skin, .66)]
+  const [span, rise, cup] = tusked.earSize
   for (const side of [-1, 1]) {
-    const x = side * jawWidth * .353
-    const y = height * .2
-    mesh.box(x, y, depth / 2 + .026, width, rise, .067, bone)
-    mesh.box(x + side * curve, y + rise * .48, depth / 2 + .045, width * .62, rise * .65, .045, 0xffedc6)
+    mesh.sculpt(folkMeshes[tusked.ear], [side * width * .431, height * tusked.earY, depth * .10],
+      [side * span * traits, height * rise * traits, cup], palette, 'matte', true, true)
   }
 }
 
@@ -132,7 +131,7 @@ function snout(head: HeadShape, breadth: number, length: number, nose: number) {
 
 const detail: Record<Anatomy, (head: HeadShape, nose: number) => void> = {
   human: head => cuppedEars(head, .087),
-  tusk: head => { ears(head, .071, .013); tusks(head, .076, .009) },
+  tusk: tuskedEars,
   gnome: head => cuppedEars(head, .145),
   dwarf: head => cuppedEars(head, .097),
   elf: elfEars,
@@ -150,7 +149,7 @@ const detail: Record<Anatomy, (head: HeadShape, nose: number) => void> = {
     horns(head, .062, .32, head.depth * .26, shade(head.skin, .52).getHex())
     for (const side of [-1, 1]) head.mesh.box(side * .063, -.021, head.depth * .35, .043, .107 * head.traits, .055, shade(head.skin, .73))
   },
-  troll: (head, nose) => { ears(head, .151, .019, .069); tusks(head, .114, .022); snout(head, .31, .096, nose) },
+  troll: tuskedEars,
   kobold: (head, nose) => { ears(head, .104, .049, .121); snout(head, .52, .133, nose) },
   satyr: head => { ears(head, .091, -.018); horns(head, .103, .43, -.084, 0x795748) },
   reef: head => {

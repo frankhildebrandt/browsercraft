@@ -22,23 +22,26 @@ export function fitTailoredHeadwear(head: HeadShape, gear: Gear, kind: HeadwearK
   const horned = tallTraits.has(anatomy)
   const cloth = kind === 'storm'
   const capWidth = anatomy === 'spore' ? 1.33 : anatomy === 'stone' ? 1.11 : 1
+  const jawRoom = anatomy === 'tusk' ? .13 : 0
   const fit = new ArmorFit(mesh, gear, [0, 0, 0], [width * capWidth, height, depth], { finish: cloth ? 'matte' : 'metal' })
   const palette = [shade(fit.primary, .49), fit.primary, shade(fit.primary, 1.22), fit.secondary, fit.trim]
   if (cloth) {
     const hood = horned ? headwearMeshes.hoodHorns : hoodHasSideOpenings(anatomy) ? headwearMeshes.hoodEars : headwearMeshes.hood
-    fit.sculpt(ox ? widenOxHood(hood) : hood, palette, true)
+    fit.sculpt(ox ? widenOxHood(hood) : jawRoom ? widenJaw(hood, jawRoom) : hood, palette, true)
     fit.sculpt(headwearMeshes.neckWrap, palette)
     fit.inlay([0, .910, .246, .056], .632)
   } else {
     fit.sculpt(horned ? headwearMeshes.crownHorns : headwearMeshes.crown, palette)
-    fit.sculpt(ox ? fitOxCheekGuards(headwearMeshes.fittings) : headwearMeshes.fittings, palette)
+    const fittings = headwearMeshes.fittings
+    fit.sculpt(ox ? fitOxCheekGuards(fittings) : jawRoom ? widenJaw(fittings, jawRoom) : fittings, palette)
     const muzzleDepth = head.muzzle ? (head.muzzle.front + .027) / depth : 0
     const muzzleHalfWidth = head.muzzle ? head.muzzle.width / (width * capWidth * 2) : 0
-    const uprightEye = head.human ?? head.elf
+    const uprightEye = head.human ?? head.elf ?? head.tusked
     const eyeDrop = uprightEye ? uprightEye.eyeY - .579 : 0
     const raised = kind === 'visorOpen'
-    const raiseBias = ox ? .29 : head.elf ? .30 : 0
-    fit.sculpt(fittedVisor(raised, muzzleDepth, muzzleHalfWidth, eyeDrop, !!ox, raiseBias), palette)
+    const raiseBias = ox ? .29 : head.elf || head.tusked ? .30 : 0
+    const visor = fittedVisor(raised, muzzleDepth, muzzleHalfWidth, eyeDrop, !!ox, raiseBias)
+    fit.sculpt(!raised && jawRoom ? widenJaw(visor, jawRoom) : visor, palette)
     if (raised) fit.inlay([0, .747, .244, .069], .628)
     else {
       // A shut visor shadows the brow badge. Keep the selected motif on its exposed lower plate.
@@ -47,6 +50,12 @@ export function fitTailoredHeadwear(head: HeadShape, gear: Gear, kind: HeadwearK
     }
   }
   return true
+}
+
+function widenJaw(template: MeshTemplate, room: number): MeshTemplate {
+  const points = template.points.map((value, index) => index % 3 === 0
+    ? value * (1 + room * (1 - MathUtils.smoothstep(template.points[index + 1], .10, .50))) : value)
+  return { points, triangles: template.triangles }
 }
 
 function widenOxHood(hood: MeshTemplate): MeshTemplate {

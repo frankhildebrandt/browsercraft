@@ -48,11 +48,11 @@ def decal(portrait, triangles, outline, x, y, width, height, color, lift, relief
     portrait.add(surface, [color])
 
 
-def relief(shape, triangles, y, size, lift=0):
+def relief(shape, triangles, y, size, lift=0, *, x=0):
     width, height, depth = size
     fitted = Garment()
-    points = [(px * width, y + py * height,
-               front_depth(triangles, px * width, y + py * height) + pz * depth + lift)
+    points = [(x + px * width, y + py * height,
+               front_depth(triangles, x + px * width, y + py * height) + pz * depth + lift)
               for px, py, pz in shape.points]
     fitted.panel(points, shape.faces, shape.swatches)
     return fitted

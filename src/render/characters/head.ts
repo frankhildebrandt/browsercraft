@@ -10,6 +10,7 @@ import { fittedOxHead, oxProfile } from './ox-profile'
 import { PixelMesh, shade } from './pixel-mesh'
 import { hoodHasSideOpenings, isTailoredHeadwear } from './tailored-headwear'
 import { fitSculptedHair, isSculptedHair } from './tailored-hair'
+import { tuskProfile } from './tusk-profile'
 import { portraitMeshes } from './portrait-mesh-data'
 import { faceDecal, fitFacialRelief, fittedSkull, portraitSkin } from './portrait-relief'
 
@@ -60,18 +61,21 @@ function facialHair(head: HeadShape, style: number, color: number) {
 }
 
 function face(head: HeadShape, f: Features) {
-  const { mesh, anatomy, height: h, skin, paint, human, elf } = head
+  const { mesh, anatomy, height: h, skin, paint, human, elf, tusked } = head
   head.eyeMesh = eyeExpression(head, f)
   if (!head.muzzle && anatomy !== 'bone') {
     const nose = [[.058, .090, .031], [.056, .112, .040], [.088, .094, .036], [.063, .082, .041], [.065, .126, .053]][f.nose]
     const bridge = faceProfile(f.presentation).bridge
     const profile = elf ?? human
-    const y = h * (.437 - (nose[1] - .09) * (elf ? .75 : 1.8) + (profile?.noseLift ?? 0))
-    const size = [nose[0] * bridge, nose[1] * (profile?.noseLength ?? 1),
-      nose[2] * bridge * (profile?.noseProjection ?? 1)] as const
-    const template = elf ? folkMeshes.elfNose : human ? portraitMeshes.humanNose : portraitMeshes.nose
+    const y = h * (tusked
+      ? tusked.noseY - (nose[1] - .09) * .75
+      : .437 - (nose[1] - .09) * (elf ? .75 : 1.8) + (profile?.noseLift ?? 0))
+    const size = [nose[0] * bridge * (tusked?.nose[0] ?? 1), nose[1] * (profile?.noseLength ?? tusked?.nose[1] ?? 1),
+      nose[2] * bridge * (profile?.noseProjection ?? tusked?.nose[2] ?? 1)] as const
+    const template = elf ? folkMeshes.elfNose
+      : anatomy === 'troll' ? folkMeshes.moorNose : human || tusked ? portraitMeshes.humanNose : portraitMeshes.nose
     const relief = fitFacialRelief(template, size, y, head.surface.frontAt)
-    mesh.sculpt(relief, [0, 0, 0], [1, 1, 1], portraitSkin(skin), 'matte', true, !!elf)
+    mesh.sculpt(relief, [0, 0, 0], [1, 1, 1], portraitSkin(skin), 'matte', true, !!(elf || tusked))
   }
   facePaint(head, f.markings, f.markings === 1 ? shade(skin, .53) : paint)
 }
@@ -109,8 +113,9 @@ export function characterHead(appearance: Appearance): HeadShape {
   const f = appearance.features
   const [w, h, d, jaw, crown] = skulls[f.head]
   const profile = faceProfile(f.presentation)
-  const width = w * profile.width, height = h * profile.height, depth = d * profile.depth
   const anatomy = folk[f.folk].anatomy
+  const tusked = tuskProfile(anatomy)
+  const width = w * profile.width, height = h * profile.height * (tusked?.headHeight ?? 1), depth = d * profile.depth
   const human = anatomy === 'human' ? humanFace(f.head) : undefined
   const elf = anatomy === 'elf' ? elfFace(f.head) : undefined
   const ox = anatomy === 'ox' ? oxProfile(f.head) : undefined
@@ -124,12 +129,12 @@ export function characterHead(appearance: Appearance): HeadShape {
   const oxHead = ox && fittedOxHead([width, height, depth], ox, f.nose, traits)
   const { template, surface } = oxHead ?? fittedSkull([width, height, depth],
     { chin: profile.chin, jaw: jawRatio, cheek: profile.cheeks, crown: crownRatio },
-    elf ? folkMeshes[elf.mesh] : human ? portraitMeshes[human.mesh] : portraitMeshes.skull)
+    elf ? folkMeshes[elf.mesh] : human ? portraitMeshes[human.mesh] : tusked ? folkMeshes[tusked.skull] : portraitMeshes.skull)
   const cut = headwearCatalog[appearance.gear.head.piece - 1]?.kind
   const fitted = isTailoredHeadwear(cut)
   const coverEars = fitted && (cut !== 'storm' || !hoodHasSideOpenings(anatomy))
   const head: HeadShape = { mesh, width, height, depth, jawWidth, feminine, skin, hair: hairColors[f.hairColor][1], paint: dyes[f.paint][1],
-    anatomy, coverEars, human, elf, ox, hairStyle: f.hair, traits, surface, muzzle: oxHead?.muzzle }
+    anatomy, coverEars, human, elf, ox, tusked, hairStyle: f.hair, traits, surface, muzzle: oxHead?.muzzle }
   const noseSkin = shade(skin, .49).lerp(shade(0x51443e, .79), .21)
   const colors = ox ? [skin, shade(skin, 1.055), shade(skin, .87), noseSkin, shade(skin, .22), shade(noseSkin, .64)]
     : portraitSkin(skin)

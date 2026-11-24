@@ -55,7 +55,7 @@ function bodyParts(body: Group, upperBody: Group, { gear }: Appearance, build: C
   } else if (!chest.piece) {
     wearBaseCloth(torso, 'tunic', [0, 1.111, .006], [Math.max(build.chest, shoulders * .98), .413, chestDepth], shirt)
   }
-  const fittedNeck = anatomy === 'human' || anatomy === 'elf'
+  const fittedNeck = anatomy === 'human' || anatomy === 'elf' || anatomy === 'tusk' || anatomy === 'troll'
   torso.sculpt(fittedNeck ? portraitMeshes.humanNeck : portraitMeshes.neck, [0, fittedNeck ? 1.378 : 1.356, 0],
     [neck, fittedNeck ? .197 : .153, chestDepth * .66], [skin, skin], 'matte', true)
   gearPart(torso, 'chest', chest, [0, 1.116, .008], [build.chest, .394, chestDepth + .022], anatomy)

@@ -13,6 +13,72 @@ function appearanceFor(folk: number, head: number, presentation: number) {
   return appearance
 }
 
+test.each([[1, 3, 0], [8, 2, 1]])('folk %i has tapered tusks rooted at the lower lip with trait-dependent length', (folk, form, presentation) => {
+  const appearance = appearanceFor(folk, form, presentation)
+  const sample = (traits: number, mouth: number) => {
+    Object.assign(appearance.features, { traits, mouth, nose: 2 })
+    const head = characterHead(appearance)
+    const face = head.mesh.mesh()
+    const { position, normal, color } = face.geometry.attributes
+    const enamel = []
+    for (let i = 0; i < position.count; i++) {
+      const x = position.getX(i), y = position.getY(i)
+      if (x <= 0 || y > head.height * .56 || color.getX(i) < .39 || color.getX(i) < color.getZ(i) + .12) continue
+      enamel.push({ x, y, z: position.getZ(i), slope: Math.round(normal.getZ(i) * 40) })
+    }
+    expect(enamel.length).toBeGreaterThan(120)
+    expect(new Set(enamel.map(p => p.slope)).size).toBeGreaterThan(20)
+    const ground = Math.min(...enamel.map(p => p.y))
+    const tops = Math.max(...enamel.map(p => p.y))
+    const root = enamel.filter(p => p.y < ground + .008)
+    expect(root.some(p => p.z < head.surface.frontAt(p.x, p.y))).toBe(true)
+    const tip = enamel.filter(p => p.y > tops - .005)
+    const tipFront = Math.max(...tip.map(p => p.z))
+    const middleFront = Math.max(...enamel.filter(p => p.y > ground + (tops - ground) * .42
+      && p.y < ground + (tops - ground) * .74).map(p => p.z))
+    face.geometry.dispose()
+    head.eyeMesh?.geometry.dispose()
+    return { height: tops - ground, pitch: tipFront - middleFront, ground }
+  }
+  const mild = sample(0, 0), pronounced = sample(2, 0), smile = sample(2, 1)
+  expect(pronounced.height).toBeGreaterThan(mild.height * 1.25)
+  expect(Math.sign(pronounced.pitch)).toBe(folk === 1 ? 1 : -1)
+  expect(smile.ground - pronounced.ground).toBeGreaterThan(.0015)
+  expect(decodeAppearance(encodeAppearance(appearance))).toEqual(appearance)
+})
+
+test.each([[1, 3, 0], [8, 2, 1]])('folk %i keeps the near eye and an unobstructed mouth with suitable headwear', (folk, form, presentation) => {
+  const appearance = appearanceFor(folk, form, presentation)
+  Object.assign(appearance.features, { eyes: 0, mouth: 1, nose: 2 })
+  const head = characterHead(appearance)
+  const eye = head.eyeMesh!
+  const { eyeX, eyeY, mouthY } = head.tusked!
+  const frontal = (x: number, y: number) => new Raycaster(new Vector3(x, y, 1), new Vector3(0, 0, -1))
+  const eyeTarget = frontal(head.width * eyeX, head.height * eyeY).intersectObject(eye)[0].point
+  const direction = new Vector3(-1, 0, -1).normalize()
+  const sight = new Raycaster(eyeTarget.addScaledVector(direction, -1), direction)
+  const mouthRay = frontal(0, head.height * mouthY)
+  const mouthDepth = head.surface.frontAt(0, head.height * mouthY)
+  for (const kind of ['storm', 'visorOpen', 'visor'] as const) {
+    const mesh = new PixelMesh()
+    headGear({ ...head, mesh }, { ...appearance.gear.head, piece: headwearPiece(kind) })
+    const gear = mesh.mesh()
+    const near = sight.intersectObjects([eye, gear])[0]
+    expect(near?.object === eye, kind).toBe(true)
+    const hit = mouthRay.intersectObject(gear)[0]?.point.z ?? -1
+    if (kind === 'visor') expect(hit).toBeGreaterThan(mouthDepth + .015)
+    else expect(hit).toBeLessThan(mouthDepth)
+    if (folk === 1 && kind === 'storm') {
+      const cheek = new Raycaster(new Vector3(1, head.height * .14, head.depth * .032), new Vector3(-1, 0, 0))
+      const skin = head.mesh.mesh()
+      expect(cheek.intersectObject(gear)[0].distance).toBeLessThan(cheek.intersectObject(skin)[0].distance)
+      skin.geometry.dispose()
+    }
+    gear.geometry.dispose()
+  }
+  eye.geometry.dispose()
+})
+
 test.each([[2, 1], [3, 0]])('elf head %i has a high tapered ear with a curved shell', (form, presentation) => {
   const head = characterHead(appearanceFor(4, form, presentation))
   const face = head.mesh.mesh()

@@ -20,7 +20,7 @@ const put = (mesh: Mesh, half: number, shut: number) => {
   mesh.morphTargetInfluences![1] = shut
 }
 
-test.each([[0, 3, 0], [4, 2, 1], [5, 5, 1], [5, 2, 0]])(
+test.each([[0, 3, 0], [1, 3, 0], [4, 2, 1], [5, 5, 1], [5, 2, 0], [8, 2, 1]])(
   'the fitted lids conceal the entire globe at full closure on folk %i and head %i', (folk, form, presentation) => {
     const appearance = defaultAppearance()
     changeFolk(appearance, folk)
@@ -41,7 +41,7 @@ test.each([[0, 3, 0], [4, 2, 1], [5, 5, 1], [5, 2, 0]])(
     const color = geometry.attributes.color
     const iris = eyeColors[5][1]
     const white = head.ox ? 0xbba78d : 0xddd3c3
-    const landmarks = head.human ?? head.elf ?? head.ox
+    const landmarks = head.human ?? head.elf ?? head.ox ?? head.tusked
     const eyeX = landmarks?.eyeX ?? .218
     const eyeY = landmarks?.eyeY ?? .575
     const opticalColors = [white, shade(white, .81), shade(iris, .59), iris, shade(iris, 1.22), 0x242233, 0xf3e2c7]
@@ -149,7 +149,7 @@ test.each([[0, 3, 'storm'], [4, 2, 'storm'], [5, 5, 'visorOpen'], [5, 2, 'storm'
     const blink = eyeMesh(model)
     const ray = new Raycaster()
     for (const side of [-1, 1]) {
-      const landmarks = head.human ?? head.elf ?? head.ox
+      const landmarks = head.human ?? head.elf ?? head.ox ?? head.tusked
       const x = landmarks?.eyeX ?? .218
       const y = landmarks?.eyeY ?? .575
       ray.set(new Vector3(side * head.width * x, head.height * y, 2), new Vector3(0, 0, -1))

@@ -13,8 +13,53 @@ from explorer_face import front_depth, front_triangles, relief
 from explorer_mesh import ExplorerMesh
 from eye_meshes import ALMOND
 from face_meshes import lips as portrait_lips
+from face_meshes import nose as human_nose
 from folk_meshes import elf_ear, elf_nose, elf_skull, ox_ear, ox_horn, ox_lips, ox_skull
+from tusk_meshes import canine_seat, moor_nose, tusk, tusked_ear, tusked_skull
 from wardrobe import aim, export_runtime, palette
+
+
+def mount_tusked(head, kind, label, forms):
+    moor = kind == 'moor'
+    skin = rgb('5c7585' if moor else '728354')
+    colors = [tint(skin, shade) for shade in (.93, 1, 1.08, .86, .55)]
+    width, height, depth = (.3072, .408, .3072) if moor else (.4505, .347, .362)
+    mesh = ExplorerMesh()
+    skull = forms['moorSkull' if moor else 'karrukSkull']
+    points = mesh.add(skull, colors, scale=(width, height, depth))
+    triangles = list(front_triangles(points, skull.faces))
+    nose = forms['moorNose'] if moor else human_nose(human=True)
+    mesh.add(relief(nose, triangles, height * (.469 if moor else .459),
+                    (.101, .087, .034) if moor else (.097, .079, .033)), colors, blend=True)
+    lips = portrait_lips(0)
+    mouth_y = height * (.218 if moor else .219)
+    mouth_width = width * (.329 if moor else .342)
+    mouth_height = height * .17
+    mesh.add(relief(lips, triangles, mouth_y, (mouth_width, mouth_height, .010), .00016),
+             [tint(skin, shade) for shade in (.88, .83, .95, 1, .42, 1.2, .93)])
+    for side in (-1, 1):
+        mesh.add(forms['moorEar' if moor else 'karrukEar'], colors,
+                 (side * width * .431, height * (.537 if moor else .503), depth * .10),
+                 (side * (.146 if moor else .060), height * (.306 if moor else .248), .112 if moor else .082),
+                 blend=True)
+        x = side * (.375 * mouth_width + (.034 * width if moor else 0))
+        lip_bottom = min(y for u, y, _ in lips.points if u == side * .375)
+        y = mouth_y + lip_bottom * mouth_height - (.014 if moor else .004)
+        z = front_depth(triangles, x, y) - .010
+        seat = relief(forms['canineSeat'], triangles, y + .018, (.049 if moor else .04, .051, .010), -.0015, x=x)
+        mesh.add(seat, colors)
+        mesh.add(forms['moorTusk' if moor else 'karrukTusk'],
+                 [rgb('b39b75'), rgb('d3b988'), rgb('ead8b4')], (x, y, z),
+                 (side * (.106 if moor else .083), .114 if moor else .071, .068 if moor else .052),
+                 blend=True)
+    material = pixel_material()
+    obj = mesh.attach(head, material)
+    obj.name = 'Form · ' + label
+    for face in obj.data.polygons:
+        face.use_smooth = True
+    fit = (width * (.232 if moor else .222), height * (.568 if moor else .538),
+           width * .177, height * (.089 if moor else .066), .08, '876d42', ALMOND)
+    build_explorer_eyes('taro', head, skin, lambda x, y: front_depth(triangles, x, y), material, fit=fit)
 
 
 def mount(kind, label, x, yaw, forms):
@@ -22,6 +67,9 @@ def mount(kind, label, x, yaw, forms):
     bpy.context.collection.objects.link(head)
     head.location.x = x
     head.rotation_euler.z = radians(yaw)
+    if kind in ('karruk', 'moor'):
+        return mount_tusked(head, kind, label, forms)
+
     mesh = ExplorerMesh()
     elf = kind.startswith('elf')
     narrow = kind == 'elf-narrow'
@@ -108,15 +156,22 @@ def main():
              'oxEar': ox_ear(), 'oxBroadEar': ox_ear(broad=True),
              'oxHorn': ox_horn(), 'oxBroadHorn': ox_horn(broad=True),
              'oxLong': ox_skull(), 'oxBroad': ox_skull(broad=True),
-             'oxLips': ox_lips(), 'oxLipsTeeth': ox_lips(show_teeth=True)}
+             'oxLips': ox_lips(), 'oxLipsTeeth': ox_lips(show_teeth=True),
+             'karrukSkull': tusked_skull(), 'moorSkull': tusked_skull(moor=True),
+             'karrukEar': tusked_ear(), 'moorEar': tusked_ear(moor=True),
+             'karrukTusk': tusk(), 'moorTusk': tusk(moor=True), 'moorNose': moor_nose(),
+             'canineSeat': canine_seat()}
     ear = palette('Ohrmuschel', ['9d725f', 'b88973', 'c79780', '9c7063', '754c45'])
     horn = palette('Horn', ['705b49', 'b19776', 'bda385', 'd7bf98'])
     muzzle = palette('Schnauze', ['928272', '978778', '887868', '6f6155', '44352f', '584b41'])
     lips = palette('Lippen', ['8d796c', '886f61', '978374', '928272', '58493e', 'd4bd9f', '93806f'])
+    enamel = palette('Zahnschmelz', ['b39b75', 'd3b988', 'ead8b4'])
     materials = {'elfEar': ear, 'elfBroad': ear, 'elfSlender': ear, 'elfNose': ear,
                  'oxEar': ear, 'oxBroadEar': ear, 'oxHorn': horn, 'oxBroadHorn': horn,
                  'oxLong': muzzle, 'oxBroad': muzzle,
-                 'oxLips': lips, 'oxLipsTeeth': lips}
+                 'oxLips': lips, 'oxLipsTeeth': lips,
+                 'karrukSkull': ear, 'moorSkull': ear, 'karrukEar': ear, 'moorEar': ear, 'moorNose': ear,
+                 'karrukTusk': enamel, 'moorTusk': enamel, 'canineSeat': ear}
     parts = {name: shape.object(name, materials[name]) for name, shape in forms.items()}
     project = Path.cwd()
     export_runtime(parts, project / 'src/render/characters/folk-mesh-data.ts', script='folk.py', symbol='folkMeshes')
@@ -131,7 +186,10 @@ def main():
         obj.hide_set(True)
     narrow_elf = [('elf-narrow', 'Schmal · Dreiviertel', -1.015, 45), ('elf-narrow', 'Schmal · Profil', -.369, 90)]
     buffalo = [('buffalo', 'Büffeltyp · 45°', .355, 42), ('buffalo', 'Büffeltyp · Profil', 1.00, 86)]
-    if '--elf-study' in sys.argv:
+    if '--tusk-study' in sys.argv:
+        views = [('karruk', 'Karruk · Dreiviertel', -1.015, 45), ('karruk', 'Karruk · Profil', -.369, 90),
+                 ('moor', 'Moorhauer · Dreiviertel', .355, 45), ('moor', 'Moorhauer · Profil', 1.00, 90)]
+    elif '--elf-study' in sys.argv:
         views = [*narrow_elf, ('elf-broad', 'Breit · Dreiviertel', .355, 45), ('elf-broad', 'Breit · Profil', 1.00, 90)]
     elif '--ox-study' in sys.argv:
         views = [('cattle', 'Rindertyp · 45°', -1.015, 42), ('cattle', 'Rindertyp · Profil', -.369, 86), *buffalo]
