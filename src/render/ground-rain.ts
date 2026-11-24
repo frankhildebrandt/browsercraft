@@ -19,6 +19,8 @@ const ground = `
   uniform float groundRainClock;
   uniform float groundRainDaylight;
   uniform vec3 groundRainSky;
+  uniform float groundRainDetail;
+  uniform float groundRainAnimation;
 
   float groundRainHash(vec2 p) {
     vec3 q = fract(vec3(p.xyx) * 0.1031);
@@ -48,6 +50,22 @@ const ground = `
     return (ring * (1.0 - smoothstep(0.10, 0.70, age)) + splash * 1.25) * count *
       (1.0 - smoothstep(0.044, 0.20, footprint));
   }
+
+  float wetFilmDrops(vec2 p, float footprint, float scale) {
+    vec2 grid = p * scale;
+    vec2 cell = floor(grid);
+    float seed = groundRainHash(cell + 41.8 + scale);
+    float tick = groundRainAnimation * (1.0 + seed * 1.7) + seed * 18.4;
+    float eventSeed = groundRainHash(cell + floor(tick) * 4.1);
+    float age = fract(tick);
+    vec2 center = .25 + .50 * vec2(eventSeed, groundRainHash(cell + floor(tick) * 3.6));
+    float distanceToDrop = length(fract(grid) - center);
+    float radius = age * mix(.20, .47, seed) + .018;
+    float ring = 1.0 - smoothstep(.007, .032 + footprint * scale * .66, abs(distanceToDrop - radius));
+    float splash = (1.0 - smoothstep(.022, .075, distanceToDrop)) * (1.0 - smoothstep(.02, .16, age));
+    float contrast = .62 * ring + splash;
+    return contrast * exp(-age * 2.4) * step(eventSeed, groundRainfall) * (1.0 - smoothstep(.04, .3, footprint * scale));
+  }
 `
 
 const coverage = `
@@ -71,11 +89,21 @@ const coverage = `
           float levelTop = smoothstep(0.91, 0.998, up);
           float variation = groundRainNoise(rainPosition.xz * 0.88) * 0.74 +
             groundRainNoise(rainPosition.xz * 2.5) * 0.26;
+          if (groundRainDetail > 0.0) {
+            float runoff = groundRainNoise(vec2(dot(rainPosition.xz, vec2(.78, .63)) * 4.2, rainPosition.y * .52));
+            variation = mix(variation, runoff, (1.0 - up) * .62);
+          }
           damp = groundWetness * exposure * mix(0.22, 1.0, up);
           pools = damp * levelTop * smoothstep(0.57, 0.72, variation + groundWetness * 0.09);
           if (groundRainfall > 0.025 && levelTop > 0.0) {
-            impacts = groundRainImpact(rainPosition.xz, footprint) * levelTop * exposure *
-              smoothstep(0.02, 0.43, groundRainfall) * mix(0.48, 1.0, variation);
+            if (groundRainDetail > 0.0) {
+              float drops = wetFilmDrops(rainPosition.xz, footprint, 2.6);
+              if (groundRainDetail > 1.0) drops += .64 * wetFilmDrops(rainPosition.xz + vec2(15.3, 5.7), footprint, 4.6);
+              impacts = drops * levelTop * exposure * mix(.18, 1.1, pools);
+            } else {
+              impacts = groundRainImpact(rainPosition.xz, footprint) * levelTop * exposure *
+                smoothstep(0.02, 0.43, groundRainfall) * mix(0.48, 1.0, variation);
+            }
           }
           diffuseColor.rgb *= 1.0 - damp * mix(0.23, 0.49, variation) - pools * 0.14;
         }
@@ -90,6 +118,7 @@ const shine = `
     float facing = max(dot(towardEye, normalize(rainNormal)), 0.0);
     float grazing = pow(1.0 - facing, 3.5);
     float sheen = pools * (0.12 + grazing * 0.58) + damp * grazing * 0.075;
+    if (groundRainDetail > 0.0) sheen += damp * grazing * (.09 + .12 * pools);
     outgoingLight = mix(outgoingLight, groundRainSky, sheen) +
       vec3(0.19, 0.25, 0.30) * impacts * (0.42 + groundRainDaylight * 0.58);
   }
@@ -107,6 +136,8 @@ export function applyGroundRain(material: Material, roof: Precipitation['ground'
       groundRainClock: atmosphere.clock,
       groundRainDaylight: atmosphere.daylight,
       groundRainSky: atmosphere.horizon,
+      groundRainDetail: atmosphere.weatherDetail,
+      groundRainAnimation: atmosphere.weatherAnimation,
     })
     shader.vertexShader = varyings + shader.vertexShader.replace('#include <project_vertex>', `
       #include <project_vertex>

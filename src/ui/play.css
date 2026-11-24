@@ -20,7 +20,13 @@
 }
 .pause-character > div { display: grid; gap: .12rem; }
 .pause-character small { color: var(--muted); }
-.settings { display: grid; grid-template-columns: 1fr 1fr; gap: .65rem 1rem; padding-top: .85rem; border-top: 1px solid var(--border); }
+.settings-tabs { display: flex; flex-wrap: wrap; gap: .4rem; padding: .8rem 0 0; border-top: 1px solid var(--border); }
+.settings-tabs button { padding: .45rem .65rem; }
+.settings-tabs button[aria-selected="true"] { color: var(--mint-ink); background: var(--mint); border-color: var(--mint); }
+.settings-panel { display: grid; gap: .85rem; }
+.settings { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .65rem 1rem; }
+.settings-note { grid-column: 1 / -1; }
+@media (max-width: 490px) { .settings { grid-template-columns: 1fr; } }
 .settings label { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: .35rem; font-size: .87rem; font-weight: 650; }
 .settings label > input[type="range"], .settings select { grid-column: 1 / -1; width: 100%; margin: 0; }
 .settings output { font-size: .8rem; color: var(--accent); }

@@ -96,7 +96,8 @@ export class App {
     const stages = [
       [`GPU vorbereiten (${startupStage ?? 'Start'})`, renderTimes.startup],
       ['Fernansicht übernehmen', renderTimes.overview], ['Szene', renderTimes.scene], ['LOD-Sichtbarkeit', renderTimes.lod], ['LOD-Nähte', renderTimes.seams],
-      ['Licht', renderTimes.lights], ['Effekte', renderTimes.effects], ['Spiegelung', renderTimes.reflection], ['WebGL-Aufruf', renderTimes.draw],
+      ['Licht', renderTimes.lights], ['Effekte', renderTimes.effects], ['Spiegelung', renderTimes.reflection],
+      ['WebGL-Aufruf', renderTimes.draw], ['Kantenglättung', renderTimes.antialiasing],
     ].flatMap(([name, ms]) => Number(ms) >= 1 ? [`${name} ${Math.round(Number(ms))} ms`] : [])
     const terrain = chunks ? ` · Chunks ${chunks.loaded} geladen / ${chunks.pending} offen · Mesh-Transfer ${(chunks.meshInputBytes / 1048576).toFixed(1)} MiB gesamt` : ''
     const survey = surveyMs >= 1 ? ` · Inselplan im Worker ${Math.round(surveyMs)} ms` : ''
@@ -174,13 +175,16 @@ export class App {
       select: (index, relative) => this.select(index, relative),
       inventory: () => this.openInventory(), harbor: () => void this.openHarbor(),
       islandMap: () => this.playState.openMap(),
-      fly: trigger => this.toggleFly(trigger === 'key'),
+      fly: () => this.toggleFly(), glide: () => this.toggleGlider(),
       creative: () => this.toggleCreative(),
       view: () => this.setting('view', this.prefs.view === 'first' ? 'third' : 'first'),
       blur: () => this.blur(), debug: () => this.setting('debug', !this.prefs.debug),
       releasedMine: () => this.active?.interaction.stopMining(),
     })
-    this.pointer = new Pointer(canvas, () => this.playState.play('lock'), () => {
+    this.pointer = new Pointer(canvas, () => {
+      if (this.state === 'playing') this.updateHud()
+      else this.playState.play('lock')
+    }, () => {
       const outcome = this.playState.pointerLost()
       if (outcome === 'required') this.ui.pointerRequired(this.pointer.fullscreenAvailable)
       else if (outcome === 'released') this.ui.pointerReleased(this.pointer.fullscreenAvailable)
@@ -224,7 +228,7 @@ export class App {
       const join = this.ui.lobby.available(available, account)
       if (join) this.connect(join, true)
     })
-    this.audio.configure(this.prefs.volume, this.prefs.muted)
+    this.audio.configure(this.prefs)
     window.addEventListener('resize', this.resize)
     window.addEventListener('online', () => {
       this.connection?.reconnect()
@@ -244,6 +248,9 @@ export class App {
     this.observeBrowserTasks()
     this.monitorMainThread()
     window.addEventListener('keydown', this.onMenuKey, true)
+    canvas.addEventListener('click', () => {
+      if (this.playState.needsPointer) this.playState.requestPointer()
+    })
     canvas.addEventListener('webglcontextlost', event => {
       event.preventDefault()
       this.diagnostics.breakFrameSequence()
@@ -269,7 +276,7 @@ export class App {
   }
 
   private resize = () => {
-    if (!this.contextLost) this.renderer.resize(this.prefs.quality, this.prefs.distance)
+    if (!this.contextLost) this.renderer.resize(this.prefs, this.prefs.distance)
   }
 
   private observeBrowserTasks() {
@@ -829,6 +836,13 @@ export class App {
   }
 
   private onMenuKey = (event: KeyboardEvent) => {
+    if (this.state === 'sailing' && event.code === 'Space' && !event.defaultPrevented &&
+      !event.ctrlKey && !event.metaKey && !event.altKey && !event.shiftKey) {
+      event.preventDefault()
+      event.stopPropagation()
+      if (!event.repeat) this.skipVoyage()
+      return
+    }
     if (event.code === 'F7' && !event.defaultPrevented && !event.ctrlKey && !event.metaKey && !event.altKey && !event.shiftKey &&
       (this.state === 'playing' || this.state === 'pause' || this.state === 'home' || this.state === 'achievements')) {
       event.preventDefault()
@@ -1087,7 +1101,7 @@ export class App {
     this.renderer.setPeers([])
     this.renderer.particles.clear()
     this.ui.harbor.voyage(this.voyage.title, 'Ablegen', 0)
-    this.playState.moveTo('sailing')
+    this.playState.depart()
     this.audio.play('ui')
     if (active.kind === 'local') {
       const preparation: LocalVoyage = {}
@@ -1099,8 +1113,7 @@ export class App {
   private skipVoyage() {
     if (this.state !== 'sailing' || !this.voyage || this.voyage.skipping) return
     this.voyage.skipping = true
-    // This click can restore mouse capture for immediate play at the pier.
-    if (this.control === 'lock') this.pointer.request()
+    this.playState.requestPointer()
   }
 
   private async prepareLocalVoyage({ local, session }: LocalIsland, voyage: Voyage, preparation: LocalVoyage) {
@@ -1187,13 +1200,23 @@ export class App {
 
   private get inventory() { return this.state === 'inventory' ? this.active?.inventory : undefined }
 
-  private toggleFly(showUnavailable: boolean): boolean {
+  private toggleGlider() {
+    if (!this.active) return
+    const { player } = this.active.session
+    const result = player.toggleGlider()
+    if (result === 'unavailable') {
+      this.ui.feedback('Öffne den Schirm in der Luft mit etwas Platz um dich herum.')
+      return
+    }
+    this.ui.feedback(result === 'opened' ? 'Gleitschirm geöffnet.' : 'Gleitschirm eingeklappt.')
+    this.updateHud()
+  }
+
+  private toggleFly(): boolean {
     if (!this.active) return false
     const { session } = this.active
-    if (!session.creative) {
-      if (showUnavailable) this.ui.feedback('Fliegen ist im freien Bauen verfügbar.')
-      return false
-    }
+    if (!session.creative) return false
+    session.player.foldGlider()
     session.player.flying = !session.player.flying
     this.ui.feedback(session.player.flying ? 'Flug aktiv. Leertaste steigt, Q sinkt.' : 'Flug beendet.')
     this.updateHud()
@@ -1204,8 +1227,9 @@ export class App {
     this.prefs[key] = value
     writePreferences(this.prefs)
     this.ui.preferences(this.prefs)
-    if (key === 'volume' || key === 'muted') this.audio.configure(this.prefs.volume, this.prefs.muted)
-    if (key === 'distance' || key === 'quality') this.resize()
+    if (key === 'volume' || key === 'muted' || key === 'audioLevels') this.audio.configure(this.prefs)
+    if (key === 'distance' || key === 'quality' || key === 'shader' || key === 'rayTracing' || key === 'textureFilter' ||
+      key === 'antialiasing' || key === 'imageLook' || key === 'textureQuality' || key === 'weatherQuality') this.resize()
     if (key === 'lodQuality') this.renderer.setLodQuality(this.prefs.lodQuality)
     if (key === 'view') {
       this.view.resetCamera()
@@ -1309,7 +1333,7 @@ export class App {
   private updateHud(weather?: string) {
     if (this.state !== 'playing' || !this.active) return
     const { session, interaction } = this.active
-    this.ui.hud.render(session, interaction, this.control, this.prefs.tutorial)
+    this.ui.hud.render(session, interaction, this.control, this.prefs.tutorial, this.playState.needsPointer)
     this.ui.hud.weather(weather ?? session.weather.sample(session.weatherTime, session.time).label)
     this.ui.harbor.compass(session)
   }
@@ -1331,11 +1355,12 @@ export class App {
   }
 
   private diagnosticText() {
-    const { width, height } = this.renderer.stats
-    const { lodQuality, quality, distance, muted } = this.prefs
+    const { width, height, shader, imageLook, antialiasing, textureResolution, detailTextureResolution, weatherQuality } = this.renderer.stats
+    const { lodQuality, quality, distance, muted, rayTracing, textureFilter } = this.prefs
     const world = this.active?.session.world
     const island = world ? ` | ${this.active?.kind === 'online' ? 'Mehrspieler' : 'Einzelspieler'} · ${biomeName(world.terrain.biome)} · ${world.width} × ${world.depth}` : ''
-    return this.diagnostics.text(`Client ${CLIENT_VERSION || 'Entwicklung'} | ${width} × ${height} | Grafik ${quality} · LOD ${lodQuality} · Detail ${distance} · Ton ${muted ? 'stumm' : 'an'}${island}`)
+    const detail = detailTextureResolution ? ` + ${detailTextureResolution} px Nahdetails` : ''
+    return this.diagnostics.text(`Client ${CLIENT_VERSION || 'Entwicklung'} | ${width} × ${height} | Grafik ${quality} · Shader ${shader} · Wetterqualität ${weatherQuality} · Geländestrahlen ${rayTracing ? 'an' : 'aus'} · Texturen ${textureResolution} px${detail} · Filter ${textureFilter}× · ${imageLook} · FXAA ${antialiasing ? 'an' : 'aus'} · LOD ${lodQuality} · Detail ${distance} · Ton ${muted ? 'stumm' : 'an'}${island}`)
   }
 
   private draw(now: number, elapsed: number, realElapsed: number) {
@@ -1433,14 +1458,11 @@ export class App {
   private finishVoyage(active: ActiveIsland, voyage: Voyage) {
     this.renderer.setMooring(active.session.world.dock.moored, voyage.skipping && voyage.failure ? 0 : Math.PI)
     this.clearVoyage()
-    const dragging = !this.pointer.active
-    if (dragging) this.pointer.release()
-    const fallback = dragging && this.control === 'lock'
-    this.playState.play(dragging ? 'drag' : 'lock')
+    this.playState.arrive()
     const arrival = voyage.failure ?? this.arrivalNotice?.detail ??
       (active.kind === 'online' && active.legacyPending ? LEGACY_INVENTORY : `Angekommen auf ${active.session.name}`)
     this.arrivalNotice = undefined
-    this.ui.feedback(fallback ? `${arrival} · Mit Ziehen umsehen` : arrival)
+    this.ui.feedback(arrival)
   }
 
   private noticeIslandRecovery() {
@@ -1458,7 +1480,7 @@ export class App {
     }
     const moved = player.step(movement, dt)
     this.audio.move(player, session.world, movement.fast)
-    if (active.kind === 'local') session.achievementTracker?.step(player, dt, player.flying)
+    if (active.kind === 'local') session.achievementTracker?.step(player, dt, player.flying || player.gliding)
     this.view.motion = player.flying ? 'Fly' : player.swimming ? 'Swim' : !player.grounded ? 'Jump'
       : moved > .005 ? movement.fast ? 'Run' : 'Walk' : 'Idle'
     if (session.moved(moved) && active.kind === 'local') active.save.change()
@@ -1482,7 +1504,8 @@ export class App {
       const hit = interaction.hit
       if (previous && (!hit || previous.block !== hit.block || !sameCell(previous.cell, hit.cell))) interaction.stopMining()
       active.online.step(dt, { ...actions, held: session.creative ? undefined : actions.held,
-        slot: session.selected, pose: player.pose, item: session.selectedId, motion: this.view.motion, target: hit?.cell ?? null })
+        slot: session.selected, pose: player.pose, item: session.selectedId, motion: this.view.motion,
+        glide: player.glidePose, target: hit?.cell ?? null })
     } else interaction.step(actions, dt)
   }
 

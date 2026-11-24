@@ -3,7 +3,7 @@ import type { Appearance } from '../../characters/appearance'
 import { folk } from '../../characters/catalog'
 import { bodyGearVariant } from '../../characters/body-gear-catalog'
 import type { Motion } from '../../multiplayer/protocol'
-import { flyPose, jumpPose, rowPose, workPose } from './action-poses'
+import { flyPose, glidePose, jumpPose, rowPose, workPose } from './action-poses'
 import { characterBuild } from './character-build'
 import { capeGoal, capeTargetName, wearsShortCape } from './cape-motion'
 import type { MotionPose } from './motion-pose'
@@ -16,11 +16,11 @@ import { idlePose, stridePose } from './stride-pose'
 import { swimPose } from './swim-pose'
 import { apronMeshName, apronPose, isApron } from './tailored-waist'
 
-export type CharacterMotion = Motion | 'Work' | 'Row'
+export type CharacterMotion = Motion | 'Work' | 'Row' | 'Glide'
 
 export const motionNames = {
   Idle: 'Stand', Walk: 'Gehen', Run: 'Laufen', Jump: 'Springen', Swim: 'Schwimmen',
-  Fly: 'Fliegen', Work: 'Arbeiten', Row: 'Rudern',
+  Fly: 'Fliegen', Glide: 'Gleiten', Work: 'Arbeiten', Row: 'Rudern',
 } as const satisfies Record<CharacterMotion, string>
 
 export const characterMotions = Object.keys(motionNames) as CharacterMotion[]
@@ -34,6 +34,7 @@ const poseWriters: Record<CharacterMotion, PoseWriter> = {
   Jump: jumpPose,
   Swim: swimPose,
   Fly: flyPose,
+  Glide: glidePose,
   Work: workPose,
   Row: rowPose,
 }
@@ -46,6 +47,7 @@ function motionDuration(motion: CharacterMotion, p: MotionProfile) {
     case 'Jump': return .61 + p.cycle * .17
     case 'Swim': return p.swim === 'sweep' ? 1.37 : .76 + p.cycle * .34
     case 'Fly': return 1.21 + p.cycle * .48
+    case 'Glide': return 1.7
     case 'Work': return .43
     case 'Row': return 1.24
   }

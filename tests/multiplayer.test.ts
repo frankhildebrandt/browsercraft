@@ -90,6 +90,27 @@ test('the multiplayer protocol rejects forged items, positions and room codes', 
     .toMatchObject({ pose: { position: [0, -1, 0] }, target: [0, -2, -3] })
 })
 
+test('survival rooms broadcast a valid glider pose and clear it after landing', () => {
+  const room = new Room({ code, seed: 'Morgenbucht', generator: GENERATOR_VERSION, time: 78, mode: 'collect', deltas: [], fires: [] })
+  const messages: ServerMessage[] = []
+  room.join('one', { name: 'Frank', avatar: 'runa' }, () => {}, 'a'.repeat(64))
+  room.join('two', { name: 'Mira', avatar: 'mira' }, message => messages.push(message), 'b'.repeat(64))
+  const glide = { yaw: -.8, pitch: -.18, bank: .24 }
+  const input: Input = { type: 'input', pose: position, glide, motion: 'Jump', slot: 0,
+    place: false, mine: false, force: false, item: Block.Air, target: null }
+  const decoded = readClientMessage(JSON.stringify(input))
+  expect(decoded).toEqual(input)
+  expect(readClientMessage(JSON.stringify({ ...input, glide: { ...glide, bank: 1 } }))).toBeNull()
+  expect(readClientMessage(JSON.stringify({ ...input, motion: 'Fly' }))).toBeNull()
+  const state = () => messages.filter(message => message.type === 'state').at(-1)?.peers.find(peer => peer.id === 'one')
+  room.input('one', input)
+  room.tick(.1)
+  expect(state()?.glide).toEqual(glide)
+  room.input('one', { ...input, motion: 'Idle', glide: undefined })
+  room.tick(.1)
+  expect(state()?.glide).toBeUndefined()
+})
+
 test('room physics broadcasts falling blocks and water levels to all peers and keeps them for late joiners', () => {
   const height = 84
   const room = new Room({

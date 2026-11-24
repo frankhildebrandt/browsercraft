@@ -46,7 +46,7 @@ export class GameHud {
     style.setProperty('--aim-y', top)
   }
 
-  render(session: Session, interaction: InteractionSystem, control: Control, tutorial: boolean) {
+  render(session: Session, interaction: InteractionSystem, control: Control, tutorial: boolean, needsPointer = false) {
     const free = session.creative
     const stacks = free ? session.bar.map(id => ({ id, count: 0 })) : session.inventory.slots.slice(0, 8)
     const signature = JSON.stringify([session.id, session.selected, stacks])
@@ -62,7 +62,9 @@ export class GameHud {
     const [x, , z] = session.player.pose.position
     const { world } = session
     const outside = !world.contains(x, z)
-    const movement = session.player.flying ? ' · Flug' : session.player.swimming ? ' · Schwimmen' : ''
+    const { player } = session
+    const movement = player.gliding ? ` · Gleitschirm · ${Math.round(player.glideSpeed * 3.6)} km/h`
+      : player.flying ? ' · Flug' : player.swimming ? ' · Schwimmen' : ''
     const mode = session.temporaryCreative ? ' · Creative' : ''
     const { terrain } = world
     const place = outside ? 'Offenes Meer' : biomeName(terrain.biome)
@@ -73,9 +75,11 @@ export class GameHud {
     const selected = stacks[session.selected]
     this.dom.text('selection-name', selected ? `${itemInfo(selected.id)!.name} · ${free ? '∞' : selected.count}` : 'Hand')
     const edge = !outside && world.terrain.edgeDistance(x, z) < .8
-    const hint = control === 'lock' ? 'Links abbauen · Rechts bauen · E Inventar · Esc Pause'
-      : 'Ziehen zum Umsehen · J abbauen · K bauen · E Inventar · Esc Pause'
-    this.dom.text('play-hint', edge ? `Baugrenze · ${hint} · V Kamera` : `${hint} · V Kamera`)
+    const hint = player.gliding ? 'W abtauchen · S aufrichten · A/D lenken · F einklappen'
+      : control === 'lock' ? 'Links abbauen · Rechts bauen · E Inventar · Esc Pause · F Gleitschirm'
+      : 'Ziehen zum Umsehen · J abbauen · K bauen · E Inventar · Esc Pause · F Gleitschirm'
+    this.dom.text('play-hint', needsPointer ? 'Klicke ins Spiel, um die Maus wieder zu fangen.'
+      : `${edge ? 'Baugrenze · ' : ''}${hint} · V Kamera`)
     const { health, exposure } = session.offshore
     const hot = !free && session.inLava
     const exposeHealth = !free && (outside || hot || health < MAX_HEALTH)

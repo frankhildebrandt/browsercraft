@@ -54,7 +54,8 @@ export class DistantTerrain {
   constructor(private readonly rock: AlpineRockPalette, atlas: Texture, voyageVisibility: { value: number },
     private readonly detail: DetailRange, snow: GroundSnow, fog: TerrainFog, private readonly buildOverview?: BuildOverview) {
     this.ground = new LodGround(this.coverage, rock.forBiome(), detail)
-    this.transition = new TerrainTransitionView(rock, atlas, voyageVisibility, detail, this.coverage, snow, fog, !buildOverview)
+    this.transition = new TerrainTransitionView(rock, atlas, voyageVisibility, detail, this.coverage, snow, fog,
+      this.ground.rayShadows, !buildOverview)
     const constructionMaterial = new MeshLambertMaterial({
       vertexColors: true, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1,
     })
@@ -139,7 +140,10 @@ export class DistantTerrain {
     snow.apply(this.material, 'overview')
     distantBlockTextures(constructionMaterial, atlas, this.textured, rock)
     snow.apply(constructionMaterial, 'construction')
-    for (const material of [this.material, this.treeMaterial, constructionMaterial]) fog.apply(material)
+    for (const material of [this.material, this.treeMaterial, constructionMaterial]) {
+      fog.apply(material)
+      this.ground.rayShadows.apply(material, material === this.material ? 'terrain' : 'structure')
+    }
   }
 
   get ready() { return this.terrain !== undefined }
@@ -311,6 +315,7 @@ export class DistantTerrain {
     this.coastUvScale.value.set(islandSize.value.x / ((data.side - 1) * data.edges.step),
       islandSize.value.y / ((data.rows - 1) * data.edges.step))
     this.ground.setAppearance(data.appearance)
+    this.ground.rayShadows.setPeak(data.regions.reduce((peak, region) => Math.max(peak, region.maxY), 0))
     this.transition.setSource(this.world, data)
   }
 
