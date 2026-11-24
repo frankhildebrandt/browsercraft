@@ -1,9 +1,12 @@
+import type { Mesh } from 'three'
+import { sculptedHairStyles } from '../../characters/catalog'
 import type { folk } from '../../characters/catalog'
 import type { PixelMesh } from './pixel-mesh'
 import { shade } from './pixel-mesh'
 import { portraitMeshes } from './portrait-mesh-data'
 import { faceDecal } from './portrait-relief'
 import type { faceSurface } from './portrait-surface'
+import { sculptSporeWhorl } from './tailored-hair'
 
 export type Anatomy = typeof folk[number]['anatomy']
 
@@ -17,6 +20,7 @@ export interface HeadShape {
   feminine: boolean
   skin: number
   hair: number
+  hairMesh?: Mesh
   hairStyle: number
   paint: number
   traits: number
@@ -111,7 +115,9 @@ const detail: Record<Anatomy, (head: HeadShape) => void> = {
     for (let i = 0; i < 4; i++) head.mesh.box(0, head.height - i * .07, -head.depth * .53,
       .077 - i * .012, .085, .103 * head.traits, shade(head.skin, .45 + i * .13))
   },
-  spore: ({ mesh, width, height, depth, hair, hairStyle, paint, traits, feminine }) => {
+  spore: head => {
+    const { mesh, width, height, depth, hair, hairStyle, paint, traits, feminine } = head
+    if (hairStyle === sculptedHairStyles.twist) return sculptSporeWhorl(head)
     const [widthScale, crown] = [[.89, .036], [.97, .042], [1, .064], [.91, .095],
       [1.04, .053], [1.17, .044], [.93, .081], [1.1, .061]][hairStyle]
     const cap = width * (1 + .27 * traits) * widthScale * (feminine ? 1.03 : 1.16)
