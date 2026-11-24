@@ -108,6 +108,8 @@ export const Block = {
   WeatherGlass: 1249,
   // Spore guides reserve four bearings in each of two light states.
   GroveGuide: 1250,
+  // Covered mosaics reserve one state for each underlying pigment.
+  CoveredMosaic: 1258,
   // The three bridge cables reserve 104 oriented slope states each.
   HempBridgeCable: 16000, IronBridgeCable: 16112, CopperBridgeCable: 16224,
   HempBridgeHanger: 16336, IronBridgeHanger: 16337, CopperBridgeHanger: 16338,

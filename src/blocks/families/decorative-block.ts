@@ -19,7 +19,7 @@ export type DecorationPattern = 'brick' | 'ashlar' | 'tiles' | 'relief' | 'glaze
   'coral' | 'polyps' | 'shell' | 'rope' | 'fungus' | 'compass' | 'signal' |
   'fronds' | 'lanternweed' | 'starwort' | 'moonbell' | 'veil' | 'glowMoss' | 'books' | 'canvas' | 'hay' | 'millFurrows' | 'breadCrust' |
   'sunCourse' | 'tideInlay' | 'stormRivets' | 'rimeveins' | 'rootBraid' | 'lens' | 'fjordKnot' | 'riftChisel' | 'sulfurVeins' | 'fossilFrond' |
-  'boneCarving' | 'witchlight' | 'runicInlay' | 'limestoneRib' | 'springMosaic' | 'wovenSteppe' | 'saltCrystal' | 'brokenCrown' | 'courtSetts' | 'brambleBadge' | 'wardLight' | 'weatherDial'
+  'boneCarving' | 'witchlight' | 'runicInlay' | 'limestoneRib' | 'springMosaic' | 'wovenSteppe' | 'saltCrystal' | 'brokenCrown' | 'courtSetts' | 'brambleBadge' | 'wardLight' | 'weatherDial' | 'mosaicDust'
 
 interface DecorationOptions {
   category: DecorationCategory

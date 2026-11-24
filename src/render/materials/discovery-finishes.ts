@@ -74,6 +74,13 @@ export const discoveryFinishes = {
       height: bronze ? .76 : ink ? .45 : .56, roughness: bronze ? .57 : .32,
       emission: bronze || ink ? 0 : .19 }
   },
+  mosaicDust: ({ u, v, color, id }) => {
+    const grit = noise(u, v, 28, id) * 54 - 26
+    const powder = noise(u, v, 6, id) > .48
+    const tesserae = Math.min(fraction(u * 6), fraction(v * 6)) < .083
+    return { color: shade(color, grit + (powder ? 12 : tesserae ? -35 : -11)),
+      height: powder ? .62 : tesserae ? .28 : .54, roughness: .95 }
+  },
   rootBraid: ({ u, v, color, id }) => {
     const bulge = noise(u, v, 6, id)
     const x = Math.cos((u + v * .52 + bulge * .08) * 36)
