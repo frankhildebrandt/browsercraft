@@ -9,6 +9,7 @@ import { crownFinishes } from './crown-finishes'
 import { steppeFinishes } from './steppe-finishes'
 import { necropolisFinishes } from './necropolis-finishes'
 import { floraFinishes } from './flora-finishes'
+import { ruralFinishes } from './rural-finishes'
 import { cells, field, fraction, hexColor, noise, shade, tint } from './pattern'
 import type { RGB, Sample } from './pattern'
 import { paint } from './surface'
@@ -36,6 +37,7 @@ const finishes: Record<DecorationPattern, DecorationFinish> = {
   ...necropolisFinishes,
   ...steppeFinishes,
   ...crownFinishes,
+  ...ruralFinishes,
   brick: face => masonry(face, 3, false),
   ashlar: face => masonry(face, 2, true),
   tiles: ({ u, v, color }) => {

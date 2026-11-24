@@ -7,7 +7,7 @@ import { itemInfo } from '../items/catalog'
 import { Block } from '../world/block-ids'
 import { woodBase } from '../world/wood-species'
 import type { Sound } from './audio'
-import { craftRecipe, recipes } from './crafting'
+import { craftRecipe, recipeActivity, recipes } from './crafting'
 import type { Session } from './session'
 
 /** Route the open inventory's actions to the local session or its authoritative server. */
@@ -51,7 +51,7 @@ export class InventoryCommands {
     this.session.achievementTracker?.publish()
     if (woodBase(recipe.result.id) === Block.Boards) this.session.advance(4)
     this.changed('craft')
-    this.ui.feedback(`${recipe.result.count * amount} × ${itemInfo(recipe.result.id)!.name} ${recipe.station === 'furnace' ? 'geschmolzen' : 'hergestellt'}.`)
+    this.ui.feedback(`${recipe.result.count * amount} × ${itemInfo(recipe.result.id)!.name} ${recipeActivity(recipe).done}.`)
     this.ui.updateInventory(this.session)
   }
 

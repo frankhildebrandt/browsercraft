@@ -8,7 +8,7 @@ import type { LightEmission } from './light'
 import type { Vec3 } from '../world/grid'
 import { blockAudioProfiles, type BlockAudio } from './block-audio'
 
-export type CraftStation = 'bench' | 'furnace'
+export type CraftStation = 'bench' | 'furnace' | 'mill'
 export interface BlockUseLink { readonly offset: Vec3; readonly from: number; readonly to: number }
 
 type BlockProperties = Partial<Pick<BlockType,
@@ -134,6 +134,6 @@ export class BlockType {
   }
 
   get station(): CraftStation | undefined {
-    return this.use === 'bench' || this.use === 'furnace' ? this.use : undefined
+    return this.use === 'chest' ? undefined : this.use
   }
 }

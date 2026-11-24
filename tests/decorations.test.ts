@@ -23,11 +23,11 @@ test('decorations have individual names, buildable IDs and recipes where ingredi
       expect(recipe).toBeUndefined()
       continue
     }
-    expect(recipe?.station).toBe('bench')
-    if (!recipe) throw new Error(`Missing workbench recipe for ${spec.name}`)
+    expect(recipe?.station).toBe(spec.recipeStation)
+    if (!recipe) throw new Error(`Missing recipe for ${spec.name}`)
     const inventory = new Inventory()
     for (const { id, count } of recipe.ingredients) expect(inventory.add(id, count)).toBe(true)
-    expect(craftRecipe(inventory, recipe, 1, 'bench')).toBe('')
+    expect(craftRecipe(inventory, recipe, 1, spec.recipeStation)).toBe('')
     expect(inventory.count(spec.id)).toBe(recipe.result.count)
   }
 })

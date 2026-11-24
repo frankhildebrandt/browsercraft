@@ -42,6 +42,7 @@ npm run scene -- stadtbibliothek --set archiv=offen
 npm run scene -- sonnenlinsengalerie --set schloss=offen
 npm run scene -- windring --set wetter=gewitter
 npm run scene -- perlenhof --set muschel=offen
+npm run scene -- wegbauernhof --set seed=3
 npm run scene -- lod-kante --set lod=low
 npm run scene -- lod-meer
 npm run scene -- inselstart
@@ -116,6 +117,8 @@ Der Generator wählt aus 398 Entwürfen für Bauwerke und natürliche Fundorte. 
 In den Flutgärten kannst du zu Perlenhöfen tauchen. Auf Windnadeln und im Nordwerk führen Ausflüge zu Wetterwarten und Speichern. Im Dämmerhain wachsen Glutsporlinge zwischen alten Pfaden, in der Wurzelwildnis führen Holzstufen zu erhöhten Plattformen. Die 13 neuen Biome bringen regionale Nahrung, Materialien und Bauweisen mit. Sonnenlinsen, Perlennester und Kobaltfahnen lassen sich von Hand bergen. Aus den Funden entstehen an der Werkbank neue Linsen, Flutmosaik und Sturmkupferblech. [Expeditionsszene](scenes/expeditionsfund.ts)
 
 Der **versunkene Perlenhof** in den Flutgärten hat zwei Tauchgänge als Zugänge und je nach Seed zwei bis vier Riffkammern. Eine Leuchtmuschel öffnet sich beim Benutzen und gibt ihre Perle beim Sammeln frei. Hinter dem Steintor im Bergungslager steht eine gefüllte Kiste. Das Beispiel nutzt **Oval**, **1.024 × 1.024 Blöcke** und `flutgarten:Expedition 0~reich`. [Perlenhof-Prüfszene](scenes/perlenhof.ts)
+
+In der **Hafermark** führt ein Wanderweg zum Wegbauernhof. In der Kornmühle kannst du Windkorn am Mahlstein zu Mehl verarbeiten. Mit Kohle bäckst du im Backhaus daraus einen Laib zum Aufstellen. Die Kornkammer und der Mühlenboden haben gefüllte Kisten. Die Seeds `hafermark:Expedition 0~reich` und `hafermark:Expedition 3~reich` zeigen unterschiedliche Hofgrößen auf einem **1.024 × 1.024** großen **Oval**. [Wegbauernhof-Prüfszene](scenes/wegbauernhof.ts)
 
 In den **Sonnengeoden** stehen zwei bis vier Kristallkammern mit farbigen Fenstern entlang der Sonnenlinsengalerie. Aktivierst du das Sonnenlichtschloss über dem hinteren Durchgang, öffnet sich die Schatzkammer. Darin liegen Sonnenprismen, Leuchtkristalle und ein weiteres Schloss. Das Beispiel nutzt **Oval**, **1.024 × 1.024 Blöcke** und `sonnengeoden:Expedition 0~reich`. [Sonnenlinsengalerie-Prüfszene](scenes/sonnenlinsengalerie.ts)
 

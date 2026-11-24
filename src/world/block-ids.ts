@@ -100,6 +100,7 @@ export const Block = {
   SolarLock: 1232, LitSolarLock: 1233,
   WindCollector: 1234,
   PearlClam: 1235, OpenPearlClam: 1236,
+  Millstone: 1237, WindgrainLoaf: 1238,
   // The three bridge cables reserve 104 oriented slope states each.
   HempBridgeCable: 16000, IronBridgeCable: 16112, CopperBridgeCable: 16224,
   HempBridgeHanger: 16336, IronBridgeHanger: 16337, CopperBridgeHanger: 16338,
@@ -126,4 +127,5 @@ export const Item = {
   AmberApricots: 974, Duskberries: 975, Sunpods: 976, SnowLichen: 977,
   CloudHaws: 988,
   CinderPods: 998, MistBerries: 1009, ThornPear: 1181, GreyBarley: 1193,
+  WindgrainFlour: 1239,
 } as const

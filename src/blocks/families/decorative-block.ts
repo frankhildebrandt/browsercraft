@@ -3,7 +3,7 @@ import { woodIngredient, woodVariant } from '../../world/wood-species'
 import type { Wood } from '../../world/wood-species'
 import { isBoxParts, type BlockGeometry, type BoxParts } from '../block-geometry'
 import { BlockType } from '../block-type'
-import type { BlockUseLink } from '../block-type'
+import type { BlockUseLink, CraftStation } from '../block-type'
 import type { LightEmission } from '../light'
 import { blockAudioProfiles, type BlockAudio } from '../block-audio'
 
@@ -17,7 +17,7 @@ export type DecorationPattern = 'brick' | 'ashlar' | 'tiles' | 'relief' | 'glaze
   'metal' | 'pillar' | 'polished' | 'terrazzo' | 'roof' | 'parquet' | 'boards' | 'panel' | 'weave' |
   'rug' | 'seat' | 'planter' | 'soil' | 'mossStone' | 'lattice' | 'lantern' |
   'coral' | 'polyps' | 'shell' | 'rope' | 'fungus' | 'compass' | 'signal' |
-  'fronds' | 'lanternweed' | 'starwort' | 'moonbell' | 'veil' | 'glowMoss' | 'books' | 'canvas' | 'hay' |
+  'fronds' | 'lanternweed' | 'starwort' | 'moonbell' | 'veil' | 'glowMoss' | 'books' | 'canvas' | 'hay' | 'millFurrows' | 'breadCrust' |
   'sunCourse' | 'tideInlay' | 'stormRivets' | 'rimeveins' | 'rootBraid' | 'lens' | 'fjordKnot' | 'riftChisel' | 'sulfurVeins' | 'fossilFrond' |
   'boneCarving' | 'witchlight' | 'runicInlay' | 'limestoneRib' | 'springMosaic' | 'wovenSteppe' | 'saltCrystal' | 'brokenCrown' | 'courtSetts' | 'brambleBadge' | 'wardLight'
 
@@ -30,6 +30,8 @@ interface DecorationOptions {
   fuel?: boolean
   aquatic?: boolean
   build?: boolean
+  station?: CraftStation
+  recipeStation?: CraftStation
   useReplacement?: number
   useLink?: BlockUseLink
   plantingSurface?: number
@@ -55,6 +57,7 @@ export class DecorativeBlock extends BlockType {
   readonly fuel?: boolean
   readonly output: number
   readonly ingredients?: DecorationOptions['ingredients']
+  readonly recipeStation: CraftStation
   readonly #options: DecorationOptions
 
   constructor(id: number, name: string, color: string, options: DecorationOptions) {
@@ -66,7 +69,7 @@ export class DecorativeBlock extends BlockType {
       ...geometry, solid: options.solid, drop: options.drop, occludes: !shape && pattern !== 'lattice',
       tier: fuel || options.harvestByHand ? 0 : 1, preferredTool: fuel ? 'axe' : undefined,
       burnTicks: fuel ? 20 : undefined, light: options.light, aquatic: options.aquatic,
-      build: options.build, useReplacement: options.useReplacement, useLink: options.useLink,
+      build: options.build, use: options.station, useReplacement: options.useReplacement, useLink: options.useLink,
       plantingSurface: options.plantingSurface, rootsOnPlanter: options.rootsOnPlanter,
       audio: options.audio ?? decorationAudio(category, pattern),
     })
@@ -76,6 +79,7 @@ export class DecorativeBlock extends BlockType {
     this.fuel = fuel
     this.output = output
     this.ingredients = ingredients
+    this.recipeStation = options.recipeStation ?? 'bench'
     this.#options = { ...options }
   }
 
