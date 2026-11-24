@@ -111,6 +111,8 @@ export const Block = {
   // Covered mosaics reserve one state for each underlying pigment.
   CoveredMosaic: 1258,
   SalternValve: 1262, OpenSalternValve: 1263,
+  // Cliff winches reserve four bearings and two deployment states for each span length.
+  CliffWinch: 11200,
   // The three bridge cables reserve 104 oriented slope states each.
   HempBridgeCable: 16000, IronBridgeCable: 16112, CopperBridgeCable: 16224,
   HempBridgeHanger: 16336, IronBridgeHanger: 16337, CopperBridgeHanger: 16338,

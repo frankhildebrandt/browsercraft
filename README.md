@@ -50,6 +50,7 @@ npm run scene -- reifgratwarte --set wetter=blizzard
 npm run scene -- lichterhain --set spur=an
 npm run scene -- mosaikvilla --set mosaik=frei
 npm run scene -- salzsiederhof --set zulauf=rechts
+npm run scene -- rotkante --set steg=offen
 npm run scene -- lod-kante --set lod=low
 npm run scene -- lod-meer
 npm run scene -- inselstart
@@ -140,6 +141,8 @@ Im **Lichterhain des Dämmerhains** führt der Sporenweiser zur Saatkammer. Benu
 Die **Villa mit Mosaikhof** kann in verschiedenen Biomen stehen. In ihrem Säulenhof zeigt ein Bodenbild je nach Seed einen Reiher, einen Fisch oder ein Sonnenrad. Benutze einzelne Staubplatten, um die Farbe darunter freizulegen. Speisesaal und Archiv enthalten Fundtruhen. Die Beispiele `temperate:Mosaikhof 11~reich` und `mediterran:Mosaikhof 2~reich` nutzen **Oval** und **1.024 × 1.024 Blöcke**. [Mosaikvilla-Prüfszene](scenes/mosaikvilla.ts)
 
 Der **Salzsiederhof** hat vier bis sechs abgesenkte Becken und zwei unabhängige Zuläufe. Öffne einen Soleverteiler, um nur die zugehörige Rinne zu füllen. Vorrats- und Filterhütte haben gefüllte Truhen. Das Beispiel nutzt **Oval**, **1.024 × 1.024 Blöcke** und `salzpfanne:Salzsieder 0~reich`. [Salzsiederhof-Prüfszene](scenes/salzsiederhof.ts)
+
+Das **Terrassenlager der Rotkante** hat zwei bis vier Felskammern mit farbigen Fenstern und zwei Fundtruhen. Bediene die Winde, um den Klappsteg über die Schlucht auszulegen. Eine Leiter führt vom Schluchtboden zurück zum Lager. Die Beispiele nutzen **Oval**, **1.024 × 1.024 Blöcke** und `tafelkrone:Rotkante 0~reich` oder `tafelkrone:Rotkante 5~reich`. [Rotkante-Prüfszene](scenes/rotkante.ts)
 
 In den **Sonnengeoden** stehen zwei bis vier Kristallkammern mit farbigen Fenstern entlang der Sonnenlinsengalerie. Aktivierst du das Sonnenlichtschloss über dem hinteren Durchgang, öffnet sich die Schatzkammer. Darin liegen Sonnenprismen, Leuchtkristalle und ein weiteres Schloss. Das Beispiel nutzt **Oval**, **1.024 × 1.024 Blöcke** und `sonnengeoden:Expedition 0~reich`. [Sonnenlinsengalerie-Prüfszene](scenes/sonnenlinsengalerie.ts)
 

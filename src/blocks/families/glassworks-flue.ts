@@ -13,7 +13,7 @@ export function glassworksFlue(open: boolean) {
       category: 'metal', shape: flue, pattern: open ? 'wardLight' : 'stormRivets',
       build: !open, drop: Block.GlassworksFlue,
       useReplacement: open ? undefined : Block.LitGlassworksFlue,
-      useLink: open ? undefined : { offset: [0, -2, 0], from: Block.SlagBrick, to: Block.Air },
+      useLinks: open ? undefined : [{ offset: [0, -2, 0], from: Block.SlagBrick, to: Block.Air }],
       light: open ? { kind: 'glow', color: 0xff8339, reach: 13, power: 14, height: .77,
         particles: { color: [2.7, .88, .23] }, distant: { color: [1, .42, .15], core: [2.8, 1.22, .34] } } : undefined,
       ingredients: open ? undefined : [[Block.SlagBrick, 2], [Item.CopperIngot, 2]],

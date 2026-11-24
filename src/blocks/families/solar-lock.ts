@@ -12,7 +12,7 @@ export function solarLock(lit: boolean) {
     lit ? '#ee92e8' : '#6d567d', {
       category: 'light', shape: lens, pattern: lit ? 'lens' : 'glaze', build: !lit, drop: Block.SolarLock,
       useReplacement: lit ? Block.SolarLock : Block.LitSolarLock,
-      useLink: { offset: [0, -2, 0], from: lit ? Block.Air : Block.SunstoneBrick, to: lit ? Block.SunstoneBrick : Block.Air },
+      useLinks: [{ offset: [0, -2, 0], from: lit ? Block.Air : Block.SunstoneBrick, to: lit ? Block.SunstoneBrick : Block.Air }],
       light: lit ? { kind: 'glow', color: 0xf291d8, reach: 16, power: 20, height: .52,
         particles: { color: [2.9, 1.08, 2.36] }, distant: { color: [1, .47, .86], core: [2.93, 1.53, 2.37] } } : undefined,
       ingredients: lit ? undefined : [[Item.Sunprism, 1], [Block.SunstoneBrick, 2], [Item.Glass, 2]],

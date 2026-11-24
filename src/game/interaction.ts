@@ -129,7 +129,7 @@ export class InteractionSystem {
     } else if (!force && replacement !== undefined) {
       if (!interact) return
       this.usedFurniture = true
-      this.replaceFurniture(hit, replacement, gate === undefined ? 'Der Block' : 'Das Zauntor', blocks[hit.block]?.useLink)
+      this.replaceFurniture(hit, replacement, gate === undefined ? 'Der Block' : 'Das Zauntor', blocks[hit.block]?.useLinks)
     } else if (selectedId === Block.Air && isCampfire(hit.block)) {
       if (fire.extinguish(hit.cell)) this.feedback.fireChanged(hit.cell, false)
       else this.feedback.notice('Benutze den Feueranzünder, um das Lagerfeuer zu entzünden.')
@@ -162,10 +162,10 @@ export class InteractionSystem {
     this.feedback.barrierChanged?.(hit.cell, id, !state.open)
   }
 
-  private replaceFurniture(hit: Hit, next: number, label: string, link?: BlockUseLink) {
+  private replaceFurniture(hit: Hit, next: number, label: string, links: readonly BlockUseLink[] = []) {
     const { world, player, fire } = this.session
     const transitions: BlockTransition[] = [{ cell: hit.cell, from: hit.block, block: next }]
-    if (link) {
+    for (const link of links) {
       const [x, y, z] = hit.cell, [dx, dy, dz] = link.offset
       transitions.push({ cell: [x + dx, y + dy, z + dz], from: link.from, block: link.to })
     }
@@ -176,8 +176,8 @@ export class InteractionSystem {
         return this.feedback.notice(`${label} ist blockiert.`)
       }
     }
-    if (link ? !world.replaceBlockStates(transitions) : !world.set(...hit.cell, next)) {
-      if (link) this.feedback.notice(`${label} klemmt.`)
+    if (links.length ? !world.replaceBlockStates(transitions) : !world.set(...hit.cell, next)) {
+      if (links.length) this.feedback.notice(`${label} klemmt.`)
       return
     }
     this.stopMining()
