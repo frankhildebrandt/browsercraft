@@ -13,6 +13,8 @@ function arcade(p: IslandPrefab, { deck, halfNave, eaves }: AbbeyPlan, z: number
   for (const x of [-halfNave + 1, halfNave - 1]) {
     p.box(x, deck + 1, z, x, deck + eaves - 4, z, plinth)
     p.cell(x, deck + 1, z, cornice)
+    p.cell(x - Math.sign(x), deck + 3, z, cornice)
+    p.cell(x - Math.sign(x), deck + 4, z, Block.Witchglass)
   }
   for (let x = -halfNave + 1; x < halfNave; x++) {
     const height = deck + eaves - 3 + Math.floor((halfNave - Math.abs(x)) / 2)

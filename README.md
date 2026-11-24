@@ -40,6 +40,7 @@ npm run scene -- regionalalpen --set format=quadrat
 npm run scene -- schneefall
 npm run scene -- stadtviertel --set seed=0
 npm run scene -- laendliche-fundorte --set ort=zelte
+npm run scene -- laendliche-fundorte --set ort=karawanserei
 ```
 
 Die Bilder liegen unter `artifacts/scenes/<szenenname>/`. Die zugehörige `scene.json` enthält Seed, Chunkbereich, Parameter, Kameras, Messwerte und die tatsächlich aufgenommenen Bilder. `--out <ordner>` hält Varianten getrennt. Mit `--size 1280x720` setzt du die Auflösung. Pro Aufruf teilen sich alle Kameras Texturen und Chunkmeshes.
@@ -153,6 +154,8 @@ Das **Erfolgsjournal** öffnet sich mit **F7**, über die Pause oder über die S
 Höhenziele erscheinen, sobald die Geländeprüfung oder ein Besuch einen ausreichend hohen natürlichen Gipfel bestätigt. Für **Über den Wolken** musst du auf mindestens **650 m** stehen. Flug und selbst gebaute Türme zählen dafür nicht. Neue Erfolge erscheinen nacheinander mit ihrem Pixelabzeichen und einer kurzen Fanfare.
 
 Der Name eines größeren Fundorts erscheint beim Betreten im HUD. Mit **F3** siehst du zusätzlich die Fundortdichte, die Anzahl der Orte und die Konfiguration des aktuellen Bauwerks. Seed und Bauplatz beeinflussen Fassaden, Dachformen, Baustoffe, Innenräume und einzelne Bauteile. [Stadtviertel](scenes/stadtviertel.ts) · [Ländliche Fundorte](scenes/laendliche-fundorte.ts)
+
+Die **Karawanserei am Handelsweg** kann als ländlicher Fundort in mehreren Biomen entstehen. Hinter dem Tor liegt ein Brunnen-, Waren- oder Feuerhof mit zwei Raumflügeln. Der Seed wählt vier bis acht Kammern und verlegt Gaststube und Vorratslager. Reisende finden Gebrauchsgüter in der Gaststube und Handelsware hinter dem Lagertor.
 
 Im Kreativkatalog findest du unter **Massivblöcke**, **Treppen** und **Halbblöcke** sechs aufeinander abgestimmte Materialserien aus Klinker, Ziegel und Quaderstein. Zwei Halbblöcke desselben Materials lassen sich zu einer vollen Zelle verbinden. Stuckgesims, Rosette, Schlussstein und Bronzemedaillon stehen unter **Ornamente & Stuck**. Unter **Hof & Zeltlager** findest du Heuballen und Zelttuch. Zwei passende schräge Zeltplanen findest du unter **Dachblöcke**. Die Werkbank bietet Rezepte für die Materialien, Bauformen und Ornamente. Bücherregale und Frachtverschläge lassen sich an Fundorten bergen oder im Kreativkatalog auswählen.
 

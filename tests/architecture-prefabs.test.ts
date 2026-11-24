@@ -4,7 +4,9 @@ import { prefabDetails } from '../src/render/prefab-details'
 import { Block } from '../src/world/block-ids'
 import { doorStates } from '../src/world/construction'
 import { BIOME_TRAILS_GENERATOR_VERSION, cellIndex, chunkOf, columnIndex, localOf, type Vec3 } from '../src/world/grid'
+import { seedHash } from '../src/world/noise'
 import { islandPrefabCatalog } from '../src/world/prefabs/island/catalog'
+import caravanserai from '../src/world/prefabs/island/definitions/field/landmarks/karawanserei'
 import { IslandPrefab } from '../src/world/prefabs/island/island-prefab'
 import { prefabPalette } from '../src/world/prefabs/island/palette'
 import { Terrain } from '../src/world/terrain'
@@ -111,6 +113,39 @@ test('large land and water discoveries appear across several biomes', () => {
   const sites = ['field', 'forest', 'mountain', 'shore', 'shallows', 'reef'] as const
   const rural = sites.flatMap(site => islandPrefabCatalog.landmarksFor(site))
   expect(found).toEqual(new Set(rural.map(design => design.id)))
+})
+
+test('the caravanserai has a walkable gate and open court with seed-varied wings in different biomes', () => {
+  const biomes = ['mediterran', 'steppe', 'winterlande'] as const
+  const rooms = new Set<number>()
+  const gates = new Set<number>()
+  const courts = new Set<string | number | undefined>()
+  for (let i = 0; i < 24; i++) {
+    const palette = prefabPalette(biomes[i % biomes.length], caravanserai, i)
+    const inn = new IslandPrefab(caravanserai, [0, 45, 0], seedHash(`Handelsrast ${i}`), palette, () => 43, undefined, i % 4)
+    rooms.add(Number(inn.configuration.get('Kammern')))
+    courts.add(inn.configuration.get('Innenhof'))
+    const gate = Number(inn.configuration.get('Torachse'))
+    expect(Number.isInteger(gate)).toBe(true)
+    gates.add(gate)
+    const geometry = new Map([...inn.overview()].map(([cell, id]) => [cellIndex(...cell), id]))
+    const read = (x: number, y: number, z: number) => geometry.get(cellIndex(x, y, z)) ?? (y <= 43 ? Block.Stone : Block.Air)
+    const position = center(inn.world(gate, 1, inn.length + 2))
+    const court = center(inn.world(gate, 1, inn.length - 2))
+    expect(bodyClear(position, read)).toBe(true)
+    const player = new PlayerController({ position, yaw: -inn.rotation * Math.PI / 2, pitch: 0 }, read)
+    const distance = () => Math.hypot(player.pose.position[0] - court[0], player.pose.position[2] - court[2])
+    for (let tick = 0; tick < 120 && distance() > .25; tick++) {
+      player.step({ forward: 1, strafe: 0, jump: false, descend: false, fast: false }, 1 / 60)
+    }
+    expect(distance(), `seed ${i}`).toBeLessThan(.4)
+    expect(read(court[0] - .5, court[1] + 7, court[2] - .5)).toBe(Block.Air)
+    expect(inn.chests).toHaveLength(2)
+    expect([-4, 0, 4].some(z => read(...inn.world(-inn.width, 2, z)) === palette.stone)).toBe(true)
+  }
+  expect(rooms.size).toBeGreaterThanOrEqual(3)
+  expect(gates).toEqual(new Set([-2, 0, 2]))
+  expect(courts.size).toBe(3)
 })
 
 test.each(['atoll', 'archipelago'] as const)('a small Urban %s reserves buildable ground for houses before placing squares', shape => {

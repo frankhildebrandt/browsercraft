@@ -1,7 +1,7 @@
 import { prefabDetails } from '../src/render/prefab-details'
 import { chunkOf, type Vec3 } from '../src/world/grid'
 import { Terrain } from '../src/world/terrain'
-import { defineScene } from '../tools/scenes/scene'
+import { defineScene, type SceneView } from '../tools/scenes/scene'
 
 const examples = {
   hof: ['mediterran', 21, 'bauernhof'],
@@ -9,12 +9,14 @@ const examples = {
   zelte: ['steppe', 29, 'zeltlager'],
   denkmal: ['mediterran', 5, 'platzdenkmal'],
   gipfel: ['alpen', 69, 'gipfelwarte'],
+  karawanserei: ['mediterran', 13, 'karawanserei'],
 } as const
 
 export default defineScene(parameters => {
-  const kind = parameters.choice('ort', 'hof', ['hof', 'scheune', 'zelte', 'denkmal', 'gipfel'] as const)
+  const kind = parameters.choice('ort', 'hof', ['hof', 'scheune', 'zelte', 'denkmal', 'gipfel', 'karawanserei'] as const)
   const [biome, index, id] = examples[kind]
-  const island = { seed: `Lichtung ${index}~normal`, width: 768, shape: 'wild', biome } as const
+  const inn = kind === 'karawanserei'
+  const island = { seed: `Lichtung ${index}~${inn ? 'reich' : 'normal'}`, width: 768, shape: 'wild', biome } as const
   const terrain = new Terrain(island.seed, undefined, island.width, island.shape, island.biome)
   const feature = terrain.prefabs.find(p => p.design.id === `landmark-${id}`)
   if (!feature) throw new Error('Der Fundort fehlt auf dieser Insel.')
@@ -24,7 +26,14 @@ export default defineScene(parameters => {
     return [wx + .5, Math.max(wy, terrain.surface(wx, wz) + 3), wz + .5]
   }
   const height = topY - y
-  const eye = kind === 'zelte' ? camera(9, 22, 16) : camera(18, 8 + height * .65, 26)
+  const eye = kind === 'zelte' ? camera(9, 22, 16) : inn ? camera(19, 24, 27) : camera(18, 8 + height * .65, 26)
+  const views: SceneView[] = [{ name: kind, eye, target: [x + .5, y + height * .4, z + .5], time: 150, weather: 'clear' }]
+  if (inn) {
+    const centered = ([wx, wy, wz]: Vec3): Vec3 => [wx + .5, wy, wz + .5]
+    const gate = Number(feature.configuration.get('Torachse'))
+    views.push({ ...views[0], name: 'innenhof', eye: centered(feature.world(gate, 2.7, feature.length - 1)),
+      target: centered(feature.world(-1, 2, -feature.length + 3)) })
+  }
   return {
     island, detailDistance: 6,
     chunks: { x: [chunkOf(minX) - 2, chunkOf(maxX) + 2], z: [chunkOf(minZ) - 2, chunkOf(maxZ) + 2] },
@@ -37,6 +46,6 @@ export default defineScene(parameters => {
         beschriftet: terrain.prefabAt([x + .5, y + 1, z + .5]) === feature,
       }
     },
-    views: [{ name: kind, eye, target: [x + .5, y + height * .4, z + .5], time: 150, weather: 'clear' }],
+    views,
   }
 })
