@@ -91,6 +91,7 @@ export const Block = {
   AmberAbbeyWindow: 1200, VioletAbbeyWindow: 1202, TealAbbeyWindow: 1204,
   FossilImprint: 1206,
   TidePrism: 1207, LitTidePrism: 1208,
+  SluiceSeal: 1209,
   // The three bridge cables reserve 104 oriented slope states each.
   HempBridgeCable: 16000, IronBridgeCable: 16112, CopperBridgeCable: 16224,
   HempBridgeHanger: 16336, IronBridgeHanger: 16337, CopperBridgeHanger: 16338,
