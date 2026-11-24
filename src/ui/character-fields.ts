@@ -6,7 +6,7 @@ import { el } from './elements'
 
 export const characterFeatureLabels: Record<Feature, string> = {
   folk: 'Volk', presentation: 'Geschlecht', body: 'Körperbau', height: 'Größe', head: 'Kopfform', hair: 'Frisur',
-  beard: 'Bart', eyes: 'Augenform', nose: 'Nase', mouth: 'Mund', markings: 'Gesichtszeichnung',
+  beard: 'Bart', eyes: 'Augenform', brows: 'Augenbrauen', nose: 'Nase', mouth: 'Mund', markings: 'Gesichtszeichnung',
   traits: 'Volksmerkmale', skin: 'Hautfarbe', hairColor: 'Haarfarbe', beardColor: 'Bartfarbe', iris: 'Augenfarbe', paint: 'Abzeichenfarbe',
 }
 

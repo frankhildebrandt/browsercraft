@@ -1,4 +1,4 @@
-import { AnimationMixer, Box3, Mesh, Vector3 } from 'three'
+import { AnimationMixer, Box3, Mesh, Quaternion, Vector3 } from 'three'
 import { expect, test } from 'vitest'
 import { changeFolk, defaultAppearance, encodeAppearance } from '../src/characters/appearance'
 import { folk } from '../src/characters/catalog'
@@ -167,6 +167,61 @@ test('reef swimming uses synchronous arm strokes and the generic stroke alternat
   }
   expect(arms(11)).toBeLessThan(.001)
   expect(arms(0)).toBeGreaterThan(.20)
+})
+
+test('the alternating swim reach carries each shoulder farther than the matching hip', () => {
+  const avatar = defaultAppearance()
+  const model = characterModel(avatar)
+  const mixer = new AnimationMixer(model)
+  const swim = characterMotionClip(avatar, 'Swim')
+  mixer.clipAction(swim).play()
+  const front = (name: string) => model.getObjectByName(name)!.getWorldPosition(new Vector3()).z
+  const lead = (name: string) => front(`${name}_left`) - front(`${name}_right`)
+
+  mixer.setTime(swim.duration / 4)
+  expect(lead('Arm')).toBeGreaterThan(.085)
+  expect(lead('Arm') - Math.abs(lead('Bein'))).toBeGreaterThan(.055)
+  mixer.setTime(swim.duration * .75)
+  expect(lead('Arm')).toBeLessThan(-.085)
+  expect(-lead('Arm') - Math.abs(lead('Bein'))).toBeGreaterThan(.055)
+  disposeCharacter(model)
+})
+
+test('a crawl changes the leading kick within a single arm stroke', () => {
+  const avatar = defaultAppearance()
+  const model = characterModel(avatar)
+  const mixer = new AnimationMixer(model)
+  const swim = characterMotionClip(avatar, 'Swim')
+  mixer.clipAction(swim).play()
+  const joint = (name: string) => model.getObjectByName(name)!.getWorldPosition(new Vector3())
+  const ankles = () => joint('Fuss_left').y - joint('Fuss_right').y
+  const leftShoulderLeads = () => joint('Arm_left').z > joint('Arm_right').z
+
+  mixer.setTime(swim.duration * .25)
+  expect(leftShoulderLeads()).toBe(true)
+  expect(ankles()).toBeLessThan(-.06)
+  mixer.setTime(swim.duration * .41)
+  expect(leftShoulderLeads()).toBe(true)
+  expect(ankles()).toBeGreaterThan(.06)
+  disposeCharacter(model)
+})
+
+test.each([0, 11, 12])('swimmer %i keeps the head lifted through the stroke', folkIndex => {
+  const avatar = defaultAppearance()
+  changeFolk(avatar, folkIndex)
+  const model = characterModel(avatar)
+  const mixer = new AnimationMixer(model)
+  const swim = characterMotionClip(avatar, 'Swim')
+  const head = model.getObjectByName('Kopf')!
+  mixer.clipAction(swim).play()
+
+  for (const phase of [.10, .25, .49, .75]) {
+    mixer.setTime(swim.duration * phase)
+    expect(head.getWorldPosition(new Vector3()).y / model.scale.y).toBeGreaterThan(1.13)
+    const up = new Vector3(0, 1, 0).applyQuaternion(head.getWorldQuaternion(new Quaternion()))
+    expect(up.y).toBeGreaterThan(.97)
+  }
+  disposeCharacter(model)
 })
 
 test('local custom avatars animate immediately, including rowing and a strike with the right hand', () => {

@@ -12,6 +12,7 @@ import { characterHead } from './head'
 import { PixelMesh, shade } from './pixel-mesh'
 import { chestPivotHeight, hipsHeight, legSideOffset, lowerLegLength, outsoleCenterZ, outsoleDepth, upperLegLength } from './rig-dimensions'
 import { wearTrailBoot } from './trail-boot'
+import { isTailoredChest } from './tailored-chest'
 import { wearBaseCloth } from './wardrobe-cloth'
 
 type BodyColors = ReturnType<typeof baseClothingColors> & { skin: number }
@@ -29,12 +30,12 @@ function bodyParts(body: Group, upperBody: Group, { gear }: Appearance, build: C
   const { chest, waist, back } = gear
   const { skin, shirt, trousers } = colors
   const torso = new PixelMesh()
-  if (chest.piece) {
+  if (chest.piece && !isTailoredChest(bodyGearVariant('chest', chest.piece)?.id)) {
     torso.box(0, 1.265, -.004, shoulders * .97, .093, chestDepth * .83, skin)
     torso.box(0, 1.164, .007, build.chest * .95, .144, chestDepth, skin)
     torso.box(0, 1.044, -.004, (build.chest + build.waist) * .47, .117, chestDepth * .92, shade(skin, .93))
     torso.box(0, .946, 0, build.waist, .097, waistDepth, skin)
-  } else {
+  } else if (!chest.piece) {
     wearBaseCloth(torso, 'tunic', [0, 1.111, .006], [Math.max(build.chest, shoulders * .98), .413, chestDepth], shirt)
   }
   torso.box(0, 1.351, 0, neck, .143, chestDepth * .59, skin)
@@ -61,7 +62,11 @@ function armParts(body: Group, appearance: Appearance, side: number, label: stri
   const upper = new PixelMesh()
   const lower = new PixelMesh()
   if (gear.chest.piece) {
-    upper.box(0, -.105, 0, .149 * size, .243, .169 * size, skin)
+    if (bodyGearVariant('chest', gear.chest.piece)?.id === 'wrapCoat') {
+      upper.box(0, -.212, 0, .147 * size, .034, .165 * size, skin)
+    } else {
+      upper.box(0, -.105, 0, .149 * size, .243, .169 * size, skin)
+    }
     sleeveGear(upper, gear.chest, size)
   } else {
     upper.box(0, -.181, 0, .147 * size, .092, .165 * size, skin)

@@ -5,6 +5,7 @@ export const heads = ['Kantig', 'Rund', 'Schmal', 'Breit', 'Herzförmig', 'Trape
 export const hairstyles = ['Kahl', 'Kurz', 'Scheitel', 'Stachelkamm', 'Zopf', 'Schulterlang', 'Dutt', 'Doppelflechten'] as const
 export const beards = ['Keiner', 'Stoppeln', 'Schnurrbart', 'Spitzbart', 'Vollbart', 'Bartflechten'] as const
 export const eyes = ['Wach', 'Schmal', 'Groß', 'Streng', 'Finster', 'Zornig', 'Misstrauisch', 'Müde'] as const
+export const brows = ['Automatisch', 'Gerade', 'Rund', 'Kantig', 'Buschig', 'Schmal'] as const
 export const markings = ['Keine', 'Sommersprossen', 'Narbe', 'Kriegsstreifen', 'Stirnraute', 'Wangenrunen', 'Schläfenflecken', 'Augenmaske'] as const
 export const noses = ['Klein', 'Gerade', 'Breit', 'Stups', 'Adlernase'] as const
 export const mouths = ['Gerade', 'Lächelnd', 'Schmal', 'Breit', 'Grimmig', 'Zähnefletschend', 'Spöttisch', 'Verkniffen'] as const
@@ -64,11 +65,13 @@ export const folk = [
 
 export type FolkId = typeof folk[number]['anatomy']
 
-// Feature order is part of the ww1 character code.
-export const features = {
+// The original feature order is shared by every character code version.
+const codedFeatures = {
   folk, presentation: presentations, body: bodies, height: heights, head: heads, hair: hairstyles, beard: beards,
   eyes, nose: noses, mouth: mouths, markings, traits, skin: skinColors, hairColor: hairColors, beardColor: hairColors,
   iris: eyeColors, paint: dyes,
 } as const
 
+export const legacyFeatureKeys = Object.keys(codedFeatures) as (keyof typeof codedFeatures)[]
+export const features = { ...codedFeatures, brows } as const
 export type Feature = keyof typeof features

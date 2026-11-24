@@ -65,10 +65,11 @@ export class CharacterEditor {
     })
     const fields = by('character-features')
     const orderedFeatures: Feature[] = ['folk', 'presentation', 'body', 'height', 'head', 'traits', 'skin', 'hair', 'hairColor',
-      'beard', 'beardColor', 'eyes', 'iris', 'nose', 'mouth', 'markings', 'paint']
+      'beard', 'beardColor', 'eyes', 'brows', 'iris', 'nose', 'mouth', 'markings', 'paint']
     this.bodyFields = orderedFeatures.map(key => featureField(key, () => this.appearance.features[key], index => {
       if (key === 'folk') changeFolk(this.appearance, index)
       else this.appearance.features[key] = index
+      if (key === 'brows') this.focusFace()
       this.edited()
     }))
     const expression = field('Gesichtsausdruck', ['Individuell', ...expressions.map(style => style.name)],
@@ -76,8 +77,7 @@ export class CharacterEditor {
         if (!index) return
         const { eyes, mouth } = expressions[index - 1]
         Object.assign(this.appearance.features, { eyes, mouth })
-        if (Math.cos(this.angle) < .83) this.angle = frontAngle
-        this.detail = true
+        this.focusFace()
         this.edited()
       })
     expression.node.querySelector('option')!.disabled = true
@@ -359,6 +359,11 @@ export class CharacterEditor {
     else if (this.slot.startsWith('right')) this.angle = -frontAngle
     else this.angle = frontAngle
     this.draw()
+  }
+
+  private focusFace() {
+    if (Math.cos(this.angle) < .83) this.angle = frontAngle
+    this.detail = true
   }
 
   private draw() {

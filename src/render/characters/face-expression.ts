@@ -1,5 +1,6 @@
 import { eyeColors } from '../../characters/catalog'
 import type { Appearance } from '../../characters/appearance'
+import { eyebrowProfile } from './eyebrow-profile'
 import type { HeadShape } from './folk-shapes'
 import { shade } from './pixel-mesh'
 import { faceDecal } from './portrait-relief'
@@ -46,10 +47,13 @@ export function eyeExpression(head: HeadShape, f: Features) {
     faceDecal(head, x - side * eyeW * .055, y - .002, eyeW * .24, eyeH * .72,
       bone ? shade(irises, 1.73) : 0x242233, relief + .0045, irisShape)
     if (eye.shadow < 2) faceDecal(head, x - .006, y + eyeH * .2, .008, .008, 0xfff9e3, relief + .006, irisShape)
+    if (f.brows) eyebrowProfile(head, f.brows, side, x, y + eyeH * .52 + h * .048, eyeW * 1.26, brow, relief)
     for (const step of [-1, 0, 1]) {
       const bx = x + side * step * eyeW * .34
-      const by = y + eyeH * .56 + h * (eye.lift + eye.brow * step)
-      faceDecal(head, bx, by, eyeW * .37, browH * (step === 0 ? 1 : .77), brow, relief, lids)
+      if (!f.brows) {
+        const by = y + eyeH * .56 + h * (eye.lift + eye.brow * step)
+        faceDecal(head, bx, by, eyeW * .37, browH * (step === 0 ? 1 : .77), brow, relief, lids)
+      }
       if (eye.shadow === 2 || eye.shadow === 3) {
         const crease = y + eyeH * (.44 + step * (eye.shadow === 2 ? .37 : -.23))
         faceDecal(head, bx, crease, eyeW * .35, h * .028, shadow, relief + .005, lids)

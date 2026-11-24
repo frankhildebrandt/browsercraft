@@ -29,3 +29,5 @@ Mit `npm run blender -- tools/blender/tools.py` erzeugst du die sechs Werkzeugmo
 `npm run blender -- tools/blender/portrait.py --render` erzeugt die Gesichtskonturen sowie Haarkappe, Scheitel, Nase und Luchsohr unter [portrait-mesh-data.ts](../../src/render/characters/portrait-mesh-data.ts). Die Szene und der Render liegen unter `.blender/portrait/`. Die Formen stehen in [portrait_meshes.py](portrait_meshes.py).
 
 `npm run blender -- tools/blender/footwear.py` erzeugt den seitlich geschnürten Wanderstiefel. Die Vorlage in [footwear_meshes.py](footwear_meshes.py) definiert Schaft und Fußteil für getrennte Gelenke. Der Export schreibt [trail-boot-mesh-data.ts](../../src/render/characters/trail-boot-mesh-data.ts) und legt die Blender-Szene und das Vorschaubild unter `.blender/footwear/` ab.
+
+`npm run blender -- tools/blender/chest.py` erzeugt Wickelüberwurf und Schuppenpanzer aus [chest_meshes.py](chest_meshes.py). Der Export schreibt [chest-mesh-data.ts](../../src/render/characters/chest-mesh-data.ts). Szene und Vorschau liegen unter `.blender/chest/`.

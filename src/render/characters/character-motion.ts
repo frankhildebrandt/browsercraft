@@ -2,7 +2,7 @@ import { AnimationClip, Euler, Quaternion, QuaternionKeyframeTrack, Vector3, Vec
 import type { Appearance } from '../../characters/appearance'
 import { folk } from '../../characters/catalog'
 import type { Motion } from '../../multiplayer/protocol'
-import { flyPose, jumpPose, rowPose, swimPose, workPose } from './action-poses'
+import { flyPose, jumpPose, rowPose, workPose } from './action-poses'
 import { characterBuild } from './character-build'
 import type { MotionPose } from './motion-pose'
 import { neutralPose, sideNames } from './motion-pose'
@@ -11,6 +11,7 @@ import { motionProfile } from './motion-profiles'
 import { hipsHeight, legSideOffset } from './rig-dimensions'
 import type { StrideFit } from './stride-leg'
 import { idlePose, stridePose } from './stride-pose'
+import { swimPose } from './swim-pose'
 
 export type CharacterMotion = Motion | 'Work' | 'Row'
 

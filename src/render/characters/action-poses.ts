@@ -33,25 +33,6 @@ export function workPose(pose: MotionPose, profile: MotionProfile, phase: number
   balance.arm[2] += .16 * (windup + hit)
 }
 
-export function swimPose(pose: MotionPose, profile: MotionProfile, phase: number) {
-  const roll = Math.sin(phase * TAU)
-  const sweeping = profile.swim === 'sweep'
-  const paddling = profile.swim === 'paddle'
-  pose.offset[1] = .10 + roll * .045
-  pose.torso[0] = (sweeping ? 1.02 : .79) + roll * .052 + profile.lean * .24
-  pose.torso[2] = sweeping ? roll * .046 : roll * (.081 + profile.roll)
-  pose.head[0] = -.57 - profile.lean * .38 - roll * .079
-  for (const limb of pose.limbs) {
-    const pull = Math.sin(phase * TAU + (sweeping || limb.side > 0 ? 0 : Math.PI))
-    const recovery = Math.cos(phase * TAU + (sweeping || limb.side > 0 ? 0 : Math.PI))
-    limb.arm[0] = -(paddling ? 1.02 : 1.44) - pull * (sweeping ? .56 : .81 + profile.swing * .35)
-    limb.arm[2] = limb.side * (sweeping ? .70 + recovery * .64 : .23 + recovery * .19)
-    limb.forearm[0] -= .18 + Math.max(0, recovery) * .72
-    limb.thigh[0] = .32 * (sweeping ? roll : limb.side * roll) + .12
-    limb.shin[0] = .12 + Math.max(0, sweeping ? -roll : -pull) * .60
-  }
-}
-
 export function flyPose(pose: MotionPose, profile: MotionProfile, phase: number) {
   const drift = Math.sin(phase * TAU)
   pose.offset[1] = .055 * drift

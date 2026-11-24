@@ -50,6 +50,22 @@ test('the remaining armor categories each gain six distinct 3D shapes', () => {
   }
 })
 
+test.each(['wrapCoat', 'scaleCuirass'] as const)('%s covers the torso without patches of skin through the surface', cut => {
+  const appearance = defaultAppearance()
+  appearance.gear.chest = { ...gear, piece: bodyGearPiece('chest', cut) }
+  const model = characterModel(appearance)
+  const torso = model.getObjectByName('Oberkoerper')!.children.find(part => part instanceof Mesh)!
+  const positions = torso.geometry.getAttribute('position')
+  const colors = torso.geometry.getAttribute('color')
+  const skin = new Color(skinColors[appearance.features.skin][1])
+  const skinHeights = Array.from({ length: colors.count }, (_, i) => i)
+    .filter(i => Math.abs(colors.getX(i) - skin.r) + Math.abs(colors.getY(i) - skin.g) + Math.abs(colors.getZ(i) - skin.b) < .0001)
+    .map(i => positions.getY(i))
+  disposeCharacter(model)
+  expect(Math.min(...skinHeights)).toBeGreaterThan(1.27)
+  expect(Math.max(...skinHeights)).toBeGreaterThan(1.40)
+})
+
 test('Wanderstiefel keep their side lacing outward and carry all three gear dyes', () => {
   const appearance = defaultAppearance()
   const boot = { piece: 2, primary: 6, secondary: 8, trim: 29, pattern: 3 }
