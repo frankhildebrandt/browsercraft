@@ -43,6 +43,7 @@ npm run scene -- sonnenlinsengalerie --set schloss=offen
 npm run scene -- windring --set wetter=gewitter
 npm run scene -- perlenhof --set muschel=offen
 npm run scene -- wegbauernhof --set seed=3
+npm run scene -- glaswerk --set ablass=offen
 npm run scene -- lod-kante --set lod=low
 npm run scene -- lod-meer
 npm run scene -- inselstart
@@ -119,6 +120,8 @@ In den Flutgärten kannst du zu Perlenhöfen tauchen. Auf Windnadeln und im Nord
 Der **versunkene Perlenhof** in den Flutgärten hat zwei Tauchgänge als Zugänge und je nach Seed zwei bis vier Riffkammern. Eine Leuchtmuschel öffnet sich beim Benutzen und gibt ihre Perle beim Sammeln frei. Hinter dem Steintor im Bergungslager steht eine gefüllte Kiste. Das Beispiel nutzt **Oval**, **1.024 × 1.024 Blöcke** und `flutgarten:Expedition 0~reich`. [Perlenhof-Prüfszene](scenes/perlenhof.ts)
 
 In der **Hafermark** führt ein Wanderweg zum Wegbauernhof. In der Kornmühle kannst du Windkorn am Mahlstein zu Mehl verarbeiten. Mit Kohle bäckst du im Backhaus daraus einen Laib zum Aufstellen. Die Kornkammer und der Mühlenboden haben gefüllte Kisten. Die Seeds `hafermark:Expedition 0~reich` und `hafermark:Expedition 3~reich` zeigen unterschiedliche Hofgrößen auf einem **1.024 × 1.024** großen **Oval**. [Wegbauernhof-Prüfszene](scenes/wegbauernhof.ts)
+
+Im **Glaswerk der Basaltwüste** findest du je nach Seed drei bis fünf Werkstätten. In der Schmelzhalle öffnet der Glutablass den Kanal zum Auffangbecken. Von den Seitengängen siehst du die Lava durch klares oder kupferfarbenes Basaltsichtglas. Rohstofflager und Kühlkammer enthalten Material zum Bauen. Das Beispiel nutzt **Oval**, **1.024 × 1.024 Blöcke** und `basaltwueste:Glaswerk 0~reich`. [Glaswerk-Prüfszene](scenes/glaswerk.ts)
 
 In den **Sonnengeoden** stehen zwei bis vier Kristallkammern mit farbigen Fenstern entlang der Sonnenlinsengalerie. Aktivierst du das Sonnenlichtschloss über dem hinteren Durchgang, öffnet sich die Schatzkammer. Darin liegen Sonnenprismen, Leuchtkristalle und ein weiteres Schloss. Das Beispiel nutzt **Oval**, **1.024 × 1.024 Blöcke** und `sonnengeoden:Expedition 0~reich`. [Sonnenlinsengalerie-Prüfszene](scenes/sonnenlinsengalerie.ts)
 
