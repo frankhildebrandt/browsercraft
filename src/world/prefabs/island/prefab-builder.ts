@@ -1,5 +1,6 @@
 import type { Vec3 } from '../../grid'
 import { Block } from '../../block-ids'
+import type { FoodPlant } from '../../../blocks/families/forage-block'
 
 export interface PrefabPalette {
   stone: number
@@ -8,6 +9,7 @@ export interface PrefabPalette {
   beam: number
   growth: number
   light: number
+  food: FoodPlant
 }
 
 export type TerrainHeight = (x: number, z: number) => number

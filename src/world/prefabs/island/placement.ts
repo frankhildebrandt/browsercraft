@@ -286,7 +286,10 @@ export class IslandPrefabs {
 
   private siteFacing(design: PrefabDesign, x: number, z: number) {
     if (design.profile.faceWater) return this.waterFacing(x, z, design.profile)
-    if (design.profile.faceUphill) return this.uphillFacing(x, z, design.profile.length + 5)
+    if (design.profile.faceUphill) {
+      const uphill = this.uphillFacing(x, z, design.profile.length + 5)
+      return (uphill + (design.profile.faceUphill === 'back' ? 2 : 0)) % 4
+    }
     if (design.site === 'mountain') return this.uphillFacing(x, z, design.profile.length + 3)
   }
 
@@ -350,8 +353,9 @@ export class IslandPrefabs {
       const y = this.findBase(design, x, z)
       if (y === undefined) continue
       const hue = Math.floor(hashAt(x, y, z, this.seed + 611) * 24)
-      const prefab = new IslandPrefab(design, [x, y, z], this.seed, prefabPalette(biome, design, hue),
-        (px, pz) => this.terrain.surface(px, pz))
+      const facing = design.profile.faceWater || design.profile.faceUphill ? this.siteFacing(design, x, z) : undefined
+      if (facing === null) continue
+      const prefab = this.make(design, x, y, z, hue, facing)
       if (!this.fits(prefab, result)) continue
       result.push(prefab)
       used.add(design.id)
@@ -399,6 +403,7 @@ export class IslandPrefabs {
   private fits(prefab: IslandPrefab, placed: readonly IslandPrefab[]) {
     const { minX, maxX, minZ, maxZ } = prefab
     const { terrain } = this
+    if (prefab.design.profile.requiresAccess && !prefab.accessPoints.length) return false
     if (minX < terrain.minX || maxX > terrain.maxX || minZ < terrain.minZ || maxZ > terrain.maxZ || prefab.topY >= HEIGHT) return false
     if (terrain.reservesDock?.(minX, maxX, minZ, maxZ)) return false
     if (terrain.reservesTrail?.(prefab)) return false

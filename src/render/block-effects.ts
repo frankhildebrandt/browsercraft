@@ -11,7 +11,7 @@ import type { Hit } from '../world/raycast'
 import type { Renderer } from './renderer'
 
 export class BlockEffects {
-  constructor(private readonly renderer: Pick<Renderer, 'particles'>, private readonly audio: Pick<Sound, 'play'>) {}
+  constructor(private readonly renderer: Pick<Renderer, 'particles'>, private readonly audio: Pick<Sound, 'play' | 'resonate'>) {}
 
   local(session: Session, cell: Vec3, face: Vec3, id: number, placed: boolean, hit: Hit | null) {
     this.renderer.particles.burst(cell, face, blocks[id].color, placed,
@@ -23,6 +23,11 @@ export class BlockEffects {
     const { cell, block } = change
     if (change.kind === 'gravity' && playing && change.driftFrom) this.drift(session, change.driftFrom, cell, block)
     if (change.kind !== 'edit') return
+    const frequency = blocks[previous]?.useReplacement === block ? blocks[block]?.useTone : undefined
+    if (frequency !== undefined) {
+      if (playing) this.audio.resonate(frequency, { cell, listener: session.player.pose })
+      return
+    }
     const placed = block !== Block.Air
     const [x, y, z] = session.player.eye
     const material = placed ? block : previous

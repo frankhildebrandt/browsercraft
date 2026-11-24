@@ -1,24 +1,24 @@
 import { Block } from '../../../../../block-ids'
+import { dryingShelter, firingOven, kilnYard } from '../../../parts/kiln-yard'
 import { definePrefab } from '../../../prefab-design'
-import { prefabProfiles } from '../../../prefab-profile'
-import { ellipse } from '../../../ellipse'
 
 export default definePrefab({
   id: 'kiln-7', name: 'Doppelter Ziegelofen', family: 'kiln', site: 'field',
-  profile: prefabProfiles.wide, trimOffset: 6,
-}, prefab => {
-  const { width: w, length: l, height: h } = prefab
-  const { stone, trim } = prefab.palette
-  ellipse(w, l + 1, (x, z, d) => {
-    prefab.post(x, 0, z, stone)
-    if (d < .46 || (Math.abs(x) <= 1 && z > 0))
-      return
-    prefab.box(x, 1, z, x, h - 1, z, stone)
-    prefab.cell(x, h, z, trim)
-  })
-  ellipse(Math.max(1, w - 1), l, (x, z) => prefab.cell(x, h, z, trim))
-  for (const x of [-1, 1]) {
-    prefab.box(x, h + 1, -1, x, h + 2, -1, stone)
+  profile: { width: 6, length: 6, height: 8, groundProbeReach: 8, requiresAccess: true }, trimOffset: 6,
+}, p => {
+  const w = (p.appearance('Hofbreite', [13, 15]) - 1) / 2
+  const layout = p.appearance('Brennkammern', ['Geteilte Wand', 'Zwei Kammern', 'Versetzte Kammern'])
+  const racks = p.appearance('Trockenplätze', [2, 3])
+  const weathered = p.appearance('Erhaltungszustand', ['Frisch ausgebessert', 'Rußgeschwärzt']) === 'Rußgeschwärzt'
+  const brick = p.appearance('Mauerwerk', ['Roter Ziegel', 'Bernsteinklinker']) === 'Roter Ziegel' ? Block.FlemishBrick : Block.HoneyClinker
+  const x = layout === 'Geteilte Wand' ? 2 : w - 2
+  kilnYard(p, w, 6, p.palette.stone)
+  for (const side of [-1, 1]) {
+    const z = side === 1 && layout === 'Versetzte Kammern' ? -1 : -3
+    const flue = p.appearance(side < 0 ? 'Linker Abzug' : 'Rechter Abzug', [6, 7, 8])
+    p.place(firingOven, [side * x, 0, z], { body: 'square', brick, flue, weathered })
   }
-  prefab.cell(0, 0, 0, Block.Emberstone)
+  p.place(dryingShelter, [0, 0, 4], { ware: 'bricks', racks, roof: weathered ? Block.SlateRoof : Block.ClayRoof,
+    stock: [{ id: Block.RedClay, count: 12 }, { id: Block.Coal, count: 4 }, { id: Block.Brick, count: 3 }],
+  })
 })

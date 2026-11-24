@@ -99,6 +99,7 @@ export function meshColumn(data: MeshColumn, neighbors: NeighborData, cx = 0, cz
         growGrass(grass, x, y - base, z, cx * SIZE + x, cz * SIZE + z, growth)
       }
       const liquid = isWater(id)
+      const grainAxis = id === Block.Deadwood ? 'z' : id === Block.Deadwood + 1 ? 'x' : undefined
       const lava = isLava(id) ? [lavaCorner(read, x, y, z), lavaCorner(read, x + 1, y, z),
         lavaCorner(read, x, y, z + 1), lavaCorner(read, x + 1, y, z + 1)] : undefined
       const target = liquid ? water : land
@@ -126,7 +127,8 @@ export function meshColumn(data: MeshColumn, neighbors: NeighborData, cx = 0, cz
           if (!waterVertices.at(x + ax, y, z + az).height && !waterVertices.at(x + bx, y, z + bz).height) continue
         }
         const first = target.positions.length / 3
-        const tile = faceTile(liquid ? Block.Water : id, dy)
+        const tile = faceTile(liquid ? Block.Water : id, dy, dx, dz)
+        const alongTrunk = grainAxis === 'z' ? !dz : grainAxis === 'x' && !dx
         const u = tile % ATLAS_TILES * TILE_STRIDE + TILE_GUTTER
         const v = Math.floor(tile / ATLAS_TILES) * TILE_STRIDE + TILE_GUTTER
         if (liquid && (dy !== 1 || y !== WATERLINE)) onlySeaTops = false
@@ -149,8 +151,14 @@ export function meshColumn(data: MeshColumn, neighbors: NeighborData, cx = 0, cz
             flows.push(optics.flow[0], optics.flow[1], surfaceStep ? -1 : optics.flow[2])
             swell.push(vy && y === WATERLINE && height === 1 ? swellAt(x + vx, z + vz) : 0)
           }
-          target.uv.push((u + UV[corner][0] * TILE_RESOLUTION) / ATLAS_SIZE,
-            1 - (v + (1 - UV[corner][1]) * TILE_RESOLUTION) / ATLAS_SIZE)
+          let [tileU, tileV] = UV[corner]
+          if (alongTrunk) {
+            const across = grainAxis === 'z' ? vx : vz
+            tileU = dy ? across : vy
+            tileV = grainAxis === 'z' ? vz : vx
+          }
+          target.uv.push((u + tileU * TILE_RESOLUTION) / ATLAS_SIZE,
+            1 - (v + (1 - tileV) * TILE_RESOLUTION) / ATLAS_SIZE)
         }
         if (ramp) {
           onlySeaTops = false

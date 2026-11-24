@@ -1,5 +1,4 @@
 import { Block } from '../../../../block-ids'
-import type { IslandPrefab } from '../../island-prefab'
 import type { PrefabBuilder } from '../../prefab-builder'
 
 export interface RegionalMaterials {
@@ -9,7 +8,7 @@ export interface RegionalMaterials {
 }
 
 /** Provide a stepped approach to a raised floor, following the ground if it rises. */
-export function approach(p: IslandPrefab, start: number, elevation = 0, x = 0) {
+export function approach(p: PrefabBuilder, start: number, elevation = 0, x = 0) {
   const limit = start + 6
   for (let z = start; z <= limit; z++) {
     const y = elevation - (z - start)

@@ -4,8 +4,9 @@ export interface PrefabProfile {
   readonly maxGroundRelief?: number
   readonly waterBody?: 'freshwater' | 'ocean'
   readonly faceWater?: true | 'coast'
-  readonly faceUphill?: true
+  readonly faceUphill?: true | 'back'
   readonly minimumDryRise?: number
+  readonly requiresAccess?: true
   readonly height: number
   readonly groundProbeReach: number
 }

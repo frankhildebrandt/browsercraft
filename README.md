@@ -53,6 +53,18 @@ npm run scene -- salzsiederhof --set zulauf=rechts
 npm run scene -- rotkante --set steg=offen
 npm run scene -- leinwandstation --set segel=gespannt
 npm run scene -- gipfelwarte --set kuppel=offen
+npm run scene -- klanghof --set klang=richtig
+npm run scene -- wasserstellen --set ort=trog
+npm run scene -- waldarbeit --set ort=koehler
+npm run scene -- walduebergaenge --set ort=farnsteg
+npm run scene -- weggarten --set ort=terrasse
+npm run scene -- wanderlager --set feuer=an
+npm run scene -- bergschutzhutten --set ort=winterlager
+npm run scene -- kuestenarbeit --set ort=netze
+npm run scene -- tauchfunde --set ort=wrack
+npm run scene -- gezeitenwerk --set ort=kai
+npm run scene -- brennhoefe --set ort=ziegelhof
+npm run scene -- totholz --set ort=hohlbuche
 npm run scene -- lod-kante --set lod=low
 npm run scene -- lod-meer
 npm run scene -- inselstart
@@ -149,6 +161,30 @@ Das **Terrassenlager der Rotkante** hat zwei bis vier Felskammern mit farbigen F
 In der **Weißen Leinwandstation** führt eine breite Treppe zu zwei bis vier Werkstätten unterhalb des Eingangs. Die Sonnensegelwinde zieht das Segel und den Vorhang zum Stoffarchiv ein. Dadurch fällt Licht auf den Zugang und die Fundtruhe wird erreichbar. Gefaltete und gespannte Leinwand lassen sich mit der Winde umschalten. Die Beispiele nutzen **Oval**, **1.024 × 1.024 Blöcke** und `gipsduenen:Segelhof 10~reich` oder `gipsduenen:Segelhof 13~reich`. [Leinwandstation-Prüfszene](scenes/leinwandstation.ts)
 
 Die **Gipfelwarte** kann in mehreren Biomen erscheinen. Ihre Beobachtungskuppel steht über einem Hof mit zwei bis vier Fachräumen. Bediene die Kuppelkurbel, um den Himmel über dem Teleskop freizugeben. In der Kartenstube und beim Instrument stehen gefüllte Fundtruhen. Die Beispiele nutzen **Oval**, **768 × 768 Blöcke** und `alpen:Himmelskuppel 34~reich` oder `marmorkarst:Himmelskuppel 5~reich`. [Gipfelwarte-Prüfszene](scenes/gipfelwarte.ts)
+
+Im **Klanghof am Mondsee** zeigen helle Platten im Bodenbild, welche zwei Klangschalen gestimmt werden müssen. Gestimmte Schalen leuchten. Der Klangweiser öffnet dann die Fundkammer. Eine zweite gefüllte Truhe steht im Lesepavillon. Das Beispiel nutzt **Oval**, **1.024 × 1.024 Blöcke** und `mondseen:Klanghof 3~reich`. [Klanghof-Prüfszene](scenes/klanghof.ts)
+
+Der **Feldbrunnen** hat einen gemauerten Schacht mit Wasser am Grund und einer Leiter. Beim **Wanderertrog** liegt das Wasser in einer flachen, länglichen Tränke. Die Rastbank kann offen, unter einer Laube oder hinter einem Windschutz stehen. In der Vorratskiste findest du einen Krug, Stäbe und eine Laterne. Beispiele auf einer ovalen Insel mit **768 × 768 Blöcken** sind `steppe:Wasserstelle 4~reich` und `temperate:Wasserstelle 12~reich`. [Wasserstellen-Prüfszene](scenes/wasserstellen.ts)
+
+Der **Waldschuppen** hält den Holzvorrat unter einem Pult- oder Giebeldach trocken. Auf der anderen Seite steht eine Werkbank. Beim **Köhlerunterstand** liegen ein oder zwei Meiler auf derselben Arbeitsebene wie der Unterstand. In der Kiste liegen Kohle, Feuerstein und Stäbe. Beispiele auf einer ovalen Insel mit **768 × 768 Blöcken** sind `temperate:Waldarbeit 4~reich` und `temperate:Waldarbeit 30~reich`. [Waldarbeit-Prüfszene](scenes/waldarbeit.ts)
+
+Das **Waldbrückchen** führt über einen Wasserlauf, eine Kiesrinne oder ein Moosbett. Der **Steg über die Farne** läuft gerade oder mit einem seitlichen Versatz über feuchten Grund mit ein oder zwei flachen Wasserstellen. Beispiele auf einer ovalen Insel mit **768 × 768 Blöcken** sind `nebelwald:Walduebergang 3~reich` und `nebelwald:Walduebergang 23~reich`. [Waldübergänge-Prüfszene](scenes/walduebergaenge.ts)
+
+Im **Wanderergärtchen** wechseln Beetplan, Umfriedung und Pflegezustand. Die **Kräuterterrasse** hat zwei oder drei Ebenen mit einem mittigen oder seitlichen Treppenaufgang. In beiden Gärten lässt sich die Pflanze des jeweiligen Bioms ernten. In der Vorratskiste liegen Werkzeug und Ernte. Beispiele auf einer ovalen Insel mit **768 × 768 Blöcken** sind `temperate:Gartenecke 27~reich` und `temperate:Gartenecke 22~reich`. [Weggärten-Prüfszene](scenes/weggarten.ts)
+
+Im **Zeltlager am Wanderweg** stehen zwei bis vier begehbare Zelte auf abgestützten Holzböden. Ihr Platz, die Farbe der Plane und der Zustand wechseln mit dem Seed. In der Vorratskiste am Zugang liegt ein Feueranzünder. Damit lässt sich die Feuerstelle zwischen den Zelten benutzen. Beispiele auf einer ovalen Insel mit **768 × 768 Blöcken** sind `steppe:Wanderlager 32~reich` und `temperate:Wanderlager 16~reich`. [Wanderlager-Prüfszene](scenes/wanderlager.ts)
+
+Das **Biwak am Hang** hat eine offene Nische oder eine steinerne Windblende, ein bis zwei Liegeplätze und eine kleine Notvorratskiste. Das **Winterlager** hat eine Tür und eine Feuerstelle mit Kamin. Je nach Seed gibt es einen Windfang, zwei oder drei Liegeplätze und ein Dach aus Schiefer oder Kupfer. Beispiele auf einer ovalen Insel mit **768 × 768 Blöcken** sind `frostfjord:Bergschutzhütte 15~reich` und `frostfjord:Bergschutzhütte 4~reich`. [Berghütten-Prüfszene](scenes/bergschutzhutten.ts)
+
+Auf der **Netztrocknerei** hängen Netze an zwei oder drei Gestellen. Sie lassen sich an der Werkbank herstellen und in zwei Richtungen aufhängen. Der **Schwemmholzschuppen** hat einen Anleger, einen Platz zum Sortieren und einen gedeckten Holzvorrat. Beide Arbeitsplätze haben eine Leiter vom Wasser und eine gefüllte Vorratskiste. Beispiele auf einer ovalen Insel mit **768 × 768 Blöcken** sind `mediterran:Pfahlwerk 0~reich` und `frostfjord:Pfahlwerk 14~reich`. [Küstenarbeit-Prüfszene](scenes/kuestenarbeit.ts)
+
+Am **Perlenriff** verteilen sich zwei bis vier Muschelbänke in unterschiedlichen Riffplänen. Öffne eine Leuchtmuschel, um die Perle freizulegen. Der **Frachtsegler auf Grund** hat eine offene Bordseite, durch die man in den Laderaum schwimmen kann. Rumpfform, Bruchseite und Ladung wechseln mit dem Seed. Beispiele auf einer ovalen Insel mit **768 × 768 Blöcken** sind `suedsee:Tauchfund 0~reich` und `mediterran:Tauchfund 18~reich`. [Tauchfunde-Prüfszene](scenes/tauchfunde.ts)
+
+An der **Kaimauer mit Treppe** führt eine gepflasterte Fläche vom Ufer zum Wasser. Breite, Treppenlage und Mauerwerk variieren mit dem Seed. In der Kiste liegen Seil und eine Laterne. Die **Steinschüttung am Watt** hat einen breiten, flachen Fuß und einen niedrigen Kamm. Sie kann gerade, seewärts gebogen oder mit zwei erhöhten Enden entstehen. Beispiele auf einer ovalen Insel mit **768 × 768 Blöcken** sind `mediterran:Gezeitenwerk 96~reich` und `mediterran:Gezeitenwerk 12~reich`. [Gezeitenwerk-Prüfszene](scenes/gezeitenwerk.ts)
+
+In der **Töpferstätte** stehen je nach Seed ein Kuppel- oder Flaschenofen und ein überdachter Arbeitsplatz mit Keramik. Der **Doppelte Ziegelofen** hat zwei nutzbare Brennkammern mit eigener, geteilter oder versetzter Anordnung. Hole Lehm und Kohle aus der Vorratskiste, um Terrakotta oder Ziegel zu brennen. Beispiele auf einer ovalen Insel mit **768 × 768 Blöcken** sind `mediterran:Brennhof 18~reich` und `hafermark:Brennhof 18~reich`. [Brennhöfe-Prüfszene](scenes/brennhoefe.ts)
+
+Beim **Bemoosten Windwurf** hat der umgestürzte Stamm eine Wurzelscheibe mit flacher Mulde dahinter. Je nach Seed wachsen Porlinge oder Leuchtmoos am Stamm. In der **Umgestürzten Hohlbuche** findet man einen offenen Stamm, erntereife Schleierleuchtlinge oder ein Wandererversteck mit Vorräten. Liegendes Totholz lässt sich mit der Axt bergen und in zwei Richtungen wieder platzieren. Beispiele auf einer ovalen Insel mit **768 × 768 Blöcken** sind `nebelwald:Totholz 35~reich` und `nebelwald:Totholz 8~reich`. [Totholz-Prüfszene](scenes/totholz.ts)
 
 In den **Sonnengeoden** stehen zwei bis vier Kristallkammern mit farbigen Fenstern entlang der Sonnenlinsengalerie. Aktivierst du das Sonnenlichtschloss über dem hinteren Durchgang, öffnet sich die Schatzkammer. Darin liegen Sonnenprismen, Leuchtkristalle und ein weiteres Schloss. Das Beispiel nutzt **Oval**, **1.024 × 1.024 Blöcke** und `sonnengeoden:Expedition 0~reich`. [Sonnenlinsengalerie-Prüfszene](scenes/sonnenlinsengalerie.ts)
 

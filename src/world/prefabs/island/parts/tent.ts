@@ -1,10 +1,10 @@
 import { Block } from '../../../block-ids'
 import type { PrefabBuilder } from '../prefab-builder'
 
-interface Tent { halfWidth: number; halfLength: number; ochre: boolean }
+interface Tent { halfWidth: number; halfLength: number; ochre: boolean; furnished?: boolean; repaired?: boolean }
 
 /** A-frame shelter with an open front and a supported fabric ridge. */
-export function tent(p: PrefabBuilder, { halfWidth: w, halfLength: l, ochre }: Tent) {
+export function tent(p: PrefabBuilder, { halfWidth: w, halfLength: l, ochre, furnished = true, repaired = false }: Tent) {
   const fabric = ochre ? Block.CanvasOchre : Block.CanvasLinen
   const slope = ochre ? Block.OchreCanvasRoof : Block.CanvasRoof
   for (const x of [-w, 0, w]) for (const z of [-l, l]) p.post(x, 0, z, p.palette.beam)
@@ -18,7 +18,12 @@ export function tent(p: PrefabBuilder, { halfWidth: w, halfLength: l, ochre }: T
       if (Math.abs(x) > 1) p.box(x, 1, l, x, h - 1, l, fabric)
     }
   }
+  if (repaired) {
+    const patch = ochre ? Block.CanvasRoof : Block.OchreCanvasRoof
+    p.cell(1, w, 0, patch + (p.rotation + 1) % 4)
+  }
   for (const x of [-w, w]) for (const z of [-l, l]) p.post(x + Math.sign(x), 0, z, Block.StoneHalf)
+  if (!furnished) return
   p.cell(-1, 1, -l + 1, Block.FreightCrate)
   p.cell(-1, 2, -l + 1, Block.PaperLantern)
   p.cell(1, 1, -l + 1, Block.CeramicJug)

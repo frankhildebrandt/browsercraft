@@ -1,19 +1,30 @@
+import { Block } from '../../../../../block-ids'
+import { woodlandBed } from '../../../parts/wet-woodland-bed'
+import { woodlandPlanks } from '../../../parts/woodland-planks'
 import { definePrefab } from '../../../prefab-design'
-import { prefabProfiles } from '../../../prefab-profile'
+
+const bends = { 'Gerader Steg': 0, Westbogen: -1, Ostbogen: 1 } as const
 
 export default definePrefab({
   id: 'bridge-2', name: 'Steg über die Farne', family: 'bridge', site: 'forest',
-  profile: prefabProfiles.shallow, trimOffset: 1,
-}, prefab => {
-  const l = prefab.length + 4, w = Math.ceil(prefab.width / 2), h = 2
-  for (let z = -l; z <= l; z++) {
-    const deck = Math.min(h, l + 1 - Math.abs(z))
-    prefab.box(-w, deck, z, w, deck, z, prefab.palette.wood)
-    for (const x of [-w, w]) {
-      if (z % 3 === 0 || deck < h || Math.abs(z) === l)
-        prefab.post(x, deck, z, prefab.palette.beam)
-      if (deck > 1 && prefab.roll(11, x, z) > .14)
-        prefab.cell(x, deck + 1, z, prefab.palette.beam)
-    }
+  profile: { width: 5, length: 5, height: 3, groundProbeReach: 8, maxGroundRelief: 5, minimumDryRise: 2 }, trimOffset: 1,
+}, p => {
+  const bend = bends[p.appearance('Bohlenweg', ['Gerader Steg', 'Westbogen', 'Ostbogen'])]
+  const l = (p.appearance('Steglänge', [7, 9, 11]) - 1) / 2
+  const pools = p.appearance('Wasserstellen', [1, 2])
+  const moist = p.appearance('Ufer', ['Moorboden', 'Waldboden']) === 'Moorboden'
+  const worn = p.appearance('Erhaltungszustand', ['Gepflegt', 'Ausgebessert']) === 'Ausgebessert'
+  const primary = bend === 1 ? 1 : -1
+
+  for (const side of [primary, -primary].slice(0, pools)) {
+    p.place(woodlandBed, [side * 3, 0, side], { halfWidth: 1, halfLength: 1, lining: moist ? Block.Peat : Block.Mud, wet: true })
   }
+  for (const side of [-1, 1]) for (let z = 1 - l; z < l; z += 2) {
+    const x = side * (3 + Number(p.roll(63, side, z) > .5))
+    if (p.writtenBlock(p.world(x, -1, z)) === Block.Water) continue
+    p.post(x, -1, z, moist ? Block.Peat : Block.RootLoam)
+    p.cell(x, 0, z, Block.BogFern)
+  }
+  p.place(woodlandPlanks, [0, 0, 0], { halfWidth: 1, halfLength: l, center: z => z < 0 ? bend : 0,
+    supported: z => z === -l || z === l || z % 3 === 0, rails: [bend || 1], weathered: worn })
 })

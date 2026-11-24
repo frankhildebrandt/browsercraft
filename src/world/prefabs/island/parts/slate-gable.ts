@@ -9,14 +9,18 @@ interface SlateGable {
   wall?: number
   underlay?: number
   tile?: number
+  flatCourse?: number
 }
 
 /** Build a two-sided roof with connected courses and supported gable walls. */
 export function slateGable(p: PrefabBuilder, { width, length, eaves, breach = false,
-  wall = Block.CrownAshlar, underlay = Block.SlateAshlar, tile = Block.SlateRoof }: SlateGable) {
+  wall = Block.CrownAshlar, underlay = Block.SlateAshlar, tile = Block.SlateRoof, flatCourse }: SlateGable) {
   for (let x = -width; x <= width; x++) {
-    const y = eaves + Math.floor((width - Math.abs(x)) / 2)
-    const course = x === 0 ? underlay : tile + (p.rotation + (x < 0 ? 3 : 1)) % 4
+    const run = width - Math.abs(x)
+    const flat = x === 0 || (flatCourse !== undefined && run % 2 === 1)
+    const lowerRidge = flatCourse !== undefined && x === 0 && run % 2 === 0 && run > 0
+    const y = eaves + Math.floor((run - Number(lowerRidge)) / 2)
+    const course = flat ? flatCourse ?? underlay : tile + (p.rotation + (x < 0 ? 3 : 1)) % 4
     if (breach && x > 1 && x < width) {
       p.box(x, y - 1, -length, x, y - 1, -1, underlay)
       p.box(x, y, -length, x, y, -1, course)

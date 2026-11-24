@@ -1,20 +1,29 @@
-import { Block } from '../../../../../block-ids'
+import { Block, Item } from '../../../../../block-ids'
+import { pierCanopy, workingPier } from '../../../parts/working-pier'
 import { definePrefab } from '../../../prefab-design'
-import { prefabProfiles } from '../../../prefab-profile'
-import { shelter } from '../../../parts/shelter'
 
 export default definePrefab({
   id: 'stilt-house-2', name: 'Schwemmholzschuppen', family: 'stilt-house', site: 'shallows',
-  profile: prefabProfiles.shallow, trimOffset: 1,
-}, prefab => {
-  const { width: w, length: l, height: h } = prefab
-  const { wood, beam } = prefab.palette
-  for (const x of [-w, 0, w])
-    for (const z of [-l, l])
-      prefab.post(x, 1, z, beam)
-  prefab.box(-w, 1, -l, w, 1, l + 2, wood)
-  prefab.place(shelter, [0, 1, 0], { halfWidth: w, halfLength: l, height: Math.max(4, h - 1), slope: 1 })
-  for (const x of [-w, w])
-    prefab.box(x, 2, l + 1, x, 2, l + 2, beam)
-  prefab.cell(1, 2, l + 1, Block.RopeCoil)
+  profile: { width: 4, length: 4, height: 7, groundProbeReach: 7, faceWater: true }, trimOffset: 1,
+}, p => {
+  const w = (p.appearance('Breite', [7, 9]) - 1) / 2
+  const l = (p.appearance('Länge', [7, 9]) - 1) / 2
+  const side = p.appearance('Holzseite', ['Links', 'Rechts']) === 'Links' ? -1 : 1
+  const wall = p.appearance('Wandaufbau', ['Offener Schuppen', 'Geteerte Wetterwand']) === 'Geteerte Wetterwand'
+  const steep = p.appearance('Dach', ['Flacher Giebel', 'Steiler Giebel']) === 'Steiler Giebel'
+  const weathered = p.appearance('Erhaltungszustand', ['Gepflegt', 'Ausgebessert']) === 'Ausgebessert'
+  const stacks = p.appearance('Holzstapel', [2, 3])
+  workingPier(p, w, l, weathered)
+  p.place(pierCanopy, [0, 1, -1], { halfWidth: w, halfLength: l - 1, wall: wall ? side : 0, steep })
+  for (let i = 0; i < stacks; i++) {
+    const z = 1 - l + i
+    p.cell(side * (w - 1), 1, z, p.palette.beam)
+    p.cell(side * (w - 2), 1, z, Block.Driftwood)
+  }
+  p.cell(side * (w - 2), 1, l - 1, Block.Driftwood)
+  p.cell(side * (w - 1), 1, l - 1, Block.RopeCoil)
+  p.cell(-side * (w - 1), 1, 0, Block.Bench)
+  p.cell(-side * (w - 1), 1, 1, Block.CeramicJug)
+  p.treasure(-side * (w - 1), 1, 1 - l, [{ id: Block.Driftwood, count: stacks },
+    { id: Item.Rod, count: 4 }, { id: Block.RopeCoil, count: 1 }])
 })
