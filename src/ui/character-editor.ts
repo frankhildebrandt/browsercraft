@@ -69,7 +69,7 @@ export class CharacterEditor {
     this.bodyFields = orderedFeatures.map(key => featureField(key, () => this.appearance.features[key], index => {
       if (key === 'folk') changeFolk(this.appearance, index)
       else this.appearance.features[key] = index
-      if (key === 'brows') this.focusFace()
+      if (key === 'brows' || key === 'eyes') this.focusFace()
       this.edited()
     }))
     const expression = field('Gesichtsausdruck', ['Individuell', ...expressions.map(style => style.name)],

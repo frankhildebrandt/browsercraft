@@ -59,7 +59,7 @@ function facialHair(head: HeadShape, style: number, color: number) {
 
 function face(head: HeadShape, f: Features) {
   const { mesh, anatomy, height: h, skin, paint } = head
-  eyeExpression(head, f)
+  head.eyeMesh = eyeExpression(head, f)
   const nose = [[.046, .035, .024], [.045, .061, .036], [.078, .038, .039], [.052, .034, .043], [.055, .071, .053]][f.nose]
   const bridge = faceProfile(f.presentation).bridge
   const noseHeight = anatomy === 'troll' || anatomy === 'ox' ? .472 : .418

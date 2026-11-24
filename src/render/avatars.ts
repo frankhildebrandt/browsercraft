@@ -7,6 +7,7 @@ import type { Avatar, ClassicAvatar } from '../characters/appearance'
 import { followCape } from './characters/cape-motion'
 import { characterBounds, characterModel, disposeCharacter } from './characters/character-model'
 import { characterMotionClip, characterMotions } from './characters/character-motion'
+import { blinkOffset, followBlink } from './characters/eye-blink'
 import type { Motion, Peer } from '../multiplayer/protocol'
 import { loadModel } from './models'
 import { mediaUrl } from '../update/version'
@@ -27,6 +28,7 @@ interface Puppet {
   customModel?: Group
   mixer?: AnimationMixer
   cape?: ReturnType<typeof followCape>
+  blink?: ReturnType<typeof followBlink>
   clips?: Map<string, AnimationAction>
   current?: AnimationAction
   rowing?: RowingPose
@@ -152,6 +154,7 @@ export class Avatars {
     }
     puppet.mixer?.update(dt)
     puppet.cape?.(dt)
+    puppet.blink?.advance(dt)
     if (puppet.rowing) puppet.hands?.(puppet.rowing)
   }
 
@@ -169,6 +172,7 @@ export class Avatars {
     if (appearance) {
       const model = puppet.customModel = characterModel(appearance)
       puppet.cape = followCape(model)
+      puppet.blink = followBlink(model, blinkOffset(appearance.features))
       if (label) label.position.y = characterBounds(model).max.y + .17
       node.add(model)
       this.animateModel(puppet, model, characterMotions.map(motion => characterMotionClip(appearance, motion)))

@@ -5,6 +5,7 @@ export const expressions = [
   { name: 'Zornig', eyes: 5, mouth: 5 },
   { name: 'Spöttisch', eyes: 6, mouth: 6 },
   { name: 'Erschöpft', eyes: 7, mouth: 7 },
+  { name: 'Gelassen', eyes: 8, mouth: 0 },
 ] as const
 
 export function expressionIndex(eyes: number, mouth: number) {

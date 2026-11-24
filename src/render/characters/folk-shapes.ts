@@ -21,6 +21,7 @@ export interface HeadShape {
   skin: number
   hair: number
   hairMesh?: Mesh
+  eyeMesh?: Mesh
   hairStyle: number
   paint: number
   traits: number

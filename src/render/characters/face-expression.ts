@@ -4,18 +4,21 @@ import { eyebrowProfile } from './eyebrow-profile'
 import type { HeadShape } from './folk-shapes'
 import { shade } from './pixel-mesh'
 import { faceDecal } from './portrait-relief'
+import { sculptEyes } from './sculpted-eyes'
+import type { EyeSocket } from './sculpted-eyes'
 
 type Features = Appearance['features']
 
 const eyeShapes = [
-  { width: .17, height: .113, brow: 0, lift: .060, shadow: 0 },
-  { width: .19, height: .069, brow: .012, lift: .043, shadow: 0 },
-  { width: .21, height: .151, brow: -.012, lift: .067, shadow: 0 },
-  { width: .18, height: .087, brow: .025, lift: .034, shadow: 1 },
-  { width: .183, height: .065, brow: .047, lift: .018, shadow: 2 },
-  { width: .209, height: .085, brow: .063, lift: .015, shadow: 2 },
-  { width: .194, height: .078, brow: .027, lift: .039, shadow: 1 },
-  { width: .184, height: .056, brow: -.026, lift: .017, shadow: 3 },
+  { width: .17, height: .113, brow: .00, lift: .060, tilt: .08, shape: 2, shadow: 0 },
+  { width: .19, height: .069, brow: .012, lift: .043, tilt: .15, shape: 5, shadow: 0 },
+  { width: .21, height: .151, brow: -.012, lift: .067, tilt: .04, shape: 2, shadow: 0 },
+  { width: .18, height: .087, brow: .025, lift: .040, tilt: .23, shape: 1, shadow: 1 },
+  { width: .183, height: .065, brow: .047, lift: .033, tilt: .35, shape: 3, shadow: 2 },
+  { width: .209, height: .085, brow: .063, lift: .036, tilt: .42, shape: 4, shadow: 2 },
+  { width: .194, height: .078, brow: .027, lift: .045, tilt: .16, shape: 1, shadow: 1 },
+  { width: .184, height: .056, brow: -.026, lift: .031, tilt: -.26, shape: 2, shadow: 3 },
+  { width: .199, height: .094, brow: -.015, lift: .047, tilt: -.09, shape: 2, shadow: 0 },
 ] as const
 
 function browColor(hair: number, skin: number) {
@@ -23,44 +26,33 @@ function browColor(hair: number, skin: number) {
 }
 
 const lids = [[-.5, 0], [-.29, -.47], [.25, -.44], [.5, .02], [.27, .48], [-.28, .5]] as const
-const irisShape = [[-.5, 0], [-.33, -.4], [0, -.5], [.33, -.4], [.5, 0], [.33, .4], [0, .5], [-.33, .4]] as const
 
 /** Follow the sculpted eye sockets and keep each expression readable in the world. */
 export function eyeExpression(head: HeadShape, f: Features) {
   const { anatomy, width: w, height: h, hair, skin, feminine } = head
   const eye = eyeShapes[f.eyes]
   const bone = anatomy === 'bone'
-  const relief = bone ? .009 : .003
+  const relief = bone ? .007 : .0025
   const eyeW = w * eye.width * (feminine ? 1.07 : .98)
-  const irises = eyeColors[f.iris][1]
+  const iris = eyeColors[f.iris][1]
   const brow = browColor(hair, skin)
-  const shadow = shade(skin, bone ? .23 : .50)
+  const shadow = shade(skin, bone ? .23 : .63)
+  const white = bone ? shade(skin, .18) : eye.shadow >= 2 ? 0xd6c9b0 : 0xeee6d7
+  const colors = [white, shade(white, .72), shade(iris, .48), iris, shade(iris, 1.29),
+    bone ? shade(iris, 1.73) : 0x242233, 0xfff9e3, skin, shade(skin, eye.shadow ? .76 : .88),
+    shade(skin, bone ? .43 : .57).lerp(brow, .24), shade(skin, .91)]
+  const sockets: EyeSocket[] = []
   for (const side of [-1, 1]) {
     const x = side * w * .218
     const y = h * (.575 + (f.eyes === 6 ? side * .021 : 0))
     const eyeH = h * eye.height * (feminine ? 1.13 : .93) * (f.eyes === 6 && side === -1 ? .75 : 1)
-    const browH = h * (eye.shadow >= 2 ? .064 : .049) * (feminine ? .72 : 1)
-    const lidShade = shade(skin, eye.shadow === 3 ? .53 : eye.shadow ? .63 : .43)
-    faceDecal(head, x, y - h * .008, eyeW * 1.14, eyeH * 1.24, lidShade, relief, lids)
-    faceDecal(head, x, y, eyeW, eyeH, bone ? shade(skin, .18) : eye.shadow >= 2 ? 0xcac3ad : 0xeee6d7, relief + .002, lids)
-    faceDecal(head, x - side * eyeW * .052, y, eyeW * .54, eyeH, irises, relief + .0035, irisShape)
-    faceDecal(head, x - side * eyeW * .055, y - .002, eyeW * .24, eyeH * .72,
-      bone ? shade(irises, 1.73) : 0x242233, relief + .0045, irisShape)
-    if (eye.shadow < 2) faceDecal(head, x - .006, y + eyeH * .2, .008, .008, 0xfff9e3, relief + .006, irisShape)
-    if (f.brows) eyebrowProfile(head, f.brows, side, x, y + eyeH * .52 + h * .048, eyeW * 1.26, brow, relief)
-    for (const step of [-1, 0, 1]) {
-      const bx = x + side * step * eyeW * .34
-      if (!f.brows) {
-        const by = y + eyeH * .56 + h * (eye.lift + eye.brow * step)
-        faceDecal(head, bx, by, eyeW * .37, browH * (step === 0 ? 1 : .77), brow, relief, lids)
-      }
-      if (eye.shadow === 2 || eye.shadow === 3) {
-        const crease = y + eyeH * (.44 + step * (eye.shadow === 2 ? .37 : -.23))
-        faceDecal(head, bx, crease, eyeW * .35, h * .028, shadow, relief + .005, lids)
-      }
-    }
+    const tilt = eye.tilt + (anatomy === 'elf' || anatomy === 'lynx' ? .16 : anatomy === 'ox' ? -.09 : 0)
+    sockets.push({ side, x, y, width: eyeW, height: eyeH, tilt })
+    const browY = y + eyeH * .55 + h * (f.brows ? .049 : eye.lift)
+    eyebrowProfile(head, f.brows || eye.shape, side, x, browY, eyeW * 1.24, brow, relief, f.brows ? 0 : eye.brow * 13)
     if (f.eyes === 5) faceDecal(head, side * w * .064, y + eyeH * .54, w * .043, h * .074, shadow, relief, lids)
   }
+  return sculptEyes(head, sockets, colors, relief)
 }
 
 const mouthWidth = [.23, .25, .16, .34, .32, .39, .31, .22]

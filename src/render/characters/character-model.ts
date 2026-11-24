@@ -153,6 +153,7 @@ export function characterModel(appearance: Appearance) {
   const headJoint = joint(upperBody, 'Kopf', 0, 1.392 - chestPivotHeight)
   headJoint.add(head.mesh.mesh())
   if (head.hairMesh) headJoint.add(head.hairMesh)
+  if (head.eyeMesh) headJoint.add(head.eyeMesh)
   bodyParts(body, upperBody, appearance, build, colors, origin.anatomy)
   for (const [side, label] of [[-1, 'left'], [1, 'right']] as const) {
     armParts(upperBody, appearance, side, label, build.shoulders / 2 + .065 * build.arm, build.arm, colors, origin.anatomy)

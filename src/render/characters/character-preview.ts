@@ -6,6 +6,7 @@ import { followCape } from './cape-motion'
 import { characterBounds, characterModel, disposeCharacter } from './character-model'
 import { characterMotionClip } from './character-motion'
 import type { CharacterMotion } from './character-motion'
+import { blinkOffset, followBlink } from './eye-blink'
 import { chestPivotHeight, lowerLegLength } from './rig-dimensions'
 
 const gearFocus = {
@@ -33,6 +34,7 @@ export class CharacterPreview {
   private appearance?: Appearance
   private mixer?: AnimationMixer
   private cape?: ReturnType<typeof followCape>
+  private blink?: ReturnType<typeof followBlink>
   private motion?: CharacterMotion
   private target = new Vector3()
   private height = 2
@@ -57,6 +59,7 @@ export class CharacterPreview {
     this.appearance = appearance
     this.model = characterModel(appearance)
     this.cape = followCape(this.model)
+    this.blink = followBlink(this.model, blinkOffset(appearance.features))
     const bounds = characterBounds(this.model)
     const size = bounds.getSize(new Vector3())
     this.height = size.y
@@ -69,7 +72,10 @@ export class CharacterPreview {
     if (!this.model || !this.appearance || this.motion === motion) return
     this.mixer?.stopAllAction()
     this.motion = motion
-    if (!motion) return
+    if (!motion) {
+      this.blink?.reset()
+      return
+    }
     this.mixer ??= new AnimationMixer(this.model)
     this.mixer.clipAction(characterMotionClip(this.appearance, motion)).reset().play()
     this.mixer.update(0)
@@ -78,6 +84,7 @@ export class CharacterPreview {
   advance(seconds: number) {
     this.mixer?.update(seconds)
     this.cape?.(seconds)
+    this.blink?.advance(seconds)
   }
 
   draw(angle: number, detail: boolean | GearSlot) {
@@ -110,5 +117,6 @@ export class CharacterPreview {
     this.appearance = undefined
     this.mixer = undefined
     this.cape = undefined
+    this.blink = undefined
   }
 }
