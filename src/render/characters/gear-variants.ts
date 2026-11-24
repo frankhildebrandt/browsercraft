@@ -14,8 +14,10 @@ import { legDesigns } from './leg-designs'
 import { plateEngraving, strikePlates } from './folk-plate'
 import type { Finish, PixelMesh } from './pixel-mesh'
 import { shade } from './pixel-mesh'
+import { isTailoredChest, wearTailoredChest } from './tailored-chest'
+import type { TailoredChest } from './tailored-chest'
 
-const designs: Record<BodyGearVariant, GearDesign> = {
+const designs: Record<Exclude<BodyGearVariant, TailoredChest>, GearDesign> = {
   ...chestDesigns, ...gloveDesigns, ...bootDesigns, ...bracerDesigns, ...beltDesigns, ...legDesigns, ...backDesigns,
 }
 
@@ -26,6 +28,10 @@ export function wearGearVariant(mesh: PixelMesh, category: BodyGearCategory, gea
   const metal = item.material === 'Platte' || item.material === 'Lamellen'
   const fit = new ArmorFit(mesh, gear, position, dimensions, { mirror, facing, finish: metal ? armorFinish : 'matte',
     heavy: item.material === 'Platte' })
+  if (isTailoredChest(item.id)) {
+    wearTailoredChest(fit, item.id)
+    return true
+  }
   const { lining, plates, engraving, wraps } = designs[item.id]
   if (lining) fit.box(0, 0, 0, ...lining, shade(fit.primary, .67), false)
   strikePlates(fit, plates, 1, wraps ?? category === 'back')

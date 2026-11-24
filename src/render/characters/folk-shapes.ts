@@ -1,6 +1,9 @@
 import type { folk } from '../../characters/catalog'
 import type { PixelMesh } from './pixel-mesh'
 import { shade } from './pixel-mesh'
+import { portraitMeshes } from './portrait-mesh-data'
+import { faceDecal } from './portrait-relief'
+import type { faceSurface } from './portrait-surface'
 
 export type Anatomy = typeof folk[number]['anatomy']
 
@@ -17,6 +20,7 @@ export interface HeadShape {
   hairStyle: number
   paint: number
   traits: number
+  surface: ReturnType<typeof faceSurface>
   muzzle?: { y: number; front: number; width: number }
 }
 
@@ -58,10 +62,10 @@ function tusks({ mesh, height, depth, jawWidth, traits, feminine }: HeadShape, l
 }
 
 function snout(head: HeadShape, breadth: number, length: number, muzzle = false) {
-  const { mesh, width, height, depth, skin, traits } = head
-  const z = depth / 2 + length * traits / 2
+  const { mesh, width, height, skin, traits } = head
   const w = width * breadth * (head.feminine ? .93 : 1.05)
   const y = height * .24
+  const z = head.surface.frontAt(0, y) - .012 + length * traits / 2
   mesh.box(0, y, z, w, height * .31, length * traits, shade(skin, 1.24))
   const nose = shade(skin, .42)
   const front = z + length * traits / 2 + .001
@@ -75,19 +79,16 @@ const detail: Record<Anatomy, (head: HeadShape) => void> = {
   human: head => ears(head, .052, .006),
   tusk: head => { ears(head, .071, .013); tusks(head, .076, .009) },
   gnome: head => ears(head, .111, .018, .107),
-  dwarf: head => {
-    ears(head, .062, .006)
-    head.mesh.box(0, head.height * .162, 0, head.jawWidth * 1.07, head.height * .216, head.depth * 1.025, head.skin)
-  },
+  dwarf: head => ears(head, .062, .006),
   elf: head => ears(head, .138, .047, .074),
   ox: head => { ears(head, .114, -.022); horns(head, .15, .49, -.026, 0xb19776); snout(head, .79, .143, true) },
-  bone: ({ mesh, width, height, depth, skin }) => {
-    const z = depth / 2 + .011
+  bone: head => {
+    const { width, height, skin } = head
     for (const side of [-1, 1]) {
-      mesh.pixel(side * width * .22, height * .58, z, width * .34, height * .27, shade(skin, .19))
-      mesh.pixel(side * width * .31, height * .39, z, width * .13, height * .07, shade(skin, .42))
+      faceDecal(head, side * width * .22, height * .58, width * .34, height * .27, shade(skin, .19), .004)
+      faceDecal(head, side * width * .31, height * .39, width * .13, height * .07, shade(skin, .42), .004)
     }
-    mesh.pixel(0, height * .35, z, .031, .035, shade(skin, .24))
+    faceDecal(head, 0, height * .35, .031, .035, shade(skin, .24), .004)
   },
   star: head => {
     horns(head, .062, .32, head.depth * .26, shade(head.skin, .52).getHex())
@@ -98,9 +99,9 @@ const detail: Record<Anatomy, (head: HeadShape) => void> = {
   satyr: head => { ears(head, .091, -.018); horns(head, .103, .43, -.084, 0x795748) },
   reef: head => {
     ears(head, .147, .026, .13)
-    const { mesh, width, height, depth, skin } = head
+    const { width, height, skin } = head
     for (const side of [-1, 1]) for (let line = 0; line < 3; line++) {
-      mesh.pixel(side * width * .37, height * (.24 + line * .068), depth / 2 + .002, width * .14, .009, shade(skin, .42))
+      faceDecal(head, side * width * .37, height * (.24 + line * .068), width * .14, .009, shade(skin, .42), .003)
     }
   },
   scale: head => {
@@ -130,9 +131,8 @@ const detail: Record<Anatomy, (head: HeadShape) => void> = {
   },
   lynx: ({ mesh, width, height, skin, hair, traits }) => {
     for (const side of [-1, 1]) {
-      mesh.box(side * width * .33, height, .021, .096, .129 * traits, .084, skin)
-      mesh.box(side * width * .38, height + .081 * traits, .023, .042, .104 * traits, .067, hair)
-      mesh.pixel(side * width * .33, height + .02, .064, .051, .056, shade(skin, 1.85))
+      mesh.sculpt(portraitMeshes.lynxEar, [side * width * .34, height * .91, .023], [side * .107, .198 * traits, .137],
+        [shade(skin, .65), skin, shade(skin, 1.85), hair])
     }
   },
 }

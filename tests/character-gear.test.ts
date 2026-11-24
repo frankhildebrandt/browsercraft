@@ -1,8 +1,8 @@
-import { Color, Mesh, MeshStandardMaterial } from 'three'
+import { Color, Mesh, MeshStandardMaterial, Raycaster, Vector3 } from 'three'
 import { expect, test } from 'vitest'
 import { decodeAppearance, defaultAppearance, encodeAppearance } from '../src/characters/appearance'
 import { bodyGearPiece, bodyGearVariants } from '../src/characters/body-gear-catalog'
-import { dyes } from '../src/characters/catalog'
+import { dyes, skinColors } from '../src/characters/catalog'
 import { gearPairs, wardrobe } from '../src/characters/wardrobe'
 import { characterModel, disposeCharacter } from '../src/render/characters/character-model'
 import { gearPart } from '../src/render/characters/gear-mesh'
@@ -50,6 +50,79 @@ test('the remaining armor categories each gain six distinct 3D shapes', () => {
   }
 })
 
+test.each(['wrapCoat', 'scaleCuirass'] as const)('%s covers the torso without patches of skin through the surface', cut => {
+  const appearance = defaultAppearance()
+  appearance.gear.chest = { ...gear, piece: bodyGearPiece('chest', cut) }
+  const model = characterModel(appearance)
+  const torso = model.getObjectByName('Oberkoerper')!.children.find(part => part instanceof Mesh)!
+  const positions = torso.geometry.getAttribute('position')
+  const colors = torso.geometry.getAttribute('color')
+  const skin = new Color(skinColors[appearance.features.skin][1])
+  const skinHeights = Array.from({ length: colors.count }, (_, i) => i)
+    .filter(i => Math.abs(colors.getX(i) - skin.r) + Math.abs(colors.getY(i) - skin.g) + Math.abs(colors.getZ(i) - skin.b) < .0001)
+    .map(i => positions.getY(i))
+  disposeCharacter(model)
+  expect(Math.min(...skinHeights)).toBeGreaterThan(1.27)
+  expect(Math.max(...skinHeights)).toBeGreaterThan(1.40)
+})
+
+test('Wanderstiefel keep their side lacing outward and carry all three gear dyes', () => {
+  const appearance = defaultAppearance()
+  const boot = { piece: 2, primary: 6, secondary: 8, trim: 29, pattern: 3 }
+  appearance.gear.leftFoot = { ...boot }
+  appearance.gear.rightFoot = { ...boot }
+  const model = characterModel(decodeAppearance(encodeAppearance(appearance))!)
+  const colors = [6, 8, 29].map(dye => new Color(dyes[dye][1]))
+  for (const [label, side] of [['left', -1], ['right', 1]] as const) {
+    const matched = [0, 0, 0]
+    let outsideLaces = 0
+    let frontPattern = 0
+    let slopedSurfaces = 0
+    model.getObjectByName(`Stiefel_${label}`)!.traverse(part => {
+      if (!(part instanceof Mesh)) return
+      const { position, normal, color } = part.geometry.attributes
+      for (let i = 0; i < position.count; i++) {
+        const axis = Math.max(Math.abs(normal.getX(i)), Math.abs(normal.getY(i)), Math.abs(normal.getZ(i)))
+        if (axis < .98) slopedSurfaces++
+        colors.forEach(({ r, g, b }, dye) => {
+          if (Math.abs(color.getX(i) - r) + Math.abs(color.getY(i) - g) + Math.abs(color.getZ(i) - b) >= .0001) return
+          matched[dye]++
+          if (dye === 2 && side * position.getX(i) > .085) outsideLaces++
+          if (dye === 1 && normal.getZ(i) > .999 && Math.abs(position.getY(i) + .21) < .041 && Math.abs(position.getX(i)) < .048) frontPattern++
+        })
+      }
+    })
+    expect(matched.every(count => count > 0), label).toBe(true)
+    expect(slopedSurfaces, label).toBeGreaterThan(40)
+    expect(outsideLaces, label).toBeGreaterThan(20)
+    expect(frontPattern, label).toBeGreaterThan(12)
+  }
+  disposeCharacter(model)
+})
+
+test('the leather shaft covers the calf from behind through the ankle', () => {
+  const appearance = defaultAppearance()
+  const model = characterModel(appearance)
+  model.updateMatrixWorld(true)
+  const shaft = model.getObjectByName('Stiefel_right')!.children.find(part => part instanceof Mesh)!
+  const skin = new Color(skinColors[appearance.features.skin][1])
+  const ray = new Raycaster()
+  let leatherHits = 0
+  for (const y of [-.165, -.185, -.205, -.225, -.260, -.286]) {
+    for (const x of [-.077, -.073, -.069, .069, .073, .077]) {
+      ray.set(shaft.localToWorld(new Vector3(x, y, -.5)), new Vector3(0, 0, 1))
+      const hit = ray.intersectObject(shaft, false)[0]
+      if (!hit?.face) continue
+      const color = new Color().fromBufferAttribute(shaft.geometry.getAttribute('color'), hit.face.a)
+      const distance = Math.abs(color.r - skin.r) + Math.abs(color.g - skin.g) + Math.abs(color.b - skin.b)
+      expect(distance).toBeGreaterThan(.001)
+      leatherHits++
+    }
+  }
+  expect(leatherHits).toBeGreaterThan(20)
+  disposeCharacter(model)
+})
+
 test('left and right hands and boots retain their own pieces, dyes and patterns on the rig and in character codes', () => {
   const appearance = defaultAppearance()
   const original = characterModel(appearance)
@@ -66,11 +139,11 @@ test('left and right hands and boots retain their own pieces, dyes and patterns 
     const part = root.getObjectByName(name)!.children.find(child => child instanceof Mesh)!
     return Array.from(part.geometry.getAttribute('position').array).join(',')
   }
-  for (const joint of ['Unterarm_right', 'Unterarm_left', 'Stiefel_right', 'Stiefel_left']) {
+  for (const joint of ['Unterarm_right', 'Unterarm_left', 'Fuss_right', 'Fuss_left']) {
     expect(positions(customized, joint)).not.toBe(positions(original, joint))
   }
   expect(positions(customized, 'Unterarm_right')).not.toBe(positions(customized, 'Unterarm_left'))
-  expect(positions(customized, 'Stiefel_right')).not.toBe(positions(customized, 'Stiefel_left'))
+  expect(positions(customized, 'Fuss_right')).not.toBe(positions(customized, 'Fuss_left'))
   disposeCharacter(original)
   disposeCharacter(customized)
 

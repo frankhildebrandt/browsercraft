@@ -41,6 +41,11 @@ export const characterEditorLayout = `
               <label>Biom-Outfit<select id="character-outfit"></select></label>
               <button id="character-outfit-equip" type="button">Outfit anlegen</button>
             </div>
+            <fieldset id="character-base-clothing">
+              <legend>Grundkleidung</legend>
+              <div id="character-base-clothing-fields" class="character-fields"></div>
+              <label class="character-base-clothing-toggle"><input id="character-base-clothing-preview" type="checkbox">Vorschau ohne Ausrüstung</label>
+            </fieldset>
             <div id="character-slots" class="character-slots" aria-label="Ausrüstungsplatz"></div>
             <div id="character-gear-fields" class="character-fields"></div>
           </div>

@@ -11,6 +11,7 @@ export interface LimbPose {
   forearm: Vec3
   thigh: Vec3
   shin: Vec3
+  foot: Vec3
 }
 
 export function neutralPose(profile: MotionProfile) {
@@ -20,10 +21,12 @@ export function neutralPose(profile: MotionProfile) {
     forearm: [-profile.elbow, 0, 0],
     thigh: [0, side * profile.armSpace * .41, 0],
     shin: [0, 0, 0],
+    foot: [0, 0, 0],
   }))
   return {
     offset: [0, 0, 0] as Vec3,
     torso: [profile.lean, 0, profile.uneven * .17] as Vec3,
+    upperBody: [0, 0, 0] as Vec3,
     head: [-profile.lean * .78, profile.uneven * .13, -profile.uneven * .13] as Vec3,
     limbs,
   }

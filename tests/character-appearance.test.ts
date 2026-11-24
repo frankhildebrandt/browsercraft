@@ -42,6 +42,78 @@ test('a biome outfit survives copy and import with all equipped pieces, patterns
   expect(dyeCombinations).toBe(1n << 210n)
 })
 
+test('an undershirt and trousers can be dyed independently and retain their colors in a character code', () => {
+  const appearance = defaultAppearance()
+  expect(appearance.baseClothing).toEqual({ shirt: 0, trousers: 0 })
+  appearance.baseClothing.shirt = 13
+  appearance.baseClothing.trousers = 32
+  equipOutfit(appearance, 'winter')
+  equipFolkArmor(appearance, 'casual')
+  const code = encodeAppearance(appearance)
+  expect(code).toMatch(/^ww4-.*0d20$/)
+  expect(decodeAppearance(code)).toEqual(appearance)
+  expect(decodeAppearance(code.slice(0, -2) + '21')).toBeUndefined()
+})
+
+test('eyebrows round-trip independently of the existing body and clothing bytes', () => {
+  const face = '000102020004000001010101020202030b'
+  const empty = '0000000000'
+  const layouts = ['ww1-' + face + empty.repeat(9), 'ww2-' + face + empty.repeat(10),
+    'ww3-' + face + empty.repeat(14), 'ww4-' + face + empty.repeat(14) + '0d20']
+  for (const value of layouts) expect(decodeAppearance(value)?.features.brows).toBe(0)
+  expect(encodeAppearance(decodeAppearance(layouts[2])!)).toBe(layouts[2])
+  expect(encodeAppearance(decodeAppearance(layouts[3])!)).toBe(layouts[3])
+
+  const appearance = decodeAppearance(layouts[3])!
+  appearance.features.brows = 5
+  const avatar = encodeAppearance(appearance)
+  expect(avatar).toBe('ww5-' + layouts[3].slice(4) + '05')
+  expect(decodeAppearance(avatar)).toEqual(appearance)
+  expect(decodeAppearance(avatar.slice(0, -2) + '06')).toBeUndefined()
+  expect(decodeAppearance(avatar.slice(0, -2))).toBeUndefined()
+})
+
+test('every eyebrow profile changes the face geometry while retaining the eyes and mouth', () => {
+  const appearance = defaultAppearance()
+  const fullFaces = new Set<string>()
+  const lowerFaces = new Set<string>()
+  for (let brows = 0; brows <= 5; brows++) {
+    appearance.features.brows = brows
+    const head = characterHead(appearance)
+    const { geometry } = head.mesh.mesh()
+    const points = geometry.getAttribute('position')
+    const lower = []
+    for (let i = 0; i < points.count; i++) {
+      if (points.getY(i) < head.height * .63) lower.push(points.getX(i), points.getY(i), points.getZ(i))
+    }
+    fullFaces.add(points.array.join(','))
+    lowerFaces.add(lower.join(','))
+    geometry.dispose()
+  }
+  expect(fullFaces.size).toBe(6)
+  expect(lowerFaces.size).toBe(1)
+})
+
+test('the character model shows both base clothing dyes with outer gear removed', () => {
+  const appearance = defaultAppearance()
+  for (const slot of gearSlots) appearance.gear[slot] = emptyGear()
+  appearance.baseClothing = { shirt: 14, trousers: 19 }
+  const model = characterModel(appearance)
+  const present = new Set<number>()
+  const expected = [new Color(0x882d4d), new Color(0x293c76)]
+  model.traverse(part => {
+    if (!(part instanceof Mesh)) return
+    const colors = part.geometry.getAttribute('color')
+    for (let i = 0; i < colors.count; i++) {
+      expected.forEach(({ r, g, b }, dye) => {
+        if (Math.abs(colors.getX(i) - r) + Math.abs(colors.getY(i) - g) + Math.abs(colors.getZ(i) - b) < .0001) present.add(dye)
+      })
+    }
+  })
+  disposeCharacter(model)
+  expect([...present].sort()).toEqual([0, 1])
+})
+
 test('every island biome recommends an outfit and regional examples equip appropriate materials', () => {
   expect(outfitForBiome('reifgrat')).toBe('winter')
   expect(outfitForBiome('rotbruch')).toBe('forge')
@@ -68,6 +140,26 @@ test('all sixteen folk produce distinct model geometry with the same neutral out
     disposeCharacter(model)
   }
   expect(meshes.size).toBe(16)
+})
+
+test('bald faces retain a shaped brow, jaw and rounded temple in both presentations', () => {
+  const appearance = defaultAppearance()
+  Object.assign(appearance.features, { hair: 0, beard: 0, markings: 0 })
+  for (const presentation of [0, 1]) {
+    appearance.features.presentation = presentation
+    const head = characterHead(appearance)
+    const { geometry } = head.mesh.mesh()
+    const surface = geometry.getAttribute('position')
+    const normals = geometry.getAttribute('normal')
+    const sideFacets = (from: number, to: number) => Array.from({ length: surface.count }, (_, i) => i).filter(i => {
+      const height = surface.getY(i) / head.height
+      const x = Math.abs(normals.getX(i)), z = normals.getZ(i)
+      return height > from && height < to && x > .24 && z > .24
+    })
+    expect(sideFacets(.04, .30).length).toBeGreaterThan(20)
+    expect(sideFacets(.48, .79).length).toBeGreaterThan(20)
+    geometry.dispose()
+  }
 })
 
 test('every equipment slot contributes all three dye channels to the assembled model', () => {
@@ -102,7 +194,7 @@ test('classic figures can still run and sit with their shipped clips', async () 
   mixer.clipAction(run).play()
   mixer.update(0)
   const start = leg.quaternion.clone()
-  mixer.update(run.duration / 4)
+  mixer.update(run.duration / 2)
   expect(leg.quaternion.angleTo(start)).toBeGreaterThan(.35)
   mixer.stopAllAction()
   mixer.clipAction(animations.find(clip => clip.name === 'Row')!).play()
@@ -117,7 +209,7 @@ test('a custom avatar broadcasts to peers and persists for a returning WatchYT a
   const account = 'a'.repeat(64)
   const change = readClientMessage(JSON.stringify({ type: 'appearance', avatar }))
   expect(change).toEqual({ type: 'appearance', avatar })
-  expect(readClientMessage(JSON.stringify({ type: 'appearance', avatar: avatar.replace(/^ww3-../, 'ww3-ff') }))).toBeNull()
+  expect(readClientMessage(JSON.stringify({ type: 'appearance', avatar: avatar.slice(0, 4) + 'ff' + avatar.slice(6) }))).toBeNull()
   expect(readClientMessage(JSON.stringify({ type: 'join', code, avatar, name: 'Mira' }))).toMatchObject({ avatar })
 
   const room = new Room({ code, seed: 'temperate:Samenfund', generator: GENERATOR_VERSION, time: 78, deltas: [], fires: [] })
@@ -145,7 +237,10 @@ test('the local figure survives reading the browser preference and invalid value
   vi.stubGlobal('localStorage', { getItem: (key: string) => data.get(key), setItem: (key: string, value: string) => data.set(key, value) })
   try {
     expect(readAvatar()).toBe('runa')
-    const avatar = encodeAppearance(defaultAppearance('mira'))
+    const appearance = defaultAppearance('mira')
+    appearance.baseClothing = { shirt: 4, trousers: 0 }
+    appearance.features.brows = 2
+    const avatar = encodeAppearance(appearance)
     expect(writeAvatar(avatar)).toBe(true)
     expect(readAvatar()).toBe(avatar)
     data.set([...data.keys()][0], 'invalid')
@@ -159,7 +254,7 @@ test('a cuirass projects farther than a tunic and has beveled metal surfaces', (
   const fit = (piece: number) => {
     changePiece(appearance, 'chest', piece, 'forge')
     const model = characterModel(appearance)
-    const torso = model.getObjectByName('Koerper')!.children.find(part => part instanceof Mesh)!
+    const torso = model.getObjectByName('Oberkoerper')!.children.find(part => part instanceof Mesh)!
     torso.geometry.computeBoundingBox()
     const depth = torso.geometry.boundingBox!.max.z
     const normals = torso.geometry.getAttribute('normal')
@@ -181,6 +276,7 @@ test('existing character codes keep their expressions after migrating to the new
     empty + leather.repeat(4)
   const appearance = decodeAppearance(olderCode)!
   expect(appearance.features).toMatchObject({ eyes: 0, mouth: 1 })
+  expect(appearance.baseClothing).toEqual({ shirt: 0, trousers: 0 })
   expect(encodeAppearance(appearance)).toMatch(/^ww3-/)
   expect(decodeAppearance(encodeAppearance(appearance))).toEqual(appearance)
 

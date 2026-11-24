@@ -1,5 +1,6 @@
 import { AVATARS, changeFolk, characterCodeLength, decodeAppearance, defaultAppearance, encodeAppearance, isClassicAvatar, randomAppearance } from '../characters/appearance'
 import type { Avatar, ClassicAvatar } from '../characters/appearance'
+import { baseClothingOptions } from '../characters/base-clothing'
 import { dyes, folk } from '../characters/catalog'
 import type { Feature } from '../characters/catalog'
 import { expressionIndex, expressions } from '../characters/expressions'
@@ -7,7 +8,7 @@ import { equippedFolkTier, equipFolkArmor, folkKitsFor, folkTierIds, folkTiers }
 import type { FolkTier } from '../characters/folk-armory'
 import { changePiece, equipOutfit, outfitForBiome, outfitIds, outfits } from '../characters/outfits'
 import type { OutfitId } from '../characters/outfits'
-import { gearSlots, patterns, wardrobe } from '../characters/wardrobe'
+import { emptyGear, gearSlots, patterns, wardrobe } from '../characters/wardrobe'
 import type { GearField, GearSlot } from '../characters/wardrobe'
 import { characterMotions, motionNames } from '../render/characters/character-motion'
 import { CharacterPreview } from '../render/characters/character-preview'
@@ -27,11 +28,13 @@ export class CharacterEditor {
   private readonly outfit = by<HTMLSelectElement>('character-outfit')
   private readonly homeKit = by<HTMLSelectElement>('character-folk-kit')
   private readonly motionSelect = by<HTMLSelectElement>('character-motion')
+  private readonly baseClothingPreview = by<HTMLInputElement>('character-base-clothing-preview')
   private readonly gearFields = by('character-gear-fields')
   private readonly code = by<HTMLInputElement>('character-code')
   private readonly status = by('character-status')
   private readonly apply = by<HTMLButtonElement>('character-apply')
   private readonly bodyFields: ReturnType<typeof featureField>[]
+  private readonly baseClothingFields: ReturnType<typeof field>[]
   private readonly slotButtons: HTMLButtonElement[]
   private gearControls: ReturnType<typeof field>[] = []
   private preview?: CharacterPreview
@@ -62,10 +65,11 @@ export class CharacterEditor {
     })
     const fields = by('character-features')
     const orderedFeatures: Feature[] = ['folk', 'presentation', 'body', 'height', 'head', 'traits', 'skin', 'hair', 'hairColor',
-      'beard', 'beardColor', 'eyes', 'iris', 'nose', 'mouth', 'markings', 'paint']
+      'beard', 'beardColor', 'eyes', 'brows', 'iris', 'nose', 'mouth', 'markings', 'paint']
     this.bodyFields = orderedFeatures.map(key => featureField(key, () => this.appearance.features[key], index => {
       if (key === 'folk') changeFolk(this.appearance, index)
       else this.appearance.features[key] = index
+      if (key === 'brows') this.focusFace()
       this.edited()
     }))
     const expression = field('Gesichtsausdruck', ['Individuell', ...expressions.map(style => style.name)],
@@ -73,8 +77,7 @@ export class CharacterEditor {
         if (!index) return
         const { eyes, mouth } = expressions[index - 1]
         Object.assign(this.appearance.features, { eyes, mouth })
-        if (Math.cos(this.angle) < .83) this.angle = frontAngle
-        this.detail = true
+        this.focusFace()
         this.edited()
       })
     expression.node.querySelector('option')!.disabled = true
@@ -93,6 +96,16 @@ export class CharacterEditor {
     by('character-folk-kit-equip').addEventListener('click', () => {
       equipFolkArmor(this.appearance, this.folkTier)
       this.edited()
+    })
+    this.baseClothingFields = ([['shirt', 'Unterhemd'], ['trousers', 'Hose']] as const).map(([key, label]) =>
+      field(label, baseClothingOptions[key], () => this.appearance.baseClothing[key], index => {
+        this.appearance.baseClothing[key] = index
+        this.edited()
+      }))
+    by('character-base-clothing-fields').append(...this.baseClothingFields.map(control => control.node))
+    this.baseClothingPreview.addEventListener('change', () => {
+      this.detail = false
+      this.refresh()
     })
     this.slotButtons = gearSlots.map(slot => button(wardrobe[slot].label, () => {
       this.slot = slot
@@ -151,6 +164,7 @@ export class CharacterEditor {
     this.outfit.value = outfitForBiome(biome)
     this.slot = 'chest'
     this.motionSelect.value = ''
+    this.baseClothingPreview.checked = false
     this.angle = frontAngle
     this.detail = false
     this.message('')
@@ -188,6 +202,11 @@ export class CharacterEditor {
     by('character-gear').hidden = section !== 'gear'
     by('character-body-tab').setAttribute('aria-pressed', String(section === 'body'))
     by('character-gear-tab').setAttribute('aria-pressed', String(section === 'gear'))
+    if (section === 'body' && this.baseClothingPreview.checked) {
+      this.baseClothingPreview.checked = false
+      this.refresh()
+      return
+    }
     this.draw()
   }
 
@@ -199,23 +218,25 @@ export class CharacterEditor {
 
   private refresh() {
     const classic = this.classic
+    const portrait = this.baseClothingPreview.checked ? undefined : classic
     this.preset.value = classic ?? ''
     for (const control of this.bodyFields) control.update()
+    for (const control of this.baseClothingFields) control.update()
     this.renderSlot()
     this.renderHomeKit()
     this.code.placeholder = classic ? 'Wähle eine eigene Figur für einen Code' : ''
     this.code.value = classic ? '' : encodeAppearance(this.appearance)
     by<HTMLButtonElement>('character-copy').disabled = Boolean(classic)
-    this.portrait.hidden = !classic
-    this.canvas.hidden = Boolean(classic)
-    by('character-camera').hidden = Boolean(classic) || this.previewFailed
-    by('character-motion-control').hidden = Boolean(classic) || this.previewFailed
-    by('character-preview-error').hidden = Boolean(classic) || !this.previewFailed
-    if (classic) {
+    this.portrait.hidden = !portrait
+    this.canvas.hidden = Boolean(portrait)
+    by('character-camera').hidden = Boolean(portrait) || this.previewFailed
+    by('character-motion-control').hidden = Boolean(portrait) || this.previewFailed
+    by('character-preview-error').hidden = Boolean(portrait) || !this.previewFailed
+    if (portrait) {
       this.stopMotion()
       this.preview?.clear()
-      this.portrait.src = mediaUrl(`characters/${classic}.png`)
-      this.portrait.alt = AVATARS.find(avatar => avatar.id === classic)!.name
+      this.portrait.src = mediaUrl(`characters/${portrait}.png`)
+      this.portrait.alt = AVATARS.find(avatar => avatar.id === portrait)!.name
     } else {
       this.renderPreview()
     }
@@ -274,7 +295,13 @@ export class CharacterEditor {
     if (this.previewFailed) return
     try {
       this.preview ??= new CharacterPreview(this.canvas)
-      this.preview.show(this.appearance)
+      let appearance = this.appearance
+      if (this.baseClothingPreview.checked) {
+        const gear = { ...appearance.gear }
+        for (const slot of gearSlots) gear[slot] = emptyGear()
+        appearance = { ...appearance, gear }
+      }
+      this.preview.show(appearance)
       this.updateMotion()
       this.draw()
     } catch {
@@ -332,6 +359,11 @@ export class CharacterEditor {
     else if (this.slot.startsWith('right')) this.angle = -frontAngle
     else this.angle = frontAngle
     this.draw()
+  }
+
+  private focusFace() {
+    if (Math.cos(this.angle) < .83) this.angle = frontAngle
+    this.detail = true
   }
 
   private draw() {
