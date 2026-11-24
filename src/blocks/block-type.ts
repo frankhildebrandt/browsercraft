@@ -11,7 +11,7 @@ export type CraftStation = 'bench' | 'furnace'
 type BlockProperties = Partial<Pick<BlockType,
   'drop' | 'dropCount' | 'build' | 'creative' | 'solid' | 'target' | 'occludes' | 'tier' |
   'preferredTool' | 'burnTicks' | 'light' | 'litLight' | 'tree' | 'dock' | 'falls' | 'floats' | 'skyTransmission' | 'transmitsLocalLight' |
-  'creativeRemoval' | 'use' | 'textures' | 'grass' | 'tilled' | 'aquatic' | 'plantingSurface' | 'rootsOnPlanter'>>
+  'creativeRemoval' | 'use' | 'useReplacement' | 'textures' | 'grass' | 'tilled' | 'aquatic' | 'plantingSurface' | 'rootsOnPlanter'>>
 export type BlockOptions = BlockProperties & BlockGeometry
 
 /** One shared definition per voxel state. Chunks and saves hold only its numeric ID. */
@@ -40,6 +40,7 @@ export class BlockType {
   readonly transmitsLocalLight?: boolean
   readonly creativeRemoval: boolean
   readonly use?: CraftStation | 'chest'
+  readonly useReplacement?: number
   readonly textures?: FaceTextures
   readonly box?: Box
   readonly parts?: readonly Box[]
@@ -76,6 +77,7 @@ export class BlockType {
     this.transmitsLocalLight = options.transmitsLocalLight
     this.creativeRemoval = options.creativeRemoval ?? Number.isFinite(hardness)
     this.use = options.use
+    this.useReplacement = options.useReplacement
     this.textures = options.textures
     this.box = options.box
     this.parts = options.parts

@@ -7,6 +7,7 @@ import { BIOME_TRAILS_GENERATOR_VERSION, cellIndex, chunkOf, columnIndex, localO
 import { seedHash } from '../src/world/noise'
 import { islandPrefabCatalog } from '../src/world/prefabs/island/catalog'
 import caravanserai from '../src/world/prefabs/island/definitions/field/landmarks/karawanserei'
+import submergedGallery from '../src/world/prefabs/island/definitions/reef/landmarks/versunkene-galerie'
 import { IslandPrefab } from '../src/world/prefabs/island/island-prefab'
 import { prefabPalette } from '../src/world/prefabs/island/palette'
 import { Terrain } from '../src/world/terrain'
@@ -146,6 +147,23 @@ test('the caravanserai has a walkable gate and open court with seed-varied wings
   expect(rooms.size).toBeGreaterThanOrEqual(3)
   expect(gates).toEqual(new Set([-2, 0, 2]))
   expect(courts.size).toBe(3)
+})
+
+test('the submerged gallery varies its chambers and leaves a flooded approach to the prism', () => {
+  const rooms = new Set<number>()
+  const layouts = new Set<string | number | undefined>()
+  const palette = prefabPalette('perlenlagune', submergedGallery, 4)
+  for (let i = 0; i < 24; i++) {
+    const gallery = new IslandPrefab(submergedGallery, [0, 16, 0], seedHash(`Salzgrund ${i}`), palette, () => 14, undefined, i % 4)
+    rooms.add(Number(gallery.configuration.get('Seitenkammern')))
+    layouts.add(gallery.configuration.get('Galerie'))
+    expect(gallery.writtenBlock(gallery.world(0, 1, gallery.length))).toBe(Block.Water)
+    expect(gallery.writtenBlock(gallery.world(0, 2, -gallery.length + 2))).toBe(Block.TidePrism)
+    expect(gallery.chests).toHaveLength(1)
+    expect([...gallery.overview()].some(([, block]) => block === Block.LitTidePrism)).toBe(true)
+  }
+  expect(rooms).toEqual(new Set([1, 2, 3]))
+  expect(layouts.size).toBe(3)
 })
 
 test.each(['atoll', 'archipelago'] as const)('a small Urban %s reserves buildable ground for houses before placing squares', shape => {

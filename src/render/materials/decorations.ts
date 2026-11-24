@@ -1,5 +1,5 @@
 import { Block } from '../../world/block-ids'
-import { decorativeBlocks } from '../../world/decorations'
+import { decorativeBlocks } from '../../blocks/definitions/decoration/catalog'
 import type { DecorationPattern } from '../../world/decorations'
 import { decorativeTile } from '../../world/tiles'
 import { expeditionFinishes } from './expedition-finishes'

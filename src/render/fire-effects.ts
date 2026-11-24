@@ -8,16 +8,17 @@ import { LightVisibility } from './light-visibility'
 import { isFlame, lightPosition, pickLocalLights } from './local-lights'
 import { aerialFogShader, makeFogUniforms } from './aerial-fog'
 
-const VISIBLE_FIRES = 36
+const VISIBLE_PARTICLE_SOURCES = 36
 const FIRE_DETAIL_DISTANCE = 34
 const MAX_LIGHTS = 8
 const PARTICLES_PER_FIRE = 17
-const MAX_PARTICLES = VISIBLE_FIRES * PARTICLES_PER_FIRE
+const MAX_PARTICLES = VISIBLE_PARTICLE_SOURCES * PARTICLES_PER_FIRE
 
 export class FireEffects {
   private readonly geometry = new BufferGeometry()
   private readonly positions = new BufferAttribute(new Float32Array(MAX_PARTICLES * 3), 3).setUsage(DynamicDrawUsage)
   private readonly shapes = new BufferAttribute(new Float32Array(MAX_PARTICLES * 4), 4).setUsage(DynamicDrawUsage)
+  private readonly moteColors = new BufferAttribute(new Float32Array(MAX_PARTICLES * 3), 3).setUsage(DynamicDrawUsage)
   private readonly clock = { value: 0 }
   private readonly pixelScale = { value: 540 }
   private sources: readonly FireSource[] = []
@@ -35,15 +36,19 @@ export class FireEffects {
       uniform float clock;
       uniform float pixelScale;
       attribute vec4 shape;
+      attribute vec3 moteColor;
+      varying vec3 tint;
       varying float life;
       varying float variant;
       varying float seed;
       varying float fogTransmission;
       void main() {
         seed = shape.x;
+        tint = moteColor;
         variant = shape.z;
         float smoke = float(variant == 1.0);
         float ember = float(variant == 2.0);
+        float drift = float(variant == 3.0);
         life = fract(clock * mix(0.92 + seed * 0.46, 0.36, smoke) + seed);
         float torch = float(shape.w > 1.5);
         float scale = mix(1.0, 0.37, torch);
@@ -52,17 +57,25 @@ export class FireEffects {
           + (smoke * life * life + ember * life * 0.39) * vec2(0.53, 0.34);
         sway.x += life * sin(clock * 2.8 + seed * 12.0) * 0.13;
         float lift = life * (0.97 + smoke * 1.46 + ember * 0.94);
+        if (drift > 0.0) {
+          life = fract(clock * (0.24 + seed * 0.14) + seed);
+          float angle = shape.y + life * 1.7;
+          sway = vec2(cos(angle), sin(angle)) * (0.18 + life * 0.85);
+          lift = 0.17 + life * 1.65;
+        }
         vec4 world = modelMatrix * vec4(position + vec3(sway.x, lift, sway.y) * scale, 1.0);
         vec4 view = viewMatrix * world;
         float size = (0.54 + seed * 0.21) * (1.0 - 0.64 * life);
         size = mix(size, 0.48 + 0.98 * life, smoke);
         size = mix(size, 0.055, ember);
+        size = mix(size, 0.045 + seed * 0.045, drift);
         fogTransmission = 1.0 - aerialFogOpacity(cameraPosition, world.xyz - cameraPosition);
         gl_Position = projectionMatrix * view;
         gl_PointSize = clamp(pixelScale * size * scale / max(0.12, -view.z), 1.0, 130.0);
       }
     `,
     fragmentShader: `
+      varying vec3 tint;
       varying float life;
       varying float variant;
       varying float seed;
@@ -82,6 +95,9 @@ export class FireEffects {
         } else if (variant == 2.0) {
           color = vec3(2.8, 1.1, 0.25);
           alpha = edge * decay;
+        } else if (variant == 3.0) {
+          color = tint;
+          alpha = glow * smoothstep(0.0, 0.14, life) * decay;
         }
         gl_FragColor = vec4(color, alpha * fogTransmission);
         #include <tonemapping_fragment>
@@ -94,6 +110,7 @@ export class FireEffects {
     Object.assign(this.object.material.uniforms, fog)
     this.geometry.setAttribute('position', this.positions)
     this.geometry.setAttribute('shape', this.shapes)
+    this.geometry.setAttribute('moteColor', this.moteColors)
     this.geometry.setDrawRange(0, 0)
     this.object.frustumCulled = false
     this.object.visible = false
@@ -127,30 +144,32 @@ export class FireEffects {
       const location = lightPosition(source)
       const distance = (location[0] - x) ** 2 + (location[1] - y) ** 2 + (location[2] - z) ** 2
       const lightsTerrain = distance < (horizon + source.light.reach) ** 2
-      const particles = isFlame(source.kind) && distance < FIRE_DETAIL_DISTANCE ** 2
+      const particles = (isFlame(source.kind) || Boolean(source.light.particles)) && distance < FIRE_DETAIL_DISTANCE ** 2
       if (lightsTerrain || particles) candidates.push({ ...source, location, distance, lightsTerrain, particles })
     }
     candidates.sort((a, b) => a.distance - b.distance)
 
-    const fires = candidates.filter(source => source.particles).slice(0, VISIBLE_FIRES)
+    const sources = candidates.filter(source => source.particles).slice(0, VISIBLE_PARTICLE_SOURCES)
     let cursor = 0
-    for (let index = fires.length - 1; index >= 0; index--) {
-      const { cell: [x, y, z], kind: sourceKind, flame } = fires[index]
+    for (let index = sources.length - 1; index >= 0; index--) {
+      const { cell: [x, y, z], kind: sourceKind, flame, light } = sources[index]
       const torch = sourceKind === 'torch'
       const campfire = sourceKind === 'campfire'
-      for (let particle = (torch ? 7 : PARTICLES_PER_FIRE) - 1; particle >= 0; particle--) {
-        const kind = torch ? (particle >= 5 ? 2 : 0) : particle >= 14 ? 1 : particle >= 11 ? 2 : 0
+      const drift = light.particles
+      for (let particle = (drift ? 8 : torch ? 7 : PARTICLES_PER_FIRE) - 1; particle >= 0; particle--) {
+        const kind = drift ? 3 : torch ? (particle >= 5 ? 2 : 0) : particle >= 14 ? 1 : particle >= 11 ? 2 : 0
         const seed = hashAt(x, y * 31 + particle, z, 921)
         const angle = hashAt(x, y * 31 + particle, z, 631) * Math.PI * 2
-        const height = torch ? .71 : campfire ? .20 : .74
+        const height = drift ? light.height : torch ? .71 : campfire ? .20 : .74
         this.positions.setXYZ(cursor, x + (flame?.[0] ?? .5), y + (flame?.[1] ?? height) + (kind === 1 ? .59 : 0),
           z + (flame?.[2] ?? .5))
         this.shapes.setXYZW(cursor, seed, angle, kind, torch ? 2 : Number(campfire))
+        if (drift) this.moteColors.setXYZ(cursor, ...drift.color)
         cursor++
       }
     }
     this.geometry.setDrawRange(0, cursor)
-    this.positions.needsUpdate = this.shapes.needsUpdate = cursor > 0
+    this.positions.needsUpdate = this.shapes.needsUpdate = this.moteColors.needsUpdate = cursor > 0
     this.object.visible = cursor > 0
     const selected = pickLocalLights(candidates.filter(source => source.lightsTerrain), detailed ? MAX_LIGHTS : 4,
       ({ cell, location, light }) => !visibility || visibility.illuminates(cell, location, light.reach))

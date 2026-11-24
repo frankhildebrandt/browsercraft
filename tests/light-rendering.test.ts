@@ -2,6 +2,7 @@ import { PerspectiveCamera } from 'three'
 import { campfireLight } from '../src/blocks/definitions/basic/campfire'
 import { glowLight } from '../src/blocks/definitions/basic/glow'
 import { torchLight } from '../src/blocks/definitions/basic/torch'
+import litTidePrism from '../src/blocks/definitions/decoration/light/lit-tide-prism'
 import { expect, test } from 'vitest'
 import lichtspalt, { eyePositions, lightCell as slitLight } from '../scenes/lichtspalt'
 import verdeckt, { eye, lightCell } from '../scenes/verdeckt'
@@ -62,6 +63,33 @@ test('light sources reach farther and keep the point-light budget in both qualit
 
   fire.animate(1, 540, camera, 74, false)
   expect(fire.lights.filter(light => light.visible)).toHaveLength(4)
+})
+
+test('an active tide prism draws drifting particles while a steady lamp draws none', () => {
+  const camera = new PerspectiveCamera(69, 16 / 9, .055, 80)
+  const effects = new FireEffects()
+  const prism = { cell: [0, 0, -8] as Vec3, kind: 'glow' as const, light: litTidePrism.light! }
+  effects.update([prism])
+  effects.animate(2, 540, camera, 50, true)
+  expect(effects.object.visible).toBe(true)
+  expect(effects.object.geometry.drawRange.count).toBeGreaterThan(0)
+  effects.update([{ ...prism, light: glowLight }])
+  effects.animate(3, 540, camera, 50, true)
+  expect(effects.object.visible).toBe(false)
+  expect(effects.object.geometry.drawRange.count).toBe(0)
+})
+
+test('drifting particles use the color of their light source', () => {
+  const camera = new PerspectiveCamera(69, 16 / 9, .055, 80)
+  const effects = new FireEffects()
+  const light = { ...glowLight, particles: { color: [1.8, .4, 2.2] as Vec3 } }
+  effects.update([{ cell: [0, 0, -8], kind: 'glow', light }])
+  effects.animate(2, 540, camera, 50, true)
+  expect(effects.object.geometry.drawRange.count).toBeGreaterThan(0)
+  const colors = effects.object.geometry.getAttribute('moteColor')
+  expect(colors.getX(0)).toBeCloseTo(1.8)
+  expect(colors.getY(0)).toBeCloseTo(.4)
+  expect(colors.getZ(0)).toBeCloseTo(2.2)
 })
 
 test('a cluster of nearby torches leaves room for the next area in the lighting budget', () => {

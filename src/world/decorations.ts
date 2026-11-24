@@ -1,6 +1,6 @@
-import { decorativeBlocks } from '../blocks/definitions/decoration/catalog'
+import { decorativeBlocks as decorationStates } from '../blocks/definitions/decoration/catalog'
 
-export { decorativeBlocks }
+export const decorativeBlocks = decorationStates.filter(block => block.creative)
 export { decorationCategories } from '../blocks/families/decorative-block'
 export type { DecorationCategory, DecorationPattern } from '../blocks/families/decorative-block'
 

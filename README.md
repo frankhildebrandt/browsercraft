@@ -32,6 +32,10 @@ npm run scene -- torbogen --set breite=11 --set material=basalt --view gesamt
 npm run scene -- frostfjord --set ticks=150 --view wasserlinie
 npm run scene -- frostfjord --check
 npm run scene -- insel-fundorte --set ort=riff
+npm run scene -- insel-fundorte --set ort=galerie
+npm run scene -- expeditionsfund --set biom=nordwerk
+npm run scene -- expeditionsfund --set biom=wurzelwildnis
+npm run scene -- expeditionsfund --set biom=sporendelta
 npm run scene -- lod-kante --set lod=low
 npm run scene -- lod-meer
 npm run scene -- inselstart
@@ -101,7 +105,9 @@ Der Generator wählt aus 398 Entwürfen für Bauwerke und natürliche Fundorte. 
 
 In den Flutgärten kannst du zu Perlenhöfen tauchen. Auf Windnadeln und im Nordwerk führen Ausflüge zu Wetterwarten und Speichern. Im Dämmerhain wachsen Glutsporlinge zwischen alten Pfaden, in der Wurzelwildnis führen Holzstufen zu erhöhten Plattformen. Die 13 neuen Biome bringen regionale Nahrung, Materialien und Bauweisen mit. Sonnenlinsen, Perlennester und Kobaltfahnen lassen sich von Hand bergen. Aus den Funden entstehen an der Werkbank neue Linsen, Flutmosaik und Sturmkupferblech. [Expeditionsszene](scenes/expeditionsfund.ts)
 
-**Windklamm** ist ein Fjordbiom mit offenem Meerzugang, Felswänden, Lärchenwäldern und goldgrünen Hochweiden. Schnee bleibt meist den höchsten Flanken vorbehalten. In den Landebuchten kann eine Teerholzwerft stehen, hoch über dem Wasser eine Windwehr oder eine Signalwarte. Mit etwas Glück findest du beim Tauchen den versunkenen Kettenkai. Fjordquader, Teerholzbohlen, Flechtbandsteine und Windlaternen sind an der Werkbank herstellbar. Für die gezeigte Insel wähle in der Inselverwaltung 1.024 × 1.024 Blöcke, die Form **Oval** und den Seed `windklamm:Kaltwasser~reich`. [Windklamm-Prüfszene](scenes/windklamm.ts)
+Im **Sporendelta** steht das Sporenpfahlwerk auf erhöhten Stegen. Je nach Seed verzweigt sich der Hauptsteg oder führt in Schleifen um zwei bis vier überdachte Flügel. Im Pilzarchiv steht eine Kiste mit Taukappen und einer Sporenlaterne. Die Laterne streut violette Lichtpartikel und lässt sich an der Werkbank herstellen. [Expeditionsszene](scenes/expeditionsfund.ts)
+
+**Windklamm** ist ein Fjordbiom mit offenem Meerzugang, Felswänden, Lärchenwäldern und goldgrünen Hochweiden. Schnee bleibt meist den höchsten Flanken vorbehalten. In den Landebuchten kann eine Teerholzwerft stehen, hoch über dem Wasser eine Windwehr oder eine Signalwarte. Die Werft öffnet sich zum Wasser und hat je nach Seed eine oder zwei überdachte Hellingen mit hölzernen Rümpfen. Hinter der Halle liegen Werkraum, Taulager mit Vorratskiste und manchmal eine beheizbare Kammer. Mit etwas Glück findest du beim Tauchen den versunkenen Kettenkai. Fjordquader, Teerholzbohlen, Flechtbandsteine und Windlaternen sind an der Werkbank herstellbar. Für die gezeigte Insel wähle in der Inselverwaltung 1.024 × 1.024 Blöcke, die Form **Oval** und den Seed `windklamm:Kaltwasser~reich`. [Windklamm-Prüfszene](scenes/windklamm.ts)
 
 **Rotbruch** ist eine rote Ödnis mit verzweigten Lavaspalten, kargen Tafelbergen und seltenen Akazien. Im Sammelmodus findest du Glutdornschoten, versteinerte Rippen und Farnabdrücke. Aus Narbenfels, Glasschutt, Schwefel und Obsidian fertigt die Werkbank Schlackenziegel, Brandgratreliefs und grün leuchtendes Schwefelglas. Die Expedition kann zur Schlackenfeste, zu Grünbrandöfen, zum Rippenfeld oder zur Gespaltenen Brandnadel führen. Eine Treppe führt ins Rippenfeld hinab. Tiefe, Gesteinsschichten, Stollen und Probennische ändern sich mit dem Seed. Hinter dem Steintor lagern gesammelte Proben. Eine Glutbrücke entsteht, wenn der Generator zwei begehbare Landungen über derselben Lavaspalte findet. Das Beispiel nutzt **Oval**, **1.024 × 1.024 Blöcke** und `rotbruch:Schlackentor 5~reich`. [Rotbruch-Prüfszene](scenes/rotbruch.ts)
 
@@ -158,6 +164,12 @@ Schritte und Landungen klingen je nach Boden unterschiedlich. Bei Nässe kommen 
 Der Name eines größeren Fundorts erscheint beim Betreten im HUD. Mit **F3** siehst du zusätzlich die Fundortdichte, die Anzahl der Orte und die Konfiguration des aktuellen Bauwerks. Seed und Bauplatz beeinflussen Fassaden, Dachformen, Baustoffe, Innenräume und einzelne Bauteile. [Stadtviertel](scenes/stadtviertel.ts) · [Ländliche Fundorte](scenes/laendliche-fundorte.ts)
 
 Die **Karawanserei am Handelsweg** kann als ländlicher Fundort in mehreren Biomen entstehen. Hinter dem Tor liegt ein Brunnen-, Waren- oder Feuerhof mit zwei Raumflügeln. Der Seed wählt vier bis acht Kammern und verlegt Gaststube und Vorratslager. Reisende finden Gebrauchsgüter in der Gaststube und Handelsware hinter dem Lagertor.
+
+Die **Versunkene Arkadengalerie** lässt sich durchtauchen. Der Seed wählt einen Prozessionsgang, eine Kreuzgalerie oder einen Säulenhof mit ein bis drei Seitenkammern. In der Bergungskammer liegt eine Perlenkiste. Mit dem Gezeitenprisma schaltest du türkisfarbenes Licht und aufsteigende Lichtpunkte ein oder aus.
+
+Im **Nordwerk-Speicher** führt eine Treppe zu Maschinenraum und Vorratskammer. Je nach Seed kommen eine Werkstatt, eine tiefere Treppe oder mehr Wasser im Becken hinzu. Löse den Druckschieber, um das Wasser in den eingefassten Ablauf fließen zu lassen.
+
+Die **Wurzelsteigen** verbinden zwei bis vier Kronenplattformen. Eine Treppe beginnt am Waldboden. Je nach Seed geht es geradeaus oder über versetzte Wurzelbrücken bis zum überdachten Sammlerlager mit Vorratskiste.
 
 Im Kreativkatalog findest du unter **Massivblöcke**, **Treppen** und **Halbblöcke** sechs aufeinander abgestimmte Materialserien aus Klinker, Ziegel und Quaderstein. Zwei Halbblöcke desselben Materials lassen sich zu einer vollen Zelle verbinden. Stuckgesims, Rosette, Schlussstein und Bronzemedaillon stehen unter **Ornamente & Stuck**. Unter **Hof & Zeltlager** findest du Heuballen und Zelttuch. Zwei passende schräge Zeltplanen findest du unter **Dachblöcke**. Die Werkbank bietet Rezepte für die Materialien, Bauformen und Ornamente. Bücherregale und Frachtverschläge lassen sich an Fundorten bergen oder im Kreativkatalog auswählen.
 
