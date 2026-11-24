@@ -7,8 +7,11 @@ import { makeSurfaces } from '../src/render/materials'
 import { Block, Item } from '../src/world/block-ids'
 import { islandBiome } from '../src/world/biomes'
 import { GENERATOR_VERSION, NECROPOLIS_GENERATOR_VERSION, chunkOf } from '../src/world/grid'
+import { seedHash } from '../src/world/noise'
 import { WATERLINE } from '../src/world/ocean'
-import type { IslandPrefab } from '../src/world/prefabs/island/island-prefab'
+import watchDesign from '../src/world/prefabs/island/definitions/grauweite/wind-watch'
+import { IslandPrefab } from '../src/world/prefabs/island/island-prefab'
+import { prefabPalette } from '../src/world/prefabs/island/palette'
 import { faceTile } from '../src/world/tiles'
 import { Terrain } from '../src/world/terrain'
 import { isWater } from '../src/world/water-level'
@@ -96,8 +99,8 @@ test('dense expeditions find original landmarks on land, above the sea and on th
   expect(fossilVoxels.length).toBeGreaterThan(100)
   expect(fossilVoxels.every(([voxel]) => world.voxelAt(...voxel) === Block.LimeRib)).toBe(true)
   const watch = features.find(p => p.design.family === 'steppe-watch')!
-  const [wx, wy, wz] = watch.world(0, 1, -3)
-  const [wallX, , wallZ] = watch.world(0, 1, -4)
+  const [wx, wy, wz] = watch.world(0, 1, 1 - watch.length)
+  const [wallX, , wallZ] = watch.world(0, 1, -watch.length)
   const player = new PlayerController({ position: [wx + .5 + (wallX - wx) * .19, wy, wz + .5 + (wallZ - wz) * .19],
     yaw: Math.atan2(wx - wallX, wz - wallZ), pitch: 0 }, world.read)
   const roof = watch.y + Number(watch.configuration.get('Plattformhöhe')) + 1
@@ -118,6 +121,33 @@ test('dense expeditions find original landmarks on land, above the sea and on th
   expect(court.topY).toBeLessThan(WATERLINE)
   expect(world.voxelAt(...court.world(0, 0, 0))).toBe(Block.BasinMosaic)
   expect(world.submerged(...court.world(.5, 1.3, .5))).toBe(true)
+})
+
+test('the watch tower varies its top shelter and has walkable stairs, stored supplies and weather instruments', () => {
+  const decks = new Set<string | number | undefined>()
+  const footprints = new Set<string | number | undefined>()
+  const heights = new Set<number>()
+  for (let seed = 0; seed < 36; seed++) {
+    const p = new IslandPrefab(watchDesign, [18, 76, -63], seedHash(`Kalkgrat ${seed}`),
+      prefabPalette('grauweite', watchDesign, seed), () => 73, undefined, seed % 4)
+    const h = Number(p.configuration.get('Plattformhöhe'))
+    const { width: w, length: l } = p
+    const at = (x: number, y: number, z: number) => p.writtenBlock(p.world(x, y, z))
+    decks.add(p.configuration.get('Messplatz'))
+    footprints.add(p.configuration.get('Grundriss'))
+    heights.add(h)
+    expect(p.accessPoints).toHaveLength(1)
+    expect(at(0, 1, l)).toBe(Block.Air)
+    expect(at(w - 2, 1, 2 - l)).toBe(Block.LimestoneStairs + p.rotation)
+    expect(at(w - 3, h / 2 + 1, 2 - l)).toBe(Block.LimestoneStairs + p.rotation)
+    expect(at(0, h, 1 - l)).toBe(Block.IronLadder + (p.rotation + 2) % 4)
+    expect(at(2 - w, h + 1, 0)).toBe(Block.WeatherGlass)
+    expect(at(0, h + 2, l - 2)).toBe(Block.WindCollector)
+    expect(p.chests[0]?.loot).toContainEqual({ id: Block.SaltLantern, count: 1 })
+  }
+  expect(decks.size).toBe(3)
+  expect(footprints.size).toBe(2)
+  expect(heights).toEqual(new Set([8, 10, 12]))
 })
 
 test('Grauweite blocks have local textures and usable recipes', () => {
