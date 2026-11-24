@@ -59,6 +59,7 @@ npm run scene -- waldarbeit --set ort=koehler
 npm run scene -- walduebergaenge --set ort=farnsteg
 npm run scene -- weggarten --set ort=terrasse
 npm run scene -- wanderlager --set feuer=an
+npm run scene -- bergschutzhutten --set ort=winterlager
 npm run scene -- lod-kante --set lod=low
 npm run scene -- lod-meer
 npm run scene -- inselstart
@@ -167,6 +168,8 @@ Das **Waldbrückchen** führt über einen Wasserlauf, eine Kiesrinne oder ein Mo
 Im **Wanderergärtchen** wechseln Beetplan, Umfriedung und Pflegezustand. Die **Kräuterterrasse** hat zwei oder drei Ebenen mit einem mittigen oder seitlichen Treppenaufgang. In beiden Gärten lässt sich die Pflanze des jeweiligen Bioms ernten. In der Vorratskiste liegen Werkzeug und Ernte. Beispiele auf einer ovalen Insel mit **768 × 768 Blöcken** sind `temperate:Gartenecke 27~reich` und `temperate:Gartenecke 22~reich`. [Weggärten-Prüfszene](scenes/weggarten.ts)
 
 Im **Zeltlager am Wanderweg** stehen zwei bis vier begehbare Zelte auf abgestützten Holzböden. Ihr Platz, die Farbe der Plane und der Zustand wechseln mit dem Seed. In der Vorratskiste am Zugang liegt ein Feueranzünder. Damit lässt sich die Feuerstelle zwischen den Zelten benutzen. Beispiele auf einer ovalen Insel mit **768 × 768 Blöcken** sind `steppe:Wanderlager 32~reich` und `temperate:Wanderlager 16~reich`. [Wanderlager-Prüfszene](scenes/wanderlager.ts)
+
+Das **Biwak am Hang** hat eine offene Nische oder eine steinerne Windblende, ein bis zwei Liegeplätze und eine kleine Notvorratskiste. Das **Winterlager** hat eine Tür und eine Feuerstelle mit Kamin. Je nach Seed gibt es einen Windfang, zwei oder drei Liegeplätze und ein Dach aus Schiefer oder Kupfer. Beispiele auf einer ovalen Insel mit **768 × 768 Blöcken** sind `frostfjord:Bergschutzhütte 15~reich` und `frostfjord:Bergschutzhütte 4~reich`. [Berghütten-Prüfszene](scenes/bergschutzhutten.ts)
 
 In den **Sonnengeoden** stehen zwei bis vier Kristallkammern mit farbigen Fenstern entlang der Sonnenlinsengalerie. Aktivierst du das Sonnenlichtschloss über dem hinteren Durchgang, öffnet sich die Schatzkammer. Darin liegen Sonnenprismen, Leuchtkristalle und ein weiteres Schloss. Das Beispiel nutzt **Oval**, **1.024 × 1.024 Blöcke** und `sonnengeoden:Expedition 0~reich`. [Sonnenlinsengalerie-Prüfszene](scenes/sonnenlinsengalerie.ts)
 

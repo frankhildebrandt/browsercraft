@@ -402,6 +402,7 @@ export class IslandPrefabs {
   private fits(prefab: IslandPrefab, placed: readonly IslandPrefab[]) {
     const { minX, maxX, minZ, maxZ } = prefab
     const { terrain } = this
+    if (prefab.design.profile.requiresAccess && !prefab.accessPoints.length) return false
     if (minX < terrain.minX || maxX > terrain.maxX || minZ < terrain.minZ || maxZ > terrain.maxZ || prefab.topY >= HEIGHT) return false
     if (terrain.reservesDock?.(minX, maxX, minZ, maxZ)) return false
     if (terrain.reservesTrail?.(prefab)) return false

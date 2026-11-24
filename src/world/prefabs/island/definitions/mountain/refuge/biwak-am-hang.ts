@@ -1,14 +1,25 @@
+import { Block, Item } from '../../../../../block-ids'
+import { refugeShell } from '../../../parts/mountain-refuge'
 import { definePrefab } from '../../../prefab-design'
-import { prefabProfiles } from '../../../prefab-profile'
-import { shelter } from '../../../parts/shelter'
 
 export default definePrefab({
   id: 'refuge-1', name: 'Biwak am Hang', family: 'refuge', site: 'mountain',
-  profile: prefabProfiles.compact, trimOffset: 0,
-}, prefab => {
-  const w = prefab.width, l = prefab.length, h = Math.max(4, prefab.height - 1)
-  prefab.foundation(w, l + 1)
-  prefab.place(shelter, [0, 0, 0], { halfWidth: w, halfLength: l, height: h, slope: .58 })
-  prefab.box(w - 1, 1, -l + 1, w - 1, h + 2, -l + 1, prefab.palette.stone)
-  prefab.post(0, -1, l + 2, prefab.palette.trim)
+  profile: { width: 3, length: 3, height: 5, groundProbeReach: 6, maxGroundRelief: 9,
+    faceUphill: 'back', requiresAccess: true }, trimOffset: 0,
+}, p => {
+  const w = (p.appearance('Breite', [5, 7]) - 1) / 2
+  const l = (p.appearance('Länge', [5, 7]) - 1) / 2
+  const screen = p.appearance('Wetterschutz', ['Offene Nische', 'Steinerne Windblende']) === 'Steinerne Windblende'
+  const timber = p.appearance('Dachdeckung', ['Holzschindeln', 'Schieferplatten']) === 'Holzschindeln'
+  const repaired = p.appearance('Erhaltungszustand', ['Gepflegt', 'Ausgebessert']) === 'Ausgebessert'
+  const mats = p.appearance('Liegeplätze', [1, 2])
+  const { stone, wood } = p.palette
+  refugeShell(p, { halfWidth: w, halfLength: l, tile: timber ? Block.OakRoof : Block.SlateRoof,
+    flatCourse: timber ? wood : Block.BlueSlate, timber, repaired })
+  if (screen) p.box(1, 1, l, w - 1, 2, l, stone)
+  p.cell(1 - w, 1, 1 - l, Block.WoodenSeat)
+  p.cell(1 - w, 1, 0, Block.BlueCarpet)
+  if (mats === 2) p.cell(w - 1, 1, 0, Block.BlueCarpet)
+  p.cell(w - 1, 1, 1 - l, Block.CeramicJug)
+  p.treasure(1, 1, 1, [{ id: Block.RopeCoil, count: 1 }, { id: Item.Rod, count: 3 }, { id: Block.CopperLantern, count: 1 }])
 })
