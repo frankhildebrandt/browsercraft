@@ -383,7 +383,7 @@ export class Room {
     const islandRevision = this.islandRevision + 1
     write({ ...this.snapshot(), seed, generator: GENERATOR_VERSION, width, depth, shape, biome, islandRevision,
       ...island.environment,
-      deltas: [], chests: [], fires: [], positions: Object.fromEntries(positions), achievements: undefined })
+      deltas: [], chests: world.chests.snapshot(), fires: [], positions: Object.fromEntries(positions), achievements: undefined })
     this.island = island
     this.recovered = false
     this.islandRevision = islandRevision

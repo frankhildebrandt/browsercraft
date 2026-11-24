@@ -21,6 +21,7 @@ import { columnVoxel, writeColumnVoxel } from './column-voxels'
 import type { ColumnVoxels } from './column-voxels'
 import { ChestStorage } from '../game/chest-storage'
 import type { ChestRecord } from '../game/chest-storage'
+import { initialPrefabChests } from '../game/prefab-chests'
 import { doorId, doorStates } from './construction'
 import type { IslandWidth } from './island-size'
 import type { IslandOutline } from './island-outlines'
@@ -96,7 +97,11 @@ export class World {
     this.leafSeed = seedHash(seed + ':tree-seeds')
     this.dock = this.terrain.dock
     this.readSnapshot(deltas)
-    this.chests = new ChestStorage(cell => this.baseAt(...cell), chests)
+    this.chests = new ChestStorage(cell => this.baseAt(...cell), chests, authoritative ? () =>
+      initialPrefabChests(this.terrain, cell => {
+        const block = this.knownBlockAt(...cell)
+        return block === UNKNOWN || isChest(block)
+      }) : undefined)
   }
 
   get width() { return this.terrain.width }

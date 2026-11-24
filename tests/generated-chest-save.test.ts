@@ -12,8 +12,8 @@ import type { RoomRecord, ServerMessage } from '../src/multiplayer/protocol'
 import { makeRecord } from '../src/save/save-record'
 import type { SaveRecord } from '../src/save/save-record'
 import { SaveService } from '../src/save/save-service'
-import { Block } from '../src/world/block-ids'
-import { AREA, cellIndex, chunkOf, columnIndex, localOf } from '../src/world/grid'
+import { Block, Item } from '../src/world/block-ids'
+import { AREA, GENERATOR_VERSION, cellIndex, chunkOf, columnIndex, localOf } from '../src/world/grid'
 import type { Vec3 } from '../src/world/grid'
 import { Terrain } from '../src/world/terrain'
 import { packBlockDelta, packFlowDelta } from '../src/world/voxel-delta'
@@ -89,6 +89,32 @@ function overwriteLocalSave(factory: IDBFactory, record: SaveRecord) {
 afterEach(() => {
   vi.restoreAllMocks()
   for (const path of directories.splice(0)) rmSync(path, { recursive: true, force: true })
+})
+
+test('new prefab chests start with reproducible finds and stay empty after saving', async () => {
+  const seed = 'nebelkrone:Glockenmoor 1~reich'
+  const sample = new Session(code, 'Kisteninsel', seed, 'collect')
+  const fresh = { ...sample.snapshot(), generator: GENERATOR_VERSION, width: 512, depth: 512, shape: 'oval', chests: undefined } as const
+  const island = new Session(code, fresh.name, seed, 'collect', fresh)
+  const abbey = island.world.terrain.prefabs.find(site => site.design.id === 'nebelkrone-abbey')!
+  const cells = [...abbey.overview()].filter(([, block]) => block === Block.Chest).map(([cell]) => cell)
+  const [reliquary] = cells.filter(cell => island.world.chests.read(cell).count(Item.SilverIngot))
+  expect(reliquary).toBeDefined()
+  const original = island.world.chests.snapshot()
+  expect(original.length).toBeGreaterThanOrEqual(2)
+  expect(new Session(code, fresh.name, seed, 'collect', fresh).world.chests.snapshot()).toEqual(original)
+  expect(new Room(roomRecord(island)).snapshot().chests).toEqual(original)
+
+  const column = [chunkOf(reliquary[0]), chunkOf(reliquary[2])] as const
+  const loaded = island.world.request(...column)
+  island.world.acceptData(...column, loaded.revision, island.world.terrain.generate(...column))
+  expect(island.world.chests.write(reliquary, new Inventory())).toBe(true)
+  const service = new SaveService(new IDBFactory())
+  await service.put(makeRecord(island.snapshot(), 1), 0)
+  const stored = await service.load(code)
+  const restored = new Session(code, fresh.name, seed, 'collect', stored)
+  expect(restored.world.chests.read(reliquary).slots.every(slot => slot === null)).toBe(true)
+  expect(restored.world.chests.snapshot()).toHaveLength(original.length - 1)
 })
 
 test('local saves reload generated and placed chests with their contents', async () => {

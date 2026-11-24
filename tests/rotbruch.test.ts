@@ -1,7 +1,10 @@
 import { expect, test } from 'vitest'
 import { Vector3 } from 'three'
 import { blocks } from '../src/blocks/catalog'
-import { bodyClear } from '../src/game/player'
+import { InteractionSystem } from '../src/game/interaction'
+import { IslandSimulation, SIMULATION_STEP } from '../src/game/island-simulation'
+import { PlayerController, bodyClear } from '../src/game/player'
+import { Session } from '../src/game/session'
 import { itemInfo } from '../src/items/catalog'
 import { recipes } from '../src/items/recipes'
 import { makeSurfaces } from '../src/render/materials'
@@ -10,6 +13,10 @@ import { Block, Item } from '../src/world/block-ids'
 import { islandBiome } from '../src/world/biomes'
 import { AREA, FJORD_GENERATOR_VERSION, GENERATOR_VERSION, chunkOf, columnIndex, localOf, type Vec3 } from '../src/world/grid'
 import { WATERLINE } from '../src/world/ocean'
+import { seedHash } from '../src/world/noise'
+import fossilQuarry from '../src/world/prefabs/island/definitions/rift/fossil-quarry'
+import { IslandPrefab } from '../src/world/prefabs/island/island-prefab'
+import { prefabPalette } from '../src/world/prefabs/island/palette'
 import { faceTile } from '../src/world/tiles'
 import { Terrain } from '../src/world/terrain'
 import { timeForSky } from '../src/world/night-sky'
@@ -66,6 +73,66 @@ test('the surveyed bridge is traversable across chunk seams and keeps a lava gap
   }
   expect(world.voxelAt(bridge.x, terrain.rift!.lavaY, bridge.z)).toBe(Block.Lava)
   expect(terrainFor('vereinzelt').prefabs.filter(p => p.design.id.startsWith('rift-')).length).toBe(1)
+})
+
+test('the quarry descent reaches a dry excavation and a gated, stocked survey adit', () => {
+  const world = new World('quarry', `${seed}~reich`, [], GENERATOR_VERSION, true, undefined, 1024, 'oval', 'rotbruch')
+  const quarry = world.terrain.prefabs.find(site => site.design.id === 'rift-fossil-quarry')!
+  for (let cz = chunkOf(quarry.minZ) - 1; cz <= chunkOf(quarry.maxZ) + 1; cz++) {
+    for (let cx = chunkOf(quarry.minX) - 1; cx <= chunkOf(quarry.maxX) + 1; cx++) {
+      world.acceptData(cx, cz, world.request(cx, cz).revision, world.terrain.generate(cx, cz))
+    }
+  }
+  const depth = Number(quarry.configuration.get('Grabungstiefe'))
+  expect(depth).toBeGreaterThanOrEqual(4)
+  const centered = ([x, y, z]: Vec3): Vec3 => [x + .5, y, z + .5]
+  const start = centered(quarry.world(0, 1, quarry.length + 1))
+  const end = centered(quarry.world(0, -depth, 0))
+  const player = new PlayerController({ position: start, yaw: Math.atan2(start[0] - end[0], start[2] - end[2]), pitch: 0 }, world.read)
+  expect(bodyClear(start, world.read)).toBe(true)
+  for (let tick = 0; tick < 600 && Math.hypot(player.pose.position[0] - end[0], player.pose.position[2] - end[2]) > .3; tick++) {
+    player.step({ forward: 1, strafe: 0, jump: false, descend: false, fast: false }, SIMULATION_STEP)
+  }
+  expect(player.pose.position[1]).toBeCloseTo(end[1])
+  expect(Math.hypot(player.pose.position[0] - end[0], player.pose.position[2] - end[2])).toBeLessThan(.4)
+  expect(world.submerged(...end)).toBe(false)
+  const chest = quarry.chests.find(({ at }) => at[1] === quarry.y - depth)!
+  expect(world.read(...chest.at)).toBe(Block.Chest)
+  expect(world.chests.read(chest.at).count(Block.Sulfur)).toBeGreaterThan(0)
+  const axis = Number(quarry.configuration.get('Stollenachse'))
+  const entrance = -quarry.length + 3
+  const gate = quarry.world(axis, -depth, entrance)
+  const closed = Block.StoneGate + quarry.rotation % 2
+  expect(world.read(...gate)).toBe(closed)
+  const session = new Session('quarry', 'Rippenfeld', world.seed, 'collect', undefined, new IslandSimulation(world))
+  const interaction = new InteractionSystem(session, { notice: () => {}, useStation: () => {}, changed: () => {}, fireChanged: () => {} })
+  session.player.teleport({ position: centered(quarry.world(axis, -depth, entrance + 3)), yaw: quarry.rotation * -Math.PI / 2, pitch: -.37 })
+  interaction.step({ mine: false, place: true, force: false }, SIMULATION_STEP, gate)
+  expect(world.read(...gate)).toBe(closed + 2)
+  const inside = centered(quarry.world(axis, -depth, entrance - 2))
+  for (let tick = 0; tick < 120 && Math.hypot(session.player.pose.position[0] - inside[0], session.player.pose.position[2] - inside[2]) > .3; tick++) {
+    session.player.step({ forward: 1, strafe: 0, jump: false, descend: false, fast: false }, SIMULATION_STEP)
+  }
+  expect(Math.hypot(session.player.pose.position[0] - inside[0], session.player.pose.position[2] - inside[2])).toBeLessThan(.4)
+})
+
+test('quarry seeds move the tunnel and expose different fossil beds', () => {
+  const palette = prefabPalette('rotbruch', fossilQuarry, 0)
+  const variants = Array.from({ length: 24 }, (_, index) => new IslandPrefab(fossilQuarry, [0, 60, 0],
+    seedHash(`Schichtprobe ${index}`), palette, () => 57, undefined, index % 4))
+  const choices = (key: string) => new Set(variants.map(quarry => quarry.configuration.get(key)))
+  expect(choices('Grabungstiefe')).toEqual(new Set([4, 5, 6]))
+  expect(choices('Gesteinsschichtung').size).toBe(3)
+  expect(choices('Probennische').size).toBe(2)
+  expect(choices('Stollenachse')).toEqual(new Set([-2, 0, 2]))
+  for (const quarry of variants) {
+    const depth = Number(quarry.configuration.get('Grabungstiefe'))
+    const axis = Number(quarry.configuration.get('Stollenachse'))
+    const gate = quarry.world(axis, -depth, -quarry.length + 3)
+    expect(quarry.writtenBlock(gate)).toBe(Block.StoneGate + quarry.rotation % 2)
+    expect(quarry.chests).toHaveLength(2)
+    expect(quarry.chests.every(({ at }) => quarry.writtenBlock(at) === Block.Chest)).toBe(true)
+  }
 })
 
 test('the dust preset is dry and the materials have working items, textures and workbench recipes', () => {

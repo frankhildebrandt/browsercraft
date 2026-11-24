@@ -49,7 +49,7 @@ export class LocalIslands {
   regenerate(source: Session, { seed, biome, width, depth = width, shape, environment }: IslandResetSettings) {
     const next = new Session(source.id, source.name, seed, source.mode, {
       ...source.snapshot(), ...environment, seed, generator: GENERATOR_VERSION, width, depth, shape, biome,
-      deltas: new Uint32Array(), fires: [], chests: [],
+      deltas: new Uint32Array(), fires: [], chests: undefined,
       achievements: undefined,
     })
     next.player.teleport(dockArrival(next.world.dock.position))
