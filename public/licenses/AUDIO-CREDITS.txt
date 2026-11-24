@@ -1,0 +1,52 @@
+Würfelwild — Quellen der Audioaufnahmen und Soundeffekte
+
+Alle unten genannten Originale sind unter CC0 1.0 veröffentlicht.
+https://creativecommons.org/publicdomain/zero/1.0/
+
+Die mitgelieferten MP3-Dateien sind bearbeitete Ausschnitte. Für Würfelwild wurden sie
+zugeschnitten, im Pegel angepasst, in Mono oder Stereo neu kodiert und bei Bedarf an
+den Schleifengrenzen überblendet. Die Originaldateien liegen unter den Quellenlinks.
+
+- TinyWorlds / OpenGameArt, Different steps on wood, stone, leaves, gravel and mud
+  grass-a/b (leaves01/02), wood-a/b (wood01/03), mud (mud02), gravel, strike (stone01)
+  https://opengameart.org/node/5701
+- Fantozzi, aufbereitet von Iwan Gabovitch / OpenGameArt, Fantozzi's Footsteps
+  stone-a/b (StoneL1/StoneR2), sand-a/b (SandL1/SandR2)
+  https://opengameart.org/content/fantozzis-footsteps-grasssand-stone
+- IgnasD / OpenGameArt, Walking on snow sound
+  snow-a/b (SnowWalk und SnowWalk2)
+  https://opengameart.org/content/walking-on-snow-sound
+- Peludo / OpenGameArt, Water Splash and sand footsteps
+  splash-a/b (splash1/2)
+  https://opengameart.org/content/water-splash-and-sand-footsteps
+  https://rnan.itch.io/
+- Kenney, RPG Audio
+  cloth-a/b (footstep00/02), metal (metalClick), latch (metalLatch),
+  chop, door-open und door-close (doorOpen_1/doorClose_1)
+  https://kenney.nl/assets/rpg-audio
+  https://opengameart.org/content/50-rpg-sound-effects
+- Kenney, Interface Sounds
+  menu (select_002), craft (confirmation_001)
+  https://kenney.nl/assets/interface-sounds
+  https://opengameart.org/content/interface-sounds
+- WobbleBoxx Workshop / OpenGameArt, Level up, power up, Coin get
+  pickup (Coin01), award-bronze (Rise03), award-silver (Rise06), award-gold (Upper01)
+  https://opengameart.org/content/level-up-power-up-coin-get-13-sounds
+- Ylmir / OpenGameArt, Rain (loopable)
+  rain (Variante 1)
+  https://opengameart.org/content/rain-loopable
+- SketchMan3, nach JaggedStone / OpenGameArt, wind whoosh loop
+  wind
+  https://opengameart.org/content/wind-whoosh-loop
+- JaggedStone / OpenGameArt, Loopable Dungeon Ambience
+  cave
+  https://opengameart.org/content/loopable-dungeon-ambience
+- jasinski, Ausschnitte von Iwan Gabovitch / OpenGameArt, Beach Ocean Waves
+  surf (Alki Beach, alle vier Wellen)
+  https://opengameart.org/content/beach-ocean-waves
+- AntumDeluge / OpenGameArt, Fire Crackling
+  fire und ignite (fire-1)
+  https://opengameart.org/content/fire-crackling
+- Fission9 / Freesound, Thunderclap
+  thunder (bearbeitete HQ-Vorschau)
+  https://freesound.org/people/Fission9/sounds/534023/

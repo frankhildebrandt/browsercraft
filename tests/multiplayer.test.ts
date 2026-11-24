@@ -72,7 +72,7 @@ test('a player can light a shared block and the server broadcasts the burnt cell
     item: Item.Firestarter, motion: 'Idle', target: [0, 81, -3] })
   room.tick(.05)
   expect(replies).toContainEqual({
-    type: 'fire', fires: [[cellIndex(0, 81, -3), Block.Boards, 20]],
+    type: 'fire', fires: [[cellIndex(0, 81, -3), Block.Boards, 20]], ignition: [0, 81, -3],
   })
   for (let tick = 0; tick < 22; tick++) room.tick(.5)
   expect(replies).toContainEqual({ type: 'block', kind: 'edit', cell: [0, 81, -3], block: Block.Air })

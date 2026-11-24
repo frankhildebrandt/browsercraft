@@ -153,6 +153,8 @@ Das **Erfolgsjournal** öffnet sich mit **F7**, über die Pause oder über die S
 
 Höhenziele erscheinen, sobald die Geländeprüfung oder ein Besuch einen ausreichend hohen natürlichen Gipfel bestätigt. Für **Über den Wolken** musst du auf mindestens **650 m** stehen. Flug und selbst gebaute Türme zählen dafür nicht. Neue Erfolge erscheinen nacheinander mit ihrem Pixelabzeichen und einer kurzen Fanfare.
 
+Schritte und Landungen klingen je nach Boden unterschiedlich. Bei Nässe kommen leise Spritzer dazu. Regen und Wind werden unter einem Dach oder unter Wasser gedämpft. An Küsten und auf Überfahrten ist Brandung hörbar. In tiefen Höhlen und an brennenden Lagerfeuern wechseln die Umgebungsgeräusche. Lautstärke und Stummschaltung findest du im Pausenmenü. [Audioquellen](public/licenses/AUDIO-CREDITS.txt)
+
 Der Name eines größeren Fundorts erscheint beim Betreten im HUD. Mit **F3** siehst du zusätzlich die Fundortdichte, die Anzahl der Orte und die Konfiguration des aktuellen Bauwerks. Seed und Bauplatz beeinflussen Fassaden, Dachformen, Baustoffe, Innenräume und einzelne Bauteile. [Stadtviertel](scenes/stadtviertel.ts) · [Ländliche Fundorte](scenes/laendliche-fundorte.ts)
 
 Die **Karawanserei am Handelsweg** kann als ländlicher Fundort in mehreren Biomen entstehen. Hinter dem Tor liegt ein Brunnen-, Waren- oder Feuerhof mit zwei Raumflügeln. Der Seed wählt vier bis acht Kammern und verlegt Gaststube und Vorratslager. Reisende finden Gebrauchsgüter in der Gaststube und Handelsware hinter dem Lagertor.

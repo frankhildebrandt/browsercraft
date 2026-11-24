@@ -205,7 +205,10 @@ export class App {
       this.queueUpdate()
     })
     window.visualViewport?.addEventListener('resize', this.resize)
-    document.addEventListener('visibilitychange', () => { this.lastFrame = 0 })
+    document.addEventListener('visibilitychange', () => {
+      this.lastFrame = 0
+      if (document.hidden) this.audio.weather()
+    })
     window.addEventListener('keydown', this.onMenuKey, true)
     canvas.addEventListener('webglcontextlost', event => {
       event.preventDefault()
@@ -557,6 +560,7 @@ export class App {
       this.ui.feedback(message.admin ? 'Du hast jetzt Adminrechte auf dieser Insel.' : 'Deine Adminrechte für diese Insel wurden entzogen.')
     } else if (message.type === 'teleport') {
       session.player.teleport(message.pose)
+      this.audio.resetMovement()
       session.station = null
       session.closeChest()
       active.interaction.reset()
@@ -581,9 +585,14 @@ export class App {
       for (const change of message.changes) session.world.applyFlow(...change)
     } else if (message.type === 'fire') {
       session.fire.replace(message.fires)
+      if (message.ignition && this.state === 'playing') this.audio.play('fire', undefined,
+        { cell: message.ignition, listener: session.player.pose })
       this.view.invalidateLights()
     } else if (message.type === 'player') {
       session.character.restore(message.player)
+      if ((message.cue === 'craft' && this.state === 'inventory') || (message.cue === 'pickup' && this.state === 'playing')) {
+        this.audio.play(message.cue)
+      }
       session.station = message.station
       if (this.state === 'inventory') this.ui.updateInventory(session)
       else this.updateHud()
@@ -647,6 +656,7 @@ export class App {
     this.renderer.setMooring(session.world.dock.moored)
     this.loading = loading
     this.view.beginIsland()
+    this.audio.resetMovement()
     this.arrivalNotice = undefined
     this.recoveringPose = false
     const chunks = new ChunkManager(session.world, this.renderer, error => this.fail(error),
@@ -673,9 +683,9 @@ export class App {
       },
       useStation: cell => this.openInventory(cell),
       useChest: cell => this.openInventory(null, cell),
-      barrierChanged: () => {
+      barrierChanged: (_cell, id, open) => {
         this.view.swing(this.animation)
-        this.audio.play('place')
+        this.audio.play(open ? 'open' : 'close', id)
         this.localSave?.change()
       },
     })
@@ -1304,7 +1314,7 @@ export class App {
       windTravel: [mix(source.windTravel[0] + departureWeather.east * voyage.seconds, scene.windTravel[0], blend),
         mix(source.windTravel[1] + departureWeather.south * voyage.seconds, scene.windTravel[1], blend)] }
     this.view.lightSources(session, now)
-    this.view.weatherSound(weather, session.world, eye, false, this.animation)
+    this.view.weatherSound(weather, session, eye, this.animation, !voyage.berthing)
     this.renderer.render(eye, yaw, pitch, time, this.animation, false, elapsed, weather, session.world, environment)
     if (next === 'landed') this.finishVoyage(active, voyage)
   }
@@ -1336,6 +1346,7 @@ export class App {
       if (changed) active.save.change()
     }
     const moved = player.step(movement, dt)
+    this.audio.move(player, session.world.read, movement.fast)
     if (active.kind === 'local') session.achievementTracker?.step(player, dt, player.flying)
     this.view.motion = player.flying ? 'Fly' : player.swimming ? 'Swim' : !player.grounded ? 'Jump'
       : moved > .005 ? movement.fast ? 'Run' : 'Walk' : 'Idle'
@@ -1370,7 +1381,7 @@ export class App {
       return
     }
     active.save.change()
-    this.audio.play('ui')
+    this.audio.play('pickup')
     if (pickup.bundle.seeds) this.ui.feedback(`${pickup.bundle.seed.name} eingesammelt.`)
     this.updateHud()
   }

@@ -50,13 +50,13 @@ export class InventoryCommands {
     this.session.achievementTracker?.add('crafted', recipe.result.count * amount)
     this.session.achievementTracker?.publish()
     if (woodBase(recipe.result.id) === Block.Boards) this.session.advance(4)
-    this.changed()
+    this.changed('craft')
     this.ui.feedback(`${recipe.result.count * amount} × ${itemInfo(recipe.result.id)!.name} ${recipe.station === 'furnace' ? 'geschmolzen' : 'hergestellt'}.`)
     this.ui.updateInventory(this.session)
   }
 
-  private changed() {
+  private changed(cue: 'ui' | 'craft' = 'ui') {
     this.save?.change()
-    this.audio.play('ui')
+    this.audio.play(cue)
   }
 }

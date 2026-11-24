@@ -7,6 +7,6 @@ export interface InteractionFeedback {
   fireChanged(cell: Vec3, lit: boolean): void
   useStation(cell: Vec3): void
   useChest?(cell: Vec3): void
-  barrierChanged?(): void
+  barrierChanged?(cell: Vec3, id: number, open: boolean): void
   occupied?(cell: Vec3, box?: Box, block?: number): boolean
 }

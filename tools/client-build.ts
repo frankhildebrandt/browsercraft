@@ -6,8 +6,8 @@ import { PROTOCOL } from '../src/multiplayer/version'
 
 export function clientBuild() {
   const version = randomUUID()
-  const media = ['characters', 'tools'].flatMap(directory =>
-    readdirSync(join('public', directory)).filter(name => /\.(glb|png)$/.test(name)).sort().map(name => {
+  const media = ['characters', 'tools', 'audio'].flatMap(directory =>
+    readdirSync(join('public', directory)).filter(name => /\.(glb|png|mp3)$/.test(name)).sort().map(name => {
       const path = directory + '/' + name
       return { path, source: readFileSync(join('public', path)) }
     }))
