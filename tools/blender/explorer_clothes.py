@@ -2,6 +2,7 @@
 
 from character_pixels import rgb, tint
 from explorer_mesh import ExplorerMesh
+from face_meshes import neck
 from footwear_meshes import walking_foot, walking_shaft
 from hand_meshes import glove_panels, hand as sculpted_hand
 from wardrobe_meshes import hips, sleeve, trousers, tunic
@@ -63,7 +64,9 @@ def explorer_torso(name, upper, material, skin, jacket, trim, accent, rise):
     leather = rgb(leather_hex)
     mesh = ExplorerMesh(rise)
     mesh.add(tunic(), cloth_dyes(jacket), (0, 1.089, -.004), (width, .504, depth))
-    mesh.soft_box((0, 1.370, -.006), (.173, .119, .174), skin)
+    start = len(mesh.faces)
+    mesh.add(neck(), [skin, skin], (0, 1.370, -.006), (.189, .122, .184))
+    neck_faces = range(start, len(mesh.faces))
     collar(mesh, name, trim, accent, leather)
     pack(mesh, name, jacket, accent, leather)
 
@@ -88,7 +91,9 @@ def explorer_torso(name, upper, material, skin, jacket, trim, accent, rise):
         mesh.soft_box((x, y, .150), (.105, .108, .037), tint(jacket, .79))
         mesh.soft_box((x, y + .045, .162), (.108, .042, .038), tint(trim, .68))
         mesh.cord((x - .028, y - .024, .170), (x + .029, y - .029, .170), .003, tint(trim, .77))
-    mesh.attach(upper, material)
+    torso = mesh.attach(upper, material)
+    for index in neck_faces:
+        torso.data.polygons[index].use_smooth = True
 
 
 def explorer_waist(name, body, material, accent):

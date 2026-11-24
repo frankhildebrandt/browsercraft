@@ -14,6 +14,7 @@ import { characterHead } from './head'
 import { armSwatches, handWristY } from './hand-surfaces'
 import { handMeshes } from './hand-mesh-data'
 import { PixelMesh, shade } from './pixel-mesh'
+import { portraitMeshes } from './portrait-mesh-data'
 import { armElbowY, chestPivotHeight, hipsHeight, legSideOffset, lowerLegLength, outsoleCenterZ, outsoleDepth, upperLegLength } from './rig-dimensions'
 import { wearTrailBoot } from './trail-boot'
 import { isTailoredChest } from './tailored-chest'
@@ -54,7 +55,7 @@ function bodyParts(body: Group, upperBody: Group, { gear }: Appearance, build: C
   } else if (!chest.piece) {
     wearBaseCloth(torso, 'tunic', [0, 1.111, .006], [Math.max(build.chest, shoulders * .98), .413, chestDepth], shirt)
   }
-  torso.box(0, 1.351, 0, neck, .143, chestDepth * .59, skin)
+  torso.sculpt(portraitMeshes.neck, [0, 1.356, 0], [neck, .153, chestDepth * .66], [skin, skin], 'matte', true)
   gearPart(torso, 'chest', chest, [0, 1.116, .008], [build.chest, .394, chestDepth + .022], anatomy)
   const backCut = bodyGearVariant('back', back.piece)?.id
   const textile = isTailoredBack(backCut)

@@ -2,7 +2,7 @@ import { MathUtils } from 'three'
 import type { Vec3 } from '../../world/grid'
 import type { HeadShape } from './folk-shapes'
 import { shade } from './pixel-mesh'
-import type { PixelColor } from './pixel-mesh'
+import type { MeshTemplate, PixelColor } from './pixel-mesh'
 import { portraitMeshes } from './portrait-mesh-data'
 import { faceSurface } from './portrait-surface'
 import type { FacePoint } from './portrait-surface'
@@ -40,6 +40,25 @@ export function faceDecal(head: HeadShape, x: number, y: number, width: number, 
 }
 
 /** Apply the skin dye to light-facing and recess planes. */
-export function portraitSkin(skin: number) {
-  return [shade(skin, .76), skin, shade(skin, 1.13), shade(skin, .90)]
+export function portraitSkin(skin: PixelColor) {
+  return [shade(skin, .87), skin, shade(skin, 1.08), shade(skin, .94), shade(skin, .54)]
+}
+
+/** Fit raised Blender geometry onto the actual skin underneath its whole footprint. */
+export function fitFacialRelief(template: MeshTemplate, [width, height, depth]: Vec3, y: number,
+  frontAt: (x: number, y: number) => number, lift = 0): MeshTemplate {
+  const points = []
+  for (let i = 0; i < template.points.length; i += 3) {
+    const x = template.points[i] * width
+    const landmark = y + template.points[i + 1] * height
+    points.push(x, landmark, frontAt(x, landmark) + template.points[i + 2] * depth + lift)
+  }
+  return { points, triangles: template.triangles }
+}
+
+export function lipColors(skin: number, bone: boolean) {
+  const tone = bone ? skin : 0x97584f
+  const lip = shade(skin, .89).lerp(shade(tone, .74), bone ? 0 : .18)
+  return [lip, shade(lip, .91), shade(lip, 1.10), skin, shade(skin, bone ? .15 : .36),
+    bone ? shade(skin, 1.38) : 0xd4bd9f]
 }

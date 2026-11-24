@@ -4,8 +4,8 @@ import type { folk } from '../../characters/catalog'
 import type { PixelMesh } from './pixel-mesh'
 import { shade } from './pixel-mesh'
 import { portraitMeshes } from './portrait-mesh-data'
-import { faceDecal } from './portrait-relief'
-import type { faceSurface } from './portrait-surface'
+import { faceDecal, fitFacialRelief, portraitSkin } from './portrait-relief'
+import { faceSurface } from './portrait-surface'
 import { sculptSporeWhorl } from './tailored-hair'
 
 export type Anatomy = typeof folk[number]['anatomy']
@@ -27,7 +27,7 @@ export interface HeadShape {
   traits: number
   coverEars?: boolean
   surface: ReturnType<typeof faceSurface>
-  muzzle?: { y: number; front: number; width: number }
+  muzzle?: { y: number; front: number; width: number; surface: ReturnType<typeof faceSurface> }
 }
 
 const bone = 0xeadcc5
@@ -40,6 +40,14 @@ function ears({ mesh, width, height, skin, traits, coverEars }: HeadShape, lengt
     mesh.box(x, y, .008, length * traits, broad, .086, skin)
     mesh.box(x + side * length * traits * .27, y + lift, .005, length * traits * .58, broad * .63, .064, shade(skin, 1.13))
     mesh.pixel(x, y, .052, length * traits * .43, broad * .41, shade(skin, .55))
+  }
+}
+
+function cuppedEars({ mesh, width, height, skin, traits, coverEars }: HeadShape, length: number) {
+  if (coverEars) return
+  for (const side of [-1, 1]) {
+    mesh.sculpt(portraitMeshes.ear, [side * width * .452, height * .458, .023],
+      [side * length * traits, height * .285, .086], portraitSkin(skin), 'matte', true)
   }
 }
 
@@ -68,41 +76,41 @@ function tusks({ mesh, height, depth, jawWidth, traits, feminine }: HeadShape, l
   }
 }
 
-function snout(head: HeadShape, breadth: number, length: number, muzzle = false) {
+function snout(head: HeadShape, breadth: number, length: number, nose: number) {
   const { mesh, width, height, skin, traits } = head
-  const w = width * breadth * (head.feminine ? .93 : 1.05)
-  const y = height * .24
-  const z = head.surface.frontAt(0, y) - .012 + length * traits / 2
-  mesh.box(0, y, z, w, height * .31, length * traits, shade(skin, 1.24))
-  const nose = shade(skin, .42)
-  const front = z + length * traits / 2 + .001
-  head.muzzle = { front, width: w, y: height * .162 }
-  if (muzzle) {
-    for (const side of [-1, 1]) mesh.pixel(side * w * .26, y + .01, front, w * .15, .023, nose)
-  } else mesh.box(0, y + .024, front, w * .44, .043, .039, nose)
+  const [span, projection, lift] = [[.93, .92, 0], [.98, 1, .006], [1.05, 1.02, 0],
+    [.97, .93, .018], [1, 1.08, -.01]][nose]
+  const w = width * breadth * (head.feminine ? .93 : 1.05) * span
+  const y = height * (.24 + lift)
+  const d = length * traits * projection
+  const template = fitFacialRelief(portraitMeshes.muzzle, [w, height * .43, d], y, head.surface.frontAt, -.004)
+  const front = head.surface.frontAt(0, y) + d
+  mesh.sculpt(template, [0, 0, 0], [1, 1, 1], portraitSkin(shade(skin, 1.13)), 'matte', true)
+  head.muzzle = { front, width: w, y: height * .175, surface: faceSurface(template, front) }
 }
 
-const detail: Record<Anatomy, (head: HeadShape) => void> = {
-  human: head => ears(head, .052, .006),
+const detail: Record<Anatomy, (head: HeadShape, nose: number) => void> = {
+  human: head => cuppedEars(head, .087),
   tusk: head => { ears(head, .071, .013); tusks(head, .076, .009) },
-  gnome: head => ears(head, .111, .018, .107),
-  dwarf: head => ears(head, .062, .006),
+  gnome: head => cuppedEars(head, .145),
+  dwarf: head => cuppedEars(head, .097),
   elf: head => ears(head, .138, .047, .074),
-  ox: head => { ears(head, .114, -.022); horns(head, .15, .49, -.026, 0xb19776); snout(head, .79, .143, true) },
-  bone: head => {
+  ox: (head, nose) => { ears(head, .114, -.022); horns(head, .15, .49, -.026, 0xb19776); snout(head, .79, .143, nose) },
+  bone: (head, nose) => {
     const { width, height, skin } = head
     for (const side of [-1, 1]) {
       faceDecal(head, side * width * .22, height * .58, width * .34, height * .27, shade(skin, .19), .004)
       faceDecal(head, side * width * .31, height * .39, width * .13, height * .07, shade(skin, .42), .004)
     }
-    faceDecal(head, 0, height * .35, .031, .035, shade(skin, .24), .004)
+    faceDecal(head, 0, height * .35, [.031, .029, .041, .034, .031][nose],
+      [.028, .037, .036, .025, .045][nose], shade(skin, .24), .004)
   },
   star: head => {
     horns(head, .062, .32, head.depth * .26, shade(head.skin, .52).getHex())
     for (const side of [-1, 1]) head.mesh.box(side * .063, -.021, head.depth * .35, .043, .107 * head.traits, .055, shade(head.skin, .73))
   },
-  troll: head => { ears(head, .151, .019, .069); tusks(head, .114, .022); snout(head, .31, .096, true) },
-  kobold: head => { ears(head, .104, .049, .121); snout(head, .52, .133) },
+  troll: (head, nose) => { ears(head, .151, .019, .069); tusks(head, .114, .022); snout(head, .31, .096, nose) },
+  kobold: (head, nose) => { ears(head, .104, .049, .121); snout(head, .52, .133, nose) },
   satyr: head => { ears(head, .091, -.018); horns(head, .103, .43, -.084, 0x795748) },
   reef: head => {
     ears(head, .147, .026, .13)
@@ -111,8 +119,8 @@ const detail: Record<Anatomy, (head: HeadShape) => void> = {
       faceDecal(head, side * width * .37, height * (.24 + line * .068), width * .14, .009, shade(skin, .42), .003)
     }
   },
-  scale: head => {
-    snout(head, .84, .14, true)
+  scale: (head, nose) => {
+    snout(head, .84, .14, nose)
     for (let i = 0; i < 4; i++) head.mesh.box(0, head.height - i * .07, -head.depth * .53,
       .077 - i * .012, .085, .103 * head.traits, shade(head.skin, .45 + i * .13))
   },
@@ -146,4 +154,4 @@ const detail: Record<Anatomy, (head: HeadShape) => void> = {
   },
 }
 
-export function folkDetails(head: HeadShape) { detail[head.anatomy](head) }
+export function folkDetails(head: HeadShape, nose: number) { detail[head.anatomy](head, nose) }

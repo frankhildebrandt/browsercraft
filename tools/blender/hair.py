@@ -7,7 +7,7 @@ import bpy
 
 sys.path.insert(0, str(Path(__file__).parent))
 from hair_meshes import braids, crest, scalp, spore_whorl, twist
-from portrait_meshes import skull
+from face_meshes import skull
 from wardrobe import aim, export_runtime, palette
 
 

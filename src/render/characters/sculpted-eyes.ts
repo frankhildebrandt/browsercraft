@@ -13,7 +13,7 @@ export interface EyeSocket {
   tilt: number
 }
 
-/** Fit the eye to the face facets and preserve the optical surfaces during a blink. */
+/** Fit the globe and two lid poses to the face facets. */
 export function sculptEyes(head: HeadShape, sockets: readonly EyeSocket[], colors: readonly PixelColor[], relief: number) {
   const fit = (mesh: PixelMesh, template: MeshTemplate) => {
     for (const { side, x, y, width, height, tilt } of sockets) {
@@ -40,8 +40,12 @@ export function sculptEyes(head: HeadShape, sockets: readonly EyeSocket[], color
     return lids.mesh().geometry.attributes
   })
   for (const name of ['position', 'normal'] as const) {
-    eye.geometry.morphAttributes[name] = morphed.map(attributes => {
+    eye.geometry.morphAttributes[name] = morphed.map((attributes, index) => {
       const points = Float32Array.from(eye.geometry.attributes[name].array)
+      // Recess the optical layer under the skin at full closure.
+      if (name === 'position' && index === 1) {
+        for (let i = 2; i < opticalFloats; i += 3) points[i] -= .018
+      }
       points.set(attributes[name].array, opticalFloats)
       return new Float32BufferAttribute(points, 3)
     })

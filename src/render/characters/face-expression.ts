@@ -3,7 +3,8 @@ import type { Appearance } from '../../characters/appearance'
 import { eyebrowProfile } from './eyebrow-profile'
 import type { HeadShape } from './folk-shapes'
 import { shade } from './pixel-mesh'
-import { faceDecal } from './portrait-relief'
+import { portraitMeshes } from './portrait-mesh-data'
+import { faceDecal, fitFacialRelief, lipColors } from './portrait-relief'
 import { sculptEyes } from './sculpted-eyes'
 import type { EyeSocket } from './sculpted-eyes'
 
@@ -55,37 +56,18 @@ export function eyeExpression(head: HeadShape, f: Features) {
   return sculptEyes(head, sockets, colors, relief)
 }
 
-const mouthWidth = [.23, .25, .16, .34, .32, .39, .31, .22]
+const mouthWidth = [.26, .27, .21, .32, .29, .38, .29, .24]
+const mouths = [portraitMeshes.mouth0, portraitMeshes.mouth1, portraitMeshes.mouth2, portraitMeshes.mouth3,
+  portraitMeshes.mouth4, portraitMeshes.mouth5, portraitMeshes.mouth6, portraitMeshes.mouth7]
 
 export function mouthExpression(head: HeadShape, f: Features) {
   const { mesh, anatomy, width: w, height: h, skin, muzzle, feminine } = head
   const bone = anatomy === 'bone'
-  const x = 0
-  const y = muzzle ? muzzle.y : h * .218
   const style = f.mouth
-  const width = (muzzle ? muzzle.width * 1.38 : w) * mouthWidth[style] * (feminine ? .95 : 1.07)
-  const mouth = shade(skin, bone ? .17 : .34)
-  const lip = shade(skin, .55)
-  const mark = (px: number, py: number, pw: number, ph: number, color = mouth, dz = 0) => {
-    const mx = x + px * width, my = y + py * h
-    if (muzzle) mesh.pixel(mx, my, muzzle.front + dz, pw * width, ph * h, color)
-    else faceDecal(head, mx, my, pw * width, ph * h, color, (bone ? .007 : .004) + dz, lids)
-  }
-  const corners = style === 1 ? .042 : style === 4 ? -.039 : style === 7 ? -.012 : 0
-  const teeth = style === 5 || bone
-  mark(0, 0, teeth ? .91 : .70, teeth ? .105 : .041)
-  if (feminine && !teeth && !muzzle) mark(0, -.037, .48, .031, shade(skin, .71), .001)
-  for (const side of [-1, 1]) {
-    const lift = style === 6 ? side * .043 : corners
-    mark(side * .446, lift, .24, style === 5 ? .065 : .043, mouth, .001)
-    if (style >= 4 && style <= 6) mark(side * .61, lift + .09, .121, .077, lip)
-    if (style === 4) mark(side * .34, -.072, .235, .024, lip)
-  }
-  if (teeth) {
-    const enamel = shade(bone ? skin : 0xe9d9bd, bone ? 1.49 : 1)
-    for (const col of [-2, -1, 0, 1, 2]) {
-      const lift = style === 4 ? -.012 * Math.abs(col) : style === 6 ? col * .012 : 0
-      mark(col * .167, lift + .02, .122, .049 * (bone ? .72 + f.traits * .25 : 1), enamel, .002)
-    }
-  }
+  const width = (muzzle ? muzzle.width * 1.56 : w) * mouthWidth[style] * (feminine ? .98 : 1.06)
+  const form = bone && style === 0 ? portraitMeshes.boneMouth : mouths[style]
+  const fitted = fitFacialRelief(form,
+    [width, h * (muzzle ? .15 : .17), muzzle ? .006 : .009], muzzle?.y ?? h * .214,
+    muzzle?.surface.frontAt ?? head.surface.frontAt, .0006)
+  mesh.sculpt(fitted, [0, 0, 0], [1, 1, 1], lipColors(skin, bone), 'matte', true)
 }

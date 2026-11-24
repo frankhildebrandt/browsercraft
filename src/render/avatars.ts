@@ -16,6 +16,8 @@ import type { RowingPose } from './rowing-pose'
 
 export type AvatarFrame = Pick<Peer, 'avatar' | 'pose' | 'strike'> & { motion: Motion | 'Row'; rowing?: RowingPose }
 
+const classicBlinkOffsets: Record<ClassicAvatar, number> = { runa: 0, taro: .096, mira: .168 }
+
 interface Puppet {
   node: Group
   avatar: Avatar
@@ -177,9 +179,11 @@ export class Avatars {
       node.add(model)
       this.animateModel(puppet, model, characterMotions.map(motion => characterMotionClip(appearance, motion)))
     } else if (isClassicAvatar(frame.avatar)) {
-      void this.asset(frame.avatar).then(({ scene, animations }) => {
+      const avatar = frame.avatar
+      void this.asset(avatar).then(({ scene, animations }) => {
         if (node.parent !== this.object) return
         const model = scene.clone(true)
+        puppet.blink = followBlink(model, classicBlinkOffsets[avatar])
         node.add(model)
         this.animateModel(puppet, model, animations)
       }).catch(modelError)

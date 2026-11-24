@@ -9,7 +9,7 @@ import { PixelMesh, shade } from './pixel-mesh'
 import { hoodHasSideOpenings, isTailoredHeadwear } from './tailored-headwear'
 import { fitSculptedHair, isSculptedHair } from './tailored-hair'
 import { portraitMeshes } from './portrait-mesh-data'
-import { faceDecal, fittedSkull, portraitSkin } from './portrait-relief'
+import { faceDecal, fitFacialRelief, fittedSkull, portraitSkin } from './portrait-relief'
 
 const skulls = [
   [.38, .355, .33, .91, .90], [.373, .36, .35, .78, .86], [.32, .385, .32, .78, .96],
@@ -60,12 +60,13 @@ function facialHair(head: HeadShape, style: number, color: number) {
 function face(head: HeadShape, f: Features) {
   const { mesh, anatomy, height: h, skin, paint } = head
   head.eyeMesh = eyeExpression(head, f)
-  const nose = [[.046, .035, .024], [.045, .061, .036], [.078, .038, .039], [.052, .034, .043], [.055, .071, .053]][f.nose]
-  const bridge = faceProfile(f.presentation).bridge
-  const noseHeight = anatomy === 'troll' || anatomy === 'ox' ? .472 : .418
-  const y = h * noseHeight
-  mesh.sculpt(portraitMeshes.nose, [0, y, head.surface.frontAt(0, y) - .001],
-    [nose[0] * bridge, nose[1], nose[2] * bridge * 1.32], portraitSkin(skin))
+  if (!head.muzzle && anatomy !== 'bone') {
+    const nose = [[.058, .090, .031], [.056, .112, .040], [.088, .094, .036], [.063, .082, .041], [.065, .126, .053]][f.nose]
+    const bridge = faceProfile(f.presentation).bridge
+    const y = h * (.437 - (nose[1] - .09) * 1.8)
+    const relief = fitFacialRelief(portraitMeshes.nose, [nose[0] * bridge, nose[1], nose[2] * bridge], y, head.surface.frontAt)
+    mesh.sculpt(relief, [0, 0, 0], [1, 1, 1], portraitSkin(skin), 'matte', true)
+  }
   facePaint(head, f.markings, f.markings === 1 ? shade(skin, .53) : paint)
 }
 
@@ -117,12 +118,12 @@ export function characterHead(appearance: Appearance): HeadShape {
   const coverEars = fitted && (cut !== 'storm' || !hoodHasSideOpenings(anatomy))
   const head: HeadShape = { mesh, width, height, depth, jawWidth, feminine, skin, hair: hairColors[f.hairColor][1], paint: dyes[f.paint][1],
     anatomy, coverEars, hairStyle: f.hair, traits: [.78, 1, 1.23][f.traits], surface }
-  mesh.sculpt(template, [0, 0, 0], [1, 1, 1], portraitSkin(skin))
-  face(head, f)
+  mesh.sculpt(template, [0, 0, 0], [1, 1, 1], portraitSkin(skin), 'matte', true)
   if (isSculptedHair(f.hair)) head.hairMesh = fitSculptedHair(head, cut, crownRatio, profile.cheeks)
   else if (anatomy !== 'spore' && !fitted) hairShape(head, f.hair, crownRatio)
+  folkDetails(head, f.nose)
+  face(head, f)
   facialHair(head, f.beard, hairColors[f.beardColor][1])
-  folkDetails(head)
   mouthExpression(head, f)
   return head
 }

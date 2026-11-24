@@ -1,4 +1,4 @@
-"""Sculpt a faceted skull, scalp and nose for the customizable characters."""
+"""Original sculpted haircaps and lynx ears."""
 
 from wardrobe_meshes import Garment
 
@@ -29,31 +29,6 @@ def loft(loops, color):
     return garment
 
 
-def skull():
-    # z is positive toward the face. Each row defines the jaw, cheek or brow line.
-    sections = [
-        (-.035, .47, .70, .69, -.054), (.027, .68, .87, .79, -.017),
-        (.144, .84, .98, .89, .008), (.274, .96, .99, .96, .004),
-        (.425, 1, 1.024, 1.018, .003), (.569, .97, .96, 1.035, -.006),
-        (.690, .97, 1.028, 1.031, -.006), (.811, .965, .977, .997, -.014),
-        (.906, .83, .80, .90, -.025), (.971, .60, .58, .66, -.044),
-        (.99, .31, .31, .36, -.048),
-    ]
-    loops = [[(x * width, y, z * (front if z > 0 else back) + offset)
-              for x, z in CONTOUR] for y, width, front, back, offset in sections]
-
-    def color(row, x, z):
-        if z < -.23 or (row < 2 and abs(x) > .19):
-            return 0
-        if abs(x) >= .445:
-            return 3
-        if (row == 4 and abs(x) > 0 and z > .39) or row >= 7:
-            return 2
-        return 1
-
-    return loft(loops, color)
-
-
 def scalp(parted=False):
     sections = [
         (.838, .948, 1.02), (.887, 1.045, 1.063), (.944, 1.015, 1.008),
@@ -69,17 +44,6 @@ def scalp(parted=False):
     loops = [[(x * width, y - hairline(x, z) * (1 - row / 5) ** 2, z * depth - .014)
               for x, z in CONTOUR] for row, (y, width, depth) in enumerate(sections)]
     return loft(loops, lambda row, x, z: 0 if z < -.23 else 2 if row > 1 else 3 if x <= -.34 else 1)
-
-
-def nose():
-    sections = [
-        (-.50, .54, .26, -.16), (-.355, .94, .78, -.02),
-        (-.142, 1, 1.04, .04), (.067, .82, .91, .015),
-        (.323, .57, .58, -.10), (.61, .35, .34, -.17),
-    ]
-    loops = [[(x * width, y, z * depth + offset)
-              for x, z in CONTOUR] for y, width, depth, offset in sections]
-    return loft(loops, lambda row, x, z: 0 if row <= 1 and z < .4 else 2 if z > .39 else 3 if x < -.1 else 1)
 
 
 def lynx_ear():
