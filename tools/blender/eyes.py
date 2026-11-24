@@ -6,7 +6,7 @@ import sys
 import bpy
 
 sys.path.insert(0, str(Path(__file__).parent))
-from eye_meshes import eyelids, optics
+from eye_meshes import ROUND, eyelids, optics
 from wardrobe import aim, export_runtime, palette
 
 
@@ -21,8 +21,8 @@ def add_keys(obj, half, closed):
 def main():
     bpy.ops.wm.read_factory_settings(use_empty=True)
     materials = palette('Auge', [
-        'eee6d7', 'c9b99f', '163a45', '38818a', '70a2a1', '232339', 'fff9e3',
-        'cf957c', 'ae756a', '72504e', 'b17f76',
+        'ddd3c3', 'c6bbaa', '215063', '38818a', '6899a0', '232339', 'f3e2c7',
+        'cf957c', 'c28c77', 'a47162', 'cc937c',
     ])
     open_lid, half_lid, closed_lid = (eyelids(value) for value in [0, .5, 1])
     globe = optics()
@@ -33,7 +33,17 @@ def main():
         'lidsClosed': closed_lid.object('Lider · geschlossen', materials),
     }
     project = Path.cwd()
-    export_runtime(objects, project / 'src/render/characters/eye-mesh-data.ts', script='eyes.py', symbol='eyeMeshes')
+    round_shapes = {
+        'roundGlobe': optics(ROUND).object('Runder Augapfel', materials),
+        'roundLidsOpen': eyelids(0, ROUND).object('Runde Lider · offen', materials),
+        'roundLidsHalf': eyelids(.5, ROUND).object('Runde Lider · halb', materials),
+        'roundLidsClosed': eyelids(1, ROUND).object('Runde Lider · geschlossen', materials),
+    }
+    export_runtime({**objects, **round_shapes}, project / 'src/render/characters/eye-mesh-data.ts',
+                   script='eyes.py', symbol='eyeMeshes')
+    for obj in round_shapes.values():
+        obj.hide_render = True
+        obj.hide_set(True)
     for name in ['lidsHalf', 'lidsClosed']:
         obj = objects[name]
         obj.hide_render = True

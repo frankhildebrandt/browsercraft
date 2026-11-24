@@ -86,3 +86,16 @@ test.each([[2, 1, 6], [3, 0, 5]])(
     fixed.eyeMesh?.geometry.dispose()
   },
 )
+
+test.each([[0, portraitMeshes.mouth0], [1, portraitMeshes.mouth1], [7, portraitMeshes.mouth7]] as const)(
+  'lip pose %i shares its central seam with both lips', (_pose, { triangles }) => {
+    const seam = new Set<number>()
+    const skin = new Set<number>()
+    for (let i = 0; i < triangles.length; i += 4) {
+      const band = triangles[i + 3] === 4 ? seam : skin
+      for (let j = 0; j < 3; j++) band.add(triangles[i + j])
+    }
+    expect(seam.size).toBeGreaterThan(20)
+    expect([...seam].every(vertex => skin.has(vertex))).toBe(true)
+  },
+)

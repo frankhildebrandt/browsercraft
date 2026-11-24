@@ -77,7 +77,7 @@ test.each(AVATARS)('$name closes both sculpted eyes in the shipped GLB', async (
   expect(eye.morphTargetDictionary).toEqual({ Halb: 0, Geschlossen: 1 })
   expect(eye.morphTargetInfluences).toEqual([0, 0])
   const ray = new Raycaster()
-  const white = new Color(0xeee6d7)
+  const white = new Color(0xddd3c3)
   const color = new Color()
   const visibleWhite = (side: number, view: Vector3) => {
     let samples = 0

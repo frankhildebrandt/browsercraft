@@ -2,26 +2,26 @@
 
 from character_pixels import rgb, tint
 from explorer_mesh import ExplorerMesh
-from eye_meshes import eyelids, optics
+from eye_meshes import ALMOND, ROUND, eyelids, optics
 from wardrobe_meshes import Garment
 
 
 FITS = {
-    # Center height, width, height, outward tilt, iris.
-    'runa': (.205, .073, .034, .13, '6b8897'),
-    'taro': (.194, .074, .029, .17, '8a6346'),
-    'mira': (.200, .072, .035, .08, '587b65'),
+    # Center height, width, height, outward tilt, iris and aperture.
+    'runa': (.205, .073, .034, .13, '6b8897', ROUND),
+    'taro': (.194, .074, .029, .17, '8a6346', ALMOND),
+    'mira': (.200, .072, .034, .08, '587b65', ALMOND),
 }
 
 
 def fit_eyes(mesh, geometry, swatches, front_at, fit, closed=False):
-    eye_y, width, height, tilt, _ = fit
+    eye_y, width, height, tilt, _, _ = fit
     for side in (-1, 1):
         points = []
         for u, v, depth in geometry.points:
             x = side * (.079 + width * u * (1.06 if closed else 1))
             y = eye_y + height * (v + tilt * u)
-            z = front_at(x, y) + .0025 + width * depth
+            z = front_at(x, y) + .0007 + width * depth
             points.append((side * x, y, z))
         fitted = Garment()
         fitted.panel(points, geometry.faces, geometry.swatches)
@@ -30,15 +30,15 @@ def fit_eyes(mesh, geometry, swatches, front_at, fit, closed=False):
 
 def build_explorer_eyes(name, head, skin, front_at, material):
     fit = FITS[name]
-    iris = rgb(fit[-1])
-    white = rgb('eee6d7')
-    swatches = [white, tint(white, .72), tint(iris, .48), iris, tint(iris, 1.29),
-                rgb('242233'), rgb('fff9e3'), skin, tint(skin, .88),
-                tint(skin, .57), tint(skin, .91)]
+    iris, form = rgb(fit[-2]), fit[-1]
+    white = rgb('ddd3c3')
+    swatches = [white, tint(white, .89), tint(iris, .69), iris, tint(iris, 1.17),
+                rgb('242233'), rgb('f3e2c7'), skin, tint(skin, .96),
+                tint(skin, .83), skin]
     base = ExplorerMesh()
-    fit_eyes(base, optics(), swatches, front_at, fit)
+    fit_eyes(base, optics(form), swatches, front_at, fit)
     start = len(base.vertices)
-    fit_eyes(base, eyelids(0), swatches, front_at, fit)
+    fit_eyes(base, eyelids(0, form), swatches, front_at, fit)
     obj = base.attach(head, material)
     obj.name = 'Augenlider'
     for face in obj.data.polygons:
@@ -46,7 +46,7 @@ def build_explorer_eyes(name, head, skin, front_at, material):
     obj.shape_key_add(name='Offen')
     for label, amount in [('Halb', .5), ('Geschlossen', 1)]:
         lids = ExplorerMesh()
-        fit_eyes(lids, eyelids(amount), swatches, front_at, fit, closed=amount == 1)
+        fit_eyes(lids, eyelids(amount, form), swatches, front_at, fit, closed=amount == 1)
         key = obj.shape_key_add(name=label)
         key.value = 0
         if amount == 1:

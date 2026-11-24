@@ -43,14 +43,17 @@ def skull(jaw=1, cheeks=1, chin=1, crown=1):
             z = offset + (-back * abs(forward) ** .85 if forward < 0 else front * forward ** .72)
             if forward > 0:
                 u = abs(x) / width
-                cheekbone = .066 * bell(u, .30, .169) * bell(y, .456 + .10 * (u - .27), .115)
-                buccal_plane = -.023 * bell(u, .33, .136) * bell(y, .274 + .13 * u, .092)
-                orbital_recess = -.055 * bell(u, .227, .141) * bell(y, .570, .061)
-                brow = .040 * bell(u, .237, .186) * bell(y, .686, .062)
+                cheekbone = .048 * bell(u, .287, .154) * bell(y, .450 + .37 * (u - .22), .149)
+                cheek_pad = .020 * bell(u, .16, .132) * bell(y, .365, .117)
+                buccal_plane = -.013 * bell(u, .367, .122) * bell(y, .275 + .34 * (u - .29), .138)
+                orbit_y = .576 + .10 * (u - .24)
+                orbital_recess = -.070 * bell(u, .228, .116) * bell(y, orbit_y, .074)
+                brow = .035 * bell(u, .224, .151) * bell(y, .674 + .072 * (u - .18), .066)
                 chin_pad = .037 * bell(u, .025, .173) * bell(y, .093, .079)
-                perioral = .031 * bell(u, .025, .224) * bell(y, .228, .096)
-                philtrum = (-.012 * bell(u, 0, .036) + .009 * bell(u, .044, .032)) * bell(y, .305, .035)
-                z += forward ** .45 * (cheekbone + buccal_plane + orbital_recess + brow + chin_pad + perioral + philtrum)
+                perioral = .032 * bell(u, .025, .215) * bell(y, .231, .109)
+                philtrum = (-.012 * bell(u, 0, .036) + .011 * bell(u, .048, .034)) * bell(y, .301, .064)
+                z += forward ** .45 * (cheekbone + cheek_pad + buccal_plane + orbital_recess
+                                       + brow + chin_pad + perioral + philtrum)
             row.append((x, y, z))
         rows.append(row)
     mold = Garment()
@@ -108,45 +111,46 @@ MOUTHS = [
 
 def lips(style, teeth=False):
     corner, skew, opening, upper, lower = MOUTHS[style]
+    opening *= .76 if style not in (3, 5) else 1
     if teeth:
         opening = max(opening, .285)
     columns = [i / 8 for i in range(-8, 9)]
 
     def shape(u):
         span = abs(u)
-        fade = max(.015, (1 - span * span) ** .74)
-        seam = corner * span ** 1.65 + skew * u - .047 * bell(span, .64, .23)
+        fade = max(.022, (1 - span * span) ** .88)
+        seam = corner * span ** 1.7 + skew * u - .024 * bell(span, .64, .26)
         roll = fade * (.57 + .43 * (1 - span) ** .62)
-        cupid = .86 + .25 * bell(span, .29, .20) - .17 * bell(span, 0, .15)
+        cupid = .92 + .17 * bell(span, .29, .20) - .12 * bell(span, 0, .15)
         return fade, seam, roll, cupid
 
+    def lip_row(sign, t, projection):
+        row = []
+        for u in columns:
+            fade, seam, roll, cupid = shape(u)
+            fullness = upper * cupid if sign > 0 else lower
+            y = seam + sign * (opening * fade * .5 + fullness * roll * t)
+            z = fade * projection - abs(u) ** 4 * .055
+            row.append((u * .5, y, z))
+        return row
+
+    # One skin surface wraps into and away from the central seam.
+    lower_roll = [(1.76, -.04), (1.28, .055), (.93, .20), (.62, .36), (.30, .35), (0, .235)]
+    upper_roll = [(0, .25), (.29, .33), (.62, .36), (.96, .23), (1.36, .063), (1.89, -.04)]
+    rows = [lip_row(-1, t, z) for t, z in lower_roll] + [lip_row(1, t, z) for t, z in upper_roll]
+    swatches = [3, 3, 6, 2, 0, 4, 0, 1, 6, 3, 3]
     mold = Garment()
-    for sign, fullness in [(-1, lower), (1, upper)]:
-        rows = []
-        positions = [.0, .22, .47, .70, .89, 1.]
-        for t in positions if sign > 0 else reversed(positions):
-            row = []
-            for u in columns:
-                fade, seam, roll, cupid = shape(u)
-                opening_edge = sign * opening * fade / 2
-                bow = cupid if sign > 0 else 1
-                y = seam + opening_edge + sign * fullness * roll * bow * t
-                z = fade * (.60 * (1 - t) + .46 * sin(pi * t)) - .10 * t
-                row.append((u * .5, y, z))
-            rows.append(row)
-        swatches = [0, 1, 1, 0, 3] if sign > 0 else [3, 0, 2, 2, 0]
-        panel_rows(mold, rows, lambda row, col: swatches[row])
+    panel_rows(mold, rows, lambda row, col: swatches[row] if 1 <= col < len(columns) - 2 else 3)
 
-    def inner(u, v):
-        fade, seam, _, _ = shape(u)
-        return (u * .5, seam + v * fade * opening, fade * .43 + .008)
-
-    panel_rows(mold, [[inner(u, v) for u in columns] for v in (-.5, .5)],
-               lambda row, col: 4)
     if teeth or style in (3, 5):
-        rows = [[(u * .5, y, z + .075) for u in columns[2:-2] for _, y, z in [inner(u, v)]]
-                for v in (-.048, .311)]
-        panel_rows(mold, rows, lambda row, col: 5)
+        enamel = []
+        for v in (-.053, .35):
+            row = []
+            for u in columns[2:-2]:
+                fade, seam, _, _ = shape(u)
+                row.append((u * .5, seam + v * fade * opening, fade * .244 + .052))
+            enamel.append(row)
+        panel_rows(mold, enamel, lambda row, col: 5)
     return mold
 
 

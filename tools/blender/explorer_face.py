@@ -67,10 +67,11 @@ def features(portrait, name, skin, hair, triangles, skin_palette):
     portrait.add(relief(nose(), triangles, nose_y, nose_size), skin_palette)
     mouth_width, mouth_pose, mouth_y = {'runa': (.092, 1, .070), 'taro': (.108, 0, .069),
                                        'mira': (.086, 6, .075)}[name]
-    lip = tuple(round(channel * .73 + target * .27)
+    lip = tuple(round(channel * .85 + target * .15)
                 for channel, target in zip(tint(skin, .88), rgb('925349'), strict=True))
-    lip_palette = [lip, tint(lip, .93), tint(lip, 1.08), skin, tint(skin, .46), rgb('d4bd9f')]
-    portrait.add(relief(lips(mouth_pose), triangles, mouth_y, (mouth_width, .064, .009), .0006),
+    fade = tuple(round((base + edge) * .5) for base, edge in zip(skin, lip, strict=True))
+    lip_palette = [lip, tint(lip, .96), tint(lip, 1.07), skin, tint(skin, .51), rgb('d4bd9f'), fade]
+    portrait.add(relief(lips(mouth_pose), triangles, mouth_y, (mouth_width, .064, .008), .00016),
                  lip_palette)
     smooth = range(first, len(portrait.faces))
     for side in (-1, 1):

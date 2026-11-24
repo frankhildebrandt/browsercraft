@@ -40,7 +40,7 @@ test.each([[0, 3, 0], [4, 2, 1], [5, 5, 1]])(
     const ray = new Raycaster()
     const color = geometry.attributes.color
     const iris = eyeColors[5][1]
-    const opticalColors = [0xeee6d7, shade(0xeee6d7, .72), shade(iris, .48), iris, shade(iris, 1.29), 0x242233, 0xfff9e3]
+    const opticalColors = [0xddd3c3, shade(0xddd3c3, .81), shade(iris, .59), iris, shade(iris, 1.22), 0x242233, 0xf3e2c7]
       .map(color => new Color(color))
     const samples = () => {
       let eyeColorsShown = 0
@@ -183,3 +183,21 @@ test('another player avatar uses its own blink phase and meshes', () => {
     vi.unstubAllGlobals()
   }
 })
+
+test.each([[0, 2, 0], [0, 3, 3], [13, 1, 2]])(
+  'open eyes sit within a shallow relief on folk %i, head %i and style %i', (folk, form, eyes) => {
+    const appearance = defaultAppearance()
+    changeFolk(appearance, folk)
+    Object.assign(appearance.features, { head: form, eyes })
+    const head = characterHead(appearance)
+    const eye = head.eyeMesh!
+    const position = eye.geometry.attributes.position
+    let relief = 0
+    for (let index = 0; index < position.count; index++) {
+      const depth = head.surface.frontAt(position.getX(index), position.getY(index))
+      relief = Math.max(relief, position.getZ(index) - depth)
+    }
+    expect(relief).toBeLessThan(head.width * .025)
+    eye.geometry.dispose()
+  },
+)

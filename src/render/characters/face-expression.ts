@@ -38,10 +38,10 @@ export function eyeExpression(head: HeadShape, f: Features) {
   const iris = eyeColors[f.iris][1]
   const brow = browColor(hair, skin)
   const shadow = shade(skin, bone ? .23 : .63)
-  const white = bone ? shade(skin, .18) : eye.shadow >= 2 ? 0xd6c9b0 : 0xeee6d7
-  const colors = [white, shade(white, .72), shade(iris, .48), iris, shade(iris, 1.29),
-    bone ? shade(iris, 1.73) : 0x242233, 0xfff9e3, skin, shade(skin, eye.shadow ? .76 : .88),
-    shade(skin, bone ? .43 : .57).lerp(brow, .24), shade(skin, .91)]
+  const white = bone ? shade(skin, .18) : eye.shadow >= 2 ? 0xc6b7a6 : 0xddd3c3
+  const colors = [white, shade(white, .81), shade(iris, .59), iris, shade(iris, 1.22),
+    bone ? shade(iris, 1.73) : 0x242233, 0xf3e2c7, skin, shade(skin, eye.shadow ? .87 : .94),
+    shade(skin, bone ? .43 : .71).lerp(brow, .17), shade(skin, 1.01)]
   const sockets: EyeSocket[] = []
   for (const side of [-1, 1]) {
     const x = side * w * .218
@@ -53,7 +53,7 @@ export function eyeExpression(head: HeadShape, f: Features) {
     eyebrowProfile(head, f.brows || eye.shape, side, x, browY, eyeW * 1.24, brow, relief, f.brows ? 0 : eye.brow * 13)
     if (f.eyes === 5) faceDecal(head, side * w * .064, y + eyeH * .54, w * .043, h * .074, shadow, relief, lids)
   }
-  return sculptEyes(head, sockets, colors, relief)
+  return sculptEyes(head, sockets, colors, bone ? .004 : .0007, f.eyes === 2)
 }
 
 const mouthWidth = [.26, .27, .21, .32, .29, .38, .29, .24]
@@ -67,7 +67,7 @@ export function mouthExpression(head: HeadShape, f: Features) {
   const width = (muzzle ? muzzle.width * 1.56 : w) * mouthWidth[style] * (feminine ? .98 : 1.06)
   const form = bone && style === 0 ? portraitMeshes.boneMouth : mouths[style]
   const fitted = fitFacialRelief(form,
-    [width, h * (muzzle ? .15 : .17), muzzle ? .006 : .009], muzzle?.y ?? h * .214,
-    muzzle?.surface.frontAt ?? head.surface.frontAt, .0006)
+    [width, h * (muzzle ? .15 : .17), muzzle ? .006 : .008], muzzle?.y ?? h * .214,
+    muzzle?.surface.frontAt ?? head.surface.frontAt, .00016)
   mesh.sculpt(fitted, [0, 0, 0], [1, 1, 1], lipColors(skin, bone), 'matte', true)
 }

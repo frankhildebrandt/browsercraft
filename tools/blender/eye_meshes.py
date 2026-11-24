@@ -6,20 +6,24 @@ from wardrobe_meshes import Garment
 
 COLUMNS = [-.5, -.466, -.39, -.279, -.146, 0, .146, .279, .39, .466, .5]
 SCLERA, SCLERA_SHADE, IRIS_RIM, IRIS, IRIS_LIGHT, PUPIL, GLINT, SKIN, FOLD, EDGE, WATERLINE = range(11)
+# Lid lift above and below center, and the roundness of each aperture.
+ALMOND = (.316, .304, .79)
+ROUND = (.406, .351, .55)
 
 
 def arch(u):
     return max(0.0, 1 - (2 * u) ** 2) ** .72
 
 
-def aperture(u):
-    span = arch(u)
+def aperture(u, form):
+    top, bottom, curve = form
+    span = max(0, 1 - (2 * u) ** 2) ** curve
     corner = .011 + .018 * u
-    return corner + .014 + span * .493, corner - .012 - span * .379, corner - span * .277
+    return corner + .008 + span * top, corner - .007 - span * bottom, corner - span * bottom * .69
 
 
 def globe_depth(u, v):
-    return .012 + .132 * arch(u) ** .72 * sqrt(max(0.0, 1 - (v / .79) ** 2))
+    return .002 + .077 * arch(u) ** .83 * sqrt(max(0.0, 1 - (v / .72) ** 2))
 
 
 def grid(mesh, rows, mask):
@@ -54,26 +58,28 @@ def disc(mesh, x, y, radius_x, radius_y, rings, depth, colors, sides):
     mesh.panel(points, faces, slots)
 
 
-def optics():
+def optics(form=ALMOND):
     mesh = Garment()
     # Iris and sclera are adjacent rings of one convex surface, so they cannot cross.
-    center_x, center_y = -.030, .025
+    center_x, center_y = -.030, .024
     angles = [i * 2 * pi / 24 for i in range(24)]
-    directions = [(.223 * cos(a), .369 * sin(a)) for a in angles]
+    directions = [(.234 * cos(a), .408 * sin(a)) for a in angles]
     limits = []
     for dx, dy in directions:
         lo, hi = 0, 4
         for _ in range(15):
             r = (lo + hi) / 2
             x, y = center_x + dx * r, center_y + dy * r
-            top, bottom, _ = aperture(x)
+            top, bottom, _ = aperture(x, form)
             if -.5 <= x <= .5 and bottom <= y <= top:
                 lo = r
             else:
                 hi = r
         limits.append(lo)
-    rings = [(radius,) * len(angles) for radius in [.38, .50, .66, .86, 1]]
-    rings.extend(tuple(1 + (limit - 1) * amount for limit in limits) for amount in [.46, .76, 1])
+    irises = [min(1, limit * .974) for limit in limits]
+    rings = [tuple(radius * edge for edge in irises) for radius in [.38, .50, .66, .967, 1]]
+    rings.extend(tuple(iris + (limit - iris) * amount for iris, limit in zip(irises, limits, strict=True))
+                 for amount in [.42, .74, 1])
     points = []
     for ring in rings:
         for radius, (dx, dy) in zip(ring, directions, strict=True):
@@ -87,14 +93,14 @@ def optics():
             a = row * sides + i
             b = row * sides + (i + 1) % sides
             faces.extend(((a, a + sides, b + sides), (a, b + sides, b)))
-            colors.extend([SCLERA_SHADE if row == 6 and sin(angle) > .50 else slot] * 2)
+            colors.extend([SCLERA_SHADE if row >= 4 and sin(angle) > .31 else slot] * 2)
     mesh.panel(points, faces, colors)
-    disc(mesh, -.100, .186, .047, .084, [1],
-         lambda u, v: globe_depth(u, v) + .016, [GLINT], 8)
+    disc(mesh, -.094, .134, .032, .045, [1],
+         lambda u, v: globe_depth(u, v) + .006, [GLINT], 8)
     return mesh
 
 
-def eyelids(blink):
+def eyelids(blink, form=ALMOND):
     mesh = Garment()
     bands = [0, .085, .25, .45, .69, .86, 1]
     for top in (True, False):
@@ -102,18 +108,20 @@ def eyelids(blink):
         for t in bands:
             row = []
             for u in COLUMNS:
-                upper, lower, contact = aperture(u)
+                upper, lower, contact = aperture(u, form)
                 opening = upper if top else lower
                 span = arch(u)
                 seam = contact + (-.010 if top else .012)
                 lip = opening + (seam - opening) * blink
-                anchor = opening + (.172 + .132 * span if top else -(.112 + .117 * span))
+                anchor = opening + (.14 + .29 * span if top else -(.102 + .178 * span))
                 v = lip + (anchor - lip) * t
-                x = u * (1 + .18 * t)
+                x = u * (1 + .19 * t)
+                # Keep the moving lid over the globe. Only the part outside the
+                # opening tapers back into the forehead or cheek.
                 outside = max(0, (v - opening) / (anchor - opening))
-                volume = (1 - outside ** 1.38) * (
-                    globe_depth(x, v) + (.042 if top else .021) + (.020 if top else .012) * sin(t * pi))
-                z = .008 + volume - .057 * outside ** 3
+                volume = (1 - outside) ** 2 * (1 + 2 * outside) * (
+                    globe_depth(x, v) + (.024 if top else .016) * span + .010 * sin(t * pi) * span)
+                z = .002 + volume - .018 * outside ** 8
                 row.append((x, v, z))
             rows.append(row)
         swatches = [EDGE, SKIN, SKIN, FOLD, SKIN, SKIN] if top else [WATERLINE, SKIN, SKIN, SKIN, SKIN, SKIN]

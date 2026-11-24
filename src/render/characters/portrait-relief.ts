@@ -58,7 +58,7 @@ export function fitFacialRelief(template: MeshTemplate, [width, height, depth]: 
 
 export function lipColors(skin: number, bone: boolean) {
   const tone = bone ? skin : 0x97584f
-  const lip = shade(skin, .89).lerp(shade(tone, .74), bone ? 0 : .18)
-  return [lip, shade(lip, .91), shade(lip, 1.10), skin, shade(skin, bone ? .15 : .36),
-    bone ? shade(skin, 1.38) : 0xd4bd9f]
+  const lip = shade(skin, .93).lerp(shade(tone, .78), bone ? 0 : .15)
+  return [lip, shade(lip, .95), shade(lip, 1.07), skin, shade(skin, bone ? .15 : .43),
+    bone ? shade(skin, 1.38) : 0xd4bd9f, shade(skin, 1).lerp(lip, .5)]
 }

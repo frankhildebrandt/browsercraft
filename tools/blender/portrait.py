@@ -83,7 +83,7 @@ def main():
     skin = palette('Haut', ['a46b52', 'c89170', 'dba382', 'b67d64', '735041'])
     hair = palette('Haar', ['48303a', '67433e', '815543', '533737'])
     ear_palette = palette('Luchs', ['9d6a53', 'ab715a', 'd2a68a', '3b2d39'])
-    lip = palette('Lippen', ['ad6d5f', '9c6156', 'ba7969', 'c89170', '482c28', 'd4bd9f'])
+    lip = palette('Lippen', ['b08373', 'ae7d6e', 'bb8a78', 'c89170', '633f36', 'd4bd9f', 'bc8974'])
     objects = {
         'skull': skull().object('Kopfkontur', skin),
         'scalp': scalp().object('Haarkappe', hair),
