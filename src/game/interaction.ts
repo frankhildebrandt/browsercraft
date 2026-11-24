@@ -103,6 +103,8 @@ export class InteractionSystem {
 
   private use(hit: Hit, force: boolean, interact: boolean) {
     const { fire, selectedId, creative } = this.session
+    const gate = toggledGate(hit.block)
+    const replacement = blocks[hit.block]?.useReplacement ?? gate
     if (!force && stationFor(hit.block) && !creative) this.feedback.useStation(hit.cell)
     else if (itemInfo(selectedId)?.tool?.kind === 'firestarter') {
       if (force && isCampfire(hit.block)) {
@@ -118,10 +120,10 @@ export class InteractionSystem {
       if (!interact) return
       this.usedFurniture = true
       this.toggleDoor(hit)
-    } else if (!force && toggledGate(hit.block) !== undefined) {
+    } else if (!force && replacement !== undefined) {
       if (!interact) return
       this.usedFurniture = true
-      this.toggleGate(hit)
+      this.replaceFurniture(hit, replacement, gate === undefined ? 'Der Block' : 'Das Zauntor')
     } else if (selectedId === Block.Air && isCampfire(hit.block)) {
       if (fire.extinguish(hit.cell)) this.feedback.fireChanged(hit.cell, false)
       else this.feedback.notice('Benutze den Feueranzünder, um das Lagerfeuer zu entzünden.')
@@ -147,19 +149,18 @@ export class InteractionSystem {
     this.feedback.barrierChanged?.(hit.cell, id, !state.open)
   }
 
-  private toggleGate(hit: Hit) {
+  private replaceFurniture(hit: Hit, next: number, label: string) {
     const { world, player, fire } = this.session
-    const next = toggledGate(hit.block)
-    if (next === undefined) return
-    if (fire.has(hit.cell)) return this.feedback.notice('Das Zauntor brennt.')
+    if (fire.has(hit.cell)) return this.feedback.notice(`${label} brennt.`)
     if (blockShapes(next, hit.cell, world.read)?.some(box =>
       bodyIntersects(player.pose.position, hit.cell, box) || this.feedback.occupied?.(hit.cell, box))) {
-      return this.feedback.notice('Das Zauntor ist blockiert.')
+      return this.feedback.notice(`${label} ist blockiert.`)
     }
     if (!world.set(...hit.cell, next)) return
     this.stopMining()
     this.aim()
-    this.feedback.barrierChanged?.(hit.cell, next, architectureStates.get(next)?.open === true)
+    const gate = architectureStates.get(next)
+    if (gate?.block.form === 'gate') this.feedback.barrierChanged?.(hit.cell, next, gate.open === true)
   }
 
   private till(hit: Hit) {

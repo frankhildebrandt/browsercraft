@@ -78,6 +78,21 @@ test('an expedition lens yields its prism and the same prism can build a new lam
   expect(session.inventory.count(Block.Sunlens)).toBe(1)
 })
 
+test('a tide prism switches its light and saves the active state through ordinary block edits', () => {
+  const { session, interaction, set, action } = setUp('collect')
+  const cell: Vec3 = [0, 26, 0]
+  set(...cell, Block.TidePrism)
+  expect(session.world.read(...cell)).toBe(Block.TidePrism)
+  action('place')
+  expect(session.world.read(...cell)).toBe(Block.LitTidePrism)
+  expect(session.world.snapshot()).toHaveLength(1)
+  expect(session.island.fire.sources().some(source => source.cell.every((value, axis) => value === cell[axis]))).toBe(true)
+  interaction.reset()
+  action('place')
+  expect(session.world.read(...cell)).toBe(Block.TidePrism)
+  expect(session.island.fire.sources().some(source => source.cell.every((value, axis) => value === cell[axis]))).toBe(false)
+})
+
 test('seam placement updates the neighboring world cell and protects the player body', () => {
   const { session, set, action, notices, effects, interaction } = setUp('free')
   session.select(1)

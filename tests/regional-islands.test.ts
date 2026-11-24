@@ -34,7 +34,7 @@ test('offers 20 distinct regional formats in addition to the original squares', 
 test('older regional saves regenerate and keep their name, seed and rectangular configuration', async () => {
   const world = new World('existing', 'alpen:Hochgrat', [], GENERATOR_VERSION, true, undefined, 2048, 'oval', 'alpen', 1024)
   const session = new Session(world.id, 'Bestandsinsel', world.seed, 'collect', undefined, new IslandSimulation(world))
-  const original = makeRecord({ ...session.snapshot(), generator: REGIONAL_ISLANDS_VERSION,
+  const original = makeRecord({ ...session.snapshot(), generator: REGIONAL_ISLANDS_VERSION, chests: [],
     deltas: deltaArray([packBlockDelta(cellIndex(400, 151, 25), Block.Boards)]) }, 1)
   original.inventory[0] = { id: Block.Boards, count: 3 }
   const factory = new IDBFactory()

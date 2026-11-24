@@ -27,6 +27,8 @@ interface DecorationOptions {
   solid?: boolean
   fuel?: boolean
   aquatic?: boolean
+  build?: boolean
+  useReplacement?: number
   plantingSurface?: number
   rootsOnPlanter?: boolean
   light?: LightEmission
@@ -54,6 +56,7 @@ export class DecorativeBlock extends BlockType {
       ...geometry, solid: options.solid, drop: options.drop, occludes: !shape && pattern !== 'lattice',
       tier: fuel || options.harvestByHand ? 0 : 1, preferredTool: fuel ? 'axe' : undefined,
       burnTicks: fuel ? 20 : undefined, light: options.light, aquatic: options.aquatic,
+      build: options.build, useReplacement: options.useReplacement,
       plantingSurface: options.plantingSurface, rootsOnPlanter: options.rootsOnPlanter,
     })
     this.category = category

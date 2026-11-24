@@ -32,6 +32,7 @@ npm run scene -- torbogen --set breite=11 --set material=basalt --view gesamt
 npm run scene -- frostfjord --set ticks=150 --view wasserlinie
 npm run scene -- frostfjord --check
 npm run scene -- insel-fundorte --set ort=riff
+npm run scene -- insel-fundorte --set ort=galerie
 npm run scene -- lod-kante --set lod=low
 npm run scene -- lod-meer
 npm run scene -- inselstart
@@ -158,6 +159,8 @@ Schritte und Landungen klingen je nach Boden unterschiedlich. Bei Nässe kommen 
 Der Name eines größeren Fundorts erscheint beim Betreten im HUD. Mit **F3** siehst du zusätzlich die Fundortdichte, die Anzahl der Orte und die Konfiguration des aktuellen Bauwerks. Seed und Bauplatz beeinflussen Fassaden, Dachformen, Baustoffe, Innenräume und einzelne Bauteile. [Stadtviertel](scenes/stadtviertel.ts) · [Ländliche Fundorte](scenes/laendliche-fundorte.ts)
 
 Die **Karawanserei am Handelsweg** kann als ländlicher Fundort in mehreren Biomen entstehen. Hinter dem Tor liegt ein Brunnen-, Waren- oder Feuerhof mit zwei Raumflügeln. Der Seed wählt vier bis acht Kammern und verlegt Gaststube und Vorratslager. Reisende finden Gebrauchsgüter in der Gaststube und Handelsware hinter dem Lagertor.
+
+Die **Versunkene Arkadengalerie** lässt sich durchtauchen. Der Seed wählt einen Prozessionsgang, eine Kreuzgalerie oder einen Säulenhof mit ein bis drei Seitenkammern. In der Bergungskammer liegt eine Perlenkiste. Mit dem Gezeitenprisma schaltest du türkisfarbenes Licht und aufsteigende Lichtpunkte ein oder aus.
 
 Im Kreativkatalog findest du unter **Massivblöcke**, **Treppen** und **Halbblöcke** sechs aufeinander abgestimmte Materialserien aus Klinker, Ziegel und Quaderstein. Zwei Halbblöcke desselben Materials lassen sich zu einer vollen Zelle verbinden. Stuckgesims, Rosette, Schlussstein und Bronzemedaillon stehen unter **Ornamente & Stuck**. Unter **Hof & Zeltlager** findest du Heuballen und Zelttuch. Zwei passende schräge Zeltplanen findest du unter **Dachblöcke**. Die Werkbank bietet Rezepte für die Materialien, Bauformen und Ornamente. Bücherregale und Frachtverschläge lassen sich an Fundorten bergen oder im Kreativkatalog auswählen.
 
