@@ -34,6 +34,7 @@ npm run scene -- frostfjord --check
 npm run scene -- insel-fundorte --set ort=riff
 npm run scene -- insel-fundorte --set ort=galerie
 npm run scene -- expeditionsfund --set biom=nordwerk
+npm run scene -- expeditionsfund --set biom=wurzelwildnis
 npm run scene -- lod-kante --set lod=low
 npm run scene -- lod-meer
 npm run scene -- inselstart
@@ -164,6 +165,8 @@ Die **Karawanserei am Handelsweg** kann als ländlicher Fundort in mehreren Biom
 Die **Versunkene Arkadengalerie** lässt sich durchtauchen. Der Seed wählt einen Prozessionsgang, eine Kreuzgalerie oder einen Säulenhof mit ein bis drei Seitenkammern. In der Bergungskammer liegt eine Perlenkiste. Mit dem Gezeitenprisma schaltest du türkisfarbenes Licht und aufsteigende Lichtpunkte ein oder aus.
 
 Im **Nordwerk-Speicher** führt eine Treppe zu Maschinenraum und Vorratskammer. Je nach Seed kommen eine Werkstatt, eine tiefere Treppe oder mehr Wasser im Becken hinzu. Löse den Druckschieber, um das Wasser in den eingefassten Ablauf fließen zu lassen.
+
+Die **Wurzelsteigen** verbinden zwei bis vier Kronenplattformen. Eine Treppe beginnt am Waldboden. Je nach Seed geht es geradeaus oder über versetzte Wurzelbrücken bis zum überdachten Sammlerlager mit Vorratskiste.
 
 Im Kreativkatalog findest du unter **Massivblöcke**, **Treppen** und **Halbblöcke** sechs aufeinander abgestimmte Materialserien aus Klinker, Ziegel und Quaderstein. Zwei Halbblöcke desselben Materials lassen sich zu einer vollen Zelle verbinden. Stuckgesims, Rosette, Schlussstein und Bronzemedaillon stehen unter **Ornamente & Stuck**. Unter **Hof & Zeltlager** findest du Heuballen und Zelttuch. Zwei passende schräge Zeltplanen findest du unter **Dachblöcke**. Die Werkbank bietet Rezepte für die Materialien, Bauformen und Ornamente. Bücherregale und Frachtverschläge lassen sich an Fundorten bergen oder im Kreativkatalog auswählen.
 

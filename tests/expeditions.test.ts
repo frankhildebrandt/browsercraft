@@ -1,16 +1,17 @@
 import { expect, test } from 'vitest'
 import { InteractionSystem } from '../src/game/interaction'
 import { IslandSimulation, SIMULATION_STEP } from '../src/game/island-simulation'
-import { bodyClear } from '../src/game/player'
+import { PlayerController, bodyClear } from '../src/game/player'
 import { Session } from '../src/game/session'
 import { islandBiome } from '../src/world/biomes'
 import { expeditionBiomes } from '../src/world/expedition-biomes'
 import { expeditionDensities, expeditionDensity, splitExpeditionSeed } from '../src/world/expedition-density'
-import { GENERATOR_VERSION, URBAN_REGION_VERSION, chunkOf, columnIndex, localOf, type Vec3 } from '../src/world/grid'
+import { GENERATOR_VERSION, URBAN_REGION_VERSION, cellIndex, chunkOf, columnIndex, localOf, type Vec3 } from '../src/world/grid'
 import { Block, Item } from '../src/world/block-ids'
 import { seedHash } from '../src/world/noise'
 import { islandPrefabCatalog } from '../src/world/prefabs/island/catalog'
 import northReservoir from '../src/world/prefabs/island/definitions/expeditions/north-reservoir'
+import rootPerches from '../src/world/prefabs/island/definitions/expeditions/root-perches'
 import { IslandPrefab } from '../src/world/prefabs/island/island-prefab'
 import { prefabPalette } from '../src/world/prefabs/island/palette'
 import { Terrain } from '../src/world/terrain'
@@ -132,5 +133,51 @@ test('Nordwerk seeds choose different cellar plans, reservoir sides and retained
     expect(site.writtenBlock(site.world(valve, -depth, -2))).toBe(Block.Air)
     expect(site.writtenBlock(site.world(valve, -depth + 1, -4)) === Block.Water)
       .toBe(site.configuration.get('Wasserstand') === 2)
+  }
+})
+
+test('the root walk rises from the ground on real stairs and varies its canopy landings', () => {
+  const palette = prefabPalette('wurzelwildnis', rootPerches, 0)
+  const variants = Array.from({ length: 20 }, (_, i) => new IslandPrefab(rootPerches, [0, 54, 0],
+    seedHash(`Kronenpfad ${i}`), palette, () => 53, undefined, i % 4))
+  expect(new Set(variants.map(site => site.configuration.get('Plattformen')))).toEqual(new Set([2, 3, 4]))
+  expect(new Set(variants.map(site => site.configuration.get('Brückenlauf'))).size).toBe(3)
+  for (const site of variants) {
+    const deck = Number(site.configuration.get('Einstiegshöhe'))
+    const z = site.length - 3
+    const map = new Map([...site.overview()].map(([cell, block]) => [cellIndex(...cell), block]))
+    const read = (x: number, y: number, z: number) => map.get(cellIndex(x, y, z)) ?? (y < site.y ? Block.Stone : Block.Air)
+    const [x, y, front] = site.world(0, 0, z + deck + 3)
+    const player = new PlayerController({ position: [x + .5, y, front + .5], yaw: -site.rotation * Math.PI / 2, pitch: 0 }, read)
+    for (let tick = 0; tick < 180 && player.pose.position[1] < site.y + deck + .98; tick++) {
+      player.step({ forward: 1, strafe: 0, jump: false, descend: false, fast: false }, SIMULATION_STEP)
+    }
+    expect(player.pose.position[1]).toBeCloseTo(site.y + deck + 1, 0)
+    expect(site.chests).toHaveLength(1)
+    expect(site.accessPoints.length).toBeGreaterThan(0)
+
+    function walkTo(x: number, y: number, z: number) {
+      const [wx, wy, wz] = site.world(x, y, z)
+      const distance = () => Math.hypot(player.pose.position[0] - wx - .5, player.pose.position[2] - wz - .5)
+      player.pose.yaw = Math.atan2(player.pose.position[0] - wx - .5, player.pose.position[2] - wz - .5)
+      for (let tick = 0; tick < 150 && distance() > .28; tick++) {
+        player.step({ forward: 1, strafe: 0, jump: false, descend: false, fast: false }, SIMULATION_STEP)
+      }
+      expect(distance()).toBeLessThan(.4)
+      expect(player.pose.position[1]).toBeCloseTo(wy, 0)
+    }
+
+    const route = site.configuration.get('Brückenlauf')
+    const side = route === 'Gerade Folge' ? 0 : route === 'Zickzack links' ? -1 : 1
+    const count = Number(site.configuration.get('Plattformen'))
+    const rise = Number(site.configuration.get('Stufen je Brücke'))
+    let previousX = 0
+    for (let i = 1; i < count; i++) {
+      const nextX = side * (i % 2 ? 3 : -3)
+      const nextZ = z - i * 5, height = deck + 1 + rise * i
+      walkTo(previousX, height, nextZ + 1)
+      walkTo(nextX, height, nextZ + 1)
+      previousX = nextX
+    }
   }
 })
