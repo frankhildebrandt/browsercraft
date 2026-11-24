@@ -12,7 +12,8 @@ import type { TuskProfile } from './tusk-profile'
 import { shade } from './pixel-mesh'
 import { folkMeshes } from './folk-mesh-data'
 import { portraitMeshes } from './portrait-mesh-data'
-import { faceDecal, portraitSkin } from './portrait-relief'
+import { portraitSkin } from './portrait-relief'
+import { graveEars } from './grave-profile'
 import { faceSurface } from './portrait-surface'
 import { hornfolkDetails } from './hornfolk-profile'
 import { shapedEars, sporeDetails } from './spore-stone-profile'
@@ -119,15 +120,7 @@ const detail: Record<Anatomy, (head: HeadShape, nose: number) => void> = {
   dwarf: compactEars,
   elf: elfEars,
   ox: head => { sculptedEars(head); oxHorns(head) },
-  bone: (head, nose) => {
-    const { width, height, skin } = head
-    for (const side of [-1, 1]) {
-      faceDecal(head, side * width * .22, height * .58, width * .34, height * .27, shade(skin, .19), .004)
-      faceDecal(head, side * width * .31, height * .39, width * .13, height * .07, shade(skin, .42), .004)
-    }
-    faceDecal(head, 0, height * .35, [.031, .029, .041, .034, .031][nose],
-      [.028, .037, .036, .025, .045][nose], shade(skin, .24), .004)
-  },
+  bone: graveEars,
   star: hornfolkDetails,
   troll: tuskedEars,
   kobold: beastDetails,

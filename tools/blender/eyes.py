@@ -6,7 +6,7 @@ import sys
 import bpy
 
 sys.path.insert(0, str(Path(__file__).parent))
-from eye_meshes import BEAST_EYES, ROUND, eyelids, optics
+from eye_meshes import EYE_PROFILES, ROUND, eyelids, optics
 from wardrobe import aim, export_runtime, palette
 
 
@@ -39,14 +39,14 @@ def main():
         'roundLidsHalf': eyelids(.5, ROUND).object('Runde Lider · halb', materials),
         'roundLidsClosed': eyelids(1, ROUND).object('Runde Lider · geschlossen', materials),
     }
-    beast_shapes = {}
-    for name in BEAST_EYES:
-        beast_shapes[name + 'Globe'] = optics(beast=name).object(name + ' · Augapfel', materials)
+    profile_shapes = {}
+    for name in EYE_PROFILES:
+        profile_shapes[name + 'Globe'] = optics(profile=name).object(name + ' · Augapfel', materials)
         for label, amount in [('Open', 0), ('Half', .5), ('Closed', 1)]:
-            beast_shapes[name + 'Lids' + label] = eyelids(amount, beast=name).object(name + ' · ' + label, materials)
-    export_runtime({**objects, **round_shapes, **beast_shapes}, project / 'src/render/characters/eye-mesh-data.ts',
+            profile_shapes[name + 'Lids' + label] = eyelids(amount, profile=name).object(name + ' · ' + label, materials)
+    export_runtime({**objects, **round_shapes, **profile_shapes}, project / 'src/render/characters/eye-mesh-data.ts',
                    script='eyes.py', symbol='eyeMeshes')
-    for obj in (*round_shapes.values(), *beast_shapes.values()):
+    for obj in (*round_shapes.values(), *profile_shapes.values()):
         obj.hide_render = True
         obj.hide_set(True)
     for name in ['lidsHalf', 'lidsClosed']:

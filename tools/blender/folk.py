@@ -20,10 +20,38 @@ from face_meshes import neck as portrait_neck
 from face_meshes import nose as human_nose
 from folk_meshes import elf_ear, elf_nose, elf_skull, ox_ear, ox_horn, ox_lips, ox_skull
 from hornfolk_meshes import chin_spur, goat_ear, horned_wave, hornfolk_skull, keratin_horn
+from grave_meshes import grave_hair, grave_head, grave_neck, grave_nose
 from spore_stone_meshes import spore_crown, spore_ear, spore_skull, stone_relief
 from tusk_meshes import canine_seat, moor_nose, tusk, tusked_ear, tusked_skull
 from wardrobe import aim, export_runtime, palette
 from wardrobe_meshes import Garment
+
+
+def mount_grave(head, label, forms):
+    skin = rgb('aea08d')
+    colors = [rgb(color) for color in ('897d70', 'aea08d', 'b2a690', 'b39d87', '958675')]
+    width, height, depth = (.395, .371, .367)
+    mesh = ExplorerMesh()
+    mesh.add(forms['graveNeck'], colors, (0, -.034, 0), (.151, .212, .190), blend=True)
+    skull = forms['graveHead']
+    points = mesh.add(skull, colors, scale=(width, height, depth), blend=True, tones=skull.tones)
+    triangles = list(front_triangles(points, skull.faces))
+    for side in (-1, 1):
+        mesh.add(forms['basaltEar'], colors, (side * width * .438, height * .451, -depth * .038),
+                 (side * .075, height * .299, .089), blend=True)
+    mesh.add(relief(forms['graveNose'], triangles, height * .439, (.059, .095, .039)), colors, blend=True)
+    mesh.add(relief(portrait_lips(0), triangles, height * .202, (width * .260, height * .138, .010), .00016),
+             [tint(skin, tone) for tone in (.91, .89, .98, 1, .48, 1.20, .95)], blend=True)
+    material = pixel_material()
+    obj = mesh.attach(head, material)
+    obj.name = 'Form · ' + label
+    for face in obj.data.polygons:
+        face.use_smooth = True
+    fit = (width * .221, height * .553, width * .179, height * .100, .20, '747e76', ALMOND)
+    eyelids = build_explorer_eyes('taro', head, skin, lambda x, y: front_depth(triangles, x, y), material,
+                                  fit=fit, profile='grave')
+    if 'Lidschluss' in label:
+        eyelids.data.shape_keys.key_blocks['Geschlossen'].value = 1
 
 
 def mount_hornfolk(head, kind, label, forms):
@@ -154,7 +182,7 @@ def mount_beast(head, kind, label, forms):
            width * (.174 if lynx else .194), height * (.085 if lynx else .108),
            .20 if lynx else .14, 'b2894d' if lynx else '875835', ALMOND)
     build_explorer_eyes('taro', head, skin, lambda x, y: front_depth(triangles, x, y), material, fit=fit,
-                        beast='lynx' if lynx else 'fennec')
+                        profile='lynx' if lynx else 'fennec')
 
 
 def mount_coastal(head, kind, label, forms):
@@ -291,6 +319,8 @@ def mount(kind, label, x, yaw, forms):
         return mount_spore_stone(head, kind, label, forms)
     if kind in ('star', 'thorn'):
         return mount_hornfolk(head, kind, label, forms)
+    if kind == 'grave':
+        return mount_grave(head, label, forms)
     if kind in ('reef', 'scale'):
         return mount_coastal(head, kind, label, forms)
     if kind in ('basalt', 'funkling'):
@@ -404,7 +434,9 @@ def main():
              'hornfolkSkull': hornfolk_skull(), 'starHornUpper': keratin_horn('upper'),
              'starHornLower': keratin_horn('lower'), 'thornHorn': keratin_horn('ram'),
              'starChinSpur': chin_spur(), 'thornEar': goat_ear(),
-             'hornWavePart': horned_wave(), 'hornWaveFull': horned_wave(full=True)}
+             'hornWavePart': horned_wave(), 'hornWaveFull': horned_wave(full=True),
+             'graveHead': grave_head(), 'graveNose': grave_nose(), 'graveNeck': grave_neck(),
+             'graveHair': grave_hair()}
     ear = palette('Ohrmuschel', ['9d725f', 'b88973', 'c79780', '9c7063', '754c45'])
     horn = palette('Horn', ['705b49', 'b19776', 'bda385', 'd7bf98'])
     muzzle = palette('Schnauze', ['928272', '978778', '887868', '6f6155', '44352f', '584b41'])
@@ -421,6 +453,7 @@ def main():
     fringe = palette('Scheitel', ['473125', '69442d', '815635', '553923'])
     mushroom = palette('Schirmhaut, Rand und Lamellen', ['8b503b', 'ab6a57', 'c0876e', 'ddae84'])
     rock = palette('Basalt und Verwitterung', ['524f48', '6e6862', '8e8274', '967253', '625b54'])
+    ash = palette('Grabwache', ['897d70', 'aea08d', 'b2a690', 'b39d87', '958675'])
     materials = {'elfEar': ear, 'elfBroad': ear, 'elfSlender': ear, 'elfNose': ear,
                  'oxEar': ear, 'oxBroadEar': ear, 'oxHorn': horn, 'oxBroadHorn': horn,
                  'oxLong': muzzle, 'oxBroad': muzzle,
@@ -437,7 +470,8 @@ def main():
                  'sporeSkull': ear, 'sporeEar': ear, 'sporeFan': mushroom, 'sporeKnot': mushroom,
                  'stoneSkull': rock, 'stonePlates': rock, 'stoneNape': rock,
                  'hornfolkSkull': ear, 'starHornUpper': horn, 'starHornLower': horn, 'thornHorn': horn,
-                 'starChinSpur': ear, 'thornEar': ear, 'hornWavePart': hair, 'hornWaveFull': hair}
+                 'starChinSpur': ear, 'thornEar': ear, 'hornWavePart': hair, 'hornWaveFull': hair,
+                 'graveHead': ash, 'graveNose': ash, 'graveNeck': ash, 'graveHair': hair}
     parts = {name: shape.object(name, materials[name]) for name, shape in forms.items()}
     project = Path.cwd()
     export_runtime(parts, project / 'src/render/characters/folk-mesh-data.ts', script='folk.py', symbol='folkMeshes',
@@ -453,7 +487,10 @@ def main():
         obj.hide_set(True)
     narrow_elf = [('elf-narrow', 'Schmal · Dreiviertel', -1.015, 45), ('elf-narrow', 'Schmal · Profil', -.369, 90)]
     buffalo = [('buffalo', 'Büffeltyp · 45°', .355, 42), ('buffalo', 'Büffeltyp · Profil', 1.00, 86)]
-    if '--horn-study' in sys.argv:
+    if '--grave-study' in sys.argv:
+        views = [('grave', 'Grabwache · Frontal', -1.015, 0), ('grave', 'Grabwache · Dreiviertel', -.369, 45),
+                 ('grave', 'Grabwache · Profil', .355, 90), ('grave', 'Grabwache · Lidschluss', 1.00, 0)]
+    elif '--horn-study' in sys.argv:
         views = [('star', 'Sterngeweihter · Dreiviertel', -1.015, 45), ('star', 'Sterngeweihter · Profil', -.369, 90),
                  ('thorn', 'Dorngänger · Dreiviertel', .355, 41), ('thorn', 'Dorngänger · Profil', 1.00, 90)]
     elif '--spore-stone-study' in sys.argv:

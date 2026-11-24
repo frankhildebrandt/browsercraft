@@ -16,6 +16,18 @@ function appearanceFor(folk: number, head: number, presentation: number) {
   return appearance
 }
 
+test.each([[1, 0], [2, 1]])('Grabwache head %i has a recessed orbit and a cheekbone above the hollow', (form, presentation) => {
+  const look = appearanceFor(6, form, presentation)
+  const head = characterHead(look)
+  const { width, height, depth, surface } = head
+  const at = (x: number, y: number) => surface.frontAt(x * width, y * height)
+  expect(at(.234, .663) - at(.221, .555)).toBeGreaterThan(depth * .105)
+  expect(at(.327, .482) - at(.342, .307)).toBeGreaterThan(depth * .072)
+  expect(at(.132, .048) - at(0, .137)).toBeGreaterThan(depth * .005)
+  expect(decodeAppearance(encodeAppearance(look))).toEqual(look)
+  head.eyeMesh?.geometry.dispose()
+})
+
 test('Sterngeweihte retain separated swept tips and short chin spurs across existing profiles', () => {
   for (const [form, presentation] of [[3, 0], [2, 1]]) {
     const look = appearanceFor(7, form, presentation)

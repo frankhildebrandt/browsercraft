@@ -25,6 +25,7 @@ import { fitWaist, isTailoredWaist } from './tailored-waist'
 import { fitCalf, fitClovenHoof, fitLegCloth, fitLegProtection, isTailoredLeg } from './tailored-leg'
 import { attachLongSleeve, wearsLongSleeves } from './tailored-sleeve'
 import { wearBaseCloth } from './wardrobe-cloth'
+import { graveSkin } from './grave-profile'
 import { stoneColors } from './spore-stone-profile'
 
 type BodyColors = ReturnType<typeof baseClothingColors> & { skin: number }
@@ -65,6 +66,9 @@ function bodyParts(body: Group, upperBody: Group, { gear }: Appearance, build: C
   if (beast) {
     torso.sculpt(beast.lynx ? folkMeshes.lynxNeck : folkMeshes.beastNeck, [0, 1.392, 0], [neck * (beast.lynx ? 1.06 : 1), .205, chestDepth * .75],
       beastFur(skin, beast), 'matte', true, true)
+  } else if (anatomy === 'bone') {
+    torso.sculpt(folkMeshes.graveNeck, [0, 1.380, 0], [neck, .212, chestDepth * .69],
+      graveSkin(skin), 'matte', true, true)
   } else {
     torso.sculpt(fittedNeck ? portraitMeshes.humanNeck : portraitMeshes.neck, [0, fittedNeck ? 1.378 : 1.356, 0],
       [neck * (anatomy === 'stone' ? 1.08 : 1), fittedNeck ? .197 : .153, chestDepth * .66],

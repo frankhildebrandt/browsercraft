@@ -10,6 +10,7 @@ import { elfFace, faceProfile, humanFace } from './face-profile'
 import { folkDetails } from './folk-shapes'
 import type { HeadShape } from './folk-shapes'
 import { folkMeshes } from './folk-mesh-data'
+import { fitGraveHair, graveMarkings, graveSkin, graveSkull } from './grave-profile'
 import { fitHornfolkHair, fitThornGoatee } from './hornfolk-profile'
 import { fittedOxHead, oxProfile } from './ox-profile'
 import { PixelMesh, shade } from './pixel-mesh'
@@ -72,30 +73,32 @@ function facialHair(head: HeadShape, style: number, color: number) {
 function face(head: HeadShape, f: Features) {
   const { mesh, anatomy, height: h, skin, paint, human, elf, tusked, compact, coastal } = head
   head.eyeMesh = eyeExpression(head, f)
-  if (!head.muzzle && anatomy !== 'bone') {
+  if (!head.muzzle) {
     const nose = [[.058, .090, .031], [.056, .112, .040], [.088, .094, .036], [.063, .082, .041], [.065, .126, .053]][f.nose]
     const bridge = faceProfile(f.presentation).bridge
     const profile = elf ?? human
     const folkNose = tusked ?? compact ?? coastal
-    const y = h * (folkNose
+    const grave = anatomy === 'bone'
+    const y = h * (grave ? .445 - (nose[1] - .09) * .77 + (human?.noseLift ?? 0) * .33 : folkNose
       ? folkNose.noseY - (nose[1] - .09) * .75
       : .437 - (nose[1] - .09) * (elf ? .75 : 1.8) + (profile?.noseLift ?? 0))
     const stone = anatomy === 'stone'
-    const size = [nose[0] * bridge * (folkNose?.nose[0] ?? 1) * (stone ? 1.19 : 1),
+    const size = [nose[0] * bridge * (folkNose?.nose[0] ?? 1) * (stone ? 1.19 : grave ? .94 : 1),
       nose[1] * (profile?.noseLength ?? folkNose?.nose[1] ?? 1),
       nose[2] * bridge * (profile?.noseProjection ?? folkNose?.nose[2] ?? 1) * (stone ? 1.07 : 1)] as const
-    const template = elf ? folkMeshes.elfNose
+    const template = grave ? folkMeshes.graveNose : elf ? folkMeshes.elfNose
       : anatomy === 'troll' ? folkMeshes.moorNose : human || folkNose ? portraitMeshes.humanNose : portraitMeshes.nose
     const relief = fitFacialRelief(template, size, y, head.surface.frontAt)
-    mesh.sculpt(relief, [0, 0, 0], [1, 1, 1], stone ? stoneColors(skin) : portraitSkin(skin),
-      'matte', true, !!(elf || folkNose || stone))
+    mesh.sculpt(relief, [0, 0, 0], [1, 1, 1], grave ? graveSkin(skin) : stone ? stoneColors(skin) : portraitSkin(skin),
+      'matte', true, !!(elf || folkNose || stone || grave))
   }
   facePaint(head, f.markings, f.markings === 1 ? shade(skin, .53) : paint)
 }
 
 function facePaint(head: HeadShape, index: number, paint: number | ReturnType<typeof shade>) {
   const { width: w, height: h, anatomy } = head
-  const lift = anatomy === 'bone' ? .008 : .004
+  if (anatomy === 'bone' && graveMarkings(head, index, paint)) return
+  const lift = anatomy === 'bone' ? .001 : .004
   const mark = (x: number, y: number, width: number, height: number) => faceDecal(head, x * w, y * h, width * w, height * h, paint, lift)
   if (index === 2) {
     for (let i = 0; i < 4; i++) mark(-.31 + i * .029, .459 + i * .082, .041, .089)
@@ -127,6 +130,7 @@ export function characterHead(appearance: Appearance): HeadShape {
   const [w, h, d, jaw, crown] = skulls[f.head]
   const profile = faceProfile(f.presentation)
   const anatomy = folk[f.folk].anatomy
+  const grave = anatomy === 'bone'
   const hornfolk = anatomy === 'star' || anatomy === 'satyr'
   const tusked = tuskProfile(anatomy)
   const compact = compactProfile(anatomy)
@@ -134,11 +138,12 @@ export function characterHead(appearance: Appearance): HeadShape {
   const beast = beastProfile(anatomy)
   const width = w * profile.width, height = h * profile.height * (compact?.height ?? tusked?.headHeight ?? 1)
   const depth = d * profile.depth
-  const human = anatomy === 'human' || anatomy === 'spore' || anatomy === 'stone' || hornfolk ? humanFace(f.head) : undefined
+  const human = anatomy === 'human' || anatomy === 'spore' || anatomy === 'stone' || hornfolk || grave ? humanFace(f.head) : undefined
   const elf = anatomy === 'elf' ? elfFace(f.head) : undefined
   const ox = anatomy === 'ox' ? oxProfile(f.head) : undefined
   const jawRatio = jaw * profile.jaw * (anatomy === 'dwarf' ? 1.07 : 1)
-  const fittedJaw = anatomy === 'stone' ? MathUtils.lerp(jawRatio, 1.035, .57)
+  const fittedJaw = grave ? MathUtils.lerp(jawRatio, .902, .39)
+    : anatomy === 'stone' ? MathUtils.lerp(jawRatio, 1.035, .57)
     : anatomy === 'spore' ? MathUtils.lerp(jawRatio, .92, .40)
     : beast ? MathUtils.lerp(jawRatio, 1, .49)
     : coastal || anatomy === 'gnome' ? MathUtils.lerp(jawRatio, 1, .22) : jawRatio
@@ -153,7 +158,7 @@ export function characterHead(appearance: Appearance): HeadShape {
   const oxHead = ox && fittedOxHead([width, height, depth], ox, f.nose, traits)
   const { template, surface } = oxHead ?? fittedSkull([width, height, depth],
     { chin: profile.chin, jaw: fittedJaw, cheek: profile.cheeks, crown: crownRatio },
-    hornfolk ? folkMeshes.hornfolkSkull
+    grave ? graveSkull(traits) : hornfolk ? folkMeshes.hornfolkSkull
       : anatomy === 'spore' ? folkMeshes.sporeSkull : anatomy === 'stone' ? stoneSkull(traits, fitted, f.hair)
       : elf ? folkMeshes[elf.mesh] : human ? portraitMeshes[human.mesh]
       : tusked ? folkMeshes[tusked.skull] : compact ? folkMeshes[compact.skull]
@@ -173,11 +178,12 @@ export function characterHead(appearance: Appearance): HeadShape {
   }
   const noseSkin = shade(skin, .49).lerp(shade(0x51443e, .79), .21)
   const colors = ox ? [skin, shade(skin, 1.055), shade(skin, .87), noseSkin, shade(skin, .22), shade(noseSkin, .64)]
-    : beast ? beastFur(skin, beast) : anatomy === 'stone' ? stoneColors(skin) : portraitSkin(skin)
-  mesh.sculpt(template, [0, 0, 0], [1, 1, 1], colors, 'matte', true, !!(ox || beast || anatomy === 'stone' || anatomy === 'spore'))
+    : beast ? beastFur(skin, beast) : grave ? graveSkin(skin) : anatomy === 'stone' ? stoneColors(skin) : portraitSkin(skin)
+  mesh.sculpt(template, [0, 0, 0], [1, 1, 1], colors, 'matte', true, !!(ox || beast || grave || anatomy === 'stone' || anatomy === 'spore'))
   if (isSculptedHair(f.hair)) head.hairMesh = fitSculptedHair(head, cut, crownRatio, profile.cheeks)
   else if (anatomy !== 'spore' && !fitted) {
     if (hornfolk && (f.hair === 2 || f.hair === 5)) fitHornfolkHair(head, crownRatio)
+    else if (grave && f.hair === 1) fitGraveHair(head, profile.cheeks, crownRatio)
     else hairShape(head, f.hair, crownRatio)
   }
   folkDetails(head, f.nose)

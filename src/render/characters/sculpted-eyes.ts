@@ -16,7 +16,8 @@ export interface EyeSocket {
 /** Fit the globe and two lid poses to the face facets. */
 export function sculptEyes(head: HeadShape, sockets: readonly EyeSocket[], colors: readonly PixelColor[],
   relief: number, round: boolean) {
-  const prefix = head.beast ? head.beast.lynx ? 'lynx' : 'fennec' : round ? 'round' : undefined
+  const prefix = head.beast ? head.beast.lynx ? 'lynx' : 'fennec'
+    : round ? 'round' : head.anatomy === 'bone' ? 'grave' : undefined
   const globe = prefix ? eyeMeshes[`${prefix}Globe`] : eyeMeshes.globe
   const lidsOpen = prefix ? eyeMeshes[`${prefix}LidsOpen`] : eyeMeshes.lidsOpen
   const lidsHalf = prefix ? eyeMeshes[`${prefix}LidsHalf`] : eyeMeshes.lidsHalf
