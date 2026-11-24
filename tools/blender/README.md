@@ -22,7 +22,7 @@ In der macOS-Agent-Sandbox schlug der Start von Metal fehl. Der Exporttest lief 
 
 Mit `npm run blender -- tools/blender/tools.py` erzeugst du die sechs Werkzeugmodelle und Symbole unter `public/tools/` erneut. Blender speichert die editierbaren Szenen zusätzlich unter `.blender/tools/`. Das Spiel lädt die GLB-Dateien bei Auswahl und verwendet die PNG-Dateien für Katalog, Rezepte und Werkzeugleiste.
 
-`npm run blender -- tools/blender/characters.py` erzeugt Runa, Taro und Mira mit Pixelmustern als Meshfarben, acht benannten GLB-Animationsclips und je einem 112 × 112 Pixel großen PNG-Porträt unter `public/characters/`. Die editierbaren Szenen liegen unter `.blender/characters/`.
+`npm run blender -- tools/blender/characters.py` erzeugt Runa, Taro und Mira als GLB mit acht benannten Animationsclips und je einem 224 × 224 Pixel großen PNG-Porträt unter `public/characters/`. Die editierbaren Szenen liegen unter `.blender/characters/`. Die Quellen für Kopf, Kleidung und Bewegungsabläufe stehen in [explorer_heads.py](explorer_heads.py), [explorer_clothes.py](explorer_clothes.py) und [explorer_motion.py](explorer_motion.py).
 
 `npm run blender -- tools/blender/wardrobe.py` modelliert Tunika, Hose und Schuppensegel für die konfigurierbaren Figuren. Blender speichert Szene und Render unter `.blender/wardrobe/` und exportiert triangulierte Flächen nach [wardrobe-mesh-data.ts](../../src/render/characters/wardrobe-mesh-data.ts). Der Renderer passt diese Flächen an die Gelenke, Körpermaße und gewählten Farben an. Änderungen an den Formen erfolgen in [wardrobe_meshes.py](wardrobe_meshes.py).
 

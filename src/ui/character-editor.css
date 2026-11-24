@@ -23,7 +23,7 @@
 }
 .character-stage canvas { display: block; width: 100%; max-width: 216px; height: auto; image-rendering: pixelated; cursor: grab; touch-action: none; }
 .character-stage canvas:active { cursor: grabbing; }
-.character-stage img { display: block; width: 87%; max-width: 220px; aspect-ratio: 1; image-rendering: pixelated; object-fit: contain; }
+.character-stage img { display: block; width: 87%; max-width: 220px; aspect-ratio: 1; object-fit: contain; }
 #character-preview-error { position: absolute; padding: .8rem; text-align: center; }
 .character-camera, .character-tabs, .character-slots { display: flex; flex-wrap: wrap; gap: .38rem; }
 .character-camera button { padding-inline: .47rem; flex: 1; min-height: 39px; font-size: .82rem; }
