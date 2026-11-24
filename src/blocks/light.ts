@@ -12,7 +12,7 @@ export interface LightEmission {
   readonly height: number
   readonly flicker?: boolean
   readonly windGain?: number
-  readonly particles?: { readonly color: Vec3 }
+  readonly particles?: { readonly color: Vec3; readonly motion?: 'mist' }
   readonly surfaceOffset?: number
   readonly flameOffset?: number
   readonly tintSurface?: boolean

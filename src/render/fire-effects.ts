@@ -49,6 +49,7 @@ export class FireEffects {
         float smoke = float(variant == 1.0);
         float ember = float(variant == 2.0);
         float drift = float(variant == 3.0);
+        float mist = float(variant == 4.0);
         life = fract(clock * mix(0.92 + seed * 0.46, 0.36, smoke) + seed);
         float torch = float(shape.w > 1.5);
         float scale = mix(1.0, 0.37, torch);
@@ -63,12 +64,18 @@ export class FireEffects {
           sway = vec2(cos(angle), sin(angle)) * (0.18 + life * 0.85);
           lift = 0.17 + life * 1.65;
         }
+        if (mist > 0.0) {
+          life = fract(clock * (0.25 + seed * 0.1) + seed);
+          sway = vec2(cos(shape.y), sin(shape.y)) * (0.08 + life * (0.5 + seed * 0.44));
+          lift = 0.12 + life * (1.45 + seed * 0.32);
+        }
         vec4 world = modelMatrix * vec4(position + vec3(sway.x, lift, sway.y) * scale, 1.0);
         vec4 view = viewMatrix * world;
         float size = (0.54 + seed * 0.21) * (1.0 - 0.64 * life);
         size = mix(size, 0.48 + 0.98 * life, smoke);
         size = mix(size, 0.055, ember);
         size = mix(size, 0.045 + seed * 0.045, drift);
+        size = mix(size, 0.35 + life * 0.94, mist);
         fogTransmission = 1.0 - aerialFogOpacity(cameraPosition, world.xyz - cameraPosition);
         gl_Position = projectionMatrix * view;
         gl_PointSize = clamp(pixelScale * size * scale / max(0.12, -view.z), 1.0, 130.0);
@@ -98,6 +105,9 @@ export class FireEffects {
         } else if (variant == 3.0) {
           color = tint;
           alpha = glow * smoothstep(0.0, 0.14, life) * decay;
+        } else if (variant == 4.0) {
+          color = tint;
+          alpha = edge * smoothstep(0.0, 0.25, life) * decay * (0.29 + seed * 0.12);
         }
         gl_FragColor = vec4(color, alpha * fogTransmission);
         #include <tonemapping_fragment>
@@ -156,8 +166,9 @@ export class FireEffects {
       const torch = sourceKind === 'torch'
       const campfire = sourceKind === 'campfire'
       const drift = light.particles
+      const driftKind = drift?.motion === 'mist' ? 4 : 3
       for (let particle = (drift ? 8 : torch ? 7 : PARTICLES_PER_FIRE) - 1; particle >= 0; particle--) {
-        const kind = drift ? 3 : torch ? (particle >= 5 ? 2 : 0) : particle >= 14 ? 1 : particle >= 11 ? 2 : 0
+        const kind = drift ? driftKind : torch ? (particle >= 5 ? 2 : 0) : particle >= 14 ? 1 : particle >= 11 ? 2 : 0
         const seed = hashAt(x, y * 31 + particle, z, 921)
         const angle = hashAt(x, y * 31 + particle, z, 631) * Math.PI * 2
         const height = drift ? light.height : torch ? .71 : campfire ? .20 : .74

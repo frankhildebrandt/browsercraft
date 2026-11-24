@@ -45,6 +45,7 @@ npm run scene -- perlenhof --set muschel=offen
 npm run scene -- wegbauernhof --set seed=3
 npm run scene -- glaswerk --set ablass=offen
 npm run scene -- bogenmarkt
+npm run scene -- terrassenherberge --set quellstein=an
 npm run scene -- lod-kante --set lod=low
 npm run scene -- lod-meer
 npm run scene -- inselstart
@@ -125,6 +126,8 @@ In der **Hafermark** führt ein Wanderweg zum Wegbauernhof. In der Kornmühle ka
 Im **Glaswerk der Basaltwüste** findest du je nach Seed drei bis fünf Werkstätten. In der Schmelzhalle öffnet der Glutablass den Kanal zum Auffangbecken. Von den Seitengängen siehst du die Lava durch klares oder kupferfarbenes Basaltsichtglas. Rohstofflager und Kühlkammer enthalten Material zum Bauen. Das Beispiel nutzt **Oval**, **1.024 × 1.024 Blöcke** und `basaltwueste:Glaswerk 0~reich`. [Glaswerk-Prüfszene](scenes/glaswerk.ts)
 
 Der **Bogenmarkt der Kupfergärten** hat vier bis acht Ladenkammern und zwei Höfe. Die Mosaikgasse führt unter einer kupfergedeckten Kuppel hindurch. An der Handelswaage tauschst du Kupfer gegen Stoff, Sichtglas oder Laternen. Die Stoff- und Glashändler haben gefüllte Truhen. Das Beispiel nutzt **Oval**, **1.024 × 1.024 Blöcke** und `kupferarkaden:Expedition 0~reich`. [Bogenmarkt-Prüfszene](scenes/bogenmarkt.ts)
+
+In der **Terrassenherberge** führen Treppen durch zwei bis vier gestaffelte Höfe. Teehalle und verglaster Pflanzengarten enthalten gefüllte Truhen. Am oberen Becken lässt sich der Quellstein ein- und ausschalten. Er lässt dort Dampf aufsteigen. Das Beispiel nutzt **Oval**, **1.024 × 1.024 Blöcke** und `nebelterrassen:Expedition 0~reich`. [Terrassenherberge-Prüfszene](scenes/terrassenherberge.ts)
 
 In den **Sonnengeoden** stehen zwei bis vier Kristallkammern mit farbigen Fenstern entlang der Sonnenlinsengalerie. Aktivierst du das Sonnenlichtschloss über dem hinteren Durchgang, öffnet sich die Schatzkammer. Darin liegen Sonnenprismen, Leuchtkristalle und ein weiteres Schloss. Das Beispiel nutzt **Oval**, **1.024 × 1.024 Blöcke** und `sonnengeoden:Expedition 0~reich`. [Sonnenlinsengalerie-Prüfszene](scenes/sonnenlinsengalerie.ts)
 
