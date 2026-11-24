@@ -1,7 +1,7 @@
 import {
-  ACESFilmicToneMapping, BufferAttribute, BufferGeometry, CanvasTexture, Color, Fog,
-  Group, InstancedMesh, LinearFilter, LinearMipmapLinearFilter, Mesh, MeshLambertMaterial, MeshStandardMaterial,
-  PerspectiveCamera, Scene, SRGBColorSpace, Vector3, WebGLRenderer,
+  ACESFilmicToneMapping, AgXToneMapping, BufferAttribute, BufferGeometry, Color, Fog,
+  Group, InstancedMesh, Mesh, MeshLambertMaterial, MeshStandardMaterial,
+  NeutralToneMapping, PerspectiveCamera, Scene, Vector3, WebGLRenderer,
 } from 'three'
 import { SIZE, WIDTH, columnKey } from '../world/grid'
 import type { BlockReader, Vec3 } from '../world/grid'
@@ -12,6 +12,8 @@ import type { VoyageView } from '../game/voyage'
 import type { IslandMoment } from '../game/island-clock'
 import { AlpineRockPalette } from './alpine-rock-palette'
 import { BiomeLook } from './biome-look'
+import { BlockSurfaceDetail } from './block-surface-detail'
+import { BlockTextureAtlas } from './block-texture-atlas'
 import { Boat } from './boat'
 import { CampfireModels } from './campfire'
 import { DistantLights } from './distant-lights'
@@ -23,8 +25,11 @@ import { FireEffects } from './fire-effects'
 import { GrassRenderer } from './grass'
 import { applyGroundRain } from './ground-rain'
 import { GroundSnow } from './ground-snow'
+import { activeShader, detailResolution, graphicsProfiles, readGraphics, useAntialiasing } from './graphics-quality'
+import type { GraphicsSettings } from './graphics-quality'
 import { GroundMist, groundMistStrength } from './ground-mist'
 import { HeldItem } from './held-item'
+import { ImageAntialiasing } from './image-antialiasing'
 import { animateLava } from './lava'
 import { OceanRenderer } from './ocean'
 import { Particles } from './particles'
@@ -33,9 +38,10 @@ import type { AvatarFrame } from './avatars'
 import type { Avatar, Peer } from '../multiplayer/protocol'
 import { OVERLAY_LAYER, WATER_LAYER, WATER_PLANE, WaterReflection } from './reflection'
 import { SkyLighting } from './sun'
-import { atlasMipmaps, makeAtlas, makeIcons } from './textures'
+import { makeAtlas, makeIcons } from './textures'
 import { makeWater } from './water'
-import { SEA_WAVE_HEIGHT, seaState } from './sea-state'
+import { weatherProfiles } from './weather-quality'
+import { SEA_WAVE_HEIGHT, SeaMotion } from './sea-state'
 import { Precipitation } from './precipitation'
 import { clearWeather } from '../world/weather'
 import { DAY_LENGTH, skyPresets } from '../world/night-sky'
@@ -56,19 +62,8 @@ import { caveDaylight } from '../world/cave-daylight'
 import { fadeVoyageLand } from './voyage-fade'
 import { RenderStartup } from './render-startup'
 
-export type Quality = 'normal' | 'reduced'
 const MAX_SHADOW_RADIUS = 135
-
-function texture(image: HTMLCanvasElement, color = true) {
-  const map = new CanvasTexture(image)
-  if (color) map.colorSpace = SRGBColorSpace
-  map.magFilter = LinearFilter
-  map.minFilter = LinearMipmapLinearFilter
-  map.mipmaps = atlasMipmaps(image)
-  map.anisotropy = 4
-  map.generateMipmaps = false
-  return map
-}
+const toneMapping = { filmic: ACESFilmicToneMapping, natural: AgXToneMapping, neutral: NeutralToneMapping }
 
 function geometry(surface: SurfaceMesh) {
   const result = new BufferGeometry()
@@ -104,17 +99,18 @@ export class Renderer {
   private readonly lighting = new SkyLighting()
   private readonly atmosphere = makeAtmosphere()
   private readonly underwater = new UnderwaterView()
-  private readonly terrainFog = new TerrainFog(this.atmosphere, this.underwater)
-  private readonly sky = makeSky(this.atmosphere, this.underwater)
   private readonly precipitation = new Precipitation()
   private readonly snow = new GroundSnow(this.precipitation.ground)
   private readonly groundMist = new GroundMist(this.precipitation.ground, this.atmosphere.mistColor)
+  private readonly terrainFog = new TerrainFog(this.atmosphere, this.underwater, this.groundMist)
+  private readonly sky = makeSky(this.atmosphere, this.underwater, this.groundMist)
   private readonly terrainLighting = new TerrainLighting()
   private readonly water = makeWater(this.atmosphere, this.underwater, this.groundMist, this.terrainLighting, this.detail, this.terrainFog.uniforms)
   private readonly glass = glassMaterial()
-  private readonly grass = new GrassRenderer(this.groundMist, this.snow, this.terrainFog)
+  private readonly grass = new GrassRenderer(this.snow, this.terrainFog, this.precipitation.fireflies)
   private readonly groundWetness = { value: 0 }
   private readonly heldItem = new HeldItem()
+  private readonly imageAntialiasing = new ImageAntialiasing()
   private readonly avatars = new Avatars()
   private readonly projected = new Vector3()
   private readonly campfires = new CampfireModels()
@@ -123,13 +119,15 @@ export class Renderer {
   private readonly reflection = new WaterReflection()
   private readonly ocean: OceanRenderer
   private readonly boat = new Boat()
+  private readonly seaMotion = new SeaMotion()
   private readonly voyageVisibility = { value: 1 }
   private voyage?: VoyageView & { avatar: Avatar }
   private readonly detailedLand: MeshStandardMaterial
   private readonly simpleLand: MeshLambertMaterial
   private readonly previewLand: MeshLambertMaterial
   private readonly startup?: RenderStartup
-  private readonly albedo: CanvasTexture
+  private readonly blockTextures: BlockTextureAtlas
+  private readonly blockSurfaceDetail: BlockSurfaceDetail
   private readonly previewSample: Mesh
   private readonly simpleSample: Mesh
   private readonly detailedSample: Mesh
@@ -150,7 +148,7 @@ export class Renderer {
   private readonly eveningPeach = new Color(0xf4a061)
   private readonly eveningGold = new Color(0xffc072)
   private readonly eveningAmber = new Color(0xae5b4b)
-  private quality: Quality = 'normal'
+  private graphics = readGraphics({})
   private detailRadius = 64
   private fogNear = 43
   private fogFar = 74
@@ -160,7 +158,7 @@ export class Renderer {
   private renderedShadows = false
   private renderedReflection = false
   private overviewWork?: ReturnType<DistantTerrain['prepareFrame']>
-  private readonly renderTimes = { startup: 0, overview: 0, scene: 0, lod: 0, seams: 0, lights: 0, effects: 0, reflection: 0, draw: 0 }
+  private readonly renderTimes = { startup: 0, overview: 0, scene: 0, lod: 0, seams: 0, lights: 0, effects: 0, reflection: 0, draw: 0, antialiasing: 0 }
   readonly particles = new Particles()
   readonly icon: (id: number) => string
 
@@ -174,14 +172,16 @@ export class Renderer {
       canvas.addEventListener('webglcontextrestored', () => this.startup?.reset())
     }
     const atlas = makeAtlas()
-    const map = this.albedo = texture(atlas.image)
+    this.blockSurfaceDetail = new BlockSurfaceDetail(staggerStartup)
+    this.blockTextures = new BlockTextureAtlas(atlas)
+    const map = this.blockTextures.color
     this.alpineRock = new AlpineRockPalette(atlas.palette)
     this.distantTerrain = new DistantTerrain(this.alpineRock, map, this.voyageVisibility, this.detail, this.snow, this.terrainFog, buildOverview)
     this.icon = makeIcons(atlas.image)
     this.ocean = new OceanRenderer(this.water, atlas.image)
     for (const surface of this.ocean.water) this.reflection.add(surface)
     const base = {
-      map, emissiveMap: texture(atlas.light), emissive: 0xffffff, emissiveIntensity: 1.1,
+      map, emissiveMap: this.blockTextures.light, emissive: 0xffffff, emissiveIntensity: 1.1,
       alphaTest: .5, vertexColors: true,
     }
     this.cracks = new BlockCracks(base.map, geometry, () => this.campfires.miningGeometry())
@@ -191,8 +191,10 @@ export class Renderer {
     applySkylight(this.previewLand)
     this.terrainFog.apply(this.previewLand)
     this.snow.apply(this.previewLand, 'voxel')
+    this.blockSurfaceDetail.apply(this.previewLand, false)
+    this.precipitation.fireflies.apply(this.previewLand, false)
     this.detailedLand = new MeshStandardMaterial({
-      ...base, roughness: 1, metalness: 0, normalMap: texture(atlas.normal, false), roughnessMap: texture(atlas.roughness, false),
+      ...base, roughness: 1, metalness: 0, normalMap: this.blockTextures.normal,
     })
     const warmGeometry = new BufferGeometry()
     this.previewSample = new Mesh(warmGeometry, this.previewLand)
@@ -205,16 +207,17 @@ export class Renderer {
       applyWaterLighting(land, this.underwater, this.atmosphere)
       applySkylight(land)
       this.terrainLighting.apply(land)
-      this.groundMist.apply(land)
-      this.terrainFog.apply(land, true)
+      this.terrainFog.apply(land, true, true)
       fadeVoyageLand(land, this.voyageVisibility)
       this.distantTerrain.ground.apply(land, true)
       this.snow.apply(land, 'voxel')
+      this.distantTerrain.ground.rayShadows.apply(land, 'voxel')
+      this.blockSurfaceDetail.apply(land, land === this.detailedLand)
+      this.precipitation.fireflies.apply(land)
     }
     applySkylight(this.glass)
     this.terrainLighting.apply(this.glass)
-    this.groundMist.apply(this.glass)
-    this.terrainFog.apply(this.glass, true)
+    this.terrainFog.apply(this.glass, true, true)
     fadeVoyageLand(this.glass, this.voyageVisibility)
     this.camera.rotation.order = 'YXZ'
     this.camera.layers.enable(WATER_LAYER)
@@ -235,35 +238,59 @@ export class Renderer {
       geometries: this.gl.info.memory.geometries, width: this.canvas.width, height: this.canvas.height,
       textures: this.gl.info.memory.textures, programs: this.gl.info.programs?.length ?? 0,
       shadows: this.renderedShadows, reflection: this.renderedReflection, overviewWork: this.overviewWork,
+      shader: activeShader(this.graphics), rayShadows: this.distantTerrain.ground.rayShadows.active,
+      imageLook: this.graphics.imageLook, antialiasing: this.imageAntialiasing.active, textureResolution: this.blockTextures.resolution,
+      detailTextureResolution: this.blockSurfaceDetail.resolution,
+      weatherQuality: this.graphics.weatherQuality, weatherParticles: this.precipitation.count,
       renderTimes: this.renderTimes, startupStage: this.startup?.stage, surveyMs: this.distantTerrain.surveyTime }
   }
 
-  resize(quality: Quality, distance: number) {
+  resize(graphics: GraphicsSettings, distance: number) {
     const width = Math.max(1, this.canvas.clientWidth)
     const height = Math.max(1, this.canvas.clientHeight)
-    const detailed = quality === 'normal'
-    const cap = detailed ? 1 : .62
-    this.gl.setPixelRatio(Math.min(devicePixelRatio, cap, 1920 / width, 1080 / height))
-    this.gl.setSize(width, height, false)
+    const { quality, shader, textureFilter } = graphics
+    const profile = graphicsProfiles[quality]
+    const scale = quality === 'ultra' ? profile.scale : Math.min(devicePixelRatio, profile.scale)
+    const ratio = Math.min(scale, profile.width / width, profile.height / height)
+    if (ratio !== this.gl.getPixelRatio()) this.gl.setPixelRatio(ratio)
+    if (this.canvas.width !== Math.floor(width * ratio) || this.canvas.height !== Math.floor(height * ratio)) {
+      this.gl.setSize(width, height, false)
+    }
     this.detailRadius = distance * SIZE
     this.fogNear = Math.max(17, this.detailRadius - 21)
     this.fogFar = this.detailRadius + 10
     this.camera.aspect = width / height
     this.camera.updateProjectionMatrix()
-    const changed = this.quality !== quality
-    this.quality = quality
+    const changed = this.graphics.quality !== quality || this.graphics.shader !== shader
+    this.graphics = readGraphics(graphics)
+    this.gl.toneMapping = toneMapping[this.graphics.imageLook]
+    this.imageAntialiasing.resize(useAntialiasing(this.graphics), this.canvas.width, this.canvas.height)
+    if (this.blockTextures.select(this.graphics.textureQuality, this.gl.capabilities.maxTextureSize)) this.startup?.reset()
+    const anisotropy = Math.min(textureFilter, this.gl.capabilities.getMaxAnisotropy()) || 1
+    this.blockSurfaceDetail.select(detailResolution(this.graphics.textureQuality, this.gl.capabilities.maxTextureSize), anisotropy)
+    const { color, normal } = this.blockTextures
+    for (const texture of [color, normal]) {
+      if (texture.anisotropy === anisotropy) continue
+      texture.anisotropy = anisotropy
+      texture.needsUpdate = true
+    }
     this.configurePasses()
     if (changed) for (const mesh of this.landMeshes) this.styleLand(mesh)
   }
 
   private configurePasses() {
-    const detailed = this.quality === 'normal' && this.previewRadius === undefined
-    this.gl.shadowMap.enabled = detailed
+    const { shadowSize, reflectionWidth } = graphicsProfiles[this.graphics.quality]
+    const playingWorld = this.previewRadius === undefined
+    const shade = shadowSize > 0 && playingWorld
+    this.gl.shadowMap.enabled = shade
     this.gl.shadowMap.autoUpdate = false
-    this.lighting.configure(detailed, Math.max(32, Math.min(MAX_SHADOW_RADIUS, this.detailRadius / SIZE * 13.5)))
-    this.reflection.resize(detailed, this.canvas.width, this.canvas.height)
-    this.sky.material.uniforms.detailed.value = this.quality === 'normal'
+    this.lighting.configure(shade, Math.max(32, Math.min(MAX_SHADOW_RADIUS, this.detailRadius / SIZE * 13.5)), shadowSize || undefined)
+    this.reflection.resize(shade, this.canvas.width, this.canvas.height, reflectionWidth)
+    this.sky.material.uniforms.detailed.value = this.detailedEffects
+    this.distantTerrain.ground.rayShadows.configure(playingWorld && this.graphics.rayTracing)
   }
+
+  private get detailedEffects() { return this.graphics.quality !== 'reduced' }
 
   setColumn(x: number, z: number, sections: readonly SectionMesh[]) {
     this.removeColumn(x, z, false)
@@ -381,8 +408,8 @@ export class Renderer {
     this.avatars.sync(peers)
   }
 
-  setLocalAvatar(frame?: AvatarFrame) {
-    this.avatars.setLocal(frame)
+  setLocalAvatar(frame?: AvatarFrame, firstPerson = false) {
+    this.avatars.setLocal(frame, firstPerson)
   }
 
   setIsland(world?: World, previewRadius?: number) {
@@ -423,30 +450,33 @@ export class Renderer {
     const costs = this.renderTimes
     costs.startup = 0
     const preview = this.previewRadius !== undefined
-    const mode = preview ? 'preview' : this.quality
+    const detailed = !preview && activeShader(this.graphics) === 'pbr'
+    const land = preview ? 'preview' : detailed ? 'pbr' : 'classic'
+    const rays = !preview && this.graphics.rayTracing ? '-rays' : ''
+    const mode = `${land}${rays}-${this.graphics.imageLook}${this.imageAntialiasing.active ? '-fxaa' : ''}`
     if (this.startup.ready(mode)) return true
     const started = performance.now()
-    const detailed = !preview && this.quality === 'normal'
     const ready = this.startup.advance(mode, [
-      { label: 'Farbtextur', texture: this.albedo },
+      { label: 'Farbtextur', texture: this.blockTextures.color },
       { label: 'Himmel', object: this.sky },
       { label: 'Wasser', object: this.ocean.water[0] },
-      ...(!preview ? [{ label: 'Leuchttextur', texture: this.simpleLand.emissiveMap! }] : []),
-      ...(detailed ? [{ label: 'Normaltextur', texture: this.detailedLand.normalMap! },
-        { label: 'Rauheitstextur', texture: this.detailedLand.roughnessMap! }] : []),
+      ...(!preview ? [{ label: 'Leuchttextur', texture: this.blockTextures.light }] : []),
+      ...(detailed ? [{ label: 'Relief- und Rauheitstextur', texture: this.blockTextures.normal }] : []),
       { label: 'Voxel-Material', object: preview ? this.previewSample : detailed ? this.detailedSample : this.simpleSample },
+      ...(this.imageAntialiasing.active ? [{ label: 'Kantenglättung', object: this.imageAntialiasing.quad }] : []),
     ])
     if (!ready) {
       this.overviewWork = undefined
       this.renderedShadows = this.renderedReflection = false
-      Object.assign(costs, { overview: 0, scene: 0, lod: 0, seams: 0, lights: 0, effects: 0, reflection: 0, draw: 0 })
+      Object.assign(costs, { overview: 0, scene: 0, lod: 0, seams: 0, lights: 0, effects: 0, reflection: 0, draw: 0, antialiasing: 0 })
       costs.startup = performance.now() - started
     }
     return ready
   }
 
   render(eye: Vec3, yaw: number, pitch: number, time: number, animation: number, submerged: boolean,
-    elapsed = 0, weather: WeatherFrame = clearWeather, world?: World, environment?: IslandMoment, lightFocus = eye) {
+    elapsed = 0, weather: WeatherFrame = clearWeather, world?: World, environment?: IslandMoment, lightFocus = eye,
+    drawEquipment?: () => void) {
     if (!this.prepareStartup()) return false
     const costs = this.renderTimes
     let mark = performance.now()
@@ -461,6 +491,9 @@ export class Renderer {
     const daylight = Math.min(1, Math.max(0, (this.direction.y + .16) * 2.35))
     const dusk = Math.max(0, 1 - Math.abs(this.direction.y) * 4.8) * .55
     const air = this.atmosphere
+    const weatherProfile = weatherProfiles[this.graphics.weatherQuality]
+    air.weatherDetail.value = weatherProfile.detail
+    air.weatherAnimation.value = animation
     const sky = weather.sky
     const eclipse = sky.effect === 'eclipse' ? sky.strength : 0
     air.solarVeil.value = eclipse
@@ -477,10 +510,12 @@ export class Renderer {
     const seaFrame = this.voyage?.seaFrame
     if (seaFrame) this.water.uniforms.seaFrameOffset.value.set(...seaFrame.offset)
     this.water.uniforms.seaFrameBlend.value = seaFrame?.blend ?? 0
-    const sea = seaState(weather, effectsTime)
+    const sea = this.seaMotion.sample(weather, animation, [eye[0], eye[2]], seaFrame)
     const water = this.water.uniforms
     water.seaDirection.value.set(...sea.direction)
     water.seaPhase.value.set(...sea.phase)
+    water.seaWindOffset.value.set(...sea.windOffset)
+    water.offshoreWindOffset.value.set(...(sea.offshoreWindOffset ?? sea.windOffset))
     water.seaSwell.value = sea.swell
     water.seaChop.value = sea.chop
     water.seaFoaminess.value = sea.foam
@@ -532,6 +567,7 @@ export class Renderer {
     air.embers.value = weather.embers
     this.groundWetness.value = world && !submerged ? weather.wetness : 0
     this.snow.cover.value = world && !submerged ? weather.snowCover : 0
+    this.snow.detail.value = weatherProfile.detail
     air.starLight.value = sky.stars
     air.skyEffect.value = skyPresets[sky.effect].code
     air.skyStrength.value = sky.strength
@@ -540,6 +576,7 @@ export class Renderer {
     air.skyVariant.value = sky.variant
     air.moonPhase.value = sky.moonPhase
     const directSun = Math.max(0, this.direction.y) * (1 - weather.cloud * .86) * (1 - eclipse * .87)
+    this.distantTerrain.ground.rayShadows.update(this.direction, submerged ? 0 : land * (1 - weather.cloud * .65))
     const x = Math.floor(eye[0]), y = eye[1], z = Math.floor(eye[2])
     const column = world?.skyColumn(x, z)
     const exposure = this.voyage || !world || !column ? 1 :
@@ -561,6 +598,7 @@ export class Renderer {
     const groundMist = world && !submerged
       ? Math.max(groundMistStrength(weather.fog) * .58, mist * .75) * this.look.groundMist() : 0
     this.terrainFog.update(this.fog.near, this.fog.far, exposure, submerged, groundMist * .50, windEast, windSouth)
+    this.terrainFog.weather(weatherProfile.detail, Math.max(weather.rain * .77, weather.snow * .83, weather.ash))
     const clip = this.voyage ? Math.max(range.clip, 1024) : range.clip
     if (clip !== this.camera.far) {
       this.camera.far = clip
@@ -608,7 +646,7 @@ export class Renderer {
     this.distantLights.animate(effectsTime, pixelScale, daylight, land)
     const lightX = Math.floor(lightFocus[0]), lightZ = Math.floor(lightFocus[2])
     const lightRoof = lightX === x && lightZ === z ? column?.roof : world?.skyColumn(lightX, lightZ).roof
-    this.fire.animate(effectsTime, pixelScale, this.camera, range.localFar, this.quality === 'normal',
+    this.fire.animate(effectsTime, pixelScale, this.camera, range.localFar, this.detailedEffects,
       lightRoof !== undefined && lightFocus[1] < lightRoof ? world?.read : undefined, lightFocus, weather.wind)
     this.terrainLighting.prepare(world, lightFocus, weather.wind)
     stamp = performance.now()
@@ -616,18 +654,25 @@ export class Renderer {
     mark = stamp
     this.ocean.update(this.camera.position, this.terrain.visible ? this.columns.values() : [],
       extended || this.voyage ? clip + SIZE : undefined, this.distantTerrain.object.visible, sea.swell > 0)
-    this.grass.update(this.camera.position, effectsTime, daylight, this.quality === 'normal', weather.east, weather.south)
-    this.groundMist.update(groundMist, windEast, windSouth, this.quality === 'normal')
+    this.grass.update(this.camera.position, effectsTime, daylight, this.detailedEffects, weather.east, weather.south)
+    const mistSteps = this.detailedEffects ? 6 : 3
+    this.groundMist.update(groundMist, windEast, windSouth, mistSteps)
+    const volumeSteps = groundMist > .01 ? weatherProfile.volumeSteps : 0
+    this.groundMist.volume.update(volumeSteps, exposure)
+    this.sky.material.depthTest = volumeSteps > 0
+    this.sky.renderOrder = volumeSteps > 0 ? 100 : -100
     const lavaLevel = world?.terrain.rift?.lavaY
     const nearbyLava = land > .05 && (weather.effect.id === 'embers' || weather.embers > .015) &&
       (lavaLevel === undefined || Math.abs(eye[1] - lavaLevel) < 17)
     this.precipitation.update(this.camera.position, effectsTime, animation, windEast, windSouth,
-      weather, daylight, this.quality === 'normal', submerged, world, groundMist > .01, nearbyLava)
+      weather, daylight, this.detailedEffects, weatherProfile, submerged, world, groundMist > .01, nearbyLava)
     this.sky.position.copy(this.camera.position)
     const updateShadow = this.lighting.update(this.camera, this.direction, daylight, animation, weather.cloud, weather.flash)
     this.look.lighting(this.lighting.sun.color, this.lighting.ambient.color, daylight)
     const light = this.lighting.sun
     light.intensity *= 1 - eclipse * .88
+    const fogSun = Math.min(1, Math.max(0, this.direction.y) * 4) * (1 - weather.cloud * .90) * (1 - eclipse * .9)
+    this.groundMist.volume.light(light, this.direction, fogSun)
     this.lighting.ambient.intensity *= 1 - eclipse * .37
     stamp = performance.now()
     costs.effects = stamp - mark
@@ -647,7 +692,11 @@ export class Renderer {
     costs.reflection = stamp - mark
     mark = stamp
     this.gl.render(this.scene, this.camera)
-    costs.draw = performance.now() - mark
+    drawEquipment?.()
+    stamp = performance.now()
+    costs.draw = stamp - mark
+    this.imageAntialiasing.apply(this.gl)
+    costs.antialiasing = this.imageAntialiasing.active ? performance.now() - stamp : 0
     this.presented ||= this.islandPrepared
     this.backdropVisible = this.distantTerrain.object.visible && exposure > 0
     return true
@@ -655,8 +704,8 @@ export class Renderer {
 
   private styleLand(mesh: Mesh) {
     const preview = this.previewRadius !== undefined
-    const detailed = !preview && this.quality === 'normal'
+    const detailed = activeShader(this.graphics) === 'pbr'
     mesh.material = preview ? this.previewLand : detailed ? this.detailedLand : this.simpleLand
-    mesh.castShadow = mesh.receiveShadow = detailed
+    mesh.castShadow = mesh.receiveShadow = !preview && this.detailedEffects
   }
 }

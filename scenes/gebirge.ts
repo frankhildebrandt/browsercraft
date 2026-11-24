@@ -9,6 +9,8 @@ export default defineScene(parameters => {
   const biome = parameters.choice('biom', 'alpen', ['alpen', 'koenigsgipfel', 'kreidebruch', 'tafelkrone'] as const)
   const shape = parameters.choice('form', 'wild', ['wild', 'atoll', 'elbow', 'archipelago'] as const)
   const reference = parameters.choice('vorbild', 'auto', ['auto', ...alpineRangeIds])
+  const light = parameters.choice('licht', 'standard', ['standard', 'vergleich'] as const)
+  const image = parameters.choice('bild', 'standard', ['standard', 'vergleich'] as const)
   const seed = reference === 'auto' ? `${biome}:Hochgrat` : `${biome}:${reference}`
   const width = 768
   const terrain = new Terrain(seed, undefined, width, shape)
@@ -34,6 +36,21 @@ export default defineScene(parameters => {
     const y = Math.max(terrain.surface(x, z) + 65, approach.foot + gain * .86)
     views.push({ name: 'aufstiegsseite', eye: [x, y, z],
       target: [fx + dx * .62, approach.foot + gain * .53, fz + dz * .62], time: 127, meshStage: 'overview' })
+  }
+  if (light === 'vergleich') {
+    const view = { ...views[0], time: 32, weatherTime: 78 }
+    const summit = { ...views[1], time: view.time, weatherTime: view.weatherTime }
+    views.push({ ...view, name: 'sonnenschatten-standard' },
+      { ...view, name: 'sonnenschatten-raytracing', graphics: { rayTracing: true } },
+      { ...summit, name: 'gipfel-ultra', graphics: { quality: 'ultra', rayTracing: true, textureFilter: 16, textureQuality: 'detail1024' } },
+      { ...summit, name: 'gipfel-klassisch', graphics: { shader: 'classic' } })
+  }
+  if (image === 'vergleich') {
+    const view = { ...views[1], time: 32, weatherTime: 78 }
+    views.push({ ...view, name: 'bild-filmisch', graphics: { antialiasing: 'off' } },
+      { ...view, name: 'bild-fxaa', graphics: { antialiasing: 'fxaa' } },
+      { ...view, name: 'bild-natuerlich', graphics: { antialiasing: 'fxaa', imageLook: 'natural' } },
+      { ...view, name: 'bild-neutral', graphics: { antialiasing: 'fxaa', imageLook: 'neutral' } })
   }
   return {
     island: { seed, width, shape, biome }, lod: 'high', chunks: { x: [cx - 1, cx + 1], z: [cz - 1, cz + 1] },

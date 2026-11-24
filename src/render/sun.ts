@@ -33,12 +33,15 @@ export class SkyLighting {
     shadow.radius = 2
   }
 
-  configure(enabled: boolean, radius: number) {
+  configure(enabled: boolean, radius: number, size = SHADOW_SIZE) {
+    const shadow = this.sun.shadow
     this.sun.castShadow = enabled
-    if (!enabled && this.sun.shadow.map) {
-      this.sun.shadow.map.dispose()
-      this.sun.shadow.map = null
+    if (shadow.map && (!enabled || shadow.mapSize.x !== size)) {
+      shadow.map.dispose()
+      shadow.map = null
     }
+    if (!shadow.map) this.updated = -Infinity
+    shadow.mapSize.set(size, size)
     this.radius = radius
     const camera = this.sun.shadow.camera
     camera.left = camera.bottom = -radius
@@ -66,7 +69,7 @@ export class SkyLighting {
     focus.y = Math.max(26, focus.y - 7)
     this.right.set(0, 1, 0).cross(direction).normalize()
     this.up.crossVectors(direction, this.right)
-    const texel = 2 * this.radius / SHADOW_SIZE
+    const texel = 2 * this.radius / this.sun.shadow.mapSize.x
     const x = focus.dot(this.right)
     const y = focus.dot(this.up)
     focus.addScaledVector(this.right, Math.round(x / texel) * texel - x)

@@ -13,6 +13,7 @@ import { ATLAS_TILES, faceTile, forageTile } from '../world/tiles'
 import type { LodCoverage } from './lod-coverage'
 import { detailGrainShader, detailRangeShader } from './detail-range'
 import type { DetailRange } from './detail-range'
+import { TerrainRayShadows } from './terrain-ray-shadows'
 
 function materialColors(palette: Uint8Array) {
   const pixels = new Uint8Array(ATLAS_TILES ** 2 * 4)
@@ -63,6 +64,7 @@ const sampling = (detail: boolean) => /* glsl */ `
 /** Give both meshes the same albedo and gentle slope lighting at the join. */
 export class LodGround {
   private readonly uniforms
+  readonly rayShadows: TerrainRayShadows
 
   constructor(coverage: LodCoverage, palette: Uint8Array, private readonly detail: DetailRange) {
     this.uniforms = {
@@ -70,6 +72,9 @@ export class LodGround {
       lodSamples: { value: new Vector2(1, 1) }, lodSpacing: { value: 1 }, lodAlbedo: { value: null as DataTexture | null }, lodElevation: { value: null as DataTexture | null },
       lodVoxelColors: { value: materialColors(palette) },
     }
+    const { lodElevation, islandOrigin, islandSize, lodSamples, lodSpacing } = this.uniforms
+    this.rayShadows = new TerrainRayShadows({ lodElevation, rayMapOrigin: islandOrigin,
+      rayMapSize: islandSize, rayMapSamples: lodSamples, rayMapSpacing: lodSpacing })
   }
 
   setActive(active: boolean) { this.uniforms.lodGroundActive.value = active && this.uniforms.lodAlbedo.value !== null }

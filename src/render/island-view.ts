@@ -102,12 +102,17 @@ export class IslandView {
     const { position, yaw, pitch, third, avatarPose } = this.playerCamera(session, elapsed, frame.blend)
     const submerged = world.submerged(...position)
     const avatar = online?.avatar ?? this.localAvatar()
-    this.renderer.setLocalAvatar(third ? { avatar, pose: avatarPose, motion: this.motion, strike: this.strikes } : undefined)
+    const glide = player.glidePose
+    this.renderer.setLocalAvatar(third || glide ? {
+      avatar, pose: avatarPose, glide, motion: this.motion, strike: this.strikes,
+    } : undefined, !third)
     this.lightSources(session, frame.now)
     if (playing) this.weatherSound(weather, session, player.eye, animation)
     else if (!online) weather.flash = 0
+    const equipment = !third && playing ? () => this.renderer.renderHeldItem(session.selectedId, avatar, animation,
+      elapsed, frame.reducedMotion ? 0 : player.walkingSpeed) : undefined
     this.renderer.render(position, yaw, pitch, environment.time, animation, submerged, elapsed, weather, world, environment,
-      third ? player.eye : position)
+      third ? player.eye : position, equipment)
     if (playing && (third || interaction.hit)) {
       const distance = interaction.hit?.distance ?? REACH
       const eye = player.eye
@@ -115,8 +120,6 @@ export class IslandView {
       const target: Vec3 = [eye[0] + direction[0] * distance, eye[1] + direction[1] * distance, eye[2] + direction[2] * distance]
       this.hud.aimAt(this.renderer.project(target))
     } else this.hud.aimAt()
-    if (!third && playing) this.renderer.renderHeldItem(session.selectedId, avatar, animation,
-      elapsed, frame.reducedMotion ? 0 : player.walkingSpeed)
     if (this.prefs.debug && frame.frames) this.debug(active, frame.frames)
   }
 
@@ -128,8 +131,12 @@ export class IslandView {
     const { width, depth, version, shape, biome, harborProfile, alpineRange, urban } = terrain
     const prefab = session.world.prefabAt(player)
     const town = urban?.districtAt(player[0], player[2])
+    const detail = stats.detailTextureResolution ? ` + ${stats.detailTextureResolution} px nah` : ''
     this.hud.debug([
       `${fps} FPS · ${stats.width} × ${stats.height}`,
+      `Shader ${stats.shader === 'pbr' ? 'PBR' : 'Klassisch'} · Geländestrahlen ${stats.rayShadows ? 'aktiv' : 'inaktiv'}`,
+      `Bildlook ${stats.imageLook} · ${stats.antialiasing ? 'FXAA' : 'Kantenglättung aus'} · Texturen ${stats.textureResolution} px${detail}`,
+      `Wetterqualität ${stats.weatherQuality} · ${stats.weatherParticles} Wetterpartikel`,
       `Max. ${longestMs} ms · ${slowFrames} Frames über 33 ms`,
       `${chunks.loaded} Chunkspalten · ${chunks.pending} ausstehend`,
       `${stats.triangles} Dreiecke · ${stats.calls} Draw Calls`,

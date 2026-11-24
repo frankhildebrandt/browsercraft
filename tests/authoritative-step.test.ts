@@ -58,13 +58,15 @@ test('two players on the same island can claim a leaf bundle only once', () => {
   expect(second.inventory.slots.filter(Boolean)).toEqual([])
 })
 
-test('two online players receive one leaf pickup total and share the local island clock rate', () => {
+test('two online players receive one leaf pickup from three blocks away and share the local island clock rate', () => {
   const record = roomRecord()
   const cell: Vec3 = [6, 81, 6]
-  const pose: Pose = { position: [6.5, 81, 6.5], yaw: 0, pitch: 0 }
+  const pose: Pose = { position: [9.5, 81, 6.5], yaw: 0, pitch: 0 }
   const bundleDelta = packBlockDelta(cellIndex(...cell), tree.litter + 1)
-  const footing = Array.from({ length: 80 }, (_, index) => packBlockDelta(cellIndex(6, index + 1, 6), Block.Stone))
-  record.deltas = [...footing, bundleDelta, packBlockDelta(cellIndex(6, 82, 6), Block.Air)]
+  const footing = [6, 9].flatMap(x =>
+    Array.from({ length: 80 }, (_, index) => packBlockDelta(cellIndex(x, index + 1, 6), Block.Stone)))
+  const clearance = [6, 7, 8, 9].flatMap(x => [81, 82].map(y => packBlockDelta(cellIndex(x, y, 6), Block.Air)))
+  record.deltas = [...footing, ...clearance, bundleDelta]
   const room = new Room(record)
   room.tick(.05)
   expect(room.snapshot().weatherTime).toBe(record.weatherTime)

@@ -22,7 +22,7 @@ test('ground mist follows weather density and shares the precipitation grid orig
   const mist = new GroundMist(precipitation.ground, { value: new Color() })
   expect(mist.uniforms.groundMistFloor).toBe(precipitation.ground.mistFloor)
   expect(mist.uniforms.groundMistOrigin).toBe(precipitation.ground.rainOrigin)
-  mist.update(.7, -3, 2, false)
+  mist.update(.7, -3, 2, 3)
   const drift = mist.uniforms.groundMistDrift.value
   expect(drift).toBeInstanceOf(Vector2)
   expect(drift.x).toBeLessThan(0)
@@ -44,7 +44,9 @@ test('fog in dry biomes opens a longer view while damp biomes carry more low mis
 })
 
 test('fire and distant lights share the current atmospheric range and ground layer', () => {
-  const fog = new TerrainFog(makeAtmosphere(), new UnderwaterView())
+  const atmosphere = makeAtmosphere()
+  const mist = new GroundMist(new Precipitation().ground, atmosphere.mistColor)
+  const fog = new TerrainFog(atmosphere, new UnderwaterView(), mist)
   const fire = new FireEffects(fog.uniforms)
   const lights = new DistantLights(fog.uniforms)
   fog.update(16, 147, .21, false, .24, 40, -20)
@@ -57,20 +59,29 @@ test('fire and distant lights share the current atmospheric range and ground lay
   }
 })
 
-test('near ground mist stays below tree canopies and is masked in covered buildings', () => {
+test('mist and fireflies use the natural floor under trees and avoid building interiors', () => {
   const world = new World('mist-floor', 'temperate:Test')
   const mist = new MistFloor(1)
   const x = 6, z = 4
   const ground = 1 + Math.max(world.terrain.surface(x, z), world.terrain.waterlineAt(x, z))
   const roof = ground + 6
   const data = new Uint16Array(AREA * roof)
+  data[columnIndex(x, ground - 1, z)] = Block.Stone
   data[columnIndex(x, roof - 1, z)] = Block.Leaves
   const revision = world.request(0, 0).revision
   world.acceptData(0, 0, revision, data, null)
 
-  mist.write(0, world, x, z, roof)
+  mist.write(0, world, x, z, roof, true)
   expect(mist.texture.image.data?.[0]).toBe(ground)
+  expect(mist.texture.image.data?.[1]).toBe(1)
   expect(world.set(x, roof - 1, z, Block.Stone)).toBe(true)
-  mist.write(0, world, x, z, roof)
+  mist.write(0, world, x, z, roof, true)
   expect(mist.texture.image.data?.[0]).toBe(HEIGHT)
+  expect(mist.texture.image.data?.[1]).toBe(0)
+  expect(world.set(x, roof - 1, z, Block.Air)).toBe(true)
+  mist.write(0, world, x, z, ground, true)
+  expect(mist.texture.image.data?.[1]).toBe(.25)
+  expect(world.set(x, ground - 1, z, Block.Water)).toBe(true)
+  mist.write(0, world, x, z, ground, true)
+  expect(mist.texture.image.data?.[1]).toBe(0)
 })

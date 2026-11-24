@@ -25,6 +25,7 @@ export const snowRoofShader = /* glsl */ `
 
 const powder = /* glsl */ `
   uniform float groundSnowCover;
+  uniform float groundSnowDetail;
   varying vec3 snowPosition;
   varying vec3 snowNormal;
 
@@ -46,6 +47,7 @@ const powder = /* glsl */ `
 /** Coat exposed upward surfaces with snow without remeshing or changing collision. */
 export class GroundSnow {
   readonly cover = { value: 0 }
+  readonly detail = { value: 0 }
   readonly exposure
 
   constructor(roof: Precipitation['ground']) {
@@ -59,6 +61,7 @@ export class GroundSnow {
     material.onBeforeCompile = (shader, renderer) => {
       previous.call(material, shader, renderer)
       shader.uniforms.groundSnowCover = this.cover
+      shader.uniforms.groundSnowDetail = this.detail
       if (voxel) Object.assign(shader.uniforms, this.exposure)
       shader.vertexShader = `
         varying vec3 snowPosition;
@@ -90,11 +93,15 @@ export class GroundSnow {
           ` : ''}
           if (slope > 0.0) {
             float drift = 0.68 * powderNoise(snowPosition.xz * 0.24) + 0.32 * powderNoise(snowPosition.xz * 1.25);
+            if (groundSnowDetail > 0.0) drift += (powderNoise(snowPosition.xz * vec2(.36, 2.1)) - .5) * .29;
             float threshold = 0.31 + drift * 0.39;
             float settled = smoothstep(threshold - 0.19, threshold + 0.16, groundSnowCover);
             settledSnow = (settled * 0.93 + groundSnowCover * 0.07) * slope;
             float footprint = max(length(dFdx(snowPosition.xz)), length(dFdy(snowPosition.xz)));
             float grain = (powderNoise(snowPosition.xz * 18.0) - 0.5) * (1.0 - smoothstep(0.02, 0.14, footprint));
+            if (groundSnowDetail > 0.0 && footprint < .048) {
+              grain += (powderNoise(snowPosition.xz * 63.0) - .5) * (1.0 - smoothstep(.008, .048, footprint)) * .82;
+            }
             vec3 frost = vec3(0.76, 0.84, 0.9) * (0.91 + groundSnowCover * 0.12 + grain * 0.14);
             diffuseColor.rgb = mix(diffuseColor.rgb, frost, settledSnow);
           }

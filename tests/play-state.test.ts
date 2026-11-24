@@ -107,6 +107,44 @@ test('a refused pointer request leaves the map for the pause menu', () => {
   expect(calls.slice(-4)).toEqual(['pause-released', 'hide-map', 'pause', 'release'])
 })
 
+test('departure requests mouse capture and the automatic landing keeps it', () => {
+  const { state, calls, pointer, availability } = setup('lock', true)
+  state.moveTo('harbor')
+  availability.voyaging = true
+  state.depart()
+  expect(calls.slice(-2)).toEqual(['sailing', 'request'])
+  pointer.active = true
+  state.play('lock')
+  expect(state.screen).toBe('sailing')
+
+  availability.voyaging = false
+  state.arrive()
+  expect(calls.slice(-3)).toEqual(['resume-island', 'playing', 'input-lock'])
+  expect(pointer.active).toBe(true)
+  expect(state.needsPointer).toBe(false)
+})
+
+test('a refused capture can be retried after landing without switching to drag', () => {
+  const { state, calls, pointer } = setup('lock')
+  state.depart()
+  expect(state.pointerUnavailable()).toBe(false)
+  state.arrive()
+  expect(state.control).toBe('lock')
+  expect(state.needsPointer).toBe(true)
+  state.requestPointer()
+  expect(calls.at(-1)).toBe('request')
+  pointer.active = true
+  expect(state.needsPointer).toBe(false)
+})
+
+test('a voyage keeps drag controls when the player chose them', () => {
+  const { state, calls } = setup('drag')
+  state.depart()
+  state.arrive()
+  expect(calls).toEqual(['sailing', 'resume-island', 'playing', 'input-drag'])
+  expect(state.needsPointer).toBe(false)
+})
+
 test('the character editor keeps the island paused until the player returns to the pause menu', () => {
   const { state, pointer } = setup('lock', true)
   state.pause(undefined, undefined, true)

@@ -13,8 +13,9 @@ import { loadModel } from './models'
 import { mediaUrl } from '../update/version'
 import { rowingHands } from './rowing-pose'
 import type { RowingPose } from './rowing-pose'
+import { GliderView } from './glider-view'
 
-export type AvatarFrame = Pick<Peer, 'avatar' | 'pose' | 'strike'> & { motion: Motion | 'Row'; rowing?: RowingPose }
+export type AvatarFrame = Pick<Peer, 'avatar' | 'pose' | 'strike' | 'glide'> & { motion: Motion | 'Row'; rowing?: RowingPose }
 
 const classicBlinkOffsets: Record<ClassicAvatar, number> = { runa: 0, taro: .096, mira: .168 }
 
@@ -35,6 +36,7 @@ interface Puppet {
   current?: AnimationAction
   rowing?: RowingPose
   hands?: ReturnType<typeof rowingHands>
+  glider?: GliderView
 }
 
 function nameplate(name: string) {
@@ -65,9 +67,19 @@ export class Avatars {
   private readonly puppets = new Map<string, Puppet>()
   private readonly models = new Map<ClassicAvatar, Promise<GLTF>>()
   private local?: Puppet
+  private cockpit?: GliderView
 
-  setLocal(frame?: AvatarFrame) {
-    if (!frame) {
+  setLocal(frame?: AvatarFrame, firstPerson = false) {
+    if (firstPerson && frame?.glide) {
+      if (!this.cockpit) {
+        this.cockpit = new GliderView()
+        this.object.add(this.cockpit.object)
+      }
+      this.cockpit.object.position.set(...frame.pose.position)
+      this.cockpit.object.rotation.y = frame.glide.yaw + Math.PI
+      this.cockpit.show(frame.glide)
+    } else this.cockpit?.show()
+    if (!frame || firstPerson) {
       if (this.local) this.local.node.visible = false
       return
     }
@@ -82,7 +94,7 @@ export class Avatars {
     }
     puppet.node.visible = true
     puppet.node.position.set(...frame.pose.position)
-    puppet.node.rotation.y = frame.pose.yaw + Math.PI
+    puppet.node.rotation.y = (frame.glide?.yaw ?? frame.pose.yaw) + Math.PI
     this.move(puppet, frame)
   }
 
@@ -106,7 +118,7 @@ export class Avatars {
         this.puppets.set(peer.id, puppet)
       }
       puppet.target.set(...peer.pose.position)
-      puppet.yaw = peer.pose.yaw + Math.PI
+      puppet.yaw = (peer.glide?.yaw ?? peer.pose.yaw) + Math.PI
       this.move(puppet, peer)
     }
   }
@@ -123,11 +135,13 @@ export class Avatars {
       this.animate(puppet, dt)
     }
     if (this.local?.node.visible) this.animate(this.local, dt)
+    this.cockpit?.update(dt)
   }
 
   private remove(puppet: Puppet) {
     this.object.remove(puppet.node)
     puppet.mixer?.stopAllAction()
+    puppet.glider?.dispose()
     if (puppet.customModel) disposeCharacter(puppet.customModel)
     puppet.label?.material.map?.dispose()
     puppet.label?.material.dispose()
@@ -136,6 +150,11 @@ export class Avatars {
   private move(puppet: Puppet, frame: AvatarFrame) {
     puppet.motion = frame.motion
     puppet.rowing = frame.rowing
+    if (frame.glide && !puppet.glider) {
+      puppet.glider = new GliderView()
+      puppet.node.add(puppet.glider.object)
+    }
+    puppet.glider?.show(frame.glide)
     if (puppet.strike === frame.strike) return
     puppet.strike = frame.strike
     puppet.work = .43
@@ -143,7 +162,9 @@ export class Avatars {
   }
 
   private animate(puppet: Puppet, dt: number) {
-    const next = puppet.clips?.get(puppet.work > 0 ? 'Work' : puppet.motion)
+    const glide = puppet.glider?.object.visible
+    const flight = puppet.clips?.has('Glide') ? 'Glide' : 'Fly'
+    const next = puppet.clips?.get(glide ? flight : puppet.work > 0 ? 'Work' : puppet.motion)
     if (next && next !== puppet.current) {
       puppet.current?.fadeOut(.12)
       next.reset().setEffectiveWeight(1).fadeIn(.12).play()
@@ -157,13 +178,14 @@ export class Avatars {
     puppet.mixer?.update(dt)
     puppet.cape?.(dt)
     puppet.blink?.advance(dt)
+    puppet.glider?.update(dt)
     if (puppet.rowing) puppet.hands?.(puppet.rowing)
   }
 
   private create(frame: AvatarFrame, name?: string) {
     const node = new Group()
     node.position.set(...frame.pose.position)
-    node.rotation.y = frame.pose.yaw + Math.PI
+    node.rotation.y = (frame.glide?.yaw ?? frame.pose.yaw) + Math.PI
     const label = name ? nameplate(name) : undefined
     if (label) node.add(label)
     this.object.add(node)

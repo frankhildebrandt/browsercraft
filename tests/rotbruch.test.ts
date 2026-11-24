@@ -9,6 +9,7 @@ import { itemInfo } from '../src/items/catalog'
 import { recipes } from '../src/items/recipes'
 import { makeSurfaces } from '../src/render/materials'
 import { Precipitation } from '../src/render/precipitation'
+import { weatherProfiles } from '../src/render/weather-quality'
 import { Block, Item } from '../src/world/block-ids'
 import { islandBiome } from '../src/world/biomes'
 import { AREA, FJORD_GENERATOR_VERSION, GENERATOR_VERSION, chunkOf, columnIndex, localOf, type Vec3 } from '../src/world/grid'
@@ -177,9 +178,9 @@ test('embers pick exposed lava from the real world and switch off when it is cov
   const climate = new IslandWeather('rotbruch:Funkenprobe', 'rotbruch')
   climate.effectOverride = 'embers'
   const frame = { ...climate.sample(10, 120), ash: .5 }
-  precipitation.update(eye, 10, 10, 0, 0, frame, 1, true, false, world, false, true)
+  precipitation.update(eye, 10, 10, 0, 0, frame, 1, true, weatherProfiles.normal, false, world, false, true)
   expect(ash.visible && embers.visible).toBe(true)
   expect(world.set(2, 43, 2, Block.Stone)).toBe(true)
-  precipitation.update(eye, 11, 11, 0, 0, { ...frame, ash: 0 }, 1, true, false, world, false, true)
+  precipitation.update(eye, 11, 11, 0, 0, { ...frame, ash: 0 }, 1, true, weatherProfiles.normal, false, world, false, true)
   expect(ash.visible || embers.visible).toBe(false)
 })

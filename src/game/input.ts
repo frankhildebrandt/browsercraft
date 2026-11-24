@@ -7,7 +7,8 @@ interface InputEvents {
   inventory(): void
   harbor(): void
   islandMap(): void
-  fly(trigger: 'key' | 'double-space'): boolean
+  fly(): boolean
+  glide(): void
   creative(): void
   view(): void
   blur(): void
@@ -111,7 +112,7 @@ export class InputManager {
     if (code === 'KeyV') this.events.view()
     if (code === 'KeyF') {
       this.lastSpace = null
-      this.events.fly('key')
+      this.events.glide()
     }
     if (code === 'F3') this.events.debug()
     if (code === 'F5') this.events.creative()
@@ -128,7 +129,7 @@ export class InputManager {
     const previous = this.lastSpace
     const doubleTap = previous !== null && time - previous <= DOUBLE_TAP_MS
     this.lastSpace = doubleTap ? null : time
-    this.jumpTap = !(doubleTap && this.events.fly('double-space'))
+    this.jumpTap = !(doubleTap && this.events.fly())
   }
 
   private onKeyUp = ({ code }: KeyboardEvent) => {

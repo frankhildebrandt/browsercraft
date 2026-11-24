@@ -6,6 +6,8 @@ export interface SeaFrame { offset: Point; blend: number }
 export interface SeaState {
   direction: Point
   phase: Point
+  windOffset: Point
+  offshoreWindOffset?: Point
   swell: number
   chop: number
   foam: number
@@ -15,6 +17,8 @@ export interface SeaState {
 const TAU = Math.PI * 2
 const MAIN_WAVE = .41, CROSS_WAVE = .67, CROSS_HEIGHT = .48
 const ALONG = .8, ACROSS = .6
+const MAX_WIND_TURN = .12
+const NO_OFFSET: Point = [0, 0]
 export const SEA_GRID_RADIUS = 52
 export const SEA_WAVE_HEIGHT = 1.1
 const NEAR_FADE = [1.6, 4.5] as const
@@ -31,23 +35,62 @@ export function seaState({ east, south, wind, rain, storms }: WeatherFrame, time
   const storm = clamp(Math.max(storms, downpour * .65))
   const chop = clamp(exposure * .87 + downpour * .36 + storms * .18)
   return {
-    direction, phase: [time * .99 % TAU, time * 1.56 % TAU],
+    direction, phase: [time * .99 % TAU, time * 1.56 % TAU], windOffset: NO_OFFSET,
     swell: chop * SEA_WAVE_HEIGHT, chop, foam: clamp((chop - .26) / .74) ** 1.1, storm,
   }
+}
+
+export class SeaMotion {
+  private previous?: { time: number; direction: Point }
+  private offset = NO_OFFSET
+  private offshoreOffset?: Point
+
+  /** Follow the wind without sweeping wave crests across the view as the heading changes. */
+  sample(weather: WeatherFrame, time: number, eye: Point, frame?: SeaFrame): SeaState {
+    const sea = seaState(weather, time)
+    this.offshoreOffset = frame?.blend ? this.offshoreOffset ?? this.offset : undefined
+    const previous = this.previous
+    if (previous) {
+      const [east, south] = previous.direction
+      const [targetEast, targetSouth] = sea.direction
+      const angle = Math.atan2(east * targetSouth - south * targetEast, east * targetEast + south * targetSouth)
+      const limit = MAX_WIND_TURN * Math.max(0, time - previous.time)
+      const heading = Math.atan2(south, east) + Math.max(-limit, Math.min(limit, angle))
+      sea.direction = [Math.cos(heading), Math.sin(heading)]
+      const dx = east - sea.direction[0], dz = south - sea.direction[1]
+      this.offset = shiftWindOffset(this.offset, dx, dz, eye[0], eye[1])
+      if (frame && this.offshoreOffset) {
+        this.offshoreOffset = shiftWindOffset(this.offshoreOffset, dx, dz, frame.offset[0] - eye[0], frame.offset[1] - eye[1])
+      }
+    }
+    this.previous = { time, direction: sea.direction }
+    return { ...sea, windOffset: this.offset, offshoreWindOffset: this.offshoreOffset }
+  }
+}
+
+function shiftWindOffset([along, across]: Point, dx: number, dz: number, x: number, z: number): Point {
+  return [along + dx * x + dz * z, across - dz * x + dx * z]
 }
 
 const seaField = `
   uniform vec2 seaDirection;
   uniform vec2 seaPhase;
+  uniform vec2 seaWindOffset;
+  uniform vec2 offshoreWindOffset;
   uniform float seaSwell;
   uniform vec2 seaFrameOffset;
   uniform float seaFrameBlend;
 
-  vec4 seaPhases(vec2 position) {
-    vec2 crossWind = vec2(seaDirection.x * ${ALONG} - seaDirection.y * ${ACROSS},
-      seaDirection.x * ${ACROSS} + seaDirection.y * ${ALONG});
-    float a = dot(position, seaDirection) * ${MAIN_WAVE} - seaPhase.x;
-    float b = dot(position, crossWind) * ${CROSS_WAVE} - seaPhase.y;
+  vec2 windCoordinates(vec2 position, vec2 offset) {
+    vec2 side = vec2(-seaDirection.y, seaDirection.x);
+    return vec2(dot(position, seaDirection), dot(position, side)) + offset;
+  }
+
+  vec4 seaPhases(vec2 position, vec2 offset) {
+    vec2 crossWind = seaDirection * ${ALONG} + vec2(-seaDirection.y, seaDirection.x) * ${ACROSS};
+    vec2 heading = windCoordinates(position, offset);
+    float a = heading.x * ${MAIN_WAVE} - seaPhase.x;
+    float b = dot(heading, vec2(${ALONG}, ${ACROSS})) * ${CROSS_WAVE} - seaPhase.y;
     return vec4(a, b, crossWind);
   }
 
@@ -59,9 +102,9 @@ const seaField = `
 export const seaDisplacement = `
   ${seaField}
   float seaHeight(vec2 position) {
-    float crest = seaCrest(seaPhases(position).xy, vec2(1.0));
+    float crest = seaCrest(seaPhases(position, seaWindOffset).xy, vec2(1.0));
     if (seaFrameBlend > 0.0) {
-      float openSea = seaCrest(seaPhases(seaFrameOffset - position).xy, vec2(1.0));
+      float openSea = seaCrest(seaPhases(seaFrameOffset - position, offshoreWindOffset).xy, vec2(1.0));
       crest = mix(crest, openSea, seaFrameBlend);
     }
     float range = distance(position, cameraPosition.xz);
@@ -77,8 +120,8 @@ export const seaSwellShader = `
   uniform float seaFoaminess;
   uniform float seaStorm;
 
-  vec3 seaWave(vec2 position) {
-    vec4 phase = seaPhases(position);
+  vec3 seaWave(vec2 position, vec2 offset) {
+    vec4 phase = seaPhases(position, offset);
     vec2 coverage = 1.0 - smoothstep(vec2(0.65), vec2(2.8), fwidth(phase.xy));
     vec2 slope = seaDirection * (cos(phase.x) * ${MAIN_WAVE} * coverage.x)
       + phase.zw * (cos(phase.y) * ${CROSS_WAVE * CROSS_HEIGHT} * coverage.y);
@@ -86,11 +129,11 @@ export const seaSwellShader = `
   }
 `
 
-function swellAt(x: number, z: number, sea: SeaState) {
+function swellAt(x: number, z: number, sea: SeaState, [alongOffset, acrossOffset]: Point) {
   const [east, south] = sea.direction
   const crossX = east * ALONG - south * ACROSS, crossZ = east * ACROSS + south * ALONG
-  const a = (east * x + south * z) * MAIN_WAVE - sea.phase[0]
-  const b = (crossX * x + crossZ * z) * CROSS_WAVE - sea.phase[1]
+  const a = (east * x + south * z + alongOffset) * MAIN_WAVE - sea.phase[0]
+  const b = (crossX * x + crossZ * z + alongOffset * ALONG + acrossOffset * ACROSS) * CROSS_WAVE - sea.phase[1]
   const amplitude = sea.swell / (1 + CROSS_HEIGHT)
   const along = Math.cos(a) * MAIN_WAVE * amplitude
   const across = Math.cos(b) * CROSS_WAVE * CROSS_HEIGHT * amplitude
@@ -102,9 +145,9 @@ function swellAt(x: number, z: number, sea: SeaState) {
 }
 
 export function boatWaterMotion(x: number, z: number, sea: SeaState, frame?: SeaFrame) {
-  const near = swellAt(x, z, sea)
+  const near = swellAt(x, z, sea, sea.windOffset)
   if (!frame?.blend) return near
-  const far = swellAt(frame.offset[0] - x, frame.offset[1] - z, sea)
+  const far = swellAt(frame.offset[0] - x, frame.offset[1] - z, sea, sea.offshoreWindOffset ?? sea.windOffset)
   const a = 1 - frame.blend, b = frame.blend
   return { height: near.height * a + far.height * b, x: near.x * a - far.x * b, z: near.z * a - far.z * b }
 }

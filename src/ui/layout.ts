@@ -1,21 +1,10 @@
 import { characterEditorLayout } from './character-editor-layout'
 import { ISLAND_NAME_LIMIT } from '../multiplayer/protocol'
-import { MAX_VIEW_DISTANCE, MIN_VIEW_DISTANCE } from '../world/grid'
 import { islandAdminLayout } from './island-admin'
 import { islandMapLayout } from './island-map-layout'
-import { lodProfiles } from '../world/lod-quality'
 import { achievementLayout } from './achievement-layout'
 import { diagnosticsPanel } from './diagnostics'
-
-export const controls = `
-  <span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> Bewegen</span>
-  <span><kbd>Leertaste</kbd> Springen und klettern</span>
-  <span><kbd>E</kbd> Inventar</span>
-  <span><kbd>T</kbd> Weltkarte am Steg</span>
-  <span><kbd>F6</kbd> Inselkarte</span>
-  <span><kbd>F7</kbd> Erfolge</span>
-  <span><kbd>Esc</kbd> Pause / weiter</span>
-`
+import { controls, pauseSettingsLayout } from './pause-settings-layout'
 
 export const layout = `
   <section id="home" class="screen home" aria-label="Startansicht">
@@ -82,36 +71,10 @@ export const layout = `
       <p id="pause-room" class="room-note" hidden></p>
       <p id="pause-network" class="room-note" role="status" hidden></p>
       <div class="actions resume-actions"><button type="button" data-resume="lock" class="primary" aria-keyshortcuts="Escape">Fortsetzen</button><button type="button" data-resume="drag">Mit Ziehen spielen</button><button id="fullscreen-resume" type="button" hidden>Vollbild mit Mausfang</button><button id="release-mouse" type="button" hidden>Maus freigeben</button></div>
-      <div class="pause-character">
-        <div><strong>Spielfigur</strong><small id="pause-character-name"></small></div>
-        <button type="button" data-character="game" aria-controls="character-editor">Charaktereditor öffnen</button>
-        <button type="button" data-achievements aria-keyshortcuts="F7">Erfolge</button>
-      </div>
-      <div class="actions"><button type="button" id="save">Speichern</button><button type="button" id="return">Zum Startpunkt</button><button id="open-admin" type="button" hidden>Adminmenü</button><button type="button" data-home>Zur Startansicht</button></div>
+      <div class="actions"><button type="button" id="save">Speichern</button><button type="button" id="return">Zum Startpunkt</button><button type="button" data-home>Zur Startansicht</button></div>
       <button type="button" data-apply-update hidden>Client-Update anwenden</button>
       <p id="pause-save" class="save-label" role="status"></p>
-      <div class="settings" aria-label="Einstellungen">
-        <label>Mausempfindlichkeit <output id="sensitivity-out"></output><input id="sensitivity" type="range" min=".06" max=".65" step=".01"></label>
-        <label>Detail-Sichtweite <output id="distance-out"></output><input id="distance" type="range" min="${MIN_VIEW_DISTANCE}" max="${MAX_VIEW_DISTANCE}" step="1"></label>
-        <label>LOD-Qualität<select id="lodQuality">${Object.entries(lodProfiles).map(([id, { label }]) =>
-          `<option value="${id}"${id === 'standard' ? ' selected' : ''}>${label}</option>`).join('')}</select></label>
-        <label>Grafikqualität<select id="quality"><option value="normal">Realistisch</option><option value="reduced">Reduziert</option></select></label>
-        <label>Kamera <kbd>V</kbd><select id="view"><option value="first">Ego-Ansicht</option><option value="third">Drittperson</option></select></label>
-        <label>Lautstärke <output id="volume-out"></output><input id="volume" type="range" min="0" max="1" step=".01"></label>
-        <label class="check"><input id="muted" type="checkbox"> Ton stumm</label>
-        <label class="check"><input id="tutorial" type="checkbox"> Einführung anzeigen</label>
-        <label class="check"><input id="debug" type="checkbox"> Leistungsdaten anzeigen</label>
-      </div>
-      ${diagnosticsPanel}
-      <details class="control-details"><summary>Steuerung</summary>
-        <div class="quick-controls">${controls}</div>
-        <p>Maus zum Umsehen · Links abbauen · Rechts bauen oder Werkbank benutzen · Strg + Rechts auf die Werkbank bauen · 1–8 oder Mausrad zum Auswählen.</p>
-        <p>Shift für Tempo · F oder zweimal kurz die Leertaste schaltet den Flug im freien Bauen um · Q zum Sinken · F3 für Leistungsdaten.</p>
-        <p>F5 schaltet temporäres Creative im Einzelspieler und mit Insel-Adminrechten um.</p>
-        <p>Mit der Leertaste springst du eine Blockstufe. Drücke sie beim Anlaufen an einer freien Kante, um bis zu zwei Blöcke hochzuklettern.</p>
-        <p>An Leitern kletterst du mit W oder Leertaste hoch und mit S oder Q hinunter. Zauntore öffnest und schließt du mit Rechtsklick oder K.</p>
-        <p>Mit Ziehen spielen · Linke Taste ziehen zum Umsehen · J zum Abbauen · K zum Bauen oder Benutzen · Strg + K für eine Werkbankfläche.</p>
-      </details>
+      ${pauseSettingsLayout}
     </div>
   </section>
   ${characterEditorLayout}
@@ -166,7 +129,7 @@ export const layout = `
       <p class="eyebrow" id="sailing-phase" role="status"></p>
       <h2 id="sailing-name" tabindex="-1"></h2>
       <progress max="1" value="0" id="sailing-progress" aria-label="Fortschritt der Überfahrt"></progress>
-      <button id="sailing-skip" type="button">Überfahrt überspringen</button>
+      <button id="sailing-skip" type="button" aria-keyshortcuts="Space">Überfahrt überspringen · Leertaste</button>
     </div>
   </section>
   <section id="hud" aria-label="Spielanzeigen" hidden>

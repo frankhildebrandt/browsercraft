@@ -10,6 +10,7 @@ import type { FireRecord } from '../game/fire'
 import { TRANSFER_SLOTS } from '../game/chest-storage'
 import type { ChestRecord, ChestView } from '../game/chest-storage'
 import type { Pose } from '../game/player'
+import type { GliderPose } from '../game/glider'
 import { HOTBAR_SIZE, INVENTORY_SIZE, STACK_LIMIT } from '../game/inventory'
 import type { PlayerProgress } from '../game/player-character'
 import type { Hazard, OffshoreState } from '../game/offshore'
@@ -42,6 +43,7 @@ export interface Input extends Actions {
   pose: Pose
   item: number
   motion: Motion
+  glide?: GliderPose
   target: Vec3 | null
   slot?: number
   held?: boolean
@@ -65,6 +67,7 @@ export interface Peer extends Profile {
   id: string
   pose: Pose
   motion: Motion
+  glide?: GliderPose
   strike: number
   adminRole?: 'fixed' | 'delegated'
   canReceiveAdmin?: true
@@ -158,6 +161,12 @@ export function validPose(value: unknown): value is Pose {
   return vector(position) && finite(yaw, -7, 7) && finite(pitch, -1.55, 1.55)
 }
 
+function validGliderPose(value: unknown): value is GliderPose {
+  if (!value || typeof value !== 'object') return false
+  const { yaw, pitch, bank } = value as Partial<GliderPose>
+  return finite(yaw, -7, 7) && finite(pitch, -.42, .24) && finite(bank, -.42, .42)
+}
+
 export function readClientMessage(raw: string): ClientMessage | null {
   let message: ClientMessage
   try { message = JSON.parse(raw) } catch { return null }
@@ -170,6 +179,7 @@ export function readClientMessage(raw: string): ClientMessage | null {
   if (message.type === 'input') {
     const { target, item, motion, mine, place, force } = message
     if (!validPose(message.pose) || !integer(item, 0, 0xffff) || (item !== Block.Air && !itemInfo(item)) || !MOTIONS.includes(motion) ||
+      (message.glide !== undefined && (motion !== 'Jump' || !validGliderPose(message.glide))) ||
       (message.slot !== undefined && !integer(message.slot, 0, HOTBAR_SIZE - 1)) ||
       (message.movementRevision !== undefined && !validIslandRevision(message.movementRevision)) ||
       (message.held !== undefined && typeof message.held !== 'boolean') ||
