@@ -9,6 +9,7 @@ import { changePiece, equipOutfit, outfitForBiome, outfitIds, outfits } from '..
 import type { OutfitId } from '../characters/outfits'
 import { gearSlots, patterns, wardrobe } from '../characters/wardrobe'
 import type { GearField, GearSlot } from '../characters/wardrobe'
+import { characterMotions, motionNames } from '../render/characters/character-motion'
 import { CharacterPreview } from '../render/characters/character-preview'
 import { mediaUrl } from '../update/version'
 import { biomeName } from '../world/biomes'
@@ -25,6 +26,7 @@ export class CharacterEditor {
   private readonly preset = by<HTMLSelectElement>('character-preset')
   private readonly outfit = by<HTMLSelectElement>('character-outfit')
   private readonly homeKit = by<HTMLSelectElement>('character-folk-kit')
+  private readonly motionSelect = by<HTMLSelectElement>('character-motion')
   private readonly gearFields = by('character-gear-fields')
   private readonly code = by<HTMLInputElement>('character-code')
   private readonly status = by('character-status')
@@ -42,6 +44,8 @@ export class CharacterEditor {
   private slot: GearSlot = 'chest'
   private angle = frontAngle
   private detail = false
+  private motionFrame?: number
+  private motionTime?: number
   private dragging?: { id: number; x: number }
   private opener?: HTMLElement
 
@@ -113,6 +117,12 @@ export class CharacterEditor {
         this.draw()
       }
     })
+    fillSelect(this.motionSelect, [['', 'Stillbild'], ...characterMotions.map(motion => [motion, motionNames[motion]] as const)])
+    this.motionSelect.addEventListener('change', () => {
+      if (this.motionSelect.value) this.detail = false
+      this.updateMotion()
+      this.draw()
+    })
     this.enableDrag()
     by('character-random').addEventListener('click', () => {
       this.appearance = randomAppearance()
@@ -140,6 +150,7 @@ export class CharacterEditor {
     this.folkTier = equippedFolkTier(this.appearance)
     this.outfit.value = outfitForBiome(biome)
     this.slot = 'chest'
+    this.motionSelect.value = ''
     this.angle = frontAngle
     this.detail = false
     this.message('')
@@ -150,6 +161,7 @@ export class CharacterEditor {
   }
 
   hide() {
+    this.stopMotion()
     this.preview?.clear()
     this.dragging = undefined
   }
@@ -197,8 +209,10 @@ export class CharacterEditor {
     this.portrait.hidden = !classic
     this.canvas.hidden = Boolean(classic)
     by('character-camera').hidden = Boolean(classic) || this.previewFailed
+    by('character-motion-control').hidden = Boolean(classic) || this.previewFailed
     by('character-preview-error').hidden = Boolean(classic) || !this.previewFailed
     if (classic) {
+      this.stopMotion()
       this.preview?.clear()
       this.portrait.src = mediaUrl(`characters/${classic}.png`)
       this.portrait.alt = AVATARS.find(avatar => avatar.id === classic)!.name
@@ -261,12 +275,36 @@ export class CharacterEditor {
     try {
       this.preview ??= new CharacterPreview(this.canvas)
       this.preview.show(this.appearance)
+      this.updateMotion()
       this.draw()
     } catch {
+      this.stopMotion()
       this.previewFailed = true
       by('character-preview-error').hidden = false
       by('character-camera').hidden = true
+      by('character-motion-control').hidden = true
     }
+  }
+
+  private updateMotion() {
+    const motion = characterMotions.find(option => option === this.motionSelect.value)
+    this.preview?.setMotion(motion)
+    if (!motion) this.stopMotion()
+    else if (this.motionFrame === undefined) this.motionFrame = requestAnimationFrame(this.animateMotion)
+  }
+
+  private readonly animateMotion = (time: number) => {
+    this.motionFrame = undefined
+    if (this.screen.hidden) return this.stopMotion()
+    this.preview?.advance(Math.min(.05, (time - (this.motionTime ?? time)) / 1000))
+    this.motionTime = time
+    this.drawPreview()
+    this.motionFrame = requestAnimationFrame(this.animateMotion)
+  }
+
+  private stopMotion() {
+    if (this.motionFrame !== undefined) cancelAnimationFrame(this.motionFrame)
+    this.motionFrame = this.motionTime = undefined
   }
 
   private enableDrag() {
@@ -300,6 +338,10 @@ export class CharacterEditor {
     by('character-back').textContent = this.backView() ? 'Vorne' : 'Rücken'
     by('character-zoom').setAttribute('aria-pressed', String(this.detail))
     by('character-zoom').textContent = this.detail ? 'Ganzfigur' : this.tab === 'gear' ? 'Detail' : 'Gesicht'
+    this.drawPreview()
+  }
+
+  private drawPreview() {
     this.preview?.draw(this.angle, this.detail && this.tab === 'gear' ? this.slot : this.detail)
   }
 

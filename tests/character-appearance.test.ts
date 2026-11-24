@@ -93,10 +93,9 @@ test('every equipment slot contributes all three dye channels to the assembled m
   }
 })
 
-test('custom figures can run and sit in the rowing animation with the shipped clips', async () => {
+test('classic figures can still run and sit with their shipped clips', async () => {
   const bytes = await readFile(new URL('../public/characters/runa.glb', import.meta.url))
-  const { animations } = await new GLTFLoader().parseAsync(Uint8Array.from(bytes).buffer, '')
-  const model = characterModel(defaultAppearance())
+  const { animations, scene: model } = await new GLTFLoader().parseAsync(Uint8Array.from(bytes).buffer, '')
   const mixer = new AnimationMixer(model)
   const run = animations.find(clip => clip.name === 'Run')!
   const leg = model.getObjectByName('Bein_left')!

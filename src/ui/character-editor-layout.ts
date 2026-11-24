@@ -15,6 +15,7 @@ export const characterEditorLayout = `
             <button id="character-back" type="button">Rücken</button>
             <button id="character-zoom" type="button" aria-pressed="false">Gesicht</button>
           </div>
+          <label id="character-motion-control">Bewegung <select id="character-motion"></select></label>
           <p id="character-origin" class="muted" aria-live="polite"></p>
           <button id="character-random" type="button">Zufallsfigur</button>
         </div>

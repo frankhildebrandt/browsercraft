@@ -5,6 +5,7 @@ import type { AnimationClip } from 'three'
 import { decodeAppearance, isClassicAvatar } from '../characters/appearance'
 import type { Avatar, ClassicAvatar } from '../characters/appearance'
 import { characterBounds, characterModel, disposeCharacter } from './characters/character-model'
+import { characterMotionClip, characterMotions } from './characters/character-motion'
 import type { Motion, Peer } from '../multiplayer/protocol'
 import { loadModel } from './models'
 import { mediaUrl } from '../update/version'
@@ -166,7 +167,7 @@ export class Avatars {
       const model = puppet.customModel = characterModel(appearance)
       if (label) label.position.y = characterBounds(model).max.y + .17
       node.add(model)
-      void this.asset('runa').then(({ animations }) => this.animateModel(puppet, model, animations)).catch(modelError)
+      this.animateModel(puppet, model, characterMotions.map(motion => characterMotionClip(appearance, motion)))
     } else if (isClassicAvatar(frame.avatar)) {
       void this.asset(frame.avatar).then(({ scene, animations }) => {
         if (node.parent !== this.object) return

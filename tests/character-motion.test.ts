@@ -1,0 +1,98 @@
+import { AnimationMixer, Box3, Mesh, Vector3 } from 'three'
+import { expect, test } from 'vitest'
+import { changeFolk, defaultAppearance, encodeAppearance } from '../src/characters/appearance'
+import { folk } from '../src/characters/catalog'
+import { emptyGear, gearSlots } from '../src/characters/wardrobe'
+import { Avatars } from '../src/render/avatars'
+import { characterModel, disposeCharacter } from '../src/render/characters/character-model'
+import { characterMotionClip, characterMotions } from '../src/render/characters/character-motion'
+import { characterHead } from '../src/render/characters/head'
+
+test('each folk has a visible body and face difference with all customization choices held equal', () => {
+  const avatar = defaultAppearance()
+  for (const slot of gearSlots) avatar.gear[slot] = emptyGear()
+  Object.assign(avatar.features, { hair: 0, beard: 0, eyes: 4, mouth: 4, markings: 0 })
+  for (const index of folk.keys()) {
+    changeFolk(avatar, index)
+    avatar.features.presentation = 0
+    const masculineFace = characterHead(avatar)
+    const man = characterModel(avatar)
+    avatar.features.presentation = 1
+    const feminineFace = characterHead(avatar)
+    const woman = characterModel(avatar)
+    expect(masculineFace.jawWidth / feminineFace.jawWidth).toBeGreaterThan(1.30)
+    expect(masculineFace.depth / feminineFace.depth).toBeGreaterThan(1.08)
+    const shoulder = (model: typeof man) => model.getObjectByName('Arm_right')!.position.x
+    const hip = (model: typeof man) => model.getObjectByName('Bein_right')!.position.x
+    expect(shoulder(man) / shoulder(woman)).toBeGreaterThan(1.20)
+    expect(hip(woman) / hip(man)).toBeGreaterThan(1.12)
+    const headMesh = (model: typeof man) => model.getObjectByName('Kopf')!.children.find(part => part instanceof Mesh)!
+    expect(new Box3().setFromObject(headMesh(man)).equals(new Box3().setFromObject(headMesh(woman)))).toBe(false)
+    disposeCharacter(man)
+    disposeCharacter(woman)
+  }
+})
+
+test('all 32 movement profiles produce distinct, finite clips for all eight movements', () => {
+  const avatar = defaultAppearance()
+  const shapes = new Map(characterMotions.map(motion => [motion, new Set<string>()]))
+  for (const index of folk.keys()) {
+    for (const presentation of [0, 1]) {
+      Object.assign(avatar.features, { folk: index, presentation })
+      for (const motion of characterMotions) {
+        const clip = characterMotionClip(avatar, motion)
+        expect(clip.name).toBe(motion)
+        expect(clip.duration).toBeGreaterThan(.25)
+        expect(clip.tracks.every(track => track.validate())).toBe(true)
+        shapes.get(motion)!.add(clip.tracks.map(track => track.values.join(',')).join('|'))
+      }
+    }
+  }
+  for (const [motion, profiles] of shapes) expect(profiles.size, motion).toBe(32)
+})
+
+test('reef swimming uses synchronous arm strokes and the generic stroke alternates arms', () => {
+  const avatar = defaultAppearance()
+  function arms(folkIndex: number) {
+    changeFolk(avatar, folkIndex)
+    const model = characterModel(avatar)
+    const mixer = new AnimationMixer(model)
+    const swim = characterMotionClip(avatar, 'Swim')
+    mixer.clipAction(swim).play()
+    mixer.update(swim.duration / 4)
+    const forward = (name: string) => new Vector3(0, -1, 0).applyQuaternion(model.getObjectByName('Arm_' + name)!.quaternion).z
+    const agreement = Math.abs(forward('left') - forward('right'))
+    disposeCharacter(model)
+    return agreement
+  }
+  expect(arms(11)).toBeLessThan(.001)
+  expect(arms(0)).toBeGreaterThan(.20)
+})
+
+test('local custom avatars animate immediately, including rowing and a strike with the right hand', () => {
+  const avatar = defaultAppearance()
+  changeFolk(avatar, 10)
+  const avatars = new Avatars()
+  const frame = { avatar: encodeAppearance(avatar), pose: { position: [0, 0, 0], yaw: 0, pitch: 0 }, motion: 'Run', strike: 0 } as const
+  const eye = new Vector3()
+  const update = (seconds: number) => avatars.update(seconds, eye)
+  avatars.setLocal({ ...frame, pose: { ...frame.pose, position: [...frame.pose.position] } })
+  update(.14)
+  const leg = avatars.object.getObjectByName('Bein_left')!
+  const from = leg.quaternion.clone()
+  update(.18)
+  expect(leg.quaternion.angleTo(from)).toBeGreaterThan(.25)
+
+  const pose = { ...frame.pose, position: [0, 0, 0] as [number, number, number] }
+  avatars.setLocal({ ...frame, pose, motion: 'Row' })
+  update(.20)
+  expect(avatars.object.getObjectByName('Koerper')!.position.y).toBeLessThan(-.28)
+  avatars.setLocal({ ...frame, pose, motion: 'Idle', strike: 1 })
+  update(.15)
+  const tool = avatars.object.getObjectByName('Arm_left')!
+  const balance = avatars.object.getObjectByName('Arm_right')!
+  expect(tool.quaternion.angleTo(balance.quaternion)).toBeGreaterThan(1.30)
+  update(.45)
+  update(.20)
+  expect(tool.quaternion.angleTo(balance.quaternion)).toBeLessThan(.5)
+})

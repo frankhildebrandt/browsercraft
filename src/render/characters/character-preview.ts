@@ -1,8 +1,10 @@
-import { Color, DirectionalLight, HemisphereLight, OrthographicCamera, Scene, Vector3, WebGLRenderer } from 'three'
+import { AnimationMixer, Color, DirectionalLight, HemisphereLight, OrthographicCamera, Scene, Vector3, WebGLRenderer } from 'three'
 import type { Group } from 'three'
 import type { Appearance } from '../../characters/appearance'
 import type { GearSlot } from '../../characters/wardrobe'
 import { characterBounds, characterModel, disposeCharacter } from './character-model'
+import { characterMotionClip } from './character-motion'
+import type { CharacterMotion } from './character-motion'
 
 const gearFocus = {
   head: ['Kopf', .20, .31],
@@ -26,6 +28,9 @@ export class CharacterPreview {
   private readonly camera = new OrthographicCamera()
   private readonly gl: WebGLRenderer
   private model?: Group
+  private appearance?: Appearance
+  private mixer?: AnimationMixer
+  private motion?: CharacterMotion
   private target = new Vector3()
   private height = 2
   private breadth = 1
@@ -46,6 +51,7 @@ export class CharacterPreview {
 
   show(appearance: Appearance) {
     this.clear()
+    this.appearance = appearance
     this.model = characterModel(appearance)
     const bounds = characterBounds(this.model)
     const size = bounds.getSize(new Vector3())
@@ -55,11 +61,24 @@ export class CharacterPreview {
     this.scene.add(this.model)
   }
 
+  setMotion(motion?: CharacterMotion) {
+    if (!this.model || !this.appearance || this.motion === motion) return
+    this.mixer?.stopAllAction()
+    this.motion = motion
+    if (!motion) return
+    this.mixer ??= new AnimationMixer(this.model)
+    this.mixer.clipAction(characterMotionClip(this.appearance, motion)).reset().play()
+    this.mixer.update(0)
+  }
+
+  advance(seconds: number) { this.mixer?.update(seconds) }
+
   draw(angle: number, detail: boolean | GearSlot) {
     if (!this.model) return
     const face = detail === true
     const target = new Vector3(0, this.target.y + (face ? this.height * .30 : 0), 0)
     let half = face ? this.height * .252 : Math.max(this.height * .566, this.breadth * .60)
+    if (face && this.motion) this.model.getObjectByName('Kopf')!.localToWorld(target.set(0, .21, 0))
     if (typeof detail === 'string') {
       const [joint, offset, zoom] = gearFocus[detail]
       this.model.getObjectByName(joint)!.localToWorld(target.set(0, offset, 0))
@@ -77,8 +96,11 @@ export class CharacterPreview {
 
   clear() {
     if (!this.model) return
+    this.setMotion()
     this.scene.remove(this.model)
     disposeCharacter(this.model)
     this.model = undefined
+    this.appearance = undefined
+    this.mixer = undefined
   }
 }

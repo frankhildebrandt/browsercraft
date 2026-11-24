@@ -21,19 +21,19 @@ function browColor(hair: number, skin: number) {
 }
 
 /** Stepped brow and eyelid pixels remain readable on the in-world face. */
-export function eyeExpression({ mesh, anatomy, width: w, height: h, depth: d, hair, skin }: HeadShape, f: Features) {
+export function eyeExpression({ mesh, anatomy, width: w, height: h, depth: d, hair, skin, feminine }: HeadShape, f: Features) {
   const eye = eyeShapes[f.eyes]
   const bone = anatomy === 'bone'
   const z = d / 2 + (bone ? .014 : .004)
-  const eyeW = w * eye.width
+  const eyeW = w * eye.width * (feminine ? 1.07 : .98)
   const irises = eyeColors[f.iris][1]
   const brow = browColor(hair, skin)
   const shadow = shade(skin, bone ? .23 : .50)
   for (const side of [-1, 1]) {
     const x = side * w * .218
     const y = h * (.575 + (f.eyes === 6 ? side * .021 : 0))
-    const eyeH = h * eye.height * (f.eyes === 6 && side === -1 ? .75 : 1)
-    const browH = h * (eye.shadow >= 2 ? .058 : f.presentation === 0 ? .046 : .035)
+    const eyeH = h * eye.height * (feminine ? 1.13 : .93) * (f.eyes === 6 && side === -1 ? .75 : 1)
+    const browH = h * (eye.shadow >= 2 ? .064 : .049) * (feminine ? .72 : 1)
     if (eye.shadow) mesh.pixel(x, y - h * .03, z, eyeW * 1.22, eyeH + .026, shade(skin, eye.shadow === 3 ? .53 : .63))
     mesh.pixel(x, y, z + .001, eyeW, eyeH, bone ? shade(skin, .18) : eye.shadow >= 2 ? 0xcac3ad : 0xeee6d7)
     mesh.pixel(x - side * eyeW * .052, y, z + .002, eyeW * .53, eyeH, irises)
@@ -54,13 +54,13 @@ export function eyeExpression({ mesh, anatomy, width: w, height: h, depth: d, ha
 
 const mouthWidth = [.23, .25, .16, .34, .32, .39, .31, .22]
 
-export function mouthExpression({ mesh, anatomy, width: w, height: h, depth: d, skin, muzzle }: HeadShape, f: Features) {
+export function mouthExpression({ mesh, anatomy, width: w, height: h, depth: d, skin, muzzle, feminine }: HeadShape, f: Features) {
   const bone = anatomy === 'bone'
   const x = 0
   const y = muzzle ? muzzle.y : h * .218
   const z = muzzle ? muzzle.front : d / 2 + (bone ? .013 : anatomy === 'dwarf' ? .010 : .008)
   const style = f.mouth
-  const width = (muzzle ? muzzle.width * 1.38 : w) * mouthWidth[style]
+  const width = (muzzle ? muzzle.width * 1.38 : w) * mouthWidth[style] * (feminine ? .95 : 1.07)
   const mouth = shade(skin, bone ? .17 : .34)
   const lip = shade(skin, .55)
   const mark = (px: number, py: number, pw: number, ph: number, color = mouth, dz = 0) =>
@@ -68,6 +68,7 @@ export function mouthExpression({ mesh, anatomy, width: w, height: h, depth: d, 
   const corners = style === 1 ? .042 : style === 4 ? -.039 : style === 7 ? -.012 : 0
   const teeth = style === 5 || bone
   mark(0, 0, teeth ? .91 : .70, teeth ? .105 : .041)
+  if (feminine && !teeth && !muzzle) mark(0, -.037, .48, .031, shade(skin, .71), .001)
   for (const side of [-1, 1]) {
     const lift = style === 6 ? side * .043 : corners
     mark(side * .446, lift, .24, style === 5 ? .065 : .043, mouth, .001)

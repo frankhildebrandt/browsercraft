@@ -10,6 +10,8 @@ export interface HeadShape {
   width: number
   height: number
   depth: number
+  jawWidth: number
+  feminine: boolean
   skin: number
   hair: number
   hairStyle: number
@@ -30,30 +32,35 @@ function ears({ mesh, width, height, skin, traits }: HeadShape, length: number, 
   }
 }
 
-function horns({ mesh, skin, width, height, traits }: HeadShape, sweep: number, xPosition: number, z: number, light: number) {
+function horns({ mesh, skin, width, height, traits, feminine }: HeadShape, spread: number, xPosition: number, z: number, light: number) {
+  const sweep = spread * (feminine ? .76 : 1.16)
+  const rise = traits * (feminine ? 1.34 : .92)
+  const thickness = feminine ? .72 : 1.14
   for (const side of [-1, 1]) {
     const x = side * width * xPosition
     const y = height * .92
-    mesh.box(x, y, z, .092, .108, .099, shade(skin, .58))
-    mesh.box(x + side * sweep * .22, y + .06, z, .077, .104 * traits, .088, light)
-    mesh.box(x + side * sweep * .68, y + .112 * traits, z, .064, .103 * traits, .075, shade(light, 1.15))
-    mesh.box(x + side * sweep, y + .164 * traits, z + .012, .045, .06, .055, shade(light, 1.35))
+    mesh.box(x, y, z, .092 * thickness, .108, .099, shade(skin, .58))
+    mesh.box(x + side * sweep * .22, y + .061 * rise, z, .077 * thickness, .105 * rise, .088, light)
+    mesh.box(x + side * sweep * .65, y + .112 * rise, z, .073 * thickness, .103 * rise, .075, shade(light, 1.15))
+    mesh.box(x + side * sweep * .92, y + .167 * rise, z + .012, .051 * thickness, .072 * rise, .055, shade(light, 1.35))
   }
 }
 
-function tusks({ mesh, height, depth, width, traits }: HeadShape, length: number, curve: number) {
+function tusks({ mesh, height, depth, jawWidth, traits, feminine }: HeadShape, length: number, curve: number) {
+  const rise = length * traits * (feminine ? .78 : 1.16)
+  const width = feminine ? .034 : .050
   for (const side of [-1, 1]) {
-    const x = side * width * .28
+    const x = side * jawWidth * .353
     const y = height * .2
-    mesh.box(x, y, depth / 2 + .026, .046, length * traits, .067, bone)
-    mesh.box(x + side * curve, y + length * traits * .48, depth / 2 + .045, .027, length * traits * .65, .045, 0xffedc6)
+    mesh.box(x, y, depth / 2 + .026, width, rise, .067, bone)
+    mesh.box(x + side * curve, y + rise * .48, depth / 2 + .045, width * .62, rise * .65, .045, 0xffedc6)
   }
 }
 
 function snout(head: HeadShape, breadth: number, length: number, muzzle = false) {
   const { mesh, width, height, depth, skin, traits } = head
   const z = depth / 2 + length * traits / 2
-  const w = width * breadth
+  const w = width * breadth * (head.feminine ? .93 : 1.05)
   const y = height * .24
   mesh.box(0, y, z, w, height * .31, length * traits, shade(skin, 1.24))
   const nose = shade(skin, .42)
@@ -70,7 +77,7 @@ const detail: Record<Anatomy, (head: HeadShape) => void> = {
   gnome: head => ears(head, .111, .018, .107),
   dwarf: head => {
     ears(head, .062, .006)
-    head.mesh.box(0, head.height * .154, 0, head.width * .99, head.height * .22, head.depth * 1.04, head.skin)
+    head.mesh.box(0, head.height * .162, 0, head.jawWidth * 1.07, head.height * .216, head.depth * 1.025, head.skin)
   },
   elf: head => ears(head, .138, .047, .074),
   ox: head => { ears(head, .114, -.022); horns(head, .15, .49, -.026, 0xb19776); snout(head, .79, .143, true) },
@@ -101,10 +108,11 @@ const detail: Record<Anatomy, (head: HeadShape) => void> = {
     for (let i = 0; i < 4; i++) head.mesh.box(0, head.height - i * .07, -head.depth * .53,
       .077 - i * .012, .085, .103 * head.traits, shade(head.skin, .45 + i * .13))
   },
-  spore: ({ mesh, width, height, depth, hair, hairStyle, paint, traits }) => {
-    const [widthScale, rise] = [[.89, .036], [.97, .042], [1, .064], [.91, .095],
+  spore: ({ mesh, width, height, depth, hair, hairStyle, paint, traits, feminine }) => {
+    const [widthScale, crown] = [[.89, .036], [.97, .042], [1, .064], [.91, .095],
       [1.04, .053], [1.17, .044], [.93, .081], [1.1, .061]][hairStyle]
-    const cap = width * (1 + .27 * traits) * widthScale
+    const cap = width * (1 + .27 * traits) * widthScale * (feminine ? 1.03 : 1.16)
+    const rise = crown * (feminine ? 1.39 : .86)
     const brimY = height * 1.025
     const crownY = brimY + .034 + rise * .42
     mesh.box(0, brimY, -.013, cap, .076, depth * 1.22, hair)

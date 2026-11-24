@@ -70,7 +70,7 @@
 @media (max-width: 650px) {
   .character-workbench { grid-template-columns: 1fr; gap: .8rem; }
   .character-preview { position: static; grid-template-columns: 1fr 1fr; align-items: start; }
-  .character-stage { grid-row: span 3; min-height: auto; }
+  .character-stage { grid-row: span 4; min-height: auto; }
   .character-stage canvas, .character-stage img { width: auto; max-width: 100%; max-height: 185px; }
 }
 @media (max-width: 420px) {
