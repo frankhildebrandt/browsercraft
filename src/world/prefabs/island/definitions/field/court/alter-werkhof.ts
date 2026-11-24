@@ -1,23 +1,63 @@
-import { Block } from '../../../../../block-ids'
+import { Block, Item } from '../../../../../block-ids'
+import type { Vec3 } from '../../../../../grid'
+import type { PrefabBuilder } from '../../../prefab-builder'
 import { definePrefab } from '../../../prefab-design'
 import { prefabProfiles } from '../../../prefab-profile'
-import { arch } from '../../../parts/arch'
+import { approach } from '../../../parts/regional/fittings'
+import { roadsideRoofs, roadsideWear, roadsideWing } from '../../../parts/roadside-wing'
+
+const trades = ['Schmiede', 'Zimmerei', 'Steinhauerei'] as const
+type Trade = typeof trades[number]
 
 export default definePrefab({
   id: 'court-3', name: 'Alter Werkhof', family: 'court', site: 'field',
-  profile: prefabProfiles.square, trimOffset: 2,
-}, prefab => {
-  const w = prefab.width + 1, l = prefab.length + 1, h = 5
-  prefab.foundation(w, l, prefab.palette.stone)
-  prefab.cell(0, 0, 0, Block.CompassMosaic)
-  for (const z of [-l, l]) {
-    prefab.place(arch, [0, 0, z], { halfWidth: w - 1, height: h - 1 })
-  }
-  for (let z = -l; z <= l; z += 2)
-    for (const x of [-w, w]) {
-      prefab.box(x, 1, z, x, h - 1, z, prefab.palette.stone)
-      prefab.cell(x, h, z, prefab.palette.trim)
-      if (prefab.roll(11, x, z) > .6)
-        prefab.cell(x, h + 1, z, prefab.palette.wood)
-    }
+  profile: { ...prefabProfiles.roomy, width: 5, length: 4, groundProbeReach: 7, maxGroundRelief: 5, requiresAccess: true },
+  trimOffset: 2,
+}, p => {
+  const w = p.width, l = p.length
+  const trade = p.appearance('Gewerk', trades)
+  const wear = p.appearance('Dachzustand', roadsideWear)
+  const roof = p.appearance('Dachdeckung', roadsideRoofs)
+  const depot = p.appearance('Materiallager', ['Links', 'Rechts']) === 'Links' ? -1 : 1
+  const depth = p.appearance('Werkstatttiefe', [2, 3])
+  const width = w - 2
+  const building: Vec3 = [0, 0, depth - l]
+  p.foundation(w, l)
+  p.box(-w, 1, -l, w, 7, l, Block.Air)
+  p.box(-1, 0, 2 * depth - l + 1, 1, 0, l, Block.GardenPaving)
+  p.place(roadsideWing, building, { w: width, l: depth, roof, wear })
+  p.place(furnishWorkshop, building, { trade, depth, stock: 3 + Math.floor(p.roll(50) * 4) })
+  p.box(depot * (w - 1), 0, l - 2, depot * w, 0, l, Block.MossCobble)
+  p.cell(depot * (w - 1), 1, l - 1, Block.FreightCrate)
+  p.cell(depot * w, 1, l - 2, trade === 'Schmiede' ? Block.Coal : trade === 'Zimmerei' ? p.palette.beam : Block.CutStone)
+  p.cell(depot * w, 1, l, Block.CopperLantern)
+  p.cell(-depot * (w - 1), 1, l - 1, Block.WickerStool)
+  approach(p, l + 1)
 })
+
+/** Put the working station and enough stock for its first operation inside the same wing. */
+function furnishWorkshop(p: PrefabBuilder, { trade, depth, stock }: { trade: Trade; depth: number; stock: number }) {
+  const rear = 1 - depth
+  p.cell(0, 1, rear, trade === 'Schmiede' ? Block.Furnace : Block.Bench)
+  p.cell(2, 1, rear + 1, Block.WoodenSeat)
+  p.cell(1, 3, depth - 1, Block.CopperLantern)
+  switch (trade) {
+    case 'Schmiede':
+      p.box(0, 1, -depth, 0, 8, -depth, Block.FlemishBrick)
+      p.box(0, 2, rear, 0, 4, rear, Block.BasaltBricks)
+      p.cell(0, 9, -depth, Block.BasaltHalf)
+      p.cell(-1, 1, rear, Block.IronOre)
+      p.treasure(1, 1, rear, [{ id: Block.CopperOre, count: stock }, { id: Block.Coal, count: stock }])
+      break
+    case 'Zimmerei':
+      p.box(-2, 1, rear, -1, 1, rear, p.palette.beam)
+      p.cell(-2, 2, rear, p.palette.wood)
+      p.treasure(1, 1, rear, [{ id: Block.Boards, count: stock + 2 }, { id: Item.Rod, count: 3 }])
+      break
+    case 'Steinhauerei':
+      p.cell(-1, 1, rear, Block.CutStone)
+      p.cell(-2, 1, rear, Block.StoneHalf)
+      p.treasure(1, 1, rear, [{ id: Block.Stone, count: stock + 2 }, { id: Item.Rod, count: 3 }])
+      break
+  }
+}

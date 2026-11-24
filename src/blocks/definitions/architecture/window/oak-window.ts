@@ -23,6 +23,12 @@ export const windowForm: ArchitectureForm = {
   glass: { frame: [frame, frame.map(transpose)], panes: [boxFaces[3], boxFaces[1]], point: windowGlassPoint },
 }
 
+/** Leave each pane undivided so several colors can form a larger stained-glass motif. */
+export const leadedPaneForm: ArchitectureForm = {
+  ...windowForm,
+  glass: { ...windowForm.glass, frame: windowForm.glass.frame.map(boxes => boxes.slice(0, 4)) },
+}
+
 export default new ArchitecturalBlock(Block.OakWindow, 'Eichenfenster', '#a36f42', windowForm, Block.Boards, {
   wood: true, tint: 0xb7e4ef,
 })
