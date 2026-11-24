@@ -8,6 +8,7 @@ import bpy
 
 sys.path.insert(0, str(Path(__file__).parent))
 from character_pixels import pixel_material, rgb, tint
+from coastal_meshes import coastal_skull, reef_fin, reef_gills, scale_crest, scale_nostril, scale_rostral, scale_shields
 from compact_meshes import basalt_beard, basalt_moustache, basalt_plait, compact_ear, compact_skull
 from explorer_eyes import build_explorer_eyes
 from explorer_face import front_depth, front_triangles, relief
@@ -18,6 +19,55 @@ from face_meshes import nose as human_nose
 from folk_meshes import elf_ear, elf_nose, elf_skull, ox_ear, ox_horn, ox_lips, ox_skull
 from tusk_meshes import canine_seat, moor_nose, tusk, tusked_ear, tusked_skull
 from wardrobe import aim, export_runtime, palette
+from wardrobe_meshes import Garment
+
+
+def mount_coastal(head, kind, label, forms):
+    reptile = kind == 'scale'
+    skin = rgb('a35947' if reptile else '588c7b')
+    skin_colors = [tint(skin, tone) for tone in (.78, 1, 1.15, .93, .28)]
+    width, height, depth = (.449, .346, .362) if reptile else (.358, .385, .336)
+    mesh = ExplorerMesh()
+    skull = forms['scaleSkull' if reptile else 'reefSkull']
+    points = mesh.add(skull, skin_colors, scale=(width, height, depth))
+    triangles = list(front_triangles(points, skull.faces))
+    side_triangles = list(front_triangles([(-z, y, x) for x, y, z in points], skull.faces))
+    panel = forms['scaleShields' if reptile else 'reefGills']
+    fitted = Garment()
+    fitted.panel([(front_depth(side_triangles, -z * depth, y * height) + x * width,
+                   y * height, z * depth) for x, y, z in panel.points], panel.faces, panel.swatches)
+    if reptile:
+        nostril = relief(forms['scaleNostril'], triangles, height * .371,
+                         (width * .085, height * .099, .015), x=width * .17)
+        mesh.add(relief(forms['scaleRostral'], triangles, 0, (width, height, .012)), skin_colors, blend=True)
+    for side in (-1, 1):
+        mesh.add(fitted, skin_colors, scale=(side, 1, 1), blend=reptile)
+        if reptile:
+            mesh.add(nostril, skin_colors, scale=(side, 1, 1), blend=True)
+        else:
+            y, z = height * .586, -depth * .031
+            x = front_depth(side_triangles, -z, y) + .011
+            mesh.add(forms['reefFin'], [rgb(color) for color in ('714e47', 'b17d64', '588c7b', 'd59d7e')],
+                     (side * x, y, z), (side * .142, height * .48, depth * .31), blend=True)
+    lips = forms['oxLips'] if reptile else portrait_lips(0)
+    mesh.add(relief(lips, triangles, height * .225,
+                    (width * (.669 if reptile else .302), height * (.092 if reptile else .17),
+                     .006 if reptile else .009), .00016),
+             [tint(skin, tone) for tone in (.91, .88, 1.07, 1, .43, 1.20, .97)])
+    if reptile:
+        mesh.add(forms['scaleCrest'], [rgb(color) for color in ('935341', '9e653f', 'bc794f')],
+                 scale=(width, height, depth), blend=True)
+    else:
+        mesh.add(relief(human_nose(human=True), triangles, height * .433, (.075, .084, .031)),
+                 skin_colors, blend=True)
+    material = pixel_material()
+    obj = mesh.attach(head, material)
+    obj.name = 'Form · ' + label
+    for face in obj.data.polygons:
+        face.use_smooth = True
+    fit = (width * (.253 if reptile else .225), height * (.587 if reptile else .569),
+           width * .184, height * .083, .20, 'aa823e', ALMOND)
+    build_explorer_eyes('taro', head, skin, lambda x, y: front_depth(triangles, x, y), material, fit=fit)
 
 
 def mount_compact(head, kind, label, forms):
@@ -100,6 +150,8 @@ def mount(kind, label, x, yaw, forms):
     head.rotation_euler.z = radians(yaw)
     if kind in ('karruk', 'moor'):
         return mount_tusked(head, kind, label, forms)
+    if kind in ('reef', 'scale'):
+        return mount_coastal(head, kind, label, forms)
     if kind in ('basalt', 'funkling'):
         return mount_compact(head, kind, label, forms)
 
@@ -197,13 +249,21 @@ def main():
              'basaltSkull': compact_skull(), 'funklingSkull': compact_skull(gnome=True),
              'basaltEar': compact_ear(), 'funklingEar': compact_ear(gnome=True),
              'basaltMoustache': basalt_moustache(), 'basaltBeard': basalt_beard(),
-             'basaltGoatee': basalt_beard(goatee=True), 'basaltPlait': basalt_plait()}
+             'basaltGoatee': basalt_beard(goatee=True), 'basaltPlait': basalt_plait(),
+             'reefSkull': coastal_skull(), 'reefGills': reef_gills(), 'reefFin': reef_fin(),
+             'scaleSkull': coastal_skull(scale=True), 'scaleNostril': scale_nostril(),
+             'scaleShields': scale_shields(), 'scaleRostral': scale_rostral(), 'scaleCrest': scale_crest(),
+             'scaleNape': scale_crest(nape_only=True)}
     ear = palette('Ohrmuschel', ['9d725f', 'b88973', 'c79780', '9c7063', '754c45'])
     horn = palette('Horn', ['705b49', 'b19776', 'bda385', 'd7bf98'])
     muzzle = palette('Schnauze', ['928272', '978778', '887868', '6f6155', '44352f', '584b41'])
     lips = palette('Lippen', ['8d796c', '886f61', '978374', '928272', '58493e', 'd4bd9f', '93806f'])
     enamel = palette('Zahnschmelz', ['b39b75', 'd3b988', 'ead8b4'])
     hair = palette('Barthaar und Bindungen', ['50362b', '724d39', '936849', '614131', '9c704b', 'b2855b'])
+    reef = palette('Kiemen und Riffhaut', ['467362', '588c7b', '70a08a', '4e8074', '263f3b'])
+    fin = palette('Flossenhaut und Strahlen', ['714e47', 'b17d64', '588c7b', 'd59d7e'])
+    scale = palette('Glutschuppen', ['805441', 'a35947', 'b8745d', '955240', '50332e'])
+    crest = palette('Nackenstacheln', ['935341', '9e653f', 'bc794f'])
     materials = {'elfEar': ear, 'elfBroad': ear, 'elfSlender': ear, 'elfNose': ear,
                  'oxEar': ear, 'oxBroadEar': ear, 'oxHorn': horn, 'oxBroadHorn': horn,
                  'oxLong': muzzle, 'oxBroad': muzzle,
@@ -211,7 +271,10 @@ def main():
                  'karrukSkull': ear, 'moorSkull': ear, 'karrukEar': ear, 'moorEar': ear, 'moorNose': ear,
                  'karrukTusk': enamel, 'moorTusk': enamel, 'canineSeat': ear,
                  'basaltSkull': ear, 'funklingSkull': ear, 'basaltEar': ear, 'funklingEar': ear,
-                 'basaltMoustache': hair, 'basaltBeard': hair, 'basaltGoatee': hair, 'basaltPlait': hair}
+                 'basaltMoustache': hair, 'basaltBeard': hair, 'basaltGoatee': hair, 'basaltPlait': hair,
+                 'reefSkull': reef, 'reefGills': reef, 'reefFin': fin, 'scaleSkull': scale,
+                 'scaleNostril': scale, 'scaleShields': scale, 'scaleRostral': scale,
+                 'scaleCrest': crest, 'scaleNape': crest}
     parts = {name: shape.object(name, materials[name]) for name, shape in forms.items()}
     project = Path.cwd()
     export_runtime(parts, project / 'src/render/characters/folk-mesh-data.ts', script='folk.py', symbol='folkMeshes')
@@ -226,7 +289,10 @@ def main():
         obj.hide_set(True)
     narrow_elf = [('elf-narrow', 'Schmal · Dreiviertel', -1.015, 45), ('elf-narrow', 'Schmal · Profil', -.369, 90)]
     buffalo = [('buffalo', 'Büffeltyp · 45°', .355, 42), ('buffalo', 'Büffeltyp · Profil', 1.00, 86)]
-    if '--compact-study' in sys.argv:
+    if '--coastal-study' in sys.argv:
+        views = [('reef', 'Korallenleute · Dreiviertel', -1.015, 45), ('reef', 'Korallenleute · Profil', -.369, 90),
+                 ('scale', 'Glutschuppen · Dreiviertel', .355, 45), ('scale', 'Glutschuppen · Profil', 1.00, 90)]
+    elif '--compact-study' in sys.argv:
         views = [('basalt', 'Basaltzwerg · Dreiviertel', -1.015, 45), ('basalt', 'Basaltzwerg · Profil', -.369, 90),
                  ('funkling', 'Funkling · Dreiviertel', .355, 45), ('funkling', 'Funkling · Profil', 1.00, 90)]
     elif '--tusk-study' in sys.argv:

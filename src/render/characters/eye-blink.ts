@@ -22,10 +22,17 @@ export function followBlink(root: Object3D, offset = 0) {
   const eye = root.getObjectByName('Augenlider')
   if (!(eye instanceof Mesh) || !eye.morphTargetInfluences) return
   const weights = eye.morphTargetInfluences
+  const cover = root.getObjectByName('Kiemendeckel')
+  const gillWeights = cover instanceof Mesh ? cover.morphTargetInfluences : undefined
+  let breath = 0
   let clock = offset
   return {
     advance(seconds: number) {
       clock = (clock + seconds) % period
+      if (gillWeights) {
+        breath = (breath + seconds) % 2.8
+        gillWeights[0] = .5 - .5 * Math.cos(breath * Math.PI / 1.4)
+      }
       const start = starts.find(time => clock >= time && clock < time + reopenAt + openTime)
       const amount = start === undefined ? 0 : blinkClosure(clock - start)
       weights[0] = 1 - Math.abs(2 * amount - 1)
@@ -34,6 +41,8 @@ export function followBlink(root: Object3D, offset = 0) {
     reset() {
       clock = offset
       weights[0] = weights[1] = 0
+      breath = 0
+      if (gillWeights) gillWeights[0] = 0
     },
   }
 }

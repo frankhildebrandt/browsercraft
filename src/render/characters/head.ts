@@ -2,6 +2,7 @@ import { MathUtils } from 'three'
 import { dyes, folk, hairColors, skinColors } from '../../characters/catalog'
 import type { Appearance } from '../../characters/appearance'
 import { headwearCatalog } from '../../characters/headwear-catalog'
+import { coastalProfile, coastalSkull } from './coastal-profile'
 import { compactProfile } from './compact-profile'
 import { eyeExpression, mouthExpression } from './face-expression'
 import { elfFace, faceProfile, humanFace } from './face-profile'
@@ -63,13 +64,13 @@ function facialHair(head: HeadShape, style: number, color: number) {
 }
 
 function face(head: HeadShape, f: Features) {
-  const { mesh, anatomy, height: h, skin, paint, human, elf, tusked, compact } = head
+  const { mesh, anatomy, height: h, skin, paint, human, elf, tusked, compact, coastal } = head
   head.eyeMesh = eyeExpression(head, f)
   if (!head.muzzle && anatomy !== 'bone') {
     const nose = [[.058, .090, .031], [.056, .112, .040], [.088, .094, .036], [.063, .082, .041], [.065, .126, .053]][f.nose]
     const bridge = faceProfile(f.presentation).bridge
     const profile = elf ?? human
-    const folkNose = tusked ?? compact
+    const folkNose = tusked ?? compact ?? coastal
     const y = h * (folkNose
       ? folkNose.noseY - (nose[1] - .09) * .75
       : .437 - (nose[1] - .09) * (elf ? .75 : 1.8) + (profile?.noseLift ?? 0))
@@ -119,13 +120,14 @@ export function characterHead(appearance: Appearance): HeadShape {
   const anatomy = folk[f.folk].anatomy
   const tusked = tuskProfile(anatomy)
   const compact = compactProfile(anatomy)
+  const coastal = coastalProfile(anatomy)
   const width = w * profile.width, height = h * profile.height * (compact?.height ?? tusked?.headHeight ?? 1)
   const depth = d * profile.depth
   const human = anatomy === 'human' ? humanFace(f.head) : undefined
   const elf = anatomy === 'elf' ? elfFace(f.head) : undefined
   const ox = anatomy === 'ox' ? oxProfile(f.head) : undefined
   const jawRatio = jaw * profile.jaw * (anatomy === 'dwarf' ? 1.07 : 1)
-  const fittedJaw = anatomy === 'gnome' ? MathUtils.lerp(jawRatio, 1, .22) : jawRatio
+  const fittedJaw = coastal ? MathUtils.lerp(jawRatio, 1, .22) : anatomy === 'gnome' ? MathUtils.lerp(jawRatio, 1, .22) : jawRatio
   const jawWidth = width * jawRatio
   const feminine = f.presentation === 1
   const mesh = new PixelMesh()
@@ -136,12 +138,16 @@ export function characterHead(appearance: Appearance): HeadShape {
   const { template, surface } = oxHead ?? fittedSkull([width, height, depth],
     { chin: profile.chin, jaw: fittedJaw, cheek: profile.cheeks, crown: crownRatio },
     elf ? folkMeshes[elf.mesh] : human ? portraitMeshes[human.mesh]
-      : tusked ? folkMeshes[tusked.skull] : compact ? folkMeshes[compact.skull] : portraitMeshes.skull)
+      : tusked ? folkMeshes[tusked.skull] : compact ? folkMeshes[compact.skull]
+        : coastal ? coastalSkull(coastal, f.head, f.nose, traits) : portraitMeshes.skull)
   const cut = headwearCatalog[appearance.gear.head.piece - 1]?.kind
   const fitted = isTailoredHeadwear(cut)
   const coverEars = fitted && (cut !== 'storm' || !hoodHasSideOpenings(anatomy))
   const head: HeadShape = { mesh, width, height, depth, jawWidth, feminine, skin, hair: hairColors[f.hairColor][1], paint: dyes[f.paint][1],
-    anatomy, coverEars, human, elf, ox, tusked, compact, hairStyle: f.hair, traits, surface, muzzle: oxHead?.muzzle }
+    anatomy, coverEars, tailoredCover: fitted, human, elf, ox, tusked, compact, coastal, template: coastal ? template : undefined, hairStyle: f.hair, traits, surface, muzzle: oxHead?.muzzle }
+  if (coastal?.reptile) head.muzzle = {
+    y: height * coastal.mouthY, front: surface.frontAt(0, height * .288), width: width * .779, surface,
+  }
   const noseSkin = shade(skin, .49).lerp(shade(0x51443e, .79), .21)
   const colors = ox ? [skin, shade(skin, 1.055), shade(skin, .87), noseSkin, shade(skin, .22), shade(noseSkin, .64)]
     : portraitSkin(skin)

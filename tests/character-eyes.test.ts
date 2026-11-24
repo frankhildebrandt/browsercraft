@@ -20,7 +20,7 @@ const put = (mesh: Mesh, half: number, shut: number) => {
   mesh.morphTargetInfluences![1] = shut
 }
 
-test.each([[0, 3, 0], [1, 3, 0], [2, 2, 1], [3, 5, 0], [4, 2, 1], [5, 5, 1], [5, 2, 0], [8, 2, 1]])(
+test.each([[0, 3, 0], [1, 3, 0], [2, 2, 1], [3, 5, 0], [4, 2, 1], [5, 5, 1], [5, 2, 0], [8, 2, 1], [11, 2, 1], [12, 3, 0]])(
   'the fitted lids conceal the entire globe at full closure on folk %i and head %i', (folk, form, presentation) => {
     const appearance = defaultAppearance()
     changeFolk(appearance, folk)
@@ -41,7 +41,7 @@ test.each([[0, 3, 0], [1, 3, 0], [2, 2, 1], [3, 5, 0], [4, 2, 1], [5, 5, 1], [5,
     const color = geometry.attributes.color
     const iris = eyeColors[5][1]
     const white = head.ox ? 0xbba78d : 0xddd3c3
-    const landmarks = head.human ?? head.elf ?? head.ox ?? head.tusked ?? head.compact
+    const landmarks = head.human ?? head.elf ?? head.ox ?? head.tusked ?? head.compact ?? head.coastal
     const eyeX = landmarks?.eyeX ?? .218
     const eyeY = landmarks?.eyeY ?? .575
     const opticalColors = [white, shade(white, .81), shade(iris, .59), iris, shade(iris, 1.22), 0x242233, 0xf3e2c7]

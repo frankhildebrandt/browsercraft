@@ -2,6 +2,8 @@ import { Mesh, Raycaster, Vector3 } from 'three'
 import { expect, test } from 'vitest'
 import { changeFolk, decodeAppearance, defaultAppearance, encodeAppearance } from '../src/characters/appearance'
 import { headwearPiece } from '../src/characters/headwear-catalog'
+import { characterModel, disposeCharacter } from '../src/render/characters/character-model'
+import { followBlink } from '../src/render/characters/eye-blink'
 import { headGear } from '../src/render/characters/gear-mesh'
 import { characterHead } from '../src/render/characters/head'
 import { PixelMesh } from '../src/render/characters/pixel-mesh'
@@ -12,6 +14,93 @@ function appearanceFor(folk: number, head: number, presentation: number) {
   Object.assign(appearance.features, { head, presentation, hair: 0, beard: 0, traits: 2, markings: 0 })
   return appearance
 }
+
+test('reef fins emerge from the storm hood with curved faces and a trait-dependent span', () => {
+  const look = appearanceFor(11, 2, 1)
+  look.gear.head.piece = headwearPiece('storm')
+  const fins = (traits: number) => {
+    look.features.traits = traits
+    const head = characterHead(look)
+    const face = head.mesh.mesh()
+    const { position, normal } = face.geometry.attributes
+    const slopes = new Set<number>()
+    let span = 0
+    for (let i = 0; i < position.count; i++) {
+      const x = position.getX(i)
+      if (x < head.width * .58 || position.getY(i) < head.height * .43) continue
+      span = Math.max(span, x)
+      slopes.add(Math.round(normal.getZ(i) * 32))
+    }
+    face.geometry.dispose()
+    head.eyeMesh?.geometry.dispose()
+    return { span, slopes }
+  }
+  const mild = fins(0), marked = fins(2)
+  expect(marked.span - mild.span).toBeGreaterThan(.025)
+  expect(marked.slopes.size).toBeGreaterThan(8)
+  expect(decodeAppearance(encodeAppearance(look))).toEqual(look)
+})
+
+test.each([[2, 1], [3, 0]])('scale head %i carries the snout and jaw in its fitted facial surface', (form, presentation) => {
+  const look = appearanceFor(12, form, presentation)
+  const head = characterHead(look)
+  const { surface, width, height, depth } = head
+  const bridge = surface.frontAt(0, height * .56)
+  const upperJaw = surface.frontAt(0, height * .315)
+  const lip = surface.frontAt(0, height * .245)
+  expect(upperJaw - bridge).toBeGreaterThan(depth * .16)
+  expect(Math.abs(upperJaw - lip)).toBeLessThan(depth * .10)
+  expect(surface.frontAt(width * .23, height * .245)).toBeGreaterThan(bridge)
+  head.eyeMesh?.geometry.dispose()
+  expect(decodeAppearance(encodeAppearance(look))).toEqual(look)
+})
+
+test('reef gills move outward a little while their roots stay still', () => {
+  const look = appearanceFor(11, 5, 1)
+  look.gear.head.piece = 0
+  const model = characterModel(look)
+  const gills = model.getObjectByName('Kiemendeckel') as Mesh
+  expect(gills?.parent?.name).toBe('Kopf')
+  expect(gills.geometry.morphAttributes.position).toHaveLength(1)
+  const motion = gills.geometry.morphAttributes.position![0]
+  const values = Array.from(motion.array)
+  expect(values.some(value => Math.abs(value) > .001)).toBe(true)
+  expect(Math.max(...values.map(Math.abs))).toBeLessThan(.003)
+  expect(values.some((value, i) => i % 3 === 0 && value === 0)).toBe(true)
+  const rig = followBlink(model)!
+  rig.advance(.65)
+  const first = gills.morphTargetInfluences![0]
+  expect(first).toBeGreaterThan(0)
+  rig.reset()
+  expect(gills.morphTargetInfluences![0]).toBe(0)
+  rig.advance(.65)
+  expect(gills.morphTargetInfluences![0]).toBe(first)
+  disposeCharacter(model)
+})
+
+test.each([[11, 1, 1], [12, 3, 0]])('coastal folk %i keeps an eye line through each fitted headwear cut', (folk, form, presentation) => {
+  const look = appearanceFor(folk, form, presentation)
+  const head = characterHead(look)
+  const eye = head.eyeMesh!
+  const { eyeX, eyeY, mouthY } = head.coastal!
+  const frontal = (x: number, y: number) => new Raycaster(new Vector3(x, y, 1), new Vector3(0, 0, -1))
+  const target = frontal(head.width * eyeX, head.height * eyeY).intersectObject(eye)[0].point
+  const toward = new Vector3(-1, 0, -1).normalize()
+  const diagonal = new Raycaster(target.addScaledVector(toward, -1), toward)
+  const mouth = frontal(0, head.height * mouthY)
+  for (const kind of ['storm', 'visorOpen', 'visor'] as const) {
+    const mesh = new PixelMesh()
+    headGear({ ...head, mesh }, { ...look.gear.head, piece: headwearPiece(kind) })
+    const helmet = mesh.mesh()
+    expect(diagonal.intersectObjects([eye, helmet])[0]?.object === eye, kind).toBe(true)
+    const shell = mouth.intersectObject(helmet)[0]?.point.z ?? -1
+    const face = head.surface.frontAt(0, head.height * mouthY)
+    expect(kind === 'visor' ? shell > face + .009 : shell < face, kind).toBe(true)
+    helmet.geometry.dispose()
+  }
+  head.gillMesh?.geometry.dispose()
+  eye.geometry.dispose()
+})
 
 test.each([[2, 1, 1], [3, 3, 0]])('folk %i has an adult chin and a rising jaw behind it', (folk, form, presentation) => {
   const head = characterHead(appearanceFor(folk, form, presentation))

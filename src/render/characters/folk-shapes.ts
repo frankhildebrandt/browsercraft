@@ -1,8 +1,10 @@
 import type { Mesh } from 'three'
 import { sculptedHairStyles } from '../../characters/catalog'
 import type { folk } from '../../characters/catalog'
-import type { PixelMesh } from './pixel-mesh'
+import type { MeshTemplate, PixelMesh } from './pixel-mesh'
 import type { ElfFace, HumanFace } from './face-profile'
+import { coastalDetails } from './coastal-profile'
+import type { CoastalProfile } from './coastal-profile'
 import type { CompactProfile } from './compact-profile'
 import type { OxProfile } from './ox-profile'
 import type { TuskProfile } from './tusk-profile'
@@ -27,15 +29,19 @@ export interface HeadShape {
   hair: number
   hairMesh?: Mesh
   eyeMesh?: Mesh
+  gillMesh?: Mesh
   hairStyle: number
   paint: number
   traits: number
   coverEars?: boolean
+  tailoredCover?: boolean
   human?: HumanFace
   elf?: ElfFace
   ox?: OxProfile
   tusked?: TuskProfile
   compact?: CompactProfile
+  coastal?: CoastalProfile
+  template?: MeshTemplate
   surface: ReturnType<typeof faceSurface>
   muzzle?: { y: number; front: number; width: number; surface: ReturnType<typeof faceSurface> }
 }
@@ -164,18 +170,8 @@ const detail: Record<Anatomy, (head: HeadShape, nose: number) => void> = {
   troll: tuskedEars,
   kobold: (head, nose) => { ears(head, .104, .049, .121); snout(head, .52, .133, nose) },
   satyr: head => { ears(head, .091, -.018); horns(head, .103, .43, -.084, 0x795748) },
-  reef: head => {
-    ears(head, .147, .026, .13)
-    const { width, height, skin } = head
-    for (const side of [-1, 1]) for (let line = 0; line < 3; line++) {
-      faceDecal(head, side * width * .37, height * (.24 + line * .068), width * .14, .009, shade(skin, .42), .003)
-    }
-  },
-  scale: (head, nose) => {
-    snout(head, .84, .14, nose)
-    for (let i = 0; i < 4; i++) head.mesh.box(0, head.height - i * .07, -head.depth * .53,
-      .077 - i * .012, .085, .103 * head.traits, shade(head.skin, .45 + i * .13))
-  },
+  reef: coastalDetails,
+  scale: coastalDetails,
   spore: head => {
     const { mesh, width, height, depth, hair, hairStyle, paint, traits, feminine } = head
     if (hairStyle === sculptedHairStyles.twist) return sculptSporeWhorl(head)
