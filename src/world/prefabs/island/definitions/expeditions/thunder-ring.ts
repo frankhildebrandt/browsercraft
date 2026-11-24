@@ -1,21 +1,29 @@
 import { Block } from '../../../../block-ids'
 import { definePrefab } from '../../prefab-design'
+import { entranceSteps } from '../../parts/entrance-steps'
+import { windMonoliths } from '../../parts/thunder-ring/monoliths'
+import { weatherVault } from '../../parts/thunder-ring/weather-vault'
 
 export default definePrefab({ id: 'expedition-thunder-ring', name: 'Windring', site: 'field', family: 'expedition-stone-ring',
-  profile: { width: 7, length: 7, height: 5, groundProbeReach: 9 }, trimOffset: 4, landmark: true }, p => {
-  const stones = p.appearance('Setzung', [6, 8, 10])
-  for (let i = 0; i < stones; i++) {
-    const angle = (i + .5) * 2 * Math.PI / stones
-    const x = Math.round(Math.cos(angle) * (p.width - 1)), z = Math.round(Math.sin(angle) * (p.length - 1))
-    const height = 1 + Math.floor(p.roll(51, x, z) * p.height)
-    p.post(x, 0, z, Block.SunstoneBrick)
-    p.box(x, 1, z, x, height, z, i % 2 ? p.palette.stone : Block.SunstoneBrick)
-    p.cell(x, height + 1, z, i % 3 ? p.palette.trim : Block.CobaltVane)
-  }
-  for (let d = -4; d <= 4; d++) {
-    p.post(0, 0, d, Block.CompassMosaic)
-    p.post(d, 0, 0, Block.CompassMosaic)
-  }
+  profile: { width: 10, length: 10, height: 7, groundProbeReach: 13, maxGroundRelief: 9, minimumDryRise: 8 }, trimOffset: 4, landmark: true }, p => {
+  const { length: l } = p
+  const count = p.appearance('Setzung', [8, 10, 12])
+  const shape = p.appearance('Ringform', ['Ellipsenring', 'Doppelring', 'Offene Sichel'])
+  const depth = p.appearance('Kammertiefe', [5, 6, 7])
+  const rooms = p.appearance('Wetterkammern', [2, 3, 4])
+  const stair = p.appearance('Treppenachse', [-2, 2])
+  const age = p.appearance('Baualter', ['Jüngere Wetterwarte', 'Alter Messplatz', 'Uralte Steinsetzung'])
+  const condition = p.appearance('Erhaltungszustand', ['Gepflegt', 'Verwittert', 'Gestürzt'])
+  const stone = age === 'Jüngere Wetterwarte' ? Block.StormCopper : age === 'Alter Messplatz' ? Block.MossedAshlar : Block.VioletTuff
+  windMonoliths(p, { count, shape, stone, loss: condition === 'Gepflegt' ? 0 : condition === 'Verwittert' ? .18 : .34 })
+
+  for (let z = -4; z <= l; z++) for (let x = -3; x <= 3; x++) p.post(x, 0, z, Block.SunstoneBrick)
+  p.box(-1, 0, -4, 1, 0, l, Block.CompassMosaic)
+  p.box(-3, 0, -2, 3, 0, 2, Block.CompassMosaic)
   p.cell(0, 1, 0, Block.ChartPlinth)
-  p.cell(0, 2, 0, Block.Sunlens)
+  p.cell(0, 2, 0, Block.WindCollector)
+  p.cell(-2, 1, -2, Block.Sunlens)
+  p.cell(2, 1, -2, Block.CobaltVane)
+  weatherVault(p, { depth, rooms, stair })
+  p.place(entranceSteps, [-1, 0, l], { width: 2 })
 })

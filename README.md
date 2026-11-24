@@ -40,6 +40,7 @@ npm run scene -- hangkloster
 npm run scene -- lotsenhaus --set signal=an
 npm run scene -- stadtbibliothek --set archiv=offen
 npm run scene -- sonnenlinsengalerie --set schloss=offen
+npm run scene -- windring --set wetter=gewitter
 npm run scene -- lod-kante --set lod=low
 npm run scene -- lod-meer
 npm run scene -- inselstart
@@ -116,6 +117,8 @@ In den Flutgärten kannst du zu Perlenhöfen tauchen. Auf Windnadeln und im Nord
 In den **Sonnengeoden** stehen zwei bis vier Kristallkammern mit farbigen Fenstern entlang der Sonnenlinsengalerie. Aktivierst du das Sonnenlichtschloss über dem hinteren Durchgang, öffnet sich die Schatzkammer. Darin liegen Sonnenprismen, Leuchtkristalle und ein weiteres Schloss. Das Beispiel nutzt **Oval**, **1.024 × 1.024 Blöcke** und `sonnengeoden:Expedition 0~reich`. [Sonnenlinsengalerie-Prüfszene](scenes/sonnenlinsengalerie.ts)
 
 Im **Sporendelta** steht das Sporenpfahlwerk auf erhöhten Stegen. Je nach Seed verzweigt sich der Hauptsteg oder führt in Schleifen um zwei bis vier überdachte Flügel. Im Pilzarchiv steht eine Kiste mit Taukappen und einer Sporenlaterne. Die Laterne streut violette Lichtpartikel und lässt sich an der Werkbank herstellen. [Expeditionsszene](scenes/expeditionsfund.ts)
+
+Auf den **Donnerweiden** variiert der Windring zwischen Ellipse, Doppelring und offener Sichel. Unter den Steinen liegen zwei bis vier Wetterkammern. Die Windsammler über und unter der Erde leuchten bei stärkerem Wind heller. Hinter dem Steintor findest du Sturmnieten und einen Windsammler zum eigenen Bauen. Das Beispiel nutzt **Oval**, **1.024 × 1.024 Blöcke** und `donnerweiden:Expedition 1~reich`. [Windring-Prüfszene](scenes/windring.ts)
 
 In den **Alpen** führt der beschilderte Pfad zum Hangkloster mit farbigen Fenstern. Unter der Pilgerhalle liegen je nach Seed zwei bis vier Felskammern. Die Treppe liegt links oder rechts in der Halle. Hinter einem Steintor steht eine Kiste mit Silber und Leuchtkristallen. Das Beispiel nutzt **Oval**, **1.024 × 1.024 Blöcke** und `alpen:Felskapelle 18~reich`. [Hangkloster-Prüfszene](scenes/hangkloster.ts)
 

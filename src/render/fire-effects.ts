@@ -191,7 +191,7 @@ export class FireEffects {
   }
 
   animate(now: number, pixelScale: number, camera: PerspectiveCamera, fogFar: number,
-    detailed: boolean, occluders?: BlockReader, focus: Vec3 = camera.position.toArray()) {
+    detailed: boolean, occluders?: BlockReader, focus: Vec3 = camera.position.toArray(), wind = 0) {
     if (this.layoutDirty || this.detailed !== detailed || this.occluders !== occluders) {
       this.layoutDirty = false
       this.detailed = detailed
@@ -202,7 +202,7 @@ export class FireEffects {
     this.pixelScale.value = pixelScale
     for (const [index, profile] of this.activeLights.entries()) {
       const flicker = profile.flicker ? 1 + Math.sin(now * 14 + index) * .16 + Math.sin(now * 7.3) * .11 : 1
-      this.lights[index].intensity = profile.power * flicker
+      this.lights[index].intensity = profile.power * flicker * (1 + wind * (profile.windGain ?? 0))
     }
   }
 }

@@ -1,8 +1,10 @@
 import { expect, test } from 'vitest'
 import fackelgang from '../scenes/fackelgang'
 import verdeckt from '../scenes/verdeckt'
+import windCollector from '../src/blocks/definitions/decoration/light/wind-collector'
 import { LIGHT_FIELD_SIDE, TerrainLightField } from '../src/render/terrain-light-field'
 import type { Vec3 } from '../src/world/grid'
+import { Block } from '../src/world/block-ids'
 
 function redAt(field: TerrainLightField, origin: Vec3, [x, y, z]: Vec3) {
   const side = LIGHT_FIELD_SIDE
@@ -38,4 +40,14 @@ test('each end of a torchlit corridor keeps its lighting when the volume origin 
   field.rebuild(scene.world.voxelAt, shifted, sources.filter(source => source.cell[2] !== 8))
   expect(redAt(field, shifted, front)).toBe(near)
   expect(redAt(field, shifted, back)).toBeLessThan(far)
+})
+
+test('the volume texture carries the wind contribution of the light reaching each voxel', () => {
+  const field = new TerrainLightField()
+  const origin: Vec3 = [0, 0, 0]
+  const read = (x: number) => x === 12 ? Block.Stone : Block.Air
+  field.rebuild(read, origin, [{ cell: [4, 0, 0], kind: 'glow', light: windCollector.light! }])
+  expect(field.pixels[5 * 4 + 3]).toBeGreaterThan(0)
+  expect(field.pixels[12 * 4 + 3]).toBe(0)
+  expect(field.pixels[13 * 4 + 3]).toBe(0)
 })

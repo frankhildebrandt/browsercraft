@@ -4,7 +4,7 @@ import type { FireSource } from '../game/fire'
 import { SIZE, chunkOf, columnKey } from '../world/grid'
 import type { Vec3 } from '../world/grid'
 import type { World } from '../world/world'
-import { LIGHT_FIELD_SIDE, TerrainLightField, withinLightField } from './terrain-light-field'
+import { LIGHT_FIELD_SIDE, TERRAIN_WIND_GAIN, TerrainLightField, withinLightField } from './terrain-light-field'
 
 const SIDE = LIGHT_FIELD_SIDE
 const originFor = (value: number) => (chunkOf(value) + .5) * SIZE - SIDE / 2
@@ -13,12 +13,14 @@ export const terrainLightSampling = `
   uniform highp sampler3D terrainLightField;
   uniform vec3 terrainLightOrigin;
   uniform bool terrainLightActive;
+  uniform float terrainWindStrength;
 
   vec3 sampleTerrainLight(vec3 position) {
     vec3 texel = position - terrainLightOrigin;
     if (!terrainLightActive || any(lessThan(texel, vec3(0.5))) ||
         any(greaterThan(texel, vec3(${SIDE - .5})))) return vec3(0.0);
-    return texture(terrainLightField, texel / ${SIDE}.0).rgb;
+    vec4 light = texture(terrainLightField, texel / ${SIDE}.0);
+    return light.rgb * (1.0 + light.a * terrainWindStrength * ${TERRAIN_WIND_GAIN.toFixed(6)});
   }
 `
 
@@ -31,6 +33,7 @@ export class TerrainLighting {
     terrainLightField: { value: this.texture },
     terrainLightOrigin: { value: this.origin },
     terrainLightActive: { value: false },
+    terrainWindStrength: { value: 0 },
   }
   private world?: World
   private sources: readonly FireSource[] = []
@@ -49,7 +52,8 @@ export class TerrainLighting {
     this.refresh = true
   }
 
-  prepare(world: World | undefined, focus: Vec3) {
+  prepare(world: World | undefined, focus: Vec3, wind: number) {
+    this.uniforms.terrainWindStrength.value = wind
     if (!world || world !== this.world) {
       this.uniforms.terrainLightActive.value = false
       return
