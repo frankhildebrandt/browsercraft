@@ -3,6 +3,7 @@ import { sculptedHairStyles } from '../../characters/catalog'
 import type { folk } from '../../characters/catalog'
 import type { PixelMesh } from './pixel-mesh'
 import { shade } from './pixel-mesh'
+import { folkMeshes } from './folk-mesh-data'
 import { portraitMeshes } from './portrait-mesh-data'
 import { faceDecal, fitFacialRelief, portraitSkin } from './portrait-relief'
 import { faceSurface } from './portrait-surface'
@@ -51,6 +52,18 @@ function cuppedEars({ mesh, width, height, skin, traits, coverEars }: HeadShape,
   }
 }
 
+function sculptedEars(head: HeadShape, elf: boolean) {
+  if (head.coverEars) return
+  const { mesh, width, height, depth, skin, traits } = head
+  const form = elf ? folkMeshes.elfEar : folkMeshes.oxEar
+  const palette = [shade(skin, .91), skin, shade(skin, 1.13), shade(skin, .81), shade(skin, .64)]
+  for (const side of [-1, 1]) {
+    mesh.sculpt(form, [side * width * (elf ? .40 : .437), height * (elf ? .515 : .502), depth * (elf ? .168 : .10)],
+      [side * (elf ? .171 : .108) * traits, height * (elf ? .344 : .291) * traits, elf ? .110 : .125],
+      palette, 'matte', true)
+  }
+}
+
 function horns({ mesh, skin, width, height, traits, feminine }: HeadShape, spread: number, xPosition: number, z: number, light: number) {
   const sweep = spread * (feminine ? .76 : 1.16)
   const rise = traits * (feminine ? 1.34 : .92)
@@ -76,11 +89,36 @@ function tusks({ mesh, height, depth, jawWidth, traits, feminine }: HeadShape, l
   }
 }
 
+function oxHorns({ mesh, skin, width, height, depth, traits, feminine }: HeadShape) {
+  const root = shade(skin, .61).lerp(shade(0x89755f, .84), .41)
+  const colors = [root, 0xb19776, 0xbda385, 0xd7bf98]
+  const spread = (feminine ? .153 : .209) * (.82 + traits * .18)
+  const rise = (feminine ? .204 : .197) * traits
+  for (const side of [-1, 1]) {
+    mesh.sculpt(folkMeshes.oxHorn, [side * width * .372, height * .821, -depth * .151],
+      [side * spread, rise, feminine ? .088 : .109], colors, 'matte', true)
+  }
+}
+
 function snout(head: HeadShape, breadth: number, length: number, nose: number) {
   const { mesh, width, height, skin, traits } = head
   const [span, projection, lift] = [[.93, .92, 0], [.98, 1, .006], [1.05, 1.02, 0],
     [.97, .93, .018], [1, 1.08, -.01]][nose]
   const w = width * breadth * (head.feminine ? .93 : 1.05) * span
+  if (head.anatomy === 'ox') {
+    // At the lower jaw the patch extends off the frontal silhouette. Seat its
+    // outside vertices below the skin rather than at the facial-decal baseline.
+    const cheek = (x: number, y: number) => head.surface.frontAt(x, y, -head.depth * .09)
+    const template = fitFacialRelief(folkMeshes.oxMuzzle, [w, height * .438, length * traits * projection],
+      height * (.258 + lift), cheek, -.0024)
+    const front = Math.max(...template.points.filter((_, index) => index % 3 === 2))
+    const noseSkin = shade(skin, .65).lerp(shade(0x6d5e52, .70), .15)
+    const colors = [skin, shade(skin, 1.035), shade(skin, .865), noseSkin,
+      shade(skin, .24), shade(noseSkin, .67)]
+    mesh.sculpt(template, [0, 0, 0], [1, 1, 1], colors, 'matte', true, true)
+    head.muzzle = { front, width: w, y: height * (.139 + lift), surface: faceSurface(template, front) }
+    return
+  }
   const y = height * (.24 + lift)
   const d = length * traits * projection
   const template = fitFacialRelief(portraitMeshes.muzzle, [w, height * .43, d], y, head.surface.frontAt, -.004)
@@ -94,8 +132,8 @@ const detail: Record<Anatomy, (head: HeadShape, nose: number) => void> = {
   tusk: head => { ears(head, .071, .013); tusks(head, .076, .009) },
   gnome: head => cuppedEars(head, .145),
   dwarf: head => cuppedEars(head, .097),
-  elf: head => ears(head, .138, .047, .074),
-  ox: (head, nose) => { ears(head, .114, -.022); horns(head, .15, .49, -.026, 0xb19776); snout(head, .79, .143, nose) },
+  elf: head => sculptedEars(head, true),
+  ox: (head, nose) => { sculptedEars(head, false); oxHorns(head); snout(head, .79, .132, nose) },
   bone: (head, nose) => {
     const { width, height, skin } = head
     for (const side of [-1, 1]) {

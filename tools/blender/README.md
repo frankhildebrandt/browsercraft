@@ -28,6 +28,8 @@ Mit `npm run blender -- tools/blender/tools.py` erzeugst du die sechs Werkzeugmo
 
 `npm run blender -- tools/blender/portrait.py --render` exportiert [Gesichtsformen, Nasen, Lippen, Schnauze, Ohren und Halsansatz](face_meshes.py) sowie [Haarkappen und Luchsohr](portrait_meshes.py) nach [portrait-mesh-data.ts](../../src/render/characters/portrait-mesh-data.ts). Die editierbare Mehransichten-Studie, ihr Render und der geprüfte GLB-Export liegen unter `.blender/portrait/`. Die klassischen Entdecker verwenden dieselben Formquellen und exportieren ihre Lider mit zwei Formzielen über `tools/blender/characters.py`.
 
+`npm run blender -- tools/blender/folk.py --render` exportiert die Ohrmuschel der Lichthain-Elfen sowie Ohren, Hörner, Flotzmaul und Lippen des Auerochsenvolks aus [folk_meshes.py](folk_meshes.py) nach [folk-mesh-data.ts](../../src/render/characters/folk-mesh-data.ts). Unter `.blender/folk/` liegen die editierbare Studie, ihr Render und der in Blender geprüfte GLB mit beiden Lidformzielen.
+
 `npm run blender -- tools/blender/footwear.py` erzeugt den seitlich geschnürten Wanderstiefel. Die Vorlage in [footwear_meshes.py](footwear_meshes.py) definiert Schaft und Fußteil für getrennte Gelenke. Der Export schreibt [trail-boot-mesh-data.ts](../../src/render/characters/trail-boot-mesh-data.ts) und legt die Blender-Szene und das Vorschaubild unter `.blender/footwear/` ab.
 
 `npm run blender -- tools/blender/chest.py` erzeugt Wickelüberwurf und Schuppenpanzer aus [chest_meshes.py](chest_meshes.py). Der Export schreibt [chest-mesh-data.ts](../../src/render/characters/chest-mesh-data.ts). Szene und Vorschau liegen unter `.blender/chest/`.

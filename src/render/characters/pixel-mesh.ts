@@ -28,7 +28,8 @@ export class PixelMesh {
   private readonly surfaces = { matte: surface(), metal: surface() }
 
   /** Fit a Blender mesh to a joint and shade its faces with the chosen dye colors. */
-  sculpt(template: MeshTemplate, [x, y, z]: Vec3, [w, h, d]: Vec3, swatches: readonly PixelColor[], finish: Finish = 'matte', smooth = false) {
+  sculpt(template: MeshTemplate, [x, y, z]: Vec3, [w, h, d]: Vec3, swatches: readonly PixelColor[],
+    finish: Finish = 'matte', smooth = false, blendSwatches = false) {
     const { positions, normals, colors } = this.surfaces[finish]
     const { points, triangles } = template
     const palette = swatches.map(color => new Color(color))
@@ -39,6 +40,18 @@ export class PixelMesh {
     const mirrored = w * h * d < 0
     const normal = new Vector3(), edge = new Vector3()
     const vertexNormals = smooth ? vertices.map(() => new Vector3()) : undefined
+    const vertexColors = blendSwatches ? vertices.map(() => ({ color: new Color(0, 0, 0), faces: 0 })) : undefined
+    if (vertexColors) {
+      for (let i = 0; i < triangles.length; i += 4) {
+        const swatch = palette[triangles[i + 3]]
+        for (let j = 0; j < 3; j++) {
+          const assigned = vertexColors[triangles[i + j]]
+          assigned.color.add(swatch)
+          assigned.faces++
+        }
+      }
+      for (const { color, faces } of vertexColors) color.multiplyScalar(1 / Math.max(1, faces))
+    }
     if (vertexNormals) {
       for (let i = 0; i < triangles.length; i += 4) {
         const a = triangles[i], b = triangles[i + (mirrored ? 2 : 1)], c = triangles[i + (mirrored ? 1 : 2)]
@@ -52,11 +65,12 @@ export class PixelMesh {
     for (let i = 0; i < triangles.length; i += 4) {
       const first = triangles[i], second = triangles[i + (mirrored ? 2 : 1)], third = triangles[i + (mirrored ? 1 : 2)]
       const a = vertices[first], b = vertices[second], c = vertices[third]
-      const { r, g, b: blue } = palette[triangles[i + 3]]
+      const swatch = palette[triangles[i + 3]]
       if (!vertexNormals) normal.subVectors(b, a).cross(edge.subVectors(c, a)).normalize()
       positions.push(a.x, a.y, a.z, b.x, b.y, b.z, c.x, c.y, c.z)
       for (const index of [first, second, third]) {
         const { x, y, z } = vertexNormals?.[index] ?? normal
+        const { r, g, b: blue } = vertexColors?.[index].color ?? swatch
         normals.push(x, y, z)
         colors.push(r, g, blue)
       }

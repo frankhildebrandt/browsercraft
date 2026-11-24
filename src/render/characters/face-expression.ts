@@ -2,6 +2,7 @@ import { eyeColors } from '../../characters/catalog'
 import type { Appearance } from '../../characters/appearance'
 import { eyebrowProfile } from './eyebrow-profile'
 import type { HeadShape } from './folk-shapes'
+import { folkMeshes } from './folk-mesh-data'
 import { shade } from './pixel-mesh'
 import { portraitMeshes } from './portrait-mesh-data'
 import { faceDecal, fitFacialRelief, lipColors } from './portrait-relief'
@@ -57,17 +58,33 @@ export function eyeExpression(head: HeadShape, f: Features) {
 }
 
 const mouthWidth = [.26, .27, .21, .32, .29, .38, .29, .24]
+const oxMouthWidth = [.76, .78, .64, .82, .77, .84, .77, .70]
 const mouths = [portraitMeshes.mouth0, portraitMeshes.mouth1, portraitMeshes.mouth2, portraitMeshes.mouth3,
   portraitMeshes.mouth4, portraitMeshes.mouth5, portraitMeshes.mouth6, portraitMeshes.mouth7]
+const oxMouthCurves = [[0, 0, 1], [.14, 0, 1.08], [-.035, 0, .89], [.15, 0, 1.17],
+  [-.13, 0, 1.06], [.045, 0, 1.21], [.058, .21, 1.05], [-.068, .026, .91]]
+
+function oxLips(style: number) {
+  const [corner, skew, fullness] = oxMouthCurves[style]
+  const source = style === 5 ? folkMeshes.oxLipsTeeth : folkMeshes.oxLips
+  const points = source.points.map((value, i) => {
+    if (i % 3 !== 1) return value
+    const x = source.points[i - 1] * 2
+    return value * fullness + corner * x * x + skew * x
+  })
+  return { points, triangles: source.triangles }
+}
 
 export function mouthExpression(head: HeadShape, f: Features) {
   const { mesh, anatomy, width: w, height: h, skin, muzzle, feminine } = head
   const bone = anatomy === 'bone'
   const style = f.mouth
-  const width = (muzzle ? muzzle.width * 1.56 : w) * mouthWidth[style] * (feminine ? .98 : 1.06)
-  const form = bone && style === 0 ? portraitMeshes.boneMouth : mouths[style]
+  const ox = anatomy === 'ox' && muzzle
+  const width = ox ? muzzle.width * oxMouthWidth[style]
+    : (muzzle ? muzzle.width * 1.56 : w) * mouthWidth[style] * (feminine ? .98 : 1.06)
+  const form = ox ? oxLips(style) : bone && style === 0 ? portraitMeshes.boneMouth : mouths[style]
   const fitted = fitFacialRelief(form,
-    [width, h * (muzzle ? .15 : .17), muzzle ? .006 : .008], muzzle?.y ?? h * .214,
+    [width, h * (ox ? .139 : muzzle ? .15 : .17), ox ? .009 : muzzle ? .006 : .008], muzzle?.y ?? h * .214,
     muzzle?.surface.frontAt ?? head.surface.frontAt, .00016)
   mesh.sculpt(fitted, [0, 0, 0], [1, 1, 1], lipColors(skin, bone), 'matte', true)
 }
