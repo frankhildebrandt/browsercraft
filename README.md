@@ -407,7 +407,7 @@ Laufen beide Dienste auf demselben Host, binde Würfelwild mit `HOST=127.0.0.1` 
 
 ## Spielmodi
 
-- **Freies Bauen** ist vorausgewählt. Die Werkzeugleiste enthält acht Plätze mit unbegrenztem Material. Im Katalog kannst du die Plätze neu belegen. Mit **F** oder zweimal kurzem Tippen auf die **Leertaste** schaltest du den Flug um.
+- **Freies Bauen** ist vorausgewählt. Die Werkzeugleiste enthält acht Plätze mit unbegrenztem Material. Im Katalog kannst du die Plätze neu belegen. Mit zweimal kurzem Tippen auf die **Leertaste** schaltest du den freien Flug um.
 - **Erkunden und Sammeln** beginnt für neue Charaktere mit leeren Taschen. Holz und Wiesenboden kannst du mit der Hand abbauen. Verarbeite Holz zu Brettern und Stäben, platziere eine Werkbank und benutze sie. Die Holzspitzhacke erschließt Naturstein, mit der Steinspitzhacke gewinnst du Leuchtkristalle aus Leuchterz. Ein Leuchtblock entsteht an der Werkbank aus einem Kristall und zwei Brettern.
 
 Modus und Seed gehören zur Welt. Ein leerer Seed erzeugt beim Anlegen einen Zufallsseed. **Morgenbucht** ist der Seed der Startvorschau. Die Einführung reagiert auf ausgeführte Aktionen und lässt sich in der Pause ausblenden.
@@ -418,7 +418,9 @@ Modus und Seed gehören zur Welt. Ein leerer Seed erzeugt beim Anlegen einen Zuf
 | --- | --- |
 | **W A S D**, Maus | Bewegen und umsehen |
 | **Leertaste**, **Shift** | Eine Blockstufe springen, beim Anlaufen an einer Kante bis zu zwei Blöcke klettern oder schwimmen. Mit Shift schneller bewegen. |
-| **F** oder **2× Leertaste** | Flug im freien Bauen ein- oder ausschalten |
+| **F** | Gleitschirm in der Luft öffnen oder einklappen |
+| **W**, **S**, **A/D** im Gleitflug | W beschleunigt den Sinkflug. S richtet den Schirm auf und bremst. A/D lenken links und rechts. |
+| **2× Leertaste** | Flug im freien Bauen ein- oder ausschalten |
 | **Leertaste**, **Q** im Flug oder Wasser | Steigen oder sinken |
 | **Linksklick** | Abbauen. Im Sammelmodus gedrückt halten. |
 | **Rechtsklick**, **Strg + Rechtsklick** | Platzieren oder Werkbank, Schmelzofen, Kiste und Tür benutzen. Mit Strg an der jeweiligen Oberfläche bauen. |
@@ -513,7 +515,7 @@ Auf freiem Wiesenboden wachsen dreidimensionale Grashalme, die sich in Böen bie
 
 Holz, Stein, Erde und alle weiteren beweglichen Blöcke fallen, sobald ihnen die Abstützung fehlt. Eine Verbindung zu einer tragenden Wand, einem Pfeiler oder anderen abgestützten Blöcken hält auch einen Überhang. Grundgestein bleibt fest. Fallende Blöcke verdrängen Wasser.
 
-Fallende Laubblöcke werden zu kleinen Blattsprites. Am Boden verteilen sie sich auf freie Nachbarfelder. Mehrere Blätter derselben Art können sich einen Sprite teilen. Im Sammelmodus sammelst du die Funde beim Drüberlaufen ein. Goldbraune Samen im Laub bringen zusätzlich die Saat der Baumart. Wähle den Samen in der Werkzeugleiste und pflanze ihn mit **Rechtsklick** oder **K** auf geeigneten Boden wie Erde oder Sand. Bei freiem Platz wächst daraus in rund 36 Spielsekunden ein Baum. Laubdrops und abgeschlossene Wachstumsstufen bleiben im Spielstand erhalten.
+Fallende Laubblöcke werden zu kleinen Blattsprites. Am Boden verteilen sie sich auf freie Nachbarfelder. Mehrere Blätter derselben Art können sich einen Sprite teilen. Im Sammelmodus sammelst du erreichbare Funde auf Fußhöhe automatisch im Umkreis von drei Blöcken ein. Goldbraune Samen im Laub bringen zusätzlich die Saat der Baumart. Wähle den Samen in der Werkzeugleiste und pflanze ihn mit **Rechtsklick** oder **K** auf geeigneten Boden wie Erde oder Sand. Bei freiem Platz wächst daraus in rund 36 Spielsekunden ein Baum. Laubdrops und abgeschlossene Wachstumsstufen bleiben im Spielstand erhalten.
 
 Palmen haben je nach Standort schräg gestufte Stämme und unterschiedlich lange, nach unten gebogene Wedel. Stamm und Wedel greifen auch über Chunkgrenzen hinweg ineinander. Eine verwurzelte Palme steht stabil, nach einem Schnitt im Stamm kann sie absacken.
 

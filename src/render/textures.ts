@@ -29,13 +29,13 @@ function channelAtlas() {
   return { image, context, buffer: context.createImageData(ATLAS_SIZE, ATLAS_SIZE) }
 }
 
-function reliefNormal(surface: Surface, tile: number, x: number, y: number): [number, number, number, number] {
+function reliefNormal(surface: Surface, tile: number, x: number, y: number): [number, number] {
   const scale = tile === Tile.Bark ? 2.8 : tile === Tile.Sand ? .9 : 1.9
   const height = surface.heights
   const dx = (height[pixel(x - 1, y)] - height[pixel(x + 1, y)]) * scale
   const dy = (height[pixel(x, y + 1)] - height[pixel(x, y - 1)]) * scale
   const length = Math.hypot(dx, dy, 1)
-  return [127.5 * (1 + dx / length), 127.5 * (1 + dy / length), 127.5 * (1 + 1 / length), 255]
+  return [127.5 * (1 + dx / length), 127.5 * (1 + dy / length)]
 }
 
 function averageTile(surface: Surface, palette: Uint8Array, tile: number) {
@@ -58,7 +58,6 @@ function averageTile(surface: Surface, palette: Uint8Array, tile: number) {
 export function makeAtlas() {
   const color = channelAtlas()
   const normal = channelAtlas()
-  const roughness = channelAtlas()
   const light = channelAtlas()
   const palette = new Uint8Array(ATLAS_TILES ** 2 * 3)
   for (const [id, surface] of Object.entries(makeSurfaces())) {
@@ -75,16 +74,15 @@ export function makeAtlas() {
         const index = 4 * (left + px + (top + py) * ATLAS_SIZE)
         const offset = source * 4
         color.buffer.data.set(surface.colors.subarray(offset, offset + 4), index)
-        normal.buffer.data.set(reliefNormal(surface, tile, x, y), index)
-        const matte = surface.roughness[source]
+        const [nx, ny] = reliefNormal(surface, tile, x, y)
+        normal.buffer.data.set([nx, ny, surface.roughness[source], 255], index)
         const glow = surface.emission[source] / 255
-        roughness.buffer.data.set([matte, matte, matte, 255], index)
         light.buffer.data.set([glow * red, glow * green, glow * blue, 255], index)
       }
     }
   }
-  for (const channel of [color, normal, roughness, light]) channel.context.putImageData(channel.buffer, 0, 0)
-  return { image: color.image, normal: normal.image, roughness: roughness.image, light: light.image, palette }
+  for (const channel of [color, normal, light]) channel.context.putImageData(channel.buffer, 0, 0)
+  return { image: color.image, normal: normal.image, light: light.image, palette }
 }
 
 /** Stop downsampling while each tile still has a full texel of its own padding. */

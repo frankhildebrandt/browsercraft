@@ -244,6 +244,7 @@ export class Room {
     const pending = member.input
     member.view.pose = input.pose
     member.view.motion = input.motion
+    member.view.glide = input.glide
     member.session.player.pose = input.pose
     this.rememberPosition(member)
     if (input.mine || input.place) {
@@ -402,6 +403,7 @@ export class Room {
       member.interaction = this.interaction(member)
       member.view.pose = pose
       member.view.motion = 'Idle'
+      member.view.glide = undefined
       member.view.strike = member.progress = member.holdTime = 0
       member.progressTarget = null
       member.column = member.input = member.held = undefined
@@ -429,7 +431,7 @@ export class Room {
     })
     if (fireChanged) this.syncFire()
     for (const member of this.members.values()) {
-      if (!member.menu) member.session.achievementTracker?.step(member.session.player, dt, member.view.motion === 'Fly', true)
+      if (!member.menu) member.session.achievementTracker?.step(member.session.player, dt, member.view.motion === 'Fly' || !!member.view.glide, true)
       const { healthChanged, hazard } = stepPlayer(member.session, dt, {
         collectLeaves: !member.menu, onPickup: pickup => this.sendPickup(member, pickup),
       })
@@ -482,6 +484,7 @@ export class Room {
     member.session.achievementTracker?.rebase()
     member.session.achievementTracker?.publish()
     member.view.motion = 'Idle'
+    member.view.glide = undefined
     member.input = member.held = undefined
     member.interaction.stopMining()
     this.sendProgress(member)

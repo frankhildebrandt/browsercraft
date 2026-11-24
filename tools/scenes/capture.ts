@@ -1,4 +1,5 @@
 import { SIMULATION_STEP } from '../../src/game/island-simulation'
+import { readGraphics } from '../../src/render/graphics-quality'
 import { Renderer } from '../../src/render/renderer'
 import { columnKey } from '../../src/world/grid'
 import { meshColumn } from '../../src/world/mesher'
@@ -35,7 +36,6 @@ export function capture({ scene, views, report, lod, detailDistance }: BuiltScen
   canvas.style.height = options.height + 'px'
   document.body.append(canvas)
   const renderer = new Renderer(canvas, lod ? (world, palette, quality) => islandOverview(world.terrain, palette, quality) : undefined)
-  renderer.resize('normal', detailDistance)
   renderer.setMooring(world.dock.moored)
   if (lod) {
     renderer.setLodQuality(lod)
@@ -48,6 +48,7 @@ export function capture({ scene, views, report, lod, detailDistance }: BuiltScen
   for (const [index, view] of views.entries()) {
     if (options.view && view.name !== options.view) continue
     const { eye, target, time = 108 } = view
+    renderer.resize(readGraphics(view.graphics ?? {}), detailDistance)
     const stage = view.meshStage ?? 'complete'
     if (uploaded && (stage === 'overview' || stage === 'surface' && uploaded === 'complete')) {
       for (const { x, z } of world.columns.values()) renderer.removeColumn(x, z)

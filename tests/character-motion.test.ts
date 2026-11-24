@@ -33,7 +33,7 @@ test('each folk has a visible body and face difference with all customization ch
   }
 })
 
-test('all 32 movement profiles produce distinct, finite clips for all eight movements', () => {
+test('all 32 movement profiles produce distinct, finite clips for each movement', () => {
   const avatar = defaultAppearance()
   const shapes = new Map(characterMotions.map(motion => [motion, new Set<string>()]))
   for (const index of folk.keys()) {

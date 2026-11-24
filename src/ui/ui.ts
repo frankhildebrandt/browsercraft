@@ -7,8 +7,6 @@ import type { Mode, Session } from '../game/session'
 import type { Preferences } from '../save/preferences'
 import type { WorldEntry } from '../save/save-record'
 import { biomeName } from '../world/biomes'
-import { SIZE } from '../world/grid'
-import { readLodQuality } from '../world/lod-quality'
 import type { Control } from '../game/input'
 import { GameHud } from './game-hud'
 import { ElementCache } from './element-cache'
@@ -24,6 +22,7 @@ import { IslandAdminView } from './island-admin'
 import { IslandMap } from './island-map'
 import { AchievementBook } from './achievement-view'
 import { connectDiagnostics } from './diagnostics'
+import { PauseSettings } from './pause-settings'
 
 export type State = 'home' | 'loading' | 'playing' | 'inventory' | 'pause' | 'admin' | 'error' | 'harbor' | 'island-map' | 'sailing' | 'character-editor' | 'achievements'
 
@@ -75,12 +74,14 @@ export class UI {
   private readonly inventory: InventoryView
   private readonly screens: Record<(typeof views)[number], HTMLElement>
   private readonly dom = new ElementCache()
+  private readonly settings: PauseSettings
   readonly hud: GameHud
   private toastTimer?: number
 
   constructor(private readonly root: HTMLElement, icon: (id: number) => string, private readonly actions: Actions, avatar: Avatar) {
     root.innerHTML = layout
     connectDiagnostics(root, actions.diagnostics)
+    this.settings = new PauseSettings(this.dom, actions.setting)
     this.hud = new GameHud(this.dom, icon)
     this.lobby = new OnlineLobby(actions.connect, avatar)
     this.character = new CharacterEditor(actions.characterClose, actions.characterApply)
@@ -113,18 +114,6 @@ export class UI {
     this.dom.get('return').addEventListener('click', actions.return)
     this.dom.get('close-inventory').addEventListener('click', actions.inventoryClose)
     this.dom.get('reload').addEventListener('click', () => location.reload())
-    for (const key of ['sensitivity', 'distance', 'volume'] as const) {
-      this.dom.get(key).addEventListener('input', event => actions.setting(key, (event.target as HTMLInputElement).valueAsNumber))
-    }
-    for (const key of ['muted', 'tutorial', 'debug'] as const) {
-      this.dom.get(key).addEventListener('change', event => actions.setting(key, (event.target as HTMLInputElement).checked))
-    }
-    this.dom.get('quality').addEventListener('change', event =>
-      actions.setting('quality', (event.target as HTMLSelectElement).value === 'reduced' ? 'reduced' : 'normal'))
-    this.dom.get('lodQuality').addEventListener('change', event =>
-      actions.setting('lodQuality', readLodQuality((event.target as HTMLSelectElement).value)))
-    this.dom.get('view').addEventListener('change', event =>
-      actions.setting('view', (event.target as HTMLSelectElement).value === 'third' ? 'third' : 'first'))
     this.dom.get('device-hint').hidden = matchMedia('(any-pointer: fine)').matches
   }
 
@@ -197,7 +186,7 @@ export class UI {
   }
 
   adminAccess(admin: boolean) {
-    this.dom.get('open-admin').hidden = !admin
+    this.settings.adminAccess(admin)
   }
 
   pause(session: Session, avatar: Avatar, title: string, detail: string, control: Control, pointerAvailable: boolean,
@@ -255,16 +244,7 @@ export class UI {
   }
 
   preferences(preferences: Preferences) {
-    for (const key of ['sensitivity', 'distance', 'volume', 'quality', 'lodQuality', 'view'] as const) {
-      const input = this.dom.get<HTMLInputElement>(key)
-      const value = String(preferences[key])
-      if (input.value !== value) input.value = value
-    }
-    for (const key of ['muted', 'tutorial', 'debug'] as const) this.dom.get<HTMLInputElement>(key).checked = preferences[key]
-    this.dom.get('sensitivity-out').textContent = `${Math.round(preferences.sensitivity * 100)} %`
-    this.dom.get('distance-out').textContent = `${preferences.distance * SIZE} m`
-    this.dom.get('volume-out').textContent = `${Math.round(preferences.volume * 100)} %`
-    this.dom.get('debug-panel').hidden = !preferences.debug
+    this.settings.render(preferences)
   }
 
   saving(status: string, failed = false) {

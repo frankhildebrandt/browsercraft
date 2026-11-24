@@ -21,6 +21,7 @@ const samples: Record<Biome, Sample> = {
 
 export default defineScene(parameters => {
   const biome = parameters.choice('biom', 'mondseen', biomes)
+  const weatherQuality = parameters.choice('qualitaet', 'normal', ['normal', 'high', 'ultra'] as const)
   const seed = `${biome}:Atmosphaere`
   const island = { seed, biome, width: 512, shape: 'oval' } as const
   const terrain = new Terrain(seed, undefined, island.width, island.shape, biome)
@@ -33,8 +34,8 @@ export default defineScene(parameters => {
     island, lod: 'standard', detailDistance: 5,
     chunks: { x: [x - 4, x + 4], z: [z - 4, z + 4] },
     views: [
-      { name: biome, eye, target, weatherTime: 46, ...sample },
-      { name: 'automatik', eye, target, weatherTime: 1946, time: sample.time, weather: null },
+      { name: biome, eye, target, weatherTime: 46, graphics: { weatherQuality }, ...sample },
+      { name: 'automatik', eye, target, weatherTime: 1946, time: sample.time, weather: null, graphics: { weatherQuality } },
     ],
   }
 })

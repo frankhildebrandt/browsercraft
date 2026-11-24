@@ -1,8 +1,9 @@
 import { DataTexture, LinearFilter, RedFormat, RepeatWrapping, Vector2 } from 'three'
-import type { Color, Material } from 'three'
+import type { Color } from 'three'
 import { hashAt } from '../world/noise'
 import { PRECIPITATION_GRID } from './precipitation'
 import type { Precipitation } from './precipitation'
+import { VolumetricFog, volumeFogShader } from './volumetric-fog'
 
 const TILE_PERIOD = 128
 const WIND_SCALE = 2.2
@@ -66,12 +67,16 @@ export const groundMistShader = `
   }
 `
 
+export const volumetricGroundMistShader = groundMistShader + volumeFogShader(PRECIPITATION_GRID, TILE_PERIOD)
+
 /** Sample short view rays over the natural floor, excluding covered cells. */
 export class GroundMist {
+  readonly volume = new VolumetricFog()
   readonly uniforms
 
   constructor(ground: Precipitation['ground'], color: { value: Color }) {
     this.uniforms = {
+      ...this.volume.uniforms,
       groundMistFloor: ground.mistFloor,
       groundMistOrigin: ground.rainOrigin,
       groundMistColor: color,
@@ -82,26 +87,9 @@ export class GroundMist {
     }
   }
 
-  update(amount: number, east: number, south: number, detailed: boolean) {
+  update(amount: number, east: number, south: number, steps: number) {
     this.uniforms.groundMistAmount.value = amount
     this.uniforms.groundMistDrift.value.set(east * WIND_SCALE % TILE_PERIOD, south * WIND_SCALE % TILE_PERIOD)
-    this.uniforms.groundMistSteps.value = detailed ? 6 : 3
-  }
-
-  apply(material: Material) {
-    const previous = material.onBeforeCompile
-    material.onBeforeCompile = (shader, renderer) => {
-      previous.call(material, shader, renderer)
-      Object.assign(shader.uniforms, this.uniforms)
-      const varying = 'varying vec3 groundMistPosition;\n'
-      shader.vertexShader = varying + shader.vertexShader.replace('#include <project_vertex>', `
-        #include <project_vertex>
-        groundMistPosition = (modelMatrix * vec4(transformed, 1.0)).xyz;
-      `)
-      shader.fragmentShader = varying + groundMistShader + shader.fragmentShader.replace('#include <tonemapping_fragment>', `
-        gl_FragColor.rgb = mix(gl_FragColor.rgb, groundMistColor, groundMistOpacity(cameraPosition, groundMistPosition));
-        #include <tonemapping_fragment>
-      `)
-    }
+    this.uniforms.groundMistSteps.value = steps
   }
 }

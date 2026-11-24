@@ -1,0 +1,37 @@
+import { expect, test } from 'vitest'
+import { Vector3 } from 'three'
+import { Precipitation } from '../src/render/precipitation'
+import { MAX_VOLUME_STEPS, VolumetricFog } from '../src/render/volumetric-fog'
+import { weatherProfiles } from '../src/render/weather-quality'
+import { clearWeather } from '../src/world/weather'
+import type { World } from '../src/world/world'
+
+test('higher precipitation stages increase the rain budget and hide effects under water', () => {
+  const precipitation = new Precipitation()
+  const world = { precipitationCeiling: () => 32 } as unknown as World
+  const eye = new Vector3(0, 35, 0)
+  const rain = { ...clearWeather, rain: 1 }
+  const counts = Object.values(weatherProfiles).map(profile => {
+    precipitation.update(eye, 1, 1, 0, 0, rain, 1, true, profile, false, world)
+    return precipitation.count
+  })
+  expect(counts[0]).toBe(2900)
+  expect(counts[1]).toBeGreaterThan(counts[0])
+  expect(counts[2]).toBeGreaterThan(counts[1])
+  precipitation.update(eye, 1, 1, 0, 0, rain, 1, true, weatherProfiles.ultra, true, world)
+  expect(precipitation.count).toBe(0)
+  precipitation.update(eye, 1, 1, 0, 0, clearWeather, 1, true, weatherProfiles.ultra, false, world)
+  expect(precipitation.count).toBe(0)
+})
+
+test('volumetric fog has a bounded sample budget and Normal uses the existing mist', () => {
+  const fog = new VolumetricFog()
+  fog.update(weatherProfiles.normal.volumeSteps, 1)
+  expect(fog.uniforms.volumeFogSteps.value).toBe(0)
+  fog.update(weatherProfiles.high.volumeSteps, .7)
+  expect(fog.uniforms.volumeFogSteps.value).toBeGreaterThan(0)
+  expect(fog.uniforms.volumeFogSteps.value).toBeLessThan(weatherProfiles.ultra.volumeSteps)
+  fog.update(weatherProfiles.ultra.volumeSteps, 0)
+  expect(fog.uniforms.volumeFogSteps.value).toBe(MAX_VOLUME_STEPS)
+  expect(fog.uniforms.volumeFogExposure.value).toBe(0)
+})

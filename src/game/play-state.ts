@@ -31,6 +31,7 @@ export class PlayState {
 
   get screen() { return this.current }
   get control() { return this.mouse }
+  get needsPointer() { return this.screen === 'playing' && this.control === 'lock' && !this.effects.pointer.active }
   get frameBlend() { return this.screen === 'playing' ? this.remaining / STEP : 1 }
 
   get frameMode() {
@@ -59,6 +60,19 @@ export class PlayState {
 
   closeMap() {
     if (this.screen === 'island-map') this.resume(this.control)
+  }
+
+  depart() {
+    this.moveTo('sailing')
+    this.requestPointer()
+  }
+
+  requestPointer() {
+    if (this.control === 'lock' && !this.effects.pointer.active) this.effects.pointer.request()
+  }
+
+  arrive() {
+    if (this.screen === 'sailing') this.play(this.control)
   }
 
   pause(detail?: string, title?: string, keepPointer = false) {

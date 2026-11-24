@@ -1,25 +1,25 @@
-import type { Quality } from '../render/renderer'
+import { readGraphics, type GraphicsSettings } from '../render/graphics-quality'
+import { readAudioLevels, type AudioSettings } from '../game/sound/mix-settings'
 import type { ViewMode } from '../game/follow-camera'
 import { MAX_VIEW_DISTANCE, MIN_VIEW_DISTANCE } from '../world/grid'
 import { readLodQuality } from '../world/lod-quality'
 import type { LodQuality } from '../world/lod-quality'
 
-export interface Preferences {
+export interface Preferences extends GraphicsSettings, AudioSettings {
   sensitivity: number
   distance: number
-  quality: Quality
   lodQuality: LodQuality
   view: ViewMode
-  volume: number
-  muted: boolean
   tutorial: boolean
   debug: boolean
 }
 
 const defaults: Preferences = {
-  sensitivity: .22, distance: 4, quality: 'normal', lodQuality: 'standard', view: 'first', volume: .55,
-  muted: false, tutorial: true, debug: false,
+  ...readGraphics({}), sensitivity: .22, distance: 4, lodQuality: 'standard', view: 'first', volume: .55,
+  audioLevels: readAudioLevels(undefined), muted: false, tutorial: true, debug: false,
 }
+
+function defaultPreferences(): Preferences { return { ...defaults, audioLevels: { ...defaults.audioLevels } } }
 
 function within(value: unknown, low: number, high: number, fallback: number) {
   return typeof value === 'number' && Number.isFinite(value) ? Math.max(low, Math.min(value, high)) : fallback
@@ -28,20 +28,21 @@ function within(value: unknown, low: number, high: number, fallback: number) {
 export function readPreferences(): Preferences {
   try {
     const value = JSON.parse(localStorage.getItem('wuerfelwild.preferences') ?? 'null')
-    if (!value || typeof value !== 'object') return { ...defaults }
+    if (!value || typeof value !== 'object') return defaultPreferences()
     return {
       sensitivity: within(value.sensitivity, .06, .65, defaults.sensitivity),
       distance: Math.round(within(value.distance, MIN_VIEW_DISTANCE, MAX_VIEW_DISTANCE, defaults.distance)),
-      quality: value.quality === 'reduced' ? 'reduced' : 'normal',
+      ...readGraphics(value),
       lodQuality: readLodQuality(value.lodQuality),
       view: value.view === 'third' ? 'third' : 'first',
       volume: within(value.volume, 0, 1, defaults.volume),
+      audioLevels: readAudioLevels(value.audioLevels),
       muted: value.muted === true,
       tutorial: value.tutorial !== false,
       debug: value.debug === true,
     }
   } catch {
-    return { ...defaults }
+    return defaultPreferences()
   }
 }
 

@@ -53,6 +53,19 @@ export function flyPose(pose: MotionPose, profile: MotionProfile, phase: number)
   }
 }
 
+export function glidePose(pose: MotionPose, profile: MotionProfile, phase: number) {
+  const sway = Math.sin(phase * TAU)
+  pose.torso[0] += .12 + profile.twist * .12
+  pose.torso[2] = sway * (.02 + profile.roll * .24)
+  for (const limb of pose.limbs) {
+    limb.arm[0] = -.64 - profile.swing * .12 + sway * .043 * limb.side
+    limb.arm[2] = limb.side * (.50 + profile.armSpace)
+    limb.forearm[0] = -1.00 - profile.elbow * .4
+    limb.thigh[0] = -.40 - profile.lift * .37
+    limb.shin[0] = .63
+  }
+}
+
 export function rowPose(pose: MotionPose, profile: MotionProfile, phase: number) {
   const pull = Math.sin(phase * TAU)
   pose.offset[1] = -.410 + .018 * pull

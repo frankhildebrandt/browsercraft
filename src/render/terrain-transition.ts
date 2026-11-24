@@ -13,6 +13,7 @@ import { distantBlockTextures } from './distant-block-textures'
 import type { GroundSnow } from './ground-snow'
 import type { LodCoverage } from './lod-coverage'
 import type { TerrainFog } from './terrain-fog'
+import type { TerrainRayShadows } from './terrain-ray-shadows'
 import { fadeVoyageLand } from './voyage-fade'
 
 const TILE = 4
@@ -38,7 +39,7 @@ export class TerrainTransitionView {
 
   constructor(private readonly rock: AlpineRockPalette, atlas: Texture, visibility: { value: number },
     private readonly detail: DetailRange, private readonly coverage: LodCoverage, snow: GroundSnow, fog: TerrainFog,
-    private readonly budgeted: boolean) {
+    rayShadows: TerrainRayShadows, private readonly budgeted: boolean) {
     const material = this.material
     material.customProgramCacheKey = () => 'terrain-transition-atlas'
     material.onBeforeCompile = shader => {
@@ -62,6 +63,7 @@ export class TerrainTransitionView {
     snow.apply(material, 'transition')
     fadeVoyageLand(material, visibility)
     fog.apply(material)
+    rayShadows.apply(material)
     this.object.visible = false
   }
 

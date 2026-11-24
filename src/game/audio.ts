@@ -5,6 +5,8 @@ import type { World } from '../world/world'
 import type { PlayerController, Pose } from './player'
 import { Footsteps, type Footstep } from './sound/footsteps'
 import { footstepLayers, groundWeather, type GroundWeather } from './sound/footing'
+import { AudioMixer } from './sound/audio-mixer'
+import { readAudioLevels, type AudioChannel, type AudioSettings } from './sound/mix-settings'
 import { resonanceNote } from './sound/resonance'
 import { SampleBank, type Mix } from './sound/sample-bank'
 import { awardClips, cues, SampleSelection, type Clip, type Cue, type SoundSurface } from './sound/samples'
@@ -22,33 +24,30 @@ const surfaces = { grass: .39, earth: .54, mud: .53, gravel: .5, sand: .62, ston
 
 export class Sound {
   private context?: AudioContext
-  private master?: GainNode
-  private world?: GainNode
+  private mixer?: AudioMixer
   private readonly samples = new SampleBank()
   private ambience?: WeatherAudio
   private readonly selection = new SampleSelection()
   private readonly footsteps = new Footsteps()
   private readonly resonances = new Map<number, AudioBuffer>()
-  private volume = .55
-  private muted = false
+  private settings: AudioSettings = { volume: .55, muted: false, audioLevels: readAudioLevels(undefined) }
   private epoch = 0
   private playing = false
   private space?: AcousticSpace
   private groundWeather: GroundWeather = { wetness: 0, snowCover: 0 }
 
-  configure(volume: number, muted: boolean) {
-    this.volume = volume
-    this.muted = muted
+  configure({ volume, muted, audioLevels }: AudioSettings) {
+    this.settings = { volume, muted, audioLevels }
     if (muted) {
       this.epoch++
       this.ambience?.stop()
       this.footsteps.reset()
-    }
-    this.setVolume()
+    } else if (!audioLevels.ambient) this.ambience?.stop()
+    this.mixer?.configure(this.settings)
     this.preload()
   }
 
-  preload() { this.samples.preload(!this.muted && !document.hidden) }
+  preload() { this.samples.preload(!this.settings.muted && !document.hidden) }
 
   get diagnostics() { return { context: this.context?.state ?? 'inaktiv', ...this.samples.diagnostics } }
 
@@ -56,20 +55,11 @@ export class Sound {
     try {
       if (!this.context) {
         const context = this.context = new AudioContext()
-        const limiter = context.createDynamicsCompressor()
-        limiter.threshold.value = -12
-        limiter.ratio.value = 5
-        limiter.attack.value = .004
-        limiter.release.value = .22
-        this.master = context.createGain()
-        this.master.gain.value = this.muted ? 0 : this.volume * .75
-        this.master.connect(limiter).connect(context.destination)
-        this.world = context.createGain()
-        this.world.gain.value = 0
-        this.world.connect(this.master)
+        const mixer = this.mixer = new AudioMixer(context, this.settings)
+        if (this.playing) mixer.playWorld(true)
         this.samples.activate(context)
-        this.ambience = new WeatherAudio(context, this.world, this.samples, (clip, mix) => this.trigger(clip, mix, true, 1500))
-        this.setVolume()
+        this.ambience = new WeatherAudio(context, mixer.output('ambient', true)!, this.samples,
+          (clip, mix) => this.trigger(clip, mix, 'ambient', true, 1500))
       }
       if (this.context.state !== 'running') void this.context.resume().catch(() => undefined)
     } catch { /* Audio is optional on constrained devices. */ }
@@ -83,18 +73,20 @@ export class Sound {
       this.groundWeather = { wetness: 0, snowCover: 0 }
       this.footsteps.reset()
       this.ambience?.stop()
-      if (this.context) this.world?.gain.setTargetAtTime(0, this.context.currentTime, .06)
+      this.mixer?.playWorld(false)
       return
     }
-    if (!this.playing && this.context) this.world?.gain.setTargetAtTime(1, this.context.currentTime, .06)
+    if (!this.playing) this.mixer?.playWorld(true)
     this.playing = true
     this.space = space
     this.groundWeather = frame
-    if (!this.muted && this.context?.state === 'running') this.ambience?.sync(frame, space, world)
+    if (!this.settings.muted && this.settings.audioLevels.ambient > 0 && this.context?.state === 'running') {
+      this.ambience?.sync(frame, space, world)
+    }
   }
 
   move(player: PlayerController, world: World, fast: boolean) {
-    if (this.muted || this.context?.state !== 'running') return
+    if (this.settings.muted || this.context?.state !== 'running') return
     const step = this.footsteps.update(player, world.read, fast)
     if (step) this.footfall(step, player.pose.position, world)
   }
@@ -102,17 +94,18 @@ export class Sound {
   resetMovement() { this.footsteps.reset() }
 
   achievement(tier: 1 | 2 | 3) {
-    this.trigger(awardClips[tier - 1], { gain: .67 + tier * .08 }, false, 1500)
+    this.trigger(awardClips[tier - 1], { gain: .67 + tier * .08 }, 'ui', false, 1500)
   }
 
   resonate(frequency: number, source: Source) {
-    const { context, samples, world } = this
-    if (!context || context.state !== 'running' || !world || this.muted || document.hidden) return
+    const { context, samples, mixer, settings } = this
+    const output = mixer?.output('actions', true)
+    if (!context || context.state !== 'running' || !output || settings.muted || !settings.audioLevels.actions || document.hidden) return
     const { gain, pan } = this.spatial(source)
     if (gain === 0) return
     const note = this.resonances.get(frequency) ?? resonanceNote(context, frequency)
     this.resonances.set(frequency, note)
-    samples.play(note, world, { gain: gain * .52, pan, cutoff: this.space?.submerged ? 630 : undefined })
+    samples.play(note, output, { gain: gain * .52, pan, cutoff: this.space?.submerged ? 630 : undefined })
   }
 
   play(kind: Cue, id?: number, source?: Source) {
@@ -125,11 +118,12 @@ export class Sound {
       const clip = kind === 'mine' && material === 'wood' ? 'chop'
         : kind === 'mine' && material === 'stone' ? 'strike' : this.selection.surface(material)
       this.trigger(clip, { ...dry, rate: (kind === 'place' ? .86 : 1.08) * (.96 + Math.random() * .08),
-        cutoff: this.space?.submerged ? 630 : kind === 'place' ? 2_800 : undefined }, true)
+        cutoff: this.space?.submerged ? 630 : kind === 'place' ? 2_800 : undefined }, 'actions', true)
     } else {
       const inWorld = kind === 'open' || kind === 'close' || kind === 'fire'
       const clip = (kind === 'open' || kind === 'close') && material === 'metal' ? 'latch' : cues[kind]
-      this.trigger(clip, { ...dry, cutoff: inWorld && this.space?.submerged ? 650 : undefined }, inWorld)
+      this.trigger(clip, { ...dry, cutoff: inWorld && this.space?.submerged ? 650 : undefined },
+        kind === 'ui' ? 'ui' : 'actions', inWorld)
     }
   }
 
@@ -144,7 +138,7 @@ export class Sound {
     for (const layer of footstepLayers(profile, conditions)) {
       if (layer.weight <= .04) continue
       this.trigger(this.selection.surface(layer.sample),
-        { gain: strength * surfaces[layer.sample] * weight * layer.weight, rate, cutoff }, true)
+        { gain: strength * surfaces[layer.sample] * weight * layer.weight, rate, cutoff }, 'movement', true)
     }
   }
 
@@ -155,16 +149,13 @@ export class Sound {
       pan: .85 * (dx * Math.cos(listener.yaw) - dz * Math.sin(listener.yaw)) / Math.max(1, Math.hypot(dx, dz)) }
   }
 
-  private setVolume() {
-    if (this.master && this.context) this.master.gain.setTargetAtTime(this.muted ? 0 : this.volume * .75, this.context.currentTime, .02)
-  }
-
-  private trigger(clip: Clip, mix: Mix, inWorld: boolean, patience = 330) {
-    const samples = this.samples, context = this.context, output = inWorld ? this.world : this.master
-    if (!context || !output || this.muted || document.hidden) return
+  private trigger(clip: Clip, mix: Mix, channel: AudioChannel, inWorld: boolean, patience = 330) {
+    const samples = this.samples, context = this.context, output = this.mixer?.output(channel, inWorld)
+    if (!context || !output || this.settings.muted || this.settings.audioLevels[channel] === 0 || document.hidden) return
     const epoch = this.epoch, deadline = performance.now() + patience
     const play = (buffer: AudioBuffer | undefined) => {
-      if (buffer && !this.muted && !document.hidden && epoch === this.epoch && performance.now() <= deadline) {
+      if (buffer && !this.settings.muted && this.settings.audioLevels[channel] > 0 && !document.hidden &&
+        epoch === this.epoch && performance.now() <= deadline) {
         samples.play(buffer, output, mix, !inWorld)
       }
     }

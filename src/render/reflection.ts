@@ -36,14 +36,14 @@ export class WaterReflection {
   remove(mesh: Mesh) { this.water.delete(mesh) }
   invalidate() { this.updated = -Infinity }
 
-  resize(enabled: boolean, width: number, height: number) {
+  resize(enabled: boolean, width: number, height: number, limit = 768) {
     if (!enabled) {
       this.target?.dispose()
       this.target = undefined
       this.lastRenderCost = 0
       return
     }
-    const scale = Math.min(.5, 768 / width, 432 / height)
+    const scale = Math.min(.66, limit / 1536, limit / width, limit * 9 / (16 * height))
     const w = Math.max(1, Math.floor(width * scale))
     const h = Math.max(1, Math.floor(height * scale))
     if (this.target?.width === w && this.target.height === h) return

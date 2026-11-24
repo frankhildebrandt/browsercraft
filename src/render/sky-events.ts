@@ -16,6 +16,10 @@ export const skyEvents = `
     float h = height - bottom;
     float veil = smoothstep(-0.017, 0.022, h) * exp(-max(0.0, h) * 7.6);
     float pleats = noise(vec2(bearing * 103.0 + sin(h * 10.0 + layer), clock * 0.14 + layer));
+    if (weatherDetail > 0.0) {
+      float fibers = noise(vec2(bearing * 263.0 + fold * 4.0 + h * 6.0, clock * .19 + layer * 2.0));
+      pleats *= .68 + fibers * .64;
+    }
     float arc = 1.0 - smoothstep(0.56, 1.23, abs(bearing + layer * 0.16));
     vec3 base = mix(vec3(0.04, 0.78, 0.38), vec3(0.21, 0.26, 0.92), violet);
     vec3 edge = mix(vec3(0.27, 0.11, 0.63), vec3(0.82, 0.14, 0.49), violet);
@@ -89,6 +93,7 @@ export const skyEvents = `
       float bearing = atan(side, max(0.001, forward));
       float violet = float(skyEffect == ${skyPresets.violetAurora.code});
       vec3 arcs = auroraRibbon(bearing, ray.y, 0.0, violet) + auroraRibbon(bearing, ray.y, 1.8, violet) * 0.54;
+      if (weatherDetail > 1.0) arcs += auroraRibbon(bearing + .10, ray.y, 2.8, 1.0 - violet * .6) * .29;
       return arcs * smoothstep(0.035, 0.53, forward);
     }
     if (skyEffect == ${skyPresets.galaxy.code}) {
@@ -135,6 +140,7 @@ export const skyEvents = `
       float lit = smoothstep(-0.045, 0.20, dot(sphere, vec3(sin(phase), 0.06, -cos(phase))));
       lit = mix(0.06 + lit * 0.94, 1.0, max(halo, copper));
       float relief = mix(0.48, 1.0, cloudShape(uv * 3.0 + 4.5));
+      if (weatherDetail > 0.0) relief *= .85 + cloudShape(uv * 12.2 - 6.5) * .28;
       light += mix(vec3(0.82, 0.91, 1.14), vec3(1.46, 0.29, 0.075), copper) * disk * lit * relief;
     }
     light += copper * vec3(0.22, 0.035, 0.014) * pow(facing, 85.0);

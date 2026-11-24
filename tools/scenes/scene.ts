@@ -4,6 +4,7 @@ import type { PatternId } from '../../src/world/weather'
 import type { SkyPreset } from '../../src/world/night-sky'
 import type { EffectId } from '../../src/world/island-effects'
 import type { LodQuality } from '../../src/world/lod-quality'
+import type { GraphicsSettings } from '../../src/render/graphics-quality'
 import { SceneParameters } from './parameters'
 import { SceneWorld } from './scene-world'
 import type { SceneArea, SceneIsland } from './scene-world'
@@ -18,6 +19,7 @@ export interface SceneView {
   sky?: SkyPreset
   effect?: EffectId
   meshStage?: 'overview' | 'surface' | 'complete'
+  graphics?: Partial<GraphicsSettings>
 }
 
 type Measurements = Record<string, number | string | boolean>

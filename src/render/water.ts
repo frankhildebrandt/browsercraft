@@ -8,12 +8,13 @@ import type { DetailRange } from './detail-range'
 import { WATER_PLANE } from './reflection'
 import { waterOptics } from './underwater'
 import type { UnderwaterView } from './underwater'
-import { groundMistShader } from './ground-mist'
+import { volumetricGroundMistShader } from './ground-mist'
 import { aerialFogShader } from './aerial-fog'
 import type { AerialFogUniforms } from './aerial-fog'
 import type { GroundMist } from './ground-mist'
 import { terrainLightSampling } from './terrain-lighting'
 import type { TerrainLighting } from './terrain-lighting'
+import { standaloneVolumeSun } from './volumetric-fog'
 import { SEA_GRID_RADIUS, seaDisplacement, seaSwellShader } from './sea-state'
 
 const coastSampling = `
@@ -84,7 +85,8 @@ const vertex = `
 const fragment = `
   ${skyLight}
   ${waterOptics}
-  ${groundMistShader}
+  ${volumetricGroundMistShader}
+  ${standaloneVolumeSun}
   ${aerialFogShader}
   ${terrainLightSampling}
   ${seaSwellShader}
@@ -108,10 +110,13 @@ const fragment = `
   varying vec3 motion;
   varying float voxelDaylight;
 
-  vec2 wave(vec2 p, vec2 direction, float frequency, float speed, float amplitude) {
-    float phase = dot(p, direction) * frequency + clock * speed;
+  float ripple(float phase) {
     float coverage = 1.0 - smoothstep(0.75, 3.15, fwidth(phase));
-    return direction * cos(phase) * amplitude * coverage;
+    return cos(phase) * coverage;
+  }
+
+  vec2 wave(vec2 p, vec2 direction, float frequency, float speed, float amplitude) {
+    return direction * (ripple(dot(p, direction) * frequency + clock * speed) * amplitude);
   }
 
   vec2 wavePoint(vec2 position, vec2 flow) {
@@ -119,13 +124,27 @@ const fragment = `
     return p + 0.36 * sin(vec2(p.y * 0.33 + p.x * 0.08 + clock * 0.22, p.x * 0.27 - p.y * 0.11 - clock * 0.21));
   }
 
-  vec2 surfaceSlope(vec2 position, vec2 p, float ocean) {
+  vec2 rainRings(vec2 p, float rate) {
+    vec2 cell = floor(p);
+    float seed = fract(sin(dot(cell, vec2(17.31, 51.18))) * 12364.93);
+    float age = fract(clock * (rate + .34 * seed) + seed * 17.3);
+    float center = .26 + .48 * seed;
+    vec2 delta = fract(p) - vec2(center, .88 - center);
+    float radius = length(delta);
+    float front = radius - age * .44;
+    float ring = cos(front * 53.0) * (1.0 - smoothstep(.012, .066, abs(front)));
+    float coverage = 1.0 - smoothstep(.3, 1.7, fwidth(p.x) + fwidth(p.y));
+    float drops = smoothstep(seed - .10, seed + .07, rainfall);
+    return delta / max(radius, .025) * ring * drops * coverage * (1.0 - age) * .072;
+  }
+
+  vec2 surfaceSlope(vec2 position, vec2 p, vec2 heading, float ocean) {
     vec2 slope = wave(p, vec2(0.8, 0.6), 1.6, -1.38, 0.075)
       + wave(p, vec2(-0.4, 0.92), 2.9, -2.03, 0.047)
       + wave(p, vec2(0.94, -0.34), 5.7, -2.51, 0.024)
       + wave(p, vec2(-0.71, -0.71), 11.6, 3.2, 0.010);
     slope *= mix(0.38, 0.92, seaChop);
-    slope += wave(p, seaDirection, 1.45, -2.6, (0.068 + ocean * 0.17) * seaChop);
+    slope += seaDirection * (ripple(heading.x * 1.45 - clock * 2.6) * (0.068 + ocean * 0.17) * seaChop);
     if (rainfall > 0.05) {
       vec2 impact = position * 4.0;
       vec2 cell = floor(impact);
@@ -138,16 +157,18 @@ const fragment = `
       float density = smoothstep(seed - 0.08, seed + 0.08, rainfall);
       float antialias = 1.0 - smoothstep(0.35, 2.0, fwidth(impact.x) + fwidth(impact.y));
       slope += radial * ripple * density * antialias * mix(0.18, 0.78, rainfall);
+      if (weatherDetail > 0.0) slope += rainRings(position * 3.4 + 13.6, 1.64);
+      if (weatherDetail > 1.0) slope += rainRings(vec2(-position.y, position.x) * 6.7 - 34.1, 2.6) * .72;
     }
     return slope;
   }
 
-  float windFoam(vec2 p, float crest, float waterColumn, float ocean) {
+  float windFoam(vec2 heading, float crest, float waterColumn, float ocean) {
     if (seaFoaminess < 0.005) return 0.0;
-    vec2 heading = vec2(dot(p, seaDirection), dot(p, vec2(-seaDirection.y, seaDirection.x)));
     float ribbons = sin(heading.x * 0.84 + sin(heading.y * 1.16) * 1.2 - clock * 1.2) * 0.28
       + sin(heading.y * 2.8 + heading.x * 1.4) * 0.21;
     float lace = sin(heading.y * 5.3 + cos(heading.x * 4.1) + clock * 1.4);
+    if (weatherDetail > 0.0) ribbons += sin(heading.y * 6.3 + heading.x * .48 - clock * 1.7) * seaStorm * .09;
     float detail = 1.0 - smoothstep(0.35, 1.4, fwidth(heading.x) + fwidth(heading.y));
     float streaks = smoothstep(-0.11, 0.35, ribbons + lace * 0.11 * detail);
     float openSea = smoothstep(0.37, 0.78, crest + ribbons * 0.37) * streaks * ocean;
@@ -182,16 +203,18 @@ const fragment = `
     float seaLevel = 1.0 - smoothstep(0.04, 0.32, abs(surfaceLevel - reflectionHeight));
     float exposure = seaLevel * smoothstep(0.4, 9.5, waterColumn);
     vec2 p = wavePoint(waterPosition, motion.xy);
-    vec3 swell = seaWave(waterPosition);
-    vec2 slope = surfaceSlope(waterPosition, p, ocean) + swell.xy * exposure;
-    float windCrests = windFoam(p, swell.z, waterColumn, ocean);
+    vec2 heading = windCoordinates(p, seaWindOffset);
+    vec3 swell = seaWave(waterPosition, seaWindOffset);
+    vec2 slope = surfaceSlope(waterPosition, p, heading, ocean) + swell.xy * exposure;
+    float windCrests = windFoam(heading, swell.z, waterColumn, ocean);
     if (seaFrameBlend > 0.0) {
       // Sample each stationary wave field before blending its slope in island space.
       vec2 openSea = seaFrameOffset - waterPosition;
       vec2 warpedSea = wavePoint(openSea, -motion.xy);
-      vec3 openSwell = seaWave(openSea);
-      slope = mix(slope, -surfaceSlope(openSea, warpedSea, ocean) - openSwell.xy * exposure, seaFrameBlend);
-      windCrests = mix(windCrests, windFoam(warpedSea, openSwell.z, waterColumn, ocean), seaFrameBlend);
+      vec2 offshoreHeading = windCoordinates(warpedSea, offshoreWindOffset);
+      vec3 openSwell = seaWave(openSea, offshoreWindOffset);
+      slope = mix(slope, -surfaceSlope(openSea, warpedSea, offshoreHeading, ocean) - openSwell.xy * exposure, seaFrameBlend);
+      windCrests = mix(windCrests, windFoam(offshoreHeading, openSwell.z, waterColumn, ocean), seaFrameBlend);
     }
     float isTop = step(0.5, faceNormal.y);
     float surfaceStep = step(motion.z, -0.5);
@@ -259,11 +282,14 @@ const fragment = `
     opacity = max(opacity, 0.81 * foam);
     // Light from the submerged terrain volume is scattered through the surface.
     color = color * sqrt(voxelDaylight) + scatter * (1.0 - fresnel * 0.75);
-    float lowFog = groundMistOpacity(cameraPosition, cameraPosition - toEye);
-    color = mix(color, groundMistColor, lowFog);
-    opacity = mix(opacity, 1.0, lowFog);
+    if (volumeFogSteps == 0) {
+      float lowFog = groundMistOpacity(cameraPosition, cameraPosition - toEye);
+      color = mix(color, groundMistColor, lowFog);
+      opacity = mix(opacity, 1.0, lowFog);
+    }
     fog *= exteriorFog(voxelDaylight);
-    gl_FragColor = vec4(mix(color, fogSkyBackdrop(-eye), fog), mix(opacity, 1.0, fog));
+    color = compositeVolumeFog(mix(color, fogSkyBackdrop(-eye), fog), cameraPosition, -toEye);
+    gl_FragColor = vec4(color, mix(opacity, 1.0, fog));
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
   }
@@ -283,6 +309,7 @@ export function makeWater(atmosphere: ReturnType<typeof makeAtmosphere>, water: 
       clock: { value: 0 },
       seaFrameOffset: { value: new Vector2() }, seaFrameBlend: { value: 0 },
       seaDirection: { value: new Vector2(1, 0) }, seaPhase: { value: new Vector2() },
+      seaWindOffset: { value: new Vector2() }, offshoreWindOffset: { value: new Vector2() },
       seaSwell: { value: 0 }, seaChop: { value: 0 }, seaFoaminess: { value: 0 }, seaStorm: { value: 0 },
       isUnderwater: water.active, eyeWaterDepth: water.depth,
       shoreTint: { value: new Color().setRGB(.12, .33, .26) }, fogColor: { value: water.haze },

@@ -35,6 +35,7 @@ test('fallen palm leaves keep their seeds through reload and collect as a comple
   const hit = raycast([cell[0] + .5, 4, cell[2] + .5], [0, -1, 0], restored.world.read)!
   const { seed } = leafLitter.get(hit.block)!
   expect(seed.kind).toBe('palm')
+  for (const other of cells) if (other !== cell) restored.world.collectLeafLitter(...other)
   const slots = Array.from({ length: INVENTORY_SIZE }, () => ({ id: Block.Stone, count: 50 }))
   restored.inventory.restore([null, ...slots.slice(1)])
   restored.player.teleport({ position: [cell[0] + .5, 2, 11], yaw: 0, pitch: 0 })
@@ -52,6 +53,28 @@ test('fallen palm leaves keep their seeds through reload and collect as a comple
   expect(restored.world.read(...cell)).toBe(Block.Air)
   expect(restored.inventory.count(Block.PalmLeaves)).toBe(1)
   expect(restored.inventory.count(seed.id)).toBe(1)
+})
+
+test('automatic pickups reach three blocks along the ground and respect solid obstacles', () => {
+  const session = new Session('pickup-range', 'Palmenhain', 'Partikel', 'collect')
+  load(session)
+  const { world, player, leafPickups } = session
+  const { litter } = seedForLeaves(Block.PalmLeaves, 'suedsee')!
+  player.teleport({ position: [8.5, 2, 8.5], yaw: 0, pitch: 0 })
+  expect(world.set(11, 2, 8, litter)).toBe(true)
+  expect(world.set(11, 2, 9, litter)).toBe(true)
+  expect(world.set(8, 2, 10, Block.Stone)).toBe(true)
+  expect(world.set(8, 2, 11, litter)).toBe(true)
+
+  expect(leafPickups.advance(.12)).toBeTruthy()
+  expect(leafPickups.advance(.12)).toBeUndefined()
+  expect(world.read(11, 2, 8)).toBe(Block.Air)
+  expect(world.read(11, 2, 9)).toBe(litter)
+  expect(world.read(8, 2, 11)).toBe(litter)
+
+  expect(world.set(8, 2, 10, Block.Air)).toBe(true)
+  expect(leafPickups.advance(.12)).toBeTruthy()
+  expect(session.inventory.count(Block.PalmLeaves)).toBe(2)
 })
 
 test('successive leaf drops spread out or keep their contents in a single sprite', () => {
