@@ -20,7 +20,27 @@ const put = (mesh: Mesh, half: number, shut: number) => {
   mesh.morphTargetInfluences![1] = shut
 }
 
-test.each([[0, 3, 0], [4, 2, 1], [5, 5, 1]])(
+test.each([[9, 1, 1, 0], [15, 3, 0, 0], [15, 2, 1, 2]])(
+  'folk %i has a convex globe above the socket while retaining both blink targets', (folk, form, presentation, style) => {
+    const appearance = defaultAppearance()
+    changeFolk(appearance, folk)
+    Object.assign(appearance.features, { head: form, presentation, eyes: style })
+    const head = characterHead(appearance)
+    const eye = head.eyeMesh!
+    const { eyeX, eyeY } = head.beast!
+    const x = head.width * eyeX, y = head.height * eyeY
+    const ray = new Raycaster(new Vector3(x, y, 2), new Vector3(0, 0, -1))
+    const open = ray.intersectObject(eye)[0].point.z
+    const depth = open - head.surface.frontAt(x, y)
+    expect(depth / head.width).toBeGreaterThan(.019)
+    expect(depth / head.width).toBeLessThan(.035)
+    expect(eye.geometry.morphAttributes.position).toHaveLength(2)
+    eye.geometry.dispose()
+  },
+)
+
+test.each([[0, 3, 0], [1, 3, 0], [2, 2, 1], [3, 5, 0], [4, 2, 1], [5, 5, 1], [5, 2, 0],
+  [8, 2, 1], [9, 1, 1], [11, 2, 1], [12, 3, 0], [15, 3, 0]])(
   'the fitted lids conceal the entire globe at full closure on folk %i and head %i', (folk, form, presentation) => {
     const appearance = defaultAppearance()
     changeFolk(appearance, folk)
@@ -40,7 +60,12 @@ test.each([[0, 3, 0], [4, 2, 1], [5, 5, 1]])(
     const ray = new Raycaster()
     const color = geometry.attributes.color
     const iris = eyeColors[5][1]
-    const opticalColors = [0xddd3c3, shade(0xddd3c3, .81), shade(iris, .59), iris, shade(iris, 1.22), 0x242233, 0xf3e2c7]
+    const white = head.beast ? (head.beast.lynx ? shade(iris, .57) : shade(iris, .66).lerp(shade(0xa68d76, .82), .51))
+      : head.ox ? 0xbba78d : 0xddd3c3
+    const landmarks = head.human ?? head.elf ?? head.ox ?? head.tusked ?? head.compact ?? head.coastal ?? head.beast
+    const eyeX = landmarks?.eyeX ?? .218
+    const eyeY = landmarks?.eyeY ?? .575
+    const opticalColors = [white, shade(white, .81), shade(iris, .59), iris, shade(iris, 1.22), 0x242233, 0xf3e2c7]
       .map(color => new Color(color))
     const samples = () => {
       let eyeColorsShown = 0
@@ -48,11 +73,11 @@ test.each([[0, 3, 0], [4, 2, 1], [5, 5, 1]])(
       for (const side of [-1, 1]) {
         for (const u of [-.031, -.018, -.006, .006, .018, .031]) {
           for (const v of [-.039, -.023, -.010, 0, .015, .034, .048]) {
-            const x = head.width * (side * .218 + u)
-            ray.set(new Vector3(x, head.height * (.575 + v), 2), new Vector3(0, 0, -1))
+            const x = head.width * (side * eyeX + u), y = head.height * (eyeY + v)
+            ray.set(new Vector3(x, y, 2), new Vector3(0, 0, -1))
             const hit = ray.intersectObject(eye)[0]
             if (!hit?.face) continue
-            expect(position.getZ(hit.face.a)).toBeGreaterThan(head.surface.frontAt(x, head.height * (.575 + v)) - .016)
+            expect(position.getZ(hit.face.a)).toBeGreaterThan(head.surface.frontAt(x, y) - .016)
             const c = new Color().fromBufferAttribute(color, hit.face.a)
             if (opticalColors.some(({ r, g, b }) => Math.abs(c.r - r) + Math.abs(c.g - g) + Math.abs(c.b - b) < .0001)) eyeColorsShown++
           }
@@ -133,7 +158,7 @@ test('the blink has a short hold and a slower reopening with repeatable phase at
   for (const model of [first, second]) disposeCharacter(model)
 })
 
-test.each([[0, 3, 'storm'], [5, 5, 'visorOpen']] as const)(
+test.each([[0, 3, 'storm'], [4, 2, 'storm'], [5, 5, 'visorOpen'], [5, 2, 'storm']] as const)(
   'folk %i can blink inside the visible opening with head shape %i and %s', (folk, form, kind) => {
     const appearance = defaultAppearance()
     changeFolk(appearance, folk)
@@ -145,7 +170,10 @@ test.each([[0, 3, 'storm'], [5, 5, 'visorOpen']] as const)(
     const blink = eyeMesh(model)
     const ray = new Raycaster()
     for (const side of [-1, 1]) {
-      ray.set(new Vector3(side * head.width * .218, head.height * .575, 2), new Vector3(0, 0, -1))
+      const landmarks = head.human ?? head.elf ?? head.ox ?? head.tusked ?? head.compact
+      const x = landmarks?.eyeX ?? .218
+      const y = landmarks?.eyeY ?? .575
+      ray.set(new Vector3(side * head.width * x, head.height * y, 2), new Vector3(0, 0, -1))
       const fit = ray.intersectObject(face)[0]
       put(blink, 0, 0)
       const open = ray.intersectObject(blink)[0]

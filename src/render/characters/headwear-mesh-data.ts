@@ -2052,3 +2052,4 @@ export const headwearMeshes = {
 }
 
 export const raisedVisorAngle = 1.19
+export const visorHinge = [0.688, 0.104] as const

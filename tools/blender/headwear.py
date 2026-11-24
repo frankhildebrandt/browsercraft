@@ -6,7 +6,7 @@ import sys
 import bpy
 
 sys.path.insert(0, str(Path(__file__).parent))
-from headwear_meshes import RAISE_ANGLE, crown, helmet_fittings, hood, lift_visor, neck_wrap, visor
+from headwear_meshes import HINGE_Y, HINGE_Z, RAISE_ANGLE, crown, helmet_fittings, hood, lift_visor, neck_wrap, visor
 from wardrobe import aim, export_runtime, palette
 
 
@@ -37,6 +37,7 @@ def main():
     export_runtime(objects, runtime_path, script='headwear.py', symbol='headwearMeshes')
     with runtime_path.open('a', encoding='utf-8') as runtime:
         runtime.write(f'\nexport const raisedVisorAngle = {RAISE_ANGLE}\n')
+        runtime.write(f'export const visorHinge = [{HINGE_Y}, {HINGE_Z}] as const\n')
     for name in ['hoodEars', 'hoodHorns', 'crownHorns']:
         objects[name].hide_render = True
         objects[name].hide_set(True)

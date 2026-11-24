@@ -1,13 +1,20 @@
+import { MathUtils } from 'three'
 import { dyes, folk, hairColors, skinColors } from '../../characters/catalog'
 import type { Appearance } from '../../characters/appearance'
 import { headwearCatalog } from '../../characters/headwear-catalog'
+import { beastFur, beastProfile, beastSkull, fitFennecFringe } from './beast-profile'
+import { coastalProfile, coastalSkull } from './coastal-profile'
+import { compactProfile } from './compact-profile'
 import { eyeExpression, mouthExpression } from './face-expression'
-import { faceProfile } from './face-profile'
+import { elfFace, faceProfile, humanFace } from './face-profile'
 import { folkDetails } from './folk-shapes'
 import type { HeadShape } from './folk-shapes'
+import { folkMeshes } from './folk-mesh-data'
+import { fittedOxHead, oxProfile } from './ox-profile'
 import { PixelMesh, shade } from './pixel-mesh'
 import { hoodHasSideOpenings, isTailoredHeadwear } from './tailored-headwear'
 import { fitSculptedHair, isSculptedHair } from './tailored-hair'
+import { tuskProfile } from './tusk-profile'
 import { portraitMeshes } from './portrait-mesh-data'
 import { faceDecal, fitFacialRelief, fittedSkull, portraitSkin } from './portrait-relief'
 
@@ -21,9 +28,11 @@ type Features = Appearance['features']
 function hairShape(head: HeadShape, style: number, crown: number) {
   if (!style) return
   const { mesh, width: w, height: h, depth: d, hair } = head
+  const sweeping = style === 2 && head.anatomy === 'kobold'
   const scalp = style === 2 ? portraitMeshes.partedScalp : portraitMeshes.scalp
-  mesh.sculpt(scalp, [0, 0, -.003], [w * Math.max(1, crown), h, d * 1.105],
+  mesh.sculpt(scalp, [0, 0, sweeping ? -.029 : -.003], [w * Math.max(1, crown), h, d * (sweeping ? 1.013 : 1.105)],
     [shade(hair, .66), hair, shade(hair, 1.19), shade(hair, .82)])
+  if (sweeping) fitFennecFringe(head)
   if (style === 4 || style === 6) {
     const upper = style === 6 ? h * .86 : h * .64
     mesh.box(.04, upper, -d * .62, .127, .121, .156, shade(hair, 1.12))
@@ -58,14 +67,22 @@ function facialHair(head: HeadShape, style: number, color: number) {
 }
 
 function face(head: HeadShape, f: Features) {
-  const { mesh, anatomy, height: h, skin, paint } = head
+  const { mesh, anatomy, height: h, skin, paint, human, elf, tusked, compact, coastal } = head
   head.eyeMesh = eyeExpression(head, f)
   if (!head.muzzle && anatomy !== 'bone') {
     const nose = [[.058, .090, .031], [.056, .112, .040], [.088, .094, .036], [.063, .082, .041], [.065, .126, .053]][f.nose]
     const bridge = faceProfile(f.presentation).bridge
-    const y = h * (.437 - (nose[1] - .09) * 1.8)
-    const relief = fitFacialRelief(portraitMeshes.nose, [nose[0] * bridge, nose[1], nose[2] * bridge], y, head.surface.frontAt)
-    mesh.sculpt(relief, [0, 0, 0], [1, 1, 1], portraitSkin(skin), 'matte', true)
+    const profile = elf ?? human
+    const folkNose = tusked ?? compact ?? coastal
+    const y = h * (folkNose
+      ? folkNose.noseY - (nose[1] - .09) * .75
+      : .437 - (nose[1] - .09) * (elf ? .75 : 1.8) + (profile?.noseLift ?? 0))
+    const size = [nose[0] * bridge * (folkNose?.nose[0] ?? 1), nose[1] * (profile?.noseLength ?? folkNose?.nose[1] ?? 1),
+      nose[2] * bridge * (profile?.noseProjection ?? folkNose?.nose[2] ?? 1)] as const
+    const template = elf ? folkMeshes.elfNose
+      : anatomy === 'troll' ? folkMeshes.moorNose : human || folkNose ? portraitMeshes.humanNose : portraitMeshes.nose
+    const relief = fitFacialRelief(template, size, y, head.surface.frontAt)
+    mesh.sculpt(relief, [0, 0, 0], [1, 1, 1], portraitSkin(skin), 'matte', true, !!(elf || folkNose))
   }
   facePaint(head, f.markings, f.markings === 1 ? shade(skin, .53) : paint)
 }
@@ -103,27 +120,55 @@ export function characterHead(appearance: Appearance): HeadShape {
   const f = appearance.features
   const [w, h, d, jaw, crown] = skulls[f.head]
   const profile = faceProfile(f.presentation)
-  const width = w * profile.width, height = h * profile.height, depth = d * profile.depth
   const anatomy = folk[f.folk].anatomy
+  const tusked = tuskProfile(anatomy)
+  const compact = compactProfile(anatomy)
+  const coastal = coastalProfile(anatomy)
+  const beast = beastProfile(anatomy)
+  const width = w * profile.width, height = h * profile.height * (compact?.height ?? tusked?.headHeight ?? 1)
+  const depth = d * profile.depth
+  const human = anatomy === 'human' ? humanFace(f.head) : undefined
+  const elf = anatomy === 'elf' ? elfFace(f.head) : undefined
+  const ox = anatomy === 'ox' ? oxProfile(f.head) : undefined
   const jawRatio = jaw * profile.jaw * (anatomy === 'dwarf' ? 1.07 : 1)
+  const fittedJaw = beast ? MathUtils.lerp(jawRatio, 1, .49)
+    : coastal || anatomy === 'gnome' ? MathUtils.lerp(jawRatio, 1, .22) : jawRatio
   const jawWidth = width * jawRatio
   const feminine = f.presentation === 1
   const mesh = new PixelMesh()
   const skin = skinColors[f.skin][1]
   const crownRatio = crown * profile.crown
-  const { template, surface } = fittedSkull([width, height, depth],
-    { chin: profile.chin, jaw: jawRatio, cheek: profile.cheeks, crown: crownRatio })
+  const traits = [.78, 1, 1.23][f.traits]
   const cut = headwearCatalog[appearance.gear.head.piece - 1]?.kind
   const fitted = isTailoredHeadwear(cut)
+  const oxHead = ox && fittedOxHead([width, height, depth], ox, f.nose, traits)
+  const { template, surface } = oxHead ?? fittedSkull([width, height, depth],
+    { chin: profile.chin, jaw: fittedJaw, cheek: profile.cheeks, crown: crownRatio },
+    elf ? folkMeshes[elf.mesh] : human ? portraitMeshes[human.mesh]
+      : tusked ? folkMeshes[tusked.skull] : compact ? folkMeshes[compact.skull]
+        : coastal ? coastalSkull(coastal, f.head, f.nose, traits)
+          : beast ? beastSkull(beast, f.head, f.nose, traits, fitted) : portraitMeshes.skull)
   const coverEars = fitted && (cut !== 'storm' || !hoodHasSideOpenings(anatomy))
   const head: HeadShape = { mesh, width, height, depth, jawWidth, feminine, skin, hair: hairColors[f.hairColor][1], paint: dyes[f.paint][1],
-    anatomy, coverEars, hairStyle: f.hair, traits: [.78, 1, 1.23][f.traits], surface }
-  mesh.sculpt(template, [0, 0, 0], [1, 1, 1], portraitSkin(skin), 'matte', true)
+    anatomy, coverEars, tailoredCover: fitted, human, elf, ox, tusked, compact, coastal, beast, template: coastal ? template : undefined, hairStyle: f.hair, traits, surface, muzzle: oxHead?.muzzle }
+  if (coastal?.reptile) head.muzzle = {
+    y: height * coastal.mouthY, front: surface.frontAt(0, height * .288), width: width * .779, surface,
+  }
+  if (beast) head.muzzle = {
+    y: height * beast.mouthY,
+    front: surface.frontAt(0, height * beast.noseY) + depth * beast.noseDepth * .88,
+    width: width * (beast.lynx ? .751 : .682),
+    surface,
+  }
+  const noseSkin = shade(skin, .49).lerp(shade(0x51443e, .79), .21)
+  const colors = ox ? [skin, shade(skin, 1.055), shade(skin, .87), noseSkin, shade(skin, .22), shade(noseSkin, .64)]
+    : beast ? beastFur(skin, beast) : portraitSkin(skin)
+  mesh.sculpt(template, [0, 0, 0], [1, 1, 1], colors, 'matte', true, !!(ox || beast))
   if (isSculptedHair(f.hair)) head.hairMesh = fitSculptedHair(head, cut, crownRatio, profile.cheeks)
   else if (anatomy !== 'spore' && !fitted) hairShape(head, f.hair, crownRatio)
   folkDetails(head, f.nose)
   face(head, f)
-  facialHair(head, f.beard, hairColors[f.beardColor][1])
+  if (!compact?.dwarf || f.beard === 1) facialHair(head, f.beard, hairColors[f.beardColor][1])
   mouthExpression(head, f)
   return head
 }

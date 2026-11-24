@@ -17,8 +17,7 @@ interface SkullWidths {
 const rect: readonly FacePoint[] = [[-.5, -.5], [.5, -.5], [.5, .5], [-.5, .5]]
 
 /** Fit the jaw and crown independently while preserving the Blender face planes. */
-export function fittedSkull([width, height, depth]: Vec3, shape: SkullWidths) {
-  const { skull } = portraitMeshes
+export function fittedSkull([width, height, depth]: Vec3, shape: SkullWidths, skull: MeshTemplate = portraitMeshes.skull) {
   const points = []
   for (let i = 0; i < skull.points.length; i += 3) {
     const [x, y, z] = skull.points.slice(i, i + 3)
@@ -45,7 +44,7 @@ export function portraitSkin(skin: PixelColor) {
 }
 
 /** Fit raised Blender geometry onto the actual skin underneath its whole footprint. */
-export function fitFacialRelief(template: MeshTemplate, [width, height, depth]: Vec3, y: number,
+export function fitFacialRelief(template: MeshTemplate, [width, height, depth]: Readonly<Vec3>, y: number,
   frontAt: (x: number, y: number) => number, lift = 0): MeshTemplate {
   const points = []
   for (let i = 0; i < template.points.length; i += 3) {

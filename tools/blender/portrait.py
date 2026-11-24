@@ -86,12 +86,17 @@ def main():
     lip = palette('Lippen', ['b08373', 'ae7d6e', 'bb8a78', 'c89170', '633f36', 'd4bd9f', 'bc8974'])
     objects = {
         'skull': skull().object('Kopfkontur', skin),
+        'humanBroad': skull(human='broad').object('Wegmenschen · breiter Schädel', skin),
+        'humanBalanced': skull(human='balanced').object('Wegmenschen · ausgewogener Schädel', skin),
+        'humanNarrow': skull(human='narrow').object('Wegmenschen · schmaler Schädel', skin),
         'scalp': scalp().object('Haarkappe', hair),
         'partedScalp': scalp(parted=True).object('Scheitel', hair),
         'nose': nose().object('Nasenrücken und Flügel', skin),
+        'humanNose': nose(human=True).object('Menschliche Nase mit Nasenwurzel', skin),
         'muzzle': muzzle().object('Schnauze, Wülste und Nüstern', skin),
         'ear': ear().object('Ohrmuschel', skin),
         'neck': neck().object('Halsansatz', skin),
+        'humanNeck': neck(human=True).object('Wegmenschen · Halsansatz', skin),
         'lynxEar': lynx_ear().object('Luchsohr', ear_palette),
         **{f'mouth{index}': lips(index).object(f'Mund {index}', lip) for index in range(8)},
         'boneMouth': lips(0, teeth=True).object('Knochengesicht Gebiss', lip),

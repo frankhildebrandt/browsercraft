@@ -10,6 +10,12 @@ SCLERA, SCLERA_SHADE, IRIS_RIM, IRIS, IRIS_LIGHT, PUPIL, GLINT, SKIN, FOLD, EDGE
 ALMOND = (.316, .304, .79)
 ROUND = (.406, .351, .55)
 
+# The aperture keeps the animal's silhouette, with a larger iris in the visible globe.
+BEAST_EYES = {
+    'fennec': ((.354, .342, .73), (.288, .456), .145),
+    'lynx': ((.361, .320, .83), (.281, .433), .133),
+}
+
 
 def arch(u):
     return max(0.0, 1 - (2 * u) ** 2) ** .72
@@ -24,6 +30,11 @@ def aperture(u, form):
 
 def globe_depth(u, v):
     return .002 + .077 * arch(u) ** .83 * sqrt(max(0.0, 1 - (v / .72) ** 2))
+
+
+def beast_depth(u, v, bulge):
+    section = max(0, 1 - (u / .604) ** 2 - (v / .827) ** 2)
+    return .002 + bulge * sqrt(section) * arch(u) ** .60
 
 
 def grid(mesh, rows, mask):
@@ -58,12 +69,21 @@ def disc(mesh, x, y, radius_x, radius_y, rings, depth, colors, sides):
     mesh.panel(points, faces, slots)
 
 
-def optics(form=ALMOND):
+def optics(form=ALMOND, *, beast=None):
     mesh = Garment()
     # Iris and sclera are adjacent rings of one convex surface, so they cannot cross.
-    center_x, center_y = -.030, .024
+    if beast is None:
+        iris = (.234, .408)
+        depth = globe_depth
+    else:
+        form, iris, bulge = BEAST_EYES[beast]
+
+        def depth(u, v):
+            return beast_depth(u, v, bulge)
+
+    center_x, center_y = (-.023, .027) if beast else (-.030, .024)
     angles = [i * 2 * pi / 24 for i in range(24)]
-    directions = [(.234 * cos(a), .408 * sin(a)) for a in angles]
+    directions = [(iris[0] * cos(a), iris[1] * sin(a)) for a in angles]
     limits = []
     for dx, dy in directions:
         lo, hi = 0, 4
@@ -77,14 +97,14 @@ def optics(form=ALMOND):
                 hi = r
         limits.append(lo)
     irises = [min(1, limit * .974) for limit in limits]
-    rings = [tuple(radius * edge for edge in irises) for radius in [.38, .50, .66, .967, 1]]
+    rings = [tuple(radius * edge for edge in irises) for radius in ([.40, .52, .71, .962, 1] if beast else [.38, .50, .66, .967, 1])]
     rings.extend(tuple(iris + (limit - iris) * amount for iris, limit in zip(irises, limits, strict=True))
                  for amount in [.42, .74, 1])
     points = []
     for ring in rings:
         for radius, (dx, dy) in zip(ring, directions, strict=True):
             x, y = center_x + dx * radius, center_y + dy * radius
-            points.append((x, y, globe_depth(x, y)))
+            points.append((x, y, depth(x, y)))
     sides = len(angles)
     faces = [tuple(range(sides))]
     colors = [PUPIL]
@@ -95,14 +115,22 @@ def optics(form=ALMOND):
             faces.extend(((a, a + sides, b + sides), (a, b + sides, b)))
             colors.extend([SCLERA_SHADE if row >= 4 and sin(angle) > .31 else slot] * 2)
     mesh.panel(points, faces, colors)
-    disc(mesh, -.094, .134, .032, .045, [1],
-         lambda u, v: globe_depth(u, v) + .006, [GLINT], 8)
+    disc(mesh, -.094, .134, .032 if not beast else .026, .045 if not beast else .037, [1],
+         lambda u, v: depth(u, v) + .006, [GLINT], 8)
     return mesh
 
 
-def eyelids(blink, form=ALMOND):
+def eyelids(blink, form=ALMOND, *, beast=None):
     mesh = Garment()
-    bands = [0, .085, .25, .45, .69, .86, 1]
+    if beast is None:
+        depth = globe_depth
+    else:
+        form, _, bulge = BEAST_EYES[beast]
+
+        def depth(u, v):
+            return beast_depth(u, v, bulge)
+
+    bands = [0, .103, .201, .375, .621, .822, 1] if beast else [0, .085, .25, .45, .69, .86, 1]
     for top in (True, False):
         rows = []
         for t in bands:
@@ -120,11 +148,14 @@ def eyelids(blink, form=ALMOND):
                 # opening tapers back into the forehead or cheek.
                 outside = max(0, (v - opening) / (anchor - opening))
                 volume = (1 - outside) ** 2 * (1 + 2 * outside) * (
-                    globe_depth(x, v) + (.024 if top else .016) * span + .010 * sin(t * pi) * span)
+                    depth(x, v) + (.024 if top else .016) * span
+                    + (.034 if beast and not top else .010) * sin(t * pi) * span)
                 z = .002 + volume - .018 * outside ** 8
                 row.append((x, v, z))
             rows.append(row)
         swatches = [EDGE, SKIN, SKIN, FOLD, SKIN, SKIN] if top else [WATERLINE, SKIN, SKIN, SKIN, SKIN, SKIN]
+        if beast and top:
+            swatches = [EDGE, WATERLINE, SKIN, FOLD, SKIN, SKIN]
         if not top:
             rows.reverse()
             swatches.reverse()

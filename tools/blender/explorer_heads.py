@@ -17,7 +17,8 @@ def build_explorer_head(name, head, skin, hair, trim, accent, *, accessories=Tru
     width, height, depth = {'runa': (.368, .368, .342), 'taro': (.389, .359, .351), 'mira': (.355, .374, .344)}[name]
     proportions = {'runa': (.93, 1.035, .88, .96), 'taro': (1.16, 1, 1.12, .97),
                    'mira': (.83, .98, .76, 1.02)}[name]
-    skull_form = skull(*proportions)
+    human = {'runa': 'balanced', 'taro': 'broad', 'mira': 'narrow'}[name]
+    skull_form = skull(*proportions, human=human)
     origin = (0, -.009, 0)
     points = portrait.add(skull_form, skin_palette, origin, (width, height, depth))
     hair_fit = 1.013 if name == 'runa' else 1.047
@@ -25,7 +26,7 @@ def build_explorer_head(name, head, skin, hair, trim, accent, *, accessories=Tru
         portrait.add(scalp(parted=name != 'taro'), hair_palette, (0, -.012, -.004), (width, height, depth * hair_fit))
     start = len(portrait.faces)
     for side in (-1, 1):
-        portrait.add(ear(), skin_palette, (side * width * .454, .150, .021), (side * .080, .107, .083))
+        portrait.add(ear(), skin_palette, (side * width * .446, height * .424, -.008), (side * .080, .103, .084))
     smooth_ears = range(start, len(portrait.faces))
     triangles = list(front_triangles(points, skull_form.faces))
     smooth = features(portrait, name, skin, hair, triangles, skin_palette)
