@@ -15,6 +15,8 @@ import { deltaFitsIsland } from '../src/world/voxel-delta'
 import { validWeatherOverride, validWeatherTime, validWindTravel } from '../src/world/weather'
 import { validFires } from '../src/game/fire'
 import { validSavedChests } from '../src/save/saved-chests'
+import { initialPrefabChests } from '../src/game/prefab-chests'
+import { Terrain } from '../src/world/terrain'
 
 export const accountKey = (key: string) => /^[a-f0-9]{64}$/.test(key)
 export const MAX_ISLAND_ADMINS = 128
@@ -78,6 +80,7 @@ export function resetRoom(room: RoomRecord, recover: boolean): RoomRecord {
   const size = validSavedSize(width, depth, generator) ? { width, depth } : {}
   const layout = upgradedLayout({ seed, generator, ...size,
     shape: validSavedOutline(shape, generator) ? shape : undefined, biome: validIslandBiome(biome) ? biome : undefined })
+  const terrain = new Terrain(layout.seed, layout.generator, layout.width, layout.shape, layout.biome, layout.depth)
   return {
     ...layout, code, island, location, mode, owner, administrators: room.administrators, time: validTime(time) ? time : 78,
     weatherTime: validWeatherTime(weatherTime) ? weatherTime : undefined,
@@ -87,7 +90,8 @@ export function resetRoom(room: RoomRecord, recover: boolean): RoomRecord {
     windTravel: validWindTravel(windTravel) ? windTravel : undefined,
     islandRevision: islandRevision === undefined ? 1 : validIslandRevision(islandRevision) && islandRevision < Number.MAX_SAFE_INTEGER
       ? islandRevision + 1 : Date.now(),
-    deltas: [], fires: [], chests: [], players: recover && playableGenerator(generator) && mode === 'collect' ? recoverPlayers(players) : undefined,
+    deltas: [], fires: [], chests: initialPrefabChests(terrain),
+    players: recover && playableGenerator(generator) && mode === 'collect' ? recoverPlayers(players) : undefined,
   }
 }
 

@@ -1,4 +1,5 @@
 import { HOTBAR_SIZE, Inventory, validSlot } from '../game/inventory'
+import { initialPrefabChests } from '../game/prefab-chests'
 import { DEFAULT_BAR } from '../game/session'
 import { isCreativeItem } from '../items/catalog'
 import { validIslandBiome } from '../world/biomes'
@@ -14,18 +15,18 @@ import { validWeatherOverride, validWeatherTime, validWindTravel } from '../worl
 import { makeRecord, readSaveIdentity } from './save-record'
 import type { SaveRecord } from './save-record'
 
-function atDock(layout: ReturnType<typeof upgradedLayout>) {
+function islandStart(layout: ReturnType<typeof upgradedLayout>) {
   const terrain = new Terrain(layout.seed, layout.generator, layout.width, layout.shape, layout.biome, layout.depth)
-  return dockArrival(terrain.dock.position)
+  return { pose: dockArrival(terrain.dock.position), chests: initialPrefabChests(terrain) }
 }
 
 /** Start a fresh island at its dock while keeping the save slot and the island chart. */
 export function regenerateIsland(record: SaveRecord): SaveRecord {
   const layout = upgradedLayout(record)
   return {
-    ...record, ...layout, revision: record.revision + 1, pose: atDock(layout),
+    ...record, ...layout, ...islandStart(layout), revision: record.revision + 1,
     inventory: new Inventory().slots, bar: [...DEFAULT_BAR], selected: 0, offshore: undefined,
-    deltas: new Uint32Array(), fires: [], chests: [], achievements: undefined,
+    deltas: new Uint32Array(), fires: [], achievements: undefined,
   }
 }
 
@@ -42,7 +43,7 @@ export function recoverIsland(value: unknown, id: string): SaveRecord {
   const { revision, inventory, selected, bar, tutorial, time, weatherTime, windTravel, weatherOverride, skyOverride, effectOverride } = record
   const hasRevision = typeof revision === 'number' && Number.isSafeInteger(revision) && revision > 0 && revision < Number.MAX_SAFE_INTEGER - 1
   return makeRecord({
-    ...layout, id, name, mode, pose: atDock(layout), deltas: new Uint32Array(), fires: [], chests: [],
+    ...layout, ...islandStart(layout), id, name, mode, deltas: new Uint32Array(), fires: [],
     inventory: new Inventory().slots.map((_, i) => {
       const slot: unknown = keepCharacter && Array.isArray(inventory) ? inventory[i] : undefined
       return validSlot(slot) ? slot : null

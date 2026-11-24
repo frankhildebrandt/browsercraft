@@ -35,10 +35,19 @@ export function validChests(value: unknown, deltas: Iterable<number>, width?: nu
 }
 
 export class ChestStorage {
-  private readonly contents: Map<number, Slots>
+  private loaded?: Map<number, Slots>
 
-  constructor(private readonly blockAt: (cell: Vec3) => number, saved?: ChestRecord[]) {
-    this.contents = new Map(saved?.map(([key, slots]) => [key, new Inventory(slots).slots]))
+  constructor(private readonly blockAt: (cell: Vec3) => number, saved?: ChestRecord[],
+    private readonly generate?: () => ChestRecord[]) {
+    if (saved || !generate) this.loaded = this.copy(saved)
+  }
+
+  private get contents() {
+    return this.loaded ??= this.copy(this.generate?.())
+  }
+
+  private copy(records?: ChestRecord[]) {
+    return new Map(records?.map(([key, slots]) => [key, new Inventory(slots).slots]))
   }
 
   hasItems(cell: Vec3) { return this.contents.has(cellIndex(...cell)) }

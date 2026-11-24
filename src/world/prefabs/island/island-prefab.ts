@@ -3,7 +3,7 @@ import { Block } from '../../block-ids'
 import { hashAt, seedHash } from '../../noise'
 import type { VoxelBrush, VoxelPrefab } from '../voxel-brush'
 import type { PrefabDesign } from './prefab-design'
-import { PrefabBuilder, type PrefabAccess, type PrefabPalette, type TerrainHeight } from './prefab-builder'
+import { PrefabBuilder, type PrefabAccess, type PrefabChest, type PrefabPalette, type TerrainHeight } from './prefab-builder'
 
 type Box = readonly [from: Vec3, to: Vec3, block: number]
 export interface PrefabFit { rotation: 0 | 1; halfLength: number; halfWidth: number }
@@ -19,6 +19,7 @@ export class IslandPrefab extends PrefabBuilder implements VoxelPrefab {
   readonly seed: number
   private readonly boxes: Box[] = []
   readonly accessPoints: PrefabAccess[] = []
+  private readonly treasureChests: PrefabChest[] = []
   private readonly settings = new Map<string, string | number>()
   minX: number
   maxX: number
@@ -32,7 +33,7 @@ export class IslandPrefab extends PrefabBuilder implements VoxelPrefab {
     const designSeed = seed ^ seedHash(design.id)
     const rotation = fit?.rotation ?? facing ?? Math.floor(hashAt(at[0], at[1] + 1, at[2], designSeed) * 4)
     super(at, rotation, palette, surface, (from, to, block) => this.add(from, to, block),
-      point => this.accessPoints.push(point))
+      point => this.accessPoints.push(point), chest => this.treasureChests.push(chest))
     this.seed = designSeed
     this.x = at[0]
     this.y = at[1]
@@ -60,6 +61,10 @@ export class IslandPrefab extends PrefabBuilder implements VoxelPrefab {
   describe(label: string, value: string | number) { this.settings.set(label, value) }
   get configuration(): ReadonlyMap<string, string | number> { return this.settings }
   get bearing() { return bearings[this.rotation] }
+
+  get chests(): readonly PrefabChest[] {
+    return this.treasureChests.filter(({ at }) => this.writtenBlock(at) === Block.Chest)
+  }
 
   contains([x, y, z]: Vec3) {
     return x >= this.minX && x < this.maxX + 1 && z >= this.minZ && z < this.maxZ + 1 &&

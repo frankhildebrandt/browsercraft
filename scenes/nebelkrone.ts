@@ -32,8 +32,10 @@ export default defineScene(parameters => {
     time: 338, weather: 'clouds', sky: 'graveSky', effect: 'wisps', weatherTime: 51,
   }
   if (name === 'abtei') {
-    view.eye = center(site.world(29, 6, length + 25))
+    view.eye = center(site.world(29, 12, length + 25))
     view.target = center(site.world(0, deck + 8, 0))
+    view.time = 117
+    view.sky = 'quiet'
   } else if (name === 'gruft') {
     view.eye = center(site.world(0, -depth + 1.65, -3))
     view.target = center(site.world(-2, -depth + 1, -length + 1))
@@ -51,9 +53,14 @@ export default defineScene(parameters => {
     view.weather = 'graveMist'
   }
   const cx = chunkOf(x), cz = chunkOf(z)
+  const views = [view]
+  if (name === 'abtei') {
+    views.push({ ...view, name: 'langhaus', eye: center(site.world(0, deck + 2.8, length - 2)),
+      target: center(site.world(0, deck + 7, -length)), time: 127, weather: 'clear', sky: 'quiet' })
+  }
   return {
     island, chunks: { x: [cx - 4, cx + 4], z: [cz - 4, cz + 4] }, lod: 'standard', detailDistance: 7,
-    views: [view],
+    views,
     expected: { fundorte: 4, block: true },
     build(scene) {
       scene.advance(120)
