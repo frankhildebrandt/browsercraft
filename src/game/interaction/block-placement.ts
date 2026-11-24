@@ -31,7 +31,8 @@ export class BlockPlacement {
     const cell = hit.adjacent
     if (door) return { cell, block: doorId(door.kind, facing) }
     if (isTorch(selectedId)) return { cell, block: torchPlacement(selectedId, hit.face) }
-    const block = architecturePlacement(selectedId, facing, {
+    const placed = blocks[selectedId]?.placementState(facing) ?? selectedId
+    const block = architecturePlacement(placed, facing, {
       cell, face: hit.face, height: hit.height, read: world.read,
     })
     return { cell, block }

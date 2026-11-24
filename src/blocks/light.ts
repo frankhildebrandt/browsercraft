@@ -3,6 +3,9 @@ import type { Vec3 } from '../world/grid'
 export const lightKinds = ['torch', 'campfire', 'burning', 'glow', 'bloom', 'spore'] as const
 
 export interface DistantGlow { readonly color: Vec3; readonly core: Vec3 }
+type LightParticles = { readonly color: Vec3 } & (
+  { readonly motion?: 'mist' } | { readonly motion: 'trail'; readonly heading: number }
+)
 
 export interface LightEmission {
   readonly kind: typeof lightKinds[number]
@@ -12,7 +15,7 @@ export interface LightEmission {
   readonly height: number
   readonly flicker?: boolean
   readonly windGain?: number
-  readonly particles?: { readonly color: Vec3; readonly motion?: 'mist' }
+  readonly particles?: LightParticles
   readonly surfaceOffset?: number
   readonly flameOffset?: number
   readonly tintSurface?: boolean

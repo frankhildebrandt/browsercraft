@@ -47,6 +47,7 @@ npm run scene -- glaswerk --set ablass=offen
 npm run scene -- bogenmarkt
 npm run scene -- terrassenherberge --set quellstein=an
 npm run scene -- reifgratwarte --set wetter=blizzard
+npm run scene -- lichterhain --set spur=an
 npm run scene -- lod-kante --set lod=low
 npm run scene -- lod-meer
 npm run scene -- inselstart
@@ -131,6 +132,8 @@ Der **Bogenmarkt der Kupfergärten** hat vier bis acht Ladenkammern und zwei Hö
 In der **Terrassenherberge** führen Treppen durch zwei bis vier gestaffelte Höfe. Teehalle und verglaster Pflanzengarten enthalten gefüllte Truhen. Am oberen Becken lässt sich der Quellstein ein- und ausschalten. Er lässt dort Dampf aufsteigen. Das Beispiel nutzt **Oval**, **1.024 × 1.024 Blöcke** und `nebelterrassen:Expedition 0~reich`. [Terrassenherberge-Prüfszene](scenes/terrassenherberge.ts)
 
 Die **Reifgrat-Signalwacht** hat bis zu vier Messgeschosse und mehrere Schutzhütten. Oben in der verglasten Galerie zeigt das Wetterglas beim Benutzen das aktuelle Wetter, die Windstärke und den nächsten Wetterabschnitt. Vorratsraum und Messgalerie enthalten gefüllte Truhen. Das Beispiel nutzt **Oval**, **1.024 × 1.024 Blöcke** und `reifgrat:Expedition 5~reich`. [Reifgrat-Prüfszene](scenes/reifgratwarte.ts)
+
+Im **Lichterhain des Dämmerhains** führt der Sporenweiser zur Saatkammer. Benutze ihn, um den leuchtenden Spuren an den Wurzelwegen zu folgen. Je nach Seed findest du zwei bis vier überdachte Lichtungen. Saatkammer und Pilzlaube haben gefüllte Truhen. Das Beispiel nutzt **Oval**, **1.024 × 1.024 Blöcke** und `daemmerhain:Expedition 0~reich`. [Lichterhain-Prüfszene](scenes/lichterhain.ts)
 
 In den **Sonnengeoden** stehen zwei bis vier Kristallkammern mit farbigen Fenstern entlang der Sonnenlinsengalerie. Aktivierst du das Sonnenlichtschloss über dem hinteren Durchgang, öffnet sich die Schatzkammer. Darin liegen Sonnenprismen, Leuchtkristalle und ein weiteres Schloss. Das Beispiel nutzt **Oval**, **1.024 × 1.024 Blöcke** und `sonnengeoden:Expedition 0~reich`. [Sonnenlinsengalerie-Prüfszene](scenes/sonnenlinsengalerie.ts)
 

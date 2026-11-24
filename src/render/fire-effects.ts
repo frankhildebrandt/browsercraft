@@ -50,6 +50,7 @@ export class FireEffects {
         float ember = float(variant == 2.0);
         float drift = float(variant == 3.0);
         float mist = float(variant == 4.0);
+        float trail = float(variant == 5.0);
         life = fract(clock * mix(0.92 + seed * 0.46, 0.36, smoke) + seed);
         float torch = float(shape.w > 1.5);
         float scale = mix(1.0, 0.37, torch);
@@ -69,6 +70,13 @@ export class FireEffects {
           sway = vec2(cos(shape.y), sin(shape.y)) * (0.08 + life * (0.5 + seed * 0.44));
           lift = 0.12 + life * (1.45 + seed * 0.32);
         }
+        if (trail > 0.0) {
+          life = fract(clock * 0.43 + seed);
+          vec2 heading = vec2(cos(shape.y), sin(shape.y));
+          vec2 side = vec2(-heading.y, heading.x);
+          sway = heading * (0.19 + life * 4.4) + side * (seed - 0.5) * (0.25 + life * 0.49);
+          lift = 0.12 + sin(life * 3.14159) * (0.24 + seed * 0.28);
+        }
         vec4 world = modelMatrix * vec4(position + vec3(sway.x, lift, sway.y) * scale, 1.0);
         vec4 view = viewMatrix * world;
         float size = (0.54 + seed * 0.21) * (1.0 - 0.64 * life);
@@ -76,6 +84,7 @@ export class FireEffects {
         size = mix(size, 0.055, ember);
         size = mix(size, 0.045 + seed * 0.045, drift);
         size = mix(size, 0.35 + life * 0.94, mist);
+        size = mix(size, 0.12 + seed * 0.12, trail);
         fogTransmission = 1.0 - aerialFogOpacity(cameraPosition, world.xyz - cameraPosition);
         gl_Position = projectionMatrix * view;
         gl_PointSize = clamp(pixelScale * size * scale / max(0.12, -view.z), 1.0, 130.0);
@@ -108,6 +117,9 @@ export class FireEffects {
         } else if (variant == 4.0) {
           color = tint;
           alpha = edge * smoothstep(0.0, 0.25, life) * decay * (0.29 + seed * 0.12);
+        } else if (variant == 5.0) {
+          color = tint;
+          alpha = glow * smoothstep(0.0, 0.08, life) * decay;
         }
         gl_FragColor = vec4(color, alpha * fogTransmission);
         #include <tonemapping_fragment>
@@ -166,11 +178,13 @@ export class FireEffects {
       const torch = sourceKind === 'torch'
       const campfire = sourceKind === 'campfire'
       const drift = light.particles
-      const driftKind = drift?.motion === 'mist' ? 4 : 3
-      for (let particle = (drift ? 8 : torch ? 7 : PARTICLES_PER_FIRE) - 1; particle >= 0; particle--) {
+      const trail = drift?.motion === 'trail' ? drift : undefined
+      const driftKind = trail ? 5 : drift?.motion === 'mist' ? 4 : 3
+      const count = trail ? 15 : drift ? 8 : torch ? 7 : PARTICLES_PER_FIRE
+      for (let particle = count - 1; particle >= 0; particle--) {
         const kind = drift ? driftKind : torch ? (particle >= 5 ? 2 : 0) : particle >= 14 ? 1 : particle >= 11 ? 2 : 0
         const seed = hashAt(x, y * 31 + particle, z, 921)
-        const angle = hashAt(x, y * 31 + particle, z, 631) * Math.PI * 2
+        const angle = trail?.heading ?? hashAt(x, y * 31 + particle, z, 631) * Math.PI * 2
         const height = drift ? light.height : torch ? .71 : campfire ? .20 : .74
         this.positions.setXYZ(cursor, x + (flame?.[0] ?? .5), y + (flame?.[1] ?? height) + (kind === 1 ? .59 : 0),
           z + (flame?.[2] ?? .5))

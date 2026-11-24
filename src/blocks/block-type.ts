@@ -102,6 +102,8 @@ export class BlockType {
 
   get stateCount(): number { return 1 }
 
+  placementState(_facing: number): number { return this.id }
+
   private defaultAudioMaterial() {
     if (this.render === 'water') return 'water'
     if (this.grass || this.tree === 'canopy' || this.render === 'foliage') return 'grass'
