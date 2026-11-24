@@ -1,5 +1,5 @@
 import type { Terrain } from '../../terrain'
-import { ALPINE_EXPEDITIONS_GENERATOR_VERSION, type Vec3 } from '../../grid'
+import { ALPINE_EXPEDITIONS_GENERATOR_VERSION, BRIDGED_SUMMITS_GENERATOR_VERSION, type Vec3 } from '../../grid'
 import type { MountainPoint } from '../../mountain-spine'
 import { Block } from '../../block-ids'
 import { WATERLINE } from '../../ocean'
@@ -31,15 +31,16 @@ class Survey {
 
   private ground(along: number, across = 0) { return this.terrain.surface(...this.point(along, across)) }
 
-  fit(halfLength: number, halfWidth: number, minimum: number) {
+  fit(halfLength: number, halfWidth: number, minimum: number, dryDeck = false) {
     const a = this.ground(-halfLength), b = this.ground(halfLength), y = Math.max(a, b)
     if (Math.min(a, b) < minimum || Math.abs(a - b) > 2) return
     for (const end of [-halfLength, halfLength]) {
       const [x, z] = this.point(end)
       const outside = end + Math.sign(end)
       const landing = this.ground(outside)
+      const water = this.terrain.waterlineAt(...this.point(outside))
       if (x < this.terrain.minX + 4 || x > this.terrain.maxX - 4 || z < this.terrain.minZ + 4 || z > this.terrain.maxZ - 4 ||
-        Math.abs(y - landing) > 2 || landing <= this.terrain.waterlineAt(...this.point(outside))) return
+        Math.abs(y - landing) > 2 || landing <= water || (dryDeck && y <= water)) return
       if (Math.abs(x) < 26 && z > 13) return
     }
     for (let offset = -halfLength; offset <= halfLength; offset++) {
@@ -177,6 +178,7 @@ function coastalSite(terrain: Terrain, a: MountainPoint, b: MountainPoint, dista
   const scan = Math.min(105, Math.round(distance * .35))
   const reach = 124
   const [dockX, , dockZ] = terrain.dock.trailHead
+  const dryDeck = terrain.version >= BRIDGED_SUMMITS_GENERATOR_VERSION
   let best: Site | undefined, score = -Infinity
   for (let side = -scan; side <= scan; side += 3) {
     const cross = center + side
@@ -197,7 +199,7 @@ function coastalSite(terrain: Terrain, a: MountainPoint, b: MountainPoint, dista
           Math.hypot(end[0] - dockX, end[1] - dockZ)) * .14
         if (rating <= score) continue
         const [x, z] = point(min + (left + right) / 2)
-        const candidate = new Survey(terrain, x, z, axis).fit(span / 2, span <= 88 ? 2 : 3, WATERLINE)
+        const candidate = new Survey(terrain, x, z, axis).fit(span / 2, span <= 88 ? 2 : 3, WATERLINE, dryDeck)
         if (candidate) {
           best = candidate
           score = rating
@@ -238,7 +240,9 @@ export function planBridges(terrain: Terrain, islets: readonly MountainPoint[], 
       build(site, riverBridge)
       if (bridges.length >= 3) break
     }
-    const pairs = neighbouringIslets(islets, 600)
+    // Broad alpine islets can have a short strait even when their summits are far apart.
+    const alpine = terrain.biome === 'alpen' && terrain.version >= BRIDGED_SUMMITS_GENERATOR_VERSION
+    const pairs = neighbouringIslets(islets, alpine ? 780 : 600)
     for (const { a, b, distance, pair } of pairs.slice(0, 6)) {
       if (bridges.length >= 3) break
       if (crossed.has(pair)) continue

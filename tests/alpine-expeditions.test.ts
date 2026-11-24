@@ -3,7 +3,7 @@ import { blocks } from '../src/blocks/catalog'
 import { PlayerController } from '../src/game/player'
 import { architectureStates } from '../src/world/architecture-blocks'
 import { Block } from '../src/world/block-ids'
-import { ALPINE_EXPEDITIONS_GENERATOR_VERSION, SHARED_TRAILS_GENERATOR_VERSION,
+import { ALPINE_EXPEDITIONS_GENERATOR_VERSION, BRIDGED_SUMMITS_GENERATOR_VERSION, SHARED_TRAILS_GENERATOR_VERSION,
   chunkOf, columnIndex, columnKey, localOf, sameCell, type Vec3 } from '../src/world/grid'
 import { islandTrailChart } from '../src/world/island-trail-chart'
 import { findRockAscent } from '../src/world/rock-ascent'
@@ -93,6 +93,26 @@ test('the Nordwand summit has a continuous approach from the dock over a named p
   expect(route.cells.some(cell => cell.ladder && cell.ladder.top - cell.at[1] > 8)).toBe(true)
   walkAscent(route.path, voxels(terrain))
 }, 15000)
+
+test('the Jurakämme archipelago has a signed, dry route from the dock to the Quarzkamm summit', () => {
+  const seed = 'f7666373-4364-497d-ab35-1b565c4358bd'
+  const terrain = new Terrain(seed, BRIDGED_SUMMITS_GENERATOR_VERSION, 1536, 'archipelago', 'alpen')
+  const name = 'Gipfel Quarzkamm'
+  const summit = terrain.accessRoutes.find(route => route.kind === 'summit' && route.name === name)!
+  expect(summit.local).toBeUndefined()
+  const [x, y, z] = terrain.dock.trailHead
+  expect(summit.path[0]).toEqual([x, y, z - 1])
+  expect(summit.path.at(-1)).toEqual([133, 183, -491])
+  expect(summit.path.slice(1).every((at, i) => trailDistance(at, summit.path[i]) === 1)).toBe(true)
+  const crossing = terrain.accessRoutes.find(route => route.bridge && route.path.every((at, i) => sameCell(at, summit.path[i])))!
+  expect(crossing.local).toBeUndefined()
+  const [arrival, departure] = crossing.bridge!
+  expect([arrival, departure].every(([x, y, z]) => y > terrain.waterlineAt(x, z))).toBe(true)
+  const chart = islandTrailChart(terrain, [])
+  expect(chart.signs.some(sign => sign.directions.some(direction => direction.name === crossing.name))).toBe(true)
+  expect(chart.signs.some(sign => sign.directions.some(direction => direction.name === name))).toBe(true)
+  walkAscent(summit.path, voxels(terrain))
+}, 25000)
 
 test('Frostfjord reuses named crossings and uses its regional slate waymarks', () => {
   const terrain = new Terrain('frostfjord:Weitblick~reich', version, 768, 'archipelago', 'frostfjord')
