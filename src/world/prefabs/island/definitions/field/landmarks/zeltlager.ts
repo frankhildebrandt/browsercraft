@@ -1,20 +1,22 @@
-import { Block } from '../../../../../block-ids'
 import { definePrefab } from '../../../prefab-design'
-import { tent } from '../../../parts/tent'
+import { campCourt, campCourtLevel, sleepingTent } from '../../../parts/wayside-camp'
+
+const pitches = {
+  'Um die Feuerstelle': [[-8, 0, 3], [8, 0, 1], [0, -8, 0], [-7, 8, 3]],
+  'Zu beiden Seiten des Wegs': [[-7, -6, 0], [7, -4, 0], [-7, 3, 0], [7, 5, 0]],
+  'Im Windschatten': [[-8, -5, 0], [0, -8, 0], [8, -5, 0], [8, 4, 1]],
+} as const
 
 export default definePrefab({ id: 'landmark-zeltlager', name: 'Zeltlager am Wanderweg', site: 'field', family: 'camp-landmark', landmark: true,
   profile: { width: 11, length: 11, height: 5, groundProbeReach: 14 }, trimOffset: 3 }, p => {
-  const camp = p.appearance('Lagerform', ['Drei Waldzelte', 'Vier Karawanenzelte'])
+  const camp = p.appearance('Lagerform', ['Um die Feuerstelle', 'Zu beiden Seiten des Wegs', 'Im Windschatten'])
+  const count = p.appearance('Zelte', [2, 3, 4])
+  const width = (p.appearance('Zeltbreite', [5, 7]) - 1) / 2
   const ochre = p.appearance('Plane', ['Helles Leinen', 'Ocker']) === 'Ocker'
-  p.place(tent, [-7, 0, 0], { halfWidth: 2, halfLength: 3, ochre }, 3)
-  p.place(tent, [7, 0, 0], { halfWidth: 2, halfLength: 3, ochre: !ochre }, 1)
-  p.place(tent, [0, 0, -7], { halfWidth: 3, halfLength: 3, ochre })
-  if (camp === 'Vier Karawanenzelte') p.place(tent, [0, 0, 7], { halfWidth: 2, halfLength: 3, ochre }, 2)
-  p.foundation(2, 2, p.palette.stone)
-  p.cell(0, 1, 0, Block.Campfire)
-  for (const [x, z] of [[-2, -2], [2, 2]]) {
-    p.cell(x, 1, z, Block.FreightCrate)
-    p.cell(x, 2, z, Block.PaperLantern)
-    p.cell(-x, 1, z, Block.HayBale)
+  const worn = p.appearance('Zustand', ['Aufgeschlagen', 'Verlassen']) === 'Verlassen'
+  p.place(campCourt, [0, campCourtLevel(p), 0], { worn, windbreak: camp === 'Im Windschatten' })
+  for (const [index, [x, z, facing]] of pitches[camp].slice(0, count).entries()) {
+    p.place(sleepingTent, [x, 0, z], { halfWidth: width, halfLength: index % 2 ? 2 : 3, ochre: index % 2 ? !ochre : ochre,
+      repaired: worn && index % 2 === 0 }, facing)
   }
 })
