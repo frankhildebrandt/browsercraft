@@ -2,7 +2,7 @@
 
 from math import cos, pi, sin
 
-from face_meshes import bell
+from face_meshes import bell, panel_rows
 from footwear_meshes import loft
 from hair_meshes import swept_lock
 from wardrobe_meshes import Garment
@@ -68,12 +68,18 @@ def beast_skull(*, lynx=False):
                 q = bell(y, .281, .126)
                 if lynx:
                     # Separate paired whisker pads with a recessed midline under the nose.
-                    pads = .151 * bell(u, .108, .075) * bell(y, .241, .059)
-                    pads -= .061 * bell(u, 0, .036) * bell(y, .234, .057)
-                    nose_bridge = .069 * bell(u, .027, .118) * bell(y, .406, .163)
-                    brow += .058 * bell(u, .244, .134) * bell(y, .613 + .16 * (u - .22), .066)
-                    chin = .051 * bell(u, 0, .109) * bell(y, .061, .079)
-                    chin -= .013 * bell(u, 0, .139) * bell(y, .131, .046)
+                    # The central bridge descends to a nasal plane ahead of each cheek.
+                    # Paired ovoid pads roll down onto a separate, recessed chin.
+                    pads = .203 * bell(u, .128, .113) * bell(y, .245 + .13 * u, .083)
+                    pads += .062 * bell(u, .163, .113) * bell(y, .207 + .09 * u, .054)
+                    pads -= .048 * bell(u, .238, .079) * bell(y, .188, .059)
+                    pads -= .087 * bell(u, 0, .036) * bell(y, .233, .059)
+                    nose_bridge = (.112 * bell(y, .464, .206) + .118 * bell(y, .314, .125)) * bell(u, 0, .122)
+                    socket -= .046 * outer * bell(y, ey, .087)
+                    brow += .073 * bell(u, .216, .140) * bell(y, .640 + .24 * (u - .20), .068)
+                    cheek += .028 * bell(u, .316, .111) * bell(y, .450, .133)
+                    chin = .156 * bell(u, .026, .169) * bell(y, .068, .091)
+                    chin -= .018 * bell(u, 0, .116) * bell(y, .150, .034)
                     z = front * c ** (.76 - .04 * q) + c ** .43 * (
                         pads + nose_bridge + socket + brow + cheek + chin + smile
                     )
@@ -88,9 +94,10 @@ def beast_skull(*, lynx=False):
                 mass = bell(y, .308, .208)
                 trails = sum(bell(c, seed + .63 * (y - .26), .076) * weight
                              for seed, weight in ((-.65, .62), (-.44, .91), (-.18, 1), (.065, .87), (.269, .52)))
-                x *= 1 + (.108 + .065 * trails) * side * mass
-                z -= (.083 + .115 * trails) * side * mass
-                lift -= (.128 + .189 * trails) * side * bell(y, .143, .159)
+                x *= 1 + (.046 + .066 * trails) * side * mass
+                z -= (.115 + .158 * trails) * side * mass
+                lift -= .057 * bell(u, 0, .204) * bell(y, .016, .087) * max(0, c)
+                lift -= (.147 + .195 * trails) * side * bell(y, .143, .159)
                 tones.append(lynx_tone(s, c, y, x))
             else:
                 side = bell(c, .22, .36)
@@ -106,9 +113,16 @@ def beast_skull(*, lynx=False):
     def fur_swatch(y, x, c):
         u = abs(x)
         if lynx:
-            if y < .127 + .43 * u and c > -.72:
+            pad = bell(u, .112, .134) * bell(y, .246 + .10 * u, .095)
+            if c > .66 and pad > .37:
+                return 7 if pad > .63 else 3
+            if c > .64 and .15 < y < .30 and u < .30:
+                return 6
+            if c > .68 and bell(u, .020, .167) * bell(y, .081, .082) > .56:
+                return 7
+            if y < .105 + .41 * u and c > -.72:
                 return 3
-            if c > .61 and y < .29 - .07 * u:
+            if c > .61 and y < .309 - .09 * u - .080 * bell(u, 0, .049):
                 return 3
             if c < .39 and y < .422 + .054 * cos(6 * c):
                 return 6
@@ -132,8 +146,51 @@ def beast_skull(*, lynx=False):
     mesh = Garment()
     loft(mesh, rows, swatches, (3, 1))
     if lynx:
+        lynx_ruff(mesh, rows, [section[0] for section in samples], tones, fur_swatch)
         mesh.tones = tones
     return mesh
+
+
+def lynx_ruff(mesh, shell, heights, tones, fur_swatch):
+    """Sweep overlapping cheek locks from embedded roots along the underlying head."""
+    meridians = len(shell[0])
+
+    def seat(angle, h):
+        col = -angle * meridians / (2 * pi) % meridians
+        a, b = int(col), (int(col) + 1) % meridians
+        r = next(i for i in range(len(heights) - 1) if heights[i] <= h <= heights[i + 1])
+        v = (h - heights[r]) / (heights[r + 1] - heights[r])
+        near = [l + (m - l) * (col - a) for l, m in zip(shell[r][a], shell[r][b])]
+        far = [l + (m - l) * (col - a) for l, m in zip(shell[r+1][a], shell[r+1][b])]
+        return [l + (m - l) * v for l, m in zip(near, far)]
+
+    # Root meridian and height, sweep behind the cheek, end height and drop.
+    locks = [(.93, .476, .36, .125, .051), (1.07, .554, .51, .110, .075),
+             (1.28, .614, .52, .073, .089), (1.53, .622, .49, .089, .077),
+             (1.79, .588, .41, .112, .063), (2.04, .526, .32, .144, .055)]
+    for side in (-1, 1):
+        for i, (root, top, sweep, bottom, drop) in enumerate(locks):
+            rows, swatches = [], []
+            for j in range(12):
+                t = j / 11
+                angle = root + sweep * t + .090 * sin(pi*t)
+                h = top + (bottom - top) * t
+                fan = .010 + .182 * sin(pi * t) ** .73
+                row, pigments = [], []
+                for u in (-1, -.68, -.34, 0, .34, .68, 1):
+                    bearing = side * angle - u * fan
+                    x, y, z = seat(bearing, h)
+                    # Seated shoulders above, a convex blade, then an exposed fine tip.
+                    crest = .037 * sin(pi * t) ** .77 * (1 - u*u)
+                    offset = crest + .018 * t*t - .030 * (1-t)
+                    row.append((x + sin(bearing)*offset, y - drop*t*t, z + cos(bearing)*offset - .047*t*t))
+                    undercoat = lynx_tone(sin(bearing), cos(bearing), y, x)
+                    tones.append(undercoat * (.96 + .09 * sin(8*u + 3*t + i)))
+                    pigment = fur_swatch(y, x, cos(bearing))
+                    pigments.append(3 if t > .62 and abs(u) < .70 else pigment)
+                rows.append(row)
+                swatches.append(pigments)
+            panel_rows(mesh, rows, lambda r, c: swatches[r][c])
 
 
 LYNX_FLECKS = (
@@ -168,7 +225,7 @@ def lynx_tone(side, forward, height, breadth):
             fleck = bell(x, px, w) * bell(height, center + slant, h)
             shadow = max(shadow, fleck ** 1.24 * (.54 + .10 * sin(index * 2.22)))
     rim = .25 * face * bell(x, .232, .131) * bell(height, .620 + .24 * (x - .232), .026)
-    return max(.38, min(1.25, .997 + strands + fine - max(rim, shadow)))
+    return max(.38, min(1.25, .997 + strands + fine - max(rim, 1.30 * shadow)))
 
 
 def beast_ear(*, lynx=False):

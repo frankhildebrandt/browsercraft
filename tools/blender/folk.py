@@ -12,6 +12,7 @@ from character_pixels import pixel_material, rgb, tint
 from coastal_meshes import coastal_skull, reef_fin, reef_gills, scale_crest, scale_nostril, scale_rostral, scale_shields
 from compact_meshes import basalt_beard, basalt_moustache, basalt_plait, compact_ear, compact_skull
 from explorer_eyes import build_explorer_eyes
+from explorer_heads import build_explorer_head
 from explorer_face import front_depth, front_triangles, relief
 from explorer_mesh import ExplorerMesh
 from eye_meshes import ALMOND
@@ -138,7 +139,7 @@ def mount_beast(head, kind, label, forms):
     lynx = kind == 'lynx'
     skin = rgb('9d7554' if lynx else 'b47849')
     fur = [rgb(color) for color in (
-        ('8c694d', 'a37c57', 'b48c67', 'd6be9e', '806251', '6d5341', 'c0a381') if lynx else
+        ('8c694d', 'a37c57', 'b48c67', 'd6be9e', '806251', '6d5341', 'c0a381', 'e9d3b4') if lynx else
         ('a46944', 'b87c4b', 'c18a59', 'dcb285', '886049', '79523b', 'ceaa80')
     )]
     width, height, depth = (.435, .351, .353) if lynx else (.358, .360, .336)
@@ -160,8 +161,8 @@ def mount_beast(head, kind, label, forms):
         mesh.add(fitted_ear, ear_palette,
                  (side * width * (.338 if lynx else .382), height * (.793 if lynx else .567),
                   depth * (-.078 if lynx else -.013)), (side, 1, 1), blend=True, tones=getattr(pinna, 'tones', None))
-    nose = relief(forms['beastNose'], triangles, height * (.307 if lynx else .273),
-                  (width * (.215 if lynx else .201), height * (.104 if lynx else .110),
+    nose = relief(forms['beastNose'], triangles, height * (.315 if lynx else .273),
+                  (width * (.194 if lynx else .201), height * (.151 if lynx else .110),
                    depth * (.061 if lynx else .077)), -.0006)
     mesh.add(nose, [rgb('231916'), rgb('574038'), rgb('70554b')], blend=True)
     lips = portrait_lips(0)
@@ -179,7 +180,7 @@ def mount_beast(head, kind, label, forms):
     for face in obj.data.polygons:
         face.use_smooth = True
     fit = (width * (.225 if lynx else .22), height * (.553 if lynx else .525),
-           width * (.174 if lynx else .194), height * (.085 if lynx else .108),
+           width * (.214 if lynx else .194), height * (.130 if lynx else .108),
            .20 if lynx else .14, 'b2894d' if lynx else '875835', ALMOND)
     build_explorer_eyes('taro', head, skin, lambda x, y: front_depth(triangles, x, y), material, fit=fit,
                         profile='lynx' if lynx else 'fennec')
@@ -313,6 +314,11 @@ def mount(kind, label, x, yaw, forms):
     head.rotation_euler.z = radians(yaw)
     if kind in ('karruk', 'moor'):
         return mount_tusked(head, kind, label, forms)
+    if kind == 'wayfarer':
+        face = build_explorer_head('mira', head, rgb('c98e66'), rgb('704037'), rgb('514d50'), rgb('906d54'),
+                                   accessories=False)
+        face.name = 'Form · ' + label
+        return
     if kind in ('fennec', 'lynx'):
         return mount_beast(head, kind, label, forms)
     if kind in ('spore', 'stone'):
@@ -447,7 +453,7 @@ def main():
     fin = palette('Flossenhaut und Strahlen', ['714e47', 'b17d64', '588c7b', 'd59d7e'])
     scale = palette('Glutschuppen', ['805441', 'a35947', 'b8745d', '955240', '50332e'])
     crest = palette('Nackenstacheln', ['935341', '9e653f', 'bc794f'])
-    tawny = palette('Fell', ['8c694d', 'a37c57', 'b48c67', 'd6be9e', '806251', '6d5341', 'c0a381'])
+    tawny = palette('Fell', ['8c694d', 'a37c57', 'b48c67', 'd6be9e', '806251', '6d5341', 'c0a381', 'e9d3b4'])
     pinna = palette('Ohrmuschel und Pinsel', ['8c694d', 'a37c57', 'd6be9e', 'a87963', '654337', '443126', 'c9a485', '895b4b'])
     leather = palette('Nasenleder', ['231916', '574038', '70554b'])
     fringe = palette('Scheitel', ['473125', '69442d', '815635', '553923'])
@@ -487,7 +493,10 @@ def main():
         obj.hide_set(True)
     narrow_elf = [('elf-narrow', 'Schmal · Dreiviertel', -1.015, 45), ('elf-narrow', 'Schmal · Profil', -.369, 90)]
     buffalo = [('buffalo', 'Büffeltyp · 45°', .355, 42), ('buffalo', 'Büffeltyp · Profil', 1.00, 86)]
-    if '--grave-study' in sys.argv:
+    if '--wayfarer-lynx-study' in sys.argv:
+        views = [('wayfarer', 'Wegmensch · Dreiviertel', -1.015, 45), ('wayfarer', 'Wegmensch · Profil', -.369, 90),
+                 ('lynx', 'Dämmerluchs · Dreiviertel', .355, 45), ('lynx', 'Dämmerluchs · Profil', 1.00, 90)]
+    elif '--grave-study' in sys.argv:
         views = [('grave', 'Grabwache · Frontal', -1.015, 0), ('grave', 'Grabwache · Dreiviertel', -.369, 45),
                  ('grave', 'Grabwache · Profil', .355, 90), ('grave', 'Grabwache · Lidschluss', 1.00, 0)]
     elif '--horn-study' in sys.argv:

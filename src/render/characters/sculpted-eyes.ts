@@ -17,19 +17,29 @@ export interface EyeSocket {
 export function sculptEyes(head: HeadShape, sockets: readonly EyeSocket[], colors: readonly PixelColor[],
   relief: number, round: boolean) {
   const prefix = head.beast ? head.beast.lynx ? 'lynx' : 'fennec'
-    : round ? 'round' : head.anatomy === 'bone' ? 'grave' : undefined
+    : round ? 'round' : head.anatomy === 'human' ? 'wayfarer' : head.anatomy === 'bone' ? 'grave' : undefined
   const globe = prefix ? eyeMeshes[`${prefix}Globe`] : eyeMeshes.globe
   const lidsOpen = prefix ? eyeMeshes[`${prefix}LidsOpen`] : eyeMeshes.lidsOpen
   const lidsHalf = prefix ? eyeMeshes[`${prefix}LidsHalf`] : eyeMeshes.lidsHalf
   const lidsClosed = prefix ? eyeMeshes[`${prefix}LidsClosed`] : eyeMeshes.lidsClosed
   const fit = (mesh: PixelMesh, template: MeshTemplate) => {
     for (const { side, x, y, width, height, tilt } of sockets) {
+      const orbital = head.anatomy === 'human' || head.beast?.lynx
+      const center = orbital ? head.surface.frontAt(x, y) : 0
+      const radius = width * .26
+      const slope = orbital ? (head.surface.frontAt(x + radius, y) - head.surface.frontAt(x - radius, y)) / (2 * radius) : 0
+      const eyeDepth = orbital ? Math.min(width, head.width * (head.beast ? .178 : .153)) : width
       const points = []
       for (let i = 0; i < template.points.length; i += 3) {
         const u = template.points[i], v = template.points[i + 1], bulge = template.points[i + 2]
         const px = x + side * width * u
         const py = y + height * (v + tilt * u)
-        const depth = head.surface.frontAt(px, py) + relief + width * bulge
+        const skin = head.surface.frontAt(px, py)
+        // Seat the globe on the tangent across the orbit. The lid margins return
+        // to the skin at the canthi and at the top and bottom of the socket.
+        const weight = orbital ? Math.max(0, 1 - (u / .55) ** 2 - (v / .61) ** 2) : 0
+        const offset = Math.max(-.0035, Math.min(.0008, center + slope * (px - x) - skin))
+        const depth = skin + weight * offset + relief + eyeDepth * bulge
         points.push(px * side, py, depth)
       }
       mesh.sculpt({ points, triangles: template.triangles }, [0, 0, 0], [side, 1, 1], colors, 'matte', true)

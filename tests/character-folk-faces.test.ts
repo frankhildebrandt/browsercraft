@@ -16,6 +16,21 @@ function appearanceFor(folk: number, head: number, presentation: number) {
   return appearance
 }
 
+test.each([[0, 2, 1], [0, 3, 0], [15, 3, 0]])(
+  'folk %i head %i seats the eye behind the brow and the nasal sidewall', (folk, form, presentation) => {
+    const head = characterHead(appearanceFor(folk, form, presentation))
+    const at = (x: number, y: number) => head.surface.frontAt(head.width * x, head.height * y) / head.depth
+    const orbit = at(.224, .553)
+    expect(at(.211, .654) - orbit).toBeGreaterThan(.113)
+    expect(at(.04, .486) - orbit).toBeGreaterThan(folk === 15 ? .211 : .157)
+    if (folk === 15) {
+      expect(at(.119, .254) - at(0, .229)).toBeGreaterThan(.080)
+      expect(at(.12, .247) - at(.02, .091)).toBeGreaterThan(.142)
+    }
+    head.eyeMesh?.geometry.dispose()
+  },
+)
+
 test.each([[1, 0], [2, 1]])('Grabwache head %i has a recessed orbit and a cheekbone above the hollow', (form, presentation) => {
   const look = appearanceFor(6, form, presentation)
   const head = characterHead(look)

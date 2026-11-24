@@ -38,7 +38,7 @@ def build_explorer_eyes(name, head, skin, front_at, material, *, fit=None, profi
     if profile == 'grave':
         swatches[0:2] = [rgb('b9aa99'), rgb('a59687')]
         swatches[8:11] = [tint(skin, .82), tint(skin, .69), tint(skin, .89)]
-    elif profile:
+    elif profile in ('lynx', 'fennec'):
         white = tint(iris, .75) if profile == 'lynx' else tint(rgb('a69278'), .84)
         swatches[:2] = [white, tint(white, .83)]
         swatches[8:11] = [tint(skin, .87), tint(skin, .53), tint(skin, .85)]

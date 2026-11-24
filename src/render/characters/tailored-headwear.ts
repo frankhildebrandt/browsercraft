@@ -38,7 +38,8 @@ export function fitTailoredHeadwear(head: HeadShape, gear: Gear, kind: HeadwearK
     const muzzleDepth = head.muzzle ? (head.muzzle.front + .027) / depth : 0
     const muzzleHalfWidth = head.muzzle ? head.muzzle.width / (width * capWidth * 2) : 0
     const uprightEye = head.human ?? head.elf ?? head.tusked ?? head.compact ?? head.coastal ?? head.beast
-    const eyeDrop = uprightEye ? uprightEye.eyeY - .579 - (head.coastal || head.beast ? .046 : 0) : 0
+    const sightClearance = head.coastal || head.beast ? .046 : anatomy === 'human' ? .032 : 0
+    const eyeDrop = uprightEye ? uprightEye.eyeY - .579 - sightClearance : 0
     const raised = kind === 'visorOpen'
     const raiseBias = ox ? .29 : head.coastal || head.beast ? .23
       : head.elf || head.tusked || head.compact || anatomy === 'spore' || anatomy === 'stone'

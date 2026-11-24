@@ -13,7 +13,8 @@ ROUND = (.406, .351, .55)
 # Aperture, iris radius and globe volume for the more distinct eye silhouettes.
 EYE_PROFILES = {
     'fennec': ((.354, .342, .73), (.288, .456), .145),
-    'lynx': ((.361, .320, .83), (.281, .433), .125),
+    'lynx': ((.382, .333, .71), (.270, .447), .119),
+    'wayfarer': ((.309, .261, .83), (.224, .397), .096),
     'grave': ((.292, .291, .75), (.235, .383), .098),
 }
 
@@ -99,6 +100,10 @@ def optics(form=ALMOND, *, profile=None):
         limits.append(lo)
     irises = [min(1, limit * .974) for limit in limits]
     rings = [tuple(radius * edge for edge in irises) for radius in ([.40, .52, .71, .962, 1] if profile else [.38, .50, .66, .967, 1])]
+    if profile in ('wayfarer', 'lynx'):
+        # The lid crops the iris. Its horizontal aperture must not squash the pupil.
+        rings = [tuple(min(radius, cap * margin) for cap in irises)
+                 for radius, margin in ((.34, .75), (.44, .81), (.69, .88), (.946, .96), (1, 1))]
     rings.extend(tuple(iris + (limit - iris) * amount for iris, limit in zip(irises, limits, strict=True))
                  for amount in [.42, .74, 1])
     points = []
@@ -152,7 +157,7 @@ def eyelids(blink, form=ALMOND, *, profile=None):
                 # Keep the moving lid over the globe. Only the part outside the
                 # opening tapers back into the forehead or cheek.
                 outside = max(0, (v - opening) / (anchor - opening))
-                fold_volume = (.037 if top else .020) if profile == 'grave' else .034 if profile and not top else .010
+                fold_volume = (.037 if top else .020) if profile in ('grave', 'wayfarer') else .034 if profile and not top else .010
                 volume = (1 - outside) ** 2 * (1 + 2 * outside) * (
                     depth(x, v) + (.024 if top else .016) * span
                     + fold_volume * sin(t * pi) * span)
@@ -166,7 +171,7 @@ def eyelids(blink, form=ALMOND, *, profile=None):
             rows.reverse()
             swatches.reverse()
         def lid_color(row, col):
-            if profile == 'grave' and col == 0 and row == (0 if top else len(bands) - 2):
+            if profile in ('grave', 'wayfarer') and col == 0 and row == (0 if top else len(bands) - 2):
                 return WATERLINE
             return swatches[row] if col not in (0, 9) or row == 0 else SKIN
 

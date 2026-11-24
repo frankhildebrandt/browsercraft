@@ -9,8 +9,9 @@ import bpy
 sys.path.insert(0, str(Path(__file__).parent))
 from character_pixels import rgb
 from explorer_heads import build_explorer_head
-from face_meshes import ear, lips, muzzle, neck, nose, skull
+from face_meshes import ear, lips, muzzle, neck, nose, skull, wayfarer_nose
 from portrait_meshes import lynx_ear, scalp
+from wayfarer_meshes import side_part, wayfarer_ear
 from wardrobe import aim, export_runtime, palette
 
 
@@ -80,7 +81,7 @@ def study(output, objects):
 
 def main():
     bpy.ops.wm.read_factory_settings(use_empty=True)
-    skin = palette('Haut', ['a46b52', 'c89170', 'dba382', 'b67d64', '735041'])
+    skin = palette('Haut', ['a46b52', 'c89170', 'dba382', 'b67d64', '735041', 'cb8972', 'ae806e'])
     hair = palette('Haar', ['48303a', '67433e', '815543', '533737'])
     ear_palette = palette('Luchs', ['9d6a53', 'ab715a', 'd2a68a', '3b2d39'])
     lip = palette('Lippen', ['b08373', 'ae7d6e', 'bb8a78', 'c89170', '633f36', 'd4bd9f', 'bc8974'])
@@ -89,9 +90,12 @@ def main():
         'humanBroad': skull(human='broad').object('Wegmenschen · breiter Schädel', skin),
         'humanBalanced': skull(human='balanced').object('Wegmenschen · ausgewogener Schädel', skin),
         'humanNarrow': skull(human='narrow').object('Wegmenschen · schmaler Schädel', skin),
+        'wayfarerPart': side_part().object('Wegmenschen · Seitenscheitel', hair),
+        'wayfarerEar': wayfarer_ear().object('Wegmenschen · Ohrmuschel', skin),
         'scalp': scalp().object('Haarkappe', hair),
         'partedScalp': scalp(parted=True).object('Scheitel', hair),
         'nose': nose().object('Nasenrücken und Flügel', skin),
+        'wayfarerNose': wayfarer_nose().object('Wegmenschen · Spitze und Flügelknorpel', skin),
         'humanNose': nose(human=True).object('Menschliche Nase mit Nasenwurzel', skin),
         'muzzle': muzzle().object('Schnauze, Wülste und Nüstern', skin),
         'ear': ear().object('Ohrmuschel', skin),

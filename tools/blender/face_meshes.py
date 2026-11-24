@@ -10,6 +10,9 @@ def bell(x, center, spread):
     return exp(-((x - center) / spread) ** 2)
 
 
+HUMAN_MERIDIANS = 48
+
+
 def skull(jaw=1, cheeks=1, chin=1, crown=1, *, human=None):
     # Height, breadth, facial projection, occipital depth and forward offset.
     sections = [
@@ -38,7 +41,10 @@ def skull(jaw=1, cheeks=1, chin=1, crown=1, *, human=None):
         ]
         jaw_span, chin_span = {'broad': (.955, 1.025), 'balanced': (1, 1.12),
                                'narrow': (1.08, 1.29)}[human]
-    steps = 36
+        # Resolve the orbital hollow and the lip-to-chin turn without subdividing the vault.
+        sections = [row for a, b in zip(sections, sections[1:]) for row in
+                    ([a, tuple((l + r) * .5 for l, r in zip(a, b))] if .03 < a[0] < .72 else [a])] + sections[-1:]
+    steps = HUMAN_MERIDIANS if human else 36
     rows = []
     for y, span, front, back, offset in sections:
         jaw_weight = bell(y, .18, .23)
@@ -58,7 +64,11 @@ def skull(jaw=1, cheeks=1, chin=1, crown=1, *, human=None):
             lift = 0
             if human:
                 rear = max(0, -forward)
-                lift = .142 * rear ** .81 * bell(y, -.035, .223)
+                lift = .211 * rear ** .78 * bell(y, -.035, .251)
+                # Under the ear the ramus rises sharply; the chin stays forward of the throat.
+                lift += .070 * bell(forward, -.015, .42) * bell(y, -.033, .122)
+                x *= 1 - .065 * bell(y, .295, .115) * bell(forward, .62, .39)
+                x *= 1 + .048 * bell(y, .149, .085) * bell(forward, .17, .26)
                 lift -= .023 * bell(forward, .09, .30) * bell(y, .019, .135)
                 x *= 1 + .077 * bell(forward, .31, .24) * bell(y, .181, .089)
                 x *= 1 - .039 * bell(forward, -.05, .36) * bell(y, .281, .121)
@@ -76,22 +86,41 @@ def skull(jaw=1, cheeks=1, chin=1, crown=1, *, human=None):
                 perioral = .032 * bell(u, .025, .215) * bell(y, .231, .109)
                 philtrum = (-.012 * bell(u, 0, .036) + .011 * bell(u, .048, .034)) * bell(y, .301, .064)
                 if human:
-                    cheekbone = .047 * bell(u, .297, .154) * bell(y, .447 + .43 * (u - .20), .137)
-                    cheek_pad = .019 * bell(u, .168, .142) * bell(y, .363, .125)
-                    buccal_plane = -.020 * bell(u, .357, .137) * bell(y, .279 + .38 * (u - .22), .147)
-                    orbital_recess = -.067 * bell(u, .226, .113) * bell(y, orbit_y - .022, .072)
-                    brow = .031 * bell(u, .222, .149) * bell(y, .659, .070)
-                    chin_pad = .031 * bell(u, .014, .181) * bell(y, .054, .078)
-                    chin_pad -= .018 * bell(u, 0, .146) * bell(y, .119, .038)
-                    perioral = .028 * bell(u, .020, .185) * bell(y, .229, .106)
-                    perioral += .018 * bell(u, .02, .141) * bell(y, .174, .036)
-                    philtrum = (-.015 * bell(u, 0, .038) + .014 * bell(u, .049, .038)) * bell(y, .295, .071)
+                    # The zygoma runs up and back from the lower orbit. The thin cheek
+                    # slopes inward between it and the masseter at the angle of the jaw.
+                    cheekbone = .066 * bell(u, .323, .121) * bell(y, .457 + .51 * (u - .26), .105)
+                    cheek_pad = .023 * bell(u, .167, .088) * bell(y, .392, .110)
+                    buccal_plane = -.045 * bell(u, .342, .114) * bell(y, .302 + .44 * (u - .31), .129)
+                    orbital_recess = -.103 * bell(u, .218, .110) * bell(y, .547 + .12 * (u - .21), .074)
+                    brow = .072 * bell(u, .207, .158) * bell(y, .642 + .17 * (u - .18), .066)
+                    brow += .027 * bell(u, .211, .141) * bell(y, .477 + .11 * (u - .20), .043)
+                    # The nasal bones emerge between the orbits and widen onto the maxilla.
+                    radix = .039 * bell(u, .010, .089) * bell(y, .649, .110)
+                    dorsum = .095 * bell(u, .013, .082) * bell(y, .454, .139)
+                    sidewall = .039 * bell(u, .090, .070) * bell(y, .401, .086)
+                    chin_pad = .058 * bell(u, .043, .190) * bell(y, .049, .080)
+                    chin_pad -= .024 * bell(u, .01, .142) * bell(y, .118, .038)
+                    perioral = .050 * bell(u, .020, .196) * bell(y, .224, .096)
+                    perioral += .022 * bell(u, .008, .143) * bell(y, .173, .039)
+                    philtrum = (-.018 * bell(u, 0, .032) + .016 * bell(u, .045, .033)) * bell(y, .297, .062)
+                    z += forward * (radix + dorsum + sidewall)
                 z += forward ** .45 * (cheekbone + cheek_pad + buccal_plane + orbital_recess
                                        + brow + chin_pad + perioral + philtrum)
             row.append((x, y + lift, z))
         rows.append(row)
     mold = Garment()
-    loft(mold, rows, [1] * (len(rows) - 1), (1, 1))
+    swatches = [1] * (len(rows) - 1)
+    if human:
+        # A little warmth on the soft malar pad; the temple and socket turn cooler.
+        swatches = []
+        for row in rows[:-1]:
+            colors = []
+            for x, y, z in row:
+                warmth = bell(abs(x), .272, .115) * bell(y, .419, .082)
+                crease = bell(abs(x), .218, .118) * bell(y, .589, .052)
+                colors.append(5 if z > .22 and warmth > .40 else 6 if z > .16 and crease > .46 else 1)
+            swatches.append(colors)
+    loft(mold, rows, swatches, (1, 1))
     return mold
 
 
@@ -104,6 +133,30 @@ def panel_rows(mesh, rows, swatch):
             faces.append((start, start + 1, start + 1 + stride, start + stride))
             shades.append(swatch(row, col))
     mesh.panel([p for row in rows for p in row], faces, shades)
+
+
+def wayfarer_nose():
+    """Transverse sections of the cartilage over the nasal bones already in the skull."""
+    rows = []
+    # Axial height, width, rounded tip, lateral ala and nostril vault.
+    sections = [(-.46, .67, -.08, 0, 0), (-.425, .87, .19, .24, .09),
+                (-.373, .96, .51, .34, .24), (-.306, 1.03, .72, .46, .27),
+                (-.229, 1.05, .99, .57, .09), (-.144, .99, 1.10, .46, .016),
+                (-.055, .89, 1.035, .20, 0), (.075, .79, .83, .075, 0),
+                (.23, .76, .62, .018, 0), (.42, .70, .416, 0, 0),
+                (.61, .67, .194, 0, 0), (.79, .72, .045, 0, 0), (.92, .75, -.032, 0, 0)]
+    for y, w, ridge, wing, nostril in sections:
+        row = []
+        for i in range(-12, 13):
+            u = i / 12
+            tip = ridge * (1 - u * u) ** 1.23 * (1 - .075 * bell(abs(u), .54, .18))
+            ala = wing * bell(abs(u), .73, .241) * (1 - u * u) ** .54
+            z = tip + ala - nostril * bell(abs(u), .51, .18) - .030
+            row.append((w * u * .5, y + .11 * abs(u) ** 1.5 * bell(y, -.39, .14), z))
+        rows.append(row)
+    mesh = Garment()
+    panel_rows(mesh, rows, lambda r, c: 4 if r in (1, 2) and 4.5 < abs(c + .5 - 12) < 7.5 else 1)
+    return mesh
 
 
 def nose(*, human=False):

@@ -50,11 +50,11 @@ export interface HeadShape {
   muzzle?: { y: number; front: number; width: number; surface: ReturnType<typeof faceSurface> }
 }
 
-function cuppedEars({ mesh, width, height, depth, skin, traits, coverEars, human }: HeadShape, length: number) {
+function wayfarerEars({ mesh, width, height, depth, skin, traits, coverEars }: HeadShape) {
   if (coverEars) return
   for (const side of [-1, 1]) {
-    mesh.sculpt(portraitMeshes.ear, [side * width * .452, height * (human ? .426 : .458), human ? -depth * .026 : .023],
-      [side * length * traits, height * .285, .086], portraitSkin(skin), 'matte', true)
+    mesh.sculpt(portraitMeshes.wayfarerEar, [side * width * .452, height * .426, -depth * .026],
+      [side * .087 * traits, height * .285, .086], portraitSkin(skin), 'matte', true)
   }
 }
 
@@ -114,7 +114,7 @@ function oxHorns({ mesh, skin, width, height, depth, traits, feminine, ox }: Hea
 }
 
 const detail: Record<Anatomy, (head: HeadShape, nose: number) => void> = {
-  human: head => cuppedEars(head, .087),
+  human: wayfarerEars,
   tusk: tuskedEars,
   gnome: compactEars,
   dwarf: compactEars,
