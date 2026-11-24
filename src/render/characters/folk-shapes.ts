@@ -3,6 +3,7 @@ import { sculptedHairStyles } from '../../characters/catalog'
 import type { folk } from '../../characters/catalog'
 import type { PixelMesh } from './pixel-mesh'
 import type { ElfFace, HumanFace } from './face-profile'
+import type { CompactProfile } from './compact-profile'
 import type { OxProfile } from './ox-profile'
 import type { TuskProfile } from './tusk-profile'
 import { shade } from './pixel-mesh'
@@ -34,6 +35,7 @@ export interface HeadShape {
   elf?: ElfFace
   ox?: OxProfile
   tusked?: TuskProfile
+  compact?: CompactProfile
   surface: ReturnType<typeof faceSurface>
   muzzle?: { y: number; front: number; width: number; surface: ReturnType<typeof faceSurface> }
 }
@@ -103,6 +105,16 @@ function tuskedEars({ mesh, width, height, depth, skin, traits, tusked, coverEar
   }
 }
 
+function compactEars({ mesh, width, height, depth, skin, traits, compact, coverEars }: HeadShape) {
+  if (!compact || coverEars) return
+  const palette = [shade(skin, .94), skin, shade(skin, 1.07), shade(skin, .84), shade(skin, .66)]
+  const [span, rise, cup] = compact.earSize
+  for (const side of [-1, 1]) {
+    mesh.sculpt(folkMeshes[compact.ear], [side * width * .421, height * compact.earY, depth * compact.earZ],
+      [side * span * traits, height * rise * (.59 + .41 * traits), cup], palette, 'matte', true, true)
+  }
+}
+
 function oxHorns({ mesh, skin, width, height, depth, traits, feminine, ox }: HeadShape) {
   const root = shade(skin, .61).lerp(shade(0x89755f, .84), .41)
   const colors = [root, 0xb19776, 0xbda385, 0xd7bf98]
@@ -132,8 +144,8 @@ function snout(head: HeadShape, breadth: number, length: number, nose: number) {
 const detail: Record<Anatomy, (head: HeadShape, nose: number) => void> = {
   human: head => cuppedEars(head, .087),
   tusk: tuskedEars,
-  gnome: head => cuppedEars(head, .145),
-  dwarf: head => cuppedEars(head, .097),
+  gnome: compactEars,
+  dwarf: compactEars,
   elf: elfEars,
   ox: head => { sculptedEars(head); oxHorns(head) },
   bone: (head, nose) => {

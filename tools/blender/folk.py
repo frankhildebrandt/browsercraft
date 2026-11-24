@@ -8,6 +8,7 @@ import bpy
 
 sys.path.insert(0, str(Path(__file__).parent))
 from character_pixels import pixel_material, rgb, tint
+from compact_meshes import basalt_beard, basalt_moustache, basalt_plait, compact_ear, compact_skull
 from explorer_eyes import build_explorer_eyes
 from explorer_face import front_depth, front_triangles, relief
 from explorer_mesh import ExplorerMesh
@@ -17,6 +18,36 @@ from face_meshes import nose as human_nose
 from folk_meshes import elf_ear, elf_nose, elf_skull, ox_ear, ox_horn, ox_lips, ox_skull
 from tusk_meshes import canine_seat, moor_nose, tusk, tusked_ear, tusked_skull
 from wardrobe import aim, export_runtime, palette
+
+
+def mount_compact(head, kind, label, forms):
+    dwarf = kind == 'basalt'
+    skin = rgb('aa6f53' if dwarf else 'c99475')
+    colors = [tint(skin, tone) for tone in (.94, 1, 1.07, .84, .62)]
+    width, height, depth = (.4505, .337, .362) if dwarf else (.358, .348, .336)
+    mesh = ExplorerMesh()
+    skull = forms['basaltSkull' if dwarf else 'funklingSkull']
+    points = mesh.add(skull, colors, scale=(width, height, depth))
+    triangles = list(front_triangles(points, skull.faces))
+    nose = human_nose(human=True)
+    mesh.add(relief(nose, triangles, height * .464, (.103, .078, .039) if dwarf else (.048, .075, .032)),
+             colors, blend=True)
+    lips = portrait_lips(0)
+    mesh.add(relief(lips, triangles, height * .223, (width * .315, height * .17, .010), .00016),
+             [tint(skin, tone) for tone in (.89, .85, .96, 1, .43, 1.21, .97)])
+    for side in (-1, 1):
+        mesh.add(forms['basaltEar' if dwarf else 'funklingEar'], colors,
+                 (side * width * .421, height * (.466 if dwarf else .464), depth * (.012 if dwarf else .059)),
+                 (side * (.071 if dwarf else .117), height * (.281 if dwarf else .311), .088 if dwarf else .107),
+                 blend=True)
+    material = pixel_material()
+    obj = mesh.attach(head, material)
+    obj.name = 'Form · ' + label
+    for face in obj.data.polygons:
+        face.use_smooth = True
+    fit = (width * (.224 if dwarf else .223), height * (.544 if dwarf else .554),
+           width * (.176 if dwarf else .167), height * (.072 if dwarf else .089), .074, '886440', ALMOND)
+    build_explorer_eyes('taro', head, skin, lambda x, y: front_depth(triangles, x, y), material, fit=fit)
 
 
 def mount_tusked(head, kind, label, forms):
@@ -69,6 +100,8 @@ def mount(kind, label, x, yaw, forms):
     head.rotation_euler.z = radians(yaw)
     if kind in ('karruk', 'moor'):
         return mount_tusked(head, kind, label, forms)
+    if kind in ('basalt', 'funkling'):
+        return mount_compact(head, kind, label, forms)
 
     mesh = ExplorerMesh()
     elf = kind.startswith('elf')
@@ -160,18 +193,25 @@ def main():
              'karrukSkull': tusked_skull(), 'moorSkull': tusked_skull(moor=True),
              'karrukEar': tusked_ear(), 'moorEar': tusked_ear(moor=True),
              'karrukTusk': tusk(), 'moorTusk': tusk(moor=True), 'moorNose': moor_nose(),
-             'canineSeat': canine_seat()}
+             'canineSeat': canine_seat(),
+             'basaltSkull': compact_skull(), 'funklingSkull': compact_skull(gnome=True),
+             'basaltEar': compact_ear(), 'funklingEar': compact_ear(gnome=True),
+             'basaltMoustache': basalt_moustache(), 'basaltBeard': basalt_beard(),
+             'basaltGoatee': basalt_beard(goatee=True), 'basaltPlait': basalt_plait()}
     ear = palette('Ohrmuschel', ['9d725f', 'b88973', 'c79780', '9c7063', '754c45'])
     horn = palette('Horn', ['705b49', 'b19776', 'bda385', 'd7bf98'])
     muzzle = palette('Schnauze', ['928272', '978778', '887868', '6f6155', '44352f', '584b41'])
     lips = palette('Lippen', ['8d796c', '886f61', '978374', '928272', '58493e', 'd4bd9f', '93806f'])
     enamel = palette('Zahnschmelz', ['b39b75', 'd3b988', 'ead8b4'])
+    hair = palette('Barthaar und Bindungen', ['50362b', '724d39', '936849', '614131', '9c704b', 'b2855b'])
     materials = {'elfEar': ear, 'elfBroad': ear, 'elfSlender': ear, 'elfNose': ear,
                  'oxEar': ear, 'oxBroadEar': ear, 'oxHorn': horn, 'oxBroadHorn': horn,
                  'oxLong': muzzle, 'oxBroad': muzzle,
                  'oxLips': lips, 'oxLipsTeeth': lips,
                  'karrukSkull': ear, 'moorSkull': ear, 'karrukEar': ear, 'moorEar': ear, 'moorNose': ear,
-                 'karrukTusk': enamel, 'moorTusk': enamel, 'canineSeat': ear}
+                 'karrukTusk': enamel, 'moorTusk': enamel, 'canineSeat': ear,
+                 'basaltSkull': ear, 'funklingSkull': ear, 'basaltEar': ear, 'funklingEar': ear,
+                 'basaltMoustache': hair, 'basaltBeard': hair, 'basaltGoatee': hair, 'basaltPlait': hair}
     parts = {name: shape.object(name, materials[name]) for name, shape in forms.items()}
     project = Path.cwd()
     export_runtime(parts, project / 'src/render/characters/folk-mesh-data.ts', script='folk.py', symbol='folkMeshes')
@@ -186,7 +226,10 @@ def main():
         obj.hide_set(True)
     narrow_elf = [('elf-narrow', 'Schmal · Dreiviertel', -1.015, 45), ('elf-narrow', 'Schmal · Profil', -.369, 90)]
     buffalo = [('buffalo', 'Büffeltyp · 45°', .355, 42), ('buffalo', 'Büffeltyp · Profil', 1.00, 86)]
-    if '--tusk-study' in sys.argv:
+    if '--compact-study' in sys.argv:
+        views = [('basalt', 'Basaltzwerg · Dreiviertel', -1.015, 45), ('basalt', 'Basaltzwerg · Profil', -.369, 90),
+                 ('funkling', 'Funkling · Dreiviertel', .355, 45), ('funkling', 'Funkling · Profil', 1.00, 90)]
+    elif '--tusk-study' in sys.argv:
         views = [('karruk', 'Karruk · Dreiviertel', -1.015, 45), ('karruk', 'Karruk · Profil', -.369, 90),
                  ('moor', 'Moorhauer · Dreiviertel', .355, 45), ('moor', 'Moorhauer · Profil', 1.00, 90)]
     elif '--elf-study' in sys.argv:

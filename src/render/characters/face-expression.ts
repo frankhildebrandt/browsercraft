@@ -1,5 +1,6 @@
-import { eyeColors } from '../../characters/catalog'
+import { eyeColors, hairColors } from '../../characters/catalog'
 import type { Appearance } from '../../characters/appearance'
+import { fitBasaltBeard } from './compact-profile'
 import { eyebrowProfile } from './eyebrow-profile'
 import type { HeadShape } from './folk-shapes'
 import { folkMeshes } from './folk-mesh-data'
@@ -32,8 +33,8 @@ const lids = [[-.5, 0], [-.29, -.47], [.25, -.44], [.5, .02], [.27, .48], [-.28,
 
 /** Follow the sculpted eye sockets and keep each expression readable in the world. */
 export function eyeExpression(head: HeadShape, f: Features) {
-  const { anatomy, width: w, height: h, hair, skin, feminine, human, elf, ox, tusked } = head
-  const landmarks = human ?? elf ?? ox ?? tusked
+  const { anatomy, width: w, height: h, hair, skin, feminine, human, elf, ox, tusked, compact } = head
+  const landmarks = human ?? elf ?? ox ?? tusked ?? compact
   const eye = eyeShapes[f.eyes]
   const bone = anatomy === 'bone'
   const relief = bone ? .007 : .0025
@@ -51,7 +52,7 @@ export function eyeExpression(head: HeadShape, f: Features) {
     const x = side * w * (landmarks?.eyeX ?? .218)
     const y = h * ((landmarks?.eyeY ?? .575) + (f.eyes === 6 ? side * .021 : 0))
     const eyeH = h * eye.height * (feminine ? 1.13 : .93) * (f.eyes === 6 && side === -1 ? .75 : 1)
-      * (anatomy === 'troll' ? .88 : 1)
+      * (anatomy === 'troll' ? .88 : anatomy === 'gnome' ? .92 : 1)
     const tilt = eye.tilt + (anatomy === 'elf' || anatomy === 'lynx' ? .16 : anatomy === 'ox' ? -.09 : anatomy === 'troll' ? .06 : 0)
     sockets.push({ side, x, y, width: eyeW, height: eyeH, tilt })
     const browY = y + eyeH * .55 + h * (f.brows ? .049 : eye.lift) * (ox ? .65 : 1)
@@ -80,18 +81,20 @@ function oxLips(style: number) {
 }
 
 export function mouthExpression(head: HeadShape, f: Features) {
-  const { mesh, anatomy, width: w, height: h, skin, muzzle, feminine, human, elf, tusked } = head
+  const { mesh, anatomy, width: w, height: h, skin, muzzle, feminine, human, elf, tusked, compact } = head
   const bone = anatomy === 'bone'
   const style = f.mouth
   const ox = anatomy === 'ox' && muzzle
   const width = ox ? muzzle.width * oxMouthWidth[style]
-    : (muzzle ? muzzle.width * 1.56 : w) * mouthWidth[style] * (feminine ? .98 : 1.06) * (elf?.mouthWidth ?? tusked?.mouthWidth ?? 1)
+    : (muzzle ? muzzle.width * 1.56 : w) * mouthWidth[style] * (feminine ? .98 : 1.06)
+      * (elf?.mouthWidth ?? tusked?.mouthWidth ?? compact?.mouthWidth ?? 1)
   const form = ox ? oxLips(style) : bone && style === 0 ? portraitMeshes.boneMouth : mouths[style]
   const lipHeight = h * (ox ? .139 : muzzle ? .15 : .17)
-  const mouthY = muzzle?.y ?? h * (elf?.mouthY ?? human?.mouthY ?? tusked?.mouthY ?? .214)
+  const mouthY = muzzle?.y ?? h * (elf?.mouthY ?? human?.mouthY ?? tusked?.mouthY ?? compact?.mouthY ?? .214)
   const fitted = fitFacialRelief(form,
-    [width, lipHeight, ox ? .009 : muzzle ? .006 : human || tusked ? .010 : .008], mouthY,
+    [width, lipHeight, ox ? .009 : muzzle ? .006 : human || tusked || compact ? .010 : .008], mouthY,
     muzzle?.surface.frontAt ?? head.surface.frontAt, .00016)
   mesh.sculpt(fitted, [0, 0, 0], [1, 1, 1], lipColors(skin, bone), 'matte', true)
   if (tusked) fitLowerCanines(head, tusked, form, width, mouthY, lipHeight)
+  if (compact?.dwarf && f.beard > 1) fitBasaltBeard(head, f.beard, hairColors[f.beardColor][1], form, width, mouthY, lipHeight)
 }

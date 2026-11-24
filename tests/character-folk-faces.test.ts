@@ -13,6 +13,65 @@ function appearanceFor(folk: number, head: number, presentation: number) {
   return appearance
 }
 
+test.each([[2, 1, 1], [3, 3, 0]])('folk %i has an adult chin and a rising jaw behind it', (folk, form, presentation) => {
+  const head = characterHead(appearanceFor(folk, form, presentation))
+  const face = head.mesh.mesh()
+  const position = face.geometry.attributes.position
+  let chin = Infinity, nape = Infinity
+  for (let i = 0; i < position.count; i++) {
+    if (position.getZ(i) > head.depth * .23) chin = Math.min(chin, position.getY(i))
+    if (position.getZ(i) < -head.depth * .29) nape = Math.min(nape, position.getY(i))
+  }
+  expect(nape - chin).toBeGreaterThan(head.height * .10)
+  expect(head.surface.frontAt(head.width * (folk === 3 ? .28 : .17), head.height * .075))
+    .toBeGreaterThan(head.depth * .24)
+  face.geometry.dispose()
+  head.eyeMesh?.geometry.dispose()
+})
+
+test.each([3, 5])('basalt head %i leaves the upper lip free with a moustache, full beard or plaits during a smile', form => {
+  const appearance = appearanceFor(3, form, 0)
+  appearance.features.mouth = 1
+  const renders = [0, 2, 4, 5].map(beard => {
+    appearance.features.beard = beard
+    const head = characterHead(appearance)
+    const surface = head.mesh.mesh()
+    head.eyeMesh?.geometry.dispose()
+    return { head, surface }
+  })
+  const y = renders[0].head.height * .248
+  for (const x of [-.020, 0, .020]) {
+    const ray = new Raycaster(new Vector3(x, y, 1), new Vector3(0, 0, -1))
+    const lip = ray.intersectObject(renders[0].surface)[0].point.z
+    for (const { surface } of renders.slice(1)) {
+      expect(ray.intersectObject(surface)[0].point.z).toBeCloseTo(lip, 3)
+    }
+  }
+  const jaw = renders[0].head
+  const cheek = new Raycaster(new Vector3(jaw.width * .27, jaw.height * .152, 1), new Vector3(0, 0, -1))
+  expect(cheek.intersectObject(renders[3].surface)[0].point.z)
+    .toBeGreaterThan(cheek.intersectObject(renders[0].surface)[0].point.z + .003)
+  for (const { surface } of renders) surface.geometry.dispose()
+  expect(decodeAppearance(encodeAppearance(appearance))).toEqual(appearance)
+})
+
+test('a narrow Funkling can expose the rounded ear through the storm hood at the marked trait level', () => {
+  const appearance = appearanceFor(2, 2, 1)
+  appearance.gear.head.piece = headwearPiece('storm')
+  const marked = characterHead(appearance)
+  appearance.features.traits = 0
+  const discreet = characterHead(appearance)
+  const faces = [marked.mesh.mesh(), discreet.mesh.mesh()]
+  const ray = new Raycaster(new Vector3(1, marked.height * .464, marked.depth * .073), new Vector3(-1, 0, 0))
+  const ears = faces.map(face => ray.intersectObject(face)[0].point.x)
+  const mesh = new PixelMesh()
+  headGear({ ...marked, mesh }, appearance.gear.head)
+  const hood = mesh.mesh()
+  expect(ears[0] - ears[1]).toBeGreaterThan(.018)
+  expect(ears[0]).toBeGreaterThan(ray.intersectObject(hood)[0]?.point.x ?? 0)
+  for (const face of [...faces, hood, marked.eyeMesh!, discreet.eyeMesh!]) face.geometry.dispose()
+})
+
 test.each([[1, 3, 0], [8, 2, 1]])('folk %i has tapered tusks rooted at the lower lip with trait-dependent length', (folk, form, presentation) => {
   const appearance = appearanceFor(folk, form, presentation)
   const sample = (traits: number, mouth: number) => {

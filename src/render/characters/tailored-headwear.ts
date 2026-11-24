@@ -22,7 +22,7 @@ export function fitTailoredHeadwear(head: HeadShape, gear: Gear, kind: HeadwearK
   const horned = tallTraits.has(anatomy)
   const cloth = kind === 'storm'
   const capWidth = anatomy === 'spore' ? 1.33 : anatomy === 'stone' ? 1.11 : 1
-  const jawRoom = anatomy === 'tusk' ? .13 : 0
+  const jawRoom = anatomy === 'tusk' ? .13 : anatomy === 'dwarf' ? .10 : 0
   const fit = new ArmorFit(mesh, gear, [0, 0, 0], [width * capWidth, height, depth], { finish: cloth ? 'matte' : 'metal' })
   const palette = [shade(fit.primary, .49), fit.primary, shade(fit.primary, 1.22), fit.secondary, fit.trim]
   if (cloth) {
@@ -36,10 +36,10 @@ export function fitTailoredHeadwear(head: HeadShape, gear: Gear, kind: HeadwearK
     fit.sculpt(ox ? fitOxCheekGuards(fittings) : jawRoom ? widenJaw(fittings, jawRoom) : fittings, palette)
     const muzzleDepth = head.muzzle ? (head.muzzle.front + .027) / depth : 0
     const muzzleHalfWidth = head.muzzle ? head.muzzle.width / (width * capWidth * 2) : 0
-    const uprightEye = head.human ?? head.elf ?? head.tusked
+    const uprightEye = head.human ?? head.elf ?? head.tusked ?? head.compact
     const eyeDrop = uprightEye ? uprightEye.eyeY - .579 : 0
     const raised = kind === 'visorOpen'
-    const raiseBias = ox ? .29 : head.elf || head.tusked ? .30 : 0
+    const raiseBias = ox ? .29 : head.elf || head.tusked || head.compact ? .30 : 0
     const visor = fittedVisor(raised, muzzleDepth, muzzleHalfWidth, eyeDrop, !!ox, raiseBias)
     fit.sculpt(!raised && jawRoom ? widenJaw(visor, jawRoom) : visor, palette)
     if (raised) fit.inlay([0, .747, .244, .069], .628)
