@@ -144,6 +144,7 @@ export const Block = {
   WallIvy: 16510,
   // The crypt lantern has an unlit and a lit state.
   CryptLantern: 16514, LitCryptLantern: 16515,
+  SulfurVent: 16516,
   BirchBoards: 1031, LarchBoards: 2055, RedwoodBoards: 3079, MangroveBoards: 4103,
   AcaciaBoards: 5127, CedarBoards: 6151, MapleBoards: 7175, EbonyBoards: 8199,
 } as const
