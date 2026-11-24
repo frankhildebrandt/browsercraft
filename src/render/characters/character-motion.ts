@@ -68,9 +68,11 @@ function bakeClip(motion: CharacterMotion, profile: MotionProfile, fit: StrideFi
     position, rotation('Koerper', p => p.torso), rotation('Oberkoerper', p => p.upperBody), rotation('Kopf', p => p.head),
   ]
   for (const [index, side] of sideNames.entries()) {
+    // The cap shares the knee bend between the thigh and the shin.
     tracks.push(rotation(`Arm_${side}`, p => p.limbs[index].arm), rotation(`Unterarm_${side}`, p => p.limbs[index].forearm),
       rotation(`Hand_${side}`, p => p.limbs[index].hand), rotation(`Bein_${side}`, p => p.limbs[index].thigh),
-      rotation(`Stiefel_${side}`, p => p.limbs[index].shin), rotation(`Fuss_${side}`, p => p.limbs[index].foot))
+      rotation(`Stiefel_${side}`, p => p.limbs[index].shin), rotation(`Knie_${side}`, p => [-p.limbs[index].shin[0] * .42, 0, 0]),
+      rotation(`Fuss_${side}`, p => p.limbs[index].foot))
   }
   return new AnimationClip(motion, duration, tracks)
 }

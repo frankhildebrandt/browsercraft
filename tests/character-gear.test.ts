@@ -1,10 +1,11 @@
-import { Color, Mesh, Raycaster, Vector3 } from 'three'
+import { AnimationMixer, Color, Mesh, Raycaster, Vector3 } from 'three'
 import { expect, test } from 'vitest'
 import { decodeAppearance, defaultAppearance, encodeAppearance } from '../src/characters/appearance'
 import { bodyGearPiece, bodyGearVariants } from '../src/characters/body-gear-catalog'
 import { dyes, skinColors } from '../src/characters/catalog'
 import { gearPairs, wardrobe } from '../src/characters/wardrobe'
 import { characterModel, disposeCharacter } from '../src/render/characters/character-model'
+import { characterMotionClip } from '../src/render/characters/character-motion'
 import { gearPart } from '../src/render/characters/gear-mesh'
 import { PixelMesh } from '../src/render/characters/pixel-mesh'
 import { HandModel } from '../src/render/hand-model'
@@ -198,4 +199,77 @@ test('the fitted work glove and layered bracer share dyes and patterns between c
   expect(meshAt(view.object, 'Hand').geometry.getAttribute('color').array).not.toEqual(gripColors)
   disposeCharacter(thirdPerson)
   disposeCharacter(view.object)
+})
+
+test.each([[0, 0], [0, 6], [5, 6]])('the fitted leg guards follow the correct knees for folk %i and build %i', (folk, body) => {
+  const appearance = defaultAppearance()
+  Object.assign(appearance.features, { folk, body })
+  const left = { piece: bodyGearPiece('legs', 'trailPad'), primary: 6, secondary: 5, trim: 8, pattern: 2 }
+  const right = { piece: bodyGearPiece('legs', 'scaleLeg'), primary: 3, secondary: 20, trim: 9, pattern: 3 }
+  expect(left.piece).toBe(8)
+  expect(right.piece).toBe(9)
+  appearance.gear.leftLeg = left
+  appearance.gear.rightLeg = right
+  const decoded = decodeAppearance(encodeAppearance(appearance))!
+  expect(decoded.gear.leftLeg).toEqual(left)
+  expect(decoded.gear.rightLeg).toEqual(right)
+  const model = characterModel(decoded)
+  for (const [side, selection] of [['right', left], ['left', right]] as const) {
+    const thigh = meshAt(model, `Bein_${side}`)
+    const knee = meshAt(model, `Knie_${side}`)
+    const shin = meshAt(model, `Stiefel_${side}`)
+    expect(knee.parent?.parent?.name).toBe(`Stiefel_${side}`)
+    expect(shin.parent?.parent?.name).toBe(`Bein_${side}`)
+    expect(hasDye(shin, side === 'right' ? left.secondary : right.primary)).toBe(true)
+    for (const key of ['primary', 'secondary', 'trim'] as const) expect(hasDye(knee, selection[key]), key).toBe(true)
+    expect(hasDye(thigh, selection.primary)).toBe(true)
+    expect(hasDye(knee, side === 'right' ? right.secondary : left.secondary)).toBe(false)
+
+    const pattern = knee.geometry.getAttribute('position').array
+    decoded.gear[side === 'right' ? 'leftLeg' : 'rightLeg'].pattern = 7
+    const repainted = characterModel(decoded)
+    expect(meshAt(repainted, `Knie_${side}`).geometry.getAttribute('position').array).not.toEqual(pattern)
+    disposeCharacter(repainted)
+  }
+  disposeCharacter(model)
+})
+
+test.each(['Walk', 'Run'] as const)('the knee plate stays above the flexed boot shaft during %s', motion => {
+  const appearance = defaultAppearance()
+  appearance.gear.rightLeg = { ...gear, piece: bodyGearPiece('legs', 'scaleLeg') }
+  const model = characterModel(appearance)
+  const shin = model.getObjectByName('Stiefel_left')!
+  const cap = model.getObjectByName('Knie_left')!
+  expect(cap.parent).toBe(shin)
+  const boot = model.getObjectByName('Fuss_left')!
+  expect(boot.parent).toBe(shin)
+  const plate = meshAt(model, 'Knie_left').geometry.getAttribute('position')
+  const vertex = new Vector3()
+  const mixer = new AnimationMixer(model), clip = characterMotionClip(appearance, motion)
+  mixer.clipAction(clip).play()
+  let flex = 0
+  for (let i = 0; i < 16; i++) {
+    mixer.setTime(clip.duration * i / 16)
+    flex = Math.max(flex, shin.rotation.x)
+    expect(cap.rotation.x).toBeCloseTo(-.42 * shin.rotation.x, 2)
+    let bottom = Infinity
+    for (let j = 0; j < plate.count; j++) bottom = Math.min(bottom, vertex.fromBufferAttribute(plate, j).applyQuaternion(cap.quaternion).y)
+    expect(bottom).toBeGreaterThan(-.124)
+  }
+  expect(flex).toBeGreaterThan(.45)
+  disposeCharacter(model)
+})
+
+test('the bare Auerochsenvolk hoof keeps a physical cleft between the rounded toes', () => {
+  const appearance = defaultAppearance('taro')
+  Object.assign(appearance.features, { folk: 5, body: 6 })
+  appearance.gear.rightFoot = { ...gear, piece: 0 }
+  const model = characterModel(appearance)
+  const hoof = meshAt(model, 'Fuss_left')
+  const local = new Mesh(hoof.geometry, hoof.material)
+  const front = (x: number) => new Raycaster(new Vector3(x, -.418, 1), new Vector3(0, 0, -1))
+    .intersectObject(local)[0].point.z
+  const cleft = front(0)
+  for (const side of [-1, 1]) expect(front(side * .058) - cleft).toBeGreaterThan(.04)
+  disposeCharacter(model)
 })

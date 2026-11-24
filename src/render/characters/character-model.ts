@@ -15,6 +15,7 @@ import { PixelMesh, shade } from './pixel-mesh'
 import { chestPivotHeight, hipsHeight, legSideOffset, lowerLegLength, outsoleCenterZ, outsoleDepth, upperLegLength } from './rig-dimensions'
 import { wearTrailBoot } from './trail-boot'
 import { isTailoredChest } from './tailored-chest'
+import { fitCalf, fitClovenHoof, fitLegCloth, fitLegProtection, isTailoredLeg } from './tailored-leg'
 import { wearBaseCloth } from './wardrobe-cloth'
 
 type BodyColors = ReturnType<typeof baseClothingColors> & { skin: number }
@@ -87,22 +88,25 @@ function armParts(body: Group, appearance: Appearance, side: number, label: stri
 function legParts(body: Group, { gear }: Appearance, side: number, label: string, hips: number, size: number, { skin, trousers }: BodyColors, anatomy: FolkId) {
   const leg = joint(body, `Bein_${label}`, side * hips * legSideOffset, hipsHeight)
   const shin = joint(leg, `Stiefel_${label}`, 0, -upperLegLength)
+  const knee = joint(shin, `Knie_${label}`)
   const ankle = joint(shin, `Fuss_${label}`, 0, -lowerLegLength)
   const thigh = new PixelMesh(), calf = new PixelMesh(), foot = new PixelMesh()
   const legSlot = pairedSlot('legs', side), footSlot = pairedSlot('feet', side)
   const legGear = gear[legSlot], footGear = gear[footSlot]
-  wearBaseCloth(thigh, 'trousers', [0, -.169, 0], [.212 * size, .416, .211 * size], trousers)
-  gearPart(thigh, legSlot, legGear, [0, legGear.piece === 6 ? -.132 : -.165, .003],
+  const cut = bodyGearVariant('legs', legGear.piece)?.id
+  fitLegCloth(thigh, calf, size, trousers)
+  if (isTailoredLeg(cut)) {
+    const cup = new PixelMesh()
+    fitLegProtection(thigh, cup, calf, cut, legGear, size, side)
+    knee.add(cup.mesh())
+  } else gearPart(thigh, legSlot, legGear, [0, legGear.piece === 6 ? -.132 : -.165, .003],
     [.222 * size, legGear.piece === 6 ? .288 : .386, .24 * size], anatomy)
-  if (wearTrailBoot(calf, foot, footGear, size, anatomy, side)) {
-    calf.box(0, -.070, 0, .146 * size, .158, .136 * size, skin)
-  } else {
+  if (!wearTrailBoot(calf, foot, footGear, size, anatomy, side)) {
     const hoof = anatomy === 'ox' || anatomy === 'satyr'
+    fitCalf(calf, size, skin, hoof)
     const sandal = footGear.piece === 6 || bodyGearVariant('feet', footGear.piece)?.id === 'strapSandal'
-    calf.box(0, -.129, 0, .177 * size, .276, .178 * size, skin)
-    calf.box(0, -.286, 0, .141 * size, .094, .131 * size, skin)
-    foot.box(0, -.352, .043, .19 * size, .167, .252 * size, hoof ? shade(skin, .41) : skin)
-    if (hoof && !footGear.piece) foot.pixel(0, -.367, .043 + .126 * size + .001, .018, .14, shade(skin, .15))
+    if (hoof && !footGear.piece) fitClovenHoof(foot, size, skin)
+    else foot.box(0, -.352, .043, .19 * size, .167, .252 * size, hoof ? shade(skin, .41) : skin)
     gearPart(foot, footSlot, footGear, [0, sandal ? -.359 : -.261, .035],
       [.213 * size, sandal ? .137 : .292, .276 * size], anatomy)
     if (footGear.piece) foot.box(0, -.413, outsoleCenterZ, .223 * size, .046, outsoleDepth * size, 0x302c33)

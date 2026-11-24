@@ -17,8 +17,10 @@ import type { Finish, PixelMesh } from './pixel-mesh'
 import { shade } from './pixel-mesh'
 import { isTailoredChest, wearTailoredChest } from './tailored-chest'
 import type { TailoredChest } from './tailored-chest'
+import { isTailoredLeg, wearTailoredLeg } from './tailored-leg'
+import type { TailoredLeg } from './tailored-leg'
 
-const designs: Record<Exclude<BodyGearVariant, TailoredChest | 'gripGlove' | 'scaleCuff'>, GearDesign> = {
+const designs: Record<Exclude<BodyGearVariant, TailoredChest | TailoredLeg | 'gripGlove' | 'scaleCuff'>, GearDesign> = {
   ...chestDesigns, ...gloveDesigns, ...bootDesigns, ...bracerDesigns, ...beltDesigns, ...legDesigns, ...backDesigns,
 }
 
@@ -31,6 +33,10 @@ export function wearGearVariant(mesh: PixelMesh, category: BodyGearCategory, gea
     heavy: item.material === 'Platte' })
   if (isTailoredChest(item.id)) {
     wearTailoredChest(fit, item.id)
+    return true
+  }
+  if (isTailoredLeg(item.id)) {
+    wearTailoredLeg(fit, fit, fit, item.id)
     return true
   }
   if (item.id === 'gripGlove') {
