@@ -2,6 +2,7 @@ import { Block } from '../../block-ids'
 import { biomes } from '../../biomes'
 import type { IslandBiome } from '../../biomes'
 import { expansionProfile } from '../../expanded-biomes'
+import { foodForBiome } from '../../foods'
 import type { PrefabDesign } from './prefab-design'
 import type { PrefabPalette } from './prefab-builder'
 
@@ -63,5 +64,5 @@ export function prefabPalette(biome: IslandBiome, design: Pick<PrefabDesign, 'fa
   const light = biome === 'windklamm' ? Block.FjordBeacon : biome === 'rotbruch' ? Block.SulfurGlass :
     biome === 'nebelkrone' ? Block.Witchglass : biome === 'grauweite' ? Block.SaltLantern :
     biome === 'kronenfall' ? Block.WardLantern : [Block.CopperLantern, Block.QuartzLantern, Block.Glow][hue % 3]
-  return { stone, trim, beam, wood: boards[beam] ?? Block.Boards, growth, light }
+  return { stone, trim, beam, wood: boards[beam] ?? Block.Boards, growth, light, food: foodForBiome.get(biome)! }
 }
