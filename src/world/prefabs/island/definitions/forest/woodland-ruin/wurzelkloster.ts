@@ -1,23 +1,16 @@
-import { Block } from '../../../../../block-ids'
+import { monasteryCourt } from '../../../parts/root-monastery/court'
+import { rootMonasteryPlan } from '../../../parts/root-monastery/plan'
+import { monasteryRoom } from '../../../parts/root-monastery/rooms'
 import { definePrefab } from '../../../prefab-design'
-import { prefabProfiles } from '../../../prefab-profile'
-import { arch } from '../../../parts/arch'
 
 export default definePrefab({
   id: 'woodland-ruin-4', name: 'Wurzelkloster', family: 'woodland-ruin', site: 'forest',
-  profile: prefabProfiles.broad, trimOffset: 3,
-}, prefab => {
-  const w = prefab.width, l = prefab.length + 1
-  prefab.foundation(w, l, Block.MossCobble)
-  prefab.place(arch, [0, 0, l], { halfWidth: w, height: Math.max(2, Math.floor(prefab.height / 2)), material: Block.MossCobble })
-  for (let z = -l; z < l; z++) {
-    for (const x of [-w, w]) {
-      const h = Math.floor(prefab.roll(7, x, z) * prefab.height)
-      if (!h)
-        continue
-      prefab.box(x, 1, z, x, h, z, Block.MossCobble)
-      if (prefab.roll(8, x, z) > .41)
-        prefab.cell(x, h + 1, z, prefab.palette.growth)
-    }
+  profile: { width: 12, length: 13, height: 10, groundProbeReach: 13, maxGroundRelief: 8, requiresAccess: true }, trimOffset: 3,
+}, p => {
+  const plan = rootMonasteryPlan(p)
+  monasteryCourt(p, plan)
+  for (const room of plan.rooms) {
+    const loot = 2 + Math.floor(p.roll(198, room.at[0], room.at[2]) * 4)
+    p.place(monasteryRoom, room.at, { room, plan, loot }, room.turn)
   }
 })
