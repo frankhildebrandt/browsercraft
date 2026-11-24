@@ -1,6 +1,8 @@
 import { blocks, isCampfire, isChest } from '../blocks/catalog'
+import type { BlockUseLink } from '../blocks/block-type'
 import { itemInfo } from '../items/catalog'
 import { Block } from '../world/block-ids'
+import type { BlockTransition } from '../world/block-change'
 import { doorId, doorStates } from '../world/construction'
 import { architectureStates, toggledGate } from '../world/architecture-blocks'
 import { blockShapes } from '../world/collision-shape'
@@ -106,7 +108,11 @@ export class InteractionSystem {
     const gate = toggledGate(hit.block)
     const replacement = blocks[hit.block]?.useReplacement ?? gate
     if (!force && stationFor(hit.block) && !creative) this.feedback.useStation(hit.cell)
-    else if (itemInfo(selectedId)?.tool?.kind === 'firestarter') {
+    else if (!force && blocks[hit.block]?.inspection === 'weather') {
+      if (!interact) return
+      this.usedFurniture = true
+      this.readWeather()
+    } else if (itemInfo(selectedId)?.tool?.kind === 'firestarter') {
       if (force && isCampfire(hit.block)) {
         if (fire.extinguish(hit.cell)) this.feedback.fireChanged(hit.cell, false)
       } else if (fire.light(hit.cell)) this.feedback.fireChanged(hit.cell, true)
@@ -123,12 +129,19 @@ export class InteractionSystem {
     } else if (!force && replacement !== undefined) {
       if (!interact) return
       this.usedFurniture = true
-      this.replaceFurniture(hit, replacement, gate === undefined ? 'Der Block' : 'Das Zauntor')
+      this.replaceFurniture(hit, replacement, gate === undefined ? 'Der Block' : 'Das Zauntor', blocks[hit.block]?.useLinks)
     } else if (selectedId === Block.Air && isCampfire(hit.block)) {
       if (fire.extinguish(hit.cell)) this.feedback.fireChanged(hit.cell, false)
       else this.feedback.notice('Benutze den Feueranzünder, um das Lagerfeuer zu entzünden.')
     } else if (itemInfo(selectedId)?.tool?.kind === 'hoe') this.till(hit)
     else this.place(hit)
+  }
+
+  private readWeather() {
+    const { weather, weatherTime, time } = this.session
+    const now = weather.sample(weatherTime, time)
+    const next = weather.forecast(weatherTime, time)
+    this.feedback.notice(`${now.label} · Wind ${Math.round(now.wind * 100)} % · Nächster Wetterabschnitt ${next.label}`)
   }
 
   private toggleDoor(hit: Hit) {
@@ -149,14 +162,24 @@ export class InteractionSystem {
     this.feedback.barrierChanged?.(hit.cell, id, !state.open)
   }
 
-  private replaceFurniture(hit: Hit, next: number, label: string) {
+  private replaceFurniture(hit: Hit, next: number, label: string, links: readonly BlockUseLink[] = []) {
     const { world, player, fire } = this.session
-    if (fire.has(hit.cell)) return this.feedback.notice(`${label} brennt.`)
-    if (blockShapes(next, hit.cell, world.read)?.some(box =>
-      bodyIntersects(player.pose.position, hit.cell, box) || this.feedback.occupied?.(hit.cell, box))) {
-      return this.feedback.notice(`${label} ist blockiert.`)
+    const transitions: BlockTransition[] = [{ cell: hit.cell, from: hit.block, block: next }]
+    for (const link of links) {
+      const [x, y, z] = hit.cell, [dx, dy, dz] = link.offset
+      transitions.push({ cell: [x + dx, y + dy, z + dz], from: link.from, block: link.to })
     }
-    if (!world.set(...hit.cell, next)) return
+    for (const { cell, block } of transitions) {
+      if (fire.has(cell)) return this.feedback.notice(`${label} brennt.`)
+      if (blocks[block]?.solid && (blockShapes(block, cell, world.read) ?? [undefined]).some(box =>
+        bodyIntersects(player.pose.position, cell, box) || this.feedback.occupied?.(cell, box))) {
+        return this.feedback.notice(`${label} ist blockiert.`)
+      }
+    }
+    if (links.length ? !world.replaceBlockStates(transitions) : !world.set(...hit.cell, next)) {
+      if (links.length) this.feedback.notice(`${label} klemmt.`)
+      return
+    }
     this.stopMining()
     this.aim()
     const gate = architectureStates.get(next)

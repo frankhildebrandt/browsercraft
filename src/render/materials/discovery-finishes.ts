@@ -63,6 +63,24 @@ export const discoveryFinishes = {
     return { color: tint(shade(color, band ? -16 : flow * 21), [207, 234, 238], Math.max(0, flow - .9) * 8),
       height: band ? .77 : .45 + flow * .23, roughness: .53 }
   },
+  weatherDial: ({ u, v, color, id }) => {
+    const x = u - .5, y = v - .5, radius = Math.hypot(x, y)
+    const ticks = radius > .24 && Math.cos(Math.atan2(y, x) * 12) > .83
+    const needle = x > -.04 && x < .22 && Math.abs(y - x * .56) < .024
+    const bronze = radius > .36
+    const ink = ticks || needle || radius < .026
+    const grain = (noise(u, v, 11, id) - .5) * 20
+    return { color: shade(bronze ? [148, 102, 66] : ink ? [35, 66, 88] : tint(color, [227, 245, 230], .66), grain),
+      height: bronze ? .76 : ink ? .45 : .56, roughness: bronze ? .57 : .32,
+      emission: bronze || ink ? 0 : .19 }
+  },
+  mosaicDust: ({ u, v, color, id }) => {
+    const grit = noise(u, v, 28, id) * 54 - 26
+    const powder = noise(u, v, 6, id) > .48
+    const tesserae = Math.min(fraction(u * 6), fraction(v * 6)) < .083
+    return { color: shade(color, grit + (powder ? 12 : tesserae ? -35 : -11)),
+      height: powder ? .62 : tesserae ? .28 : .54, roughness: .95 }
+  },
   rootBraid: ({ u, v, color, id }) => {
     const bulge = noise(u, v, 6, id)
     const x = Math.cos((u + v * .52 + bulge * .08) * 36)

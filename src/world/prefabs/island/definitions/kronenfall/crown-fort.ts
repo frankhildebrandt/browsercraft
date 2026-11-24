@@ -1,6 +1,9 @@
 import { Block } from '../../../../block-ids'
 import { definePrefab } from '../../prefab-design'
 import type { IslandPrefab } from '../../island-prefab'
+import { courtWing, type CourtUse } from '../../parts/crown-fort/court-wing'
+import { crownRamparts } from '../../parts/crown-fort/ramparts'
+import { crownThroneHall } from '../../parts/crown-fort/throne-hall'
 
 /** Continue the paved gate approach down to the surrounding ground. */
 function gateRoad(p: IslandPrefab, front: number) {
@@ -13,35 +16,15 @@ function gateRoad(p: IslandPrefab, front: number) {
   const tread = Block.CrownStairs + (p.rotation + 2) % 4
   for (let step = 0; step < 12; step++) {
     const z = front + 3 + step, y = -step
-    if ([-1, 0, 1].every(x => p.ground(x, z) >= y)) return
+    if ([-1, 0, 1].every(x => p.ground(x, z) >= y)) {
+      p.access(0, z)
+      return
+    }
     for (const x of [-1, 0, 1]) {
       p.post(x, y - 1, z, Block.MossedAshlar)
       p.cell(x, y, z, tread)
     }
   }
-}
-
-function throneHall(p: IslandPrefab, rear: number, breach: boolean) {
-  p.box(-7, 0, rear, 7, 0, -1, Block.CrownPaving)
-  p.box(-1, 0, rear, 1, 0, -1, Block.BrambleRelief)
-  p.box(-7, 1, rear, 7, 5, rear, Block.CrownAshlar)
-  p.box(-5, 2, rear, 5, 3, rear, Block.PilgrimWindow + p.rotation % 2)
-  for (const x of [-7, 7]) {
-    p.box(x, 1, rear, x, breach && x > 0 ? 2 : 5, -1, Block.CrownAshlar)
-    for (const z of [rear + 1, -4]) {
-      p.box(x, 1, z, x, 7, z, Block.MossedAshlar)
-      p.cell(x, 3, z + 1, Block.BrambleRelief)
-    }
-    p.box(Math.min(x, 3 * Math.sign(x)), 1, -1, Math.max(x, 3 * Math.sign(x)), 5, -1, Block.CrownAshlar)
-  }
-  p.box(-3, 5, -1, 3, 6, -1, Block.CrownAshlar)
-  p.cell(0, 7, -1, Block.BrambleRelief)
-  p.box(-7, 6, rear, 7, 6, rear + 2, Block.MossedAshlar)
-  p.box(-2, 1, rear + 1, 2, 1, rear + 3, Block.CrownAshlar)
-  p.box(-1, 1, rear + 4, 1, 1, rear + 4, Block.CrownStairs + (p.rotation + 2) % 4)
-  p.cell(0, 2, rear + 1, Block.ThronePlinth)
-  p.cell(0, 3, rear + 1, Block.BrambleRelief)
-  for (const x of [-3, 3]) p.cell(x, 1, rear + 2, Block.WardLantern)
 }
 
 export default definePrefab({ id: 'kronenfall-feste', name: 'Feste Dornkrone', site: 'field',
@@ -50,7 +33,13 @@ export default definePrefab({ id: 'kronenfall-feste', name: 'Feste Dornkrone', s
   const { width: w, length: l } = p
   const curtain = p.appearance('Ringmauer', [5, 6, 7])
   const tower = p.appearance('Torwacht', [9, 11])
-  const breach = p.appearance('Zustand des Saals', ['Offener Dachstuhl', 'Gebrochene Seitenwand']) === 'Gebrochene Seitenwand'
+  const hall = p.appearance('Saalzustand', ['Gedeckter Thronsaal', 'Offener Dachstuhl', 'Gebrochene Seitenwand'])
+  const rooms = p.appearance('Hofräume', [3, 4, 5, 6])
+  const age = p.appearance('Baualter', ['Jüngerer Amtssitz', 'Alte Grenzfeste', 'Uralter Königssitz'])
+  const condition = p.appearance('Erhaltungszustand', ['Gepflegt', 'Bemoost', 'Verfallen'])
+  const side = p.appearance('Wappenkammer', ['Linker Flügel', 'Rechter Flügel']) === 'Linker Flügel' ? -1 : 1
+  const breach = hall === 'Gebrochene Seitenwand' || condition === 'Verfallen'
+  const tile = age === 'Jüngerer Amtssitz' ? Block.ClayRoof : age === 'Alte Grenzfeste' ? Block.CopperRoof : Block.SlateRoof
   p.foundation(w, l, Block.MossedAshlar, -1)
   p.box(-w, 0, -l, w, 0, l, Block.CrownMarl)
   p.box(-2, 0, -l, 2, 0, l + 2, Block.CrownPaving)
@@ -83,5 +72,14 @@ export default definePrefab({ id: 'kronenfall-feste', name: 'Feste Dornkrone', s
   p.cell(0, curtain + 2, l, Block.BrambleRelief)
   p.cell(-3, 1, l - 1, Block.WardLantern)
   p.cell(3, 1, l - 1, Block.WardLantern)
-  throneHall(p, -l + 2, breach)
+  crownThroneHall(p, { breach, tile: hall === 'Gedeckter Thronsaal' ? tile : undefined })
+  const bays = [[side, -l + 5], [-side, l - 5], [side, 0], [-side, 0], [-side, -l + 5], [side, l - 5]]
+  const uses: readonly CourtUse[] = ['treasury', 'stores', 'charts', 'kitchen', 'mess', 'smithy']
+  for (const [i, [bank, z]] of bays.slice(0, rooms).entries()) {
+    const x = bank * (w - 5)
+    p.box(0, 0, z, x, 0, z, Block.CrownPaving)
+    p.place(courtWing, [x, 0, z], { use: uses[i], tile, weathered: condition !== 'Gepflegt',
+      count: 2 + Math.floor(p.roll(335, bank, z) * 4) }, bank < 0 ? 3 : 1)
+  }
+  crownRamparts(p, curtain, breach)
 })

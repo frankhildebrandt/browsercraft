@@ -31,7 +31,7 @@ const rings = new TileRange(geology.end, geologicalBlocks.filter(block => block.
 const furnace = rings.end
 const chest = furnace + 2
 const doors = chest + 2
-const decorSides = new TileRange(doors + doorKinds.length * 2, decorativeBlocks)
+const decorSides = new TileRange(doors + doorKinds.filter(door => door.finish === undefined).length * 2, decorativeBlocks)
 const decorTops = new TileRange(decorSides.end, decorativeBlocks.filter(block => block.top))
 const WOOD_TILES = 6
 const treeTiles = decorTops.end + otherWoods.length * WOOD_TILES

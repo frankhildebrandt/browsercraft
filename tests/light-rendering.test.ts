@@ -92,6 +92,20 @@ test('drifting particles use the color of their light source', () => {
   expect(colors.getZ(0)).toBeCloseTo(2.2)
 })
 
+test('wind-powered lights brighten in a gust while conventional lights stay steady', () => {
+  const camera = new PerspectiveCamera(69, 16 / 9, .055, 80)
+  const effects = new FireEffects()
+  const windLamp = { ...glowLight, power: 5, reach: 11, windGain: 2 }
+  effects.update([{ cell: [0, 0, -8], kind: 'glow', light: windLamp }, { cell: [4, 0, -8], kind: 'glow', light: glowLight }])
+  effects.animate(2, 540, camera, 50, true)
+  const windLight = effects.lights.find(light => light.distance === 11)!
+  const steady = effects.lights.find(light => light.distance === glowLight.reach)!
+  expect(windLight.intensity).toBe(5)
+  effects.animate(2, 540, camera, 50, true, undefined, undefined, .75)
+  expect(windLight.intensity).toBe(12.5)
+  expect(steady.intensity).toBe(glowLight.power)
+})
+
 test('a cluster of nearby torches leaves room for the next area in the lighting budget', () => {
   const cluster: FireSource[] = [0, 1, 2, 3, 4].map(x => ({ cell: [x, 1, 1], kind: 'torch', light: torchLight }))
   const farther: FireSource = { cell: [14, 1, 1], kind: 'campfire', light: campfireLight }

@@ -8,7 +8,7 @@ const examples = {
   scheune: ['temperate', 5, 'scheune'],
   zelte: ['steppe', 29, 'zeltlager'],
   denkmal: ['mediterran', 5, 'platzdenkmal'],
-  gipfel: ['alpen', 69, 'gipfelwarte'],
+  gipfel: ['alpen', 34, 'gipfelwarte'],
   karawanserei: ['mediterran', 13, 'karawanserei'],
 } as const
 
@@ -16,7 +16,9 @@ export default defineScene(parameters => {
   const kind = parameters.choice('ort', 'hof', ['hof', 'scheune', 'zelte', 'denkmal', 'gipfel', 'karawanserei'] as const)
   const [biome, index, id] = examples[kind]
   const inn = kind === 'karawanserei'
-  const island = { seed: `Lichtung ${index}~${inn ? 'reich' : 'normal'}`, width: 768, shape: 'wild', biome } as const
+  const summit = kind === 'gipfel'
+  const island = { seed: summit ? `${biome}:Himmelskuppel ${index}~reich` : `Lichtung ${index}~${inn ? 'reich' : 'normal'}`,
+    width: 768, shape: summit ? 'oval' : 'wild', biome } as const
   const terrain = new Terrain(island.seed, undefined, island.width, island.shape, island.biome)
   const feature = terrain.prefabs.find(p => p.design.id === `landmark-${id}`)
   if (!feature) throw new Error('Der Fundort fehlt auf dieser Insel.')

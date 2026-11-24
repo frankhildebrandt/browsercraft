@@ -2,8 +2,10 @@ import { Block } from '../../../../block-ids'
 import type { PrefabBuilder } from '../../prefab-builder'
 import type { BuildingPlan } from './plan'
 
+type StoreyPlan = Pick<BuildingPlan, 'w' | 'l' | 'floors' | 'storey' | 'floor' | 'stair' | 'boards' | 'roof'>
+
 /** Connect each landing with real half-step stairs and leave headroom above the flight. */
-export function storeys(p: PrefabBuilder, { w, l, floors, storey, floor, stair, boards, roof }: BuildingPlan) {
+export function storeys(p: PrefabBuilder, { w, l, floors, storey, floor, stair, boards, roof }: StoreyPlan) {
   const last = floors * storey
   for (let y = storey; y <= last; y += storey) {
     const roofAccess = y === last && roof === 'Dachgarten'

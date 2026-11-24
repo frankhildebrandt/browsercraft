@@ -1,4 +1,4 @@
-import { craftStatus, recipes, stationLabel } from '../game/crafting'
+import { craftStatus, recipeActivity, recipes, stationActivity, stationLabel } from '../game/crafting'
 import type { Recipe } from '../game/crafting'
 import type { Session } from '../game/session'
 import { itemInfo } from '../items/catalog'
@@ -17,12 +17,12 @@ export class RecipeBook {
   render(session: Session) {
     const view = el('div', 'recipes')
     const station = session.activeStation
-    const smelting = station === 'furnace'
-    view.append(el('h3', '', smelting ? 'Schmelzen' : 'Herstellung'))
+    const activity = stationActivity[station ?? 'bench']
+    view.append(el('h3', '', activity.title))
     const list = el('div', 'recipe-list icon-grid')
     const tiles: Array<{ name: string; node: HTMLElement }> = []
     for (const [index, recipe] of recipes.entries()) {
-      if (station && smelting !== (recipe.station === 'furnace')) continue
+      if (station && (recipe.station ?? 'bench') !== station) continue
       const status = craftStatus(session.inventory, recipe, station)
       const name = itemInfo(recipe.result.id)!.name
       const tile = el('div', 'recipe-tile')
@@ -30,7 +30,7 @@ export class RecipeBook {
         if (!status.reason) this.craft(index, 1)
       }, 'menu-icon craft-icon')
       make.dataset.focus = `craft-${index}`
-      make.setAttribute('aria-label', `${name} ${smelting ? 'schmelzen' : 'herstellen'}`)
+      make.setAttribute('aria-label', `${name} ${recipeActivity(recipe).action}`)
       make.setAttribute('aria-disabled', String(Boolean(status.reason)))
       make.append(iconNode(recipe.result.id, this.icon))
       tile.append(make)

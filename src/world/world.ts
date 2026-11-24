@@ -6,7 +6,7 @@ import { HEIGHT, MIN_Y, SIZE, UNKNOWN, cellCoordinates, cellIndex, chunkOf, colu
 import type { BlockReader, Vec3 } from './grid'
 import { Terrain } from './terrain'
 import { BlockGravity, canFall, floatsOn } from './block-gravity'
-import type { BlockChange, BlockWrite } from './block-change'
+import type { BlockChange, BlockTransition, BlockWrite } from './block-change'
 import { WATERLINE, oceanBlock } from './ocean'
 import { WaterFlow } from './water-flow'
 import { LavaFlow } from './lava-flow'
@@ -364,6 +364,21 @@ export class World {
     const water = this.authoritative && volume && canFall(block) && !this.riverFeeds(x, y, z)
       ? this.water.makeRoom(cell, volume) : []
     return water !== null && this.commitBlockChanges([{ kind: 'edit', cell, block }], { water })
+  }
+
+  /** Replace a linked set only when every loaded, dry voxel still matches its expected state. */
+  replaceBlockStates(transitions: readonly BlockTransition[]): boolean {
+    const cells = new Set<number>()
+    for (const { cell, from, block } of transitions) {
+      if (!this.editableCell(cell, block) || this.voxelAt(...cell) !== from ||
+        isWater(from) || isWater(block) || isLava(from) || isLava(block)) return false
+      const [x, y, z] = cell
+      const index = cellIndex(x, y, z)
+      const original = this.changes.get(columnKey(chunkOf(x), chunkOf(z)))?.get(index)?.original
+      if (cells.has(index) || revealRiver(block, original) !== block) return false
+      cells.add(index)
+    }
+    return this.commitBlockChanges(transitions.map(({ cell, block }) => ({ kind: 'edit', cell, block })))
   }
 
   moveLava(from: Vec3, to: Vec3, remaining: number, received: number) {

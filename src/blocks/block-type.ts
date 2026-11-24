@@ -5,14 +5,16 @@ import { validateBlockGeometry, type BlockGeometry, type MountModel, type Render
 import type { ArchitectureForm } from './families/architecture-form'
 import type { Box } from './geometry'
 import type { LightEmission } from './light'
+import type { Vec3 } from '../world/grid'
 import { blockAudioProfiles, type BlockAudio } from './block-audio'
 
-export type CraftStation = 'bench' | 'furnace'
+export type CraftStation = 'bench' | 'furnace' | 'mill' | 'market'
+export interface BlockUseLink { readonly offset: Vec3; readonly from: number; readonly to: number }
 
 type BlockProperties = Partial<Pick<BlockType,
   'drop' | 'dropCount' | 'build' | 'creative' | 'solid' | 'target' | 'occludes' | 'tier' |
   'preferredTool' | 'burnTicks' | 'light' | 'litLight' | 'tree' | 'dock' | 'falls' | 'floats' | 'skyTransmission' | 'transmitsLocalLight' |
-  'creativeRemoval' | 'use' | 'useReplacement' | 'textures' | 'grass' | 'tilled' | 'aquatic' | 'plantingSurface' |
+  'creativeRemoval' | 'use' | 'useReplacement' | 'useLinks' | 'inspection' | 'textures' | 'grass' | 'tilled' | 'aquatic' | 'plantingSurface' |
   'rootsOnPlanter' | 'audio'>>
 export type BlockOptions = BlockProperties & BlockGeometry
 
@@ -43,6 +45,8 @@ export class BlockType {
   readonly creativeRemoval: boolean
   readonly use?: CraftStation | 'chest'
   readonly useReplacement?: number
+  readonly useLinks?: readonly BlockUseLink[]
+  readonly inspection?: 'weather'
   readonly textures?: FaceTextures
   readonly box?: Box
   readonly parts?: readonly Box[]
@@ -81,6 +85,8 @@ export class BlockType {
     this.creativeRemoval = options.creativeRemoval ?? Number.isFinite(hardness)
     this.use = options.use
     this.useReplacement = options.useReplacement
+    this.useLinks = options.useLinks
+    this.inspection = options.inspection
     this.textures = options.textures
     this.box = options.box
     this.parts = options.parts
@@ -95,6 +101,8 @@ export class BlockType {
   }
 
   get stateCount(): number { return 1 }
+
+  placementState(_facing: number): number { return this.id }
 
   private defaultAudioMaterial() {
     if (this.render === 'water') return 'water'
@@ -130,6 +138,6 @@ export class BlockType {
   }
 
   get station(): CraftStation | undefined {
-    return this.use === 'bench' || this.use === 'furnace' ? this.use : undefined
+    return this.use === 'chest' ? undefined : this.use
   }
 }

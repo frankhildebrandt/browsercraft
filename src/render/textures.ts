@@ -1,6 +1,6 @@
 import { Block, Item } from '../world/block-ids'
 import { blocks } from '../blocks/catalog'
-import { ATLAS_SIZE, ATLAS_TILES, TILE_GUTTER, TILE_RESOLUTION, TILE_STRIDE, Tile, TreeTile, doorTile, faceTile, forageTile } from '../world/tiles'
+import { ATLAS_SIZE, ATLAS_TILES, TILE_GUTTER, TILE_RESOLUTION, TILE_STRIDE, Tile, TreeTile, faceTile, forageTile } from '../world/tiles'
 import { doorStates } from '../world/construction'
 import { architectureStates } from '../world/architecture-blocks'
 import { foodByItem } from '../world/foods'
@@ -159,7 +159,7 @@ export function makeIcons(atlas: HTMLCanvasElement) {
       context.fillStyle = '#422f27'
       context.fillRect(12, 3, 25, 43)
       for (const upper of [true, false]) {
-        const tile = doorTile(door.kind.index, upper)
+        const tile = faceTile(door.kind.stateId(0, false, upper), 0)
         const x = tile % ATLAS_TILES * TILE_STRIDE + TILE_GUTTER
         const y = Math.floor(tile / ATLAS_TILES) * TILE_STRIDE + TILE_GUTTER
         context.drawImage(atlas, x, y, TILE_RESOLUTION, TILE_RESOLUTION, 12, upper ? 3 : 24, 22, 21)

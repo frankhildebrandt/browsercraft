@@ -36,6 +36,23 @@ npm run scene -- insel-fundorte --set ort=galerie
 npm run scene -- expeditionsfund --set biom=nordwerk
 npm run scene -- expeditionsfund --set biom=wurzelwildnis
 npm run scene -- expeditionsfund --set biom=sporendelta
+npm run scene -- hangkloster
+npm run scene -- lotsenhaus --set signal=an
+npm run scene -- stadtbibliothek --set archiv=offen
+npm run scene -- sonnenlinsengalerie --set schloss=offen
+npm run scene -- windring --set wetter=gewitter
+npm run scene -- perlenhof --set muschel=offen
+npm run scene -- wegbauernhof --set seed=3
+npm run scene -- glaswerk --set ablass=offen
+npm run scene -- bogenmarkt
+npm run scene -- terrassenherberge --set quellstein=an
+npm run scene -- reifgratwarte --set wetter=blizzard
+npm run scene -- lichterhain --set spur=an
+npm run scene -- mosaikvilla --set mosaik=frei
+npm run scene -- salzsiederhof --set zulauf=rechts
+npm run scene -- rotkante --set steg=offen
+npm run scene -- leinwandstation --set segel=gespannt
+npm run scene -- gipfelwarte --set kuppel=offen
 npm run scene -- lod-kante --set lod=low
 npm run scene -- lod-meer
 npm run scene -- inselstart
@@ -109,7 +126,39 @@ Der Generator wählt aus 398 Entwürfen für Bauwerke und natürliche Fundorte. 
 
 In den Flutgärten kannst du zu Perlenhöfen tauchen. Auf Windnadeln und im Nordwerk führen Ausflüge zu Wetterwarten und Speichern. Im Dämmerhain wachsen Glutsporlinge zwischen alten Pfaden, in der Wurzelwildnis führen Holzstufen zu erhöhten Plattformen. Die 13 neuen Biome bringen regionale Nahrung, Materialien und Bauweisen mit. Sonnenlinsen, Perlennester und Kobaltfahnen lassen sich von Hand bergen. Aus den Funden entstehen an der Werkbank neue Linsen, Flutmosaik und Sturmkupferblech. [Expeditionsszene](scenes/expeditionsfund.ts)
 
+Der **versunkene Perlenhof** in den Flutgärten hat zwei Tauchgänge als Zugänge und je nach Seed zwei bis vier Riffkammern. Eine Leuchtmuschel öffnet sich beim Benutzen und gibt ihre Perle beim Sammeln frei. Hinter dem Steintor im Bergungslager steht eine gefüllte Kiste. Das Beispiel nutzt **Oval**, **1.024 × 1.024 Blöcke** und `flutgarten:Expedition 0~reich`. [Perlenhof-Prüfszene](scenes/perlenhof.ts)
+
+In der **Hafermark** führt ein Wanderweg zum Wegbauernhof. In der Kornmühle kannst du Windkorn am Mahlstein zu Mehl verarbeiten. Mit Kohle bäckst du im Backhaus daraus einen Laib zum Aufstellen. Die Kornkammer und der Mühlenboden haben gefüllte Kisten. Die Seeds `hafermark:Expedition 0~reich` und `hafermark:Expedition 3~reich` zeigen unterschiedliche Hofgrößen auf einem **1.024 × 1.024** großen **Oval**. [Wegbauernhof-Prüfszene](scenes/wegbauernhof.ts)
+
+Im **Glaswerk der Basaltwüste** findest du je nach Seed drei bis fünf Werkstätten. In der Schmelzhalle öffnet der Glutablass den Kanal zum Auffangbecken. Von den Seitengängen siehst du die Lava durch klares oder kupferfarbenes Basaltsichtglas. Rohstofflager und Kühlkammer enthalten Material zum Bauen. Das Beispiel nutzt **Oval**, **1.024 × 1.024 Blöcke** und `basaltwueste:Glaswerk 0~reich`. [Glaswerk-Prüfszene](scenes/glaswerk.ts)
+
+Der **Bogenmarkt der Kupfergärten** hat vier bis acht Ladenkammern und zwei Höfe. Die Mosaikgasse führt unter einer kupfergedeckten Kuppel hindurch. An der Handelswaage tauschst du Kupfer gegen Stoff, Sichtglas oder Laternen. Die Stoff- und Glashändler haben gefüllte Truhen. Das Beispiel nutzt **Oval**, **1.024 × 1.024 Blöcke** und `kupferarkaden:Expedition 0~reich`. [Bogenmarkt-Prüfszene](scenes/bogenmarkt.ts)
+
+In der **Terrassenherberge** führen Treppen durch zwei bis vier gestaffelte Höfe. Teehalle und verglaster Pflanzengarten enthalten gefüllte Truhen. Am oberen Becken lässt sich der Quellstein ein- und ausschalten. Er lässt dort Dampf aufsteigen. Das Beispiel nutzt **Oval**, **1.024 × 1.024 Blöcke** und `nebelterrassen:Expedition 0~reich`. [Terrassenherberge-Prüfszene](scenes/terrassenherberge.ts)
+
+Die **Reifgrat-Signalwacht** hat bis zu vier Messgeschosse und mehrere Schutzhütten. Oben in der verglasten Galerie zeigt das Wetterglas beim Benutzen das aktuelle Wetter, die Windstärke und den nächsten Wetterabschnitt. Vorratsraum und Messgalerie enthalten gefüllte Truhen. Das Beispiel nutzt **Oval**, **1.024 × 1.024 Blöcke** und `reifgrat:Expedition 5~reich`. [Reifgrat-Prüfszene](scenes/reifgratwarte.ts)
+
+Im **Lichterhain des Dämmerhains** führt der Sporenweiser zur Saatkammer. Benutze ihn, um den leuchtenden Spuren an den Wurzelwegen zu folgen. Je nach Seed findest du zwei bis vier überdachte Lichtungen. Saatkammer und Pilzlaube haben gefüllte Truhen. Das Beispiel nutzt **Oval**, **1.024 × 1.024 Blöcke** und `daemmerhain:Expedition 0~reich`. [Lichterhain-Prüfszene](scenes/lichterhain.ts)
+
+Die **Villa mit Mosaikhof** kann in verschiedenen Biomen stehen. In ihrem Säulenhof zeigt ein Bodenbild je nach Seed einen Reiher, einen Fisch oder ein Sonnenrad. Benutze einzelne Staubplatten, um die Farbe darunter freizulegen. Speisesaal und Archiv enthalten Fundtruhen. Die Beispiele `temperate:Mosaikhof 11~reich` und `mediterran:Mosaikhof 2~reich` nutzen **Oval** und **1.024 × 1.024 Blöcke**. [Mosaikvilla-Prüfszene](scenes/mosaikvilla.ts)
+
+Der **Salzsiederhof** hat vier bis sechs abgesenkte Becken und zwei unabhängige Zuläufe. Öffne einen Soleverteiler, um nur die zugehörige Rinne zu füllen. Vorrats- und Filterhütte haben gefüllte Truhen. Das Beispiel nutzt **Oval**, **1.024 × 1.024 Blöcke** und `salzpfanne:Salzsieder 0~reich`. [Salzsiederhof-Prüfszene](scenes/salzsiederhof.ts)
+
+Das **Terrassenlager der Rotkante** hat zwei bis vier Felskammern mit farbigen Fenstern und zwei Fundtruhen. Bediene die Winde, um den Klappsteg über die Schlucht auszulegen. Eine Leiter führt vom Schluchtboden zurück zum Lager. Die Beispiele nutzen **Oval**, **1.024 × 1.024 Blöcke** und `tafelkrone:Rotkante 0~reich` oder `tafelkrone:Rotkante 5~reich`. [Rotkante-Prüfszene](scenes/rotkante.ts)
+
+In der **Weißen Leinwandstation** führt eine breite Treppe zu zwei bis vier Werkstätten unterhalb des Eingangs. Die Sonnensegelwinde zieht das Segel und den Vorhang zum Stoffarchiv ein. Dadurch fällt Licht auf den Zugang und die Fundtruhe wird erreichbar. Gefaltete und gespannte Leinwand lassen sich mit der Winde umschalten. Die Beispiele nutzen **Oval**, **1.024 × 1.024 Blöcke** und `gipsduenen:Segelhof 10~reich` oder `gipsduenen:Segelhof 13~reich`. [Leinwandstation-Prüfszene](scenes/leinwandstation.ts)
+
+Die **Gipfelwarte** kann in mehreren Biomen erscheinen. Ihre Beobachtungskuppel steht über einem Hof mit zwei bis vier Fachräumen. Bediene die Kuppelkurbel, um den Himmel über dem Teleskop freizugeben. In der Kartenstube und beim Instrument stehen gefüllte Fundtruhen. Die Beispiele nutzen **Oval**, **768 × 768 Blöcke** und `alpen:Himmelskuppel 34~reich` oder `marmorkarst:Himmelskuppel 5~reich`. [Gipfelwarte-Prüfszene](scenes/gipfelwarte.ts)
+
+In den **Sonnengeoden** stehen zwei bis vier Kristallkammern mit farbigen Fenstern entlang der Sonnenlinsengalerie. Aktivierst du das Sonnenlichtschloss über dem hinteren Durchgang, öffnet sich die Schatzkammer. Darin liegen Sonnenprismen, Leuchtkristalle und ein weiteres Schloss. Das Beispiel nutzt **Oval**, **1.024 × 1.024 Blöcke** und `sonnengeoden:Expedition 0~reich`. [Sonnenlinsengalerie-Prüfszene](scenes/sonnenlinsengalerie.ts)
+
 Im **Sporendelta** steht das Sporenpfahlwerk auf erhöhten Stegen. Je nach Seed verzweigt sich der Hauptsteg oder führt in Schleifen um zwei bis vier überdachte Flügel. Im Pilzarchiv steht eine Kiste mit Taukappen und einer Sporenlaterne. Die Laterne streut violette Lichtpartikel und lässt sich an der Werkbank herstellen. [Expeditionsszene](scenes/expeditionsfund.ts)
+
+Auf den **Donnerweiden** variiert der Windring zwischen Ellipse, Doppelring und offener Sichel. Unter den Steinen liegen zwei bis vier Wetterkammern. Die Windsammler über und unter der Erde leuchten bei stärkerem Wind heller. Hinter dem Steintor findest du Sturmnieten und einen Windsammler zum eigenen Bauen. Das Beispiel nutzt **Oval**, **1.024 × 1.024 Blöcke** und `donnerweiden:Expedition 1~reich`. [Windring-Prüfszene](scenes/windring.ts)
+
+In den **Alpen** führt der beschilderte Pfad zum Hangkloster mit farbigen Fenstern. Unter der Pilgerhalle liegen je nach Seed zwei bis vier Felskammern. Die Treppe liegt links oder rechts in der Halle. Hinter einem Steintor steht eine Kiste mit Silber und Leuchtkristallen. Das Beispiel nutzt **Oval**, **1.024 × 1.024 Blöcke** und `alpen:Felskapelle 18~reich`. [Hangkloster-Prüfszene](scenes/hangkloster.ts)
+
+Am Ufer kann ein **Lotsenhaus mit Küstenfeuer** stehen. Der Seed bestimmt die Seite des Turms, zwei bis vier Turmgeschosse und zwei bis drei Wachträume. Im Lager findest du eine Kiste mit Kupfer und einer Küstenlinse. Auf der Turmgalerie kannst du das Küstenfeuer ein- und ausschalten. Das Beispiel nutzt **Oval**, **1.024 × 1.024 Blöcke** und `suedsee:Küstenfeuer 16~reich`. [Lotsenhaus-Prüfszene](scenes/lotsenhaus.ts)
 
 **Windklamm** ist ein Fjordbiom mit offenem Meerzugang, Felswänden, Lärchenwäldern und goldgrünen Hochweiden. Schnee bleibt meist den höchsten Flanken vorbehalten. In den Landebuchten kann eine Teerholzwerft stehen, hoch über dem Wasser eine Windwehr oder eine Signalwarte. Die Werft öffnet sich zum Wasser und hat je nach Seed eine oder zwei überdachte Hellingen mit hölzernen Rümpfen. Hinter der Halle liegen Werkraum, Taulager mit Vorratskiste und manchmal eine beheizbare Kammer. Mit etwas Glück findest du beim Tauchen den versunkenen Kettenkai. Fjordquader, Teerholzbohlen, Flechtbandsteine und Windlaternen sind an der Werkbank herstellbar. Für die gezeigte Insel wähle in der Inselverwaltung 1.024 × 1.024 Blöcke, die Form **Oval** und den Seed `windklamm:Kaltwasser~reich`. [Windklamm-Prüfszene](scenes/windklamm.ts)
 
@@ -117,9 +166,9 @@ Im **Sporendelta** steht das Sporenpfahlwerk auf erhöhten Stegen. Je nach Seed 
 
 **Nebelkrone** ist ein dunkles Inselmoor aus Grautorf, Grabschiefer und Bleichkies. Je nach Seed und Fundortdichte findest du die Schwebende Abtei, die Arkaden der Stille, eine Versunkene Gruft oder die Irrlichtwarte. Eine breite Treppe führt zum Langhaus der Abtei mit Chor, farbigen Fensterrosen und zwei bis fünf Seitenräumen. Die Lage der Reliquienkammer, Turmform und der Erhaltungszustand ändern sich mit dem Seed. Im Archiv und in der Reliquienkammer stehen befüllte Kisten. Grabschiefer, Bleichkies, Quarz und Leuchtkristalle liefern die Zutaten für das Kryptenmauerwerk, den Knochenfries, Irrlichtglas, Gratpfeiler, Runenpflaster und Kryptentreppen. Nebelbeeren wachsen im Moor. Für alle vier Fundorte wähle **Oval**, **512 × 512 Blöcke** und `nebelkrone:Glockenmoor 1~reich`. [Nebelkrone-Prüfszene](scenes/nebelkrone.ts)
 
-**Grauweite** ist eine graue Kalksteppe mit rauer Muschelküste. An echten Süßwasserseen wechselt der Steppenstaub zu grünem Quellrasen mit Akazien und Dornbirnen. Fossile Kalkrippen bilden die Rippenrast. Je nach Seed und Fundortdichte stehen außerdem ein Quellgarten, eine Kalkgratwarte, eine Salzhütte auf Pfählen oder ein versunkener Wellenhof auf der Insel. Aus den regionalen Materialien entstehen unter anderem Windkalkquader, Quellmosaik, Windtuch und Salzlaternen. Die Wetterautomatik mischt trockenen Dunst und Sandböen mit Küstenwind. Alle fünf Fundorte findest du mit **Oval**, **512 × 512 Blöcken** und `grauweite:Windbecken 0~reich`. [Grauweite-Prüfszene](scenes/grauweite.ts)
+**Grauweite** ist eine graue Kalksteppe mit rauer Muschelküste. An echten Süßwasserseen wechselt der Steppenstaub zu grünem Quellrasen mit Akazien und Dornbirnen. Im Quellgarten führen Terrassen zu zwei bis vier Pavillons. Öffnest du den Quellschieber, fließt das aufgestaute Wasser in ein tieferes Mosaikbecken. Im überdachten Samenlager stehen Dornbirnen, Quellboden und ein weiterer Schieber in einer Fundkiste. Weitere Fundorte sind die Rippenrast, die Kalkgratwarte, eine Salzhütte auf Pfählen und der versunkene Wellenhof. Aus den regionalen Materialien entstehen unter anderem Windkalkquader, Quellmosaik, Windtuch und Salzlaternen. Die Wetterautomatik mischt trockenen Dunst und Sandböen mit Küstenwind. Alle fünf Fundorte findest du mit **Oval**, **512 × 512 Blöcken** und `grauweite:Windbecken 0~reich`. [Grauweite-Prüfszene](scenes/grauweite.ts)
 
-**Kronenfall** verbindet niedrige Ahornrücken, karge Brachen und nasse Senken mit den Ruinen eines alten Königreichs. Zur Feste Dornkrone gehören ein begehbares Tor, ein Hof und ein offener Thronsaal. Daneben können die Kapelle der stillen Ernte, der Brachenhof mit erntbarer Graugerste, die Zisterne am alten Markt, das Uferzollhaus Grauwehr und ein verwilderter Wegschrein entstehen. Kronenquader, Hofpflaster, Dornwappen, Wachtlaternen, Pilgerfenster und Kronenstufen lassen sich an der Werkbank herstellen. Für alle sechs Fundorte wähle **Oval**, **768 × 768 Blöcke** und `kronenfall:Dornmark 0~reich`. [Kronenfall-Prüfszene](scenes/kronenfall.ts)
+**Kronenfall** verbindet niedrige Ahornrücken, karge Brachen und nasse Senken mit den Ruinen eines alten Königreichs. In der Feste Dornkrone führen Treppen aus dem Hof auf beide Wehrgänge. Der Seed bestimmt Dach und Zustand des Thronsaals sowie drei bis sechs Hofräume. Im Vorratslager und hinter dem leuchtenden Siegel der Wappenkammer stehen Fundkisten. Daneben können die Kapelle der stillen Ernte, der Brachenhof mit erntbarer Graugerste, die Zisterne am alten Markt, das Uferzollhaus Grauwehr und ein verwilderter Wegschrein entstehen. Kronenquader, Hofpflaster, Dornwappen, Wachtlaternen, Pilgerfenster und Kronenstufen lassen sich an der Werkbank herstellen. Für alle sechs Fundorte wähle **Oval**, **768 × 768 Blöcke** und `kronenfall:Dornmark 0~reich`. [Kronenfall-Prüfszene](scenes/kronenfall.ts)
 
 Auf großen Urban-Inseln wächst das Straßennetz des Hauptorts. Je nach Seed finden bis zu vier weitere Orte Platz. Wo das Gelände eine trockene Verbindung zulässt, führen asphaltierte Landstraßen von einem Ortsnetz ins nächste. Auf Gebirgsinseln kann der Steg an einer flachen Küste, sanften Hügeln, einer Talbucht oder einer Felsbucht liegen. Die F3-Anzeige nennt den Küstentyp beziehungsweise die Anzahl der Orte und Landstraßen.
 
@@ -166,6 +215,8 @@ Höhenziele erscheinen, sobald die Geländeprüfung oder ein Besuch einen ausrei
 Schritte und Landungen richten sich nach dem Block unter dem Fuß. Trockenes und nasses Gras, Erde, Kies, Sand und Fels haben unterschiedliche Geräusche. Nasse Dielen und Metall behalten ihren eigenen Klang. Überdachte Stellen verwenden keinen Wetterschnee, am Wasserrand kann Sand auch ohne Regen feucht sein. Dünner Schnee lässt den Untergrund noch hörbar, eine dicke Schicht dämpft ihn. Eis, Schneematsch und tatsächlich flaches Wasser haben eigene Aufnahmen. Regen und Wind werden unter einem Dach oder unter Wasser gedämpft. An Küsten und auf Überfahrten ist Brandung hörbar. In tiefen Höhlen und an brennenden Lagerfeuern wechseln die Umgebungsgeräusche. Lautstärke und Stummschaltung findest du im Pausenmenü. [Audioquellen](public/licenses/AUDIO-CREDITS.txt)
 
 Der Name eines größeren Fundorts erscheint beim Betreten im HUD. Mit **F3** siehst du zusätzlich die Fundortdichte, die Anzahl der Orte und die Konfiguration des aktuellen Bauwerks. Seed und Bauplatz beeinflussen Fassaden, Dachformen, Baustoffe, Innenräume und einzelne Bauteile. [Stadtviertel](scenes/stadtviertel.ts) · [Ländliche Fundorte](scenes/laendliche-fundorte.ts)
+
+In der **Stadtbibliothek** führen Treppen zu Galerien über dem offenen Lesesaal. Breite, Holz, Fensterfarben und Pflegezustand ändern sich mit dem Seed. Ein Regal lässt sich drehen. Dahinter liegen bis zu drei Archivkammern und eine gefüllte Kiste. Das Beispiel nutzt **Quadrat**, **512 × 512 Blöcke** und `urban:Quartier 0~normal`. [Stadtbibliothek-Prüfszene](scenes/stadtbibliothek.ts)
 
 Die **Karawanserei am Handelsweg** kann als ländlicher Fundort in mehreren Biomen entstehen. Hinter dem Tor liegt ein Brunnen-, Waren- oder Feuerhof mit zwei Raumflügeln. Der Seed wählt vier bis acht Kammern und verlegt Gaststube und Vorratslager. Reisende finden Gebrauchsgüter in der Gaststube und Handelsware hinter dem Lagertor.
 

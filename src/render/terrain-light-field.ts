@@ -9,6 +9,8 @@ const SIDE = LIGHT_FIELD_SIDE
 const PLANE = SIDE * SIDE
 const CELLS = SIDE * PLANE
 const BLOCKED = 255
+export const TERRAIN_WIND_GAIN = Math.max(1, ...lightEmissions.map(light => light.windGain ?? 0))
+const windChannels = lightEmissions.map(({ windGain = 0 }) => Math.round(windGain / TERRAIN_WIND_GAIN * 255))
 const palettes = lightEmissions.map(({ color, reach }) => {
   const linear = new Color(color)
   return Array.from({ length: reach + 1 }, (_, level) => {
@@ -21,7 +23,7 @@ const indexOf = (x: number, y: number, z: number) => x + y * SIDE + z * PLANE
 export const withinLightField = (x: number, y: number, z: number) =>
   x >= 0 && y >= 0 && z >= 0 && x < SIDE && y < SIDE && z < SIDE
 
-/** Spread local light through open world cells, then store linear RGB for trilinear sampling. */
+/** Spread local light through open cells, storing linear RGB and wind gain in the texture. */
 export class TerrainLightField {
   readonly pixels = new Uint8Array(CELLS * 4)
   private readonly levels = new Uint8Array(CELLS)
@@ -67,6 +69,7 @@ export class TerrainLightField {
         if (this.levels[index] !== level) continue
         const tone = this.colors[index]
         this.pixels.set(palettes[tone][level], index * 4)
+        this.pixels[index * 4 + 3] = windChannels[tone]
         if (level === 1) continue
         const x = index % SIDE, y = Math.floor(index / SIDE) % SIDE, z = Math.floor(index / PLANE)
         const next = level - 1

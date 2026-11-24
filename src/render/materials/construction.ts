@@ -42,6 +42,7 @@ export function constructionSurfaces(): Record<number, Surface> {
     [Tile.ChestSide]: paint((u, v) => chest(u, v, false)),
     [Tile.ChestTop]: paint((u, v) => chest(u, v, true)),
     ...Object.fromEntries(doorKinds.flatMap(kind => {
+      if (kind.finish !== undefined) return []
       const base = hexColor(kind.color)
       return [false, true].map(upper => [doorTile(kind.index, upper), paint((u, v) => door(base, u, v, upper))])
     })),

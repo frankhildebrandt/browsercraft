@@ -3,6 +3,7 @@ import { woodIngredient, woodVariant } from '../../world/wood-species'
 import type { Wood } from '../../world/wood-species'
 import { isBoxParts, type BlockGeometry, type BoxParts } from '../block-geometry'
 import { BlockType } from '../block-type'
+import type { BlockUseLink, CraftStation } from '../block-type'
 import type { LightEmission } from '../light'
 import { blockAudioProfiles, type BlockAudio } from '../block-audio'
 
@@ -16,9 +17,9 @@ export type DecorationPattern = 'brick' | 'ashlar' | 'tiles' | 'relief' | 'glaze
   'metal' | 'pillar' | 'polished' | 'terrazzo' | 'roof' | 'parquet' | 'boards' | 'panel' | 'weave' |
   'rug' | 'seat' | 'planter' | 'soil' | 'mossStone' | 'lattice' | 'lantern' |
   'coral' | 'polyps' | 'shell' | 'rope' | 'fungus' | 'compass' | 'signal' |
-  'fronds' | 'lanternweed' | 'starwort' | 'moonbell' | 'veil' | 'glowMoss' | 'books' | 'canvas' | 'hay' |
+  'fronds' | 'lanternweed' | 'starwort' | 'moonbell' | 'veil' | 'glowMoss' | 'books' | 'canvas' | 'hay' | 'millFurrows' | 'breadCrust' |
   'sunCourse' | 'tideInlay' | 'stormRivets' | 'rimeveins' | 'rootBraid' | 'lens' | 'fjordKnot' | 'riftChisel' | 'sulfurVeins' | 'fossilFrond' |
-  'boneCarving' | 'witchlight' | 'runicInlay' | 'limestoneRib' | 'springMosaic' | 'wovenSteppe' | 'saltCrystal' | 'brokenCrown' | 'courtSetts' | 'brambleBadge' | 'wardLight'
+  'boneCarving' | 'witchlight' | 'runicInlay' | 'limestoneRib' | 'springMosaic' | 'wovenSteppe' | 'saltCrystal' | 'brokenCrown' | 'courtSetts' | 'brambleBadge' | 'wardLight' | 'weatherDial' | 'mosaicDust'
 
 interface DecorationOptions {
   category: DecorationCategory
@@ -26,10 +27,15 @@ interface DecorationOptions {
   top?: DecorationPattern
   shape?: BoxParts
   solid?: boolean
+  occludes?: boolean
   fuel?: boolean
   aquatic?: boolean
   build?: boolean
+  station?: CraftStation
+  recipeStation?: CraftStation
   useReplacement?: number
+  useLinks?: readonly BlockUseLink[]
+  inspection?: BlockType['inspection']
   plantingSurface?: number
   rootsOnPlanter?: boolean
   light?: LightEmission
@@ -53,6 +59,7 @@ export class DecorativeBlock extends BlockType {
   readonly fuel?: boolean
   readonly output: number
   readonly ingredients?: DecorationOptions['ingredients']
+  readonly recipeStation: CraftStation
   readonly #options: DecorationOptions
 
   constructor(id: number, name: string, color: string, options: DecorationOptions) {
@@ -61,10 +68,11 @@ export class DecorativeBlock extends BlockType {
       ? { render: 'opaque' }
       : { render: 'furniture', box: isBoxParts(shape) ? enclosingBox(shape) : undefined, parts: shape }
     super(id, name, color, options.harvestByHand ? .24 : fuel ? .46 : 1, {
-      ...geometry, solid: options.solid, drop: options.drop, occludes: !shape && pattern !== 'lattice',
+      ...geometry, solid: options.solid, drop: options.drop, occludes: options.occludes ?? (!shape && pattern !== 'lattice'),
       tier: fuel || options.harvestByHand ? 0 : 1, preferredTool: fuel ? 'axe' : undefined,
       burnTicks: fuel ? 20 : undefined, light: options.light, aquatic: options.aquatic,
-      build: options.build, useReplacement: options.useReplacement,
+      build: options.build, use: options.station, useReplacement: options.useReplacement, useLinks: options.useLinks,
+      inspection: options.inspection,
       plantingSurface: options.plantingSurface, rootsOnPlanter: options.rootsOnPlanter,
       audio: options.audio ?? decorationAudio(category, pattern),
     })
@@ -74,6 +82,7 @@ export class DecorativeBlock extends BlockType {
     this.fuel = fuel
     this.output = output
     this.ingredients = ingredients
+    this.recipeStation = options.recipeStation ?? 'bench'
     this.#options = { ...options }
   }
 

@@ -1,11 +1,20 @@
 import { blocks } from '../blocks/catalog'
 import type { CraftStation } from '../blocks/block-type'
 import type { Recipe } from '../items/recipes'
+import { Block } from '../world/block-ids'
 import type { Inventory, Stack } from './inventory'
 
 export { recipes } from '../items/recipes'
 export type { Recipe, CraftStation }
-export const stationLabel = { bench: 'Werkbank', furnace: 'Schmelzofen' } as const
+export const stationLabel = { bench: 'Werkbank', furnace: 'Schmelzofen', mill: 'Mahlstein', market: 'Handelswaage' } as const
+export const stationActivity = {
+  bench: { title: 'Herstellung', action: 'herstellen', done: 'hergestellt', required: 'Eine benutzte Werkbank ist erforderlich.' },
+  furnace: { title: 'Ofenrezepte', action: 'schmelzen', done: 'geschmolzen', required: 'Ein benutzter Schmelzofen ist erforderlich.' },
+  mill: { title: 'Mahlen', action: 'mahlen', done: 'gemahlen', required: 'Ein benutzter Mahlstein ist erforderlich.' },
+  market: { title: 'Tauschhandel', action: 'tauschen', done: 'eingetauscht', required: 'Eine benutzte Handelswaage ist erforderlich.' },
+} as const
+export const recipeActivity = (recipe: Recipe) => recipe.result.id === Block.WindgrainLoaf
+  ? { action: 'backen', done: 'gebacken' } : stationActivity[recipe.station ?? 'bench']
 export const stationFor = (id: number) => blocks[id]?.station
 
 export function scale(stack: Stack, amount: number): Stack {
@@ -14,8 +23,7 @@ export function scale(stack: Stack, amount: number): Stack {
 
 export function craftStatus(inventory: Inventory, recipe: Recipe, station?: CraftStation) {
   if (recipe.station && station !== recipe.station) {
-    return { maximum: 0, reason: recipe.station === 'bench'
-      ? 'Eine benutzte Werkbank ist erforderlich.' : 'Ein benutzter Schmelzofen ist erforderlich.' }
+    return { maximum: 0, reason: stationActivity[recipe.station].required }
   }
   const available = Math.min(...recipe.ingredients.map(item => Math.floor(inventory.count(item.id) / item.count)))
   if (!available) return { maximum: 0, reason: 'Zutaten fehlen.' }

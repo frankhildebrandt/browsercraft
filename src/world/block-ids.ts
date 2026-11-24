@@ -93,6 +93,33 @@ export const Block = {
   TidePrism: 1207, LitTidePrism: 1208,
   SluiceSeal: 1209,
   SporeLantern: 1210,
+  CoastLens: 1211, LitCoastLens: 1212,
+  BrambleSeal: 1213,
+  SpringValve: 1214,
+  ArchiveShelf: 1216,
+  SolarLock: 1232, LitSolarLock: 1233,
+  WindCollector: 1234,
+  PearlClam: 1235, OpenPearlClam: 1236,
+  Millstone: 1237, WindgrainLoaf: 1238,
+  GlassworksFlue: 1240, LitGlassworksFlue: 1241,
+  ClearBasaltWindow: 1242, CopperBasaltWindow: 1244,
+  MarketScale: 1246,
+  BathStone: 1247, SteamingBathStone: 1248,
+  WeatherGlass: 1249,
+  // Spore guides reserve four bearings in each of two light states.
+  GroveGuide: 1250,
+  // Covered mosaics reserve one state for each underlying pigment.
+  CoveredMosaic: 1258,
+  SalternValve: 1262, OpenSalternValve: 1263,
+  // Cliff winches reserve four bearings and two deployment states for each span length.
+  CliffWinch: 11200,
+  LinenCurtain: 11224, OchreCurtain: 11226,
+  LinenAwning: 11228, OchreAwning: 11229,
+  // Shade reels reserve four bearings in each combination of fabric, width and deployment state.
+  ShadeReel: 11230,
+  // Dome cranks pair four shutter bearings with each diameter and two states.
+  DomeCrank: 11262,
+  TelescopeTube: 11286,
   // The three bridge cables reserve 104 oriented slope states each.
   HempBridgeCable: 16000, IronBridgeCable: 16112, CopperBridgeCable: 16224,
   HempBridgeHanger: 16336, IronBridgeHanger: 16337, CopperBridgeHanger: 16338,
@@ -119,4 +146,5 @@ export const Item = {
   AmberApricots: 974, Duskberries: 975, Sunpods: 976, SnowLichen: 977,
   CloudHaws: 988,
   CinderPods: 998, MistBerries: 1009, ThornPear: 1181, GreyBarley: 1193,
+  WindgrainFlour: 1239,
 } as const

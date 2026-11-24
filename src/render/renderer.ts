@@ -531,8 +531,8 @@ export class Renderer {
     const lightX = Math.floor(lightFocus[0]), lightZ = Math.floor(lightFocus[2])
     const lightRoof = lightX === x && lightZ === z ? column?.roof : world?.skyColumn(lightX, lightZ).roof
     this.fire.animate(effectsTime, pixelScale, this.camera, range.localFar, this.quality === 'normal',
-      lightRoof !== undefined && lightFocus[1] < lightRoof ? world?.read : undefined, lightFocus)
-    this.terrainLighting.prepare(world, lightFocus)
+      lightRoof !== undefined && lightFocus[1] < lightRoof ? world?.read : undefined, lightFocus, weather.wind)
+    this.terrainLighting.prepare(world, lightFocus, weather.wind)
     this.ocean.update(this.camera.position, this.terrain.visible ? this.columns.values() : [],
       extended || this.voyage ? clip + SIZE : undefined, this.distantTerrain.object.visible, sea.swell > 0)
     this.grass.update(this.camera.position, effectsTime, daylight, this.quality === 'normal', weather.east, weather.south)

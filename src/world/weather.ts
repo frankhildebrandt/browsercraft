@@ -129,6 +129,12 @@ export class IslandWeather {
       this.start.south + (this.end.south - this.start.south) * blend]
   }
 
+  /** Read the next weather phase once its transition has completed. */
+  forecast(time: number, dayTime: number): WeatherFrame {
+    const next = (Math.floor(time / WEATHER_PHASE) + 1) * WEATHER_PHASE + WEATHER_BLEND
+    return this.sample(next, (dayTime + next - time) % DAY_LENGTH)
+  }
+
   private prepare(time: number) {
     const phase = Math.floor(time / WEATHER_PHASE)
     if (phase === this.phase) return
