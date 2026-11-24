@@ -1,6 +1,7 @@
 """Fit facial details to the sculpted explorer skull."""
 
 from character_pixels import rgb, tint
+from explorer_eyes import FITS
 from face_meshes import lips, nose
 from wardrobe_meshes import Garment
 
@@ -58,25 +59,25 @@ def relief(shape, triangles, y, size, lift=0):
 
 
 def features(portrait, name, skin, hair, triangles, skin_palette):
-    eye_y, brow_lift = {'runa': (.205, .034), 'taro': (.194, .031),
-                       'mira': (.200, .032)}[name]
-    nose_size = {'runa': (.065, .107, .035), 'taro': (.074, .122, .049),
-                 'mira': (.056, .098, .033)}[name]
-    nose_y = {'runa': .145, 'taro': .132, 'mira': .151}[name]
+    eye_x, eye_y, eye_width, *_ = FITS[name]
+    brow_lift = {'runa': .034, 'taro': .031, 'mira': .032}[name]
+    nose_size = {'runa': (.062, .101, .032), 'taro': (.073, .107, .041),
+                 'mira': (.054, .092, .030)}[name]
+    nose_y = {'runa': .150, 'taro': .146, 'mira': .151}[name]
     first = len(portrait.faces)
-    portrait.add(relief(nose(), triangles, nose_y, nose_size), skin_palette)
-    mouth_width, mouth_pose, mouth_y = {'runa': (.092, 1, .070), 'taro': (.108, 0, .069),
-                                       'mira': (.086, 6, .075)}[name]
+    portrait.add(relief(nose(human=True), triangles, nose_y, nose_size), skin_palette)
+    mouth_width, mouth_pose, mouth_y = {'runa': (.091, 1, .064), 'taro': (.106, 0, .058),
+                                       'mira': (.086, 6, .068)}[name]
     lip = tuple(round(channel * .85 + target * .15)
                 for channel, target in zip(tint(skin, .88), rgb('925349'), strict=True))
     fade = tuple(round((base + edge) * .5) for base, edge in zip(skin, lip, strict=True))
     lip_palette = [lip, tint(lip, .96), tint(lip, 1.07), skin, tint(skin, .51), rgb('d4bd9f'), fade]
-    portrait.add(relief(lips(mouth_pose), triangles, mouth_y, (mouth_width, .064, .008), .00016),
+    portrait.add(relief(lips(mouth_pose), triangles, mouth_y, (mouth_width, .064, .010), .00016),
                  lip_palette)
     smooth = range(first, len(portrait.faces))
     for side in (-1, 1):
-        decal(portrait, triangles, BROW, side * .079, eye_y + brow_lift,
-              side * .081, .016, tint(hair, .84), .0041)
+        decal(portrait, triangles, BROW, side * eye_x, eye_y + brow_lift,
+              side * eye_width * 1.12, .016, tint(hair, .84), .0041)
     if name == 'runa':
         for side in (-1, 1):
             for offset, y, width in [(.052, .160, .009), (.068, .152, .007), (.083, .160, .006), (.096, .148, .006)]:

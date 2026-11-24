@@ -2,6 +2,7 @@ import type { Mesh } from 'three'
 import { sculptedHairStyles } from '../../characters/catalog'
 import type { folk } from '../../characters/catalog'
 import type { PixelMesh } from './pixel-mesh'
+import type { HumanFace } from './face-profile'
 import { shade } from './pixel-mesh'
 import { folkMeshes } from './folk-mesh-data'
 import { portraitMeshes } from './portrait-mesh-data'
@@ -27,6 +28,7 @@ export interface HeadShape {
   paint: number
   traits: number
   coverEars?: boolean
+  human?: HumanFace
   surface: ReturnType<typeof faceSurface>
   muzzle?: { y: number; front: number; width: number; surface: ReturnType<typeof faceSurface> }
 }
@@ -44,10 +46,10 @@ function ears({ mesh, width, height, skin, traits, coverEars }: HeadShape, lengt
   }
 }
 
-function cuppedEars({ mesh, width, height, skin, traits, coverEars }: HeadShape, length: number) {
+function cuppedEars({ mesh, width, height, depth, skin, traits, coverEars, human }: HeadShape, length: number) {
   if (coverEars) return
   for (const side of [-1, 1]) {
-    mesh.sculpt(portraitMeshes.ear, [side * width * .452, height * .458, .023],
+    mesh.sculpt(portraitMeshes.ear, [side * width * .452, height * (human ? .426 : .458), human ? -depth * .026 : .023],
       [side * length * traits, height * .285, .086], portraitSkin(skin), 'matte', true)
   }
 }

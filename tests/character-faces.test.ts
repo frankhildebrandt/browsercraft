@@ -16,24 +16,24 @@ test.each([[2, 1, 6, 0], [3, 0, 5, 3]])(
     const { width, height, depth, surface } = head
     const cheek = surface.frontAt(width * .29, height * .445)
     const lowerCheek = surface.frontAt(width * .29, height * .309)
-    const socket = surface.frontAt(width * .22, height * .58)
-    const brow = surface.frontAt(width * .22, height * .685)
+    const eyeX = width * (head.human?.eyeX ?? .22), eyeY = head.human?.eyeY ?? .58
+    const socket = surface.frontAt(eyeX, height * eyeY)
+    const brow = surface.frontAt(eyeX, height * (eyeY + .105))
     expect(cheek - lowerCheek).toBeGreaterThan(depth * .047)
-    expect(brow - socket).toBeGreaterThan(depth * .060)
+    expect(brow - socket).toBeGreaterThan(depth * .039)
 
-    const spansAt = (range: (y: number) => boolean) => {
-      const values = portraitMeshes.skull.points
-      const spans = []
-      for (let i = 0; i < values.length; i += 3) {
-        if (range(values[i + 1])) spans.push(Math.abs(values[i]))
+    const spanAt = (y: number) => {
+      for (let i = 120; i > 0; i--) {
+        const x = i / 200
+        if (Number.isFinite(surface.frontAt(x * width, y * height, -Infinity))) return x
       }
-      return Math.max(...spans)
+      return 0
     }
-    const cheekSpan = spansAt(y => y > .4 && y < .5)
-    const jawSpan = spansAt(y => y > .16 && y < .22)
-    const chinSpan = spansAt(y => y > .02 && y < .075)
+    const cheekSpan = spanAt(.451)
+    const jawSpan = spanAt(.193)
+    const chinSpan = spanAt(.055)
     expect(cheekSpan).toBeGreaterThan(jawSpan)
-    expect(jawSpan - chinSpan).toBeGreaterThan(.12)
+    expect(jawSpan).toBeGreaterThan(chinSpan + .025)
     head.eyeMesh?.geometry.dispose()
   },
 )

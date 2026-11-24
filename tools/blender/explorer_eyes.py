@@ -7,19 +7,19 @@ from wardrobe_meshes import Garment
 
 
 FITS = {
-    # Center height, width, height, outward tilt, iris and aperture.
-    'runa': (.205, .073, .034, .13, '6b8897', ROUND),
-    'taro': (.194, .074, .029, .17, '8a6346', ALMOND),
-    'mira': (.200, .072, .034, .08, '587b65', ALMOND),
+    # Center from the midline, center height, width, height, tilt, iris, aperture.
+    'runa': (.077, .195, .073, .034, .13, '6b8897', ROUND),
+    'taro': (.081, .189, .074, .030, .17, '8a6346', ALMOND),
+    'mira': (.075, .194, .072, .034, .08, '587b65', ALMOND),
 }
 
 
 def fit_eyes(mesh, geometry, swatches, front_at, fit, closed=False):
-    eye_y, width, height, tilt, _, _ = fit
+    eye_x, eye_y, width, height, tilt, _, _ = fit
     for side in (-1, 1):
         points = []
         for u, v, depth in geometry.points:
-            x = side * (.079 + width * u * (1.06 if closed else 1))
+            x = side * (eye_x + width * u * (1.06 if closed else 1))
             y = eye_y + height * (v + tilt * u)
             z = front_at(x, y) + .0007 + width * depth
             points.append((side * x, y, z))

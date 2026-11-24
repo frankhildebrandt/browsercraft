@@ -10,7 +10,7 @@ def bell(x, center, spread):
     return exp(-((x - center) / spread) ** 2)
 
 
-def skull(jaw=1, cheeks=1, chin=1, crown=1):
+def skull(jaw=1, cheeks=1, chin=1, crown=1, *, human=None):
     # Height, breadth, facial projection, occipital depth and forward offset.
     sections = [
         (-.035, .41, .22, .35, -.063), (-.009, .48, .331, .398, -.038),
@@ -26,6 +26,18 @@ def skull(jaw=1, cheeks=1, chin=1, crown=1):
         (.932, .677, .328, .382, -.036), (.970, .490, .230, .298, -.043),
         (.991, .276, .133, .157, -.047), (.996, .085, .041, .060, -.052),
     ]
+    if human:
+        # The chin leads the low contour. The mandibular angle and back of
+        # the jaw turn upward and join the neck forward of the occiput.
+        sections[:10] = [
+            (-.068, .43, .277, .183, .029), (-.044, .53, .370, .209, .015),
+            (-.006, .602, .422, .239, .011), (.044, .672, .438, .283, .010),
+            (.100, .735, .446, .343, .005), (.160, .818, .452, .397, .005),
+            (.219, .853, .458, .447, .007), (.273, .869, .462, .481, .007),
+            (.322, .912, .467, .500, .005), (.367, .955, .475, .515, .004),
+        ]
+        jaw_span, chin_span = {'broad': (.955, 1.025), 'balanced': (1, 1.12),
+                               'narrow': (1.08, 1.29)}[human]
     steps = 36
     rows = []
     for y, span, front, back, offset in sections:
@@ -35,12 +47,23 @@ def skull(jaw=1, cheeks=1, chin=1, crown=1):
         crown_weight = bell(y, .9, .16)
         width = span * (1 + (jaw - 1) * jaw_weight + (cheeks - 1) * cheek_weight
                         + (chin - 1) * chin_weight + (crown - 1) * crown_weight)
+        if human:
+            width *= 1 + (jaw_span - 1) * bell(y, .221, .150) + (chin_span - 1) * bell(y, .057, .110)
         row = []
         for step in range(steps):
             theta = -step * 2 * pi / steps
             x = sin(theta) * .5 * width
             forward = cos(theta)
             z = offset + (-back * abs(forward) ** .85 if forward < 0 else front * forward ** .72)
+            lift = 0
+            if human:
+                rear = max(0, -forward)
+                lift = .142 * rear ** .81 * bell(y, -.035, .223)
+                lift -= .023 * bell(forward, .09, .30) * bell(y, .019, .135)
+                x *= 1 + .077 * bell(forward, .31, .24) * bell(y, .181, .089)
+                x *= 1 - .039 * bell(forward, -.05, .36) * bell(y, .281, .121)
+                if human == 'broad':
+                    x *= 1 - .036 * bell(forward, .17, .39) * bell(y, .31, .104)
             if forward > 0:
                 u = abs(x) / width
                 cheekbone = .048 * bell(u, .287, .154) * bell(y, .450 + .37 * (u - .22), .149)
@@ -52,9 +75,20 @@ def skull(jaw=1, cheeks=1, chin=1, crown=1):
                 chin_pad = .037 * bell(u, .025, .173) * bell(y, .093, .079)
                 perioral = .032 * bell(u, .025, .215) * bell(y, .231, .109)
                 philtrum = (-.012 * bell(u, 0, .036) + .011 * bell(u, .048, .034)) * bell(y, .301, .064)
+                if human:
+                    cheekbone = .047 * bell(u, .297, .154) * bell(y, .447 + .43 * (u - .20), .137)
+                    cheek_pad = .019 * bell(u, .168, .142) * bell(y, .363, .125)
+                    buccal_plane = -.020 * bell(u, .357, .137) * bell(y, .279 + .38 * (u - .22), .147)
+                    orbital_recess = -.067 * bell(u, .226, .113) * bell(y, orbit_y - .022, .072)
+                    brow = .031 * bell(u, .222, .149) * bell(y, .659, .070)
+                    chin_pad = .031 * bell(u, .014, .181) * bell(y, .054, .078)
+                    chin_pad -= .018 * bell(u, 0, .146) * bell(y, .119, .038)
+                    perioral = .028 * bell(u, .020, .185) * bell(y, .229, .106)
+                    perioral += .018 * bell(u, .02, .141) * bell(y, .174, .036)
+                    philtrum = (-.015 * bell(u, 0, .038) + .014 * bell(u, .049, .038)) * bell(y, .295, .071)
                 z += forward ** .45 * (cheekbone + cheek_pad + buccal_plane + orbital_recess
                                        + brow + chin_pad + perioral + philtrum)
-            row.append((x, y, z))
+            row.append((x, y + lift, z))
         rows.append(row)
     mold = Garment()
     loft(mold, rows, [1] * (len(rows) - 1), (1, 1))
@@ -72,7 +106,7 @@ def panel_rows(mesh, rows, swatch):
     mesh.panel([p for row in rows for p in row], faces, shades)
 
 
-def nose():
+def nose(*, human=False):
     # The bridge returns gradually into the forehead. The tip and alae
     # project independently, with a curved underside and two recessed nostrils.
     sections = [
@@ -84,6 +118,16 @@ def nose():
         (.48, .698, .38, 0, 0), (.63, .735, .20, 0, 0),
         (.78, .80, .060, 0, 0), (.90, .87, -.04, 0, 0),
     ]
+    if human:
+        # Round the tip over the alae; the nasion falls back between the eyes.
+        sections[2:13] = [
+            (-.38, .94, .31, .29, .057), (-.29, 1, .59, .37, .137),
+            (-.21, .99, .79, .35, .054), (-.12, .94, .92, .25, 0),
+            (-.042, .84, .94, .11, 0), (.06, .77, .86, .04, 0),
+            (.17, .72, .70, 0, 0), (.32, .66, .49, 0, 0),
+            (.48, .63, .28, 0, 0), (.63, .65, .115, 0, 0),
+            (.78, .72, .025, 0, 0),
+        ]
     u_values = [-1, -.89, -.78, -.66, -.55, -.44, -.29, -.15, 0, .15, .29, .44, .55, .66, .78, .89, 1]
     rows = []
     for y, breadth, tip, ala, hollow in sections:
@@ -201,10 +245,13 @@ def ear():
     return mold
 
 
-def neck():
+def neck(*, human=False):
     mold = Garment()
     rings = [(-.50, 1, .86, -.010), (-.34, .97, .94, -.019), (-.03, .83, .92, -.026),
              (.26, .77, .92, -.038), (.50, .82, .99, -.065)]
+    if human:
+        rings = [(-.50, 1, .86, -.010), (-.34, .96, .95, -.019), (-.10, .86, .95, -.026),
+                 (.13, .80, .94, -.036), (.32, .76, .88, -.031), (.50, .69, .74, -.021)]
     steps = 20
     rows = [[(-sin(i * 2 * pi / steps) * w / 2, y, cos(i * 2 * pi / steps) * d / 2 + shift)
              for i in range(steps)] for y, w, d, shift in rings]

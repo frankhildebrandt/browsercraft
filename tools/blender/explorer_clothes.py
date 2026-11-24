@@ -59,14 +59,18 @@ def pack(mesh, name, jacket, accent, leather):
         mesh.soft_box((x + .134, 1.114, z - .019), (.093, .138, .091), tint(accent, .73))
 
 
+def explorer_neck(mesh, skin):
+    start = len(mesh.faces)
+    mesh.add(neck(human=True), [skin, skin], (0, 1.392, -.006), (.189, .166, .184))
+    return range(start, len(mesh.faces))
+
+
 def explorer_torso(name, upper, material, skin, jacket, trim, accent, rise):
     width, _, depth, _, leather_hex = OUTFITS[name]
     leather = rgb(leather_hex)
     mesh = ExplorerMesh(rise)
     mesh.add(tunic(), cloth_dyes(jacket), (0, 1.089, -.004), (width, .504, depth))
-    start = len(mesh.faces)
-    mesh.add(neck(), [skin, skin], (0, 1.370, -.006), (.189, .122, .184))
-    neck_faces = range(start, len(mesh.faces))
+    neck_faces = explorer_neck(mesh, skin)
     collar(mesh, name, trim, accent, leather)
     pack(mesh, name, jacket, accent, leather)
 

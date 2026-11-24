@@ -6,3 +6,17 @@ const faces = [
 export function faceProfile(presentation: number) {
   return faces[presentation]
 }
+
+const balanced = { mesh: 'humanBalanced', eyeX: .218, eyeY: .553, noseLift: .019,
+  noseLength: .92, noseProjection: .91, mouthY: .203 } as const
+const broad = { mesh: 'humanBroad', eyeX: .219, eyeY: .549, noseLift: .030,
+  noseLength: .87, noseProjection: .88, mouthY: .197 } as const
+const narrow = { mesh: 'humanNarrow', eyeX: .227, eyeY: .552, noseLift: .014,
+  noseLength: .94, noseProjection: .91, mouthY: .205 } as const
+const humanFaces = [balanced, balanced, narrow, broad, narrow, balanced] as const
+
+export type HumanFace = typeof humanFaces[number]
+
+export function humanFace(head: number): HumanFace {
+  return humanFaces[head]
+}
