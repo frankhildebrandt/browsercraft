@@ -131,4 +131,5 @@ export const publishedRecipeSlots = `
 16339x2/512x3/bench 16400x4/32x2+930x2/bench 16424x4/512x3/bench 16448x4/517x3/bench 39/32+901/bench 1239x2/956x3/mill
 579x6/248x2/market 1244x4/248x2+690/market 528x3/248x3/market 100x3/95x3+198/furnace 86x4/95x4+198/furnace
 16504x2/690x2+1187x2/bench 16506x2/690x2+1187x2/bench 16508x2/690x2+1187x2/bench
+16510x2/182x2/bench
 `.trim().split(/\s+/)
