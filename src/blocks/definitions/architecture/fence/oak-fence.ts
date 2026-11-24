@@ -12,8 +12,8 @@ function rail(direction: number, [bottom, top, halfWidth]: Rail, anchor: number)
 }
 
 /** Share connection masks and collision rules across fence profiles. */
-export function connectingFence(anchor: number, rails: readonly Rail[], barrier: Rail): ArchitectureForm {
-  const post: Box = [[anchor, 0, anchor], [1 - anchor, 1, 1 - anchor]]
+export function connectingFence(anchor: number, rails: readonly Rail[], barrier: Rail, postHeight = 1): ArchitectureForm {
+  const post: Box = [[anchor, 0, anchor], [1 - anchor, postHeight, 1 - anchor]]
   const fenceParts = Array.from({ length: 16 }, (_, mask) => {
     const links = architectureDirections.flatMap((_, i) => mask & (1 << i) ? [i] : [])
     return {

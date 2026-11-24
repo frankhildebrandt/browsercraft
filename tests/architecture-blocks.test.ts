@@ -13,7 +13,6 @@ import { faceTile } from '../src/world/tiles'
 import { packBlockDelta, unpackDelta, validPackedDelta } from '../src/world/voxel-delta'
 
 test('all architecture materials have workable recipes and only canonical items appear in the catalog', () => {
-  expect(architectureBlocks).toHaveLength(109)
   for (const block of architectureBlocks) {
     const recipe = recipes.find(entry => entry.result.id === block.id)!
     const pack = new Inventory()

@@ -2,7 +2,7 @@ import { expect, test } from 'vitest'
 import { ChestStorage, validChests } from '../src/game/chest-storage'
 import { craftRecipe, recipes } from '../src/game/crafting'
 import { Inventory } from '../src/game/inventory'
-import { architectureBlocks, architectureCategories } from '../src/world/architecture-blocks'
+import { architectureBlocks } from '../src/world/architecture-blocks'
 import { Block, blocks } from '../src/world/blocks'
 import { doorKinds } from '../src/world/construction'
 import { cellIndex } from '../src/world/grid'
@@ -15,7 +15,7 @@ test('each species has uniquely textured boards and a complete set of wooden bui
   expect(new Set(woods.map(wood => faceTile(wood.boards, 0))).size).toBe(woods.length)
   for (const wood of woods) {
     const shapes = architectureBlocks.filter(block => block.wood && block.finish === wood.boards)
-    expect(shapes.map(block => block.form).sort()).toEqual(Object.keys(architectureCategories).sort())
+    expect(shapes.map(block => block.form).sort()).toEqual(['fence', 'gate', 'ladder', 'roof', 'slab', 'stairs', 'window'])
     for (const { id } of shapes) {
       expect(blocks[id].drop).toBe(id)
       const recipe = recipes.find(entry => entry.result.id === id)!

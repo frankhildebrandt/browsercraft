@@ -30,6 +30,7 @@ export function architecturePlacement(id: number, facing: number, site?: Placeme
   const variant = architectureStates.get(id)
   if (!variant) return id
   const { block } = variant
+  if (block.design.placement) return block.id + block.design.placement(facing)
   if (block.form === 'gate') return block.id + (site ? gateAxis(site.cell, site.read, facing % 2) : facing % 2)
   if (block.form === 'ladder') return block.id + (site ? ladderDirection(site, facing) : facing)
   if (block.form === 'slab') {

@@ -1,5 +1,6 @@
 import { Block } from './block-ids'
-import { ALPINE_HORNS_GENERATOR_VERSION, ALPINE_RANGES_GENERATOR_VERSION, AREA, CONNECTED_TRAILS_GENERATOR_VERSION, GENERATOR_VERSION, SIZE,
+import { ALPINE_HORNS_GENERATOR_VERSION, ALPINE_RANGES_GENERATOR_VERSION, AREA, BIOME_TRAILS_GENERATOR_VERSION,
+  CONNECTED_PREFABS_GENERATOR_VERSION, CONNECTED_TRAILS_GENERATOR_VERSION, GENERATOR_VERSION, SIZE,
   TRAIL_NETWORK_GENERATOR_VERSION,
   VARIED_TRAILS_GENERATOR_VERSION, chunkOf, columnIndex, islandMin, playableGenerator } from './grid'
 import { alpineRange } from './alpine-ranges'
@@ -188,9 +189,15 @@ export class Terrain {
         this.reservesMountainAscent(x, z, reach) || this.lakes.some(lake => Math.hypot(x - lake.x, z - lake.z) < lake.reach + reach))
   }
 
-  get prefabs() { return this.prefabPlan.features }
+  get prefabs() {
+    if (this.version >= CONNECTED_PREFABS_GENERATOR_VERSION) this.prepareTrails()
+    return this.prefabPlan.features
+  }
 
-  prefabAt(position: Vec3) { return this.prefabPlan.featureAt(position) }
+  prefabAt(position: Vec3) {
+    if (this.version >= CONNECTED_PREFABS_GENERATOR_VERSION) this.prepareTrails()
+    return this.prefabPlan.featureAt(position)
+  }
 
   private get prefabPlan() {
     if (!this.islandPrefabs) {
@@ -207,8 +214,16 @@ export class Terrain {
     return this.surfaceFromBase(x, z, this.landscapeHeight(x, z), this.riverAt(x, z))
   }
 
-  naturalSurfaceBlock(x: number, z: number) {
-    return this.surfaceLayer(x, z, this.surface(x, z))[0]
+  naturalSurfaceBlock(x: number, z: number, height = this.surface(x, z)) {
+    return this.surfaceLayer(x, z, height)[0]
+  }
+
+  /** Return the surface of natural ice only where the column actually generates an ice cap. */
+  iceSurface(x: number, z: number, height: number) {
+    if (height >= WATERLINE || !this.landscape?.frozen(x, z, height)) return
+    const river = this.riverAt(x, z)
+    const level = this.waterline(x, z, river)
+    return level === WATERLINE && !inRiver(river, level) ? level : undefined
   }
 
   private riverAt(x: number, z: number) {
@@ -287,9 +302,11 @@ export class Terrain {
     const river = this.riverAt(x, z)
     const height = this.surfaceFromBase(x, z, this.landscapeHeight(x, z), river)
     const level = this.waterline(x, z, river)
+    const trail = this.trailPlan.surface(x, z)
+    if (trail && this.version >= BIOME_TRAILS_GENERATOR_VERSION && trail[0] > level) return trail
     if (level > WATERLINE && height < level) return [level, Block.Water]
     if (!inRiver(river, level) && this.landscape?.frozen(x, z, height)) return [WATERLINE, Block.Ice]
-    return this.trailPlan.surface(x, z) ?? [height, this.surfaceLayer(x, z, height)[0]]
+    return trail ?? [height, this.surfaceLayer(x, z, height)[0]]
   }
 
   get forestLeaves() { return this.landscape?.profile.leaves ?? Block.Leaves }
@@ -344,6 +361,11 @@ export class Terrain {
       peak = Math.max(peak, heights[index], water[index])
     }
     let limit = this.landscape?.terrainHeight ?? REGIONAL_TERRAIN_HEIGHT
+    if (this.version >= CONNECTED_PREFABS_GENERATOR_VERSION) {
+      const trailTop = this.trailPlan.topY(cx, cz)
+      peak = Math.max(peak, trailTop)
+      limit = Math.max(limit, Math.ceil((trailTop + 1) / SIZE) * SIZE)
+    }
     for (const feature of features) {
       peak = Math.max(peak, feature.topY)
       limit = Math.max(limit, Math.ceil((feature.topY + 1) / SIZE) * SIZE)

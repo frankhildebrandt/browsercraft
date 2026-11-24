@@ -97,7 +97,11 @@ export class GameHud {
       const use = control === 'lock' ? 'Rechtsklick' : 'K'
       const burning = session.fire.has(hit.cell)
       const directions = hit.block === Block.TrailSign ? terrain.trailDirections(hit.cell) : undefined
-      if (directions) detail = directions.map(direction => trailHint(direction, session.player.pose.yaw)).join('\n')
+      if (directions) {
+        const visible = directions.slice(0, 6).map(direction => trailHint(direction, session.player.pose.yaw))
+        if (directions.length > visible.length) visible.push(`${directions.length - visible.length} weitere Ziele auf F6`)
+        detail = visible.join('\n')
+      }
       else if (hit.block === Block.Water) detail = control === 'lock' ? 'Links entfernen' : 'J zum Entfernen'
       else if (isLava(hit.block)) detail = !free ? 'Verbrennungsgefahr' : control === 'lock' ? 'Links entfernen' : 'J zum Entfernen'
       else if (!Number.isFinite(block.hardness)) detail = block.dock ? 'Unzerstörbar' : 'Fest'

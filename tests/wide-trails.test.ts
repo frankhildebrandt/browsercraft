@@ -108,12 +108,12 @@ test('ridge paths bend in both directions and use supported rope and timber rail
 test('sparse trail lanterns are visible at a distance before loading their chunks', () => {
   const world = new World('trail-lanterns', seed, [], undefined, true, undefined, 768, 'oval')
   const lanterns = [...world.terrain.trailLanternBlocks()].filter(([, block]) => blocks[block]?.light)
-  const lights = [...world.islandLightBlocks()].map(source => source?.cell)
+  const lights = new Set([...world.islandLightBlocks()].map(source => source?.cell.join()))
   expect(world.columns.size).toBe(0)
   expect(lanterns.length).toBeGreaterThan(3)
-  const cells = [...world.constructionBlocks()].map(([index]) => cellCoordinates(index))
+  const cells = new Set([...world.constructionBlocks()].map(([index]) => cellCoordinates(index).join()))
   for (const [cell] of lanterns) {
-    expect(lights).toContainEqual(cell)
-    expect(cells).toContainEqual(cell)
+    expect(lights.has(cell.join())).toBe(true)
+    expect(cells.has(cell.join())).toBe(true)
   }
 })

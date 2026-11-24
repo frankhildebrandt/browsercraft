@@ -15,9 +15,12 @@ test('each expedition biome can be reached or selected by seed and has a buildab
     expect(drawn.has(biome), biome).toBe(true)
     expect(islandBiome(`${biome}:Expedition 1~reich`, GENERATOR_VERSION)).toBe(biome)
     expect(islandBiome(`${biome}:Expedition 1`, URBAN_REGION_VERSION)).not.toBe(biome)
-    const terrains = [0, 1, 2, 3].map(i => new Terrain(`${biome}:Expedition ${i}~reich`, undefined, 1024, 'oval', biome))
-    const locations = terrains.flatMap(terrain => terrain.prefabs.map(prefab => ({ terrain, prefab })))
-    const location = locations.find(({ prefab }) => islandPrefabCatalog.regionalFor(biome).includes(prefab.design))
+    let location: { terrain: Terrain; prefab: Terrain['prefabs'][number] } | undefined
+    for (let i = 0; i < 4 && !location; i++) {
+      const terrain = new Terrain(`${biome}:Expedition ${i}~reich`, undefined, 1024, 'oval', biome)
+      const prefab = terrain.prefabs.find(prefab => islandPrefabCatalog.regionalFor(biome).includes(prefab.design))
+      if (prefab) location = { terrain, prefab }
+    }
     expect(location, biome).toBeDefined()
     const { terrain, prefab } = location!
     const generated = new Map<string, Uint16Array>()

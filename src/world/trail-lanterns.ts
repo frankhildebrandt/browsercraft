@@ -22,8 +22,8 @@ export class TrailLanterns extends TrailFixtures {
   }
 
   /** Keep the whole route legible after dark, including approaches and shared junctions. */
-  addGuideLights(path: readonly Vec3[], seed: number, ground: TrailGround, railing: TrailGround) {
-    for (let station = 3; station < path.length - 1; station += 8) {
+  addGuideLights(path: readonly Vec3[], seed: number, ground: TrailGround, railing: TrailGround, spacing = 8) {
+    for (let station = 3; station < path.length - 1; station += spacing) {
       for (let i = station; i <= Math.min(station + 2, path.length - 2); i++) {
         if (this.guideLight(path, i, seed, ground, railing)) break
       }

@@ -1,7 +1,8 @@
 import { Block } from './block-ids'
-import { cellIndex, type Vec3 } from './grid'
+import { SHARED_TRAILS_GENERATOR_VERSION, cellIndex, type Vec3 } from './grid'
 import type { ChartPoint } from './sea-chart'
 import type { Terrain } from './terrain'
+import { trailChartLines } from './trail-chart-lines'
 import type { TrailDirection } from './trail-signs'
 
 export interface ChartTrailSign {
@@ -28,21 +29,20 @@ function chartLine(cells: readonly Vec3[]) {
 
 /** Project routes independently of the terrain raster so even narrow trails stay visible. */
 export function islandTrailChart(terrain: Terrain, edits: Iterable<[number, number]>) {
-  const paths: ChartPoint[][] = []
+  const routes: (readonly Vec3[])[] = []
+  const [x, y, z] = terrain.dock.position
+  const dock: Vec3 = [Math.floor(x), y, Math.floor(z)]
   for (const trail of terrain.hikingTrails) {
     const approach = trail.dockApproach
-    if (approach?.length) {
-      const [x, y, z] = terrain.dock.position
-      paths.push(chartLine([[Math.floor(x), y, Math.floor(z)], ...approach]))
-    }
+    if (approach?.length) routes.push([dock, ...approach])
     const fork = trail.hutApproach[0]
     const center = trail.grade?.centers.find(at => trail.grade!.axis === 0 ? at[0] === fork[0] : at[2] === fork[2])
-    paths.push(chartLine(trail.ascent), chartLine(center ? [center, ...trail.hutApproach] : trail.hutApproach))
+    routes.push(trail.ascent, center ? [center, ...trail.hutApproach] : trail.hutApproach)
   }
   for (const route of terrain.accessRoutes) {
-    const [x, y, z] = terrain.dock.position
-    paths.push(chartLine(route.kind === 'building' ? [[Math.floor(x), y, Math.floor(z)], ...route.path] : route.path))
+    routes.push(route.kind !== 'ridge' ? [dock, ...route.path] : route.path)
   }
+  const paths = (terrain.version >= SHARED_TRAILS_GENERATOR_VERSION ? trailChartLines(routes) : routes).map(chartLine)
   const signs: ChartTrailSign[] = []
   if (paths.length) {
     const overrides = new Map(edits)

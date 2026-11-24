@@ -3,7 +3,7 @@ import { PlayerController, bodyClear } from '../src/game/player'
 import { prefabDetails } from '../src/render/prefab-details'
 import { Block } from '../src/world/block-ids'
 import { doorStates } from '../src/world/construction'
-import { cellIndex, chunkOf, columnIndex, localOf, type Vec3 } from '../src/world/grid'
+import { BIOME_TRAILS_GENERATOR_VERSION, cellIndex, chunkOf, columnIndex, localOf, type Vec3 } from '../src/world/grid'
 import { islandPrefabCatalog } from '../src/world/prefabs/island/catalog'
 import { IslandPrefab } from '../src/world/prefabs/island/island-prefab'
 import { prefabPalette } from '../src/world/prefabs/island/palette'
@@ -104,7 +104,7 @@ test('large land and water discoveries appear across several biomes', () => {
   const found = new Set<string>()
   for (const biome of ['mammutwald', 'mediterran', 'alpen', 'winterlande', 'suedsee'] as const) {
     for (let i = 0; i < 48; i++) {
-      const terrain = new Terrain(`Lichtung ${i}~normal`, undefined, 768, 'wild', biome)
+      const terrain = new Terrain(`Lichtung ${i}~normal`, BIOME_TRAILS_GENERATOR_VERSION, 768, 'wild', biome)
       for (const p of terrain.prefabs) if (p.design.landmark && p.design.family !== 'regional') found.add(p.design.id)
     }
   }

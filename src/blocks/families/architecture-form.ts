@@ -3,7 +3,7 @@ import type { Box, Face } from '../geometry'
 
 export const architectureCategories = {
   window: 'Fenster', stairs: 'Treppen', fence: 'Zäune', gate: 'Zauntore', ladder: 'Leitern',
-  roof: 'Dachblöcke', slab: 'Halbblöcke',
+  roof: 'Dachblöcke', slab: 'Halbblöcke', bridge: 'Brückenteile',
 } as const
 
 export interface Orientation { direction: number; open?: boolean }
@@ -26,6 +26,7 @@ interface FormProfile {
   readonly states: number
   readonly output: number
   readonly suffix: string
+  placement?(facing: number): number
   coversFace?(direction: number, normal: readonly number[]): boolean
 }
 
@@ -33,9 +34,10 @@ type Boxes = (orientation: Orientation, connections: number, mesh: boolean) => r
 type BoxForm = Exclude<keyof typeof architectureCategories, 'roof' | 'window'>
 
 export type ArchitectureForm = FormProfile & (
-  | { readonly kind: BoxForm; readonly boxes: Boxes; readonly glass?: never; readonly slope?: never }
-  | { readonly kind: 'window'; readonly boxes: Boxes; readonly glass: GlassGeometry; readonly slope?: never }
-  | { readonly kind: 'roof'; readonly boxes?: never; readonly glass?: never; readonly slope: SlopeGeometry }
+  | { readonly kind: BoxForm; readonly boxes: Boxes; readonly faces?: (orientation: Orientation) => readonly Face[];
+      readonly glass?: never; readonly slope?: never }
+  | { readonly kind: 'window'; readonly boxes: Boxes; readonly glass: GlassGeometry; readonly slope?: never; readonly faces?: never }
+  | { readonly kind: 'roof'; readonly boxes?: never; readonly glass?: never; readonly slope: SlopeGeometry; readonly faces?: never }
 )
 
 export function missingFormGeometry(design: ArchitectureForm | undefined): string | undefined {

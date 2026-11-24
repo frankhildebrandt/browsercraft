@@ -4,6 +4,7 @@ import { Block } from './block-ids'
 import type { TrailCell, TrailGround } from './graded-trail'
 import type { Vec3 } from './grid'
 import { hashAt } from './noise'
+import { bridgeStyle } from './bridge-style'
 import { prefabPalette } from './prefabs/island/palette'
 import type { PrefabDesign } from './prefabs/island/prefab-design'
 
@@ -17,7 +18,7 @@ export function trailMaterials(biome: IslandBiome, seed: number, [x, y, z]: Vec3
     : biome === 'nebelkrone' ? Block.CryptStairs : stone === Block.Sandstone ? Block.SandstoneStairs
       : stone === Block.BasaltBricks || stone === Block.SlagBrick ? Block.BasaltStairs : Block.StoneStairs
   const paving = biome === 'urban' ? Block.GardenPaving : hue % 3 === 0 ? trim : stone
-  return { stone, trim, wood, beam, light, timber, stairs, paving }
+  return { stone, trim, wood, beam, light, timber, stairs, paving, bridge: bridgeStyle(biome, hue) }
 }
 
 export type TrailMaterials = ReturnType<typeof trailMaterials>
@@ -83,7 +84,8 @@ export function engineerTrail(start: Vec3, end: Vec3, ground: TrailGround, style
     [[ex, 0, sz]], [[sx, 0, ez]],
     [[mx, 0, sz], [mx, 0, ez]], [[sx, 0, mz], [ex, 0, mz]],
   ]
-  return bends.map(points => corridor(start, points, end))
+  const candidates = sx === ex || sz === ez ? [[]] : bends
+  return candidates.map(points => corridor(start, points, end))
     .filter(path => path.length >= 2)
     .map(path => gradeCorridor(path, start, end, ground, style, valid))
     .filter(result => result !== undefined)

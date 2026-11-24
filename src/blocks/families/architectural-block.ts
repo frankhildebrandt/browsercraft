@@ -14,10 +14,10 @@ export class ArchitecturalBlock extends BlockType {
   readonly tint?: number
 
   constructor(id: number, name: string, color: string, design: ArchitectureForm, readonly finish: number,
-    options: { wood?: true; tint?: number } = {}) {
+    options: { wood?: true; tint?: number; solid?: boolean } = {}) {
     const form = design?.kind
     super(id, name, color, options.wood ? .53 : .9, {
-      render: 'architecture', design, occludes: false, solid: form !== 'ladder', tier: options.wood || form === 'window' ? 0 : 1,
+      render: 'architecture', design, occludes: false, solid: options.solid ?? form !== 'ladder', tier: options.wood || form === 'window' ? 0 : 1,
       preferredTool: options.wood ? 'axe' : undefined, burnTicks: options.wood ? 22 : undefined,
     })
     this.wood = options.wood

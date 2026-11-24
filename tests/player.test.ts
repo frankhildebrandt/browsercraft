@@ -182,3 +182,21 @@ test('walking eases into motion and neither pause nor teleport carries momentum 
   player.teleport({ position: [10, 8, -5], yaw: 0, pitch: 0 })
   expect(player.renderPose(0).position).toEqual([10, 8, -5])
 })
+
+test('the jump camera eases off both contacts while the collider jumps and lands at full height', () => {
+  const player = playerAt()
+  step(player)
+  const standingEye = player.eye[1]
+  step(player, { jump: true })
+  expect(player.renderPose(1).eye[1] - standingEye).toBeLessThan((player.eye[1] - standingEye) * .6)
+  for (let i = 0; i < 60 && !player.grounded; i++) {
+    const priorEye = player.renderPose(1).eye[1]
+    step(player)
+    expect(player.renderPose(0).eye[1]).toBeCloseTo(priorEye, 5)
+  }
+  expect(player.grounded).toBe(true)
+  expect(player.pose.position[1]).toBeCloseTo(1, 3)
+  expect(player.renderPose(1).eye[1] - player.eye[1]).toBeGreaterThan(.03)
+  step(player, {}, 24)
+  expect(player.renderPose(1).eye[1]).toBeCloseTo(player.eye[1], 3)
+})

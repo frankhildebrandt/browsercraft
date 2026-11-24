@@ -53,22 +53,77 @@ function freshwaterBank(lake: UplandLake, bearing: number, spacing: number): [nu
 }
 
 export class IslandPrefabs {
-  readonly features: readonly IslandPrefab[]
+  private placed: readonly IslandPrefab[]
   private readonly columns = new Map<string, IslandPrefab[]>()
 
   constructor(private readonly terrain: PrefabTerrain, private readonly seed: number,
     private readonly catalog: PrefabCatalog = islandPrefabCatalog, crossings: readonly IslandPrefab[] = []) {
-    this.features = this.planFeatures(crossings)
-    for (const feature of this.features) {
-      const margin = feature.design.landmark ? PALM_REACH : 5
-      for (let z = chunkOf(feature.minZ - margin); z <= chunkOf(feature.maxZ + margin); z++) {
-        for (let x = chunkOf(feature.minX - margin); x <= chunkOf(feature.maxX + margin); x++) {
-          const key = columnKey(x, z)
-          const cached = this.columns.get(key)
-          if (cached) cached.push(feature)
-          else this.columns.set(key, [feature])
+    this.placed = this.planFeatures(crossings)
+    this.index()
+  }
+
+  get features() { return this.placed }
+
+  /** Try nearby sites for drafts the network could not reach in their original locations. */
+  finishConnections(connected: ReadonlySet<IslandPrefab>, connect: (prefab: IslandPrefab) => boolean) {
+    if (this.placed.every(prefab => connected.has(prefab))) return
+    const missed = this.placed.filter(prefab => !connected.has(prefab))
+    const sites = this.placed.filter(prefab => connected.has(prefab))
+    this.placed = sites
+    this.columns.clear()
+    this.index()
+    for (const draft of missed) {
+      for (const candidate of this.connectionSites(draft)) {
+        if (!this.fits(candidate, sites)) continue
+        this.indexSite(candidate)
+        if (connect(candidate)) {
+          sites.push(candidate)
+          break
         }
+        this.removeFromIndex(candidate)
       }
+    }
+  }
+
+  private index() {
+    for (const feature of this.features) this.indexSite(feature)
+  }
+
+  private *siteColumns(feature: IslandPrefab) {
+    const margin = feature.design.landmark ? PALM_REACH : 5
+    for (let z = chunkOf(feature.minZ - margin); z <= chunkOf(feature.maxZ + margin); z++) {
+      for (let x = chunkOf(feature.minX - margin); x <= chunkOf(feature.maxX + margin); x++) yield columnKey(x, z)
+    }
+  }
+
+  private indexSite(feature: IslandPrefab) {
+    for (const key of this.siteColumns(feature)) {
+      const cached = this.columns.get(key)
+      if (cached) cached.push(feature)
+      else this.columns.set(key, [feature])
+    }
+  }
+
+  private removeFromIndex(feature: IslandPrefab) {
+    for (const key of this.siteColumns(feature)) {
+      const list = this.columns.get(key)!
+      if (list.length === 1) this.columns.delete(key)
+      else list.splice(list.indexOf(feature), 1)
+    }
+  }
+
+  private *connectionSites(draft: IslandPrefab) {
+    yield draft
+    if (draft.fit || draft.design.site === 'urban') return
+    const { design } = draft
+    for (const distance of [16, 32, 64]) for (const [dx, dz] of [[1, 0], [0, 1], [-1, 0], [0, -1]]) {
+      const x = draft.x + dx * distance, z = draft.z + dz * distance
+      const y = this.findBase(design, x, z)
+      if (y === undefined) continue
+      const prefab = this.make(design, x, y, z, Math.floor(draft.roll(50) * 24), draft.rotation)
+      if (design.site === 'reef' && !this.submerged(prefab)) continue
+      if (design.landmark && !this.usable(prefab)) continue
+      yield prefab
     }
   }
 

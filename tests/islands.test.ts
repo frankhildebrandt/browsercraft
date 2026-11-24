@@ -13,7 +13,7 @@ import { Block, isDockBlock } from '../src/world/blocks'
 import { constructionMesh } from '../src/world/construction-overview'
 import { ConstructionTiles, tileCoord } from '../src/world/construction-tiles'
 import { MOORED_BOAT } from '../src/world/dock'
-import { GENERATOR_VERSION, MAX, cellCoordinates, cellIndex, chunkOf, columnKey } from '../src/world/grid'
+import { CONNECTED_PREFABS_GENERATOR_VERSION, GENERATOR_VERSION, MAX, cellCoordinates, cellIndex, chunkOf, columnKey } from '../src/world/grid'
 import type { Vec3 } from '../src/world/grid'
 import { raycast } from '../src/world/raycast'
 import { ATLAS_TILES } from '../src/world/tiles'
@@ -78,7 +78,7 @@ test('current island docks are lit and deterministic across seeds and chunk load
 })
 
 test('compact and large harbors enter the construction mesh without loaded chunks or saved dock edits', () => {
-  const harbor = new World('new', 'alpen:Kiesel', undefined, GENERATOR_VERSION, true, undefined, 2048, 'rectangle')
+  const harbor = new World('new', 'alpen:Kiesel', undefined, CONNECTED_PREFABS_GENERATOR_VERSION, true, undefined, 2048, 'rectangle')
   for (const world of [compact('compact'), harbor]) {
     const deck = world.dock.position.map(Math.floor) as Vec3
     deck[1]--

@@ -13,8 +13,8 @@ interface MarkedAscent {
 
 /** Put destination signs at the harbour, forks and both ends of a ridge traverse. */
 export function markTrailNetwork(signs: TrailSigns, ground: TrailGround, trails: readonly MarkedAscent[],
-  access: readonly AccessRoute[], extended: boolean) {
-  const junctions = new Map<number, { at: Vec3; directions: TrailDirection[] }>()
+  access: readonly AccessRoute[], extended: boolean, reservedHub?: Vec3, shared = false) {
+  const junctions = new Map<number, { at: Vec3; directions: TrailDirection[]; harbor?: TrailDirection }>()
   let primary: readonly Vec3[] | undefined
   const add = (path: readonly Vec3[], name: string, distanceBeyond: number) => {
     primary ??= path
@@ -24,7 +24,8 @@ export function markTrailNetwork(signs: TrailSigns, ground: TrailGround, trails:
       const direction = trailDirection(name, at, path[i + 1], path.length - i - 1 + distanceBeyond)
       const junction = junctions.get(id)
       if (junction) junction.directions.push(direction)
-      else junctions.set(id, { at, directions: [direction] })
+      else junctions.set(id, { at, directions: [direction],
+        harbor: shared && i ? trailDirection('Bootssteg', at, path[i - 1], i) : undefined })
     }
   }
 
@@ -41,21 +42,30 @@ export function markTrailNetwork(signs: TrailSigns, ground: TrailGround, trails:
     ], ground)
   }
   for (const route of access) {
-    if (route.kind === 'building') add(route.path, route.name, 0)
+    if (route.kind !== 'ridge') add(route.path, route.name, 0)
     else {
       markTraverse(signs, ground, route.path, route.cells.map(cell => cell.at), route.name, route.from!)
       markTraverse(signs, ground, [...route.path].reverse(), route.cells.map(cell => cell.at).reverse(), route.from!, route.name)
     }
+    if (route.kind === 'lookout') {
+      const end = route.path.at(-1)!
+      signs.mark(end, [trailDirection('Bootssteg', end, route.path.at(-2)!, route.path.length - 1)], ground)
+    }
   }
   if (!primary) return
-  for (const at of primary.slice(0, 10)) {
+  const [x, y, z] = primary[0]
+  const dockDirections = junctions.get(trailKey(x, z))?.directions
+  if (reservedHub && dockDirections) signs.post(reservedHub, y, dockDirections)
+  else for (const at of primary.slice(0, 10)) {
     const hints = junctions.get(trailKey(at[0], at[2]))?.directions
     if (hints && signs.mark(at, hints, ground)) break
   }
-  for (const { at, directions } of junctions.values()) {
+  for (const { at, directions, harbor } of junctions.values()) {
     if (sameCell(at, primary[0])) continue
     const first = directions[0]
-    if (directions.some(direction => direction.dx !== first.dx || direction.dz !== first.dz)) signs.mark(at, directions, ground)
+    if (directions.some(direction => direction.dx !== first.dx || direction.dz !== first.dz)) {
+      signs.mark(at, harbor ? [...directions, harbor] : directions, ground)
+    }
   }
 }
 

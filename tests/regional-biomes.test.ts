@@ -6,7 +6,7 @@ import { recipes } from '../src/items/recipes'
 import { biomes, type IslandBiome } from '../src/world/biomes'
 import { ATLAS_SIZE, decorativeTile } from '../src/world/atlas-layout'
 import { Block } from '../src/world/block-ids'
-import { chunkOf, columnIndex, localOf } from '../src/world/grid'
+import { BIOME_TRAILS_GENERATOR_VERSION, chunkOf, columnIndex, localOf } from '../src/world/grid'
 import { regionalBlockIds } from '../src/world/regional-block-ids'
 import { islandPrefabCatalog } from '../src/world/prefabs/island/catalog'
 import { IslandPrefab } from '../src/world/prefabs/island/island-prefab'
@@ -49,7 +49,7 @@ test('each regional site can be placed on a matching island', () => {
   for (const biome of climates) {
     const missing = new Set(islandPrefabCatalog.signaturesFor(biome))
     for (let index = 0; index < 12 && missing.size > 0; index++) {
-      const terrain = new Terrain(`${biome}:Fundfahrt ${index}~reich`, undefined, 768, 'oval', biome)
+      const terrain = new Terrain(`${biome}:Fundfahrt ${index}~reich`, BIOME_TRAILS_GENERATOR_VERSION, 768, 'oval', biome)
       for (const { design } of terrain.prefabs) missing.delete(design)
     }
     absent.push(...[...missing].map(design => design.id))
@@ -58,9 +58,13 @@ test('each regional site can be placed on a matching island', () => {
 })
 
 test.each(['mediterran', 'alpen', 'perlenlagune', 'mondseen'] as const)('generated chunk data and overview agree in %s', biome => {
-  const site = [0, 1, 2, 3].map(i => new Terrain(`${biome}:Fundfahrt ${i}~reich`, undefined, 768, 'oval', biome))
-    .flatMap(terrain => terrain.prefabs.filter(p => p.design.family === 'regional').map(prefab => ({ terrain, prefab })))
-    .find(({ prefab }) => prefab.design.site === ({ alpen: 'mountain', mediterran: 'shore', perlenlagune: 'reef', mondseen: 'reef' })[biome])
+  const habitat = ({ alpen: 'mountain', mediterran: 'shore', perlenlagune: 'reef', mondseen: 'reef' })[biome]
+  let site: { terrain: Terrain; prefab: IslandPrefab } | undefined
+  for (let i = 0; i < 4 && !site; i++) {
+    const terrain = new Terrain(`${biome}:Fundfahrt ${i}~reich`, undefined, 768, 'oval', biome)
+    const prefab = terrain.prefabs.find(p => p.design.family === 'regional' && p.design.site === habitat)
+    if (prefab) site = { terrain, prefab }
+  }
   expect(site).toBeDefined()
   const { terrain, prefab } = site!
   const [[x, y, z]] = [...prefab.overview()].find(([, id]) => id === regionalBlockIds[biome])!

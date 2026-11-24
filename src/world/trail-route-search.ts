@@ -66,7 +66,10 @@ function link(a: Vec3, b: Vec3, ground: TrailGround): readonly TrailCell[] | und
 
 /** Look for traversable legs on a sparse grid, then reuse their exact graded voxel paths. */
 export function searchTrail(start: Vec3, end: Vec3, ground: TrailGround, spacing: number,
-  budget: TrailSearchBudget): TrailCell[] | undefined {
+  budget: TrailSearchBudget, options?: {
+    engineered?: (a: Vec3, b: Vec3) => readonly TrailCell[] | undefined
+    valid?: (cell: TrailCell) => boolean
+  }): TrailCell[] | undefined {
   const margin = Math.max(84, Math.min(420, Math.floor(distance(start, end) * .2)))
   const xs = lanes(start[0], end[0], spacing, margin), zs = lanes(start[2], end[2], spacing, margin)
   const xIndex = new Map(xs.map((x, i) => [x, i])), zIndex = new Map(zs.map((z, i) => [z, i]))
@@ -89,10 +92,15 @@ export function searchTrail(start: Vec3, end: Vec3, ground: TrailGround, spacing
       if (nx === undefined || nz === undefined) continue
       const next = nx === end[0] && nz === end[2] ? end : ground(nx, nz)
       if (!next) continue
-      const cost = node.cost + distance(node.point, next) + Math.abs(next[1] - y) * 1.5
-      if (cost >= (best.get(address(next)) ?? Infinity)) continue
-      const leg = link(node.point, next, ground)
+      const baseCost = node.cost + distance(node.point, next) + Math.abs(next[1] - y) * 1.5
+      const knownCost = best.get(address(next)) ?? Infinity
+      if (baseCost >= knownCost) continue
+      const graded = link(node.point, next, ground)
+      const natural = graded && (!options?.valid || graded.every(options.valid)) ? graded : undefined
+      const leg = natural ?? options?.engineered?.(node.point, next)
       if (!leg) continue
+      const cost = natural ? baseCost : baseCost + 12 + leg.filter(cell => cell.work).length * 3
+      if (cost >= knownCost) continue
       best.set(address(next), cost)
       frontier.push({ point: next, cost, priority: cost + distance(next, end) * 1.45, previous: node, leg })
     }

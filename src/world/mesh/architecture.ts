@@ -51,8 +51,12 @@ export function architectureMesh(land: SurfaceBuffer, glass: SurfaceBuffer, cell
   const { block, direction } = state
   const [x, y, z] = cell
   const meshCell: Vec3 = [x, y - base, z]
-  const { slope, glass: glazing } = block.design
+  const { slope, glass: glazing, faces } = block.design
   if (slope) return roofMesh(land, cell, meshCell, direction, block.finish, read, slope)
+  if (faces) {
+    for (const { vertices, normal, shade } of faces(state)) land.face(meshCell, vertices, normal, faceTile(block.finish, normal[1]), shade)
+    return
+  }
   const links = block.form === 'fence' ? fenceLinks(cell, read, fenceWall) : 0
   const boxes = glazing?.frame[direction] ?? block.shape(state, links, true)!
   for (const box of boxes) {

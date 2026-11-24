@@ -1,14 +1,14 @@
 import { blocks } from '../src/blocks/catalog'
 import { Block } from '../src/world/block-ids'
-import { chunkOf, type Vec3 } from '../src/world/grid'
+import { BIOME_TRAILS_GENERATOR_VERSION, chunkOf, type Vec3 } from '../src/world/grid'
 import { Terrain } from '../src/world/terrain'
 import { defineScene } from '../tools/scenes/scene'
 
-const island = { seed: 'grauweite:Landweg 6~reich', width: 768, shape: 'oval' } as const
+const island = { seed: 'grauweite:Landweg 6~reich', width: 768, shape: 'oval', generator: BIOME_TRAILS_GENERATOR_VERSION } as const
 const centered = ([x, y, z]: Vec3, height: number): Vec3 => [x + .5, y + height, z + .5]
 
 export default defineScene(() => {
-  const terrain = new Terrain(island.seed, undefined, island.width, island.shape)
+  const terrain = new Terrain(island.seed, island.generator, island.width, island.shape)
   const route = terrain.accessRoutes.find(route => route.name === 'Schalenhof der Grauweite')!
   const tunnel = route.cells.filter(cell => cell.work === 'tunnel')
   const bridge = route.cells.filter(cell => cell.work === 'deck')

@@ -115,10 +115,13 @@ export class PlayerController {
 
   step(input: Movement, dt: number): number {
     const before: Vec3 = [...this.pose.position]
+    const wasGrounded = this.grounded
     this.stairRise = 0
     const moved = this.advance(input, dt)
     this.speed = dt > 0 ? moved / dt : 0
-    this.presentation.advance(before, this.stairRise, dt)
+    const onFoot = !this.flying && !this.swimming && this.ladder === undefined && !this.climb
+    const motion = !onFoot ? 'steady' : !this.grounded ? 'airborne' : wasGrounded ? 'steady' : 'landing'
+    this.presentation.advance(before, this.pose.position[1] - before[1], this.stairRise, motion, dt)
     return moved
   }
 

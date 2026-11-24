@@ -2,7 +2,7 @@ import { expect, test } from 'vitest'
 import { blocks } from '../src/blocks/catalog'
 import { Block } from '../src/world/block-ids'
 import { biomes } from '../src/world/biomes'
-import { SIZE, cellIndex, chunkOf, columnIndex, localOf, type Vec3 } from '../src/world/grid'
+import { BIOME_TRAILS_GENERATOR_VERSION, SIZE, cellIndex, chunkOf, columnIndex, localOf, type Vec3 } from '../src/world/grid'
 import { seedHash } from '../src/world/noise'
 import { WATERLINE } from '../src/world/ocean'
 import { islandPrefabCatalog } from '../src/world/prefabs/island/catalog'
@@ -105,7 +105,7 @@ test('some seeds leave the island wild, others mix discoveries and keep the dock
   const seen = new Set<string>()
   for (const biome of Object.keys(biomes) as (keyof typeof biomes)[]) {
     for (let index = 0; index < 16; index++) {
-      const terrain = new Terrain('Entdecker ' + index, undefined, 512, 'wild', biome)
+      const terrain = new Terrain('Entdecker ' + index, BIOME_TRAILS_GENERATOR_VERSION, 512, 'wild', biome)
       counts.add(terrain.prefabs.length)
       for (const p of terrain.prefabs) {
         if (!p.fit && !p.design.landmark) seen.add(p.design.family)

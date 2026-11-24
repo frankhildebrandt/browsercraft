@@ -88,6 +88,13 @@ export const Block = {
   FallowTurf: 1182, GloomClay: 1183, CrownLimestone: 1184, CrownMarl: 1185,
   CrownAshlar: 1186, MossedAshlar: 1187, CrownPaving: 1188, BrambleRelief: 1189, WardLantern: 1190,
   ThronePlinth: 1191, GreyBarleyPatch: 1192, PilgrimWindow: 1194, CrownStairs: 1196,
+  // The three bridge cables reserve 104 oriented slope states each.
+  HempBridgeCable: 16000, IronBridgeCable: 16112, CopperBridgeCable: 16224,
+  HempBridgeHanger: 16336, IronBridgeHanger: 16337, CopperBridgeHanger: 16338,
+  BridgeSaddle: 16339, HempBridgeGuard: 16340, IronBridgeGuard: 16341, CopperBridgeGuard: 16342,
+  StoneBridgeParapet: 16343, SandstoneBridgeParapet: 16344, SlateBridgeParapet: 16345,
+  // The hanger tips reserve twenty possible attachment heights each.
+  HempBridgeTip: 16400, IronBridgeTip: 16424, CopperBridgeTip: 16448,
   BirchBoards: 1031, LarchBoards: 2055, RedwoodBoards: 3079, MangroveBoards: 4103,
   AcaciaBoards: 5127, CedarBoards: 6151, MapleBoards: 7175, EbonyBoards: 8199,
 } as const
