@@ -3,6 +3,8 @@ import { sculptedHairStyles } from '../../characters/catalog'
 import type { folk } from '../../characters/catalog'
 import type { MeshTemplate, PixelMesh } from './pixel-mesh'
 import type { ElfFace, HumanFace } from './face-profile'
+import { beastDetails } from './beast-profile'
+import type { BeastProfile } from './beast-profile'
 import { coastalDetails } from './coastal-profile'
 import type { CoastalProfile } from './coastal-profile'
 import type { CompactProfile } from './compact-profile'
@@ -11,7 +13,7 @@ import type { TuskProfile } from './tusk-profile'
 import { shade } from './pixel-mesh'
 import { folkMeshes } from './folk-mesh-data'
 import { portraitMeshes } from './portrait-mesh-data'
-import { faceDecal, fitFacialRelief, portraitSkin } from './portrait-relief'
+import { faceDecal, portraitSkin } from './portrait-relief'
 import { faceSurface } from './portrait-surface'
 import { sculptSporeWhorl } from './tailored-hair'
 
@@ -41,6 +43,7 @@ export interface HeadShape {
   tusked?: TuskProfile
   compact?: CompactProfile
   coastal?: CoastalProfile
+  beast?: BeastProfile
   template?: MeshTemplate
   surface: ReturnType<typeof faceSurface>
   muzzle?: { y: number; front: number; width: number; surface: ReturnType<typeof faceSurface> }
@@ -134,19 +137,6 @@ function oxHorns({ mesh, skin, width, height, depth, traits, feminine, ox }: Hea
   }
 }
 
-function snout(head: HeadShape, breadth: number, length: number, nose: number) {
-  const { mesh, width, height, skin, traits } = head
-  const [span, projection, lift] = [[.93, .92, 0], [.98, 1, .006], [1.05, 1.02, 0],
-    [.97, .93, .018], [1, 1.08, -.01]][nose]
-  const w = width * breadth * (head.feminine ? .93 : 1.05) * span
-  const y = height * (.24 + lift)
-  const d = length * traits * projection
-  const template = fitFacialRelief(portraitMeshes.muzzle, [w, height * .43, d], y, head.surface.frontAt, -.004)
-  const front = head.surface.frontAt(0, y) + d
-  mesh.sculpt(template, [0, 0, 0], [1, 1, 1], portraitSkin(shade(skin, 1.13)), 'matte', true)
-  head.muzzle = { front, width: w, y: height * .175, surface: faceSurface(template, front) }
-}
-
 const detail: Record<Anatomy, (head: HeadShape, nose: number) => void> = {
   human: head => cuppedEars(head, .087),
   tusk: tuskedEars,
@@ -168,7 +158,7 @@ const detail: Record<Anatomy, (head: HeadShape, nose: number) => void> = {
     for (const side of [-1, 1]) head.mesh.box(side * .063, -.021, head.depth * .35, .043, .107 * head.traits, .055, shade(head.skin, .73))
   },
   troll: tuskedEars,
-  kobold: (head, nose) => { ears(head, .104, .049, .121); snout(head, .52, .133, nose) },
+  kobold: beastDetails,
   satyr: head => { ears(head, .091, -.018); horns(head, .103, .43, -.084, 0x795748) },
   reef: coastalDetails,
   scale: coastalDetails,
@@ -194,12 +184,7 @@ const detail: Record<Anatomy, (head: HeadShape, nose: number) => void> = {
       mesh.box(side * width * .46, height * .74, depth * .397, .099 * traits, .063, .048, shade(skin, 1.35))
     }
   },
-  lynx: ({ mesh, width, height, skin, hair, traits }) => {
-    for (const side of [-1, 1]) {
-      mesh.sculpt(portraitMeshes.lynxEar, [side * width * .34, height * .91, .023], [side * .107, .198 * traits, .137],
-        [shade(skin, .65), skin, shade(skin, 1.85), hair])
-    }
-  },
+  lynx: beastDetails,
 }
 
 export function folkDetails(head: HeadShape, nose: number) { detail[head.anatomy](head, nose) }

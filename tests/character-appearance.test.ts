@@ -505,7 +505,7 @@ test('weather hood and visor codes keep their piece numbers and the raised visor
     .toEqual({ piece: 4, pattern: 3, primary: 2, secondary: 20, trim: 9 })
 })
 
-test.each([[0, 1, 1], [4, 2, 1], [5, 3, 0], [7, 5, 0], [15, 5, 1]])(
+test.each([[0, 1, 1], [4, 2, 1], [5, 3, 0], [7, 5, 0], [9, 2, 1], [15, 5, 1]])(
   'fitted headwear clears the eyes and opened face for folk %i and head %i', (folkIndex, form, presentation) => {
     const appearance = defaultAppearance()
     changeFolk(appearance, folkIndex)
@@ -521,7 +521,7 @@ test.each([[0, 1, 1], [4, 2, 1], [5, 3, 0], [7, 5, 0], [15, 5, 1]])(
       new Raycaster(new Vector3(head.width * x, head.height * y, 2), new Vector3(0, 0, -1)).intersectObject(mesh)[0]?.point.z ?? -1
     const face = head.mesh.mesh()
     const hood = geometry(7), visor = geometry(11), raised = geometry(13)
-    const landmarks = head.human ?? head.elf ?? head.ox
+    const landmarks = head.human ?? head.elf ?? head.ox ?? head.beast
     const eyeX = landmarks?.eyeX ?? .218
     const eyeY = landmarks?.eyeY ?? .575
     for (const x of [-eyeX, eyeX]) {

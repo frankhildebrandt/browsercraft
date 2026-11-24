@@ -15,6 +15,47 @@ function appearanceFor(folk: number, head: number, presentation: number) {
   return appearance
 }
 
+test('Stollenwichtel retain the raised open ear silhouette across the existing trait choices', () => {
+  const appearance = appearanceFor(9, 1, 1)
+  const details = (traits: number) => {
+    appearance.features.traits = traits
+    const head = characterHead(appearance)
+    const mesh = head.mesh.mesh()
+    const { position, normal } = mesh.geometry.attributes
+    let top = 0
+    const turns = new Set<number>()
+    for (let i = 0; i < position.count; i++) {
+      const y = position.getY(i) / head.height
+      if (y < 1.08 || position.getX(i) < head.width * .32) continue
+      top = Math.max(top, y)
+      turns.add(Math.round(normal.getZ(i) * 24))
+    }
+    mesh.geometry.dispose()
+    head.eyeMesh?.geometry.dispose()
+    return { top, turns }
+  }
+  const subtle = details(0), marked = details(2)
+  expect(subtle.top).toBeGreaterThan(1.37)
+  expect(marked.top - subtle.top).toBeGreaterThan(.14)
+  expect(marked.turns.size).toBeGreaterThan(12)
+  expect(decodeAppearance(encodeAppearance(appearance))).toEqual(appearance)
+})
+
+test.each([[2, 1], [3, 0]])('Dämmerluchs head %i separates the two whisker pads from the set-back chin', (form, presentation) => {
+  const appearance = appearanceFor(15, form, presentation)
+  const head = characterHead(appearance)
+  const y = head.height * .254
+  const left = head.surface.frontAt(-head.width * .096, y)
+  const right = head.surface.frontAt(head.width * .096, y)
+  const split = head.surface.frontAt(0, y)
+  const chin = head.surface.frontAt(0, head.height * .068)
+  expect(left).toBeGreaterThan(split + .0025)
+  expect(right).toBeCloseTo(left, 3)
+  expect(right - chin).toBeGreaterThan(head.depth * .12)
+  head.eyeMesh?.geometry.dispose()
+  expect(decodeAppearance(encodeAppearance(appearance))).toEqual(appearance)
+})
+
 test('reef fins emerge from the storm hood with curved faces and a trait-dependent span', () => {
   const look = appearanceFor(11, 2, 1)
   look.gear.head.piece = headwearPiece('storm')
