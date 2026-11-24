@@ -11,7 +11,7 @@ const panelBox = (offset: number) => panels[(offset % 4 + (offset & 4 ? 3 : 0)) 
 const panelGeometry = (offset: number) => ({ render: 'furniture', box: panelBox(offset) } as const)
 
 export class DoorBlock extends BlockType {
-  constructor(id: number, name: string, color: string, readonly timber: Wood) {
+  constructor(id: number, name: string, color: string, readonly timber: Wood, readonly finish?: number) {
     super(id, name, color, .55, { ...panelGeometry(0), occludes: false, preferredTool: 'axe', burnTicks: 22 })
   }
 

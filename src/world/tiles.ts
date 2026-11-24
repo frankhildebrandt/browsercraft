@@ -42,7 +42,9 @@ class BlockFaceAtlas {
     for (let level = 1; level <= LAVA_STRENGTH; level++) this.copyFinish(flowingLava(level), Block.Lava)
     for (const block of decorativeBlocks) this.set(block.id, decorativeTile(block.id)!, decorativeTile(block.id, true))
     doorStates.forEach((state, id) => {
-      if (state) this.set(id, doorTile(state.kind.index, state.upper))
+      if (!state) return
+      if (state.kind.finish === undefined) this.set(id, doorTile(state.kind.index, state.upper))
+      else this.copyFinish(id, state.kind.finish)
     })
     for (const wood of otherWoods) {
       const boards = woodTile(wood, WoodTile.Boards)
