@@ -25,7 +25,7 @@ export function regenerateIsland(record: SaveRecord): SaveRecord {
   return {
     ...record, ...layout, revision: record.revision + 1, pose: atDock(layout),
     inventory: new Inventory().slots, bar: [...DEFAULT_BAR], selected: 0, offshore: undefined,
-    deltas: new Uint32Array(), fires: [], chests: [],
+    deltas: new Uint32Array(), fires: [], chests: [], achievements: undefined,
   }
 }
 

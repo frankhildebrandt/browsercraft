@@ -21,6 +21,8 @@ import { accountKey, MAX_ISLAND_ADMINS } from './room-record'
 import { teleportLanding } from './player-teleport'
 import { atmosphereEdit, creativeStatus, dockArrival } from '../src/world/island-admin'
 import type { IslandAdminCommand, IslandResetSettings } from '../src/world/island-admin'
+import { AchievementProgress } from '../src/game/achievements/journal'
+import { AchievementTracker } from '../src/game/achievements/tracker'
 
 interface Member {
   view: Peer
@@ -50,6 +52,7 @@ interface Arrival {
   admin?: boolean
   rememberPosition?: boolean
   progress?: () => ArrivalProgress
+  achievementGlobal?: AchievementProgress
 }
 
 export class Room {
@@ -67,6 +70,7 @@ export class Room {
   private islandRevision: number
   private readonly players: Map<string, StoredPlayer>
   private readonly positions: Map<string, Pose>
+  private readonly achievementIslands = new Map<string, AchievementProgress>()
   dirty = true
 
   constructor(record: RoomRecord, private recovered = false) {
@@ -79,6 +83,9 @@ export class Room {
     this.islandRevision = record.islandRevision ?? 0
     this.players = new Map(Object.entries(record.players ?? {}))
     this.positions = new Map(Object.entries(record.positions ?? {}))
+    for (const [key, progress] of Object.entries(record.achievements ?? {})) {
+      if (accountKey(key)) this.achievementIslands.set(key, new AchievementProgress(progress))
+    }
     const world = new World(record.code, record.seed, record.deltas, record.generator, true, record.chests, record.width, record.shape, record.biome, record.depth)
     this.island = new IslandSimulation(world, new Fires(world, record.fires), record)
     this.bindWorld()
@@ -115,6 +122,8 @@ export class Room {
       throw new Error('Dieser Spieler ist bereits im Raum.')
     }
     const session = new Session(this.code, this.name, this.world.seed, this.mode, undefined, this.island)
+    this.trackAchievements(session, send, account, options.achievementGlobal)
+    if (options.dock) session.achievementTracker?.add('voyages')
     const arrival = this.mode === 'collect' ? options.progress?.() : undefined
     const saved = arrival ? arrival.current : this.mode === 'collect' && account ? this.players.get(account) : undefined
     if (saved) session.character.restore(saved)
@@ -137,16 +146,30 @@ export class Room {
     return this.welcome(joined, arrival?.legacyPending)
   }
 
+  private trackAchievements(session: Session, send: Member['send'], account?: string, global?: AchievementProgress) {
+    if (account) {
+      session.islandAchievements = this.achievementIslands.get(account) ?? session.islandAchievements
+      this.achievementIslands.set(account, session.islandAchievements)
+    }
+    session.achievementTracker = new AchievementTracker(session.world, global ?? new AchievementProgress(), session.islandAchievements,
+      (view, unlocks) => {
+        this.dirty = true
+        send({ type: 'achievements', view, unlocks })
+      })
+  }
+
   private interaction(member: Omit<Member, 'interaction'>) {
     const { session, view, send } = member
     return new InteractionSystem(session, {
       notice: message => send({ type: 'notice', message }),
-      changed: () => {
+      changed: (_cell, _face, _block, placed) => {
+        session.achievementTracker?.add(placed ? 'placed' : 'mined')
         view.strike++
         this.syncFire()
         this.syncPlayer(this.members.get(view.id)!)
       },
-      fireChanged: () => {
+      fireChanged: (_cell, lit) => {
+        if (lit) session.achievementTracker?.add('fires')
         view.strike++
         this.syncFire()
       },
@@ -170,7 +193,7 @@ export class Room {
       biome: this.world.terrain.biomeOverride,
       ...this.island.environment, deltas: Array.from(this.world.snapshot()),
       fires: this.fire.snapshot(), player: this.mode === 'collect' ? member.session.character.snapshot() : undefined,
-      legacyPending }
+      legacyPending, achievements: member.session.achievementTracker?.view }
   }
 
   /** Commit legacy removal with the replacement checkpoint so a retry cannot duplicate the items. */
@@ -192,6 +215,7 @@ export class Room {
   }
 
   leave(id: string) {
+    this.members.get(id)?.session.achievementTracker?.publish()
     return this.members.delete(id)
   }
 
@@ -255,6 +279,10 @@ export class Room {
         const recipe = recipes[command.recipe]
         const reason = recipe ? craftRecipe(session.inventory, recipe, command.amount, session.activeStation) : 'Unbekanntes Rezept.'
         if (reason) member.send({ type: 'notice', message: reason })
+        else if (recipe) {
+          session.achievementTracker?.add('crafted', recipe.result.count * command.amount)
+          session.achievementTracker?.publish()
+        }
       }
       this.syncPlayer(member)
     }
@@ -355,15 +383,19 @@ export class Room {
     const islandRevision = this.islandRevision + 1
     write({ ...this.snapshot(), seed, generator: GENERATOR_VERSION, width, depth, shape, biome, islandRevision,
       ...island.environment,
-      deltas: [], chests: [], fires: [], positions: Object.fromEntries(positions) })
+      deltas: [], chests: [], fires: [], positions: Object.fromEntries(positions), achievements: undefined })
     this.island = island
     this.recovered = false
     this.islandRevision = islandRevision
     this.positions.clear()
+    this.achievementIslands.clear()
     for (const [key, pose] of positions) this.positions.set(key, pose)
     this.waterChanges.clear()
     this.bindWorld()
     for (const { member, session, pose } of next) {
+      const global = member.session.achievementTracker?.global
+      member.session.achievementTracker?.publish()
+      this.trackAchievements(session, member.send, member.account, global)
       member.session = session
       member.interaction = this.interaction(member)
       member.view.pose = pose
@@ -395,6 +427,7 @@ export class Room {
     })
     if (fireChanged) this.syncFire()
     for (const member of this.members.values()) {
+      if (!member.menu) member.session.achievementTracker?.step(member.session.player, dt, member.view.motion === 'Fly', true)
       const { healthChanged, hazard } = stepPlayer(member.session, dt, {
         collectLeaves: !member.menu, onPickup: pickup => this.sendPickup(member, pickup),
       })
@@ -433,6 +466,8 @@ export class Room {
       chests: this.world.chests.snapshot(),
       mode: this.mode, location: this.location, players: this.mode === 'collect' ? Object.fromEntries(this.players) : undefined,
       positions: this.positions.size ? Object.fromEntries(this.positions) : undefined,
+      achievements: this.achievementIslands.size ? Object.fromEntries(Array.from(this.achievementIslands,
+        ([account, progress]) => [account, progress.snapshot()])) : undefined,
     }
   }
 
@@ -442,6 +477,8 @@ export class Room {
   }
 
   private clearActions(member: Member) {
+    member.session.achievementTracker?.rebase()
+    member.session.achievementTracker?.publish()
     member.view.motion = 'Idle'
     member.input = member.held = undefined
     member.interaction.stopMining()
@@ -586,7 +623,10 @@ export class Room {
     for (let cz = Math.max(chunkOf(minZ), chunkOf(z) - 1); cz <= Math.min(chunkOf(maxZ), chunkOf(z) + 1); cz++) {
       for (let cx = Math.max(chunkOf(minX), chunkOf(x) - 1); cx <= Math.min(chunkOf(maxX), chunkOf(x) + 1); cx++) {
         const column = this.world.request(cx, cz)
-        if (!column.data) this.world.acceptData(cx, cz, column.revision, this.world.terrain.generate(cx, cz))
+        if (!column.data) {
+          const { data, oceanFloor, sections } = this.world.terrain.generateColumn(cx, cz)
+          this.world.acceptData(cx, cz, column.revision, data, oceanFloor, sections)
+        }
       }
     }
   }

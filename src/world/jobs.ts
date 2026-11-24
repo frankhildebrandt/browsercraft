@@ -13,7 +13,7 @@ export type Job = JobKey & { width: IslandWidth; islandDepth?: IslandWidth; gene
   { kind: 'mesh'; data: ColumnVoxels; neighbors: Array<ColumnVoxels | undefined>; pass?: MeshPass }
 )
 export type Reply = JobKey & (
-  { kind: 'generate'; data: Uint16Array<ArrayBuffer>; oceanFloor?: Int16Array<ArrayBuffer> | null } |
+  { kind: 'generate'; data: Uint16Array<ArrayBuffer>; oceanFloor?: Int16Array<ArrayBuffer> | null; sections?: ColumnVoxels['sections'] } |
   { kind: 'mesh'; sections: readonly SectionMesh[]; deferred?: readonly number[]; depth?: true }
 )
 
@@ -24,6 +24,6 @@ export function applyReply(world: World, reply: Reply): boolean {
     return column?.revision === reply.revision && column.meshed === reply.revision
   }
   return reply.kind === 'generate'
-    ? world.acceptData(reply.x, reply.z, reply.revision, reply.data, reply.oceanFloor)
+    ? world.acceptData(reply.x, reply.z, reply.revision, reply.data, reply.oceanFloor, reply.sections)
     : world.acceptMesh(reply.x, reply.z, reply.revision)
 }

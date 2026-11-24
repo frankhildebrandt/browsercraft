@@ -1,0 +1,104 @@
+import type { IslandBiome } from '../../world/biomes'
+import { achievementById, achievements, metrics, type Achievement, type Metric, type Scope } from './catalog'
+
+export interface AchievementData {
+  totals: Partial<Record<Metric, number>>
+  seen: string[]
+  earned: Record<string, number>
+}
+export interface AchievementView { global: AchievementData; island?: AchievementData; biome?: IslandBiome; summitHeight?: number }
+export interface Unlock { id: string; at: number }
+const MAX_SEEN = 8192
+const COUNTER_LIMIT = 1e9
+const catalog = { global: achievements.filter(item => item.scope === 'global'), island: achievements.filter(item => item.scope === 'island') }
+const record = (value: unknown): value is Record<string, unknown> => value !== null && typeof value === 'object' && !Array.isArray(value)
+
+export function readAchievements(raw: unknown): AchievementData {
+  if (!record(raw)) return { totals: {}, seen: [], earned: {} }
+  const totals: AchievementData['totals'] = {}
+  const earned: AchievementData['earned'] = {}
+  if (record(raw.totals)) for (const key of metrics) {
+    const value = raw.totals[key]
+    if (typeof value === 'number' && Number.isFinite(value) && value >= 0) totals[key] = Math.min(value, COUNTER_LIMIT)
+  }
+  if (record(raw.earned)) for (const [id, at] of Object.entries(raw.earned)) {
+    if (achievementById.has(id) && typeof at === 'number' && Number.isSafeInteger(at) && at > 0 && at <= 8.64e15) earned[id] = at
+  }
+  const seen = Array.isArray(raw.seen) ? [...new Set(raw.seen.slice(0, MAX_SEEN)
+    .filter((value): value is string => typeof value === 'string' && value.length > 0 && value.length <= 200))] : []
+  return { totals, seen, earned }
+}
+
+export function achievementValue(data: AchievementData, entry: Achievement) {
+  if (entry.site) return Number(data.seen.includes(`site:${entry.biome}:${entry.site}`))
+  return entry.biome ? data.seen.filter(key => key.startsWith(`site:${entry.biome}:`)).length : data.totals[entry.metric] ?? 0
+}
+
+export function achievementAvailable(entry: Achievement, biome?: IslandBiome, summitHeight = 0) {
+  return entry.scope === 'global' || ((!entry.biome || entry.biome === biome) &&
+    (entry.metric !== 'summit' || entry.goal <= summitHeight))
+}
+
+export class AchievementProgress {
+  private readonly data: AchievementData
+  private readonly seen: Set<string>
+  private readonly byBiome = new Map<string, number>()
+  private changed = false
+  revision = 0
+
+  constructor(raw?: unknown) {
+    this.data = readAchievements(raw)
+    this.seen = new Set(this.data.seen)
+    for (const key of this.seen) this.index(key)
+  }
+
+  add(metric: Metric, amount: number) {
+    if (amount <= 0 || !Number.isFinite(amount)) return
+    this.max(metric, (this.data.totals[metric] ?? 0) + amount)
+  }
+
+  value(metric: Metric) { return this.data.totals[metric] ?? 0 }
+
+  max(metric: Metric, amount: number) {
+    if (!Number.isFinite(amount)) return
+    const bounded = Math.min(amount, COUNTER_LIMIT)
+    if (bounded <= (this.data.totals[metric] ?? 0)) return
+    this.data.totals[metric] = bounded
+    this.changed = true
+    this.revision++
+  }
+
+  discover(key: string, metric: 'landmarks' | 'biomes' | 'caves') {
+    if (this.seen.has(key) || this.seen.size >= MAX_SEEN) return
+    this.seen.add(key)
+    this.data.seen.push(key)
+    this.index(key)
+    this.add(metric, 1)
+  }
+
+  private index(key: string) {
+    if (!key.startsWith('site:')) return
+    const biome = key.split(':', 3)[1]
+    this.byBiome.set(biome, (this.byBiome.get(biome) ?? 0) + 1)
+  }
+
+  check(scope: Scope, biome?: IslandBiome, now = Date.now(), summitHeight?: number): Unlock[] {
+    if (!this.changed) return []
+    this.changed = false
+    const unlocked: Unlock[] = []
+    for (const entry of catalog[scope]) {
+      if (this.data.earned[entry.id] || !achievementAvailable(entry, biome, summitHeight)) continue
+      const value = entry.site ? Number(this.seen.has(`site:${entry.biome}:${entry.site}`))
+        : entry.biome ? this.byBiome.get(entry.biome) : this.data.totals[entry.metric]
+      if ((value ?? 0) < entry.goal) continue
+      this.data.earned[entry.id] = now
+      unlocked.push({ id: entry.id, at: now })
+    }
+    return unlocked
+  }
+
+  snapshot(): AchievementData {
+    const { totals, seen, earned } = this.data
+    return { totals: { ...totals }, seen: [...seen], earned: { ...earned } }
+  }
+}

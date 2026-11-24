@@ -1,0 +1,164 @@
+.achievement-panel {
+  width: min(820px, calc(100vw - 26px));
+  max-height: min(760px, calc(100dvh - 28px));
+  display: flex;
+  flex-direction: column;
+  gap: .9rem;
+  padding: clamp(.9rem, 3vw, 1.8rem);
+}
+.achievement-tabs, .achievement-filters, .achievement-progress {
+  display: flex;
+  align-items: center;
+  gap: .55rem;
+}
+.achievement-tabs button[aria-pressed="true"] { background: var(--mint); color: var(--mint-ink); }
+.achievement-tabs button { min-width: 0; overflow-wrap: anywhere; }
+.achievement-tabs strong { margin-inline-start: auto; text-align: end; color: var(--accent); font-size: .9rem; }
+.achievement-filters > label { flex: 1; min-width: 0; display: grid; gap: .25rem; color: var(--muted); font-size: .8rem; }
+.achievement-filters > label:first-child { flex: 1.5; }
+.achievement-list { overflow-y: auto; min-height: 0; display: grid; align-content: start; gap: .45rem; padding: 2px .3rem 2px 2px; }
+.achievement-card {
+  display: grid;
+  grid-template-columns: 49px minmax(0, 1fr);
+  align-items: center;
+  gap: .85rem;
+  padding: .65rem .8rem;
+  border: 1px solid var(--border);
+  background: #9acbab0a;
+}
+.achievement-card[data-earned] { border-inline-start: 3px solid var(--accent); background: #d6af6513; padding-inline-start: calc(.8rem - 2px); }
+.achievement-card:not([data-earned]) .achievement-medal {
+  --trim: #d09971;
+  --edge: #744531;
+  --frame: polygon(12% 0, 88% 0, 88% 10%, 100% 10%, 100% 80%, 88% 80%, 88% 91%, 62% 91%, 62% 100%, 38% 100%, 38% 91%, 12% 91%, 12% 80%, 0 80%, 0 10%, 12% 10%);
+  width: 48px;
+  height: 48px;
+  display: grid;
+  place-items: center;
+  isolate: isolate;
+  position: relative;
+  background: linear-gradient(145deg, var(--trim) 9%, var(--edge) 60%, #151e20 96%);
+  clip-path: var(--frame);
+}
+.achievement-medal::before {
+  content: '';
+  position: absolute;
+  inset: 3px;
+  z-index: -1;
+  background: radial-gradient(ellipse at 34% 20%, hsl(var(--badge-hue) 42% 42%), hsl(var(--badge-hue) 35% 17%) 78%);
+  clip-path: var(--frame);
+}
+.medal-compass { --frame: polygon(33% 0, 67% 0, 67% 8%, 83% 8%, 83% 17%, 92% 17%, 92% 33%, 100% 33%, 100% 66%, 92% 66%, 92% 83%, 83% 83%, 83% 92%, 67% 92%, 67% 100%, 33% 100%, 33% 92%, 17% 92%, 17% 83%, 8% 83%, 8% 66%, 0 66%, 0 33%, 8% 33%, 8% 17%, 17% 17%, 17% 8%, 33% 8%); }
+.medal-forged { --frame: polygon(16% 0, 84% 0, 84% 8%, 92% 8%, 92% 17%, 100% 17%, 100% 83%, 92% 83%, 92% 92%, 84% 92%, 84% 100%, 16% 100%, 16% 92%, 8% 92%, 8% 83%, 0 83%, 0 17%, 8% 17%, 8% 8%, 16% 8%); }
+.medal-crest { --frame: polygon(33% 0, 67% 0, 67% 8%, 92% 8%, 92% 22%, 100% 22%, 100% 75%, 92% 75%, 92% 92%, 67% 92%, 67% 100%, 33% 100%, 33% 92%, 8% 92%, 8% 75%, 0 75%, 0 22%, 8% 22%, 8% 8%, 33% 8%); }
+.medal-relic { --frame: polygon(41% 0, 59% 0, 59% 9%, 83% 9%, 83% 17%, 92% 17%, 92% 34%, 100% 34%, 100% 66%, 92% 66%, 92% 83%, 83% 83%, 83% 91%, 59% 91%, 59% 100%, 41% 100%, 41% 91%, 17% 91%, 17% 83%, 8% 83%, 8% 66%, 0 66%, 0 34%, 8% 34%, 8% 17%, 17% 17%, 17% 9%, 41% 9%); }
+.achievement-medal.tier-2 { --trim: #d7efed; --edge: #6b8794; }
+.achievement-medal.tier-3 { --trim: #fff0aa; --edge: #b97d31; }
+.achievement-sprite { width: 45px; height: 45px; image-rendering: pixelated; }
+.achievement-description p { font-size: .9rem; }
+.achievement-progress { margin-top: .3rem; }
+.achievement-progress progress { flex: 1; min-width: 30px; height: .55rem; border: 0; accent-color: var(--mint); }
+.achievement-progress progress::-webkit-progress-bar { background: #10251e; }
+.achievement-progress progress::-webkit-progress-value { background: var(--mint); }
+.achievement-progress progress::-moz-progress-bar { background: var(--mint); }
+.achievement-progress small { min-width: 6rem; text-align: end; white-space: nowrap; color: var(--muted); }
+.achievement-date { color: var(--accent); }
+.achievement-empty { padding: 1rem .5rem; }
+.achievement-announcement {
+  position: absolute;
+  z-index: 15;
+  left: 50%;
+  top: clamp(38px, 11dvh, 118px);
+  transform: translateX(-50%);
+  width: min(500px, calc(100vw - 32px));
+  pointer-events: none;
+}
+.achievement-celebration {
+  --glint: #f2b27e;
+  --shadow: #835235;
+  display: grid;
+  grid-template-columns: 83px minmax(0, 1fr);
+  align-items: center;
+  gap: 1rem;
+  padding: .75rem 1rem;
+  border: 2px solid var(--glint);
+  outline: 1px solid var(--shadow);
+  box-shadow: 0 5px var(--shadow), 0 12px 34px #000b, inset 0 0 0 3px #121f1c, inset 0 0 0 4px var(--shadow);
+  background: radial-gradient(ellipse at left, color-mix(in srgb, var(--shadow) 52%, #182923), #152a23 64%);
+  animation: achievement-unlock 4.8s both;
+  position: relative;
+}
+.unlock-tier-2 { --glint: #d2efef; --shadow: #567384; }
+.unlock-tier-3 { --glint: #ffe397; --shadow: #a27836; }
+.achievement-celebration::before {
+  content: '';
+  position: absolute;
+  inset: 3px;
+  background: linear-gradient(105deg, transparent 34%, #fff5dc66 50%, transparent 66%) no-repeat;
+  background-size: 300% 100%;
+  animation: achievement-shine 1.1s .18s both;
+}
+.achievement-emblem { display: grid; place-items: center; position: relative; isolation: isolate; }
+.achievement-emblem::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border: 2px solid var(--glint);
+  border-radius: 50%;
+  opacity: 0;
+  box-shadow: 0 0 21px var(--shadow);
+  animation: achievement-ring .88s .11s both;
+}
+.achievement-emblem .achievement-medal { width: 78px; height: 78px; animation: achievement-emblem .64s cubic-bezier(.2,.7,.24,1.3) both; }
+.achievement-emblem .achievement-medal::before { inset: 5px; }
+.achievement-emblem .achievement-sprite { width: 75px; height: 75px; }
+.achievement-burst { position: absolute; inset: 0; z-index: -1; }
+.achievement-burst i {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 5px;
+  height: 5px;
+  opacity: 0;
+  background: var(--glint);
+  box-shadow: 0 0 8px var(--glint);
+  animation: achievement-spark 1s var(--spark-delay) both;
+}
+.achievement-burst i:nth-child(3n) { background: #fff9dc; width: 3px; height: 8px; }
+.achievement-unlock-text { position: relative; overflow-wrap: anywhere; }
+.achievement-unlock-text .eyebrow { color: var(--glint); }
+.achievement-announcement strong { display: block; margin: .3rem 0; font-family: var(--pixel-font); font-size: clamp(1.05rem, 3vw, 1.55rem); }
+.achievement-scope { color: var(--muted); }
+@keyframes achievement-unlock {
+  0% { opacity: 0; transform: translateY(-14px) scale(.92); }
+  8% { opacity: 1; transform: translateY(0) scale(1.015); }
+  13%, 91% { opacity: 1; transform: translateY(0) scale(1); }
+  100% { opacity: 0; transform: translateY(-8px) scale(.98); }
+}
+@keyframes achievement-shine {
+  from { background-position: 100%; opacity: .9; }
+  to { background-position: 0; opacity: 0; }
+}
+@keyframes achievement-emblem {
+  from { transform: scale(.42) rotate(-14deg); }
+  to { transform: scale(1) rotate(0); }
+}
+@keyframes achievement-ring {
+  0% { opacity: 0; transform: scale(.55); }
+  24% { opacity: .85; }
+  100% { opacity: 0; transform: scale(1.85); }
+}
+@keyframes achievement-spark {
+  0% { opacity: 0; transform: translate(0,0) scale(.6); }
+  12% { opacity: 1; }
+  100% { opacity: 0; transform: translate(var(--spark-x), var(--spark-y)) rotate(120deg) scale(.2); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .achievement-celebration, .achievement-celebration::before, .achievement-emblem::before,
+  .achievement-emblem .achievement-medal, .achievement-burst i { animation: none; }
+  .achievement-celebration::before { display: none; }
+}
+@media (max-width: 500px) {
+  .achievement-filters { flex-wrap: wrap; }
+  .achievement-filters > label:first-child { flex: 1 0 100%; }
+}

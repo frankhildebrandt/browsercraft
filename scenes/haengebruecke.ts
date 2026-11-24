@@ -1,16 +1,16 @@
 import { blocks } from '../src/blocks/catalog'
 import { architectureStates } from '../src/world/architecture-blocks'
 import { Block } from '../src/world/block-ids'
-import { chunkOf, type Vec3 } from '../src/world/grid'
+import { SHARED_TRAILS_GENERATOR_VERSION, chunkOf, type Vec3 } from '../src/world/grid'
 import { suspendedRanges } from '../src/world/suspension-trail'
 import { Terrain } from '../src/world/terrain'
 import { defineScene } from '../tools/scenes/scene'
 
-const island = { seed: 'suedsee:Inselsprung~reich', width: 768, shape: 'archipelago' } as const
+const island = { seed: 'suedsee:Inselsprung~reich', width: 768, shape: 'archipelago', generator: SHARED_TRAILS_GENERATOR_VERSION } as const
 const guards = new Set<number>([Block.HempBridgeGuard, Block.IronBridgeGuard, Block.CopperBridgeGuard])
 
 export default defineScene(() => {
-  const terrain = new Terrain(island.seed, undefined, island.width, island.shape)
+  const terrain = new Terrain(island.seed, island.generator, island.width, island.shape)
   const spans = terrain.accessRoutes.flatMap(({ cells }) =>
     [...suspendedRanges(cells)].map(([start, end]) => cells.slice(start, end)))
   const bridge = spans.sort((a, b) => b.length - a.length)[0]

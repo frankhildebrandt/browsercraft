@@ -1,8 +1,9 @@
 import type { Terrain } from '../../terrain'
-import type { Vec3 } from '../../grid'
+import { ALPINE_EXPEDITIONS_GENERATOR_VERSION, type Vec3 } from '../../grid'
 import type { MountainPoint } from '../../mountain-spine'
 import { Block } from '../../block-ids'
 import { WATERLINE } from '../../ocean'
+import { bridgeName } from '../../summit-name'
 import riverBridge from './definitions/water/river-bridge'
 import summitBridge from './definitions/mountain/summit-bridge'
 import riftBridge from './definitions/rift-bridge'
@@ -11,8 +12,14 @@ import { prefabPalette } from './palette'
 import type { PrefabDesign } from './prefab-design'
 
 type Axis = 0 | 1
-interface Site { origin: Vec3; fit: PrefabFit }
+interface Site { origin: Vec3; fit: PrefabFit; pair?: string }
 const axes = [0, 1] as const
+const distanceTo = (a: MountainPoint, b: MountainPoint) => Math.hypot(a[0] - b[0], a[1] - b[1])
+
+function neighbouringIslets(islets: readonly MountainPoint[], reach: number) {
+  return islets.flatMap((a, i) => islets.slice(i + 1).map((b, j) => ({ a, b, distance: distanceTo(a, b), pair: `${i}:${i + j + 1}` })))
+    .filter(({ distance }) => distance <= reach).sort((a, b) => a.distance - b.distance)
+}
 
 /** A surveyed crossing keeps its deck above the gap with a usable landing at each end. */
 class Survey {
@@ -54,6 +61,13 @@ class Survey {
       if (this.terrain.naturalSurfaceBlock(...this.point(offset)) !== Block.Lava) return false
     }
     return true
+  }
+
+  wetChannel() {
+    return [-4, 0, 4].every(offset => {
+      const [x, z] = this.point(offset)
+      return this.ground(offset) < this.terrain.waterlineAt(x, z)
+    })
   }
 }
 
@@ -130,10 +144,76 @@ function summitSite(terrain: Terrain, islets: readonly MountainPoint[]) {
   return best
 }
 
+/** Fit an existing low bridge design at short channels between neighbouring islands. */
+function* channelSites(terrain: Terrain, islets: readonly MountainPoint[]) {
+  const pairs = neighbouringIslets(islets, 310)
+  for (const { a: [ax, az], b: [bx, bz], distance, pair } of pairs.slice(0, 10)) {
+    const axis: Axis = Math.abs(bx - ax) >= Math.abs(bz - az) ? 1 : 0
+    const [x, z] = [Math.round((ax + bx) / 2), Math.round((az + bz) / 2)]
+    let best: Site | undefined
+    for (const side of [0, -12, 12, -24, 24, -42, 42]) for (const shift of [0, -12, 12, -26, 26]) {
+      const px = x + (axis ? shift : side), pz = z + (axis ? side : shift)
+      const survey = new Survey(terrain, px, pz, axis)
+      if (!survey.wetChannel()) continue
+      const floor = Math.max(WATERLINE, terrain.waterlineAt(px, pz)) + 1
+      for (let reach = 8; reach <= Math.min(56, Math.floor(distance * .4)); reach++) {
+        if (best && best.fit.halfLength <= reach) break
+        const candidate = survey.fit(reach, 2, floor)
+        if (!candidate || candidate.origin[1] > floor + 16) continue
+        best = candidate
+        break
+      }
+    }
+    if (best) yield { ...best, pair }
+  }
+}
+
+/** Survey both shorelines instead of requiring the middle of the strait to be known in advance. */
+function coastalSite(terrain: Terrain, a: MountainPoint, b: MountainPoint, distance: number) {
+  const axis: Axis = Math.abs(b[0] - a[0]) >= Math.abs(b[1] - a[1]) ? 1 : 0
+  const along = axis ? 0 : 1, across = axis ? 1 : 0
+  const min = Math.round(Math.min(a[along], b[along])), max = Math.round(Math.max(a[along], b[along]))
+  const center = Math.round((a[across] + b[across]) / 2)
+  const scan = Math.min(105, Math.round(distance * .35))
+  const reach = 124
+  const [dockX, , dockZ] = terrain.dock.trailHead
+  let best: Site | undefined, score = -Infinity
+  for (let side = -scan; side <= scan; side += 3) {
+    const cross = center + side
+    const point = (at: number): MountainPoint => axis ? [at, cross] : [cross, at]
+    const line = Int16Array.from({ length: max - min + 1 }, (_, i) => terrain.surface(...point(min + i)))
+    for (let left = 1; left < line.length - 16; left++) {
+      const y = line[left]
+      if (y < WATERLINE || y > WATERLINE + 110 || Math.abs(line[left - 1] - y) > 2 || line[left + 1] > y + 2) continue
+      let wet = 0
+      for (let right = left + 1; right < Math.min(line.length - 1, left + reach * 2 + 1); right++) {
+        const span = right - left, floor = Math.max(y, line[right])
+        if (line[right] < WATERLINE - 2) wet++
+        if (line[right] > y + 2) break
+        if (span < 16 || span % 2 || wet < 10 || wet * 2 < span || Math.abs(y - line[right]) > 2 ||
+          Math.abs(floor - line[right + 1]) > 2) continue
+        const start = point(min + left), end = point(min + right)
+        const rating = floor * 1.2 - span - Math.min(Math.hypot(start[0] - dockX, start[1] - dockZ),
+          Math.hypot(end[0] - dockX, end[1] - dockZ)) * .14
+        if (rating <= score) continue
+        const [x, z] = point(min + (left + right) / 2)
+        const candidate = new Survey(terrain, x, z, axis).fit(span / 2, span <= 88 ? 2 : 3, WATERLINE)
+        if (candidate) {
+          best = candidate
+          score = rating
+        }
+      }
+    }
+  }
+  return best
+}
+
 export function planBridges(terrain: Terrain, islets: readonly MountainPoint[], seed: number) {
   const bridges: IslandPrefab[] = []
+  const crossed = new Set<string>()
+  const names = new Set<string>()
   const build = (site: Site | undefined, design: PrefabDesign) => {
-    if (!site) return
+    if (!site || site.pair && crossed.has(site.pair)) return
     const { origin, fit } = site
     const hue = (seed >>> 12) % 24
     const bridge = new IslandPrefab(design, origin, seed, prefabPalette(terrain.biome, design, hue),
@@ -142,10 +222,29 @@ export function planBridges(terrain: Terrain, islets: readonly MountainPoint[], 
     if (bridge.minX <= 19 && bridge.maxX >= -19 && bridge.maxZ > 20) return
     if (bridges.some(other => other.minX <= bridge.maxX && other.maxX >= bridge.minX &&
       other.minZ <= bridge.maxZ && other.maxZ >= bridge.minZ)) return
+    if (site.pair) crossed.add(site.pair)
+    if (terrain.version >= ALPINE_EXPEDITIONS_GENERATOR_VERSION) {
+      const name = bridgeName(origin, seed, names)
+      names.add(name)
+      bridge.describe('Brückenname', name)
+    }
     bridges.push(bridge)
   }
   build(riverSite(terrain), riverBridge)
   build(summitSite(terrain, islets), summitBridge)
   build(riftSite(terrain), riftBridge)
+  if (terrain.version >= ALPINE_EXPEDITIONS_GENERATOR_VERSION && !bridges.some(bridge => bridge.design === summitBridge)) {
+    for (const site of channelSites(terrain, islets)) {
+      build(site, riverBridge)
+      if (bridges.length >= 3) break
+    }
+    const pairs = neighbouringIslets(islets, 600)
+    for (const { a, b, distance, pair } of pairs.slice(0, 6)) {
+      if (bridges.length >= 3) break
+      if (crossed.has(pair)) continue
+      const site = coastalSite(terrain, a, b, distance)
+      if (site) build({ ...site, pair }, site.fit.halfLength > 44 ? summitBridge : riverBridge)
+    }
+  }
   return bridges
 }

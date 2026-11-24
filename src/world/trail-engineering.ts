@@ -39,14 +39,14 @@ function corridor(start: Vec3, bends: readonly Vec3[], end: Vec3) {
 }
 
 function gradeCorridor(path: readonly Vec3[], start: Vec3, end: Vec3, ground: TrailGround, style: TrailMaterials,
-  valid: (x: number, y: number, z: number) => boolean) {
+  valid: (x: number, y: number, z: number) => boolean, runPerStep: number) {
   const rise = Math.abs(end[1] - start[1])
   const straight = path.flatMap((at, i) => {
     if (i < 2 || i >= path.length - 2) return []
     const [x, , z] = at, [px, , pz] = path[i - 1], [nx, , nz] = path[i + 1]
     return nx - x === x - px && nz - z === z - pz ? [i] : []
   })
-  if (rise > straight.length || path.length > 220) return
+  if (rise * runPerStep > straight.length || path.length > 220) return
   const ascending = end[1] >= start[1]
   const stepAt = new Set(Array.from({ length: rise }, (_, i) => straight[Math.floor((i + .5) * straight.length / rise)]))
   const cells: TrailCell[] = []
@@ -76,7 +76,7 @@ function gradeCorridor(path: readonly Vec3[], start: Vec3, end: Vec3, ground: Tr
 
 /** Grade a short bypass through rock or across a narrow gap when a trail cannot follow the relief. */
 export function engineerTrail(start: Vec3, end: Vec3, ground: TrailGround, style: TrailMaterials,
-  valid = (_x: number, _y: number, _z: number) => true) {
+  valid = (_x: number, _y: number, _z: number) => true, runPerStep = 1) {
   if (trailDistance(start, end) > 219) return
   const [sx, , sz] = start, [ex, , ez] = end
   const mx = Math.round((sx + ex) / 2), mz = Math.round((sz + ez) / 2)
@@ -87,7 +87,7 @@ export function engineerTrail(start: Vec3, end: Vec3, ground: TrailGround, style
   const candidates = sx === ex || sz === ez ? [[]] : bends
   return candidates.map(points => corridor(start, points, end))
     .filter(path => path.length >= 2)
-    .map(path => gradeCorridor(path, start, end, ground, style, valid))
+    .map(path => gradeCorridor(path, start, end, ground, style, valid, runPerStep))
     .filter(result => result !== undefined)
     .sort((a, b) => a.cost - b.cost)[0]?.cells
 }

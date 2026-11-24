@@ -2,6 +2,7 @@ import type { Job, Reply } from './jobs'
 import { meshColumn } from './mesher'
 import { meshLayers } from './mesh/priority'
 import { Terrain } from './terrain'
+import { columnBuffers } from './column-voxels'
 
 const scope = self as DedicatedWorkerGlobalScope
 let terrain: Terrain
@@ -15,9 +16,9 @@ scope.onmessage = ({ data: job }: MessageEvent<Job>) => {
       seed = job.seed
       terrain = new Terrain(seed, job.generator, job.width, job.shape, job.biome, job.islandDepth)
     }
-    const { data, oceanFloor } = terrain.generateColumn(job.x, job.z)
-    const reply: Reply = { ...key, kind: job.kind, data, oceanFloor }
-    scope.postMessage(reply, oceanFloor ? [data.buffer, oceanFloor.buffer] : [data.buffer])
+    const { data, oceanFloor, sections } = terrain.generateColumn(job.x, job.z)
+    const reply: Reply = { ...key, kind: job.kind, data, oceanFloor, sections }
+    scope.postMessage(reply, columnBuffers({ data, oceanFloor: oceanFloor ?? undefined, sections }))
     return
   }
   const initial = job.pass?.kind === 'surface' ? meshLayers(job.data, job.neighbors, job.pass.eyeY) : undefined

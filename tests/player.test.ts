@@ -79,12 +79,15 @@ test('Space toward a nearby two-block ledge climbs it with a swept path', () => 
   expect(player.pose.position[1]).toBeCloseTo(1, 3)
   step(player, { forward: 1, jump: true })
   expect(player.pose.position[1]).toBeLessThan(1.4)
+  let climbed = player.travel.climb
   for (let i = 0; i < 44; i++) {
     step(player, { forward: 1 })
+    climbed += player.travel.climb
     expect(bodyClear(player.pose.position, ledge)).toBe(true)
   }
   expect(player.pose.position[1]).toBeCloseTo(3, 3)
   expect(player.pose.position[2]).toBeLessThan(-.3)
+  expect(climbed).toBeCloseTo(2, 1)
 })
 
 test('a running jump can grab the same ledge while still rising', () => {

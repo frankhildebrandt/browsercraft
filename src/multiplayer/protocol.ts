@@ -24,6 +24,7 @@ import type { IslandOutline } from '../world/island-outlines'
 import type { SkyPreset } from '../world/night-sky'
 import type { EffectId } from '../world/island-effects'
 import type { IslandBiome } from '../world/biomes'
+import type { AchievementData, AchievementView, Unlock } from '../game/achievements/journal'
 
 export { AVATARS } from '../characters/appearance'
 export type { Avatar } from '../characters/appearance'
@@ -94,6 +95,7 @@ export interface RoomRecord {
   mode?: Mode
   players?: Record<string, StoredPlayer>
   positions?: Record<string, Pose>
+  achievements?: Record<string, AchievementData>
 }
 
 export type { PlayerProgress }
@@ -107,9 +109,9 @@ export interface AccountInfo {
 }
 export type Welcome = {
   type: 'welcome'; avatar?: Avatar; id: string; pose: Pose; mode: Mode; island: string; player?: PlayerProgress; legacyPending?: true
-  admin?: true; reset?: true; recovered?: true
+  admin?: true; reset?: true; recovered?: true; achievements?: AchievementView
 } &
-  Omit<RoomRecord, 'players' | 'positions' | 'chests' | 'mode' | 'island' | 'owner' | 'administrators'>
+  Omit<RoomRecord, 'players' | 'positions' | 'chests' | 'mode' | 'island' | 'owner' | 'administrators' | 'achievements'>
 export type ServerMessage = Welcome | AppearanceChange |
   { type: 'appearance-refused'; message: string } |
   { type: 'sail-refused'; message: string } |
@@ -123,6 +125,7 @@ export type ServerMessage = Welcome | AppearanceChange |
   { type: 'fire'; fires: FireRecord[] } |
   { type: 'player'; player: PlayerProgress; station: Vec3 | null } |
   { type: 'health'; offshore: OffshoreState } |
+  { type: 'achievements'; view: AchievementView; unlocks: Unlock[] } |
   { type: 'mining'; target: Vec3 | null; slot: number; progress: number } |
   { type: 'station'; cell: Vec3 } |
   { type: 'chest'; chest: ChestView | null; open?: true; player?: PlayerProgress } |

@@ -12,6 +12,7 @@ export interface TrailCell {
   readonly surface?: number
   readonly work?: 'deck' | 'tunnel' | 'suspension'
   readonly columnSupport?: boolean
+  readonly ladder?: { readonly id: number; readonly top: number }
   stair?: number
 }
 

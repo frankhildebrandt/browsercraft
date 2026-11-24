@@ -95,6 +95,8 @@ export const Block = {
   StoneBridgeParapet: 16343, SandstoneBridgeParapet: 16344, SlateBridgeParapet: 16345,
   // The hanger tips reserve twenty possible attachment heights each.
   HempBridgeTip: 16400, IronBridgeTip: 16424, CopperBridgeTip: 16448,
+  AlpineTrailMarker: 16472, SandstoneTrailMarker: 16473, SlateTrailMarker: 16474,
+  MineTrack: 16476,
   BirchBoards: 1031, LarchBoards: 2055, RedwoodBoards: 3079, MangroveBoards: 4103,
   AcaciaBoards: 5127, CedarBoards: 6151, MapleBoards: 7175, EbonyBoards: 8199,
 } as const

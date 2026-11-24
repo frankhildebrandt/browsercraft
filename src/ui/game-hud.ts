@@ -12,15 +12,15 @@ import { architectureStates } from '../world/architecture-blocks'
 import { doorStates } from '../world/construction'
 import { isLava } from '../world/lava-level'
 import { isLeafLitter, saplings } from '../world/tree-seeds'
-import type { TrailDirection } from '../world/trail-signs'
+import { isTrailSign, type TrailDirection } from '../world/trail-signs'
 import type { ElementCache } from './element-cache'
 import { slot } from './elements'
 
 const directionArrows = ['↑', '↖', '←', '↙', '↓', '↘', '→', '↗']
-function trailHint({ dx, dz, name, distance }: TrailDirection, yaw: number) {
+function trailHint({ dx, dz, name, distance, pathType }: TrailDirection, yaw: number) {
   const turn = Math.atan2(-dx, -dz) - yaw
   const eighth = Math.round(turn * 4 / Math.PI)
-  return `${directionArrows[(eighth % 8 + 8) % 8]} ${name} ${distance} m`
+  return `${directionArrows[(eighth % 8 + 8) % 8]} ${name} ${distance} m${pathType ? ` · ${pathType}` : ''}`
 }
 
 export class GameHud {
@@ -67,8 +67,9 @@ export class GameHud {
     const { terrain } = world
     const place = outside ? 'Offenes Meer' : biomeName(terrain.biome)
     const landmark = outside ? undefined : terrain.prefabAt(session.player.pose.position)
-    const landmarkName = landmark?.configuration.get('Gipfelname') ?? landmark?.design.name
-    this.dom.text('hud-world', `${session.name} · ${place}${landmark?.design.landmark ? ` · ${landmarkName}` : ''}${mode}${movement}`)
+    const landmarkName = landmark?.configuration.get('Gipfelname') ?? landmark?.configuration.get('Brückenname') ??
+      (landmark?.design.landmark ? landmark.design.name : undefined)
+    this.dom.text('hud-world', `${session.name} · ${place}${landmarkName ? ` · ${landmarkName}` : ''}${mode}${movement}`)
     const selected = stacks[session.selected]
     this.dom.text('selection-name', selected ? `${itemInfo(selected.id)!.name} · ${free ? '∞' : selected.count}` : 'Hand')
     const edge = !outside && world.terrain.edgeDistance(x, z) < .8
@@ -96,7 +97,7 @@ export class GameHud {
       let detail = ''
       const use = control === 'lock' ? 'Rechtsklick' : 'K'
       const burning = session.fire.has(hit.cell)
-      const directions = hit.block === Block.TrailSign ? terrain.trailDirections(hit.cell) : undefined
+      const directions = isTrailSign(hit.block) ? terrain.trailDirections(hit.cell) : undefined
       if (directions) {
         const visible = directions.slice(0, 6).map(direction => trailHint(direction, session.player.pose.yaw))
         if (directions.length > visible.length) visible.push(`${directions.length - visible.length} weitere Ziele auf F6`)

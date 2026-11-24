@@ -4,7 +4,7 @@ import { SIMULATION_STEP as STEP } from './island-simulation'
 import type { Pointer } from './pointer'
 
 const MAX_STEPS = 5
-const MENU_SCREENS = new Set<State>(['playing', 'pause', 'inventory', 'harbor', 'admin', 'island-map', 'character-editor'])
+const MENU_SCREENS = new Set<State>(['playing', 'pause', 'inventory', 'harbor', 'admin', 'island-map', 'character-editor', 'achievements'])
 type MenuKey = Pick<KeyboardEvent, 'key' | 'code' | 'ctrlKey' | 'metaKey' | 'altKey' | 'shiftKey' |
   'defaultPrevented' | 'repeat' | 'preventDefault' | 'stopPropagation'>
 
@@ -36,7 +36,7 @@ export class PlayState {
   get frameMode() {
     if (this.screen === 'island-map') return 'map'
     if (this.screen === 'playing') return 'play'
-    if (this.screen === 'pause' || this.screen === 'inventory' || this.screen === 'admin' || this.screen === 'character-editor') return 'menu'
+    if (this.screen === 'pause' || this.screen === 'inventory' || this.screen === 'admin' || this.screen === 'character-editor' || this.screen === 'achievements') return 'menu'
     return 'scene'
   }
 
@@ -111,7 +111,7 @@ export class PlayState {
     event.preventDefault()
     event.stopPropagation()
     if (event.repeat) return
-    if (this.screen === 'admin' || this.screen === 'harbor' || this.screen === 'character-editor') return this.screen
+    if (this.screen === 'admin' || this.screen === 'harbor' || this.screen === 'character-editor' || this.screen === 'achievements') return this.screen
     if (this.screen === 'island-map') this.closeMap()
     else if (this.screen === 'pause') this.resume(this.control)
     else this.pause(undefined, undefined, this.screen === 'playing' && this.control === 'lock')

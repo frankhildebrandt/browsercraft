@@ -1,5 +1,6 @@
 import { GradedTrail, trailKey, type TrailCell, type TrailGround } from './graded-trail'
 import type { Vec3 } from './grid'
+import { TrailFrontier } from './trail-frontier'
 
 interface Node {
   readonly point: Vec3
@@ -7,38 +8,6 @@ interface Node {
   readonly priority: number
   readonly previous?: Node
   readonly leg?: readonly TrailCell[]
-}
-
-class Frontier {
-  private readonly nodes: Node[] = []
-
-  push(node: Node) {
-    let index = this.nodes.length
-    this.nodes.push(node)
-    while (index > 0) {
-      const parent = (index - 1) >> 1
-      if (this.nodes[parent].priority <= node.priority) break
-      this.nodes[index] = this.nodes[parent]
-      index = parent
-    }
-    this.nodes[index] = node
-  }
-
-  pop() {
-    const first = this.nodes[0]
-    const last = this.nodes.pop()
-    if (!this.nodes.length || !last) return first
-    let index = 0
-    while (index * 2 + 1 < this.nodes.length) {
-      const left = index * 2 + 1, right = left + 1
-      const best = right < this.nodes.length && this.nodes[right].priority < this.nodes[left].priority ? right : left
-      if (this.nodes[best].priority >= last.priority) break
-      this.nodes[index] = this.nodes[best]
-      index = best
-    }
-    this.nodes[index] = last
-    return first
-  }
 }
 
 const distance = (a: Vec3, b: Vec3) => Math.abs(a[0] - b[0]) + Math.abs(a[2] - b[2])
@@ -73,7 +42,7 @@ export function searchTrail(start: Vec3, end: Vec3, ground: TrailGround, spacing
   const margin = Math.max(84, Math.min(420, Math.floor(distance(start, end) * .2)))
   const xs = lanes(start[0], end[0], spacing, margin), zs = lanes(start[2], end[2], spacing, margin)
   const xIndex = new Map(xs.map((x, i) => [x, i])), zIndex = new Map(zs.map((z, i) => [z, i]))
-  const frontier = new Frontier()
+  const frontier = new TrailFrontier<Node>()
   const best = new Map<number, number>([[address(start), 0]])
   frontier.push({ point: start, cost: 0, priority: distance(start, end) })
   for (let attempt = 0; attempt < 720 && budget.remaining > 0; attempt++, budget.remaining--) {

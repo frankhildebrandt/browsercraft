@@ -24,12 +24,12 @@ export class LavaFlow {
     for (const [dx, dy, dz] of CONTACTS) this.queue(x + dx, y + dy, z + dz)
   }
 
-  columnLoaded(cx: number, cz: number, data: Uint16Array) {
+  columnLoaded(cx: number, cz: number, data: Uint16Array, baseY = 0) {
     const key = columnKey(cx, cz)
     for (const address of this.waiting.get(key) ?? []) this.queue(...cellCoordinates(address))
     this.waiting.delete(key)
     for (let index = data.indexOf(Block.Lava); index >= 0; index = data.indexOf(Block.Lava, index + 1)) {
-      this.queue(cx * SIZE + index % SIZE, Math.floor(index / AREA), cz * SIZE + Math.floor(index / SIZE) % SIZE)
+      this.queue(cx * SIZE + index % SIZE, baseY + Math.floor(index / AREA), cz * SIZE + Math.floor(index / SIZE) % SIZE)
     }
   }
 

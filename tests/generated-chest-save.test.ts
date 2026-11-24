@@ -37,7 +37,7 @@ function smallTerrain() {
       const [x, y, z] = generated
       data[columnIndex(localOf(x), y, localOf(z))] = generatedChest
     }
-    return { data, oceanFloor: null }
+    return { data, oceanFloor: null, sections: new Map() }
   })
 }
 

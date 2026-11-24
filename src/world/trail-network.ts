@@ -1,17 +1,20 @@
 import { blocks } from '../blocks/catalog'
+import { alpineHikeCells, findAlpineHike } from './alpine-hike'
 import type { IslandBiome } from './biomes'
 import { Block } from './block-ids'
 import { trailKey, type GradedTrail, type TrailCell, type TrailGround } from './graded-trail'
-import type { Vec3 } from './grid'
+import { sameCell, type Vec3 } from './grid'
 import type { IslandPrefab } from './prefabs/island/island-prefab'
 import { engineerTrail, sameTrailColumn, trailDistance, trailMaterials } from './trail-engineering'
 import { bridgeAccess, destinationPriority, overgrownApproach, perimeterAccess, watersideAccess, type TrailAccess } from './trail-destinations'
 import { finishTrail } from './trail-finish'
 import { TrailJunctions } from './trail-junctions'
 import { lookoutName, lookoutSites } from './trail-lookout'
+import { findRockAscent } from './rock-ascent'
 import { searchTrail } from './trail-route-search'
 import { masonryCrossings, suspensionTrail } from './suspension-trail'
 import { trailVerge } from './trail-verge'
+import type { CaveEntrance } from './caves/cave-mouth'
 
 export interface TrailDestination {
   readonly name: string
@@ -20,13 +23,17 @@ export interface TrailDestination {
 }
 
 export interface AccessRoute {
-  readonly kind: 'building' | 'ridge' | 'lookout' | 'dive'
+  readonly kind: 'building' | 'ridge' | 'lookout' | 'dive' | 'summit' | 'cave'
   readonly name: string
   readonly path: readonly Vec3[]
   readonly cells: readonly TrailCell[]
   readonly from?: string
   readonly overgrown?: boolean
   readonly diveAt?: Vec3
+  readonly caveOpening?: Vec3
+  readonly bridge?: readonly [arrival: Vec3, departure: Vec3]
+  readonly footpath?: true
+  readonly local?: true
 }
 
 type Footprint = (x: number, z: number, except?: IslandPrefab) => boolean
@@ -34,6 +41,7 @@ type Footprint = (x: number, z: number, except?: IslandPrefab) => boolean
 interface TrailSurvey {
   readonly islandSpan: number
   readonly ground: TrailGround
+  readonly naturalSurface?: (at: Vec3) => number
   readonly structuralGround: TrailGround
   readonly waterline: (x: number, z: number) => number
   readonly footprint: Footprint
@@ -59,7 +67,8 @@ export class TrailNetwork {
 
   constructor(private readonly root: Vec3, private readonly summits: readonly TrailDestination[],
     private readonly survey: TrailSurvey, private readonly biome: IslandBiome, private readonly seed: number,
-    private readonly regionalTrails = false, private readonly completeTrails = false, private readonly sharedTrails = false) {
+    private readonly regionalTrails = false, private readonly completeTrails = false, private readonly sharedTrails = false,
+    private readonly prefabCrossings = false) {
     this.trunks = summits.map(summit => [...summit.approach, ...summit.grade.centers.slice(1)])
   }
 
@@ -92,31 +101,35 @@ export class TrailNetwork {
     const pending = new Set(prefabs)
     for (let pass = 0; pass < 2 && pending.size; pass++) {
       let progress = 0
-      for (const prefab of [...pending].sort((a, b) => this.distanceToTrunk(a) - this.distanceToTrunk(b))) {
+      for (const prefab of [...pending].sort((a, b) => this.accessPriority(a) - this.accessPriority(b))) {
         const bridge = bridgeAccess(prefab)
         const frontage: readonly TrailAccess[] = bridge ?? [...prefab.accessPoints, ...perimeterAccess(prefab, this.root,
           this.survey.structuralGround, this.survey.waterline), ...watersideAccess(prefab, this.root,
           this.survey.structuralGround, this.survey.waterline)]
         const entries = bridge ? frontage : [...frontage, ...this.outsideAccess(prefab)]
-        const search = { remaining: this.survey.islandSpan > 1024 ? 780 : Infinity }
+        const search = { remaining: this.prefabCrossings ? 720 : this.survey.islandSpan > 1024 ? 780 : Infinity }
         for (const entrance of entries) {
           const plan = this.approach(prefab, entrance, search)
           if (!plan) continue
           const overgrown = overgrownApproach(prefab)
-          const cells = finishTrail(plan.cells, this.biome, overgrown, this.seed)
-          const title = entrance.dive ? `Tauchplatz · ${prefab.design.name}` : prefab.design.name
+          const cells = plan.footpath ? plan.cells : finishTrail(plan.cells, this.biome, overgrown, this.seed)
+          const path = [...plan.prefix.slice(0, -1), ...cells.map(cell => cell.at)]
+          const crossing = bridge && this.adoptBridge(prefab, bridge, entrance, path)
+          if (this.prefabCrossings && bridge && !crossing) continue
+          const title = entrance.dive ? `Tauchplatz · ${prefab.design.name}`
+            : String(prefab.configuration.get('Brückenname') ?? prefab.design.name)
           const count = (this.names.get(title) ?? 0) + 1
           this.names.set(title, count)
           const name = count === 1 ? title : `${title} ${count}`
-          const path = [...plan.prefix.slice(0, -1), ...cells.map(cell => cell.at)]
           const [dx, dz] = entrance.outward
           const diveAt: Vec3 | undefined = entrance.dive ? [entrance.at[0] - dx, entrance.at[1], entrance.at[2] - dz] : undefined
-          const crossing = bridge && this.adoptBridge(prefab, bridge, entrance, path)
           this.add({ kind: entrance.dive ? 'dive' : 'building', name, path: crossing?.path ?? path,
-            cells: crossing ? [...cells, crossing.exit] : cells, overgrown, diveAt })
+            cells: crossing ? [...cells, crossing.exit] : cells, overgrown, diveAt,
+            bridge: this.prefabCrossings && crossing ? [entrance.at, crossing.exit.at] : undefined, footpath: plan.footpath })
           this.trunks.push(path)
           if (crossing) this.trunks.push(crossing.path)
           this.connected.add(prefab)
+          if (this.prefabCrossings && prefab.fit) prefab.describe('Brückenname', name)
           prefab.describe('Zugang', entrance.dive ? 'Ausgeschilderter Tauchplatz' : 'Ausgeschilderter Weg vom Bootssteg')
           pending.delete(prefab)
           progress++
@@ -137,6 +150,142 @@ export class TrailNetwork {
     return distance
   }
 
+  private accessPriority(prefab: IslandPrefab) {
+    return this.distanceToTrunk(prefab) - (this.prefabCrossings && prefab.fit ? 350 : 0)
+  }
+
+  connectSummit(name: string, landing: Vec3, open: (x: number, z: number) => boolean, localStarts?: readonly Vec3[]) {
+    const allowed = (x: number, z: number) => open(x, z) && !this.survey.footprint(x, z)
+    const plan = this.hikeApproach(landing, allowed, true, localStarts?.map(at => [at]))
+    if (!plan) return
+    const path = [...plan.prefix.slice(0, -1), ...plan.cells.map(cell => cell.at)]
+    const route: AccessRoute = { kind: 'summit', name, path, cells: plan.cells, footpath: true, local: localStarts && true }
+    this.add(route)
+    if (!localStarts) this.trunks.push(path)
+    return route
+  }
+
+  connectCave(entrance: CaveEntrance, open: (x: number, z: number) => boolean) {
+    const { approach, name, opening } = entrance
+    const free = (x: number, z: number) => open(x, z) && !this.survey.footprint(x, z)
+    const built = this.sharedApproach(approach, free, { remaining: 440 })
+    const hike = !built ? this.hikeApproach(approach, free) : undefined
+    const plan = built || hike
+    if (!plan) return false
+    const cells = built ? finishTrail(plan.cells, this.biome, true, this.seed) : plan.cells
+    const path = [...plan.prefix.slice(0, -1), ...cells.map(cell => cell.at)]
+    this.add({ kind: 'cave', name, path, cells, caveOpening: opening, footpath: hike?.footpath, overgrown: true })
+    this.trunks.push(path)
+    return true
+  }
+
+  /** Chart usable bridges away from the harbour network without inventing an approach. */
+  markDetachedBridges(prefabs: readonly IslandPrefab[]) {
+    for (const prefab of prefabs) {
+      if (!prefab.fit || this.connected.has(prefab)) continue
+      const name = prefab.configuration.get('Brückenname')
+      const entrances = bridgeAccess(prefab)
+      if (typeof name !== 'string' || !entrances) continue
+      const [from, to] = entrances
+      const crossing = this.adoptBridge(prefab, entrances, from, [from.at])
+      if (crossing) {
+        this.routes.push({ kind: 'building', name, bridge: [from.at, to.at], path: crossing.path, cells: [], local: true })
+      }
+    }
+  }
+
+  connectSummitRidges(peaks: readonly { name: string; path: readonly Vec3[] }[]) {
+    let connected = 0
+    const pairs = peaks.flatMap((left, i) => peaks.slice(i + 1).map(right => ({
+      left, right, distance: trailDistance(left.path.at(-1)!, right.path.at(-1)!),
+    }))).filter(({ distance }) => distance >= 24 && distance <= 400).sort((a, b) => a.distance - b.distance)
+    for (const { left, right } of pairs.slice(0, 7)) {
+      if (connected === 2) break
+      if (this.routes.some(route => route.kind === 'ridge' && [left.name, right.name].includes(route.name) &&
+        [left.name, right.name].includes(route.from!))) continue
+      const a = this.highJunction(left.path), b = this.highJunction(right.path)
+      if (!a || !b) continue
+      const low = Math.min(a.at[1], b.at[1])
+      const altitude = low - Math.max(20, Math.min(85, Math.floor(low * .17)))
+      const route = findAlpineHike(a.at, b.at, (x, z) => {
+        const ground = this.hikeGround(x, z)
+        if (ground && ground[1] >= altitude) return ground
+      }, 7000, 3)
+      if (!route || route.length > trailDistance(a.at, b.at) * 2.2 + 12) continue
+      const cells = this.hikeCells(route)
+      this.add({ kind: 'ridge', name: right.name, from: left.name, footpath: true, cells,
+        path: [...left.path.slice(a.index).reverse(), ...route.slice(1, -1), ...right.path.slice(b.index)] })
+      connected++
+    }
+  }
+
+  private highJunction(path: readonly Vec3[]) {
+    const top = path.at(-1)![1]
+    for (let index = path.length - 6; index >= Math.max(1, path.length - 90); index--) {
+      const at = path[index], cell = this.survey.cellAt(at[0], at[2])
+      if (at[1] >= top - 30 && cell?.at[1] === at[1] && !cell.work && cell.stair === undefined && !cell.ladder) return { at, index }
+    }
+  }
+
+  private hikeGround(x: number, z: number) {
+    if (!this.survey.occupied(x, z) && !this.survey.footprint(x, z)) return this.survey.ground(x, z)
+  }
+
+  private hikeCells(path: readonly Vec3[]) {
+    return alpineHikeCells(path, this.survey.naturalSurface ?? (() => Block.Granite))
+  }
+
+  private hikeApproach(destination: Vec3, allowed: (x: number, z: number) => boolean, summit = false,
+    local?: readonly (readonly Vec3[])[]) {
+    if (!allowed(destination[0], destination[2])) return
+    const bridgeLandings = this.routes.filter(route => route.bridge && !route.local).map(route => route.path)
+      .sort((a, b) => trailDistance(a.at(-1)!, destination) - trailDistance(b.at(-1)!, destination))
+    const regular = this.junctionIndex.candidates(this.trunks, destination, allowed, this.survey.cellAt).slice(0, 3)
+    const prefixes = local ?? [...regular, ...(summit ? bridgeLandings.slice(0, 2) : []), [this.root]]
+    const cache = new Map<number, Vec3 | undefined>()
+    const ground: TrailGround = (x, z) => {
+      const key = trailKey(x, z)
+      if (!cache.has(key)) cache.set(key, allowed(x, z) ? this.hikeGround(x, z) : undefined)
+      return cache.get(key)
+    }
+    for (const [index, prefix] of prefixes.entries()) {
+      const start = prefix.at(-1)!
+      if (sameCell(start, destination)) return { prefix, cells: this.hikeCells([start]), footpath: true as const }
+      const walk = findAlpineHike(start, destination, ground, 4000, 3)
+      if (walk) return { prefix, cells: this.hikeCells(walk), footpath: true as const }
+      if (summit) {
+        const style = trailMaterials(this.biome, this.seed, destination)
+        const wet = this.survey.waterline
+        const tunnel = engineerTrail(start, destination, ground, style, (x, y, z) => y > wet(x, z), 2)
+        if (tunnel?.some(cell => cell.work === 'tunnel') && tunnel.every(cell => cell.work !== 'deck' &&
+          (cell.nativeY ?? cell.at[1]) >= cell.at[1] - 2)) return { prefix, cells: tunnel, footpath: true as const }
+        if (index < 2) {
+          const rock = findRockAscent(start, destination, ground, wet)
+          if (rock) {
+            const cells = alpineHikeCells(rock, () => style.stone).map(cell => {
+              const [x, y, z] = cell.at
+              const nativeY = ground(x, z)?.[1] ?? y
+              return { ...cell, nativeY, work: nativeY - y >= 5 ? 'tunnel' as const : undefined }
+            })
+            if (cells.some(cell => cell.work)) return { prefix, cells, footpath: true as const }
+          }
+        }
+      }
+      const path = findAlpineHike(start, destination, ground)
+      if (!path) continue
+      const cells = this.hikeCells(path)
+      if (cells.filter(cell => cell.ladder).length <= Math.max(5, Math.floor(cells.length * .22))) {
+        return { prefix, cells, footpath: true as const }
+      }
+    }
+    if (summit && !local) for (const prefix of bridgeLandings.slice(0, 2)) {
+      const path = findAlpineHike(prefix.at(-1)!, destination, ground, 32000, 22)
+      if (!path) continue
+      const cells = this.hikeCells(path)
+      if (cells.filter(cell => cell.ladder).length <= Math.max(6, path.length * .24)) return { prefix, cells, footpath: true as const }
+    }
+  }
+
   private outsideAccess(prefab: IslandPrefab): TrailAccess[] {
     const sides = [[prefab.minX - 1, prefab.z, -1, 0], [prefab.maxX + 1, prefab.z, 1, 0],
       [prefab.x, prefab.minZ - 1, 0, -1], [prefab.x, prefab.maxZ + 1, 0, 1]]
@@ -146,7 +295,8 @@ export class TrailNetwork {
     })
   }
 
-  private approach(prefab: IslandPrefab, entrance: TrailAccess, search: { remaining: number }) {
+  private approach(prefab: IslandPrefab, entrance: TrailAccess, search: { remaining: number }):
+    { prefix: readonly Vec3[]; cells: readonly TrailCell[]; footpath?: true } | undefined {
     const apron = this.apron(prefab, entrance)
     const allowed = (x: number, z: number) => !this.survey.footprint(x, z, apron.has(trailKey(x, z)) ? prefab : undefined)
     const destination = entrance.at
@@ -154,7 +304,8 @@ export class TrailNetwork {
     const existing = this.survey.cellAt(destination[0], destination[2])
     if (existing && (existing.at[1] !== destination[1] || existing.stair !== undefined)) return
     if (!existing && this.survey.occupied(destination[0], destination[2])) return
-    if (this.sharedTrails) return this.sharedApproach(destination, allowed, search)
+    if (this.sharedTrails) return this.sharedApproach(destination, allowed, search) ??
+      (this.prefabCrossings && prefab.fit ? this.hikeApproach(destination, allowed) : undefined)
     const options = this.junctions(destination)
     const budget = { remaining: 620 }
     for (const [index, prefix] of options.entries()) {
@@ -228,7 +379,9 @@ export class TrailNetwork {
     const at = bridge[side < 0 ? 1 : 0].at
     const [x, y, z] = at
     const native = this.survey.structuralGround(x, z)
-    if (!native || this.survey.footprint(x, z) || this.survey.occupied(x, z) || y <= this.survey.waterline(x, z)) return
+    const existing = this.survey.cellAt(x, z)
+    const alreadyConnected = this.prefabCrossings && existing && sameCell(existing.at, at) && !existing.work
+    if (!native || this.survey.footprint(x, z) || (!alreadyConnected && this.survey.occupied(x, z)) || y <= this.survey.waterline(x, z)) return
     const exit: TrailCell = { at, nativeY: native[1], surface: prefab.palette.stone }
     return { path: [...path, ...span, at], exit }
   }
@@ -295,10 +448,11 @@ export class TrailNetwork {
     const budget = { remaining: 1000 }
     for (const end of [...lookoutSites(this.root, ground, this.seed), ...nearby]) {
       const link = this.link(this.root, end, allowed, undefined, budget)
-      if (!link) continue
-      const cells = finishTrail(link, this.biome, false, this.seed)
+      const hike = !link && this.prefabCrossings ? this.hikeApproach(end, allowed, false, [[this.root]]) : undefined
+      const cells = link ? finishTrail(link, this.biome, false, this.seed) : hike?.cells
+      if (!cells) continue
       const path = cells.map(cell => cell.at)
-      this.add({ kind: 'lookout', name: lookoutName(this.biome), cells, path })
+      this.add({ kind: 'lookout', name: lookoutName(this.biome), cells, path, footpath: hike?.footpath })
       this.trunks.push(path)
       return
     }
@@ -376,7 +530,7 @@ export class TrailNetwork {
     const reusable = (x: number, z: number) => {
       if (!this.completeTrails) return
       const cell = this.survey.cellAt(x, z)
-      if (cell) return cell.stair === undefined && !cell.work ? cell : undefined
+      if (cell) return cell.stair === undefined && !cell.work && !cell.ladder ? cell : undefined
       return this.survey.street?.(x, z)
     }
     const free = (x: number, z: number) => allowed(x, z) && (!this.survey.occupied(x, z) || reusable(x, z) ||
@@ -413,10 +567,11 @@ export class TrailNetwork {
     } : undefined
     const build = (a: Vec3, b: Vec3) => {
       const path = engineerTrail(a, b, underlay, style, dry)
+      if (this.prefabCrossings && path?.some(cell => cell.work === 'deck')) return
       if (path && (!valid || path.every(valid))) return this.completeTrails ? masonryCrossings(path, style, 'deck') : path
     }
     const suspended = () => {
-      if (!this.completeTrails || !longSpan) return
+      if (!this.completeTrails || !longSpan || this.prefabCrossings) return
       const path = suspensionTrail(start, end, underlay, water, style, (x, z) => reusable(x, z)?.at[1], this.sharedTrails)
       if (path?.every(({ at: [x, y, z] }) => dry(x, y, z))) return path
     }

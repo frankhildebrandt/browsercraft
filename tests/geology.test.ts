@@ -7,7 +7,7 @@ import { Block, Item, blocks, catalog, itemInfo } from '../src/world/blocks'
 import { expandedBiomes } from '../src/world/expanded-biomes'
 import { veinBlock } from '../src/world/geology'
 import { geologyMaterials, minerals, woodSpecies } from '../src/world/geology-materials'
-import { AREA, GENERATOR_VERSION, MIN_Y, SIZE, WIDTH, cellIndex, chunkOf, columnIndex } from '../src/world/grid'
+import { GENERATOR_VERSION, MIN_Y, SIZE, WIDTH, cellIndex, chunkOf, columnIndex } from '../src/world/grid'
 import type { Vec3 } from '../src/world/grid'
 import { meshColumn } from '../src/world/mesher'
 import { WATERLINE } from '../src/world/ocean'
@@ -98,7 +98,10 @@ test.each(['vulkan', 'basaltwueste', 'aschelande'])('%s has an enclosed flat lav
   for (let cz = -radius; cz < radius; cz++) {
     for (let cx = -radius; cx < radius; cx++) {
       const column = terrain.generate(cx, cz)
-      for (let i = 0; i < column.length; i++) if (column[i] === Block.Lava) cells.add(Math.floor(i / AREA))
+      for (let z = 0; z < SIZE; z++) for (let x = 0; x < SIZE; x++) {
+        const height = terrain.surface(cx * SIZE + x, cz * SIZE + z)
+        if (height >= 0 && column[columnIndex(x, height, z)] === Block.Lava) cells.add(height)
+      }
     }
   }
   expect([...cells]).toEqual([WATERLINE + 9])

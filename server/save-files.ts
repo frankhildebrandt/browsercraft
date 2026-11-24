@@ -9,15 +9,16 @@ export interface SaveObjects {
 }
 
 function validKey(key: string) {
-  return (key.endsWith('.json') && validCode(key.slice(0, -5))) || /^profiles\/[a-f0-9]{64}\.json$/.test(key)
+  return (key.endsWith('.json') && validCode(key.slice(0, -5))) || /^(profiles|achievements)\/[a-f0-9]{64}\.json$/.test(key)
 }
 
 function fileKeys(directory: string) {
   const keys = readdirSync(directory).filter(validKey)
-  const profiles = join(directory, 'profiles')
-  if (existsSync(profiles)) {
-    for (const file of readdirSync(profiles)) {
-      const key = 'profiles/' + file
+  for (const scope of ['profiles', 'achievements']) {
+    const folder = join(directory, scope)
+    if (!existsSync(folder)) continue
+    for (const file of readdirSync(folder)) {
+      const key = scope + '/' + file
       if (validKey(key)) keys.push(key)
     }
   }

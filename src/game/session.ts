@@ -26,6 +26,8 @@ import type { OffshoreState } from './offshore'
 import { PlayerController, bodyClear, bodyInLava } from './player'
 import { LeafPickups } from './leaf-pickups'
 import type { Pose } from './player'
+import { AchievementProgress, type AchievementData } from './achievements/journal'
+import type { AchievementTracker } from './achievements/tracker'
 
 export type Mode = 'free' | 'collect'
 export const modeName = (mode: Mode) => mode === 'free' ? 'Freies Bauen' : 'Erkunden und Sammeln'
@@ -52,6 +54,7 @@ export interface SessionData {
   offshore?: OffshoreState
   fires?: FireRecord[]
   chests?: ChestRecord[]
+  achievements?: AchievementData
   generator?: number
   width?: IslandWidth
   depth?: IslandWidth
@@ -65,6 +68,8 @@ export function startPose(world: World): Pose {
 }
 
 export class Session {
+  islandAchievements: AchievementProgress
+  achievementTracker?: AchievementTracker
   readonly island: IslandSimulation
   get world() { return this.island.world }
   get fire() { return this.island.fire }
@@ -101,6 +106,7 @@ export class Session {
       new IslandSimulation(world, realm?.fire ?? new Fires(world, saved?.fires), saved)
     this.player = new PlayerController(saved ? structuredClone(saved.pose) : startPose(this.world), this.world.read, this.world.submerged)
     this.character = new PlayerCharacter(saved?.inventory, saved?.offshore)
+    this.islandAchievements = new AchievementProgress(saved?.achievements)
     this.bar = saved?.bar.slice() ?? DEFAULT_BAR.slice()
     this.regularSlot = saved?.selected ?? 0
     this.tutorial = saved?.tutorial ?? 0
@@ -240,6 +246,7 @@ export class Session {
       ...this.island.environment, tutorial: this.tutorial, deltas: this.world.snapshot(),
       fires: this.fire.snapshot(),
       chests: this.world.chests.snapshot(),
+      achievements: this.islandAchievements.snapshot(),
       generator: this.world.terrain.version,
       width: this.world.width, depth: this.world.depth,
       shape: this.world.terrain.shape,

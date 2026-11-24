@@ -40,6 +40,27 @@ export class Sound {
     this.weatherAudio?.sync(frame, covered, world)
   }
 
+  achievement(tier: 1 | 2 | 3) {
+    const context = this.context, master = this.master
+    if (!context || !master || context.state !== 'running' || this.muted) return
+    const melody = tier === 3 ? [0, 4, 7, 12, 16, 19] : tier === 2 ? [0, 4, 7, 12] : [0, 4, 7]
+    melody.forEach((note, index) => {
+      const start = context.currentTime + index * .098
+      const end = start + (index === melody.length - 1 ? .6 : .27)
+      const tone = context.createOscillator()
+      const gain = context.createGain()
+      tone.type = index === 0 ? 'triangle' : 'sine'
+      tone.frequency.value = 392 * 2 ** (note / 12)
+      gain.gain.setValueAtTime(.001, start)
+      gain.gain.exponentialRampToValueAtTime(.32, start + .019)
+      gain.gain.exponentialRampToValueAtTime(.001, end)
+      tone.connect(gain).connect(master)
+      tone.onended = () => gain.disconnect()
+      tone.start(start)
+      tone.stop(end)
+    })
+  }
+
   play(kind: 'mine' | 'place' | 'ui' | 'fire') {
     const context = this.context
     const master = this.master

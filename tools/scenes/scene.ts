@@ -22,7 +22,7 @@ export interface SceneView {
 
 type Measurements = Record<string, number | string | boolean>
 
-interface SceneRecipe {
+export interface SceneRecipe {
   chunks: SceneArea
   island?: SceneIsland
   lod?: LodQuality

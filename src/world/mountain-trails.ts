@@ -1,9 +1,10 @@
 import { architectureDirections } from '../blocks/geometry'
+import { planAlpineExpeditions } from './alpine-expeditions'
 import { Block } from './block-ids'
 import { connectDockTrail } from './dock-trail-approach'
 import { GradedTrail, trailKey as key, type TrailCell } from './graded-trail'
 import { BIOME_TRAILS_GENERATOR_VERSION, CONNECTED_PREFABS_GENERATOR_VERSION, CONNECTED_TRAILS_GENERATOR_VERSION, HEIGHT, LANTERN_TRAILS_GENERATOR_VERSION, MOUNTAIN_TRAILS_GENERATOR_VERSION,
-  SHARED_TRAILS_GENERATOR_VERSION, SUMMIT_VARIANTS_GENERATOR_VERSION, TRAIL_NETWORK_GENERATOR_VERSION, VARIED_TRAILS_GENERATOR_VERSION,
+  ALPINE_EXPEDITIONS_GENERATOR_VERSION, SHARED_TRAILS_GENERATOR_VERSION, SUMMIT_VARIANTS_GENERATOR_VERSION, TRAIL_NETWORK_GENERATOR_VERSION, VARIED_TRAILS_GENERATOR_VERSION,
   WIDE_TRAILS_GENERATOR_VERSION,
   chunkOf, columnKey, insideIsland, type Vec3 } from './grid'
 import type { MountainAscent } from './mountain-ascent'
@@ -24,6 +25,8 @@ import { TrailLanterns } from './trail-lanterns'
 import { TrailNetwork, widenNetworkRoute, type AccessRoute } from './trail-network'
 import { TrailRails } from './trail-rails'
 import { TrailSigns } from './trail-signs'
+import { IslandCaves } from './caves/island-caves'
+import { CAVE_GENERATOR_VERSION } from './grid'
 import { markTrailNetwork } from './trail-wayfinding'
 import { trailVerge } from './trail-verge'
 import { TrailWorks } from './trail-works'
@@ -49,14 +52,16 @@ export class MountainTrails {
   private readonly columns = new Map<string, TrailCell[]>()
   private readonly lamps = new TrailLanterns()
   private readonly rails = new TrailRails()
-  private readonly signs = new TrailSigns()
+  private readonly signs: TrailSigns
   private readonly works: TrailWorks
   private network?: TrailNetwork
+  caves?: IslandCaves
   private landmarks?: IslandPrefabs
   private hubSign?: Vec3
   private readonly approachBudget = { remaining: 6500 }
 
   constructor(private readonly terrain: Terrain, private readonly seed: number) {
+    this.signs = new TrailSigns(terrain.biome, this.prefabCrossings ? 9 : 0)
     this.works = new TrailWorks(this.sharedTrails)
     const trails: MountainTrail[] = []
     const features: IslandPrefab[] = []
@@ -101,19 +106,34 @@ export class MountainTrails {
     })), {
       islandSpan: Math.max(this.terrain.width, this.terrain.depth),
       ground: this.approachGround.bind(this), structuralGround: this.structuralGround.bind(this),
+      naturalSurface: ([x, y, z]) => this.terrain.naturalSurfaceBlock(x, z, y),
       waterline: this.terrain.waterlineAt.bind(this.terrain), footprint: this.footprint.bind(this),
       occupied: (px, pz) => this.occupied([px, 0, pz]), cellAt: this.cell.bind(this),
       street: this.completeTrails ? this.street.bind(this) : undefined,
       accept: route => this.buildAccess(route),
     },
-    this.terrain.biome, this.seed, this.regionalTrails, this.completeTrails, this.sharedTrails)
+    this.terrain.biome, this.seed, this.regionalTrails, this.completeTrails, this.sharedTrails, this.prefabCrossings)
     const density = this.terrain.discoveryDensity
     const destinations = this.completeTrails ? landmarks.features.filter(prefab => !this.features.includes(prefab)) : landmarks.features
     this.network.plan(destinations, density === 'reich' ? 6 : density === 'vereinzelt' || density === 'wild' ? 1 : 4)
     if (this.completeTrails) landmarks.finishConnections(new Set([...this.features, ...this.network.connected]), prefab => {
       this.network!.connectAll([prefab])
       return this.network!.connected.has(prefab)
-    })
+    }, this.prefabCrossings)
+    if (this.prefabCrossings) this.network.markDetachedBridges(landmarks.features)
+    if (this.prefabCrossings && this.terrain.biome === 'alpen') {
+      const old = this.trails.map(trail => ({
+        at: trail.ascent.at(-1)!, name: trail.name!, path: [...trail.dockApproach!, ...trail.ascent.slice(1)],
+      }))
+      planAlpineExpeditions(this.terrain, this.seed, this.network, old,
+        (x, z) => this.occupied([x, 0, z]) || this.footprint(x, z),
+        prefab => landmarks.addTrailDestination(prefab))
+    }
+    if (this.terrain.version >= CAVE_GENERATOR_VERSION) {
+      this.caves = new IslandCaves(this.terrain, this.seed,
+        (x, z) => this.occupied([x, 0, z]) || this.footprint(x, z) || !!this.street(x, z),
+        (entrance, free) => this.network!.connectCave(entrance, free))
+    }
     this.works.finishTunnels(this.structuralGround.bind(this),
       (px, pz) => this.occupied([px, 0, pz]) || this.footprint(px, pz), this.cell.bind(this))
     this.markTrailheads()
@@ -127,9 +147,15 @@ export class MountainTrails {
   }
 
   private buildAccess(route: AccessRoute) {
+    if (route.footpath) {
+      this.buildFootpath(route)
+      return
+    }
     const style = trailMaterials(this.terrain.biome, this.seed, route.cells.at(-1)!.at)
+    const [endX, , endZ] = route.path.at(-1)!
     const widen = widenNetworkRoute(route.cells, this.structuralGround.bind(this),
-      (x, z) => !this.occupied([x, 0, z]) && !this.footprint(x, z) && !this.street(x, z), style, this.seed)
+      (x, z) => !this.occupied([x, 0, z]) && !this.footprint(x, z) && !this.street(x, z) &&
+        (!route.caveOpening || Math.hypot(endX - x, endZ - z) >= 4), style, this.seed)
     const placed = new Set<number>()
     for (const cell of widen) {
       const [x, , z] = cell.at
@@ -149,9 +175,35 @@ export class MountainTrails {
       this.fixtureGround, (x, z) => this.rails.topAt(x, z), route.overgrown ? 32 : 8)
   }
 
+  private buildFootpath(route: AccessRoute) {
+    for (const cell of route.cells) this.indexCell(cell)
+    const points = route.cells.map(cell => cell.at)
+    for (const [i, cell] of route.cells.entries()) {
+      if (cell.work || cell.surface !== Block.LarchBoards) continue
+      const [x, y, z] = cell.at
+      for (const [dx, dz] of trailVerge(points, i)) for (const side of [-1, 1]) {
+        const nx = x + dx * side, nz = z + dz * side
+        const ground = this.fixtureGround(nx, nz)
+        if (ground && Math.abs(y - ground[1]) <= 3) {
+          this.indexCell({ at: [nx, y, nz], nativeY: ground[1], surface: Block.LarchBoards })
+        }
+      }
+    }
+    const style = trailMaterials(this.terrain.biome, this.seed, route.cells.at(-1)!.at)
+    this.works.decorate(route.cells, style, this.structuralGround.bind(this),
+      (x, z) => this.occupied([x, 0, z]) || this.footprint(x, z), this.cell.bind(this))
+    this.lamps.addGuideLights(route.cells.filter(cell => !cell.work).map(cell => cell.at),
+      this.seed, this.fixtureGround, () => undefined, 22)
+  }
+
   surface(x: number, z: number): [number, number] | undefined {
     const cell = this.cell(x, z)
     if (cell && !cell.work) return [cell.at[1], cell.surface ?? Block.GardenPaving]
+  }
+
+  /** Preserve the footing of both surface paths and excavated trail tunnels. */
+  caveCeiling(x: number, z: number) {
+    return (this.cell(x, z)?.at[1] ?? Infinity) - 3
   }
 
   private cell(x: number, z: number) {
@@ -177,7 +229,9 @@ export class MountainTrails {
   topY(cx: number, cz: number) {
     const chunk = columnKey(cx, cz)
     let top = this.works.topY(chunk)
-    for (const { at: [, y] } of this.columns.get(chunk) ?? []) top = Math.max(top, y + (this.sharedTrails ? 7 : 4))
+    for (const { at: [, y], ladder } of this.columns.get(chunk) ?? []) {
+      top = Math.max(top, y + (this.sharedTrails ? 7 : 4), ladder ? ladder.top + 1 : 0)
+    }
     return top
   }
   lanternBlocks() { return this.lamps.overview() }
@@ -205,7 +259,7 @@ export class MountainTrails {
     const chunk = columnKey(cx, cz)
     const cellAt = this.cell.bind(this)
     for (const cell of this.columns.get(chunk) ?? []) {
-      const { at: [x, y, z], stair, nativeY = y, surface = Block.GardenPaving, work, columnSupport } = cell
+      const { at: [x, y, z], stair, ladder, nativeY = y, surface = Block.GardenPaving, work, columnSupport } = cell
       if (nativeY < y && (work !== 'deck' && work !== 'suspension' || columnSupport)) {
         column.fill([x, nativeY + 1, z], [x, y, z], Block.Stone)
       }
@@ -215,6 +269,8 @@ export class MountainTrails {
       const ceiling = nextToTunnel ? trailTunnelRoof(cell, cellAt) - 1 : y + (this.wide ? 4 : 3)
       column.fill([x, y + 1, z], [x, work === 'tunnel' ? ceiling : Math.max(nativeY, ceiling), z], Block.Air)
       if (stair !== undefined) column.write(x, y + 1, z, stair)
+      // Leave a final rung above the rock lip so the player can step onto the landing.
+      if (ladder) column.fill([x, y + 1, z], [x, ladder.top + 1, z], ladder.id)
     }
     this.lamps.stamp(column, chunk)
     this.rails.stamp(column, chunk)
@@ -229,6 +285,7 @@ export class MountainTrails {
   private get regionalTrails() { return this.terrain.version >= BIOME_TRAILS_GENERATOR_VERSION }
   private get completeTrails() { return this.terrain.version >= CONNECTED_PREFABS_GENERATOR_VERSION }
   private get sharedTrails() { return this.terrain.version >= SHARED_TRAILS_GENERATOR_VERSION }
+  private get prefabCrossings() { return this.terrain.version >= ALPINE_EXPEDITIONS_GENERATOR_VERSION }
   private get extended() { return this.terrain.version >= TRAIL_NETWORK_GENERATOR_VERSION }
 
   private ground = (x: number, z: number): Vec3 | undefined => {
@@ -316,7 +373,7 @@ export class MountainTrails {
   }
 
   private fixtureGround = (x: number, z: number) => {
-    if (this.occupied([x, 0, z]) || this.footprint(x, z) || this.street(x, z)) return
+    if (this.occupied([x, 0, z]) || this.footprint(x, z) || this.street(x, z) || this.caves?.surface(x, z) !== undefined) return
     if (!this.regionalTrails) return this.approachGround(x, z)
     const ground = this.structuralGround(x, z)
     if (ground && ground[1] >= this.terrain.waterlineAt(x, z)) return ground
@@ -363,12 +420,16 @@ export class MountainTrails {
     return connectDockTrail(this.terrain.dock.trailHead, grade,
       this.trails.flatMap(trail => trail.dockApproach ? [trail.dockApproach] : []),
       (x, z) => this.cell(x, z), ground, this.approachBudget, this.extended
-        ? (a, b, available) => engineerTrail(a, b, available, trailMaterials(this.terrain.biome, this.seed, a))
+        ? (a, b, available) => {
+          const cells = engineerTrail(a, b, available, trailMaterials(this.terrain.biome, this.seed, a))
+          if (!this.prefabCrossings || !cells?.some(cell => cell.work === 'deck')) return cells
+        }
         : undefined)
   }
 
   private markTrailheads() {
-    markTrailNetwork(this.signs, this.fixtureGround, this.trails, this.accessRoutes, this.extended, this.hubSign, this.sharedTrails)
+    markTrailNetwork(this.signs, this.fixtureGround, this.trails, this.accessRoutes, this.extended, this.hubSign,
+      this.sharedTrails, this.terrain.biome === 'alpen')
   }
 
   private approachBearing(grade: GradedTrail) {

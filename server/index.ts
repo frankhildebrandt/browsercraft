@@ -252,7 +252,7 @@ live.on('connection', (socket, request) => {
         target = typeof destination === 'string' ? loadIsland(destination) : createIsland('', account, undefined, destination)
         const legacyKey = !watchytPlayer && message.type === 'sail' ? message.legacyKey : undefined
         const welcome = target.join(id, profile, send, account, { dock: true, rememberPosition: watchytPlayer, admin: admins.has(account),
-          progress: characterArrival(target, account, legacyKey) })
+          progress: characterArrival(target, account, legacyKey), achievementGlobal: store.achievementProgress(account) })
         room = target
         source.leave(id)
         if (!source.size) rooms.delete(source.code)
@@ -313,6 +313,7 @@ live.on('connection', (socket, request) => {
         admin: Boolean(identity && admins.has(character)),
         rememberPosition: Boolean(identity),
         progress: characterArrival(requested, character, legacyKey),
+        achievementGlobal: store.achievementProgress(character),
       })
       account = character
       watchytPlayer = Boolean(identity)
@@ -347,6 +348,7 @@ function persist(room: Room, force: boolean) {
 
 function writeRoom(room: Room) {
   try {
+    store.checkpointAchievements()
     store.write(room.snapshot())
     room.dirty = false
     return true

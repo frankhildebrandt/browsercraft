@@ -8,6 +8,7 @@ import { islandName } from './island-name'
 import { accountKey, decodeRoom, resetRoom } from './room-record'
 import { SaveFiles } from './save-files'
 import type { SaveObjects } from './save-files'
+import { AchievementProgress } from '../src/game/achievements/journal'
 
 interface CharacterProfile { avatar: Avatar; code: string }
 
@@ -16,6 +17,7 @@ export class RoomStore {
   private islands?: Map<string, Island>
   private readonly characters = new Map<string, CharacterProgress>()
   private readonly recovered = new Set<string>()
+  private readonly journals = new Map<string, { progress: AchievementProgress; saved: number }>()
 
   constructor(directory: string, objects?: SaveObjects) {
     this.files = new SaveFiles(directory, objects)
@@ -24,11 +26,12 @@ export class RoomStore {
   async open() {
     await this.files.open((key, body) => {
       if (key.startsWith('profiles/')) this.parseProfile(body)
+      else if (key.startsWith('achievements/')) JSON.parse(body)
       else decodeRoom(key.slice(0, -5), body)
     })
     const upgrades: { record: RoomRecord; recovered: boolean }[] = []
     for (const file of this.files.keys()) {
-      if (file.startsWith('profiles/')) continue
+      if (file.includes('/')) continue
       const saved = decodeRoom(file.slice(0, -5), this.files.read(file)!)
       if (saved.recovered) upgrades.push(saved)
       else if (!playableGenerator(saved.record.generator)) upgrades.push({ record: resetRoom(saved.record, false), recovered: false })
@@ -73,6 +76,24 @@ export class RoomStore {
   character(account: string): CharacterProgress | undefined {
     this.openIndex()
     return this.characters.get(account)
+  }
+
+  achievementProgress(account: string) {
+    if (!accountKey(account)) throw new Error('Ungültiges Erfolgsjournal.')
+    const current = this.journals.get(account)
+    if (current) return current.progress
+    const body = this.files.read(`achievements/${account}.json`)
+    const progress = new AchievementProgress(body === undefined ? undefined : JSON.parse(body))
+    this.journals.set(account, { progress, saved: 0 })
+    return progress
+  }
+
+  checkpointAchievements() {
+    for (const [account, state] of this.journals) {
+      if (state.saved === state.progress.revision) continue
+      this.files.write(`achievements/${account}.json`, JSON.stringify(state.progress.snapshot()))
+      state.saved = state.progress.revision
+    }
   }
 
   profile(account: string): CharacterProfile | undefined {

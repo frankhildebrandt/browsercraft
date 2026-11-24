@@ -187,7 +187,7 @@ export class ChunkManager {
       if (!column.data) {
         const cached = this.terrainCache.get(key)
         if (!cached) return column
-        this.world.acceptData(column.x, column.z, column.revision, cached.data, cached.oceanFloor)
+        this.world.acceptData(column.x, column.z, column.revision, cached.data, cached.oceanFloor, cached.sections)
       }
       if (!canMesh) continue
       const neighborsPending = MESH_NEIGHBORS.some(([dx, dz]) => {

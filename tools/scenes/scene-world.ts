@@ -41,7 +41,9 @@ export class SceneWorld extends VoxelBrush {
     }
     for (let z = z0; z <= z1; z++) for (let x = x0; x <= x1; x++) {
       const column = this.world.request(x, z)
-      this.world.acceptData(x, z, column.revision, island ? this.world.terrain.generate(x, z) : flatColumn())
+      const { data, oceanFloor, sections } = island ? this.world.terrain.generateColumn(x, z)
+        : { data: flatColumn(), oceanFloor: null, sections: new Map() }
+      this.world.acceptData(x, z, column.revision, data, oceanFloor, sections)
     }
     this.simulation = new IslandSimulation(this.world)
   }

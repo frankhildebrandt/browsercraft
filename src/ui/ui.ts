@@ -22,8 +22,9 @@ import type { ChartPoint } from '../world/sea-chart'
 import type { IslandAdminCommand } from '../world/island-admin'
 import { IslandAdminView } from './island-admin'
 import { IslandMap } from './island-map'
+import { AchievementBook } from './achievement-view'
 
-export type State = 'home' | 'loading' | 'playing' | 'inventory' | 'pause' | 'admin' | 'error' | 'harbor' | 'island-map' | 'sailing' | 'character-editor'
+export type State = 'home' | 'loading' | 'playing' | 'inventory' | 'pause' | 'admin' | 'error' | 'harbor' | 'island-map' | 'sailing' | 'character-editor' | 'achievements'
 
 export type CharacterTarget = 'local' | 'lobby' | 'game'
 
@@ -31,6 +32,9 @@ interface Actions {
   characterOpen(target: CharacterTarget): void
   characterClose(): void
   characterApply(avatar: Avatar): void
+  achievementsOpen(): void
+  achievementsClose(): void
+  achievementChime(tier: 1 | 2 | 3): void
   create(name: string, seed: string, mode: Mode): void
   load(id: string): void
   connect(profile: Connect): void
@@ -57,10 +61,11 @@ interface Actions {
   chest(command: ChestCommand): void
 }
 
-const views = ['home', 'loading', 'inventory', 'pause', 'admin', 'error', 'harbor', 'island-map', 'sailing', 'character-editor', 'hud'] as const
+const views = ['home', 'loading', 'inventory', 'pause', 'admin', 'error', 'harbor', 'island-map', 'sailing', 'character-editor', 'achievements', 'hud'] as const
 
 export class UI {
   readonly character: CharacterEditor
+  readonly achievements: AchievementBook
   readonly lobby: OnlineLobby
   readonly harbor: Harbor
   readonly islandMap: IslandMap
@@ -76,6 +81,8 @@ export class UI {
     this.hud = new GameHud(this.dom, icon)
     this.lobby = new OnlineLobby(actions.connect, avatar)
     this.character = new CharacterEditor(actions.characterClose, actions.characterApply)
+    this.achievements = new AchievementBook(actions.achievementsClose, actions.achievementChime)
+    root.querySelectorAll('[data-achievements]').forEach(node => node.addEventListener('click', actions.achievementsOpen))
     this.localAvatar(avatar)
     root.querySelectorAll<HTMLElement>('[data-character]').forEach(node => node.addEventListener('click', () =>
       actions.characterOpen(node.dataset.character as CharacterTarget)))

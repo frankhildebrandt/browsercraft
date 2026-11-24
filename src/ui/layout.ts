@@ -4,6 +4,7 @@ import { MAX_VIEW_DISTANCE, MIN_VIEW_DISTANCE } from '../world/grid'
 import { islandAdminLayout } from './island-admin'
 import { islandMapLayout } from './island-map-layout'
 import { lodProfiles } from '../world/lod-quality'
+import { achievementLayout } from './achievement-layout'
 
 export const controls = `
   <span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> Bewegen</span>
@@ -11,6 +12,7 @@ export const controls = `
   <span><kbd>E</kbd> Inventar</span>
   <span><kbd>T</kbd> Weltkarte am Steg</span>
   <span><kbd>F6</kbd> Inselkarte</span>
+  <span><kbd>F7</kbd> Erfolge</span>
   <span><kbd>Esc</kbd> Pause / weiter</span>
 `
 
@@ -34,7 +36,7 @@ export const layout = `
             <label><input type="radio" name="mode" value="free" checked><span><strong>Freies Bauen</strong><small>Unbegrenztes Material und Fliegen</small></span></label>
             <label><input type="radio" name="mode" value="collect"><span><strong>Erkunden und Sammeln</strong><small>Rohstoffe, Werkbank und Werkzeuge</small></span></label>
           </fieldset>
-          <div class="home-character"><button type="button" data-character="local">Figur bearbeiten</button><small id="local-character-name"></small></div>
+          <div class="home-character"><button type="button" data-character="local">Figur bearbeiten</button><small id="local-character-name"></small><button type="button" data-achievements aria-keyshortcuts="F7">Erfolge</button></div>
           <button class="primary new-button" type="submit">Neue Welt</button>
         </form>
       </div>
@@ -63,6 +65,7 @@ export const layout = `
     </div>
     <footer class="home-footer"><div class="quick-controls">${controls}</div><button type="button" data-apply-update hidden>Client-Update anwenden</button><p id="device-hint" hidden>Du brauchst eine Tastatur und eine Maus oder ein Trackpad.</p></footer>
   </section>
+  ${achievementLayout}
   <section id="loading" class="screen centered" aria-label="Laden" hidden>
     <div class="panel loading-panel">
       <h2 tabindex="-1" id="loading-title">Landschaft entsteht</h2>
@@ -81,6 +84,7 @@ export const layout = `
       <div class="pause-character">
         <div><strong>Spielfigur</strong><small id="pause-character-name"></small></div>
         <button type="button" data-character="game" aria-controls="character-editor">Charaktereditor öffnen</button>
+        <button type="button" data-achievements aria-keyshortcuts="F7">Erfolge</button>
       </div>
       <div class="actions"><button type="button" id="save">Speichern</button><button type="button" id="return">Zum Startpunkt</button><button id="open-admin" type="button" hidden>Adminmenü</button><button type="button" data-home>Zur Startansicht</button></div>
       <button type="button" data-apply-update hidden>Client-Update anwenden</button>

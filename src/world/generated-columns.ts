@@ -1,11 +1,21 @@
+import type { ColumnVoxels } from './column-voxels'
+
 interface SurfaceColumn {
   data: Uint16Array<ArrayBuffer>
   oceanFloor?: Int16Array<ArrayBuffer> | null
+  sections?: ColumnVoxels['sections']
 }
 
 const CACHE_BYTES = 16 * 1024 * 1024
-const size = ({ data, oceanFloor }: SurfaceColumn) => data.byteLength + (oceanFloor?.byteLength ?? 0)
-const copy = ({ data, oceanFloor }: SurfaceColumn): SurfaceColumn => ({ data: data.slice(), oceanFloor: oceanFloor?.slice() ?? oceanFloor })
+const size = ({ data, oceanFloor, sections }: SurfaceColumn) => {
+  let bytes = data.byteLength + (oceanFloor?.byteLength ?? 0)
+  for (const voxels of sections?.values() ?? []) bytes += voxels.byteLength
+  return bytes
+}
+const copy = ({ data, oceanFloor, sections }: SurfaceColumn): SurfaceColumn => ({
+  data: data.slice(), oceanFloor: oceanFloor?.slice() ?? oceanFloor,
+  sections: sections && new Map(Array.from(sections, ([cy, voxels]) => [cy, voxels.slice()])),
+})
 
 /** Reuse the generated terrain before any edits, dock blocks or liquids are applied. */
 export class GeneratedColumns {

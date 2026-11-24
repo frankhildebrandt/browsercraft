@@ -15,3 +15,17 @@ export function summitName([x, y, z]: Vec3, seed: number, taken: ReadonlySet<str
   }
   return `Gipfel ${x}/${z}`
 }
+
+const crossings = ['steg', 'brücke', 'bogen', 'querung', 'passage']
+
+/** Keep a crossing's name stable and disambiguate it within the island network. */
+export function bridgeName([x, y, z]: Vec3, seed: number, taken: ReadonlySet<string>) {
+  const count = bases.length * crossings.length
+  const first = Math.floor(hashAt(x, y + 6133, z, seed) * count)
+  for (let offset = 0; offset < count; offset++) {
+    const index = (first + offset) % count
+    const name = bases[Math.floor(index / crossings.length)] + crossings[index % crossings.length]
+    if (!taken.has(name)) return name
+  }
+  return `Brücke ${x}/${z}`
+}

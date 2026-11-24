@@ -7,7 +7,7 @@ import { Block } from '../src/world/block-ids'
 import { biomes, type IslandBiome } from '../src/world/biomes'
 import { bridgeStyle } from '../src/world/bridge-style'
 import { islandLayoutSeed } from '../src/world/expedition-density'
-import { BIOME_TRAILS_GENERATOR_VERSION, CONNECTED_PREFABS_GENERATOR_VERSION, chunkOf, columnIndex, columnKey,
+import { BIOME_TRAILS_GENERATOR_VERSION, CONNECTED_PREFABS_GENERATOR_VERSION, SHARED_TRAILS_GENERATOR_VERSION, chunkOf, columnIndex, columnKey,
   TRAIL_NETWORK_GENERATOR_VERSION, LANTERN_TRAILS_GENERATOR_VERSION, localOf, type Vec3 } from '../src/world/grid'
 import { islandTrailChart } from '../src/world/island-trail-chart'
 import { seedHash } from '../src/world/noise'
@@ -142,7 +142,7 @@ test.each([
   ['d4d3692c-5752-4a8a-b93a-354eea5cccf7', 512, 'tee', 'frostfjord'],
 ] as const)('the whole prefab set is connected on %s, including flooded sites', (seed, width, shape, biome) => {
   const original = new Terrain(seed, BIOME_TRAILS_GENERATOR_VERSION, width, shape, biome)
-  const terrain = new Terrain(seed, undefined, width, shape, biome)
+  const terrain = new Terrain(seed, SHARED_TRAILS_GENERATOR_VERSION, width, shape, biome)
   expect(terrain.prefabs).toHaveLength(original.prefabs.length)
   expect(terrain.prefabs.every(prefab => prefab.configuration.has('Zugang'))).toBe(true)
   const [x, y, z] = terrain.dock.trailHead
@@ -151,7 +151,7 @@ test.each([
 })
 
 test('a suspended stretch is walkable and leaves open water underneath', () => {
-  const terrain = new Terrain('suedsee:Inselsprung~reich', undefined, 768, 'archipelago')
+  const terrain = new Terrain('suedsee:Inselsprung~reich', SHARED_TRAILS_GENERATOR_VERSION, 768, 'archipelago')
   const spans = terrain.accessRoutes.flatMap(({ cells }) =>
     [...suspendedRanges(cells)].map(([start, end]) => cells.slice(start, end)))
   const bridge = spans.sort((a, b) => b.length - a.length)[0]
@@ -203,7 +203,7 @@ test('masonry crosses a short shallow stream while a deep gorge needs suspension
 
 test('a generated dryland bridge has its stone deck and matching sandstone parapet', () => {
   const seed = 'grauweite:Landweg 6~reich'
-  const terrain = new Terrain(seed, undefined, 768, 'oval')
+  const terrain = new Terrain(seed, SHARED_TRAILS_GENERATOR_VERSION, 768, 'oval')
   const route = terrain.accessRoutes.find(({ name }) => name === 'Schalenhof der Grauweite')!
   const { stone } = trailMaterials(terrain.biome, seedHash(islandLayoutSeed(seed, terrain.version)), route.cells.at(-1)!.at)
   const read = voxels(terrain)
@@ -236,7 +236,7 @@ test('the island chart draws a fork and a shared stem once regardless of route d
 test('Frostfjord shares more built infrastructure and signs branches back to the dock', () => {
   const seed = 'frostfjord:Efeuwald~reich'
   const previous = new Terrain(seed, CONNECTED_PREFABS_GENERATOR_VERSION, 768, 'wild')
-  const island = new Terrain(seed, undefined, 768, 'wild')
+  const island = new Terrain(seed, SHARED_TRAILS_GENERATOR_VERSION, 768, 'wild')
   const built = (terrain: Terrain) => new Set(terrain.accessRoutes.flatMap(route => route.cells.map(cell => cell.at.join()))).size
   expect(island.prefabs).toHaveLength(previous.prefabs.length)
   expect(island.accessRoutes).toHaveLength(previous.accessRoutes.length)
@@ -251,7 +251,7 @@ test('Frostfjord shares more built infrastructure and signs branches back to the
 })
 
 test('an ascending tunnel stays clear below its roof and can be walked both ways', () => {
-  const terrain = new Terrain('grauweite:Landweg 6~reich', undefined, 768, 'oval')
+  const terrain = new Terrain('grauweite:Landweg 6~reich', SHARED_TRAILS_GENERATOR_VERSION, 768, 'oval')
   const route = terrain.accessRoutes.find(({ name }) => name === 'Schalenhof der Grauweite')!
   const read = voxels(terrain)
   const cells = new Map(route.cells.map(cell => [[cell.at[0], cell.at[2]].join(), cell]))
@@ -271,7 +271,7 @@ test('an ascending tunnel stays clear below its roof and can be walked both ways
 })
 
 test('Rotbruch mounts its portal light in the wall and keeps lights flush across chunk seams', () => {
-  const terrain = new Terrain('e922993999f82440', undefined, 10_000, 'twin', 'rotbruch', 6144)
+  const terrain = new Terrain('e922993999f82440', SHARED_TRAILS_GENERATOR_VERSION, 10_000, 'twin', 'rotbruch', 6144)
   const trail = terrain.accessRoutes.find(route => route.name === 'Schlackenfeste')!.cells.filter(({ at: [x, , z] }) =>
     z === 1161 && x >= 1036 && x <= 1065)
   const read = voxels(terrain)
@@ -285,7 +285,7 @@ test('Rotbruch mounts its portal light in the wall and keeps lights flush across
   walk(trail.map(floor).reverse(), read)
 })
 
-test.each([CONNECTED_PREFABS_GENERATOR_VERSION, undefined])('the Frostfjord quay has anchored cables and hangers in generator %s', version => {
+test.each([CONNECTED_PREFABS_GENERATOR_VERSION, SHARED_TRAILS_GENERATOR_VERSION])('the Frostfjord quay has anchored cables and hangers in generator %s', version => {
   const island = new Terrain('f5b0a716daf33de2~reich', version, 1024, 'wild', 'frostfjord')
   const route = island.accessRoutes.find(route => route.name.includes('Gletscherkai'))!
   expect(route.cells.some(cell => cell.work === 'suspension')).toBe(true)

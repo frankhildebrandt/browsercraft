@@ -8,7 +8,9 @@ import { Renderer } from '../render/renderer'
 import { OnlineClient, islands, multiplayerAccount, multiplayerAvailable, multiplayerProtocol } from '../multiplayer/client'
 import type { OnlineStatus } from '../multiplayer/client'
 import type { Avatar } from '../characters/appearance'
+import { avatarName } from '../characters/appearance'
 import { readAvatar, writeAvatar } from '../save/character-preference'
+import { localAchievements, saveLocalAchievements } from '../save/local-achievements'
 import type { Connect, Peer, ServerMessage, Welcome } from '../multiplayer/protocol'
 import { readPreferences, writePreferences } from '../save/preferences'
 import type { Preferences } from '../save/preferences'
@@ -51,6 +53,8 @@ import { Pointer } from './pointer'
 import { Session, startPose } from './session'
 import type { Mode } from './session'
 import { Voyage } from './voyage'
+import { AchievementTracker } from './achievements/tracker'
+import { readAchievements, type AchievementView, type Unlock } from './achievements/journal'
 
 const STORAGE_MESSAGE = 'Der Browserspeicher ist nicht verfügbar. Neue Welten bleiben für diese Sitzung spielbar.'
 const LEGACY_INVENTORY = 'Dein früheres Inselinventar wartet hier. Mach Platz und tritt der Insel erneut bei, um es zu übernehmen.'
@@ -64,6 +68,8 @@ function id() {
 }
 
 export class App {
+  private readonly localJournal = localAchievements()
+  private onlineJournal?: AchievementView
   private readonly view: IslandView
   private readonly blockEffects: BlockEffects
   private readonly renderer: Renderer
@@ -114,6 +120,9 @@ export class App {
       characterOpen: target => this.openCharacter(target),
       characterClose: () => this.closeCharacter(),
       characterApply: avatar => this.applyCharacter(avatar),
+      achievementsOpen: () => this.openAchievements(),
+      achievementsClose: () => this.closeAchievements(),
+      achievementChime: tier => this.audio.achievement(tier),
       resume: control => this.playState.resume(control), fullscreen: () => this.resumeFullscreen(), releaseMouse: () => this.playState.pause(),
       adminOpen: () => this.openAdmin(), adminClose: () => this.closeAdmin(), administer: command => this.administer(command),
       home: () => void this.home(), save: () => void this.localSave?.flush(),
@@ -245,6 +254,7 @@ export class App {
     if (state !== 'home') this.revealStartup()
     this.ui.state(state)
     if (state === 'playing') return
+    if (this.active?.kind === 'local') this.active.session.achievementTracker?.publish()
     if (state !== 'sailing') this.audio.weather()
     this.input.activate(null)
     this.active?.session.player.stopHorizontal()
@@ -479,6 +489,7 @@ export class App {
         (message.width === undefined || active.session.world.width === message.width) &&
         (message.depth === undefined || active.session.world.depth === message.depth) &&
         (message.shape === undefined || active.session.world.terrain.shape === message.shape)) {
+        this.onlineJournal = message.achievements
         this.refreshOnline(active, message)
         return
       }
@@ -506,6 +517,7 @@ export class App {
       session.tutorial = 5
       this.lastStrike = 0
       this.switchIsland()
+      this.onlineJournal = message.achievements
       this.begin(session, 'load', { kind: 'online', online: connection, clock, legacyPending: message.legacyPending, islandRevision })
       if (message.recovered) this.noticeIslandRecovery()
       else if (reset) this.arrivalNotice = { title: 'Am Bootssteg', detail: 'Die Insel wurde neu erzeugt.' }
@@ -520,7 +532,10 @@ export class App {
     const active = this.active
     if (active?.kind !== 'online' || active.online !== connection) return
     const { session } = active
-    if (message.type === 'appearance') {
+    if (message.type === 'achievements') {
+      this.onlineJournal = message.view
+      this.achievementUpdate(message.view, message.unlocks)
+    } else if (message.type === 'appearance') {
       if (connection.usesAccount) this.ui.lobby.setAvatar(connection.avatar)
       const saved = connection.usesAccount || this.setLocalAvatar(connection.avatar)
       if (this.applyingCharacter) {
@@ -639,6 +654,7 @@ export class App {
     const interaction = new InteractionSystem(session, {
       notice: message => this.ui.feedback(message),
       changed: (cell, face, id, placed) => {
+        session.achievementTracker?.add(placed ? 'placed' : 'mined')
         this.view.swing(this.animation)
         this.blockEffects.local(session, cell, face, id, placed, interaction.hit)
         this.localSave?.change()
@@ -647,6 +663,7 @@ export class App {
       fireChanged: (cell, lit) => {
         this.view.swing(this.animation)
         if (lit) {
+          session.achievementTracker?.add('fires')
           this.renderer.particles.burst(cell, [0, 1, 0], '#ffa64d', true)
         }
         this.audio.play(lit ? 'fire' : 'place')
@@ -669,6 +686,12 @@ export class App {
       }, local.record)
       const inventory = new InventoryCommands(session, this.ui, this.audio, save)
       this.active = { kind: 'local', session, chunks, interaction, inventory, save, local }
+      session.achievementTracker = new AchievementTracker(session.world, this.localJournal, session.islandAchievements,
+        (view, unlocks) => {
+          saveLocalAchievements(view.global)
+          save.change()
+          if (this.active?.session === session) this.achievementUpdate(view, unlocks)
+        })
     } else {
       const inventory = new InventoryCommands(session, this.ui, this.audio, undefined, source.online)
       this.active = { ...source, session, chunks, interaction, inventory }
@@ -687,6 +710,8 @@ export class App {
     this.clearVoyage()
     this.connection?.close()
     this.connection = undefined
+    this.onlineJournal = undefined
+    this.ui.achievements.clear()
     this.continuation = undefined
     this.ui.network()
     const active = this.active
@@ -723,10 +748,44 @@ export class App {
   }
 
   private onMenuKey = (event: KeyboardEvent) => {
+    if (event.code === 'F7' && !event.defaultPrevented && !event.ctrlKey && !event.metaKey && !event.altKey && !event.shiftKey &&
+      (this.state === 'playing' || this.state === 'pause' || this.state === 'home' || this.state === 'achievements')) {
+      event.preventDefault()
+      event.stopPropagation()
+      if (!event.repeat) {
+        if (this.state === 'achievements') this.closeAchievements()
+        else this.openAchievements()
+      }
+      return
+    }
     const close = this.playState.menuKey(event)
     if (close === 'admin') this.closeAdmin()
     else if (close === 'harbor') this.closeHarbor()
     else if (close === 'character-editor') this.closeCharacter()
+    else if (close === 'achievements') this.closeAchievements()
+  }
+
+  private openAchievements() {
+    if (this.applyingUpdate || this.changingWorld || !['playing', 'pause', 'home'].includes(this.state)) return
+    const active = this.active
+    if (active?.kind === 'local') active.session.achievementTracker?.publish()
+    const view = active?.kind === 'online' ? this.onlineJournal ?? { global: readAchievements(undefined) }
+      : active?.session.achievementTracker?.view ?? { global: this.localJournal.snapshot() }
+    const character = active?.kind === 'online' ? active.online.characterName : avatarName(this.avatar)
+    this.ui.achievements.open(view, character, active?.session.name)
+    this.playState.moveTo('achievements')
+    this.audio.play('ui')
+  }
+
+  private closeAchievements() {
+    if (this.state !== 'achievements') return
+    if (this.active) this.playState.pause()
+    else this.openHome()
+  }
+
+  private achievementUpdate(view: AchievementView, unlocks: Unlock[]) {
+    if (this.state === 'achievements') this.ui.achievements.update(view)
+    if (unlocks.length) this.ui.achievements.announce(unlocks)
   }
 
   private showPause(detail = 'Fang die Maus oder wähle die Ziehsteuerung zum Weiterspielen.', title = 'Pause', held: boolean) {
@@ -973,6 +1032,8 @@ export class App {
       this.drafts.delete(session.id)
       this.switchIsland()
       this.begin(arrival, 'load', { kind: 'local', revision, local: next })
+      arrival.achievementTracker?.add('voyages')
+      arrival.achievementTracker?.publish()
       if (saved?.recovered) this.noticeIslandRecovery()
       this.ui.saving('Gespeichert')
     } catch (error) {
@@ -981,6 +1042,7 @@ export class App {
   }
 
   private switchIsland() {
+    this.ui.achievements.clear()
     this.active?.chunks.dispose()
     this.renderer.particles.clear()
     this.renderer.clearFireSources()
@@ -1274,6 +1336,7 @@ export class App {
       if (changed) active.save.change()
     }
     const moved = player.step(movement, dt)
+    if (active.kind === 'local') session.achievementTracker?.step(player, dt, player.flying)
     this.view.motion = player.flying ? 'Fly' : player.swimming ? 'Swim' : !player.grounded ? 'Jump'
       : moved > .005 ? movement.fast ? 'Run' : 'Walk' : 'Idle'
     if (session.moved(moved) && active.kind === 'local') active.save.change()

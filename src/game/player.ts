@@ -53,6 +53,7 @@ export const bodyClear = (position: Vec3, read: BlockReader) => !bodyContains(po
 export const bodyInLava = (position: Vec3, read: BlockReader) => bodyContains(position, read, isLava, true)
 
 export class PlayerController {
+  travel = { walk: 0, climb: 0, swim: 0 }
   flying = false
   grounded = false
   swimming = false
@@ -116,10 +117,15 @@ export class PlayerController {
   step(input: Movement, dt: number): number {
     const before: Vec3 = [...this.pose.position]
     const wasGrounded = this.grounded
+    const climbingBefore = Boolean(this.climb || this.ladder !== undefined)
     this.stairRise = 0
     const moved = this.advance(input, dt)
     this.speed = dt > 0 ? moved / dt : 0
     const onFoot = !this.flying && !this.swimming && this.ladder === undefined && !this.climb
+    const climbing = !this.flying && !this.swimming && (climbingBefore || this.ladder !== undefined || this.climb)
+    this.travel = { walk: onFoot && !climbing && (wasGrounded || this.grounded) ? moved : 0,
+      climb: climbing ? Math.max(0, this.pose.position[1] - before[1]) : 0,
+      swim: this.swimming && !this.flying ? Math.hypot(moved, this.pose.position[1] - before[1]) : 0 }
     const motion = !onFoot ? 'steady' : !this.grounded ? 'airborne' : wasGrounded ? 'steady' : 'landing'
     this.presentation.advance(before, this.pose.position[1] - before[1], this.stairRise, motion, dt)
     return moved

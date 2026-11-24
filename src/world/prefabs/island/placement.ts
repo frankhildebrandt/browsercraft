@@ -64,24 +64,44 @@ export class IslandPrefabs {
 
   get features() { return this.placed }
 
+  addTrailDestination(prefab: IslandPrefab) {
+    this.placed = [...this.placed, prefab]
+    this.indexSite(prefab)
+  }
+
   /** Try nearby sites for drafts the network could not reach in their original locations. */
-  finishConnections(connected: ReadonlySet<IslandPrefab>, connect: (prefab: IslandPrefab) => boolean) {
+  finishConnections(connected: ReadonlySet<IslandPrefab>, connect: (prefab: IslandPrefab) => boolean, keepUnlinked = false) {
     if (this.placed.every(prefab => connected.has(prefab))) return
-    const missed = this.placed.filter(prefab => !connected.has(prefab))
-    const sites = this.placed.filter(prefab => connected.has(prefab))
+    const initial = this.placed
+    const missed = initial.filter(prefab => !connected.has(prefab))
+    const sites = initial.filter(prefab => connected.has(prefab))
+    const relocated = new Map<IslandPrefab, IslandPrefab>()
     this.placed = sites
     this.columns.clear()
     this.index()
     for (const draft of missed) {
+      let placed = false
+      let attempts = 0
       for (const candidate of this.connectionSites(draft)) {
+        if (keepUnlinked && attempts++ >= 4) break
         if (!this.fits(candidate, sites)) continue
         this.indexSite(candidate)
         if (connect(candidate)) {
           sites.push(candidate)
+          relocated.set(draft, candidate)
+          placed = true
           break
         }
         this.removeFromIndex(candidate)
       }
+      if (keepUnlinked && !placed && this.fits(draft, sites)) {
+        sites.push(draft)
+        this.indexSite(draft)
+      }
+    }
+    if (keepUnlinked) {
+      const available = new Set(sites)
+      this.placed = initial.map(prefab => relocated.get(prefab) ?? prefab).filter(prefab => available.has(prefab))
     }
   }
 

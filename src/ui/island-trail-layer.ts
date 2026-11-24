@@ -8,10 +8,10 @@ import { by, el } from './elements'
 const compass = ['N', 'NO', 'O', 'SO', 'S', 'SW', 'W', 'NW']
 const arrows = ['↑', '↗', '→', '↘', '↓', '↙', '←', '↖']
 
-function description({ dx, dz, name, distance }: TrailDirection) {
+function description({ dx, dz, name, distance, pathType }: TrailDirection) {
   const angle = Math.round(Math.atan2(dx, -dz) * 4 / Math.PI)
   const bearing = (angle % 8 + 8) % 8
-  return `${arrows[bearing]} ${name} · ${distance} m ${compass[bearing]}`
+  return `${arrows[bearing]} ${name} · ${distance} m ${compass[bearing]}${pathType ? ` · ${pathType}` : ''}`
 }
 
 export class IslandTrailLayer {
@@ -36,7 +36,7 @@ export class IslandTrailLayer {
     this.signKey.hidden = !signs.length
     for (const sign of signs) {
       const label = sign.directions.map(description).join('   |   ')
-      const button = el('button', 'island-map-sign', '⚑')
+      const button = el('button', 'island-map-sign', sign.directions.some(direction => direction.pathType) ? '▲' : '⚑')
       button.type = 'button'
       button.title = label
       button.dataset.mapSign = ''

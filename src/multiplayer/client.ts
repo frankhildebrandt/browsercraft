@@ -83,6 +83,7 @@ export class OnlineClient {
   islandRevision = 0
   private appearance: Avatar
   get avatar() { return this.appearance }
+  get characterName() { return this.profile.name }
   get usesAccount() { return this.profile.account === 'watchyt' }
 
   constructor(private readonly profile: Connect, private readonly receive: (message: ServerMessage) => void,

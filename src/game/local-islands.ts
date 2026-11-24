@@ -50,6 +50,7 @@ export class LocalIslands {
     const next = new Session(source.id, source.name, seed, source.mode, {
       ...source.snapshot(), ...environment, seed, generator: GENERATOR_VERSION, width, depth, shape, biome,
       deltas: new Uint32Array(), fires: [], chests: [],
+      achievements: undefined,
     })
     next.player.teleport(dockArrival(next.world.dock.position))
     const islands = this.record.islands.map(island => island.code === this.record.current ? { ...island, biome } : island)

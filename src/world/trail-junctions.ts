@@ -81,6 +81,6 @@ export class TrailJunctions {
 
   private flat([x, y, z]: Vec3, cellAt: (x: number, z: number) => TrailCell | undefined) {
     const cell = cellAt(x, z)
-    return cell?.at[1] === y && cell.stair === undefined && !cell.work
+    return cell?.at[1] === y && cell.stair === undefined && !cell.work && !cell.ladder
   }
 }

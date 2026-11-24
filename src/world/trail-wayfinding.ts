@@ -13,7 +13,7 @@ interface MarkedAscent {
 
 /** Put destination signs at the harbour, forks and both ends of a ridge traverse. */
 export function markTrailNetwork(signs: TrailSigns, ground: TrailGround, trails: readonly MarkedAscent[],
-  access: readonly AccessRoute[], extended: boolean, reservedHub?: Vec3, shared = false) {
+  access: readonly AccessRoute[], extended: boolean, reservedHub?: Vec3, shared = false, alpine = false) {
   const junctions = new Map<number, { at: Vec3; directions: TrailDirection[]; harbor?: TrailDirection }>()
   let primary: readonly Vec3[] | undefined
   const add = (path: readonly Vec3[], name: string, distanceBeyond: number) => {
@@ -42,17 +42,21 @@ export function markTrailNetwork(signs: TrailSigns, ground: TrailGround, trails:
     ], ground)
   }
   for (const route of access) {
-    if (route.kind !== 'ridge') add(route.path, route.name, 0)
-    else {
-      markTraverse(signs, ground, route.path, route.cells.map(cell => cell.at), route.name, route.from!)
-      markTraverse(signs, ground, [...route.path].reverse(), route.cells.map(cell => cell.at).reverse(), route.from!, route.name)
+    if (route.kind !== 'ridge') {
+      if (!route.local) add(route.path, route.name, 0)
+    } else {
+      markTraverse(signs, ground, route.path, route.cells.map(cell => cell.at), route.name, route.from!, !!route.footpath)
+      markTraverse(signs, ground, [...route.path].reverse(), route.cells.map(cell => cell.at).reverse(), route.from!, route.name, !!route.footpath)
     }
-    if (route.kind === 'lookout') {
+    if (route.kind === 'lookout' && !route.footpath) {
       const end = route.path.at(-1)!
       signs.mark(end, [trailDirection('Bootssteg', end, route.path.at(-2)!, route.path.length - 1)], ground)
     }
   }
-  if (!primary) return
+  if (!primary) {
+    markNarrowRoutes(signs, ground, access, alpine)
+    return
+  }
   const [x, y, z] = primary[0]
   const dockDirections = junctions.get(trailKey(x, z))?.directions
   if (reservedHub && dockDirections) signs.post(reservedHub, y, dockDirections)
@@ -67,15 +71,52 @@ export function markTrailNetwork(signs: TrailSigns, ground: TrailGround, trails:
       signs.mark(at, harbor ? [...directions, harbor] : directions, ground)
     }
   }
+  markNarrowRoutes(signs, ground, access, alpine)
+}
+
+function markNarrowRoutes(signs: TrailSigns, ground: TrailGround, access: readonly AccessRoute[], alpine: boolean) {
+  for (const route of access) {
+    if (route.bridge) markBridge(signs, ground, route.bridge, route.name, !alpine)
+    if (route.caveOpening) {
+      const end = route.path.at(-1)!
+      signs.mark(end, [trailDirection(route.name, end, route.caveOpening, 5, 'Höhleneingang')], ground)
+    }
+    if (route.footpath && route.kind !== 'ridge') markFootpathEntry(signs, ground, route, alpine)
+  }
+}
+
+function markBridge(signs: TrailSigns, ground: TrailGround, [from, to]: NonNullable<AccessRoute['bridge']>, name: string, regional: boolean) {
+  const across = Math.abs(from[0] - to[0]) + Math.abs(from[2] - to[2])
+  const toward = (from: Vec3, to: Vec3): Vec3 =>
+    [from[0] + Math.sign(to[0] - from[0]), from[1], from[2] + Math.sign(to[2] - from[2])]
+  signs.mark(from, [trailDirection(name, from, toward(from, to), across)], ground, regional)
+  signs.mark(to, [trailDirection(name, to, toward(to, from), across)], ground, regional)
+}
+
+/** Sign the entry once so a single track does not acquire a row of identical pointers. */
+function markFootpathEntry(signs: TrailSigns, ground: TrailGround, route: AccessRoute, alpine: boolean) {
+  const { cells } = route
+  const type = cells.some(cell => cell.ladder) ? 'Klettersteig' : cells.some(cell => cell.work === 'tunnel')
+    ? 'Felstunnel' : alpine ? 'Bergpfad' : 'Naturpfad'
+  for (let i = 0; i < Math.min(12, cells.length - 1); i++) {
+    const at = cells[i].at, next = cells[i + 1].at
+    if (Math.abs(next[0] - at[0]) + Math.abs(next[2] - at[2]) !== 1) continue
+    const directions = [trailDirection(route.name, at, next, cells.length - i - 1, type)]
+    if (!route.local) {
+      const previous = i ? cells[i - 1].at : route.path[route.path.length - cells.length - 1]
+      if (previous) directions.push(trailDirection('Bootssteg', at, previous, route.path.length - cells.length + i))
+    }
+    if (signs.mark(at, directions, ground, !alpine)) return
+  }
 }
 
 function markTraverse(signs: TrailSigns, ground: TrailGround, path: readonly Vec3[], segment: readonly Vec3[],
-  destination: string, local: string) {
+  destination: string, local: string, footpath = false) {
   const junction = path.findIndex(at => sameCell(at, segment[0]))
-  for (const [i, at] of segment.slice(0, 4).entries()) {
-    const hints = [trailDirection(destination, at, segment[i + 1], path.length - junction - i - 1)]
+  for (const [i, at] of segment.slice(0, Math.min(4, segment.length - 1)).entries()) {
+    const hints = [trailDirection(destination, at, segment[i + 1], path.length - junction - i - 1, footpath ? 'Gratpfad' : undefined)]
     const back = i ? segment[i - 1] : path[junction - 1]
     if (back) hints.push(trailDirection(local, at, back, junction + i))
-    if (signs.mark(at, hints, ground)) break
+    if (signs.mark(at, hints, ground, footpath)) break
   }
 }

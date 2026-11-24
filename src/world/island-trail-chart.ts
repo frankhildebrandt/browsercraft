@@ -1,9 +1,8 @@
-import { Block } from './block-ids'
 import { SHARED_TRAILS_GENERATOR_VERSION, cellIndex, type Vec3 } from './grid'
 import type { ChartPoint } from './sea-chart'
 import type { Terrain } from './terrain'
 import { trailChartLines } from './trail-chart-lines'
-import type { TrailDirection } from './trail-signs'
+import { isTrailSign, type TrailDirection } from './trail-signs'
 
 export interface ChartTrailSign {
   readonly point: ChartPoint
@@ -40,14 +39,14 @@ export function islandTrailChart(terrain: Terrain, edits: Iterable<[number, numb
     routes.push(trail.ascent, center ? [center, ...trail.hutApproach] : trail.hutApproach)
   }
   for (const route of terrain.accessRoutes) {
-    routes.push(route.kind !== 'ridge' ? [dock, ...route.path] : route.path)
+    routes.push(route.kind !== 'ridge' && !route.local ? [dock, ...route.path] : route.path)
   }
   const paths = (terrain.version >= SHARED_TRAILS_GENERATOR_VERSION ? trailChartLines(routes) : routes).map(chartLine)
   const signs: ChartTrailSign[] = []
   if (paths.length) {
     const overrides = new Map(edits)
     for (const [cell, block] of terrain.trailSignBlocks()) {
-      if (block !== Block.TrailSign || (overrides.get(cellIndex(...cell)) ?? block) !== block) continue
+      if (!isTrailSign(block) || (overrides.get(cellIndex(...cell)) ?? block) !== block) continue
       const directions = terrain.trailDirections(cell)
       if (directions?.length) signs.push({ point: point(cell), directions })
     }

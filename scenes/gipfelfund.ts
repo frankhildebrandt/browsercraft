@@ -1,5 +1,6 @@
-import { chunkOf, VARIED_TRAILS_GENERATOR_VERSION } from '../src/world/grid'
+import { ALPINE_EXPEDITIONS_GENERATOR_VERSION, chunkOf, VARIED_TRAILS_GENERATOR_VERSION } from '../src/world/grid'
 import { Terrain } from '../src/world/terrain'
+import { isTrailSign } from '../src/world/trail-signs'
 import { defineScene } from '../tools/scenes/scene'
 
 const sites = {
@@ -9,7 +10,18 @@ const sites = {
 } as const
 
 export default defineScene(parameters => {
-  const site = parameters.choice('fundort', 'schieferwacht', ['schieferwacht', 'glockenrast', 'frostmal'] as const)
+  const site = parameters.choice('fundort', 'schieferwacht', ['schieferwacht', 'glockenrast', 'frostmal', 'hochalmen'] as const)
+  if (site === 'hochalmen') {
+    return {
+      island: { seed: 'e60e5fc5ac24bad9~reich', width: 1024, shape: 'archipelago', biome: 'alpen',
+        generator: ALPINE_EXPEDITIONS_GENERATOR_VERSION },
+      chunks: { x: [-10, -5], z: [-23, -17] }, lod: 'high',
+      views: [{ name: 'gratwegweiser', eye: [-113.6, 223.2, -306.1], target: [-120, 223, -320], time: 128, weather: 'clear' }],
+      expected: { wegweiser: 1 },
+      build: ({ world }) => ({ wegweiser: [...world.terrain.trailSignBlocks()]
+        .filter(([[x, y, z], id]) => isTrailSign(id) && Math.hypot(x + 113.6, y - 223.2, z + 306.1) < 32).length }),
+    }
+  }
   const [index, name] = sites[site]
   const island = { seed: `alpen:Graubünden-${index}~reich`, width: 768, shape: 'oval',
     generator: VARIED_TRAILS_GENERATOR_VERSION } as const

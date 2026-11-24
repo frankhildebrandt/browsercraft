@@ -552,11 +552,13 @@ export class World {
     return column
   }
 
-  acceptData(cx: number, cz: number, revision: number, data: Uint16Array<ArrayBuffer>, oceanFloor?: Int16Array<ArrayBuffer> | null): boolean {
+  acceptData(cx: number, cz: number, revision: number, data: Uint16Array<ArrayBuffer>,
+    oceanFloor?: Int16Array<ArrayBuffer> | null, sections?: ColumnVoxels['sections']): boolean {
     const key = columnKey(cx, cz)
     const column = this.columns.get(key)
     if (!column || column.revision !== revision || column.data) return false
     column.oceanFloor = oceanFloor === undefined ? this.terrain.underwaterFloors(cx, cz, data) : oceanFloor ?? undefined
+    column.sections = sections ?? this.terrain.generateSubsurface(cx, cz, data, column.oceanFloor)
     new PrefabColumn(data, cx, cz).place(this.dock)
     column.data = data
     this.applyColumnDeltas(key, column, data)
@@ -571,6 +573,7 @@ export class World {
       }
       this.wakeSeams(cx, cz)
       this.lava.columnLoaded(cx, cz, data)
+      for (const [cy, cells] of column.sections) this.lava.columnLoaded(cx, cz, cells, cy * SIZE)
       this.gravity.columnLoaded(cx, cz, data)
     }
     this.invalidateNeighbors(cx, cz)

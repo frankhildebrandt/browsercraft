@@ -1,0 +1,97 @@
+import { biomeName, biomes, type IslandBiome } from '../../world/biomes'
+
+export const metrics = ['walk', 'climb', 'swim', 'placed', 'mined', 'crafted', 'fires', 'voyages', 'summit', 'depth', 'landmarks', 'biomes', 'caves'] as const
+export type Metric = typeof metrics[number]
+export type Scope = 'global' | 'island'
+export type Category = 'Reise' | 'Bewegung' | 'Handwerk' | 'Biome'
+export interface Achievement {
+  id: string
+  title: string
+  detail: string
+  scope: Scope
+  category: Category
+  metric: Metric
+  goal: number
+  tier: 1 | 2 | 3
+  biome?: IslandBiome
+  site?: string
+}
+
+const entries: Achievement[] = []
+const describe: Record<Metric, (amount: string) => string> = {
+  walk: n => `${n} m zu Fuß zurücklegen.`, climb: n => `${n} m aufwärts klettern.`,
+  swim: n => `${n} m schwimmen.`, placed: n => `${n} Blöcke platzieren.`,
+  mined: n => `${n} Blöcke abbauen.`, crafted: n => `${n} Gegenstände herstellen.`,
+  fires: n => `${n} Feuer entzünden.`, voyages: n => `${n} Überfahrten abschließen.`,
+  summit: n => `Natürliches Gelände auf mindestens ${n} m Höhe zu Fuß erreichen.`,
+  depth: n => `Bis Y −${n} unter die Oberfläche vordringen.`,
+  landmarks: n => `${n} unterschiedliche Fundorte aus der Nähe entdecken.`,
+  biomes: n => `${n} verschiedene Biome betreten.`,
+  caves: n => `${n} natürliche Höhleneingänge aus der Nähe entdecken.`,
+}
+export const formatAmount = new Intl.NumberFormat('de-DE', { maximumFractionDigits: 0 }).format
+const line = (scope: Scope, category: Category, metric: Metric, goals: number[], names: string[], key = String(metric)) => {
+  goals.forEach((goal, index) => entries.push({ id: `${scope}-${key}-${index + 1}`, scope, category, metric, goal,
+    title: names[index], detail: describe[metric](formatAmount(goal)), tier: (index + 1) as Achievement['tier'] }))
+}
+
+line('global', 'Bewegung', 'walk', [100, 1500, 12000], ['Schuhsohlenprobe', 'Der lange Weg', 'Zu Fuß um die Welt'])
+line('global', 'Bewegung', 'climb', [10, 100, 750], ['Festhalten!', 'Senkrecht nach oben', 'Gipfel ohne Aufzug'])
+line('global', 'Bewegung', 'swim', [60, 600, 4000], ['Nasse Stiefel', 'Gegen die Strömung', 'Die Inseln sind nur Pausen'])
+line('global', 'Reise', 'landmarks', [1, 12, 60], ['Vom Weg abgekommen', 'Neugier kennt keine Karte', 'Lebendes Reiselexikon'])
+line('global', 'Reise', 'biomes', [3, 10, 30], ['Andere Ufer', 'Ein bunter Atlas', 'Alle Wetter'])
+line('global', 'Reise', 'voyages', [1, 8, 30], ['Leinen los!', 'Inselhüpfer', 'Kapitän der Kartenränder'])
+line('global', 'Reise', 'caves', [1, 6, 20], ['Das Loch im Berg', 'Wo Licht selten ist', 'Unter Tage zu Hause'])
+line('global', 'Handwerk', 'placed', [25, 500, 5000], ['Grundstein', 'Baugerüst im Gepäck', 'Block für Block'])
+line('global', 'Handwerk', 'mined', [25, 400, 2500], ['Erster Durchbruch', 'Klopfzeichen', 'Der Berg wird kleiner'])
+line('global', 'Handwerk', 'crafted', [5, 40, 250], ['Selbst gemacht', 'Werkbank ohne Feierabend', 'Alles aus eigener Hand'])
+line('global', 'Handwerk', 'fires', [1, 8, 30], ['Ein warmer Abend', 'Hüter der Glut', 'Unter tausend Funken'])
+
+line('island', 'Bewegung', 'walk', [50, 500, 2500], ['Erste Spuren', 'Jede Bucht zu Fuß', 'Hier kenn ich jeden Stein'])
+line('island', 'Bewegung', 'climb', [5, 35, 150], ['Fester Griff', 'Kein Blick nach unten', 'An der Felswand daheim'])
+line('island', 'Bewegung', 'swim', [30, 200], ['In die Fluten', 'Die Küste von unten'])
+line('island', 'Reise', 'summit', [100, 300, 650], ['Über den Baumwipfeln', 'Wo die Luft dünn wird', 'Über den Wolken'], 'height')
+line('island', 'Reise', 'depth', [1, 35, 100], ['Unter Null', 'Schwarze Tiefe', 'Der Erde auf den Grund'])
+line('island', 'Reise', 'landmarks', [1, 4, 12], ['Was ist denn da?', 'Abstecher erwünscht', 'Kein Fleck zu viel'])
+line('island', 'Reise', 'caves', [1, 2], ['Einstieg unter Tage', 'Die zweite Öffnung'])
+line('island', 'Handwerk', 'placed', [25, 250], ['Ein Platz zum Bleiben', 'Ganz schön verbaut'])
+line('island', 'Handwerk', 'mined', [25, 250], ['Kratz die Oberfläche', 'Eigener Stollen'])
+line('island', 'Handwerk', 'crafted', [5, 40], ['Werkzeug aus der Region', 'Inselmanufaktur'])
+line('island', 'Handwerk', 'fires', [1, 5], ['Ein Licht im Dunkeln', 'Feuerschein am Horizont'])
+
+const scenic: Partial<Record<IslandBiome, string>> = {
+  alpen: 'Zwischen Kreuz und Grat', frostfjord: 'Wo der Fjord heult', rotbruch: 'Hinter dem Ascheregen',
+  mondseen: 'Spuren im Mondschein', urban: 'Hinter jeder Ecke', suedsee: 'Postkarte aus der Südsee',
+  leuchtmoor: 'Irrlichtern auf der Spur', nebelkrone: 'Stimmen im Gemäuer', kronenfall: 'Erinnerungen in Stein',
+}
+
+for (const biome of ['temperate', ...Object.keys(biomes)] as IslandBiome[]) {
+  const name = biomeName(biome)
+  for (const [scope, goals] of [['global', [1, 4, 8]], ['island', [1, 3]]] as const) {
+    goals.forEach((goal, index) => entries.push({ id: `${scope}-biome-${biome}-${index + 1}`, scope, category: 'Biome',
+      biome, metric: 'landmarks', goal, tier: (index + 1) as Achievement['tier'],
+      title: scope === 'island' ? `${index ? 'Ortskundig' : 'Erster Fundort'} · ${name}`
+        : index === 0 ? scenic[biome] ?? `Auf Spurensuche · ${name}` : `${index === 1 ? 'Kenner' : 'Atlas'} · ${name}`,
+      detail: `${goal} unterschiedliche Bauwerke oder Naturdenkmäler im Biom ${name} aus der Nähe entdecken.`,
+    }))
+  }
+}
+
+const landmarks: readonly [IslandBiome, string, string, string][] = [
+  ['alpen', 'gipfelmal', 'Die letzten Meter', 'Ein Gipfelmal in den Alpen erreichen.'],
+  ['alpen', 'summit-bridge', 'Über dem Abgrund', 'Eine alpine Hochbrücke aus der Nähe entdecken.'],
+  ['windklamm', 'fjord-windstone-tower', 'Gruß an den Wind', 'Die Windsteinwarte in Windklamm entdecken.'],
+  ['windklamm', 'fjord-drowned-mooring', 'Der versunkene Anleger', 'Den versunkenen Kettenkai in Windklamm entdecken.'],
+  ['rotbruch', 'rift-split-needle', 'Gespaltener Himmel', 'Die gespaltene Brandnadel auf Rotbruch entdecken.'],
+  ['rotbruch', 'rift-slag-fort', 'Festung im Feuerland', 'Die Schlackenfeste auf Rotbruch entdecken.'],
+  ['nebelkrone', 'nebelkrone-abbey', 'Als die Abtei abhob', 'Die Schwebende Abtei in Nebelkrone entdecken.'],
+  ['nebelkrone', 'nebelkrone-ossuary', 'Hier flüstert der Stein', 'Die Arkaden der Stille in Nebelkrone entdecken.'],
+  ['kronenfall', 'kronenfall-feste', 'Die Dornen der Krone', 'Die Feste Dornkrone in Kronenfall entdecken.'],
+]
+for (const [biome, site, title, detail] of landmarks) {
+  entries.push({ id: `global-site-${site}`, scope: 'global', category: 'Biome', metric: 'landmarks', goal: 1, tier: 2,
+    biome, site, title, detail })
+}
+
+export const achievements: readonly Achievement[] = entries
+export const achievementById = new Map(entries.map(entry => [entry.id, entry]))

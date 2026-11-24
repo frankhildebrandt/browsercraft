@@ -1,6 +1,8 @@
 import { Block } from './block-ids'
+import { CaveBrush } from './caves/cave-brush'
+import type { ColumnVoxels } from './column-voxels'
 import { ALPINE_HORNS_GENERATOR_VERSION, ALPINE_RANGES_GENERATOR_VERSION, AREA, BIOME_TRAILS_GENERATOR_VERSION,
-  CONNECTED_PREFABS_GENERATOR_VERSION, CONNECTED_TRAILS_GENERATOR_VERSION, GENERATOR_VERSION, SIZE,
+  CAVE_GENERATOR_VERSION, CONNECTED_PREFABS_GENERATOR_VERSION, CONNECTED_TRAILS_GENERATOR_VERSION, GENERATOR_VERSION, SIZE,
   TRAIL_NETWORK_GENERATOR_VERSION,
   VARIED_TRAILS_GENERATOR_VERSION, chunkOf, columnIndex, islandMin, playableGenerator } from './grid'
 import { alpineRange } from './alpine-ranges'
@@ -111,6 +113,8 @@ export class Terrain {
 
   get spawnLook() { return this.landscape?.spawnLook }
   get alpineRange() { return this.landscape?.alpineRange }
+  get alpineSummitHints() { return this.landscape?.alpineSummitHints ?? [] }
+  get summitHints() { return this.landscape?.summitHints ?? [] }
   get harborProfile() { return this.landscape?.harborProfile }
   get fjord() { return this.landscape?.fjord }
   get rift() { return this.landscape?.rift }
@@ -140,6 +144,10 @@ export class Terrain {
 
   get mountainAscents() { return this.landscape?.ascents?.routes ?? [] }
   get hikingTrails() { return this.trailPlan.trails }
+  get caveEntrances() {
+    this.prepareTrails()
+    return this.trailPlan.caves?.entrances ?? []
+  }
   get accessRoutes() {
     this.prepareTrails()
     return this.trailPlan.accessRoutes
@@ -197,6 +205,17 @@ export class Terrain {
   prefabAt(position: Vec3) {
     if (this.version >= CONNECTED_PREFABS_GENERATOR_VERSION) this.prepareTrails()
     return this.prefabPlan.featureAt(position)
+  }
+
+  nearbyPrefabs(x: number, z: number, reach: number) {
+    this.prepareTrails()
+    const found = new Set<IslandPrefab>()
+    for (let cz = chunkOf(z - reach); cz <= chunkOf(z + reach); cz++) {
+      for (let cx = chunkOf(x - reach); cx <= chunkOf(x + reach); cx++) {
+        for (const feature of this.prefabPlan.at(cx, cz)) found.add(feature)
+      }
+    }
+    return found
   }
 
   private get prefabPlan() {
@@ -299,6 +318,8 @@ export class Terrain {
 
   sampleSurface(x: number, z: number): [height: number, block: number] {
     this.prepareTrails()
+    const cut = this.trailPlan.caves?.surface(x, z)
+    if (cut !== undefined) return [cut, this.landscape?.mountainRock ?? Block.Stone]
     const river = this.riverAt(x, z)
     const height = this.surfaceFromBase(x, z, this.landscapeHeight(x, z), river)
     const level = this.waterline(x, z, river)
@@ -314,6 +335,7 @@ export class Terrain {
   /** Estimate the visible canopy from the same density and treeline as the voxel trees. */
   forestCoverage(x: number, z: number, height: number, block: number) {
     if (height <= this.waterlineAt(x, z) || block === Block.Lava || block === Block.Water || this.trailPlan.hasSurfaceTrail(x, z) ||
+      this.trailPlan.caves?.surface(x, z) !== undefined ||
       (!this.landscape && block !== Block.Meadow)) return 0
     return this.treeChance(x, z, height) * Math.min(1, Math.max(0, (Math.hypot(x, z) - 14) / 8))
   }
@@ -339,7 +361,24 @@ export class Terrain {
     return this.generateColumn(cx, cz).data
   }
 
-  /** Generate the dense surface and its seabed profile in the same pass. */
+  /** Rebuild sparse natural sections when a caller supplies only the dense surface. */
+  generateSubsurface(cx: number, cz: number, data: ColumnVoxels['data'], oceanFloor?: ColumnVoxels['oceanFloor']) {
+    const sections: ColumnVoxels['sections'] = new Map()
+    if (this.version < CAVE_GENERATOR_VERSION) return sections
+    this.prepareTrails()
+    const caves = this.trailPlan.caves
+    if (!caves) return sections
+    const floor = new Map<number, number>()
+    const column = { data, sections, oceanFloor, geology: { ...this.geology, x: cx * SIZE, z: cz * SIZE } }
+    caves.stamp(new CaveBrush(column, cx, cz, true), cx, cz, Block.Stone, (x, z) => {
+      const index = columnIndex(x - cx * SIZE, 0, z - cz * SIZE)
+      if (!floor.has(index)) floor.set(index, Math.min(this.surface(x, z) - 7, this.trailPlan.caveCeiling(x, z)))
+      return floor.get(index)!
+    })
+    return sections
+  }
+
+  /** Generate the dense surface, seabed and only the deep sections touched by caves. */
   generateColumn(cx: number, cz: number) {
     const startX = cx * SIZE
     const startZ = cz * SIZE
@@ -423,13 +462,19 @@ export class Terrain {
     this.placeTrees(column)
     for (const index of plants) if (cells[index] === Block.Air) cells[index] = food.block
     for (const [index, block] of landFlora) if (cells[index] === Block.Air) cells[index] = block
+    const sections: ColumnVoxels['sections'] = new Map()
+    if (this.trailPlan.caves) {
+      const voxels = { data: cells, sections, oceanFloor: oceanFloor ?? undefined, geology: { ...this.geology, x: startX, z: startZ } }
+      this.trailPlan.caves.stamp(new CaveBrush(voxels, cx, cz), cx, cz, rock,
+        (x, z) => Math.min(heights[columnIndex(x - startX, 0, z - startZ)] - 7, this.trailPlan.caveCeiling(x, z)))
+    }
     this.trailPlan.stamp(column, cx, cz)
     for (const feature of features) column.place(feature)
     if (oceanFloor) {
       for (let i = 0; i < AREA; i++) if (cells[i] !== Block.Water) oceanFloor[i] = 0
       if (!oceanFloor.some(height => height < 0)) oceanFloor = null
     }
-    return { data: cells, oceanFloor }
+    return { data: cells, oceanFloor, sections }
   }
 
   private temperateLayer(x: number, z: number, height: number): [number, number] {
@@ -447,7 +492,8 @@ export class Terrain {
     const log = this.landscape?.expanded?.log ?? Block.Log
     const snow = this.biome === 'winterlande' || Boolean(this.landscape?.expanded?.frozen)
     const emit = (x: number, z: number, height: number, style: number, starter?: TreeKind) => {
-      if (this.trailPlan.reserveTree(x, z) || this.reservesDock(x - 2, x + 2, z - 2, z + 2)) return
+      if (this.trailPlan.reserveTree(x, z) || this.trailPlan.caves?.surface(x, z) !== undefined ||
+        this.reservesDock(x - 2, x + 2, z - 2, z + 2)) return
       const y = this.surface(x, z)
       if (y < this.waterlineAt(x, z)) return
       if (this.landscape ? y <= WATERLINE : this.temperateSurface(x, z, y) !== Block.Meadow) return

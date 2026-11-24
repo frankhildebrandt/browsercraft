@@ -4,6 +4,7 @@ import { AlpineRelief } from './alpine-relief'
 import { AlpineStrata } from './alpine-strata'
 import type { AlpineRange } from './alpine-ranges'
 import { BiomeVariation, REGIONAL_TERRAIN_HEIGHT } from './biome-variation'
+import type { MountainPoint } from './mountain-spine'
 import { expansionProfile } from './expanded-biomes'
 import type { ExpeditionDensity } from './expedition-density'
 import { FjordRelief } from './fjord-relief'
@@ -50,6 +51,7 @@ export class BiomeLandscape {
   readonly expanded
   private readonly volcanic
   readonly terrainHeight: number
+  readonly summitHints: readonly MountainPoint[]
 
   constructor(readonly id: BiomeId, private readonly seed: number, private readonly outline: IslandShape, density: ExpeditionDensity,
     alpineHorns: boolean, readonly alpineRange?: AlpineRange) {
@@ -74,6 +76,7 @@ export class BiomeLandscape {
     if (id === 'urban' && (density === 'normal' || density === 'reich')) this.urban = new UrbanRegion(seed, outline, ground, density === 'reich')
     const summits = this.alpine?.summits ?? this.mountain?.summits(outline, ground) ??
       (id === 'klippen' ? coastalSummits(outline, ground) : undefined)
+    this.summitHints = summits ?? []
     if (summits) {
       const pointedSummits = this.alpine !== undefined && alpineHorns
       this.ascents = new MountainAscents(seed, outline, summits, ground, pointedSummits)
@@ -85,6 +88,7 @@ export class BiomeLandscape {
   }
 
   get profile() { return biomes[this.id] }
+  get alpineSummitHints() { return this.alpine?.summits ?? [] }
   get mountainRock() {
     if (this.alpine) return Block.Granite
     if (this.fjord) return Block.FjordGneiss

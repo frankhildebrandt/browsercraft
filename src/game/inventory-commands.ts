@@ -47,6 +47,8 @@ export class InventoryCommands {
     if (!recipe) return this.ui.feedback('Unbekanntes Rezept.')
     const reason = craftRecipe(this.session.inventory, recipe, amount, this.session.activeStation)
     if (reason) return this.ui.feedback(reason)
+    this.session.achievementTracker?.add('crafted', recipe.result.count * amount)
+    this.session.achievementTracker?.publish()
     if (woodBase(recipe.result.id) === Block.Boards) this.session.advance(4)
     this.changed()
     this.ui.feedback(`${recipe.result.count * amount} × ${itemInfo(recipe.result.id)!.name} ${recipe.station === 'furnace' ? 'geschmolzen' : 'hergestellt'}.`)
