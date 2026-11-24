@@ -9,8 +9,8 @@ const fennec = { lynx: false, skull: 'fennecSkull', ear: 'fennecEar',
   eyeX: .220, eyeY: .525, eyeSpan: 1.06, eyeHeight: 1.05, mouthY: .154,
   mouthWidth: 1.12, noseY: .273, noseWidth: .201, noseDepth: .077 } as const
 const lynx = { lynx: true, skull: 'lynxSkull', ear: 'lynxEar',
-  eyeX: .225, eyeY: .553, eyeSpan: .982, eyeHeight: 1.01, mouthY: .178,
-  mouthWidth: 1.25, noseY: .307, noseWidth: .215, noseDepth: .061 } as const
+  eyeX: .225, eyeY: .553, eyeSpan: .982, eyeHeight: 1.01, mouthY: .172,
+  mouthWidth: 1.16, noseY: .307, noseWidth: .215, noseDepth: .061 } as const
 
 export type BeastProfile = typeof fennec | typeof lynx
 
@@ -24,21 +24,27 @@ const noses = [[.87, .92, -.004], [.99, 1, 0], [1.14, 1.02, -.002],
   [1.00, .86, .026], [1.02, 1.12, -.017]] as const
 
 export function beastSkull(profile: BeastProfile, shape: number, nose: number, traits: number, covered: boolean): MeshTemplate {
-  const { points, triangles } = folkMeshes[profile.skull]
+  const source = folkMeshes[profile.skull]
   const projection = .43 * (noses[nose][1] - 1) + [0, -.015, .040, -.011, -.017, .026][shape]
   return {
-    points: points.map((value, i) => {
+    ...source,
+    points: source.points.map((value, i, points) => {
       const axis = i % 3
       if (axis === 0) {
         const cheek = MathUtils.smoothstep(Math.abs(value), .347, .55) *
           (1 - MathUtils.smoothstep(points[i + 1], .374, .582))
         return value * (1 + (covered ? -.25 : (traits - 1) * .16) * cheek)
       }
-      if (axis === 1) return value
+      if (axis === 1) {
+        if (!profile.lynx || !covered) return value
+        // Tuck the long side fur up inside the neck opening of cloth and plate.
+        const sideFur = MathUtils.smoothstep(Math.abs(points[i - 1]), .19, .41)
+          * (1 - MathUtils.smoothstep(points[i + 1], -.095, .18))
+        return value + .128 * sideFur * (1 - MathUtils.smoothstep(value, .08, .32))
+      }
       return value + projection * MathUtils.smoothstep(value, .28, .63)
         * Math.sin(Math.PI * MathUtils.smoothstep(points[i - 1], .02, .55))
     }),
-    triangles,
   }
 }
 
@@ -94,7 +100,7 @@ function fittedPinna(source: MeshTemplate, span: number, rise: number, cup: numb
     const x = source.points[i] * span, z = source.points[i + 2] * cup
     points.push(cos * x + sin * z, source.points[i + 1] * rise, cos * z - sin * x)
   }
-  return { points, triangles: source.triangles }
+  return { ...source, points }
 }
 
 export function fitFennecFringe(head: HeadShape) {

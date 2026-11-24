@@ -61,7 +61,7 @@ function bodyParts(body: Group, upperBody: Group, { gear }: Appearance, build: C
     || anatomy === 'dwarf' || anatomy === 'gnome' || anatomy === 'reef' || anatomy === 'scale'
   const beast = beastProfile(anatomy)
   if (beast) {
-    torso.sculpt(folkMeshes.beastNeck, [0, 1.392, 0], [neck * (beast.lynx ? 1.06 : 1), .205, chestDepth * .75],
+    torso.sculpt(beast.lynx ? folkMeshes.lynxNeck : folkMeshes.beastNeck, [0, 1.392, 0], [neck * (beast.lynx ? 1.06 : 1), .205, chestDepth * .75],
       beastFur(skin, beast), 'matte', true, true)
   } else {
     torso.sculpt(fittedNeck ? portraitMeshes.humanNeck : portraitMeshes.neck, [0, fittedNeck ? 1.378 : 1.356, 0],

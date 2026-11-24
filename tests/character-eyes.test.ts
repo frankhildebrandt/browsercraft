@@ -59,13 +59,13 @@ test.each([[0, 3, 0], [1, 3, 0], [2, 2, 1], [3, 5, 0], [4, 2, 1], [5, 5, 1], [5,
     expect(sloped.size).toBeGreaterThan(30)
     const ray = new Raycaster()
     const color = geometry.attributes.color
-    const iris = eyeColors[5][1]
-    const white = head.beast ? (head.beast.lynx ? shade(iris, .57) : shade(iris, .66).lerp(shade(0xa68d76, .82), .51))
+    const iris = head.beast?.lynx ? shade(eyeColors[5][1], .68).lerp(shade(0xae734a, .81), .33) : eyeColors[5][1]
+    const white = head.beast ? (head.beast.lynx ? shade(iris, .43) : shade(iris, .66).lerp(shade(0xa68d76, .82), .51))
       : head.ox ? 0xbba78d : 0xddd3c3
     const landmarks = head.human ?? head.elf ?? head.ox ?? head.tusked ?? head.compact ?? head.coastal ?? head.beast
     const eyeX = landmarks?.eyeX ?? .218
     const eyeY = landmarks?.eyeY ?? .575
-    const opticalColors = [white, shade(white, .81), shade(iris, .59), iris, shade(iris, 1.22), 0x242233, 0xf3e2c7]
+    const opticalColors = [white, shade(white, .81), shade(iris, .59), iris, shade(iris, head.beast?.lynx ? 1.08 : 1.22), 0x242233, head.beast?.lynx ? 0xccaf8a : 0xf3e2c7]
       .map(color => new Color(color))
     const samples = () => {
       let eyeColorsShown = 0

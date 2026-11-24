@@ -39,6 +39,9 @@ def build_explorer_eyes(name, head, skin, front_at, material, *, fit=None, beast
         white = tint(iris, .75) if beast == 'lynx' else tint(rgb('a69278'), .84)
         swatches[:2] = [white, tint(white, .83)]
         swatches[8:11] = [tint(skin, .87), tint(skin, .53), tint(skin, .85)]
+        if beast == 'lynx':
+            swatches[0:7] = [tint(iris, .59), tint(iris, .49), tint(iris, .69), iris, tint(iris, 1.04),
+                              rgb('242233'), rgb('ccaf8a')]
     base = ExplorerMesh()
     fit_eyes(base, optics(form, beast=beast), swatches, front_at, fit)
     start = len(base.vertices)

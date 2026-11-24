@@ -20,6 +20,7 @@ interface Surface {
 export interface MeshTemplate {
   points: readonly number[]
   triangles: readonly number[]
+  tones?: readonly number[] // Baked vertex tint, where 128 is the selected material color.
 }
 const surface = (): Surface => ({ positions: [], normals: [], colors: [] })
 
@@ -31,7 +32,7 @@ export class PixelMesh {
   sculpt(template: MeshTemplate, [x, y, z]: Vec3, [w, h, d]: Vec3, swatches: readonly PixelColor[],
     finish: Finish = 'matte', smooth = false, blendSwatches = false) {
     const { positions, normals, colors } = this.surfaces[finish]
-    const { points, triangles } = template
+    const { points, triangles, tones } = template
     const palette = swatches.map(color => new Color(color))
     const vertices: Vector3[] = []
     for (let i = 0; i < points.length; i += 3) {
@@ -72,7 +73,8 @@ export class PixelMesh {
         const { x, y, z } = vertexNormals?.[index] ?? normal
         const { r, g, b: blue } = vertexColors?.[index].color ?? swatch
         normals.push(x, y, z)
-        colors.push(r, g, blue)
+        const tint = tones ? tones[index] / 128 : 1
+        colors.push(r * tint, g * tint, blue * tint)
       }
     }
   }

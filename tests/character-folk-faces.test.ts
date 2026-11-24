@@ -16,13 +16,48 @@ function appearanceFor(folk: number, head: number, presentation: number) {
   return appearance
 }
 
-test('the broad lynx ruff is part of the main sculpted face instead of separate cheek pieces', () => {
-  const look = appearanceFor(15, 3, 0)
-  const head = characterHead(look)
-  const width = head.width * .527
-  expect(Number.isFinite(head.surface.frontAt(width, head.height * .350, NaN))).toBe(true)
-  expect(Number.isFinite(head.surface.frontAt(-width, head.height * .350, NaN))).toBe(true)
+test.each([[3, 0], [2, 1]])('lynx head %i carries a compact ruff down into the sides of the neck', (form, presentation) => {
+  const head = characterHead(appearanceFor(15, form, presentation))
+  const mesh = head.mesh.mesh()
+  const position = mesh.geometry.attributes.position
+  let cheek = 0, belowJaw = 0
+  for (let i = 0; i < position.count; i++) {
+    const x = Math.abs(position.getX(i)), y = position.getY(i) / head.height
+    if (y >= -.18 && y < .52) cheek = Math.max(cheek, x)
+    if (y < -.026) belowJaw = Math.max(belowJaw, x)
+  }
+  expect(cheek / (head.width * head.beast!.eyeX)).toBeLessThan(2.56)
+  expect(belowJaw / head.width).toBeGreaterThan(.345)
+  expect(Number.isFinite(head.surface.frontAt(head.width * .42, head.height * .24, NaN))).toBe(true)
+  mesh.geometry.dispose()
   head.eyeMesh?.geometry.dispose()
+})
+
+test('fitted lynx headwear tucks the side fur into the neck opening', () => {
+  const appearance = appearanceFor(15, 3, 0)
+  const ruffBase = () => {
+    const { mesh, eyeMesh, width, height, depth } = characterHead(appearance)
+    const face = mesh.mesh()
+    const position = face.geometry.attributes.position
+    let bottom = Infinity
+    for (let i = 0; i < position.count; i++) {
+      const z = position.getZ(i)
+      if (Math.abs(position.getX(i)) > width * .29 && z < .02 && z > -depth * .32) {
+        bottom = Math.min(bottom, position.getY(i) / height)
+      }
+    }
+    face.geometry.dispose()
+    eyeMesh?.geometry.dispose()
+    return bottom
+  }
+  const bare = ruffBase()
+  expect(bare).toBeLessThan(-.05)
+  for (const kind of ['storm', 'visorOpen', 'visor'] as const) {
+    appearance.gear.head.piece = headwearPiece(kind)
+    const covered = ruffBase()
+    expect(Number.isFinite(covered), kind).toBe(true)
+    expect(covered - bare, kind).toBeGreaterThan(.05)
+  }
 })
 
 test.each([9, 15])('folk %i has a neck that widens above the collar and still reaches the jaw', folk => {

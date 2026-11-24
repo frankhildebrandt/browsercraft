@@ -32,9 +32,10 @@ def mount_beast(head, kind, label, forms):
     )]
     width, height, depth = (.435, .351, .353) if lynx else (.358, .360, .336)
     mesh = ExplorerMesh()
-    mesh.add(forms['beastNeck'], fur, scale=(.191 if lynx else .140, .205, .222), blend=True)
+    neck = forms['lynxNeck' if lynx else 'beastNeck']
+    mesh.add(neck, fur, scale=(.191 if lynx else .140, .205, .222), blend=True, tones=getattr(neck, 'tones', None))
     skull = forms['lynxSkull' if lynx else 'fennecSkull']
-    points = mesh.add(skull, fur, scale=(width, height, depth), blend=True)
+    points = mesh.add(skull, fur, scale=(width, height, depth), blend=True, tones=getattr(skull, 'tones', None))
     triangles = list(front_triangles(points, skull.faces))
     ear_palette = [fur[0], fur[1], fur[3], rgb('a87963'), rgb('654337'), rgb('443126'), rgb('c9a485'), rgb('895b4b')]
     pinna = forms['lynxEar' if lynx else 'fennecEar']
@@ -47,16 +48,16 @@ def mount_beast(head, kind, label, forms):
     for side in (-1, 1):
         mesh.add(fitted_ear, ear_palette,
                  (side * width * (.338 if lynx else .382), height * (.793 if lynx else .567),
-                  depth * (-.078 if lynx else -.013)), (side, 1, 1), blend=True)
+                  depth * (-.078 if lynx else -.013)), (side, 1, 1), blend=True, tones=getattr(pinna, 'tones', None))
     nose = relief(forms['beastNose'], triangles, height * (.307 if lynx else .273),
                   (width * (.215 if lynx else .201), height * (.104 if lynx else .110),
                    depth * (.061 if lynx else .077)), -.0006)
     mesh.add(nose, [rgb('231916'), rgb('574038'), rgb('70554b')], blend=True)
     lips = portrait_lips(0)
     if lynx:
-        lips.points = [(x, y - .107 * exp(-95 * x * x), z) for x, y, z in lips.points]
-    mesh.add(relief(lips, triangles, height * (.178 if lynx else .154),
-                    (width * (.405 if lynx else .312), height * .112, .0061), .001),
+        lips.points = [(x, y - .101 * exp(-95 * x * x), z) for x, y, z in lips.points]
+    mesh.add(relief(lips, triangles, height * (.172 if lynx else .154),
+                    (width * (.378 if lynx else .312), height * .112, .0042 if lynx else .0061), .001),
              [tint(fur[3], tone) for tone in (.90, .83, .96, 1, .39, 1.18, .97)])
     if not lynx:
         mesh.add(forms['fennecFringe'], [rgb(color) for color in ('473125', '69442d', '815635', '553923')],
@@ -308,7 +309,7 @@ def main():
              'scaleShields': scale_shields(), 'scaleRostral': scale_rostral(), 'scaleCrest': scale_crest(),
              'scaleNape': scale_crest(nape_only=True), 'fennecSkull': beast_skull(),
              'lynxSkull': beast_skull(lynx=True), 'fennecEar': beast_ear(), 'lynxEar': beast_ear(lynx=True),
-             'beastNose': beast_nose(), 'beastNeck': beast_neck(),
+             'beastNose': beast_nose(), 'beastNeck': beast_neck(), 'lynxNeck': beast_neck(lynx=True),
              'fennecFringe': fennec_fringe()}
     ear = palette('Ohrmuschel', ['9d725f', 'b88973', 'c79780', '9c7063', '754c45'])
     horn = palette('Horn', ['705b49', 'b19776', 'bda385', 'd7bf98'])
@@ -336,10 +337,11 @@ def main():
                  'scaleNostril': scale, 'scaleShields': scale, 'scaleRostral': scale,
                  'scaleCrest': crest, 'scaleNape': crest, 'fennecSkull': tawny, 'lynxSkull': tawny,
                  'fennecEar': pinna, 'lynxEar': pinna, 'beastNose': leather,
-                 'beastNeck': tawny, 'fennecFringe': fringe}
+                 'beastNeck': tawny, 'lynxNeck': tawny, 'fennecFringe': fringe}
     parts = {name: shape.object(name, materials[name]) for name, shape in forms.items()}
     project = Path.cwd()
-    export_runtime(parts, project / 'src/render/characters/folk-mesh-data.ts', script='folk.py', symbol='folkMeshes')
+    export_runtime(parts, project / 'src/render/characters/folk-mesh-data.ts', script='folk.py', symbol='folkMeshes',
+                   point_tones={name: form.tones for name, form in forms.items() if hasattr(form, 'tones')})
     templates = bpy.data.collections.new('Blender-Exportformen')
     bpy.context.scene.collection.children.link(templates)
     for obj in parts.values():

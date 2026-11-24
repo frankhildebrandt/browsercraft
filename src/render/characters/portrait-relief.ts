@@ -27,7 +27,7 @@ export function fittedSkull([width, height, depth]: Vec3, shape: SkullWidths, sk
     const span = MathUtils.lerp(MathUtils.lerp(shape.jaw, shape.cheek, cheek), shape.crown, crown) * chin
     points.push(x * span * width, y * height, z * depth)
   }
-  const template = { points, triangles: skull.triangles }
+  const template = { ...skull, points }
   return { template, surface: faceSurface(template, depth * .18) }
 }
 

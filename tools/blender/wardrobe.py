@@ -28,7 +28,7 @@ def palette(name, colors, metal=False):
     return materials
 
 
-def export_runtime(objects, output, *, script='wardrobe.py', symbol='wardrobeMeshes'):
+def export_runtime(objects, output, *, script='wardrobe.py', symbol='wardrobeMeshes', point_tones=None):
     def lines(rows, row_count):
         return '\n'.join('      ' + ', '.join(str(value) for row in rows[i:i + row_count] for value in row) + ','
                          for i in range(0, len(rows), row_count))
@@ -43,7 +43,13 @@ def export_runtime(objects, output, *, script='wardrobe.py', symbol='wardrobeMes
         if any(triangle.area < 1e-7 for triangle in mesh.loop_triangles):
             raise ValueError(f'{name} contains a degenerate face')
         output_rows.extend([f'  {name}: {{', '    points: [', lines(points, 4),
-                            '    ],', '    triangles: [', lines(triangles, 6), '    ],', '  },'])
+                            '    ],', '    triangles: [', lines(triangles, 6), '    ],'])
+        if point_tones and name in point_tones:
+            tones = point_tones[name]
+            if len(tones) != len(points):
+                raise ValueError(f'{name} needs one coat tone per vertex')
+            output_rows.extend(['    tones: [', lines([(round(tone * 128),) for tone in tones], 24), '    ],'])
+        output_rows.append('  },')
     output_rows.append('}')
     output.write_text('\n'.join(output_rows) + '\n', encoding='utf-8')
 

@@ -13,7 +13,7 @@ ROUND = (.406, .351, .55)
 # The aperture keeps the animal's silhouette, with a larger iris in the visible globe.
 BEAST_EYES = {
     'fennec': ((.354, .342, .73), (.288, .456), .145),
-    'lynx': ((.361, .320, .83), (.281, .433), .133),
+    'lynx': ((.361, .320, .83), (.281, .433), .125),
 }
 
 
@@ -115,8 +115,12 @@ def optics(form=ALMOND, *, beast=None):
             faces.extend(((a, a + sides, b + sides), (a, b + sides, b)))
             colors.extend([SCLERA_SHADE if row >= 4 and sin(angle) > .31 else slot] * 2)
     mesh.panel(points, faces, colors)
-    disc(mesh, -.094, .134, .032 if not beast else .026, .045 if not beast else .037, [1],
-         lambda u, v: depth(u, v) + .006, [GLINT], 8)
+    if beast == 'lynx':
+        disc(mesh, -.077, .155, .025, .034, [.48, .73, 1],
+             lambda u, v: depth(u, v) + .0035, [GLINT, IRIS_LIGHT, IRIS], 18)
+    else:
+        disc(mesh, -.094, .134, .032 if not beast else .026, .045 if not beast else .037, [1],
+             lambda u, v: depth(u, v) + .006, [GLINT], 8)
     return mesh
 
 

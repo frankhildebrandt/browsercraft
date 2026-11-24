@@ -40,16 +40,18 @@ export function eyeExpression(head: HeadShape, f: Features) {
   const bone = anatomy === 'bone'
   const relief = bone ? .007 : .0025
   const eyeW = w * eye.width * (feminine ? 1.07 : .98) * (ox ? .86 : beast?.eyeSpan ?? 1)
-  const iris = eyeColors[f.iris][1]
+  const selectedIris = eyeColors[f.iris][1]
+  const lynx = beast?.lynx
+  const iris = lynx ? shade(selectedIris, .68).lerp(shade(0xae734a, .81), .33) : selectedIris
   const brow = browColor(hair, skin)
-  if (beast) brow.lerp(shade(skin, .53), beast.lynx ? .56 : .39)
+  if (beast) brow.lerp(shade(skin, lynx ? .66 : .53), lynx ? .62 : .39)
   if (coastal?.reptile) brow.lerp(shade(skin, .89), .79)
   if (ox) brow.lerp(shade(skin, .70), .57)
   const shadow = shade(skin, bone ? .23 : .63)
-  const white = beast ? (beast.lynx ? shade(iris, .57) : shade(iris, .66).lerp(shade(0xa68d76, .82), .51))
+  const white = beast ? (lynx ? shade(iris, .43) : shade(iris, .66).lerp(shade(0xa68d76, .82), .51))
     : bone ? shade(skin, .18) : ox ? 0xbba78d : eye.shadow >= 2 ? 0xc6b7a6 : 0xddd3c3
-  const colors = [white, shade(white, .81), shade(iris, .59), iris, shade(iris, 1.22),
-    bone ? shade(iris, 1.73) : 0x242233, 0xf3e2c7, skin, shade(skin, eye.shadow ? .87 : .94),
+  const colors = [white, shade(white, .81), shade(iris, .59), iris, shade(iris, lynx ? 1.08 : 1.22),
+    bone ? shade(iris, 1.73) : 0x242233, lynx ? 0xccaf8a : 0xf3e2c7, skin, shade(skin, eye.shadow ? .87 : .94),
     shade(skin, bone ? .43 : .71).lerp(brow, .17), shade(skin, 1.01)]
   if (beast) {
     colors[8] = shade(skin, .83)
@@ -66,7 +68,9 @@ export function eyeExpression(head: HeadShape, f: Features) {
     sockets.push({ side, x, y, width: eyeW, height: eyeH, tilt })
     const browY = y + eyeH * (beast ? .50 : .55)
       + h * (f.brows ? .049 : eye.lift) * (ox ? .65 : beast ? .91 : 1)
-    eyebrowProfile(head, f.brows || eye.shape, side, x, browY, eyeW * 1.24, brow, relief, f.brows ? 0 : eye.brow * 13)
+    const browTone = lynx ? brow.clone().lerp(shade(skin, .88), .72) : brow
+    eyebrowProfile(head, f.brows || eye.shape, side, x, lynx ? browY - h * .013 : browY, eyeW * 1.24,
+      browTone, lynx ? .001 : relief, f.brows ? 0 : eye.brow * 13, lynx ? .57 : 1)
     if (f.eyes === 5) faceDecal(head, side * w * .064, y + eyeH * .54, w * .043, h * .074, shadow, relief, lids)
   }
   return sculptEyes(head, sockets, colors, bone ? .004 : .0007, f.eyes === 2)
@@ -101,11 +105,11 @@ export function mouthExpression(head: HeadShape, f: Features) {
       * (elf?.mouthWidth ?? tusked?.mouthWidth ?? compact?.mouthWidth ?? coastal?.mouthWidth ?? beast?.mouthWidth ?? 1)
   const base = broadMouth ? muzzleLips(style, !!coastal?.reptile) : bone && style === 0 ? portraitMeshes.boneMouth : mouths[style]
   const form = beast?.lynx ? { ...base, points: base.points.map((value, i) => i % 3 === 1
-    ? value - .107 * Math.exp(-95 * base.points[i - 1] ** 2) : value) } : base
+    ? value - .101 * Math.exp(-95 * base.points[i - 1] ** 2) : value) } : base
   const lipHeight = h * (beast ? .112 : broadMouth ? (ox ? .139 : .092) : muzzle ? .15 : .17)
   const mouthY = muzzle?.y ?? h * (elf?.mouthY ?? human?.mouthY ?? tusked?.mouthY ?? compact?.mouthY ?? coastal?.mouthY ?? .214)
   const fitted = fitFacialRelief(form,
-    [width, lipHeight, ox ? .009 : beast ? .0061 : muzzle ? .006 : human || tusked || compact ? .010 : .008], mouthY,
+    [width, lipHeight, ox ? .009 : beast?.lynx ? .0042 : beast ? .0061 : muzzle ? .006 : human || tusked || compact ? .010 : .008], mouthY,
     muzzle?.surface.frontAt ?? head.surface.frontAt, beast ? .001 : .00016)
   const colors = lipColors(skin, bone)
   if (beast) {
