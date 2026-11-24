@@ -566,6 +566,25 @@ test('ox profiles model the nose bridge and pad in one surface, with a longer na
   expect(slope(narrow, .26, .64)).toBeGreaterThan(slope(broad, .26, .64) + .07)
 })
 
+test('cattle and buffalo carry distinct muzzles, with a rounded nasal roll over a supported lower lip', () => {
+  const cattle = characterHead(appearanceFor(5, 2, 0))
+  const buffalo = characterHead(appearanceFor(5, 3, 0))
+  const at = (head: typeof cattle, x: number, y: number) =>
+    head.surface.frontAt(head.width * x, head.height * y) / head.depth
+
+  // The flatter buffalo brow stays broad across the front. At the same relative
+  // height the more tapered cattle forehead turns away toward the temple.
+  expect(at(buffalo, .32, .787) / at(buffalo, 0, .787))
+    .toBeGreaterThan(at(cattle, .32, .787) / at(cattle, 0, .787) + .07)
+  for (const head of [cattle, buffalo]) {
+    // The lip is carried by the lower mandible, below the projecting nasal pad.
+    expect(at(head, 0, .08)).toBeGreaterThan(at(head, 0, .239) * .87)
+    expect(at(head, .24, .155)).toBeGreaterThan(at(head, 0, .155) * .72)
+    expect(at(head, 0, .239) - at(head, 0, .12)).toBeGreaterThan(.03)
+    head.eyeMesh!.geometry.dispose()
+  }
+})
+
 test.each([[3, 0], [2, 1]])('ox head %i fits recessed nostrils, expression and closed visor', (form, presentation) => {
   const appearance = appearanceFor(5, form, presentation)
   Object.assign(appearance.features, { nose: 2, mouth: 1 })

@@ -139,129 +139,251 @@ def elf_nose():
 
 
 def ox_ear(*, broad=False):
-    # Lower, swept to the sides, with a broad oval rather than a tall point.
+    # The rim folds forward around the ear canal and thickens toward the root.
     outline = [
-        (-.20, -.15), (-.09, -.31), (.14, -.422), (.37, -.425), (.60, -.331),
-        (.82, -.175), (.94, -.015), (.995, .105), (.929, .177), (.774, .222),
-        (.54, .249), (.29, .231), (.086, .152), (-.099, .077), (-.216, -.018),
+        (-.30, -.13), (-.18, -.27), (.01, -.34), (.24, -.40), (.45, -.417),
+        (.61, -.386), (.74, -.324), (.88, -.222), (.97, -.093), (.994, .012),
+        (.942, .115), (.816, .189), (.66, .259), (.449, .283), (.237, .249),
+        (.036, .178), (-.142, .113), (-.273, .014),
     ]
     if broad:
-        outline = [(x, y - .59 * max(0, x) ** 1.4) for x, y in outline]
-    return auricle(outline, (.32, -.221 if broad else -.117), .31 if broad else .28)
+        outline = [(x, y - .62 * max(0, x) ** 1.38) for x, y in outline]
+    else:
+        outline = [(x, y + .15 * max(0, x)) for x, y in outline]
+    ear = auricle(outline, (.282, -.212 if broad else -.073), .17 if broad else .20)
+    ear.points = [(x, y, z + .16 * bell(x, .05, .23) * bell(y, -.16, .20) - .07 * x)
+                  for x, y, z in ear.points]
+    return ear
 
 
 def ox_horn(*, broad=False):
-    # The keratin grows from a thick base, sweeps laterally, then curls upward and forward.
+    # The cattle horn springs from a compact oval root and tapers upward at the tip.
     sections = [
-        ((-.05, -.02, -.09), .238, .41), ((.015, .145, -.068), .248, .46),
-        ((.14, .271, -.05), .238, .453), ((.326, .393, -.042), .202, .40),
-        ((.50, .515, -.020), .164, .322), ((.635, .646, .035), .126, .245),
-        ((.738, .784, .103), .090, .18), ((.818, .909, .191), .061, .125),
-        ((.868, 1.018, .269), .036, .076), ((.887, 1.082, .313), .014, .028),
-        ((.891, 1.102, .332), .006, .011),
+        ((.281, .851, .056), .072, .111), ((.328, .880, .053), .080, .135),
+        ((.380, .897, .042), .077, .125), ((.431, .903, .027), .067, .108),
+        ((.504, .905, .019), .057, .089), ((.578, .920, .021), .047, .071),
+        ((.640, .953, .031), .038, .056), ((.692, .999, .049), .030, .043),
+        ((.730, 1.060, .073), .021, .031), ((.752, 1.125, .100), .014, .020),
+        ((.755, 1.177, .114), .008, .011), ((.750, 1.203, .125), .004, .006),
     ]
     if broad:
+        # Mirrored bosses meet along the forehead. Each continues sideways as a
+        # lower sweep and turns back in above the outer ear rim.
         sections = [
-            ((-.25, .11, -.10), .221, .49), ((-.13, .09, -.065), .237, .53),
-            ((.08, .041, -.008), .237, .49), ((.35, -.05, -.06), .196, .402),
-            ((.58, -.05, -.125), .158, .320), ((.76, .09, -.092), .123, .242),
-            ((.84, .29, -.025), .093, .174), ((.82, .50, .089), .064, .107),
-            ((.72, .68, .214), .037, .061), ((.56, .806, .32), .014, .026),
-            ((.49, .834, .369), .005, .010),
+            ((.011, .899, .408), .091, .156), ((.050, .900, .414), .109, .176),
+            ((.113, .897, .405), .125, .194), ((.183, .881, .390), .131, .200),
+            ((.256, .846, .361), .132, .200), ((.326, .805, .330), .126, .190),
+            ((.399, .765, .281), .111, .175), ((.482, .732, .220), .097, .148),
+            ((.565, .722, .158), .083, .124), ((.647, .745, .112), .072, .101),
+            ((.712, .799, .040), .059, .085), ((.763, .871, .029), .046, .069),
+            ((.793, .965, .046), .035, .055), ((.793, 1.048, .070), .026, .042),
+            ((.765, 1.124, .103), .018, .029), ((.721, 1.185, .126), .009, .014),
+            ((.671, 1.222, .148), .004, .006),
         ]
     centers = [Vector(point) for point, _, _ in sections]
-    rows = []
-    for i, (center, (_, spread, depth)) in enumerate(zip(centers, sections, strict=True)):
-        tangent = centers[min(i + 1, len(centers) - 1)] - centers[max(0, i - 1)]
+    rows, swatches, tones = [], [], []
+    sides = 16
+    for index, (center, (_, spread, depth)) in enumerate(zip(centers, sections, strict=True)):
+        tangent = centers[min(index + 1, len(centers) - 1)] - centers[max(0, index - 1)]
         axis = Vector((tangent.y, -tangent.x, 0)).normalized()
-        normal = axis.cross(tangent).normalized()
-        rows.append([center + axis * (spread * cos(step * pi / 6)) + normal * (depth * sin(step * pi / 6))
-                     for step in range(12)])
+        row = []
+        for step in range(sides):
+            angle = step * 2 * pi / sides
+            cross, front = cos(angle), sin(angle)
+            rib = (1 + .022 * cos(5 * angle + .54 * index)
+                   + .027 * sin(2 * index + 2.6 * cross) * bell(center.x, .29, .31))
+            # Broaden the forward face of the boss while leaving its rear edge oval.
+            cheek = cross * (1 + .21 * max(front, 0)) if broad and index < 8 else cross
+            point = center + axis * (spread * cheek * rib) + Vector((0, 0, depth * front * rib))
+            if broad:
+                point.x = max(.006 + .011 * max(front, 0), point.x)
+            row.append(point)
+            tones.append(1 + .070 * sin(3.7 * angle + index * 1.9) + .024 * cos(7 * angle - 1.2 * index))
+        rows.append(row)
+        if index + 1 < len(sections):
+            swatches.append([ox_horn_swatch(index, step, sides, len(sections), broad) for step in range(sides)])
     mesh = Garment()
-    loft(mesh, rows, [0, 1, 1, 2, 1, 2, 2, 3, 3, 3], (0, 3))
+    loft(mesh, rows, swatches, (0, 3))
+    mesh.tones = tones
     return mesh
 
 
+def ox_horn_swatch(index, step, sides, length, broad):
+    angle = (step + .5) * 2 * pi / sides
+    variation = sin(angle * 3.7 + index * 1.9) + .32 * cos(angle * 7 - index * 1.2)
+    if broad and index < 6:
+        return 0 if sin(angle) < -.24 else 4 if variation < -.72 else 1
+    if index >= length - 5:
+        return 2 if variation > .75 and index < length - 2 else 3
+    if index <= 1:
+        return 4 if variation > -.4 else 0
+    return 1 if variation < -.29 else 2
+
+
 def ox_skull(*, broad=False):
-    # Height, half-span, bridge/nose projection and depth at the back of the head.
-    # Each loop continues through the jaw. The nose pad has no separate skin seam.
+    # Cross sections through the chin, nasal roll, nasal bone and poll.
+    # Both profiles share the same landmarks; their spans and sagittal contours differ.
     sections = [
-        (-.072, .210, .413, .198), (-.046, .260, .583, .251),
-        (-.014, .293, .696, .293), (.023, .318, .771, .326),
-        (.061, .337, .824, .370), (.094, .350, .854, .404),
-        (.124, .357, .875, .425), (.152, .363, .904, .440),
-        (.182, .368, .929, .454), (.209, .370, .944, .464),
-        (.236, .371, .953, .473), (.263, .371, .952, .482),
-        (.288, .372, .943, .489), (.315, .376, .915, .494),
-        (.350, .382, .880, .500), (.396, .392, .828, .508),
-        (.451, .414, .762, .515), (.510, .436, .693, .524),
-        (.568, .455, .626, .531), (.622, .481, .570, .533),
-        (.675, .480, .526, .532), (.730, .471, .489, .525),
-        (.785, .453, .454, .514), (.845, .416, .411, .495),
-        (.898, .361, .358, .454), (.943, .294, .281, .381),
-        (.977, .205, .170, .265), (.998, .074, .057, .113),
+        (-.054, .218, .410, .238, .258, .409),
+        (-.033, .271, .650, .306, .322, .624),
+        (-.003, .317, .787, .357, .383, .766),
+        (.035, .353, .890, .398, .423, .860),
+        (.075, .370, .933, .430, .441, .900),
+        (.107, .375, .928, .447, .446, .904),
+        (.139, .379, .939, .461, .449, .915),
+        (.171, .389, .979, .473, .457, .946),
+        (.202, .402, 1.017, .484, .464, .978),
+        (.232, .406, 1.029, .492, .463, .987),
+        (.264, .396, 1.022, .501, .450, .977),
+        (.293, .374, 1.002, .506, .423, .951),
+        (.325, .355, .971, .509, .406, .916),
+        (.364, .346, .924, .513, .398, .868),
+        (.410, .351, .875, .517, .399, .810),
+        (.458, .365, .825, .524, .414, .748),
+        (.508, .390, .770, .531, .435, .687),
+        (.560, .424, .716, .536, .466, .628),
+        (.608, .456, .659, .536, .491, .583),
+        (.655, .476, .596, .534, .515, .556),
+        (.704, .473, .557, .527, .521, .553),
+        (.751, .454, .520, .513, .522, .554),
+        (.801, .428, .479, .494, .511, .530),
+        (.853, .404, .440, .468, .487, .503),
+        (.903, .364, .388, .436, .450, .464),
+        (.946, .301, .308, .371, .393, .401),
+        (.975, .205, .199, .269, .282, .286),
+        (.995, .079, .075, .128, .132, .147),
     ]
-    eye_x, eye_y = (.331, .639) if broad else (.342, .651)
+    eye_x, eye_y = (.337, .639) if broad else (.352, .651)
     steps = 48
 
-    def bowl(x_ratio, y):
-        across = x_ratio - .585
-        center_y = .274 + .19 * across - 1.32 * across ** 2
-        return hypot(across / .167, (y - center_y) / .057)
+    def nostril(x_ratio, y):
+        across = x_ratio - (.577 if broad else .566)
+        center = .262 + .23 * across - .93 * across ** 2
+        return hypot(across / .175, (y - center) / .056)
+
+    def leather(x_ratio, y):
+        return hypot(x_ratio / (.92 if broad else .88), (y - .224) / .112)
 
     def tone(x_ratio, y, front):
         if front <= 0:
             return 0
-        nostril = bowl(x_ratio, y)
-        pad = hypot(x_ratio / .87, (y - .224) / .124)
-        if nostril < .70:
+        pore = nostril(x_ratio, y)
+        pad = leather(x_ratio, y)
+        if pore < .60:
             return 4
-        if nostril < .96:
+        if pore < .84:
             return 5
-        if nostril < 1.22 or pad < .95:
-            return 3
-        if pad < 1.12:
+        if pad < 1 or pore < 1.27:
+            roll = .205 + .104 * x_ratio
+            return 6 if y > roll and pore > .91 else 3
+        if pad < 1.14:
             return 2
-        return 1 if y >= .70 and x_ratio < .56 else 0
+        if y > .71 and x_ratio < .72:
+            return 1
+        if .40 < y < .57 and .53 < x_ratio < .87:
+            return 7
+        return 0
 
-    def angle(step):
-        theta = -step * 2 * pi / steps
-        return abs(sin(theta)), cos(theta)
-
-    rows, tones = [], []
-    for index, (y, span, projection, back) in enumerate(sections):
+    rows, swatches, tones = [], [], []
+    for index, (y, span, projection, back, broad_span, broad_projection) in enumerate(sections):
         if broad:
-            span += .034 * bell(y, .73, .22) + .039 * bell(y, .34, .23)
-            projection -= .091 * bell(y, .28, .27)
-            projection += .033 * bell(y, .78, .14)
-            back += .030 * bell(y, .48, .24)
+            span, projection = broad_span, broad_projection
+            projection += .083 * bell(y, .657, .149)
+            back += .032 * bell(y, .51, .40)
         loop = []
         for step in range(steps):
-            s, front = angle(step)
-            x = span * sin(-step * 2 * pi / steps)
+            theta = -step * 2 * pi / steps
+            x, front = span * sin(theta), cos(theta)
+            across = abs(sin(theta))
             if front > 0:
-                # Broad alae and a solid bridge. The orbit sits outside the ridge.
-                nasal_round = .76 + .32 * bell(y, .37, .29)
-                z = projection * front ** nasal_round
-                z += .019 * bell(s, .63, .25) * bell(y, .235, .082)
-                z += .030 * bell(bowl(s, y), .98, .29) - .156 * bell(bowl(s, y), 0, .75)
-                z -= .017 * bell(s, 0, .17) * bell(y, .175, .041)
-                z -= .024 * bell(s, 0, .75) * bell(y, .134, .023)
-                z -= .086 * bell(abs(x), eye_x, .104) * bell(y, eye_y, .091)
-                z += .040 * bell(abs(x), eye_x, .133) * bell(y, eye_y + .099, .067)
-                z += (.075 if broad else .046) * bell(s, .87, .20) * bell(y, .377, .150)
-                z -= .043 * bell(s, .825, .15) * bell(y, .487 - .22 * (s - .65), .102)
+                forehead = bell(y, .809, .159)
+                power = .88 + .19 * bell(y, .45, .155) - .24 * bell(y, .213, .104)
+                power += (-.38 if broad else .10) * forehead
+                z = projection * front ** power
+                # The nasal flare is part of the skull surface all the way around the alae.
+                z += .073 * bell(across, .65, .26) * bell(y, .218, .117)
+                pore = nostril(across, y)
+                z += .046 * bell(pore, 1.06, .34) - .192 * bell(pore, 0, .73)
+                z -= .022 * bell(across, 0, .17) * bell(y, .175, .043)
+                z -= .039 * bell(across, 0, .82) * bell(y, .123 + .038 * across ** 2, .023)
+                # Side-facing orbit, superciliary ridge, then masseter toward the ear.
+                orbit = bell(abs(x), eye_x, .085)
+                z -= .124 * orbit * bell(y, eye_y, .057)
+                z += .070 * bell(abs(x), eye_x, .125) * bell(y, eye_y + .070, .047)
+                z += .023 * orbit * bell(y, eye_y - .070, .054)
+                z += (.088 if broad else .079) * bell(across, .842, .24) * bell(y, .403, .194)
+                z -= .039 * bell(across, .805, .105) * bell(y, .504, .094)
             else:
-                z = -back * abs(front) ** .88
-            # The lower mandible rises toward the throat and behind the ear.
-            lift = .124 * max(0, -front) ** .78 * bell(y, -.045, .25)
+                z = -back * abs(front) ** (.78 if broad else .89)
+            # Carry the lower lip rearward into a distinct jaw angle and throat.
+            jaw = max(0, (.49 - y) / .544)
+            lift = .133 * (1 - max(0, front)) ** 1.10 * jaw ** 1.32
             loop.append((x, y + lift, z))
+            grain = (sin(37 * across + 2 * sin(43 * y)) + .46 * sin(91 * across + 78 * y)) * .045
+            pad = bell(leather(across, y), .36, .76) if front > 0 else 0
+            tones.append(1 + pad * grain)
         rows.append(loop)
         if index + 1 < len(sections):
             middle_y = (y + sections[index + 1][0]) * .5
-            tones.append([tone(s, middle_y, front) for s, front in (angle(step + .5) for step in range(steps))])
+            angles = [(step + .5) * 2 * pi / steps for step in range(steps)]
+            swatches.append([tone(abs(sin(theta)), middle_y, cos(theta)) for theta in angles])
     mesh = Garment()
-    loft(mesh, rows, tones, (0, 0))
+    loft(mesh, rows, swatches, (0, 0))
+    mesh.tones = tones
+    return mesh
+
+
+def bovine_lips(show_teeth=False):
+    # Both lips wrap back along the lower jaw, with a dark crease between them.
+    # The sides sink into the cheek; the crease is part of the sculpted volume.
+    columns = [i / 14 for i in range(-14, 15)]
+    gape = .111 if show_teeth else .035
+    sections = [
+        (-.417, -.035), (-.306, .065), (-.213, .205), (-.135 - .31 * gape, .405),
+        (-.072 - .60 * gape, .361), (-gape, .170), (gape, .203),
+        (.140 + .44 * gape, .351), (.250, .263), (.327, .092), (.415, -.035),
+    ]
+    rows = []
+    for y, z in sections:
+        row = []
+        for u in columns:
+            fade = max(.02, (1 - u * u) ** .60)
+            seam = .16 * abs(u) ** 2.4
+            row.append((u / 2, y * fade + seam, z * fade - .058 * abs(u) ** 7))
+        rows.append(row)
+    tones = [3, 3, 6, 2, 0, 4, 0, 6, 3, 3]
+    mesh = Garment()
+    panel_rows(mesh, rows, lambda row, col: tones[row] if 1 <= col < len(columns) - 2 else 3)
+    if show_teeth:
+        enamel = [[(u * .5, y * (1 - u * u) ** .60 + .16 * abs(u) ** 2.4,
+                    .217 * (1 - u * u) ** .60)
+                   for u in columns[6:-6]] for y in (-.040, .062)]
+        panel_rows(mesh, enamel, lambda row, col: 5)
+    return mesh
+
+
+def ox_neck():
+    # Trapezius and side tendons follow the rear jaw into the shoulders.
+    girths = [
+        (-.315, .69, .521, -.04), (-.08, .61, .505, -.078),
+        (.19, .52, .451, -.091), (.42, .444, .382, -.095),
+        (.64, .368, .326, -.091), (.84, .318, .277, -.070),
+        (1.04, .283, .228, -.045),
+    ]
+    steps = 32
+    rows, tones = [], []
+    for y, span, depth, shift in girths:
+        row, colors = [], []
+        for step in range(steps):
+            theta = -step * 2 * pi / steps
+            across, front = sin(theta), cos(theta)
+            tendon = .044 * bell(abs(across), .61, .21) * max(0, front) * bell(y, .38, .51)
+            row.append((span * across, y, shift + depth * front + tendon))
+            colors.append(1 if tendon > .019 else 2 if front < -.44 else 0)
+        rows.append(row)
+        tones.append(colors)
+    mesh = Garment()
+    loft(mesh, rows, tones[:-1], (0, 0))
     return mesh
 
 

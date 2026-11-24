@@ -67,6 +67,9 @@ function bodyParts(body: Group, upperBody: Group, { gear }: Appearance, build: C
   if (beast) {
     torso.sculpt(beast.lynx ? folkMeshes.lynxNeck : folkMeshes.beastNeck, [0, 1.392, 0], [neck * (beast.lynx ? 1.06 : 1), .205, chestDepth * .75],
       beastFur(skin, beast), 'matte', true, true)
+  } else if (anatomy === 'ox') {
+    torso.sculpt(folkMeshes.oxNeck, [0, 1.362, 0], [neck * 1.27, .218, chestDepth * .85],
+      [skin, shade(skin, 1.065), shade(skin, .89)], 'matte', true, true)
   } else if (anatomy === 'human') {
     torso.sculpt(folkMeshes.graveNeck, [0, 1.378, -.008], [neck * .98, .205, chestDepth * .66],
       portraitSkin(skin), 'matte', true, true)

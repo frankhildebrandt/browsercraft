@@ -1,3 +1,4 @@
+import { MathUtils } from 'three'
 import type { Mesh } from 'three'
 import type { folk } from '../../characters/catalog'
 import type { MeshTemplate, PixelMesh } from './pixel-mesh'
@@ -63,11 +64,12 @@ function sculptedEars(head: HeadShape) {
   const { mesh, width, height, depth, skin, traits } = head
   const broad = head.ox?.broad
   const form = broad ? folkMeshes.oxBroadEar : folkMeshes.oxEar
-  const palette = [shade(skin, .91), skin, shade(skin, 1.13), shade(skin, .81), shade(skin, .64)]
+  const inner = shade(skin, .75).lerp(shade(0xa65e50, .83), .26)
+  const palette = [shade(skin, .91), skin, shade(skin, 1.09), inner, shade(inner, .72)]
   for (const side of [-1, 1]) {
-    mesh.sculpt(form, [side * width * .443, height * (broad ? .568 : .674), depth * (broad ? -.132 : -.147)],
-      [side * (broad ? .146 : .126) * traits, height * (broad ? .349 : .287) * traits, .124],
-      palette, 'matte', true)
+    mesh.sculpt(form, [side * width * (broad ? .445 : .429), height * (broad ? .522 : .693), depth * (broad ? -.08 : -.107)],
+      [side * (broad ? .145 : .129) * traits, height * (broad ? .415 : .325) * traits, broad ? .157 : .132],
+      palette, 'matte', true, true)
   }
 }
 
@@ -100,16 +102,31 @@ function compactEars({ mesh, width, height, depth, skin, traits, compact, coverE
   }
 }
 
-function oxHorns({ mesh, skin, width, height, depth, traits, feminine, ox }: HeadShape) {
-  const root = shade(skin, .61).lerp(shade(0x89755f, .84), .41)
-  const colors = [root, 0xb19776, 0xbda385, 0xd7bf98]
+function oxHorns({ mesh, skin, width, height, depth, traits, feminine, ox, tailoredCover }: HeadShape) {
   const broad = ox!.broad
-  const spread = (broad ? .242 : .180) * (feminine ? .88 : 1) * (.82 + traits * .18)
-  const rise = (broad ? .211 : .199) * traits
+  const root = shade(skin, .64).lerp(shade(0x89755f, .84), .44)
+  const base = root.clone().lerp(shade(broad ? 0x8d7862 : 0xb19776, .95), broad ? .52 : .73)
+  const colors = [root, base, broad ? 0x786d61 : 0xbda385, broad ? 0x514a44 : 0x9a8a75,
+    base.clone().lerp(root, .34)]
+  const source = broad ? folkMeshes.oxBroadHorn : folkMeshes.oxHorn
+  const spread = (feminine ? .90 : 1) * (.62 + traits * .38)
+  const points = source.points.map((value, index) => {
+    const axis = index % 3
+    const extent = MathUtils.smoothstep(source.points[index - axis], broad ? .235 : .312, .79)
+    if (axis === 0) return value * (1 + (spread - 1) * extent)
+    const rise = Math.max(0, value - .873)
+    if (axis === 1) return value + rise * extent * (traits - 1) * .79
+    if (broad && tailoredCover) {
+      const lateral = MathUtils.smoothstep(source.points[index - axis], .39, .60)
+      // The forward bosses sit under the cap. The exposed hook leaves through
+      // the same temple opening as the narrow profile.
+      return MathUtils.lerp(Math.min(value - .045, .18), value, lateral)
+    }
+    return value
+  })
+  const horn = { ...source, points }
   for (const side of [-1, 1]) {
-    mesh.sculpt(broad ? folkMeshes.oxBroadHorn : folkMeshes.oxHorn,
-      [side * width * (broad ? .339 : .363), height * (broad ? .842 : .867), depth * (broad ? -.03 : -.134)],
-      [side * spread, rise, broad ? .164 : feminine ? .088 : .109], colors, 'matte', true, true)
+    mesh.sculpt(horn, [0, 0, 0], [side * width, height, depth], colors, 'matte', true, true)
   }
 }
 

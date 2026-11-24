@@ -27,12 +27,15 @@ export function fitTailoredHeadwear(head: HeadShape, gear: Gear, kind: HeadwearK
   const fit = new ArmorFit(mesh, gear, [0, 0, 0], [width * capWidth, height, depth], { finish: cloth ? 'matte' : 'metal' })
   const palette = [shade(fit.primary, .49), fit.primary, shade(fit.primary, 1.22), fit.secondary, fit.trim]
   if (cloth) {
-    const hood = horned ? headwearMeshes.hoodHorns : hoodHasSideOpenings(anatomy) ? headwearMeshes.hoodEars : headwearMeshes.hood
+    const hood = ox?.broad ? headwearMeshes.hoodBuffalo
+      : horned ? headwearMeshes.hoodHorns : hoodHasSideOpenings(anatomy) ? headwearMeshes.hoodEars : headwearMeshes.hood
     fit.sculpt(ox ? widenOxHood(hood) : jawRoom ? widenJaw(hood, jawRoom) : hood, palette, true)
     fit.sculpt(headwearMeshes.neckWrap, palette)
     fit.inlay([0, .910, .246, .056], .632)
   } else {
-    fit.sculpt(horned || anatomy === 'kobold' ? headwearMeshes.crownHorns : headwearMeshes.crown, palette)
+    const crown = ox?.broad ? headwearMeshes.crownBuffalo
+      : horned || anatomy === 'kobold' ? headwearMeshes.crownHorns : headwearMeshes.crown
+    fit.sculpt(ox ? clearOxBrow(crown, ox.broad) : crown, palette)
     const fittings = headwearMeshes.fittings
     fit.sculpt(ox ? fitOxCheekGuards(fittings) : jawRoom ? widenJaw(fittings, jawRoom) : fittings, palette)
     const muzzleDepth = head.muzzle ? (head.muzzle.front + .027) / depth : 0
@@ -45,8 +48,8 @@ export function fitTailoredHeadwear(head: HeadShape, gear: Gear, kind: HeadwearK
       : head.elf || head.tusked || head.compact || anatomy === 'spore' || anatomy === 'stone'
         || anatomy === 'star' || anatomy === 'satyr' ? .30 : 0
     const visor = fittedVisor(raised, muzzleDepth, muzzleHalfWidth, eyeDrop, !!ox, raiseBias, !!head.beast)
-    const clearVisor = raised && (anatomy === 'star' || anatomy === 'satyr')
-      ? clearRaisedHornVisor(visor, anatomy === 'star') : visor
+    const clearVisor = raised && (anatomy === 'star' || anatomy === 'satyr' || ox?.broad)
+      ? clearRaisedHornVisor(visor, anatomy === 'star' || !!ox?.broad) : visor
     fit.sculpt(!raised && jawRoom ? widenJaw(clearVisor, jawRoom) : clearVisor, palette)
     if (raised) fit.inlay([0, .747, .244, .069], .628)
     else {
@@ -81,7 +84,8 @@ function widenOxHood(hood: MeshTemplate): MeshTemplate {
     if (index % 3 !== 0) return value
     const y = hood.points[index + 1], z = hood.points[index + 2]
     const eyeClearance = Math.max(0, 1 - Math.abs(y - .649) / .265)
-    return value * (1 + .21 * eyeClearance * MathUtils.smoothstep(z, .1, .54))
+    const jawClearance = (1 - MathUtils.smoothstep(y, .19, .45)) * MathUtils.smoothstep(z, .06, .43)
+    return value * (1 + .21 * eyeClearance * MathUtils.smoothstep(z, .1, .54) + .13 * jawClearance)
   })
   return { points, triangles: hood.triangles }
 }
@@ -99,6 +103,16 @@ function fitOxCheekGuards(guards: MeshTemplate): MeshTemplate {
   return { points, triangles: guards.triangles }
 }
 
+function clearOxBrow(crown: MeshTemplate, buffalo: boolean): MeshTemplate {
+  const points = crown.points.map((value, index) => {
+    if (index % 3 !== 1) return value
+    const front = MathUtils.smoothstep(crown.points[index + 1], .25, .50)
+    const rim = 1 - MathUtils.smoothstep(value, .73, .85)
+    return value + (buffalo ? .028 : .062) * front * rim
+  })
+  return { ...crown, points }
+}
+
 function fittedVisor(raised: boolean, muzzleDepth: number, muzzleHalfWidth: number, eyeDrop: number,
   ox: boolean, raiseBias: number, beast: boolean): MeshTemplate {
   const closed = headwearMeshes.visor
@@ -111,14 +125,15 @@ function fittedVisor(raised: boolean, muzzleDepth: number, muzzleHalfWidth: numb
   const [pivotY, pivotZ] = visorHinge
   const points = position.points.map((value, index) => {
     const axis = index % 3
-    if (axis === 0) return value
     const x = closed.points[index - axis]
     const y = closed.points[index + 1 - axis]
     const z = closed.points[index + 2 - axis]
-    const coverage = 1 - MathUtils.smoothstep(Math.abs(x), muzzleHalfWidth + .022, .54)
+    const jaw = ox ? (1 - MathUtils.smoothstep(y, .32, .48)) * MathUtils.smoothstep(z, .07, .36) : 0
+    if (axis === 0) return value + Math.sign(x) * .057 * jaw * MathUtils.smoothstep(Math.abs(x), .24, .43)
+    const coverage = 1 - MathUtils.smoothstep(Math.abs(x), muzzleHalfWidth + .022, .54 + .08 * jaw)
     const front = MathUtils.smoothstep(z, .18, .50)
     const noseArea = ox ? 1 - .78 * MathUtils.smoothstep(y, .36, .62) : 1
-    const extension = muzzleDepth ? Math.max(0, muzzleDepth - z) * coverage * front * noseArea : 0
+    const extension = muzzleDepth ? Math.max(0, muzzleDepth - z) * coverage * Math.max(front, .79 * jaw) * noseArea : 0
     const drop = (beast ? eyeDrop * MathUtils.smoothstep(y, .126, .46)
       : eyeDrop ? eyeDrop - .058 * (1 - MathUtils.smoothstep(y, .025, .254)) : 0) * front
     if (!raised) return value + (axis === 1 ? drop : extension)

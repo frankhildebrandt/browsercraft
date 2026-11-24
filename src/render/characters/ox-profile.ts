@@ -3,8 +3,8 @@ import { folkMeshes } from './folk-mesh-data'
 import type { MeshTemplate } from './pixel-mesh'
 import { faceSurface } from './portrait-surface'
 
-const cattle = { broad: false, eyeX: .342, eyeY: .651, mouthY: .118, padWidth: .73 } as const
-const buffalo = { broad: true, eyeX: .331, eyeY: .639, mouthY: .126, padWidth: .80 } as const
+const cattle = { broad: false, eyeX: .352, eyeY: .651, mouthY: .121, padWidth: .80 } as const
+const buffalo = { broad: true, eyeX: .337, eyeY: .639, mouthY: .128, padWidth: .90 } as const
 const profiles = [cattle, buffalo, cattle, buffalo, cattle, buffalo] as const
 const noses = [[.92, .92, 0], [.98, 1, .006], [1.05, 1.02, 0], [.97, .93, .018], [1, 1.08, -.01]] as const
 
@@ -24,7 +24,7 @@ export function fittedOxHead([width, height, depth]: Vec3, profile: OxProfile, n
     points.push(x * width * (1 + (span - 1) * pad), height * (y + lift * pad), fittedDepth)
     front = Math.max(front, fittedDepth)
   }
-  const template: MeshTemplate = { points, triangles: source.triangles }
+  const template: MeshTemplate = { ...source, points }
   const surface = faceSurface(template, depth * .18)
   return { template, surface, muzzle: { front, surface,
     y: height * (profile.mouthY + lift * .7), width: width * profile.padWidth * span } }
