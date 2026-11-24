@@ -6,6 +6,8 @@ import type { Pose } from '../game/player'
 import type { IslandAdminCommand } from '../world/island-admin'
 
 const identities = new Map<string, string>()
+const CONNECTION_TIMEOUT = 9_500
+const ISLAND_TIMEOUT = 30_000
 const legacyAddress = (code: string, name: string) => `wuerfelwild.room-key.${code}.${name}`
 const characterAddress = (name: string) => `wuerfelwild.character-key.${name}`
 
@@ -114,10 +116,11 @@ export class OnlineClient {
     const url = new URL('live', document.baseURI)
     url.protocol = url.protocol === 'https:' ? 'wss:' : 'ws:'
     const socket = this.socket = new WebSocket(url)
-    this.timeout = window.setTimeout(() => socket.close(), 9500)
+    this.timeout = window.setTimeout(() => socket.close(), CONNECTION_TIMEOUT)
     socket.addEventListener('open', () => {
       const profile = this.code && this.latestPose ? this.resumeAt(this.code, this.latestPose) : this.profile
       const legacyKey = !profile.account && profile.type === 'join' ? savedKey(legacyAddress(profile.code, profile.name)) : undefined
+      this.waitForIsland(socket)
       socket.send(JSON.stringify({ ...profile, key: this.key, legacyKey, protocol: PROTOCOL }))
     })
     socket.addEventListener('message', ({ data }) => {
@@ -243,9 +246,14 @@ export class OnlineClient {
       legacyKey: this.profile.account ? undefined : savedKey(legacyAddress(destination.code, this.profile.name)),
     } : { type: 'explore', course: destination.explore }
     this.transferring = true
+    this.waitForIsland(socket)
     socket.send(JSON.stringify({ ...request, islandRevision: this.islandRevision }))
-    this.timeout = window.setTimeout(() => socket.close(), 9500)
     return true
+  }
+
+  private waitForIsland(socket: WebSocket) {
+    clearTimeout(this.timeout)
+    this.timeout = window.setTimeout(() => socket.close(), ISLAND_TIMEOUT)
   }
 
   close() {
