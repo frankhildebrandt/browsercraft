@@ -2,7 +2,7 @@ import { blocks, isCampfire, isChest } from '../blocks/catalog'
 import { itemInfo } from '../items/catalog'
 import { Block } from '../world/block-ids'
 import { doorId, doorStates } from '../world/construction'
-import { toggledGate } from '../world/architecture-blocks'
+import { architectureStates, toggledGate } from '../world/architecture-blocks'
 import { blockShapes } from '../world/collision-shape'
 import { doorAt } from '../world/doors'
 import type { Vec3 } from '../world/grid'
@@ -144,7 +144,7 @@ export class InteractionSystem {
     world.set(...other, doorId(state.kind, state.facing, !state.open, !state.upper))
     this.stopMining()
     this.aim()
-    this.feedback.barrierChanged?.()
+    this.feedback.barrierChanged?.(hit.cell, id, !state.open)
   }
 
   private toggleGate(hit: Hit) {
@@ -159,7 +159,7 @@ export class InteractionSystem {
     if (!world.set(...hit.cell, next)) return
     this.stopMining()
     this.aim()
-    this.feedback.barrierChanged?.()
+    this.feedback.barrierChanged?.(hit.cell, next, architectureStates.get(next)?.open === true)
   }
 
   private till(hit: Hit) {

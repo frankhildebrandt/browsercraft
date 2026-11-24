@@ -16,6 +16,15 @@ export const discoveryFinishes = {
     return { color: tint(shade(color, ripple * 38 - 41), [203, 245, 78], glow * .94),
       height: .52 + ripple * .16 - glow * .15, roughness: .37, emission: glow * .94 }
   },
+  fossilFrond: ({ u, v, color, id }) => {
+    const x = Math.abs(u - .50 + (v - .5) * .28)
+    const width = Math.max(0, .29 - Math.abs(v - .54) * .64)
+    const leaf = Math.abs(Math.sin((v + x * .51) * Math.PI * 12)) < .31 && x < width
+    const stem = x < .027 && v > .12 && v < .87
+    const grit = (noise(u, v, 17, id) - .5) * 21
+    return { color: leaf || stem ? tint(shade(color, grit), [219, 187, 132], .81) : shade(color, grit - 24),
+      height: leaf || stem ? .64 : .48, roughness: .9 }
+  },
   fjordKnot: ({ u, v, edge, color, id }) => {
     const rise = Math.sin(u * Math.PI * 4) * .21
     const upper = Math.abs(v - .5 - rise), lower = Math.abs(v - .5 + rise)

@@ -122,8 +122,8 @@ export type ServerMessage = Welcome | AppearanceChange |
     Pick<RoomRecord, 'weatherOverride' | 'skyOverride' | 'effectOverride'>) |
   ({ type: 'block' } & BlockChange) |
   { type: 'water'; changes: FlowChange[] } |
-  { type: 'fire'; fires: FireRecord[] } |
-  { type: 'player'; player: PlayerProgress; station: Vec3 | null } |
+  { type: 'fire'; fires: FireRecord[]; ignition?: Vec3 } |
+  { type: 'player'; player: PlayerProgress; station: Vec3 | null; cue?: 'craft' | 'pickup' } |
   { type: 'health'; offshore: OffshoreState } |
   { type: 'achievements'; view: AchievementView; unlocks: Unlock[] } |
   { type: 'mining'; target: Vec3 | null; slot: number; progress: number } |

@@ -1,7 +1,7 @@
 import { blocks } from '../blocks/catalog'
 import type { Sound } from '../game/audio'
 import type { Session } from '../game/session'
-import { toggledGate } from '../world/architecture-blocks'
+import { architectureStates, toggledGate } from '../world/architecture-blocks'
 import type { BlockChange } from '../world/block-change'
 import { Block } from '../world/block-ids'
 import { doorStates } from '../world/construction'
@@ -16,7 +16,7 @@ export class BlockEffects {
   local(session: Session, cell: Vec3, face: Vec3, id: number, placed: boolean, hit: Hit | null) {
     this.renderer.particles.burst(cell, face, blocks[id].color, placed,
       !placed && hit ? this.impactPoint(session, hit) : undefined)
-    this.audio.play(placed ? 'place' : 'mine')
+    this.audio.play(placed ? 'place' : 'mine', id)
   }
 
   remote(session: Session, change: BlockChange, previous: number, hit: Hit | null, playing: boolean) {
@@ -33,7 +33,11 @@ export class BlockEffects {
       const aimed = !placed && hit && hit.block === previous && sameCell(hit.cell, cell)
       this.renderer.particles.burst(cell, aimed ? hit.face : [0, 1, 0], color, placed, aimed ? this.impactPoint(session, hit) : undefined)
     }
-    this.audio.play(placed ? 'place' : 'mine')
+    if (playing) {
+      const open = doorStates[block]?.open ?? architectureStates.get(block)?.open
+      this.audio.play(toggled ? open ? 'open' : 'close' : placed ? 'place' : 'mine', material,
+        { cell, listener: session.player.pose })
+    }
   }
 
   drift(session: Session, from: Vec3, to: Vec3, block: number) {

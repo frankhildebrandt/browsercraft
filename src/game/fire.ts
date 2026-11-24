@@ -40,6 +40,15 @@ export class Fires {
 
   get lightRevision() { return this.lightChanges }
 
+  distanceTo([x, y, z]: Vec3, range: number): number {
+    let closest = range * range
+    for (const cell of this.burning.keys()) {
+      const [fx, fy, fz] = cellCoordinates(cell)
+      closest = Math.min(closest, (fx + .5 - x) ** 2 + (fy + .5 - y) ** 2 + (fz + .5 - z) ** 2)
+    }
+    return Math.sqrt(closest)
+  }
+
   replace(records: FireRecord[]) {
     this.burning.clear()
     for (const record of records) this.burning.set(record[0], [...record])

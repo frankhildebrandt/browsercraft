@@ -1,4 +1,5 @@
 import type { Vec3 } from '../../grid'
+import { Block } from '../../block-ids'
 
 export interface PrefabPalette {
   stone: number
@@ -11,6 +12,10 @@ export interface PrefabPalette {
 
 export type TerrainHeight = (x: number, z: number) => number
 export interface PrefabAccess { readonly at: Vec3; readonly outward: readonly [number, number] }
+export interface PrefabChest {
+  readonly at: Vec3
+  readonly loot: readonly { readonly id: number; readonly count: number }[]
+}
 type AddBox = (from: Vec3, to: Vec3, block: number) => void
 type PrefabPart<Options> = (builder: PrefabBuilder, options: Options) => void
 type QuarterTurn = 0 | 1 | 2 | 3
@@ -19,12 +24,13 @@ type QuarterTurn = 0 | 1 | 2 | 3
 export class PrefabBuilder {
   constructor(private readonly origin: Vec3, readonly rotation: number, readonly palette: PrefabPalette,
     protected readonly surface: TerrainHeight, private readonly addBox: AddBox,
-    private readonly addAccess?: (access: PrefabAccess) => void) {}
+    private readonly addAccess?: (access: PrefabAccess) => void,
+    private readonly addChest?: (chest: PrefabChest) => void) {}
 
   /** Compose a part in this frame with an offset and an optional clockwise quarter turn. */
   place<Options>(part: PrefabPart<Options>, at: Vec3, options: Options, turn: QuarterTurn = 0) {
     const frame = new PrefabBuilder(this.world(...at), (this.rotation + turn) % 4, this.palette, this.surface,
-      this.addBox, this.addAccess)
+      this.addBox, this.addAccess, this.addChest)
     part(frame, options)
   }
 
@@ -39,6 +45,12 @@ export class PrefabBuilder {
   }
 
   cell(x: number, y: number, z: number, block: number) { this.box(x, y, z, x, y, z, block) }
+
+  /** Place a chest with initial contents in the current part's coordinates. */
+  treasure(x: number, y: number, z: number, loot: PrefabChest['loot']) {
+    this.cell(x, y, z, Block.Chest)
+    this.addChest?.({ at: this.world(x, y, z), loot })
+  }
 
   box(x0: number, y0: number, z0: number, x1: number, y1: number, z1: number, block: number) {
     this.addBox(this.world(x0, y0, z0), this.world(x1, y1, z1), block)

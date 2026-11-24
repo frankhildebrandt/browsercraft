@@ -4,12 +4,16 @@ import { recipes } from '../src/game/crafting'
 import { IslandSimulation, SIMULATION_STEP } from '../src/game/island-simulation'
 import { PlayerController, bodyClear } from '../src/game/player'
 import { makeSurfaces } from '../src/render/materials'
+import { architectureStates } from '../src/world/architecture-blocks'
 import { Block, Item } from '../src/world/block-ids'
 import { islandBiome } from '../src/world/biomes'
 import { GENERATOR_VERSION, RIFT_GENERATOR_VERSION, chunkOf } from '../src/world/grid'
 import type { Vec3 } from '../src/world/grid'
 import { timeForSky } from '../src/world/night-sky'
-import type { IslandPrefab } from '../src/world/prefabs/island/island-prefab'
+import { seedHash } from '../src/world/noise'
+import suspendedAbbey from '../src/world/prefabs/island/definitions/nebelkrone/suspended-abbey'
+import { IslandPrefab } from '../src/world/prefabs/island/island-prefab'
+import { prefabPalette } from '../src/world/prefabs/island/palette'
 import { faceTile } from '../src/world/tiles'
 import { Terrain } from '../src/world/terrain'
 import { IslandWeather, WEATHER_PHASE } from '../src/world/weather'
@@ -80,6 +84,17 @@ test('the elevated abbey holds after gravity settles, and its staircase can be w
   const arrived = moveAlong(world, start, target, 18)
   expect(arrived[1]).toBeCloseTo(target[1])
   expect(Math.hypot(arrived[0] - target[0], arrived[2] - target[2])).toBeLessThan(.4)
+
+  const colors = new Set<number>()
+  const chests: Vec3[] = []
+  for (const [cell, block] of abbey.overview()) {
+    const window = architectureStates.get(block)?.block
+    if (window?.form === 'window') colors.add(window.tint!)
+    if (block === Block.Chest) chests.push(cell)
+  }
+  expect(colors.size).toBeGreaterThanOrEqual(3)
+  expect(chests.length).toBeGreaterThanOrEqual(2)
+  expect(chests.every(cell => world.read(...cell) === Block.Chest)).toBe(true)
 })
 
 test('the crypt stairs lead to a dry, illuminated chamber carved below grade', () => {
@@ -95,6 +110,33 @@ test('the crypt stairs lead to a dry, illuminated chamber carved below grade', (
   expect(world.submerged(...target)).toBe(false)
   expect(world.read(...crypt.world(0, -depth, -crypt.length + 1))).toBe(Block.Chest)
   expect(world.read(...crypt.world(crypt.width - 2, -depth + 2, -crypt.length + 2))).toBe(Block.Witchglass)
+})
+
+test('abbey seeds move the rooms and select different room counts, proportions and preservation', () => {
+  const palette = prefabPalette('nebelkrone', suspendedAbbey, 0)
+  const build = (seed: number) => new IslandPrefab(suspendedAbbey, [0, 45, 0], seedHash(`Abtei ${seed}`), palette, () => 43, undefined, seed % 4)
+  const abbeys = Array.from({ length: 32 }, (_, i) => build(i))
+  const configurations = (key: string) => new Set(abbeys.map(abbey => abbey.configuration.get(key)))
+  expect(configurations('Seitenräume')).toEqual(new Set([2, 3, 4, 5]))
+  expect(configurations('Halbe Breite des Langhauses').size).toBe(3)
+  expect(configurations('Traufhöhe').size).toBe(3)
+  expect(configurations('Reliquienkammer').size).toBeGreaterThan(3)
+  expect(configurations('Erhaltungszustand').size).toBe(3)
+  for (const abbey of abbeys) {
+    const deck = Number(abbey.configuration.get('Höhe der Galerie'))
+    const wall = Number(abbey.configuration.get('Halbe Breite des Langhauses'))
+    const rear = abbey.length - 4
+    const doors = [-wall, wall].flatMap(x => [-rear, 0, rear].map(z => ({ x, z,
+      block: abbey.writtenBlock(abbey.world(x, deck + 1, z)) })))
+      .filter(({ block }) => block !== undefined && (block === Block.Air || architectureStates.get(block)?.block.form === 'gate'))
+    expect(doors).toHaveLength(Number(abbey.configuration.get('Seitenräume')))
+    for (const { x, z } of doors) {
+      expect(abbey.writtenBlock(abbey.world(x, deck + 2, z))).toBe(Block.Air)
+      expect(abbey.writtenBlock(abbey.world(x, deck, z))).toBe(Block.CryptMasonry)
+    }
+    expect(doors.filter(({ block }) => block !== Block.Air)).toHaveLength(1)
+  }
+  expect([...abbeys[7].overview()]).toEqual([...build(7).overview()])
 })
 
 test('materials and the shared island clock resolve the new visual presets', () => {

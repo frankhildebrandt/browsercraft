@@ -168,10 +168,10 @@ export class Room {
         this.syncFire()
         this.syncPlayer(this.members.get(view.id)!)
       },
-      fireChanged: (_cell, lit) => {
+      fireChanged: (cell, lit) => {
         if (lit) session.achievementTracker?.add('fires')
         view.strike++
-        this.syncFire()
+        this.syncFire(lit ? cell : undefined)
       },
       useStation: cell => {
         session.station = cell
@@ -274,17 +274,19 @@ export class Room {
     } else if (command.type === 'chest-move' || command.type === 'chest-fill') {
       if (member.menu) this.manageChest(member, command)
     } else if (member.menu && !session.creative && !session.chest) {
+      let cue: 'craft' | undefined
       if (command.type === 'move') session.inventory.move(command.from, command.to)
       else if (command.type === 'craft') {
         const recipe = recipes[command.recipe]
         const reason = recipe ? craftRecipe(session.inventory, recipe, command.amount, session.activeStation) : 'Unbekanntes Rezept.'
         if (reason) member.send({ type: 'notice', message: reason })
         else if (recipe) {
+          cue = 'craft'
           session.achievementTracker?.add('crafted', recipe.result.count * command.amount)
           session.achievementTracker?.publish()
         }
       }
-      this.syncPlayer(member)
+      this.syncPlayer(member, cue)
     }
   }
 
@@ -383,7 +385,7 @@ export class Room {
     const islandRevision = this.islandRevision + 1
     write({ ...this.snapshot(), seed, generator: GENERATOR_VERSION, width, depth, shape, biome, islandRevision,
       ...island.environment,
-      deltas: [], chests: [], fires: [], positions: Object.fromEntries(positions), achievements: undefined })
+      deltas: [], chests: world.chests.snapshot(), fires: [], positions: Object.fromEntries(positions), achievements: undefined })
     this.island = island
     this.recovered = false
     this.islandRevision = islandRevision
@@ -547,15 +549,15 @@ export class Room {
       return
     }
     if (pickup.fireChanged) this.syncFire()
-    this.syncPlayer(member)
+    this.syncPlayer(member, 'pickup')
     if (pickup.bundle.seeds) member.send({ type: 'notice', message: `${pickup.bundle.seed.name} eingesammelt.` })
   }
 
-  private syncPlayer(member: Member) {
+  private syncPlayer(member: Member, cue?: 'craft' | 'pickup') {
     if (this.mode !== 'collect' || !member.account) return
     const player = member.session.character.snapshot()
     this.checkpoint(member, player)
-    member.send({ type: 'player', player, station: member.session.activeStation ? member.session.station : null })
+    member.send({ type: 'player', player, station: member.session.activeStation ? member.session.station : null, cue })
   }
 
   private checkpoint(member: Member, progress: PlayerProgress) {
@@ -631,9 +633,9 @@ export class Room {
     }
   }
 
-  private syncFire() {
+  private syncFire(ignition?: Vec3) {
     this.dirty = true
-    this.broadcast({ type: 'fire', fires: this.fire.snapshot() })
+    this.broadcast({ type: 'fire', fires: this.fire.snapshot(), ignition })
     for (const member of this.members.values()) {
       if (member.session.chest && !member.session.activeChest) this.closeChest(member)
     }

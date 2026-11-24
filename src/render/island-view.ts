@@ -15,9 +15,13 @@ import type { Vec3 } from '../world/grid'
 import { islandOutlines } from '../world/island-outlines'
 import { REACH } from '../world/raycast'
 import type { WeatherFrame } from '../world/weather'
+import { WATERLINE } from '../world/ocean'
+import { Block } from '../world/block-ids'
 import type { World } from '../world/world'
 import { prefabDetails } from './prefab-details'
 import type { Renderer } from './renderer'
+
+const COAST_PROBES = [[0, 0], [6, 0], [-6, 0], [0, 6], [0, -6], [14, 0], [-14, 0], [0, 14], [0, -14]] as const
 
 interface ViewFrame {
   now: number
@@ -44,6 +48,7 @@ export class IslandView {
   beginIsland() {
     this.resetCamera()
     this.strikes = 0
+    this.weatherAudioRefresh = 0
   }
   invalidateLights() { this.fireRefresh = 0 }
   swing(animation: number) { if (this.renderer.swingHeldItem(animation)) this.strikes++ }
@@ -65,11 +70,26 @@ export class IslandView {
     this.fireRefresh = now + 120
   }
 
-  weatherSound(weather: WeatherFrame, world: World, [x, y, z]: Vec3, submerged: boolean, animation: number) {
+  weatherSound(weather: WeatherFrame, session: Session, eye: Vec3, animation: number, atSea = false) {
     if (animation < this.weatherAudioRefresh || document.hidden) return
     this.weatherAudioRefresh = animation + .12
-    const covered = submerged || world.precipitationCeiling(Math.floor(x), Math.floor(z)) > y
-    this.audio.weather(weather, covered, world.id)
+    const { world, fire } = session
+    const [x, y, z] = eye
+    const submerged = !atSea && world.submerged(...eye)
+    const roof = atSea ? 0 : world.precipitationCeiling(Math.floor(x), Math.floor(z)) - y
+    this.audio.weather(weather, {
+      submerged, covered: roof > .08, deep: roof > 10,
+      shore: atSea ? 1 : this.shore(world, eye),
+      fire: atSea ? 0 : (1 - fire.distanceTo(eye, 9) / 9) ** 2,
+    }, world.id)
+  }
+
+  private shore(world: World, [x, y, z]: Vec3) {
+    const elevation = Math.abs(y - WATERLINE)
+    if (elevation > 18) return 0
+    const shore = COAST_PROBES.findIndex(([dx, dz]) =>
+      world.read(Math.floor(x + dx), WATERLINE, Math.floor(z + dz)) === Block.Water)
+    return (shore < 0 ? 0 : shore === 0 ? 1 : shore < 5 ? .75 : .32) * (1 - elevation / 18)
   }
 
   draw(active: ActiveIsland, environment: IslandMoment, weather: WeatherFrame, frame: ViewFrame) {
@@ -81,7 +101,7 @@ export class IslandView {
     const avatar = online?.avatar ?? this.localAvatar()
     this.renderer.setLocalAvatar(third ? { avatar, pose: avatarPose, motion: this.motion, strike: this.strikes } : undefined)
     this.lightSources(session, frame.now)
-    if (playing) this.weatherSound(weather, world, player.eye, submerged, animation)
+    if (playing) this.weatherSound(weather, session, player.eye, animation)
     else if (!online) weather.flash = 0
     this.renderer.render(position, yaw, pitch, environment.time, animation, submerged, elapsed, weather, world, environment,
       third ? player.eye : position)
