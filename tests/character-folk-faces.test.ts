@@ -16,6 +16,64 @@ function appearanceFor(folk: number, head: number, presentation: number) {
   return appearance
 }
 
+test('Sterngeweihte retain separated swept tips and short chin spurs across existing profiles', () => {
+  for (const [form, presentation] of [[3, 0], [2, 1]]) {
+    const look = appearanceFor(7, form, presentation)
+    const head = characterHead(look)
+    const face = head.mesh.mesh()
+    const position = face.geometry.attributes.position
+    const tipHeights = [0, 0]
+    const chin = new Set<number>()
+    for (let i = 0; i < position.count; i++) {
+      const x = position.getX(i) / head.width, y = position.getY(i) / head.height, z = position.getZ(i) / head.depth
+      if (x > .51 && y > 1.02) {
+        const shaft = z > .085 ? 0 : 1
+        tipHeights[shaft] = Math.max(tipHeights[shaft], y)
+      }
+      if (y < .022 && Math.abs(x) > .105 && Math.abs(x) < .232) {
+        const jaw = head.surface.frontAt(x * head.width, y * head.height) / head.depth
+        if (z - jaw > .010) chin.add(Math.sign(x))
+      }
+    }
+    expect(tipHeights[0]).toBeGreaterThan(1.31)
+    expect(tipHeights[1]).toBeGreaterThan(1.12)
+    expect(tipHeights[0] - tipHeights[1]).toBeGreaterThan(.13)
+    expect(chin.size).toBe(2)
+    expect(decodeAppearance(encodeAppearance(look))).toEqual(look)
+    face.geometry.dispose()
+    head.eyeMesh?.geometry.dispose()
+  }
+})
+
+test('Dorngänger have rearward descending horn tips outside their cupped ears with full hair', () => {
+  const look = appearanceFor(10, 0, 0)
+  look.features.hair = 5
+  const head = characterHead(look)
+  const face = head.mesh.mesh()
+  const { position, normal } = face.geometry.attributes
+  const hook = new Set<number>(), ear = new Set<number>()
+  let reach = 0, earReach = 0, crest = 0
+  for (let i = 0; i < position.count; i++) {
+    const x = position.getX(i) / head.width, y = position.getY(i) / head.height, z = position.getZ(i) / head.depth
+    if (x > .61 && y > .69 && y < .98 && z < -.58) {
+      reach = Math.max(reach, x)
+      hook.add(Math.round(normal.getY(i) * 100))
+    }
+    if (x > .53 && y > .31 && y < .62 && z > -.29) {
+      earReach = Math.max(earReach, x)
+      ear.add(Math.round(normal.getZ(i) * 100))
+    }
+    if (x > .51 && z < -.22) crest = Math.max(crest, y)
+  }
+  expect(crest).toBeGreaterThan(1.20)
+  expect(hook.size).toBeGreaterThan(9)
+  expect(ear.size).toBeGreaterThan(9)
+  expect(reach - earReach).toBeGreaterThan(.09)
+  expect(decodeAppearance(encodeAppearance(look))).toEqual(look)
+  face.geometry.dispose()
+  head.eyeMesh?.geometry.dispose()
+})
+
 test('Pilzhütler keep three different crown silhouettes and shaped underside gills across old hair IDs', () => {
   const look = appearanceFor(13, 1, 1)
   const crowns = [0, 5, 8].map(hair => {

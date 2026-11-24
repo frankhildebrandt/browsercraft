@@ -40,7 +40,7 @@ test.each([[9, 1, 1, 0], [15, 3, 0, 0], [15, 2, 1, 2]])(
 )
 
 test.each([[0, 3, 0], [1, 3, 0], [2, 2, 1], [3, 5, 0], [4, 2, 1], [5, 5, 1], [5, 2, 0],
-  [8, 2, 1], [9, 1, 1], [11, 2, 1], [12, 3, 0], [13, 1, 1], [14, 3, 0], [15, 3, 0]])(
+  [7, 3, 0], [8, 2, 1], [9, 1, 1], [10, 0, 0], [11, 2, 1], [12, 3, 0], [13, 1, 1], [14, 3, 0], [15, 3, 0]])(
   'the fitted lids conceal the entire globe at full closure on folk %i and head %i', (folk, form, presentation) => {
     const appearance = defaultAppearance()
     changeFolk(appearance, folk)

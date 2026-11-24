@@ -60,7 +60,7 @@ function bodyParts(body: Group, upperBody: Group, { gear }: Appearance, build: C
   }
   const fittedNeck = anatomy === 'human' || anatomy === 'elf' || anatomy === 'tusk' || anatomy === 'troll'
     || anatomy === 'dwarf' || anatomy === 'gnome' || anatomy === 'reef' || anatomy === 'scale'
-    || anatomy === 'spore' || anatomy === 'stone'
+    || anatomy === 'spore' || anatomy === 'stone' || anatomy === 'star' || anatomy === 'satyr'
   const beast = beastProfile(anatomy)
   if (beast) {
     torso.sculpt(beast.lynx ? folkMeshes.lynxNeck : folkMeshes.beastNeck, [0, 1.392, 0], [neck * (beast.lynx ? 1.06 : 1), .205, chestDepth * .75],
@@ -178,7 +178,7 @@ export function characterModel(appearance: Appearance) {
   return root
 }
 
-export const characterBounds = (model: Group) => new Box3().setFromObject(model)
+export const characterBounds = (model: Object3D) => new Box3().setFromObject(model)
 
 /** Release the unique mesh buffers while retaining the shared vertex-color material. */
 export function disposeCharacter(model: Group) {
