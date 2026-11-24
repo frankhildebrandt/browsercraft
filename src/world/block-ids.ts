@@ -117,6 +117,9 @@ export const Block = {
   LinenAwning: 11228, OchreAwning: 11229,
   // Shade reels reserve four bearings in each combination of fabric, width and deployment state.
   ShadeReel: 11230,
+  // Dome cranks pair four shutter bearings with each diameter and two states.
+  DomeCrank: 11262,
+  TelescopeTube: 11286,
   // The three bridge cables reserve 104 oriented slope states each.
   HempBridgeCable: 16000, IronBridgeCable: 16112, CopperBridgeCable: 16224,
   HempBridgeHanger: 16336, IronBridgeHanger: 16337, CopperBridgeHanger: 16338,
