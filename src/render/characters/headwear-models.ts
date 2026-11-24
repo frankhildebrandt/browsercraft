@@ -7,17 +7,7 @@ import { strikePlates } from './folk-plate'
 import type { ArmorStyle } from './folk-plate'
 import type { HeadShape } from './folk-shapes'
 import { shade } from './pixel-mesh'
-
-function stormHood(fit: ArmorFit, style: ArmorStyle) {
-  fit.box(0, -.18, -.30, 1.05, .90, .64, shade(fit.primary, .72))
-  fit.plate(plateShape.ridge, [0, .14, 1.22, .55], [-.65, .43, .70], fit.primary, .9)
-  fit.inlay([0, .14, .55, .23], .70)
-  for (const side of [-1, 1]) {
-    fit.plate(plateShape.wing, [side * .43, -.24, side * .35, .84], [-.57, .36, .57], fit.primary, .84)
-    fit.plate(plateShape.leaf, [side * .46, -.458, .20, .44], [-.47, .43, .63], shade(fit.primary, .70))
-  }
-  fit.plate(plateShape[style.insignia], [-.38, -.45, .14, .15], [.42, .57, .68], fit.trim)
-}
+import { fitTailoredHeadwear } from './tailored-headwear'
 
 function leatherCap(fit: ArmorFit, style: ArmorStyle) {
   fit.box(0, .00, -.14, 1.04, .37, .93, shade(fit.primary, .69))
@@ -59,22 +49,6 @@ function spangenHelm(fit: ArmorFit, style: ArmorStyle) {
   fit.plate(plateShape.keel, [0, -.248, .121, .265], [.62, .73, .89], shade(fit.primary, 1.27))
 }
 
-function visorHelm(fit: ArmorFit, style: ArmorStyle) {
-  const crown = plateShape[style.insignia]
-  fit.box(0, -.208, -.26, 1.12, .94, .67, shade(fit.primary, .67))
-  fit.plate(plateShape.slab, [0, .032, 1.205, .64], [-.56, .42, .78], fit.primary, .91)
-  fit.plate(crown, [0, -.176, 1.09, .23], [-.35, .59, .95], shade(fit.primary, 1.22), .88)
-  fit.plate(plateShape.shield, [0, -.598, 1.105, .41], [-.42, .53, .96], fit.primary, .89)
-  fit.plate(plateShape.keel, [0, -.601, .202, .34], [.64, .84, 1.06], shade(fit.primary, 1.31), .80)
-  fit.inlay([-.259, -.574, .28, .21], .96)
-  fit.inlay([.259, -.574, .28, .21], .96)
-  for (const side of [-1, 1]) {
-    fit.plate(plateShape[style.cheeks], [side * .478, -.35, .23, .44], [-.29, .62, .92], fit.primary)
-    fit.rivet(side * .369, -.365, .95, .105)
-  }
-  fit.plate(plateShape[style.insignia], [0, .051, .176, .209], [.72, .80, .88], fit.trim)
-}
-
 function crestHelm(fit: ArmorFit, style: ArmorStyle) {
   fit.plate(plateShape.disc, [0, .113, 1.19, .56], [-.62, .46, .69], fit.primary, .87)
   fit.inlay([0, .08, .49, .19], .69)
@@ -88,18 +62,20 @@ function crestHelm(fit: ArmorFit, style: ArmorStyle) {
 }
 
 const designs: Partial<Record<HeadwearKind, (fit: ArmorFit, style: ArmorStyle) => void>> = {
-  storm: stormHood, leather: leatherCap, lamellar: lamellarCap, spangen: spangenHelm, visor: visorHelm, crest: crestHelm,
+  leather: leatherCap, lamellar: lamellarCap, spangen: spangenHelm, crest: crestHelm,
 }
 
 /** Use the selected cut and its three dyes, with the folk's fittings fitted to the head. */
 export function fitHeadwear(head: HeadShape, gear: Gear) {
   const item = headwearCatalog[gear.piece - 1]
-  const design = item && designs[item.kind]
+  if (!item) return false
+  if (fitTailoredHeadwear(head, gear, item.kind)) return true
+  const design = designs[item.kind]
   if (!design) return false
   const { mesh, width, height, depth, anatomy } = head
   const style = folkArmorStyles[anatomy]
   const finish = item.material === 'Stoff' || item.material === 'Leder' ? 'matte' : style.finish
-  const crown = anatomy === 'spore' && item.kind !== 'visor' ? 1.26 : .91
+  const crown = anatomy === 'spore' ? 1.26 : .91
   const fit = new ArmorFit(mesh, gear, [0, height * crown, -.008], [width, height, depth], { finish })
   design(fit, style)
   return true

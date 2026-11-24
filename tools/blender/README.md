@@ -33,3 +33,5 @@ Mit `npm run blender -- tools/blender/tools.py` erzeugst du die sechs Werkzeugmo
 `npm run blender -- tools/blender/chest.py` erzeugt Wickelüberwurf und Schuppenpanzer aus [chest_meshes.py](chest_meshes.py). Der Export schreibt [chest-mesh-data.ts](../../src/render/characters/chest-mesh-data.ts). Szene und Vorschau liegen unter `.blender/chest/`.
 
 `npm run blender -- tools/blender/hands.py` erzeugt die Hände in Ruhe- und Griffpose, den Kletterhandschuh und die Schuppenstulpe aus [hand_meshes.py](hand_meshes.py). Der Export schreibt [hand-mesh-data.ts](../../src/render/characters/hand-mesh-data.ts). Die editierbare Modellstudie und ihr Render liegen unter `.blender/hands/`. Die Startfiguren verwenden dieselben Grundformen über `characters.py`.
+
+`npm run blender -- tools/blender/headwear.py` erzeugt die Wetterkapuze mit Halswickel sowie Visierhelm und hochgeklapptes Visier. Der Export schreibt `src/render/characters/headwear-mesh-data.ts`. Die editierbare Szene und die gerenderte Studie liegen unter `.blender/headwear/`. [Blender-Entwürfe](headwear_meshes.py) · [Exportierte Spielflächen](../../src/render/characters/headwear-mesh-data.ts)

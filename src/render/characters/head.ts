@@ -1,10 +1,12 @@
 import { dyes, folk, hairColors, skinColors } from '../../characters/catalog'
 import type { Appearance } from '../../characters/appearance'
+import { headwearCatalog } from '../../characters/headwear-catalog'
 import { eyeExpression, mouthExpression } from './face-expression'
 import { faceProfile } from './face-profile'
 import { folkDetails } from './folk-shapes'
 import type { HeadShape } from './folk-shapes'
 import { PixelMesh, shade } from './pixel-mesh'
+import { hoodHasSideOpenings, isTailoredHeadwear } from './tailored-headwear'
 import { portraitMeshes } from './portrait-mesh-data'
 import { faceDecal, fittedSkull, portraitSkin } from './portrait-relief'
 
@@ -99,7 +101,7 @@ function facePaint(head: HeadShape, index: number, paint: number | ReturnType<ty
 }
 
 /** Shape geometry and facial art always use the same pixel mesh as the world puppet. */
-export function characterHead(appearance: Appearance) {
+export function characterHead(appearance: Appearance): HeadShape {
   const f = appearance.features
   const [w, h, d, jaw, crown] = skulls[f.head]
   const profile = faceProfile(f.presentation)
@@ -113,11 +115,14 @@ export function characterHead(appearance: Appearance) {
   const crownRatio = crown * profile.crown
   const { template, surface } = fittedSkull([width, height, depth],
     { chin: profile.chin, jaw: jawRatio, cheek: profile.cheeks, crown: crownRatio })
-  const head = { mesh, width, height, depth, jawWidth, feminine, skin, hair: hairColors[f.hairColor][1], paint: dyes[f.paint][1],
-    anatomy, hairStyle: f.hair, traits: [.78, 1, 1.23][f.traits], surface } satisfies HeadShape
+  const cut = headwearCatalog[appearance.gear.head.piece - 1]?.kind
+  const fitted = isTailoredHeadwear(cut)
+  const coverEars = fitted && (cut !== 'storm' || !hoodHasSideOpenings(anatomy))
+  const head: HeadShape = { mesh, width, height, depth, jawWidth, feminine, skin, hair: hairColors[f.hairColor][1], paint: dyes[f.paint][1],
+    anatomy, coverEars, hairStyle: f.hair, traits: [.78, 1, 1.23][f.traits], surface }
   mesh.sculpt(template, [0, 0, 0], [1, 1, 1], portraitSkin(skin))
   face(head, f)
-  if (anatomy !== 'spore') hairShape(head, f.hair, Boolean(appearance.gear.head.piece), crownRatio)
+  if (anatomy !== 'spore' && !fitted) hairShape(head, f.hair, cut !== undefined, crownRatio)
   facialHair(head, f.beard, hairColors[f.beardColor][1])
   folkDetails(head)
   mouthExpression(head, f)

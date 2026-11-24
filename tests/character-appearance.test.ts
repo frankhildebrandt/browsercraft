@@ -449,7 +449,7 @@ test('each shoulder is attached independently to its own arm on the player model
   disposeCharacter(fitted)
 })
 
-test('all twelve headwear cuts add distinct 3D geometry to both human and horned characters', () => {
+test('all headwear cuts add distinct 3D geometry to both human and horned characters', () => {
   for (const folkIndex of [0, 5]) {
     const appearance = defaultAppearance()
     changeFolk(appearance, folkIndex)
@@ -465,7 +465,7 @@ test('all twelve headwear cuts add distinct 3D geometry to both human and horned
     const bare = headShape(0)
     const equipped = headwearCatalog.map((_, index) => headShape(index + 1))
     expect(equipped.includes(bare)).toBe(false)
-    expect(new Set(equipped).size).toBe(12)
+    expect(new Set(equipped).size).toBe(headwearCatalog.length)
   }
 })
 
@@ -483,4 +483,84 @@ test('the closed visor covers the lower face while the wearer can be seen throug
   const visor = headwearPiece('visor')
   expect(faceDepth(visor, .22, .575)).toBeCloseTo(faceDepth(0, .22, .575), 2)
   expect(faceDepth(visor, 0, .30) - faceDepth(0, 0, .30)).toBeGreaterThan(.10)
+})
+
+test('weather hood and visor codes keep their piece numbers and the raised visor uses the next slot', () => {
+  expect(headwearPiece('storm')).toBe(7)
+  expect(headwearPiece('visor')).toBe(11)
+  const variants = [[7, 'Wetterkapuze'], [11, 'Visierhelm'], [13, 'Visierhelm (offen)']] as const
+  for (const [piece, label] of variants) {
+    expect(wardrobe.head.pieces[piece - 1]).toBe(label)
+    const appearance = defaultAppearance()
+    appearance.gear.head = { piece, primary: 2, secondary: 20, trim: 9, pattern: 5 }
+    for (const brows of [0, 4]) {
+      appearance.features.brows = brows
+      const code = encodeAppearance(appearance)
+      expect(code).toMatch(brows ? /^ww5-/ : /^ww3-/)
+      expect(decodeAppearance(code)?.gear.head).toEqual(appearance.gear.head)
+    }
+  }
+  const face = '000102020004000001010101020202030b'
+  expect(decodeAppearance('ww1-' + face + '0403021409' + '0000000000'.repeat(8))?.gear.head)
+    .toEqual({ piece: 4, pattern: 3, primary: 2, secondary: 20, trim: 9 })
+})
+
+test.each([[0, 1, 1], [4, 2, 1], [5, 3, 0], [7, 5, 0], [15, 5, 1]])(
+  'fitted headwear clears the eyes and opened face for folk %i and head %i', (folkIndex, form, presentation) => {
+    const appearance = defaultAppearance()
+    changeFolk(appearance, folkIndex)
+    Object.assign(appearance.features, { hair: 0, traits: 2, head: form, presentation })
+    const head = characterHead(appearance)
+    const color = { primary: 3, secondary: 20, trim: 9, pattern: 5 }
+    const geometry = (piece: number) => {
+      const mesh = new PixelMesh()
+      headGear({ ...head, mesh }, { ...color, piece })
+      return mesh.mesh()
+    }
+    const frontalHit = (mesh: Mesh, x: number, y: number) =>
+      new Raycaster(new Vector3(head.width * x, head.height * y, 2), new Vector3(0, 0, -1)).intersectObject(mesh)[0]?.point.z ?? -1
+    const face = head.mesh.mesh()
+    const hood = geometry(7), visor = geometry(11), raised = geometry(13)
+    for (const x of [-.218, .218]) {
+      const eye = frontalHit(face, x, .575)
+      for (const piece of [hood, visor, raised]) expect(frontalHit(piece, x, .575)).toBeLessThan(eye)
+    }
+    const mouthY = head.muzzle ? head.muzzle.y / head.height : .218
+    const mouth = frontalHit(face, 0, mouthY)
+    for (const piece of [hood, raised]) expect(frontalHit(piece, 0, mouthY)).toBeLessThan(mouth)
+    expect(frontalHit(visor, 0, mouthY)).toBeGreaterThan(mouth + .018)
+    if (head.muzzle) {
+      for (const side of [-1, 1]) {
+        const x = side * head.muzzle.width / head.width * .38
+        expect(frontalHit(visor, x, mouthY)).toBeGreaterThan(frontalHit(face, x, mouthY) + .012)
+      }
+    }
+    for (const [x, y] of [[0, .91], [.17, .86], [-.21, .78]]) {
+      const ray = new Raycaster(new Vector3(head.width * x, head.height * y, -2), new Vector3(0, 0, 1))
+      expect(ray.intersectObject(hood)[0]?.point.z).toBeLessThan(ray.intersectObject(face)[0].point.z)
+    }
+    const hoodPositions = hood.geometry.getAttribute('position')
+    expect(hoodPositions.count).toBeGreaterThan(480)
+    expect(hoodPositions.array.some((value, index) => index % 3 === 1 && value < -head.height * .17)).toBe(true)
+    for (const piece of [face, hood, visor, raised]) piece.geometry.dispose()
+  },
+)
+
+test.each(['storm', 'visor', 'visorOpen'] as const)('%s keeps the three dyes and the selected pattern', kind => {
+  const head = characterHead(defaultAppearance())
+  const gear = { piece: headwearPiece(kind), primary: 23, secondary: 20, trim: 9, pattern: 2 }
+  const marked = (pattern: number) => {
+    const mesh = new PixelMesh()
+    headGear({ ...head, mesh }, { ...gear, pattern })
+    return mesh.mesh().geometry
+  }
+  const first = marked(gear.pattern)
+  const second = marked(6)
+  const colors = first.getAttribute('color')
+  const swatches = new Set<string>()
+  for (let i = 0; i < colors.count; i++) swatches.add(new Color().fromBufferAttribute(colors, i).getHexString())
+  for (const dye of [gear.primary, gear.secondary, gear.trim]) expect(swatches.has(new Color(dyes[dye][1]).getHexString())).toBe(true)
+  expect(first.getAttribute('position').array).not.toEqual(second.getAttribute('position').array)
+  first.dispose()
+  second.dispose()
 })

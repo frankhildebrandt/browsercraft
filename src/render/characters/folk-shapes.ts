@@ -20,13 +20,15 @@ export interface HeadShape {
   hairStyle: number
   paint: number
   traits: number
+  coverEars?: boolean
   surface: ReturnType<typeof faceSurface>
   muzzle?: { y: number; front: number; width: number }
 }
 
 const bone = 0xeadcc5
 
-function ears({ mesh, width, height, skin, traits }: HeadShape, length: number, lift: number, broad = .09) {
+function ears({ mesh, width, height, skin, traits, coverEars }: HeadShape, length: number, lift: number, broad = .09) {
+  if (coverEars) return
   for (const side of [-1, 1]) {
     const x = side * (width / 2 + length * traits * .16)
     const y = height * .51
