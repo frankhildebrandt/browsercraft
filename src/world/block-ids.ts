@@ -103,6 +103,7 @@ export const Block = {
   Millstone: 1237, WindgrainLoaf: 1238,
   GlassworksFlue: 1240, LitGlassworksFlue: 1241,
   ClearBasaltWindow: 1242, CopperBasaltWindow: 1244,
+  MarketScale: 1246,
   // The three bridge cables reserve 104 oriented slope states each.
   HempBridgeCable: 16000, IronBridgeCable: 16112, CopperBridgeCable: 16224,
   HempBridgeHanger: 16336, IronBridgeHanger: 16337, CopperBridgeHanger: 16338,

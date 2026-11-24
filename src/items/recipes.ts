@@ -59,4 +59,7 @@ const woodVariants = otherWoods.flatMap(wood => timberRecipes.map(({ result, ing
 export const recipes = new RecipeRegistry([...materialRecipes, ...woodVariants,
   recipe(Item.Firestarter, 1, [[Block.Flint, 1], [Item.Rod, 1]], 'bench'),
   recipe(Item.WindgrainFlour, 2, [[Item.Windgrain, 3]], 'mill'),
+  recipe(Block.CanvasOchre, 6, [[Item.CopperIngot, 2]], 'market'),
+  recipe(Block.CopperBasaltWindow, 4, [[Item.CopperIngot, 2], [Item.Glass, 1]], 'market'),
+  recipe(Block.CopperLantern, 3, [[Item.CopperIngot, 3]], 'market'),
 ], publishedRecipeSlots).entries
