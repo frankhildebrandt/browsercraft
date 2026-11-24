@@ -94,6 +94,7 @@ export const Block = {
   SluiceSeal: 1209,
   SporeLantern: 1210,
   CoastLens: 1211, LitCoastLens: 1212,
+  BrambleSeal: 1213,
   ArchiveShelf: 1216,
   // The three bridge cables reserve 104 oriented slope states each.
   HempBridgeCable: 16000, IronBridgeCable: 16112, CopperBridgeCable: 16224,
