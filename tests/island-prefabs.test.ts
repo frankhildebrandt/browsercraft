@@ -46,7 +46,10 @@ test('registered designs have unique IDs and names and distinct, reproducible vo
   expect(new Set(designs.map(design => design.name)).size).toBe(designs.length)
   const signatures = designs.map(design => {
     const palette = prefabPalette('temperate', design, 0)
-    const build = () => new IslandPrefab(design, [0, 44, 0], 478, palette, () => 42)
+    const coastalAccess = design.profile.faceWater === 'coast' && design.profile.requiresAccess
+    const build = () => coastalAccess
+      ? new IslandPrefab(design, [0, 34, 0], 478, palette, (_x, z) => z < 4 ? 33 : 28, undefined, 0)
+      : new IslandPrefab(design, [0, 44, 0], 478, palette, () => 42)
     const cells = [...build().overview()]
     expect(cells.length, design.id).toBeGreaterThan(5)
     expect(cells.every(([, id]) => blocks[id] !== undefined), design.id).toBe(true)
