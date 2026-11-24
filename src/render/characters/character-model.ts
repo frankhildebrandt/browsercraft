@@ -17,6 +17,7 @@ import { chestPivotHeight, hipsHeight, legSideOffset, lowerLegLength, outsoleCen
 import { wearTrailBoot } from './trail-boot'
 import { isTailoredChest } from './tailored-chest'
 import { fitTailoredBack, isTailoredBack } from './tailored-back'
+import { fitWaist, isTailoredWaist } from './tailored-waist'
 import { fitCalf, fitClovenHoof, fitLegCloth, fitLegProtection, isTailoredLeg } from './tailored-leg'
 import { wearBaseCloth } from './wardrobe-cloth'
 
@@ -62,8 +63,10 @@ function bodyParts(body: Group, upperBody: Group, { gear }: Appearance, build: C
 
   const pelvis = new PixelMesh()
   wearBaseCloth(pelvis, 'hips', [0, .876, .007], [hips, .117, waistDepth * 1.14], trousers)
-  gearPart(pelvis, 'waist', waist, [0, .935, .007], [build.waist + .027, .094, waistDepth * 1.11], anatomy)
+  const waistCut = bodyGearVariant('waist', waist.piece)?.id
+  if (!isTailoredWaist(waistCut)) gearPart(pelvis, 'waist', waist, [0, .935, .007], [build.waist + .027, .094, waistDepth * 1.11], anatomy)
   body.add(pelvis.mesh())
+  if (isTailoredWaist(waistCut)) body.add(...fitWaist(waistCut, waist, chest, build))
 }
 
 function armParts(body: Group, appearance: Appearance, side: number, label: string, shoulder: number, size: number, { skin, shirt }: BodyColors, anatomy: FolkId) {

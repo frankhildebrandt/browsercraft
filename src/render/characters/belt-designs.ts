@@ -8,14 +8,6 @@ export const beltDesigns = {
       ['disc', -.12, -.01, .20, .58, .82, 'trim'], ['lame', -.16, -.51, .095, .70, .74],
     ], engraving: [[.25, .066, .28, .14], .69],
   },
-  pouchBelt: {
-    wraps: true,
-    plates: [
-      ['slab', 0, .093, 1.04, .42, .72],
-      ['slab', .32, -.28, .31, 1.27, .88], ['lame', .33, .105, .33, .56, .97, 'raised'],
-      ['hex', .32, -.06, .097, .30, 1.06, 'trim'],
-    ], engraving: [[.33, -.44, .21, .43], .88],
-  },
   chainBelt: {
     wraps: true,
     plates: [
@@ -31,13 +23,6 @@ export const beltDesigns = {
       ['slab', 0, .14, 1.08, .48, .70],
       ['shield', 0, -.15, .51, 1.41, 1.08], ['keel', 0, -.18, .29, 1.09, 1.19, 'trim'],
     ], engraving: [[.14, .06, .16, .27], 1.08],
-  },
-  hipApron: {
-    wraps: true,
-    plates: [
-      ['slab', 0, .209, 1.02, .42, .67],
-      ['fan', .08, -.67, .81, 1.72, .82], ['slab', .13, -.91, .65, .13, .86, 'trim'],
-    ], engraving: [[.08, -.57, .42, .75], .82],
   },
   braidBelt: {
     wraps: true,

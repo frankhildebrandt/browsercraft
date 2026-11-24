@@ -32,7 +32,7 @@ test('WW2 codes retain the independent shoulders and copy every shared limb onto
   expect(decodeAppearance(header + parts.join(''))).toBeUndefined()
 })
 
-test('the remaining armor categories each gain six distinct 3D shapes', () => {
+test('the equipment variants in the remaining armor categories use distinct 3D shapes', () => {
   for (const slot of ['chest', 'leftWrist', 'leftHand', 'waist', 'leftLeg', 'leftFoot', 'back'] as const) {
     const { category } = wardrobe[slot]
     const outlines = new Set<string>()
@@ -48,7 +48,7 @@ test('the remaining armor categories each gain six distinct 3D shapes', () => {
       outlines.add(Array.from(positions.array).join(','))
       geometry.dispose()
     }
-    expect(outlines.size, slot).toBe(6)
+    expect(outlines.size, slot).toBe(bodyGearVariants[category].length)
   }
 })
 
@@ -367,4 +367,103 @@ test('the short cape keeps its shoulder seam fixed while its hem follows and set
   expect(rebound).toBeLessThan(-.06)
   expect(Math.abs(weight())).toBeLessThan(.01)
   disposeCharacter(model)
+})
+
+test.each([0, 6])('tailored waist items use the established IDs and fit a belted wrap coat on build %i', body => {
+  const appearance = defaultAppearance()
+  appearance.features.body = body
+  appearance.gear.chest = { ...gear, piece: bodyGearPiece('chest', 'wrapCoat'), primary: 24 }
+  expect(bodyGearPiece('waist', 'pouchBelt')).toBe(8)
+  expect(bodyGearPiece('waist', 'hipApron')).toBe(11)
+  expect(bodyGearVariants.waist[6]?.name).toBe('Werkstattschürze')
+  for (const [piece, name] of [[8, 'Taschenschaerpe'], [11, 'Schuerzenstoff'], [13, 'Schuerzenstoff']] as const) {
+    appearance.gear.waist = { piece, primary: 6, secondary: 23, trim: 9, pattern: 3 }
+    const code = encodeAppearance(appearance)
+    expect(code).toMatch(/^ww3-/)
+    const decoded = decodeAppearance(code)!
+    expect(decoded.gear.waist).toEqual(appearance.gear.waist)
+    const model = characterModel(decoded)
+    const garment = model.getObjectByName(name) as Mesh
+    expect(garment).toBeInstanceOf(Mesh)
+    expect(garment.parent?.name).toBe('Koerper')
+    for (const dye of [6, 23, 9]) expect(hasDye(garment, dye)).toBe(true)
+    expect(garment.geometry.getAttribute('position').count).toBeGreaterThan(300)
+    model.updateMatrixWorld(true)
+    const belt = piece === 8 ? garment : model.getObjectByName('Schuerzengurt')!
+    const coat = meshAt(model, 'Oberkoerper')
+    for (const x of [-.082, 0, .082]) {
+      const ray = new Raycaster(garment.localToWorld(new Vector3(x, .971, 1)), new Vector3(0, 0, -1))
+      expect(ray.intersectObject(belt)[0].distance).toBeLessThan(ray.intersectObject(coat)[0].distance)
+    }
+    decoded.gear.waist.pattern = 7
+    const changed = characterModel(decoded)
+    expect((changed.getObjectByName(name) as Mesh).geometry.getAttribute('position').array)
+      .not.toEqual(garment.geometry.getAttribute('position').array)
+    disposeCharacter(model)
+    disposeCharacter(changed)
+  }
+})
+
+test.each([11, 13])('the free apron lifts away from a deeply bent thigh while its waist attachment stays fixed, piece %i', piece => {
+  const appearance = defaultAppearance('taro')
+  appearance.gear.waist = { ...gear, piece }
+  const model = characterModel(appearance)
+  const apron = model.getObjectByName('Schuerzenstoff') as Mesh
+  expect(apron).toBeInstanceOf(Mesh)
+  const lift = apron.geometry.morphAttributes.position?.[0]
+  expect(lift).toBeDefined()
+  const points = apron.geometry.getAttribute('position')
+  let hem = 0
+  for (let i = 0; i < points.count; i++) {
+    if (points.getY(i) > .94) expect(Math.abs(lift!.getZ(i))).toBe(0)
+    if (points.getY(i) < .84 && lift!.getZ(i) > .05) hem++
+  }
+  expect(hem).toBeGreaterThan(16)
+  const mixer = new AnimationMixer(model)
+  const run = characterMotionClip(appearance, 'Run')
+  mixer.clipAction(run).play()
+  let flex = 0
+  for (let i = 0; i < 20; i++) {
+    mixer.setTime(run.duration * i / 20)
+    flex = Math.max(flex, apron.morphTargetInfluences![0])
+  }
+  expect(flex).toBeGreaterThan(.40)
+  expect(characterMotionClip(defaultAppearance(), 'Run').tracks.some(track => track.name.includes('Schuerzenstoff'))).toBe(false)
+  disposeCharacter(model)
+})
+
+test.each([0, 6])('the two apron cuts clear the thigh surfaces in deep running and seated poses on build %i', body => {
+  const appearance = defaultAppearance('taro')
+  appearance.features.body = body
+  appearance.gear.chest = { ...gear, piece: bodyGearPiece('chest', 'wrapCoat') }
+  for (const piece of [11, 13]) {
+    appearance.gear.waist = { ...gear, piece }
+    const model = characterModel(appearance)
+    const apron = model.getObjectByName('Schuerzenstoff') as Mesh
+    const torso = model.getObjectByName('Koerper')!
+    const thighs = ['Bein_left', 'Bein_right', 'Stiefel_left', 'Stiefel_right'].map(name => meshAt(model, name))
+    const points = apron.geometry.getAttribute('position')
+    const ray = new Raycaster(), from = new Vector3(), forward = new Vector3(), backward = new Vector3()
+    for (const motion of ['Run', 'Row'] as const) {
+      const clip = characterMotionClip(appearance, motion)
+      const mixer = new AnimationMixer(model)
+      mixer.clipAction(clip).play()
+      for (const phase of [.13, .25, .38, .50, .65, .81]) {
+        mixer.setTime(clip.duration * phase)
+        model.updateMatrixWorld(true)
+        forward.set(0, 0, 1).transformDirection(torso.matrixWorld)
+        backward.copy(forward).negate()
+        for (let i = 0; i < points.count; i += 9) {
+          if (points.getY(i) > .891) continue
+          apron.getVertexPosition(i, from)
+          apron.localToWorld(from)
+          ray.set(from.addScaledVector(forward, 1), backward)
+          const hit = ray.intersectObjects(thighs, false)[0]
+          if (hit) expect(hit.distance).toBeGreaterThan(.998)
+        }
+      }
+      mixer.stopAllAction()
+    }
+    disposeCharacter(model)
+  }
 })
