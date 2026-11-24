@@ -79,6 +79,19 @@ test('an active tide prism draws drifting particles while a steady lamp draws no
   expect(effects.object.geometry.drawRange.count).toBe(0)
 })
 
+test('drifting particles use the color of their light source', () => {
+  const camera = new PerspectiveCamera(69, 16 / 9, .055, 80)
+  const effects = new FireEffects()
+  const light = { ...glowLight, particles: { color: [1.8, .4, 2.2] as Vec3 } }
+  effects.update([{ cell: [0, 0, -8], kind: 'glow', light }])
+  effects.animate(2, 540, camera, 50, true)
+  expect(effects.object.geometry.drawRange.count).toBeGreaterThan(0)
+  const colors = effects.object.geometry.getAttribute('moteColor')
+  expect(colors.getX(0)).toBeCloseTo(1.8)
+  expect(colors.getY(0)).toBeCloseTo(.4)
+  expect(colors.getZ(0)).toBeCloseTo(2.2)
+})
+
 test('a cluster of nearby torches leaves room for the next area in the lighting budget', () => {
   const cluster: FireSource[] = [0, 1, 2, 3, 4].map(x => ({ cell: [x, 1, 1], kind: 'torch', light: torchLight }))
   const farther: FireSource = { cell: [14, 1, 1], kind: 'campfire', light: campfireLight }

@@ -18,6 +18,7 @@ export class FireEffects {
   private readonly geometry = new BufferGeometry()
   private readonly positions = new BufferAttribute(new Float32Array(MAX_PARTICLES * 3), 3).setUsage(DynamicDrawUsage)
   private readonly shapes = new BufferAttribute(new Float32Array(MAX_PARTICLES * 4), 4).setUsage(DynamicDrawUsage)
+  private readonly moteColors = new BufferAttribute(new Float32Array(MAX_PARTICLES * 3), 3).setUsage(DynamicDrawUsage)
   private readonly clock = { value: 0 }
   private readonly pixelScale = { value: 540 }
   private sources: readonly FireSource[] = []
@@ -35,12 +36,15 @@ export class FireEffects {
       uniform float clock;
       uniform float pixelScale;
       attribute vec4 shape;
+      attribute vec3 moteColor;
+      varying vec3 tint;
       varying float life;
       varying float variant;
       varying float seed;
       varying float fogTransmission;
       void main() {
         seed = shape.x;
+        tint = moteColor;
         variant = shape.z;
         float smoke = float(variant == 1.0);
         float ember = float(variant == 2.0);
@@ -71,6 +75,7 @@ export class FireEffects {
       }
     `,
     fragmentShader: `
+      varying vec3 tint;
       varying float life;
       varying float variant;
       varying float seed;
@@ -91,7 +96,7 @@ export class FireEffects {
           color = vec3(2.8, 1.1, 0.25);
           alpha = edge * decay;
         } else if (variant == 3.0) {
-          color = vec3(0.43, 2.25, 2.03);
+          color = tint;
           alpha = glow * smoothstep(0.0, 0.14, life) * decay;
         }
         gl_FragColor = vec4(color, alpha * fogTransmission);
@@ -105,6 +110,7 @@ export class FireEffects {
     Object.assign(this.object.material.uniforms, fog)
     this.geometry.setAttribute('position', this.positions)
     this.geometry.setAttribute('shape', this.shapes)
+    this.geometry.setAttribute('moteColor', this.moteColors)
     this.geometry.setDrawRange(0, 0)
     this.object.frustumCulled = false
     this.object.visible = false
@@ -138,7 +144,7 @@ export class FireEffects {
       const location = lightPosition(source)
       const distance = (location[0] - x) ** 2 + (location[1] - y) ** 2 + (location[2] - z) ** 2
       const lightsTerrain = distance < (horizon + source.light.reach) ** 2
-      const particles = (isFlame(source.kind) || source.light.particles === 'drift') && distance < FIRE_DETAIL_DISTANCE ** 2
+      const particles = (isFlame(source.kind) || Boolean(source.light.particles)) && distance < FIRE_DETAIL_DISTANCE ** 2
       if (lightsTerrain || particles) candidates.push({ ...source, location, distance, lightsTerrain, particles })
     }
     candidates.sort((a, b) => a.distance - b.distance)
@@ -149,7 +155,7 @@ export class FireEffects {
       const { cell: [x, y, z], kind: sourceKind, flame, light } = sources[index]
       const torch = sourceKind === 'torch'
       const campfire = sourceKind === 'campfire'
-      const drift = light.particles === 'drift'
+      const drift = light.particles
       for (let particle = (drift ? 8 : torch ? 7 : PARTICLES_PER_FIRE) - 1; particle >= 0; particle--) {
         const kind = drift ? 3 : torch ? (particle >= 5 ? 2 : 0) : particle >= 14 ? 1 : particle >= 11 ? 2 : 0
         const seed = hashAt(x, y * 31 + particle, z, 921)
@@ -158,11 +164,12 @@ export class FireEffects {
         this.positions.setXYZ(cursor, x + (flame?.[0] ?? .5), y + (flame?.[1] ?? height) + (kind === 1 ? .59 : 0),
           z + (flame?.[2] ?? .5))
         this.shapes.setXYZW(cursor, seed, angle, kind, torch ? 2 : Number(campfire))
+        if (drift) this.moteColors.setXYZ(cursor, ...drift.color)
         cursor++
       }
     }
     this.geometry.setDrawRange(0, cursor)
-    this.positions.needsUpdate = this.shapes.needsUpdate = cursor > 0
+    this.positions.needsUpdate = this.shapes.needsUpdate = this.moteColors.needsUpdate = cursor > 0
     this.object.visible = cursor > 0
     const selected = pickLocalLights(candidates.filter(source => source.lightsTerrain), detailed ? MAX_LIGHTS : 4,
       ({ cell, location, light }) => !visibility || visibility.illuminates(cell, location, light.reach))

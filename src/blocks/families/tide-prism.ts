@@ -8,7 +8,7 @@ const shape: BoxParts = [
   [[.26, .31, .26], [.74, .72, .74]], [[.37, .69, .37], [.63, .83, .63]],
 ]
 const glow: LightEmission = {
-  kind: 'glow', color: 0x58e9db, reach: 14, power: 12, height: .62, particles: 'drift',
+  kind: 'glow', color: 0x58e9db, reach: 14, power: 12, height: .62, particles: { color: [.43, 2.25, 2.03] },
   distant: { color: [.24, 1, .91], core: [.76, 2.55, 2.39] },
 }
 

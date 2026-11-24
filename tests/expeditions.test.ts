@@ -12,6 +12,7 @@ import { seedHash } from '../src/world/noise'
 import { islandPrefabCatalog } from '../src/world/prefabs/island/catalog'
 import northReservoir from '../src/world/prefabs/island/definitions/expeditions/north-reservoir'
 import rootPerches from '../src/world/prefabs/island/definitions/expeditions/root-perches'
+import sporeBoardwalk from '../src/world/prefabs/island/definitions/expeditions/spore-boardwalk'
 import { IslandPrefab } from '../src/world/prefabs/island/island-prefab'
 import { prefabPalette } from '../src/world/prefabs/island/palette'
 import { Terrain } from '../src/world/terrain'
@@ -179,5 +180,23 @@ test('the root walk rises from the ground on real stairs and varies its canopy l
       walkTo(nextX, height, nextZ + 1)
       previousX = nextX
     }
+  }
+})
+
+test('Sporendelta seeds vary the garden wings around a clear raised boardwalk', () => {
+  const palette = prefabPalette('sporendelta', sporeBoardwalk, 0)
+  const variants = Array.from({ length: 20 }, (_, i) => new IslandPrefab(sporeBoardwalk, [0, 48, 0],
+    seedHash(`Sporensteg ${i}`), palette, () => 46, undefined, i % 4))
+  expect(new Set(variants.map(site => site.configuration.get('Gartenflügel')))).toEqual(new Set([2, 3, 4]))
+  expect(new Set(variants.map(site => site.configuration.get('Stegverlauf'))).size).toBe(3)
+  for (const site of variants) {
+    const deck = Number(site.configuration.get('Steghöhe'))
+    expect(Number.isInteger(deck)).toBe(true)
+    for (let z = -site.length; z <= site.length; z++) {
+      expect(site.writtenBlock(site.world(0, deck, z))).toBe(palette.wood)
+      expect(site.writtenBlock(site.world(0, deck + 1, z))).toBeUndefined()
+    }
+    expect(site.chests).toHaveLength(1)
+    expect(site.accessPoints.length).toBeGreaterThan(0)
   }
 })
