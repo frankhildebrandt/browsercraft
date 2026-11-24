@@ -1,11 +1,13 @@
 import { isFlow, RIVER_WATER } from '../world/water-level'
 import { validateBlockGeometry } from './block-geometry'
 import type { BlockType } from './block-type'
+import { blockAudioProfiles, type BlockAudioProfile } from './block-audio'
 
 export class BlockRegistry {
   readonly types: readonly BlockType[]
   readonly byId: readonly BlockType[]
   readonly creativeIds: readonly number[]
+  readonly audioById: readonly BlockAudioProfile[]
 
   constructor(types: readonly BlockType[]) {
     this.types = Object.freeze([...types])
@@ -28,6 +30,21 @@ export class BlockRegistry {
     }
     this.byId = Object.freeze(states)
     this.creativeIds = Object.freeze(states.flatMap(block => block.creative ? [block.id] : []))
+    const audio: BlockAudioProfile[] = []
+    const resolving = new Set<number>()
+    const resolve = (id: number): BlockAudioProfile => {
+      if (audio[id]) return audio[id]
+      const block = states[id]
+      if (!block) return blockAudioProfiles.stone
+      if (resolving.has(id)) throw new Error(`Zyklische Audio-Materialreferenz für Block ${id}.`)
+      resolving.add(id)
+      const profile = typeof block.audio === 'number' ? resolve(block.audio) : block.audio
+      audio[id] = profile
+      resolving.delete(id)
+      return profile
+    }
+    states.forEach(block => resolve(block.id))
+    this.audioById = Object.freeze(audio)
   }
 
   get(id: number): BlockType | undefined { return this.byId[id] }

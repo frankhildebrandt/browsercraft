@@ -50,3 +50,35 @@ den Schleifengrenzen überblendet. Die Originaldateien liegen unter den Quellenl
 - Fission9 / Freesound, Thunderclap
   thunder (bearbeitete HQ-Vorschau)
   https://freesound.org/people/Fission9/sounds/534023/
+
+Oberflächenzustände
+
+- Sadiquecat / Freesound, Walking on dirt and a few cobble country side path
+  earth-a/b
+  https://freesound.org/people/Sadiquecat/sounds/802067/
+- Fission9 / Freesound, Hiking Boot Footsteps on Gravel
+  gravel-dry-a/b
+  https://freesound.org/people/Fission9/sounds/521588/
+- jonccox / Freesound, Footsteps-Mud&Grass
+  wet-grass-a/b
+  https://freesound.org/people/jonccox/sounds/231317/
+- conleec / Freesound, FOLEY_Footsteps_Wet_Gravel_001.wav
+  wet-gravel-a/b
+  https://freesound.org/people/conleec/sounds/149245/
+- Vrymaa / Freesound, Footsteps Rock - Wet boots, walk & run
+  wet-stone-a/b
+  https://freesound.org/people/Vrymaa/sounds/770085/
+- bruno.auzet / Freesound, footsteps in wet coarse sand.wav
+  wet-sand-a/b
+  https://freesound.org/people/bruno.auzet/sounds/539175/
+- SoundsLikeYukon / Freesound, Footsteps on frozen lake
+  ice-a/b
+  https://freesound.org/people/SoundsLikeYukon/sounds/732880/
+- patchytherat / Freesound, squishy footsteps to walking in a puddle.wav
+  puddle-a/b
+  https://freesound.org/people/patchytherat/sounds/531571/
+- Iwan Gabovitch (qubodup) / OpenGameArt, 9 wet snow steps
+  slush-a/b (snow_step_wet-02 und snow_step_wet-07)
+  https://opengameart.org/content/9-wet-snow-steps
+
+Die Freesound-Ausschnitte wurden aus den jeweils verfügbaren HQ-Vorschauen geschnitten.

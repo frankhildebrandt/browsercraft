@@ -1,6 +1,7 @@
 import { Block } from '../../world/block-ids'
 import type { BlockOptions } from '../block-type'
 import { BlockType } from '../block-type'
+import { blockAudioProfiles } from '../block-audio'
 
 type Finish = 'rock' | 'sand' | 'soil' | 'lava' | 'ore' | 'gem' | 'wood' | 'leaves'
 type Gem = readonly [id: number, name: string]
@@ -13,7 +14,7 @@ const profiles = {
   ore: { hardness: 1.2, tier: 1 },
   gem: { hardness: 1.35, tier: 2 },
   soil: { hardness: .34, preferredTool: 'shovel' },
-  sand: { hardness: .32, preferredTool: 'shovel' },
+  sand: { hardness: .32, preferredTool: 'shovel', audio: blockAudioProfiles.sand },
   rock: { hardness: 1.08, tier: 1 },
 } as const satisfies Record<Finish, GeologyOptions>
 

@@ -5,13 +5,15 @@ import { validateBlockGeometry, type BlockGeometry, type MountModel, type Render
 import type { ArchitectureForm } from './families/architecture-form'
 import type { Box } from './geometry'
 import type { LightEmission } from './light'
+import { blockAudioProfiles, type BlockAudio } from './block-audio'
 
 export type CraftStation = 'bench' | 'furnace'
 
 type BlockProperties = Partial<Pick<BlockType,
   'drop' | 'dropCount' | 'build' | 'creative' | 'solid' | 'target' | 'occludes' | 'tier' |
   'preferredTool' | 'burnTicks' | 'light' | 'litLight' | 'tree' | 'dock' | 'falls' | 'floats' | 'skyTransmission' | 'transmitsLocalLight' |
-  'creativeRemoval' | 'use' | 'useReplacement' | 'textures' | 'grass' | 'tilled' | 'aquatic' | 'plantingSurface' | 'rootsOnPlanter'>>
+  'creativeRemoval' | 'use' | 'useReplacement' | 'textures' | 'grass' | 'tilled' | 'aquatic' | 'plantingSurface' |
+  'rootsOnPlanter' | 'audio'>>
 export type BlockOptions = BlockProperties & BlockGeometry
 
 /** One shared definition per voxel state. Chunks and saves hold only its numeric ID. */
@@ -49,6 +51,7 @@ export class BlockType {
   readonly design?: ArchitectureForm
   readonly grass?: 'meadow' | 'dry' | 'tropical' | 'alpine'
   readonly tilled?: number
+  readonly audio: BlockAudio
   readonly #options: BlockOptions
 
   constructor(readonly id: number, readonly name: string, readonly color: string,
@@ -86,11 +89,20 @@ export class BlockType {
     this.design = options.design
     this.grass = options.grass
     this.tilled = options.tilled
+    this.audio = options.audio ?? blockAudioProfiles[this.defaultAudioMaterial()]
     validateBlockGeometry(this)
     this.#options = { ...options }
   }
 
   get stateCount(): number { return 1 }
+
+  private defaultAudioMaterial() {
+    if (this.render === 'water') return 'water'
+    if (this.grass || this.tree === 'canopy' || this.render === 'foliage') return 'grass'
+    if (this.preferredTool === 'shovel') return 'earth'
+    if (this.preferredTool === 'axe' || this.burnTicks !== undefined) return 'wood'
+    return 'stone'
+  }
 
   /** Secondary states drop the canonical item and stay out of the material catalog. */
   stateAt(offset: number): BlockType {

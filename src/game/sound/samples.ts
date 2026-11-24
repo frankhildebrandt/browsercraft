@@ -1,11 +1,15 @@
+import type { AudioMaterial, WetFootstep } from '../../blocks/block-audio'
 import { mediaUrl } from '../../update/version'
 
 const surfaceClips = {
-  grass: ['grass-a', 'grass-b'], mud: ['mud'], gravel: ['gravel', 'sand-b'],
+  grass: ['grass-a', 'grass-b'], earth: ['earth-a', 'earth-b'], mud: ['mud'], gravel: ['gravel', 'gravel-dry-a', 'gravel-dry-b'],
   sand: ['sand-a', 'sand-b'], stone: ['stone-a', 'stone-b'], snow: ['snow-a', 'snow-b'],
-  wood: ['wood-a', 'wood-b'], metal: ['metal', 'latch'], ice: ['stone-b', 'stone-a'],
+  wood: ['wood-a', 'wood-b'], metal: ['metal', 'latch'], ice: ['ice-a', 'ice-b'],
   water: ['splash-a', 'splash-b'], cloth: ['cloth-a', 'cloth-b'],
-} as const
+  'wet-grass': ['wet-grass-a', 'wet-grass-b'], 'wet-gravel': ['wet-gravel-a', 'wet-gravel-b'],
+  'wet-sand': ['wet-sand-a', 'wet-sand-b'], 'wet-stone': ['wet-stone-a', 'wet-stone-b'],
+  slush: ['slush-a', 'slush-b'], puddle: ['puddle-a', 'puddle-b'],
+} as const satisfies Record<AudioMaterial | WetFootstep, readonly string[]>
 export type SoundSurface = keyof typeof surfaceClips
 export const ambientClips = ['rain', 'wind', 'surf', 'cave', 'fire'] as const
 export type AmbientClip = typeof ambientClips[number]

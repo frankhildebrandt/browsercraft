@@ -4,6 +4,7 @@ import type { Wood } from '../../world/wood-species'
 import { isBoxParts, type BlockGeometry, type BoxParts } from '../block-geometry'
 import { BlockType } from '../block-type'
 import type { LightEmission } from '../light'
+import { blockAudioProfiles, type BlockAudio } from '../block-audio'
 
 export const decorationCategories = {
   wood: 'Holz & Flechtwerk', masonry: 'Massivblöcke', stone: 'Stein & Relief', ceramic: 'Keramik & Fliesen', metal: 'Metall & Gitter',
@@ -36,6 +37,13 @@ interface DecorationOptions {
   drop?: number
   output?: number
   ingredients?: ReadonlyArray<readonly [id: number, count: number]>
+  audio?: BlockAudio
+}
+
+function decorationAudio(category: DecorationCategory, pattern: DecorationPattern) {
+  if (pattern === 'rug' || pattern === 'canvas' || pattern === 'hay') return blockAudioProfiles.cloth
+  if (category === 'metal' || pattern === 'metal' || pattern === 'stormRivets') return blockAudioProfiles.metal
+  if (category === 'wood') return blockAudioProfiles.wood
 }
 
 export class DecorativeBlock extends BlockType {
@@ -58,6 +66,7 @@ export class DecorativeBlock extends BlockType {
       burnTicks: fuel ? 20 : undefined, light: options.light, aquatic: options.aquatic,
       build: options.build, useReplacement: options.useReplacement,
       plantingSurface: options.plantingSurface, rootsOnPlanter: options.rootsOnPlanter,
+      audio: options.audio ?? decorationAudio(category, pattern),
     })
     this.category = category
     this.pattern = pattern

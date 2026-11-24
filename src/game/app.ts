@@ -1346,7 +1346,7 @@ export class App {
       if (changed) active.save.change()
     }
     const moved = player.step(movement, dt)
-    this.audio.move(player, session.world.read, movement.fast)
+    this.audio.move(player, session.world, movement.fast)
     if (active.kind === 'local') session.achievementTracker?.step(player, dt, player.flying)
     this.view.motion = player.flying ? 'Fly' : player.swimming ? 'Swim' : !player.grounded ? 'Jump'
       : moved > .005 ? movement.fast ? 'Run' : 'Walk' : 'Idle'

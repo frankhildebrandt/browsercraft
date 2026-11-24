@@ -1,10 +1,13 @@
-import type { BlockReader, Vec3 } from '../world/grid'
+import { blockAudioProfiles } from '../blocks/block-audio'
+import type { Vec3 } from '../world/grid'
 import type { WeatherFrame } from '../world/weather'
+import type { World } from '../world/world'
 import type { PlayerController, Pose } from './player'
-import { Footsteps, type Footfall } from './sound/footsteps'
+import { Footsteps, type Footstep } from './sound/footsteps'
+import { footstepLayers, groundWeather, type GroundWeather } from './sound/footing'
 import { SampleBank, type Mix } from './sound/sample-bank'
 import { awardClips, cues, SampleSelection, type Clip, type Cue, type SoundSurface } from './sound/samples'
-import { blockSound } from './sound/surfaces'
+import { blockAudio, blockSound } from './sound/surfaces'
 import { WeatherAudio, type AcousticSpace } from './weather-audio'
 
 interface Source {
@@ -12,8 +15,9 @@ interface Source {
   listener: Pose
 }
 
-const surfaces = { grass: .39, mud: .53, gravel: .5, sand: .62, stone: .56, snow: .56, wood: .62,
-  metal: .38, ice: .48, water: .58, cloth: .38 } satisfies Record<SoundSurface, number>
+const surfaces = { grass: .39, earth: .54, mud: .53, gravel: .5, sand: .62, stone: .56, snow: .56, wood: .62,
+  metal: .38, ice: .48, water: .58, cloth: .38, 'wet-grass': .54, 'wet-gravel': .52, 'wet-sand': .62,
+  'wet-stone': .53, slush: .58, puddle: .50 } satisfies Record<SoundSurface, number>
 
 export class Sound {
   private context?: AudioContext
@@ -22,14 +26,13 @@ export class Sound {
   private samples?: SampleBank
   private ambience?: WeatherAudio
   private readonly selection = new SampleSelection()
-  private readonly footsteps = new Footsteps((material, event, strength) => this.footfall(material, event, strength))
+  private readonly footsteps = new Footsteps()
   private volume = .55
   private muted = false
   private epoch = 0
   private playing = false
   private space?: AcousticSpace
-  private wetness = 0
-  private snow = 0
+  private groundWeather: GroundWeather = { wetness: 0, snowCover: 0 }
 
   configure(volume: number, muted: boolean) {
     this.volume = volume
@@ -73,7 +76,7 @@ export class Sound {
       if (this.playing) this.epoch++
       this.playing = false
       this.space = undefined
-      this.wetness = this.snow = 0
+      this.groundWeather = { wetness: 0, snowCover: 0 }
       this.footsteps.reset()
       this.ambience?.stop()
       if (this.context) this.world?.gain.setTargetAtTime(0, this.context.currentTime, .06)
@@ -82,13 +85,14 @@ export class Sound {
     if (!this.playing && this.context) this.world?.gain.setTargetAtTime(1, this.context.currentTime, .06)
     this.playing = true
     this.space = space
-    this.wetness = frame.wetness
-    this.snow = frame.snowCover
+    this.groundWeather = frame
     if (!this.muted && this.context?.state === 'running') this.ambience?.sync(frame, space, world)
   }
 
-  move(player: PlayerController, read: BlockReader, fast: boolean) {
-    if (!this.muted && this.context?.state === 'running') this.footsteps.update(player, read, fast)
+  move(player: PlayerController, world: World, fast: boolean) {
+    if (this.muted || this.context?.state !== 'running') return
+    const step = this.footsteps.update(player, world.read, fast)
+    if (step) this.footfall(step, player.pose.position, world)
   }
 
   resetMovement() { this.footsteps.reset() }
@@ -115,15 +119,18 @@ export class Sound {
     }
   }
 
-  private footfall(surface: SoundSurface, event: Footfall, strength: number) {
-    const dusted = !this.space?.covered && this.snow > .33 && ['gravel', 'grass', 'mud', 'stone'].includes(surface)
-    const material = dusted ? 'snow' : surface
+  private footfall({ ground, event, strength }: Footstep, position: Vec3, world: World) {
+    const swimming = event === 'splash' || event === 'wade'
+    const profile = swimming ? blockAudioProfiles.water : event === 'climb' ? blockAudioProfiles.wood : blockAudio(ground?.id ?? -1)
+    const conditions = swimming || event === 'climb' ? { wetness: 0, snowCover: 0, pooled: false }
+      : groundWeather(world, position, ground, this.groundWeather, profile)
     const weight = event === 'land' ? 1.35 : 1
     const cutoff = this.space?.submerged ? 640 : event === 'land' ? 2_150 : event === 'wade' ? 3_300 : undefined
-    this.trigger(this.selection.surface(material), { gain: strength * surfaces[material] * weight,
-      rate: (event === 'land' ? .83 : material === 'ice' ? 1.28 : 1) * (.94 + Math.random() * .14), cutoff }, true)
-    if (!this.space?.covered && this.wetness > .38 && event === 'step' && material !== 'snow' && material !== 'ice') {
-      this.trigger(this.selection.surface('water'), { gain: this.wetness * strength * .19, rate: 1.35, cutoff: 2_600 }, true)
+    const rate = (event === 'land' ? .83 : 1) * (.94 + Math.random() * .14)
+    for (const layer of footstepLayers(profile, conditions)) {
+      if (layer.weight <= .04) continue
+      this.trigger(this.selection.surface(layer.sample),
+        { gain: strength * surfaces[layer.sample] * weight * layer.weight, rate, cutoff }, true)
     }
   }
 
