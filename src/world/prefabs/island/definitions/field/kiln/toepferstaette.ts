@@ -1,24 +1,25 @@
 import { Block } from '../../../../../block-ids'
+import { dryingShelter, firingOven, kilnYard } from '../../../parts/kiln-yard'
 import { definePrefab } from '../../../prefab-design'
-import { prefabProfiles } from '../../../prefab-profile'
-import { ellipse } from '../../../ellipse'
 
 export default definePrefab({
   id: 'kiln-5', name: 'Töpferstätte', family: 'kiln', site: 'field',
-  profile: prefabProfiles.deep, trimOffset: 4,
-}, prefab => {
-  const { width: w, length: l, height: h } = prefab
-  const { stone, trim } = prefab.palette
-  ellipse(w, l + 1, (x, z, d) => {
-    prefab.post(x, 0, z, stone)
-    if (d < .46 || (Math.abs(x) <= 1 && z > 0))
-      return
-    prefab.box(x, 1, z, x, h - 1, z, stone)
-    prefab.cell(x, h, z, trim)
+  profile: { width: 5, length: 5, height: 8, groundProbeReach: 7, requiresAccess: true }, trimOffset: 4,
+}, p => {
+  const w = (p.appearance('Hofbreite', [11, 13]) - 1) / 2
+  const l = (p.appearance('Hoftiefe', [11, 13]) - 1) / 2
+  const layout = p.appearance('Töpferhof', ['Werkbank links', 'Werkbank rechts', 'Längshof'])
+  const furnace = p.appearance('Ofenform', ['Kuppel', 'Flaschenofen'])
+  const racks = p.appearance('Trockenplätze', [2, 3])
+  const weathered = p.appearance('Erhaltungszustand', ['Frisch ausgebessert', 'Rußgeschwärzt']) === 'Rußgeschwärzt'
+  const roof = p.appearance('Dachdeckung', ['Tonziegel', 'Schiefer']) === 'Tonziegel' ? Block.ClayRoof : Block.SlateRoof
+  const x = layout === 'Werkbank links' ? 3 : layout === 'Werkbank rechts' ? -3 : 0
+  const longitudinal = x === 0
+  kilnYard(p, w, l, p.palette.stone)
+  p.place(firingOven, [x, 0, longitudinal ? 2 - l : -2], { body: 'round', brick: Block.FlemishBrick,
+    flue: furnace === 'Kuppel' ? 5 : 8, weathered })
+  p.place(dryingShelter, [x > 0 ? -3 : 3, 0, longitudinal ? 2 : 0], {
+    ware: 'pottery', racks, roof,
+    stock: [{ id: Block.RedClay, count: 8 }, { id: Block.Coal, count: 3 }, { id: Block.CeramicJug, count: 1 }],
   })
-  ellipse(Math.max(1, w - 1), l, (x, z) => prefab.cell(x, h, z, trim))
-  for (const x of [-1, 1]) {
-    prefab.box(x, h + 1, -1, x, h + 2 + 1, -1, stone)
-  }
-  prefab.cell(0, 0, 0, Block.Emberstone)
 })

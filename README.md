@@ -63,6 +63,7 @@ npm run scene -- bergschutzhutten --set ort=winterlager
 npm run scene -- kuestenarbeit --set ort=netze
 npm run scene -- tauchfunde --set ort=wrack
 npm run scene -- gezeitenwerk --set ort=kai
+npm run scene -- brennhoefe --set ort=ziegelhof
 npm run scene -- lod-kante --set lod=low
 npm run scene -- lod-meer
 npm run scene -- inselstart
@@ -179,6 +180,8 @@ Auf der **Netztrocknerei** hängen Netze an zwei oder drei Gestellen. Sie lassen
 Am **Perlenriff** verteilen sich zwei bis vier Muschelbänke in unterschiedlichen Riffplänen. Öffne eine Leuchtmuschel, um die Perle freizulegen. Der **Frachtsegler auf Grund** hat eine offene Bordseite, durch die man in den Laderaum schwimmen kann. Rumpfform, Bruchseite und Ladung wechseln mit dem Seed. Beispiele auf einer ovalen Insel mit **768 × 768 Blöcken** sind `suedsee:Tauchfund 0~reich` und `mediterran:Tauchfund 18~reich`. [Tauchfunde-Prüfszene](scenes/tauchfunde.ts)
 
 An der **Kaimauer mit Treppe** führt eine gepflasterte Fläche vom Ufer zum Wasser. Breite, Treppenlage und Mauerwerk variieren mit dem Seed. In der Kiste liegen Seil und eine Laterne. Die **Steinschüttung am Watt** hat einen breiten, flachen Fuß und einen niedrigen Kamm. Sie kann gerade, seewärts gebogen oder mit zwei erhöhten Enden entstehen. Beispiele auf einer ovalen Insel mit **768 × 768 Blöcken** sind `mediterran:Gezeitenwerk 96~reich` und `mediterran:Gezeitenwerk 12~reich`. [Gezeitenwerk-Prüfszene](scenes/gezeitenwerk.ts)
+
+In der **Töpferstätte** stehen je nach Seed ein Kuppel- oder Flaschenofen und ein überdachter Arbeitsplatz mit Keramik. Der **Doppelte Ziegelofen** hat zwei nutzbare Brennkammern mit eigener, geteilter oder versetzter Anordnung. Hole Lehm und Kohle aus der Vorratskiste, um Terrakotta oder Ziegel zu brennen. Beispiele auf einer ovalen Insel mit **768 × 768 Blöcken** sind `mediterran:Brennhof 18~reich` und `hafermark:Brennhof 18~reich`. [Brennhöfe-Prüfszene](scenes/brennhoefe.ts)
 
 In den **Sonnengeoden** stehen zwei bis vier Kristallkammern mit farbigen Fenstern entlang der Sonnenlinsengalerie. Aktivierst du das Sonnenlichtschloss über dem hinteren Durchgang, öffnet sich die Schatzkammer. Darin liegen Sonnenprismen, Leuchtkristalle und ein weiteres Schloss. Das Beispiel nutzt **Oval**, **1.024 × 1.024 Blöcke** und `sonnengeoden:Expedition 0~reich`. [Sonnenlinsengalerie-Prüfszene](scenes/sonnenlinsengalerie.ts)
 
