@@ -1,5 +1,6 @@
 import { Block } from '../../../block-ids'
 import type { IslandPrefab } from '../island-prefab'
+import type { PrefabBuilder } from '../prefab-builder'
 import { masonryWall } from './masonry-wall'
 import { approach } from './regional/fittings'
 import { slateGable } from './slate-gable'
@@ -28,7 +29,7 @@ export function refugeShell(p: IslandPrefab, { halfWidth: w, halfLength: l, tile
 }
 
 /** Line the hearth with stone and anchor its chimney to the rear wall. */
-export function refugeHearth(p: IslandPrefab, x: number, z: number) {
+export function refugeHearth(p: PrefabBuilder, x: number, z: number) {
   const { stone } = p.palette
   p.box(x - 1, 0, z - 1, x + 1, 0, z + 1, stone)
   p.cell(x, 1, z, Block.Campfire)
