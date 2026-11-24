@@ -55,6 +55,7 @@ npm run scene -- leinwandstation --set segel=gespannt
 npm run scene -- gipfelwarte --set kuppel=offen
 npm run scene -- klanghof --set klang=richtig
 npm run scene -- wasserstellen --set ort=trog
+npm run scene -- waldarbeit --set ort=koehler
 npm run scene -- lod-kante --set lod=low
 npm run scene -- lod-meer
 npm run scene -- inselstart
@@ -155,6 +156,8 @@ Die **Gipfelwarte** kann in mehreren Biomen erscheinen. Ihre Beobachtungskuppel 
 Im **Klanghof am Mondsee** zeigen helle Platten im Bodenbild, welche zwei Klangschalen gestimmt werden müssen. Gestimmte Schalen leuchten. Der Klangweiser öffnet dann die Fundkammer. Eine zweite gefüllte Truhe steht im Lesepavillon. Das Beispiel nutzt **Oval**, **1.024 × 1.024 Blöcke** und `mondseen:Klanghof 3~reich`. [Klanghof-Prüfszene](scenes/klanghof.ts)
 
 Der **Feldbrunnen** hat einen gemauerten Schacht mit Wasser am Grund und einer Leiter. Beim **Wanderertrog** liegt das Wasser in einer flachen, länglichen Tränke. Die Rastbank kann offen, unter einer Laube oder hinter einem Windschutz stehen. In der Vorratskiste findest du einen Krug, Stäbe und eine Laterne. Beispiele auf einer ovalen Insel mit **768 × 768 Blöcken** sind `steppe:Wasserstelle 4~reich` und `temperate:Wasserstelle 12~reich`. [Wasserstellen-Prüfszene](scenes/wasserstellen.ts)
+
+Der **Waldschuppen** hält den Holzvorrat unter einem Pult- oder Giebeldach trocken. Auf der anderen Seite steht eine Werkbank. Beim **Köhlerunterstand** liegen ein oder zwei Meiler auf derselben Arbeitsebene wie der Unterstand. In der Kiste liegen Kohle, Feuerstein und Stäbe. Beispiele auf einer ovalen Insel mit **768 × 768 Blöcken** sind `temperate:Waldarbeit 4~reich` und `temperate:Waldarbeit 30~reich`. [Waldarbeit-Prüfszene](scenes/waldarbeit.ts)
 
 In den **Sonnengeoden** stehen zwei bis vier Kristallkammern mit farbigen Fenstern entlang der Sonnenlinsengalerie. Aktivierst du das Sonnenlichtschloss über dem hinteren Durchgang, öffnet sich die Schatzkammer. Darin liegen Sonnenprismen, Leuchtkristalle und ein weiteres Schloss. Das Beispiel nutzt **Oval**, **1.024 × 1.024 Blöcke** und `sonnengeoden:Expedition 0~reich`. [Sonnenlinsengalerie-Prüfszene](scenes/sonnenlinsengalerie.ts)
 
