@@ -113,6 +113,10 @@ export const Block = {
   SalternValve: 1262, OpenSalternValve: 1263,
   // Cliff winches reserve four bearings and two deployment states for each span length.
   CliffWinch: 11200,
+  LinenCurtain: 11224, OchreCurtain: 11226,
+  LinenAwning: 11228, OchreAwning: 11229,
+  // Shade reels reserve four bearings in each combination of fabric, width and deployment state.
+  ShadeReel: 11230,
   // The three bridge cables reserve 104 oriented slope states each.
   HempBridgeCable: 16000, IronBridgeCable: 16112, CopperBridgeCable: 16224,
   HempBridgeHanger: 16336, IronBridgeHanger: 16337, CopperBridgeHanger: 16338,

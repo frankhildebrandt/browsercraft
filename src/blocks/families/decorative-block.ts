@@ -27,6 +27,7 @@ interface DecorationOptions {
   top?: DecorationPattern
   shape?: BoxParts
   solid?: boolean
+  occludes?: boolean
   fuel?: boolean
   aquatic?: boolean
   build?: boolean
@@ -67,7 +68,7 @@ export class DecorativeBlock extends BlockType {
       ? { render: 'opaque' }
       : { render: 'furniture', box: isBoxParts(shape) ? enclosingBox(shape) : undefined, parts: shape }
     super(id, name, color, options.harvestByHand ? .24 : fuel ? .46 : 1, {
-      ...geometry, solid: options.solid, drop: options.drop, occludes: !shape && pattern !== 'lattice',
+      ...geometry, solid: options.solid, drop: options.drop, occludes: options.occludes ?? (!shape && pattern !== 'lattice'),
       tier: fuel || options.harvestByHand ? 0 : 1, preferredTool: fuel ? 'axe' : undefined,
       burnTicks: fuel ? 20 : undefined, light: options.light, aquatic: options.aquatic,
       build: options.build, use: options.station, useReplacement: options.useReplacement, useLinks: options.useLinks,

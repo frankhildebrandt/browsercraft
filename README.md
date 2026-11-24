@@ -51,6 +51,7 @@ npm run scene -- lichterhain --set spur=an
 npm run scene -- mosaikvilla --set mosaik=frei
 npm run scene -- salzsiederhof --set zulauf=rechts
 npm run scene -- rotkante --set steg=offen
+npm run scene -- leinwandstation --set segel=gespannt
 npm run scene -- lod-kante --set lod=low
 npm run scene -- lod-meer
 npm run scene -- inselstart
@@ -143,6 +144,8 @@ Die **Villa mit Mosaikhof** kann in verschiedenen Biomen stehen. In ihrem Säule
 Der **Salzsiederhof** hat vier bis sechs abgesenkte Becken und zwei unabhängige Zuläufe. Öffne einen Soleverteiler, um nur die zugehörige Rinne zu füllen. Vorrats- und Filterhütte haben gefüllte Truhen. Das Beispiel nutzt **Oval**, **1.024 × 1.024 Blöcke** und `salzpfanne:Salzsieder 0~reich`. [Salzsiederhof-Prüfszene](scenes/salzsiederhof.ts)
 
 Das **Terrassenlager der Rotkante** hat zwei bis vier Felskammern mit farbigen Fenstern und zwei Fundtruhen. Bediene die Winde, um den Klappsteg über die Schlucht auszulegen. Eine Leiter führt vom Schluchtboden zurück zum Lager. Die Beispiele nutzen **Oval**, **1.024 × 1.024 Blöcke** und `tafelkrone:Rotkante 0~reich` oder `tafelkrone:Rotkante 5~reich`. [Rotkante-Prüfszene](scenes/rotkante.ts)
+
+In der **Weißen Leinwandstation** führt eine breite Treppe zu zwei bis vier Werkstätten unterhalb des Eingangs. Die Sonnensegelwinde zieht das Segel und den Vorhang zum Stoffarchiv ein. Dadurch fällt Licht auf den Zugang und die Fundtruhe wird erreichbar. Gefaltete und gespannte Leinwand lassen sich mit der Winde umschalten. Die Beispiele nutzen **Oval**, **1.024 × 1.024 Blöcke** und `gipsduenen:Segelhof 10~reich` oder `gipsduenen:Segelhof 13~reich`. [Leinwandstation-Prüfszene](scenes/leinwandstation.ts)
 
 In den **Sonnengeoden** stehen zwei bis vier Kristallkammern mit farbigen Fenstern entlang der Sonnenlinsengalerie. Aktivierst du das Sonnenlichtschloss über dem hinteren Durchgang, öffnet sich die Schatzkammer. Darin liegen Sonnenprismen, Leuchtkristalle und ein weiteres Schloss. Das Beispiel nutzt **Oval**, **1.024 × 1.024 Blöcke** und `sonnengeoden:Expedition 0~reich`. [Sonnenlinsengalerie-Prüfszene](scenes/sonnenlinsengalerie.ts)
 

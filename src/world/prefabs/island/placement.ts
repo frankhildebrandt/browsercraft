@@ -286,6 +286,7 @@ export class IslandPrefabs {
 
   private siteFacing(design: PrefabDesign, x: number, z: number) {
     if (design.profile.faceWater) return this.waterFacing(x, z, design.profile)
+    if (design.profile.faceUphill) return this.uphillFacing(x, z, design.profile.length + 5)
     if (design.site === 'mountain') return this.uphillFacing(x, z, design.profile.length + 3)
   }
 
