@@ -1,30 +1,29 @@
-import { Block } from '../../../../../block-ids'
+import { Block, Item } from '../../../../../block-ids'
+import { cargoDeckLevel, cargoHull } from '../../../parts/cargo-wreck'
 import { definePrefab } from '../../../prefab-design'
-import { prefabProfiles } from '../../../prefab-profile'
 
 export default definePrefab({
   id: 'wreck-8', name: 'Frachtsegler auf Grund', family: 'wreck', site: 'shallows',
-  profile: prefabProfiles.grand, trimOffset: 7,
-}, prefab => {
-  const w = prefab.width, l = prefab.length + 3
-  const { wood, beam } = prefab.palette
-  for (let z = -l; z <= l; z++) {
-    const half = Math.max(0, w - Math.floor(Math.abs(z / l) ** 2 * w))
-    const lift = Number(z >= l - 2) + Number(z === l)
-    prefab.post(0, lift, z, beam)
-    for (let x = -half; x <= half; x++) {
-      if (prefab.roll(8, x, z) > .17)
-        prefab.cell(x, lift, z, prefab.roll(13, x, z) > .47 ? Block.Driftwood : wood)
-    }
-    for (const x of [-half, half]) {
-      if (prefab.roll(10, x, z) < .25 + (x > 0 ? .18 : 0))
-        continue
-      prefab.box(x, lift + 1, z, x, lift + 2 + Number(x < 0), z, beam)
-    }
+  profile: { width: 4, length: 8, height: 8, groundProbeReach: 9 }, trimOffset: 7,
+}, p => {
+  const w = (p.appearance('Breite', [7, 9]) - 1) / 2
+  const l = (p.appearance('Länge', [11, 15, 17]) - 1) / 2
+  const tapered = p.appearance('Rumpfform', ['Rundbug', 'Spitzbug']) === 'Spitzbug'
+  const breach = p.appearance('Bordöffnung', ['Backbord', 'Steuerbord']) === 'Steuerbord' ? 1 : -1
+  const holds = p.appearance('Laderäume', [1, 2])
+  const cargo = p.appearance('Ladung', ['Eisenfracht', 'Keramik', 'Segelmacherbedarf'])
+  const worn = p.appearance('Rumpfzustand', ['Deckreste', 'Freiliegende Spanten']) === 'Freiliegende Spanten'
+  const deck = cargoDeckLevel(p, l)
+  const load = cargo === 'Eisenfracht' ? Item.IronIngot : cargo === 'Keramik' ? Block.CeramicJug : Block.CanvasLinen
+  const store = -breach * (w - 2)
+  p.place(cargoHull, [0, deck, 0], { halfWidth: w, halfLength: l, breach, worn, tapered, clearance: Math.min(7, 1 - deck) })
+  p.cell(breach * w, deck + 1, 2, Block.Lanternweed)
+  p.cell(-breach * (w - 1), deck + 1, -1, Block.Lanternweed)
+  p.cell(store, deck + 1, -3, Block.FreightCrate)
+  p.treasure(store, deck + 1, -2, [{ id: load, count: worn ? 2 : 4 }, { id: Block.RopeCoil, count: 2 }])
+  if (holds === 2) {
+    p.box(1 - w, deck + 1, 2, w - 1, deck + 2, 2, p.palette.wood)
+    p.box(-1, deck + 1, 2, 1, deck + 2, 2, Block.Water)
+    p.treasure(store, deck + 1, Math.min(4, l - 2), [{ id: load, count: 2 }, { id: Block.CopperLantern, count: 1 }])
   }
-  const mast = prefab.height - 1
-  prefab.box(0, 1, -1, 0, mast, -1, beam)
-  prefab.box(-2, mast - 1, -1, 1, mast - 1, -1, wood)
-  prefab.box(-2, mast - 3, -1, -1, mast - 2, -1, prefab.palette.trim)
-  prefab.cell(0, 2, l - 2, Block.RopeCoil)
 })
