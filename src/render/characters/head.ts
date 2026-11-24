@@ -5,6 +5,8 @@ import { faceProfile } from './face-profile'
 import { folkDetails } from './folk-shapes'
 import type { HeadShape } from './folk-shapes'
 import { PixelMesh, shade } from './pixel-mesh'
+import { portraitMeshes } from './portrait-mesh-data'
+import { faceDecal, fittedSkull, portraitSkin } from './portrait-relief'
 
 const skulls = [
   [.38, .355, .33, .91, .90], [.373, .36, .35, .78, .86], [.32, .385, .32, .78, .96],
@@ -13,18 +15,12 @@ const skulls = [
 
 type Features = Appearance['features']
 
-function hairShape(head: HeadShape, style: number, covered: boolean) {
+function hairShape(head: HeadShape, style: number, covered: boolean, crown: number) {
   if (!style) return
   const { mesh, width: w, height: h, depth: d, hair } = head
-  mesh.box(0, h * .92, -.02, w * 1.018, .064, d * 1.035, hair)
-  mesh.box(0, h * .65, -d * .42, w * .94, h * .5, .112, shade(hair, .75))
-  const front = d * .49
-  if (style === 2) {
-    mesh.box(-w * .17, h * .86, front, w * .52, .068, .052, hair)
-    mesh.box(w * .30, h * .795, front, w * .21, .065, .049, shade(hair, .86))
-  } else {
-    mesh.box(0, h * .895, front, w * .86, style === 1 ? .032 : .055, .044, shade(hair, 1.15))
-  }
+  const scalp = style === 2 ? portraitMeshes.partedScalp : portraitMeshes.scalp
+  mesh.sculpt(scalp, [0, 0, -.003], [w * Math.max(1, crown), h, d * 1.105],
+    [shade(hair, .66), hair, shade(hair, 1.19), shade(hair, .82)])
   if (style === 3 && !covered) {
     for (let i = 0; i < 4; i++) mesh.box(.02, h + .036 + (i % 2) * .023, -.096 + i * .056, .071, .096, .058, shade(hair, .85 + i * .1))
   }
@@ -46,7 +42,8 @@ function facialHair(head: HeadShape, style: number, color: number) {
   const { mesh, width: w, height: h, depth: d } = head
   const z = d / 2 + .022
   if (style === 1) {
-    for (let i = 0; i < 9; i++) mesh.pixel((i % 5 - 2) * w * .125, h * (.28 - .069 * Math.floor(i / 5)), z, .021, .013, shade(color, 1.17))
+    for (let i = 0; i < 9; i++) faceDecal(head, (i % 5 - 2) * w * .125,
+      h * (.28 - .069 * Math.floor(i / 5)), .019, .010, shade(color, 1.17), .003)
   }
   if (style === 2 || style >= 4) {
     for (const side of [-1, 1]) mesh.box(side * w * .142, h * .286, z - .009, w * .27, .031, .033, color)
@@ -62,19 +59,21 @@ function facialHair(head: HeadShape, style: number, color: number) {
 }
 
 function face(head: HeadShape, f: Features) {
-  const { mesh, anatomy, width: w, height: h, depth: d, skin, paint } = head
-  const front = d / 2 + .001
+  const { mesh, anatomy, height: h, skin, paint } = head
   eyeExpression(head, f)
   const nose = [[.046, .035, .024], [.045, .061, .036], [.078, .038, .039], [.052, .034, .043], [.055, .071, .053]][f.nose]
   const bridge = faceProfile(f.presentation).bridge
   const noseHeight = anatomy === 'troll' || anatomy === 'ox' ? .472 : .418
-  mesh.box(0, h * noseHeight, front, nose[0] * bridge, nose[1], nose[2] * bridge, shade(skin, 1.19))
-  mesh.pixel(0, h * noseHeight - nose[1] * .39, front + nose[2] * bridge / 2 + .001, nose[0] * bridge * .61, .012, shade(skin, .65))
-  facePaint(mesh, f.markings, w, h, front + (anatomy === 'bone' ? .024 : .016), f.markings === 1 ? shade(skin, .53) : paint)
+  const y = h * noseHeight
+  mesh.sculpt(portraitMeshes.nose, [0, y, head.surface.frontAt(0, y) - .001],
+    [nose[0] * bridge, nose[1], nose[2] * bridge * 1.32], portraitSkin(skin))
+  facePaint(head, f.markings, f.markings === 1 ? shade(skin, .53) : paint)
 }
 
-function facePaint(mesh: PixelMesh, index: number, w: number, h: number, z: number, paint: number | ReturnType<typeof shade>) {
-  const mark = (x: number, y: number, width: number, height: number) => mesh.pixel(x * w, y * h, z, width * w, height * h, paint)
+function facePaint(head: HeadShape, index: number, paint: number | ReturnType<typeof shade>) {
+  const { width: w, height: h, anatomy } = head
+  const lift = anatomy === 'bone' ? .008 : .004
+  const mark = (x: number, y: number, width: number, height: number) => faceDecal(head, x * w, y * h, width * w, height * h, paint, lift)
   if (index === 2) {
     for (let i = 0; i < 4; i++) mark(-.31 + i * .029, .459 + i * .082, .041, .089)
   }
@@ -105,24 +104,20 @@ export function characterHead(appearance: Appearance) {
   const [w, h, d, jaw, crown] = skulls[f.head]
   const profile = faceProfile(f.presentation)
   const width = w * profile.width, height = h * profile.height, depth = d * profile.depth
-  const jawWidth = width * jaw * profile.jaw
+  const anatomy = folk[f.folk].anatomy
+  const jawRatio = jaw * profile.jaw * (anatomy === 'dwarf' ? 1.07 : 1)
+  const jawWidth = width * jawRatio
   const feminine = f.presentation === 1
   const mesh = new PixelMesh()
   const skin = skinColors[f.skin][1]
+  const crownRatio = crown * profile.crown
+  const { template, surface } = fittedSkull([width, height, depth],
+    { chin: profile.chin, jaw: jawRatio, cheek: profile.cheeks, crown: crownRatio })
   const head = { mesh, width, height, depth, jawWidth, feminine, skin, hair: hairColors[f.hairColor][1], paint: dyes[f.paint][1],
-    anatomy: folk[f.folk].anatomy, hairStyle: f.hair, traits: [.78, 1, 1.23][f.traits] } satisfies HeadShape
-  mesh.box(0, height * .067, -.003, jawWidth * profile.chin, height * .174, depth, shade(skin, .90))
-  mesh.box(0, height * .222, 0, jawWidth, height * .236, depth, shade(skin, .94))
-  mesh.box(0, height * .522, 0, width * profile.cheeks, height * .386, depth, skin)
-  mesh.box(0, height * .825, -.013, width * crown * profile.crown, height * .253, depth + .025, shade(skin, 1.04))
-  for (const side of [-1, 1]) {
-    mesh.box(side * width * .358, height * .422, depth * .474, width * .20, height * (feminine ? .131 : .102), .038,
-      shade(skin, feminine ? 1.12 : 1.04))
-    mesh.box(side * width * .27, height * .709, depth * .435, width * .375, height * .088 * profile.brow, depth * .16,
-      shade(skin, feminine ? .98 : .91))
-  }
+    anatomy, hairStyle: f.hair, traits: [.78, 1, 1.23][f.traits], surface } satisfies HeadShape
+  mesh.sculpt(template, [0, 0, 0], [1, 1, 1], portraitSkin(skin))
   face(head, f)
-  if (head.anatomy !== 'spore') hairShape(head, f.hair, Boolean(appearance.gear.head.piece))
+  if (anatomy !== 'spore') hairShape(head, f.hair, Boolean(appearance.gear.head.piece), crownRatio)
   facialHair(head, f.beard, hairColors[f.beardColor][1])
   folkDetails(head)
   mouthExpression(head, f)

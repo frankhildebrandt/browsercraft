@@ -5,7 +5,7 @@ import type { GearSlot } from '../../characters/wardrobe'
 import { characterBounds, characterModel, disposeCharacter } from './character-model'
 import { characterMotionClip } from './character-motion'
 import type { CharacterMotion } from './character-motion'
-import { chestPivotHeight } from './rig-dimensions'
+import { chestPivotHeight, lowerLegLength } from './rig-dimensions'
 
 const gearFocus = {
   head: ['Kopf', .20, .31],
@@ -19,8 +19,8 @@ const gearFocus = {
   waist: ['Koerper', .87, .36],
   leftLeg: ['Bein_right', -.17, .31],
   rightLeg: ['Bein_left', -.17, .31],
-  leftFoot: ['Stiefel_right', -.26, .31],
-  rightFoot: ['Stiefel_left', -.26, .31],
+  leftFoot: ['Fuss_right', lowerLegLength - .26, .31],
+  rightFoot: ['Fuss_left', lowerLegLength - .26, .31],
   back: ['Oberkoerper', 1.02 - chestPivotHeight, .45],
 } as const satisfies Record<GearSlot, readonly [joint: string, offset: number, zoom: number]>
 

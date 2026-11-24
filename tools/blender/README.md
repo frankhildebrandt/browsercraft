@@ -25,3 +25,7 @@ Mit `npm run blender -- tools/blender/tools.py` erzeugst du die sechs Werkzeugmo
 `npm run blender -- tools/blender/characters.py` erzeugt Runa, Taro und Mira mit Pixelmustern als Meshfarben, acht benannten GLB-Animationsclips und je einem 112 × 112 Pixel großen PNG-Porträt unter `public/characters/`. Die editierbaren Szenen liegen unter `.blender/characters/`.
 
 `npm run blender -- tools/blender/wardrobe.py` modelliert Tunika, Hose und Schuppensegel für die konfigurierbaren Figuren. Blender speichert Szene und Render unter `.blender/wardrobe/` und exportiert triangulierte Flächen nach [wardrobe-mesh-data.ts](../../src/render/characters/wardrobe-mesh-data.ts). Der Renderer passt diese Flächen an die Gelenke, Körpermaße und gewählten Farben an. Änderungen an den Formen erfolgen in [wardrobe_meshes.py](wardrobe_meshes.py).
+
+`npm run blender -- tools/blender/portrait.py --render` erzeugt die Gesichtskonturen sowie Haarkappe, Scheitel, Nase und Luchsohr unter [portrait-mesh-data.ts](../../src/render/characters/portrait-mesh-data.ts). Die Szene und der Render liegen unter `.blender/portrait/`. Die Formen stehen in [portrait_meshes.py](portrait_meshes.py).
+
+`npm run blender -- tools/blender/footwear.py` erzeugt den seitlich geschnürten Wanderstiefel. Die Vorlage in [footwear_meshes.py](footwear_meshes.py) definiert Schaft und Fußteil für getrennte Gelenke. Der Export schreibt [trail-boot-mesh-data.ts](../../src/render/characters/trail-boot-mesh-data.ts) und legt die Blender-Szene und das Vorschaubild unter `.blender/footwear/` ab.

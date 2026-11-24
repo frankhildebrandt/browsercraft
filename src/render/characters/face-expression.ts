@@ -2,6 +2,7 @@ import { eyeColors } from '../../characters/catalog'
 import type { Appearance } from '../../characters/appearance'
 import type { HeadShape } from './folk-shapes'
 import { shade } from './pixel-mesh'
+import { faceDecal } from './portrait-relief'
 
 type Features = Appearance['features']
 
@@ -20,11 +21,15 @@ function browColor(hair: number, skin: number) {
   return shade(skin, .38).lerp(shade(hair, .57), .45)
 }
 
-/** Stepped brow and eyelid pixels remain readable on the in-world face. */
-export function eyeExpression({ mesh, anatomy, width: w, height: h, depth: d, hair, skin, feminine }: HeadShape, f: Features) {
+const lids = [[-.5, 0], [-.29, -.47], [.25, -.44], [.5, .02], [.27, .48], [-.28, .5]] as const
+const irisShape = [[-.5, 0], [-.33, -.4], [0, -.5], [.33, -.4], [.5, 0], [.33, .4], [0, .5], [-.33, .4]] as const
+
+/** Follow the sculpted eye sockets and keep each expression readable in the world. */
+export function eyeExpression(head: HeadShape, f: Features) {
+  const { anatomy, width: w, height: h, hair, skin, feminine } = head
   const eye = eyeShapes[f.eyes]
   const bone = anatomy === 'bone'
-  const z = d / 2 + (bone ? .014 : .004)
+  const relief = bone ? .009 : .003
   const eyeW = w * eye.width * (feminine ? 1.07 : .98)
   const irises = eyeColors[f.iris][1]
   const brow = browColor(hair, skin)
@@ -34,37 +39,42 @@ export function eyeExpression({ mesh, anatomy, width: w, height: h, depth: d, ha
     const y = h * (.575 + (f.eyes === 6 ? side * .021 : 0))
     const eyeH = h * eye.height * (feminine ? 1.13 : .93) * (f.eyes === 6 && side === -1 ? .75 : 1)
     const browH = h * (eye.shadow >= 2 ? .064 : .049) * (feminine ? .72 : 1)
-    if (eye.shadow) mesh.pixel(x, y - h * .03, z, eyeW * 1.22, eyeH + .026, shade(skin, eye.shadow === 3 ? .53 : .63))
-    mesh.pixel(x, y, z + .001, eyeW, eyeH, bone ? shade(skin, .18) : eye.shadow >= 2 ? 0xcac3ad : 0xeee6d7)
-    mesh.pixel(x - side * eyeW * .052, y, z + .002, eyeW * .53, eyeH, irises)
-    mesh.pixel(x - side * eyeW * .055, y - .002, z + .003, eyeW * .244, eyeH * .71, bone ? shade(irises, 1.73) : 0x242233)
-    if (eye.shadow < 2) mesh.pixel(x - .006, y + eyeH * .20, z + .004, .008, .008, 0xfff9e3)
+    const lidShade = shade(skin, eye.shadow === 3 ? .53 : eye.shadow ? .63 : .43)
+    faceDecal(head, x, y - h * .008, eyeW * 1.14, eyeH * 1.24, lidShade, relief, lids)
+    faceDecal(head, x, y, eyeW, eyeH, bone ? shade(skin, .18) : eye.shadow >= 2 ? 0xcac3ad : 0xeee6d7, relief + .002, lids)
+    faceDecal(head, x - side * eyeW * .052, y, eyeW * .54, eyeH, irises, relief + .0035, irisShape)
+    faceDecal(head, x - side * eyeW * .055, y - .002, eyeW * .24, eyeH * .72,
+      bone ? shade(irises, 1.73) : 0x242233, relief + .0045, irisShape)
+    if (eye.shadow < 2) faceDecal(head, x - .006, y + eyeH * .2, .008, .008, 0xfff9e3, relief + .006, irisShape)
     for (const step of [-1, 0, 1]) {
       const bx = x + side * step * eyeW * .34
       const by = y + eyeH * .56 + h * (eye.lift + eye.brow * step)
-      mesh.pixel(bx, by, z + .006, eyeW * .35, browH, brow)
+      faceDecal(head, bx, by, eyeW * .37, browH * (step === 0 ? 1 : .77), brow, relief, lids)
       if (eye.shadow === 2 || eye.shadow === 3) {
         const crease = y + eyeH * (.44 + step * (eye.shadow === 2 ? .37 : -.23))
-        mesh.pixel(bx, crease, z + .005, eyeW * .35, h * .038, shadow)
+        faceDecal(head, bx, crease, eyeW * .35, h * .028, shadow, relief + .005, lids)
       }
     }
-    if (f.eyes === 5) mesh.pixel(side * w * .064, y + eyeH * .54, z + .005, w * .043, h * .074, shadow)
+    if (f.eyes === 5) faceDecal(head, side * w * .064, y + eyeH * .54, w * .043, h * .074, shadow, relief, lids)
   }
 }
 
 const mouthWidth = [.23, .25, .16, .34, .32, .39, .31, .22]
 
-export function mouthExpression({ mesh, anatomy, width: w, height: h, depth: d, skin, muzzle, feminine }: HeadShape, f: Features) {
+export function mouthExpression(head: HeadShape, f: Features) {
+  const { mesh, anatomy, width: w, height: h, skin, muzzle, feminine } = head
   const bone = anatomy === 'bone'
   const x = 0
   const y = muzzle ? muzzle.y : h * .218
-  const z = muzzle ? muzzle.front : d / 2 + (bone ? .013 : anatomy === 'dwarf' ? .010 : .008)
   const style = f.mouth
   const width = (muzzle ? muzzle.width * 1.38 : w) * mouthWidth[style] * (feminine ? .95 : 1.07)
   const mouth = shade(skin, bone ? .17 : .34)
   const lip = shade(skin, .55)
-  const mark = (px: number, py: number, pw: number, ph: number, color = mouth, dz = 0) =>
-    mesh.pixel(x + px * width, y + py * h, z + dz, pw * width, ph * h, color)
+  const mark = (px: number, py: number, pw: number, ph: number, color = mouth, dz = 0) => {
+    const mx = x + px * width, my = y + py * h
+    if (muzzle) mesh.pixel(mx, my, muzzle.front + dz, pw * width, ph * h, color)
+    else faceDecal(head, mx, my, pw * width, ph * h, color, (bone ? .007 : .004) + dz, lids)
+  }
   const corners = style === 1 ? .042 : style === 4 ? -.039 : style === 7 ? -.012 : 0
   const teeth = style === 5 || bone
   mark(0, 0, teeth ? .91 : .70, teeth ? .105 : .041)

@@ -103,6 +103,26 @@ test('all sixteen folk produce distinct model geometry with the same neutral out
   expect(meshes.size).toBe(16)
 })
 
+test('bald faces retain a shaped brow, jaw and rounded temple in both presentations', () => {
+  const appearance = defaultAppearance()
+  Object.assign(appearance.features, { hair: 0, beard: 0, markings: 0 })
+  for (const presentation of [0, 1]) {
+    appearance.features.presentation = presentation
+    const head = characterHead(appearance)
+    const { geometry } = head.mesh.mesh()
+    const surface = geometry.getAttribute('position')
+    const normals = geometry.getAttribute('normal')
+    const sideFacets = (from: number, to: number) => Array.from({ length: surface.count }, (_, i) => i).filter(i => {
+      const height = surface.getY(i) / head.height
+      const x = Math.abs(normals.getX(i)), z = normals.getZ(i)
+      return height > from && height < to && x > .24 && z > .24
+    })
+    expect(sideFacets(.04, .30).length).toBeGreaterThan(20)
+    expect(sideFacets(.48, .79).length).toBeGreaterThan(20)
+    geometry.dispose()
+  }
+})
+
 test('every equipment slot contributes all three dye channels to the assembled model', () => {
   const appearance = defaultAppearance()
   for (const slot of gearSlots) appearance.gear[slot] = { piece: 3, pattern: 2, primary: 30, secondary: 31, trim: 29 }

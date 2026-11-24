@@ -91,6 +91,49 @@ test('walking transfers weight onto the planted leg and rises out of double supp
   disposeCharacter(model)
 })
 
+test('the walking boot rolls from heel to toe while its sole stays on the ground', () => {
+  const avatar = defaultAppearance()
+  const model = characterModel(avatar)
+  const mixer = new AnimationMixer(model)
+  const walk = characterMotionClip(avatar, 'Walk')
+  mixer.clipAction(walk).play()
+  const boot = model.getObjectByName('Fuss_left')!
+  expect(boot).toBeDefined()
+  const sample = (phase: number) => {
+    mixer.setTime(walk.duration * phase)
+    const rise = boot.localToWorld(new Vector3(0, 0, .25)).y - boot.getWorldPosition(new Vector3()).y
+    const sole = new Box3().setFromObject(boot, true).min.y
+    expect(Math.abs(sole)).toBeLessThan(.023)
+    return rise
+  }
+
+  expect(sample(0)).toBeGreaterThan(.035)
+  expect(Math.abs(sample(.28))).toBeLessThan(.018)
+  expect(sample(.59)).toBeLessThan(-.060)
+  disposeCharacter(model)
+})
+
+test('the running shoe pushes off from the toe and clears the ground during recovery', () => {
+  const avatar = defaultAppearance()
+  const model = characterModel(avatar)
+  const mixer = new AnimationMixer(model)
+  const run = characterMotionClip(avatar, 'Run')
+  mixer.clipAction(run).play()
+  const foot = model.getObjectByName('Fuss_left')!
+  const sole = () => {
+    foot.updateWorldMatrix(true, false)
+    return new Box3().setFromObject(foot, true).min.y
+  }
+  const orientation = () => foot.localToWorld(new Vector3(0, 0, .25)).y - foot.getWorldPosition(new Vector3()).y
+
+  mixer.setTime(run.duration * .40)
+  expect(orientation()).toBeLessThan(-.095)
+  expect(Math.abs(sole())).toBeLessThan(.023)
+  mixer.setTime(run.duration * .65)
+  expect(sole()).toBeGreaterThan(.10)
+  disposeCharacter(model)
+})
+
 test('idle breathing moves the chest relative to the pelvis', () => {
   const avatar = defaultAppearance()
   const model = characterModel(avatar)

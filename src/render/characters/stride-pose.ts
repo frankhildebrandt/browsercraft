@@ -2,6 +2,8 @@ import type { LimbPose, MotionPose } from './motion-pose'
 import { smooth, TAU } from './motion-pose'
 import type { MotionProfile } from './motion-profiles'
 import { hipsHeight, kneeHeight, upperLegLength } from './rig-dimensions'
+import { solveStrideLeg, strideAnklePitch } from './stride-leg'
+import type { StrideFit } from './stride-leg'
 
 /** Fit two rigid links to a point on the sole in the torso's sagittal plane. */
 function plantLeg(limb: LimbPose, pose: MotionPose, rise: number, reach: number) {
@@ -31,7 +33,7 @@ export function idlePose(pose: MotionPose, profile: MotionProfile, phase: number
   }
 }
 
-export function stridePose(pose: MotionPose, profile: MotionProfile, phase: number, running: boolean) {
+export function stridePose(pose: MotionPose, profile: MotionProfile, phase: number, running: boolean, fit: StrideFit) {
   const wave = Math.sin(phase * TAU)
   const pulse = Math.sin(phase * TAU * 2)
   const stepLead = Math.cos(phase * TAU)
@@ -56,8 +58,7 @@ export function stridePose(pose: MotionPose, profile: MotionProfile, phase: numb
     const swing = Math.max(0, (step - support) / (1 - support))
     const travel = swing ? 2 * smooth(swing) - 1 : 1 - 2 * step / support
     const rise = Math.sin(Math.PI * swing) * profile.lift * (running ? 1.48 : 1)
-    plantLeg(limb, pose, rise, travel * reach * (1 - limb.side * profile.uneven * .27))
-    limb.thigh[2] = -pose.torso[2] * .37
+    solveStrideLeg(limb, pose, fit, rise, travel * reach * (1 - limb.side * profile.uneven * .27), strideAnklePitch(step, support, running))
     limb.arm[0] = travel * profile.swing * (running ? 1.34 : .85) + profile.lean * .30
     limb.arm[2] += limb.side * (.35 + Math.abs(travel)) * profile.roll * (running ? 1.2 : .44)
     limb.forearm[0] -= running ? .50 - travel * .19 : .04 + (1 - travel) * .08
