@@ -1,6 +1,6 @@
 import { blocks } from '../../blocks/catalog'
 import { UNKNOWN, type Vec3 } from '../../world/grid'
-import type { IslandPrefab } from '../../world/prefabs/island/island-prefab'
+import type { LandmarkView } from '../../world/prefabs/island/landmark-view'
 import { raycast } from '../../world/raycast'
 import type { World } from '../../world/world'
 
@@ -8,7 +8,7 @@ const REACH = 10
 const clamp = (value: number, low: number, high: number) => Math.max(low, Math.min(high, value))
 
 /** Check the built parts near the player so mountains and closed walls can hide a landmark. */
-export function canDiscover(world: World, eye: Vec3, site: IslandPrefab) {
+export function canDiscover(world: World, eye: Vec3, site: LandmarkView) {
   const nearest: Vec3 = [clamp(eye[0], site.minX, site.maxX + 1),
     clamp(eye[1], site.minY, site.topY + 1), clamp(eye[2], site.minZ, site.maxZ + 1)]
   if (Math.hypot(eye[0] - nearest[0], eye[1] - nearest[1], eye[2] - nearest[2]) > REACH) return false

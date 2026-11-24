@@ -12,6 +12,14 @@ export interface ColumnVoxels {
   oceanFloor?: Int16Array<ArrayBuffer>
 }
 
+/** Keep whole sections up to the highest occupied voxel so taller edits can remain sparse. */
+export function usedSurfaceVoxels(data: Uint16Array) {
+  let last = data.length - 1
+  while (last >= 0 && data[last] === Block.Air) last--
+  const section = AREA * SIZE
+  return Math.min(data.length, Math.ceil((last + 1) / section) * section)
+}
+
 export function implicitVoxel(y: number) {
   if (y <= MIN_Y) return Block.Base
   return y < 0 ? Block.Stone : Block.Air

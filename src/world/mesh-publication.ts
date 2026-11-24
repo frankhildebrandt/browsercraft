@@ -10,6 +10,8 @@ export class MeshPublication {
 
   constructor(private readonly publish: (x: number, z: number, sections: readonly SectionMesh[]) => void) {}
 
+  waiting(column: Column) { return this.batches.has(column) }
+
   join(columns: readonly Column[]) {
     const visible = columns.filter(column => column.meshed >= 0)
     if (visible.length < 2) return

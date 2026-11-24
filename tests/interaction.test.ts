@@ -4,7 +4,8 @@ import { InteractionSystem } from '../src/game/interaction'
 import { INVENTORY_SIZE, STACK_LIMIT } from '../src/game/inventory'
 import { Session } from '../src/game/session'
 import { Block, Item } from '../src/world/blocks'
-import { AREA, HEIGHT, chunkOf, columnIndex, localOf } from '../src/world/grid'
+import { writeColumnVoxel } from '../src/world/column-voxels'
+import { AREA, HEIGHT, chunkOf, localOf } from '../src/world/grid'
 import type { Vec3 } from '../src/world/grid'
 import { foodForBiome } from '../src/world/foods'
 
@@ -23,8 +24,8 @@ function setUp(mode: 'free' | 'collect') {
     session.world.acceptData(x, 0, column.revision, new Uint16Array(AREA * HEIGHT))
   }
   function set(x: number, y: number, z: number, id: number) {
-    const data = session.world.columns.get(`${chunkOf(x)},0`)!.data!
-    data[columnIndex(localOf(x), y, z)] = id
+    const column = session.world.columns.get(`${chunkOf(x)},0`)!
+    writeColumnVoxel({ ...column, data: column.data! }, localOf(x), y, z, id)
   }
   function action(kind: 'mine' | 'place', count = 1, force = false) {
     for (let tick = 0; tick < count; tick++) interaction.step({ mine: kind === 'mine', place: kind === 'place', force }, 1 / 60)

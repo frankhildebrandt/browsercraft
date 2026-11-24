@@ -14,7 +14,7 @@ import { localAchievements, saveLocalAchievements } from '../save/local-achievem
 import type { Connect, Peer, ServerMessage, Welcome } from '../multiplayer/protocol'
 import { readPreferences, writePreferences } from '../save/preferences'
 import type { Preferences } from '../save/preferences'
-import { SaveService } from '../save/save-service'
+import { BrowserSaves } from '../save/browser-saves'
 import { entryOf } from '../save/save-record'
 import type { SaveRecord, WorldEntry } from '../save/save-record'
 import { SessionSave } from '../save/session-save'
@@ -39,6 +39,7 @@ import { DAY_LENGTH } from '../world/night-sky'
 import { Sound } from './audio'
 import { InventoryCommands } from './inventory-commands'
 import { FrameStats } from './fps'
+import { GameDiagnostics } from './diagnostics'
 import { Fires } from './fire'
 import { InputManager } from './input'
 import { InteractionSystem } from './interaction'
@@ -53,6 +54,7 @@ import { Pointer } from './pointer'
 import { Session, startPose } from './session'
 import type { Mode } from './session'
 import { Voyage } from './voyage'
+import { VoyageChunks } from './voyage-chunks'
 import { AchievementTracker } from './achievements/tracker'
 import { readAchievements, type AchievementView, type Unlock } from './achievements/journal'
 
@@ -61,6 +63,10 @@ const LEGACY_INVENTORY = 'Dein früheres Inselinventar wartet hier. Mach Platz u
 const UPDATE_ATTEMPT = 'wuerfelwild.client-update-attempt'
 
 interface Draft { record: SaveRecord; expected: number }
+interface LocalVoyage {
+  warm?: VoyageChunks
+  result?: Promise<{ arrival: Session; local: LocalIslands; recovered: boolean } | { error: unknown } | undefined>
+}
 
 function id() {
   if (typeof crypto.randomUUID === 'function') return crypto.randomUUID()
@@ -79,8 +85,27 @@ export class App {
   private readonly pointer: Pointer
   private readonly playState: PlayState
   private readonly audio = new Sound()
-  private readonly service = new SaveService()
+  private readonly service = new BrowserSaves((operation, ms) => this.diagnostics.task(`Spielstand im Worker · ${operation}`, ms))
   private readonly fps = new FrameStats()
+  private readonly diagnostics = new GameDiagnostics(() => {
+    const { triangles, calls, geometries, textures, programs, shadows, reflection, overviewWork, renderTimes, startupStage, surveyMs } = this.renderer.stats
+    const chunks = this.active?.chunks
+    const pass = shadows ? ', Schattenkarte erneuert' : reflection ? ', Reflexion erneuert' : ''
+    const { lodQuality, distance } = this.prefs
+    const overview = overviewWork ? `, Fernansicht: ${overviewWork}` : ''
+    const stages = [
+      [`GPU vorbereiten (${startupStage ?? 'Start'})`, renderTimes.startup],
+      ['Fernansicht übernehmen', renderTimes.overview], ['Szene', renderTimes.scene], ['LOD-Sichtbarkeit', renderTimes.lod], ['LOD-Nähte', renderTimes.seams],
+      ['Licht', renderTimes.lights], ['Effekte', renderTimes.effects], ['Spiegelung', renderTimes.reflection], ['WebGL-Aufruf', renderTimes.draw],
+    ].flatMap(([name, ms]) => Number(ms) >= 1 ? [`${name} ${Math.round(Number(ms))} ms`] : [])
+    const terrain = chunks ? ` · Chunks ${chunks.loaded} geladen / ${chunks.pending} offen · Mesh-Transfer ${(chunks.meshInputBytes / 1048576).toFixed(1)} MiB gesamt` : ''
+    const survey = surveyMs >= 1 ? ` · Inselplan im Worker ${Math.round(surveyMs)} ms` : ''
+    const { context, cached, decoded, pending, voices } = this.audio.diagnostics
+    const sound = `Audio ${context} · ${cached} Dateien, ${decoded} Clips, ${pending} in der Dekodierwarteschlange, ${voices} Stimmen`
+    return `${triangles} Dreiecke, ${calls} Draw Calls, ${geometries} GPU-Geometrien, ${textures} Texturen, ${programs} Shaderprogramme${pass}${overview}${terrain}${survey} · LOD ${lodQuality}, Detail ${distance} | ${sound}${stages.length ? ` | ${stages.join(', ')}` : ''}`
+  })
+  private readonly chunkTiming = (ms: number) => this.diagnostics.task('Chunk-Antwort', ms)
+  private readonly markPreviewChunks = () => this.diagnostics.mark('Chunks')
   private readonly prefs = readPreferences()
   private avatar = readAvatar()
   private characterTarget?: CharacterTarget
@@ -95,6 +120,7 @@ export class App {
   private blockedUpdate?: string
   private islandList?: AbortController
   private voyage?: Voyage
+  private localVoyage?: LocalVoyage
   private lastStrike = 0
   private arrivalNotice?: { title: string; detail: string }
   private respawnCause?: Hazard
@@ -111,7 +137,7 @@ export class App {
   private recoveringPose = false
 
   constructor(canvas: HTMLCanvasElement, root: HTMLElement, private onFirstPaint?: () => void) {
-    this.renderer = new Renderer(canvas)
+    this.renderer = new Renderer(canvas, undefined, true)
     this.blockEffects = new BlockEffects(this.renderer, this.audio)
     this.renderer.setLodQuality(this.prefs.lodQuality)
     this.ui = new UI(root, this.renderer.icon, {
@@ -135,6 +161,7 @@ export class App {
       assign: (slot, id) => this.inventory?.assign(slot, id), move: (from, to) => this.inventory?.move(from, to),
       craft: (index, amount) => this.inventory?.craft(index, amount),
       chest: command => this.inventory?.chest(command),
+      diagnostics: () => this.diagnosticText(),
       setting: (key, value) => this.setting(key, value),
     }, this.avatar)
     this.view = new IslandView(this.renderer, this.ui.hud, this.audio, this.prefs, () => this.avatar)
@@ -207,11 +234,19 @@ export class App {
     window.visualViewport?.addEventListener('resize', this.resize)
     document.addEventListener('visibilitychange', () => {
       this.lastFrame = 0
+      this.fps.reset()
+      this.diagnostics.breakFrameSequence()
+      this.audio.preload()
       if (document.hidden) this.audio.weather()
     })
+    window.addEventListener('error', event => this.diagnostics.error('JavaScript', event.error ?? event.message))
+    window.addEventListener('unhandledrejection', event => this.diagnostics.error('Promise', event.reason))
+    this.observeBrowserTasks()
+    this.monitorMainThread()
     window.addEventListener('keydown', this.onMenuKey, true)
     canvas.addEventListener('webglcontextlost', event => {
       event.preventDefault()
+      this.diagnostics.breakFrameSequence()
       this.lastState = this.state
       this.contextLost = true
       this.fail('Der Grafikkontext wurde unterbrochen. Bei einer Wiederherstellung erscheint das Pausenmenü. Du kannst auch die Seite neu laden.')
@@ -235,6 +270,34 @@ export class App {
 
   private resize = () => {
     if (!this.contextLost) this.renderer.resize(this.prefs.quality, this.prefs.distance)
+  }
+
+  private observeBrowserTasks() {
+    if (typeof PerformanceObserver === 'undefined' || !PerformanceObserver.supportedEntryTypes?.includes('longtask')) return
+    try {
+      new PerformanceObserver(list => {
+        if (document.hidden) return
+        for (const entry of list.getEntries()) this.diagnostics.task('Browser-Long-Task', entry.duration)
+      }).observe({ type: 'longtask' })
+    } catch { /* Frame and chunk timing also work without browser task entries. */ }
+  }
+
+  /** Compare a low-rate timer with the frame clock, including on browsers without Long Tasks. */
+  private monitorMainThread() {
+    const interval = 125
+    let last = performance.now()
+    let visible = !document.hidden
+    document.addEventListener('visibilitychange', () => {
+      last = performance.now()
+      visible = !document.hidden
+    })
+    window.setInterval(() => {
+      const now = performance.now()
+      if (visible && !document.hidden && now - last >= interval + 100) {
+        this.diagnostics.task(`Hauptthread-Timer · ${this.state}`, now - last - interval, now)
+      }
+      last = now
+    }, interval)
   }
 
   private get state() { return this.playState.screen }
@@ -274,7 +337,7 @@ export class App {
         this.preview?.dispose()
         this.preview = undefined
         this.fail(error)
-      })
+      }, this.chunkTiming)
     }
     void this.refreshWorlds()
   }
@@ -649,18 +712,23 @@ export class App {
     this.updateHud()
   }
 
-  private begin(session: Session, loading: 'new' | 'load', source: IslandStart) {
+  private begin(session: Session, loading: 'new' | 'load', source: IslandStart, warm?: VoyageChunks) {
+    const started = performance.now()
     this.preview?.dispose()
     this.preview = undefined
+    const previewDisposed = performance.now()
+    this.diagnostics.task('Startvorschau abbauen', previewDisposed - started)
     this.renderer.setIsland(session.world)
     this.renderer.setMooring(session.world.dock.moored)
+    this.diagnostics.task('Insel-Renderer einrichten', performance.now() - previewDisposed)
     this.loading = loading
     this.view.beginIsland()
     this.audio.resetMovement()
     this.arrivalNotice = undefined
     this.recoveringPose = false
-    const chunks = new ChunkManager(session.world, this.renderer, error => this.fail(error),
-      () => Boolean(this.voyage) || this.renderer.islandPresented)
+    const fail = (error: string) => this.fail(error)
+    const chunks = warm?.attach(this.renderer, fail) ?? new ChunkManager(session.world, this.renderer, fail,
+      () => Boolean(this.voyage) || this.renderer.islandPresented, this.chunkTiming)
     const interaction = new InteractionSystem(session, {
       notice: message => this.ui.feedback(message),
       changed: (cell, face, id, placed) => {
@@ -692,6 +760,7 @@ export class App {
     if (source.kind === 'local') {
       const { local, revision } = source
       const save = new SessionSave(session, this.service, revision, notice => {
+        if (notice.failed) this.diagnostics.error('Speichern', notice.text)
         if (this.active?.session === session) this.ui.saving(notice.text, notice.failed)
       }, local.record)
       const inventory = new InventoryCommands(session, this.ui, this.audio, save)
@@ -708,6 +777,7 @@ export class App {
     }
     this.ui.room()
     this.ui.saving('')
+    this.diagnostics.task('Inselwechsel', performance.now() - started)
     if (this.voyage) return
     this.ui.loading('Landschaft entsteht', `${biomeName(session.world.terrain.biome)} · Seed ${session.seed}`)
     this.playState.moveTo('loading')
@@ -751,7 +821,8 @@ export class App {
     if (active?.kind === 'local' && active.save.notice.failed) this.ui.feedback('Der Fortschritt bleibt in dieser Sitzung verfügbar.')
   }
 
-  private fail(detail: string) {
+  private fail(detail: string, cause: unknown = detail) {
+    this.diagnostics.error('Spiel', cause)
     if (!this.contextLost) this.clearVoyage()
     this.playState.moveTo('error')
     this.ui.error(detail, !this.contextLost || Boolean(this.active))
@@ -1018,6 +1089,11 @@ export class App {
     this.ui.harbor.voyage(this.voyage.title, 'Ablegen', 0)
     this.playState.moveTo('sailing')
     this.audio.play('ui')
+    if (active.kind === 'local') {
+      const preparation: LocalVoyage = {}
+      this.localVoyage = preparation
+      preparation.result = this.prepareLocalVoyage(active, this.voyage, preparation).catch(error => ({ error }))
+    }
   }
 
   private skipVoyage() {
@@ -1027,26 +1103,39 @@ export class App {
     if (this.control === 'lock') this.pointer.request()
   }
 
+  private async prepareLocalVoyage({ local, session }: LocalIsland, voyage: Voyage, preparation: LocalVoyage) {
+    const { island, seed } = local.destination(voyage.destination, id)
+    // Leave the harbor click handler before initializing a new generator.
+    await new Promise<void>(resolve => setTimeout(resolve, 0))
+    if (this.localVoyage !== preparation) return
+    const saved = seed === undefined ? await this.service.loadIsland(session.id, island.code) : undefined
+    if (this.localVoyage !== preparation) return
+    const arrival = localArrival(session, island, saved, seed)
+    preparation.warm = new VoyageChunks(arrival.world, this.chunkTiming)
+    return { arrival, local: local.arrive(island, seed !== undefined), recovered: Boolean(saved?.recovered) }
+  }
+
   private async travelLocal(active: LocalIsland, voyage: Voyage) {
-    const { local, save, session } = active
+    const { save, session } = active
     const inTransit = () => this.voyage === voyage && this.active === active
+    const preparation = this.localVoyage
     try {
-      const { island, seed } = local.destination(voyage.destination, id)
-      const saved = seed === undefined ? await this.service.loadIsland(session.id, island.code) : undefined
-      if (!inTransit()) return
-      const arrival = localArrival(session, island, saved, seed)
-      const next = local.arrive(island, seed !== undefined)
-      const revision = await save.transfer(arrival, next.record)
+      const prepared = await preparation?.result
+      if (!inTransit() || !prepared) return
+      if ('error' in prepared) throw prepared.error
+      const { arrival, local, recovered } = prepared
+      const revision = await save.transfer(arrival, local.record)
       if (!inTransit()) return
       if (revision === undefined) throw new Error(save.notice.text || 'Die Inselreise konnte nicht gespeichert werden.')
       this.drafts.delete(session.id)
       this.switchIsland()
-      this.begin(arrival, 'load', { kind: 'local', revision, local: next })
+      this.begin(arrival, 'load', { kind: 'local', revision, local }, preparation?.warm)
       arrival.achievementTracker?.add('voyages')
       arrival.achievementTracker?.publish()
-      if (saved?.recovered) this.noticeIslandRecovery()
+      if (recovered) this.noticeIslandRecovery()
       this.ui.saving('Gespeichert')
     } catch (error) {
+      preparation?.warm?.cancel()
       if (inTransit()) voyage.failure = error instanceof Error ? error.message : 'Die Überfahrt war nicht möglich.'
     }
   }
@@ -1069,6 +1158,8 @@ export class App {
   }
 
   private clearVoyage() {
+    this.localVoyage?.warm?.cancel()
+    this.localVoyage = undefined
     this.voyage = undefined
     this.renderer.setVoyage()
   }
@@ -1134,7 +1225,7 @@ export class App {
     this.playState.moveTo('loading')
   }
 
-  private ready(active: ActiveIsland, position: Vec3) {
+  private ready(active: ActiveIsland, position: Vec3, detailedLanding = false) {
     const { world } = active.session
     const x = chunkOf(position[0])
     const z = chunkOf(position[2])
@@ -1142,7 +1233,7 @@ export class App {
       for (let dx = -1; dx <= 1; dx++) {
         if (!world.contains((x + dx) * SIZE, (z + dz) * SIZE)) continue
         const column = world.columns.get(columnKey(x + dx, z + dz))
-        if (!column?.data || (!dx && !dz && column.meshed !== column.revision)) return false
+        if (!column?.data || ((detailedLanding || !dx && !dz) && column.meshed !== column.revision)) return false
       }
     }
     return true
@@ -1228,14 +1319,23 @@ export class App {
     const elapsed = this.lastFrame ? (now - this.lastFrame) / 1000 : 0
     this.lastFrame = now
     if (document.hidden || this.contextLost) return
+    this.diagnostics.begin(this.state, elapsed * 1000, performance.now(), now)
     try {
       this.draw(now, Math.min(.1, elapsed), elapsed)
     } catch (error) {
       if (this.state !== 'error') {
         console.error(error)
-        this.fail('Das Spiel wurde durch einen unerwarteten Fehler unterbrochen.')
+        this.fail('Das Spiel wurde durch einen unerwarteten Fehler unterbrochen.', error)
       }
-    }
+    } finally { this.diagnostics.done() }
+  }
+
+  private diagnosticText() {
+    const { width, height } = this.renderer.stats
+    const { lodQuality, quality, distance, muted } = this.prefs
+    const world = this.active?.session.world
+    const island = world ? ` | ${this.active?.kind === 'online' ? 'Mehrspieler' : 'Einzelspieler'} · ${biomeName(world.terrain.biome)} · ${world.width} × ${world.depth}` : ''
+    return this.diagnostics.text(`Client ${CLIENT_VERSION || 'Entwicklung'} | ${width} × ${height} | Grafik ${quality} · LOD ${lodQuality} · Detail ${distance} · Ton ${muted ? 'stumm' : 'an'}${island}`)
   }
 
   private draw(now: number, elapsed: number, realElapsed: number) {
@@ -1243,10 +1343,11 @@ export class App {
     this.animation += elapsed
     const active = this.active
     if (!active) {
-      if (this.state === 'home' && this.preview?.draw(now, elapsed, this.animation, this.reducedMotion.matches)) {
+      if (this.state === 'home' && this.preview?.draw(now, elapsed, this.animation, this.reducedMotion.matches, this.markPreviewChunks)) {
         this.ui.homePreparing(false)
         if (this.revealStartup()) this.ui.state('home')
       }
+      this.diagnostics.mark('Renderer')
       return
     }
     if (this.state === 'sailing' && this.voyage) return this.drawVoyage(active, this.voyage, now, elapsed, realElapsed)
@@ -1257,13 +1358,17 @@ export class App {
       return
     }
     const { player } = session
-    if (this.state === 'loading' && !this.changingWorld && !this.applyingUpdate) this.completeLoad(active)
+    const loading = this.state === 'loading' && !this.changingWorld && !this.applyingUpdate
+    if (loading) this.completeLoad(active)
     const frameMode = this.playState.frameMode
+    if (!loading && (frameMode === 'play' || frameMode === 'menu')) chunks.update(player.pose.position, this.prefs.distance)
+    this.diagnostics.mark('Chunks')
     if (frameMode === 'play' || frameMode === 'menu') {
-      chunks.update(player.pose.position, this.prefs.distance)
       save?.tick(now)
+      this.diagnostics.mark('Speichern')
     }
     this.playState.advanceFrame(elapsed, dt => this.simulate(active, dt))
+    this.diagnostics.mark('Simulation')
     const scene = islandMoment(active, now)
     const weather = session.weather.sample(scene.weatherTime, scene.time)
     if (this.state === 'playing') {
@@ -1274,18 +1379,23 @@ export class App {
         this.updateHud(weather.label)
       }
     }
+    this.diagnostics.mark('Vorbereitung')
     this.view.draw(active, scene, weather, { now, elapsed, animation: this.animation, playing: this.state === 'playing',
       blend: this.playState.frameBlend, reducedMotion: this.reducedMotion.matches,
-      fps: freshStats && this.prefs.debug ? this.fps.fps : undefined })
+      frames: freshStats && this.prefs.debug ? this.fps : undefined })
+    this.diagnostics.mark('Renderer')
     if (this.state === 'loading' && !this.changingWorld && !this.applyingUpdate) this.ui.loadingLandscape(this.renderer.hasIslandBackdrop)
   }
 
   private drawVoyage(active: ActiveIsland, voyage: Voyage, now: number, elapsed: number, realElapsed: number) {
+    this.localVoyage?.warm?.update()
     const destinationReady = voyage.accepted || Boolean(voyage.failure)
     const { session } = active
     const { dock, terrain } = session.world
     if (voyage.phase !== 'sea' || destinationReady) active.chunks.update(dock.position, this.prefs.distance)
-    const ready = destinationReady && (voyage.skipping || this.renderer.islandPrepared) && this.ready(active, dock.position)
+    this.diagnostics.mark('Chunks')
+    const ready = destinationReady && (voyage.skipping || this.renderer.islandPrepared) &&
+      this.ready(active, dock.position, !voyage.skipping && !voyage.failure)
     const next = voyage.advance(realElapsed, ready, dock.moored, Math.max(terrain.width, terrain.depth), () => islandFocus(terrain, dock.moored))
     if (next === 'landed' && voyage.skipping) return this.finishVoyage(active, voyage)
     const shot = voyage.berthing
@@ -1293,7 +1403,6 @@ export class App {
       : voyage.islandFrame()
     const { eye, yaw, pitch, progress, arrivalProgress } = shot
     if (next === 'transfer') {
-      active.chunks.update(eye, this.prefs.distance)
       if (active.kind === 'local') void this.travelLocal(active, voyage)
       else if (!voyage.failure && !active.online.sail(voyage.destination)) voyage.failure = 'Die Verbindung zur Zielinsel ist nicht verfügbar.'
     }
@@ -1315,7 +1424,9 @@ export class App {
         mix(source.windTravel[1] + departureWeather.south * voyage.seconds, scene.windTravel[1], blend)] }
     this.view.lightSources(session, now)
     this.view.weatherSound(weather, session, eye, this.animation, !voyage.berthing)
+    this.diagnostics.mark('Vorbereitung')
     this.renderer.render(eye, yaw, pitch, time, this.animation, false, elapsed, weather, session.world, environment)
+    this.diagnostics.mark('Renderer')
     if (next === 'landed') this.finishVoyage(active, voyage)
   }
 

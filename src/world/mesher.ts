@@ -12,7 +12,7 @@ import { ATLAS_SIZE, ATLAS_TILES, TILE_GUTTER, TILE_RESOLUTION, TILE_STRIDE, fac
 import { woodVariantOf } from './wood-species'
 import { planterOffset } from './potted-plants'
 import { detailMesh } from './mesh/details'
-import { boundaryFaces, hidesFace, solidSectionFaces } from './mesh/occlusion'
+import { boundaryFaces, exposedSectionFaces, hidesFace, solidSectionFaces } from './mesh/occlusion'
 import { meshColumnAt, sample, surrounding, visibleSections } from './mesh/neighborhood'
 import { MeshSkylight } from './mesh/skylight'
 import { continuousSea } from './mesh/open-sea'
@@ -35,6 +35,8 @@ export function meshColumn(data: MeshColumn, neighbors: NeighborData, cx = 0, cz
   const waterVertices = new WaterVertices(read)
   const width = SIZE + 1
   const surface = data instanceof Uint16Array ? data : data.data
+  let oceanFloor = 0
+  if (!(data instanceof Uint16Array)) for (const y of data.oceanFloor ?? []) oceanFloor = Math.min(oceanFloor, y)
   const openSea = continuousSea(data)
   const weathering = new Float32Array(width ** 2)
   const swellCorners = new Uint8Array(width ** 2)
@@ -56,7 +58,10 @@ export function meshColumn(data: MeshColumn, neighbors: NeighborData, cx = 0, cz
     const base = cy * SIZE
     const offset = base * AREA
     const dense = offset >= 0 && offset + SIZE * AREA <= surface.length
-    const solid = dense ? solidSectionFaces(surface, offset, base, read) : undefined
+    const voxels = dense ? surface : data instanceof Uint16Array ? undefined : data.sections.get(cy)
+    const voxelOffset = dense ? offset : 0
+    const solid = voxels ? solidSectionFaces(voxels, voxelOffset, base, read, dense) :
+      base + SIZE <= oceanFloor ? exposedSectionFaces(base, read) : undefined
     if (solid === 0) continue
     const land = new SurfaceBuffer()
     const glass = new SurfaceBuffer()
@@ -76,7 +81,7 @@ export function meshColumn(data: MeshColumn, neighbors: NeighborData, cx = 0, cz
       let faces = solid === undefined ? ALL_FACES : solid & boundaryFaces(x, row, z)
       if (openSea && y >= 0 && y < WATERLINE) faces &= boundaryFaces(x, row, z) & 15
       if (!faces) continue
-      const id = dense ? surface[offset + index] : sample(data, x, y, z)
+      const id = voxels ? voxels[voxelOffset + index] : sample(data, x, y, z)
       if (id === Block.Air) continue
       const block = blocks[id]
       const kind = block?.render

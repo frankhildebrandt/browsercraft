@@ -318,12 +318,17 @@ export class Terrain {
 
   sampleSurface(x: number, z: number): [height: number, block: number] {
     this.prepareTrails()
-    const cut = this.trailPlan.caves?.surface(x, z)
+    return this.sampleSurveyedSurface(x, z, this.trailPlan.caves?.surface(x, z), this.trailPlan.surface(x, z))
+  }
+
+  surveyedPaths() { this.prepareTrails(); return this.trailPlan.surfacePaths() }
+  surveyedCuts() { this.prepareTrails(); return this.trailPlan.caves?.surfaceCuts() ?? [] }
+
+  sampleSurveyedSurface(x: number, z: number, cut?: number, trail?: [number, number]): [height: number, block: number] {
     if (cut !== undefined) return [cut, this.landscape?.mountainRock ?? Block.Stone]
     const river = this.riverAt(x, z)
     const height = this.surfaceFromBase(x, z, this.landscapeHeight(x, z), river)
     const level = this.waterline(x, z, river)
-    const trail = this.trailPlan.surface(x, z)
     if (trail && this.version >= BIOME_TRAILS_GENERATOR_VERSION && trail[0] > level) return trail
     if (level > WATERLINE && height < level) return [level, Block.Water]
     if (!inRiver(river, level) && this.landscape?.frozen(x, z, height)) return [WATERLINE, Block.Ice]

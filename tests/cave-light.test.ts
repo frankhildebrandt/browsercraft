@@ -51,3 +51,19 @@ test('outdoor illumination and haze fall to zero at 100 blocks in open water', (
     }
   }
 })
+
+test('the camera reuses a sky profile until the roof or water in the column changes', () => {
+  const world = new World('roof', 'temperate:Kiesel', [], undefined, false, undefined, 256)
+  const column = world.request(0, 0)
+  const data = new Uint16Array(AREA * SIZE)
+  data[columnIndex(2, 7, 2)] = Block.Stone
+  data[columnIndex(2, 3, 2)] = Block.Stone
+  world.acceptData(0, 0, column.revision, data, null, new Map())
+  const dark = world.skyColumn(2, 2)
+  expect(dark.roof).toBe(8)
+  expect(world.skyColumn(2, 2)).toBe(dark)
+  expect(world.set(2, 7, 2, Block.Air)).toBe(true)
+  expect(world.skyColumn(2, 2).roof).toBe(4)
+  expect(world.set(2, 5, 2, Block.Water)).toBe(true)
+  expect(world.skyColumn(2, 2).water).toBeGreaterThan(5)
+})

@@ -87,3 +87,23 @@ test('a transition strip fits the overview and only stitches published terrain',
   expect(edited.mask).toEqual(mesh.mask)
   expect(blend.build(new Uint8Array(16)).indices).toHaveLength(0)
 })
+
+test('coverage changes only invalidate transition patches in their own neighborhood', () => {
+  const width = 128, side = 17
+  const heights = new Int16Array(side ** 2).fill(47)
+  const edges = overviewEdges(new Int32Array(heights.length), heights, side, 8)
+  const appearance = terrainAppearance(side, 8, heights, () => {})
+  const palette = new Uint8Array(ATLAS_TILES ** 2 * 3).fill(100)
+  const covered = new Uint8Array(64)
+  covered[1 + 8] = covered[6 + 6 * 8] = 255
+  const transition = new TerrainTransition(width, { edges, appearance }, palette, () => [42, Block.Stone])
+  const distant = transition.patchAt(covered, 6, 5)
+  expect(distant?.indices.length).toBeGreaterThan(0)
+  expect(transition.patchAt(covered, 1, 0)?.indices.length).toBeGreaterThan(0)
+  covered[1] = 255
+  expect(transition.patchAt(covered, 1, 0)).toBeUndefined()
+  expect(transition.patchAt(covered, 6, 5)).toBe(distant)
+  covered[1] = covered[1 + 8] = 0
+  expect(transition.patchAt(covered, 2, 0)).toBeUndefined()
+  expect(transition.patchAt(covered, 6, 5)).toBe(distant)
+})

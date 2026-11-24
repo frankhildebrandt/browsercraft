@@ -3,6 +3,7 @@ import { Block } from '../../block-ids'
 import { hashAt, seedHash } from '../../noise'
 import type { VoxelBrush, VoxelPrefab } from '../voxel-brush'
 import type { PrefabDesign } from './prefab-design'
+import type { LandmarkData } from './landmark-view'
 import { PrefabBuilder, type PrefabAccess, type PrefabChest, type PrefabPalette, type TerrainHeight } from './prefab-builder'
 
 type Box = readonly [from: Vec3, to: Vec3, block: number]
@@ -61,6 +62,16 @@ export class IslandPrefab extends PrefabBuilder implements VoxelPrefab {
   describe(label: string, value: string | number) { this.settings.set(label, value) }
   get configuration(): ReadonlyMap<string, string | number> { return this.settings }
   get bearing() { return bearings[this.rotation] }
+
+  landmarkData(): LandmarkData {
+    const { design: { id, name, landmark }, palette: { stone }, x, y, z, minX, maxX, minY, topY, minZ, maxZ, bearing, configuration } = this
+    const volumes = new Int32Array(this.boxes.length * 7)
+    for (const [i, [a, b, block]] of this.boxes.entries()) {
+      volumes.set([Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.min(a[2], b[2]),
+        Math.max(a[0], b[0]), Math.max(a[1], b[1]), Math.max(a[2], b[2]), block], i * 7)
+    }
+    return { design: { id, name, landmark }, palette: { stone }, x, y, z, minX, maxX, minY, topY, minZ, maxZ, bearing, configuration, volumes }
+  }
 
   get chests(): readonly PrefabChest[] {
     return this.treasureChests.filter(({ at }) => this.writtenBlock(at) === Block.Chest)

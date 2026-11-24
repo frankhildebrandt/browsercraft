@@ -83,13 +83,13 @@ export class AchievementTracker {
       }
     }
     const eye: Vec3 = [x, y + EYE, z]
-    for (const site of this.world.terrain.nearbyPrefabs(x, z, 10)) {
+    for (const site of this.world.nearbyPrefabs(x, z, 10)) {
       const key = `site:${this.biome}:${site.design.id}`
       if (!canDiscover(this.world, eye, site)) continue
       this.global.discover(key, 'landmarks')
       this.island.discover(`${key}:${site.x},${site.y},${site.z}`, 'landmarks')
     }
-    for (const entrance of this.world.terrain.caveEntrances) {
+    for (const entrance of this.world.caveEntrances) {
       if (!canSeeCave(this.world, eye, entrance.opening)) continue
       this.global.discover(`cave:${this.world.seed}:${entrance.opening.join(',')}`, 'caves')
       this.island.discover(`cave:${entrance.opening.join(',')}`, 'caves')

@@ -6,6 +6,7 @@ import type { Terrain } from './terrain'
 import { treeTop } from './tree-crowns'
 import type { TreeAnchor, TreeKind } from './tree-crowns'
 import { LEGACY_ISLAND_WIDTH } from './grid'
+import { overviewRegionSize } from './overview-region'
 
 export interface ForestBatch {
   kind: TreeKind
@@ -51,9 +52,12 @@ export function forestOverview(terrain: Terrain, quality: LodQuality = 'standard
   }
 
   const groups = new Map<string, { tree: TreeAnchor; data: number[] }>()
+  const subdivisions = quality === 'low' || quality === 'standard' ? 1 : 8
+  const regionSize = overviewRegionSize(width, depth, subdivisions)
   for (const tree of trees) {
     if (!tree) continue
-    const key = `${tree.kind}/${tree.leaves}/${tree.log}/${tree.snow}`
+    const regionX = Math.floor((tree.x - minX) / regionSize), regionZ = Math.floor((tree.z - minZ) / regionSize)
+    const key = `${regionX},${regionZ}/${tree.kind}/${tree.leaves}/${tree.log}/${tree.snow}`
     let group = groups.get(key)
     if (!group) {
       group = { tree, data: [] }

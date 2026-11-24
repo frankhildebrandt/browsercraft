@@ -66,7 +66,7 @@ export class GameHud {
     const mode = session.temporaryCreative ? ' · Creative' : ''
     const { terrain } = world
     const place = outside ? 'Offenes Meer' : biomeName(terrain.biome)
-    const landmark = outside ? undefined : terrain.prefabAt(session.player.pose.position)
+    const landmark = outside ? undefined : world.prefabAt(session.player.pose.position)
     const landmarkName = landmark?.configuration.get('Gipfelname') ?? landmark?.configuration.get('Brückenname') ??
       (landmark?.design.landmark ? landmark.design.name : undefined)
     this.dom.text('hud-world', `${session.name} · ${place}${landmarkName ? ` · ${landmarkName}` : ''}${mode}${movement}`)
@@ -97,7 +97,7 @@ export class GameHud {
       let detail = ''
       const use = control === 'lock' ? 'Rechtsklick' : 'K'
       const burning = session.fire.has(hit.cell)
-      const directions = isTrailSign(hit.block) ? terrain.trailDirections(hit.cell) : undefined
+      const directions = isTrailSign(hit.block) ? world.trailDirections(hit.cell) : undefined
       if (directions) {
         const visible = directions.slice(0, 6).map(direction => trailHint(direction, session.player.pose.yaw))
         if (directions.length > visible.length) visible.push(`${directions.length - visible.length} weitere Ziele auf F6`)

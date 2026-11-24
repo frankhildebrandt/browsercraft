@@ -5,6 +5,7 @@ import { islandAdminLayout } from './island-admin'
 import { islandMapLayout } from './island-map-layout'
 import { lodProfiles } from '../world/lod-quality'
 import { achievementLayout } from './achievement-layout'
+import { diagnosticsPanel } from './diagnostics'
 
 export const controls = `
   <span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> Bewegen</span>
@@ -101,6 +102,7 @@ export const layout = `
         <label class="check"><input id="tutorial" type="checkbox"> Einführung anzeigen</label>
         <label class="check"><input id="debug" type="checkbox"> Leistungsdaten anzeigen</label>
       </div>
+      ${diagnosticsPanel}
       <details class="control-details"><summary>Steuerung</summary>
         <div class="quick-controls">${controls}</div>
         <p>Maus zum Umsehen · Links abbauen · Rechts bauen oder Werkbank benutzen · Strg + Rechts auf die Werkbank bauen · 1–8 oder Mausrad zum Auswählen.</p>
@@ -127,6 +129,7 @@ export const layout = `
   <section id="error" class="screen centered" aria-label="Fehler" hidden>
     <div class="panel error-panel"><h2 tabindex="-1" id="error-title">Würfelwild wurde unterbrochen</h2><p id="error-detail"></p>
       <div class="actions"><button type="button" data-home>Zur Weltübersicht</button><button type="button" id="reload">Seite neu laden</button><button type="button" data-apply-update hidden>Client-Update anwenden</button></div>
+      ${diagnosticsPanel}
     </div>
   </section>
   <section id="harbor" class="screen centered" aria-label="Weltkarte" hidden>

@@ -15,6 +15,7 @@ import type { IslandBiome } from '../world/biomes'
 import { validExpedition } from './expedition-record'
 import type { ExpeditionRecord } from './expedition-record'
 import { validSavedChests } from './saved-chests'
+import type { GeneratedChestChecks } from './saved-chests'
 
 const FORMAT_VERSION = 1
 export interface SaveRecord extends SessionData {
@@ -62,7 +63,7 @@ export function readSaveIdentity(value: unknown, id: string): SaveIdentity {
   return { record, id, name, seed, mode, generator, expedition }
 }
 
-export function parseRecord(value: unknown, id: string, allowObsolete = false): SaveRecord {
+export function parseRecord(value: unknown, id: string, allowObsolete = false, chestChecks?: GeneratedChestChecks): SaveRecord {
   const { record, generator, seed } = readSaveIdentity(value, id)
   if (!allowObsolete && !playableGenerator(generator)) {
     throw new Error('Diese Version des Spielstands, Generators oder Materialkatalogs wird nicht unterstützt.')
@@ -93,7 +94,7 @@ export function parseRecord(value: unknown, id: string, allowObsolete = false): 
       !Array.isArray(bar) || bar.length !== HOTBAR_SIZE || !bar.every(id => integer(id, 0, 0xffff) && isCreativeItem(id)) ||
       (!(record.deltas instanceof Uint32Array) && !(record.deltas instanceof Float64Array)) ||
       !record.deltas.every(delta => deltaFitsIsland(delta, width, depth)) ||
-      !validSavedChests(saved, { width, depth })) {
+      !validSavedChests(saved, { width, depth }, chestChecks)) {
     throw new Error('Dieser Spielstand ist beschädigt oder unvollständig.')
   }
   return saved

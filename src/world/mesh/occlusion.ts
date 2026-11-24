@@ -24,20 +24,25 @@ export function boundaryFaces(x: number, y: number, z: number) {
 }
 
 /** A solid section can only contribute geometry on its exposed outer sides. */
-export function solidSectionFaces(surface: Uint16Array, offset: number, base: number, read: BlockReader) {
+export function solidSectionFaces(surface: Uint16Array, offset: number, base: number, read: BlockReader, dense = true) {
   for (let index = offset; index < offset + SIZE * AREA; index++) {
     if (!OCCLUDES[surface[index]]) return undefined
   }
+  return exposedSectionFaces(base, read, dense ? surface : undefined)
+}
+
+/** Find the outer sides that may contribute faces, without visiting the solid interior. */
+export function exposedSectionFaces(base: number, read: BlockReader, surface?: Uint16Array) {
   let open = 0
   for (let direction = 0; direction < FACES.length; direction++) {
     const [dx, dy, dz] = FACES[direction].normal
     const edge = dx + dy + dz < 0 ? -1 : SIZE
     const vertical = base + edge
     const plane = vertical * AREA
-    const denseCap = dy && plane >= 0 && plane + AREA <= surface.length
+    const denseCap = dy && surface && plane >= 0 && plane + AREA <= surface.length
     face: for (let v = 0; v < SIZE; v++) {
       for (let u = 0; u < SIZE; u++) {
-        const adjacent = denseCap ? surface[plane + v * SIZE + u] :
+        const adjacent = denseCap ? surface![plane + v * SIZE + u] :
           read(dx ? edge : u, dy ? vertical : base + (dx ? u : v), dz ? edge : v)
         if (OCCLUDES[adjacent]) continue
         open |= 1 << direction

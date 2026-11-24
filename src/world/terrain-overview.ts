@@ -13,6 +13,18 @@ import type { TerrainAppearance } from './terrain-appearance'
 import { terrainNormals } from './terrain-normals'
 import { SUBMERGED_EDGE, overviewEdges } from './overview-edges'
 import type { OverviewEdges } from './overview-edges'
+import { overviewRegionSize } from './overview-region'
+
+export interface TerrainRegion {
+  start: number
+  end: number
+  minX: number
+  maxX: number
+  minY: number
+  maxY: number
+  minZ: number
+  maxZ: number
+}
 
 export interface TerrainOverview {
   positions: Float32Array<ArrayBuffer>
@@ -20,6 +32,7 @@ export interface TerrainOverview {
   snowRetention: Uint8Array<ArrayBuffer>
   colors: Uint8Array<ArrayBuffer>
   indices: Uint32Array<ArrayBuffer>
+  regions: TerrainRegion[]
   depth: Uint8Array<ArrayBuffer>
   side: number
   rows: number
@@ -125,35 +138,53 @@ export function terrainOverview(terrain: Terrain, palette: Uint8Array, quality: 
     indices[used++] = vertex(c)
   }
 
-  for (let z = 0; z < rowsOfTiles; z++) {
-    for (let x = 0; x < tiles; x++) {
-      const tile = z * tiles + x
-      if (!detail[tile]) continue
-      const a = cornerIndex(x, z), c = a + 2 * side
-      const middle = a + side + 1
-      const fine = detail[tile] === 2
-      const left = fine || (x > 0 && detail[tile - 1] === 2)
-      const bottom = fine || (z + 1 < rowsOfTiles && detail[tile + tiles] === 2)
-      const right = fine || (x + 1 < tiles && detail[tile + 1] === 2)
-      const top = fine || (z > 0 && detail[tile - tiles] === 2)
-      if (left || bottom || right || top) {
-        const edge = [a]
-        if (left) edge.push(a + side)
-        edge.push(c)
-        if (bottom) edge.push(c + 1)
-        edge.push(c + 2)
-        if (right) edge.push(a + side + 2)
-        edge.push(a + 2)
-        if (top) edge.push(a + 1)
-        for (let i = 0; i < edge.length; i++) triangle(middle, edge[i], edge[(i + 1) % edge.length])
-      } else if (Math.abs(heights[a] + heights[c + 2] - heights[middle] * 2) <
-                 Math.abs(heights[a + 2] + heights[c] - heights[middle] * 2)) {
-        triangle(a, c, c + 2)
-        triangle(a, c + 2, a + 2)
-      } else {
-        triangle(a, c, a + 2)
-        triangle(a + 2, c, c + 2)
+  const drawTile = (x: number, z: number) => {
+    const tile = z * tiles + x
+    if (!detail[tile]) return
+    const a = cornerIndex(x, z), c = a + 2 * side
+    const middle = a + side + 1
+    const fine = detail[tile] === 2
+    const left = fine || (x > 0 && detail[tile - 1] === 2)
+    const bottom = fine || (z + 1 < rowsOfTiles && detail[tile + tiles] === 2)
+    const right = fine || (x + 1 < tiles && detail[tile + 1] === 2)
+    const top = fine || (z > 0 && detail[tile - tiles] === 2)
+    if (left || bottom || right || top) {
+      const edge = [a]
+      if (left) edge.push(a + side)
+      edge.push(c)
+      if (bottom) edge.push(c + 1)
+      edge.push(c + 2)
+      if (right) edge.push(a + side + 2)
+      edge.push(a + 2)
+      if (top) edge.push(a + 1)
+      for (let i = 0; i < edge.length; i++) triangle(middle, edge[i], edge[(i + 1) % edge.length])
+    } else if (Math.abs(heights[a] + heights[c + 2] - heights[middle] * 2) <
+               Math.abs(heights[a + 2] + heights[c] - heights[middle] * 2)) {
+      triangle(a, c, c + 2)
+      triangle(a, c + 2, a + 2)
+    } else {
+      triangle(a, c, a + 2)
+      triangle(a + 2, c, c + 2)
+    }
+  }
+
+  const regions: TerrainRegion[] = []
+  const subdivisions = quality === 'low' || quality === 'standard' ? 1 : 12
+  const span = Math.max(1, Math.floor(overviewRegionSize(terrain.width, terrain.depth, subdivisions) / (step * 2)))
+  for (let top = 0; top < rowsOfTiles; top += span) {
+    for (let left = 0; left < tiles; left += span) {
+      const bottom = Math.min(top + span, rowsOfTiles), right = Math.min(left + span, tiles)
+      const start = used
+      for (let z = top; z < bottom; z++) for (let x = left; x < right; x++) drawTile(x, z)
+      if (start === used) continue
+      let minY = Infinity, maxY = -Infinity
+      for (let i = start; i < used; i++) {
+        const y = positions[indices[i] * 3 + 1]
+        minY = Math.min(minY, y)
+        maxY = Math.max(maxY, y)
       }
+      regions.push({ start, end: used, minX: terrain.minX + left * step * 2, maxX: terrain.minX + right * step * 2,
+        minY, maxY, minZ: terrain.minZ + top * step * 2, maxZ: terrain.minZ + bottom * step * 2 })
     }
   }
   const points = positions.slice(0, vertices * 3)
@@ -164,5 +195,5 @@ export function terrainOverview(terrain: Terrain, palette: Uint8Array, quality: 
     else for (let channel = 0; channel < 3; channel++) albedo[offset + channel] = colors[index * 3 + channel]
   }, rows)
   return { positions: points, normals: terrainNormals(points, triangles), snowRetention: snowRetention.slice(0, vertices), colors: colors.slice(0, vertices * 3),
-    indices: triangles, depth, side, rows, appearance, edges: overviewEdges(usedVertices, heights, side, step, rows) }
+    indices: triangles, regions, depth, side, rows, appearance, edges: overviewEdges(usedVertices, heights, side, step, rows) }
 }

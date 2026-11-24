@@ -1,5 +1,5 @@
 import {
-  Frustum, Matrix4, PerspectiveCamera, Plane, Vector3, WebGLRenderTarget,
+  Frustum, Matrix4, PerspectiveCamera, Plane, Quaternion, Vector3, WebGLRenderTarget,
 } from 'three'
 import type { Mesh, Object3D, Scene, WebGLRenderer } from 'three'
 import { OCEAN_SURFACE } from '../world/ocean'
@@ -7,6 +7,9 @@ import { OCEAN_SURFACE } from '../world/ocean'
 export const WATER_LAYER = 1
 export const OVERLAY_LAYER = 2
 export const WATER_PLANE = OCEAN_SURFACE
+const MOVING_INTERVAL = 1 / 20
+const STILL_INTERVAL = 1 / 8
+const MAX_WAIT = 1 / 4
 
 const BIAS = new Matrix4().set(
   .5, 0, 0, .5,
@@ -20,10 +23,13 @@ export class WaterReflection {
   private readonly view = new Matrix4()
   private readonly frustum = new Frustum()
   private readonly direction = new Vector3()
+  private readonly lastEye = new Vector3()
+  private readonly lastLook = new Quaternion()
   private readonly clip = [new Plane(new Vector3(0, 1, 0), -WATER_PLANE + .01)]
   private readonly water = new Set<Mesh>()
   private target?: WebGLRenderTarget
   private updated = -Infinity
+  private lastRenderCost = 0
   readonly matrix = new Matrix4()
 
   add(mesh: Mesh) { this.water.add(mesh) }
@@ -34,6 +40,7 @@ export class WaterReflection {
     if (!enabled) {
       this.target?.dispose()
       this.target = undefined
+      this.lastRenderCost = 0
       return
     }
     const scale = Math.min(.5, 768 / width, 432 / height)
@@ -45,14 +52,20 @@ export class WaterReflection {
     this.invalidate()
   }
 
-  /** Render one clipped mirror view for all visible water chunks, up to 30 times per second. */
-  capture(renderer: WebGLRenderer, scene: Scene, camera: PerspectiveCamera, sky: Object3D, now: number) {
+  /** Share a mirror view across water and reuse it on frames that update shadows. */
+  capture(renderer: WebGLRenderer, scene: Scene, camera: PerspectiveCamera, sky: Object3D, now: number, canRefresh: boolean) {
     const target = this.target
     if (!target || !this.water.size || camera.position.y <= WATER_PLANE + .02) return null
     this.view.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)
     this.frustum.setFromProjectionMatrix(this.view)
     if (!this.hasVisibleWater()) return null
-    if (now - this.updated < 1 / 30) return target.texture
+    const moved = this.lastEye.distanceToSquared(camera.position) > .15 ** 2 ||
+      Math.abs(this.lastLook.dot(camera.quaternion)) < .99999
+    const age = now - this.updated
+    const interval = Math.max(moved ? MOVING_INTERVAL : STILL_INTERVAL, Math.min(MAX_WAIT, this.lastRenderCost * .007))
+    if ((!canRefresh && age < MAX_WAIT) || age < interval) {
+      return { texture: target.texture, refreshed: false }
+    }
 
     const mirror = this.camera
     mirror.position.copy(camera.position)
@@ -73,14 +86,18 @@ export class WaterReflection {
       sky.position.copy(mirror.position)
       renderer.clippingPlanes = this.clip
       renderer.setRenderTarget(target)
+      const start = performance.now()
       renderer.render(scene, mirror)
+      this.lastRenderCost = performance.now() - start
       this.updated = now
+      this.lastEye.copy(camera.position)
+      this.lastLook.copy(camera.quaternion)
     } finally {
       renderer.setRenderTarget(previousTarget)
       renderer.clippingPlanes = previousClipping
       sky.position.copy(camera.position)
     }
-    return target.texture
+    return { texture: target.texture, refreshed: true }
   }
 
   private hasVisibleWater() {

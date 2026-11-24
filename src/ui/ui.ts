@@ -23,6 +23,7 @@ import type { IslandAdminCommand } from '../world/island-admin'
 import { IslandAdminView } from './island-admin'
 import { IslandMap } from './island-map'
 import { AchievementBook } from './achievement-view'
+import { connectDiagnostics } from './diagnostics'
 
 export type State = 'home' | 'loading' | 'playing' | 'inventory' | 'pause' | 'admin' | 'error' | 'harbor' | 'island-map' | 'sailing' | 'character-editor' | 'achievements'
 
@@ -59,6 +60,7 @@ interface Actions {
   move(from: number, to: number): void
   craft(recipe: number, amount: number): void
   chest(command: ChestCommand): void
+  diagnostics(): string
 }
 
 const views = ['home', 'loading', 'inventory', 'pause', 'admin', 'error', 'harbor', 'island-map', 'sailing', 'character-editor', 'achievements', 'hud'] as const
@@ -78,6 +80,7 @@ export class UI {
 
   constructor(private readonly root: HTMLElement, icon: (id: number) => string, private readonly actions: Actions, avatar: Avatar) {
     root.innerHTML = layout
+    connectDiagnostics(root, actions.diagnostics)
     this.hud = new GameHud(this.dom, icon)
     this.lobby = new OnlineLobby(actions.connect, avatar)
     this.character = new CharacterEditor(actions.characterClose, actions.characterApply)

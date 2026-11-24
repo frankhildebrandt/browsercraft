@@ -35,7 +35,7 @@ export function visibleSections(column: MeshColumn, neighbors: NeighborData) {
   const indices = new Set<number>()
   for (let cy = 0; cy * SIZE * AREA <= last; cy++) indices.add(cy)
   if (column instanceof Uint16Array) return indices
-  if (surface.subarray(0, AREA).some(id => !blocks[id]?.occludes)) indices.add(-1)
+  if (surface.length < AREA || surface.subarray(0, AREA).some(id => !blocks[id]?.occludes)) indices.add(-1)
   for (const cy of column.sections.keys()) {
     indices.add(cy)
     if (cy < 0) {

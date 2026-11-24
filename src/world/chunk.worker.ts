@@ -1,29 +1,41 @@
-import type { Job, Reply } from './jobs'
+import type { ChunkRequest, ChunkReply, Reply, TerrainJob } from './jobs'
+import { homePreview } from '../game/home-preview'
 import { meshColumn } from './mesher'
 import { meshLayers } from './mesh/priority'
 import { Terrain } from './terrain'
 import { columnBuffers } from './column-voxels'
+import { MeshSnapshotReceiver } from './mesh-snapshots'
 
 const scope = self as DedicatedWorkerGlobalScope
 let terrain: Terrain
 let seed: string | undefined
+const meshSnapshots = new MeshSnapshotReceiver()
 
-scope.onmessage = ({ data: job }: MessageEvent<Job>) => {
+function terrainFor(job: TerrainJob) {
+  if (seed !== job.seed || terrain.version !== job.generator || terrain.width !== job.width || terrain.depth !== (job.islandDepth ?? job.width) ||
+    terrain.shape !== job.shape || terrain.biome !== job.biome) {
+    seed = job.seed
+    terrain = new Terrain(seed, job.generator, job.width, job.shape, job.biome, job.islandDepth)
+  }
+  return terrain
+}
+
+scope.onmessage = ({ data: job }: MessageEvent<ChunkRequest>) => {
+  if (job.kind === 'preview') {
+    scope.postMessage({ kind: 'preview', world: job.world, view: homePreview(terrainFor(job), job.seed) } satisfies ChunkReply)
+    return
+  }
   const key = { world: job.world, x: job.x, z: job.z, revision: job.revision }
   if (job.kind === 'generate') {
-    if (seed !== job.seed || terrain.version !== job.generator || terrain.width !== job.width || terrain.depth !== (job.islandDepth ?? job.width) ||
-      terrain.shape !== job.shape || terrain.biome !== job.biome) {
-      seed = job.seed
-      terrain = new Terrain(seed, job.generator, job.width, job.shape, job.biome, job.islandDepth)
-    }
-    const { data, oceanFloor, sections } = terrain.generateColumn(job.x, job.z)
+    const { data, oceanFloor, sections } = terrainFor(job).generateColumn(job.x, job.z)
     const reply: Reply = { ...key, kind: job.kind, data, oceanFloor, sections }
     scope.postMessage(reply, columnBuffers({ data, oceanFloor: oceanFloor ?? undefined, sections }))
     return
   }
-  const initial = job.pass?.kind === 'surface' ? meshLayers(job.data, job.neighbors, job.pass.eyeY) : undefined
+  const [data, ...neighbors] = meshSnapshots.resolve(job)
+  const initial = job.pass?.kind === 'surface' ? meshLayers(data!, neighbors, job.pass.eyeY) : undefined
   const layers = job.pass?.kind === 'depth' ? job.pass.layers : initial?.surface
-  const sections = meshColumn(job.data, job.neighbors, job.x, job.z, job.width, layers, job.islandDepth)
+  const sections = meshColumn(data!, neighbors, job.x, job.z, job.width, layers, job.islandDepth)
   const transfer: ArrayBuffer[] = []
   for (const section of sections) {
     for (const mesh of [section.land, section.glass, section.water]) {

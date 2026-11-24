@@ -14,14 +14,16 @@ import { cooledLava, isLava } from './lava-level'
 import { CARDINALS, MESH_NEIGHBORS, RIVER_WATER, WATER_STRENGTH, flowingWater, isFlow, isWater, mobileWaterStrength, waterStrength } from './water-level'
 import { waterSurfaceAt } from './water-surface'
 import { ColumnSkylight, oceanSkylight, unloadedSkylight } from './skylight'
+import type { SkyColumn } from './skylight'
 import { CAVE_LIGHT_REACH } from './cave-daylight'
 import { deltaArray, packBlockDelta, packFlowDelta, unpackDelta } from './voxel-delta'
 import type { VoxelDeltas } from './voxel-delta'
-import { columnVoxel, writeColumnVoxel } from './column-voxels'
+import { columnVoxel, usedSurfaceVoxels, writeColumnVoxel } from './column-voxels'
 import type { ColumnVoxels } from './column-voxels'
 import { ChestStorage } from '../game/chest-storage'
 import type { ChestRecord } from '../game/chest-storage'
 import { initialPrefabChests } from '../game/prefab-chests'
+import { generatedConstructions, IslandSurvey, type IslandSurveyData } from './island-survey'
 import { doorId, doorStates } from './construction'
 import type { IslandWidth } from './island-size'
 import type { IslandOutline } from './island-outlines'
@@ -39,6 +41,7 @@ import type { FireSource } from '../game/fire'
 
 export { validPackedDelta } from './voxel-delta'
 const emitsLight = (id: number) => Boolean(blocks[id]?.light)
+const noConstructions: ReadonlyMap<number, number> = new Map()
 const revealRiver = (block: number, original: number | undefined) =>
   original === RIVER_WATER && (block === Block.Air || block === Block.Water) ? RIVER_WATER : block
 
@@ -65,6 +68,7 @@ export interface Column extends Omit<ColumnVoxels, 'data'> {
 }
 
 interface Delta { id: number; original?: number }
+interface SkyProfiles { revision: number; light: ColumnSkylight; cells: Map<number, SkyColumn> }
 interface BlockConsequences {
   chestMove?: { from: Vec3; to: Vec3 }
   water?: readonly { cell: Vec3; level: number }[]
@@ -82,11 +86,14 @@ export class World {
   private changes = new Map<string, Map<number, Delta>>()
   private readonly placedLights = new Map<number, number>()
   private prefabBlocks?: Map<number, number>
+  private survey?: IslandSurvey
+  private surveyPending = false
   private prefabLights?: Map<number, number>
   private lightChanges = 0
   private liquids = new Map<string, Map<number, number>>()
   private revision = 0
   private readonly weatherSurface = new PrecipitationSurface()
+  private readonly skyProfiles = new WeakMap<Column, SkyProfiles>()
   private readonly leafSeed: number
 
   constructor(readonly id: string, readonly seed: string, deltas: Iterable<number> = [], generator?: number,
@@ -97,11 +104,13 @@ export class World {
     this.leafSeed = seedHash(seed + ':tree-seeds')
     this.dock = this.terrain.dock
     this.readSnapshot(deltas)
-    this.chests = new ChestStorage(cell => this.baseAt(...cell), chests, authoritative ? () =>
-      initialPrefabChests(this.terrain, cell => {
+    this.chests = new ChestStorage(cell => this.baseAt(...cell), chests, authoritative ? () => {
+      const present = (cell: Vec3) => {
         const block = this.knownBlockAt(...cell)
         return block === UNKNOWN || isChest(block)
-      }) : undefined)
+      }
+      return this.survey ? this.survey.chests.filter(([index]) => present(cellCoordinates(index))) : initialPrefabChests(this.terrain, present)
+    } : undefined)
   }
 
   get width() { return this.terrain.width }
@@ -175,18 +184,43 @@ export class World {
 
   generatedConstructionAt(index: number) { return this.generatedPrefabBlocks().get(index) }
 
+  get needsSurvey() { return !this.survey }
+  expectSurvey() { this.surveyPending = this.needsSurvey }
+  cancelSurvey() { this.surveyPending = false }
+
+  installSurvey(data: IslandSurveyData) {
+    this.survey = new IslandSurvey(data)
+    this.cancelSurvey()
+    this.prefabBlocks = this.prefabLights = undefined
+    this.lightChanges++
+  }
+
+  get prefabCount() { return this.survey?.landmarks.length ?? (this.surveyPending ? 0 : this.terrain.prefabs.length) }
+  get caveEntrances() { return this.survey?.entrances ?? (this.surveyPending ? [] : this.terrain.caveEntrances) }
+
+  prefabAt(position: Vec3) {
+    if (this.survey) return this.survey.prefabAt(position)
+    if (!this.surveyPending) return this.terrain.prefabAt(position)
+  }
+
+  nearbyPrefabs(x: number, z: number, reach: number) {
+    return this.survey?.nearbyPrefabs(x, z, reach) ?? (this.surveyPending ? [] : this.terrain.nearbyPrefabs(x, z, reach))
+  }
+
+  trailDirections(at: Vec3) {
+    if (this.survey) return this.survey.signs.get(cellIndex(...at))
+    if (!this.surveyPending) return this.terrain.trailDirections(at)
+  }
+
+  overviewSurface(x: number, z: number) {
+    if (this.survey) return this.survey.surface(this.terrain, x, z)
+    return this.surveyPending ? this.terrain.sampleSurveyedSurface(x, z) : this.terrain.sampleSurface(x, z)
+  }
+
   private generatedPrefabBlocks() {
-    if (this.prefabBlocks) return this.prefabBlocks
-    this.terrain.prepareTrails()
-    const result = new Map<number, number>()
-    for (const feature of this.terrain.prefabs) {
-      for (const [cell, block] of feature.overview()) result.set(cellIndex(...cell), block)
-    }
-    for (const [cell, block] of this.terrain.trailLanternBlocks()) result.set(cellIndex(...cell), block)
-    for (const [cell, block] of this.terrain.trailRailBlocks()) result.set(cellIndex(...cell), block)
-    for (const [cell, block] of this.terrain.trailSignBlocks()) result.set(cellIndex(...cell), block)
-    for (const [cell, block] of this.terrain.trailWorkBlocks()) result.set(cellIndex(...cell), block)
-    return this.prefabBlocks = result
+    if (this.survey) return this.survey.constructions
+    if (this.surveyPending) return noConstructions
+    return this.prefabBlocks ??= generatedConstructions(this.terrain)
   }
 
   onBlockDelta?: (index?: number, block?: number) => void
@@ -245,7 +279,18 @@ export class World {
     if (!this.contains(x, z)) return oceanSkylight
     const column = this.columns.get(columnKey(chunkOf(x), chunkOf(z)))
     if (!column?.data) return unloadedSkylight
-    return new ColumnSkylight({ ...column, data: column.data }, column.flow).at(localOf(x), localOf(z))
+    let profile = this.skyProfiles.get(column)
+    if (!profile || profile.revision !== column.revision) {
+      profile = { revision: column.revision, light: new ColumnSkylight({ ...column, data: column.data }, column.flow), cells: new Map() }
+      this.skyProfiles.set(column, profile)
+    }
+    const lx = localOf(x), lz = localOf(z)
+    const index = columnIndex(lx, 0, lz)
+    const cached = profile.cells.get(index)
+    if (cached) return cached
+    const light = profile.light.at(lx, lz)
+    profile.cells.set(index, light)
+    return light
   }
 
   /** Height at which outdoor precipitation meets the first roof, terrain or water surface. */
@@ -278,13 +323,13 @@ export class World {
     for (const [index, id] of this.placedLights) {
       yield blockLight(cellCoordinates(index), id, blocks[id].rootsOnPlanter ? this.knownConstructionAt : undefined)
     }
-    if (!this.prefabLights) {
+    if (!this.prefabLights && !this.surveyPending) {
       this.prefabLights = new Map()
       for (const [index, id] of this.generatedPrefabBlocks()) {
         if (emitsLight(id)) this.prefabLights.set(index, id)
       }
     }
-    for (const [index, id] of this.prefabLights) {
+    for (const [index, id] of this.prefabLights ?? []) {
       const [x, y, z] = cellCoordinates(index)
       if (!this.changes.get(columnKey(chunkOf(x), chunkOf(z)))?.has(index)) {
         yield blockLight([x, y, z], id, blocks[id].rootsOnPlanter ? this.knownConstructionAt : undefined)
@@ -580,8 +625,9 @@ export class World {
     column.oceanFloor = oceanFloor === undefined ? this.terrain.underwaterFloors(cx, cz, data) : oceanFloor ?? undefined
     column.sections = sections ?? this.terrain.generateSubsurface(cx, cz, data, column.oceanFloor)
     new PrefabColumn(data, cx, cz).place(this.dock)
-    column.data = data
-    this.applyColumnDeltas(key, column, data)
+    const used = usedSurfaceVoxels(data)
+    const surface = column.data = used === data.length ? data : data.slice(0, used)
+    this.applyColumnDeltas(key, column, surface)
     if (this.authoritative) {
       for (const [index, delta] of this.changes.get(key) ?? []) {
         const [x, y, z] = cellCoordinates(index)
@@ -592,9 +638,9 @@ export class World {
         this.growth.track(index, delta.id)
       }
       this.wakeSeams(cx, cz)
-      this.lava.columnLoaded(cx, cz, data)
+      this.lava.columnLoaded(cx, cz, surface)
       for (const [cy, cells] of column.sections) this.lava.columnLoaded(cx, cz, cells, cy * SIZE)
-      this.gravity.columnLoaded(cx, cz, data)
+      this.gravity.columnLoaded(cx, cz, surface)
     }
     this.invalidateNeighbors(cx, cz)
     return true

@@ -1,45 +1,51 @@
 import { chunkOf, columnKey } from './grid'
 import type { Vec3 } from './grid'
 import { applyReply } from './jobs'
-import type { Job, MeshPass, Reply } from './jobs'
+import type { ChunkReply, ChunkRequest, Job, MeshPass } from './jobs'
+import type { PreviewView } from '../game/home-preview'
 import type { SectionMesh } from './mesher'
 import { MESH_NEIGHBORS } from './water-level'
 import type { Column, World } from './world'
-import { columnBuffers } from './column-voxels'
 import { MeshPublication } from './mesh-publication'
+import { MeshSnapshotSender } from './mesh-snapshots'
 import { GeneratedColumns } from './generated-columns'
 import { nearMeshHeight } from './mesh/priority'
 
-interface Sink {
+export interface ChunkSink {
   setColumn(x: number, z: number, sections: readonly SectionMesh[]): void
   appendColumn?(x: number, z: number, sections: readonly SectionMesh[]): void
   removeColumn(x: number, z: number): void
 }
 
-interface WorkerSlot { worker: Worker; busy?: string; depth?: boolean }
+interface WorkerSlot { worker: Worker; snapshots: MeshSnapshotSender; busy?: string; depth?: readonly number[]; reply?: ChunkReply }
 interface DepthWork { revision: number; layers: readonly number[] }
 const POOL_SIZE = 2
+const FRAME_BUDGET_MS = 4
 
 export class ChunkManager {
   private readonly slots: WorkerSlot[] = []
   private readonly publication: MeshPublication
   private readonly terrainCache = new GeneratedColumns()
   private readonly depth = new Map<Column, DepthWork>()
+  private depthIdle = false
   private desired: Column[] = []
   private focus: Vec3 = [0, 0, 0]
   private signature = ''
   private stopped = false
   private failed = false
+  private previewReady?: (view: PreviewView) => void
+  private nextReplySlot = 0
+  private meshTransfer = 0
 
-  constructor(private readonly world: World, private readonly sink: Sink, private readonly fail: (error: string) => void,
-    private readonly canMesh = () => true) {
+  constructor(private readonly world: World, private readonly sink: ChunkSink, private readonly fail: (error: string) => void,
+    private readonly canMesh = () => true, private readonly timing?: (ms: number) => void) {
     this.publication = new MeshPublication((x, z, sections) => sink.setColumn(x, z, sections))
     this.world.onMeshOpening = columns => this.publication.join(columns)
     try {
       for (let index = 0; index < POOL_SIZE; index++) {
         const worker = new Worker(new URL('./chunk.worker.ts', import.meta.url), { type: 'module' })
-        const slot: WorkerSlot = { worker }
-        worker.onmessage = ({ data }: MessageEvent<Reply>) => this.receive(slot, data)
+        const slot: WorkerSlot = { worker, snapshots: new MeshSnapshotSender() }
+        worker.onmessage = ({ data }: MessageEvent<ChunkReply>) => { if (!this.stopped && !this.failed) slot.reply = data }
         worker.onerror = () => this.onError()
         worker.onmessageerror = () => this.onError()
         this.slots.push(slot)
@@ -55,24 +61,60 @@ export class ChunkManager {
     return count
   }
 
+  get meshInputBytes() { return this.meshTransfer }
+
   get pendingSurface() {
-    return this.desired.filter(column => !column.data || column.revision !== column.meshed).length
+    let count = 0
+    for (const column of this.desired) if (!column.data || column.revision !== column.meshed) count++
+    return count
   }
 
   get pending() {
     let count = this.pendingSurface
-    for (const [column, depth] of this.depth) if (column.revision === depth.revision) count++
+    for (const [column, depth] of this.depth) if (this.depthVisible(column, depth)) count++
     return count
   }
 
-  update([x, y, z]: Vec3, radius: number) {
+  requestPreview(ready: (view: PreviewView) => void) {
+    const slot = this.slots[0]
+    if (!slot || slot.busy || this.stopped || this.failed) return
+    const { id, seed, terrain } = this.world
+    this.previewReady = ready
+    slot.busy = 'preview'
+    slot.worker.postMessage({ kind: 'preview', world: id, seed, width: terrain.width, islandDepth: terrain.depth,
+      shape: terrain.shape, biome: terrain.biome, generator: terrain.version } satisfies ChunkRequest)
+  }
+
+  update(position: Vec3 | undefined, radius: number) {
     if (this.stopped || this.failed) return
+    const deadline = performance.now() + FRAME_BUDGET_MS
+    if (position) this.moveFocus(position, radius)
+    let meshed = false
+    const first = this.nextReplySlot
+    for (let offset = 0; offset < this.slots.length; offset++) {
+      const index = (first + offset) % this.slots.length
+      const slot = this.slots[index]
+      const reply = slot.reply
+      if (!reply || (meshed && reply.kind === 'mesh')) continue
+      const start = performance.now()
+      this.receive(slot, reply)
+      this.timing?.(performance.now() - start)
+      this.nextReplySlot = (index + 1) % this.slots.length
+      meshed ||= reply.kind === 'mesh'
+      if (performance.now() >= deadline) return
+    }
+    this.pump(deadline)
+  }
+
+  private moveFocus([x, y, z]: Vec3, radius: number) {
     const cx = chunkOf(x)
     const cz = chunkOf(z)
+    if (chunkOf(y) !== chunkOf(this.focus[1])) this.depthIdle = false
     this.focus = [cx, y, cz]
     const signature = `${cx},${cz},${radius}`
     if (this.signature !== signature) {
       this.signature = signature
+      this.depthIdle = false
       for (const column of this.world.columns.values()) {
         if (Math.max(Math.abs(cx - column.x), Math.abs(cz - column.z)) <= radius) continue
         this.world.remove(column.x, column.z)
@@ -90,20 +132,31 @@ export class ChunkManager {
       const distance = (column: Column) => (cx - column.x) ** 2 + (cz - column.z) ** 2
       this.desired.sort((a, b) => distance(a) - distance(b))
     }
-    this.pump()
   }
 
   dispose() {
     this.stopped = true
     this.world.onMeshOpening = undefined
-    for (const slot of this.slots) slot.worker.terminate()
+    for (const slot of this.slots) {
+      slot.worker.terminate()
+      slot.reply = undefined
+    }
+    this.previewReady = undefined
     for (const column of this.world.columns.values()) this.sink.removeColumn(column.x, column.z)
   }
 
-  private receive(slot: WorkerSlot, reply: Reply) {
+  private receive(slot: WorkerSlot, reply: ChunkReply) {
     if (this.stopped || this.failed) return
+    const previousLayers = slot.depth
     slot.busy = undefined
-    slot.depth = false
+    slot.depth = undefined
+    slot.reply = undefined
+    this.depthIdle = false
+    if (reply.kind === 'preview') {
+      if (reply.world === this.world.id) this.previewReady?.(reply.view)
+      this.previewReady = undefined
+      return
+    }
     if (reply.kind === 'generate' && reply.world === this.world.id) {
       const key = columnKey(reply.x, reply.z)
       const column = this.world.columns.get(key)
@@ -112,14 +165,19 @@ export class ChunkManager {
     if (applyReply(this.world, reply) && reply.kind === 'mesh') {
       const column = this.world.columns.get(columnKey(reply.x, reply.z))!
       if (reply.depth) {
-        this.depth.delete(column)
+        const work = this.depth.get(column)
+        if (work?.revision === reply.revision && previousLayers) {
+          const remaining = work.layers.filter(layer => !previousLayers.includes(layer))
+          if (remaining.length) this.depth.set(column, { ...work, layers: remaining })
+          else this.depth.delete(column)
+        }
         this.sink.appendColumn?.(reply.x, reply.z, reply.sections)
       } else {
         if (reply.deferred?.length) this.depth.set(column, { revision: reply.revision, layers: reply.deferred })
+        else this.depth.delete(column)
         this.publication.accept(column, reply)
       }
     }
-    this.pump()
   }
 
   private onError() {
@@ -129,34 +187,36 @@ export class ChunkManager {
     this.fail('Die Weltberechnung im Hintergrund wurde unterbrochen. Über die Weltübersicht kannst du die Welt erneut laden.')
   }
 
-  private pump() {
+  private pump(deadline: number) {
     const canMesh = this.canMesh()
     for (const slot of this.slots) {
+      if (performance.now() >= deadline) return
       if (slot.busy) continue
-      const surface = this.nextColumn(canMesh)
+      const surface = this.nextColumn(canMesh, deadline)
       // A spare worker stays available for new foreground work when the player moves.
       const depth = canMesh && (!surface || this.distance(surface) > 2) && !this.slots.some(other => other.depth) &&
-        this.nextDepth(Boolean(surface) || this.pendingSurface > 0)
-      const column = depth || surface
+        this.nextDepth()
+      const column = depth ? depth.column : surface
       if (!column) return
       const { x, z, revision } = column
       const key = { world: this.world.id, x, z, revision, width: this.world.width, islandDepth: this.world.depth, generator: this.world.terrain.version }
       slot.busy = columnKey(x, z)
-      slot.depth = Boolean(depth)
+      slot.depth = depth ? depth.layers : undefined
       if (!column.data) {
         const { shape, biome } = this.world.terrain
         const job: Job = { ...key, kind: 'generate', seed: this.world.seed, shape, biome }
         slot.worker.postMessage(job)
         continue
       }
-      const data = this.world.meshData(x, z)!
-      const neighbors = MESH_NEIGHBORS.map(([dx, dz]) => this.world.meshData(x + dx, z + dz))
+      const neighbors = MESH_NEIGHBORS.map(([dx, dz]) => this.world.columns.get(columnKey(x + dx, z + dz)))
       let pass: MeshPass | undefined
-      if (depth) pass = { kind: 'depth', layers: this.depth.get(column)!.layers }
-      else if (column.meshed < 0 && this.sink.appendColumn) pass = { kind: 'surface', eyeY: this.focus[1] }
+      if (depth) pass = { kind: 'depth', layers: depth.layers }
+      else if (this.sink.appendColumn) pass = { kind: 'surface', eyeY: this.focus[1] }
       else this.depth.delete(column)
-      const job: Job = { ...key, kind: 'mesh', data, neighbors, pass }
-      slot.worker.postMessage(job, [...columnBuffers(data), ...neighbors.flatMap(neighbor => neighbor ? columnBuffers(neighbor) : [])])
+      const { buffers, ...snapshots } = slot.snapshots.prepare(this.world, [column, ...neighbors])
+      const job: Job = { ...key, kind: 'mesh', ...snapshots, pass }
+      for (const buffer of buffers) this.meshTransfer += buffer.byteLength
+      slot.worker.postMessage(job, buffers)
     }
   }
 
@@ -169,17 +229,23 @@ export class ChunkManager {
     return Math.max(Math.abs(this.focus[0] - column.x), Math.abs(this.focus[2] - column.z))
   }
 
-  private nextDepth(urgent: boolean) {
-    if (!this.depth.size) return
+  private depthVisible(column: Column, work: DepthWork) {
+    return work.revision === column.revision && !this.publication.waiting(column) &&
+      work.layers.some(layer => nearMeshHeight(layer, this.focus[1]))
+  }
+
+  private nextDepth() {
+    if (!this.depth.size || this.depthIdle) return
     for (const column of this.desired) {
       const work = this.depth.get(column)
-      if (!work || work.revision !== column.revision || this.busy(column)) continue
-      if (!urgent || this.distance(column) <= 2 && work.layers.some(layer => nearMeshHeight(layer, this.focus[1]))) return column
+      if (!work || this.busy(column) || !this.depthVisible(column, work)) continue
+      return { column, layers: work.layers.filter(layer => nearMeshHeight(layer, this.focus[1])) }
     }
+    this.depthIdle = true
   }
 
   /** Populate adjacent data first so streaming does not rebuild the same visible seam repeatedly. */
-  private nextColumn(canMesh: boolean): Column | undefined {
+  private nextColumn(canMesh: boolean, deadline: number): Column | undefined {
     for (const column of this.desired) {
       if (column.revision === column.meshed) continue
       if (!canMesh && this.distance(column) > 1 || this.busy(column)) continue
@@ -188,6 +254,7 @@ export class ChunkManager {
         const cached = this.terrainCache.get(key)
         if (!cached) return column
         this.world.acceptData(column.x, column.z, column.revision, cached.data, cached.oceanFloor, cached.sections)
+        if (performance.now() >= deadline) return
       }
       if (!canMesh) continue
       const neighborsPending = MESH_NEIGHBORS.some(([dx, dz]) => {

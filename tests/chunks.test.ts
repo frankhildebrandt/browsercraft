@@ -2,9 +2,11 @@ import { expect, test } from 'vitest'
 import { applyReply } from '../src/world/jobs'
 import { World } from '../src/world/world'
 import { Block } from '../src/world/blocks'
-import { AREA, SIZE, columnIndex } from '../src/world/grid'
+import { AREA, HEIGHT, SIZE, chunkOf, columnIndex } from '../src/world/grid'
 import { MeshPublication } from '../src/world/mesh-publication'
 import { GeneratedColumns } from '../src/world/generated-columns'
+import { continuousSea } from '../src/world/mesh/open-sea'
+import { WATERLINE } from '../src/world/ocean'
 const SEED = 'Morgenbucht'
 
 test('exposing a face on a chunk seam publishes both current meshes together', () => {
@@ -114,6 +116,39 @@ test('the byte budget evicts the oldest unused generated column', () => {
   cache.remember('c', column)
   expect(cache.get('b')).toBeUndefined()
   expect(cache.get('a')).toEqual(column)
+})
+
+test('empty headroom fits into the generated cache and high edits restore into sparse sections', () => {
+  const world = new World('height', SEED, [], undefined, false)
+  const cache = new GeneratedColumns(AREA * SIZE * Uint16Array.BYTES_PER_ELEMENT)
+  const generated = new Uint16Array(AREA * SIZE * 5)
+  generated[columnIndex(2, 9, 3)] = Block.Stone
+  cache.remember('0,0', { data: generated, oceanFloor: null, sections: new Map() })
+  const original = cache.get('0,0')!
+  expect(original.data).toEqual(generated)
+  const column = world.request(0, 0)
+  world.acceptData(0, 0, column.revision, original.data, original.oceanFloor, original.sections)
+  expect(column.data?.length).toBe(AREA * SIZE)
+  expect(world.set(2, HEIGHT - 1, 3, Block.Stone)).toBe(true)
+  expect(column.sections.has(chunkOf(HEIGHT - 1))).toBe(true)
+  expect(column.data?.length).toBe(AREA * SIZE)
+  world.remove(0, 0)
+  const restored = world.request(0, 0)
+  const cached = cache.get('0,0')!
+  expect(cached.sections?.size).toBe(0)
+  world.acceptData(0, 0, restored.revision, cached.data, cached.oceanFloor, cached.sections)
+  expect(world.read(2, HEIGHT - 1, 3)).toBe(Block.Stone)
+  expect(world.read(2, 9, 3)).toBe(Block.Stone)
+})
+
+test('an open ocean column still uses the shared sea mesh after its air is trimmed', () => {
+  const world = new World('sea', SEED, [], undefined, false)
+  const column = world.request(0, 0)
+  const data = new Uint16Array(AREA * SIZE * 4)
+  data.fill(Block.Water, 0, AREA * (WATERLINE + 1))
+  world.acceptData(0, 0, column.revision, data, new Int16Array(AREA).fill(-80), new Map())
+  expect(world.meshData(0, 0)?.data.length).toBe(AREA * SIZE * 2)
+  expect(continuousSea(world.meshData(0, 0)!)).toBe(true)
 })
 
 test('the seabed profile generated in the worker matches the original height query', () => {

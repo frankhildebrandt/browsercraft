@@ -72,7 +72,7 @@ export class DistantConstructions {
     else for (const key of this.tiles.set(index, block ?? this.world?.generatedConstructionAt(index))) this.mark(key)
   }
 
-  private reload() {
+  reload() {
     this.tiles = new ConstructionTiles()
     for (const [index, block] of this.world?.constructionBlocks() ?? []) this.tiles.set(index, block)
     for (const key of this.dirty.keys()) {

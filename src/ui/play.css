@@ -44,6 +44,8 @@
 .control-details { color: var(--muted); font-size: .86rem; }
 .control-details summary { cursor: pointer; color: var(--text); font-weight: 700; }
 .control-details p, .control-details .quick-controls { margin-top: .5rem; }
+.diagnostics textarea { display: block; width: 100%; margin: .5rem 0; padding: .5rem;
+  background: var(--pixel-recess); color: var(--text); border: 1px solid var(--border); resize: vertical; }
 .save-label { font-size: .8rem; color: #c7d8ca; min-height: 1em; }
 
 #hud { position: absolute; inset: 0; pointer-events: none; text-shadow: 0 2px 4px #102322db; }

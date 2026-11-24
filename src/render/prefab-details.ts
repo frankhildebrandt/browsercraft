@@ -1,7 +1,7 @@
 import { blocks } from '../blocks/catalog'
-import type { IslandPrefab } from '../world/prefabs/island/island-prefab'
+import type { LandmarkView } from '../world/prefabs/island/landmark-view'
 
-export function prefabDetails(prefab: IslandPrefab): string[] {
+export function prefabDetails(prefab: LandmarkView): string[] {
   const { design, configuration, bearing, minX, maxX, minZ, maxZ, topY, y, palette } = prefab
   const size = `${maxX - minX + 1} × ${maxZ - minZ + 1} × ${topY - y + 1}`
   const variant = ['Fassade', 'Dach', 'Innenausbau'].flatMap(key => {

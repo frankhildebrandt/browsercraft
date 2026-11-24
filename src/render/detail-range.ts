@@ -1,4 +1,5 @@
 import { Vector3 } from 'three'
+import type { Box3 } from 'three'
 import { SIZE } from '../world/grid'
 import type { Vec3 } from '../world/grid'
 
@@ -40,6 +41,19 @@ export class DetailRange {
     const dy = Math.abs(eye.y - (y + half)) + half
     const dz = Math.abs(eye.z - (z + half)) + half
     return dx * dx + dy * dy + dz * dz <= this.radiusSquared
+  }
+
+  /** Only cull an overview tile on the CPU when the shader would discard every point. */
+  containsOverviewInterior({ min, max }: Box3) {
+    if (!this.active) return false
+    const radius = this.uniforms.detailRadius.value
+    const blend = radius - Math.min(64, Math.max(12, radius * .28))
+    const interior = Math.max(radius * .43, blend - SIZE)
+    const eye = this.uniforms.detailEye.value
+    const x = Math.max(Math.abs(min.x - eye.x), Math.abs(max.x - eye.x))
+    const y = Math.max(Math.abs(min.y - eye.y), Math.abs(max.y - eye.y))
+    const z = Math.max(Math.abs(min.z - eye.z), Math.abs(max.z - eye.z))
+    return x * x + y * y + z * z < interior * interior
   }
 }
 

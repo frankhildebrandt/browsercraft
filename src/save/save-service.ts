@@ -2,6 +2,7 @@ import { entryOf, parseRecord } from './save-record'
 import type { SaveRecord, WorldEntry } from './save-record'
 import { playableGenerator } from '../world/grid'
 import { recoverIsland, regenerateIsland } from './regenerate-island'
+import { GeneratedChestChecks } from './saved-chests'
 
 const STORE = 'worlds'
 const ISLANDS = 'visited-islands'
@@ -30,6 +31,7 @@ function upgradeIslands(store: IDBObjectStore) {
 export class SaveService {
   private connection?: Promise<IDBDatabase>
   private tail: Promise<unknown> = Promise.resolve()
+  private readonly chestChecks = new GeneratedChestChecks()
 
   constructor(private readonly factory?: IDBFactory) {}
 
@@ -69,10 +71,10 @@ export class SaveService {
       request.onsuccess = () => {
         try {
           if (request.result === undefined) throw new Error(missing)
-          try { loaded = parseRecord(request.result, id) }
+          try { loaded = this.parse(request.result, id) }
           catch {
             const replacement = recoverIsland(request.result, id)
-            parseRecord(replacement, id)
+            this.parse(replacement, id)
             islands.put(replacement, key)
             loaded = { ...replacement, recovered: true }
           }
@@ -100,11 +102,11 @@ export class SaveService {
   }
 
   private async write(record: SaveRecord, expected: number, departure?: SaveRecord): Promise<void> {
-    parseRecord(record, record.id)
+    this.parse(record, record.id)
     const source = departure?.expedition?.current
     const destination = record.expedition?.current
     if (departure) {
-      parseRecord(departure, record.id)
+      this.parse(departure, record.id)
       if (!source || !destination || source === destination || departure.revision !== record.revision ||
         !record.expedition?.islands.some(island => island.code === source)) throw new Error('Die Inselreise ist ungültig.')
     }
@@ -116,7 +118,7 @@ export class SaveService {
       let failure: unknown
       read.onsuccess = () => {
         try {
-          const revision = read.result === undefined ? 0 : parseRecord(read.result, record.id).revision
+          const revision = read.result === undefined ? 0 : this.parse(read.result, record.id).revision
           if (revision !== expected) throw new Error('Die Welt wurde in einem anderen Tab geändert. Diese Sitzung kann den neueren Stand nicht überschreiben.')
           if (departure && source && destination) {
             const islands = transaction.objectStore(ISLANDS)
@@ -133,6 +135,8 @@ export class SaveService {
       transaction.onabort = () => reject(failure ?? transaction.error ?? new Error('Speichern wurde abgebrochen.'))
     })
   }
+
+  private parse(value: unknown, id: string) { return parseRecord(value, id, false, this.chestChecks) }
 
   private database(): Promise<IDBDatabase> {
     this.connection ??= new Promise<IDBDatabase>((resolve, reject) => {

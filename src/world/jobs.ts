@@ -5,13 +5,19 @@ import type { ColumnVoxels } from './column-voxels'
 import type { IslandWidth } from './island-size'
 import type { IslandOutline } from './island-outlines'
 import type { IslandBiome } from './biomes'
+import type { PreviewView } from '../game/home-preview'
+import type { MeshSnapshots } from './mesh-snapshots'
 
 interface JobKey { world: string; x: number; z: number; revision: number }
+export interface TerrainJob { seed: string; generator: number; width: IslandWidth; islandDepth?: IslandWidth; shape: IslandOutline; biome: IslandBiome }
 export type MeshPass = { kind: 'surface'; eyeY: number } | { kind: 'depth'; layers: readonly number[] }
 export type Job = JobKey & { width: IslandWidth; islandDepth?: IslandWidth; generator: number } & (
-  { kind: 'generate'; seed: string; shape: IslandOutline; biome: IslandBiome } |
-  { kind: 'mesh'; data: ColumnVoxels; neighbors: Array<ColumnVoxels | undefined>; pass?: MeshPass }
+  { kind: 'generate' } & TerrainJob |
+  { kind: 'mesh'; pass?: MeshPass } & MeshSnapshots
 )
+
+export type ChunkRequest = Job | TerrainJob & { kind: 'preview'; world: string }
+export type ChunkReply = Reply | { kind: 'preview'; world: string; view: PreviewView }
 export type Reply = JobKey & (
   { kind: 'generate'; data: Uint16Array<ArrayBuffer>; oceanFloor?: Int16Array<ArrayBuffer> | null; sections?: ColumnVoxels['sections'] } |
   { kind: 'mesh'; sections: readonly SectionMesh[]; deferred?: readonly number[]; depth?: true }

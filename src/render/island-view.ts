@@ -1,6 +1,7 @@
 import type { ActiveIsland } from '../game/active-island'
 import type { Sound } from '../game/audio'
 import { cameraClear, FollowCamera } from '../game/follow-camera'
+import type { FrameStats } from '../game/fps'
 import type { IslandMoment } from '../game/island-clock'
 import type { Pose } from '../game/player'
 import type { Session } from '../game/session'
@@ -23,6 +24,8 @@ import type { Renderer } from './renderer'
 
 const COAST_PROBES = [[0, 0], [6, 0], [-6, 0], [0, 6], [0, -6], [14, 0], [-14, 0], [0, 14], [0, -14]] as const
 
+type FrameSample = Pick<FrameStats, 'fps' | 'longestMs' | 'slowFrames'>
+
 interface ViewFrame {
   now: number
   elapsed: number
@@ -30,7 +33,7 @@ interface ViewFrame {
   playing: boolean
   blend: number
   reducedMotion: boolean
-  fps?: number
+  frames?: FrameSample
 }
 
 /** Present an active island from the player's camera, using the authoritative session state. */
@@ -71,7 +74,7 @@ export class IslandView {
   }
 
   weatherSound(weather: WeatherFrame, session: Session, eye: Vec3, animation: number, atSea = false) {
-    if (animation < this.weatherAudioRefresh || document.hidden) return
+    if (this.prefs.muted || animation < this.weatherAudioRefresh || document.hidden) return
     this.weatherAudioRefresh = animation + .12
     const { world, fire } = session
     const [x, y, z] = eye
@@ -114,19 +117,20 @@ export class IslandView {
     } else this.hud.aimAt()
     if (!third && playing) this.renderer.renderHeldItem(session.selectedId, avatar, animation,
       elapsed, frame.reducedMotion ? 0 : player.walkingSpeed)
-    if (this.prefs.debug && frame.fps !== undefined) this.debug(active, frame.fps)
+    if (this.prefs.debug && frame.frames) this.debug(active, frame.frames)
   }
 
-  private debug({ session, chunks }: ActiveIsland, fps: number) {
+  private debug({ session, chunks }: ActiveIsland, { fps, longestMs, slowFrames }: FrameSample) {
     const stats = this.renderer.stats
     const player = session.player.pose.position
     const position = player.map(value => value.toFixed(1)).join(' / ')
     const { terrain } = session.world
     const { width, depth, version, shape, biome, harborProfile, alpineRange, urban } = terrain
-    const prefab = terrain.prefabAt(player)
+    const prefab = session.world.prefabAt(player)
     const town = urban?.districtAt(player[0], player[2])
     this.hud.debug([
       `${fps} FPS · ${stats.width} × ${stats.height}`,
+      `Max. ${longestMs} ms · ${slowFrames} Frames über 33 ms`,
       `${chunks.loaded} Chunkspalten · ${chunks.pending} ausstehend`,
       `${stats.triangles} Dreiecke · ${stats.calls} Draw Calls`,
       `${stats.geometries} GPU-Geometrien · X / Y / Z ${position}`,
@@ -134,7 +138,7 @@ export class IslandView {
       ...(alpineRange ? [alpineRanges[alpineRange].name] : []),
       `${width} × ${depth} Blöcke · Generator v${version}`,
       `Seed ${session.seed}`,
-      `${expeditionDensities[terrain.discoveryDensity]} · ${terrain.prefabs.length} Fundorte`,
+      `${expeditionDensities[terrain.discoveryDensity]} · ${session.world.prefabCount} Fundorte`,
       ...(harborProfile ? [`Steglandschaft ${harborProfile}`] : []),
       ...(terrain.fjord ? [`${terrain.fjord.name} · ${Math.round(terrain.fjord.reach - terrain.fjord.head)} m Meeresarm`] : []),
       ...(terrain.rift ? [`${terrain.rift.name} · Lava auf Y ${terrain.rift.lavaY}`] : []),

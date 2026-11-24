@@ -201,6 +201,10 @@ export class MountainTrails {
     if (cell && !cell.work) return [cell.at[1], cell.surface ?? Block.GardenPaving]
   }
 
+  *surfacePaths(): IterableIterator<[number, number, number]> {
+    for (const [key, cell] of this.cells) if (!cell.work) yield [key, cell.at[1], cell.surface ?? Block.GardenPaving]
+  }
+
   /** Preserve the footing of both surface paths and excavated trail tunnels. */
   caveCeiling(x: number, z: number) {
     return (this.cell(x, z)?.at[1] ?? Infinity) - 3

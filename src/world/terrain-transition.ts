@@ -6,6 +6,7 @@ import { faceTile } from './tiles'
 
 const FAR = 0, VOXEL = 1, TRANSITION = 2
 const SHADE = .86
+const SAMPLE_LIMIT = 24_000
 
 interface GroundLook {
   edges: OverviewEdges
@@ -14,7 +15,7 @@ interface GroundLook {
 
 interface HeightSample {
   height: number
-  tile: number
+  block: number
 }
 
 interface GroundPoint {
@@ -25,7 +26,7 @@ interface GroundPoint {
   blend: number
 }
 
-interface TransitionPatch {
+export interface TransitionPatch {
   positions: number[]
   colors: number[]
   indices: number[]
@@ -36,98 +37,128 @@ interface TransitionPatch {
 export interface TransitionSurface extends TransitionPatch { mask: Uint8Array<ArrayBuffer> }
 type ReadMode = (x: number, z: number) => number
 
-const emptyPatch = (): TransitionPatch => ({ positions: [], colors: [], indices: [], tiles: [], textureWeights: [] })
+export const emptyTransitionPatch = (): TransitionPatch => ({ positions: [], colors: [], indices: [], tiles: [], textureWeights: [] })
+
+export function appendTransitionPatch(target: TransitionPatch, patch: TransitionPatch) {
+  const { positions, colors, tiles, indices, textureWeights } = patch
+  const base = target.positions.length / 3
+  for (const index of indices) target.indices.push(base + index)
+  target.positions.push(...positions)
+  target.colors.push(...colors)
+  target.tiles.push(...tiles)
+  target.textureWeights.push(...textureWeights)
+}
 
 const smooth = (t: number) => t * t * (3 - 2 * t)
 const mix = (from: number, to: number, t: number) => from + (to - from) * t
 
 /** Insert one ring of terrain between published voxel columns and the island overview. */
 export class TerrainTransition {
-  private samples = new Map<number, HeightSample>()
-  private patches = new Map<number, { signature: number; mesh: TransitionPatch }>()
+  private readonly samples = new Map<number, HeightSample>()
+  private readonly patches = new Map<number, { signature: number; mesh: TransitionPatch }>()
   private readonly minX: number
   private readonly minZ: number
+  private readonly side: number
+  private readonly rows: number
 
   constructor(private readonly width: number, private readonly look: GroundLook,
     private readonly palette: Uint8Array, private readonly surface: (x: number, z: number) => readonly [number, number],
-    private readonly voxelHeight?: (x: number, z: number) => number | undefined, private readonly depth = width) {
+    private readonly voxelHeight?: (x: number, z: number, height: number, block: number) => number | undefined,
+    private readonly depth = width) {
     this.minX = islandMin(width)
     this.minZ = islandMin(depth)
+    this.side = width / SIZE
+    this.rows = depth / SIZE
   }
 
   invalidateVoxel(x: number, z: number) {
-    const side = this.width / SIZE
-    const index = x - this.minX / SIZE + (z - this.minZ / SIZE) * side
-    for (const neighbor of [index - 1, index + 1, index - side, index + side]) this.patches.delete(neighbor)
+    const col = x - this.minX / SIZE, row = z - this.minZ / SIZE
+    for (const [dx, dz] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) {
+      this.patches.delete(this.columnIndex(col + dx, row + dz))
+    }
   }
 
   build(covered: Uint8Array, active: Iterable<number> = covered.keys()): TransitionSurface {
-    const side = this.width / SIZE
-    const step = Math.min(2, this.look.edges.step)
-    const rows = this.depth / SIZE
-    const modes = new Uint8Array(covered.length)
+    const { side, rows } = this
     const candidates = new Set<number>()
-    const modeAt = (x: number, z: number) => x < 0 || x >= side || z < 0 || z >= rows ? FAR : modes[x + z * side]
     for (const index of active) {
       if (!covered[index]) continue
       const x = index % side, z = Math.floor(index / side)
       for (let dz = Math.max(0, z - 1); dz <= Math.min(rows - 1, z + 1); dz++) {
         for (let dx = Math.max(0, x - 1); dx <= Math.min(side - 1, x + 1); dx++) {
           const cell = dx + dz * side
-          if (covered[cell]) modes[cell] = VOXEL
-          else {
-            modes[cell] = TRANSITION
-            candidates.add(cell)
-          }
+          if (!covered[cell]) candidates.add(cell)
         }
       }
     }
 
-    const mesh: TransitionSurface = { ...emptyPatch(), mask: new Uint8Array(modes.length) }
-    const nextSamples = new Map<number, HeightSample>()
-    const getSurface = (x: number, z: number) => {
-      const key = x + z * (this.width + 1)
-      const existing = nextSamples.get(key) ?? this.samples.get(key)
-      if (existing) {
-        nextSamples.set(key, existing)
-        return existing
-      }
-      const [height, block] = this.surface(Math.min(this.width - 1, x) + this.minX,
-        Math.min(this.depth - 1, z) + this.minZ)
-      const sample = { height: Math.max(SUBMERGED_EDGE, height + 1), tile: faceTile(block, 1) }
-      nextSamples.set(key, sample)
-      return sample
-    }
-
-    const nextPatches = new Map<number, { signature: number; mesh: TransitionPatch }>()
+    const mesh: TransitionSurface = { ...emptyTransitionPatch(), mask: new Uint8Array(covered.length) }
+    for (const i of this.patches.keys()) if (!candidates.has(i)) this.patches.delete(i)
     for (const i of candidates) {
-      const x = i % side, z = Math.floor(i / side)
-      let signature = 0
-      for (let dz = -1; dz <= 1; dz++) {
-        for (let dx = -1; dx <= 1; dx++) signature = signature * 3 + modeAt(x + dx, z + dz)
-      }
-      let patch = this.patches.get(i)
-      if (!patch || patch.signature !== signature) {
-        patch = { signature, mesh: this.buildPatch(x, z, step, modeAt, getSurface) }
-      }
-      nextPatches.set(i, patch)
-      const { positions, colors, tiles, indices, textureWeights } = patch.mesh
-      if (!indices.length) continue
+      const patch = this.patchAt(covered, i % side, Math.floor(i / side))
+      if (!patch) continue
       mesh.mask[i] = 255
-      const base = mesh.positions.length / 3
-      for (const index of indices) mesh.indices.push(base + index)
-      mesh.positions.push(...positions)
-      mesh.colors.push(...colors)
-      mesh.tiles.push(...tiles)
-      mesh.textureWeights.push(...textureWeights)
+      appendTransitionPatch(mesh, patch)
     }
-    this.samples = nextSamples
-    this.patches = nextPatches
     return mesh
   }
 
+  /** Rebuild a single column when its local coverage or adjoining voxel surfaces change. */
+  patchAt(covered: Uint8Array, x: number, z: number): TransitionPatch | undefined {
+    const index = this.columnIndex(x, z)
+    if (index < 0) return
+    if (this.mode(covered, x, z) !== TRANSITION) {
+      this.patches.delete(index)
+      return
+    }
+    const modes = new Uint8Array(9)
+    let signature = 0
+    for (let dz = -1; dz <= 1; dz++) {
+      for (let dx = -1; dx <= 1; dx++) {
+        const mode = this.mode(covered, x + dx, z + dz)
+        modes[dx + 1 + (dz + 1) * 3] = mode
+        signature = signature * 3 + mode
+      }
+    }
+    let patch = this.patches.get(index)
+    if (patch?.signature !== signature) {
+      const modeAt = (cx: number, cz: number) => modes[cx - x + 1 + (cz - z + 1) * 3]
+      patch = { signature, mesh: this.buildPatch(x, z, Math.min(2, this.look.edges.step), modeAt, this.getSurface) }
+      this.patches.set(index, patch)
+    }
+    return patch.mesh.indices.length ? patch.mesh : undefined
+  }
+
+  private columnIndex(x: number, z: number) {
+    return x < 0 || x >= this.side || z < 0 || z >= this.rows ? -1 : x + z * this.side
+  }
+
+  private mode(covered: Uint8Array, x: number, z: number) {
+    const index = this.columnIndex(x, z)
+    if (index < 0) return FAR
+    if (covered[index]) return VOXEL
+    for (let dz = Math.max(0, z - 1); dz <= Math.min(this.rows - 1, z + 1); dz++) {
+      for (let dx = Math.max(0, x - 1); dx <= Math.min(this.side - 1, x + 1); dx++) {
+        if (covered[dx + dz * this.side]) return TRANSITION
+      }
+    }
+    return FAR
+  }
+
+  private readonly getSurface = (x: number, z: number): HeightSample => {
+    const key = x + z * (this.width + 1)
+    const existing = this.samples.get(key)
+    if (existing) return existing
+    const [height, block] = this.surface(Math.min(this.width - 1, x) + this.minX,
+      Math.min(this.depth - 1, z) + this.minZ)
+    const sample = { height, block }
+    this.samples.set(key, sample)
+    if (this.samples.size > SAMPLE_LIMIT) this.samples.delete(this.samples.keys().next().value!)
+    return sample
+  }
+
   private buildPatch(x: number, z: number, step: number, modeAt: ReadMode, surface: (x: number, z: number) => HeightSample) {
-    const patch = emptyPatch()
+    const patch = emptyTransitionPatch()
     if (this.isSubmerged(x, z)) return patch
     const adjacent = []
     for (let dz = -1; dz <= 1; dz++) {
@@ -151,7 +182,7 @@ export class TerrainTransition {
         const blend = outer ? 1 : smooth(distance / SIZE)
         const overview = this.overview(wx, wz)
         const height = outer ? overviewEdgeHeight(this.look.edges, wx, wz) :
-          mix(surface(wx, wz).height, Math.max(SUBMERGED_EDGE, overview[0]), blend)
+          mix(Math.max(SUBMERGED_EDGE, surface(wx, wz).height + 1), Math.max(SUBMERGED_EDGE, overview[0]), blend)
         points.push({ x: wx + this.minX, y: height, z: wz + this.minZ, overview, blend })
       }
     }
@@ -162,8 +193,8 @@ export class TerrainTransition {
         const corners = [points[j], points[j + gridSide], points[j + gridSide + 1], points[j + 1]]
         if (corners.every(point => point.y <= SUBMERGED_EDGE)) continue
         const center = Math.floor(step / 2)
-        const { tile } = surface(x * SIZE + u * step + center, z * SIZE + v * step + center)
-        this.append(patch, corners, tile)
+        const { block } = surface(x * SIZE + u * step + center, z * SIZE + v * step + center)
+        this.append(patch, corners, faceTile(block, 1))
       }
     }
     if (patch.indices.length && this.voxelHeight) {
@@ -195,7 +226,8 @@ export class TerrainTransition {
     x: number, z: number, dx: number, dz: number) {
     for (let t = 0; t < SIZE; t++) {
       const vx = x + dx * t, vz = z + dz * t
-      const height = this.voxelHeight?.(vx, vz)
+      const sample = this.getSurface(vx - this.minX, vz - this.minZ)
+      const height = this.voxelHeight?.(vx, vz, sample.height, sample.block)
       if (height === undefined) continue
       const a = edge[start + Math.floor(t / step) * stride]
       const b = edge[start + (Math.floor(t / step) + 1) * stride]
@@ -203,7 +235,7 @@ export class TerrainTransition {
         z: mix(a.z, b.z, u), y: mix(a.y, b.y, u) })
       const left = point(t % step / step), right = point((t % step + 1) / step)
       if (Math.abs(left.y - height) < .001 && Math.abs(right.y - height) < .001) continue
-      const tile = faceTile(this.surface(vx, vz)[1], 0)
+      const tile = faceTile(sample.block, 0)
       this.append(mesh, [{ ...left, y: Math.min(left.y, height) }, { ...right, y: Math.min(right.y, height) },
         { ...right, y: Math.max(right.y, height) }, { ...left, y: Math.max(left.y, height) }], tile)
     }

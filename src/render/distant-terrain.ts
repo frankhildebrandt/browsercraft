@@ -1,8 +1,8 @@
 import {
-  BufferAttribute, BufferGeometry, DataTexture, DoubleSide, Group, LinearFilter, Mesh, MeshLambertMaterial, RedFormat, Vector2,
+  DataTexture, DoubleSide, Group, LinearFilter, MeshLambertMaterial, RedFormat, Vector2,
 } from 'three'
-import type { InstancedMesh, Texture } from 'three'
-import { SIZE } from '../world/grid'
+import type { InstancedMesh, Mesh, Texture } from 'three'
+import { SIZE, chunkOf } from '../world/grid'
 import type { Vec3 } from '../world/grid'
 import { TREE_LOD_ROOT_DEPTH } from '../world/forest-overview'
 import type { ForestBatch } from '../world/forest-overview'
@@ -14,7 +14,8 @@ import type { World } from '../world/world'
 import type { AlpineRockPalette } from './alpine-rock-palette'
 import { detailGrainShader, detailRangeShader } from './detail-range'
 import type { DetailRange } from './detail-range'
-import { distantTrees } from './distant-trees'
+import { DistantForest } from './distant-trees'
+import { distantLand } from './distant-land'
 import { DistantConstructions } from './distant-constructions'
 import { distantBlockTextures } from './distant-block-textures'
 import type { GroundSnow } from './ground-snow'
@@ -39,19 +40,26 @@ export class DistantTerrain {
   private quality: LodQuality = 'standard'
   private trees: InstancedMesh[] = []
   private worker?: Worker
-  private mesh?: Mesh
+  private pendingSurvey?: Pick<OverviewReply, 'survey' | 'surveyMs'>
+  private surveyFallback = false
+  surveyTime = 0
+  seamTime = 0
+  private pendingTerrain?: TerrainOverview
+  private pendingForest?: { batches: ForestBatch[]; next: number; builder: DistantForest }
+  private terrain?: Group
+  private refreshVisibility = false
   private depth?: DataTexture
   readonly coastUvScale = { value: new Vector2(1, 1) }
 
   constructor(private readonly rock: AlpineRockPalette, atlas: Texture, voyageVisibility: { value: number },
-    detail: DetailRange, snow: GroundSnow, fog: TerrainFog, private readonly buildOverview?: BuildOverview) {
+    private readonly detail: DetailRange, snow: GroundSnow, fog: TerrainFog, private readonly buildOverview?: BuildOverview) {
     this.ground = new LodGround(this.coverage, rock.forBiome(), detail)
-    this.transition = new TerrainTransitionView(rock, atlas, voyageVisibility, detail, snow, fog)
+    this.transition = new TerrainTransitionView(rock, atlas, voyageVisibility, detail, this.coverage, snow, fog, !buildOverview)
     const constructionMaterial = new MeshLambertMaterial({
       vertexColors: true, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1,
     })
     this.constructions = new DistantConstructions(rock, constructionMaterial, detail, this.coverage)
-    this.object.add(this.constructions.object, this.transition.mesh)
+    this.object.add(this.constructions.object, this.transition.object)
     for (const material of [this.material, this.treeMaterial, constructionMaterial]) {
       const tree = material === this.treeMaterial
       const terrain = material === this.material
@@ -134,13 +142,17 @@ export class DistantTerrain {
     for (const material of [this.material, this.treeMaterial, constructionMaterial]) fog.apply(material)
   }
 
-  get ready() { return this.mesh !== undefined }
-  get preparing() { return !this.ready && this.worker !== undefined }
+  get ready() { return this.terrain !== undefined }
+  get preparing() { return !this.ready && Boolean(this.worker || this.pendingSurvey || this.pendingTerrain) }
   get coastDepth() { return this.depth ?? null }
   get projection() { return this.coverage.projection }
   get waterMask() { return this.coverage.water.value }
 
   setSource(world?: World) {
+    this.surveyTime = 0
+    this.pendingSurvey = undefined
+    this.surveyFallback = false
+    if (!this.buildOverview) world?.expectSurvey()
     this.constructions.setSource(world)
     this.world = world
     this.clearOverview()
@@ -157,10 +169,10 @@ export class DistantTerrain {
   }
 
   private clearOverview() {
-    if (this.mesh) {
-      this.object.remove(this.mesh)
-      this.mesh.geometry.dispose()
-      this.mesh = undefined
+    if (this.terrain) {
+      this.object.remove(this.terrain)
+      for (const mesh of this.terrain.children as Mesh[]) mesh.geometry.dispose()
+      this.terrain = undefined
     }
     this.depth?.dispose()
     this.depth = undefined
@@ -169,17 +181,20 @@ export class DistantTerrain {
   }
 
   private clearTrees() {
+    const models = new Set(this.trees.map(tree => tree.geometry))
     for (const tree of this.trees) {
       this.object.remove(tree)
       tree.dispose()
-      tree.geometry.dispose()
     }
+    for (const model of models) model.dispose()
     this.trees = []
   }
 
   private requestOverview() {
     this.worker?.terminate()
     this.worker = undefined
+    this.pendingTerrain = undefined
+    this.pendingForest = undefined
     const { world, quality } = this
     if (!world) return
     const palette = this.rock.forBiome(world.terrain.biome)
@@ -200,43 +215,94 @@ export class DistantTerrain {
       worker.onmessage = ({ data }: MessageEvent<OverviewReply>) => {
         if (this.worker !== worker) return
         if (data.final) complete()
-        if (data.terrain) this.install(data.terrain)
-        if (data.forest) this.installTrees(data.forest)
+        if (data.terrain) this.pendingTerrain = data.terrain
+        if (data.survey) this.pendingSurvey = { survey: data.survey, surveyMs: data.surveyMs }
+        if (data.forest) this.pendingForest = { batches: data.forest, next: 0,
+          builder: new DistantForest(palette, this.treeMaterial, lodProfiles[quality].crownSides) }
       }
-      worker.onerror = worker.onmessageerror = () => { complete() }
+      worker.onerror = worker.onmessageerror = () => {
+        if (complete() && world.needsSurvey && !this.pendingSurvey) this.surveyFallback = true
+      }
       const { width, depth, shape, biome, version: generator } = world.terrain
       worker.postMessage({ seed: world.seed, width, depth, shape, biome, generator, palette, quality,
-        boot: !this.ready } satisfies OverviewRequest)
+        boot: !this.ready, survey: world.needsSurvey && !this.pendingSurvey } satisfies OverviewRequest)
     } catch {
       this.worker?.terminate()
       this.worker = undefined
+      if (world.needsSurvey && !this.pendingSurvey) this.surveyFallback = true
     }
+  }
+
+  /** Install overview geometry and foliage in separate draw intervals. */
+  prepareFrame() {
+    if (this.surveyFallback) {
+      this.surveyFallback = false
+      this.world?.cancelSurvey()
+      this.constructions.reload()
+      return 'Inselplan ohne Worker'
+    }
+    if (this.pendingSurvey?.survey) {
+      const { survey, surveyMs } = this.pendingSurvey
+      this.pendingSurvey = undefined
+      this.surveyTime = surveyMs ?? 0
+      this.world?.installSurvey(survey)
+      this.constructions.reload()
+      return 'Inselplan'
+    }
+    if (this.pendingTerrain) {
+      const data = this.pendingTerrain
+      this.pendingTerrain = undefined
+      this.install(data)
+      return 'Gelände'
+    }
+    const forest = this.pendingForest
+    if (!forest) return
+    if (!forest.next) this.clearTrees()
+    const deadline = performance.now() + 3
+    const end = Math.min(forest.next + 4, forest.batches.length)
+    while (forest.next < end) {
+      this.addTree(forest.builder.create(forest.batches[forest.next++]))
+      if (performance.now() >= deadline) break
+    }
+    if (forest.next === forest.batches.length) this.pendingForest = undefined
+    return 'Bäume'
   }
 
   update(now: number, eye: Vec3, visible: boolean, rangeChanged: boolean) {
     const coverageChanged = this.coverage.update()
-    this.transition.update(this.coverage.columns, this.coverage.active, coverageChanged, visible)
+    if (this.refreshVisibility || rangeChanged || coverageChanged) this.updateLandVisibility()
+    const started = performance.now()
+    this.transition.update(visible)
+    this.seamTime = performance.now() - started
     this.ground.setActive(visible)
     this.constructions.update(now, eye, rangeChanged || coverageChanged)
+  }
+
+  private updateLandVisibility() {
+    this.refreshVisibility = false
+    for (const mesh of this.terrain?.children as Mesh[] ?? []) {
+      const bounds = mesh.geometry.boundingBox!
+      if (!this.detail.containsOverviewInterior(bounds)) {
+        mesh.visible = true
+        continue
+      }
+      const x = chunkOf(bounds.min.x), z = chunkOf(bounds.min.z)
+      mesh.visible = !this.coverage.covers(x, z, chunkOf(bounds.max.x) - x + 1, chunkOf(bounds.max.z) - z + 1)
+    }
   }
 
   /** A detailed chunk masks its generated backdrop even when players have removed the terrain. */
   setColumn(x: number, z: number, drawn: boolean, openSea = false) {
     const changed = this.coverage.setColumn(x, z, drawn, openSea)
-    if (!changed && drawn && this.coverage.isBorder(x, z)) this.transition.invalidate(x, z)
+    if (changed) this.transition.coverageChanged(x, z)
+    else if (drawn && this.coverage.isBorder(x, z)) this.transition.invalidate(x, z)
   }
 
   private install(data: TerrainOverview, forest?: ForestBatch[]) {
     this.clearOverview()
-    const geometry = new BufferGeometry()
-    geometry.setAttribute('position', new BufferAttribute(data.positions, 3))
-    geometry.setAttribute('normal', new BufferAttribute(data.normals, 3))
-    geometry.setAttribute('snowRetention', new BufferAttribute(data.snowRetention, 1, true))
-    geometry.setAttribute('color', new BufferAttribute(data.colors, 3, true))
-    geometry.setIndex(new BufferAttribute(data.indices, 1))
-    geometry.computeBoundingSphere()
-    this.mesh = new Mesh(geometry, this.material)
-    this.object.add(this.mesh)
+    this.terrain = distantLand(data, this.material)
+    this.refreshVisibility = true
+    this.object.add(this.terrain)
     if (forest) this.installTrees(forest)
     this.depth = new DataTexture(data.depth, data.side, data.rows, RedFormat)
     this.depth.minFilter = this.depth.magFilter = LinearFilter
@@ -250,7 +316,12 @@ export class DistantTerrain {
 
   private installTrees(forest: ForestBatch[]) {
     this.clearTrees()
-    this.trees = forest.map(batch => distantTrees(batch, this.rock.forBiome(), this.treeMaterial, lodProfiles[this.quality].crownSides))
-    for (const tree of this.trees) this.object.add(tree)
+    const builder = new DistantForest(this.rock.forBiome(), this.treeMaterial, lodProfiles[this.quality].crownSides)
+    for (const batch of forest) this.addTree(builder.create(batch))
+  }
+
+  private addTree(tree: InstancedMesh) {
+    this.trees.push(tree)
+    this.object.add(tree)
   }
 }

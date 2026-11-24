@@ -71,6 +71,8 @@ export class IslandCaves {
 
   surface(x: number, z: number) { return this.cuts.get(trailKey(x, z)) }
 
+  *surfaceCuts() { yield* this.cuts }
+
   stamp(brush: VoxelBrush, cx: number, cz: number, rock: number, roof: CaveRoof) {
     const bedrock = (x: number, z: number) => Math.min(roof(x, z), (this.surface(x, z) ?? Infinity) - 2)
     stampCaveSystems(this.subsurface.at(cx, cz), brush, cx, cz, bedrock)

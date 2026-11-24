@@ -19,7 +19,7 @@ export class SessionSave {
 
   constructor(
     private readonly session: Session,
-    private readonly service: SaveService,
+    private readonly service: Pick<SaveService, 'put' | 'transfer'>,
     private revision: number,
     private readonly update: (notice: Notice) => void,
     private readonly expedition?: ExpeditionRecord,

@@ -50,10 +50,10 @@ export class LodCoverage {
 
   get columns() { return this.covered }
 
-  covers(x: number, z: number, span: number) {
+  covers(x: number, z: number, span: number, depth = span) {
     const col = x - this.minX, row = z - this.minZ
-    if (col < 0 || col + span > this.side || row < 0 || row + span > this.rows) return false
-    for (let dz = 0; dz < span; dz++) {
+    if (col < 0 || col + span > this.side || row < 0 || row + depth > this.rows) return false
+    for (let dz = 0; dz < depth; dz++) {
       for (let dx = 0; dx < span; dx++) if (!this.covered[(row + dz) * this.side + col + dx]) return false
     }
     return true

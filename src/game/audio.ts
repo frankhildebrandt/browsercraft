@@ -23,7 +23,7 @@ export class Sound {
   private context?: AudioContext
   private master?: GainNode
   private world?: GainNode
-  private samples?: SampleBank
+  private readonly samples = new SampleBank()
   private ambience?: WeatherAudio
   private readonly selection = new SampleSelection()
   private readonly footsteps = new Footsteps()
@@ -43,7 +43,12 @@ export class Sound {
       this.footsteps.reset()
     }
     this.setVolume()
+    this.preload()
   }
+
+  preload() { this.samples.preload(!this.muted && !document.hidden) }
+
+  get diagnostics() { return { context: this.context?.state ?? 'inaktiv', ...this.samples.diagnostics } }
 
   activate() {
     try {
@@ -60,12 +65,9 @@ export class Sound {
         this.world = context.createGain()
         this.world.gain.value = 0
         this.world.connect(this.master)
-        this.samples = new SampleBank(context)
+        this.samples.activate(context)
         this.ambience = new WeatherAudio(context, this.world, this.samples, (clip, mix) => this.trigger(clip, mix, true, 1500))
         this.setVolume()
-        if (!this.muted) for (const clip of ['menu', 'grass-a', 'grass-b', 'stone-a', 'stone-b', 'wood-a', 'wood-b'] as const) {
-          void this.samples.load(clip)
-        }
       }
       if (this.context.state !== 'running') void this.context.resume().catch(() => undefined)
     } catch { /* Audio is optional on constrained devices. */ }
@@ -147,7 +149,7 @@ export class Sound {
 
   private trigger(clip: Clip, mix: Mix, inWorld: boolean, patience = 330) {
     const samples = this.samples, context = this.context, output = inWorld ? this.world : this.master
-    if (!samples || !context || !output || this.muted || document.hidden) return
+    if (!context || !output || this.muted || document.hidden) return
     const epoch = this.epoch, deadline = performance.now() + patience
     const play = (buffer: AudioBuffer | undefined) => {
       if (buffer && !this.muted && !document.hidden && epoch === this.epoch && performance.now() <= deadline) {

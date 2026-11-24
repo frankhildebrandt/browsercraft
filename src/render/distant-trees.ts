@@ -74,8 +74,25 @@ function treeGeometry({ kind, log, leaves, snow }: ForestBatch, palette: Uint8Ar
   return geometry
 }
 
-export function distantTrees(batch: ForestBatch, palette: Uint8Array, material: MeshLambertMaterial, sides: 4 | 8) {
-  const mesh = new InstancedMesh(treeGeometry(batch, palette, sides), material, batch.instances.length / TREE_INSTANCE_STRIDE)
+/** Reuse one crown and trunk geometry per species across cullable instance groups. */
+export class DistantForest {
+  private readonly models = new Map<string, BufferGeometry>()
+
+  constructor(private readonly palette: Uint8Array, private readonly material: MeshLambertMaterial, private readonly sides: 4 | 8) {}
+
+  create(batch: ForestBatch) {
+    const key = `${batch.kind}/${batch.leaves}/${batch.log}/${batch.snow}`
+    let model = this.models.get(key)
+    if (!model) {
+      model = treeGeometry(batch, this.palette, this.sides)
+      this.models.set(key, model)
+    }
+    return treeInstances(batch, model, this.material)
+  }
+}
+
+function treeInstances(batch: ForestBatch, model: BufferGeometry, material: MeshLambertMaterial) {
+  const mesh = new InstancedMesh(model, material, batch.instances.length / TREE_INSTANCE_STRIDE)
   const matrix = new Matrix4(), tint = new Color()
   for (let i = 0; i < mesh.count; i++) {
     const row = i * TREE_INSTANCE_STRIDE

@@ -22,6 +22,8 @@ export type Clip = typeof surfaceClips[SoundSurface][number] | AmbientClip | typ
 
 export const sampleNames: readonly Clip[] = [...new Set<Clip>([...Object.values(surfaceClips).flat(), ...ambientClips,
   ...awardClips, ...Object.values(cues), 'chop', 'strike', 'thunder'])]
+export const preloadOrder = [...new Set<Clip>(['menu', ...surfaceClips.wood, ...surfaceClips.grass,
+  'wind', 'surf', 'rain', ...sampleNames])]
 export const sampleUrl = (clip: Clip) => mediaUrl(`audio/${clip}.mp3`)
 
 export class SampleSelection {

@@ -8,6 +8,7 @@ import type { ForestBatch } from './forest-overview'
 import { terrainOverview } from './terrain-overview'
 import type { TerrainOverview } from './terrain-overview'
 import { LEGACY_ISLAND_WIDTH } from './grid'
+import { surveyIsland, type IslandSurveyData } from './island-survey'
 
 export interface OverviewRequest {
   seed: string
@@ -19,9 +20,16 @@ export interface OverviewRequest {
   palette: Uint8Array
   quality: LodQuality
   boot: boolean
+  survey: boolean
 }
 
-export interface OverviewReply { terrain?: TerrainOverview; forest?: ForestBatch[]; final: boolean }
+export interface OverviewReply {
+  terrain?: TerrainOverview
+  forest?: ForestBatch[]
+  survey?: IslandSurveyData
+  surveyMs?: number
+  final: boolean
+}
 
 const scope = self as DedicatedWorkerGlobalScope
 function publish(mesh: TerrainOverview | undefined, final: boolean, forest?: ForestBatch[]) {
@@ -32,8 +40,14 @@ function publish(mesh: TerrainOverview | undefined, final: boolean, forest?: For
     [...transfer, ...(forest ?? []).map(batch => batch.instances.buffer)])
 }
 
-scope.onmessage = ({ data: { seed, generator, width, depth, shape, biome, palette, quality, boot } }: MessageEvent<OverviewRequest>) => {
+scope.onmessage = ({ data: { seed, generator, width, depth, shape, biome, palette, quality, boot, survey } }: MessageEvent<OverviewRequest>) => {
   const terrain = new Terrain(seed, generator, width, shape, biome, depth)
+  if (survey) {
+    const started = performance.now()
+    const data = surveyIsland(terrain)
+    scope.postMessage({ survey: data, surveyMs: performance.now() - started, final: false } satisfies OverviewReply,
+      [data.constructions.buffer, data.paths.buffer, data.cuts.buffer, ...data.landmarks.map(site => site.volumes.buffer)])
+  }
   const span = Math.max(width, depth)
   const regional = span > LEGACY_ISLAND_WIDTH
   const fastStart = boot && (regional || span >= 1024 && (quality === 'ultra' || quality === 'cinematic'))

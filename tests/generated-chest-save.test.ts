@@ -129,6 +129,7 @@ test('local saves reload generated and placed chests with their contents', async
     await service.put(makeRecord(island.snapshot(), revision), revision - 1)
     if (revision < 3) expect(island.world.set(7, 41, -515, revision === 1 ? Block.Stone : Block.Boards)).toBe(true)
   }
+  expect(generate).toHaveBeenCalledTimes(1)
   const stored = await new SaveService(factory).load(island.id)
   expect(stored.recovered).toBeUndefined()
   expect(stored.revision).toBe(3)

@@ -54,6 +54,7 @@ import { TerrainFog } from './terrain-fog'
 import { skyExposure } from '../world/skylight'
 import { caveDaylight } from '../world/cave-daylight'
 import { fadeVoyageLand } from './voyage-fade'
+import { RenderStartup } from './render-startup'
 
 export type Quality = 'normal' | 'reduced'
 const MAX_SHADOW_RADIUS = 135
@@ -126,6 +127,12 @@ export class Renderer {
   private voyage?: VoyageView & { avatar: Avatar }
   private readonly detailedLand: MeshStandardMaterial
   private readonly simpleLand: MeshLambertMaterial
+  private readonly previewLand: MeshLambertMaterial
+  private readonly startup?: RenderStartup
+  private readonly albedo: CanvasTexture
+  private readonly previewSample: Mesh
+  private readonly simpleSample: Mesh
+  private readonly detailedSample: Mesh
   private readonly landMeshes = new Set<Mesh>()
   private readonly selection = new BlockOutline(1.012, 0xfff1c5, .9)
   private readonly placement = new BlockOutline(1.02, 0x96ffe4, .66)
@@ -150,16 +157,24 @@ export class Renderer {
   private previewRadius?: number
   private presented = false
   private backdropVisible = false
+  private renderedShadows = false
+  private renderedReflection = false
+  private overviewWork?: ReturnType<DistantTerrain['prepareFrame']>
+  private readonly renderTimes = { startup: 0, overview: 0, scene: 0, lod: 0, seams: 0, lights: 0, effects: 0, reflection: 0, draw: 0 }
   readonly particles = new Particles()
   readonly icon: (id: number) => string
 
-  constructor(readonly canvas: HTMLCanvasElement, buildOverview?: BuildOverview) {
+  constructor(readonly canvas: HTMLCanvasElement, buildOverview?: BuildOverview, staggerStartup = false) {
     const context = canvas.getContext('webgl2', { alpha: false, antialias: false, powerPreference: 'high-performance' })
     if (!context) throw new Error('WebGL2 ist hier nicht verfügbar. Würfelwild benötigt einen Desktopbrowser mit aktivierter Hardwarebeschleunigung.')
     this.gl = new WebGLRenderer({ canvas, context, antialias: false })
     this.gl.toneMapping = ACESFilmicToneMapping
+    if (staggerStartup) {
+      this.startup = new RenderStartup(this.gl, this.scene, this.camera)
+      canvas.addEventListener('webglcontextrestored', () => this.startup?.reset())
+    }
     const atlas = makeAtlas()
-    const map = texture(atlas.image)
+    const map = this.albedo = texture(atlas.image)
     this.alpineRock = new AlpineRockPalette(atlas.palette)
     this.distantTerrain = new DistantTerrain(this.alpineRock, map, this.voyageVisibility, this.detail, this.snow, this.terrainFog, buildOverview)
     this.icon = makeIcons(atlas.image)
@@ -171,9 +186,18 @@ export class Renderer {
     }
     this.cracks = new BlockCracks(base.map, geometry, () => this.campfires.miningGeometry())
     this.simpleLand = new MeshLambertMaterial(base)
+    this.previewLand = new MeshLambertMaterial({ map, alphaTest: .5, vertexColors: true })
+    this.alpineRock.apply(this.previewLand)
+    applySkylight(this.previewLand)
+    this.terrainFog.apply(this.previewLand)
+    this.snow.apply(this.previewLand, 'voxel')
     this.detailedLand = new MeshStandardMaterial({
       ...base, roughness: 1, metalness: 0, normalMap: texture(atlas.normal, false), roughnessMap: texture(atlas.roughness, false),
     })
+    const warmGeometry = new BufferGeometry()
+    this.previewSample = new Mesh(warmGeometry, this.previewLand)
+    this.simpleSample = new Mesh(warmGeometry, this.simpleLand)
+    this.detailedSample = new Mesh(warmGeometry, this.detailedLand)
     for (const land of [this.simpleLand, this.detailedLand]) {
       animateLava(land, this.atmosphere.clock, this.riftLava)
       this.alpineRock.apply(land)
@@ -208,7 +232,10 @@ export class Renderer {
 
   get stats() {
     return { triangles: this.gl.info.render.triangles, calls: this.gl.info.render.calls,
-      geometries: this.gl.info.memory.geometries, width: this.canvas.width, height: this.canvas.height }
+      geometries: this.gl.info.memory.geometries, width: this.canvas.width, height: this.canvas.height,
+      textures: this.gl.info.memory.textures, programs: this.gl.info.programs?.length ?? 0,
+      shadows: this.renderedShadows, reflection: this.renderedReflection, overviewWork: this.overviewWork,
+      renderTimes: this.renderTimes, startupStage: this.startup?.stage, surveyMs: this.distantTerrain.surveyTime }
   }
 
   resize(quality: Quality, distance: number) {
@@ -223,14 +250,19 @@ export class Renderer {
     this.fogFar = this.detailRadius + 10
     this.camera.aspect = width / height
     this.camera.updateProjectionMatrix()
+    const changed = this.quality !== quality
+    this.quality = quality
+    this.configurePasses()
+    if (changed) for (const mesh of this.landMeshes) this.styleLand(mesh)
+  }
+
+  private configurePasses() {
+    const detailed = this.quality === 'normal' && this.previewRadius === undefined
     this.gl.shadowMap.enabled = detailed
     this.gl.shadowMap.autoUpdate = false
-    this.lighting.configure(detailed, Math.max(32, Math.min(MAX_SHADOW_RADIUS, distance * 13.5)))
+    this.lighting.configure(detailed, Math.max(32, Math.min(MAX_SHADOW_RADIUS, this.detailRadius / SIZE * 13.5)))
     this.reflection.resize(detailed, this.canvas.width, this.canvas.height)
-    this.sky.material.uniforms.detailed.value = detailed
-    if (this.quality === quality) return
-    this.quality = quality
-    for (const mesh of this.landMeshes) this.styleLand(mesh)
+    this.sky.material.uniforms.detailed.value = this.quality === 'normal'
   }
 
   setColumn(x: number, z: number, sections: readonly SectionMesh[]) {
@@ -354,7 +386,12 @@ export class Renderer {
   }
 
   setIsland(world?: World, previewRadius?: number) {
+    const changed = this.previewRadius !== previewRadius
     this.previewRadius = previewRadius
+    if (changed) {
+      this.configurePasses()
+      for (const mesh of this.landMeshes) this.styleLand(mesh)
+    }
     this.presented = !world
     this.backdropVisible = false
     this.distantTerrain.setSource(world)
@@ -381,8 +418,42 @@ export class Renderer {
     return [(x + 1) * 50, (1 - y) * 50]
   }
 
+  prepareStartup() {
+    if (!this.startup) return true
+    const costs = this.renderTimes
+    costs.startup = 0
+    const preview = this.previewRadius !== undefined
+    const mode = preview ? 'preview' : this.quality
+    if (this.startup.ready(mode)) return true
+    const started = performance.now()
+    const detailed = !preview && this.quality === 'normal'
+    const ready = this.startup.advance(mode, [
+      { label: 'Farbtextur', texture: this.albedo },
+      { label: 'Himmel', object: this.sky },
+      { label: 'Wasser', object: this.ocean.water[0] },
+      ...(!preview ? [{ label: 'Leuchttextur', texture: this.simpleLand.emissiveMap! }] : []),
+      ...(detailed ? [{ label: 'Normaltextur', texture: this.detailedLand.normalMap! },
+        { label: 'Rauheitstextur', texture: this.detailedLand.roughnessMap! }] : []),
+      { label: 'Voxel-Material', object: preview ? this.previewSample : detailed ? this.detailedSample : this.simpleSample },
+    ])
+    if (!ready) {
+      this.overviewWork = undefined
+      this.renderedShadows = this.renderedReflection = false
+      Object.assign(costs, { overview: 0, scene: 0, lod: 0, seams: 0, lights: 0, effects: 0, reflection: 0, draw: 0 })
+      costs.startup = performance.now() - started
+    }
+    return ready
+  }
+
   render(eye: Vec3, yaw: number, pitch: number, time: number, animation: number, submerged: boolean,
     elapsed = 0, weather: WeatherFrame = clearWeather, world?: World, environment?: IslandMoment, lightFocus = eye) {
+    if (!this.prepareStartup()) return false
+    const costs = this.renderTimes
+    let mark = performance.now()
+    this.overviewWork = this.distantTerrain.prepareFrame()
+    let stamp = performance.now()
+    costs.overview = stamp - mark
+    mark = stamp
     const effectsTime = environment?.weatherTime ?? animation
     const [windEast, windSouth] = environment?.windTravel ?? [weather.east * animation, weather.south * animation]
     const angle = time / DAY_LENGTH * Math.PI * 2
@@ -505,7 +576,14 @@ export class Renderer {
         }
       }
     }
+    stamp = performance.now()
+    costs.scene = stamp - mark
+    mark = stamp
     this.distantTerrain.update(animation, eye, this.distantTerrain.object.visible, rangeChanged)
+    stamp = performance.now()
+    costs.seams = this.distantTerrain.seamTime
+    costs.lod = stamp - mark - costs.seams
+    mark = stamp
     if (this.commonSea !== this.distantTerrain.object.visible) {
       this.commonSea = this.distantTerrain.object.visible
       for (const mesh of this.openSeaMeshes) mesh.visible = !this.commonSea
@@ -533,6 +611,9 @@ export class Renderer {
     this.fire.animate(effectsTime, pixelScale, this.camera, range.localFar, this.quality === 'normal',
       lightRoof !== undefined && lightFocus[1] < lightRoof ? world?.read : undefined, lightFocus, weather.wind)
     this.terrainLighting.prepare(world, lightFocus, weather.wind)
+    stamp = performance.now()
+    costs.lights = stamp - mark
+    mark = stamp
     this.ocean.update(this.camera.position, this.terrain.visible ? this.columns.values() : [],
       extended || this.voyage ? clip + SIZE : undefined, this.distantTerrain.object.visible, sea.swell > 0)
     this.grass.update(this.camera.position, effectsTime, daylight, this.quality === 'normal', weather.east, weather.south)
@@ -548,20 +629,34 @@ export class Renderer {
     const light = this.lighting.sun
     light.intensity *= 1 - eclipse * .88
     this.lighting.ambient.intensity *= 1 - eclipse * .37
-    const reflection = submerged || exposure === 0 || (light.castShadow && !light.shadow.map)
-      ? null : this.reflection.capture(this.gl, this.scene, this.camera, this.sky, animation)
-    this.water.uniforms.reflection.value = reflection
+    stamp = performance.now()
+    costs.effects = stamp - mark
+    mark = stamp
+    const reflection = this.previewRadius !== undefined || !this.presented || submerged || exposure === 0 || (light.castShadow && !light.shadow.map)
+      ? null : this.reflection.capture(this.gl, this.scene, this.camera, this.sky, animation, !updateShadow)
+    this.water.uniforms.reflection.value = reflection?.texture ?? null
     this.water.uniforms.useReflection.value = Boolean(reflection)
     this.water.uniforms.reflectionMatrix.value.copy(this.reflection.matrix)
-    this.gl.shadowMap.needsUpdate = updateShadow
+    // A stale reflection can take this frame when motion keeps shadows continuously due.
+    const shadowDeferred = updateShadow && reflection?.refreshed
+    if (shadowDeferred) this.lighting.invalidate()
+    this.renderedReflection = Boolean(reflection?.refreshed)
+    this.renderedShadows = updateShadow && !shadowDeferred
+    this.gl.shadowMap.needsUpdate = this.renderedShadows
+    stamp = performance.now()
+    costs.reflection = stamp - mark
+    mark = stamp
     this.gl.render(this.scene, this.camera)
+    costs.draw = performance.now() - mark
     this.presented ||= this.islandPrepared
     this.backdropVisible = this.distantTerrain.object.visible && exposure > 0
+    return true
   }
 
   private styleLand(mesh: Mesh) {
-    const detailed = this.quality === 'normal'
-    mesh.material = detailed ? this.detailedLand : this.simpleLand
+    const preview = this.previewRadius !== undefined
+    const detailed = !preview && this.quality === 'normal'
+    mesh.material = preview ? this.previewLand : detailed ? this.detailedLand : this.simpleLand
     mesh.castShadow = mesh.receiveShadow = detailed
   }
 }
