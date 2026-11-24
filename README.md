@@ -36,6 +36,7 @@ npm run scene -- insel-fundorte --set ort=galerie
 npm run scene -- expeditionsfund --set biom=nordwerk
 npm run scene -- expeditionsfund --set biom=wurzelwildnis
 npm run scene -- expeditionsfund --set biom=sporendelta
+npm run scene -- hangkloster
 npm run scene -- lod-kante --set lod=low
 npm run scene -- lod-meer
 npm run scene -- inselstart
@@ -110,6 +111,8 @@ Der Generator wählt aus 398 Entwürfen für Bauwerke und natürliche Fundorte. 
 In den Flutgärten kannst du zu Perlenhöfen tauchen. Auf Windnadeln und im Nordwerk führen Ausflüge zu Wetterwarten und Speichern. Im Dämmerhain wachsen Glutsporlinge zwischen alten Pfaden, in der Wurzelwildnis führen Holzstufen zu erhöhten Plattformen. Die 13 neuen Biome bringen regionale Nahrung, Materialien und Bauweisen mit. Sonnenlinsen, Perlennester und Kobaltfahnen lassen sich von Hand bergen. Aus den Funden entstehen an der Werkbank neue Linsen, Flutmosaik und Sturmkupferblech. [Expeditionsszene](scenes/expeditionsfund.ts)
 
 Im **Sporendelta** steht das Sporenpfahlwerk auf erhöhten Stegen. Je nach Seed verzweigt sich der Hauptsteg oder führt in Schleifen um zwei bis vier überdachte Flügel. Im Pilzarchiv steht eine Kiste mit Taukappen und einer Sporenlaterne. Die Laterne streut violette Lichtpartikel und lässt sich an der Werkbank herstellen. [Expeditionsszene](scenes/expeditionsfund.ts)
+
+In den **Alpen** führt der beschilderte Pfad zum Hangkloster mit farbigen Fenstern. Unter der Pilgerhalle liegen je nach Seed zwei bis vier Felskammern. Die Treppe liegt links oder rechts in der Halle. Hinter einem Steintor steht eine Kiste mit Silber und Leuchtkristallen. Das Beispiel nutzt **Oval**, **1.024 × 1.024 Blöcke** und `alpen:Felskapelle 18~reich`. [Hangkloster-Prüfszene](scenes/hangkloster.ts)
 
 **Windklamm** ist ein Fjordbiom mit offenem Meerzugang, Felswänden, Lärchenwäldern und goldgrünen Hochweiden. Schnee bleibt meist den höchsten Flanken vorbehalten. In den Landebuchten kann eine Teerholzwerft stehen, hoch über dem Wasser eine Windwehr oder eine Signalwarte. Die Werft öffnet sich zum Wasser und hat je nach Seed eine oder zwei überdachte Hellingen mit hölzernen Rümpfen. Hinter der Halle liegen Werkraum, Taulager mit Vorratskiste und manchmal eine beheizbare Kammer. Mit etwas Glück findest du beim Tauchen den versunkenen Kettenkai. Fjordquader, Teerholzbohlen, Flechtbandsteine und Windlaternen sind an der Werkbank herstellbar. Für die gezeigte Insel wähle in der Inselverwaltung 1.024 × 1.024 Blöcke, die Form **Oval** und den Seed `windklamm:Kaltwasser~reich`. [Windklamm-Prüfszene](scenes/windklamm.ts)
 

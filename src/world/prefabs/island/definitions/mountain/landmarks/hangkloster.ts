@@ -1,13 +1,19 @@
 import { Block } from '../../../../../block-ids'
-import { defineLandmark, portico } from '../../../parts/building/landmark'
+import { definePrefab } from '../../../prefab-design'
+import { cloisterApproach, cloisterHall } from '../../../parts/cloister/hall'
+import { rockCloister } from '../../../parts/cloister/rock-cells'
 
-export default defineLandmark({ id: 'landmark-hangkloster', name: 'Hangkloster mit Vorhalle', site: 'mountain', family: 'mountain-landmark',
-  size: [8, 7], levels: 1, storey: 5, facades: ['Arkaden'], roofs: ['Satteldach', 'Walmdach'],
-  interior: ['Lesesaal'] }, (p, { l }) => {
-  portico(p, 6, l + 3, 4, p.palette.stone)
-  for (const x of [-5, 5]) {
-    p.post(x, 0, l + 2, p.palette.stone)
-    p.cell(x, 1, l + 2, Block.QuartzPillar)
-    p.cell(x, 2, l + 2, Block.QuartzLantern)
-  }
+export default definePrefab({ id: 'landmark-hangkloster', name: 'Hangkloster mit Felskammern', site: 'mountain',
+  family: 'mountain-landmark', landmark: true, trimOffset: 0,
+  profile: { width: 8, length: 8, height: 8, groundProbeReach: 12 } }, p => {
+  const depth = p.appearance('Felskammern-Tiefe', [4, 5, 6])
+  const rooms = p.appearance('Felskammern', [2, 3, 4])
+  const stair = p.appearance('Treppenachse', [-5, 5])
+  const age = p.appearance('Baualter', ['Jüngere Stiftung', 'Alter Pilgerort'])
+  const condition = p.appearance('Erhaltungszustand', ['Gepflegt', 'Verwittert', 'Aufgebrochen'])
+  const panes = age === 'Jüngere Stiftung' ? [Block.TealAbbeyWindow, Block.AmberAbbeyWindow, Block.TealAbbeyWindow] as const
+    : [Block.AmberAbbeyWindow, Block.VioletAbbeyWindow, Block.AmberAbbeyWindow] as const
+  cloisterHall(p, { panes, worn: condition !== 'Gepflegt', breach: condition === 'Aufgebrochen' })
+  rockCloister(p, { depth, rooms, stair })
+  cloisterApproach(p)
 })
