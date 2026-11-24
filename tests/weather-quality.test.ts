@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { Vector3 } from 'three'
+import { DepthTexture, DirectionalLight, LessEqualCompare, Vector3, WebGLRenderTarget } from 'three'
 import { Precipitation } from '../src/render/precipitation'
 import { MAX_VOLUME_STEPS, VolumetricFog } from '../src/render/volumetric-fog'
 import { weatherProfiles } from '../src/render/weather-quality'
@@ -34,4 +34,31 @@ test('volumetric fog has a bounded sample budget and Normal uses the existing mi
   fog.update(weatherProfiles.ultra.volumeSteps, 0)
   expect(fog.uniforms.volumeFogSteps.value).toBe(MAX_VOLUME_STEPS)
   expect(fog.uniforms.volumeFogExposure.value).toBe(0)
+})
+
+test('fog always binds a valid comparison texture, even without sunlight shadows', () => {
+  const fog = new VolumetricFog()
+  const sun = new DirectionalLight()
+  const { volumeShadowMap, volumeHasShadow } = fog.uniforms
+  const placeholder = volumeShadowMap.value
+  expect(placeholder).toBeInstanceOf(DepthTexture)
+  expect(placeholder.compareFunction).toBe(LessEqualCompare)
+  expect(placeholder.version).toBeGreaterThan(0)
+
+  sun.castShadow = true
+  fog.light(sun, sun.position, 1)
+  expect(volumeShadowMap.value).toBe(placeholder)
+  expect(volumeHasShadow.value).toBe(false)
+
+  const depthTexture = new DepthTexture(2, 2)
+  depthTexture.compareFunction = LessEqualCompare
+  sun.shadow.map = new WebGLRenderTarget(2, 2, { depthTexture })
+  fog.light(sun, sun.position, 1)
+  expect(volumeShadowMap.value).toBe(depthTexture)
+  expect(volumeHasShadow.value).toBe(true)
+
+  sun.castShadow = false
+  fog.light(sun, sun.position, 1)
+  expect(volumeShadowMap.value).toBe(placeholder)
+  expect(volumeHasShadow.value).toBe(false)
 })

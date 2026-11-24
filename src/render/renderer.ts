@@ -192,7 +192,7 @@ export class Renderer {
     this.terrainFog.apply(this.previewLand)
     this.snow.apply(this.previewLand, 'voxel')
     this.blockSurfaceDetail.apply(this.previewLand, false)
-    this.precipitation.fireflies.apply(this.previewLand, false)
+    this.precipitation.fireflies.apply(this.previewLand)
     this.detailedLand = new MeshStandardMaterial({
       ...base, roughness: 1, metalness: 0, normalMap: this.blockTextures.normal,
     })

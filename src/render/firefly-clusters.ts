@@ -91,19 +91,18 @@ export class FireflyClusters {
     this.uniforms.fireflyGlowStrength.value = this.populated ? strength : 0
   }
 
-  apply(material: Material, sharesMistTexture = true) {
+  /** Apply the glow to a material that already samples the shared mist floor. */
+  apply(material: Material) {
     const previous = material.onBeforeCompile
     material.onBeforeCompile = (shader, renderer) => {
       previous.call(material, shader, renderer)
       Object.assign(shader.uniforms, this.uniforms)
-      if (!sharesMistTexture) shader.uniforms.groundMistFloor = { value: this.floor.texture }
       const varying = 'varying vec3 fireflySurface;\n'
       shader.vertexShader = varying + shader.vertexShader.replace('#include <project_vertex>', `
         #include <project_vertex>
         fireflySurface = (modelMatrix * vec4(transformed, 1.0)).xyz;
       `)
-      const sampler = sharesMistTexture ? '' : 'uniform sampler2D groundMistFloor;\n'
-      shader.fragmentShader = varying + sampler + fireflyPatchSampling(this.floor.size) + fireflyLighting +
+      shader.fragmentShader = varying + fireflyPatchSampling(this.floor.size) + fireflyLighting +
         shader.fragmentShader.replace('#include <lights_fragment_end>', `
           #include <lights_fragment_end>
           reflectedLight.indirectDiffuse += diffuseColor.rgb

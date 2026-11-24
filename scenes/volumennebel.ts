@@ -20,6 +20,7 @@ export default defineScene(parameters => {
       { ...sunlit, name: 'ultra', graphics: ultra },
       { ...sunlit, name: 'wind', weatherTime: 79, graphics: ultra },
       { ...sunlit, name: 'reduziert', graphics: { weatherQuality: 'high', quality: 'reduced' } },
+      { ...sunlit, name: 'startvorschau', previewRadius: 3, graphics: ultra },
       { ...room, name: 'innen' },
       { ...room, name: 'innen-kontrolle', effect: 'none' },
       { ...sunlit, name: 'ufer', eye: [-10, floor + 1.8, 24], target: [-10, floor + 1.6, 7], graphics: ultra },

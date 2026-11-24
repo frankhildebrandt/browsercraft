@@ -19,6 +19,7 @@ export interface SceneView {
   sky?: SkyPreset
   effect?: EffectId
   meshStage?: 'overview' | 'surface' | 'complete'
+  previewRadius?: number
   graphics?: Partial<GraphicsSettings>
 }
 

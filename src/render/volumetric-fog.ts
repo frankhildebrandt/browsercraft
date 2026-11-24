@@ -1,13 +1,22 @@
-import { Color, Matrix4, Vector3 } from 'three'
-import type { DepthTexture, DirectionalLight } from 'three'
+import { Color, DepthTexture, LessEqualCompare, Matrix4, Vector3 } from 'three'
+import type { DirectionalLight } from 'three'
 import { HEIGHT } from '../world/grid'
 import { OCEAN_SURFACE } from '../world/ocean'
 
 const RANGE = 52
 export const MAX_VOLUME_STEPS = 16
 
+/** WebGL validates the comparison sampler even when the shader skips the shadow lookup. */
+function emptyComparisonTexture() {
+  const texture = new DepthTexture(1, 1)
+  texture.compareFunction = LessEqualCompare
+  texture.needsUpdate = true
+  return texture
+}
+
 /** A bounded outdoor volume that uses the existing ground pattern and sunlight shadow map. */
 export class VolumetricFog {
+  private readonly emptyShadow = emptyComparisonTexture()
   readonly uniforms = {
     volumeFogSteps: { value: 0 },
     volumeFogExposure: { value: 0 },
@@ -15,7 +24,7 @@ export class VolumetricFog {
     volumeSunColor: { value: new Color() },
     volumeLightDirection: { value: new Vector3(0, 1, 0) },
     volumeShadowMatrix: { value: new Matrix4() },
-    volumeShadowMap: { value: null as DepthTexture | null },
+    volumeShadowMap: { value: this.emptyShadow },
     volumeHasShadow: { value: false },
   }
 
@@ -29,8 +38,9 @@ export class VolumetricFog {
     this.uniforms.volumeSunColor.value.copy(sun.color)
     this.uniforms.volumeLightDirection.value.copy(direction)
     this.uniforms.volumeShadowMatrix.value = sun.shadow.matrix
-    this.uniforms.volumeShadowMap.value = sun.castShadow ? sun.shadow.map?.depthTexture ?? null : null
-    this.uniforms.volumeHasShadow.value = this.uniforms.volumeShadowMap.value !== null
+    const map = sun.castShadow ? sun.shadow.map?.depthTexture : null
+    this.uniforms.volumeShadowMap.value = map ?? this.emptyShadow
+    this.uniforms.volumeHasShadow.value = Boolean(map)
   }
 }
 

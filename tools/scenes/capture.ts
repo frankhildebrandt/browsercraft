@@ -43,11 +43,16 @@ export function capture({ scene, views, report, lod, detailDistance }: BuiltScen
   }
   const weather = new IslandWeather(world.seed, world.terrain.biome)
   const images = []
+  let previewRadius: number | undefined
   let uploaded: 'surface' | 'complete' | undefined
   let complete: (() => void) | undefined
   for (const [index, view] of views.entries()) {
     if (options.view && view.name !== options.view) continue
     const { eye, target, time = 108 } = view
+    if (previewRadius !== view.previewRadius) {
+      previewRadius = view.previewRadius
+      renderer.setIsland(previewRadius === undefined && lod ? world : undefined, previewRadius)
+    }
     renderer.resize(readGraphics(view.graphics ?? {}), detailDistance)
     const stage = view.meshStage ?? 'complete'
     if (uploaded && (stage === 'overview' || stage === 'surface' && uploaded === 'complete')) {
