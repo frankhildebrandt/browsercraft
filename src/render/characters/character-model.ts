@@ -25,6 +25,7 @@ import { fitWaist, isTailoredWaist } from './tailored-waist'
 import { fitCalf, fitClovenHoof, fitLegCloth, fitLegProtection, isTailoredLeg } from './tailored-leg'
 import { attachLongSleeve, wearsLongSleeves } from './tailored-sleeve'
 import { wearBaseCloth } from './wardrobe-cloth'
+import { stoneColors } from './spore-stone-profile'
 
 type BodyColors = ReturnType<typeof baseClothingColors> & { skin: number }
 
@@ -59,13 +60,15 @@ function bodyParts(body: Group, upperBody: Group, { gear }: Appearance, build: C
   }
   const fittedNeck = anatomy === 'human' || anatomy === 'elf' || anatomy === 'tusk' || anatomy === 'troll'
     || anatomy === 'dwarf' || anatomy === 'gnome' || anatomy === 'reef' || anatomy === 'scale'
+    || anatomy === 'spore' || anatomy === 'stone'
   const beast = beastProfile(anatomy)
   if (beast) {
     torso.sculpt(beast.lynx ? folkMeshes.lynxNeck : folkMeshes.beastNeck, [0, 1.392, 0], [neck * (beast.lynx ? 1.06 : 1), .205, chestDepth * .75],
       beastFur(skin, beast), 'matte', true, true)
   } else {
     torso.sculpt(fittedNeck ? portraitMeshes.humanNeck : portraitMeshes.neck, [0, fittedNeck ? 1.378 : 1.356, 0],
-      [neck, fittedNeck ? .197 : .153, chestDepth * .66], [skin, skin], 'matte', true)
+      [neck * (anatomy === 'stone' ? 1.08 : 1), fittedNeck ? .197 : .153, chestDepth * .66],
+      anatomy === 'stone' ? stoneColors(skin) : [skin, skin], 'matte', true)
   }
   gearPart(torso, 'chest', chest, [0, 1.116, .008], [build.chest, .394, chestDepth + .022], anatomy)
   const backCut = bodyGearVariant('back', back.piece)?.id

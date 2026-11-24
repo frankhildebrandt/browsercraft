@@ -16,6 +16,70 @@ function appearanceFor(folk: number, head: number, presentation: number) {
   return appearance
 }
 
+test('Pilzhütler keep three different crown silhouettes and shaped underside gills across old hair IDs', () => {
+  const look = appearanceFor(13, 1, 1)
+  const crowns = [0, 5, 8].map(hair => {
+    look.features.hair = hair
+    const head = characterHead(look)
+    const model = head.mesh.mesh()
+    const { position, normal } = model.geometry.attributes
+    let width = 0, height = 0
+    const gillAngles = new Set<number>()
+    for (let i = 0; i < position.count; i++) {
+      const x = position.getX(i) / head.width, y = position.getY(i) / head.height
+      if (y < .82) continue
+      width = Math.max(width, Math.abs(x))
+      height = Math.max(height, y)
+      if (y < 1.15 && Math.abs(x) > .43 && normal.getY(i) < -.35) {
+        gillAngles.add(Math.round(normal.getX(i) * 60))
+      }
+    }
+    model.geometry.dispose()
+    head.eyeMesh?.geometry.dispose()
+    expect(decodeAppearance(encodeAppearance(look))).toEqual(look)
+    return { width, height, turns: gillAngles.size }
+  })
+  const [bare, broad, twist] = crowns
+  expect(broad.width - bare.width).toBeGreaterThan(.075)
+  expect(broad.turns).toBeGreaterThan(15)
+  expect(twist.height - bare.height).toBeGreaterThan(.095)
+  expect(twist.width).toBeLessThan(broad.width)
+  for (const kind of ['storm', 'visorOpen', 'visor'] as const) {
+    look.gear.head.piece = headwearPiece(kind)
+    const head = characterHead(look)
+    const model = head.mesh.mesh()
+    const position = model.geometry.attributes.position
+    let crown = 0
+    for (let i = 0; i < position.count; i++) crown = Math.max(crown, position.getY(i) / head.height)
+    model.geometry.dispose()
+    head.eyeMesh?.geometry.dispose()
+    expect(crown, kind).toBeLessThan(1.023)
+  }
+})
+
+test('Felsgeborene have broad bevels on the cheek and relief low at the back of the skull', () => {
+  const look = appearanceFor(14, 3, 0)
+  const head = characterHead(look)
+  const model = head.mesh.mesh()
+  const { position, normal, color } = model.geometry.attributes
+  const bevels = new Set<number>(), weathering = new Set<number>()
+  let nape = 0
+  for (let i = 0; i < position.count; i++) {
+    const x = Math.abs(position.getX(i) / head.width), y = position.getY(i) / head.height, z = position.getZ(i) / head.depth
+    if (y > .22 && y < .48 && x > .31 && z > .20) {
+      bevels.add(Math.round(normal.getX(i) * 100))
+      weathering.add(Math.round(color.getX(i) * 1000))
+    }
+    if (y < .24 && z < -.48) nape = Math.max(nape, x)
+  }
+  expect(bevels.size).toBeGreaterThan(24)
+  expect(weathering.size).toBeGreaterThan(13)
+  expect(nape).toBeGreaterThan(.27)
+  model.geometry.dispose()
+  head.eyeMesh?.geometry.dispose()
+  expect(decodeAppearance(encodeAppearance(look))).toEqual(look)
+})
+
 test.each([[3, 0], [2, 1]])('lynx head %i carries a compact ruff down into the sides of the neck', (form, presentation) => {
   const head = characterHead(appearanceFor(15, form, presentation))
   const mesh = head.mesh.mesh()

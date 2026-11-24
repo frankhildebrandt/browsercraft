@@ -49,7 +49,7 @@ export function eyeExpression(head: HeadShape, f: Features) {
   if (ox) brow.lerp(shade(skin, .70), .57)
   const shadow = shade(skin, bone ? .23 : .63)
   const white = beast ? (lynx ? shade(iris, .43) : shade(iris, .66).lerp(shade(0xa68d76, .82), .51))
-    : bone ? shade(skin, .18) : ox ? 0xbba78d : eye.shadow >= 2 ? 0xc6b7a6 : 0xddd3c3
+    : bone ? shade(skin, .18) : ox ? 0xbba78d : anatomy === 'stone' ? 0xc1b7a7 : eye.shadow >= 2 ? 0xc6b7a6 : 0xddd3c3
   const colors = [white, shade(white, .81), shade(iris, .59), iris, shade(iris, lynx ? 1.08 : 1.22),
     bone ? shade(iris, 1.73) : 0x242233, lynx ? 0xccaf8a : 0xf3e2c7, skin, shade(skin, eye.shadow ? .87 : .94),
     shade(skin, bone ? .43 : .71).lerp(brow, .17), shade(skin, 1.01)]
@@ -111,7 +111,7 @@ export function mouthExpression(head: HeadShape, f: Features) {
   const fitted = fitFacialRelief(form,
     [width, lipHeight, ox ? .009 : beast?.lynx ? .0042 : beast ? .0061 : muzzle ? .006 : human || tusked || compact ? .010 : .008], mouthY,
     muzzle?.surface.frontAt ?? head.surface.frontAt, beast ? .001 : .00016)
-  const colors = lipColors(skin, bone)
+  const colors = lipColors(anatomy === 'stone' ? shade(skin, .82).getHex() : skin, bone)
   if (beast) {
     const light = beastFur(skin, beast)[3]
     colors[0] = shade(colors[0], 1).lerp(light, .52)

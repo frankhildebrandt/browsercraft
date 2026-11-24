@@ -1,5 +1,4 @@
 import type { Mesh } from 'three'
-import { sculptedHairStyles } from '../../characters/catalog'
 import type { folk } from '../../characters/catalog'
 import type { MeshTemplate, PixelMesh } from './pixel-mesh'
 import type { ElfFace, HumanFace } from './face-profile'
@@ -15,7 +14,7 @@ import { folkMeshes } from './folk-mesh-data'
 import { portraitMeshes } from './portrait-mesh-data'
 import { faceDecal, portraitSkin } from './portrait-relief'
 import { faceSurface } from './portrait-surface'
-import { sculptSporeWhorl } from './tailored-hair'
+import { shapedEars, sporeDetails } from './spore-stone-profile'
 
 export type Anatomy = typeof folk[number]['anatomy']
 
@@ -162,28 +161,8 @@ const detail: Record<Anatomy, (head: HeadShape, nose: number) => void> = {
   satyr: head => { ears(head, .091, -.018); horns(head, .103, .43, -.084, 0x795748) },
   reef: coastalDetails,
   scale: coastalDetails,
-  spore: head => {
-    const { mesh, width, height, depth, hair, hairStyle, paint, traits, feminine } = head
-    if (hairStyle === sculptedHairStyles.twist) return sculptSporeWhorl(head)
-    const [widthScale, crown] = [[.89, .036], [.97, .042], [1, .064], [.91, .095],
-      [1.04, .053], [1.17, .044], [.93, .081], [1.1, .061]][hairStyle]
-    const cap = width * (1 + .27 * traits) * widthScale * (feminine ? 1.03 : 1.16)
-    const rise = crown * (feminine ? 1.39 : .86)
-    const brimY = height * 1.025
-    const crownY = brimY + .034 + rise * .42
-    mesh.box(0, brimY, -.013, cap, .076, depth * 1.22, hair)
-    mesh.box(0, crownY, -.023, cap * .75, rise, depth * 1.03, shade(hair, 1.17))
-    for (const side of [-1, 1]) {
-      mesh.pixel(side * cap * .29, brimY + side * .014, depth * .61 - .012, .047, .022, paint)
-      mesh.pixel(side * cap * .19, crownY + side * rise * .18, depth * .515 - .022, .043, .021, paint)
-    }
-  },
-  stone: ({ mesh, width, height, depth, skin, traits }) => {
-    for (const side of [-1, 1]) {
-      mesh.box(side * width * .46, height * .69, -.012, .116 * traits, .152, depth * .88, shade(skin, .7))
-      mesh.box(side * width * .46, height * .74, depth * .397, .099 * traits, .063, .048, shade(skin, 1.35))
-    }
-  },
+  spore: sporeDetails,
+  stone: shapedEars,
   lynx: beastDetails,
 }
 

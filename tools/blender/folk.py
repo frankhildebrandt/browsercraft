@@ -16,11 +16,50 @@ from explorer_face import front_depth, front_triangles, relief
 from explorer_mesh import ExplorerMesh
 from eye_meshes import ALMOND
 from face_meshes import lips as portrait_lips
+from face_meshes import neck as portrait_neck
 from face_meshes import nose as human_nose
 from folk_meshes import elf_ear, elf_nose, elf_skull, ox_ear, ox_horn, ox_lips, ox_skull
+from spore_stone_meshes import spore_crown, spore_ear, spore_skull, stone_relief
 from tusk_meshes import canine_seat, moor_nose, tusk, tusked_ear, tusked_skull
 from wardrobe import aim, export_runtime, palette
 from wardrobe_meshes import Garment
+
+
+def mount_spore_stone(head, kind, label, forms):
+    stone = kind == 'stone'
+    skin = rgb('6f6b64' if stone else 'bb836f')
+    colors = [rgb(color) for color in (('524f48', '6e6862', '8e8274', '967253', '625b54') if stone else
+                                      ('a27161', 'bb836f', 'c7917e', 'a5756c', '7b4f4b'))]
+    width, height, depth = (.451, .347, .362) if stone else (.358, .360, .336)
+    mesh = ExplorerMesh()
+    mesh.add(portrait_neck(human=True), colors, (0, -.067, 0), (.162 if stone else .141, .194, .181))
+    skull = forms['stoneSkull' if stone else 'sporeSkull']
+    points = mesh.add(skull, colors, scale=(width, height, depth), blend=True, tones=skull.tones)
+    triangles = list(front_triangles(points, skull.faces))
+    if stone:
+        for key in ('stonePlates', 'stoneNape'):
+            plate = forms[key]
+            mesh.add(plate, colors, scale=(width, height, depth), blend=True, tones=plate.tones)
+    else:
+        crown = forms['sporeFan']
+        mesh.add(crown, [rgb(color) for color in ('8b503b', 'ab6a57', 'c0876e', 'ddae84')],
+                 scale=(width * 1.12, height, depth), blend=True, tones=crown.tones)
+    for side in (-1, 1):
+        mesh.add(forms['basaltEar' if stone else 'sporeEar'], colors,
+                 (side * width * (.46 if stone else .407), height * (.455 if stone else .488),
+                  depth * (-.020 if stone else .039)),
+                 (side * width * (.26 if stone else .41), height * (.318 if stone else .351), depth * .284), blend=True)
+    mesh.add(relief(human_nose(human=True), triangles, height * .46,
+                    (.061 if stone else .052, .080, .031 if stone else .028)), colors, blend=True)
+    mesh.add(relief(portrait_lips(0), triangles, height * .201, (width * .267, height * .17, .010), .00016),
+             [tint(skin, tone) for tone in (.89, .85, .93, 1, .41, 1.21, .95)], blend=True)
+    material = pixel_material()
+    obj = mesh.attach(head, material)
+    obj.name = 'Form · ' + label
+    for face in obj.data.polygons:
+        face.use_smooth = True
+    fit = (width * .218, height * .553, width * .174, height * .092, .14, '916c49', ALMOND)
+    build_explorer_eyes('taro', head, skin, lambda x, y: front_depth(triangles, x, y), material, fit=fit)
 
 
 def mount_beast(head, kind, label, forms):
@@ -204,6 +243,8 @@ def mount(kind, label, x, yaw, forms):
         return mount_tusked(head, kind, label, forms)
     if kind in ('fennec', 'lynx'):
         return mount_beast(head, kind, label, forms)
+    if kind in ('spore', 'stone'):
+        return mount_spore_stone(head, kind, label, forms)
     if kind in ('reef', 'scale'):
         return mount_coastal(head, kind, label, forms)
     if kind in ('basalt', 'funkling'):
@@ -310,7 +351,10 @@ def main():
              'scaleNape': scale_crest(nape_only=True), 'fennecSkull': beast_skull(),
              'lynxSkull': beast_skull(lynx=True), 'fennecEar': beast_ear(), 'lynxEar': beast_ear(lynx=True),
              'beastNose': beast_nose(), 'beastNeck': beast_neck(), 'lynxNeck': beast_neck(lynx=True),
-             'fennecFringe': fennec_fringe()}
+             'fennecFringe': fennec_fringe(),
+             'sporeSkull': spore_skull(), 'sporeEar': spore_ear(),
+             'sporeFan': spore_crown(), 'sporeKnot': spore_crown(twist=True),
+             'stoneSkull': spore_skull(stone=True), 'stonePlates': stone_relief(), 'stoneNape': stone_relief(nape=True)}
     ear = palette('Ohrmuschel', ['9d725f', 'b88973', 'c79780', '9c7063', '754c45'])
     horn = palette('Horn', ['705b49', 'b19776', 'bda385', 'd7bf98'])
     muzzle = palette('Schnauze', ['928272', '978778', '887868', '6f6155', '44352f', '584b41'])
@@ -325,6 +369,8 @@ def main():
     pinna = palette('Ohrmuschel und Pinsel', ['8c694d', 'a37c57', 'd6be9e', 'a87963', '654337', '443126', 'c9a485', '895b4b'])
     leather = palette('Nasenleder', ['231916', '574038', '70554b'])
     fringe = palette('Scheitel', ['473125', '69442d', '815635', '553923'])
+    mushroom = palette('Schirmhaut, Rand und Lamellen', ['8b503b', 'ab6a57', 'c0876e', 'ddae84'])
+    rock = palette('Basalt und Verwitterung', ['524f48', '6e6862', '8e8274', '967253', '625b54'])
     materials = {'elfEar': ear, 'elfBroad': ear, 'elfSlender': ear, 'elfNose': ear,
                  'oxEar': ear, 'oxBroadEar': ear, 'oxHorn': horn, 'oxBroadHorn': horn,
                  'oxLong': muzzle, 'oxBroad': muzzle,
@@ -337,7 +383,9 @@ def main():
                  'scaleNostril': scale, 'scaleShields': scale, 'scaleRostral': scale,
                  'scaleCrest': crest, 'scaleNape': crest, 'fennecSkull': tawny, 'lynxSkull': tawny,
                  'fennecEar': pinna, 'lynxEar': pinna, 'beastNose': leather,
-                 'beastNeck': tawny, 'lynxNeck': tawny, 'fennecFringe': fringe}
+                 'beastNeck': tawny, 'lynxNeck': tawny, 'fennecFringe': fringe,
+                 'sporeSkull': ear, 'sporeEar': ear, 'sporeFan': mushroom, 'sporeKnot': mushroom,
+                 'stoneSkull': rock, 'stonePlates': rock, 'stoneNape': rock}
     parts = {name: shape.object(name, materials[name]) for name, shape in forms.items()}
     project = Path.cwd()
     export_runtime(parts, project / 'src/render/characters/folk-mesh-data.ts', script='folk.py', symbol='folkMeshes',
@@ -353,7 +401,10 @@ def main():
         obj.hide_set(True)
     narrow_elf = [('elf-narrow', 'Schmal · Dreiviertel', -1.015, 45), ('elf-narrow', 'Schmal · Profil', -.369, 90)]
     buffalo = [('buffalo', 'Büffeltyp · 45°', .355, 42), ('buffalo', 'Büffeltyp · Profil', 1.00, 86)]
-    if '--beast-study' in sys.argv:
+    if '--spore-stone-study' in sys.argv:
+        views = [('spore', 'Pilzhütler · Dreiviertel', -1.015, 45), ('spore', 'Pilzhütler · Profil', -.369, 90),
+                 ('stone', 'Felsgeborener · Dreiviertel', .355, 45), ('stone', 'Felsgeborener · Profil', 1.00, 90)]
+    elif '--beast-study' in sys.argv:
         views = [('fennec', 'Stollenwichtel · Dreiviertel', -1.015, 45), ('fennec', 'Stollenwichtel · Profil', -.369, 90),
                  ('lynx', 'Dämmerluchs · Dreiviertel', .355, 45), ('lynx', 'Dämmerluchs · Profil', 1.00, 90)]
     elif '--coastal-study' in sys.argv:

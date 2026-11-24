@@ -40,7 +40,7 @@ test.each([[9, 1, 1, 0], [15, 3, 0, 0], [15, 2, 1, 2]])(
 )
 
 test.each([[0, 3, 0], [1, 3, 0], [2, 2, 1], [3, 5, 0], [4, 2, 1], [5, 5, 1], [5, 2, 0],
-  [8, 2, 1], [9, 1, 1], [11, 2, 1], [12, 3, 0], [15, 3, 0]])(
+  [8, 2, 1], [9, 1, 1], [11, 2, 1], [12, 3, 0], [13, 1, 1], [14, 3, 0], [15, 3, 0]])(
   'the fitted lids conceal the entire globe at full closure on folk %i and head %i', (folk, form, presentation) => {
     const appearance = defaultAppearance()
     changeFolk(appearance, folk)
@@ -61,7 +61,7 @@ test.each([[0, 3, 0], [1, 3, 0], [2, 2, 1], [3, 5, 0], [4, 2, 1], [5, 5, 1], [5,
     const color = geometry.attributes.color
     const iris = head.beast?.lynx ? shade(eyeColors[5][1], .68).lerp(shade(0xae734a, .81), .33) : eyeColors[5][1]
     const white = head.beast ? (head.beast.lynx ? shade(iris, .43) : shade(iris, .66).lerp(shade(0xa68d76, .82), .51))
-      : head.ox ? 0xbba78d : 0xddd3c3
+      : head.ox ? 0xbba78d : head.anatomy === 'stone' ? 0xc1b7a7 : 0xddd3c3
     const landmarks = head.human ?? head.elf ?? head.ox ?? head.tusked ?? head.compact ?? head.coastal ?? head.beast
     const eyeX = landmarks?.eyeX ?? .218
     const eyeY = landmarks?.eyeY ?? .575
