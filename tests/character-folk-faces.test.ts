@@ -16,13 +16,197 @@ function appearanceFor(folk: number, head: number, presentation: number) {
   return appearance
 }
 
-test('the broad lynx ruff is part of the main sculpted face instead of separate cheek pieces', () => {
-  const look = appearanceFor(15, 3, 0)
+test.each([[0, 2, 1], [0, 3, 0], [15, 3, 0]])(
+  'folk %i head %i seats the eye behind the brow and the nasal sidewall', (folk, form, presentation) => {
+    const head = characterHead(appearanceFor(folk, form, presentation))
+    const at = (x: number, y: number) => head.surface.frontAt(head.width * x, head.height * y) / head.depth
+    const orbit = at(.224, .553)
+    expect(at(.211, .654) - orbit).toBeGreaterThan(.113)
+    expect(at(.04, .486) - orbit).toBeGreaterThan(folk === 15 ? .211 : .157)
+    if (folk === 15) {
+      expect(at(.119, .254) - at(0, .229)).toBeGreaterThan(.080)
+      expect(at(.12, .247) - at(.02, .091)).toBeGreaterThan(.142)
+    }
+    head.eyeMesh?.geometry.dispose()
+  },
+)
+
+test.each([[1, 0], [2, 1]])('Grabwache head %i has a recessed orbit and a cheekbone above the hollow', (form, presentation) => {
+  const look = appearanceFor(6, form, presentation)
   const head = characterHead(look)
-  const width = head.width * .527
-  expect(Number.isFinite(head.surface.frontAt(width, head.height * .350, NaN))).toBe(true)
-  expect(Number.isFinite(head.surface.frontAt(-width, head.height * .350, NaN))).toBe(true)
+  const { width, height, depth, surface } = head
+  const at = (x: number, y: number) => surface.frontAt(x * width, y * height)
+  expect(at(.234, .663) - at(.221, .555)).toBeGreaterThan(depth * .105)
+  expect(at(.327, .482) - at(.342, .307)).toBeGreaterThan(depth * .072)
+  expect(at(.132, .048) - at(0, .137)).toBeGreaterThan(depth * .005)
+  expect(decodeAppearance(encodeAppearance(look))).toEqual(look)
   head.eyeMesh?.geometry.dispose()
+})
+
+test('Sterngeweihte retain separated swept tips and short chin spurs across existing profiles', () => {
+  for (const [form, presentation] of [[3, 0], [2, 1]]) {
+    const look = appearanceFor(7, form, presentation)
+    const head = characterHead(look)
+    const face = head.mesh.mesh()
+    const position = face.geometry.attributes.position
+    const tipHeights = [0, 0]
+    const chin = new Set<number>()
+    for (let i = 0; i < position.count; i++) {
+      const x = position.getX(i) / head.width, y = position.getY(i) / head.height, z = position.getZ(i) / head.depth
+      if (x > .51 && y > 1.02) {
+        const shaft = z > .085 ? 0 : 1
+        tipHeights[shaft] = Math.max(tipHeights[shaft], y)
+      }
+      if (y < .022 && Math.abs(x) > .105 && Math.abs(x) < .232) {
+        const jaw = head.surface.frontAt(x * head.width, y * head.height) / head.depth
+        if (z - jaw > .010) chin.add(Math.sign(x))
+      }
+    }
+    expect(tipHeights[0]).toBeGreaterThan(1.31)
+    expect(tipHeights[1]).toBeGreaterThan(1.12)
+    expect(tipHeights[0] - tipHeights[1]).toBeGreaterThan(.13)
+    expect(chin.size).toBe(2)
+    expect(decodeAppearance(encodeAppearance(look))).toEqual(look)
+    face.geometry.dispose()
+    head.eyeMesh?.geometry.dispose()
+  }
+})
+
+test('Dorngänger have rearward descending horn tips outside their cupped ears with full hair', () => {
+  const look = appearanceFor(10, 0, 0)
+  look.features.hair = 5
+  const head = characterHead(look)
+  const face = head.mesh.mesh()
+  const { position, normal } = face.geometry.attributes
+  const hook = new Set<number>(), ear = new Set<number>()
+  let reach = 0, earReach = 0, crest = 0
+  for (let i = 0; i < position.count; i++) {
+    const x = position.getX(i) / head.width, y = position.getY(i) / head.height, z = position.getZ(i) / head.depth
+    if (x > .61 && y > .69 && y < .98 && z < -.58) {
+      reach = Math.max(reach, x)
+      hook.add(Math.round(normal.getY(i) * 100))
+    }
+    if (x > .53 && y > .31 && y < .62 && z > -.29) {
+      earReach = Math.max(earReach, x)
+      ear.add(Math.round(normal.getZ(i) * 100))
+    }
+    if (x > .51 && z < -.22) crest = Math.max(crest, y)
+  }
+  expect(crest).toBeGreaterThan(1.20)
+  expect(hook.size).toBeGreaterThan(9)
+  expect(ear.size).toBeGreaterThan(9)
+  expect(reach - earReach).toBeGreaterThan(.09)
+  expect(decodeAppearance(encodeAppearance(look))).toEqual(look)
+  face.geometry.dispose()
+  head.eyeMesh?.geometry.dispose()
+})
+
+test('Pilzhütler keep three different crown silhouettes and shaped underside gills across old hair IDs', () => {
+  const look = appearanceFor(13, 1, 1)
+  const crowns = [0, 5, 8].map(hair => {
+    look.features.hair = hair
+    const head = characterHead(look)
+    const model = head.mesh.mesh()
+    const { position, normal } = model.geometry.attributes
+    let width = 0, height = 0
+    const gillAngles = new Set<number>()
+    for (let i = 0; i < position.count; i++) {
+      const x = position.getX(i) / head.width, y = position.getY(i) / head.height
+      if (y < .82) continue
+      width = Math.max(width, Math.abs(x))
+      height = Math.max(height, y)
+      if (y < 1.15 && Math.abs(x) > .43 && normal.getY(i) < -.35) {
+        gillAngles.add(Math.round(normal.getX(i) * 60))
+      }
+    }
+    model.geometry.dispose()
+    head.eyeMesh?.geometry.dispose()
+    expect(decodeAppearance(encodeAppearance(look))).toEqual(look)
+    return { width, height, turns: gillAngles.size }
+  })
+  const [bare, broad, twist] = crowns
+  expect(broad.width - bare.width).toBeGreaterThan(.075)
+  expect(broad.turns).toBeGreaterThan(15)
+  expect(twist.height - bare.height).toBeGreaterThan(.095)
+  expect(twist.width).toBeLessThan(broad.width)
+  for (const kind of ['storm', 'visorOpen', 'visor'] as const) {
+    look.gear.head.piece = headwearPiece(kind)
+    const head = characterHead(look)
+    const model = head.mesh.mesh()
+    const position = model.geometry.attributes.position
+    let crown = 0
+    for (let i = 0; i < position.count; i++) crown = Math.max(crown, position.getY(i) / head.height)
+    model.geometry.dispose()
+    head.eyeMesh?.geometry.dispose()
+    expect(crown, kind).toBeLessThan(1.023)
+  }
+})
+
+test('Felsgeborene have broad bevels on the cheek and relief low at the back of the skull', () => {
+  const look = appearanceFor(14, 3, 0)
+  const head = characterHead(look)
+  const model = head.mesh.mesh()
+  const { position, normal, color } = model.geometry.attributes
+  const bevels = new Set<number>(), weathering = new Set<number>()
+  let nape = 0
+  for (let i = 0; i < position.count; i++) {
+    const x = Math.abs(position.getX(i) / head.width), y = position.getY(i) / head.height, z = position.getZ(i) / head.depth
+    if (y > .22 && y < .48 && x > .31 && z > .20) {
+      bevels.add(Math.round(normal.getX(i) * 100))
+      weathering.add(Math.round(color.getX(i) * 1000))
+    }
+    if (y < .24 && z < -.48) nape = Math.max(nape, x)
+  }
+  expect(bevels.size).toBeGreaterThan(24)
+  expect(weathering.size).toBeGreaterThan(13)
+  expect(nape).toBeGreaterThan(.27)
+  model.geometry.dispose()
+  head.eyeMesh?.geometry.dispose()
+  expect(decodeAppearance(encodeAppearance(look))).toEqual(look)
+})
+
+test.each([[3, 0], [2, 1]])('lynx head %i carries a compact ruff down into the sides of the neck', (form, presentation) => {
+  const head = characterHead(appearanceFor(15, form, presentation))
+  const mesh = head.mesh.mesh()
+  const position = mesh.geometry.attributes.position
+  let cheek = 0, belowJaw = 0
+  for (let i = 0; i < position.count; i++) {
+    const x = Math.abs(position.getX(i)), y = position.getY(i) / head.height
+    if (y >= -.18 && y < .52) cheek = Math.max(cheek, x)
+    if (y < -.026) belowJaw = Math.max(belowJaw, x)
+  }
+  expect(cheek / (head.width * head.beast!.eyeX)).toBeLessThan(2.56)
+  expect(belowJaw / head.width).toBeGreaterThan(.345)
+  expect(Number.isFinite(head.surface.frontAt(head.width * .42, head.height * .24, NaN))).toBe(true)
+  mesh.geometry.dispose()
+  head.eyeMesh?.geometry.dispose()
+})
+
+test('fitted lynx headwear tucks the side fur into the neck opening', () => {
+  const appearance = appearanceFor(15, 3, 0)
+  const ruffBase = () => {
+    const { mesh, eyeMesh, width, height, depth } = characterHead(appearance)
+    const face = mesh.mesh()
+    const position = face.geometry.attributes.position
+    let bottom = Infinity
+    for (let i = 0; i < position.count; i++) {
+      const z = position.getZ(i)
+      if (Math.abs(position.getX(i)) > width * .29 && z < .02 && z > -depth * .32) {
+        bottom = Math.min(bottom, position.getY(i) / height)
+      }
+    }
+    face.geometry.dispose()
+    eyeMesh?.geometry.dispose()
+    return bottom
+  }
+  const bare = ruffBase()
+  expect(bare).toBeLessThan(-.05)
+  for (const kind of ['storm', 'visorOpen', 'visor'] as const) {
+    appearance.gear.head.piece = headwearPiece(kind)
+    const covered = ruffBase()
+    expect(Number.isFinite(covered), kind).toBe(true)
+    expect(covered - bare, kind).toBeGreaterThan(.05)
+  }
 })
 
 test.each([9, 15])('folk %i has a neck that widens above the collar and still reaches the jaw', folk => {

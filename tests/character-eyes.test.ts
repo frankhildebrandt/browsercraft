@@ -40,7 +40,8 @@ test.each([[9, 1, 1, 0], [15, 3, 0, 0], [15, 2, 1, 2]])(
 )
 
 test.each([[0, 3, 0], [1, 3, 0], [2, 2, 1], [3, 5, 0], [4, 2, 1], [5, 5, 1], [5, 2, 0],
-  [8, 2, 1], [9, 1, 1], [11, 2, 1], [12, 3, 0], [15, 3, 0]])(
+  [6, 1, 0], [6, 2, 1], [7, 3, 0], [8, 2, 1], [9, 1, 1], [10, 0, 0], [11, 2, 1], [12, 3, 0],
+  [13, 1, 1], [14, 3, 0], [15, 3, 0]])(
   'the fitted lids conceal the entire globe at full closure on folk %i and head %i', (folk, form, presentation) => {
     const appearance = defaultAppearance()
     changeFolk(appearance, folk)
@@ -59,13 +60,16 @@ test.each([[0, 3, 0], [1, 3, 0], [2, 2, 1], [3, 5, 0], [4, 2, 1], [5, 5, 1], [5,
     expect(sloped.size).toBeGreaterThan(30)
     const ray = new Raycaster()
     const color = geometry.attributes.color
-    const iris = eyeColors[5][1]
-    const white = head.beast ? (head.beast.lynx ? shade(iris, .57) : shade(iris, .66).lerp(shade(0xa68d76, .82), .51))
-      : head.ox ? 0xbba78d : 0xddd3c3
+    const grave = head.anatomy === 'bone'
+    const iris = head.beast?.lynx ? shade(eyeColors[5][1], .68).lerp(shade(0xae734a, .81), .33) : eyeColors[5][1]
+    const white = head.beast ? (head.beast.lynx ? shade(iris, .43) : shade(iris, .66).lerp(shade(0xa68d76, .82), .51))
+      : grave ? 0xb9aa99 : head.ox ? 0xbba78d : head.anatomy === 'stone' ? 0xc1b7a7 : 0xddd3c3
     const landmarks = head.human ?? head.elf ?? head.ox ?? head.tusked ?? head.compact ?? head.coastal ?? head.beast
     const eyeX = landmarks?.eyeX ?? .218
     const eyeY = landmarks?.eyeY ?? .575
-    const opticalColors = [white, shade(white, .81), shade(iris, .59), iris, shade(iris, 1.22), 0x242233, 0xf3e2c7]
+    const opticalColors = [white, shade(white, .81), shade(iris, .59), iris,
+      shade(iris, head.beast?.lynx ? 1.08 : grave ? 1.15 : 1.22), 0x242233,
+      head.beast?.lynx ? 0xccaf8a : grave ? 0xd8c8ae : 0xf3e2c7]
       .map(color => new Color(color))
     const samples = () => {
       let eyeColorsShown = 0
@@ -158,7 +162,8 @@ test('the blink has a short hold and a slower reopening with repeatable phase at
   for (const model of [first, second]) disposeCharacter(model)
 })
 
-test.each([[0, 3, 'storm'], [4, 2, 'storm'], [5, 5, 'visorOpen'], [5, 2, 'storm']] as const)(
+test.each([[0, 3, 'storm'], [4, 2, 'storm'], [5, 5, 'visorOpen'], [5, 2, 'storm'],
+  [6, 2, 'storm'], [6, 3, 'visorOpen']] as const)(
   'folk %i can blink inside the visible opening with head shape %i and %s', (folk, form, kind) => {
     const appearance = defaultAppearance()
     changeFolk(appearance, folk)

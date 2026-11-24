@@ -8,7 +8,7 @@ import { shade } from './pixel-mesh'
 import type { MeshTemplate } from './pixel-mesh'
 
 const tallTraits = new Set<Anatomy>(['ox', 'satyr', 'star', 'lynx'])
-const sideEars = new Set<Anatomy>(['elf', 'gnome', 'troll', 'kobold', 'reef'])
+const sideEars = new Set<Anatomy>(['elf', 'gnome', 'troll', 'kobold', 'reef', 'spore'])
 export const hoodHasSideOpenings = (anatomy: Anatomy) => sideEars.has(anatomy)
 
 export function isTailoredHeadwear(kind: HeadwearKind | undefined) {
@@ -22,7 +22,8 @@ export function fitTailoredHeadwear(head: HeadShape, gear: Gear, kind: HeadwearK
   const horned = tallTraits.has(anatomy)
   const cloth = kind === 'storm'
   const capWidth = anatomy === 'spore' ? 1.33 : anatomy === 'stone' ? 1.11 : 1
-  const jawRoom = anatomy === 'tusk' ? .13 : anatomy === 'dwarf' ? .10 : anatomy === 'scale' || anatomy === 'lynx' ? .13 : 0
+  const jawRoom = anatomy === 'tusk' || anatomy === 'scale' || anatomy === 'lynx' ? .13
+    : anatomy === 'stone' ? .16 : anatomy === 'dwarf' ? .10 : 0
   const fit = new ArmorFit(mesh, gear, [0, 0, 0], [width * capWidth, height, depth], { finish: cloth ? 'matte' : 'metal' })
   const palette = [shade(fit.primary, .49), fit.primary, shade(fit.primary, 1.22), fit.secondary, fit.trim]
   if (cloth) {
@@ -37,11 +38,16 @@ export function fitTailoredHeadwear(head: HeadShape, gear: Gear, kind: HeadwearK
     const muzzleDepth = head.muzzle ? (head.muzzle.front + .027) / depth : 0
     const muzzleHalfWidth = head.muzzle ? head.muzzle.width / (width * capWidth * 2) : 0
     const uprightEye = head.human ?? head.elf ?? head.tusked ?? head.compact ?? head.coastal ?? head.beast
-    const eyeDrop = uprightEye ? uprightEye.eyeY - .579 - (head.coastal || head.beast ? .046 : 0) : 0
+    const sightClearance = head.coastal || head.beast ? .046 : anatomy === 'human' ? .032 : 0
+    const eyeDrop = uprightEye ? uprightEye.eyeY - .579 - sightClearance : 0
     const raised = kind === 'visorOpen'
-    const raiseBias = ox ? .29 : head.coastal || head.beast ? .23 : head.elf || head.tusked || head.compact ? .30 : 0
+    const raiseBias = ox ? .29 : head.coastal || head.beast ? .23
+      : head.elf || head.tusked || head.compact || anatomy === 'spore' || anatomy === 'stone'
+        || anatomy === 'star' || anatomy === 'satyr' ? .30 : 0
     const visor = fittedVisor(raised, muzzleDepth, muzzleHalfWidth, eyeDrop, !!ox, raiseBias, !!head.beast)
-    fit.sculpt(!raised && jawRoom ? widenJaw(visor, jawRoom) : visor, palette)
+    const clearVisor = raised && (anatomy === 'star' || anatomy === 'satyr')
+      ? clearRaisedHornVisor(visor, anatomy === 'star') : visor
+    fit.sculpt(!raised && jawRoom ? widenJaw(clearVisor, jawRoom) : clearVisor, palette)
     if (raised) fit.inlay([0, .747, .244, .069], .628)
     else {
       // A shut visor shadows the brow badge. Keep the selected motif on its exposed lower plate.
@@ -50,6 +56,18 @@ export function fitTailoredHeadwear(head: HeadShape, gear: Gear, kind: HeadwearK
     }
   }
   return true
+}
+
+function clearRaisedHornVisor(template: MeshTemplate, foreheadHorns: boolean): MeshTemplate {
+  const points = template.points.map((value, index) => {
+    const axis = index % 3
+    const lift = MathUtils.smoothstep(template.points[index - axis + 1], .83, 1.19)
+    // The upper edge passes in front of the horn roots while the hinge stays fixed.
+    if (axis === 0) return value * (1 - (foreheadHorns ? .18 : .09) * lift)
+    if (axis === 2) return value + (foreheadHorns ? .306 : .137) * lift
+    return value
+  })
+  return { ...template, points }
 }
 
 function widenJaw(template: MeshTemplate, room: number): MeshTemplate {

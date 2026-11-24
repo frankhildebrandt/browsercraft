@@ -1,5 +1,4 @@
 import type { Mesh } from 'three'
-import { sculptedHairStyles } from '../../characters/catalog'
 import type { folk } from '../../characters/catalog'
 import type { MeshTemplate, PixelMesh } from './pixel-mesh'
 import type { ElfFace, HumanFace } from './face-profile'
@@ -13,9 +12,11 @@ import type { TuskProfile } from './tusk-profile'
 import { shade } from './pixel-mesh'
 import { folkMeshes } from './folk-mesh-data'
 import { portraitMeshes } from './portrait-mesh-data'
-import { faceDecal, portraitSkin } from './portrait-relief'
+import { portraitSkin } from './portrait-relief'
+import { graveEars } from './grave-profile'
 import { faceSurface } from './portrait-surface'
-import { sculptSporeWhorl } from './tailored-hair'
+import { hornfolkDetails } from './hornfolk-profile'
+import { shapedEars, sporeDetails } from './spore-stone-profile'
 
 export type Anatomy = typeof folk[number]['anatomy']
 
@@ -49,22 +50,11 @@ export interface HeadShape {
   muzzle?: { y: number; front: number; width: number; surface: ReturnType<typeof faceSurface> }
 }
 
-function ears({ mesh, width, height, skin, traits, coverEars }: HeadShape, length: number, lift: number, broad = .09) {
+function wayfarerEars({ mesh, width, height, depth, skin, traits, coverEars }: HeadShape) {
   if (coverEars) return
   for (const side of [-1, 1]) {
-    const x = side * (width / 2 + length * traits * .16)
-    const y = height * .51
-    mesh.box(x, y, .008, length * traits, broad, .086, skin)
-    mesh.box(x + side * length * traits * .27, y + lift, .005, length * traits * .58, broad * .63, .064, shade(skin, 1.13))
-    mesh.pixel(x, y, .052, length * traits * .43, broad * .41, shade(skin, .55))
-  }
-}
-
-function cuppedEars({ mesh, width, height, depth, skin, traits, coverEars, human }: HeadShape, length: number) {
-  if (coverEars) return
-  for (const side of [-1, 1]) {
-    mesh.sculpt(portraitMeshes.ear, [side * width * .452, height * (human ? .426 : .458), human ? -depth * .026 : .023],
-      [side * length * traits, height * .285, .086], portraitSkin(skin), 'matte', true)
+    mesh.sculpt(portraitMeshes.wayfarerEar, [side * width * .452, height * .426, -depth * .026],
+      [side * .087 * traits, height * .285, .086], portraitSkin(skin), 'matte', true)
   }
 }
 
@@ -87,20 +77,6 @@ function elfEars({ mesh, width, height, depth, skin, traits, elf, coverEars }: H
   for (const side of [-1, 1]) {
     mesh.sculpt(folkMeshes.elfEar, [side * width * .414, height * elf.earY, depth * elf.earZ],
       [side * .171 * traits, height * .344 * traits, .110], palette, 'matte', true, true)
-  }
-}
-
-function horns({ mesh, skin, width, height, traits, feminine }: HeadShape, spread: number, xPosition: number, z: number, light: number) {
-  const sweep = spread * (feminine ? .76 : 1.16)
-  const rise = traits * (feminine ? 1.34 : .92)
-  const thickness = feminine ? .72 : 1.14
-  for (const side of [-1, 1]) {
-    const x = side * width * xPosition
-    const y = height * .92
-    mesh.box(x, y, z, .092 * thickness, .108, .099, shade(skin, .58))
-    mesh.box(x + side * sweep * .22, y + .061 * rise, z, .077 * thickness, .105 * rise, .088, light)
-    mesh.box(x + side * sweep * .65, y + .112 * rise, z, .073 * thickness, .103 * rise, .075, shade(light, 1.15))
-    mesh.box(x + side * sweep * .92, y + .167 * rise, z + .012, .051 * thickness, .072 * rise, .055, shade(light, 1.35))
   }
 }
 
@@ -138,52 +114,21 @@ function oxHorns({ mesh, skin, width, height, depth, traits, feminine, ox }: Hea
 }
 
 const detail: Record<Anatomy, (head: HeadShape, nose: number) => void> = {
-  human: head => cuppedEars(head, .087),
+  human: wayfarerEars,
   tusk: tuskedEars,
   gnome: compactEars,
   dwarf: compactEars,
   elf: elfEars,
   ox: head => { sculptedEars(head); oxHorns(head) },
-  bone: (head, nose) => {
-    const { width, height, skin } = head
-    for (const side of [-1, 1]) {
-      faceDecal(head, side * width * .22, height * .58, width * .34, height * .27, shade(skin, .19), .004)
-      faceDecal(head, side * width * .31, height * .39, width * .13, height * .07, shade(skin, .42), .004)
-    }
-    faceDecal(head, 0, height * .35, [.031, .029, .041, .034, .031][nose],
-      [.028, .037, .036, .025, .045][nose], shade(skin, .24), .004)
-  },
-  star: head => {
-    horns(head, .062, .32, head.depth * .26, shade(head.skin, .52).getHex())
-    for (const side of [-1, 1]) head.mesh.box(side * .063, -.021, head.depth * .35, .043, .107 * head.traits, .055, shade(head.skin, .73))
-  },
+  bone: graveEars,
+  star: hornfolkDetails,
   troll: tuskedEars,
   kobold: beastDetails,
-  satyr: head => { ears(head, .091, -.018); horns(head, .103, .43, -.084, 0x795748) },
+  satyr: hornfolkDetails,
   reef: coastalDetails,
   scale: coastalDetails,
-  spore: head => {
-    const { mesh, width, height, depth, hair, hairStyle, paint, traits, feminine } = head
-    if (hairStyle === sculptedHairStyles.twist) return sculptSporeWhorl(head)
-    const [widthScale, crown] = [[.89, .036], [.97, .042], [1, .064], [.91, .095],
-      [1.04, .053], [1.17, .044], [.93, .081], [1.1, .061]][hairStyle]
-    const cap = width * (1 + .27 * traits) * widthScale * (feminine ? 1.03 : 1.16)
-    const rise = crown * (feminine ? 1.39 : .86)
-    const brimY = height * 1.025
-    const crownY = brimY + .034 + rise * .42
-    mesh.box(0, brimY, -.013, cap, .076, depth * 1.22, hair)
-    mesh.box(0, crownY, -.023, cap * .75, rise, depth * 1.03, shade(hair, 1.17))
-    for (const side of [-1, 1]) {
-      mesh.pixel(side * cap * .29, brimY + side * .014, depth * .61 - .012, .047, .022, paint)
-      mesh.pixel(side * cap * .19, crownY + side * rise * .18, depth * .515 - .022, .043, .021, paint)
-    }
-  },
-  stone: ({ mesh, width, height, depth, skin, traits }) => {
-    for (const side of [-1, 1]) {
-      mesh.box(side * width * .46, height * .69, -.012, .116 * traits, .152, depth * .88, shade(skin, .7))
-      mesh.box(side * width * .46, height * .74, depth * .397, .099 * traits, .063, .048, shade(skin, 1.35))
-    }
-  },
+  spore: sporeDetails,
+  stone: shapedEars,
   lynx: beastDetails,
 }
 

@@ -1,6 +1,7 @@
 import { AnimationMixer, Color, DirectionalLight, HemisphereLight, OrthographicCamera, Scene, Vector3, WebGLRenderer } from 'three'
 import type { Group } from 'three'
 import type { Appearance } from '../../characters/appearance'
+import { folk } from '../../characters/catalog'
 import type { GearSlot } from '../../characters/wardrobe'
 import { followCape } from './cape-motion'
 import { characterBounds, characterModel, disposeCharacter } from './character-model'
@@ -39,6 +40,7 @@ export class CharacterPreview {
   private target = new Vector3()
   private height = 2
   private breadth = 1
+  private hornSpan?: Vector3
 
   constructor(canvas: HTMLCanvasElement) {
     this.gl = new WebGLRenderer({ canvas, alpha: true, antialias: false })
@@ -65,6 +67,9 @@ export class CharacterPreview {
     this.height = size.y
     this.breadth = Math.hypot(size.x, size.z)
     bounds.getCenter(this.target)
+    const anatomy = folk[appearance.features.folk].anatomy
+    this.hornSpan = anatomy === 'star' || anatomy === 'satyr'
+      ? characterBounds(this.model.getObjectByName('Kopf')!).getSize(new Vector3()) : undefined
     this.scene.add(this.model)
   }
 
@@ -97,6 +102,10 @@ export class CharacterPreview {
       const [joint, offset, zoom] = gearFocus[detail]
       this.model.getObjectByName(joint)!.localToWorld(target.set(0, offset, 0))
       half = zoom * this.model.scale.x
+    }
+    if ((face || detail === 'head') && this.hornSpan) {
+      const span = Math.abs(Math.cos(angle)) * this.hornSpan.x + Math.abs(Math.sin(angle)) * this.hornSpan.z
+      half = Math.max(half, span * .62)
     }
     this.camera.left = -half * .9
     this.camera.right = half * .9

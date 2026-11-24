@@ -14,9 +14,9 @@ const profiles = [
 
 /** Drape a mirrored, tapered eyebrow over the matching front planes of the forehead. */
 export function eyebrowProfile(head: HeadShape, profile: number, side: number, x: number, y: number,
-  width: number, color: PixelColor, lift: number, slant = 0) {
+  width: number, color: PixelColor, lift: number, slant = 0, heightScale = 1) {
   const samples = profiles[profile - 1]
-  const height = head.height * (head.feminine ? .068 : .081)
+  const height = head.height * (head.feminine ? .068 : .081) * heightScale
   for (let i = 1; i < samples.length; i++) {
     const [innerX, innerBase, innerThickness] = samples[i - 1]
     const [outerX, outerBase, outerThickness] = samples[i]

@@ -25,6 +25,9 @@ import { fitWaist, isTailoredWaist } from './tailored-waist'
 import { fitCalf, fitClovenHoof, fitLegCloth, fitLegProtection, isTailoredLeg } from './tailored-leg'
 import { attachLongSleeve, wearsLongSleeves } from './tailored-sleeve'
 import { wearBaseCloth } from './wardrobe-cloth'
+import { portraitSkin } from './portrait-relief'
+import { graveSkin } from './grave-profile'
+import { stoneColors } from './spore-stone-profile'
 
 type BodyColors = ReturnType<typeof baseClothingColors> & { skin: number }
 
@@ -59,13 +62,21 @@ function bodyParts(body: Group, upperBody: Group, { gear }: Appearance, build: C
   }
   const fittedNeck = anatomy === 'human' || anatomy === 'elf' || anatomy === 'tusk' || anatomy === 'troll'
     || anatomy === 'dwarf' || anatomy === 'gnome' || anatomy === 'reef' || anatomy === 'scale'
+    || anatomy === 'spore' || anatomy === 'stone' || anatomy === 'star' || anatomy === 'satyr'
   const beast = beastProfile(anatomy)
   if (beast) {
-    torso.sculpt(folkMeshes.beastNeck, [0, 1.392, 0], [neck * (beast.lynx ? 1.06 : 1), .205, chestDepth * .75],
+    torso.sculpt(beast.lynx ? folkMeshes.lynxNeck : folkMeshes.beastNeck, [0, 1.392, 0], [neck * (beast.lynx ? 1.06 : 1), .205, chestDepth * .75],
       beastFur(skin, beast), 'matte', true, true)
+  } else if (anatomy === 'human') {
+    torso.sculpt(folkMeshes.graveNeck, [0, 1.378, -.008], [neck * .98, .205, chestDepth * .66],
+      portraitSkin(skin), 'matte', true, true)
+  } else if (anatomy === 'bone') {
+    torso.sculpt(folkMeshes.graveNeck, [0, 1.380, 0], [neck, .212, chestDepth * .69],
+      graveSkin(skin), 'matte', true, true)
   } else {
     torso.sculpt(fittedNeck ? portraitMeshes.humanNeck : portraitMeshes.neck, [0, fittedNeck ? 1.378 : 1.356, 0],
-      [neck, fittedNeck ? .197 : .153, chestDepth * .66], [skin, skin], 'matte', true)
+      [neck * (anatomy === 'stone' ? 1.08 : 1), fittedNeck ? .197 : .153, chestDepth * .66],
+      anatomy === 'stone' ? stoneColors(skin) : [skin, skin], 'matte', true)
   }
   gearPart(torso, 'chest', chest, [0, 1.116, .008], [build.chest, .394, chestDepth + .022], anatomy)
   const backCut = bodyGearVariant('back', back.piece)?.id
@@ -175,7 +186,7 @@ export function characterModel(appearance: Appearance) {
   return root
 }
 
-export const characterBounds = (model: Group) => new Box3().setFromObject(model)
+export const characterBounds = (model: Object3D) => new Box3().setFromObject(model)
 
 /** Release the unique mesh buffers while retaining the shared vertex-color material. */
 export function disposeCharacter(model: Group) {

@@ -28,21 +28,27 @@ def fit_eyes(mesh, geometry, swatches, front_at, fit, closed=False):
         mesh.add(fitted, swatches, scale=(side, 1, 1))
 
 
-def build_explorer_eyes(name, head, skin, front_at, material, *, fit=None, beast=None):
+def build_explorer_eyes(name, head, skin, front_at, material, *, fit=None, profile=None):
     fit = FITS[name] if fit is None else fit
     iris, form = rgb(fit[-2]), fit[-1]
     white = rgb('ddd3c3')
     swatches = [white, tint(white, .89), tint(iris, .69), iris, tint(iris, 1.17),
                 rgb('242233'), rgb('f3e2c7'), skin, tint(skin, .96),
                 tint(skin, .83), skin]
-    if beast:
-        white = tint(iris, .75) if beast == 'lynx' else tint(rgb('a69278'), .84)
+    if profile == 'grave':
+        swatches[0:2] = [rgb('b9aa99'), rgb('a59687')]
+        swatches[8:11] = [tint(skin, .82), tint(skin, .69), tint(skin, .89)]
+    elif profile in ('lynx', 'fennec'):
+        white = tint(iris, .75) if profile == 'lynx' else tint(rgb('a69278'), .84)
         swatches[:2] = [white, tint(white, .83)]
         swatches[8:11] = [tint(skin, .87), tint(skin, .53), tint(skin, .85)]
+        if profile == 'lynx':
+            swatches[0:7] = [tint(iris, .59), tint(iris, .49), tint(iris, .69), iris, tint(iris, 1.04),
+                              rgb('242233'), rgb('ccaf8a')]
     base = ExplorerMesh()
-    fit_eyes(base, optics(form, beast=beast), swatches, front_at, fit)
+    fit_eyes(base, optics(form, profile=profile), swatches, front_at, fit)
     start = len(base.vertices)
-    fit_eyes(base, eyelids(0, form, beast=beast), swatches, front_at, fit)
+    fit_eyes(base, eyelids(0, form, profile=profile), swatches, front_at, fit)
     obj = base.attach(head, material)
     obj.name = 'Augenlider'
     for face in obj.data.polygons:
@@ -50,7 +56,7 @@ def build_explorer_eyes(name, head, skin, front_at, material, *, fit=None, beast
     obj.shape_key_add(name='Offen')
     for label, amount in [('Halb', .5), ('Geschlossen', 1)]:
         lids = ExplorerMesh()
-        fit_eyes(lids, eyelids(amount, form, beast=beast), swatches, front_at, fit, closed=amount == 1)
+        fit_eyes(lids, eyelids(amount, form, profile=profile), swatches, front_at, fit, closed=amount == 1)
         key = obj.shape_key_add(name=label)
         key.value = 0
         if amount == 1:

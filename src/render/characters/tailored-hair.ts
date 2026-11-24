@@ -37,10 +37,3 @@ export function fitSculptedHair(head: HeadShape, cover: HeadwearKind | undefined
   style.name = 'Frisur'
   return style
 }
-
-export function sculptSporeWhorl({ mesh, width, height, depth, traits, feminine, coverEars, hair, paint }: HeadShape) {
-  const spread = coverEars ? .79 : (feminine ? .98 : 1.08) * (1 + .12 * traits)
-  mesh.sculpt(hairMeshes.sporeWhorl, [0, height * (coverEars ? .876 : .965), 0],
-    [width * spread, height * (coverEars ? .55 : 1), depth * (coverEars ? .86 : 1.04)],
-    [shade(hair, .63), hair, shade(hair, 1.17), shade(hair, .81), paint, shade(paint, 1.16)], 'matte', true)
-}
