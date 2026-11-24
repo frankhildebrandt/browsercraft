@@ -51,9 +51,14 @@ export default defineScene(parameters => {
     view.weather = 'graveMist'
   }
   const cx = chunkOf(x), cz = chunkOf(z)
+  const views = [view]
+  if (name === 'abtei') {
+    views.push({ ...view, name: 'langhaus', eye: center(site.world(0, deck + 2.8, length - 2)),
+      target: center(site.world(0, deck + 6, -length)), time: 315, weather: 'clear', sky: 'quiet' })
+  }
   return {
     island, chunks: { x: [cx - 4, cx + 4], z: [cz - 4, cz + 4] }, lod: 'standard', detailDistance: 7,
-    views: [view],
+    views,
     expected: { fundorte: 4, block: true },
     build(scene) {
       scene.advance(120)
