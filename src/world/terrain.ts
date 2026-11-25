@@ -176,8 +176,13 @@ export class Terrain {
 
   /** Resolve routes after prefab placement without adding trail work to site-only surveys. */
   prepareTrails() {
+    for (const _ of this.trailPlanningSteps()) { /* Consume the plan synchronously. */ }
+  }
+
+  /** Allow the server to service requests while it prepares an unpublished island. */
+  *trailPlanningSteps(): Generator<void, void> {
     if (this.version < TRAIL_NETWORK_GENERATOR_VERSION || this.trailsPrepared) return
-    this.trailPlan.extend(this.prefabPlan)
+    yield* this.trailPlan.extend(this.prefabPlan)
     this.trailsPrepared = true
   }
   reservesTrail(prefab: IslandPrefab) {

@@ -72,11 +72,12 @@ export class TrailNetwork {
     this.trunks = summits.map(summit => [...summit.approach, ...summit.grade.centers.slice(1)])
   }
 
-  plan(prefabs: readonly IslandPrefab[], limit: number) {
+  *plan(prefabs: readonly IslandPrefab[], limit: number): Generator<void, void> {
     const ground = this.regionalTrails ? this.survey.structuralGround : this.survey.ground
     if (!ground(this.root[0], this.root[2])) return
     if (this.completeTrails) {
-      this.connectAll(prefabs)
+      yield* this.connectAll(prefabs)
+      yield
       this.connectRidges()
       if (!this.routes.length && !this.summits.length) this.connectLookout()
       return
@@ -97,11 +98,12 @@ export class TrailNetwork {
     this.survey.accept(route)
   }
 
-  connectAll(prefabs: readonly IslandPrefab[]) {
+  *connectAll(prefabs: readonly IslandPrefab[]): Generator<void, void> {
     const pending = new Set(prefabs)
     for (let pass = 0; pass < 2 && pending.size; pass++) {
       let progress = 0
       for (const prefab of [...pending].sort((a, b) => this.accessPriority(a) - this.accessPriority(b))) {
+        yield
         const bridge = bridgeAccess(prefab)
         const frontage: readonly TrailAccess[] = bridge ?? [...prefab.accessPoints, ...perimeterAccess(prefab, this.root,
           this.survey.structuralGround, this.survey.waterline), ...watersideAccess(prefab, this.root,
@@ -109,6 +111,7 @@ export class TrailNetwork {
         const entries = bridge ? frontage : [...frontage, ...this.outsideAccess(prefab)]
         const search = { remaining: this.prefabCrossings ? 720 : this.survey.islandSpan > 1024 ? 780 : Infinity }
         for (const entrance of entries) {
+          yield
           const plan = this.approach(prefab, entrance, search)
           if (!plan) continue
           const overgrown = overgrownApproach(prefab)

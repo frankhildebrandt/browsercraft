@@ -1,3 +1,4 @@
+import { setImmediate } from 'node:timers/promises'
 import { expect, test } from 'vitest'
 import { Room } from '../server/room'
 import { readClientMessage } from '../src/multiplayer/protocol'
@@ -12,6 +13,21 @@ import { FALLING_WATER, WATER_STRENGTH, flowingWater } from '../src/world/water-
 const code = 'A234567'
 const position: Input['pose'] = { position: [.5, 80, .5], yaw: 0, pitch: 0 }
 const floor = [-2, -3].flatMap(z => Array.from({ length: 80 }, (_, index) => cellIndex(0, index + 1, z) * 16 + Block.Stone))
+
+test('a cold alpine room shares its plan across joins and yields to the server loop', async () => {
+  const room = new Room({
+    code, seed: 'GB3Z4US~reich', biome: 'alpen', generator: GENERATOR_VERSION,
+    width: 10000, depth: 10000, shape: 'archipelago', time: 78, deltas: [], fires: [],
+  })
+  const ready = room.prepareArrival()
+  expect(room.prepareArrival()).toBe(ready)
+  await setImmediate()
+  expect(room.preparing).toBe(true)
+  await ready
+  expect(room.preparing).toBe(false)
+  const welcome = room.join('one', { name: 'Frank', avatar: 'runa' }, () => {})
+  expect(welcome.metro?.lines.length).toBeGreaterThan(0)
+}, 60_000)
 
 test('two peers share one authoritative edit and a stale target cannot place a second block', () => {
   const room = new Room({

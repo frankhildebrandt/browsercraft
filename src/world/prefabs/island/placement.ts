@@ -71,7 +71,8 @@ export class IslandPrefabs {
   }
 
   /** Try nearby sites for drafts the network could not reach in their original locations. */
-  finishConnections(connected: ReadonlySet<IslandPrefab>, connect: (prefab: IslandPrefab) => boolean, keepUnlinked = false) {
+  *finishConnections(connected: ReadonlySet<IslandPrefab>, connect: (prefab: IslandPrefab) => Generator<void, boolean>,
+    keepUnlinked = false): Generator<void, void> {
     if (this.placed.every(prefab => connected.has(prefab))) return
     const initial = this.placed
     const missed = initial.filter(prefab => !connected.has(prefab))
@@ -81,13 +82,14 @@ export class IslandPrefabs {
     this.columns.clear()
     this.index()
     for (const draft of missed) {
+      yield
       let placed = false
       let attempts = 0
       for (const candidate of this.connectionSites(draft)) {
         if (keepUnlinked && attempts++ >= 4) break
         if (!this.fits(candidate, sites)) continue
         this.indexSite(candidate)
-        if (connect(candidate)) {
+        if (yield* connect(candidate)) {
           sites.push(candidate)
           relocated.set(draft, candidate)
           placed = true
