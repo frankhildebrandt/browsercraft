@@ -182,7 +182,10 @@ export class Terrain {
   /** Allow the server to service requests while it prepares an unpublished island. */
   *trailPlanningSteps(): Generator<void, void> {
     if (this.version < TRAIL_NETWORK_GENERATOR_VERSION || this.trailsPrepared) return
-    yield* this.trailPlan.extend(this.prefabPlan)
+    yield
+    const trails = this.trailPlan
+    yield
+    yield* trails.extend(this.prefabPlan)
     this.trailsPrepared = true
   }
   reservesTrail(prefab: IslandPrefab) {
