@@ -417,6 +417,16 @@ Setze in Produktion `WUERFELWILD_WATCHYT_ONLY=1`. Der Dienst benötigt dann `WAT
 
 Laufen beide Dienste auf demselben Host, binde Würfelwild mit `HOST=127.0.0.1` und setze in WatchYT `WUERFELWILD_UPSTREAM=http://127.0.0.1:4180`. Bei getrennten Containern laufen beide im selben privaten Netzwerk. Verwende für `WUERFELWILD_UPSTREAM` den internen Game-Dienstnamen und veröffentliche keinen Game-Port. Die öffentliche URL ist ausschließlich `/wuerfelwild/` auf der vorhandenen WatchYT-Origin. Nutze für den finalen Funktionstest ein gültiges WatchYT-Konto und prüfe zusätzlich den Zugriff ohne Sitzung sowie die externe Unerreichbarkeit des Game-Ports.
 
+### Biommusik
+
+Die Inselmusik liegt im privaten S3-Speicher. Der Spielserver liest die Titelliste des aktuellen Bioms und reicht den ausgewählten MP3-Stream samt Byte-Ranges an den Browser weiter. Unter **Audio → Musik** lässt sich die Lautstärke separat einstellen. Im WatchYT-only-Modus gilt für Titellisten und Audiodateien dieselbe Anmeldung wie für das Spiel.
+
+`python3 -B tools/soundtrack/generate.py` erzeugt und prüft mit dem lokalen Music Generator und YuE2 3B BF16 sechs Instrumentalstücke pro Biom. Dafür müssen der Music-Generator-MCP und FFmpeg verfügbar sein. Der Lauf lässt sich im selben Ausgabeordner fortsetzen. Jeder Auftrag und jede exportierte MP3 sind auf höchstens 180 Sekunden begrenzt.
+
+`.soundtrack/` ist der lokale Exportordner und bleibt außerhalb von Git und Container-Images. `npm run soundtrack:upload` veröffentlicht die Playlists in S3. Mit `npm run soundtrack:upload -- --biome alpen` lässt sich ein einzelnes Biom mit sechs fertigen Stücken übertragen. Das Kommando schreibt die Titelliste erst nach den sechs MP3s.
+
+Der Spielserver und der Upload nutzen `WUERFELWILD_SOUNDTRACK_S3_BUCKET`, standardmäßig `WUERFELWILD_S3_BUCKET`. `WUERFELWILD_SOUNDTRACK_S3_PREFIX` hat den Standardwert `wuerfelwild/soundtrack/v1`. Optional setzt `WUERFELWILD_SOUNDTRACK_S3_ENDPOINT` einen eigenen Endpoint. Ansonsten gelten Endpoint und Region der S3-Konfiguration für Spielstände. Der Spielserver braucht Lesezugriff auf das Musikpräfix, das Upload-Kommando zusätzlich Schreibzugriff. Der Vite-Entwicklungsserver nutzt dieselbe S3-Konfiguration. Ohne Bucket liefert der Spielserver leere Titellisten.
+
 ## Spielmodi
 
 - **Freies Bauen** ist vorausgewählt. Die Werkzeugleiste enthält acht Plätze mit unbegrenztem Material. Im Katalog kannst du die Plätze neu belegen. Mit zweimal kurzem Tippen auf die **Leertaste** schaltest du den freien Flug um.

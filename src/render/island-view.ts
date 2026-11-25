@@ -107,7 +107,10 @@ export class IslandView {
       avatar, pose: avatarPose, glide, motion: this.motion, strike: this.strikes,
     } : undefined, !third)
     this.lightSources(session, frame.now)
-    if (playing) this.weatherSound(weather, session, player.eye, animation)
+    if (playing) {
+      this.audio.soundtrack(world.terrain.biome)
+      this.weatherSound(weather, session, player.eye, animation)
+    }
     else if (!online) weather.flash = 0
     const equipment = !third && playing ? () => this.renderer.renderHeldItem(session.selectedId, avatar, animation,
       elapsed, frame.reducedMotion ? 0 : player.walkingSpeed) : undefined

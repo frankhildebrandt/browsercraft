@@ -9,3 +9,5 @@ coverage
 artifacts/scenes
 *.log
 **/.DS_Store
+
+.soundtrack

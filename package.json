@@ -12,6 +12,7 @@
     "update:client": "node tools/publish-client.mjs",
     "preview": "vite preview",
     "build:server": "vite build --ssr server/index.ts --outDir dist-server --target node22",
+    "soundtrack:upload": "node --experimental-strip-types tools/soundtrack/upload.mjs",
     "multiplayer": "npm run build && npm run build:server && node dist-server/index.js",
     "typecheck": "npm run check:core && tsc --noEmit",
     "check:core": "node --experimental-strip-types tools/check-core.ts",
