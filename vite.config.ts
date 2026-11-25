@@ -1,12 +1,15 @@
 import { defineConfig } from 'vite'
 import { clientBuild } from './tools/client-build'
-import { soundtrackDev } from './tools/soundtrack-dev'
 
 export default defineConfig(({ command, isSsrBuild }) => {
   const release = command === 'build' && !isSsrBuild ? clientBuild() : undefined
+  const gameServer = { target: `http://127.0.0.1:${process.env.WUERFELWILD_DEV_GAME_PORT ?? '4180'}` }
+  const proxy = { '/api': gameServer, '/live': { ...gameServer, ws: true }, '/healthz': gameServer }
   return {
     base: './',
-    plugins: release ? [release.plugin] : command === 'serve' ? [soundtrackDev()] : [],
+    plugins: release ? [release.plugin] : [],
+    server: { proxy },
+    preview: { proxy },
     define: release?.define ?? { __CLIENT_VERSION__: '""', __MEDIA_PATH__: '""' },
     build: { emptyOutDir: false, target: ['chrome111', 'edge111', 'firefox114', 'safari16.4'] },
   }

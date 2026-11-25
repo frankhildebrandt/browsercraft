@@ -5,6 +5,7 @@ import { toolAsset } from './tool-assets'
 import { metalToolById } from '../world/metalworking'
 import type { Avatar } from '../multiplayer/protocol'
 import { HandModel } from './hand-model'
+import type { HandTorchModels } from './hand-torch-model'
 import { woodBase, woodVariantOf } from '../world/wood-species'
 
 const SWING_SECONDS = .32
@@ -22,6 +23,10 @@ export class HeldItem {
   private readonly grip = new Group()
   private readonly tool = new Group()
   private readonly hand = new HandModel()
+  private readonly offhand = new Group()
+  private readonly torch = new Group()
+  private readonly leftHand = new HandModel('left')
+  private torchId?: number
   private readonly fill = new HemisphereLight(0xfff2db, 0x879daf)
   private readonly key = new DirectionalLight(0xfff3dd)
   private readonly models = new Map<number, Group | null>()
@@ -29,10 +34,11 @@ export class HeldItem {
   private gait = 0
   private gaitWeight = 0
 
-  constructor() {
+  constructor(private readonly torches: HandTorchModels) {
     this.key.position.set(-2, 4, 3)
     this.grip.add(this.tool, this.hand.object)
-    this.scene.add(this.grip, this.key, this.fill)
+    this.offhand.add(this.torch, this.leftHand.object)
+    this.scene.add(this.grip, this.offhand, this.key, this.fill)
   }
 
   strike(now: number) {
@@ -48,7 +54,7 @@ export class HeldItem {
 
   /** Render the arm and any equipment after clearing the world's depth buffer. */
   render(gl: WebGLRenderer, id: number, avatar: Avatar, aspect: number, now: number, daylight: number,
-    underwater: boolean, exposure: number, elapsed: number, walkingSpeed: number) {
+    underwater: boolean, exposure: number, elapsed: number, walkingSpeed: number, offhandTorch?: number) {
     const model = this.model(id)
     if (this.tool.children[0] !== (model ?? undefined)) {
       this.tool.clear()
@@ -65,6 +71,18 @@ export class HeldItem {
     const sway = Math.sin(this.gait) * this.gaitWeight * (1 - swing)
     const rise = Math.cos(this.gait * 2) * this.gaitWeight * (1 - swing)
     const scale = Math.min(.66, aspect * .70)
+    this.offhand.visible = offhandTorch !== undefined
+    if (offhandTorch !== this.torchId) {
+      this.torch.clear()
+      if (offhandTorch !== undefined) this.torch.add(this.torches.create(offhandTorch))
+      this.torchId = offhandTorch
+    }
+    if (this.offhand.visible) {
+      this.leftHand.style(avatar, true)
+      this.offhand.scale.setScalar(scale)
+      this.offhand.position.set(-aspect * .32 - sway * .014, -.405 + Math.sin(now * 3) * .009 - rise * .010, -1.18)
+      this.offhand.rotation.set(-.19, .31, -.20 - sway * .026)
+    }
     this.grip.scale.setScalar(scale)
     this.grip.position.set(aspect * .33 - swing * aspect * .19 + sway * .014,
       -.325 + Math.sin(now * 3) * .009 + swing * .10 + rise * .012, -1.10 - swing * .37)

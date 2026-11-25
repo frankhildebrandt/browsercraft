@@ -85,10 +85,10 @@ export class ChunkManager {
       shape: terrain.shape, biome: terrain.biome, generator: terrain.version } satisfies ChunkRequest)
   }
 
-  update(position: Vec3 | undefined, radius: number) {
+  update(position: Vec3 | undefined, radius: number, ahead?: Vec3) {
     if (this.stopped || this.failed) return
     const deadline = performance.now() + FRAME_BUDGET_MS
-    if (position) this.moveFocus(position, radius)
+    if (position) this.moveFocus(position, radius, ahead)
     let meshed = false
     const first = this.nextReplySlot
     for (let offset = 0; offset < this.slots.length; offset++) {
@@ -106,12 +106,13 @@ export class ChunkManager {
     this.pump(deadline)
   }
 
-  private moveFocus([x, y, z]: Vec3, radius: number) {
+  private moveFocus([x, y, z]: Vec3, radius: number, ahead?: Vec3) {
     const cx = chunkOf(x)
     const cz = chunkOf(z)
     if (chunkOf(y) !== chunkOf(this.focus[1])) this.depthIdle = false
     this.focus = [cx, y, cz]
-    const signature = `${cx},${cz},${radius}`
+    const ax = ahead ? chunkOf(ahead[0]) - cx : 0, az = ahead ? chunkOf(ahead[2]) - cz : 0
+    const signature = `${cx},${cz},${radius},${ax},${az}`
     if (this.signature !== signature) {
       this.signature = signature
       this.depthIdle = false
@@ -129,7 +130,13 @@ export class ChunkManager {
           this.desired.push(this.world.request(wx, wz))
         }
       }
-      const distance = (column: Column) => (cx - column.x) ** 2 + (cz - column.z) ** 2
+      const travel = ax ** 2 + az ** 2
+      const distance = (column: Column) => {
+        const dx = column.x - cx, dz = column.z - cz
+        if (travel < 1) return dx ** 2 + dz ** 2
+        const t = Math.max(0, Math.min(1, (dx * ax + dz * az) / travel))
+        return (dx - ax * t) ** 2 + (dz - az * t) ** 2 + travel * t * t * .14
+      }
       this.desired.sort((a, b) => distance(a) - distance(b))
     }
   }

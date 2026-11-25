@@ -2,7 +2,7 @@ import { Block } from './block-ids'
 import { CaveBrush } from './caves/cave-brush'
 import type { ColumnVoxels } from './column-voxels'
 import { ALPINE_HORNS_GENERATOR_VERSION, ALPINE_RANGES_GENERATOR_VERSION, AREA, BIOME_TRAILS_GENERATOR_VERSION,
-  CAVE_GENERATOR_VERSION, CONNECTED_PREFABS_GENERATOR_VERSION, CONNECTED_TRAILS_GENERATOR_VERSION, GENERATOR_VERSION, SIZE,
+  CAVE_GENERATOR_VERSION, CONNECTED_PREFABS_GENERATOR_VERSION, CONNECTED_TRAILS_GENERATOR_VERSION, GENERATOR_VERSION, METRO_GENERATOR_VERSION, METRO_NETWORK_GENERATOR_VERSION, METRO_STATIONS_GENERATOR_VERSION, SIZE,
   TRAIL_NETWORK_GENERATOR_VERSION,
   VARIED_TRAILS_GENERATOR_VERSION, chunkOf, columnIndex, islandMin, playableGenerator } from './grid'
 import { alpineRange } from './alpine-ranges'
@@ -26,6 +26,9 @@ import type { IslandWidth } from './island-size'
 import { islandOutline } from './island-outlines'
 import type { IslandOutline } from './island-outlines'
 import { MountainTrails } from './mountain-trails'
+import { planMetro } from './metro/plan'
+import { planMetroNetwork } from './metro/regional-network'
+import { MetroWorks } from './metro/works'
 import { hashAt, noise, seedHash } from './noise'
 import { PALM_REACH } from './palm-shape'
 import { riverbed, type RiverChannel, type RiverSample } from './river-channel'
@@ -73,6 +76,7 @@ export class Terrain {
   private mountainTrails?: MountainTrails
   private trailsPrepared = false
   private dockLayout?: DockLayout
+  private metroWorks?: MetroWorks
 
   constructor(seed: string, readonly version = GENERATOR_VERSION, width?: IslandWidth, shape?: IslandOutline,
     readonly biomeOverride?: IslandBiome, depth = width) {
@@ -184,6 +188,16 @@ export class Terrain {
 
   reservesMountainAscent(x: number, z: number, reach: number) {
     return this.landscape?.ascents?.reserves(x, z, reach) ?? false
+  }
+
+  get metroIslets() { return this.outline.islets() }
+
+  dockTrailAt(x: number, z: number) { return this.trailPlan.dockAccessAt(x, z) }
+
+  get metro() {
+    if (this.version < METRO_GENERATOR_VERSION) return
+    return this.metroWorks ??= new MetroWorks(this.version >= METRO_NETWORK_GENERATOR_VERSION
+      ? planMetroNetwork(this, this.seed) : planMetro(this, this.seed, this.version >= METRO_STATIONS_GENERATOR_VERSION))
   }
 
   get lakes() {
@@ -372,14 +386,15 @@ export class Terrain {
     if (this.version < CAVE_GENERATOR_VERSION) return sections
     this.prepareTrails()
     const caves = this.trailPlan.caves
-    if (!caves) return sections
     const floor = new Map<number, number>()
     const column = { data, sections, oceanFloor, geology: { ...this.geology, x: cx * SIZE, z: cz * SIZE } }
-    caves.stamp(new CaveBrush(column, cx, cz, true), cx, cz, Block.Stone, (x, z) => {
+    const brush = new CaveBrush(column, cx, cz, true)
+    caves?.stamp(brush, cx, cz, Block.Stone, (x, z) => {
       const index = columnIndex(x - cx * SIZE, 0, z - cz * SIZE)
       if (!floor.has(index)) floor.set(index, Math.min(this.surface(x, z) - 7, this.trailPlan.caveCeiling(x, z)))
       return floor.get(index)!
     })
+    this.metro?.stamp(brush, cx, cz)
     return sections
   }
 
@@ -475,6 +490,10 @@ export class Terrain {
     }
     this.trailPlan.stamp(column, cx, cz)
     for (const feature of features) column.place(feature)
+    const metro = this.metro
+    if (metro?.has(cx, cz)) metro.stamp(new CaveBrush({
+      data: cells, sections, oceanFloor: oceanFloor ?? undefined, geology: { ...this.geology, x: startX, z: startZ },
+    }, cx, cz), cx, cz)
     if (oceanFloor) {
       for (let i = 0; i < AREA; i++) if (cells[i] !== Block.Water) oceanFloor[i] = 0
       if (!oceanFloor.some(height => height < 0)) oceanFloor = null

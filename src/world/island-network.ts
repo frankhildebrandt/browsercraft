@@ -14,7 +14,7 @@ export class IslandNetwork {
   private readonly names = new Set<string>()
   private nextRoot = 0
 
-  get startCode() { return this.occupied.get(cellKey(chartPosition([0, 0])))?.code }
+  get startCode() { return this.occupied.get(cellKey(chartPosition([0, 0])))?.code ?? this.islands.keys().next().value }
 
   constructor(existing: readonly ChartIsland[] = []) {
     for (const island of existing) this.add(island)

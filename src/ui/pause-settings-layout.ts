@@ -18,8 +18,9 @@ export const controls = `
   <span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> Bewegen</span>
   <span><kbd>Leertaste</kbd> Springen und klettern</span>
   <span><kbd>E</kbd> Inventar</span>
+  <span><kbd>G</kbd> Fackel in der linken Hand</span>
   <span><kbd>T</kbd> Weltkarte am Steg</span>
-  <span><kbd>F6</kbd> Inselkarte</span>
+  <span><kbd>F6</kbd> oder <kbd>M</kbd> Inselkarte</span>
   <span><kbd>F7</kbd> Erfolge</span>
   <span><kbd>Esc</kbd> Pause / weiter</span>
 `
@@ -42,7 +43,7 @@ export const pauseSettingsLayout = `
       <p>Maus zum Umsehen · Links abbauen · Rechts bauen oder Werkbank benutzen · Strg + Rechts auf die Werkbank bauen · 1–8 oder Mausrad zum Auswählen.</p>
       <p>Shift für Tempo · F öffnet und schließt den Gleitschirm in der Luft · W abtauchen · S aufrichten · A/D lenken.</p>
       <p>2× Leertaste schaltet den Creative-Flug um · Q zum Sinken · F3 für Leistungsdaten.</p>
-      <p>F5 schaltet temporäres Creative im Einzelspieler und mit Insel-Adminrechten um.</p>
+      <p>F5 schaltet temporäres Creative mit Insel-Adminrechten um.</p>
       <p>Mit der Leertaste springst du eine Blockstufe. Drücke sie beim Anlaufen an einer freien Kante, um bis zu zwei Blöcke hochzuklettern.</p>
       <p>An Leitern kletterst du mit W oder Leertaste hoch und mit S oder Q hinunter. Zauntore öffnest und schließt du mit Rechtsklick oder K.</p>
       <p>Mit Ziehen spielen · Linke Taste ziehen zum Umsehen · J zum Abbauen · K zum Bauen oder Benutzen · Strg + K für eine Werkbankfläche.</p>

@@ -50,7 +50,9 @@ test('deep excavations, high blocks and signed coordinates use sparse sections a
   expect(world.read(15, MIN_Y, 3)).toBe(Block.Base)
   expect(world.read(15, MIN_Y + 1, 3)).toBe(Block.Stone)
   const initial = world.meshData(0, 0)!
-  expect(initial.sections.size).toBe(0)
+  const originalSections = [...initial.sections.keys()]
+  const editedDepths = [chunkOf(MIN_Y + 1), chunkOf(HEIGHT - 1)]
+  expect(originalSections.some(section => editedDepths.includes(section))).toBe(false)
   expect(initial.data.length).toBeLessThan(HEIGHT * 128)
   expect(world.set(15, MIN_Y, 3, Block.Air)).toBe(false)
   expect(world.set(15, MIN_Y + 1, 3, Block.Air)).toBe(true)
@@ -60,7 +62,7 @@ test('deep excavations, high blocks and signed coordinates use sparse sections a
   expect(world.writeFlow(15, MIN_Y + 1, 3, flowingWater(4))).toBe(true)
   expect(world.torchesNear([15, MIN_Y + 3, 3], 5)).toEqual([[15, MIN_Y + 2, 3]])
   const edited = world.meshData(0, 0)!
-  expect(edited.sections.size).toBe(2)
+  expect(new Set(edited.sections.keys())).toEqual(new Set([...originalSections, ...editedDepths]))
   const neighbor = meshColumn(world.meshData(1, 0)!, [edited], 1, 0)
   expect(neighbor.some(section => section.y === chunkOf(MIN_Y) * SIZE && section.land)).toBe(true)
   const saved = world.snapshot()

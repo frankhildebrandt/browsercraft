@@ -1,6 +1,7 @@
 node_modules/
 dist/
 dist-server/
+server-rust/target/
 .multiplayer/
 coverage/
 .blender/

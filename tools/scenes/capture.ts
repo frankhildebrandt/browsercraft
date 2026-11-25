@@ -53,6 +53,7 @@ export function capture({ scene, views, report, lod, detailDistance }: BuiltScen
       previewRadius = view.previewRadius
       renderer.setIsland(previewRadius === undefined && lod ? world : undefined, previewRadius)
     }
+    renderer.setMetro(view.metro ? world.terrain.metro?.network : undefined)
     renderer.resize(readGraphics(view.graphics ?? {}), detailDistance)
     const stage = view.meshStage ?? 'complete'
     if (uploaded && (stage === 'overview' || stage === 'surface' && uploaded === 'complete')) {

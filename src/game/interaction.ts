@@ -20,6 +20,10 @@ import type { InteractionFeedback } from './interaction/feedback'
 
 interface Actions { mine: boolean; place: boolean; force: boolean; interact?: boolean }
 
+const silentFeedback: InteractionFeedback = {
+  notice() {}, changed() {}, fireChanged() {}, useStation() {},
+}
+
 export class InteractionSystem {
   hit: Hit | null = null
   private readonly mining: BlockMining
@@ -30,7 +34,7 @@ export class InteractionSystem {
   private placeHeld = false
   private usedFurniture = false
 
-  constructor(private readonly session: Session, private readonly feedback: InteractionFeedback) {
+  constructor(private readonly session: Session, private readonly feedback: InteractionFeedback = silentFeedback) {
     this.mining = new BlockMining(session, feedback)
     this.building = new BlockPlacement(session, feedback)
   }

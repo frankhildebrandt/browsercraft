@@ -13,12 +13,6 @@ import type { Renderer } from './renderer'
 export class BlockEffects {
   constructor(private readonly renderer: Pick<Renderer, 'particles'>, private readonly audio: Pick<Sound, 'play' | 'resonate'>) {}
 
-  local(session: Session, cell: Vec3, face: Vec3, id: number, placed: boolean, hit: Hit | null) {
-    this.renderer.particles.burst(cell, face, blocks[id].color, placed,
-      !placed && hit ? this.impactPoint(session, hit) : undefined)
-    this.audio.play(placed ? 'place' : 'mine', id)
-  }
-
   remote(session: Session, change: BlockChange, previous: number, hit: Hit | null, playing: boolean) {
     const { cell, block } = change
     if (change.kind === 'gravity' && playing && change.driftFrom) this.drift(session, change.driftFrom, cell, block)
@@ -45,7 +39,7 @@ export class BlockEffects {
     }
   }
 
-  drift(session: Session, from: Vec3, to: Vec3, block: number) {
+  private drift(session: Session, from: Vec3, to: Vec3, block: number) {
     const [x, y, z] = session.player.pose.position
     if (Math.hypot(from[0] - x, from[1] - y, from[2] - z) > 24) return
     this.renderer.particles.burst(from, [to[0] - from[0], 0, to[2] - from[2]], blocks[block].color, true)

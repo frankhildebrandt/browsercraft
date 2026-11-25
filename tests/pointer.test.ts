@@ -35,7 +35,7 @@ function fixture() {
 
 afterEach(() => vi.unstubAllGlobals())
 
-test('an embedded game requests Escape from the top level and releases only the lock it requested', () => {
+test('an embedded game requests Escape and F6 from the top level and releases only the lock it requested', () => {
   const { pointer, keyboard, child, locked, fullscreen } = fixture()
   expect(pointer.fullscreenAvailable).toBe(true)
   pointer.release()
@@ -45,7 +45,7 @@ test('an embedded game requests Escape from the top level and releases only the 
   expect(locked).toHaveBeenCalledOnce()
   expect(keyboard.lock).not.toHaveBeenCalled()
   fullscreen()
-  expect(keyboard.lock).toHaveBeenCalledExactlyOnceWith(['Escape'])
+  expect(keyboard.lock).toHaveBeenCalledExactlyOnceWith(['Escape', 'F6'])
   expect(child.lock).not.toHaveBeenCalled()
 
   pointer.release()
@@ -53,7 +53,7 @@ test('an embedded game requests Escape from the top level and releases only the 
   expect(pointer.active).toBe(false)
 })
 
-test('a denial of fullscreen Escape capture keeps the active mouse lock', async () => {
+test('a denial of fullscreen keyboard capture keeps the active mouse lock', async () => {
   const { pointer, keyboard, unavailable, fullscreen } = fixture()
   keyboard.lock.mockRejectedValueOnce(new DOMException('Denied', 'NotAllowedError'))
   pointer.request()

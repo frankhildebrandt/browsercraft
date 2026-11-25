@@ -1,0 +1,68 @@
+import type { Vec3 } from '../grid'
+import type { TrailCell } from '../graded-trail'
+
+export type RailPoint = [number, number]
+
+export interface MetroStop {
+  id: number
+  line: number
+  name: string
+  hub: boolean
+  rail: Vec3
+  oppositeRail?: Vec3
+  transfer?: true
+  interchange?: number
+  enclosedStairs?: true
+  straightStairs?: true
+  wide?: true
+  trail?: string
+  trailApproach?: number
+  sharedPlatform?: 'primary' | 'returning'
+  dockAccess?: Vec3
+  dockPosts?: number[]
+  platform: Vec3
+  entrance: Vec3
+  shaft: Vec3
+  axis: 0 | 1
+  side: -1 | 1
+  style: number
+}
+
+export type MetroVisit = { id: number; point: number; returning?: true }
+export type MetroCrossing = [minX: number, minZ: number, maxX: number, maxZ: number]
+export interface MetroRise { area: MetroCrossing; height: number }
+
+export interface MetroLine {
+  id: number
+  name: string
+  style: number
+  height: number
+  track: RailPoint[]
+  stops: MetroVisit[]
+  reverse?: { track: RailPoint[]; stops: MetroVisit[] }
+  crossings?: MetroCrossing[]
+  surface?: MetroRise
+  mountain?: MetroRise[]
+  threeWagons?: true
+  kind?: 'north-south' | 'east-west' | 'ring' | 'islands'
+}
+
+export type MetroDockCell = TrailCell & { reused?: true }
+export interface MetroNetwork { lines: MetroLine[]; stops: MetroStop[]; dockPath?: MetroDockCell[] }
+
+export type MetroAction = { type: 'metro-lift'; stop: number; exit: boolean } |
+  { type: 'metro-board'; stop: number } | { type: 'metro-exit' }
+export interface MetroRide { line: number; car: number; seat: number; wagon?: number }
+
+export const WAGON_LENGTHS = [3.16, 3.45, 2.93, 2.65] as const
+export const WAGON_HALF_WIDTH = 1.32
+export const metroWagons = (line: MetroLine) => line.threeWagons ? [-1, 0, 1] as const : [0] as const
+export const metroWagonGap = (style: number) => WAGON_LENGTHS[style] * 2 + .4
+export const WIDE_METRO_TRACKS = 16
+export const WIDE_METRO_SHAFT = 6
+export const METRO_SHAFT_SHIFT = 7
+export const WIDE_METRO_PLATFORM_END = 17
+
+export function atMetroAccess(a: Vec3, b: Vec3, radius = 4.5) {
+  return Math.abs(a[1] - b[1]) <= 1.35 && (a[0] - b[0]) ** 2 + (a[2] - b[2]) ** 2 <= radius ** 2
+}

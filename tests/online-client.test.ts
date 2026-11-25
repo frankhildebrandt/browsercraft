@@ -1,5 +1,7 @@
 import { expect, test, vi } from 'vitest'
 import { OnlineClient } from '../src/multiplayer/client'
+import { PROTOCOL, readClientMessage } from '../src/multiplayer/protocol'
+import { utf8Length } from '../src/multiplayer/network-stats'
 
 class Socket extends EventTarget {
   static latest: Socket
@@ -18,9 +20,9 @@ class Socket extends EventTarget {
     this.dispatchEvent(new Event('open'))
   }
 
-  welcome() {
+  welcome(diagnosticsPing?: true) {
     this.dispatchEvent(new MessageEvent('message', { data: JSON.stringify({ type: 'welcome', id: 'player',
-      code: 'A234567', pose: { position: [0, 32, 0], yaw: 0, pitch: 0 } }) }))
+      code: 'A234567', pose: { position: [0, 32, 0], yaw: 0, pitch: 0 }, diagnosticsPing }) }))
   }
 }
 
@@ -30,15 +32,18 @@ test('an open socket allows a cold island to generate before timing out', () => 
   vi.stubGlobal('document', { baseURI: 'http://localhost/' })
   vi.stubGlobal('WebSocket', Socket)
   try {
-    const host = () => new OnlineClient({ type: 'host', seed: 'alpen:Graubünden', name: 'Mira', avatar: 'mira',
+    const enter = () => new OnlineClient({ type: 'enter', name: 'Mira', avatar: 'mira',
       account: 'watchyt' }, () => {}, () => {}, () => {})
-    host()
+    enter()
     vi.advanceTimersByTime(9_500)
     expect(Socket.latest.close).toHaveBeenCalledOnce()
 
-    const client = host()
+    const client = enter()
     const socket = Socket.latest
     socket.open()
+    expect(readClientMessage(socket.send.mock.calls[0][0])).toEqual({
+      type: 'enter', name: 'Mira', avatar: 'mira', account: 'watchyt', protocol: PROTOCOL,
+    })
     vi.advanceTimersByTime(11_000)
     expect(socket.close).not.toHaveBeenCalled()
     socket.welcome()
@@ -48,6 +53,34 @@ test('an open socket allows a cold island to generate before timing out', () => 
     expect(socket.close).not.toHaveBeenCalled()
     vi.advanceTimersByTime(19_000)
     expect(socket.close).toHaveBeenCalledOnce()
+  } finally {
+    vi.useRealTimers()
+    vi.unstubAllGlobals()
+  }
+})
+
+test('network diagnostics probe supported game sockets and stop probing when closed', () => {
+  vi.useFakeTimers()
+  vi.stubGlobal('window', globalThis)
+  vi.stubGlobal('document', { baseURI: 'http://localhost/' })
+  vi.stubGlobal('WebSocket', Socket)
+  try {
+    const receive = vi.fn()
+    const client = new OnlineClient({ type: 'enter', name: 'Mira', avatar: 'mira', account: 'watchyt' }, receive, () => {}, () => {})
+    const socket = Socket.latest
+    socket.open()
+    socket.welcome(true)
+    expect(readClientMessage(socket.send.mock.lastCall![0])).toEqual({ type: 'ping', id: 1 })
+    socket.dispatchEvent(new MessageEvent('message', { data: '{"type":"pong","id":1}' }))
+    expect(receive).toHaveBeenCalledOnce()
+    expect(client.networkDiagnostics).toMatch(/Ping \d+ ms · ↑ .* · ↓ /)
+    vi.advanceTimersByTime(2000)
+    expect(readClientMessage(socket.send.mock.lastCall![0])).toEqual({ type: 'ping', id: 2 })
+    client.close()
+    vi.advanceTimersByTime(8000)
+    expect(socket.send).toHaveBeenCalledTimes(3)
+    const name = 'Würfelwild 🏔️ 站'
+    expect(utf8Length(name)).toBe(new TextEncoder().encode(name).length)
   } finally {
     vi.useRealTimers()
     vi.unstubAllGlobals()

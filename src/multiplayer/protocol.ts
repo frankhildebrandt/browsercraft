@@ -1,3 +1,4 @@
+import type { MetroAction, MetroNetwork, MetroRide } from '../world/metro/network'
 import { validAvatar } from '../characters/appearance'
 import type { Avatar } from '../characters/appearance'
 import { Block } from '../world/block-ids'
@@ -11,6 +12,7 @@ import { TRANSFER_SLOTS } from '../game/chest-storage'
 import type { ChestRecord, ChestView } from '../game/chest-storage'
 import type { Pose } from '../game/player'
 import type { GliderPose } from '../game/glider'
+import { isHandTorch } from '../game/hand-torch'
 import { HOTBAR_SIZE, INVENTORY_SIZE, STACK_LIMIT } from '../game/inventory'
 import type { PlayerProgress } from '../game/player-character'
 import type { Hazard, OffshoreState } from '../game/offshore'
@@ -44,6 +46,7 @@ export interface Input extends Actions {
   item: number
   motion: Motion
   glide?: GliderPose
+  offhandTorch?: number
   target: Vec3 | null
   slot?: number
   held?: boolean
@@ -52,7 +55,7 @@ export interface Input extends Actions {
 
 export interface Profile { name: string; avatar: Avatar }
 export type Connect = Profile & { key?: string; protocol?: number; account?: 'watchyt' } &
-  ({ type: 'host'; seed: string; mode?: Mode; island?: string } |
+  ({ type: 'enter' } | { type: 'host'; seed: string; mode?: Mode; island?: string } |
     { type: 'join'; code: string; legacyKey?: string; resume?: Pose; islandRevision?: number })
 export type Sail = { type: 'sail'; code: string; legacyKey?: string } | { type: 'explore'; course: number }
 export type ChestCommand = { type: 'chest-move'; from: number; to: number } |
@@ -60,14 +63,21 @@ export type ChestCommand = { type: 'chest-move'; from: number; to: number } |
 export type Command =
   { type: 'stop' | 'resume' | 'return' | 'chest-close' } |
   { type: 'move'; from: number; to: number } |
-  { type: 'craft'; recipe: number; amount: number } | ChestCommand
+  { type: 'craft'; recipe: number; amount: number } | ChestCommand | MetroAction
 export type AppearanceChange = { type: 'appearance'; avatar: Avatar }
-export type ClientMessage = Connect | AppearanceChange | ((Input | Command | Sail | IslandAdminCommand) & { islandRevision?: number })
+export type Ping = { type: 'ping'; id: number }
+export type ClientMessage = Connect | AppearanceChange | Ping | ((Input | Command | Sail | IslandAdminCommand) & { islandRevision?: number })
+
+export function isConnectMessage(message: ClientMessage): message is Connect {
+  return message.type === 'enter' || message.type === 'host' || message.type === 'join'
+}
 export interface Peer extends Profile {
   id: string
   pose: Pose
   motion: Motion
+  ride?: MetroRide
   glide?: GliderPose
+  offhandTorch?: number
   strike: number
   adminRole?: 'fixed' | 'delegated'
   canReceiveAdmin?: true
@@ -112,15 +122,18 @@ export interface AccountInfo {
 }
 export type Welcome = {
   type: 'welcome'; avatar?: Avatar; id: string; pose: Pose; mode: Mode; island: string; player?: PlayerProgress; legacyPending?: true
-  admin?: true; reset?: true; recovered?: true; achievements?: AchievementView
+  metro?: MetroNetwork
+  admin?: true; reset?: true; recovered?: true; achievements?: AchievementView; diagnosticsPing?: true
 } &
   Omit<RoomRecord, 'players' | 'positions' | 'chests' | 'mode' | 'island' | 'owner' | 'administrators' | 'achievements'>
 export type ServerMessage = Welcome | AppearanceChange |
+  { type: 'pong'; id: number } |
   { type: 'appearance-refused'; message: string } |
   { type: 'sail-refused'; message: string } |
   { type: 'admin-result'; success: boolean; message: string; creative?: boolean } |
   { type: 'admin-role'; admin: boolean } |
   { type: 'teleport'; pose: Pose; movementRevision: number } |
+  { type: 'metro-move'; pose: Pose; movementRevision: number; ride?: MetroRide; label: string } |
   ({ type: 'state'; time: number; weatherTime: number; windTravel: WindTravel; peers: Peer[] } &
     Pick<RoomRecord, 'weatherOverride' | 'skyOverride' | 'effectOverride'>) |
   ({ type: 'block' } & BlockChange) |
@@ -171,8 +184,9 @@ export function readClientMessage(raw: string): ClientMessage | null {
   let message: ClientMessage
   try { message = JSON.parse(raw) } catch { return null }
   if (!message || typeof message !== 'object') return null
+  if (message.type === 'ping') return integer(message.id, 1, Number.MAX_SAFE_INTEGER) ? message : null
   if (message.type === 'appearance') return validAvatar(message.avatar) ? message : null
-  if (message.type !== 'host' && message.islandRevision !== undefined && !validIslandRevision(message.islandRevision)) return null
+  if (message.type !== 'host' && message.type !== 'enter' && message.islandRevision !== undefined && !validIslandRevision(message.islandRevision)) return null
   if (isIslandAdminCommand(message)) {
     return validIslandAdmin(message) ? message : null
   }
@@ -180,6 +194,7 @@ export function readClientMessage(raw: string): ClientMessage | null {
     const { target, item, motion, mine, place, force } = message
     if (!validPose(message.pose) || !integer(item, 0, 0xffff) || (item !== Block.Air && !itemInfo(item)) || !MOTIONS.includes(motion) ||
       (message.glide !== undefined && (motion !== 'Jump' || !validGliderPose(message.glide))) ||
+      (message.offhandTorch !== undefined && (!integer(message.offhandTorch, 0, 0xffff) || !isHandTorch(message.offhandTorch))) ||
       (message.slot !== undefined && !integer(message.slot, 0, HOTBAR_SIZE - 1)) ||
       (message.movementRevision !== undefined && !validIslandRevision(message.movementRevision)) ||
       (message.held !== undefined && typeof message.held !== 'boolean') ||
@@ -188,6 +203,9 @@ export function readClientMessage(raw: string): ClientMessage | null {
     return target === null || (vector(target) && target.every(Number.isInteger) && inBounds(...target, MAX_ISLAND_WIDTH)) ? message : null
   }
   if (message.type === 'stop' || message.type === 'resume' || message.type === 'return' || message.type === 'chest-close') return message
+  if (message.type === 'metro-lift') return integer(message.stop, 0, 255) && typeof message.exit === 'boolean' ? message : null
+  if (message.type === 'metro-board') return integer(message.stop, 0, 255) ? message : null
+  if (message.type === 'metro-exit') return message
   if (message.type === 'sail') return validCode(message.code) && optionalKey(message.legacyKey) ? message : null
   if (message.type === 'explore') return validCourse(message.course) ? message : null
   if (message.type === 'move') return integer(message.from, 0, INVENTORY_SIZE - 1) &&
@@ -198,12 +216,13 @@ export function readClientMessage(raw: string): ClientMessage | null {
     (message.id === null || (integer(message.id, 0, 0xffff) && message.id !== Block.Water && isCreativeItem(message.id))) ? message : null
   if (message.type === 'craft') return integer(message.recipe, 0, recipes.length - 1) &&
     integer(message.amount, 1, INVENTORY_SIZE * STACK_LIMIT) ? message : null
-  if (message.type !== 'host' && message.type !== 'join') return null
+  if (!isConnectMessage(message)) return null
   if (typeof message.name !== 'string' || !message.name.trim() || message.name.length > 24 ||
     /[\u0000-\u001f\u007f]/u.test(message.name) || !validAvatar(message.avatar)) return null
   message.name = message.name.trim()
   if (!optionalKey(message.key) || (message.account !== undefined && message.account !== 'watchyt') ||
     (message.protocol !== undefined && !integer(message.protocol, 1, Number.MAX_SAFE_INTEGER))) return null
+  if (message.type === 'enter') return message
   if (message.type === 'join') {
     return validCode(message.code) && optionalKey(message.legacyKey) &&
       (message.resume === undefined || validPose(message.resume)) ? message : null

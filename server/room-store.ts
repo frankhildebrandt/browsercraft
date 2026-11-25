@@ -6,6 +6,7 @@ import { isCharacter } from './character-progress'
 import { islandBiome } from '../src/world/biomes'
 import { islandName } from './island-name'
 import { accountKey, decodeRoom, resetRoom } from './room-record'
+import type { IslandIndexRecord, SaveDisk } from './save-disk'
 import { SaveFiles } from './save-files'
 import type { SaveObjects } from './save-files'
 import { AchievementProgress } from '../src/game/achievements/journal'
@@ -19,8 +20,8 @@ export class RoomStore {
   private readonly recovered = new Set<string>()
   private readonly journals = new Map<string, { progress: AchievementProgress; saved: number }>()
 
-  constructor(directory: string, objects?: SaveObjects) {
-    this.files = new SaveFiles(directory, objects)
+  constructor(directory: string, objects?: SaveObjects, disk?: SaveDisk) {
+    this.files = new SaveFiles(directory, objects, disk)
   }
 
   async open() {
@@ -29,18 +30,19 @@ export class RoomStore {
       else if (key.startsWith('achievements/')) JSON.parse(body)
       else decodeRoom(key.slice(0, -5), body)
     })
-    const upgrades: { record: RoomRecord; recovered: boolean }[] = []
+    let upgraded = false
     for (const file of this.files.keys()) {
       if (file.includes('/')) continue
       const saved = decodeRoom(file.slice(0, -5), this.files.read(file)!)
-      if (saved.recovered) upgrades.push(saved)
-      else if (!playableGenerator(saved.record.generator)) upgrades.push({ record: resetRoom(saved.record, false), recovered: false })
+      if (saved.recovered) {
+        this.saveRecovery(saved.record)
+        upgraded = true
+      } else if (!playableGenerator(saved.record.generator)) {
+        this.write(resetRoom(saved.record, false))
+        upgraded = true
+      } else this.files.disk.index?.(file)
     }
-    for (const { record, recovered } of upgrades) {
-      if (recovered) this.saveRecovery(record)
-      else this.write(record)
-    }
-    if (upgrades.length) await this.files.flush()
+    if (upgraded) await this.files.flush()
   }
 
   flush(signal?: AbortSignal) { return this.files.flush(signal) }
@@ -74,6 +76,7 @@ export class RoomStore {
   }
 
   character(account: string): CharacterProgress | undefined {
+    if (this.files.disk.character) return this.files.disk.character(account)
     this.openIndex()
     return this.characters.get(account)
   }
@@ -123,6 +126,11 @@ export class RoomStore {
   private openIndex() {
     if (!this.islands) {
       const islands = new Map<string, Island>()
+      if (this.files.disk.rooms) {
+        for (const record of this.files.disk.rooms()) this.index(islands, record)
+        this.islands = islands
+        return
+      }
       for (const file of this.files.keys()) {
         const code = file.endsWith('.json') ? file.slice(0, -5) : ''
         if (!validCode(code)) continue
@@ -135,10 +143,11 @@ export class RoomStore {
     }
   }
 
-  private index(islands: Map<string, Island>, record: RoomRecord) {
+  private index(islands: Map<string, Island>, record: IslandIndexRecord & Pick<RoomRecord, 'players'>) {
     islands.set(record.code, { code: record.code, name: islandName(record), mode: record.mode ?? 'free', count: 0,
       biome: record.biome ?? islandBiome(record.seed, record.generator),
       ...(record.location ? { location: record.location } : {}) })
+    if (this.files.disk.character) return
     for (const [account, player] of Object.entries(record.players ?? {})) {
       if (isCharacter(player) && player.revision > (this.characters.get(account)?.revision ?? 0)) {
         this.characters.set(account, player)

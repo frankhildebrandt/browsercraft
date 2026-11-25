@@ -1,5 +1,4 @@
 import { characterEditorLayout } from './character-editor-layout'
-import { ISLAND_NAME_LIMIT } from '../multiplayer/protocol'
 import { islandAdminLayout } from './island-admin'
 import { islandMapLayout } from './island-map-layout'
 import { achievementLayout } from './achievement-layout'
@@ -10,48 +9,25 @@ export const layout = `
   <section id="home" class="screen home" aria-label="Startansicht">
     <header class="home-header">
       <span class="brand"><i class="crest" aria-hidden="true"></i><span>Voxel-Sandbox</span></span>
-      <span class="local-label" id="connection-label">Einzelspieler <span aria-hidden="true">·</span> Lokal gespeichert</span>
+      <span class="connection-label" id="connection-label">Spielserver</span>
     </header>
     <div class="home-content">
       <div class="world-setup">
         <h1 tabindex="-1">Würfelwild<span>.</span></h1>
         <p class="tagline">Streif durch Wälder, grabe dich in den Fels und bau, was du dir vorstellst.</p>
-        <form id="new-world">
-          <div class="fields">
-            <label>Weltname<input name="worldName" id="world-name" maxlength="42" placeholder="Meine Welt" autocomplete="off"></label>
-            <label>Seed<input name="worldSeed" id="world-seed" maxlength="80" placeholder="Zufällig, wenn leer" autocomplete="off"></label>
-          </div>
-          <fieldset class="mode-picker">
-            <legend>Spielmodus</legend>
-            <label><input type="radio" name="mode" value="free" checked><span><strong>Freies Bauen</strong><small>Unbegrenztes Material und Fliegen</small></span></label>
-            <label><input type="radio" name="mode" value="collect"><span><strong>Erkunden und Sammeln</strong><small>Rohstoffe, Werkbank und Werkzeuge</small></span></label>
-          </fieldset>
-          <div class="home-character"><button type="button" data-character="local">Figur bearbeiten</button><small id="local-character-name"></small><button type="button" data-achievements aria-keyshortcuts="F7">Erfolge</button></div>
-          <button class="primary new-button" type="submit">Neue Welt</button>
-        </form>
+        <button type="button" data-achievements aria-keyshortcuts="F7">Erfolge</button>
       </div>
-      <aside class="world-library" aria-labelledby="worlds-title">
-        <h2 id="worlds-title">Gespeicherte Welten</h2>
-        <div id="worlds"></div>
-        <p id="storage-warning" class="warning" role="status" hidden></p>
-        <details id="online-lobby">
-          <summary>Mehrspieler</summary>
-          <form id="online-form">
-            <p id="online-status" class="muted" role="status">Server wird geprüft …</p>
-            <a id="watchyt-login" href="/api/auth/discord?returnTo=%2Fwuerfelwild%2F" hidden>Mit WatchYT anmelden</a>
-            <div class="fields">
-              <label>Spielername<input name="player" maxlength="24" autocomplete="nickname" required placeholder="Dein Name"></label>
-              <label>Raumcode<input name="room" maxlength="7" autocomplete="off" placeholder="ABCD234"></label>
-            </div>
-            <label>Inselname beim Erstellen<input name="island" maxlength="${ISLAND_NAME_LIMIT}" placeholder="Automatischer Name, wenn leer" autocomplete="off"></label>
-            <div class="home-character"><button type="button" data-character="lobby">Figur bearbeiten</button><small id="online-character-name"></small></div>
-            <div class="actions online-actions">
-              <button type="submit" id="online-host" value="host" disabled>Survival-Insel erstellen</button>
-              <button type="submit" id="online-join" value="join" class="primary" disabled>Beitreten</button>
-            </div>
-          </form>
-        </details>
-      </aside>
+      <section class="server-lobby" aria-labelledby="lobby-title">
+        <h2 id="lobby-title">Dem Spiel beitreten</h2>
+        <p id="online-status" class="muted" role="status">Server wird geprüft …</p>
+        <a id="watchyt-login" href="/api/auth/discord?returnTo=%2Fwuerfelwild%2F" hidden>Mit WatchYT anmelden</a>
+        <button type="button" id="online-retry" hidden>Verbindung erneut prüfen</button>
+        <form id="online-form">
+          <label>Spielername<input name="player" maxlength="24" autocomplete="nickname" required placeholder="Dein Name"></label>
+          <div class="home-character"><button type="button" data-character="lobby">Figur bearbeiten</button><small id="online-character-name"></small></div>
+          <button type="submit" id="online-join" class="primary" disabled>Beitreten</button>
+        </form>
+      </section>
     </div>
     <footer class="home-footer"><div class="quick-controls">${controls}</div><button type="button" data-apply-update hidden>Client-Update anwenden</button><p id="device-hint" hidden>Du brauchst eine Tastatur und eine Maus oder ein Trackpad.</p></footer>
   </section>
@@ -71,9 +47,8 @@ export const layout = `
       <p id="pause-room" class="room-note" hidden></p>
       <p id="pause-network" class="room-note" role="status" hidden></p>
       <div class="actions resume-actions"><button type="button" data-resume="lock" class="primary" aria-keyshortcuts="Escape">Fortsetzen</button><button type="button" data-resume="drag">Mit Ziehen spielen</button><button id="fullscreen-resume" type="button" hidden>Vollbild mit Mausfang</button><button id="release-mouse" type="button" hidden>Maus freigeben</button></div>
-      <div class="actions"><button type="button" id="save">Speichern</button><button type="button" id="return">Zum Startpunkt</button><button type="button" data-home>Zur Startansicht</button></div>
+      <div class="actions"><button type="button" id="open-island-map" aria-controls="island-map" aria-keyshortcuts="F6 M">Inselkarte</button><button type="button" id="return">Zum Startpunkt</button><button type="button" data-home>Zur Startansicht</button></div>
       <button type="button" data-apply-update hidden>Client-Update anwenden</button>
-      <p id="pause-save" class="save-label" role="status"></p>
       ${pauseSettingsLayout}
     </div>
   </section>
@@ -91,7 +66,7 @@ export const layout = `
   </section>
   <section id="error" class="screen centered" aria-label="Fehler" hidden>
     <div class="panel error-panel"><h2 tabindex="-1" id="error-title">Würfelwild wurde unterbrochen</h2><p id="error-detail"></p>
-      <div class="actions"><button type="button" data-home>Zur Weltübersicht</button><button type="button" id="reload">Seite neu laden</button><button type="button" data-apply-update hidden>Client-Update anwenden</button></div>
+      <div class="actions"><button type="button" data-home>Zur Startansicht</button><button type="button" id="reload">Seite neu laden</button><button type="button" data-apply-update hidden>Client-Update anwenden</button></div>
       ${diagnosticsPanel}
     </div>
   </section>
@@ -133,7 +108,7 @@ export const layout = `
     </div>
   </section>
   <section id="hud" aria-label="Spielanzeigen" hidden>
-    <div class="hud-top"><div class="hud-world-group"><span class="world-chip"><i class="crest" aria-hidden="true"></i><span id="hud-world"></span></span><span id="hud-weather" class="world-chip" title="Wetter"></span></div><span id="hud-room" class="world-chip" hidden></span><span id="hud-save" class="save-label"></span></div>
+    <div class="hud-top"><div class="hud-world-group"><span class="world-chip"><i class="crest" aria-hidden="true"></i><span id="hud-world"></span></span><span id="hud-weather" class="world-chip" title="Wetter"></span></div><span id="hud-room" class="world-chip" hidden></span></div>
     <div id="dock-guide" class="world-chip" hidden><span id="dock-arrow" aria-hidden="true">↑</span><span id="dock-label"></span></div>
     <div id="hud-activity" role="status"><span id="hud-network" class="world-chip" hidden></span><span id="hud-update" class="world-chip" hidden>Client-Update bereit</span></div>
     <div id="offshore-warning" hidden>
@@ -141,6 +116,10 @@ export const layout = `
       <div><progress id="offshore-health" max="100" value="100" aria-label="Leben"></progress><span id="offshore-value"></span></div>
     </div>
     <p id="debug-panel" hidden></p>
+    <section id="metro-journey" aria-label="U-Bahn-Fahrt" hidden>
+      <span id="metro-line"></span>
+      <div id="metro-leg"><strong id="metro-location"></strong><span id="metro-upcoming"></span></div>
+    </section>
     <div class="reticle" aria-hidden="true"></div>
     <div id="target-tag" hidden><strong id="target-name"></strong><span id="target-extra"></span><progress id="mine-progress" max="1" value="0" aria-label="Abbaufortschritt" hidden></progress></div>
     <div id="tutorial-card" class="tutorial-card" hidden><span id="tutorial-counter" class="eyebrow"></span><strong id="tutorial-title"></strong><span id="tutorial-body"></span></div>

@@ -52,20 +52,37 @@
 .control-details p, .control-details .quick-controls { margin-top: .5rem; }
 .diagnostics textarea { display: block; width: 100%; margin: .5rem 0; padding: .5rem;
   background: var(--pixel-recess); color: var(--text); border: 1px solid var(--border); resize: vertical; }
-.save-label { font-size: .8rem; color: #c7d8ca; min-height: 1em; }
 
 #hud { position: absolute; inset: 0; pointer-events: none; text-shadow: 0 2px 4px #102322db; }
 .hud-top { position: absolute; top: 1rem; left: 1rem; right: 1rem; display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; }
+#metro-journey {
+  position: absolute;
+  top: max(3.15rem, 7vh);
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: stretch;
+  gap: .7rem;
+  max-width: min(36rem, 82vw);
+  padding: .5rem .72rem .5rem .5rem;
+  color: #fff2d2;
+  background: #142b28f2;
+  border: 1px solid #66978b;
+  border-radius: .46rem;
+}
+#metro-journey[hidden] { display: none; }
+#metro-line { display: grid; align-items: center; padding: .32rem .52rem; background: #addfd4; color: #142b28; font-weight: 800; border-radius: .27rem; }
+#metro-leg { display: grid; gap: .16rem; min-width: 0; }
+#metro-upcoming { color: #c4e8df; font-size: .87em; }
 .hud-world-group { display: flex; flex-wrap: wrap; gap: .35rem; }
 #hud-weather { font-weight: 560; color: #e3f0ed; }
-.world-chip, #hud-save:not(:empty), #debug-panel, #selection-name, #play-hint, #target-tag {
+.world-chip, #debug-panel, #selection-name, #play-hint, #target-tag {
   background: #182e2bde; border: 1px solid #c6e2cd3d; border-radius: 9px; padding: .38rem .57rem;
 }
 .world-chip { display: flex; align-items: center; gap: .45rem; font-size: .86rem; font-weight: 740; }
 .world-chip .crest { width: 17px; height: 19px; }
 #hud-activity { position: absolute; top: 6.8rem; right: max(1rem, 2vw); display: grid; gap: .35rem; justify-items: end; max-width: min(25rem, 75vw); }
 [data-apply-update] { justify-self: start; color: var(--mint); }
-#hud-save { max-width: min(29rem, 55vw); }
 #offshore-warning {
   position: absolute; top: 3.8rem; left: 50%; transform: translateX(-50%);
   width: min(19rem, calc(100vw - 2rem)); padding: .55rem .7rem;

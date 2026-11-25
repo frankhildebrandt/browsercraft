@@ -5,16 +5,16 @@ import { stationLabel } from '../game/crafting'
 import { modeName } from '../game/session'
 import type { Mode, Session } from '../game/session'
 import type { Preferences } from '../save/preferences'
-import type { WorldEntry } from '../save/save-record'
 import { biomeName } from '../world/biomes'
 import type { Control } from '../game/input'
 import { GameHud } from './game-hud'
 import { ElementCache } from './element-cache'
-import { button, by, el } from './elements'
+import { by } from './elements'
 import { Harbor } from './harbor'
 import { InventoryView } from './inventory-view'
 import { layout } from './layout'
 import { OnlineLobby } from './online-lobby'
+import { ROOM_SIZE } from '../multiplayer/protocol'
 import type { ChestCommand, Connect, Destination } from '../multiplayer/protocol'
 import type { ChartPoint } from '../world/sea-chart'
 import type { IslandAdminCommand } from '../world/island-admin'
@@ -26,7 +26,7 @@ import { PauseSettings } from './pause-settings'
 
 export type State = 'home' | 'loading' | 'playing' | 'inventory' | 'pause' | 'admin' | 'error' | 'harbor' | 'island-map' | 'sailing' | 'character-editor' | 'achievements'
 
-export type CharacterTarget = 'local' | 'lobby' | 'game'
+export type CharacterTarget = 'lobby' | 'game'
 
 interface Actions {
   characterOpen(target: CharacterTarget): void
@@ -35,9 +35,8 @@ interface Actions {
   achievementsOpen(): void
   achievementsClose(): void
   achievementChime(tier: 1 | 2 | 3): void
-  create(name: string, seed: string, mode: Mode): void
-  load(id: string): void
   connect(profile: Connect): void
+  retryConnection(): void
   home(): void
   resume(control: Control): void
   fullscreen(): void
@@ -45,10 +44,10 @@ interface Actions {
   adminOpen(): void
   adminClose(): void
   administer(command: IslandAdminCommand): void
-  save(): void
   return(): void
   inventoryClose(): void
   harborClose(): void
+  islandMapOpen(): void
   islandMapClose(): void
   applyUpdate(): void
   sail(destination: Destination, origin: ChartPoint): void
@@ -78,16 +77,15 @@ export class UI {
   readonly hud: GameHud
   private toastTimer?: number
 
-  constructor(private readonly root: HTMLElement, icon: (id: number) => string, private readonly actions: Actions, avatar: Avatar) {
+  constructor(private readonly root: HTMLElement, icon: (id: number) => string, actions: Actions, avatar: Avatar) {
     root.innerHTML = layout
     connectDiagnostics(root, actions.diagnostics)
     this.settings = new PauseSettings(this.dom, actions.setting)
     this.hud = new GameHud(this.dom, icon)
-    this.lobby = new OnlineLobby(actions.connect, avatar)
+    this.lobby = new OnlineLobby(actions.connect, avatar, actions.retryConnection)
     this.character = new CharacterEditor(actions.characterClose, actions.characterApply)
     this.achievements = new AchievementBook(actions.achievementsClose, actions.achievementChime)
     root.querySelectorAll('[data-achievements]').forEach(node => node.addEventListener('click', actions.achievementsOpen))
-    this.localAvatar(avatar)
     root.querySelectorAll<HTMLElement>('[data-character]').forEach(node => node.addEventListener('click', () =>
       actions.characterOpen(node.dataset.character as CharacterTarget)))
     this.harbor = new Harbor(actions.sail, actions.harborClose, actions.skipVoyage)
@@ -95,22 +93,15 @@ export class UI {
     this.admin = new IslandAdminView(actions.administer, actions.adminClose)
     this.screens = Object.fromEntries(views.map(view => [view, by(view)])) as typeof this.screens
     this.inventory = new InventoryView(this.dom.get('inventory-content'), icon, actions)
-    const form = by<HTMLFormElement>('new-world')
-    form.addEventListener('submit', event => {
-      event.preventDefault()
-      const fields = new FormData(form)
-      actions.create(String(fields.get('worldName')).trim(), String(fields.get('worldSeed')).trim(),
-        fields.get('mode') === 'collect' ? 'collect' : 'free')
-    })
     root.querySelectorAll<HTMLElement>('[data-home]').forEach(node => node.addEventListener('click', actions.home))
     root.querySelectorAll('[data-apply-update]').forEach(node => node.addEventListener('click', actions.applyUpdate))
     root.querySelectorAll<HTMLElement>('[data-resume]').forEach(node => node.addEventListener('click', () => {
       actions.resume(node.dataset.resume === 'drag' ? 'drag' : 'lock')
     }))
-    this.dom.get('save').addEventListener('click', actions.save)
     this.dom.get('fullscreen-resume').addEventListener('click', actions.fullscreen)
     this.dom.get('release-mouse').addEventListener('click', actions.releaseMouse)
     this.dom.get('open-admin').addEventListener('click', actions.adminOpen)
+    this.dom.get('open-island-map').addEventListener('click', actions.islandMapOpen)
     this.dom.get('return').addEventListener('click', actions.return)
     this.dom.get('close-inventory').addEventListener('click', actions.inventoryClose)
     this.dom.get('reload').addEventListener('click', () => location.reload())
@@ -126,31 +117,7 @@ export class UI {
     this.dom.get('toast').hidden = true
   }
 
-  localAvatar(avatar: Avatar) {
-    by('local-character-name').textContent = avatarName(avatar)
-    this.lobby.setAvatar(avatar, false)
-  }
-
   homePreparing(preparing: boolean) { this.screens.home.toggleAttribute('data-preparing', preparing) }
-
-  worlds(entries: WorldEntry[], warning: string) {
-    const list = this.dom.get('worlds')
-    list.replaceChildren()
-    for (const [index, world] of entries.entries()) {
-      const card = el('div', 'world-entry')
-      const details = el('div')
-      details.append(el('strong', '', world.name),
-        el('small', '', `${modeName(world.mode)} · ${world.biome ? biomeName(world.biome) + ' · ' : ''}${world.unsaved ? 'Nur in dieser Sitzung' : world.seed}`))
-      const play = button(index === 0 ? 'Fortsetzen' : 'Öffnen', () => this.actions.load(world.id), 'world-play')
-      play.setAttribute('aria-label', `${play.textContent} · ${world.name}`)
-      card.append(details, play)
-      list.append(card)
-    }
-    if (!entries.length) list.append(el('p', 'empty-worlds', 'Deine Welten erscheinen hier.'))
-    const storage = this.dom.get('storage-warning')
-    storage.textContent = warning
-    storage.hidden = !warning
-  }
 
   loading(title: string, detail: string) {
     this.loadingLandscape(false)
@@ -176,13 +143,12 @@ export class UI {
     }
   }
 
-  room(code?: string, count = 0, mode: Mode = 'free') {
-    const label = code ? `Raum ${code} · ${mode === 'collect' ? 'Survival' : 'Freies Bauen'} · ${count}/8` : ''
+  room(count?: number, mode: Mode = 'collect') {
+    const label = count === undefined ? '' : `${mode === 'collect' ? 'Survival' : 'Freies Bauen'} · ${count}/${ROOM_SIZE} Spieler`
     for (const id of ['pause-room', 'hud-room'] as const) {
       this.dom.text(id, label)
-      this.dom.get(id).hidden = !code
+      this.dom.get(id).hidden = !label
     }
-    this.dom.get('save').hidden = Boolean(code)
   }
 
   adminAccess(admin: boolean) {
@@ -247,13 +213,6 @@ export class UI {
     this.settings.render(preferences)
   }
 
-  saving(status: string, failed = false) {
-    this.dom.text('pause-save', status)
-    this.dom.text('hud-save', status)
-    this.dom.get('pause-save').classList.toggle('warning', failed)
-    this.dom.get('hud-save').classList.toggle('warning', failed)
-    this.dom.get<HTMLButtonElement>('save').disabled = status === 'Speichert …'
-  }
 
   feedback(message: string) {
     window.clearTimeout(this.toastTimer)

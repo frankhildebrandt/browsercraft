@@ -56,13 +56,13 @@ export class IslandView {
   invalidateLights() { this.fireRefresh = 0 }
   swing(animation: number) { if (this.renderer.swingHeldItem(animation)) this.strikes++ }
 
-  playerCamera({ player, world }: Session, elapsed: number, blend = 1): Pose & { third: boolean; avatarPose: Pose } {
+  playerCamera({ player, world }: Session, elapsed: number, blend = 1, cabin = false): Pose & { third: boolean; avatarPose: Pose } {
     const { yaw, pitch } = player.pose
     const avatarPose = player.renderPose(blend)
     const actual = player.eye
     const eye = world.submerged(...actual) === world.submerged(...avatarPose.eye) &&
       cameraClear(avatarPose.eye, world.read) ? avatarPose.eye : actual
-    const behind = this.prefs.view === 'third' ?
+    const behind = !cabin && this.prefs.view === 'third' ?
       this.follow.position(eye, player.direction, yaw, world.read, elapsed, world.submerged) : null
     return { position: behind ?? eye, yaw, pitch, third: behind !== null, avatarPose }
   }
@@ -99,12 +99,13 @@ export class IslandView {
     const { session, interaction, online } = active
     const { player, world } = session
     const { elapsed, animation, playing } = frame
-    const { position, yaw, pitch, third, avatarPose } = this.playerCamera(session, elapsed, frame.blend)
+    const { position, yaw, pitch, third, avatarPose } = this.playerCamera(session, elapsed, frame.blend, !!active.ride)
     const submerged = world.submerged(...position)
     const avatar = online?.avatar ?? this.localAvatar()
     const glide = player.glidePose
+    const offhandTorch = session.offhandTorch
     this.renderer.setLocalAvatar(third || glide ? {
-      avatar, pose: avatarPose, glide, motion: this.motion, strike: this.strikes,
+      avatar, pose: avatarPose, glide, offhandTorch, motion: this.motion, strike: this.strikes,
     } : undefined, !third)
     this.lightSources(session, frame.now)
     if (playing) {
@@ -112,10 +113,10 @@ export class IslandView {
       this.weatherSound(weather, session, player.eye, animation)
     }
     else if (!online) weather.flash = 0
-    const equipment = !third && playing ? () => this.renderer.renderHeldItem(session.selectedId, avatar, animation,
-      elapsed, frame.reducedMotion ? 0 : player.walkingSpeed) : undefined
+    const equipment = !third && playing && !active.ride ? () => this.renderer.renderHeldItem(session.selectedId, avatar, animation,
+      elapsed, frame.reducedMotion ? 0 : player.walkingSpeed, offhandTorch) : undefined
     this.renderer.render(position, yaw, pitch, environment.time, animation, submerged, elapsed, weather, world, environment,
-      third ? player.eye : position, equipment)
+      third ? player.eye : position, equipment, offhandTorch === undefined ? undefined : avatarPose)
     if (playing && (third || interaction.hit)) {
       const distance = interaction.hit?.distance ?? REACH
       const eye = player.eye
@@ -126,7 +127,7 @@ export class IslandView {
     if (this.prefs.debug && frame.frames) this.debug(active, frame.frames)
   }
 
-  private debug({ session, chunks }: ActiveIsland, { fps, longestMs, slowFrames }: FrameSample) {
+  private debug({ session, chunks, online }: ActiveIsland, { fps, longestMs, slowFrames }: FrameSample) {
     const stats = this.renderer.stats
     const player = session.player.pose.position
     const position = player.map(value => value.toFixed(1)).join(' / ')
@@ -141,6 +142,7 @@ export class IslandView {
       `Bildlook ${stats.imageLook} · ${stats.antialiasing ? 'FXAA' : 'Kantenglättung aus'} · Texturen ${stats.textureResolution} px${detail}`,
       `Wetterqualität ${stats.weatherQuality} · ${stats.weatherParticles} Wetterpartikel`,
       `Max. ${longestMs} ms · ${slowFrames} Frames über 33 ms`,
+      online.networkDiagnostics,
       `${chunks.loaded} Chunkspalten · ${chunks.pending} ausstehend`,
       `${stats.triangles} Dreiecke · ${stats.calls} Draw Calls`,
       `${stats.geometries} GPU-Geometrien · X / Y / Z ${position}`,

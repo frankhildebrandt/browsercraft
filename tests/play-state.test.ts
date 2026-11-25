@@ -27,7 +27,7 @@ function setup(control: 'drag' | 'lock', active = false) {
 
 function key(code: string, options: { repeat?: boolean; ctrlKey?: boolean } = {}) {
   return {
-    key: code, code, repeat: false, ctrlKey: false, metaKey: false, altKey: false, shiftKey: false,
+    key: code, code, target: null, repeat: false, ctrlKey: false, metaKey: false, altKey: false, shiftKey: false,
     defaultPrevented: false, propagationStopped: false, ...options,
     preventDefault() { this.defaultPrevented = true },
     stopPropagation() { this.propagationStopped = true },
@@ -39,7 +39,15 @@ test('the map freezes play and reopens input only after pointer capture', () => 
   let steps = 0
   const step = () => { steps++ }
   state.advanceFrame(SIMULATION_STEP / 2, step)
-  state.openMap()
+  const release = pointer.release.bind(pointer)
+  pointer.release = () => {
+    release()
+    state.pointerLost()
+  }
+  const open = key('F6')
+  state.menuKey(open)
+  expect(open.defaultPrevented).toBe(true)
+  expect(open.propagationStopped).toBe(true)
   expect(state.frameMode).toBe('map')
   expect(calls).toEqual(['island-map', 'release', 'show-map'])
 
@@ -81,6 +89,28 @@ test('Escape pauses with capture held, and releasing capture leaves drag availab
   expect(state.screen).toBe('playing')
   expect(state.control).toBe('drag')
   expect(calls.slice(-5)).toEqual(['resume-sound', 'release', 'resume-island', 'playing', 'input-drag'])
+})
+
+test('F6 opens the island map from pause and closes it back to pause', () => {
+  const { state, calls } = setup('lock')
+  state.pause()
+  const open = key('F6')
+  state.menuKey(open)
+  expect(open.defaultPrevented).toBe(true)
+  expect(state.screen).toBe('island-map')
+  state.menuKey(key('F6'))
+  expect(state.screen).toBe('pause')
+  expect(calls).not.toContain('request')
+})
+
+test('M toggles the island map in drag mode and ignores browser modifier shortcuts', () => {
+  const { state } = setup('drag')
+  state.menuKey(key('KeyM', { ctrlKey: true }))
+  expect(state.screen).toBe('playing')
+  state.menuKey(key('KeyM'))
+  expect(state.screen).toBe('island-map')
+  state.menuKey(key('KeyM'))
+  expect(state.screen).toBe('playing')
 })
 
 test('a slow frame runs up to five ticks and stops immediately when play ends', () => {

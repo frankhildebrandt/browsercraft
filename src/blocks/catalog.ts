@@ -9,10 +9,13 @@ import { terrainBlocks } from './definitions/terrain/catalog'
 import { treeBlocks } from './definitions/trees/catalog'
 import { woodenVariants } from './definitions/wood/catalog'
 import { BlockRegistry } from './registry'
+import metroRailX from './definitions/metro-rail-x'
+import metroRailZ from './definitions/metro-rail-z'
+import metroCeilingLight from './definitions/metro-ceiling-light'
 import { burningLight, lightKinds, type LightEmission } from './light'
 
 export const blockRegistry = new BlockRegistry([
-  ...basicBlocks, ...terrainBlocks, ...geologicalBlocks, ...forageBlocks, ...dockBlocks,
+  ...basicBlocks, metroRailX, metroRailZ, metroCeilingLight, ...terrainBlocks, ...geologicalBlocks, ...forageBlocks, ...dockBlocks,
   ...doorKinds, ...decorativeBlocks, ...architectureBlocks, ...woodenVariants, ...treeBlocks,
 ])
 

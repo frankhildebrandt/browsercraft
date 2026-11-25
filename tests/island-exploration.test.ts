@@ -24,6 +24,18 @@ const record = (code: string): RoomRecord =>
   ({ code, seed: code, generator: GENERATOR_VERSION, time: 78, deltas: [], fires: [], mode: 'collect' })
 const empty = () => 0
 
+test('an older island network without an island at the origin still has a shared entry island', () => {
+  const directory = mkdtempSync(join(tmpdir(), 'wuerfelwild-entry-'))
+  try {
+    const store = new RoomStore(directory)
+    expect(new IslandNetwork(store).startCode).toBeUndefined()
+    store.write({ ...record(first), location: { cell: [4, 0] } })
+    expect(new IslandNetwork(store).startCode).toBe(first)
+    store.write({ ...record(second), location: { cell: [0, 0] } })
+    expect(new IslandNetwork(store).startCode).toBe(second)
+  } finally { rmSync(directory, { recursive: true, force: true }) }
+})
+
 test('free discoveries persist their exact positions and connect by actual distance', () => {
   const directory = mkdtempSync(join(tmpdir(), 'wuerfelwild-chart-'))
   try {

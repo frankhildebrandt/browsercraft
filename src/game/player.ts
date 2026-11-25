@@ -68,7 +68,8 @@ export class PlayerController {
   private jumpBase?: number
   private climb?: Climb
   private ladder?: number
-  private readonly clear = (position: Vec3) => bodyClear(position, this.read)
+  private obstruction?: (position: Vec3) => boolean
+  private readonly clear = (position: Vec3) => !this.obstruction?.(position) && bodyClear(position, this.read)
 
   constructor(
     public pose: Pose,
@@ -138,13 +139,15 @@ export class PlayerController {
     this.ladder = undefined
   }
 
-  step(input: Movement, dt: number): number {
+  step(input: Movement, dt: number, obstruction?: (position: Vec3) => boolean): number {
     const before: Vec3 = [...this.pose.position]
     const wasGrounded = this.grounded
     const wasGliding = this.gliding
     const climbingBefore = Boolean(this.climb || this.ladder !== undefined)
     this.stairRise = 0
+    this.obstruction = obstruction
     const moved = this.advance(input, dt)
+    this.obstruction = undefined
     this.speed = dt > 0 ? moved / dt : 0
     const onFoot = !wasGliding && !this.flying && !this.swimming && this.ladder === undefined && !this.climb
     const climbing = !wasGliding && !this.flying && !this.swimming && (climbingBefore || this.ladder !== undefined || this.climb)
@@ -265,14 +268,14 @@ export class PlayerController {
       const start = position[axis]
       const increment = amount / count
       position[axis] += increment
-      if (bodyClear(position, this.read)) continue
+      if (this.clear(position)) continue
       if (stepUp && this.stepOver(axis, start)) continue
       let clear = 0
       let blocked = 1
       for (let search = 0; search < 9; search++) {
         const middle = (clear + blocked) / 2
         position[axis] = start + increment * middle
-        if (bodyClear(position, this.read)) clear = middle
+        if (this.clear(position)) clear = middle
         else blocked = middle
       }
       position[axis] = start + increment * clear
@@ -287,9 +290,9 @@ export class PlayerController {
     const height = position[1]
     position[axis] = start
     position[1] = height + STEP_UP
-    const clearance = bodyClear(position, this.read)
+    const clearance = this.clear(position)
     position[axis] = end
-    if (clearance && bodyClear(position, this.read)) {
+    if (clearance && this.clear(position)) {
       this.move(1, -STEP_UP)
       this.stairRise += position[1] - height
       return true

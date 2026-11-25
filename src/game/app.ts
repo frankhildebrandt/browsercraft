@@ -1,23 +1,22 @@
-import type { ActiveIsland, IslandStart, LocalIsland, OnlineIsland } from './active-island'
+import { metroObstacle, nearMetroDoor } from './metro-collisions'
+import { turnWithWagon } from './metro-view'
+import { atMetroAccess } from '../world/metro/network'
+import { metroSeat, metroTimetable } from '../world/metro/timetable'
+import type { ActiveIsland, IslandStart } from './active-island'
 import { islandMoment } from './active-island'
 import { IslandView } from '../render/island-view'
 import { HomeShowcase } from './home-showcase'
 import { islandFocus, mix, smooth } from './voyage-camera'
 import { BlockEffects } from '../render/block-effects'
 import { Renderer } from '../render/renderer'
-import { OnlineClient, islands, multiplayerAccount, multiplayerAvailable, multiplayerProtocol } from '../multiplayer/client'
+import { OnlineClient, islands, multiplayerAccount, multiplayerProtocol } from '../multiplayer/client'
 import type { OnlineStatus } from '../multiplayer/client'
 import type { Avatar } from '../characters/appearance'
 import { avatarName } from '../characters/appearance'
 import { readAvatar, writeAvatar } from '../save/character-preference'
-import { localAchievements, saveLocalAchievements } from '../save/local-achievements'
 import type { Connect, Peer, ServerMessage, Welcome } from '../multiplayer/protocol'
 import { readPreferences, writePreferences } from '../save/preferences'
 import type { Preferences } from '../save/preferences'
-import { BrowserSaves } from '../save/browser-saves'
-import { entryOf } from '../save/save-record'
-import type { SaveRecord, WorldEntry } from '../save/save-record'
-import { SessionSave } from '../save/session-save'
 import { ClientUpdates } from '../update/release'
 import { storeResume, takeResume } from '../update/resume'
 import type { OnlineResume } from '../update/resume'
@@ -27,8 +26,7 @@ import type { CharacterTarget, State } from '../ui/ui'
 import { biomeName } from '../world/biomes'
 import { ChunkManager } from '../world/chunk-manager'
 import type { ChartPoint, Destination } from '../world/sea-chart'
-import { atmosphereEdit, creativeStatus } from '../world/island-admin'
-import type { IslandAdminCommand, IslandResetSettings } from '../world/island-admin'
+import type { IslandAdminCommand } from '../world/island-admin'
 import { SIZE, chunkOf, columnKey, sameCell } from '../world/grid'
 import type { Vec3 } from '../world/grid'
 import { World } from '../world/world'
@@ -43,30 +41,16 @@ import { GameDiagnostics } from './diagnostics'
 import { Fires } from './fire'
 import { InputManager } from './input'
 import { InteractionSystem } from './interaction'
-import { LocalIslands, localArrival } from './local-islands'
 import { returnMessage } from './offshore'
-import type { Hazard } from './offshore'
-import { bodyClear, bodyIntersects } from './player'
-import { stepPlayer } from './player-step'
-import type { PlayerPickup } from './player-step'
+import { bodyClear } from './player'
 import { PlayState } from './play-state'
 import { Pointer } from './pointer'
-import { Session, startPose } from './session'
-import type { Mode } from './session'
+import { Session } from './session'
 import { Voyage } from './voyage'
-import { VoyageChunks } from './voyage-chunks'
-import { AchievementTracker } from './achievements/tracker'
 import { readAchievements, type AchievementView, type Unlock } from './achievements/journal'
 
-const STORAGE_MESSAGE = 'Der Browserspeicher ist nicht verfügbar. Neue Welten bleiben für diese Sitzung spielbar.'
 const LEGACY_INVENTORY = 'Dein früheres Inselinventar wartet hier. Mach Platz und tritt der Insel erneut bei, um es zu übernehmen.'
 const UPDATE_ATTEMPT = 'wuerfelwild.client-update-attempt'
-
-interface Draft { record: SaveRecord; expected: number }
-interface LocalVoyage {
-  warm?: VoyageChunks
-  result?: Promise<{ arrival: Session; local: LocalIslands; recovered: boolean } | { error: unknown } | undefined>
-}
 
 function id() {
   if (typeof crypto.randomUUID === 'function') return crypto.randomUUID()
@@ -74,7 +58,6 @@ function id() {
 }
 
 export class App {
-  private readonly localJournal = localAchievements()
   private onlineJournal?: AchievementView
   private readonly view: IslandView
   private readonly blockEffects: BlockEffects
@@ -85,7 +68,6 @@ export class App {
   private readonly pointer: Pointer
   private readonly playState: PlayState
   private readonly audio = new Sound()
-  private readonly service = new BrowserSaves((operation, ms) => this.diagnostics.task(`Spielstand im Worker · ${operation}`, ms))
   private readonly fps = new FrameStats()
   private readonly diagnostics = new GameDiagnostics(() => {
     const { triangles, calls, geometries, textures, programs, shadows, reflection, overviewWork, renderTimes, startupStage, surveyMs } = this.renderer.stats
@@ -101,40 +83,35 @@ export class App {
     ].flatMap(([name, ms]) => Number(ms) >= 1 ? [`${name} ${Math.round(Number(ms))} ms`] : [])
     const terrain = chunks ? ` · Chunks ${chunks.loaded} geladen / ${chunks.pending} offen · Mesh-Transfer ${(chunks.meshInputBytes / 1048576).toFixed(1)} MiB gesamt` : ''
     const survey = surveyMs >= 1 ? ` · Inselplan im Worker ${Math.round(surveyMs)} ms` : ''
+    const network = this.connection ? ` | Server ${this.connection.networkDiagnostics}` : ''
     const { context, cached, decoded, pending, voices } = this.audio.diagnostics
     const sound = `Audio ${context} · ${cached} Dateien, ${decoded} Clips, ${pending} in der Dekodierwarteschlange, ${voices} Stimmen`
-    return `${triangles} Dreiecke, ${calls} Draw Calls, ${geometries} GPU-Geometrien, ${textures} Texturen, ${programs} Shaderprogramme${pass}${overview}${terrain}${survey} · LOD ${lodQuality}, Detail ${distance} | ${sound}${stages.length ? ` | ${stages.join(', ')}` : ''}`
+    return `${triangles} Dreiecke, ${calls} Draw Calls, ${geometries} GPU-Geometrien, ${textures} Texturen, ${programs} Shaderprogramme${pass}${overview}${terrain}${survey} · LOD ${lodQuality}, Detail ${distance}${network} | ${sound}${stages.length ? ` | ${stages.join(', ')}` : ''}`
   })
   private readonly chunkTiming = (ms: number) => this.diagnostics.task('Chunk-Antwort', ms)
   private readonly markPreviewChunks = () => this.diagnostics.mark('Chunks')
   private readonly prefs = readPreferences()
   private avatar = readAvatar()
-  private characterTarget?: CharacterTarget
   private applyingCharacter = false
-  private readonly drafts = new Map<string, Draft>()
   private active?: ActiveIsland
   private peers: readonly Peer[] = []
   private connection?: OnlineClient
+  private checkingServer = false
   private continuation?: OnlineResume
   private applyingUpdate = false
   private updateTimer?: number
   private blockedUpdate?: string
   private islandList?: AbortController
   private voyage?: Voyage
-  private localVoyage?: LocalVoyage
   private lastStrike = 0
   private arrivalNotice?: { title: string; detail: string }
-  private respawnCause?: Hazard
   private preview?: HomeShowcase
   private readonly reducedMotion = matchMedia('(prefers-reduced-motion: reduce)')
-  private loading: 'new' | 'load' | 'return' | 'respawn' = 'new'
-  private operation = 0
   private lastFrame = 0
   private hudTime = 0
   private animation = 0
   private contextLost = false
   private lastState: State = 'home'
-  private changingWorld = false
   private recoveringPose = false
 
   constructor(canvas: HTMLCanvasElement, root: HTMLElement, private onFirstPaint?: () => void) {
@@ -142,8 +119,8 @@ export class App {
     this.blockEffects = new BlockEffects(this.renderer, this.audio)
     this.renderer.setLodQuality(this.prefs.lodQuality)
     this.ui = new UI(root, this.renderer.icon, {
-      create: (name, seed, mode) => this.create(name, seed, mode), load: id => void this.load(id),
       connect: profile => this.connect(profile),
+      retryConnection: () => void this.checkServer(),
       characterOpen: target => this.openCharacter(target),
       characterClose: () => this.closeCharacter(),
       characterApply: avatar => this.applyCharacter(avatar),
@@ -152,10 +129,10 @@ export class App {
       achievementChime: tier => this.audio.achievement(tier),
       resume: control => this.playState.resume(control), fullscreen: () => this.resumeFullscreen(), releaseMouse: () => this.playState.pause(),
       adminOpen: () => this.openAdmin(), adminClose: () => this.closeAdmin(), administer: command => this.administer(command),
-      home: () => void this.home(), save: () => void this.localSave?.flush(),
+      home: () => this.home(),
       return: () => this.returnToStart(), inventoryClose: () => this.playState.pause(),
       harborClose: () => this.closeHarbor(), sail: (island, origin) => this.startVoyage(island, origin),
-      islandMapClose: () => this.playState.closeMap(),
+      islandMapOpen: () => this.playState.openMap(), islandMapClose: () => this.playState.closeMap(),
       skipVoyage: () => this.skipVoyage(),
       applyUpdate: () => void this.applyUpdate(),
       choose: index => this.select(index, false),
@@ -173,9 +150,9 @@ export class App {
     this.input = new InputManager(canvas, {
       look: (dx, dy) => this.active?.session.player.look(dx, dy, this.prefs.sensitivity / 100),
       select: (index, relative) => this.select(index, relative),
-      inventory: () => this.openInventory(), harbor: () => void this.openHarbor(),
-      islandMap: () => this.playState.openMap(),
+      inventory: () => this.openInventory(), harbor: () => void this.openHarbor(), metro: () => this.openMetro(),
       fly: () => this.toggleFly(), glide: () => this.toggleGlider(),
+      torch: () => this.toggleTorch(),
       creative: () => this.toggleCreative(),
       view: () => this.setting('view', this.prefs.view === 'first' ? 'third' : 'first'),
       blur: () => this.blur(), debug: () => this.setting('debug', !this.prefs.debug),
@@ -191,16 +168,16 @@ export class App {
     }, () => {
       if (!this.playState.pointerUnavailable()) return
       this.ui.pointerRequired(this.pointer.fullscreenAvailable, 'Der Browser hat den Mausfang abgelehnt. Mit Enter oder Klick auf Fortsetzen erneut versuchen.')
-    }, () => this.ui.feedback('Die Tastensperre für Esc wurde abgelehnt.'), this.onMenuKey)
+    }, () => this.ui.feedback('Die Tastensperre für Esc und F6 wurde abgelehnt.'), this.onMenuKey)
     this.playState = new PlayState(this.pointer.supported ? 'lock' : 'drag', {
       pointer: this.pointer,
-      availability: () => ({ hasIsland: Boolean(this.active), contextLost: this.contextLost,
+      availability: () => ({ hasIsland: Boolean(this.active?.online.connected), contextLost: this.contextLost,
         updating: this.applyingUpdate, voyaging: Boolean(this.voyage) }),
       screenChanged: state => this.changeScreen(state),
       showPause: (detail, title, held) => this.showPause(detail, title, held),
       showMap: () => {
         if (!this.active) return
-        this.ui.islandMap.show(this.active.session)
+        this.ui.islandMap.show(this.active.session, this.active.metro)
         this.audio.play('ui')
       },
       hideMap: () => this.ui.islandMap.hide(),
@@ -212,7 +189,7 @@ export class App {
         const active = this.active
         if (!active) return
         active.session.station = null
-        if (active.kind === 'online') active.online.command({ type: 'resume' })
+        active.online.command({ type: 'resume' })
       },
       activatePlay: control => {
         this.input.activate(control)
@@ -224,14 +201,12 @@ export class App {
       },
     })
     this.ui.preferences(this.prefs)
-    void Promise.all([multiplayerAvailable(), multiplayerAccount()]).then(([available, account]) => {
-      const join = this.ui.lobby.available(available, account)
-      if (join) this.connect(join, true)
-    })
+    void this.checkServer()
     this.audio.configure(this.prefs)
     window.addEventListener('resize', this.resize)
     window.addEventListener('online', () => {
       this.connection?.reconnect()
+      if (this.state === 'home') void this.checkServer()
       void this.updates.check()
       this.queueUpdate()
     })
@@ -260,7 +235,6 @@ export class App {
       this.lastState = this.state
       this.contextLost = true
       this.fail('Der Grafikkontext wurde unterbrochen. Bei einer Wiederherstellung erscheint das Pausenmenü. Du kannst auch die Seite neu laden.')
-      void this.localSave?.flush()
     })
     canvas.addEventListener('webglcontextrestored', () => {
       this.contextLost = false
@@ -312,11 +286,8 @@ export class App {
 
   private get state() { return this.playState.screen }
   private get control() { return this.playState.control }
-  private get localSave() { return this.active?.kind === 'local' ? this.active.save : undefined }
-
   private changeScreen(state: State) {
     if (state !== 'character-editor') {
-      this.characterTarget = undefined
       this.applyingCharacter = false
     }
     if (state !== 'harbor') {
@@ -324,7 +295,7 @@ export class App {
       this.islandList = undefined
     }
     if (state !== 'inventory' && this.active?.session.chest) {
-      if (this.active.kind === 'online') this.active.online.command({ type: 'chest-close' })
+      this.active.online.command({ type: 'chest-close' })
       this.active.session.closeChest()
     }
     if (state !== 'home') this.revealStartup()
@@ -334,7 +305,6 @@ export class App {
       return
     }
     this.audio.soundtrack()
-    if (this.active?.kind === 'local') this.active.session.achievementTracker?.publish()
     if (state !== 'sailing') this.audio.weather()
     this.input.activate(null)
     this.active?.session.player.stopHorizontal()
@@ -350,10 +320,10 @@ export class App {
       this.preview = new HomeShowcase(this.renderer, id, error => {
         this.preview?.dispose()
         this.preview = undefined
-        this.fail(error)
+        this.diagnostics.error('Startvorschau', error)
+        this.revealStartup()
       }, this.chunkTiming)
     }
-    void this.refreshWorlds()
   }
 
   private revealStartup() {
@@ -368,8 +338,7 @@ export class App {
       if (sessionStorage.getItem(UPDATE_ATTEMPT) === CLIENT_VERSION) sessionStorage.removeItem(UPDATE_ATTEMPT)
     } catch { /* Updates leave the open world in place when session storage is unavailable. */ }
     const resume = takeResume()
-    if (resume?.type === 'local') void this.load(resume.id, resume.flying, true)
-    else if (resume?.type === 'online') {
+    if (resume) {
       this.continuation = resume
       const { code, name, avatar, pose, account, islandRevision } = resume
       this.connect({ type: 'join', code, name, avatar, resume: pose, account, islandRevision }, true)
@@ -386,7 +355,7 @@ export class App {
   }
 
   private canApplyUpdate(automatic: boolean) {
-    if (this.contextLost || this.changingWorld || this.voyage || this.state === 'loading' || this.state === 'sailing' || this.state === 'admin' || this.state === 'character-editor' ||
+    if (this.contextLost || this.voyage || this.state === 'loading' || this.state === 'sailing' || this.state === 'admin' || this.state === 'character-editor' ||
       (this.state === 'error' && this.active)) return false
     const focus = document.activeElement
     return !automatic || this.state !== 'home' || !focus?.matches('input, textarea, select, [contenteditable="true"]')
@@ -402,7 +371,7 @@ export class App {
     this.applyingUpdate = true
     this.ui.release(true, true)
     const active = this.active
-    const online = active?.kind === 'online' ? active.online : undefined
+    const online = active?.online
     let frozen = false
     let reloading = false
     try {
@@ -410,7 +379,7 @@ export class App {
         this.blockedUpdate = release.version
         return
       }
-      if ((online || this.continuation) && await multiplayerProtocol() !== release.protocol) {
+      if (await multiplayerProtocol() !== release.protocol) {
         if (!automatic) this.ui.feedback('Der Spielserver ist für diesen Client-Build noch nicht erreichbar.')
         return
       }
@@ -420,20 +389,10 @@ export class App {
       this.ui.loading('Würfelwild wird aktualisiert', 'Der Spielstand wird für den neuen Client vorbereitet.')
       this.playState.moveTo('loading')
       frozen = true
-      if (active?.kind === 'local') {
-        if (!await active.save.flush()) throw new Error('Das Update wartet, bis deine Welt gespeichert werden kann.')
-        this.drafts.delete(active.session.id)
-      }
-      for (const [id, draft] of this.drafts) {
-        await this.service.put(draft.record, draft.expected)
-        this.drafts.delete(id)
-      }
-      if (active?.kind === 'online') {
+      if (active) {
         const { player, bar, mode, savedSelection: selected } = active.session
         const { code, name, avatar, account, islandRevision } = active.online.resumeAt(active.online.code, player.pose)
         storeResume({ type: 'online', code, name, avatar, account, islandRevision, pose: player.pose, bar, selected, flying: mode === 'free' && player.flying })
-      } else if (active) {
-        storeResume({ type: 'local', id: active.session.id, flying: active.session.player.flying })
       } else storeResume(this.continuation)
       sessionStorage.setItem(UPDATE_ATTEMPT, release.version)
       location.reload()
@@ -452,48 +411,6 @@ export class App {
         this.ui.release(Boolean(this.updates.available))
         this.queueUpdate(4000)
       }
-    }
-  }
-
-  private async refreshWorlds() {
-    const operation = this.operation
-    let entries: WorldEntry[] = []
-    let warning = ''
-    try { entries = await this.service.list() } catch { warning = STORAGE_MESSAGE }
-    if (this.state !== 'home' || operation !== this.operation) return
-    for (const draft of this.drafts.values()) {
-      const entry = { ...entryOf(draft.record.id, draft.record), unsaved: true }
-      entries = entries.filter(world => world.id !== entry.id)
-      entries.push(entry)
-    }
-    this.ui.worlds(entries.sort((a, b) => b.updated - a.updated), warning)
-  }
-
-  private create(name: string, seed: string, mode: Mode) {
-    if (this.state !== 'home' || this.applyingUpdate) return
-    this.audio.activate()
-    const fresh = id()
-    const session = new Session(fresh, name || 'Meine Welt', seed || fresh.slice(0, 8), mode)
-    this.begin(session, 'new', { kind: 'local', revision: 0, local: LocalIslands.start(session) })
-  }
-
-  private async load(id: string, flying = false, automatic = false) {
-    if (this.state !== 'home' || this.applyingUpdate) return
-    if (!automatic) this.audio.activate()
-    const operation = ++this.operation
-    this.ui.loading('Welt wird geladen', 'Der Spielstand wird geprüft.')
-    this.playState.moveTo('loading')
-    try {
-      const draft = this.drafts.get(id)
-      const record = draft?.record ?? await this.service.load(id)
-      if (operation !== this.operation) return
-      const session = new Session(id, record.name, record.seed, record.mode, record)
-      session.player.flying = flying && session.mode === 'free'
-      const local = record.expedition ? new LocalIslands(record.expedition) : LocalIslands.start(session)
-      this.begin(session, 'load', { kind: 'local', revision: draft?.expected ?? record.revision, local })
-      if ('recovered' in record && record.recovered) this.noticeIslandRecovery()
-    } catch (error) {
-      if (operation === this.operation) this.fail(error instanceof Error ? error.message : 'Die Welt konnte nicht geladen werden.')
     }
   }
 
@@ -526,6 +443,19 @@ export class App {
     }
   }
 
+  private async checkServer() {
+    if (this.state !== 'home' || this.checkingServer) return
+    this.checkingServer = true
+    this.ui.lobby.checking()
+    try {
+      const [protocol, account] = await Promise.all([multiplayerProtocol(), multiplayerAccount()])
+      const join = this.ui.lobby.available(protocol, account)
+      if (join) this.connect(join, true)
+    } finally {
+      this.checkingServer = false
+    }
+  }
+
   private onlineStatus(status: OnlineStatus, failed: (detail: string) => void) {
     if (status === 'online') {
       this.ui.network()
@@ -534,6 +464,10 @@ export class App {
     if (this.applyingCharacter) this.characterRejected('Verbindung unterbrochen. Versuche es erneut, sobald du wieder verbunden bist.')
     this.input.releaseActions()
     this.active?.interaction.stopMining()
+    if (this.state === 'playing' || this.state === 'inventory' || this.state === 'island-map' || this.state === 'harbor') {
+      this.playState.moveTo('pause')
+      this.showPause('Die Verbindung zum Spielserver wird wiederhergestellt.', 'Pause', false)
+    }
     if (this.active?.session.temporaryCreative) {
       this.setTemporaryCreative(this.active, false)
       if (this.state === 'admin') this.ui.admin.status('Creative wurde beim Verbindungsabbruch beendet.')
@@ -560,7 +494,7 @@ export class App {
       this.ui.lobby.setAvatar(connection.avatar, connection.usesAccount)
       const id = `online-${message.code}`
       const active = this.active
-      const sameIsland = active?.kind === 'online' && active.online === connection && active.session.id === id
+      const sameIsland = active?.online === connection && active.session.id === id
       const islandRevision = message.islandRevision ?? 0
       const reset = message.reset || (sameIsland && islandRevision !== active.islandRevision)
       if (sameIsland && !reset && active.session.seed === message.seed &&
@@ -598,11 +532,10 @@ export class App {
       this.lastStrike = 0
       this.switchIsland()
       this.onlineJournal = message.achievements
-      this.begin(session, 'load', { kind: 'online', online: connection, clock, legacyPending: message.legacyPending, islandRevision })
+      this.begin(session, { online: connection, clock, legacyPending: message.legacyPending, islandRevision, metro: message.metro })
       if (message.recovered) this.noticeIslandRecovery()
       else if (reset) this.arrivalNotice = { title: 'Am Bootssteg', detail: 'Die Insel wurde neu erzeugt.' }
-      this.ui.room(message.code, 1, session.mode)
-      this.ui.lobby.remember(message.code)
+      this.ui.room(1, session.mode)
       return
     }
     if (message.type === 'sail-refused') {
@@ -610,7 +543,7 @@ export class App {
       return
     }
     const active = this.active
-    if (active?.kind !== 'online' || active.online !== connection) return
+    if (active?.online !== connection) return
     const { session } = active
     if (message.type === 'achievements') {
       this.onlineJournal = message.view
@@ -635,7 +568,10 @@ export class App {
         this.closeAdmin()
       }
       this.ui.feedback(message.admin ? 'Du hast jetzt Adminrechte auf dieser Insel.' : 'Deine Adminrechte für diese Insel wurden entzogen.')
-    } else if (message.type === 'teleport') {
+    } else if (message.type === 'teleport' || message.type === 'metro-move') {
+      active.ride = message.type === 'metro-move' ? message.ride : undefined
+      active.wagonView = undefined
+      this.view.resetCamera()
       session.player.teleport(message.pose)
       this.audio.resetMovement()
       session.station = null
@@ -644,12 +580,12 @@ export class App {
       this.input.releaseActions()
       this.renderer.mark()
       if (this.state === 'inventory') this.ui.updateInventory(session)
-      if (this.state === 'island-map') this.ui.islandMap.show(session)
+      if (this.state === 'island-map') this.ui.islandMap.show(session, active.metro)
       this.updateHud()
-      this.ui.feedback('Teleportiert.')
+      this.ui.feedback(message.type === 'metro-move' ? message.label : 'Teleportiert.')
     } else if (message.type === 'state') {
       this.syncClock(active, message)
-      this.ui.room(connection.code, message.peers.length, session.mode)
+      this.ui.room(message.peers.length, session.mode)
       if (!this.voyage) this.updatePeers(message.peers.filter(peer => peer.id !== connection.id))
       const strike = message.peers.find(peer => peer.id === connection.id)?.strike ?? 0
       if (strike > this.lastStrike && this.state === 'playing') this.view.swing(this.animation)
@@ -695,16 +631,16 @@ export class App {
       interaction.progress = this.input.miningHeld && message.slot === session.selected &&
         message.target?.every((coordinate, axis) => coordinate === interaction.hit?.cell[axis]) ? message.progress : 0
     } else if (message.type === 'return') {
+      active.ride = undefined
       session.player.teleport(message.pose)
       session.station = null
-      this.loading = 'load'
       this.arrivalNotice = { title: 'Zurück am Startpunkt', detail: returnMessage(message.cause) }
       this.ui.loading('Zurück an Land', 'Der Startpunkt wird geladen.')
       this.playState.moveTo('loading')
     } else if (message.type === 'notice' && (this.state === 'playing' || this.state === 'inventory')) this.ui.feedback(message.message)
   }
 
-  private refreshOnline(active: OnlineIsland, message: Welcome) {
+  private refreshOnline(active: ActiveIsland, message: Welcome) {
     const { session, interaction } = active
     this.setTemporaryCreative(active, false)
     session.world.refreshReplica(message.deltas)
@@ -714,7 +650,10 @@ export class App {
     session.closeChest()
     active.legacyPending = message.legacyPending
     if (message.player) session.character.restore(message.player)
-    if (!bodyClear(session.player.pose.position, session.world.read)) session.player.teleport(message.pose)
+    if (active.ride || !bodyClear(session.player.pose.position, session.world.read)) session.player.teleport(message.pose)
+    active.ride = undefined
+    active.metro = message.metro
+    this.renderer.setMetro(message.metro)
     interaction.reset()
     this.input.releaseActions()
     this.lastStrike = 0
@@ -726,86 +665,35 @@ export class App {
     this.updateHud()
   }
 
-  private begin(session: Session, loading: 'new' | 'load', source: IslandStart, warm?: VoyageChunks) {
+  private begin(session: Session, source: IslandStart) {
     const started = performance.now()
     this.preview?.dispose()
     this.preview = undefined
     const previewDisposed = performance.now()
     this.diagnostics.task('Startvorschau abbauen', previewDisposed - started)
     this.renderer.setIsland(session.world)
+    this.renderer.setMetro(source.metro)
     this.renderer.setMooring(session.world.dock.moored)
     this.diagnostics.task('Insel-Renderer einrichten', performance.now() - previewDisposed)
-    this.loading = loading
     this.view.beginIsland()
     this.audio.resetMovement()
     this.arrivalNotice = undefined
     this.recoveringPose = false
     const fail = (error: string) => this.fail(error)
-    const chunks = warm?.attach(this.renderer, fail) ?? new ChunkManager(session.world, this.renderer, fail,
+    const chunks = new ChunkManager(session.world, this.renderer, fail,
       () => Boolean(this.voyage) || this.renderer.islandPresented, this.chunkTiming)
-    const interaction = new InteractionSystem(session, {
-      notice: message => this.ui.feedback(message),
-      changed: (cell, face, id, placed) => {
-        session.achievementTracker?.add(placed ? 'placed' : 'mined')
-        this.view.swing(this.animation)
-        this.blockEffects.local(session, cell, face, id, placed, interaction.hit)
-        this.localSave?.change()
-        this.updateHud()
-      },
-      fireChanged: (cell, lit) => {
-        this.view.swing(this.animation)
-        if (lit) {
-          session.achievementTracker?.add('fires')
-          this.renderer.particles.burst(cell, [0, 1, 0], '#ffa64d', true)
-        }
-        this.audio.play(lit ? 'fire' : 'place')
-        this.view.invalidateLights()
-        this.localSave?.change()
-        this.updateHud()
-      },
-      useStation: cell => this.openInventory(cell),
-      useChest: cell => this.openInventory(null, cell),
-      resonated: (cell, frequency) => {
-        this.view.swing(this.animation)
-        this.audio.resonate(frequency, { cell, listener: session.player.pose })
-        this.localSave?.change()
-      },
-      barrierChanged: (_cell, id, open) => {
-        this.view.swing(this.animation)
-        this.audio.play(open ? 'open' : 'close', id)
-        this.localSave?.change()
-      },
-    })
-    if (source.kind === 'local') {
-      const { local, revision } = source
-      const save = new SessionSave(session, this.service, revision, notice => {
-        if (notice.failed) this.diagnostics.error('Speichern', notice.text)
-        if (this.active?.session === session) this.ui.saving(notice.text, notice.failed)
-      }, local.record)
-      const inventory = new InventoryCommands(session, this.ui, this.audio, save)
-      this.active = { kind: 'local', session, chunks, interaction, inventory, save, local }
-      session.achievementTracker = new AchievementTracker(session.world, this.localJournal, session.islandAchievements,
-        (view, unlocks) => {
-          saveLocalAchievements(view.global)
-          save.change()
-          if (this.active?.session === session) this.achievementUpdate(view, unlocks)
-        })
-    } else {
-      const inventory = new InventoryCommands(session, this.ui, this.audio, undefined, source.online)
-      this.active = { ...source, session, chunks, interaction, inventory }
-    }
+    const interaction = new InteractionSystem(session)
+    const inventory = new InventoryCommands(session, this.ui, this.audio, source.online)
+    this.active = { ...source, session, chunks, interaction, inventory }
     this.ui.room()
-    this.ui.saving('')
     this.diagnostics.task('Inselwechsel', performance.now() - started)
     if (this.voyage) return
     this.ui.loading('Landschaft entsteht', `${biomeName(session.world.terrain.biome)} · Seed ${session.seed}`)
     this.playState.moveTo('loading')
   }
 
-  private async home() {
-    if (this.changingWorld || this.applyingUpdate) return
-    this.changingWorld = true
-    this.operation++
+  private home() {
+    if (this.applyingUpdate) return
     this.clearVoyage()
     this.connection?.close()
     this.connection = undefined
@@ -813,31 +701,16 @@ export class App {
     this.ui.achievements.clear()
     this.continuation = undefined
     this.ui.network()
-    const active = this.active
-    if (active) {
-      const validPose = !(this.recoveringPose && this.state === 'error')
-      this.ui.loading('Zurück zur Weltübersicht', validPose && active.kind === 'local' ? 'Der aktuelle Stand wird gespeichert.' : 'Die Weltübersicht wird geöffnet.')
-      this.playState.moveTo('loading')
-      if (validPose && active.kind === 'local') {
-        const stored = await active.save.flush()
-        if (stored) this.drafts.delete(active.session.id)
-        else if (active.save.draft) {
-          const record = active.save.draft
-          this.drafts.set(record.id, { record, expected: record.revision - 1 })
-        }
-      }
-      active.chunks.dispose()
-      this.active = undefined
-    }
+    this.active?.chunks.dispose()
+    this.active = undefined
     this.renderer.particles.clear()
     this.renderer.clearFireSources()
     this.updatePeers([])
     this.renderer.setLocalAvatar()
     this.ui.room()
     this.view.invalidateLights()
-    this.changingWorld = false
     this.openHome()
-    if (active?.kind === 'local' && active.save.notice.failed) this.ui.feedback('Der Fortschritt bleibt in dieser Sitzung verfügbar.')
+    void this.checkServer()
   }
 
   private fail(detail: string, cause: unknown = detail) {
@@ -872,13 +745,58 @@ export class App {
     else if (close === 'achievements') this.closeAchievements()
   }
 
-  private openAchievements() {
-    if (this.applyingUpdate || this.changingWorld || !['playing', 'pause', 'home'].includes(this.state)) return
+  private openMetro() {
     const active = this.active
-    if (active?.kind === 'local') active.session.achievementTracker?.publish()
-    const view = active?.kind === 'online' ? this.onlineJournal ?? { global: readAchievements(undefined) }
-      : active?.session.achievementTracker?.view ?? { global: this.localJournal.snapshot() }
-    const character = active?.kind === 'online' ? active.online.characterName : avatarName(this.avatar)
+    if (this.state !== 'playing' || !active?.metro || !active.online.connected) return
+    if (active.ride) {
+      active.online.command({ type: 'metro-exit' })
+      return
+    }
+    const position = active.session.player.pose.position
+    const stop = active.metro.stops.find(stop => nearMetroDoor(position, stop, false, active.metro!.lines[stop.line]) ||
+      stop.oppositeRail && nearMetroDoor(position, stop, true, active.metro!.lines[stop.line]))
+    if (stop) {
+      active.online.command({ type: 'metro-board', stop: stop.id })
+      return
+    }
+    const legacy = active.metro.stops.find(stop => !stop.oppositeRail &&
+      (atMetroAccess(position, stop.entrance, 2.3) || atMetroAccess(position, stop.platform, 2.3)))
+    if (legacy) active.online.command({ type: 'metro-lift', stop: legacy.id, exit: atMetroAccess(position, legacy.platform, 2.3) })
+  }
+
+  private metroHint(active: ActiveIsland) {
+    const { metro, ride, session } = active
+    if (!metro) return
+    const time = islandMoment(active, performance.now()).weatherTime
+    if (ride) {
+      const table = metroTimetable(metro.lines[ride.line])
+      return table.frame(ride.car, time).stop === undefined ? 'Aussteigen am nächsten Halt' : 'R · Aussteigen'
+    }
+    const position = session.player.pose.position
+    for (const stop of metro.stops) {
+      const line = metro.lines[stop.line]
+      if (nearMetroDoor(position, stop, false, line) || stop.oppositeRail && nearMetroDoor(position, stop, true, line)) {
+        const table = metroTimetable(line)
+        for (let car = 0; car < table.cars; car++) {
+          const frame = table.frame(car, time)
+          if (frame.stop === stop.id && nearMetroDoor(position, stop, frame.returning, line)) {
+            const next = table.journey(car, time).upcoming[0]
+            return `R · U${stop.line + 1} einsteigen · Nächster Halt ${metro.stops[next].name}`
+          }
+        }
+        return `U${stop.line + 1} · ${stop.name} · Auf den Zug warten`
+      }
+      if (!stop.oppositeRail && (atMetroAccess(position, stop.entrance, 2.3) || atMetroAccess(position, stop.platform, 2.3))) {
+        return `R · Aufzug · ${stop.name}`
+      }
+    }
+  }
+
+  private openAchievements() {
+    if (this.applyingUpdate || !['playing', 'pause', 'home'].includes(this.state)) return
+    const active = this.active
+    const view = this.onlineJournal ?? { global: readAchievements(undefined) }
+    const character = active?.online.characterName ?? avatarName(this.ui.lobby.avatar)
     this.ui.achievements.open(view, character, active?.session.name)
     this.playState.moveTo('achievements')
     this.audio.play('ui')
@@ -899,16 +817,15 @@ export class App {
     const active = this.active
     if (!active) return
     active.session.station = null
-    this.ui.pause(active.session, active.online?.avatar ?? this.avatar, title, detail, this.control, this.pointer.supported, held, this.pointer.fullscreenAvailable,
-      active.kind === 'local' || active.online.canAdmin)
+    this.ui.pause(active.session, active.online.avatar, title, detail, this.control, this.pointer.supported, held, this.pointer.fullscreenAvailable,
+      active.online.canAdmin)
   }
 
   private openCharacter(target: CharacterTarget) {
     const active = this.active
-    if (this.applyingUpdate || this.changingWorld || this.applyingCharacter ||
+    if (this.applyingUpdate || this.applyingCharacter ||
       (target === 'game' ? this.state !== 'pause' || !active : this.state !== 'home')) return
-    this.characterTarget = target
-    const avatar = target === 'lobby' ? this.ui.lobby.avatar : active?.online?.avatar ?? this.avatar
+    const avatar = target === 'lobby' ? this.ui.lobby.avatar : active?.online.avatar ?? this.ui.lobby.avatar
     this.ui.character.open(avatar, active?.session.world.terrain.biome ?? 'temperate')
     this.playState.moveTo('character-editor')
   }
@@ -933,7 +850,7 @@ export class App {
       this.ui.character.busy(true)
       return
     }
-    const account = this.characterTarget === 'lobby' && this.ui.lobby.usesAccount
+    const account = this.ui.lobby.usesAccount
     if (account) {
       this.ui.lobby.setAvatar(avatar)
       this.closeCharacter('Figur für den nächsten Beitritt ausgewählt.')
@@ -951,24 +868,24 @@ export class App {
 
   private setLocalAvatar(avatar: Avatar) {
     this.avatar = avatar
-    this.ui.localAvatar(avatar)
+    this.ui.lobby.setAvatar(avatar, false)
     return writeAvatar(avatar)
   }
 
   private openAdmin() {
     const active = this.active
-    if (this.state !== 'pause' || !active || this.applyingUpdate || this.changingWorld ||
-      (active.kind === 'online' && !active.online.canAdmin)) return
+    if (this.state !== 'pause' || !active || this.applyingUpdate ||
+      !active.online.canAdmin) return
     const { session } = active
     const { biome, width, depth, shape } = session.world.terrain
     this.ui.admin.show(session.name, { seed: session.seed, biome, width, depth, shape }, session.island.environment,
       session.mode === 'collect' ? session.temporaryCreative : undefined)
-    this.ui.admin.players.update(active.kind === 'online' ? this.peers : undefined)
+    this.ui.admin.players.update(this.peers)
     this.playState.moveTo('admin')
   }
 
   private closeAdmin() {
-    if (this.state === 'admin' && !this.changingWorld) this.playState.pause()
+    if (this.state === 'admin') this.playState.pause()
   }
 
   private toggleCreative() {
@@ -980,29 +897,11 @@ export class App {
   private administer(command: IslandAdminCommand) {
     const active = this.active
     const shortcut = this.state === 'playing' && command.type === 'player-creative'
-    if ((this.state !== 'admin' && !shortcut) || !active || this.changingWorld || this.applyingUpdate) return
-    const { session } = active
-    if (active.kind === 'online') {
-      const { online } = active
-      if (!online.canAdmin) this.adminFeedback('Du hast keine Adminrechte für diese Insel.', true)
-      else if (!online.command(command)) this.adminFeedback('Die Inselverwaltung ist gerade nicht erreichbar.', true)
-      else if (this.state === 'admin') this.ui.admin.status('Wird übernommen …')
-    } else if (command.type === 'island-reset') {
-      void this.resetLocalIsland(active, command)
-    } else if (command.type === 'player-creative') {
-      this.setTemporaryCreative(active, command.enabled)
-      this.adminFeedback(creativeStatus(session.temporaryCreative))
-    } else if (command.type !== 'player-admin' && command.type !== 'player-teleport') {
-      const [changes, detail] = atmosphereEdit(command, session.time)
-      session.island.applyAtmosphere(changes)
-      this.ui.admin.updateAtmosphere(changes)
-      this.ui.admin.status('Speichert …')
-      void active.save.flush().then(saved => {
-        if (this.active === active && this.state === 'admin') {
-          this.ui.admin.status(saved ? detail : active.save.notice.text, !saved)
-        }
-      })
-    }
+    if ((this.state !== 'admin' && !shortcut) || !active || this.applyingUpdate) return
+    const { online } = active
+    if (!online.canAdmin) this.adminFeedback('Du hast keine Adminrechte für diese Insel.', true)
+    else if (!online.command(command)) this.adminFeedback('Die Inselverwaltung ist gerade nicht erreichbar.', true)
+    else if (this.state === 'admin') this.ui.admin.status('Wird übernommen …')
   }
 
   private adminFeedback(message: string, error = false) {
@@ -1021,35 +920,11 @@ export class App {
     this.ui.admin.setCreative(session.temporaryCreative)
   }
 
-  private async resetLocalIsland(active: LocalIsland, layout: IslandResetSettings) {
-    const { local, save, session } = active
-    this.changingWorld = true
-    this.ui.admin.status('Die Insel wird neu erzeugt …')
-    try {
-      const replacement = local.regenerate(session, layout)
-      const revision = await save.replace(replacement.next, replacement.local.record)
-      if (revision === undefined) {
-        this.ui.admin.status(save.notice.text || 'Die Insel konnte nicht zurückgesetzt werden.', true)
-        return
-      }
-      if (this.active !== active) return
-      this.drafts.delete(session.id)
-      this.switchIsland()
-      this.begin(replacement.next, 'load', { kind: 'local', revision, local: replacement.local })
-      this.arrivalNotice = { title: 'Am Bootssteg', detail: 'Die Insel wurde neu erzeugt.' }
-    } catch (error) {
-      this.ui.admin.status(error instanceof Error ? error.message : 'Die Insel konnte nicht zurückgesetzt werden.', true)
-    } finally {
-      this.changingWorld = false
-    }
-  }
-
   private blur() {
     this.audio.weather()
     this.fps.reset()
     if (this.state === 'playing') {
       this.playState.pause('Das Spiel wurde beim Verlassen des Fensters pausiert.')
-      void this.localSave?.flush()
     } else {
       this.input.clear()
       this.pointer.release()
@@ -1061,6 +936,15 @@ export class App {
     // Fullscreen consumes activation, so request the mouse first.
     this.playState.resume('lock')
     void this.pointer.fullscreen().catch(() => this.ui.feedback('Vollbild ist hier nicht verfügbar.'))
+  }
+
+  private toggleTorch() {
+    const session = this.active?.session
+    if (this.state !== 'playing' || !session) return
+    const equipped = session.offhandTorch
+    session.toggleTorch()
+    if (!equipped && !session.offhandTorch) this.ui.feedback('Du brauchst eine Fackel im Inventar.')
+    else this.audio.play('ui')
   }
 
   private async openHarbor() {
@@ -1075,10 +959,6 @@ export class App {
     this.ui.harbor.open(session)
     this.playState.moveTo('harbor')
     this.audio.play('ui')
-    if (active.kind === 'local') {
-      this.ui.harbor.destinations(active.local.chart(), false)
-      return
-    }
     const list = new AbortController()
     this.islandList = list
     try {
@@ -1096,9 +976,8 @@ export class App {
   private startVoyage(destination: Destination, origin: ChartPoint) {
     const active = this.active
     if (this.state !== 'harbor' || !active) return
-    const current = active.kind === 'online' ? active.online.code : active.local.record.current
-    if ('code' in destination && destination.code === current) return
-    if (active.kind === 'online' && !active.online.connected) {
+    if ('code' in destination && destination.code === active.online.code) return
+    if (!active.online.connected) {
       this.ui.feedback('Die Überfahrt wartet auf die Verbindung zur Insel.')
       return
     }
@@ -1115,54 +994,12 @@ export class App {
     this.ui.harbor.voyage(this.voyage.title, 'Ablegen', 0)
     this.playState.depart()
     this.audio.play('ui')
-    if (active.kind === 'local') {
-      const preparation: LocalVoyage = {}
-      this.localVoyage = preparation
-      preparation.result = this.prepareLocalVoyage(active, this.voyage, preparation).catch(error => ({ error }))
-    }
   }
 
   private skipVoyage() {
     if (this.state !== 'sailing' || !this.voyage || this.voyage.skipping) return
     this.voyage.skipping = true
     this.playState.requestPointer()
-  }
-
-  private async prepareLocalVoyage({ local, session }: LocalIsland, voyage: Voyage, preparation: LocalVoyage) {
-    const { island, seed } = local.destination(voyage.destination, id)
-    // Leave the harbor click handler before initializing a new generator.
-    await new Promise<void>(resolve => setTimeout(resolve, 0))
-    if (this.localVoyage !== preparation) return
-    const saved = seed === undefined ? await this.service.loadIsland(session.id, island.code) : undefined
-    if (this.localVoyage !== preparation) return
-    const arrival = localArrival(session, island, saved, seed)
-    preparation.warm = new VoyageChunks(arrival.world, this.chunkTiming)
-    return { arrival, local: local.arrive(island, seed !== undefined), recovered: Boolean(saved?.recovered) }
-  }
-
-  private async travelLocal(active: LocalIsland, voyage: Voyage) {
-    const { save, session } = active
-    const inTransit = () => this.voyage === voyage && this.active === active
-    const preparation = this.localVoyage
-    try {
-      const prepared = await preparation?.result
-      if (!inTransit() || !prepared) return
-      if ('error' in prepared) throw prepared.error
-      const { arrival, local, recovered } = prepared
-      const revision = await save.transfer(arrival, local.record)
-      if (!inTransit()) return
-      if (revision === undefined) throw new Error(save.notice.text || 'Die Inselreise konnte nicht gespeichert werden.')
-      this.drafts.delete(session.id)
-      this.switchIsland()
-      this.begin(arrival, 'load', { kind: 'local', revision, local }, preparation?.warm)
-      arrival.achievementTracker?.add('voyages')
-      arrival.achievementTracker?.publish()
-      if (recovered) this.noticeIslandRecovery()
-      this.ui.saving('Gespeichert')
-    } catch (error) {
-      preparation?.warm?.cancel()
-      if (inTransit()) voyage.failure = error instanceof Error ? error.message : 'Die Überfahrt war nicht möglich.'
-    }
   }
 
   private switchIsland() {
@@ -1183,8 +1020,6 @@ export class App {
   }
 
   private clearVoyage() {
-    this.localVoyage?.warm?.cancel()
-    this.localVoyage = undefined
     this.voyage = undefined
     this.renderer.setVoyage()
   }
@@ -1194,7 +1029,7 @@ export class App {
     const { session } = this.active
     session.station = station
     session.chest = chest
-    if (session.advance(3)) this.localSave?.change()
+    session.advance(3)
     this.playState.moveTo('inventory')
     this.ui.showInventory(session, this.control)
     this.audio.play('ui')
@@ -1205,7 +1040,6 @@ export class App {
     const { session, interaction } = this.active
     session.select(relative ? session.selected + value : value)
     interaction.stopMining()
-    this.localSave?.change()
     if (this.state === 'inventory') this.ui.updateInventory(session)
     else this.updateHud()
   }
@@ -1251,14 +1085,7 @@ export class App {
 
   private returnToStart() {
     if (!this.active || this.state !== 'pause' || this.applyingUpdate) return
-    if (this.active.kind === 'online') {
-      this.active.online.command({ type: 'return' })
-      return
-    }
-    this.loading = 'return'
-    this.recoveringPose = false
-    this.ui.loading('Zum Startpunkt', 'Ein trockener, freier Standort wird gesucht.')
-    this.playState.moveTo('loading')
+    if (!this.active.online.command({ type: 'return' })) this.ui.feedback('Die Verbindung zum Spielserver fehlt.')
   }
 
   private ready(active: ActiveIsland, position: Vec3, detailedLanding = false) {
@@ -1276,53 +1103,30 @@ export class App {
   }
 
   private completeLoad(active: ActiveIsland) {
+    if (!active.online.connected) return
     const { session } = active
-    const save = active.kind === 'local' ? active.save : undefined
     const { world, player } = session
-    const respawning = this.loading === 'respawn'
-    const returning = this.loading === 'return' || respawning
-    const initial = returning ? startPose(world).position : player.pose.position
-    active.chunks.update(initial, this.prefs.distance)
-    if (!this.renderer.islandPresented || !this.ready(active, initial)) return
-    if (returning) {
-      const pose = session.findReturn()
-      if (!pose) {
-        const message = 'Am Startpunkt wurde kein freier und trockener Standort gefunden.'
-        if (this.recoveringPose || respawning) this.fail(message)
-        else this.playState.pause(message)
-        return
+    const position = player.pose.position
+    active.chunks.update(position, this.prefs.distance)
+    if (!this.renderer.islandPresented || !this.ready(active, position)) return
+    if (!bodyClear(position, world.read)) {
+      if (this.recoveringPose) {
+        if (this.arrivalNotice) this.fail('Der Spielserver konnte keinen freien Standort finden.')
+      } else if (active.online.command({ type: 'return' })) {
+        this.recoveringPose = true
+        this.ui.loading('Startpunkt wird gesucht', 'Der gespeicherte Standort ist versperrt.')
       }
-      player.teleport(pose)
-      save?.change()
-      if (respawning) {
-        session.offshore.reset()
-        void save?.flush()
-        this.playState.pause(returnMessage(this.respawnCause), 'Zurück am Startpunkt')
-        this.respawnCause = undefined
-      } else this.playState.pause(returnMessage())
       return
     }
-    if (!bodyClear(player.pose.position, world.read)) {
-      this.returnToStartFromLoad()
-      return
-    }
-    if (this.loading === 'new') void save?.flush()
-    else if (this.drafts.has(session.id)) save?.change()
-    else if (save) this.ui.saving('Gespeichert')
+    this.recoveringPose = false
     const arrival = this.arrivalNotice
     this.arrivalNotice = undefined
-    this.playState.pause(arrival?.detail ?? (active.kind === 'online' && active.legacyPending
+    this.playState.pause(arrival?.detail ?? (active.legacyPending
       ? LEGACY_INVENTORY : 'Wähle deine Maussteuerung und erkunde die Landschaft.'),
       arrival?.title ?? 'Bereit zum Erkunden')
   }
 
-  private returnToStartFromLoad() {
-    this.loading = 'return'
-    this.recoveringPose = true
-    this.ui.loading('Startpunkt wird gesucht', 'Der gespeicherte Standort ist versperrt.')
-  }
-
-  private syncClock({ session, clock }: Pick<OnlineIsland, 'session' | 'clock'>,
+  private syncClock({ session, clock }: Pick<ActiveIsland, 'session' | 'clock'>,
     message: Pick<IslandMoment, 'time'> & Partial<IslandMoment> & Pick<Welcome, 'weatherOverride' | 'skyOverride' | 'effectOverride'>, reset = false) {
     const weatherOverride = message.weatherOverride ?? null
     const skyOverride = message.skyOverride ?? null
@@ -1344,8 +1148,14 @@ export class App {
 
   private updateHud(weather?: string) {
     if (this.state !== 'playing' || !this.active) return
-    const { session, interaction } = this.active
-    this.ui.hud.render(session, interaction, this.control, this.prefs.tutorial, this.playState.needsPointer)
+    const { session, interaction, metro, ride } = this.active
+    this.ui.hud.render(session, interaction, this.control, this.prefs.tutorial, this.playState.needsPointer, this.metroHint(this.active))
+    if (ride && metro) {
+      const time = islandMoment(this.active, performance.now()).weatherTime
+      const { previous, atStation, upcoming } = metroTimetable(metro.lines[ride.line]).journey(ride.car, time)
+      this.ui.hud.metroJourney({ line: ride.line, from: metro.stops[previous].name, atStation,
+        upcoming: upcoming.map(id => metro.stops[id].name) })
+    } else this.ui.hud.metroJourney()
     this.ui.hud.weather(weather ?? session.weather.sample(session.weatherTime, session.time).label)
     this.ui.harbor.compass(session)
   }
@@ -1370,7 +1180,7 @@ export class App {
     const { width, height, shader, imageLook, antialiasing, textureResolution, detailTextureResolution, weatherQuality } = this.renderer.stats
     const { lodQuality, quality, distance, muted, rayTracing, textureFilter } = this.prefs
     const world = this.active?.session.world
-    const island = world ? ` | ${this.active?.kind === 'online' ? 'Mehrspieler' : 'Einzelspieler'} · ${biomeName(world.terrain.biome)} · ${world.width} × ${world.depth}` : ''
+    const island = world ? ` | Serverinsel · ${biomeName(world.terrain.biome)} · ${world.width} × ${world.depth}` : ''
     const detail = detailTextureResolution ? ` + ${detailTextureResolution} px Nahdetails` : ''
     return this.diagnostics.text(`Client ${CLIENT_VERSION || 'Entwicklung'} | ${width} × ${height} | Grafik ${quality} · Shader ${shader} · Wetterqualität ${weatherQuality} · Geländestrahlen ${rayTracing ? 'an' : 'aus'} · Texturen ${textureResolution} px${detail} · Filter ${textureFilter}× · ${imageLook} · FXAA ${antialiasing ? 'an' : 'aus'} · LOD ${lodQuality} · Detail ${distance} · Ton ${muted ? 'stumm' : 'an'}${island}`)
   }
@@ -1389,24 +1199,34 @@ export class App {
     }
     if (this.state === 'sailing' && this.voyage) return this.drawVoyage(active, this.voyage, now, elapsed, realElapsed)
     const { session, interaction, chunks } = active
-    const save = active.kind === 'local' ? active.save : undefined
+    const { player } = session
+    const scene = islandMoment(active, now)
+    const { ride, metro } = active
+    let ahead: Vec3 | undefined
+    if (ride && metro) {
+      const timetable = metroTimetable(metro.lines[ride.line])
+      const frame = timetable.frame(ride.car, scene.weatherTime, ride.wagon)
+      ahead = timetable.frame(ride.car, scene.weatherTime + 1.2, ride.wagon).position
+      const look = active.wagonView ? turnWithWagon(player.pose, active.wagonView, frame) : player.pose
+      player.teleport({ ...look, position: metroSeat(frame, ride) })
+      active.wagonView = frame
+    }
     if (this.playState.frameMode === 'map') {
-      save?.tick(now)
+      if (ride && now >= this.hudTime) {
+        this.hudTime = now + 80
+        this.ui.islandMap.updatePlayerPosition()
+      }
       return
     }
-    const { player } = session
-    const loading = this.state === 'loading' && !this.changingWorld && !this.applyingUpdate
+    const loading = this.state === 'loading' && !this.applyingUpdate
     if (loading) this.completeLoad(active)
     const frameMode = this.playState.frameMode
-    if (!loading && (frameMode === 'play' || frameMode === 'menu')) chunks.update(player.pose.position, this.prefs.distance)
-    this.diagnostics.mark('Chunks')
-    if (frameMode === 'play' || frameMode === 'menu') {
-      save?.tick(now)
-      this.diagnostics.mark('Speichern')
+    if (!loading && (frameMode === 'play' || frameMode === 'menu')) {
+      chunks.update(player.pose.position, ahead ? Math.min(6, this.prefs.distance) : this.prefs.distance, ahead)
     }
-    this.playState.advanceFrame(elapsed, dt => this.simulate(active, dt))
+    this.diagnostics.mark('Chunks')
+    this.playState.advanceFrame(elapsed, dt => this.simulate(active, dt, scene.weatherTime))
     this.diagnostics.mark('Simulation')
-    const scene = islandMoment(active, now)
     const weather = session.weather.sample(scene.weatherTime, scene.time)
     if (this.state === 'playing') {
       this.renderer.mark(interaction.hit ?? undefined, interaction.preview, session.world.read,
@@ -1421,11 +1241,10 @@ export class App {
       blend: this.playState.frameBlend, reducedMotion: this.reducedMotion.matches,
       frames: freshStats && this.prefs.debug ? this.fps : undefined })
     this.diagnostics.mark('Renderer')
-    if (this.state === 'loading' && !this.changingWorld && !this.applyingUpdate) this.ui.loadingLandscape(this.renderer.hasIslandBackdrop)
+    if (this.state === 'loading' && !this.applyingUpdate) this.ui.loadingLandscape(this.renderer.hasIslandBackdrop)
   }
 
   private drawVoyage(active: ActiveIsland, voyage: Voyage, now: number, elapsed: number, realElapsed: number) {
-    this.localVoyage?.warm?.update()
     const destinationReady = voyage.accepted || Boolean(voyage.failure)
     const { session } = active
     const { dock, terrain } = session.world
@@ -1440,15 +1259,14 @@ export class App {
       : voyage.islandFrame()
     const { eye, yaw, pitch, progress, arrivalProgress } = shot
     if (next === 'transfer') {
-      if (active.kind === 'local') void this.travelLocal(active, voyage)
-      else if (!voyage.failure && !active.online.sail(voyage.destination)) voyage.failure = 'Die Verbindung zur Zielinsel ist nicht verfügbar.'
+      if (!voyage.failure && !active.online.sail(voyage.destination)) voyage.failure = 'Die Verbindung zur Zielinsel ist nicht verfügbar.'
     }
     const name = destinationReady ? active.session.name : voyage.title
     const phase = voyage.phase === 'departure' ? `Abfahrt von ${session.name}` : voyage.phase === 'sea' ?
       voyage.exploring ? 'Horizont absuchen' : 'Auf offener See' : voyage.berthing ? 'Anlegen' :
         voyage.failure ? 'Rückkehr zum Bootssteg' : voyage.exploring ? 'Land in Sicht' : 'Anfahrt zum Bootssteg'
     this.ui.harbor.voyage(name, voyage.skipping ? 'Bootssteg wird geladen …' : phase, progress, voyage.skipping)
-    this.renderer.setVoyage(shot, active.online?.avatar ?? this.avatar)
+    this.renderer.setVoyage(shot, active.online.avatar)
     const scene = islandMoment(active, now)
     const blend = smooth(arrivalProgress)
     const { departureEnvironment: source, departureWeather } = voyage
@@ -1470,9 +1288,13 @@ export class App {
   private finishVoyage(active: ActiveIsland, voyage: Voyage) {
     this.renderer.setMooring(active.session.world.dock.moored, voyage.skipping && voyage.failure ? 0 : Math.PI)
     this.clearVoyage()
-    this.playState.arrive()
+    if (active.online.connected) this.playState.arrive()
+    else {
+      this.playState.moveTo('pause')
+      this.showPause('Die Verbindung zum Spielserver wird wiederhergestellt.', 'Pause', false)
+    }
     const arrival = voyage.failure ?? this.arrivalNotice?.detail ??
-      (active.kind === 'online' && active.legacyPending ? LEGACY_INVENTORY : `Angekommen auf ${active.session.name}`)
+      (active.legacyPending ? LEGACY_INVENTORY : `Angekommen auf ${active.session.name}`)
     this.arrivalNotice = undefined
     this.ui.feedback(arrival)
   }
@@ -1481,54 +1303,26 @@ export class App {
     this.arrivalNotice = { title: 'Am Bootssteg', detail: 'Die Insel wurde wegen eines beschädigten Spielstands neu erzeugt.' }
   }
 
-  private simulate(active: ActiveIsland, dt: number) {
+  private simulate(active: ActiveIsland, dt: number, time: number) {
+    if (active.ride) return
     const { session, interaction } = active
     const movement = this.input.movement()
     const { player } = session
-    if (active.kind === 'local') {
-      const { changed } = session.island.advance(dt, cell => bodyIntersects(player.pose.position, cell),
-        (from, to, block) => this.blockEffects.drift(session, from, to, block))
-      if (changed) active.save.change()
-    }
-    const moved = player.step(movement, dt)
+    const moved = player.step(movement, dt, metroObstacle(active.metro, player.pose.position, time))
     this.audio.move(player, session.world, movement.fast)
-    if (active.kind === 'local') session.achievementTracker?.step(player, dt, player.flying || player.gliding)
     this.view.motion = player.flying ? 'Fly' : player.swimming ? 'Swim' : !player.grounded ? 'Jump'
       : moved > .005 ? movement.fast ? 'Run' : 'Walk' : 'Idle'
-    if (session.moved(moved) && active.kind === 'local') active.save.change()
-    if (active.kind === 'local') {
-      const { healthChanged, hazard } = stepPlayer(session, dt, { onPickup: pickup => this.localPickup(active, pickup) })
-      if (healthChanged) active.save.change()
-      if (hazard) {
-        this.respawnCause = hazard
-        this.loading = 'respawn'
-        this.ui.loading('Zurück an Land', 'Der Startpunkt wird geladen.')
-        this.playState.moveTo('loading')
-        return
-      }
-    }
+    session.moved(moved)
     this.renderer.particles.update(dt)
     const actions = this.input.actions()
     if (actions.mine || actions.interact) this.view.swing(this.animation)
-    if (active.kind === 'online') {
-      const previous = interaction.hit
-      interaction.aim()
-      const hit = interaction.hit
-      if (previous && (!hit || previous.block !== hit.block || !sameCell(previous.cell, hit.cell))) interaction.stopMining()
-      active.online.step(dt, { ...actions, held: session.creative ? undefined : actions.held,
-        slot: session.selected, pose: player.pose, item: session.selectedId, motion: this.view.motion,
-        glide: player.glidePose, target: hit?.cell ?? null })
-    } else interaction.step(actions, dt)
+    const previous = interaction.hit
+    interaction.aim()
+    const hit = interaction.hit
+    if (previous && (!hit || previous.block !== hit.block || !sameCell(previous.cell, hit.cell))) interaction.stopMining()
+    active.online.step(dt, { ...actions, held: session.creative ? undefined : actions.held,
+      slot: session.selected, pose: player.pose, item: session.selectedId, motion: this.view.motion,
+      glide: player.glidePose, offhandTorch: session.offhandTorch, target: hit?.cell ?? null })
   }
 
-  private localPickup(active: LocalIsland, pickup: PlayerPickup) {
-    if (pickup === 'full') {
-      this.ui.feedback('Inventar voll. Das Laub bleibt liegen.')
-      return
-    }
-    active.save.change()
-    this.audio.play('pickup')
-    if (pickup.bundle.seeds) this.ui.feedback(`${pickup.bundle.seed.name} eingesammelt.`)
-    this.updateHud()
-  }
 }

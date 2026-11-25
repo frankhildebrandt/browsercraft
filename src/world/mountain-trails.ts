@@ -219,6 +219,11 @@ export class MountainTrails {
     return cell !== undefined && cell.work !== 'tunnel'
   }
 
+  dockAccessAt(x: number, z: number) {
+    const cell = this.cell(x, z)
+    return this.lamps.has(x, z) || this.rails.has(x, z) || this.signs.has(x, z) ? null : cell
+  }
+
   reserveTree(x: number, z: number) {
     return this.hasSurfaceTrail(x, z) || this.lamps.has(x, z) || this.rails.has(x, z) || this.signs.has(x, z)
   }
