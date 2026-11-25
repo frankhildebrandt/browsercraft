@@ -1,18 +1,51 @@
-import { Block } from '../../../../block-ids'
+import { Block, Item } from '../../../../block-ids'
 import { definePrefab } from '../../prefab-design'
+import { basaltFin } from '../../parts/brandnadel/basalt-fin'
+import { needleLanding } from '../../parts/brandnadel/overlook'
+import { landwardSteps } from '../../parts/signal-station/quarters'
 
-export default definePrefab({ id: 'rift-split-needle', name: 'Gespaltene Brandnadel', site: 'mountain', family: 'rift-needle', landmark: true,
-  profile: { width: 4, length: 4, height: 10, groundProbeReach: 6 }, trimOffset: 3 }, p => {
-  const height = p.appearance('Kammhöhe', [9, 12, 15])
-  p.foundation(3, 3, Block.GlassScree)
-  for (const side of [-1, 1]) {
-    const top = height - (side < 0 ? 2 : 0)
-    p.box(side * 2, 1, -2, side * 2, top, 2, Block.SlagBrick)
-    p.box(side * 3, 1, -1, side * 3, top - 4, 1, Block.ScarRock)
-    p.box(side * 2, 2, 2, side * 2, top - 1, 2, Block.ScorchedKeystone)
-    p.cell(side * 2, top + 1, 0, Block.SulfurGlass)
-    p.cell(side * 2, 1, 3, Block.SulfurGlass)
+const forms = ['Offene Spalte', 'Klemmblock', 'Versetzte Flanke'] as const
+
+export default definePrefab({
+  id: 'rift-split-needle', name: 'Gespaltene Brandnadel', site: 'mountain', family: 'rift-needle', landmark: true,
+  profile: { width: 7, length: 6, height: 16, groundProbeReach: 9, maxGroundRelief: 12,
+    faceUphill: 'back', requiresAccess: true }, trimOffset: 3,
+}, p => {
+  const { width: w, length: l } = p
+  const height = p.appearance('Kammhöhe', [10, 13, 16])
+  const form = p.appearance('Spaltform', forms)
+  const rise = p.appearance('Absatzhöhe', [2, 3, 4])
+  const side = p.appearance('Aussichtsseite', ['Links', 'Rechts']) === 'Links' ? -1 : 1
+  const broken = p.appearance('Verwitterung', ['Scharfe Kanten', 'Gebrochene Säulen']) === 'Gebrochene Säulen'
+  const vents = p.appearance('Schwefelaustritte', [1, 2])
+  const bend = form === 'Versetzte Flanke'
+  const lane = (z: number) => bend ? side * Math.min(2, Math.max(0, -z)) : 0
+
+  for (const flank of [-1, 1]) {
+    const crest = height - Math.floor(p.roll(47, flank, 0) * 4)
+    const offset = bend ? flank * 2 : 0
+    const ribs = [-3, -2, -1, 0, 1, 2, 3].map(z => crest - Math.abs(z) - Math.floor(p.roll(48, flank, z) * 3))
+    p.place(basaltFin, [flank * 3, 0, offset], { ribs, face: -flank, broken })
+    p.post(flank * 5, 0, -2, Block.ScarRock)
+    p.cell(flank * 5, 1, -2, Block.BasaltHalf)
   }
-  p.box(-2, 4, -1, 2, 4, 1, Block.SlagBrick)
-  p.cell(0, 5, 0, Block.SulfurGlass)
+  for (let z = -l; z <= l; z++) {
+    const x = lane(z)
+    for (const dx of [-1, 0, 1]) p.post(x + dx, 0, z, Block.GlassScree)
+    p.box(x - 1, 1, z, x + 1, 4, z, Block.Air)
+  }
+  if (form === 'Klemmblock') {
+    p.box(-2, 4, 0, 2, 4, 0, Block.ScarRock)
+    p.box(-1, 5, 0, 1, 5, 0, Block.BasaltColumn)
+  }
+  const steps = { run: l + 1, drop: 10, stair: Block.BasaltStairs, footing: Block.ScarRock }
+  p.place(landwardSteps, [0, 0, 0], steps)
+  p.place(landwardSteps, [lane(-l), 0, 0], steps, 2)
+  p.place(needleLanding, [0, 0, 0], { w, l, rise, side, loot: [
+    { id: Item.Crystal, count: 1 }, { id: Block.SulfurGlass, count: 1 + Math.floor(p.roll(54) * 3) },
+  ] })
+  for (const z of vents === 1 ? [3] : [3, -3]) {
+    p.post(-side * 2, 0, z, Block.ScarRock)
+    p.cell(-side * 2, 1, z, Block.SulfurVent)
+  }
 })
