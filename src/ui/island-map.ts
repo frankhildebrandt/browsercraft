@@ -1,3 +1,4 @@
+import type { MetroNetwork } from '../world/metro/network'
 import type { Session } from '../game/session'
 import type { Peer } from '../multiplayer/protocol'
 import { biomeName } from '../world/biomes'
@@ -9,6 +10,7 @@ import type { Terrain } from '../world/terrain'
 import { ChartViewport } from './chart-viewport'
 import { by, el } from './elements'
 import { IslandTrailLayer } from './island-trail-layer'
+import { IslandMetroLayer } from './island-metro-layer'
 
 export class IslandMap {
   private readonly map = by('island-map-viewport')
@@ -19,6 +21,7 @@ export class IslandMap {
   private readonly raster = document.createElement('canvas')
   private readonly view = new ChartViewport()
   private readonly trails = new IslandTrailLayer()
+  private readonly metro = new IslandMetroLayer(() => this.schedule())
   private session?: Session
   private peers: readonly Peer[] = []
   private readonly peerMarkers = new Map<string, HTMLElement>()
@@ -43,7 +46,7 @@ export class IslandMap {
         [event.clientX - left - this.map.clientLeft, event.clientY - top - this.map.clientTop])
     }, { passive: false })
     this.map.addEventListener('pointerdown', event => {
-      if (event.button !== 0 || (event.target instanceof Element && event.target.closest('[data-map-sign]'))) return
+      if (event.button !== 0 || (event.target instanceof Element && event.target.closest('[data-map-sign], [data-map-station]'))) return
       this.drag = { id: event.pointerId, x: event.clientX, y: event.clientY }
       this.map.setPointerCapture(event.pointerId)
       this.map.focus({ preventScroll: true })
@@ -71,9 +74,10 @@ export class IslandMap {
     })
   }
 
-  show(session: Session) {
+  show(session: Session, metro?: MetroNetwork) {
     this.hide()
     this.session = session
+    this.metro.load(metro)
     const { world, player } = session
     const { terrain } = world
     const [x, y, z] = player.pose.position.map(Math.floor)
@@ -112,6 +116,8 @@ export class IslandMap {
     }
   }
 
+  updatePlayerPosition() { this.schedule() }
+
   setPeers(peers: readonly Peer[]) {
     this.peers = peers
     this.peerKey.hidden = !peers.length
@@ -122,6 +128,7 @@ export class IslandMap {
     this.worker?.terminate()
     this.worker = undefined
     this.session = undefined
+    this.metro.clear()
     this.drag = undefined
     this.markers.replaceChildren()
     this.peerMarkers.clear()
@@ -199,6 +206,7 @@ export class IslandMap {
     context.imageSmoothingEnabled = false
     context.drawImage(this.raster, left, top, terrain.width * view.scale, terrain.depth * view.scale)
     this.trails.draw(context, view)
+    this.metro.draw(context, view)
 
     const [dockX, , dockZ] = session.world.dock.position
     this.mark(context, view.project([dockX, dockZ]), '#9af4db')

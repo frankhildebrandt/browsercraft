@@ -6,9 +6,10 @@ interface InputEvents {
   select(index: number, relative: boolean): void
   inventory(): void
   harbor(): void
-  islandMap(): void
+  metro(): void
   fly(): boolean
   glide(): void
+  torch(): void
   creative(): void
   view(): void
   blur(): void
@@ -18,11 +19,12 @@ interface InputEvents {
 
 const TRACKED = new Set([
   'KeyW', 'KeyA', 'KeyS', 'KeyD', 'Space', 'ShiftLeft', 'ShiftRight', 'ControlLeft', 'ControlRight',
-  'KeyQ', 'KeyF', 'KeyE', 'KeyJ', 'KeyK', 'KeyV', 'KeyT', 'F3', 'F5', 'F6',
+  'KeyQ', 'KeyF', 'KeyG', 'KeyE', 'KeyJ', 'KeyK', 'KeyV', 'KeyT', 'KeyR', 'F3', 'F5',
 ])
 const DOUBLE_TAP_MS = 300
 
-function editable(target: EventTarget | null) {
+export function isEditableTarget(target: EventTarget | null) {
+  if (!target) return false
   return target instanceof HTMLElement && Boolean(target.closest('input,textarea,select,[contenteditable]'))
 }
 
@@ -98,9 +100,9 @@ export class InputManager {
   }
 
   private onKeyDown = (event: KeyboardEvent) => {
-    if (!this.control || editable(event.target)) return
+    if (!this.control || isEditableTarget(event.target)) return
     const { code } = event
-    if ((code === 'F5' || code === 'F6') && (event.ctrlKey || event.metaKey || event.altKey || event.shiftKey)) return
+    if (code === 'F5' && (event.ctrlKey || event.metaKey || event.altKey || event.shiftKey)) return
     const slot = /^Digit([1-8])$/.exec(code)
     if (!TRACKED.has(code) && !slot) return
     event.preventDefault()
@@ -108,15 +110,16 @@ export class InputManager {
     this.keys.add(code)
     if (slot) this.events.select(Number(slot[1]) - 1, false)
     if (code === 'KeyE') this.events.inventory()
+    if (code === 'KeyR') this.events.metro()
     if (code === 'KeyT') this.events.harbor()
     if (code === 'KeyV') this.events.view()
+    if (code === 'KeyG') this.events.torch()
     if (code === 'KeyF') {
       this.lastSpace = null
       this.events.glide()
     }
     if (code === 'F3') this.events.debug()
     if (code === 'F5') this.events.creative()
-    if (code === 'F6') this.events.islandMap()
     if (code === 'Space') this.pressSpace(event.timeStamp)
     if (this.control === 'drag' && code === 'KeyJ') this.mineTap = true
     if (this.control === 'drag' && code === 'KeyK') {

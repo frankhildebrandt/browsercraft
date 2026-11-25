@@ -24,7 +24,7 @@ export class HandModel {
   private avatar?: Avatar
   private gripping?: boolean
 
-  constructor() {
+  constructor(private readonly side: 'left' | 'right' = 'right') {
     this.forearm.name = 'Unterarm'
     this.hand.name = 'Hand'
     this.object.add(this.forearm, this.hand)
@@ -38,24 +38,27 @@ export class HandModel {
     if (!palette) return
     const [skin, sleeve, trim] = palette
     const anatomy = appearance ? folk[appearance.features.folk].anatomy : 'human'
+    const side = this.side === 'left' ? -1 : 1
+    const wristSlot = `${this.side}Wrist` as const
+    const handSlot = `${this.side}Hand` as const
     if (avatar !== this.avatar) {
       const forearm = new PixelMesh()
-      const wrist = appearance?.gear.rightWrist ?? emptyGear()
+      const wrist = appearance?.gear[wristSlot] ?? emptyGear()
       wearViewSleeve(forearm, sleeve, trim, wrist, appearance?.gear.chest)
-      gearPart(forearm, 'rightWrist', wrist, [0, .052, 0], [.167, .118, .185], anatomy)
+      gearPart(forearm, wristSlot, wrist, [0, .052, 0], [.167, .118, .185], anatomy)
       this.replace(this.forearm, forearm)
     }
 
     const hand = new PixelMesh()
-    const glove = appearance?.gear.rightHand ?? (avatar === 'taro' ? taroGlove : emptyGear())
-    handSurface(hand, 'rightHand', glove, skin, 1, anatomy, gripping)
+    const glove = appearance?.gear[handSlot] ?? (avatar === 'taro' ? taroGlove : emptyGear())
+    handSurface(hand, handSlot, glove, skin, 1, anatomy, gripping)
     this.replace(this.hand, hand)
 
     // Keep the shaft inside the curled fingers while the sleeve follows the wrist.
-    this.object.position.set(gripping ? -.104 : .022, gripping ? -.051 : -.020, gripping ? .096 : .006)
+    this.object.position.set(side * (gripping ? -.104 : .022), gripping ? -.051 : -.020, gripping ? .096 : .006)
     this.object.scale.setScalar(1.65)
-    this.forearm.rotation.set(.02, 0, gripping ? 2.21 : 3.03)
-    this.hand.rotation.set(0, 0, gripping ? 1.37 : 2.88)
+    this.forearm.rotation.set(.02, 0, side * (gripping ? 2.21 : 3.03))
+    this.hand.rotation.set(0, 0, side * (gripping ? 1.37 : 2.88))
     this.avatar = avatar
     this.gripping = gripping
   }

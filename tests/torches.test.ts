@@ -25,6 +25,27 @@ function load(world: World) {
   world.acceptData(-1, 0, world.request(-1, 0).revision, world.terrain.generate(-1, 0))
 }
 
+test('the offhand uses a torch from the backpack without taking the main slot or consuming it', () => {
+  const world = new World('offhand', 'Kiesel', [], undefined, true, undefined, 256, 'oval', 'temperate')
+  const session = new Session(world.id, 'Insel', world.seed, 'collect', undefined, { world, fire: new Fires(world) })
+  session.toggleTorch()
+  expect(session.offhandTorch).toBeUndefined()
+
+  const variant = woodVariant(Block.Torch, maple)
+  session.inventory.slots[0] = { id: Block.Stone, count: 1 }
+  session.inventory.slots[9] = { id: variant, count: 1 }
+  session.toggleTorch()
+  expect(session.offhandTorch).toBe(variant)
+  expect(session.selectedId).toBe(Block.Stone)
+  expect(session.inventory.count(variant)).toBe(1)
+
+  session.toggleTorch()
+  expect(session.offhandTorch).toBeUndefined()
+  session.toggleTorch()
+  session.inventory.consume(9, variant)
+  expect(session.offhandTorch).toBeUndefined()
+})
+
 test('craftable torches survive saving, light the area and can be removed without losing legacy deltas', () => {
   const inventory = new Inventory()
   inventory.add(Item.Rod, 1)

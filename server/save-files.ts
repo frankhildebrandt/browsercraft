@@ -1,6 +1,5 @@
-import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, writeFileSync } from 'node:fs'
-import { dirname, join } from 'node:path'
-import { validCode } from '../src/multiplayer/protocol'
+import { LocalSaveDisk, validSaveKey } from './save-disk'
+import type { SaveDisk } from './save-disk'
 
 export interface SaveObjects {
   list(): Promise<string[]>
@@ -8,108 +7,62 @@ export interface SaveObjects {
   write(key: string, body: string, signal?: AbortSignal): Promise<void>
 }
 
-function validKey(key: string) {
-  return (key.endsWith('.json') && validCode(key.slice(0, -5))) || /^(profiles|achievements)\/[a-f0-9]{64}\.json$/.test(key)
-}
-
-function fileKeys(directory: string) {
-  const keys = readdirSync(directory).filter(validKey)
-  for (const scope of ['profiles', 'achievements']) {
-    const folder = join(directory, scope)
-    if (!existsSync(folder)) continue
-    for (const file of readdirSync(folder)) {
-      const key = scope + '/' + file
-      if (validKey(key)) keys.push(key)
-    }
-  }
-  return keys
-}
-
 export class SaveFiles {
-  private readonly pendingDirectory: string
-  private readonly pending = new Map<string, symbol>()
+  readonly disk: SaveDisk
   private syncing?: Promise<void>
-  private readonly stageWrites: boolean
 
-  constructor(private readonly directory: string, private readonly objects?: SaveObjects) {
-    this.pendingDirectory = join(directory, '.s3-pending')
-    mkdirSync(directory, { recursive: true })
-    this.stageWrites = Boolean(objects) || existsSync(this.pendingDirectory)
-    if (this.stageWrites) {
-      mkdirSync(this.pendingDirectory, { recursive: true, mode: 0o700 })
-      for (const key of fileKeys(this.pendingDirectory)) this.pending.set(key, Symbol())
-    }
+  constructor(directory: string, private readonly objects?: SaveObjects, disk?: SaveDisk) {
+    this.disk = disk ?? new LocalSaveDisk(directory, Boolean(objects))
   }
 
   async open(validate: (key: string, body: string) => void) {
     if (!this.objects) return
-    const localOnly = new Set(fileKeys(this.directory))
+    const localOnly = new Set(this.disk.keys())
     for (const key of new Set(await this.objects.list())) {
-      if (!validKey(key)) continue
+      if (!validSaveKey(key)) continue
       localOnly.delete(key)
-      if (this.pending.has(key)) continue
+      if (this.disk.pendingVersion(key) !== undefined) continue
       const remote = await this.objects.read(key)
       validate(key, remote)
       const local = this.read(key)
       if (local !== undefined && local !== remote) {
         throw new Error(`Der lokale Spielstand und S3 unterscheiden sich: ${key}. Beide Kopien bleiben erhalten.`)
       }
-      if (local === undefined) this.writeAt(this.directory, key, remote)
+      if (local === undefined) this.disk.write(key, remote, true)
     }
     for (const key of localOnly) {
-      if (this.pending.has(key)) continue
-      const local = readFileSync(join(this.directory, key), 'utf8')
+      if (this.disk.pendingVersion(key) !== undefined) continue
+      const local = this.read(key)!
       validate(key, local)
       this.write(key, local)
     }
   }
 
-  keys() { return new Set([...fileKeys(this.directory), ...this.pending.keys()]) }
-
-  has(key: string) { return this.pending.has(key) || existsSync(join(this.directory, key)) }
-
-  read(key: string) {
-    if (this.has(key)) return readFileSync(join(this.pending.has(key) ? this.pendingDirectory : this.directory, key), 'utf8')
-  }
-
-  write(key: string, body: string) {
-    this.writeAt(this.stageWrites ? this.pendingDirectory : this.directory, key, body)
-    if (this.stageWrites) this.pending.set(key, Symbol())
-  }
+  keys() { return this.disk.keys() }
+  has(key: string) { return this.disk.has(key) }
+  read(key: string) { return this.disk.read(key) }
+  write(key: string, body: string) { this.disk.write(key, body) }
 
   flush(signal?: AbortSignal): Promise<void> {
     if (this.syncing) return this.syncing
-    if (!this.objects || !this.pending.size) return Promise.resolve()
-    this.syncing = this.upload(this.objects, signal).finally(() => { this.syncing = undefined })
+    if (!this.objects) return Promise.resolve()
+    const pending = this.disk.pending()
+    if (!pending.length) return Promise.resolve()
+    this.syncing = this.upload(this.objects, pending, signal).finally(() => { this.syncing = undefined })
     return this.syncing
   }
 
-  private async upload(objects: SaveObjects, signal?: AbortSignal) {
-    for (const [key, revision] of [...this.pending]) {
-      if (this.pending.get(key) !== revision) continue
+  private async upload(objects: SaveObjects, pending: [string, number][], signal?: AbortSignal) {
+    for (const [key, version] of pending) {
+      if (this.disk.pendingVersion(key) !== version) continue
       signal?.throwIfAborted()
-      const pending = join(this.pendingDirectory, key)
-      const destination = join(this.directory, key)
       try {
-        await objects.write(key, readFileSync(pending, 'utf8'), signal)
-        if (this.pending.get(key) !== revision) continue
-        mkdirSync(dirname(destination), { recursive: true, mode: 0o700 })
-        renameSync(pending, destination)
-        this.pending.delete(key)
+        await objects.write(key, this.read(key)!, signal)
+        this.disk.uploaded(key, version, true)
       } catch (error) {
-        if (this.pending.get(key) === revision) {
-          this.pending.delete(key)
-          this.pending.set(key, revision)
-        }
+        this.disk.uploaded(key, version, false)
         throw error
       }
     }
-  }
-
-  private writeAt(directory: string, key: string, body: string) {
-    const file = join(directory, key)
-    mkdirSync(dirname(file), { recursive: true, mode: 0o700 })
-    writeFileSync(file + '.tmp', body, { mode: 0o600, flush: true })
-    renameSync(file + '.tmp', file)
   }
 }

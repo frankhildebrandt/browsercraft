@@ -1,10 +1,9 @@
 import { createHash, randomInt, randomUUID } from 'node:crypto'
 import { existsSync } from 'node:fs'
 import { createServer } from 'node:http'
-import type { IncomingMessage, ServerResponse } from 'node:http'
-import { resolve } from 'node:path'
-import { WebSocket, WebSocketServer } from 'ws'
-import { PROTOCOL, readClientMessage, validCode } from '../src/multiplayer/protocol'
+import type { ServerResponse } from 'node:http'
+import { join, resolve } from 'node:path'
+import { PROTOCOL, isConnectMessage, readClientMessage, validCode } from '../src/multiplayer/protocol'
 import type { AccountInfo, Avatar, Connect, RoomRecord, ServerMessage } from '../src/multiplayer/protocol'
 import { GENERATOR_VERSION } from '../src/world/grid'
 import { isIslandAdminCommand } from '../src/world/island-admin'
@@ -12,26 +11,32 @@ import { islandBiome } from '../src/world/biomes'
 import { discoverIslandDimensions } from '../src/world/island-size'
 import { islandOutline } from '../src/world/island-outlines'
 import type { IslandLocation } from '../src/world/sea-chart'
+import type { Mode } from '../src/game/session'
+import type { GameConnection, GameEndpoint } from './game-connection'
 import { IslandNetwork } from './island-network'
 import { followSavedIsland } from './island-join'
+import { realmTransport } from './realm-transport'
 import { Room } from './room'
 import { RoomStore } from './room-store'
+import { RustSaveDisk } from './rust-save-disk'
 import { s3SaveObjects } from './s3-save-objects'
 import { serve } from './static'
 import { isSoundtrackPath, serveSoundtrack } from './soundtrack'
 import { soundtrackObjects } from './soundtrack-objects'
 import { WatchYTAccounts, WatchYTUnavailable, watchytAccountKey } from './watchyt'
 import type { WatchYTIdentity } from './watchyt'
+import { websocketTransport } from './websocket-transport'
 
 const ROOT = resolve('dist')
 const SOUNDTRACK = soundtrackObjects(process.env)
-const MAX_CLIENTS = 64
 const MAX_ROOMS = 16
 const STEP = .05
 const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
 const host = process.env.HOST ?? '127.0.0.1'
 const port = Number(process.env.PORT ?? 4180)
+const ipcDirectory = process.env.WUERFELWILD_REALM_IPC
 const rooms = new Map<string, Room>()
+const connections = new Set<GameConnection>()
 const activeCharacters = new Set<string>()
 const pendingSaves = new Map<string, Room>()
 const accessMode = process.env.WUERFELWILD_WATCHYT_ONLY ?? '0'
@@ -43,7 +48,8 @@ const admins = new Set((process.env.WUERFELWILD_ADMIN_DISCORD_IDS ?? '').split('
 if (watchytOnly && !watchyt.enabled) throw new Error('Der WatchYT-only-Betrieb benötigt WATCHYT_URL.')
 if (!existsSync(resolve(ROOT, 'index.html'))) throw new Error('Erzeuge zuerst den Browserbuild mit npm run build.')
 const objects = s3SaveObjects(process.env)
-const store = new RoomStore(resolve(process.env.WUERFELWILD_DATA ?? '.multiplayer'), objects)
+const store = new RoomStore(resolve(process.env.WUERFELWILD_DATA ?? '.multiplayer'), objects,
+  ipcDirectory ? new RustSaveDisk(Number(process.env.WUERFELWILD_STORE_FD)) : undefined)
 await store.open()
 const network = new IslandNetwork(store)
 
@@ -53,12 +59,12 @@ function loadIsland(code: string): Room {
   if (rooms.size >= MAX_ROOMS) throw new Error('Der Server betreibt gerade zu viele Inseln.')
   const saved = store.read(code)
   if (!saved) throw new Error('Diese Insel ist nicht mehr erreichbar.')
-  const room = new Room(saved, store.wasRecovered(code))
+  const room = new Room(saved, store.wasRecovered(code), Boolean(ipcDirectory))
   rooms.set(code, room)
   return room
 }
 
-function createIsland(seed: string, owner: string, name?: string, location?: IslandLocation): Room {
+function createIsland(seed: string, owner: string, name?: string, location?: IslandLocation, mode: Mode = 'collect'): Room {
   if (rooms.size >= MAX_ROOMS) throw new Error('Der Server betreibt gerade zu viele Inseln.')
   let code: string
   do {
@@ -69,17 +75,20 @@ function createIsland(seed: string, owner: string, name?: string, location?: Isl
   const worldSeed = seed.trim() || code
   const record: RoomRecord = { code, seed: worldSeed, generator: GENERATOR_VERSION, time: 78, deltas: [], fires: [],
     ...discoverIslandDimensions(worldSeed, GENERATOR_VERSION), shape: islandOutline(worldSeed, GENERATOR_VERSION),
-    mode: 'collect', island, owner, location: site, weatherOverride: null, skyOverride: null, effectOverride: null }
+    mode, island, owner, location: site, weatherOverride: null, skyOverride: null, effectOverride: null }
   store.write(record)
-  network.add({ code, name: island, mode: 'collect', count: 0, location: site,
+  network.add({ code, name: island, mode, count: 0, location: site,
     biome: islandBiome(record.seed, record.generator) })
-  const room = new Room(record)
+  const room = new Room(record, false, Boolean(ipcDirectory))
   rooms.set(code, room)
   return room
 }
 
-function getRoom(message: Connect, owner: string): Room {
-  return message.type === 'join' ? loadIsland(message.code) : createIsland(message.seed, owner, message.island)
+function getRoom(message: Connect, owner: string, savedIsland?: string): Room {
+  if (message.type === 'join') return loadIsland(message.code)
+  if (message.type === 'host') return createIsland(message.seed, owner, message.island, undefined, message.mode)
+  const destination = savedIsland && network.has(savedIsland) ? savedIsland : network.startCode
+  return destination ? loadIsland(destination) : createIsland('', owner)
 }
 
 function listIslands(from?: string) {
@@ -154,71 +163,54 @@ const http = createServer((request, response) => {
     else response.writeHead(500).end()
   })
 })
-const live = new WebSocketServer({ noServer: true, maxPayload: 4096, perMessageDeflate: false })
-const awaitingPong = new Set<WebSocket>()
-const verifiedSessions = new WeakMap<IncomingMessage, WatchYTIdentity>()
-
-http.on('upgrade', async (request, socket, head) => {
-  function reject(status: '401 Unauthorized' | '503 Service Unavailable') {
-    if (socket.writable) socket.end(`HTTP/1.1 ${status}\r\nConnection: close\r\nContent-Length: 0\r\n\r\n`)
-  }
-  try {
-    const origin = new URL(request.headers.origin ?? '')
-    const path = new URL(request.url ?? '/', 'http://localhost').pathname
-    if (stopping || path !== '/live' || origin.host !== request.headers.host || !['http:', 'https:'].includes(origin.protocol) ||
-      live.clients.size >= MAX_CLIENTS) {
-      socket.destroy()
-      return
+const endpoint: GameEndpoint<WatchYTIdentity> = {
+  async admit(cookie) {
+    if (!watchytOnly) return {}
+    try {
+      const identity = await watchyt.identify(cookie)
+      return identity ? { identity } : { status: 401 }
+    } catch (error) {
+      if (error instanceof WatchYTUnavailable) return { status: 503 }
+      throw error
     }
-    if (watchytOnly) {
-      socket.once('error', () => socket.destroy())
-      const identity = await watchyt.identify(request.headers.cookie)
-      if (!identity) return reject('401 Unauthorized')
-      if (stopping || socket.destroyed || live.clients.size >= MAX_CLIENTS) {
-        socket.destroy()
-        return
-      }
-      verifiedSessions.set(request, identity)
-    }
-    live.handleUpgrade(request, socket, head, connection => live.emit('connection', connection, request))
-  } catch (error) {
-    if (error instanceof WatchYTUnavailable) reject('503 Service Unavailable')
-    else socket.destroy()
-  }
-})
+  },
+  connect: connectGame,
+  stopping: () => stopping,
+}
+const realm = ipcDirectory ? realmTransport(endpoint) : undefined
+const stopWebSockets = realm ? undefined : websocketTransport(http, endpoint)
 
-live.on('connection', (socket, request) => {
+function connectGame(socket: GameConnection, cookie: string | undefined, verified: WatchYTIdentity | undefined) {
+  connections.add(socket)
   const id = randomUUID()
   const joinLimit = setTimeout(() => { if (!room) socket.close(1008, 'Raumwahl fehlt') }, 8000)
   let room: Room | undefined
   let account: string | undefined
   let watchytPlayer = false
   let joining = false
-  let second = 0
-  let count = 0
   let lastExploration = 0
   const send = (message: ServerMessage) => {
-    if (socket.readyState !== WebSocket.OPEN) return
-    if (socket.bufferedAmount > 4 * 1024 * 1024) socket.terminate()
-    else socket.send(JSON.stringify(message))
+    if (!socket.open) return
+    const publication = message.type === 'welcome' ? { type: message.type, code: message.code, revision: message.islandRevision ?? 0 } as const :
+      message.type === 'state' && room ? { type: message.type, code: room.code, revision: room.revision } as const : undefined
+    socket.send(JSON.stringify(message.type === 'welcome' ? { ...message, diagnosticsPing: true } : message), publication)
   }
-  socket.on('pong', () => awaitingPong.delete(socket))
-  socket.on('error', () => socket.terminate())
-  socket.on('close', () => {
+  socket.onClose(() => {
     clearTimeout(joinLimit)
-    awaitingPong.delete(socket)
+    connections.delete(socket)
     if (room?.leave(id) && !stopping && (watchytPlayer || room.mode === 'collect' || !room.size) && !persist(room, true) && account) {
       pendingSaves.set(account, room)
     }
     if (account) activeCharacters.delete(account)
   })
-  socket.on('message', async (data, binary) => {
+  socket.onMessage(async data => {
     if (stopping) return
-    const window = Math.floor(Date.now() / 1000)
-    if (second !== window) { second = window; count = 0 }
-    if (binary || ++count > 55) { socket.close(1008, 'Zu viele oder ungültige Daten'); return }
-    const message = readClientMessage(data.toString())
+    const message = readClientMessage(data)
     if (!message) { socket.close(1008, 'Ungültige Eingabe'); return }
+    if (message.type === 'ping') {
+      if (room) send({ type: 'pong', id: message.id })
+      return
+    }
     if (message.type === 'appearance') {
       if (!room || !account) return
       try {
@@ -231,7 +223,7 @@ live.on('connection', (socket, request) => {
       }
       return
     }
-    if (room && message.type !== 'host' && message.type !== 'join' && (message.islandRevision ?? 0) !== room.revision) return
+    if (room && !isConnectMessage(message) && (message.islandRevision ?? 0) !== room.revision) return
     if (message.type === 'input') {
       room?.input(id, message)
       return
@@ -275,7 +267,7 @@ live.on('connection', (socket, request) => {
       })
       return
     }
-    if (message.type !== 'host' && message.type !== 'join') {
+    if (!isConnectMessage(message)) {
       room?.command(id, message)
       return
     }
@@ -288,9 +280,8 @@ live.on('connection', (socket, request) => {
     let requested: Room | undefined
     try {
       joining = true
-      const identity = watchytOnly ? verifiedSessions.get(request) :
-        message.account === 'watchyt' ? await watchyt.identify(request.headers.cookie) : undefined
-      if (stopping || socket.readyState !== WebSocket.OPEN) return
+      const identity = watchytOnly ? verified : message.account === 'watchyt' ? await watchyt.identify(cookie) : undefined
+      if (stopping || !socket.open) return
       if ((watchytOnly || message.account) && !identity) throw new Error('Melde dich bei WatchYT an, um deinen Charakter zu laden.')
       if (!identity && !message.key) throw new Error('Lade die Seite neu, um mit deinem Charakter zu spielen.')
       const character = identity?.account ?? hashKey('character:' + message.key)
@@ -309,7 +300,7 @@ live.on('connection', (socket, request) => {
       const connect = identity
         ? followSavedIsland(message, code => network.has(code), savedProfile, network.startCode) : message
       const avatar = message.type === 'join' && message.resume ? savedProfile?.avatar ?? connect.avatar : connect.avatar
-      requested = getRoom(connect, character)
+      requested = getRoom(connect, character, savedProfile?.code)
       const legacyKey = !identity && connect.type === 'join' ? connect.legacyKey : undefined
       const welcome = requested.join(id, { name: identity?.name ?? connect.name, avatar }, send, character, {
         resume: connect.type === 'join' ? connect.resume : undefined,
@@ -333,7 +324,7 @@ live.on('connection', (socket, request) => {
       socket.close(1000)
     }
   })
-})
+}
 
 function rememberCharacter(account: string, avatar: Avatar, code: string) {
   try { store.rememberProfile(account, { avatar, code }) }
@@ -369,15 +360,6 @@ const autosave = setInterval(() => {
   for (const room of rooms.values()) persist(room, false)
   void syncSaves()
 }, 12_000)
-const heartbeat = setInterval(() => {
-  for (const socket of live.clients) {
-    if (awaitingPong.has(socket)) socket.terminate()
-    else if (socket.readyState === WebSocket.OPEN) {
-      awaitingPong.add(socket)
-      socket.ping()
-    }
-  }
-}, 25_000)
 let stopping = false
 async function syncSaves(signal?: AbortSignal) {
   try { await store.flush(signal) }
@@ -398,10 +380,10 @@ async function stop() {
   stopping = true
   clearInterval(tick)
   clearInterval(autosave)
-  clearInterval(heartbeat)
-  for (const socket of live.clients) socket.close(1012, 'Server wird aktualisiert')
-  setTimeout(() => { for (const socket of live.clients) socket.terminate() }, 1200).unref()
-  live.close()
+  if (ipcDirectory) process.stdin.destroy()
+  for (const socket of connections) socket.close(1012, 'Server wird aktualisiert')
+  stopWebSockets?.()
+  realm?.close()
   http.close()
   if (objects) {
     const deadline = AbortSignal.timeout(6000)
@@ -412,7 +394,17 @@ async function stop() {
 }
 process.on('SIGINT', stop)
 process.on('SIGTERM', stop)
-http.listen(port, host, () => {
-  console.log(`Würfelwild Mehrspieler läuft auf http://${host}:${port}/`)
+const ready = () => {
   if (objects) void syncSaves()
-})
+}
+if (realm && ipcDirectory) {
+  process.stdin.once('end', () => void stop())
+  process.stdin.resume()
+  realm.listen(join(ipcDirectory, 'game.sock'))
+  http.listen(join(ipcDirectory, 'http.sock'), ready)
+} else {
+  http.listen(port, host, () => {
+    console.log(`Würfelwild Mehrspieler läuft auf http://${host}:${port}/`)
+    ready()
+  })
+}

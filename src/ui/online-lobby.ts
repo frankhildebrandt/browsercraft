@@ -1,10 +1,8 @@
 import { AVATARS, avatarName, validAvatar } from '../characters/appearance'
 import type { Avatar } from '../characters/appearance'
-import { validCode } from '../multiplayer/protocol'
+import { PROTOCOL, ROOM_SIZE, validCode } from '../multiplayer/protocol'
 import type { AccountInfo, Connect } from '../multiplayer/protocol'
 import { by } from './elements'
-
-const LAST_ROOM = 'wuerfelwild.online-room'
 
 export function embeddedIslandJoin(info: AccountInfo, embedded: boolean, invited: boolean, reloaded = false): Connect | undefined {
   const { profile } = info
@@ -27,8 +25,10 @@ function reloadedWindow() {
 export class OnlineLobby {
   private readonly form = by<HTMLFormElement>('online-form')
   private readonly status = by('online-status')
-  private readonly panel = by<HTMLDetailsElement>('online-lobby')
-  private readonly room = this.form.querySelector<HTMLInputElement>('[name="room"]')!
+  private readonly retry = by<HTMLButtonElement>('online-retry')
+  private readonly label = by('connection-label')
+  private readonly player = this.form.querySelector<HTMLInputElement>('[name="player"]')!
+  private readonly join = by<HTMLButtonElement>('online-join')
   private readonly page = new URL(location.href)
   private readonly invite = this.page.searchParams.get('room')?.toUpperCase()
   private readonly embedded = this.page.searchParams.get('embed') === 'watchyt'
@@ -48,82 +48,70 @@ export class OnlineLobby {
     by('online-character-name').textContent = avatarName(this.avatar)
   }
 
-  constructor(connect: (profile: Connect) => void, avatar: Avatar) {
+  constructor(connect: (profile: Connect) => void, avatar: Avatar, retry: () => void) {
     this.localAvatar = avatar
     this.setAvatar(avatar, false)
-    let invite = this.invite
-    if (!invite) {
-      try { invite = localStorage.getItem(LAST_ROOM) ?? undefined } catch { /* A room can still be joined by code. */ }
-    }
-    if (validCode(invite)) {
-      this.room.value = invite
-      this.panel.open = true
-    }
-    if (this.embedded) this.panel.open = true
+    this.retry.addEventListener('click', retry)
     this.form.addEventListener('submit', event => {
       event.preventDefault()
       if (!this.ready) return
-      const fields = new FormData(this.form)
-      const name = String(fields.get('player')).trim()
-      const avatar = this.avatar
-      const code = String(fields.get('room')).trim().toUpperCase()
-      const type = (event.submitter as HTMLButtonElement | null)?.value
+      const name = this.player.value.trim()
       if (!name) {
         this.status.textContent = 'Gib deinen Spielernamen ein.'
         return
       }
-      if (type === 'join' || (!type && code)) {
-        if (!validCode(code)) {
-          this.status.textContent = 'Gib den siebenstelligen Raumcode ein.'
-          return
-        }
-        connect({ type: 'join', name, avatar, code, account: this.account })
-      } else {
-        connect({ type: 'host', name, avatar, account: this.account, seed: by<HTMLInputElement>('world-seed').value.trim(),
-          island: String(fields.get('island')).trim() || undefined })
-      }
+      const profile = { name, avatar: this.avatar, account: this.account }
+      if (validCode(this.invite)) connect({ type: 'join', ...profile, code: this.invite })
+      else connect({ type: 'enter', ...profile })
     })
   }
 
-  available(available: boolean, info: AccountInfo) {
+  checking() {
+    this.setReady(false)
+    this.label.textContent = 'Verbinde mit Spielserver'
+    this.status.textContent = 'Server wird geprüft …'
+    this.retry.hidden = true
+  }
+
+  available(protocol: number | undefined, info: AccountInfo) {
+    const available = protocol === PROTOCOL
     const { profile } = info
     const login = by<HTMLAnchorElement>('watchyt-login')
     const throughWatchYT = this.page.pathname.startsWith('/wuerfelwild/') || this.embedded
     login.hidden = !throughWatchYT || !info.enabled || Boolean(profile) || Boolean(info.unavailable)
     if (this.embedded) login.target = '_top'
-    this.ready = available && (!info.unavailable || !throughWatchYT) && (!this.embedded || Boolean(profile))
+    const previousAccount = this.account
+    this.account = profile ? 'watchyt' : undefined
+    this.player.readOnly = Boolean(profile)
     if (profile) {
-      this.account = 'watchyt'
-      const name = this.form.querySelector<HTMLInputElement>('[name=player]')!
-      name.value = profile.name
-      name.readOnly = true
-      if (!validCode(this.invite)) this.room.value = profile.code ?? ''
-      if (validAvatar(profile.avatar)) this.setAvatar(profile.avatar)
-      this.panel.open = true
+      this.player.value = profile.name
+      if (!previousAccount && validAvatar(profile.avatar)) this.setAvatar(profile.avatar)
+    } else if (previousAccount) {
+      this.player.value = ''
+      this.accountAvatar = undefined
+      this.setAvatar(this.localAvatar, false)
     }
-    this.status.textContent = info.unavailable ? 'Die WatchYT-Anmeldung ist gerade nicht erreichbar.' +
-      (this.ready ? ' Der eigenständige Mehrspieler ist für Gäste verfügbar.' : '') :
-      !available ? 'Starte Würfelwild mit dem Mehrspieler-Server.' :
+    this.setReady(available && (!info.unavailable || !throughWatchYT) && (!this.embedded || Boolean(profile)))
+    this.label.textContent = available ? 'Spielserver erreichbar' : 'Kein Spielserver verbunden'
+    this.retry.hidden = this.ready
+    this.status.textContent = info.unavailable && throughWatchYT ? 'Die WatchYT-Anmeldung ist gerade nicht erreichbar.' :
+      !available ? (protocol === undefined ? 'Der Spielserver ist nicht erreichbar.' : 'Dieser Client und der Spielserver verwenden unterschiedliche Versionen.') :
         profile ? `WatchYT-Charakter von ${profile.name}` :
           this.embedded ? 'Melde dich bei WatchYT an, um deinen Charakter zu laden.' :
-            'Bis zu acht Personen pro Insel. Alle Inseln erscheinen auf der Inselkarte.'
-    by<HTMLButtonElement>('online-host').disabled = !this.ready
-    by<HTMLButtonElement>('online-join').disabled = !this.ready
-    if (available) by('connection-label').textContent = 'Solo und Mehrspieler'
+            `Bis zu ${ROOM_SIZE} Personen pro Insel.`
     if (this.ready && !this.triedAutomaticJoin) {
-      const join = embeddedIslandJoin(info, this.embedded, this.invite !== undefined, this.embedded && reloadedWindow())
+      const join = embeddedIslandJoin(info, this.embedded, validCode(this.invite), this.embedded && reloadedWindow())
       if (join) this.triedAutomaticJoin = true
       return join
     }
   }
 
-  automaticJoinFailed(detail: string) {
-    this.panel.open = true
-    this.status.textContent = `Automatischer Beitritt fehlgeschlagen. ${detail} Du kannst eine Insel manuell wählen.`
+  private setReady(ready: boolean) {
+    this.ready = ready
+    this.join.disabled = !ready
   }
 
-  remember(code: string) {
-    this.room.value = code
-    try { localStorage.setItem(LAST_ROOM, code) } catch { /* The code remains available in the lobby. */ }
+  automaticJoinFailed(detail: string) {
+    this.status.textContent = `Automatischer Beitritt fehlgeschlagen. ${detail} Versuch es über Beitreten erneut.`
   }
 }

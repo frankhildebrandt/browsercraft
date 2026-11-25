@@ -35,6 +35,15 @@ export class GameHud {
 
   weather(label: string) { this.dom.text('hud-weather', label) }
 
+  metroJourney(ride?: { line: number; from: string; atStation: boolean; upcoming: string[] }) {
+    this.dom.get('metro-journey').hidden = !ride
+    if (!ride) return
+    this.dom.text('metro-line', `U${ride.line + 1}`)
+    this.dom.text('metro-location', ride.atStation ? `Halt · ${ride.from}`
+      : `Zwischen ${ride.from} und ${ride.upcoming[0]}`)
+    this.dom.text('metro-upcoming', `Nächster Halt · ${ride.upcoming.join('  →  ')}`)
+  }
+
   aimAt([x, y]: readonly [number, number] = [50, 50]) {
     const left = `${Math.round(x * 10) / 10}%`
     const top = `${Math.round(y * 10) / 10}%`
@@ -46,7 +55,7 @@ export class GameHud {
     style.setProperty('--aim-y', top)
   }
 
-  render(session: Session, interaction: InteractionSystem, control: Control, tutorial: boolean, needsPointer = false) {
+  render(session: Session, interaction: InteractionSystem, control: Control, tutorial: boolean, needsPointer = false, transit?: string) {
     const free = session.creative
     const stacks = free ? session.bar.map(id => ({ id, count: 0 })) : session.inventory.slots.slice(0, 8)
     const signature = JSON.stringify([session.id, session.selected, stacks])
@@ -79,7 +88,7 @@ export class GameHud {
       : control === 'lock' ? 'Links abbauen · Rechts bauen · E Inventar · Esc Pause · F Gleitschirm'
       : 'Ziehen zum Umsehen · J abbauen · K bauen · E Inventar · Esc Pause · F Gleitschirm'
     this.dom.text('play-hint', needsPointer ? 'Klicke ins Spiel, um die Maus wieder zu fangen.'
-      : `${edge ? 'Baugrenze · ' : ''}${hint} · V Kamera`)
+      : transit ?? `${edge ? 'Baugrenze · ' : ''}${hint} · V Kamera`)
     const { health, exposure } = session.offshore
     const hot = !free && session.inLava
     const exposeHealth = !free && (outside || hot || health < MAX_HEALTH)
@@ -104,7 +113,7 @@ export class GameHud {
       const directions = isTrailSign(hit.block) ? world.trailDirections(hit.cell) : undefined
       if (directions) {
         const visible = directions.slice(0, 6).map(direction => trailHint(direction, session.player.pose.yaw))
-        if (directions.length > visible.length) visible.push(`${directions.length - visible.length} weitere Ziele auf F6`)
+        if (directions.length > visible.length) visible.push(`${directions.length - visible.length} weitere Ziele auf der Inselkarte (F6 / M)`)
         detail = visible.join('\n')
       }
       else if (hit.block === Block.Water) detail = control === 'lock' ? 'Links entfernen' : 'J zum Entfernen'

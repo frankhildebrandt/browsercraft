@@ -4,6 +4,7 @@ import { PROTOCOL } from './protocol'
 import type { AccountInfo, Command, Connect, Destination, Input, Sail, SeaChart, ServerMessage } from './protocol'
 import type { Pose } from '../game/player'
 import type { IslandAdminCommand } from '../world/island-admin'
+import { NetworkStats } from './network-stats'
 
 const identities = new Map<string, string>()
 const CONNECTION_TIMEOUT = 9_500
@@ -32,12 +33,8 @@ export async function multiplayerProtocol(): Promise<number | undefined> {
   try {
     const response = await fetch(new URL('api/online', document.baseURI), { cache: 'no-store', signal: abort.signal })
     if (response.ok) return (await response.json()).protocol
-  } catch { /* The current client can continue in the local world. */ }
+  } catch { /* The lobby remains unavailable until a compatible server responds. */ }
   finally { clearTimeout(timeout) }
-}
-
-export async function multiplayerAvailable() {
-  return await multiplayerProtocol() === PROTOCOL
 }
 
 export async function multiplayerAccount(): Promise<AccountInfo> {
@@ -51,7 +48,7 @@ export async function multiplayerAccount(): Promise<AccountInfo> {
       const info = await response.json()
       if (typeof info?.enabled === 'boolean') return info
     }
-  } catch { /* Standalone static builds can use the local world selector. */ }
+  } catch { /* A server without WatchYT can still admit guests. */ }
   finally { clearTimeout(timeout) }
   return { enabled: false }
 }
@@ -73,6 +70,8 @@ export class OnlineClient {
   private elapsed = .05
   private pending?: Omit<Input, 'type'>
   private timeout?: number
+  private pingTimer?: number
+  private network = new NetworkStats()
   private retryTimer?: number
   private retries = 0
   private waiting?: OnlineStatus
@@ -87,6 +86,7 @@ export class OnlineClient {
   get avatar() { return this.appearance }
   get characterName() { return this.profile.name }
   get usesAccount() { return this.profile.account === 'watchyt' }
+  get networkDiagnostics() { return this.network.summary() }
 
   constructor(private readonly profile: Connect, private readonly receive: (message: ServerMessage) => void,
     private readonly lost: (message: string) => void, private readonly status: (status: OnlineStatus) => void,
@@ -116,17 +116,21 @@ export class OnlineClient {
     const url = new URL('live', document.baseURI)
     url.protocol = url.protocol === 'https:' ? 'wss:' : 'ws:'
     const socket = this.socket = new WebSocket(url)
+    this.network = new NetworkStats()
     this.timeout = window.setTimeout(() => socket.close(), CONNECTION_TIMEOUT)
     socket.addEventListener('open', () => {
       const profile = this.code && this.latestPose ? this.resumeAt(this.code, this.latestPose) : this.profile
       const legacyKey = !profile.account && profile.type === 'join' ? savedKey(legacyAddress(profile.code, profile.name)) : undefined
       this.waitForIsland(socket)
-      socket.send(JSON.stringify({ ...profile, key: this.key, legacyKey, protocol: PROTOCOL }))
+      this.send(socket, { ...profile, key: this.key, legacyKey, protocol: PROTOCOL })
     })
     socket.addEventListener('message', ({ data }) => {
       if (socket !== this.socket || this.intentional) return
+      const text = String(data)
+      this.network.record('received', text)
       let message: ServerMessage
-      try { message = JSON.parse(String(data)) } catch { return }
+      try { message = JSON.parse(text) } catch { return }
+      if (message.type === 'pong') { this.network.pong(message.id); return }
       if (message.type === 'welcome') {
         clearTimeout(this.timeout)
         this.id = message.id
@@ -142,11 +146,15 @@ export class OnlineClient {
         this.retries = 0
         this.waiting = undefined
         this.status('online')
+        if (message.diagnosticsPing && this.pingTimer === undefined) {
+          this.ping(socket)
+          this.pingTimer = window.setInterval(() => this.ping(socket), 2000)
+        }
       }
       if (message.type === 'appearance' && validAvatar(message.avatar)) this.appearance = message.avatar
       if (message.type === 'admin-role') this.canAdmin = message.admin
-      if (message.type === 'teleport') {
-        this.latestPose = message.pose
+      if (message.type === 'teleport' || message.type === 'metro-move') {
+        if (message.type === 'teleport' || !message.ride) this.latestPose = message.pose
         this.movementRevision = message.movementRevision
         this.pending = undefined
       }
@@ -172,6 +180,7 @@ export class OnlineClient {
     socket.addEventListener('close', () => {
       if (socket !== this.socket) return
       clearTimeout(this.timeout)
+      this.stopPing()
       this.socket = undefined
       this.id = ''
       this.transferring = false
@@ -215,7 +224,7 @@ export class OnlineClient {
     this.elapsed += dt
     if (this.elapsed < .05 || socket.bufferedAmount > 65536) return
     this.elapsed %= .05
-    socket.send(JSON.stringify({ type: 'input', ...this.pending, islandRevision: this.islandRevision, movementRevision: this.movementRevision }))
+    this.send(socket, { type: 'input', ...this.pending, islandRevision: this.islandRevision, movementRevision: this.movementRevision })
     this.pending = undefined
   }
 
@@ -227,14 +236,14 @@ export class OnlineClient {
 
   command(command: Command | IslandAdminCommand) {
     if (!this.id || this.socket?.readyState !== WebSocket.OPEN) return false
-    this.socket.send(JSON.stringify({ ...command, islandRevision: this.islandRevision }))
+    this.send(this.socket, { ...command, islandRevision: this.islandRevision })
     return true
   }
 
   changeAppearance(avatar: Avatar) {
     const socket = this.socket
     if (!this.id || this.transferring || socket?.readyState !== WebSocket.OPEN) return false
-    socket.send(JSON.stringify({ type: 'appearance', avatar }))
+    this.send(socket, { type: 'appearance', avatar })
     return true
   }
 
@@ -247,7 +256,7 @@ export class OnlineClient {
     } : { type: 'explore', course: destination.explore }
     this.transferring = true
     this.waitForIsland(socket)
-    socket.send(JSON.stringify({ ...request, islandRevision: this.islandRevision }))
+    this.send(socket, { ...request, islandRevision: this.islandRevision })
     return true
   }
 
@@ -256,8 +265,26 @@ export class OnlineClient {
     this.timeout = window.setTimeout(() => socket.close(), ISLAND_TIMEOUT)
   }
 
+  private send(socket: WebSocket, message: object) {
+    const text = JSON.stringify(message)
+    socket.send(text)
+    this.network.record('sent', text)
+  }
+
+  private ping(socket: WebSocket) {
+    if (socket !== this.socket || socket.readyState !== WebSocket.OPEN || socket.bufferedAmount > 65536) return
+    const id = this.network.probe()
+    if (id !== undefined) this.send(socket, { type: 'ping', id })
+  }
+
+  private stopPing() {
+    clearInterval(this.pingTimer)
+    this.pingTimer = undefined
+  }
+
   close() {
     this.intentional = true
+    this.stopPing()
     clearTimeout(this.timeout)
     clearTimeout(this.retryTimer)
     this.retryTimer = undefined

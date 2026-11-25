@@ -1,4 +1,6 @@
-import { AnimationMixer, CanvasTexture, Group, LoopOnce, Sprite, SpriteMaterial, SRGBColorSpace, Vector3 } from 'three'
+import type { Vec3 } from '../world/grid'
+import type { MetroRide } from '../world/metro/network'
+import { AnimationMixer, CanvasTexture, Group, LoopOnce, Quaternion, Sprite, SpriteMaterial, SRGBColorSpace, Vector3 } from 'three'
 import type { AnimationAction } from 'three'
 import type { GLTF } from 'three/addons/loaders/GLTFLoader.js'
 import type { AnimationClip } from 'three'
@@ -14,8 +16,9 @@ import { mediaUrl } from '../update/version'
 import { rowingHands } from './rowing-pose'
 import type { RowingPose } from './rowing-pose'
 import { GliderView } from './glider-view'
+import type { HandTorchModels } from './hand-torch-model'
 
-export type AvatarFrame = Pick<Peer, 'avatar' | 'pose' | 'strike' | 'glide'> & { motion: Motion | 'Row'; rowing?: RowingPose }
+export type AvatarFrame = Pick<Peer, 'avatar' | 'pose' | 'strike' | 'glide' | 'offhandTorch'> & { motion: Motion | 'Row'; rowing?: RowingPose }
 
 const classicBlinkOffsets: Record<ClassicAvatar, number> = { runa: 0, taro: .096, mira: .168 }
 
@@ -23,6 +26,7 @@ interface Puppet {
   node: Group
   avatar: Avatar
   label?: Sprite
+  ride?: MetroRide
   target: Vector3
   yaw: number
   motion: AvatarFrame['motion']
@@ -37,6 +41,8 @@ interface Puppet {
   rowing?: RowingPose
   hands?: ReturnType<typeof rowingHands>
   glider?: GliderView
+  torchGrip?: Group
+  torchId?: number
 }
 
 function nameplate(name: string) {
@@ -68,6 +74,9 @@ export class Avatars {
   private readonly models = new Map<ClassicAvatar, Promise<GLTF>>()
   private local?: Puppet
   private cockpit?: GliderView
+  private readonly gripRotation = new Quaternion()
+
+  constructor(private readonly torches?: HandTorchModels) {}
 
   setLocal(frame?: AvatarFrame, firstPerson = false) {
     if (firstPerson && frame?.glide) {
@@ -117,16 +126,19 @@ export class Avatars {
         }
         this.puppets.set(peer.id, puppet)
       }
+      puppet.ride = peer.ride
       puppet.target.set(...peer.pose.position)
       puppet.yaw = (peer.glide?.yaw ?? peer.pose.yaw) + Math.PI
       this.move(puppet, peer)
     }
   }
 
-  update(dt: number, eye: Vector3) {
+  update(dt: number, eye: Vector3, ridePosition?: (ride: MetroRide) => Vec3 | undefined) {
     const weight = 1 - Math.exp(-dt * 19)
     for (const puppet of this.puppets.values()) {
-      if (puppet.node.position.distanceToSquared(puppet.target) > 36) puppet.node.position.copy(puppet.target)
+      const rider = puppet.ride && ridePosition?.(puppet.ride)
+      if (rider) puppet.node.position.set(...rider)
+      else if (puppet.node.position.distanceToSquared(puppet.target) > 36) puppet.node.position.copy(puppet.target)
       else puppet.node.position.lerp(puppet.target, weight)
       const angle = puppet.yaw - puppet.node.rotation.y
       puppet.node.rotation.y += Math.atan2(Math.sin(angle), Math.cos(angle)) * weight
@@ -142,6 +154,7 @@ export class Avatars {
     this.object.remove(puppet.node)
     puppet.mixer?.stopAllAction()
     puppet.glider?.dispose()
+    puppet.torchGrip?.removeFromParent()
     if (puppet.customModel) disposeCharacter(puppet.customModel)
     puppet.label?.material.map?.dispose()
     puppet.label?.material.dispose()
@@ -155,6 +168,10 @@ export class Avatars {
       puppet.node.add(puppet.glider.object)
     }
     puppet.glider?.show(frame.glide)
+    if (puppet.torchId !== frame.offhandTorch) {
+      puppet.torchId = frame.offhandTorch
+      this.updateTorch(puppet)
+    }
     if (puppet.strike === frame.strike) return
     puppet.strike = frame.strike
     puppet.work = .43
@@ -180,6 +197,8 @@ export class Avatars {
     puppet.blink?.advance(dt)
     puppet.glider?.update(dt)
     if (puppet.rowing) puppet.hands?.(puppet.rowing)
+    const grip = puppet.torchGrip
+    if (grip?.visible && grip.parent) grip.quaternion.copy(grip.parent.getWorldQuaternion(this.gripRotation)).invert()
   }
 
   private create(frame: AvatarFrame, name?: string) {
@@ -191,6 +210,7 @@ export class Avatars {
     this.object.add(node)
     const puppet: Puppet = {
       node, label, avatar: frame.avatar, target: node.position.clone(), yaw: node.rotation.y, motion: frame.motion, strike: frame.strike, work: 0,
+      torchId: frame.offhandTorch,
     }
     const appearance = decodeAppearance(frame.avatar)
     if (appearance) {
@@ -225,6 +245,17 @@ export class Avatars {
   private animateModel(puppet: Puppet, model: Group, animations: readonly AnimationClip[]) {
     if (puppet.node.parent !== this.object) return
     puppet.hands = rowingHands(model)
+    if (this.torches) {
+      const hand = model.getObjectByName('Hand_right')
+      const socket = hand ?? model.getObjectByName('Unterarm_right')
+      if (socket) {
+        const grip = puppet.torchGrip = new Group()
+        grip.position.set(0, hand ? -.051 : -.184, .044)
+        grip.scale.setScalar(.76)
+        socket.add(grip)
+        this.updateTorch(puppet)
+      }
+    }
     const mixer = new AnimationMixer(model)
     puppet.mixer = mixer
     puppet.clips = new Map(animations.map(clip => {
@@ -235,6 +266,14 @@ export class Avatars {
       }
       return [clip.name, action]
     }))
+  }
+
+  private updateTorch(puppet: Puppet) {
+    const { torchGrip, torchId } = puppet
+    if (!torchGrip || !this.torches) return
+    torchGrip.clear()
+    torchGrip.visible = torchId !== undefined
+    if (torchId !== undefined) torchGrip.add(this.torches.create(torchId))
   }
 }
 

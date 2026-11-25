@@ -4,7 +4,7 @@
   --pixel-recess: #142b26;
 }
 
-.panel, .voyage-card, .world-library, #new-world {
+.panel, .voyage-card, .server-lobby {
   position: relative;
   border: 2px solid var(--pixel-edge);
   border-radius: 0;
@@ -12,7 +12,7 @@
   box-shadow: inset 0 0 0 3px #142822, 0 0 0 4px #10221e, 7px 9px 0 #091a15a8;
 }
 
-.panel::before, .voyage-card::before, .world-library::before, #new-world::before {
+.panel::before, .voyage-card::before, .server-lobby::before {
   content: "";
   position: absolute;
   inset: -2px;
@@ -27,7 +27,7 @@
   background-repeat: no-repeat;
 }
 
-:is(.panel, .voyage-card, .world-library) h2 {
+:is(.panel, .voyage-card, .server-lobby) h2 {
   font-family: var(--pixel-font);
   font-weight: 700;
   letter-spacing: 0;

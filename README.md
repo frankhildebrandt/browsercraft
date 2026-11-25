@@ -4,14 +4,14 @@ Eine eigenständige Voxel-Sandbox für den Desktopbrowser. Erkunde eine generier
 
 ## Lokal starten
 
-Vorausgesetzt sind Node.js 24 LTS und npm. Die CI-unabhängigen Prüfungen liefen mit Node.js 26.12.0 und npm 11.20.0. Die ebenfalls unterstützten Node-Versionen stehen in `package.json`.
+Vorausgesetzt sind Node.js 24 LTS, npm und Rust ab 1.88 auf macOS oder Linux. Die ebenfalls unterstützten Node-Versionen stehen in `package.json`. Der Browser-Client funktioniert weiterhin plattformübergreifend.
 
 ```sh
 npm ci
-npm run dev
+npm run multiplayer
 ```
 
-Öffne die von Vite angezeigte URL in einem Desktopbrowser mit WebGL2 und Web-Worker-Unterstützung. `npm run build` erstellt `dist/`. `npm run preview` startet einen lokalen HTTP-Server für diesen Build. Zur statischen Bereitstellung genügt der Inhalt von `dist/` auf einem HTTP(S)-Server. Im Einzelspieler laufen Spiel und Speicherung lokal im Browser.
+Öffne [die lokale Spielseite](http://127.0.0.1:4180/) in einem Desktopbrowser mit WebGL2 und Web-Worker-Unterstützung. Auch wenn du allein spielst, erstellt und speichert der Spielserver die Insel. Rust öffnet den öffentlichen Port und startet die Node-Spielsimulation lokal. `npm run dev` startet zusätzlich Vite mit Hot Reload und leitet die Spiel-API und WebSockets an Rust weiter.
 
 Beim Öffnen zeigt Würfelwild einen Pixelart-Ladescreen. Die Startansicht wechselt etwa alle 15 Sekunden zu einer neuen zufälligen Vorschauinsel. Die Kamera blickt vom Land, von der Küste oder vom Meer aus auf geladene Detail-Chunks. Tageszeit, Wetter und Himmelsereignisse variieren. Die nächste Ansicht wird im Hintergrund vorbereitet.
 
@@ -19,7 +19,8 @@ Beim Öffnen zeigt Würfelwild einen Pixelart-Ladescreen. Die Startansicht wechs
 npm run typecheck
 npm test
 npm run build
-npm run preview
+npm run build:server
+cargo test --locked --manifest-path server-rust/Cargo.toml
 ```
 
 ## Szenenwerkstatt
@@ -98,7 +99,7 @@ Unter **Grundkleidung** kannst du Unterhemd und Hose getrennt färben. **Vorscha
 
 Unter **Augenbrauen** kannst du zwischen **Automatisch** und fünf festen Formen wählen. Eine feste Form bleibt beim Wechsel des Gesichtsausdrucks erhalten. Charaktercodes mit fester Brauenform beginnen mit `ww5-`.
 
-Mit **Figur übernehmen** speicherst du deine Wahl. Einzelspieler und Gäste verwenden dieselbe lokal gespeicherte Figur. Bei WatchYT trägt das Konto die Mehrspielerfigur über Inseln und Sitzungen hinweg. Unter **Charaktercode** kannst du eigene Figuren kopieren und in den Editor importieren.
+Mit **Figur übernehmen** speicherst du deine Wahl. Gäste speichern die Figurenauswahl im Browser. Bei WatchYT trägt das Konto die Mehrspielerfigur über Inseln und Sitzungen hinweg. Unter **Charaktercode** kannst du eigene Figuren kopieren und in den Editor importieren.
 
 ## Mehrspieler
 
@@ -106,13 +107,13 @@ Mit **Figur übernehmen** speicherst du deine Wahl. Einzelspieler und Gäste ver
 npm run multiplayer
 ```
 
-Öffne die lokale Spielseite und klappe **Mehrspieler** auf. Wähle einen Spielernamen und eine Figur. Beim Erstellen kannst du der Survival-Insel einen Namen geben. Andere können der Insel direkt mit ihrem siebenstelligen Code beitreten. Für Mitspieler im selben LAN starte mit `HOST=0.0.0.0 npm run multiplayer` und teile die LAN-Adresse des Servers mit Port 4180 sowie den Code. Ein Link mit `?room=RAUMCODE` füllt das Codefeld vor. [Lokale Spielseite](http://127.0.0.1:4180/)
+Wähle auf der Startseite einen Spielernamen und eine Figur und klicke **Beitreten**. Gäste betreten die gemeinsame Startinsel. WatchYT-Spieler kehren auf ihre zuletzt besuchte Insel zurück, sofern sie noch existiert. Beim ersten Beitritt auf einem leeren Server wird eine Survival-Startinsel angelegt. Für Mitspieler im LAN starte mit `HOST=0.0.0.0 npm run multiplayer` und teile die LAN-Adresse mit Port 4180. Bestehende Einladungslinks führen direkt zur Zielinsel. [Lokale Spielseite](http://127.0.0.1:4180/)
 
 Neu angelegte oder entdeckte Inseln erhalten automatisch einen freien Kurznamen wie **Falkenbucht** oder **Schattenhain**. Bei vergebenen Wunschnamen vergibt der Server einen eindeutigen Zusatz wie **Falkenbucht · K7M4**. Die Zusätze unterstützen einen 128-Bit-Namensraum und wachsen bei Überschneidungen. Der Name wird im Inselspielstand gespeichert. Bei bereits bestehenden doppelten Namen behält eine Insel den bisherigen Namen. Die anderen erhalten je einen Zusatz.
 
 Bis zu acht Personen teilen eine Raumwelt. Im Survival sammelt jede Person für ihr eigenes Inventar und kann gemeinsame Werkbänke benutzen. Nur die Person, deren Abbau zuerst abgeschlossen ist, erhält den Rohstoff. Beim Setzen wird ein Block verbraucht. Das offene Meer kostet wie im Einzelspieler Leben. Nach dem Ertrinken behältst du dein Inventar. Mitspieler sehen deine Figur und deinen Spielernamen.
 
-Blöcke, Feuer und Tageszeit gehören dem Raum. **Esc** pausiert die eigene Steuerung und setzt sie wieder fort. Die Raumwelt läuft weiter, solange jemand verbunden ist. Der Server speichert Welten und Survival-Rucksäcke in `.multiplayer/`. Beim Wiederbeitritt mit demselben Browserprofil und Spielernamen erhältst du deinen Rucksack zurück. Der Raumcode funktioniert auch nach einem Serverneustart. Bestehende Kreativräume behalten ihren Modus. Lokale Einzelspielerwelten bleiben in IndexedDB. `PORT` und `WUERFELWILD_DATA` können Serverport und Speicherordner ändern.
+Blöcke, Feuer und Tageszeit gehören dem Raum. **Esc** pausiert die eigene Steuerung und setzt sie wieder fort. Die Raumwelt läuft weiter, solange jemand verbunden ist. Der Server speichert Welten und Survival-Rucksäcke in `.multiplayer/`. Beim Wiederbeitritt mit demselben Browserprofil und Spielernamen erhältst du deinen Rucksack zurück. `PORT` und `WUERFELWILD_DATA` können Serverport und Speicherordner ändern.
 
 ### Mehrspielerwelten in S3 sichern
 
@@ -250,7 +251,7 @@ Generator 43 plant Übergänge über Wasser und Schluchten mit vorhandenen Brüc
 
 Generator 44 fügt geschwungene Schluchten, Grotten und verzweigte Tunnel hinzu. Wo sich ein trockener Zugang anbinden lässt, führt ein ausgeschilderter Weg vom Steg zum Höhleneingang. F6 zeigt diese Zugänge. Die tieferen Kammern entdeckt man unter Tage, teils nur durch Graben. Je nach Biom liegen dort Quellseen mit leuchtenden Pflanzen, Frostgrotten, Kristallkammern, alte Schienenstollen, Krypten oder Lavabecken. Alle Hohlräume bestehen aus veränderbaren Weltblöcken. Für einen ausgeschilderten Eingang wähle `temperate:Schacht~reich`, **Oval** und **512 × 512 Blöcke**. [Prüfszene für Klamm und Stollen](scenes/hoehlen.ts)
 
-Das **Erfolgsjournal** öffnet sich mit **F7**, über die Pause oder über die Startansicht. Es zeigt erreichte und offene Erfolge mit Fortschritt und Datum. Ziele zählen unter anderem Fußwege, Kletter- und Schwimmstrecken, Überfahrten, Fundorte, Höhlen und Handwerk. Fundorte müssen aus höchstens zehn Metern sichtbar sein. Weltweit zählt jeder Bauwerkstyp pro Biom einmal, auf der Insel jeder einzelne Fundort. Im Einzelspieler reisen weltweite Erfolge mit der lokalen Figur. Im Mehrspieler sind sie dem jeweiligen Charakter zugeordnet. Ein Insel-Reset löscht deren Inselerfolge und ihren Fortschritt. Weltweite Erfolge bleiben erhalten.
+Das **Erfolgsjournal** öffnet sich mit **F7**, über die Pause oder über die Startansicht. Es zeigt erreichte und offene Erfolge mit Fortschritt und Datum. Ziele zählen unter anderem Fußwege, Kletter- und Schwimmstrecken, Überfahrten, Fundorte, Höhlen und Handwerk. Fundorte müssen aus höchstens zehn Metern sichtbar sein. Weltweit zählt jeder Bauwerkstyp pro Biom einmal, auf der Insel jeder einzelne Fundort. Weltweite Erfolge sind dem jeweiligen Servercharakter zugeordnet. Ein Insel-Reset löscht deren Inselerfolge und ihren Fortschritt. Weltweite Erfolge bleiben erhalten.
 
 Höhenziele erscheinen, sobald die Geländeprüfung oder ein Besuch einen ausreichend hohen natürlichen Gipfel bestätigt. Für **Über den Wolken** musst du auf mindestens **650 m** stehen. Flug und selbst gebaute Türme zählen dafür nicht. Neue Erfolge erscheinen nacheinander mit ihrem Pixelabzeichen und einer kurzen Fanfare.
 
@@ -280,7 +281,6 @@ In den **Mondseen**, im **Leuchtmoor** und in ausgewählten bestehenden Biomen f
 
 Der Survival-Rucksack reist mit dem Charakter. Auf Kreativinseln nutzt du den Materialkatalog. Dein Rucksack steht auf der nächsten Survival-Insel wieder zur Verfügung. Bauten und Kisten bleiben auf der jeweiligen Insel.
 
-Im Einzelspieler bildet jeder Spielstand ein eigenes Inselnetz. Eine vorhandene Welt wird zur Startinsel und behält Seed, Modus, Position und Änderungen. Entdeckungen, Inselzustände und Charakterfortschritt bleiben in IndexedDB. **Fortsetzen** lädt die zuletzt besuchte Insel mit der gespeicherten Position. Dafür brauchst du keinen Spielserver.
 
 Im Mehrspieler wird beim Besuch einer früheren Survival-Insel ein alter Inselbestand einmalig in den Rucksack übernommen. Reicht der Platz nicht, bleibt der Altbestand dort gespeichert, bis du mit genügend freien Plätzen erneut beitrittst.
 
@@ -294,7 +294,7 @@ Wähle Seed, Biom, Größe und Form der Insel. **Zufällig** füllt das Seed-Fel
 
 **Zufällige Insel** würfelt Seed, Biom, Größe, Form und Tageszeit aus. Die Vorschläge starten mit automatischem Wetter, Himmel und Effekten für das neue Biom. Prüfe oder ändere den Vorschlag und bestätige dann **Insel zurücksetzen**, um alle Werte gemeinsam zu übernehmen.
 
-Im Einzelspieler steht das Menü in jedem Spielstand zur Verfügung. Im Mehrspieler verwaltet die Person, die eine Insel angelegt oder entdeckt hat, diese Insel. Für bestehende Inseln ohne gespeicherten Besitzer kann der Server über `WUERFELWILD_ADMIN_DISCORD_IDS` eine kommagetrennte Liste von Discord-Benutzer-IDs mit inselübergreifenden Adminrechten hinterlegen. Die Rechte werden mit dem bestätigten WatchYT-Konto abgeglichen.
+Wer eine Insel angelegt oder entdeckt hat, verwaltet sie. Für bestehende Inseln ohne gespeicherten Besitzer kann der Server über `WUERFELWILD_ADMIN_DISCORD_IDS` eine kommagetrennte Liste von Discord-Benutzer-IDs mit inselübergreifenden Adminrechten hinterlegen. Die Rechte werden mit dem bestätigten WatchYT-Konto abgeglichen.
 
 Unter **Spieler online** können Inseladmins anderen verbundenen Spielern Adminrechte erteilen oder entziehen. Erteilte Rechte bleiben für das jeweilige Konto auf dieser Insel gespeichert. Inselbesitzer und serverseitig eingetragene Admins behalten ihre fest zugewiesenen Rechte. Mit **Zum Spieler teleportieren** und **Spieler zu mir holen** lässt sich ein Spieler an einen freien, begehbaren Platz in der Nähe des anderen versetzen.
 
@@ -302,7 +302,7 @@ Unter **Spieler online** können Inseladmins anderen verbundenen Spielern Adminr
 
 Jede neue Insel hat genau ein Biom. Der Seed bestimmt das Biom, die Küstenform und die Details. Bei einer Entdeckung bleibt es dauerhaft derselben Insel zugeordnet. Das aktuelle Biom steht im HUD und am Anleger. Die Routenliste zeigt auch die Biome der Zielinseln.
 
-Wenn du ein bestimmtes Biom ausprobieren möchtest, beginne den Seed mit dem Kürzel und einem Doppelpunkt, etwa `vulkan:Morgenbucht`. Im Mehrspieler gilt das Seed-Feld für manuell angelegte Inseln. Unkartierte Inseln erhalten beim Entdecken automatisch ein Biom.
+Wenn du ein bestimmtes Biom ausprobieren möchtest, beginne den Seed mit dem Kürzel und einem Doppelpunkt, etwa `vulkan:Morgenbucht`. Den Seed änderst du in der Inselverwaltung. Unkartierte Inseln erhalten beim Entdecken automatisch ein Biom.
 
 | Biom | Seed-Kürzel | Landschaft und Materialien | Sammelbares Lebensmittel |
 | --- | --- | --- | --- |
@@ -385,13 +385,13 @@ npm run update:client
 
 Der Befehl baut und veröffentlicht den Browser-Client bei laufendem Server. Offene Tabs laden die neue Version im Hintergrund und übernehmen sie automatisch, sobald der aktuelle Stand sicher gespeichert und der Mehrspieler-Server kompatibel ist. Laufende Überfahrten und das Bearbeiten von Textfeldern verzögern den Wechsel. Danach öffnet sich dieselbe Welt oder Insel. Die Maussteuerung wird über **Fortsetzen** wieder aktiviert.
 
-Für Änderungen am Spielserver baust du zuerst mit `npm run build:server` und startest den Prozess kontrolliert neu. Der Server speichert vor dem Beenden die Inseln. Verbundene Browser bleiben in der Welt und verbinden sich automatisch erneut. Während dieser kurzen Unterbrechung kannst du dich weiter bewegen. Abbau, Bauen und Herstellung benötigen eine aktive Serververbindung und werden während der Unterbrechung verworfen.
+Für Änderungen am Spielserver baust du zuerst mit `npm run build:server` und startest den Prozess kontrolliert neu. Der Server speichert vor dem Beenden die Inseln. Verbundene Browser bleiben in der Welt und verbinden sich automatisch erneut. Bei unterbrochener Verbindung pausiert das Spiel, bis der Browser wieder mit der Insel verbunden ist.
 
 ### WatchYT und Deployment
 
-Würfelwild kann direkt als eigenständige Anwendung oder in WatchYT gespielt werden. WatchYT stellt die eingebettete und die eigenständige Kontoansicht unter `/wuerfelwild/` bereit. Beide verwenden denselben Server, dieselbe Discord-ID aus der WatchYT-Anmeldung und damit denselben Survival-Rucksack. Die zuletzt benutzte Insel und Figur stehen nach der Anmeldung wieder zur Auswahl. Einzelspielerwelten liegen weiterhin im Browser. Vorhandene Gastcharaktere behalten ihre eigene Identität.
+Würfelwild kann direkt als eigenständige Anwendung oder in WatchYT gespielt werden. WatchYT stellt die eingebettete und die eigenständige Kontoansicht unter `/wuerfelwild/` bereit. Beide verwenden denselben Server, dieselbe Discord-ID aus der WatchYT-Anmeldung und damit denselben Survival-Rucksack. Die zuletzt benutzte Insel und Figur stehen nach der Anmeldung wieder zur Auswahl. Vorhandene Gastcharaktere behalten ihre eigene Identität.
 
-Der Würfelwild-Node-Dienst läuft auf Port 4180. Für einen gemeinsamen lokalen Start gelten diese Einstellungen.
+Der Würfelwild-Dienst läuft standardmäßig auf Port 4180. Rust nimmt die Verbindungen an und startet den Node-Spielprozess. Für einen gemeinsamen lokalen Start gelten diese Einstellungen.
 
 | Dienst | Einstellung |
 | --- | --- |
@@ -425,11 +425,11 @@ Die Inselmusik liegt im privaten S3-Speicher. Der Spielserver liest die Titellis
 
 `.soundtrack/` ist der lokale Exportordner und bleibt außerhalb von Git und Container-Images. `npm run soundtrack:upload` veröffentlicht die Playlists in S3. Mit `npm run soundtrack:upload -- --biome alpen` lässt sich ein einzelnes Biom mit sechs fertigen Stücken übertragen. Das Kommando schreibt die Titelliste erst nach den sechs MP3s.
 
-Der Spielserver und der Upload nutzen `WUERFELWILD_SOUNDTRACK_S3_BUCKET`, standardmäßig `WUERFELWILD_S3_BUCKET`. `WUERFELWILD_SOUNDTRACK_S3_PREFIX` hat den Standardwert `wuerfelwild/soundtrack/v1`. Optional setzt `WUERFELWILD_SOUNDTRACK_S3_ENDPOINT` einen eigenen Endpoint. Ansonsten gelten Endpoint und Region der S3-Konfiguration für Spielstände. Der Spielserver braucht Lesezugriff auf das Musikpräfix, das Upload-Kommando zusätzlich Schreibzugriff. Der Vite-Entwicklungsserver nutzt dieselbe S3-Konfiguration. Ohne Bucket liefert der Spielserver leere Titellisten.
+Der Spielserver und der Upload nutzen `WUERFELWILD_SOUNDTRACK_S3_BUCKET`, standardmäßig `WUERFELWILD_S3_BUCKET`. `WUERFELWILD_SOUNDTRACK_S3_PREFIX` hat den Standardwert `wuerfelwild/soundtrack/v1`. Optional setzt `WUERFELWILD_SOUNDTRACK_S3_ENDPOINT` einen eigenen Endpoint. Ansonsten gelten Endpoint und Region der S3-Konfiguration für Spielstände. Der Spielserver braucht Lesezugriff auf das Musikpräfix, das Upload-Kommando zusätzlich Schreibzugriff. Vite reicht Musik-Anfragen an den Spielserver weiter. Ohne Bucket liefert der Spielserver leere Titellisten.
 
 ## Spielmodi
 
-- **Freies Bauen** ist vorausgewählt. Die Werkzeugleiste enthält acht Plätze mit unbegrenztem Material. Im Katalog kannst du die Plätze neu belegen. Mit zweimal kurzem Tippen auf die **Leertaste** schaltest du den freien Flug um.
+- Auf bestehenden Kreativinseln gilt **Freies Bauen**. Die Werkzeugleiste enthält acht Plätze mit unbegrenztem Material. Im Katalog kannst du die Plätze neu belegen. Mit zweimal kurzem Tippen auf die **Leertaste** schaltest du den freien Flug um.
 - **Erkunden und Sammeln** beginnt für neue Charaktere mit leeren Taschen. Holz und Wiesenboden kannst du mit der Hand abbauen. Verarbeite Holz zu Brettern und Stäben, platziere eine Werkbank und benutze sie. Die Holzspitzhacke erschließt Naturstein, mit der Steinspitzhacke gewinnst du Leuchtkristalle aus Leuchterz. Ein Leuchtblock entsteht an der Werkbank aus einem Kristall und zwei Brettern.
 
 Modus und Seed gehören zur Welt. Ein leerer Seed erzeugt beim Anlegen einen Zufallsseed. **Morgenbucht** ist der Seed der Startvorschau. Die Einführung reagiert auf ausgeführte Aktionen und lässt sich in der Pause ausblenden.
@@ -448,13 +448,21 @@ Modus und Seed gehören zur Welt. Ein leerer Seed erzeugt beim Anlegen einen Zuf
 | **Rechtsklick**, **Strg + Rechtsklick** | Platzieren oder Werkbank, Schmelzofen, Kiste und Tür benutzen. Mit Strg an der jeweiligen Oberfläche bauen. |
 | **1–8**, **Mausrad** | Werkzeugleistenplatz auswählen |
 | **V** | Zwischen Ego- und Drittpersonansicht wechseln |
-| **T** | Am Bootssteg die Inselkarte öffnen |
+| **G** | Fackel in die linke Hand nehmen oder wegstecken, im Sammelmodus aus dem Inventar |
+| **T** | Am Bootssteg die Weltkarte öffnen |
+| **R** | An der offenen U-Bahn-Tür einsteigen oder beim Halt aussteigen. Auf älteren Inseln bedient R auch den Aufzug. |
 | **E**, **Esc** | Inventar oder Katalog öffnen. Mit Esc pausieren und fortsetzen. |
 | **F3** | Leistungsdaten, Insel- und Prefab-Konfiguration ein- oder ausblenden |
-| **F5** | Temporäres Creative im Einzelspieler oder mit Insel-Adminrechten umschalten |
-| **F6** | Draufsicht der aktuellen Insel öffnen und schließen |
+| **F5** | Temporäres Creative mit Insel-Adminrechten umschalten |
+| **F6** oder **M** | Draufsicht der aktuellen Insel öffnen und schließen. Auch im Pausenmenü verfügbar |
 
-Die Inselkarte zeigt Gelände, Bergseen, sichtbare Bauten, Bootssteg und deinen Standort. Im Mehrspieler siehst du außerdem Namen und aktuelle Positionen der verbundenen Mitspieler auf der Insel. Mit Mausrad oder **+/−** zoomst du, mit Ziehen oder den Pfeiltasten verschiebst du die Karte. **Ganze Insel** stellt die Übersicht wieder her.
+Die Inselkarte zeigt Gelände, Bergseen, sichtbare Bauten, Bootssteg und deinen Standort. Auf erschlossenen Inseln zeigt sie auch die U-Bahn-Linien und ihre Zugänge. Im Mehrspieler siehst du außerdem Namen und aktuelle Positionen der verbundenen Mitspieler auf der Insel. Mit Mausrad oder **+/−** zoomst du, mit Ziehen oder den Pfeiltasten verschiebst du die Karte. **Ganze Insel** stellt die Übersicht wieder her.
+
+U-Bahn-Wagen halten selbstständig an jeder Station. Geh an die offene Tür und drücke **R**. Beim gewünschten Halt steigst du mit **R** wieder aus. Ab Generator 68 führt ein ausgeschilderter Zugang vom landseitigen Steg zur ersten Station, wenn das Gelände eine Verbindung zulässt. Beleuchtete Treppen führen zu Bahnsteigen mit einem Gleis pro Richtung. Große Inseln bekommen mehr Halte entlang von Nord-Süd-, Ost-West-, Ring- oder Archipelstrecken. An ausgeschilderten Umsteigestationen sind die Bahnsteige zu Fuß verbunden. Auf der **F6-Karte** bewegt sich deine Position auch während der Fahrt mit.
+
+Ab Generator 69 liegen Halte bevorzugt an begehbaren Wegen und Ausflugszielen. Die größeren Bahnsteige haben mehr Platz am Treppenfuß. Treffen sich zwei Linien mit benachbarten Gleisen auf derselben Höhe, kann ein gemeinsamer Bahnsteig den Umstieg ermöglichen. Im Wagen zeigt die Fahrtanzeige den aktuellen Abschnitt und bis zu drei folgende Halte.
+
+Generator 70 ergänzt Dreiwagenzüge mit Türen an jedem Wagen, durchgehende Schienenkurven und fest montierte Deckenleuchten. Tunnelschilder zeigen Linie, nächsten Halt und Entfernung. Unter hohen Bergen können Rampen die Bahnsteige näher an die Oberfläche bringen. Beim Umsehen bleibt der Blick am fahrenden Wagen ausgerichtet.
 
 Wähle **Mit Ziehen spielen**, wenn der Browser die Mausfreigabe einschränkt oder du lieber mit gedrückter linker Maustaste schaust. **J** baut ab, **K** platziert oder benutzt den anvisierten Block, **Strg + K** baut an dessen Oberfläche.
 
@@ -549,11 +557,9 @@ Windrichtung und Windstärke bestimmen den Seegang. Starkregen verstärkt den We
 
 ## Speichern
 
-IndexedDB speichert jede Welt unter einer eigenen ID. Blockänderungen einschließlich Luft, Inventar, Blickrichtung, Position, Werkzeugleiste, Einführung, Weltzeit und aktive Feuer werden zusammen gespeichert. Autosave bündelt Aktionen nach etwa zweieinhalb Sekunden und speichert spätestens im regulären 18-Sekunden-Takt. Im Pausenmenü kannst du zusätzlich ausdrücklich speichern. **Gespeichert** erscheint nach dem Abschluss der Transaktion.
+Der Spielserver speichert Blockänderungen, Kisten, Survival-Inventar, Weltzeit und Feuer. Bei WatchYT speichert er auch die zuletzt besuchte Insel, Position und Blickrichtung des Charakters. Der Browser hält Einstellungen und die Gastidentität. Frühere Browserwelten werden von der Startseite nicht mehr geladen.
 
-Spielstände sind an Browserprofil und Website-Origin gebunden. Ein anderer Port oder Browser hat seinen eigenen Speicher. Bei blockiertem Speicher weist das Spiel auf den Fehler hin und hält den Fortschritt beim Wechsel zur Weltübersicht im Speicher des geöffneten Tabs. Lässt sich eine beschädigte lokale Insel noch eindeutig zuordnen, erzeugt das Spiel sie beim Laden neu und meldet den Reset am Bootssteg. Dabei werden Bauten, Geländeänderungen, Kisten und Feuer dieser Insel zurückgesetzt. Gültiges Inventar und die Inselkarte bleiben erhalten. Bei fehlender Zuordnung oder einem unbekannten Speicherformat führt der Fehlerbildschirm zurück zur Weltübersicht.
-
-Im Mehrspieler stellt der Server eindeutig zuordenbare beschädigte Inseln wieder her. Inselcode, Routen und gültige Charakterdaten bleiben erhalten. Die Inselrevision steigt und die Spieler starten am neu erzeugten Bootssteg. Bei konfiguriertem S3 wird die Wiederherstellung dort gespeichert.
+Der Spielserver stellt eindeutig zuordenbare beschädigte Inseln wieder her. Inselcode, Routen und gültige Charakterdaten bleiben erhalten. Die Inselrevision steigt und die Spieler starten am neu erzeugten Bootssteg. Bei konfiguriertem S3 wird die Wiederherstellung dort gespeichert.
 
 Generator 21 sucht für hohe Gipfel und Klippen nach trockenen, zusammenhängenden Anstiegsseiten. Die Flanken passen sich dem Relief an und behalten auf den übrigen Seiten ihre Felsabbrüche. Auf Inseln mit wenig Platz fällt das Relief niedriger aus. Entlang der Anstiege reichen Springen und Klettern.
 
@@ -561,7 +567,7 @@ In feuchten Biomen können Flüsse aus dem Hochland bis zur Küste führen. Ihr 
 
 Wer das Flussufer oder das Flussbett direkt aufgräbt, kann Wasser in einen tiefer liegenden Kanal oder ein Becken leiten. Die Öffnung speist den Abzweig, während der Pegel im Fluss erhalten bleibt. Ein Block in der Öffnung stoppt den Zufluss. Das bereits abgeflossene Wasser bleibt Teil der normalen Wassersimulation.
 
-Generator 26 baut Spielstände aus Generatorversion 1 bis 25 einmalig neu auf. Im Einzelspieler geschieht das beim Öffnen des aktualisierten Browserspeichers für die aktive und die besuchten Inseln, im Mehrspieler beim Serverstart. Der Reset leert Inventare und Kisten, entfernt Blockänderungen und Feuer und setzt die Spielfiguren an die neuen Bootsstege. Namen, Seeds, Inselkonfiguration, Kartenpositionen, Routen und WatchYT-Profile bleiben erhalten.
+Generator 26 baut Spielstände aus Generatorversion 1 bis 25 einmalig neu auf. Der Spielserver führt die Migration beim Öffnen der Inselstände aus. Der Reset leert Inventare und Kisten, entfernt Blockänderungen und Feuer und setzt die Spielfiguren an die neuen Bootsstege. Namen, Seeds, Inselkonfiguration, Kartenpositionen, Routen und WatchYT-Profile bleiben erhalten.
 
 Die Anleitung für neue Blöcke erklärt die Definitionsdateien, Materialfamilien und stabilen IDs. [Einen Block ergänzen](ARCHITECTURE.md#einen-block-ergänzen)
 

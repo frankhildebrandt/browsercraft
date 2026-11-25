@@ -1,3 +1,5 @@
+import { MetroTrains } from './metro-trains'
+import type { MetroNetwork } from '../world/metro/network'
 import {
   ACESFilmicToneMapping, AgXToneMapping, BufferAttribute, BufferGeometry, Color, Fog,
   Group, InstancedMesh, Mesh, MeshLambertMaterial, MeshStandardMaterial,
@@ -29,6 +31,9 @@ import { activeShader, detailResolution, graphicsProfiles, readGraphics, useAnti
 import type { GraphicsSettings } from './graphics-quality'
 import { GroundMist, groundMistStrength } from './ground-mist'
 import { HeldItem } from './held-item'
+import { HandTorchModels } from './hand-torch-model'
+import { CARRIED_TORCH_REACH, MAX_CARRIED_TORCHES, carriedTorchPosition } from './carried-torch-light'
+import type { Pose } from '../game/player'
 import { ImageAntialiasing } from './image-antialiasing'
 import { animateLava } from './lava'
 import { OceanRenderer } from './ocean'
@@ -82,6 +87,7 @@ export class Renderer {
   private readonly scene = new Scene()
   private readonly camera = new PerspectiveCamera(69, 1, .055, 174)
   private readonly terrain = new Group()
+  private readonly metro = new MetroTrains()
   private readonly detail = new DetailRange()
   private readonly alpineRock: AlpineRockPalette
   private readonly distantTerrain: DistantTerrain
@@ -109,9 +115,10 @@ export class Renderer {
   private readonly glass = glassMaterial()
   private readonly grass = new GrassRenderer(this.snow, this.terrainFog, this.precipitation.fireflies)
   private readonly groundWetness = { value: 0 }
-  private readonly heldItem = new HeldItem()
+  private readonly heldItem: HeldItem
   private readonly imageAntialiasing = new ImageAntialiasing()
-  private readonly avatars = new Avatars()
+  private readonly avatars: Avatars
+  private peers: readonly Peer[] = []
   private readonly projected = new Vector3()
   private readonly campfires = new CampfireModels()
   private readonly fire = new FireEffects(this.terrainFog.uniforms)
@@ -174,6 +181,9 @@ export class Renderer {
     const atlas = makeAtlas()
     this.blockSurfaceDetail = new BlockSurfaceDetail(staggerStartup)
     this.blockTextures = new BlockTextureAtlas(atlas)
+    const torches = new HandTorchModels(this.blockTextures)
+    this.heldItem = new HeldItem(torches)
+    this.avatars = new Avatars(torches)
     const map = this.blockTextures.color
     this.alpineRock = new AlpineRockPalette(atlas.palette)
     this.distantTerrain = new DistantTerrain(this.alpineRock, map, this.voyageVisibility, this.detail, this.snow, this.terrainFog, buildOverview)
@@ -230,7 +240,7 @@ export class Renderer {
     this.scene.add(this.sky, this.terrain, this.distantTerrain.object, this.ocean.object, sun, sun.target, ambient,
       ...this.selection.lines, ...this.placement.lines, ...this.cracks.meshes, this.particles.object, this.fire.object,
       this.distantLights.object, ...this.fire.lights,
-      this.avatars.object, this.boat.object, ...this.precipitation.meshes)
+      this.avatars.object, this.boat.object, this.metro.object, ...this.precipitation.meshes)
   }
 
   get stats() {
@@ -385,10 +395,11 @@ export class Renderer {
 
   resetHeldItem() { this.heldItem.reset() }
 
-  renderHeldItem(id: number, avatar: Avatar, now: number, elapsed: number, walkingSpeed: number) {
+  renderHeldItem(id: number, avatar: Avatar, now: number, elapsed: number, walkingSpeed: number, offhandTorch?: number) {
     const local = this.fire.illuminationAt(this.camera.position)
     this.heldItem.render(this.gl, id, avatar, this.camera.aspect, now, this.atmosphere.daylight.value,
-      this.underwater.active.value, Math.min(1, this.underwater.skyOpen.value + local), elapsed, walkingSpeed)
+      this.underwater.active.value, Math.min(1, this.underwater.skyOpen.value + local + (offhandTorch === undefined ? 0 : .7)),
+      elapsed, walkingSpeed, offhandTorch)
   }
 
   updateFireSources(world: World, fire: Fires) {
@@ -405,14 +416,35 @@ export class Renderer {
   }
 
   setPeers(peers: readonly Peer[]) {
+    this.peers = peers
     this.avatars.sync(peers)
+  }
+
+  private carriedTorches(world: World | undefined, local: Pose | undefined, focus: Vec3, animation: number) {
+    const positions: Vec3[] = []
+    if (world && !this.voyage) {
+      const own = local && carriedTorchPosition(world, local)
+      if (own) positions.push(own)
+      const nearest = this.peers.filter(peer => peer.offhandTorch !== undefined).map(({ pose }) => ({ pose,
+        distance: pose.position.reduce((sum, value, axis) => sum + (value - focus[axis]) ** 2, 0),
+      })).filter(({ distance }) => distance < (CARRIED_TORCH_REACH * 2) ** 2).sort((a, b) => a.distance - b.distance)
+      for (const { pose } of nearest) {
+        if (positions.length === MAX_CARRIED_TORCHES) break
+        const position = carriedTorchPosition(world, pose)
+        if (position) positions.push(position)
+      }
+    }
+    this.terrainLighting.carried.set(positions, animation)
   }
 
   setLocalAvatar(frame?: AvatarFrame, firstPerson = false) {
     this.avatars.setLocal(frame, firstPerson)
   }
 
+  setMetro(network?: MetroNetwork) { this.metro.setNetwork(network) }
+
   setIsland(world?: World, previewRadius?: number) {
+    this.setMetro()
     const changed = this.previewRadius !== previewRadius
     this.previewRadius = previewRadius
     if (changed) {
@@ -476,7 +508,7 @@ export class Renderer {
 
   render(eye: Vec3, yaw: number, pitch: number, time: number, animation: number, submerged: boolean,
     elapsed = 0, weather: WeatherFrame = clearWeather, world?: World, environment?: IslandMoment, lightFocus = eye,
-    drawEquipment?: () => void) {
+    drawEquipment?: () => void, localTorch?: Pose) {
     if (!this.prepareStartup()) return false
     const costs = this.renderTimes
     let mark = performance.now()
@@ -641,13 +673,15 @@ export class Renderer {
       if (rider) this.avatars.setLocal(rider.visible ? { avatar, pose: rider.pose, motion: rider.motion, strike: 0 } : undefined)
       else this.avatars.setLocal({ avatar, pose: this.boat.riderPose, motion: 'Row', strike: 0, rowing: this.boat.rowing })
     }
-    this.avatars.update(elapsed, this.camera.position)
+    this.metro.update(effectsTime, eye, !this.voyage)
+    this.avatars.update(elapsed, this.camera.position, this.metro.passengerPosition(effectsTime))
     const pixelScale = this.canvas.height * this.camera.projectionMatrix.elements[5] * .5
     this.distantLights.animate(effectsTime, pixelScale, daylight, land)
     const lightX = Math.floor(lightFocus[0]), lightZ = Math.floor(lightFocus[2])
     const lightRoof = lightX === x && lightZ === z ? column?.roof : world?.skyColumn(lightX, lightZ).roof
     this.fire.animate(effectsTime, pixelScale, this.camera, range.localFar, this.detailedEffects,
       lightRoof !== undefined && lightFocus[1] < lightRoof ? world?.read : undefined, lightFocus, weather.wind)
+    this.carriedTorches(world, localTorch, lightFocus, animation)
     this.terrainLighting.prepare(world, lightFocus, weather.wind)
     stamp = performance.now()
     costs.lights = stamp - mark

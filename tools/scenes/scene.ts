@@ -15,6 +15,7 @@ export interface SceneView {
   target: Vec3
   time?: number
   weatherTime?: number
+  metro?: true
   weather?: PatternId | null
   sky?: SkyPreset
   effect?: EffectId

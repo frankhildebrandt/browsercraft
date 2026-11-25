@@ -5,6 +5,7 @@ import { SIZE, chunkOf, columnKey } from '../world/grid'
 import type { Vec3 } from '../world/grid'
 import type { World } from '../world/world'
 import { LIGHT_FIELD_SIDE, TERRAIN_WIND_GAIN, TerrainLightField, withinLightField } from './terrain-light-field'
+import { CarriedTorchLight, carriedTorchShader } from './carried-torch-light'
 
 const SIDE = LIGHT_FIELD_SIDE
 const originFor = (value: number) => (chunkOf(value) + .5) * SIZE - SIDE / 2
@@ -26,6 +27,7 @@ export const terrainLightSampling = `
 
 /** Keep a chunk-aligned light texture shared by both terrain quality modes. */
 export class TerrainLighting {
+  readonly carried = new CarriedTorchLight()
   private readonly field = new TerrainLightField()
   private readonly texture = new Data3DTexture(this.field.pixels, SIDE, SIDE, SIDE)
   private readonly origin = new Vector3()
@@ -86,7 +88,7 @@ export class TerrainLighting {
     const previous = material.onBeforeCompile
     material.onBeforeCompile = (shader, renderer) => {
       previous.call(material, shader, renderer)
-      Object.assign(shader.uniforms, this.uniforms)
+      Object.assign(shader.uniforms, this.uniforms, this.carried.uniforms)
       const varying = 'varying vec3 terrainLightSample;\n'
       shader.vertexShader = varying + shader.vertexShader.replace('#include <project_vertex>', `
         #include <project_vertex>
@@ -94,6 +96,7 @@ export class TerrainLighting {
       `)
       shader.fragmentShader = varying + `
         ${terrainLightSampling}
+        ${carriedTorchShader}
       ` + shader.fragmentShader
         .replace('vec3 geometryPosition = - vViewPosition;', `
           vec3 geometryPosition = - vViewPosition;
@@ -112,7 +115,7 @@ export class TerrainLighting {
           directLight.color *= 1.0 - terrainLightBlend;
         `)
         .replace('getAmbientLightIrradiance( ambientLightColor ) * voxelDaylight;',
-          'getAmbientLightIrradiance( ambientLightColor ) * voxelDaylight + terrainLight;')
+          'getAmbientLightIrradiance( ambientLightColor ) * voxelDaylight + terrainLight + sampleCarriedTorches(terrainLightSample);')
     }
   }
 }

@@ -20,6 +20,7 @@ import type { FireRecord } from './fire'
 import type { ChestRecord, ChestView } from './chest-storage'
 import { fillChestSlot, moveChestStack } from './chest-storage'
 import { HOTBAR_SIZE, Inventory } from './inventory'
+import { isHandTorch } from './hand-torch'
 import type { Slots } from './inventory'
 import { PlayerCharacter } from './player-character'
 import type { OffshoreState } from './offshore'
@@ -91,6 +92,7 @@ export class Session {
   remoteChest: ChestView | null = null
   private distance = 0
   private creativeOverride = false
+  private heldTorch?: number
   private regularSlot: number
   private creativeSlot = 0
   readonly leafPickups = new LeafPickups(this)
@@ -137,6 +139,21 @@ export class Session {
 
   get selectedId() {
     return (this.creative ? this.bar[this.selected] : this.inventory.slots[this.selected]?.id) ?? Block.Air
+  }
+
+  canHoldTorch(id: number | undefined): id is number {
+    return isHandTorch(id) && (this.creative || this.inventory.slots.some(stack => stack?.id === id && stack.count > 0))
+  }
+
+  get offhandTorch() {
+    if (!this.canHoldTorch(this.heldTorch)) this.heldTorch = undefined
+    return this.heldTorch
+  }
+
+  toggleTorch() {
+    if (this.offhandTorch) this.heldTorch = undefined
+    else if (this.canHoldTorch(this.selectedId)) this.heldTorch = this.selectedId
+    else this.heldTorch = this.creative ? Block.Torch : this.inventory.slots.find(stack => isHandTorch(stack?.id))?.id
   }
 
   get activeStation() {

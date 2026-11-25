@@ -2,7 +2,7 @@ import { Fires } from '../src/game/fire'
 import { IslandSimulation } from '../src/game/island-simulation'
 import { craftRecipe, recipes } from '../src/game/crafting'
 import { InteractionSystem } from '../src/game/interaction'
-import { bodyClear, bodyIntersects, bodyIntersectsBlock } from '../src/game/player'
+import { bodyClear, bodyInLava, bodyIntersects, bodyIntersectsBlock } from '../src/game/player'
 import type { Pose } from '../src/game/player'
 import { stepPlayer } from '../src/game/player-step'
 import type { PlayerPickup } from '../src/game/player-step'
@@ -14,6 +14,12 @@ import type {
 import { ROOM_SIZE } from '../src/multiplayer/protocol'
 import { GENERATOR_VERSION, cellIndex, chunkOf, sameCell } from '../src/world/grid'
 import type { Vec3 } from '../src/world/grid'
+import { metroDoor, metroDoorOffset, metroDoorSide, metroObstacle, metroPathClear } from '../src/game/metro-collisions'
+import { sharedMetroDoor } from '../src/world/metro/shared-platform'
+import { atMetroAccess } from '../src/world/metro/network'
+import type { MetroAction, MetroRide } from '../src/world/metro/network'
+import { metroWagons } from '../src/world/metro/network'
+import { METRO_SEATS, metroSeat, metroTimetable } from '../src/world/metro/timetable'
 import { World } from '../src/world/world'
 import { islandName } from './island-name'
 import { inheritInventory, isCharacter } from './character-progress'
@@ -73,7 +79,7 @@ export class Room {
   private readonly achievementIslands = new Map<string, AchievementProgress>()
   dirty = true
 
-  constructor(record: RoomRecord, private recovered = false) {
+  constructor(record: RoomRecord, private recovered = false, private readonly sharedSnapshots = false) {
     this.code = record.code
     this.name = islandName(record)
     this.mode = record.mode ?? 'free'
@@ -190,7 +196,7 @@ export class Room {
       island: this.name, islandRevision: this.islandRevision, admin: member.view.adminRole ? true : undefined,
       reset, ...(this.recovered && { recovered: true }),
       generator: this.world.terrain.version, width: this.world.width, depth: this.world.depth, shape: this.world.terrain.shape,
-      biome: this.world.terrain.biomeOverride,
+      biome: this.world.terrain.biomeOverride, metro: this.world.terrain.metro?.network,
       ...this.island.environment, deltas: Array.from(this.world.snapshot()),
       fires: this.fire.snapshot(), player: this.mode === 'collect' ? member.session.character.snapshot() : undefined,
       legacyPending, achievements: member.session.achievementTracker?.view }
@@ -233,7 +239,7 @@ export class Room {
 
   input(id: string, input: Input) {
     const member = this.members.get(id)
-    if (!member || member.menu || (input.movementRevision ?? 0) !== member.movementRevision) return
+    if (!member || member.menu || member.view.ride || (input.movementRevision ?? 0) !== member.movementRevision) return
     const { session } = member
     if (!session.creative) {
       if (input.slot === undefined || input.motion === 'Fly') return
@@ -241,10 +247,12 @@ export class Room {
       member.held = input.held && input.mine ? input : undefined
       member.holdTime = .18
     } else if (!session.assign(0, input.item)) return
+    if (metroObstacle(this.world.terrain.metro?.network, member.view.pose.position, this.island.moment.weatherTime)?.(input.pose.position)) return
     const pending = member.input
     member.view.pose = input.pose
     member.view.motion = input.motion
     member.view.glide = input.glide
+    member.view.offhandTorch = session.canHoldTorch(input.offhandTorch) ? input.offhandTorch : undefined
     member.session.player.pose = input.pose
     this.rememberPosition(member)
     if (input.mine || input.place) {
@@ -263,7 +271,8 @@ export class Room {
     const member = this.members.get(id)
     if (!member) return
     const { session } = member
-    if (command.type === 'stop') this.stop(member)
+    if (command.type === 'metro-lift' || command.type === 'metro-board' || command.type === 'metro-exit') this.metroCommand(member, command)
+    else if (command.type === 'stop') this.stop(member)
     else if (command.type === 'resume') {
       member.menu = false
       session.station = null
@@ -358,6 +367,7 @@ export class Room {
     const position = teleportLanding(this.world, center, occupied)
     if (!position) return false
     const pose = { ...mover.view.pose, position }
+    mover.view.ride = undefined
     this.clearActions(mover)
     mover.session.station = null
     mover.session.closeChest()
@@ -404,10 +414,12 @@ export class Room {
       member.view.pose = pose
       member.view.motion = 'Idle'
       member.view.glide = undefined
+      member.view.offhandTorch = undefined
       member.view.strike = member.progress = member.holdTime = 0
       member.progressTarget = null
       member.column = member.input = member.held = undefined
       member.movementRevision = 0
+      member.view.ride = undefined
       member.menu = true
     }
     this.dirty = false
@@ -418,6 +430,7 @@ export class Room {
     if (!this.size) return
     this.dirty = true
     for (const member of this.members.values()) {
+      if (member.view.ride) continue
       const [x, , z] = member.view.pose.position
       const column = `${chunkOf(x)},${chunkOf(z)}`
       if (column !== member.column) {
@@ -431,6 +444,7 @@ export class Room {
     })
     if (fireChanged) this.syncFire()
     for (const member of this.members.values()) {
+      if (this.stepMetro(member)) continue
       if (!member.menu) member.session.achievementTracker?.step(member.session.player, dt, member.view.motion === 'Fly' || !!member.view.glide, true)
       const { healthChanged, hazard } = stepPlayer(member.session, dt, {
         collectLeaves: !member.menu, onPickup: pickup => this.sendPickup(member, pickup),
@@ -449,13 +463,109 @@ export class Room {
       if (pending?.target && bodyClear(member.view.pose.position, this.world.read)) {
         member.interaction.step(pending, dt, pending.target)
       } else member.interaction.step(QUIET, dt, null)
+      if (!member.session.canHoldTorch(member.view.offhandTorch)) member.view.offhandTorch = undefined
       this.sendProgress(member)
     }
     if (this.waterChanges.size) {
       this.broadcast({ type: 'water', changes: Array.from(this.waterChanges.values()) })
       this.waterChanges.clear()
     }
-    this.broadcast({ type: 'state', ...this.island.environment, peers: [...this.members.values()].map(member => member.view) })
+    const state: ServerMessage = { type: 'state', ...this.island.environment, peers: [...this.members.values()].map(member => member.view) }
+    if (this.sharedSnapshots) this.members.values().next().value?.send(state)
+    else this.broadcast(state)
+  }
+
+  private metroCommand(member: Member, command: MetroAction) {
+    const network = this.world.terrain.metro?.network
+    if (!network || member.menu) return
+    const { position } = member.view.pose
+    const time = this.island.moment.weatherTime
+    const notice = (message: string) => member.send({ type: 'notice', message })
+    if (command.type === 'metro-exit') {
+      const { ride } = member.view
+      if (!ride) return
+      const frame = metroTimetable(network.lines[ride.line]).frame(ride.car, time, ride.wagon)
+      if (frame.stop === undefined) return notice('Aussteigen ist an der nächsten Haltestelle möglich.')
+      const stop = network.stops[frame.stop]
+      const facing = -Math.sin(member.view.pose.yaw - frame.yaw) * metroDoorSide(stop, frame)
+      const sides = sharedMetroDoor(stop, frame.returning) ? (facing > .3 ? [2.14, -2.14] : [-2.14, 2.14]) : [2.14]
+      for (const across of sides) {
+        const doorway = metroDoor(frame, stop, across)
+        this.loadNear(doorway)
+        for (const along of [0, .85, -.85]) {
+          const landing = metroDoor(frame, stop, across, along)
+          if (this.clearMetroLanding(member, landing) &&
+            metroPathClear(this.world.read, metroSeat(frame, ride), metroDoor(frame, stop, 0), doorway, landing)) {
+            this.moveByMetro(member, landing, stop.name)
+            return
+          }
+        }
+      }
+      return notice('Der Ausstieg ist versperrt.')
+    }
+    if (member.view.ride) return
+    const stop = network.stops[command.stop]
+    if (!stop) return
+    if (command.type === 'metro-lift') {
+      if (stop.oppositeRail || !atMetroAccess(position, command.exit ? stop.platform : stop.entrance, 2.3)) return
+      const target = command.exit ? stop.entrance : stop.platform
+      this.loadNear(target)
+      if (this.clearMetroLanding(member, target)) this.moveByMetro(member, target, stop.name)
+      else notice('Der Zugang ist versperrt.')
+      return
+    }
+    const line = network.lines[stop.line]
+    const timetable = metroTimetable(line)
+    for (let car = 0; car < timetable.cars; car++) for (const wagon of metroWagons(line)) {
+      const frame = timetable.frame(car, time, wagon)
+      if (frame.stop !== stop.id) continue
+      const across = metroDoorOffset(position, stop, frame.returning, frame.position)
+      if (across === undefined) continue
+      const occupied = new Set([...this.members.values()].flatMap(({ view: { ride } }) =>
+        ride?.line === stop.line && ride.car === car && (ride.wagon ?? 0) === wagon ? [ride.seat] : []))
+      const seat = Array.from({ length: METRO_SEATS }, (_, i) => i).find(i => !occupied.has(i))
+      if (seat === undefined) return notice('Dieser Wagen ist voll.')
+      const ride = { car, seat, line: stop.line, ...(wagon && { wagon }) }
+      const destination = metroSeat(frame, ride)
+      this.loadNear(position)
+      if (!metroPathClear(this.world.read, position, metroDoor(frame, stop, across), metroDoor(frame, stop, 0), destination)) {
+        return notice('Der Einstieg ist versperrt.')
+      }
+      this.moveByMetro(member, destination, `U${stop.line + 1} · Eingestiegen`, ride)
+      return
+    }
+    notice('Zum Einsteigen an die offene Tür gehen.')
+  }
+
+  private stepMetro(member: Member) {
+    const { ride } = member.view
+    if (!ride) return false
+    const line = this.world.terrain.metro!.network.lines[ride.line]
+    const frame = metroTimetable(line).frame(ride.car, this.island.moment.weatherTime, ride.wagon)
+    member.view.pose = { ...member.view.pose, position: metroSeat(frame, ride) }
+    member.session.player.pose = member.view.pose
+    return true
+  }
+
+  private clearMetroLanding(member: Member, position: Vec3) {
+    const [x, y, z] = position
+    return bodyClear(position, this.world.read) && !bodyClear([x, y - .025, z], this.world.read) &&
+      !bodyInLava(position, this.world.read) && !this.world.submerged(...position) &&
+      ![...this.members.values()].some(other => {
+        if (other === member) return false
+        const [px, py, pz] = other.view.pose.position
+        return Math.abs(px - x) < .6 && Math.abs(pz - z) < .6 && Math.abs(py - y) < 1.78
+      })
+  }
+
+  private moveByMetro(member: Member, position: Vec3, label: string, ride?: MetroRide) {
+    const pose = { ...member.view.pose, position }
+    this.clearActions(member)
+    member.view.ride = ride
+    member.session.player.teleport(pose)
+    member.view.pose = pose
+    if (!ride) this.rememberPosition(member)
+    member.send({ type: 'metro-move', pose, movementRevision: ++member.movementRevision, label, ride })
   }
 
   snapshot(): RoomRecord {
@@ -491,6 +601,7 @@ export class Room {
   }
 
   private returnPlayer(member: Member, cause?: 'sea' | 'lava') {
+    member.view.ride = undefined
     const pose = this.spawn(member.session)
     this.stop(member)
     member.session.station = null

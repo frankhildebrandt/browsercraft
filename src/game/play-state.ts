@@ -1,12 +1,14 @@
 import type { State } from '../ui/ui'
+import { isEditableTarget } from './input'
 import type { Control } from './input'
 import { SIMULATION_STEP as STEP } from './island-simulation'
 import type { Pointer } from './pointer'
 
 const MAX_STEPS = 5
 const MENU_SCREENS = new Set<State>(['playing', 'pause', 'inventory', 'harbor', 'admin', 'island-map', 'character-editor', 'achievements'])
+const MAP_SCREENS = new Set<State>(['playing', 'pause', 'island-map'])
 type MenuKey = Pick<KeyboardEvent, 'key' | 'code' | 'ctrlKey' | 'metaKey' | 'altKey' | 'shiftKey' |
-  'defaultPrevented' | 'repeat' | 'preventDefault' | 'stopPropagation'>
+  'target' | 'defaultPrevented' | 'repeat' | 'preventDefault' | 'stopPropagation'>
 
 interface Availability { hasIsland: boolean; contextLost: boolean; updating: boolean; voyaging: boolean }
 
@@ -26,6 +28,7 @@ interface PlayEffects {
 export class PlayState {
   private current: State = 'home'
   private remaining = 0
+  private mapFromPause = false
 
   constructor(private mouse: Control, private readonly effects: PlayEffects) {}
 
@@ -53,13 +56,16 @@ export class PlayState {
 
   openMap() {
     const { hasIsland, updating } = this.effects.availability()
-    if (this.screen !== 'playing' || !hasIsland || updating) return
+    if ((this.screen !== 'playing' && this.screen !== 'pause') || !hasIsland || updating) return
+    this.mapFromPause = this.screen === 'pause'
     this.moveTo('island-map')
     this.effects.showMap()
   }
 
   closeMap() {
-    if (this.screen === 'island-map') this.resume(this.control)
+    if (this.screen !== 'island-map') return
+    if (this.mapFromPause) this.pause()
+    else this.resume(this.control)
   }
 
   depart() {
@@ -119,14 +125,16 @@ export class PlayState {
 
   menuKey(event: MenuKey) {
     const escape = event.key === 'Escape' || event.code === 'Escape'
-    const mapKey = this.screen === 'island-map' && event.code === 'F6' &&
+    const mapKey = MAP_SCREENS.has(this.screen) &&
+      (event.code === 'F6' || event.key === 'F6' || (event.code === 'KeyM' && !isEditableTarget(event.target))) &&
       !event.ctrlKey && !event.metaKey && !event.altKey && !event.shiftKey
     if ((!escape && !mapKey) || event.defaultPrevented || !MENU_SCREENS.has(this.screen)) return
     event.preventDefault()
     event.stopPropagation()
     if (event.repeat) return
-    if (this.screen === 'admin' || this.screen === 'harbor' || this.screen === 'character-editor' || this.screen === 'achievements') return this.screen
     if (this.screen === 'island-map') this.closeMap()
+    else if (mapKey) this.openMap()
+    else if (this.screen === 'admin' || this.screen === 'harbor' || this.screen === 'character-editor' || this.screen === 'achievements') return this.screen
     else if (this.screen === 'pause') this.resume(this.control)
     else this.pause(undefined, undefined, this.screen === 'playing' && this.control === 'lock')
   }

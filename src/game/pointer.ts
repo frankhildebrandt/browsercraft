@@ -17,15 +17,15 @@ export class Pointer {
   private waiting = false
   private timeout?: number
   private readonly host = fullscreenHost()
-  private escapeRequest?: Promise<void>
+  private keyboardRequest?: Promise<void>
 
   constructor(
     private readonly canvas: HTMLCanvasElement,
     private readonly locked: () => void,
     private readonly lost: () => void,
     private readonly unavailable: () => void,
-    private readonly escapeUnavailable: () => void,
-    private readonly onEscape?: (event: KeyboardEvent) => void,
+    private readonly keyboardUnavailable: () => void,
+    private readonly onMenuKey?: (event: KeyboardEvent) => void,
   ) {
     document.addEventListener('pointerlockchange', () => {
       if (document.pointerLockElement === canvas) {
@@ -34,15 +34,15 @@ export class Pointer {
           return
         }
         this.clear()
-        this.updateEscape()
+        this.updateKeyboardLock()
         this.locked()
       } else {
-        this.updateEscape()
+        this.updateKeyboardLock()
         this.lost()
       }
     })
     document.addEventListener('pointerlockerror', () => this.failure())
-    document.addEventListener('fullscreenchange', this.updateEscape)
+    document.addEventListener('fullscreenchange', this.updateKeyboardLock)
   }
 
   get supported() { return typeof this.canvas.requestPointerLock === 'function' }
@@ -74,32 +74,32 @@ export class Pointer {
 
   release() {
     this.clear()
-    this.releaseEscape()
+    this.releaseKeyboardLock()
     if (this.active) document.exitPointerLock()
   }
 
-  private updateEscape = () => {
+  private updateKeyboardLock = () => {
     if (!this.active || !document.fullscreenElement) {
-      this.releaseEscape()
+      this.releaseKeyboardLock()
       return
     }
     const host = this.host?.window
-    if (host && host !== window && this.onEscape) host.addEventListener('keydown', this.onEscape, true)
-    if (this.escapeRequest) return
-    const request = this.host?.keyboard?.lock?.(['Escape'])
-    this.escapeRequest = request
+    if (host && host !== window && this.onMenuKey) host.addEventListener('keydown', this.onMenuKey, true)
+    if (this.keyboardRequest) return
+    const request = this.host?.keyboard?.lock?.(['Escape', 'F6'])
+    this.keyboardRequest = request
     void request?.catch(() => {
-      if (this.escapeRequest !== request) return
-      this.escapeRequest = undefined
-      this.escapeUnavailable()
+      if (this.keyboardRequest !== request) return
+      this.keyboardRequest = undefined
+      this.keyboardUnavailable()
     })
   }
 
-  private releaseEscape() {
+  private releaseKeyboardLock() {
     const host = this.host?.window
-    if (host && host !== window && this.onEscape) host.removeEventListener('keydown', this.onEscape, true)
-    if (!this.escapeRequest) return
-    this.escapeRequest = undefined
+    if (host && host !== window && this.onMenuKey) host.removeEventListener('keydown', this.onMenuKey, true)
+    if (!this.keyboardRequest) return
+    this.keyboardRequest = undefined
     this.host?.keyboard?.unlock?.()
   }
 

@@ -3,7 +3,7 @@ export const islandMapLayout = `
     <div class="panel island-map-panel">
       <header class="panel-head">
         <div><p class="eyebrow">Inselkarte</p><h2 id="island-map-title" tabindex="-1"></h2></div>
-        <button type="button" id="close-island-map" aria-keyshortcuts="F6 Escape">Schließen</button>
+        <button type="button" id="close-island-map" aria-keyshortcuts="F6 M Escape">Schließen</button>
       </header>
       <div class="island-map-tools">
         <p class="muted" id="island-map-detail"></p>
@@ -17,8 +17,13 @@ export const islandMapLayout = `
         <canvas id="island-map-canvas" aria-hidden="true"></canvas>
         <div id="island-map-peers" aria-label="Mitspieler auf dieser Insel"></div>
         <div id="island-map-signs" aria-label="Wegweiser auf dieser Insel"></div>
+        <div id="island-map-metro-stations" role="group" aria-label="U-Bahn-Zugänge"></div>
         <span class="island-map-north" aria-label="Norden">N ↑</span>
         <p id="island-map-status" role="status"></p>
+      </div>
+      <div id="island-map-metro-key" class="island-map-tools" hidden>
+        <div id="island-map-metro-lines" role="group" aria-label="U-Bahn-Linien"></div>
+        <p class="muted" id="island-map-metro-info" role="status" hidden></p>
       </div>
       <footer class="island-map-tools">
         <ul class="island-map-legend" aria-label="Kartenlegende">

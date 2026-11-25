@@ -19,7 +19,7 @@ function tick(world: World, count: number) {
 
 const settledMaterial = (id: number) => leafLitter.get(id)?.seed.leaves ?? id
 
-const fixed: number[] = [Block.Air, Block.Water, Block.Lava, Block.Base]
+const fixed: number[] = [Block.Air, Block.Water, Block.Lava, Block.Base, Block.MetroCeilingLight]
 const movable = Object.values(Block).filter(id => !fixed.includes(id) && !isDockBlock(id))
 const midpoint = Math.ceil(movable.length / 2)
 const groups = [movable.slice(0, midpoint), movable.slice(midpoint)].map((materials, index) => [index + 1, materials] as const)
@@ -35,6 +35,17 @@ test.each(groups)('movable material group %i settles one block at a time and lea
   expect(materials.map((_, x) => settledMaterial(world.read(start + x, 1, 8)))).toEqual(materials)
   expect(materials.map((_, x) => world.read(start + x, 2, 8))).toEqual(materials.map(() => Block.Air))
   expect(world.snapshot().every(validPackedDelta)).toBe(true)
+})
+
+test('a metro ceiling light stays mounted above an open platform', () => {
+  const world = new World('metro-light', 'Seed')
+  load(world, 0, cells => {
+    cells[columnIndex(8, 6, 8)] = Block.MetroCeilingLight
+    cells[columnIndex(8, 7, 8)] = Block.GraniteAshlar
+  })
+  tick(world, 12)
+  expect(world.read(8, 6, 8)).toBe(Block.MetroCeilingLight)
+  expect(world.read(8, 5, 8)).toBe(Block.Air)
 })
 
 test('a bridge across a seam holds until its last support is removed', () => {
