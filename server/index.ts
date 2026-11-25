@@ -91,6 +91,13 @@ function getRoom(message: Connect, owner: string, savedIsland?: string): Room {
   return destination ? loadIsland(destination) : createIsland('', owner)
 }
 
+function releaseEmptyRoom(room: Room) {
+  // Multiple connections may be waiting on the same plan.
+  setImmediate(() => {
+    if (!room.size && !room.preparing && rooms.get(room.code) === room) rooms.delete(room.code)
+  })
+}
+
 function listIslands(from?: string) {
   const count = (code: string) => rooms.get(code)?.size ?? 0
   if (from !== undefined) return validCode(from) ? network.chart(from, count) : undefined
@@ -188,6 +195,7 @@ function connectGame(socket: GameConnection, cookie: string | undefined, verifie
   let account: string | undefined
   let watchytPlayer = false
   let joining = false
+  let travelling = false
   let lastExploration = 0
   const send = (message: ServerMessage) => {
     if (!socket.open) return
@@ -230,10 +238,12 @@ function connectGame(socket: GameConnection, cookie: string | undefined, verifie
     }
     if (message.type === 'sail' || message.type === 'explore') {
       const source = room
-      if (!source || !account) return
+      if (!source || !account || travelling) return
+      travelling = true
+      const revision = source.revision
       let target: Room | undefined
       try {
-        const profile = source.departure(id)
+        source.departure(id)
         let destination: string | IslandLocation
         if (message.type === 'sail') {
           if (!network.canSail(source.code, message.code)) throw new Error('Zu dieser Insel führt von hier keine bekannte Route.')
@@ -244,8 +254,12 @@ function connectGame(socket: GameConnection, cookie: string | undefined, verifie
           lastExploration = now
           destination = network.explore(source.code, message.course, () => randomInt(100))
         }
-        if (!persist(source, true)) throw new Error('Die Ausgangsinsel konnte nicht gespeichert werden.')
         target = typeof destination === 'string' ? loadIsland(destination) : createIsland('', account, undefined, destination)
+        await target.prepareArrival()
+        if (stopping || !socket.open) return
+        if (source.revision !== revision) throw new Error('Die Ausgangsinsel wurde während der Überfahrt zurückgesetzt.')
+        const profile = source.departure(id)
+        if (!persist(source, true)) throw new Error('Die Ausgangsinsel konnte nicht gespeichert werden.')
         const legacyKey = !watchytPlayer && message.type === 'sail' ? message.legacyKey : undefined
         const welcome = target.join(id, profile, send, account, { dock: true, rememberPosition: watchytPlayer, admin: admins.has(account),
           progress: characterArrival(target, account, legacyKey), achievementGlobal: store.achievementProgress(account) })
@@ -255,16 +269,22 @@ function connectGame(socket: GameConnection, cookie: string | undefined, verifie
         if (watchytPlayer) rememberCharacter(account, profile.avatar, target.code)
         send(welcome)
       } catch (error) {
-        if (target && !target.size) rooms.delete(target.code)
         send({ type: 'sail-refused', message: error instanceof Error ? error.message : 'Die Überfahrt war nicht möglich.' })
+      } finally {
+        travelling = false
+        if (target && !target.size) releaseEmptyRoom(target)
       }
       return
     }
     if (isIslandAdminCommand(message)) {
-      room?.administer(id, message, record => {
+      const target = room
+      if (!target) return
+      const write = (record: RoomRecord) => {
         store.write(record)
         if (message.type === 'island-reset') network.setBiome(record.code, message.biome)
-      })
+      }
+      if (message.type === 'island-reset') await target.resetWhenReady(id, message, write, () => !stopping && socket.open && room === target)
+      else target.administer(id, message, write)
       return
     }
     if (!isConnectMessage(message)) {
@@ -301,6 +321,11 @@ function connectGame(socket: GameConnection, cookie: string | undefined, verifie
         ? followSavedIsland(message, code => network.has(code), savedProfile, network.startCode) : message
       const avatar = message.type === 'join' && message.resume ? savedProfile?.avatar ?? connect.avatar : connect.avatar
       requested = getRoom(connect, character, savedProfile?.code)
+      account = character
+      activeCharacters.add(character)
+      clearTimeout(joinLimit)
+      await requested.prepareArrival()
+      if (stopping || !socket.open) return
       const legacyKey = !identity && connect.type === 'join' ? connect.legacyKey : undefined
       const welcome = requested.join(id, { name: identity?.name ?? connect.name, avatar }, send, character, {
         resume: connect.type === 'join' ? connect.resume : undefined,
@@ -310,18 +335,16 @@ function connectGame(socket: GameConnection, cookie: string | undefined, verifie
         progress: characterArrival(requested, character, legacyKey),
         achievementGlobal: store.achievementProgress(character),
       })
-      account = character
       watchytPlayer = Boolean(identity)
       if (watchytPlayer) rememberCharacter(character, avatar, requested.code)
-      activeCharacters.add(character)
       room = requested
-      clearTimeout(joinLimit)
       send(welcome)
     } catch (error) {
-      if (requested && !requested.size) rooms.delete(requested.code)
       send({ type: 'error', message: error instanceof Error ? error.message : 'Der Raum konnte nicht geöffnet werden.',
         retry: error instanceof WatchYTUnavailable ? true : undefined })
       socket.close(1000)
+    } finally {
+      if (requested && !requested.size) releaseEmptyRoom(requested)
     }
   })
 }
@@ -332,6 +355,7 @@ function rememberCharacter(account: string, avatar: Avatar, code: string) {
 }
 
 function persist(room: Room, force: boolean) {
+  if (room.preparing && !room.size) return true
   if ((room.dirty || force || !room.size) && !writeRoom(room)) return false
   for (const [account, pending] of pendingSaves) {
     if (pending === room) pendingSaves.delete(account)

@@ -96,16 +96,27 @@ export class MountainTrails {
   get accessRoutes(): readonly AccessRoute[] { return this.network?.routes ?? [] }
 
   /** Connect the surveyed summit paths and selected entrances after prefab footprints are final. */
-  extend(landmarks: IslandPrefabs) {
+  *extend(landmarks: IslandPrefabs): Generator<void, void> {
     if (!this.extended || this.landmarks || (!this.regionalTrails && this.terrain.discoveryDensity === 'wild')) return
     this.landmarks = landmarks
     const [x, y, z] = this.terrain.dock.trailHead
     if (this.completeTrails) this.hubSign = this.reserveHubSign(x, y, z)
-    this.network = new TrailNetwork([x, y, z - 1], this.trails.map(trail => ({
+    const surveyedGround = new Map<number, Vec3 | null>()
+    const ground = (x: number, z: number) => {
+      const address = key(x, z)
+      let at = surveyedGround.get(address)
+      if (at === undefined) {
+        at = this.approachGround(x, z) ?? null
+        if (surveyedGround.size >= 65_536) surveyedGround.clear()
+        surveyedGround.set(address, at)
+      }
+      return at ?? undefined
+    }
+    const network = this.network = new TrailNetwork([x, y, z - 1], this.trails.map(trail => ({
       name: trail.name!, approach: trail.dockApproach!, grade: trail.grade!,
     })), {
       islandSpan: Math.max(this.terrain.width, this.terrain.depth),
-      ground: this.approachGround.bind(this), structuralGround: this.structuralGround.bind(this),
+      ground, structuralGround: this.structuralGround.bind(this),
       naturalSurface: ([x, y, z]) => this.terrain.naturalSurfaceBlock(x, z, y),
       waterline: this.terrain.waterlineAt.bind(this.terrain), footprint: this.footprint.bind(this),
       occupied: (px, pz) => this.occupied([px, 0, pz]), cellAt: this.cell.bind(this),
@@ -115,11 +126,12 @@ export class MountainTrails {
     this.terrain.biome, this.seed, this.regionalTrails, this.completeTrails, this.sharedTrails, this.prefabCrossings)
     const density = this.terrain.discoveryDensity
     const destinations = this.completeTrails ? landmarks.features.filter(prefab => !this.features.includes(prefab)) : landmarks.features
-    this.network.plan(destinations, density === 'reich' ? 6 : density === 'vereinzelt' || density === 'wild' ? 1 : 4)
-    if (this.completeTrails) landmarks.finishConnections(new Set([...this.features, ...this.network.connected]), prefab => {
-      this.network!.connectAll([prefab])
-      return this.network!.connected.has(prefab)
+    yield* network.plan(destinations, density === 'reich' ? 6 : density === 'vereinzelt' || density === 'wild' ? 1 : 4)
+    if (this.completeTrails) yield* landmarks.finishConnections(new Set([...this.features, ...network.connected]), function* (prefab) {
+      yield* network.connectAll([prefab])
+      return network.connected.has(prefab)
     }, this.prefabCrossings)
+    yield
     if (this.prefabCrossings) this.network.markDetachedBridges(landmarks.features)
     if (this.prefabCrossings && this.terrain.biome === 'alpen') {
       const old = this.trails.map(trail => ({
@@ -130,6 +142,7 @@ export class MountainTrails {
         prefab => landmarks.addTrailDestination(prefab))
     }
     if (this.terrain.version >= CAVE_GENERATOR_VERSION) {
+      yield
       this.caves = new IslandCaves(this.terrain, this.seed,
         (x, z) => this.occupied([x, 0, z]) || this.footprint(x, z) || !!this.street(x, z),
         (entrance, free) => this.network!.connectCave(entrance, free))
@@ -137,6 +150,7 @@ export class MountainTrails {
     this.works.finishTunnels(this.structuralGround.bind(this),
       (px, pz) => this.occupied([px, 0, pz]) || this.footprint(px, pz), this.cell.bind(this))
     this.markTrailheads()
+    surveyedGround.clear()
   }
 
   private reserveHubSign(x: number, y: number, z: number) {

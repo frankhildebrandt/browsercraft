@@ -21,6 +21,7 @@ import type { MetroAction, MetroRide } from '../src/world/metro/network'
 import { metroWagons } from '../src/world/metro/network'
 import { METRO_SEATS, metroSeat, metroTimetable } from '../src/world/metro/timetable'
 import { World } from '../src/world/world'
+import { prepareIsland } from './prepare-island'
 import { islandName } from './island-name'
 import { inheritInventory, isCharacter } from './character-progress'
 import { accountKey, MAX_ISLAND_ADMINS } from './room-record'
@@ -64,6 +65,8 @@ interface Arrival {
 export class Room {
   private readonly members = new Map<string, Member>()
   private island: IslandSimulation
+  private preparation?: Promise<void>
+  private resetting = false
   private get world() { return this.island.world }
   private get fire() { return this.island.fire }
   private readonly waterChanges = new Map<number, FlowChange>()
@@ -120,6 +123,11 @@ export class Room {
 
   get size() { return this.members.size }
   get revision() { return this.islandRevision }
+  get preparing() { return this.preparation !== undefined }
+
+  prepareArrival() {
+    return this.preparation ??= prepareIsland(this.world.terrain).finally(() => { this.preparation = undefined })
+  }
 
   join(id: string, profile: Profile, send: Member['send'], account?: string, options: Arrival = {}): Welcome {
     if (this.size >= ROOM_SIZE) throw new Error('Dieser Raum ist voll.')
@@ -300,7 +308,26 @@ export class Room {
     }
   }
 
-  administer(id: string, command: IslandAdminCommand, write: (record: RoomRecord) => void) {
+  async resetWhenReady(id: string, command: IslandResetSettings, write: (record: RoomRecord) => void, connected: () => boolean) {
+    const member = this.members.get(id)
+    if (!member) return
+    const reject = (message: string) => member.send({ type: 'admin-result', success: false, message })
+    if (!member.view.adminRole) return reject('Du hast keine Adminrechte für diese Insel.')
+    if (this.resetting) return reject('Die neue Insel wird bereits vorbereitet.')
+    this.resetting = true
+    try {
+      const world = this.resetWorld(command)
+      await prepareIsland(world.terrain)
+      if (connected()) this.administer(id, { ...command, type: 'island-reset' }, write, world)
+    } catch (error) {
+      console.error(`Inselvorbereitung für ${this.code} fehlgeschlagen.`, error)
+      reject('Die neue Insel konnte nicht vorbereitet werden.')
+    } finally {
+      this.resetting = false
+    }
+  }
+
+  administer(id: string, command: IslandAdminCommand, write: (record: RoomRecord) => void, preparedWorld?: World) {
     const member = this.members.get(id)
     if (!member) return
     const reply = (success: boolean, message: string) => member.send({ type: 'admin-result', success, message })
@@ -315,7 +342,7 @@ export class Room {
     }
     try {
       if (command.type === 'island-reset') {
-        this.resetIsland(command, write)
+        this.resetIsland(command, write, preparedWorld ?? this.resetWorld(command))
       } else if (command.type === 'player-admin' || command.type === 'player-teleport') {
         const target = this.members.get(command.target)
         if (!target || target === member) return reply(false, 'Wähle einen anderen Spieler auf dieser Insel.')
@@ -378,8 +405,12 @@ export class Room {
     return true
   }
 
-  private resetIsland({ seed, biome, width, depth = width, shape, environment }: IslandResetSettings, write: (record: RoomRecord) => void) {
-    const world = new World(this.code, seed, [], GENERATOR_VERSION, true, undefined, width, shape, biome, depth)
+  private resetWorld({ seed, biome, width, depth = width, shape }: IslandResetSettings) {
+    return new World(this.code, seed, [], GENERATOR_VERSION, true, undefined, width, shape, biome, depth)
+  }
+
+  private resetIsland({ seed, biome, width, depth = width, shape, environment }: IslandResetSettings,
+    write: (record: RoomRecord) => void, world: World) {
     const island = new IslandSimulation(world, undefined, { ...this.island.environment, ...environment })
     const positions = new Map([...this.positions.keys()].map(key => [key, dockArrival(world.dock.position)] as const))
     const next = Array.from(this.members.values(), (member, index) => {

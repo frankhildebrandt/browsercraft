@@ -24,14 +24,14 @@ export class TrailJunctions {
     cellAt: (x: number, z: number) => TrailCell | undefined) {
     for (const path of paths.slice(this.indexedPaths)) this.index(path, cellAt)
     this.indexedPaths = paths.length
-    const distance = (station: Station) => {
+    const ranked = Array.from(this.stations.values(), station => {
       const start = at(station)
-      return trailDistance(start, destination) + Math.abs(start[1] - destination[1]) * 1.5 + station.index * .04
-    }
-    const ranked = [...this.stations.values()].sort((a, b) => distance(a) - distance(b))
+      const distance = trailDistance(start, destination) + Math.abs(start[1] - destination[1]) * 1.5 + station.index * .04
+      return { station, distance }
+    }).sort((a, b) => a.distance - b.distance)
     const selected: Station[] = []
     const separation = Math.max(6, Math.min(24, Math.round(trailDistance(paths[0]?.[0] ?? destination, destination) / 15)))
-    for (const station of ranked) {
+    for (const { station } of ranked) {
       const [x, , z] = at(station)
       if (selected.every(other => trailDistance(at(other), at(station)) >= separation) && allowed(x, z)) selected.push(station)
       if (selected.length === 7) break
