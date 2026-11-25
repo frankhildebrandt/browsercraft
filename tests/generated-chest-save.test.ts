@@ -231,3 +231,14 @@ test('server validation checks a changed save even after accepting its previous 
   expect(store.read(code)).toMatchObject({ islandRevision: 2, chests: [], deltas: [] })
   expect(store.wasRecovered(code)).toBe(true)
 })
+
+test('the server can reload a checkpoint of its own live room without generating chest columns', () => {
+  const generate = smallTerrain()
+  const store = new RoomStore(storeDirectory())
+  const room = new Room(roomRecord(filledIsland()))
+  const checkpoint = room.snapshot()
+  store.writeCheckpoint(checkpoint)
+  generate.mockClear()
+  expect(store.read(code)?.chests).toEqual(checkpoint.chests)
+  expect(generate).not.toHaveBeenCalled()
+})

@@ -78,7 +78,18 @@ export class RoomStore {
   }
 
   write(record: RoomRecord) {
-    this.files.write(this.roomKey(record.code), JSON.stringify({ ...record, format: 1 }))
+    this.writeRecord(record, false)
+  }
+
+  /** Checkpoint a live Room whose edits and inventories have already been validated. */
+  writeCheckpoint(record: RoomRecord) {
+    this.writeRecord(record, true)
+  }
+
+  private writeRecord(record: RoomRecord, verified: boolean) {
+    const body = JSON.stringify({ ...record, format: 1 })
+    this.files.write(this.roomKey(record.code), body)
+    if (verified) this.validatedRooms.set(record.code, createHash('sha256').update(body).digest('hex'))
     if (this.islands) this.index(this.islands, record)
   }
 

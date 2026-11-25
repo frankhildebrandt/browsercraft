@@ -280,7 +280,7 @@ function connectGame(socket: GameConnection, cookie: string | undefined, verifie
       const target = room
       if (!target) return
       const write = (record: RoomRecord) => {
-        store.write(record)
+        store.writeCheckpoint(record)
         if (message.type === 'island-reset') network.setBiome(record.code, message.biome)
       }
       if (message.type === 'island-reset') await target.resetWhenReady(id, message, write, () => !stopping && socket.open && room === target)
@@ -368,7 +368,7 @@ function persist(room: Room, force: boolean) {
 function writeRoom(room: Room) {
   try {
     store.checkpointAchievements()
-    store.write(room.snapshot())
+    store.writeCheckpoint(room.snapshot())
     room.dirty = false
     return true
   } catch (error) {
