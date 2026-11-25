@@ -192,13 +192,15 @@ test.each([
 })
 
 test('a restarted server room opens both saved chests with their contents', async () => {
-  smallTerrain()
+  const generate = smallTerrain()
   const path = storeDirectory()
   new RoomStore(path).write(roomRecord(filledIsland()))
 
   const store = new RoomStore(path)
   await store.open()
+  generate.mockClear()
   const stored = store.read(code)!
+  expect(generate).not.toHaveBeenCalled()
   expect(store.wasRecovered(code)).toBe(false)
   expect(stored.deltas).toHaveLength(1)
   const room = new Room(stored)
@@ -216,4 +218,27 @@ test('a restarted server room opens both saved chests with their contents', asyn
     expect(messages).toContainEqual(expect.objectContaining({ type: 'chest', open: true,
       chest: { cell: target, slots: expect.arrayContaining([stack]) } }))
   }
+})
+
+test('server validation checks a changed save even after accepting its previous contents', async () => {
+  smallTerrain()
+  const store = new RoomStore(storeDirectory())
+  const record = roomRecord(filledIsland())
+  store.write(record)
+  await store.open()
+  const deltas = [...record.deltas, packBlockDelta(generatedIndex, Block.Air)]
+  store.write({ ...record, deltas })
+  expect(store.read(code)).toMatchObject({ islandRevision: 2, chests: [], deltas: [] })
+  expect(store.wasRecovered(code)).toBe(true)
+})
+
+test('the server can reload a checkpoint of its own live room without generating chest columns', () => {
+  const generate = smallTerrain()
+  const store = new RoomStore(storeDirectory())
+  const room = new Room(roomRecord(filledIsland()))
+  const checkpoint = room.snapshot()
+  store.writeCheckpoint(checkpoint)
+  generate.mockClear()
+  expect(store.read(code)?.chests).toEqual(checkpoint.chests)
+  expect(generate).not.toHaveBeenCalled()
 })

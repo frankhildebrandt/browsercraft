@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto'
 import { validAvatar } from '../src/characters/appearance'
 import { validCode } from '../src/multiplayer/protocol'
 import type { Avatar, CharacterProgress, Island, RoomRecord } from '../src/multiplayer/protocol'
@@ -10,6 +11,7 @@ import type { IslandIndexRecord, SaveDisk } from './save-disk'
 import { SaveFiles } from './save-files'
 import type { SaveObjects } from './save-files'
 import { AchievementProgress } from '../src/game/achievements/journal'
+import { GeneratedChestChecks } from '../src/save/saved-chests'
 
 interface CharacterProfile { avatar: Avatar; code: string }
 
@@ -19,6 +21,8 @@ export class RoomStore {
   private readonly characters = new Map<string, CharacterProgress>()
   private readonly recovered = new Set<string>()
   private readonly journals = new Map<string, { progress: AchievementProgress; saved: number }>()
+  private readonly validatedRooms = new Map<string, string>()
+  private readonly chestChecks = new GeneratedChestChecks()
 
   constructor(directory: string, objects?: SaveObjects, disk?: SaveDisk) {
     this.files = new SaveFiles(directory, objects, disk)
@@ -28,12 +32,12 @@ export class RoomStore {
     await this.files.open((key, body) => {
       if (key.startsWith('profiles/')) this.parseProfile(body)
       else if (key.startsWith('achievements/')) JSON.parse(body)
-      else decodeRoom(key.slice(0, -5), body)
+      else this.decode(key.slice(0, -5), body)
     })
     let upgraded = false
     for (const file of this.files.keys()) {
       if (file.includes('/')) continue
-      const saved = decodeRoom(file.slice(0, -5), this.files.read(file)!)
+      const saved = this.decode(file.slice(0, -5), this.files.read(file)!)
       if (saved.recovered) {
         this.saveRecovery(saved.record)
         upgraded = true
@@ -52,12 +56,20 @@ export class RoomStore {
   read(code: string): RoomRecord | undefined {
     const body = this.files.read(this.roomKey(code))
     if (body === undefined) return
-    const { record, recovered } = decodeRoom(code, body)
+    const { record, recovered } = this.decode(code, body)
     if (recovered) this.saveRecovery(record)
     return record
   }
 
   wasRecovered(code: string) { return this.recovered.has(code) }
+
+  /** Reuse validation only for identical bytes, including after S3 promotion. */
+  private decode(code: string, body: string) {
+    const digest = createHash('sha256').update(body).digest('hex')
+    const decoded = decodeRoom(code, body, { verified: this.validatedRooms.get(code) === digest, chestChecks: this.chestChecks })
+    if (!decoded.recovered) this.validatedRooms.set(code, digest)
+    return decoded
+  }
 
   private saveRecovery(record: RoomRecord) {
     this.write(record)
@@ -66,7 +78,18 @@ export class RoomStore {
   }
 
   write(record: RoomRecord) {
-    this.files.write(this.roomKey(record.code), JSON.stringify({ ...record, format: 1 }))
+    this.writeRecord(record, false)
+  }
+
+  /** Checkpoint a live Room whose edits and inventories have already been validated. */
+  writeCheckpoint(record: RoomRecord) {
+    this.writeRecord(record, true)
+  }
+
+  private writeRecord(record: RoomRecord, verified: boolean) {
+    const body = JSON.stringify({ ...record, format: 1 })
+    this.files.write(this.roomKey(record.code), body)
+    if (verified) this.validatedRooms.set(record.code, createHash('sha256').update(body).digest('hex'))
     if (this.islands) this.index(this.islands, record)
   }
 

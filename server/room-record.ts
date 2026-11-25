@@ -14,7 +14,7 @@ import { validChartCell } from '../src/world/sea-chart'
 import { deltaFitsIsland } from '../src/world/voxel-delta'
 import { validWeatherOverride, validWeatherTime, validWindTravel } from '../src/world/weather'
 import { validFires } from '../src/game/fire'
-import { validSavedChests } from '../src/save/saved-chests'
+import { validSavedChests, type GeneratedChestChecks } from '../src/save/saved-chests'
 import { initialPrefabChests } from '../src/game/prefab-chests'
 import { Terrain } from '../src/world/terrain'
 
@@ -43,7 +43,7 @@ function validIdentity(code: string, value: RoomRecord & { format: number }) {
       (location.parent === undefined || validCode(location.parent) && location.parent !== code))
 }
 
-function validState(room: RoomRecord) {
+function validState(room: RoomRecord, chestChecks?: GeneratedChestChecks) {
   const { seed, generator, width, depth, shape, biome, time, weatherTime, weatherOverride, skyOverride, effectOverride, windTravel,
     deltas, fires, players, positions, mode, islandRevision } = room
   if (!validSavedSize(width, depth, generator) || !validSavedOutline(shape, generator) ||
@@ -56,7 +56,7 @@ function validState(room: RoomRecord) {
     deltas.every(delta => deltaFitsIsland(delta, size.width, size.depth)) && validFires(fires, size.width, size.depth) &&
     (players === undefined || mode === 'collect' && validPlayers(players)) &&
     (positions === undefined || object(positions) && Object.entries(positions).every(([key, pose]) => accountKey(key) && validPose(pose))) &&
-    validSavedChests(room, size)
+    validSavedChests(room, size, chestChecks)
 }
 
 function recoverPlayers(players: unknown): RoomRecord['players'] {
@@ -96,8 +96,10 @@ export function resetRoom(room: RoomRecord, recover: boolean): RoomRecord {
 }
 
 /** Validate the island identity independently of the data that can be rebuilt. */
-export function decodeRoom(code: string, body: string): { record: RoomRecord; recovered: boolean } {
+export function decodeRoom(code: string, body: string,
+  cached?: { verified: boolean; chestChecks: GeneratedChestChecks }): { record: RoomRecord; recovered: boolean } {
   const saved = JSON.parse(body) as RoomRecord & { format: number }
   if (!saved || !validIdentity(code, saved)) throw new Error('Der Raumspielstand ist beschädigt oder inkompatibel.')
-  return validState(saved) ? { record: saved, recovered: false } : { record: resetRoom(saved, true), recovered: true }
+  return cached?.verified || validState(saved, cached?.chestChecks)
+    ? { record: saved, recovered: false } : { record: resetRoom(saved, true), recovered: true }
 }
