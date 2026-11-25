@@ -7,3 +7,5 @@ coverage/
 artifacts/scenes/
 __pycache__/
 .DS_Store
+
+.soundtrack/

@@ -18,10 +18,13 @@ import { Room } from './room'
 import { RoomStore } from './room-store'
 import { s3SaveObjects } from './s3-save-objects'
 import { serve } from './static'
+import { isSoundtrackPath, serveSoundtrack } from './soundtrack'
+import { soundtrackObjects } from './soundtrack-objects'
 import { WatchYTAccounts, WatchYTUnavailable, watchytAccountKey } from './watchyt'
 import type { WatchYTIdentity } from './watchyt'
 
 const ROOT = resolve('dist')
+const SOUNDTRACK = soundtrackObjects(process.env)
 const MAX_CLIENTS = 64
 const MAX_ROOMS = 16
 const STEP = .05
@@ -142,6 +145,7 @@ const http = createServer((request, response) => {
       response.writeHead(503, { 'Cache-Control': 'no-store' }).end('Die WatchYT-Anmeldung ist gerade nicht erreichbar.')
       return
     }
+    if (isSoundtrackPath(url.pathname)) return serveSoundtrack(SOUNDTRACK, url.pathname, request, response)
     await serve(ROOT, request, response, listIslands, watchytOnly)
   }
   void handle().catch(error => {

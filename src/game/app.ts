@@ -241,7 +241,10 @@ export class App {
       this.fps.reset()
       this.diagnostics.breakFrameSequence()
       this.audio.preload()
-      if (document.hidden) this.audio.weather()
+      if (document.hidden) {
+        this.audio.soundtrack()
+        this.audio.weather()
+      }
     })
     window.addEventListener('error', event => this.diagnostics.error('JavaScript', event.error ?? event.message))
     window.addEventListener('unhandledrejection', event => this.diagnostics.error('Promise', event.reason))
@@ -326,7 +329,11 @@ export class App {
     }
     if (state !== 'home') this.revealStartup()
     this.ui.state(state)
-    if (state === 'playing') return
+    if (state === 'playing') {
+      this.audio.soundtrack(this.active?.session.world.terrain.biome)
+      return
+    }
+    this.audio.soundtrack()
     if (this.active?.kind === 'local') this.active.session.achievementTracker?.publish()
     if (state !== 'sailing') this.audio.weather()
     this.input.activate(null)

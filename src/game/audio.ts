@@ -1,4 +1,5 @@
 import { blockAudioProfiles } from '../blocks/block-audio'
+import type { IslandBiome } from '../world/biomes'
 import type { Vec3 } from '../world/grid'
 import type { WeatherFrame } from '../world/weather'
 import type { World } from '../world/world'
@@ -6,6 +7,7 @@ import type { PlayerController, Pose } from './player'
 import { Footsteps, type Footstep } from './sound/footsteps'
 import { footstepLayers, groundWeather, type GroundWeather } from './sound/footing'
 import { AudioMixer } from './sound/audio-mixer'
+import { BiomeSoundtrack } from './sound/biome-soundtrack'
 import { readAudioLevels, type AudioChannel, type AudioSettings } from './sound/mix-settings'
 import { resonanceNote } from './sound/resonance'
 import { SampleBank, type Mix } from './sound/sample-bank'
@@ -27,6 +29,7 @@ export class Sound {
   private mixer?: AudioMixer
   private readonly samples = new SampleBank()
   private ambience?: WeatherAudio
+  private music?: BiomeSoundtrack | null
   private readonly selection = new SampleSelection()
   private readonly footsteps = new Footsteps()
   private readonly resonances = new Map<number, AudioBuffer>()
@@ -43,6 +46,7 @@ export class Sound {
       this.ambience?.stop()
       this.footsteps.reset()
     } else if (!audioLevels.ambient) this.ambience?.stop()
+    if (muted || !volume || !audioLevels.music) this.music?.pause()
     this.mixer?.configure(this.settings)
     this.preload()
   }
@@ -62,7 +66,25 @@ export class Sound {
           (clip, mix) => this.trigger(clip, mix, 'ambient', true, 1500))
       }
       if (this.context.state !== 'running') void this.context.resume().catch(() => undefined)
+      this.music?.activate()
     } catch { /* Audio is optional on constrained devices. */ }
+  }
+
+  soundtrack(biome?: IslandBiome) {
+    if (!biome || this.settings.muted || !this.settings.volume || !this.settings.audioLevels.music || document.hidden) {
+      this.music?.pause()
+      return
+    }
+    if (this.music === undefined) {
+      const output = this.mixer?.output('music', true)
+      if (!output || !this.context) return
+      try {
+        const media = new Audio()
+        this.context.createMediaElementSource(media).connect(output)
+        this.music = new BiomeSoundtrack(media, new URL('api/soundtrack/', document.baseURI))
+      } catch { this.music = null }
+    }
+    this.music?.select(biome)
   }
 
   weather(frame?: WeatherFrame, space?: AcousticSpace, world = '') {
