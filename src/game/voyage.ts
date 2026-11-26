@@ -13,8 +13,26 @@ const BOARD_SECONDS = 1.6
 const BERTH_SECONDS = 3.1
 const DEPARTURE_SHARE = .30
 const SEA_SHARE = .34
+/** Normalized end speeds between which a cubic leg keeps accelerating, or braking, the whole way. */
+const STEADY_LEG = [1.5, 3] as const
 const clamp = (t: number) => Math.min(1, Math.max(0, t))
 const openSea = (width: number) => Math.max(359, width / 2 + 210)
+
+/**
+ * Keep a planned leg speed (given its duration) or leg duration (given its speed) as close to the plan as a cubic leg
+ * allows without surging past cruise speed or rowing backwards: speed × seconds stays within the steady range.
+ */
+function steadyLeg(planned: number, distance: number, given: number) {
+  return Math.min(STEADY_LEG[1] * distance / given, Math.max(STEADY_LEG[0] * distance / given, planned))
+}
+
+/**
+ * Raise the planned cruise speed until both coastal legs stay steady, assuming the destination pier lies as far
+ * offshore as the departure pier. A farther pier lengthens the approach instead.
+ */
+function cruiseSpeed(planned: number, distance: number, departureSeconds: number, approachSeconds: number) {
+  return Math.max(steadyLeg(planned, distance, departureSeconds), steadyLeg(planned, distance, approachSeconds))
+}
 
 export interface BoatFrame {
   position: Vec3
@@ -52,7 +70,8 @@ export class Voyage {
   private readonly departureSea: number
   private readonly departureSeconds: number
   private readonly seaSeconds: number
-  private readonly approachSeconds: number
+  private readonly plannedApproachSeconds: number
+  private approachSeconds: number
   private readonly cruiseSpeed: number
   readonly duration: number
   readonly exploring: boolean
@@ -73,9 +92,9 @@ export class Voyage {
     this.duration = mix(30, 90, range)
     this.departureSeconds = this.duration * DEPARTURE_SHARE
     this.seaSeconds = this.duration * SEA_SHARE
-    this.approachSeconds = this.duration - this.departureSeconds - this.seaSeconds - BERTH_SECONDS
-    // Match the speed of the adjacent shots without overshooting the shortest run to a pier.
-    this.cruiseSpeed = mix(620, 1200, range) / this.duration
+    this.approachSeconds = this.plannedApproachSeconds = this.duration - this.departureSeconds - this.seaSeconds - BERTH_SECONDS
+    this.cruiseSpeed = cruiseSpeed(mix(620, 1200, range) / this.duration, this.departureSea - source[2],
+      this.departureSeconds, this.plannedApproachSeconds)
   }
 
   get title() { return 'name' in this.destination ? this.destination.name : 'Unkartierte Gewässer' }
@@ -95,6 +114,7 @@ export class Voyage {
       const overrun = previous <= this.seaSeconds ? this.elapsed - this.seaSeconds : 0
       this.arrivalStart = this.departureSea + (this.elapsed - overrun) * this.cruiseSpeed
       this.arrivalDistance = openSea(width) - landing[2]
+      this.approachSeconds = steadyLeg(this.plannedApproachSeconds, this.arrivalDistance, this.cruiseSpeed)
       this.landing = landing
       this.focus = focus?.() ?? this.focus
       this.phase = 'arrival'
@@ -131,7 +151,7 @@ export class Voyage {
       shot.pitch = mix(pitch, shot.pitch, board)
     }
     const progress = departure ? this.elapsed / this.duration : sea ? DEPARTURE_SHARE + SEA_SHARE * clamp(this.elapsed / this.seaSeconds) :
-      clamp(DEPARTURE_SHARE + SEA_SHARE + this.elapsed / this.duration)
+      DEPARTURE_SHARE + SEA_SHARE + (1 - DEPARTURE_SHARE - SEA_SHARE) * clamp(this.elapsed / (this.approachSeconds + BERTH_SECONDS))
     const land = departure ? 1 - smooth((leg - .64) / .33) : sea ? 0 : 1
     const seaMist = departure ? 0 : sea ? smooth((this.elapsed - this.seaSeconds + 3.2) / 3.2) :
       1 - smooth((leg - .13) / .34)

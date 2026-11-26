@@ -98,13 +98,16 @@ test('compact and large harbors enter the construction mesh without loaded chunk
   })).toBe(true)
 })
 
-test('rooms permit departure at their pier and reserve a free landing in the destination mode', () => {
+test('players start at the pier, may depart only there, and land on a free spot in the destination mode', () => {
   const room = new Room(origin)
-  room.join('a', profile, () => {})
-  expect(() => room.departure('a')).toThrow('Anleger')
+  const arrival = room.join('a', profile, () => {})
   const dock = compact('dock').dock
+  expect(dock.atLanding(arrival.pose.position)).toBe(true)
   const input: Input = { type: 'input', pose: { position: [...dock.position], yaw: 0, pitch: 0 },
     item: Block.Boards, motion: 'Idle', mine: false, place: false, force: false, target: null }
+  const [x, y, z] = dock.position
+  room.input('a', { ...input, pose: { ...input.pose, position: [x, y, z - 40] } })
+  expect(() => room.departure('a')).toThrow('Anleger')
   room.input('a', input)
   expect(room.departure('a')).toEqual(profile)
 

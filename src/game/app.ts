@@ -6,7 +6,8 @@ import type { ActiveIsland, IslandStart } from './active-island'
 import { islandMoment } from './active-island'
 import { IslandView } from '../render/island-view'
 import { HomeShowcase } from './home-showcase'
-import { islandFocus, mix, smooth } from './voyage-camera'
+import { islandFocus } from './voyage-camera'
+import { voyageEnvironment } from './voyage-environment'
 import { BlockEffects } from '../render/block-effects'
 import { Renderer } from '../render/renderer'
 import { OnlineClient, islands, multiplayerAccount, multiplayerProtocol } from '../multiplayer/client'
@@ -30,14 +31,18 @@ import type { IslandAdminCommand } from '../world/island-admin'
 import { SIZE, chunkOf, columnKey, sameCell } from '../world/grid'
 import type { Vec3 } from '../world/grid'
 import { World } from '../world/world'
-import { blendWeather } from '../world/weather'
 import { IslandClock } from './island-clock'
 import type { IslandMoment } from './island-clock'
 import type { WeatherFrame } from '../world/weather'
-import { advanceDaylight, DAY_LENGTH } from '../world/night-sky'
+import { DAY_LENGTH } from '../world/night-sky'
 import { Sound } from './audio'
 import { InventoryCommands } from './inventory-commands'
 import { FrameStats } from './fps'
+import { isGraphicsSetting, photoGraphics } from '../render/graphics-quality'
+import { applyPreset, graphicsPresets } from '../render/graphics-presets'
+import { chooseStage, gpuTier, targetFrameTime } from '../render/optimal-graphics'
+import { measureRefreshRate, nextFrame } from './display-refresh'
+import { savePhoto } from '../ui/save-photo'
 import { GameDiagnostics } from './diagnostics'
 import { Fires } from './fire'
 import { InputManager } from './input'
@@ -112,6 +117,7 @@ export class App {
   private hudTime = 0
   private animation = 0
   private contextLost = false
+  private optimizing = false
   private lastState: State = 'home'
   private recoveringPose = false
 
@@ -142,6 +148,9 @@ export class App {
       chest: command => this.inventory?.chest(command),
       diagnostics: () => this.diagnosticText(),
       setting: (key, value) => this.setting(key, value),
+      graphicsPreset: index => this.applyGraphics(applyPreset(this.prefs, index)),
+      graphicsOptimal: () => void this.optimizeGraphics(),
+      renderSize: settings => this.renderer.renderSize(settings),
     }, this.avatar)
     this.view = new IslandView(this.renderer, this.ui.hud, this.audio, this.prefs, () => this.avatar)
     this.updates = new ClientUpdates(CLIENT_VERSION, release => {
@@ -156,7 +165,7 @@ export class App {
       torch: () => this.toggleTorch(),
       creative: () => this.toggleCreative(),
       view: () => this.setting('view', this.prefs.view === 'first' ? 'third' : 'first'),
-      blur: () => this.blur(), debug: () => this.setting('debug', !this.prefs.debug),
+      blur: () => this.blur(), debug: () => this.setting('debug', !this.prefs.debug), photo: () => void this.takePhoto(),
       releasedMine: () => this.active?.interaction.stopMining(),
     })
     this.pointer = new Pointer(canvas, () => {
@@ -752,6 +761,12 @@ export class App {
       }
       return
     }
+    if ((event.key === 'Escape' || event.code === 'Escape') && this.state === 'pause' && !event.defaultPrevented &&
+      this.ui.closeSubdialog()) {
+      event.preventDefault()
+      event.stopPropagation()
+      return
+    }
     const close = this.playState.menuKey(event)
     if (close === 'admin') this.closeAdmin()
     else if (close === 'harbor') this.closeHarbor()
@@ -1092,13 +1107,71 @@ export class App {
     writePreferences(this.prefs)
     this.ui.preferences(this.prefs)
     if (key === 'volume' || key === 'muted' || key === 'audioLevels') this.audio.configure(this.prefs)
-    if (key === 'distance' || key === 'quality' || key === 'shader' || key === 'rayTracing' || key === 'textureFilter' ||
-      key === 'antialiasing' || key === 'imageLook' || key === 'textureQuality' || key === 'weatherQuality') this.resize()
+    if (key === 'distance' || isGraphicsSetting(key)) this.resize()
     if (key === 'lodQuality') this.renderer.setLodQuality(this.prefs.lodQuality)
     if (key === 'view') {
       this.view.resetCamera()
       if (this.state === 'playing') this.ui.feedback(this.prefs.view === 'third' ? 'Drittperson' : 'Ego-Ansicht')
     }
+  }
+
+  /** Replace all graphics preferences at once and reconfigure the renderer a single time. */
+  private applyGraphics(graphics: Preferences) {
+    Object.assign(this.prefs, graphics)
+    writePreferences(this.prefs)
+    this.ui.preferences(this.prefs)
+    this.resize()
+  }
+
+  /**
+   * Pick the best slider stage for this hardware: the graphics chip sets the starting stage, short measurements of
+   * the current view climb or descend from there, within the frame budget of the chosen goal. Without a loaded
+   * island the chip alone decides.
+   */
+  private async optimizeGraphics() {
+    if (this.optimizing) return
+    this.optimizing = true
+    const chip = this.renderer.gpuName || 'unbekannter Grafikchip'
+    const start = gpuTier(chip)
+    try {
+      if (!this.active || this.contextLost) {
+        this.applyGraphics(applyPreset(this.prefs, start))
+        this.ui.optimalStatus(`${graphicsPresets[start].label} nach Grafikchip (${chip}). Für eine Messung zuerst eine Insel betreten.`, false)
+        return
+      }
+      this.ui.optimalStatus(`${chip} · Bildwiederholrate wird gemessen …`, true)
+      const refresh = await measureRefreshRate()
+      const budget = targetFrameTime(this.prefs.optimalTarget, refresh)
+      const results: string[] = []
+      const stage = await chooseStage(start, async index => {
+        const { label } = graphicsPresets[index]
+        this.ui.optimalStatus(`${chip} · misst ${label} …`, true)
+        await nextFrame()
+        const milliseconds = this.renderer.measureFrames(applyPreset(this.prefs, index), this.prefs.distance,
+          () => this.draw(performance.now(), 0, 0))
+        results.push(`${label} ${milliseconds.toFixed(1)} ms`)
+        return milliseconds
+      }, budget)
+      this.applyGraphics(applyPreset(this.prefs, stage))
+      this.ui.optimalStatus(`Optimal: ${graphicsPresets[stage].label} für ${Math.round(1000 / budget)} fps auf ${chip}. ` +
+        `Gemessen: ${results.join(' · ')}.`, false)
+    } finally {
+      this.optimizing = false
+    }
+  }
+
+  /** Render the current view once more in the photo settings and download it. */
+  private async takePhoto() {
+    if (!this.active || this.contextLost) return
+    this.ui.feedback('Foto wird gerendert …')
+    const photo = await this.renderer.capturePhoto(photoGraphics(this.prefs), this.prefs.distance,
+      () => this.draw(performance.now(), 0, 0))
+    if (!photo) {
+      this.ui.feedback('Das Foto war zu groß für den Grafikspeicher. Wähle eine kleinere Fotoauflösung.')
+      return
+    }
+    savePhoto(photo)
+    this.ui.feedback('Foto gespeichert.')
   }
 
   private returnToStart() {
@@ -1296,19 +1369,12 @@ export class App {
     this.ui.harbor.voyage(name, voyage.skipping ? 'Bootssteg wird geladen …' : phase, progress, voyage.skipping)
     this.renderer.setVoyage(shot, active.online.avatar)
     const scene = islandMoment(active, now)
-    const blend = smooth(arrivalProgress)
-    const { departureEnvironment: source, departureWeather } = voyage
-    const sourceTime = advanceDaylight(source.time, voyage.seconds)
-    const daylightShift = (scene.time - sourceTime + DAY_LENGTH * 1.5) % DAY_LENGTH - DAY_LENGTH / 2
-    const time = (sourceTime + daylightShift * blend + DAY_LENGTH) % DAY_LENGTH
-    const weather = blend ? blendWeather(departureWeather, session.weather.sample(scene.weatherTime, scene.time), blend) : departureWeather
-    const environment: IslandMoment = { time, weatherTime: mix(source.weatherTime + voyage.seconds, scene.weatherTime, blend),
-      windTravel: [mix(source.windTravel[0] + departureWeather.east * voyage.seconds, scene.windTravel[0], blend),
-        mix(source.windTravel[1] + departureWeather.south * voyage.seconds, scene.windTravel[1], blend)] }
+    const { weather, environment } = voyageEnvironment(voyage, arrivalProgress, scene,
+      () => session.weather.sample(scene.weatherTime, scene.time))
     this.view.lightSources(session, now)
     this.view.weatherSound(weather, session, eye, this.animation, !voyage.berthing)
     this.diagnostics.mark('Vorbereitung')
-    this.renderer.render(eye, yaw, pitch, time, this.animation, false, elapsed, weather, session.world, environment)
+    this.renderer.render(eye, yaw, pitch, environment.time, this.animation, false, elapsed, weather, session.world, environment)
     this.diagnostics.mark('Renderer')
     if (next === 'landed') this.finishVoyage(active, voyage)
   }

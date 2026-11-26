@@ -27,7 +27,10 @@ import { FireEffects } from './fire-effects'
 import { GrassRenderer } from './grass'
 import { applyGroundRain } from './ground-rain'
 import { GroundSnow } from './ground-snow'
-import { activeShader, detailResolution, graphicsProfiles, readGraphics, useAntialiasing } from './graphics-quality'
+import {
+  activeShader, activeWeather, detailResolution, graphicsProfiles, lightSetup, readGraphics, renderPixelRatio, renderSize, shadowSetup,
+  useAntialiasing,
+} from './graphics-quality'
 import type { GraphicsSettings } from './graphics-quality'
 import { GroundMist, groundMistStrength } from './ground-mist'
 import { HeldItem } from './held-item'
@@ -68,6 +71,11 @@ import { skyExposure } from '../world/skylight'
 import { caveDaylight } from '../world/cave-daylight'
 import { fadeVoyageLand } from './voyage-fade'
 import { RenderStartup } from './render-startup'
+import { PostPipeline, type PostFrame } from './post/post-pipeline'
+import { resolveEffects } from './graphics-effects'
+import { EnvironmentLighting } from './environment-lighting'
+import { ScreenReflections } from './screen-reflections'
+import { ParallaxRelief } from './parallax-relief'
 
 const MAX_SHADOW_RADIUS = 135
 const toneMapping = { filmic: ACESFilmicToneMapping, natural: AgXToneMapping, neutral: NeutralToneMapping }
@@ -121,6 +129,11 @@ export class Renderer {
   private readonly groundWetness = { value: 0 }
   private readonly heldItem: HeldItem
   private readonly imageAntialiasing = new ImageAntialiasing()
+  private readonly post = new PostPipeline()
+  private readonly postSun = { direction: new Vector3(), color: new Color(), strength: 0 }
+  private readonly environmentLighting = new EnvironmentLighting(this.sky, this.scene)
+  private readonly screenReflections = new ScreenReflections(this.post.history.uniforms)
+  private readonly parallax = new ParallaxRelief()
   private readonly avatars: Avatars
   private peers: readonly Peer[] = []
   private readonly projected = new Vector3()
@@ -169,7 +182,7 @@ export class Renderer {
   private renderedShadows = false
   private renderedReflection = false
   private overviewWork?: ReturnType<DistantTerrain['prepareFrame']>
-  private readonly renderTimes = { startup: 0, overview: 0, scene: 0, lod: 0, seams: 0, lights: 0, effects: 0, reflection: 0, draw: 0, antialiasing: 0 }
+  private readonly renderTimes = { startup: 0, overview: 0, scene: 0, lod: 0, seams: 0, lights: 0, effects: 0, reflection: 0, draw: 0, antialiasing: 0, post: 0 }
   readonly particles = new Particles()
   readonly icon: (id: number) => string
 
@@ -179,6 +192,7 @@ export class Renderer {
     this.gl = new WebGLRenderer({ canvas, context, antialias: false })
     this.gl.toneMapping = ACESFilmicToneMapping
     if (staggerStartup) {
+      this.terrainLighting.runInBackground()
       this.startup = new RenderStartup(this.gl, this.scene, this.camera)
       canvas.addEventListener('webglcontextrestored', () => this.startup?.reset())
     }
@@ -229,6 +243,9 @@ export class Renderer {
       this.blockSurfaceDetail.apply(land, land === this.detailedLand)
       this.precipitation.fireflies.apply(land)
     }
+    this.environmentLighting.apply(this.detailedLand)
+    this.screenReflections.apply(this.detailedLand)
+    this.parallax.apply(this.detailedLand)
     applySkylight(this.glass)
     this.terrainLighting.apply(this.glass)
     this.terrainFog.apply(this.glass, true, true)
@@ -257,7 +274,7 @@ export class Renderer {
       shader: activeShader(this.graphics), rayShadows: this.distantTerrain.ground.rayShadows.active,
       imageLook: this.graphics.imageLook, antialiasing: this.imageAntialiasing.active, textureResolution: this.blockTextures.resolution,
       detailTextureResolution: this.blockSurfaceDetail.resolution,
-      weatherQuality: this.graphics.weatherQuality, weatherParticles: this.precipitation.count,
+      weatherQuality: activeWeather(this.graphics), weatherParticles: this.precipitation.count, post: this.post.ran.join(' '),
       renderTimes: this.renderTimes, startupStage: this.startup?.stage, surveyMs: this.distantTerrain.surveyTime }
   }
 
@@ -265,9 +282,7 @@ export class Renderer {
     const width = Math.max(1, this.canvas.clientWidth)
     const height = Math.max(1, this.canvas.clientHeight)
     const { quality, shader, textureFilter } = graphics
-    const profile = graphicsProfiles[quality]
-    const scale = quality === 'ultra' ? profile.scale : Math.min(devicePixelRatio, profile.scale)
-    const ratio = Math.min(scale, profile.width / width, profile.height / height)
+    const ratio = renderPixelRatio(graphics, width, height, devicePixelRatio)
     if (ratio !== this.gl.getPixelRatio()) this.gl.setPixelRatio(ratio)
     if (this.canvas.width !== Math.floor(width * ratio) || this.canvas.height !== Math.floor(height * ratio)) {
       this.gl.setSize(width, height, false)
@@ -277,10 +292,18 @@ export class Renderer {
     this.fogFar = this.detailRadius + 10
     this.camera.aspect = width / height
     this.camera.updateProjectionMatrix()
-    const changed = this.graphics.quality !== quality || this.graphics.shader !== shader
+    const previous = this.graphics
     this.graphics = readGraphics(graphics)
+    const changed = previous.quality !== quality || previous.shader !== shader ||
+      shadowSetup(previous).size > 0 !== shadowSetup(this.graphics).size > 0
     this.gl.toneMapping = toneMapping[this.graphics.imageLook]
-    this.imageAntialiasing.resize(useAntialiasing(this.graphics), this.canvas.width, this.canvas.height)
+    this.gl.toneMappingExposure = 2 ** this.graphics.exposure
+    this.post.configure(this.gl, this.graphics, this.scene, this.camera, this.canvas.width, this.canvas.height)
+    this.imageAntialiasing.resize(useAntialiasing(this.graphics) && !this.post.active, this.canvas.width, this.canvas.height)
+    this.configureMaterialEffects()
+    const { field } = lightSetup(this.graphics)
+    this.terrainLighting.configure(field.width, field.height, field.outdoors)
+    this.fire.spreadOverAreas(!field.outdoors)
     if (this.blockTextures.select(this.graphics.textureQuality, this.gl.capabilities.maxTextureSize)) this.startup?.reset()
     const anisotropy = Math.min(textureFilter, this.gl.capabilities.getMaxAnisotropy()) || 1
     this.blockSurfaceDetail.select(detailResolution(this.graphics.textureQuality, this.gl.capabilities.maxTextureSize), anisotropy)
@@ -294,13 +317,70 @@ export class Renderer {
     if (changed) for (const mesh of this.landMeshes) this.styleLand(mesh)
   }
 
+  /** Switch the shader features of the detailed material; they need the PBR shader, reflections the post pipeline. */
+  /** The drawing buffer size the canvas would get with `settings` at its current CSS size. */
+  renderSize(settings: GraphicsSettings) {
+    return renderSize(settings, Math.max(1, this.canvas.clientWidth), Math.max(1, this.canvas.clientHeight), devicePixelRatio)
+  }
+
+  /** The graphics chip as WebGL reports it, unmasked where the browser allows it. */
+  get gpuName() {
+    const context = this.gl.getContext()
+    const info = context.getExtension('WEBGL_debug_renderer_info')
+    return String(context.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : context.RENDERER) ?? '')
+  }
+
+  /**
+   * Render with `settings` through `draw` and return the mean milliseconds per frame. Each frame waits for the GPU
+   * by reading a pixel, so vsync does not cap the result; warm-up frames compile shaders and fill caches first.
+   */
+  measureFrames(settings: GraphicsSettings, distance: number, draw: () => void, frames = 8, warmup = 3) {
+    const previous = this.graphics
+    const context = this.gl.getContext()
+    const pixel = new Uint8Array(4)
+    const frame = () => {
+      draw()
+      context.readPixels(0, 0, 1, 1, context.RGBA, context.UNSIGNED_BYTE, pixel)
+    }
+    this.resize(settings, distance)
+    for (let index = 0; index < warmup; index++) frame()
+    const started = performance.now()
+    for (let index = 0; index < frames; index++) frame()
+    const milliseconds = (performance.now() - started) / frames
+    this.resize(previous, distance)
+    return milliseconds
+  }
+
+  /**
+   * Render one frame with `settings` (usually the photo settings) through `draw` and return it as a PNG. The canvas
+   * returns to the previous settings right after; the snapshot is taken before that.
+   */
+  capturePhoto(settings: GraphicsSettings, distance: number, draw: () => void) {
+    const previous = this.graphics
+    this.resize(settings, distance)
+    draw()
+    const photo = new Promise<Blob | null>(resolve => this.canvas.toBlob(resolve, 'image/png'))
+    this.resize(previous, distance)
+    return photo
+  }
+
+  private configureMaterialEffects() {
+    const effects = resolveEffects(this.graphics)
+    const pbr = activeShader(this.graphics) === 'pbr'
+    this.environmentLighting.configure(effects.environmentLighting === 'on')
+    this.screenReflections.set(pbr && this.post.active && effects.screenReflections === 'on')
+    this.parallax.set(pbr && effects.parallax === 'on')
+  }
+
   private configurePasses() {
-    const { shadowSize, reflectionWidth } = graphicsProfiles[this.graphics.quality]
+    const { reflectionWidth } = graphicsProfiles[this.graphics.quality]
+    const shadow = shadowSetup(this.graphics)
     const playingWorld = this.previewRadius === undefined
-    const shade = shadowSize > 0 && playingWorld
+    const shade = shadow.size > 0 && playingWorld
     this.gl.shadowMap.enabled = shade
     this.gl.shadowMap.autoUpdate = false
-    this.lighting.configure(shade, Math.max(32, Math.min(MAX_SHADOW_RADIUS, this.detailRadius / SIZE * 13.5)), shadowSize || undefined)
+    this.lighting.configure(shade, Math.max(32, Math.min(MAX_SHADOW_RADIUS, this.detailRadius / SIZE * 13.5)), shadow.size || undefined,
+      shadow.radius || undefined)
     this.reflection.resize(shade, this.canvas.width, this.canvas.height, reflectionWidth)
     this.distantTerrain.ground.rayShadows.configure(playingWorld && this.graphics.rayTracing)
   }
@@ -511,7 +591,7 @@ export class Renderer {
     if (!ready) {
       this.overviewWork = undefined
       this.renderedShadows = this.renderedReflection = false
-      Object.assign(costs, { overview: 0, scene: 0, lod: 0, seams: 0, lights: 0, effects: 0, reflection: 0, draw: 0, antialiasing: 0 })
+      Object.assign(costs, { overview: 0, scene: 0, lod: 0, seams: 0, lights: 0, effects: 0, reflection: 0, draw: 0, antialiasing: 0, post: 0 })
       costs.startup = performance.now() - started
     }
     return ready
@@ -534,7 +614,7 @@ export class Renderer {
     const daylight = Math.min(1, Math.max(0, (this.direction.y + .16) * 2.35))
     const dusk = Math.max(0, 1 - Math.abs(this.direction.y) * 4.8) * .55
     const air = this.atmosphere
-    const weatherProfile = weatherProfiles[this.graphics.weatherQuality]
+    const weatherProfile = weatherProfiles[activeWeather(this.graphics)]
     air.weatherDetail.value = weatherProfile.detail
     air.weatherAnimation.value = animation
     const sky = weather.sky
@@ -696,10 +776,10 @@ export class Renderer {
     this.distantLights.animate(effectsTime, pixelScale, daylight, land)
     const lightX = Math.floor(lightFocus[0]), lightZ = Math.floor(lightFocus[2])
     const lightRoof = lightX === x && lightZ === z ? column?.roof : world?.skyColumn(lightX, lightZ).roof
-    this.fire.animate(effectsTime, pixelScale, this.camera, range.localFar, this.detailedEffects,
-      lightRoof !== undefined && lightFocus[1] < lightRoof ? world?.read : undefined, lightFocus, weather.wind)
+    this.fire.animate(effectsTime, pixelScale, this.camera, range.localFar, lightSetup(this.graphics).count,
+      lightRoof !== undefined && lightFocus[1] < lightRoof ? world?.read : undefined, lightFocus, weather.wind, air.daylight.value)
     this.carriedTorches(world, localTorch, lightFocus, animation)
-    this.terrainLighting.prepare(world, lightFocus, weather.wind)
+    this.terrainLighting.prepare(world, lightFocus, weather.wind, air.daylight.value)
     stamp = performance.now()
     costs.lights = stamp - mark
     mark = stamp
@@ -724,9 +804,12 @@ export class Renderer {
     const fogSun = Math.min(1, Math.max(0, this.direction.y) * 4) * (1 - weather.cloud * .90) * (1 - eclipse * .9)
     this.groundMist.volume.light(light, this.direction, fogSun)
     this.lighting.ambient.intensity *= 1 - eclipse * .37
+    this.environmentLighting.balance(this.lighting.ambient)
     stamp = performance.now()
     costs.effects = stamp - mark
     mark = stamp
+    this.environmentLighting.update(this.gl, this.camera.position, animation)
+    this.post.history.suspend()
     const reflection = this.previewRadius !== undefined || !this.presented || submerged || exposure === 0 || (light.castShadow && !light.shadow.map)
       ? null : this.reflection.capture(this.gl, this.scene, this.camera, this.sky, animation, !updateShadow)
     this.water.uniforms.reflection.value = reflection?.texture ?? null
@@ -741,21 +824,50 @@ export class Renderer {
     stamp = performance.now()
     costs.reflection = stamp - mark
     mark = stamp
+    if (this.post.active) this.post.begin(this.gl, this.camera, this.postFrame(fogSun, Math.min(1, fog + groundMist), weather,
+      submerged, exposure, animation))
     this.gl.render(this.scene, this.camera)
-    drawEquipment?.()
+    this.post.endWorld(this.gl, this.camera)
+    if (drawEquipment) {
+      this.post.beginEquipment(this.gl)
+      drawEquipment()
+    }
     stamp = performance.now()
     costs.draw = stamp - mark
     this.imageAntialiasing.apply(this.gl)
     costs.antialiasing = this.imageAntialiasing.active ? performance.now() - stamp : 0
+    mark = performance.now()
+    this.post.finish(this.gl)
+    costs.post = this.post.active ? performance.now() - mark : 0
     this.presented ||= this.islandPrepared
     this.backdropVisible = this.distantTerrain.object.visible && exposure > 0
     return true
+  }
+
+  /**
+   * Gather the frame state the post passes read: the sun (`sunlight` is the share of direct light reaching the ground),
+   * its shadow map, the haze, and rain, frost or water on the lens. Rain only wets the lens under open sky.
+   */
+  private postFrame(sunlight: number, mist: number, weather: WeatherFrame, submerged: boolean, skyOpen: number,
+    time: number): PostFrame {
+    const sun = this.postSun
+    const light = this.lighting.sun
+    sun.direction.copy(this.direction)
+    sun.color.copy(light.color).multiplyScalar(Math.min(2, light.intensity * .5))
+    sun.strength = sunlight
+    const map = light.castShadow ? light.shadow.map?.depthTexture : undefined
+    const dry = submerged ? 0 : 1
+    return {
+      sun, mist, time,
+      shadow: map ? { map, matrix: light.shadow.matrix } : null,
+      lens: { rain: weather.rain * Math.min(1, skyOpen) * dry, frost: Math.max(weather.snow, weather.snowCover * .6) * dry, underwater: 1 - dry },
+    }
   }
 
   private styleLand(mesh: Mesh) {
     const preview = this.previewRadius !== undefined
     const detailed = activeShader(this.graphics) === 'pbr'
     mesh.material = preview ? this.previewLand : detailed ? this.detailedLand : this.simpleLand
-    mesh.castShadow = mesh.receiveShadow = !preview && this.detailedEffects
+    mesh.castShadow = mesh.receiveShadow = !preview && shadowSetup(this.graphics).size > 0
   }
 }

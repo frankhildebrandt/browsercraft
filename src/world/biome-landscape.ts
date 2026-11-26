@@ -97,11 +97,15 @@ export class BiomeLandscape {
   get harborProfile() { return this.harbor?.name }
   rockColumn(x: number, z: number) { return this.alpineStrata?.column(x, z) }
 
-  get spawnLook() {
+  /** The view from the island center toward the alpine landmark; the generator orients the starter trees by it. */
+  get spawnLook() { return this.lookFrom([.5, this.surface(0, 0) + 1, .5]) }
+
+  /** Yaw and pitch from a standing position toward the alpine landmark, raised a little toward its summit. */
+  lookFrom([ox, oy, oz]: readonly [number, number, number]) {
     if (!this.alpine) return
     const [x, z] = this.alpine.landmark.map(Math.round)
-    const rise = this.surface(x, z) - this.surface(0, 0) - 2.6
-    return { yaw: Math.atan2(.5 - x, .5 - z), pitch: .66 * Math.atan2(rise, Math.hypot(x - .5, z - .5)) }
+    const rise = this.surface(x, z) - (oy - 1) - 2.6
+    return { yaw: Math.atan2(ox - x, oz - z), pitch: .66 * Math.atan2(rise, Math.hypot(x - ox, z - oz)) }
   }
 
   surface(x: number, z: number) {

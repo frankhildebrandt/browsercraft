@@ -5,12 +5,13 @@ import type { LightEmission } from '../blocks/light'
 import { hashAt } from '../world/noise'
 import type { BlockReader, Vec3 } from '../world/grid'
 import { LightVisibility } from './light-visibility'
-import { isFlame, lightPosition, pickLocalLights } from './local-lights'
+import { daylightDimming, isFlame, lightPosition, pickLocalLights } from './local-lights'
 import { aerialFogShader, makeFogUniforms } from './aerial-fog'
 
 const VISIBLE_PARTICLE_SOURCES = 36
 const FIRE_DETAIL_DISTANCE = 34
-const MAX_LIGHTS = 8
+/** Point lights allocated up front; the graphics settings decide how many of them light surfaces. */
+const LIGHT_CAPACITY = 32
 const PARTICLES_PER_FIRE = 17
 const MAX_PARTICLES = VISIBLE_PARTICLE_SOURCES * PARTICLES_PER_FIRE
 
@@ -23,9 +24,10 @@ export class FireEffects {
   private readonly pixelScale = { value: 540 }
   private sources: readonly FireSource[] = []
   private layoutDirty = true
-  private detailed = true
+  private lightLimit = 8
+  private spreadLights = true
   private occluders?: BlockReader
-  readonly lights = Array.from({ length: MAX_LIGHTS }, () => new PointLight(0xffffff, 0, 0, 1.45))
+  readonly lights = Array.from({ length: LIGHT_CAPACITY }, () => new PointLight(0xffffff, 0, 0, 1.45))
   private readonly activeLights: LightEmission[] = []
   readonly object = new Points(this.geometry, new ShaderMaterial({
     transparent: true,
@@ -140,6 +142,13 @@ export class FireEffects {
     for (const light of this.lights) light.visible = false
   }
 
+  /** Spread point lights over areas (classic), or keep them nearest while the light field lights the open. */
+  spreadOverAreas(spread: boolean) {
+    if (spread === this.spreadLights) return
+    this.spreadLights = spread
+    this.layoutDirty = true
+  }
+
   update(sources: readonly FireSource[]) {
     this.sources = sources
     this.layoutDirty = true
@@ -155,7 +164,7 @@ export class FireEffects {
     return strength
   }
 
-  private layout(camera: PerspectiveCamera, focus: Vec3, fogFar: number, detailed: boolean) {
+  private layout(camera: PerspectiveCamera, focus: Vec3, fogFar: number, lightLimit: number) {
     // Budget lights by distance from the player. Screen clipping belongs to the GPU.
     const tangent = Math.tan(camera.fov * Math.PI / 360)
     const horizon = Math.min(fogFar, camera.far) * Math.hypot(1, tangent, tangent * camera.aspect)
@@ -196,8 +205,8 @@ export class FireEffects {
     this.geometry.setDrawRange(0, cursor)
     this.positions.needsUpdate = this.shapes.needsUpdate = this.moteColors.needsUpdate = cursor > 0
     this.object.visible = cursor > 0
-    const selected = pickLocalLights(candidates.filter(source => source.lightsTerrain), detailed ? MAX_LIGHTS : 4,
-      ({ cell, location, light }) => !visibility || visibility.illuminates(cell, location, light.reach))
+    const selected = pickLocalLights(candidates.filter(source => source.lightsTerrain), Math.min(LIGHT_CAPACITY, lightLimit),
+      ({ cell, location, light }) => !visibility || visibility.illuminates(cell, location, light.reach), this.spreadLights)
     const slots = Math.ceil(selected.length / 4) * 4
     this.activeLights.length = selected.length
     for (const [index, light] of this.lights.entries()) {
@@ -211,23 +220,25 @@ export class FireEffects {
         light.color.setHex(profile.color)
       } else {
         light.intensity = 0
+        light.distance = 0
       }
     }
   }
 
+  /** Lay out flames and point lights and animate their flicker; `daylight` (0–1) dims the lamps against the sun. */
   animate(now: number, pixelScale: number, camera: PerspectiveCamera, fogFar: number,
-    detailed: boolean, occluders?: BlockReader, focus: Vec3 = camera.position.toArray(), wind = 0) {
-    if (this.layoutDirty || this.detailed !== detailed || this.occluders !== occluders) {
+    lightLimit: number, occluders?: BlockReader, focus: Vec3 = camera.position.toArray(), wind = 0, daylight = 0) {
+    if (this.layoutDirty || this.lightLimit !== lightLimit || this.occluders !== occluders) {
       this.layoutDirty = false
-      this.detailed = detailed
+      this.lightLimit = lightLimit
       this.occluders = occluders
-      this.layout(camera, focus, fogFar, detailed)
+      this.layout(camera, focus, fogFar, lightLimit)
     }
     this.clock.value = now
     this.pixelScale.value = pixelScale
     for (const [index, profile] of this.activeLights.entries()) {
       const flicker = profile.flicker ? 1 + Math.sin(now * 14 + index) * .16 + Math.sin(now * 7.3) * .11 : 1
-      this.lights[index].intensity = profile.power * flicker * (1 + wind * (profile.windGain ?? 0))
+      this.lights[index].intensity = profile.power * flicker * (1 + wind * (profile.windGain ?? 0)) * daylightDimming(daylight)
     }
   }
 }

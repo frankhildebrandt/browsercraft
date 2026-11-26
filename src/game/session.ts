@@ -63,9 +63,10 @@ export interface SessionData {
   biome?: IslandBiome
 }
 
+/** The island start point: on the dock, looking inland or, on alpine islands, up toward the landmark peak. */
 export function startPose(world: World): Pose {
-  const look = world.terrain.spawnLook ?? { yaw: -.12, pitch: -.14 }
-  return { position: [.5, world.terrain.surface(0, 0) + 1, .5], ...look }
+  const position = world.dock.position
+  return { position: [...position], ...world.terrain.lookFrom(position) ?? { yaw: 0, pitch: -.12 } }
 }
 
 export class Session {

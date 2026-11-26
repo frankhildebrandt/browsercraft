@@ -8,9 +8,9 @@ import { root, sceneEntry, sceneParameters, viewSize } from '../scenes/cli.mjs'
 import { renderOffscreen } from '../scenes/offscreen.mjs'
 import { scenePage } from '../scenes/page.mjs'
 
-const PROFILES = ['reduced', 'normal', 'ultra']
+const PROFILES = ['reduced', 'normal', 'ultra', 'cinema', 'insane']
 const TIMEOUT_MS = 20 * 60_000
-const usage = 'npm run bench -- [szene] [--set name=wert] [--profile reduced,normal,ultra] [--frames 480] ' +
+const usage = 'npm run bench -- [szene] [--set name=wert] [--profile reduced,normal,ultra,cinema,insane] [--frames 480] ' +
   '[--size 1600x900] [--compare lauf.json] [--out lauf.json]'
 
 function profiles(value) {

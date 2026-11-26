@@ -8,8 +8,10 @@ const lighting = ShaderChunk.lights_fragment_begin
     'vec3 irradiance = getAmbientLightIrradiance( ambientLightColor ) * voxelDaylight;')
   .replace('getHemisphereLightIrradiance( hemisphereLights[ i ], geometryNormal );',
     'getHemisphereLightIrradiance( hemisphereLights[ i ], geometryNormal ) * voxelDaylight;')
+  .replace('irradiance += getLightProbeIrradiance( lightProbe, geometryNormal );',
+    'irradiance += getLightProbeIrradiance( lightProbe, geometryNormal ) * voxelDaylight;')
 
-/** Attenuate the outdoor lights alone. Keep point lights and emissive textures in caves. */
+/** Attenuate the outdoor lights and the sky probe alone. Keep point lights and emissive textures in caves. */
 export function applySkylight(material: Material) {
   const previous = material.onBeforeCompile
   material.onBeforeCompile = (shader, renderer) => {

@@ -115,7 +115,8 @@ export class Terrain {
     return Math.min(x - this.minX, this.maxX + 1 - x, z - this.minZ, this.maxZ + 1 - z)
   }
 
-  get spawnLook() { return this.landscape?.spawnLook }
+  /** The view from a standing position toward the island's landmark, where the biome has one. */
+  lookFrom(position: readonly [number, number, number]) { return this.landscape?.lookFrom(position) }
   get alpineRange() { return this.landscape?.alpineRange }
   get alpineSummitHints() { return this.landscape?.alpineSummitHints ?? [] }
   get summitHints() { return this.landscape?.summitHints ?? [] }

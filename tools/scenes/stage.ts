@@ -98,7 +98,9 @@ export class SceneStage {
       renderer.clouds.setStreets(scene.simulation.flightAir.streets(eye, moment, conditions), eye)
       renderer.updateFireSources(scene.world, scene.simulation.fire)
     }
-    renderer.render(eye, yaw, pitch, time, clock, submerged, 0, conditions, scene.world)
+    const hand = view.hand
+    const equipment = hand === undefined ? undefined : () => renderer.renderHeldItem(hand, 'runa', clock, 0, 0)
+    renderer.render(eye, yaw, pitch, time, clock, submerged, 0, conditions, scene.world, undefined, eye, equipment)
     return submerged
   }
 }
