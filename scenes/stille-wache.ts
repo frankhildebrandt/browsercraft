@@ -1,13 +1,8 @@
-import { blocks } from '../src/blocks/catalog'
-import { InteractionSystem } from '../src/game/interaction'
-import { SIMULATION_STEP } from '../src/game/island-simulation'
-import { bodyClear, type PlayerController } from '../src/game/player'
-import { Session } from '../src/game/session'
-import { architectureStates } from '../src/world/architecture-blocks'
 import { Item } from '../src/world/block-ids'
-import { chunkOf, type Vec3 } from '../src/world/grid'
-import { Terrain } from '../src/world/terrain'
 import { defineScene } from '../tools/scenes/scene'
+import { around, cacheSite, cellCentre, entranceOf, overlook } from './cache-tour/cache-site'
+import { cacheExpectations, CacheTour } from './cache-tour/cache-tour'
+import { tolerantWalk } from './cache-tour/walk'
 
 const examples = [
   ['savanne', 61],
@@ -16,29 +11,11 @@ const examples = [
 ] as const
 
 /** Follow the vigil yard and stop once the body has passed the landing. */
-function walkTo(player: PlayerController, [x, y, z]: Vec3) {
-  const [sx, , sz] = player.pose.position
-  player.pose.yaw = Math.atan2(sx - x, sz - z)
-  const distance = () => Math.hypot(player.pose.position[0] - x, player.pose.position[2] - z)
-  const arrived = () => distance() < .28 && Math.abs(player.pose.position[1] - y) < .55
-  let best = distance()
-  for (let t = 0; t < 900 && !arrived(); t++) {
-    player.step({ forward: .72, strafe: 0, jump: false, descend: false, fast: false }, SIMULATION_STEP)
-    const current = distance()
-    if (current > best + .04 && best < .4) break
-    best = Math.min(best, current)
-  }
-  player.stopHorizontal()
-  return arrived()
-}
-
 export default defineScene(parameters => {
-  const [biome, seed] = examples[parameters.integer('variante', 0, 0, 2)]
-  const island = { seed: `${biome}:Stille Wache ${seed}~reich`, biome, width: 512, shape: 'oval' } as const
-  const terrain = new Terrain(island.seed, undefined, island.width, island.shape, island.biome)
-  const p = terrain.prefabs.find(site => site.design.id === 'monument-6')
-  if (!p) throw new Error('Die stille Wache fehlt auf dieser Insel.')
-  const site = p
+  const { island, terrain, site: p } = cacheSite(parameters, {
+    examples, name: 'Stille Wache', design: 'monument-6',
+    missing: 'Die stille Wache fehlt auf dieser Insel.',
+  })
   const length = Number(p.configuration.get('Hoflänge'))
   const width = Number(p.configuration.get('Hofbreite'))
   const keep = p.configuration.get('Fund')
@@ -52,79 +29,38 @@ export default defineScene(parameters => {
   const chestY = Number(p.configuration.get('KistenY'))
   const chestZ = Number(p.configuration.get('KistenZ'))
   const sealed = p.configuration.get('Verschluss') === 'Eichentor'
-  const [cx, cz] = [chunkOf(p.x), chunkOf(p.z)]
-  const at = (x: number, y: number, z: number): Vec3 => {
-    const [wx, wy, wz] = p.world(x, y, z)
-    return [wx + .5, wy, wz + .5]
-  }
-  const eye = at(width + 8, 14, length + 6)
-  eye[1] = Math.max(eye[1], terrain.surface(Math.floor(eye[0]), Math.floor(eye[2])) + 8)
+  const at = cellCentre(p)
+  const eye = overlook(terrain, at(width + 8, 14, length + 6), 8)
   return {
-    island, detailDistance: 6, chunks: { x: [cx - 3, cx + 3], z: [cz - 3, cz + 3] },
-    expected: {
-      zugang: true, wache: true, torGeoeffnet: sealed, fund: true, leuchtmoos: true, rueckweg: true,
-    },
+    island, detailDistance: 6, chunks: around(p, 3),
+    expected: cacheExpectations(sealed, { wache: true }),
     build(scene) {
-      const { world, simulation } = scene
-      const session = new Session(world.id, p.design.name, island.seed, 'collect', undefined, simulation)
-      const { player } = session
-      const action = new InteractionSystem(session, { notice: () => {}, useStation: () => {}, changed: () => {},
-        fireChanged: () => {}, useChest: cell => { session.chest = cell } })
-      function aim(cell: Vec3, height: number) {
-        const [px, py, pz] = player.eye
-        const dx = cell[0] + .5 - px, dz = cell[2] + .5 - pz
-        player.pose.yaw = Math.atan2(-dx, -dz)
-        player.pose.pitch = Math.atan2(cell[1] + height - py, Math.hypot(dx, dz))
-      }
-      function openGate(localX: number, localY: number, localZ: number) {
-        const gate = site.world(localX, localY, localZ)
-        aim(gate, .65)
-        action.step({ mine: false, place: true, force: false, interact: true }, .25, gate)
-        return architectureStates.get(world.read(...gate))?.open === true
-      }
-      function takeChest() {
-        aim(site.chests[0].at, .35)
-        action.step({ mine: false, place: true, force: false, interact: true }, .25, site.chests[0].at)
-        return Boolean(session.chestView?.slots.some(stack => stack?.id === Item.Crystal))
-      }
-      const [{ at: [x, ground, z] }] = p.accessPoints
-      const entrance: Vec3 = [x + .5, ground + 1, z + .5]
-      const route: Vec3[] = []
-      function go(cell: Vec3) {
-        const ok = walkTo(player, cell)
-        if (ok) route.push(cell)
-        return ok
-      }
-      player.teleport({ position: [...entrance], yaw: 0, pitch: 0 })
-      let arrived = bodyClear(entrance, world.read) && go(at(0, 1, length))
-      for (let step = length - 1; step >= 0 && arrived; step--) arrived = go(at(0, 1, step))
+      const tour = new CacheTour(scene, p, island.seed, tolerantWalk(900))
+      const entrance = entranceOf(p)
+      let arrived = tour.start(entrance) && tour.go(at(0, 1, length))
+      for (let step = length - 1; step >= 0 && arrived; step--) arrived = tour.go(at(0, 1, step))
       let opened = false
       if (arrived && keep === 'Nord') {
         let step = 0
         const approach = doorZ + 1
         while (arrived && step > approach) {
           step--
-          arrived = go(at(0, 1, step))
+          arrived = tour.go(at(0, 1, step))
         }
-        if (arrived && sealed) opened = openGate(doorX, doorY, doorZ)
-        arrived &&= go(at(standX, standY, standZ))
+        if (arrived && sealed) opened = tour.openGate(doorX, doorY, doorZ)
+        arrived &&= tour.go(at(standX, standY, standZ))
       } else if (arrived) {
-        arrived = go(at(0, 1, doorZ))
+        arrived = tour.go(at(0, 1, doorZ))
         const sign = Math.sign(doorX)
-        for (let lane = sign; lane !== doorX && arrived; lane += sign) arrived = go(at(lane, 1, doorZ))
-        if (arrived && sealed) opened = openGate(doorX, doorY, doorZ)
-        arrived &&= go(at(standX, standY, standZ))
+        for (let lane = sign; lane !== doorX && arrived; lane += sign) arrived = tour.go(at(lane, 1, doorZ))
+        if (arrived && sealed) opened = tour.openGate(doorX, doorY, doorZ)
+        arrived &&= tour.go(at(standX, standY, standZ))
       }
-      const found = arrived && takeChest()
-      let back = arrived
-      for (let index = route.length - 2; index >= 0 && back; index--) back = walkTo(player, route[index])
-      back &&= walkTo(player, entrance)
-      const moss = world.read(...p.world(1, 1, 3))
-      return {
-        zugang: route.length > 1, wache: arrived, torGeoeffnet: opened, fund: found,
-        leuchtmoos: Boolean(blocks[moss]?.light?.particles), rueckweg: back,
-        varianten: Array.from(p.configuration, ([key, value]) => `${key} ${value}`).join(' · '),
-      }
+      const found = arrived && tour.takeChest(Item.Crystal)
+      return tour.finish({
+        arrived, entrance, opened, found, moss: p.world(1, 1, 3), stops: 1,
+        progress: { wache: arrived },
+      })
     },
     views: [
       { name: 'wache', eye, target: at(0, 2, 0), time: 150, weather: 'clear' },
