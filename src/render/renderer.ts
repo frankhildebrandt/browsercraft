@@ -71,7 +71,7 @@ import { skyExposure } from '../world/skylight'
 import { caveDaylight } from '../world/cave-daylight'
 import { fadeVoyageLand } from './voyage-fade'
 import { RenderStartup } from './render-startup'
-import { LightVariants } from './light-variants'
+import { skipDarkPointLights } from './point-light-skip'
 import { PostPipeline, type PostFrame } from './post/post-pipeline'
 import { resolveEffects } from './graphics-effects'
 import { EnvironmentLighting } from './environment-lighting'
@@ -142,7 +142,6 @@ export class Renderer {
   private readonly projected = new Vector3()
   private readonly campfires = new CampfireModels()
   private readonly fire = new FireEffects(this.terrainFog.uniforms)
-  private readonly lightVariants = new LightVariants(slots => this.warmLightSlots(slots), () => this.fire.relayout())
   private readonly distantLights = new DistantLights(this.terrainFog.uniforms)
   private readonly reflection = new WaterReflection()
   private readonly ocean: OceanRenderer
@@ -194,8 +193,8 @@ export class Renderer {
     const context = canvas.getContext('webgl2', { alpha: false, antialias: false, powerPreference: 'high-performance' })
     if (!context) throw new Error('WebGL2 ist hier nicht verfügbar. Würfelwild benötigt einen Desktopbrowser mit aktivierter Hardwarebeschleunigung.')
     this.gl = new WebGLRenderer({ canvas, context, antialias: false })
+    skipDarkPointLights()
     this.gl.toneMapping = ACESFilmicToneMapping
-    this.fire.slotsFor = wanted => this.lightVariants.choose(wanted)
     if (staggerStartup) {
       this.terrainLighting.runInBackground()
       this.startup = new RenderStartup(this.gl, this.scene, this.camera)
@@ -311,6 +310,7 @@ export class Renderer {
     const { field } = lightSetup(this.graphics)
     this.terrainLighting.configure(field.width, field.height, field.outdoors)
     this.fire.spreadOverAreas(!field.outdoors)
+    this.fire.reserve(lightSetup(this.graphics).count)
     if (this.blockTextures.select(this.graphics.textureQuality, this.gl.capabilities.maxTextureSize)) this.startup?.reset()
     const anisotropy = Math.min(textureFilter, this.gl.capabilities.getMaxAnisotropy()) || 1
     this.blockSurfaceDetail.select(detailResolution(this.graphics.textureQuality, this.gl.capabilities.maxTextureSize), anisotropy)
@@ -616,15 +616,6 @@ export class Renderer {
     return ready
   }
 
-  /** Compile the scene and the land material for `slots` point lights without waiting on the GPU driver. */
-  private warmLightSlots(slots: number) {
-    const land = activeShader(this.graphics) === 'pbr' ? this.detailedSample : this.simpleSample
-    return this.fire.withSlots(slots, () => Promise.all([
-      this.gl.compileAsync(this.scene, this.camera),
-      this.gl.compileAsync(land, this.camera, this.scene),
-    ]))
-  }
-
   render(eye: Vec3, yaw: number, pitch: number, time: number, animation: number, submerged: boolean,
     elapsed = 0, weather: WeatherFrame = clearWeather, world?: World, environment?: IslandMoment, lightFocus = eye,
     drawEquipment?: () => void, localTorch?: Pose) {
@@ -804,9 +795,7 @@ export class Renderer {
     this.distantLights.animate(effectsTime, pixelScale, daylight, land)
     const lightX = Math.floor(lightFocus[0]), lightZ = Math.floor(lightFocus[2])
     const lightRoof = lightX === x && lightZ === z ? column?.roof : world?.skyColumn(lightX, lightZ).roof
-    const lightBudget = lightSetup(this.graphics).count
-    this.lightVariants.tick(this.fire.shownSlots, lightBudget, () => this.gl.info.programs?.length ?? 0)
-    this.fire.animate(effectsTime, pixelScale, this.camera, range.localFar, lightBudget,
+    this.fire.animate(effectsTime, pixelScale, this.camera, range.localFar, lightSetup(this.graphics).count,
       lightRoof !== undefined && lightFocus[1] < lightRoof ? world?.read : undefined, lightFocus, weather.wind, air.daylight.value)
     this.carriedTorches(world, localTorch, lightFocus, animation)
     this.terrainLighting.prepare(world, lightFocus, weather.wind, air.daylight.value)

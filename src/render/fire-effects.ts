@@ -5,7 +5,6 @@ import type { LightEmission } from '../blocks/light'
 import { hashAt } from '../world/noise'
 import type { BlockReader, Vec3 } from '../world/grid'
 import { LightVisibility } from './light-visibility'
-import { lightSlots } from './light-variants'
 import { daylightDimming, isFlame, lightPosition, pickLocalLights } from './local-lights'
 import { aerialFogShader, makeFogUniforms } from './aerial-fog'
 
@@ -13,6 +12,9 @@ const VISIBLE_PARTICLE_SOURCES = 36
 const FIRE_DETAIL_DISTANCE = 34
 /** Point lights allocated up front; the graphics settings decide how many of them light surfaces. */
 const LIGHT_CAPACITY = 32
+
+/** Point-light slots shown for a light budget: always the full budget, so the shader variant never changes. */
+const lightSlots = (lightLimit: number) => Math.max(0, Math.min(LIGHT_CAPACITY, lightLimit))
 const PARTICLES_PER_FIRE = 17
 const MAX_PARTICLES = VISIBLE_PARTICLE_SOURCES * PARTICLES_PER_FIRE
 
@@ -27,8 +29,6 @@ export class FireEffects {
   private layoutDirty = true
   private lightLimit = 8
   private spreadLights = true
-  /** Turn a wanted point-light slot count into one whose shaders are compiled; see `LightVariants`. */
-  slotsFor: (wanted: number) => number = wanted => wanted
   private occluders?: BlockReader
   readonly lights = Array.from({ length: LIGHT_CAPACITY }, () => new PointLight(0xffffff, 0, 0, 1.45))
   private readonly activeLights: LightEmission[] = []
@@ -152,24 +152,14 @@ export class FireEffects {
     this.layoutDirty = true
   }
 
-  /** Number of point-light slots the scene currently shows; three.js compiles one shader variant per count. */
-  get shownSlots() {
-    return this.lights.filter(light => light.visible).length
-  }
-
-  /** Show `slots` point-light slots while `compile` runs, then restore the scene's own lights. */
-  withSlots<T>(slots: number, compile: () => T) {
-    const shown = this.lights.map(light => light.visible)
+  /**
+   * Show `lightLimit` point-light slots from now on, lit or not. three.js compiles one shader variant per point-light
+   * count, so a fixed count compiles once with the graphics settings instead of stalling whenever lamps come and go.
+   * Unlit slots cost almost nothing, since the shaders skip lights without contribution.
+   */
+  reserve(lightLimit: number) {
+    const slots = lightSlots(lightLimit)
     for (const [index, light] of this.lights.entries()) light.visible = index < slots
-    try {
-      return compile()
-    } finally {
-      for (const [index, light] of this.lights.entries()) light.visible = shown[index]
-    }
-  }
-
-  /** Lay the lights out again, e.g. once another slot count has finished compiling. */
-  relayout() {
     this.layoutDirty = true
   }
 
@@ -231,8 +221,7 @@ export class FireEffects {
     this.object.visible = cursor > 0
     const selected = pickLocalLights(candidates.filter(source => source.lightsTerrain), Math.min(LIGHT_CAPACITY, lightLimit),
       ({ cell, location, light }) => !visibility || visibility.illuminates(cell, location, light.reach), this.spreadLights)
-    const slots = this.slotsFor(lightSlots(selected.length))
-    selected.length = Math.min(selected.length, slots)
+    const slots = lightSlots(lightLimit)
     this.activeLights.length = selected.length
     for (const [index, light] of this.lights.entries()) {
       const source = selected[index]
