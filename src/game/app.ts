@@ -1169,7 +1169,7 @@ export class App {
     if (!this.active || this.contextLost) return
     this.ui.feedback('Foto wird gerendert …')
     const photo = await this.renderer.capturePhoto(photoGraphics(this.prefs), this.prefs.distance,
-      () => this.draw(performance.now(), 0, 0))
+      () => this.draw(performance.now(), 0, 0, true))
     if (!photo) {
       this.ui.feedback('Das Foto war zu groß für den Grafikspeicher. Wähle eine kleinere Fotoauflösung.')
       return
@@ -1299,7 +1299,8 @@ export class App {
     return this.diagnostics.text(`Client ${CLIENT_VERSION || 'Entwicklung'} | ${width} × ${height} | Grafik ${quality} · Shader ${shader} · Wetterqualität ${weatherQuality} · Geländestrahlen ${rayTracing ? 'an' : 'aus'} · Texturen ${textureResolution} px${detail} · Filter ${textureFilter}× · ${imageLook} · FXAA ${antialiasing ? 'an' : 'aus'} · LOD ${lodQuality} · Detail ${distance} · Ton ${muted ? 'stumm' : 'an'}${island}`)
   }
 
-  private draw(now: number, elapsed: number, realElapsed: number) {
+  /** Advance and render one frame; a `photo` frame leaves out hands, tools and block markers. */
+  private draw(now: number, elapsed: number, realElapsed: number, photo = false) {
     const freshStats = this.fps.frame(now)
     this.animation += elapsed
     const active = this.active
@@ -1342,7 +1343,8 @@ export class App {
     const weather = session.weather.sample(scene.weatherTime, scene.time)
     this.playState.advanceFrame(elapsed, dt => this.simulate(active, dt, scene, weather))
     this.diagnostics.mark('Simulation')
-    if (this.state === 'playing') {
+    if (photo) this.renderer.mark()
+    else if (this.state === 'playing') {
       this.renderer.mark(interaction.hit ?? undefined, interaction.preview, session.world.read,
         this.input.miningHeld ? interaction.progress : 0)
       if (now >= this.hudTime) {
@@ -1353,7 +1355,7 @@ export class App {
     }
     this.diagnostics.mark('Vorbereitung')
     this.view.draw(active, scene, weather, { now, elapsed, animation: this.animation, playing: this.state === 'playing',
-      blend: this.playState.frameBlend, reducedMotion: this.reducedMotion.matches,
+      blend: this.playState.frameBlend, reducedMotion: this.reducedMotion.matches, photo,
       frames: freshStats && this.prefs.debug ? this.fps : undefined })
     this.diagnostics.mark('Renderer')
     if (this.state === 'loading' && !this.applyingUpdate) this.ui.loadingLandscape(this.renderer.hasIslandBackdrop)
