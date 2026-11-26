@@ -197,3 +197,17 @@ test('lamps dim in daylight and shine at full strength at night', () => {
   effects.animate(3, 540, camera, 50, 8, undefined, undefined, 0, 1)
   expect(lamp().intensity).toBeCloseTo(glowLight.power * .25)
 })
+
+test('lamps shine from the middle of their glass, not from their lid', () => {
+  const world = new World('lamps', 'Seed')
+  world.acceptData(0, 0, world.request(0, 0).revision, world.terrain.generate(0, 0))
+  const lamps = [Block.CopperLantern, Block.PaperLantern, Block.QuartzLantern, Block.SeaBeacon]
+  lamps.forEach((id, index) => expect(world.set(2 + index * 2, 60, 2, id)).toBe(true))
+  const heights = [...world.loadedLightBlocks()].map(source => lightPosition(source)[1] - 60)
+  expect(heights).toHaveLength(lamps.length)
+  for (const height of heights) {
+    expect(height).toBeGreaterThan(.25)
+    expect(height).toBeLessThan(.6)
+  }
+  expect([...world.loadedLightBlocks()].every(({ light }) => light.color === glowLight.color && light.power === glowLight.power)).toBe(true)
+})
