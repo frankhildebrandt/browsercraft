@@ -1,0 +1,104 @@
+{
+  "ground": "island",
+  "seed": "kronenfall:Karawanenrast 3~reich",
+  "generator": 57,
+  "chunks": {
+    "x": [
+      2,
+      8
+    ],
+    "z": [
+      -2,
+      4
+    ]
+  },
+  "width": 512,
+  "depth": 512,
+  "biome": "kronenfall",
+  "shape": "oval",
+  "detailDistance": 6,
+  "parameters": {
+    "variante": 2
+  },
+  "ticks": 0,
+  "columns": 49,
+  "measurements": {
+    "zugang": true,
+    "kammern": 5,
+    "torGeoeffnet": true,
+    "fund": true,
+    "leuchtmoos": true,
+    "rueckweg": true,
+    "varianten": "Zuschnitt Eng · Kammern 2 · Hofmitte Winterhalle · Vorrat Hinten · Baualter Alter Bruchstein · Erhaltung Verwittert · Verschluss Steintor · Dachdeckung Tonziegel · Hofbreite 8 · Hoflänge 7 · Räume 5 · TürX 0 · TürZ -3 · StandX 0 · StandZ -5 · KistenX 1 · KistenZ -5 · Zugang Ausgeschilderter Weg vom Bootssteg"
+  },
+  "differences": [],
+  "views": [
+    {
+      "name": "hof",
+      "eye": [
+        101.5,
+        65,
+        5.5
+      ],
+      "target": [
+        89.5,
+        60,
+        19.5
+      ],
+      "time": 156,
+      "weather": "clear"
+    },
+    {
+      "name": "vorrat",
+      "eye": [
+        83.5,
+        60.4,
+        19.5
+      ],
+      "target": [
+        79.5,
+        59.6,
+        18.5
+      ],
+      "time": 172,
+      "weather": "clear"
+    }
+  ],
+  "backend": "WebKit",
+  "shots": [
+    {
+      "file": "vorrat.png",
+      "submerged": false,
+      "triangles": 52292,
+      "calls": 68,
+      "geometries": 154,
+      "width": 960,
+      "height": 540,
+      "textures": 14,
+      "programs": 14,
+      "shadows": false,
+      "reflection": true,
+      "shader": "pbr",
+      "rayShadows": false,
+      "imageLook": "filmic",
+      "antialiasing": false,
+      "textureResolution": 128,
+      "detailTextureResolution": 0,
+      "weatherQuality": "normal",
+      "weatherParticles": 544,
+      "renderTimes": {
+        "startup": 0,
+        "overview": 0,
+        "scene": 0,
+        "lod": 0,
+        "seams": 0,
+        "lights": 0,
+        "effects": 1.0000000000009095,
+        "reflection": 40.99999999999909,
+        "draw": 2,
+        "antialiasing": 0
+      },
+      "surveyMs": 0
+    }
+  ]
+}

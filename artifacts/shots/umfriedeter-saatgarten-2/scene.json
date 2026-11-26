@@ -1,0 +1,138 @@
+{
+  "ground": "island",
+  "seed": "kronenfall:Umfriedeter Saatgarten 37~reich",
+  "generator": 63,
+  "chunks": {
+    "x": [
+      -3,
+      3
+    ],
+    "z": [
+      -7,
+      -1
+    ]
+  },
+  "width": 512,
+  "depth": 512,
+  "biome": "kronenfall",
+  "shape": "oval",
+  "detailDistance": 6,
+  "parameters": {
+    "variante": 2
+  },
+  "ticks": 0,
+  "columns": 49,
+  "measurements": {
+    "zugang": true,
+    "beet": true,
+    "torGeoeffnet": false,
+    "fund": true,
+    "leuchtmoos": true,
+    "rueckweg": true,
+    "varianten": "Zuschnitt Weit · Hof Trockenlaube · Fund Rechts · Nischen 1 · Baualter Alter Ziegel · Erhaltung Gepflegt · Verschluss Offen · Hofbreite 6 · Hoflänge 9 · Räume 2 · TürX 2 · TürY 1 · TürZ 0 · StandX 2 · StandY 1 · StandZ 0 · KistenX 2 · KistenY 1 · KistenZ 1 · Zugang Ausgeschilderter Weg vom Bootssteg"
+  },
+  "differences": [],
+  "views": [
+    {
+      "name": "saat",
+      "eye": [
+        -5.5,
+        71,
+        -78.5
+      ],
+      "target": [
+        8.5,
+        59,
+        -63.5
+      ],
+      "time": 150,
+      "weather": "clear"
+    },
+    {
+      "name": "fund",
+      "eye": [
+        6.5,
+        59.6,
+        -62.5
+      ],
+      "target": [
+        6.5,
+        58.6,
+        -64.5
+      ],
+      "time": 168,
+      "weather": "clear"
+    }
+  ],
+  "backend": "WebKit",
+  "shots": [
+    {
+      "file": "saat.png",
+      "submerged": false,
+      "triangles": 101344,
+      "calls": 117,
+      "geometries": 185,
+      "width": 960,
+      "height": 540,
+      "textures": 13,
+      "programs": 13,
+      "shadows": false,
+      "reflection": true,
+      "shader": "pbr",
+      "rayShadows": false,
+      "imageLook": "filmic",
+      "antialiasing": false,
+      "textureResolution": 128,
+      "detailTextureResolution": 0,
+      "weatherQuality": "normal",
+      "weatherParticles": 0,
+      "renderTimes": {
+        "startup": 0,
+        "overview": 0,
+        "scene": 0,
+        "lod": 0,
+        "seams": 0,
+        "lights": 1,
+        "effects": 0,
+        "reflection": 0,
+        "draw": 2,
+        "antialiasing": 0
+      },
+      "surveyMs": 0
+    },
+    {
+      "file": "fund.png",
+      "submerged": false,
+      "triangles": 70872,
+      "calls": 69,
+      "geometries": 187,
+      "width": 960,
+      "height": 540,
+      "textures": 13,
+      "programs": 13,
+      "shadows": true,
+      "reflection": false,
+      "shader": "pbr",
+      "rayShadows": false,
+      "imageLook": "filmic",
+      "antialiasing": false,
+      "textureResolution": 128,
+      "detailTextureResolution": 0,
+      "weatherQuality": "normal",
+      "weatherParticles": 0,
+      "renderTimes": {
+        "startup": 0,
+        "overview": 0,
+        "scene": 0,
+        "lod": 0,
+        "seams": 0,
+        "lights": 1,
+        "effects": 0,
+        "reflection": 0,
+        "draw": 2,
+        "antialiasing": 0
+      },
+      "surveyMs": 0
+    }
+  ]
+}

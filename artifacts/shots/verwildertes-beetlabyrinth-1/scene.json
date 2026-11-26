@@ -1,0 +1,138 @@
+{
+  "ground": "island",
+  "seed": "savanne:Verwildertes Beetlabyrinth 55~reich",
+  "generator": 64,
+  "chunks": {
+    "x": [
+      5,
+      11
+    ],
+    "z": [
+      2,
+      8
+    ]
+  },
+  "width": 512,
+  "depth": 512,
+  "biome": "savanne",
+  "shape": "oval",
+  "detailDistance": 6,
+  "parameters": {
+    "variante": 1
+  },
+  "ticks": 0,
+  "columns": 49,
+  "measurements": {
+    "zugang": true,
+    "hecken": 3,
+    "torGeoeffnet": false,
+    "fund": true,
+    "leuchtmoos": true,
+    "rueckweg": true,
+    "varianten": "Zuschnitt Eng · Hecken 3 · Gang Links · Hof Hecke · Baualter Junger Putz · Erhaltung Verwildert · Verschluss Offen · Halb 3 · Räume 3 · TürX -2 · TürY 1 · TürZ 0 · StandX -2 · StandY 1 · StandZ -1 · KistenX -1 · KistenY 1 · KistenZ -1 · Zugang Ausgeschilderter Weg vom Bootssteg"
+  },
+  "differences": [],
+  "views": [
+    {
+      "name": "hecke",
+      "eye": [
+        144.5,
+        50,
+        74.5
+      ],
+      "target": [
+        132.5,
+        36,
+        85.5
+      ],
+      "time": 150,
+      "weather": "clear"
+    },
+    {
+      "name": "fund",
+      "eye": [
+        132.5,
+        36.6,
+        87.5
+      ],
+      "target": [
+        131.5,
+        35.6,
+        86.5
+      ],
+      "time": 168,
+      "weather": "clear"
+    }
+  ],
+  "backend": "WebKit",
+  "shots": [
+    {
+      "file": "hecke.png",
+      "submerged": false,
+      "triangles": 88924,
+      "calls": 96,
+      "geometries": 132,
+      "width": 960,
+      "height": 540,
+      "textures": 13,
+      "programs": 16,
+      "shadows": false,
+      "reflection": true,
+      "shader": "pbr",
+      "rayShadows": false,
+      "imageLook": "filmic",
+      "antialiasing": false,
+      "textureResolution": 128,
+      "detailTextureResolution": 0,
+      "weatherQuality": "normal",
+      "weatherParticles": 0,
+      "renderTimes": {
+        "startup": 0,
+        "overview": 0,
+        "scene": 0,
+        "lod": 0,
+        "seams": 0,
+        "lights": 0,
+        "effects": 0,
+        "reflection": 0.9999999999990905,
+        "draw": 0,
+        "antialiasing": 0
+      },
+      "surveyMs": 0
+    },
+    {
+      "file": "fund.png",
+      "submerged": false,
+      "triangles": 48958,
+      "calls": 49,
+      "geometries": 138,
+      "width": 960,
+      "height": 540,
+      "textures": 14,
+      "programs": 18,
+      "shadows": true,
+      "reflection": false,
+      "shader": "pbr",
+      "rayShadows": false,
+      "imageLook": "filmic",
+      "antialiasing": false,
+      "textureResolution": 128,
+      "detailTextureResolution": 0,
+      "weatherQuality": "normal",
+      "weatherParticles": 0,
+      "renderTimes": {
+        "startup": 0,
+        "overview": 0,
+        "scene": 0,
+        "lod": 0,
+        "seams": 0,
+        "lights": 0,
+        "effects": 0,
+        "reflection": 0.9999999999990905,
+        "draw": 0,
+        "antialiasing": 0
+      },
+      "surveyMs": 0
+    }
+  ]
+}
