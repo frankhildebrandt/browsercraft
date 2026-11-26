@@ -6,7 +6,14 @@ export interface AchievementData {
   seen: string[]
   earned: Record<string, number>
 }
-export interface AchievementView { global: AchievementData; island?: AchievementData; biome?: IslandBiome; summitHeight?: number }
+export interface MetroAchievements { stations: number; surface: boolean }
+export interface AchievementView {
+  global: AchievementData
+  island?: AchievementData
+  biome?: IslandBiome
+  summitHeight?: number
+  metro?: MetroAchievements
+}
 export interface Unlock { id: string; at: number }
 const MAX_SEEN = 8192
 const COUNTER_LIMIT = 1e9
@@ -34,9 +41,11 @@ export function achievementValue(data: AchievementData, entry: Achievement) {
   return entry.biome ? data.seen.filter(key => key.startsWith(`site:${entry.biome}:`)).length : data.totals[entry.metric] ?? 0
 }
 
-export function achievementAvailable(entry: Achievement, biome?: IslandBiome, summitHeight = 0) {
-  return entry.scope === 'global' || ((!entry.biome || entry.biome === biome) &&
-    (entry.metric !== 'summit' || entry.goal <= summitHeight))
+export function achievementAvailable(entry: Achievement, biome?: IslandBiome, summitHeight = 0, metro?: MetroAchievements) {
+  if (entry.scope === 'global') return true
+  if (entry.metric === 'metroStops') return entry.goal <= (metro?.stations ?? 0)
+  if (entry.metric === 'metroSurface') return metro?.surface === true
+  return (!entry.biome || entry.biome === biome) && (entry.metric !== 'summit' || entry.goal <= summitHeight)
 }
 
 export class AchievementProgress {
@@ -68,7 +77,7 @@ export class AchievementProgress {
     this.revision++
   }
 
-  discover(key: string, metric: 'landmarks' | 'biomes' | 'caves') {
+  discover(key: string, metric: 'landmarks' | 'biomes' | 'caves' | 'metroStops') {
     if (this.seen.has(key) || this.seen.size >= MAX_SEEN) return
     this.seen.add(key)
     this.data.seen.push(key)
@@ -82,12 +91,12 @@ export class AchievementProgress {
     this.byBiome.set(biome, (this.byBiome.get(biome) ?? 0) + 1)
   }
 
-  check(scope: Scope, biome?: IslandBiome, now = Date.now(), summitHeight?: number): Unlock[] {
+  check(scope: Scope, biome?: IslandBiome, now = Date.now(), summitHeight?: number, metro?: MetroAchievements): Unlock[] {
     if (!this.changed) return []
     this.changed = false
     const unlocked: Unlock[] = []
     for (const entry of catalog[scope]) {
-      if (this.data.earned[entry.id] || !achievementAvailable(entry, biome, summitHeight)) continue
+      if (this.data.earned[entry.id] || !achievementAvailable(entry, biome, summitHeight, metro)) continue
       const value = entry.site ? Number(this.seen.has(`site:${entry.biome}:${entry.site}`))
         : entry.biome ? this.byBiome.get(entry.biome) : this.data.totals[entry.metric]
       if ((value ?? 0) < entry.goal) continue

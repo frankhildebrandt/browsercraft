@@ -1,7 +1,7 @@
 import type { IslandBiome } from './biomes'
 import { splitExpeditionSeed } from './expedition-density'
 import { hashAt, seedHash } from './noise'
-import { DAY_LENGTH, blendSky, calmSky, nightSky, skyPresets } from './night-sky'
+import { advanceDaylight, blendSky, calmSky, nightSky, skyPresets } from './night-sky'
 import type { SkyFrame, SkyPreset } from './night-sky'
 
 import { atmosphereForBiome } from './biome-atmosphere'
@@ -29,11 +29,11 @@ export type WindTravel = [east: number, south: number]
 export const clearWeather: WeatherFrame = {
   ...patterns.clear, wetness: 0, snowCover: 0, east: .12, south: .07, flash: 0, sky: calmSky, effect: noEffect,
 }
-export const WEATHER_PHASE = 96
-export const WEATHER_BLEND = 14
+export const WEATHER_PHASE = 384
+export const WEATHER_BLEND = 56
 const GROUND_DRY_SECONDS = 48
 const SNOW_SETTLE_SECONDS = 52
-const SNOW_MELT_SECONDS = 78
+const SNOW_MELT_SECONDS = WEATHER_BLEND + 64
 const LIGHTNING_INTERVAL = 8
 const phaseBlend = (time: number, seconds = WEATHER_BLEND) => {
   const t = Math.min(1, (time % WEATHER_PHASE) / seconds)
@@ -96,7 +96,7 @@ export class IslandWeather {
     this.phase = -1
   }
 
-  sample(time: number, dayTime = (78 + time) % DAY_LENGTH): WeatherFrame {
+  sample(time: number, dayTime = advanceDaylight(78, time)): WeatherFrame {
     this.prepare(time)
     const frame = blendWeather(this.start, this.end, phaseBlend(time))
     frame.wetness = Math.max(frame.rain, this.start.rain * (1 - phaseBlend(time, GROUND_DRY_SECONDS)))
@@ -132,7 +132,7 @@ export class IslandWeather {
   /** Read the next weather phase once its transition has completed. */
   forecast(time: number, dayTime: number): WeatherFrame {
     const next = (Math.floor(time / WEATHER_PHASE) + 1) * WEATHER_PHASE + WEATHER_BLEND
-    return this.sample(next, (dayTime + next - time) % DAY_LENGTH)
+    return this.sample(next, advanceDaylight(dayTime, next - time))
   }
 
   private prepare(time: number) {

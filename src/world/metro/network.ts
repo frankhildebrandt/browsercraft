@@ -18,6 +18,7 @@ export interface MetroStop {
   trail?: string
   trailApproach?: number
   sharedPlatform?: 'primary' | 'returning'
+  surface?: true
   dockAccess?: Vec3
   dockPosts?: number[]
   platform: Vec3
@@ -42,6 +43,7 @@ export interface MetroLine {
   reverse?: { track: RailPoint[]; stops: MetroVisit[] }
   crossings?: MetroCrossing[]
   surface?: MetroRise
+  surfaceStations?: MetroRise[]
   mountain?: MetroRise[]
   threeWagons?: true
   kind?: 'north-south' | 'east-west' | 'ring' | 'islands'
@@ -62,6 +64,12 @@ export const WIDE_METRO_TRACKS = 16
 export const WIDE_METRO_SHAFT = 6
 export const METRO_SHAFT_SHIFT = 7
 export const WIDE_METRO_PLATFORM_END = 17
+export const SURFACE_PLATFORM_END = WIDE_METRO_PLATFORM_END + 3
+
+export function surfaceStationCell(stop: MetroStop, along: number, y: number, across: number): Vec3 {
+  const x = Math.floor(stop.rail[0]), z = Math.floor(stop.rail[2])
+  return stop.axis === 0 ? [x + along, y, z + stop.side * across] : [x + stop.side * across, y, z + along]
+}
 
 export function atMetroAccess(a: Vec3, b: Vec3, radius = 4.5) {
   return Math.abs(a[1] - b[1]) <= 1.35 && (a[0] - b[0]) ** 2 + (a[2] - b[2]) ** 2 <= radius ** 2

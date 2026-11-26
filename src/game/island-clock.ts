@@ -1,11 +1,11 @@
-import { DAY_LENGTH } from '../world/night-sky'
+import { advanceDaylight } from '../world/night-sky'
 import { advanceWind } from '../world/weather'
 import type { IslandWeather, WindTravel } from '../world/weather'
 
 export interface IslandMoment { time: number; weatherTime: number; windTravel: WindTravel }
 
 export function advanceIslandMoment({ time, weatherTime, windTravel }: IslandMoment, dt: number, weather: IslandWeather): IslandMoment {
-  return { time: (time + dt) % DAY_LENGTH, weatherTime: weatherTime + dt,
+  return { time: advanceDaylight(time, dt), weatherTime: weatherTime + dt,
     windTravel: advanceWind(windTravel, weatherTime, dt, weather) }
 }
 

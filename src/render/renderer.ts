@@ -2,7 +2,7 @@ import { MetroTrains } from './metro-trains'
 import type { MetroNetwork } from '../world/metro/network'
 import {
   ACESFilmicToneMapping, AgXToneMapping, BufferAttribute, BufferGeometry, Color, Fog,
-  Group, InstancedMesh, Mesh, MeshLambertMaterial, MeshStandardMaterial,
+  Group, InstancedMesh, MathUtils, Mesh, MeshLambertMaterial, MeshStandardMaterial,
   NeutralToneMapping, PerspectiveCamera, Scene, Vector3, WebGLRenderer,
 } from 'three'
 import { SIZE, WIDTH, columnKey } from '../world/grid'
@@ -38,6 +38,8 @@ import { ImageAntialiasing } from './image-antialiasing'
 import { animateLava } from './lava'
 import { OceanRenderer } from './ocean'
 import { Particles } from './particles'
+import { VolumetricClouds } from './volumetric-clouds'
+import { seaHorizon, SUN_DISK_RADIUS } from './solar-horizon'
 import { Avatars } from './avatars'
 import type { AvatarFrame } from './avatars'
 import type { Avatar, Peer } from '../multiplayer/protocol'
@@ -104,12 +106,13 @@ export class Renderer {
   private readonly emberHorizon = new Color(0x633424)
   private readonly lighting = new SkyLighting()
   private readonly atmosphere = makeAtmosphere()
+  readonly clouds = new VolumetricClouds(this.atmosphere)
   private readonly underwater = new UnderwaterView()
   private readonly precipitation = new Precipitation()
   private readonly snow = new GroundSnow(this.precipitation.ground)
   private readonly groundMist = new GroundMist(this.precipitation.ground, this.atmosphere.mistColor)
   private readonly terrainFog = new TerrainFog(this.atmosphere, this.underwater, this.groundMist)
-  private readonly sky = makeSky(this.atmosphere, this.underwater, this.groundMist)
+  private readonly sky = makeSky(this.atmosphere, this.underwater, this.groundMist, this.clouds.sunlight)
   private readonly terrainLighting = new TerrainLighting()
   private readonly water = makeWater(this.atmosphere, this.underwater, this.groundMist, this.terrainLighting, this.detail, this.terrainFog.uniforms)
   private readonly glass = glassMaterial()
@@ -238,7 +241,7 @@ export class Renderer {
     this.distantLights.object.layers.set(OVERLAY_LAYER)
     const { sun, ambient } = this.lighting
     this.scene.add(this.sky, this.terrain, this.distantTerrain.object, this.ocean.object, sun, sun.target, ambient,
-      ...this.selection.lines, ...this.placement.lines, ...this.cracks.meshes, this.particles.object, this.fire.object,
+      ...this.selection.lines, ...this.placement.lines, ...this.cracks.meshes, this.particles.object, this.fire.object, this.clouds.object,
       this.distantLights.object, ...this.fire.lights,
       this.avatars.object, this.boat.object, this.metro.object, ...this.precipitation.meshes)
   }
@@ -296,7 +299,6 @@ export class Renderer {
     this.gl.shadowMap.autoUpdate = false
     this.lighting.configure(shade, Math.max(32, Math.min(MAX_SHADOW_RADIUS, this.detailRadius / SIZE * 13.5)), shadowSize || undefined)
     this.reflection.resize(shade, this.canvas.width, this.canvas.height, reflectionWidth)
-    this.sky.material.uniforms.detailed.value = this.detailedEffects
     this.distantTerrain.ground.rayShadows.configure(playingWorld && this.graphics.rayTracing)
   }
 
@@ -444,6 +446,7 @@ export class Renderer {
   setMetro(network?: MetroNetwork) { this.metro.setNetwork(network) }
 
   setIsland(world?: World, previewRadius?: number) {
+    this.clouds.clearStreets()
     this.setMetro()
     const changed = this.previewRadius !== previewRadius
     this.previewRadius = previewRadius
@@ -463,6 +466,7 @@ export class Renderer {
   setLodQuality(quality: LodQuality) { this.distantTerrain.setQuality(quality) }
 
   setVoyage(view?: VoyageView, avatar?: Avatar) {
+    if (view) this.clouds.clearStreets()
     if (view?.seaFrame && !this.voyage?.seaFrame) this.reflection.invalidate()
     this.voyage = view && avatar ? { ...view, avatar } : undefined
   }
@@ -491,6 +495,8 @@ export class Renderer {
     const ready = this.startup.advance(mode, [
       { label: 'Farbtextur', texture: this.blockTextures.color },
       { label: 'Himmel', object: this.sky },
+      { label: 'Wolkentextur', texture: this.clouds.texture },
+      { label: 'Wolkenvolumen', object: this.clouds.sample },
       { label: 'Wasser', object: this.ocean.water[0] },
       ...(!preview ? [{ label: 'Leuchttextur', texture: this.blockTextures.light }] : []),
       ...(detailed ? [{ label: 'Relief- und Rauheitstextur', texture: this.blockTextures.normal }] : []),
@@ -536,6 +542,11 @@ export class Renderer {
     const seaMist = this.voyage?.seaMist ?? 0
     const fog = Math.max(this.look.fogDensity(weather.fog, eye[1] - WATER_PLANE), seaMist * .88)
     air.sunDirection.value.copy(this.direction)
+    const horizon = seaHorizon(eye[1] - WATER_PLANE)
+    air.seaHorizon.value = horizon
+    air.solarWarmth.value = 1 - MathUtils.smoothstep(this.direction.y, .015, .43)
+    air.solarCloudLight.value = MathUtils.smoothstep(this.direction.y, horizon - SUN_DISK_RADIUS, horizon + SUN_DISK_RADIUS)
+      * (1 - eclipse) * (1 - Math.max(weather.rain, weather.snow) * .83)
     const turn = this.voyage?.skyTurn ?? 0
     air.skyRotation.value.set(Math.cos(turn), Math.sin(turn))
     air.skyOrigin.value.set(...(this.voyage?.skyOrigin ?? [eye[0], eye[2]]))
@@ -555,6 +566,7 @@ export class Renderer {
     // Above the surface, the nearest wave crest has to hide the waves behind it.
     this.water.depthWrite = sea.swell > 0 && !submerged
     this.direction.applyAxisAngle(this.up, turn)
+    air.worldSunDirection.value.copy(this.direction)
     air.topColor.value.copy(this.nightTop).lerp(this.dayTop, daylight)
     air.horizon.value.copy(this.nightHorizon).lerp(this.dayHorizon, daylight).lerp(this.dawnHorizon, dusk)
     air.topColor.value.lerp(this.overcastTop, daylight * weather.cloud * .72).multiplyScalar(1 - weather.cloud * .29)
@@ -593,7 +605,7 @@ export class Renderer {
       air.lightningHeading.value.set(Math.sin(weather.lightningBearing), Math.cos(weather.lightningBearing))
     }
     air.airWind.value.set(weather.east, weather.south)
-    air.cloudDrift.value.set(windEast * .065, windSouth * .065)
+    air.cloudDrift.value.set(windEast * 3.2, windSouth * 3.2)
     air.rainfall.value = weather.rain
     air.ash.value = weather.ash
     air.embers.value = weather.embers
@@ -690,6 +702,7 @@ export class Renderer {
       extended || this.voyage ? clip + SIZE : undefined, this.distantTerrain.object.visible, sea.swell > 0)
     this.grass.update(this.camera.position, effectsTime, daylight, this.detailedEffects, weather.east, weather.south)
     const mistSteps = this.detailedEffects ? 6 : 3
+    this.clouds.update(eye, weather, weatherProfile.detail, !submerged)
     this.groundMist.update(groundMist, windEast, windSouth, mistSteps)
     const volumeSteps = groundMist > .01 ? weatherProfile.volumeSteps : 0
     this.groundMist.volume.update(volumeSteps, exposure)

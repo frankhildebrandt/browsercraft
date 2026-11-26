@@ -76,6 +76,8 @@ export function capture({ scene, views, report, lod, detailDistance }: BuiltScen
     weather.effectOverride = view.effect ?? null
     const clock = view.weatherTime ?? 4 + scene.ticks * SIMULATION_STEP + index
     const conditions = weather.sample(clock, time)
+    const moment = { time, weatherTime: clock, windTravel: [conditions.east * clock, conditions.south * clock] as [number, number] }
+    renderer.clouds.setStreets(scene.simulation.flightAir.streets(eye, moment, conditions), eye)
     renderer.updateFireSources(world, scene.simulation.fire)
     // Populate the shadow map before the mirror pass samples it.
     for (const frame of [clock - .125, clock]) renderer.render(eye, yaw, pitch, time, frame, submerged, 0, conditions, world)

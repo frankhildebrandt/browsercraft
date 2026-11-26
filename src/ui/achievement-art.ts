@@ -26,12 +26,18 @@ const art = {
   bridge: [30, '1.........1/11.......11/121.....121/12111111121/12222222221/11111111111/121.....121/121.....121/111.....111/...........'],
   crown: [49, '1....1....1/11..121..11/121.121.121/12211211221/12222222221/12323232321/.122222221./..1111111../...........'],
   ruins: [258, '.....1...../....121..../.111111111./.122212221./..121.121../..131.131../..121.121../..111.111../.111111111.'],
+  glider: [196, '..1111111../.123333321./12222122221/1...1.1...1/....1.1..../.....1...../....121..../....111..../.....1.....'],
+  updraft: [34, '.....1...../....121..../...12321.../..1112111../.....2...../..1112111../.12333221../..11121111./....123321./.....1111..'],
+  metro: [219, '..1111111../.122222221./.123333321./.123121321./.123333321./.122222221./.132222231./..1111111../..1.....1../.11.....11.'],
+  station: [178, '...11111.../..1222221../.111111111./.13.1.1.31./..1.1.1.1../..1211121../.122222221./11111111111/..1.....1..'],
 } as const satisfies Record<string, Motif>
 
 type Design = keyof typeof art
 const metricArt: Record<Metric, Design> = {
   walk: 'boot', climb: 'rope', swim: 'wave', placed: 'bricks', mined: 'pick', crafted: 'anvil', fires: 'flame',
   voyages: 'sail', summit: 'hill', depth: 'crystal', landmarks: 'flag', biomes: 'atlas', caves: 'cavern',
+  glide: 'glider', longGlide: 'glider', thermals: 'updraft', cloudGlide: 'clouds', ridgeGlide: 'ridge',
+  metroTrips: 'metro', metroDistance: 'metro', metroStops: 'station', metroSurface: 'station',
 }
 const trees: Partial<Record<Biome['tree'], Design>> = {
   spruce: 'pine', 'pine-scrub': 'pine', palm: 'palm', willow: 'willow',

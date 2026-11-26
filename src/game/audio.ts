@@ -7,7 +7,7 @@ import type { PlayerController, Pose } from './player'
 import { Footsteps, type Footstep } from './sound/footsteps'
 import { footstepLayers, groundWeather, type GroundWeather } from './sound/footing'
 import { AudioMixer } from './sound/audio-mixer'
-import { BiomeSoundtrack } from './sound/biome-soundtrack'
+import { BiomeSoundtrack, type SoundtrackCue } from './sound/biome-soundtrack'
 import { readAudioLevels, type AudioChannel, type AudioSettings } from './sound/mix-settings'
 import { resonanceNote } from './sound/resonance'
 import { SampleBank, type Mix } from './sound/sample-bank'
@@ -38,6 +38,7 @@ export class Sound {
   private playing = false
   private space?: AcousticSpace
   private groundWeather: GroundWeather = { wetness: 0, snowCover: 0 }
+  private nextVario = 0
 
   configure({ volume, muted, audioLevels }: AudioSettings) {
     this.settings = { volume, muted, audioLevels }
@@ -70,8 +71,10 @@ export class Sound {
     } catch { /* Audio is optional on constrained devices. */ }
   }
 
-  soundtrack(biome?: IslandBiome) {
-    if (!biome || this.settings.muted || !this.settings.volume || !this.settings.audioLevels.music || document.hidden) {
+  stopSoundtrack() { this.music?.pause() }
+
+  soundtrack(biome: IslandBiome, cue: SoundtrackCue) {
+    if (this.settings.muted || !this.settings.volume || !this.settings.audioLevels.music || document.hidden) {
       this.music?.pause()
       return
     }
@@ -84,7 +87,7 @@ export class Sound {
         this.music = new BiomeSoundtrack(media, new URL('api/soundtrack/', document.baseURI))
       } catch { this.music = null }
     }
-    this.music?.select(biome)
+    this.music?.select(biome, cue)
   }
 
   weather(frame?: WeatherFrame, space?: AcousticSpace, world = '') {
@@ -109,11 +112,36 @@ export class Sound {
 
   move(player: PlayerController, world: World, fast: boolean) {
     if (this.settings.muted || this.context?.state !== 'running') return
+    this.variometer(player.flightReadout?.vertical)
     const step = this.footsteps.update(player, world.read, fast)
     if (step) this.footfall(step, player.pose.position, world)
   }
 
-  resetMovement() { this.footsteps.reset() }
+  resetMovement() {
+    this.footsteps.reset()
+    this.nextVario = 0
+  }
+
+  private variometer(vertical?: number) {
+    if (vertical === undefined || vertical < .6) {
+      this.nextVario = 0
+      return
+    }
+    const context = this.context, output = this.mixer?.output('movement', true)
+    if (!context || !output || !this.settings.audioLevels.movement || document.hidden) return
+    const now = context.currentTime
+    if (now < this.nextVario) return
+    this.nextVario = now + .71 - vertical * .036
+    const note = context.createOscillator(), envelope = context.createGain()
+    note.frequency.value = 375 + vertical * 37
+    envelope.gain.setValueAtTime(0, now)
+    envelope.gain.linearRampToValueAtTime(.046, now + .015)
+    envelope.gain.linearRampToValueAtTime(0, now + .095)
+    note.connect(envelope).connect(output)
+    note.onended = () => { note.disconnect(); envelope.disconnect() }
+    note.start(now)
+    note.stop(now + .1)
+  }
 
   achievement(tier: 1 | 2 | 3) {
     this.trigger(awardClips[tier - 1], { gain: .67 + tier * .08 }, 'ui', false, 1500)

@@ -11,7 +11,7 @@ import { Block } from '../src/world/blocks'
 import { GENERATOR_VERSION, HEIGHT } from '../src/world/grid'
 import { WATERLINE } from '../src/world/ocean'
 import { seedHash } from '../src/world/noise'
-import { DAY_LENGTH, nightSky, timeForSky, validSkyOverride } from '../src/world/night-sky'
+import { DAY_LENGTH, DAYLIGHT_RATE, nightSky, timeForSky, validSkyOverride } from '../src/world/night-sky'
 import { IslandWeather, WEATHER_BLEND, WEATHER_PHASE } from '../src/world/weather'
 import { atmosphereForBiome } from '../src/world/biome-atmosphere'
 import { World } from '../src/world/world'
@@ -51,6 +51,13 @@ test('independently joining clients see identical weather, with continuous chang
     expect(middle.rain).toBeCloseTo((previous.rain + next.rain) / 2, 10)
     expect(middle.east).toBeCloseTo((previous.east + next.east) / 2, 10)
   }
+})
+
+test('automatic weather and its wind last several minutes per phase', () => {
+  const weather = new IslandWeather('Wetterprobe', 'regenwald')
+  expect(WEATHER_PHASE).toBe(384)
+  expect(weather.windAt(300)).toEqual(weather.windAt(0))
+  expect(weather.windAt(WEATHER_PHASE + WEATHER_BLEND)).not.toEqual(weather.windAt(0))
 })
 
 test('storm flashes have a consistent direction and are followed by distinct thunder events', () => {
@@ -95,7 +102,7 @@ test('precipitation ceilings include built sky roofs and respect open ocean and 
 
 test('weather time is synced and remains monotonic when the day wraps and the room restarts', () => {
   const room = new Room({ code: 'A234567', seed: 'frostfjord:Wetterprobe', generator: GENERATOR_VERSION,
-    time: 479.97, weatherTime: 611, deltas: [], fires: [] })
+    time: DAY_LENGTH - .01, weatherTime: 611, deltas: [], fires: [] })
   const one: ServerMessage[] = [], two: ServerMessage[] = []
   const player = { name: 'Runa', avatar: 'runa' } as const
   expect(room.join('one', player, message => one.push(message)).weatherTime).toBe(611)
@@ -104,7 +111,7 @@ test('weather time is synced and remains monotonic when the day wraps and the ro
   const a = one.find(message => message.type === 'state')
   const b = two.find(message => message.type === 'state')
   expect(a).toEqual(b)
-  expect(a?.time).toBeCloseTo(.02)
+  expect(a?.time).toBeCloseTo(.0025, 9)
   expect(a?.weatherTime).toBeCloseTo(611.05)
   expect(a?.windTravel.some(component => Math.abs(component) > 0)).toBe(true)
   const late = new Room(room.snapshot()).join('late', player, () => {})
@@ -122,7 +129,7 @@ test('render clocks share cloud drift and wrap daylight, bound prediction and re
   late.receive(moment, 124_000, true)
   const frame = first.sample(1_050, a)
   expect(late.sample(124_050, b)).toEqual(frame)
-  expect(frame.time).toBeCloseTo(.04)
+  expect(frame.time).toBeCloseTo(.0025, 9)
   const frozen = first.sample(5_000, a)
   expect(frozen.weatherTime).toBeCloseTo(611.1)
   expect(first.sample(20_000, a)).toEqual(frozen)
@@ -157,21 +164,21 @@ test('rare skies are deterministic and follow daylight, cloud cover and polar cl
   const warm = atmosphereForBiome('suedsee').sky
   const aurora = (effect: string) => effect === 'aurora' || effect === 'violetAurora'
   for (let day = 0; day < 360; day++) {
-    const dawn = day * DAY_LENGTH
-    const clear = nightSky(seed, dawn + 360, 360, .06, 0, polar)
-    const cloudy = nightSky(seed, dawn + 360, 360, 1, .6, polar)
-    const tropical = nightSky(seed, dawn + 360, 360, .06, 0, warm)
+    const elapsed = (time: number) => (day * DAY_LENGTH + time) / DAYLIGHT_RATE
+    const clear = nightSky(seed, elapsed(360), 360, .06, 0, polar)
+    const cloudy = nightSky(seed, elapsed(360), 360, 1, .6, polar)
+    const tropical = nightSky(seed, elapsed(360), 360, .06, 0, warm)
     expect(clear.stars).toBeGreaterThan(.9)
     expect(cloudy.stars).toBe(0)
     expect(cloudy.strength).toBe(0)
     if (aurora(clear.effect)) polarNights++
     if (aurora(tropical.effect)) warmNights++
     events.add(clear.effect)
-    const evening = nightSky(seed, dawn + 235, 235, .06, 0, polar)
+    const evening = nightSky(seed, elapsed(235), 235, .06, 0, polar)
     if (evening.strength > .5) sunsets++
     events.add(evening.effect)
-    expect(nightSky(seed, dawn + 120, 120, .06, 0, polar).stars).toBe(0)
-    expect(nightSky(seed, dawn + 235, 235, 1, .6, polar).strength).toBe(0)
+    expect(nightSky(seed, elapsed(120), 120, .06, 0, polar).stars).toBe(0)
+    expect(nightSky(seed, elapsed(235), 235, 1, .6, polar).strength).toBe(0)
   }
   expect(polarNights).toBeGreaterThan(warmNights)
   expect(polarNights).toBeLessThan(180)

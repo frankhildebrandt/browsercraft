@@ -48,9 +48,10 @@ export class IslandMetroLayer {
       const pin = button(`U${stop.line + 1}`, () => this.selectStation(stop), 'chart-marker island-map-metro-station')
       pin.dataset.mapStation = ''
       pin.classList.toggle('metro-transfer', !!stop.transfer)
+      pin.classList.toggle('metro-surface', !!stop.surface)
       pin.style.setProperty('--line-color', COLORS[stop.line])
-      pin.title = `${stop.name} · ${line.name}`
-      pin.setAttribute('aria-label', `U-Bahn-Zugang ${stop.name}, Linie ${stop.line + 1} ${line.name}`)
+      pin.title = `${stop.name} · ${line.name}${stop.surface ? ' · Oberirdisch' : ''}`
+      pin.setAttribute('aria-label', `${stop.surface ? 'Oberirdischer Halt' : 'U-Bahn-Zugang'} ${stop.name}, Linie ${stop.line + 1} ${line.name}`)
       pin.setAttribute('aria-pressed', 'false')
       pin.hidden = true
       return { stop, pin }
@@ -186,7 +187,7 @@ export class IslandMetroLayer {
     if (line && stop) {
       const [x, , z] = stop.entrance
       const transfers = stop.transfer ? network.stops.filter(other => other.transfer && other.interchange === stop.interchange && other.line !== stop.line).map(other => `U${other.line + 1}`) : []
-      this.info.textContent = `${stop.name} · Zugang bei X ${Math.floor(x)}, Z ${Math.floor(z)}${transfers.length ? ` · Umstieg ${transfers.join(', ')}` : ''}`
+      this.info.textContent = `${stop.name} · ${stop.surface ? 'Oberirdisch · ' : ''}Zugang bei X ${Math.floor(x)}, Z ${Math.floor(z)}${transfers.length ? ` · Umstieg ${transfers.join(', ')}` : ''}`
     } else if (line) {
       this.info.textContent = line.stops.filter(stop => !stop.returning).map(({ id }) => network.stops[id].name)
         .join(line.kind === 'ring' ? ' · ' : line.stops.some(stop => stop.returning) ? ' ↔ ' : ' → ')

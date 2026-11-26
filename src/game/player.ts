@@ -9,7 +9,7 @@ import { climbFrame, findClimb } from './ledge'
 import type { Climb } from './ledge'
 import { ladderContact, ladderVelocity } from './ladder'
 import { PlayerPresentation } from './player-presentation'
-import { GliderFlight } from './glider'
+import { GliderFlight, stillAir, type FlightAir } from './glider'
 
 export const EYE = 1.62
 export const BODY_HEIGHT = 1.78
@@ -59,6 +59,7 @@ export class PlayerController {
   grounded = false
   swimming = false
   private glider?: GliderFlight
+  private air = stillAir
   private speed = 0
   private vertical = 0
   private east = 0
@@ -97,6 +98,9 @@ export class PlayerController {
   get gliding() { return this.glider !== undefined }
   get glidePose() { return this.glider?.pose }
   get glideSpeed() { return this.glider?.speed ?? 0 }
+  get flightReadout() {
+    return this.glider ? { air: this.air, vertical: this.vertical, groundSpeed: this.speed } : undefined
+  }
 
   toggleGlider(): 'opened' | 'closed' | 'unavailable' {
     if (this.glider) {
@@ -109,12 +113,15 @@ export class PlayerController {
       !this.clear([x, y + .8, z])) return 'unavailable'
     this.glider = new GliderFlight(this.pose.yaw, Math.max(this.speed, -this.vertical * .52))
     this.flying = false
-    this.vertical = Math.min(-2.65, Math.max(-6.5, this.vertical))
+    this.vertical = Math.min(-1.5, Math.max(-6.5, this.vertical))
     this.climb = this.jumpBase = undefined
     return 'opened'
   }
 
-  foldGlider() { this.glider = undefined }
+  foldGlider() {
+    this.glider = undefined
+    this.air = stillAir
+  }
 
   renderPose(blend: number) {
     const { body, eyeBase } = this.presentation.sample(this.pose.position, blend)
@@ -139,14 +146,14 @@ export class PlayerController {
     this.ladder = undefined
   }
 
-  step(input: Movement, dt: number, obstruction?: (position: Vec3) => boolean): number {
+  step(input: Movement, dt: number, obstruction?: (position: Vec3) => boolean, air = stillAir): number {
     const before: Vec3 = [...this.pose.position]
     const wasGrounded = this.grounded
     const wasGliding = this.gliding
     const climbingBefore = Boolean(this.climb || this.ladder !== undefined)
     this.stairRise = 0
     this.obstruction = obstruction
-    const moved = this.advance(input, dt)
+    const moved = this.advance(input, dt, air)
     this.obstruction = undefined
     this.speed = dt > 0 ? moved / dt : 0
     const onFoot = !wasGliding && !this.flying && !this.swimming && this.ladder === undefined && !this.climb
@@ -160,13 +167,13 @@ export class PlayerController {
     return moved
   }
 
-  private advance(input: Movement, dt: number): number {
+  private advance(input: Movement, dt: number, air: FlightAir): number {
     const { position, yaw } = this.pose
     const [x, y, z] = position
     const wasSwimming = this.swimming
     this.swimming = this.submerged(x, y + .1, z)
     if (this.flying || this.swimming) this.foldGlider()
-    if (this.glider) return this.advanceGlider(this.glider, input, dt)
+    if (this.glider) return this.advanceGlider(this.glider, input, dt, air)
     if (this.flying || this.swimming) this.jumpBase = this.climb = undefined
     if (this.climb) return this.advanceClimb(dt)
     const speed = this.flying ? (input.fast ? 15 : 8)
@@ -220,20 +227,22 @@ export class PlayerController {
     return moved
   }
 
-  private advanceGlider(glider: GliderFlight, input: Movement, dt: number) {
+  private advanceGlider(glider: GliderFlight, input: Movement, dt: number, air: FlightAir) {
     const { position } = this.pose
     const [x, , z] = position
     const turn = glider.step(-input.forward, input.strafe, dt)
     this.pose.yaw = (this.pose.yaw + turn) % (Math.PI * 2)
-    this.east = -Math.sin(glider.yaw) * glider.speed
-    this.south = -Math.cos(glider.yaw) * glider.speed
-    this.vertical += (-glider.sink - this.vertical) * -Math.expm1(-dt / .16)
+    this.air = air
+    this.east = -Math.sin(glider.yaw) * glider.speed + air.east
+    this.south = -Math.cos(glider.yaw) * glider.speed + air.south
+    this.vertical += (glider.verticalIn(air) - this.vertical) * -Math.expm1(-dt / .36)
     const eastCollision = this.move(0, this.east * dt)
     const southCollision = this.move(2, this.south * dt)
-    this.grounded = this.move(1, this.vertical * dt)
-    if (this.grounded) this.vertical = 0
+    const verticalCollision = this.move(1, this.vertical * dt)
+    this.grounded = verticalCollision && this.vertical < 0
+    if (verticalCollision) this.vertical = 0
     this.swimming = this.submerged(position[0], position[1] + .1, position[2])
-    if (eastCollision || southCollision || this.grounded || this.swimming) {
+    if (eastCollision || southCollision || verticalCollision || this.swimming) {
       this.foldGlider()
       if (eastCollision || southCollision) this.east = this.south = 0
     }

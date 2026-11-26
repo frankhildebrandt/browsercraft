@@ -84,7 +84,7 @@ export class AchievementBook {
     const data = view?.[this.scope]
     if (!data) return
     const all = achievements.filter(entry => entry.scope === this.scope &&
-      achievementAvailable(entry, view.biome, view.summitHeight))
+      achievementAvailable(entry, view.biome, view.summitHeight, view.metro))
     const query = this.search.value.trim().toLocaleLowerCase('de')
     const status = this.status.value
     const category = this.category.value

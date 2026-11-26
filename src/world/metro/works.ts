@@ -3,13 +3,14 @@ import { chunkOf, columnKey } from '../grid'
 import type { Vec3 } from '../grid'
 import type { VoxelBrush } from '../prefabs/voxel-brush'
 import type { MetroDockCell, MetroLine, MetroNetwork, MetroStop, RailPoint } from './network'
-import { WIDE_METRO_PLATFORM_END, WIDE_METRO_TRACKS } from './network'
+import { SURFACE_PLATFORM_END, surfaceStationCell, WIDE_METRO_PLATFORM_END, WIDE_METRO_TRACKS } from './network'
 import { metroStairs, metroTransferLevel, openTransferPort, stairCell, stampMetroStairs } from './stairs'
 import { stampInterchange, transferPaths } from './interchange'
 import { gradedSegments, railHeight } from './grades'
 import { metroTurnRadius, railTurn } from './rail-turn'
 import { stampDockAccess, stampDockSign } from './dock-access'
 import { railAtSharedPlatform, stampSharedPlatform } from './shared-platform'
+import { stampSurfaceStation, surfaceAccessEnd, surfaceStationRoom } from './surface-station-works'
 
 const walls: readonly number[] = [Block.GraniteAshlar, Block.FlemishBrick, Block.SlateAshlar, Block.MarbleTiles]
 const tiles = [Block.SlateMosaic, Block.GlazedTerracotta, Block.BasaltBricks, Block.QuartzPillar]
@@ -84,6 +85,7 @@ function tunnelLights(brush: VoxelBrush, { from, to, axis, y, style, exposed, mo
 }
 
 function room(brush: VoxelBrush, stop: MetroStop, shell: boolean) {
+  if (stop.surface) return surfaceStationRoom(brush, stop, walls[stop.style], shell)
   const [x, y, z] = stop.rail.map(Math.floor)
   if (stop.oppositeRail) {
     const at = (u: number, v: number, h: number): Vec3 => stop.axis === 0 ? [x + u, y + h, z + v * stop.side] : [x + v * stop.side, y + h, z + u]
@@ -124,7 +126,7 @@ function platform(brush: VoxelBrush, stop: MetroStop) {
 }
 
 function platformLights(brush: VoxelBrush, stop: MetroStop) {
-  if (!stop.wide) return
+  if (!stop.wide || stop.surface) return
   const [x, y, z] = stop.rail.map(Math.floor)
   const ceiling = y + stationCeiling(stop.style)
   for (const along of [-14, -7, 0, 7, 14]) for (const across of [3, WIDE_METRO_TRACKS - 3]) {
@@ -170,8 +172,10 @@ function entrance(brush: VoxelBrush, stop: MetroStop) {
 export class MetroWorks {
   private readonly columns = new Map<string, Works>()
   private readonly stairs = new Map<number, ReturnType<typeof metroStairs>>()
+  private readonly surfaceStops: MetroStop[]
 
   constructor(readonly network: MetroNetwork) {
+    this.surfaceStops = network.stops.filter(stop => stop.surface)
     const raisedRails = network.stops.some(stop => stop.enclosedStairs)
     const modernLighting = network.stops.some(stop => stop.wide)
     for (const line of network.lines) for (const track of [line.track, line.reverse?.track ?? []]) {
@@ -180,7 +184,7 @@ export class MetroWorks {
         const axis = from[0] === to[0] ? 1 : 0
         for (const part of gradedSegments(line, from, to)) {
           const segment: Track = { ...part, axis, line: line.id, style: line.style, raisedRails, modernLighting,
-            graded: !!line.crossings || !!line.surface || !!line.mountain }
+            graded: !!line.crossings || !!line.surface || !!line.mountain || !!line.surfaceStations }
           this.index(part.from, part.to, 5, cell => cell.tracks.push(segment))
         }
       }
@@ -192,6 +196,14 @@ export class MetroWorks {
     for (const stop of network.stops) {
       const [x, , z] = stop.rail
       this.index([x, z], [x, z], stop.wide ? 26 : stop.oppositeRail ? 19 : 11, cell => cell.stops.push(stop))
+      if (stop.surface) {
+        const end = surfaceAccessEnd(stop)
+        const [sx, , sz] = surfaceStationCell(stop, end, 0, WIDE_METRO_TRACKS / 2)
+        this.index([sx, sz], [sx, sz], 3, cell => {
+          if (!cell.stops.includes(stop)) cell.stops.push(stop)
+        })
+        continue
+      }
       if (!stop.oppositeRail) continue
       if (stop.sharedPlatform && stop.interchange !== undefined) {
         const peer = shared.get(stop.interchange)
@@ -235,6 +247,19 @@ export class MetroWorks {
 
   has(cx: number, cz: number) { return this.columns.has(columnKey(cx, cz)) }
 
+  /** Leave room for tree crowns along exposed platforms and their pedestrian access. */
+  reservesSurfaceTree(x: number, z: number, reach: number) {
+    return this.surfaceStops.some(stop => {
+      const dx = x - Math.floor(stop.rail[0]), dz = z - Math.floor(stop.rail[2])
+      const u = stop.axis === 0 ? dx : dz
+      const v = (stop.axis === 0 ? dz : dx) * stop.side
+      if (Math.abs(u) <= SURFACE_PLATFORM_END + reach && v >= -4 - reach && v <= WIDE_METRO_TRACKS + 4 + reach) return true
+      const end = surfaceAccessEnd(stop)
+      return u >= Math.min(0, end) - reach && u <= Math.max(0, end) + reach &&
+        Math.abs(v - WIDE_METRO_TRACKS / 2) <= 2 + reach
+    })
+  }
+
   stamp(brush: VoxelBrush, cx: number, cz: number) {
     const works = this.columns.get(columnKey(cx, cz))
     if (!works) return
@@ -253,7 +278,8 @@ export class MetroWorks {
       existing => existing === Block.MetroRailX || existing === Block.MetroRailZ)
     for (const stop of works.stops) {
       const access = this.stairs.get(stop.id)
-      if (access) stampMetroStairs(brush, stop, access.rows)
+      if (stop.surface) stampSurfaceStation(brush, stop, walls[stop.style], tiles[stop.style], lamps[stop.style])
+      else if (access) stampMetroStairs(brush, stop, access.rows)
       else entrance(brush, stop)
     }
     if (works.passages.length) {

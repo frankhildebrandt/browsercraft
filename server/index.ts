@@ -29,6 +29,7 @@ import { websocketTransport } from './websocket-transport'
 
 const ROOT = resolve('dist')
 const SOUNDTRACK = soundtrackObjects(process.env)
+const localSoundtrack = process.env.WUERFELWILD_SOUNDTRACK_LOCAL_DIR?.trim()
 const MAX_ROOMS = 16
 const STEP = .05
 const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
@@ -161,7 +162,7 @@ const http = createServer((request, response) => {
       response.writeHead(503, { 'Cache-Control': 'no-store' }).end('Die WatchYT-Anmeldung ist gerade nicht erreichbar.')
       return
     }
-    if (isSoundtrackPath(url.pathname)) return serveSoundtrack(SOUNDTRACK, url.pathname, request, response)
+    if (isSoundtrackPath(url.pathname)) return serveSoundtrack(SOUNDTRACK, url.pathname, request, response, localSoundtrack)
     await serve(ROOT, request, response, listIslands, watchytOnly)
   }
   void handle().catch(error => {

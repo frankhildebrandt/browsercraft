@@ -178,8 +178,8 @@ const fragment = `
   }
 
   float sunGlint(vec3 normal, vec3 eye) {
-    vec3 halfVector = normalize(eye + sunDirection);
-    return pow(max(dot(normal, halfVector), 0.0), 150.0);
+    vec3 halfVector = normalize(skyRay(eye) + sunDirection);
+    return pow(max(dot(skyRay(normal), halfVector), 0.0), 150.0);
   }
 
   void main() {
@@ -260,9 +260,11 @@ const fragment = `
       vec3 halfTurn = vec3(-1.0, 1.0, -1.0);
       glint = mix(glint, sunGlint(normal * halfTurn, eye * halfTurn), seaFrameBlend);
     }
-    float highlight = glint * smoothstep(0.0, 0.22, sunDirection.y) * (1.0 - cloudiness * 0.83);
+    float warmth = lowSun(sunDirection.y);
+    float highlight = glint * visibleSunFraction(sunDirection.y) * (1.0 - cloudiness * .83) * (1.0 - solarVeil);
+    vec3 glintTint = mix(vec3(1.36, 1.07, .71), vec3(1.72, .57, .18), warmth);
     vec3 color = mix(water, reflected * mix(1.0, 0.76, seaStorm * seaLevel), fresnel)
-      + vec3(1.36, 1.07, 0.71) * highlight * isTop;
+      + glintTint * highlight * isTop;
     color += vec3(0.53, 0.66, 0.90) * stormFlash * isTop * (fresnel * 0.31 + seaLevel * 0.11);
     // Light reflected by the bottom crosses the water column twice.
     float bottomVisibility = 0.76 * waterTransmission(travel * 2.0) * (1.0 - smoothstep(4.0, 16.0, travel));

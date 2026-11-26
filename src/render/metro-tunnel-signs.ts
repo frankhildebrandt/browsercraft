@@ -1,5 +1,5 @@
 import type { Vec3 } from '../world/grid'
-import { railHeight } from '../world/metro/grades'
+import { openAir, railHeight } from '../world/metro/grades'
 import type { MetroNetwork } from '../world/metro/network'
 
 export interface MetroSignSpec {
@@ -38,10 +38,7 @@ export function tunnelSigns({ lines, stops }: MetroNetwork): MetroSignSpec[] {
         for (; start <= end; start += 106) {
           const along = start - lengths[i - 1]
           const [px, pz] = [x + along * dx, z + along * dz]
-          if (line.surface) {
-            const { area: [left, top, right, bottom] } = line.surface
-            if (px >= left && px <= right && pz >= top && pz <= bottom) continue
-          }
+          if (openAir(line, px, pz)) continue
           signs.push({ line: line.id, title: `${dx ? '→' : '←'} ${stops[next.id].name}`,
             subtitle: `Seit ${stops[last.id].name} · Noch ${Math.round(arrival - start)} m`, yaw,
             position: [px + .5 - dz * width, Math.round(railHeight(line, px, pz)) + 2.65, pz + .5 - dx * width] })

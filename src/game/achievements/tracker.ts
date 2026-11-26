@@ -1,15 +1,20 @@
 import { UNKNOWN, type Vec3 } from '../../world/grid'
 import type { World } from '../../world/world'
+import type { MetroStop } from '../../world/metro/network'
 import { bodyClear, EYE } from '../player'
 import type { PlayerController } from '../player'
+import type { FlightAir } from '../glider'
 import { ladderContact } from '../ladder'
 import { findClimb } from '../ledge'
 import type { Metric } from './catalog'
 import { canDiscover, canSeeCave } from './discovery'
-import { AchievementProgress, type AchievementView, type Unlock } from './journal'
+import { GlideProgress } from './glide-progress'
+import { AchievementProgress, type AchievementView, type MetroAchievements, type Unlock } from './journal'
 import { surveyedSummit } from './summits'
 
 type Movement = { walk: number; climb: number; swim: number }
+const stationKey = (stop: MetroStop) => stop.interchange !== undefined ? `interchange:${stop.interchange}`
+  : stop.hub && stop.transfer ? 'dock' : `stop:${stop.id}`
 
 /** Shares discovery, milestones and unlock rules between local play and server rooms. */
 export class AchievementTracker {
@@ -18,7 +23,9 @@ export class AchievementTracker {
   private elapsed = 0
   private survey = 0
   private before?: Vec3
-  private biome
+  private readonly biome
+  private readonly glide = new GlideProgress()
+  private metroStatus?: MetroAchievements
 
   constructor(private readonly world: World, readonly global: AchievementProgress, readonly island: AchievementProgress,
     private readonly update: (view: AchievementView, unlocked: Unlock[]) => void) {
@@ -27,8 +34,16 @@ export class AchievementTracker {
 
   private get summitHeight() { return Math.max(this.island.value('summit'), surveyedSummit(this.world.terrain)) }
 
+  private get metro() {
+    if (!this.metroStatus) {
+      const stops = this.world.terrain.metro?.network.stops ?? []
+      this.metroStatus = { stations: new Set(stops.map(stationKey)).size, surface: stops.some(stop => stop.surface) }
+    }
+    return this.metroStatus
+  }
+
   get view(): AchievementView {
-    return { global: this.global.snapshot(), island: this.island.snapshot(), biome: this.biome, summitHeight: this.summitHeight }
+    return { global: this.global.snapshot(), island: this.island.snapshot(), biome: this.biome, summitHeight: this.summitHeight, metro: this.metro }
   }
 
   add(metric: Metric, amount = 1) {
@@ -37,17 +52,45 @@ export class AchievementTracker {
     this.island.add(metric, amount)
   }
 
-  rebase() { this.before = undefined }
+  rebase() {
+    this.before = undefined
+    this.glide.reset()
+  }
 
-  step(player: PlayerController, dt: number, flight: boolean, observed = false) {
+  metroStop(stop: MetroStop, revision: number, trip = false) {
+    const key = stationKey(stop)
+    this.global.discover(`metro:${this.world.id}:${revision}:${key}`, 'metroStops')
+    this.island.discover(`metro:${key}`, 'metroStops')
+    if (trip) this.add('metroTrips')
+    if (stop.surface) this.add('metroSurface')
+    this.publish()
+  }
+
+  metroTravel(distance: number, dt: number) {
+    this.add('metroDistance', distance)
+    this.advancePublication(dt)
+  }
+
+  step(player: PlayerController, dt: number, flight: boolean, observed = false, airAt?: (at: Vec3) => FlightAir) {
     const at: Vec3 = [...player.pose.position]
-    const floor: Vec3 = [Math.floor(at[0]), Math.floor(at[1]), Math.floor(at[2])]
-    if (!this.world.inBounds(...floor) || this.world.read(...floor) === UNKNOWN) {
-      this.rebase()
-      return
-    }
     const supported = observed ? !bodyClear([at[0], at[1] - .12, at[2]], this.world.read) : player.grounded
     const swimming = observed ? this.world.submerged(at[0], at[1] + .1, at[2]) : player.swimming
+    if (airAt && !supported && !swimming && bodyClear(at, this.world.read)) {
+      const progress = this.glide.step(at, dt, airAt)
+      if (progress) {
+        this.add('glide', progress.glide)
+        this.island.max('longGlide', progress.longGlide)
+        this.add('thermals', progress.thermals)
+        this.add('cloudGlide', progress.cloudGlide)
+        this.add('ridgeGlide', progress.ridgeGlide)
+      }
+    } else this.glide.reset()
+    const floor: Vec3 = [Math.floor(at[0]), Math.floor(at[1]), Math.floor(at[2])]
+    if (!this.world.inBounds(...floor) || this.world.read(...floor) === UNKNOWN) {
+      this.before = undefined
+      if (airAt) this.advancePublication(dt)
+      return
+    }
     const moved = flight ? undefined : observed ? this.observedMovement(at, player.pose.yaw, dt, supported, swimming) : player.travel
     this.before = at
     if (moved) for (const [metric, amount] of Object.entries(moved)) this.add(metric as keyof Movement, amount)
@@ -56,8 +99,7 @@ export class AchievementTracker {
       this.survey = .7
       this.visit(at, !flight && (supported || swimming || (moved?.climb ?? 0) > 0), !flight && supported && !swimming)
     }
-    this.elapsed += dt
-    if (this.elapsed >= 1.5) this.publish()
+    this.advancePublication(dt)
   }
 
   private observedMovement(at: Vec3, yaw: number, dt: number, supported: boolean, swimming: boolean): Movement | undefined {
@@ -96,10 +138,15 @@ export class AchievementTracker {
     }
   }
 
+  private advancePublication(dt: number) {
+    this.elapsed += dt
+    if (this.elapsed >= 1.5) this.publish()
+  }
+
   publish() {
     this.elapsed = 0
     const global = this.global.check('global')
-    const island = this.island.check('island', this.biome, undefined, this.summitHeight)
+    const island = this.island.check('island', this.biome, undefined, this.summitHeight, this.metro)
     const unlocks = [...global, ...island]
     if (this.sentGlobal === this.global.revision && this.sentIsland === this.island.revision && !unlocks.length) return
     this.sentGlobal = this.global.revision

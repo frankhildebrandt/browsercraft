@@ -1,3 +1,5 @@
+import { open, readFile } from 'node:fs/promises'
+import { join } from 'node:path'
 import { GetObjectCommand, HeadObjectCommand } from '@aws-sdk/client-s3'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { Readable } from 'node:stream'
@@ -80,8 +82,45 @@ async function streamTrack(store: NonNullable<SoundtrackObjects>, location: { Bu
   }
 }
 
+async function localCatalog(folder: string) {
+  try {
+    return soundtrackCatalog(await readFile(join(folder, 'catalog.json'), 'utf8'))
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === 'ENOENT') return []
+    throw error
+  }
+}
+
+async function streamLocal(path: string, range: string | undefined, head: boolean, response: ServerResponse) {
+  const handle = await open(path).catch(error => {
+    if (error.code !== 'ENOENT') throw error
+  })
+  if (!handle) return response.writeHead(404).end()
+  try {
+    const { size } = await handle.stat()
+    if (!size) return response.writeHead(404).end()
+    if (!range) {
+      response.writeHead(200, audioHeaders(size))
+      if (head) return response.end()
+      return await pipeline(handle.createReadStream(), response)
+    }
+    const [first, last] = range.slice(6).split('-')
+    const start = first ? Number(first) : Math.max(0, size - Number(last))
+    const end = first && last ? Math.min(size - 1, Number(last)) : size - 1
+    if (!validRange(range) || start > end) {
+      return response.writeHead(416, { 'Content-Range': `bytes */${size}`, 'Accept-Ranges': 'bytes' }).end()
+    }
+    response.writeHead(206, { ...audioHeaders(end - start + 1), 'Content-Range': `bytes ${start}-${end}/${size}` })
+    await pipeline(handle.createReadStream({ start, end }), response)
+  } catch (error) {
+    if (!response.destroyed) throw error
+  } finally {
+    await handle.close()
+  }
+}
+
 /** Stream private S3 objects after the game's normal access check. */
-export async function serveSoundtrack(store: SoundtrackObjects, pathname: string, request: IncomingMessage, response: ServerResponse) {
+export async function serveSoundtrack(store: SoundtrackObjects, pathname: string, request: IncomingMessage, response: ServerResponse, localRoot?: string) {
   response.setHeader('X-Content-Type-Options', 'nosniff')
   response.setHeader('Cache-Control', 'private, no-store')
   const head = request.method === 'HEAD'
@@ -91,15 +130,18 @@ export async function serveSoundtrack(store: SoundtrackObjects, pathname: string
   if (!validIslandBiome(biome) || extra.length || (file !== undefined && (!file.endsWith('.mp3') || !TRACK_ID.test(file.slice(0, -4))))) {
     return response.writeHead(404).end()
   }
-  const tracks = store ? await readCatalog(store, biome) : []
+  const folder = localRoot && join(localRoot, biome)
+  const tracks = folder ? await localCatalog(folder) : store ? await readCatalog(store, biome) : []
   if (!file) {
     return response.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' })
       .end(head ? undefined : JSON.stringify({ tracks }))
   }
-  if (!store || !tracks.some(track => file === `${track.id}.mp3`)) return response.writeHead(404).end()
+  if (!tracks.some(track => file === `${track.id}.mp3`)) return response.writeHead(404).end()
 
-  const location = store.location(biome, file)
   const range = request.headers.range?.trim().toLowerCase()
+  if (folder) return streamLocal(join(folder, file), head ? undefined : range, head, response)
+  if (!store) return response.writeHead(404).end()
+  const location = store.location(biome, file)
   try {
     if (head || (range !== undefined && !validRange(range))) await headTrack(store, location, response, !head)
     else await streamTrack(store, location, range, response)
