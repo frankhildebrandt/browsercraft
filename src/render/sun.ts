@@ -2,6 +2,7 @@ import { Color, DirectionalLight, HemisphereLight, Vector3 } from 'three'
 import type { PerspectiveCamera } from 'three'
 
 const SHADOW_SIZE = 1536
+const SHADOW_SOFTNESS = 2
 const SHADOW_INTERVAL = 1 / 16
 const SUN_DISTANCE = 105
 /** A shadow tip may drift this far (blocks) before the map is redrawn for the turning sun. */
@@ -42,12 +43,14 @@ export class SkyLighting {
     shadow.camera.far = 210
     shadow.normalBias = .085
     shadow.bias = -.00028
-    shadow.radius = 2
+    shadow.radius = SHADOW_SOFTNESS
   }
 
-  configure(enabled: boolean, radius: number, size = SHADOW_SIZE) {
+  /** Cover `radius` blocks around the player with a `size`² map filtered over `softness` texels. */
+  configure(enabled: boolean, radius: number, size = SHADOW_SIZE, softness = SHADOW_SOFTNESS) {
     const shadow = this.sun.shadow
     this.sun.castShadow = enabled
+    shadow.radius = softness
     if (shadow.map && (!enabled || shadow.mapSize.x !== size)) {
       shadow.map.dispose()
       shadow.map = null
@@ -65,9 +68,16 @@ export class SkyLighting {
   invalidate() { this.dirty = true }
 
   /**
+   * Whether the current shadow map was drawn at least once. Without one, the terrain materials sample an empty
+   * placeholder and draw as plain fog, so an island entered at night draws its map once with the sun below.
+   */
+  private get hasMap() { return this.updated > -Infinity }
+
+  /**
    * Fit the shadow volume around the player and snap it to the light-space texel grid.
-   * Return whether the shadow map needs a redraw: at most every SHADOW_INTERVAL, never while the sun is below
-   * the horizon, and only after the focus moved, the scene was invalidated or the sun turned past its tolerance.
+   * Return whether the shadow map needs a redraw: at most every SHADOW_INTERVAL, while the sun is below the horizon
+   * only if no map exists yet, and only after the focus moved, the scene was invalidated or the sun turned past its
+   * tolerance.
    */
   update(camera: PerspectiveCamera, direction: Vector3, daylight: number, now: number, cloud: number, flash: number) {
     const sunHeight = Math.max(0, direction.y)
@@ -91,7 +101,7 @@ export class SkyLighting {
     focus.addScaledVector(this.right, Math.round(x / texel) * texel - x)
     focus.addScaledVector(this.up, Math.round(y / texel) * texel - y)
     this.sun.position.copy(focus).addScaledVector(direction, SUN_DISTANCE)
-    if (!this.sun.castShadow || direction.y <= 0 || now - this.updated < SHADOW_INTERVAL) return false
+    if (!this.sun.castShadow || (direction.y <= 0 && this.hasMap) || now - this.updated < SHADOW_INTERVAL) return false
     if (!this.dirty && !this.sunTurned(direction) && focus.distanceToSquared(this.previousPosition) < .21) return false
     this.updated = now
     this.previousPosition.copy(focus)

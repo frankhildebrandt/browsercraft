@@ -18,7 +18,7 @@ test('old graphics and volume preferences retain their look and mix', () => {
   expect(activeShader(preferences)).toBe('classic')
   expect(preferences).toMatchObject({
     volume: .3, muted: true, rayTracing: false, textureQuality: 'high', textureFilter: 4, antialiasing: 'auto', imageLook: 'filmic',
-    weatherQuality: 'normal',
+    weatherQuality: 'auto',
     audioLevels: { music: .35, ambient: 1, movement: 1, actions: 1, ui: 1 },
   })
 })
@@ -58,7 +58,7 @@ test('invalid stored choices fall back and individual audio levels stay in range
     audioLevels: { ambient: -1, movement: 9, actions: 'loud', ui: .24 } })
   const loaded = readPreferences()
   expect(loaded).toMatchObject({
-    quality: 'normal', shader: 'auto', rayTracing: false, textureQuality: 'high', textureFilter: 4, weatherQuality: 'normal',
+    quality: 'normal', shader: 'auto', rayTracing: false, textureQuality: 'high', textureFilter: 4, weatherQuality: 'auto',
     audioLevels: { music: .35, ambient: 0, movement: 1, actions: 1, ui: .24 },
   })
   expect(activeShader(loaded)).toBe('pbr')

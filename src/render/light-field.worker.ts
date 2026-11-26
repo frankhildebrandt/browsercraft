@@ -1,0 +1,18 @@
+import type { ColumnVoxels } from '../world/column-voxels'
+import { fieldSource, snapshotReader, type LightFieldRequest, type LightFieldResult } from './light-field-request'
+import { TerrainLightField } from './terrain-light-field'
+
+/** Column snapshots the main thread sent, kept until a request no longer lists them. */
+const columns = new Map<string, ColumnVoxels>()
+let field: TerrainLightField | undefined
+
+const scope = self as unknown as DedicatedWorkerGlobalScope
+scope.onmessage = ({ data }: MessageEvent<LightFieldRequest>) => {
+  for (const [key, snapshot] of data.columns) columns.set(key, snapshot)
+  const keep = new Set(data.keep)
+  for (const key of columns.keys()) if (!keep.has(key)) columns.delete(key)
+  if (field?.width !== data.width || field.height !== data.height) field = new TerrainLightField(data.width, data.height)
+  field.rebuild(snapshotReader(columns, ...data.bounds), data.origin, data.sources.map(fieldSource))
+  const result: LightFieldResult = { id: data.id, pixels: field.pixels.slice() }
+  scope.postMessage(result, [result.pixels.buffer])
+}

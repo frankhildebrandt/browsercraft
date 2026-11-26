@@ -1,3 +1,4 @@
+import { lightPosition } from '../src/render/local-lights'
 import { expect, test } from 'vitest'
 import { craftRecipe, recipes } from '../src/game/crafting'
 import { Inventory } from '../src/game/inventory'
@@ -85,5 +86,5 @@ test('carpets are walkable, planters collide and lanterns reload as light source
   world.acceptData(-2, 0, world.request(-2, 0).revision, world.terrain.generate(-2, 0))
   const lamp = [...world.loadedLightBlocks()].find(light => light.cell.join() === cell.join())
   expect(lamp?.kind).toBe('glow')
-  expect(lamp?.height).toBeCloseTo(.83)
+  expect(lamp && lightPosition(lamp)[1] - cell[1]).toBeCloseTo(.4)
 })

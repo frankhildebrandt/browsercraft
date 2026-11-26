@@ -10,7 +10,7 @@ import { ambientParticles } from './ambient-particles'
 import { FireflyClusters, FIREFLY_CAPACITY, FIREFLY_RANGE, fireflyParticles, fireflyPatchSampling } from './firefly-clusters'
 import { MistFloor } from './mist-floor'
 import { rainSplash } from './rain-splash'
-import { weatherProfiles } from './weather-quality'
+import { densestWeather } from './weather-quality'
 import type { WeatherProfile } from './weather-quality'
 
 export const PRECIPITATION_GRID = 40
@@ -214,7 +214,7 @@ export class Precipitation {
   readonly fireflies = new FireflyClusters(this.mistFloor)
   private fireflySeed = 0
   private readonly layers = [this.layer('rain', 2900), this.layer('snow', 1250), this.layer('ash', 1650),
-    this.layer('ember', 850), this.layer('ambient', 760), this.layer('splash', weatherProfiles.ultra.splashes)]
+    this.layer('ember', 850), this.layer('ambient', 760), this.layer('splash', densestWeather.splashes)]
   readonly meshes = this.layers.map(layer => layer.mesh)
   private previousWorld?: World
   private scanningLava = false
@@ -230,7 +230,7 @@ export class Precipitation {
 
   private layer(particle: Particle, capacity: number) {
     const kind = particleKinds[particle]
-    const seeds = new Float32Array(Math.ceil(capacity * (particle === 'splash' ? 1 : weatherProfiles.ultra.particles)) * 3)
+    const seeds = new Float32Array(Math.ceil(capacity * (particle === 'splash' ? 1 : densestWeather.particles)) * 3)
     for (let i = 0; i < seeds.length; i++) seeds[i] = hashAt(i, kind, 0, 1739)
     const geometry = new InstancedBufferGeometry()
     geometry.setAttribute('position', new Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3))

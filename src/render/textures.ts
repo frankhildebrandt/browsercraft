@@ -55,6 +55,19 @@ function averageTile(surface: Surface, palette: Uint8Array, tile: number) {
   for (let channel = 0; channel < 3; channel++) palette[tile * 3 + channel] = Math.round(255 * sums[channel] / Math.max(1, count))
 }
 
+/** Whether parallax may displace a surface: cutouts such as leaves, plants and glass keep their flat silhouette. */
+function opaque(surface: Surface) {
+  for (let index = 3; index < surface.colors.length; index += 4) if (surface.colors[index] < 255) return false
+  return true
+}
+
+/** Lowest alpha of the packed relief height; canvases premultiply alpha, so low values would erode the normals. */
+const RELIEF_FLOOR = 128
+
+/**
+ * Paint every block surface into the color, packed normal/roughness/relief and light atlases. The normal alpha
+ * stores the parallax height from RELIEF_FLOOR (deepest) to 255 (surface); cutout surfaces stay at the surface.
+ */
 export function makeAtlas() {
   const color = channelAtlas()
   const normal = channelAtlas()
@@ -63,6 +76,7 @@ export function makeAtlas() {
   for (const [id, surface] of Object.entries(makeSurfaces())) {
     const tile = Number(id)
     averageTile(surface, palette, tile)
+    const flat = !opaque(surface)
     const left = tile % ATLAS_TILES * TILE_STRIDE
     const top = Math.floor(tile / ATLAS_TILES) * TILE_STRIDE
     const [red, green, blue] = surface.emissionTint ?? [255, 199, 110]
@@ -75,7 +89,8 @@ export function makeAtlas() {
         const offset = source * 4
         color.buffer.data.set(surface.colors.subarray(offset, offset + 4), index)
         const [nx, ny] = reliefNormal(surface, tile, x, y)
-        normal.buffer.data.set([nx, ny, surface.roughness[source], 255], index)
+        const relief = flat ? 255 : RELIEF_FLOOR + Math.round(Math.min(1, Math.max(0, surface.heights[source])) * (255 - RELIEF_FLOOR))
+        normal.buffer.data.set([nx, ny, surface.roughness[source], relief], index)
         const glow = surface.emission[source] / 255
         light.buffer.data.set([glow * red, glow * green, glow * blue, 255], index)
       }

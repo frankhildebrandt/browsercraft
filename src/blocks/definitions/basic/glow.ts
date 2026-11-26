@@ -7,4 +7,12 @@ export const glowLight: LightEmission = {
   distant: { color: [1, .65, .28], core: [3.1, 2.3, 1.36] },
 }
 
+/**
+ * The glow light of a lamp body: it sits `height` blocks up in the middle of the glass, so light leaves through the
+ * panes instead of sitting on the lid.
+ */
+export function lampLight(height: number): LightEmission {
+  return { ...glowLight, height, surfaceOffset: undefined }
+}
+
 export default new WoodenBlock(Block.Glow, 'Leuchtblock', '#f3ce73', .45, { light: glowLight, textures: 'Glow' })
