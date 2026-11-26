@@ -54,16 +54,6 @@ export default defineScene(parameters => {
     const [wx, wy, wz] = p.world(x, y, z)
     return [wx + .5, wy, wz + .5]
   }
-  const [{ at: [ax, , az] }] = p.accessPoints
-  let fromZ = doorZ + 1
-  let fromX = 0
-  for (let z = doorZ; z <= doorZ + 8; z++) for (const x of [0, 1]) {
-    const [wx, , wz] = p.world(x, 0, z)
-    if (wx === ax && wz === az) {
-      fromZ = z
-      fromX = x
-    }
-  }
   const eye = at(-5, standY + 6, doorZ + 1)
   eye[1] = Math.max(eye[1], terrain.surface(Math.floor(eye[0]), Math.floor(eye[2])) + 8)
   return {
@@ -99,10 +89,6 @@ export default defineScene(parameters => {
         const ok = walkTo(player, cell)
         if (ok) route.push(cell)
         return ok
-      }
-      const stepY = (z: number, lane: number) => {
-        if (z <= doorZ + 1) return 1
-        return Math.max(doorZ + 2 - z, p.ground(lane, z)) + 1
       }
       const span = (Number(p.configuration.get('Hofbreite')) - 1) / 2
       const entrance = at(span, 1, 1)
