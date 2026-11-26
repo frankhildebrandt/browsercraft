@@ -56,7 +56,7 @@ export default defineScene(parameters => {
     const [wx, , wz] = p.world(x, 0, z)
     if (wx === ax && wz === az) fromZ = z
   }
-  const eye = at(0, standY + 150, doorZ + 40)
+  const eye = at(Math.round(doorZ * .45), standY + 70, Math.round(doorZ * .72))
   eye[1] = Math.max(eye[1], terrain.surface(Math.floor(eye[0]), Math.floor(eye[2])) + 40)
   return {
     island, detailDistance: 20,

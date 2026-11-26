@@ -28,8 +28,8 @@ test('the violet ring city keeps a street open across at least 256 blocks', () =
     wards.add(p.configuration.get('Viertel'))
     seals.add(p.configuration.get('Verschluss'))
     expect(p.configuration.get('Grösse')).toBe(256)
-    expect(at(-128, 0, 0)).toBe(Block.VioletTuff)
-    expect(at(127, 0, 0)).toBe(Block.VioletTuff)
+    expect(at(-128, 0, 0)).toBe(Block.MarbleTiles)
+    expect(at(127, 0, 0)).toBe(Block.MarbleTiles)
     for (let z = 2; z <= gate; z += 8) {
       if (z === gate && p.configuration.get('Verschluss') === 'Eichentor') continue
       expect(at(0, 1, z)).toBe(Block.Air)
@@ -64,8 +64,8 @@ test('larger islands can raise the violet city to 512 and 1024 blocks', () => {
     const plaza = plazaAt(half)
     const wall = wallBlock(String(p.configuration.get('Mauer')) as 'Violett' | 'Marmor' | 'Basalt')
     expect(p.configuration.get('Grösse')).toBe(half * 2)
-    expect(at(-half, 0, 0)).toBe(Block.VioletTuff)
-    expect(at(half - 1, 0, 0)).toBe(Block.VioletTuff)
+    expect(at(-half, 0, 0)).toBe(Block.MarbleTiles)
+    expect(at(half - 1, 0, 0)).toBe(Block.MarbleTiles)
     expect(at(0, 1, citadelHalf(half) + 4)).toBe(Block.Air)
     expect(at(hall.x, 8, hall.z)).toBe(wall)
     expect(at(hall.x + hall.width, 8, hall.z + 4)).toBe(wall)

@@ -50,7 +50,7 @@ export function wallBlock(name: typeof walls[number]) {
 
 export function citadelHalf(half: number) { return Math.max(18, Math.floor(half / 6)) }
 
-export function lotStep(half: number) { return half >= 256 ? 32 : 16 }
+export function lotStep(half: number) { return half >= 256 ? 22 : 12 }
 
 export const buildingKinds = ['Haus', 'Halle', 'Turm', 'Kapelle', 'Speicher'] as const
 export type BuildingKind = typeof buildingKinds[number]
@@ -97,14 +97,13 @@ export default definePrefab({
   const plaza = plazaAt(half)
   const hall = hallAt(half)
   const gate = half - 3
-  const spire = tower === 'Hoch' ? 56 : 34
   p.box(-half, -4, -half, half - 1, -1, half - 1, Block.BasaltBricks)
-  p.box(-half, 0, -half, half - 1, 0, half - 1, Block.VioletTuff)
+  p.box(-half, 0, -half, half - 1, 0, half - 1, Block.MarbleTiles)
   p.box(-3, 0, -half + 2, 3, 0, gate, Block.MarbleTiles)
   p.box(-half + 2, 0, -3, half - 2, 0, 3, Block.MarbleTiles)
   const ring = Math.floor(half / 2)
   p.box(-3, 0, ring - 2, half - 4, 0, ring + 2, Block.MarbleTiles)
-  p.box(-half, 1, -half, half - 1, 24, half - 1, Block.Air)
+  p.box(-half, 1, -half, half - 1, 48, half - 1, Block.Air)
   for (let i = 0; i < half * 6; i++) {
     const turn = i / (half * 6) * Math.PI * 2
     const x = Math.round(Math.cos(turn) * (half - 2))
@@ -123,18 +122,27 @@ export default definePrefab({
   }
   placeHall(p, hall.x, hall.z, hall.width, hall.depth, hall.height, wall)
   placePlaza(p, plaza.x, plaza.z, plaza.span, wall)
-  const rise = tower === 'Niedrig' ? 10 : 14
-  p.box(-citadel, 1, -citadel, citadel, rise, citadel, wall)
-  p.box(1 - citadel, 1, 1 - citadel, citadel - 1, rise - 1, citadel - 1, Block.Air)
-  p.box(-3, 1, citadel, 3, 4, citadel, Block.Air)
-  for (const x of [-citadel, citadel]) p.box(x, 3, -4, x, 5, 4, Block.VioletAbbeyWindow)
-  p.box(-4, 3, -citadel, 4, 5, -citadel, Block.VioletAbbeyWindow)
-  p.box(0, rise, -4, 0, spire, -4, wall)
-  p.cell(0, spire + 1, -4, Block.Amethyst)
-  if (tower === 'Zwilling') for (const x of [-6, 6]) {
-    p.box(x, rise, -4, x, spire - 6, -4, wall)
-    p.cell(x, spire - 5, -4, Block.DockBrass)
+  const keep = Block.Marble
+  const roof = Block.BlueSlate
+  const needle = tower === 'Hoch' ? 72 : tower === 'Zwilling' ? 64 : 52
+  p.box(-citadel, 1, -citadel, citadel, 16, citadel, keep)
+  p.box(1 - citadel, 1, 1 - citadel, citadel - 1, 14, citadel - 1, Block.Air)
+  p.box(-3, 1, citadel, 3, 5, citadel, Block.Air)
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+    const cx = sx * (citadel - 6)
+    const cz = sz * (citadel - 6)
+    p.box(cx - 3, 1, cz - 3, cx + 3, 28, cz + 3, keep)
+    cone(p, cx, cz, 4, 29, roof)
   }
+  p.box(-2, 18, -8, 2, needle, -8, keep)
+  for (let i = 0; i < 18; i++) {
+    const turn = i / 18 * Math.PI * 2
+    const x = Math.round(Math.cos(turn) * 8)
+    const z = Math.round(Math.sin(turn) * 8) - 8
+    p.box(x, needle - 14, z, x, needle - 14, z, Block.VioletAbbeyWindow)
+  }
+  p.box(-1, needle + 1, -8, 1, needle + 4, -8, roof)
+  p.cell(0, needle + 5, -8, Block.Amethyst)
   curtain(p, half, wall)
   for (const x of [-6, 6]) {
     p.box(x, 1, gate, x, 16, gate, wall)
@@ -199,40 +207,42 @@ function overlaps(x: number, z: number, width: number, depth: number, ox: number
 }
 
 function placeBuilding(p: { box: Box }, x: number, z: number, kind: BuildingKind, wall: number, step: number) {
-  const room = Math.min(step - 4, kind === 'Halle' || kind === 'Speicher' ? Math.floor(step * .7) : Math.floor(step * .45))
+  const room = Math.min(step - 4, kind === 'Halle' || kind === 'Speicher' ? Math.floor(step * .72) : Math.floor(step * .5))
+  const roof = Block.BlueSlate
   if (kind === 'Turm') {
-    p.box(x, 1, z, x + 4, 18, z + 4, wall)
+    p.box(x, 1, z, x + 4, 16, z + 4, Block.Marble)
     p.box(x + 2, 1, z, x + 2, 3, z, Block.Air)
-    p.box(x + 1, 19, z + 1, x + 3, 19, z + 3, Block.DockBrass)
+    p.box(x + 1, 8, z, x + 3, 10, z, Block.VioletAbbeyWindow)
+    cone(p, x + 2, z + 2, 3, 17, roof)
     return
   }
   if (kind === 'Kapelle') {
-    p.box(x, 1, z, x + room, 6, z + room, wall)
-    p.box(x + 1, 1, z + 1, x + room - 1, 5, z + room - 1, Block.Air)
+    p.box(x, 1, z, x + room, 7, z + room, Block.Marble)
+    p.box(x + 1, 1, z + 1, x + room - 1, 6, z + room - 1, Block.Air)
     p.box(x + 2, 1, z, x + 3, 3, z, Block.Air)
-    const spire = x + Math.floor(room / 2)
-    const mid = z + Math.floor(room / 2)
-    p.box(spire, 7, mid, spire, 13, mid, wall)
-    p.box(spire, 14, mid, spire, 14, mid, Block.Amethyst)
+    cone(p, x + Math.floor(room / 2), z + Math.floor(room / 2), 2, 8, roof)
     return
   }
   if (kind === 'Halle') {
-    p.box(x, 1, z, x + room, 9, z + room - 2, Block.Marble)
-    p.box(x + 1, 1, z + 1, x + room - 1, 8, z + room - 3, Block.Air)
+    p.box(x, 1, z, x + room, 8, z + room - 2, Block.Marble)
+    p.box(x + 1, 1, z + 1, x + room - 1, 7, z + room - 3, Block.Air)
     p.box(x + 3, 1, z, x + 6, 4, z, Block.Air)
-    p.box(x + 2, 5, z, x + 4, 6, z, Block.VioletAbbeyWindow)
+    p.box(x + 2, 5, z, x + room - 2, 6, z, Block.VioletAbbeyWindow)
+    gable(p, x, z, room, room - 2, 9, roof)
     return
   }
   if (kind === 'Speicher') {
-    p.box(x, 1, z, x + room, 4, z + room - 2, Block.BasaltBricks)
+    p.box(x, 1, z, x + room, 4, z + room - 2, Block.CutStone)
     p.box(x + 1, 1, z + 1, x + room - 1, 3, z + room - 3, Block.Air)
     p.box(x + 2, 1, z, x + 5, 3, z, Block.Air)
+    p.box(x, 5, z, x + room, 5, z + room - 2, roof)
     return
   }
-  p.box(x, 1, z, x + room, 5, z + room, wall)
+  p.box(x, 1, z, x + room, 5, z + room, wall === Block.VioletTuff ? Block.Marble : wall)
   p.box(x + 1, 1, z + 1, x + room - 1, 4, z + room - 1, Block.Air)
   p.box(x + 2, 1, z, x + 3, 3, z, Block.Air)
-  p.box(x, 6, z, x + room, 6, z + room, Block.SlateRoof)
+  p.box(x, 3, z + 2, x, 4, z + 3, Block.VioletAbbeyWindow)
+  gable(p, x, z, room, room, 6, roof)
 }
 
 function placeHall(p: { box: Box }, x: number, z: number, width: number, depth: number, height: number, wall: number) {
@@ -240,7 +250,21 @@ function placeHall(p: { box: Box }, x: number, z: number, width: number, depth: 
   p.box(x + 1, 1, z + 1, x + width - 1, height - 1, z + depth - 1, Block.Air)
   p.box(x + 4, 1, z, x + 8, 5, z, Block.Air)
   p.box(x + 2, 6, z, x + width - 2, 7, z, Block.VioletAbbeyWindow)
-  p.box(x, height + 1, z, x + width, height + 1, z + depth, Block.SlateRoof)
+  gable(p, x, z, width, depth, height + 1, Block.BlueSlate)
+}
+
+function gable(p: { box: Box }, x: number, z: number, width: number, depth: number, base: number, roof: number) {
+  const rise = Math.max(3, Math.min(6, Math.floor(Math.min(width, depth) / 2)))
+  for (let course = 0; course < rise; course++) {
+    p.box(x + course, base + course, z, x + width - course, base + course, z + depth, roof)
+  }
+}
+
+function cone(p: { box: Box }, x: number, z: number, radius: number, base: number, roof: number) {
+  for (let course = 0; course <= radius; course++) {
+    const reach = radius - course
+    p.box(x - reach, base + course, z - reach, x + reach, base + course, z + reach, roof)
+  }
 }
 
 function placePlaza(p: { box: Box; cell: (x: number, y: number, z: number, block: number) => void }, x: number, z: number, span: number, wall: number) {
