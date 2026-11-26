@@ -12,6 +12,7 @@ import type {
   CharacterProgress, ChestCommand, Command, FlowChange, Input, Peer, PlayerProgress, Profile, RoomRecord, ServerMessage, StoredPlayer, Welcome,
 } from '../src/multiplayer/protocol'
 import { ROOM_SIZE } from '../src/multiplayer/protocol'
+import { blocks } from '../src/blocks/catalog'
 import { GENERATOR_VERSION, cellIndex, chunkOf, sameCell } from '../src/world/grid'
 import type { Vec3 } from '../src/world/grid'
 import { metroDoor, metroDoorOffset, metroDoorSide, metroObstacle, metroPathClear } from '../src/game/metro-collisions'
@@ -148,7 +149,7 @@ export class Room {
     const savedPose = positionKey ? this.positions.get(positionKey) : undefined
     const resume = (options.islandRevision ?? 0) === this.islandRevision ? options.resume : undefined
     const atDock = options.dock || (this.islandRevision > 0 && !resume && !savedPose)
-    const pose = atDock ? this.spawnDock() : this.arrivalPose(session, resume ?? savedPose)
+    const pose = atDock ? this.spawn(session) : this.arrivalPose(session, resume ?? savedPose)
     session.player.teleport(pose)
     const view: Peer = { ...profile, id, pose, motion: 'Idle', strike: 0 }
     if (account && accountKey(account)) view.canReceiveAdmin = true
@@ -752,17 +753,32 @@ export class Room {
     }
   }
 
+  /**
+   * Spawn at the island start point on the dock, beside players already standing there, on solid footing and clear
+   * of anything built over it. Without such a place, fall back to a dry spot near the island center.
+   */
   private spawn(session: Session): Pose {
-    const origin = startPose(this.world)
-    this.loadNear(origin.position)
-    for (const [x, z] of [[0, 0], [2, 0], [-2, 0], [0, 2], [0, -2], [2, 2], [2, -2], [-2, 2], [-2, -2]]) {
-      const position: Vec3 = [x + .5, this.world.terrain.surface(x, z) + 1, z + .5]
-      if (!bodyClear(position, this.world.read) || this.world.submerged(...position)) continue
-      if ([...this.members.values()].some(member =>
-        Math.hypot(member.view.pose.position[0] - position[0], member.view.pose.position[2] - position[2]) < .8)) continue
-      return { ...origin, position }
+    const start = startPose(this.world)
+    this.loadNear(start.position)
+    const [x, y, z] = start.position
+    for (const dz of [0, -1, 1]) {
+      for (const dx of [0, 1, -1, 2, -2]) {
+        const position: Vec3 = [x + dx, y, z + dz]
+        if (!this.standable(position) || this.occupied(position)) continue
+        return { ...start, position }
+      }
     }
-    return session.findReturn() ?? origin
+    return session.findReturn() ?? start
+  }
+
+  private standable(position: Vec3) {
+    const [x, y, z] = position.map(Math.floor)
+    return Boolean(blocks[this.world.read(x, y - 1, z)]?.solid) && bodyClear(position, this.world.read)
+  }
+
+  private occupied([x, y, z]: Vec3) {
+    return [...this.members.values()].some(({ view: { pose: { position } } }) =>
+      Math.hypot(position[0] - x, position[1] - y, position[2] - z) < .8)
   }
 
   private arrivalPose(session: Session, resume?: Pose): Pose {
@@ -771,22 +787,6 @@ export class Room {
       if (bodyClear(resume.position, this.world.read)) return resume
     }
     return this.spawn(session)
-  }
-
-  private spawnDock(): Pose {
-    const dock = this.world.dock.position
-    this.loadNear(dock)
-    const [x, y, z] = dock
-    for (const dz of [0, -1, 1]) {
-      for (const dx of [0, 1, -1, 2, -2]) {
-        const position: Vec3 = [x + dx, y, z + dz]
-        if (![...this.members.values()].some(({ view }) =>
-          Math.hypot(view.pose.position[0] - position[0], view.pose.position[1] - y, view.pose.position[2] - position[2]) < .8)) {
-          return { position, yaw: 0, pitch: -.12 }
-        }
-      }
-    }
-    return { position: [...dock], yaw: 0, pitch: -.12 }
   }
 
   private loadNear([x, , z]: Vec3) {

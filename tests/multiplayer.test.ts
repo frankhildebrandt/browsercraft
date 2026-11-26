@@ -4,7 +4,7 @@ import { Room } from '../server/room'
 import { readClientMessage } from '../src/multiplayer/protocol'
 import type { Input, ServerMessage } from '../src/multiplayer/protocol'
 import { Block, Item } from '../src/world/blocks'
-import { GENERATOR_VERSION, MIN_Y, cellIndex } from '../src/world/grid'
+import { GENERATOR_VERSION, MIN_Y, cellIndex, chunkOf } from '../src/world/grid'
 import { packBlockDelta } from '../src/world/voxel-delta'
 import { leafLitter, seedForLeaves } from '../src/world/tree-seeds'
 import { World } from '../src/world/world'
@@ -127,12 +127,19 @@ test('survival rooms broadcast a valid glider pose and clear it after landing', 
   expect(state()?.glide).toBeUndefined()
 })
 
+/** A cell beside the dock, where players start and the room keeps the island loaded. */
+function besideDock(seed: string) {
+  const [x, , z] = new World(code, seed, [], GENERATOR_VERSION).dock.position.map(Math.floor)
+  return [x, z] as const
+}
+
 test('room physics broadcasts falling blocks and water levels to all peers and keeps them for late joiners', () => {
   const height = 84
+  const [bx, bz] = besideDock('Morgenbucht')
   const room = new Room({
     code, seed: 'Morgenbucht', generator: GENERATOR_VERSION, time: 78,
-    deltas: [packBlockDelta(cellIndex(2, height, 0), Block.Log), packBlockDelta(cellIndex(0, height, 0), Block.Water),
-      packBlockDelta(cellIndex(4, height, 0), Block.PalmLeaves)], fires: [],
+    deltas: [packBlockDelta(cellIndex(bx + 2, height, bz), Block.Log), packBlockDelta(cellIndex(bx, height, bz), Block.Water),
+      packBlockDelta(cellIndex(bx + 4, height, bz), Block.PalmLeaves)], fires: [],
   })
   const host: ServerMessage[] = []
   const guest: ServerMessage[] = []
@@ -140,24 +147,27 @@ test('room physics broadcasts falling blocks and water levels to all peers and k
   room.join('two', { name: 'Mira', avatar: 'mira' }, message => guest.push(message))
   room.tick(.1)
   for (const messages of [host, guest]) {
-    expect(messages).toContainEqual({ type: 'block', kind: 'gravity', cell: [2, height - 1, 0], block: Block.Log })
-    expect(messages.some(message => message.type === 'block' && message.kind === 'gravity' && message.cell[0] === 4 && message.cell[1] === height - 1 &&
+    expect(messages).toContainEqual({ type: 'block', kind: 'gravity', cell: [bx + 2, height - 1, bz], block: Block.Log })
+    expect(messages.some(message => message.type === 'block' && message.kind === 'gravity' && message.cell[0] === bx + 4 && message.cell[1] === height - 1 &&
       leafLitter.get(message.block)?.seed.leaves === Block.PalmLeaves)).toBe(true)
     expect(messages).toContainEqual(expect.objectContaining({
-      type: 'water', changes: expect.arrayContaining([[0, height - 1, 0, FALLING_WATER], [0, height, 0, Block.Air]]),
+      type: 'water', changes: expect.arrayContaining([[bx, height - 1, bz, FALLING_WATER], [bx, height, bz, Block.Air]]),
     }))
   }
   const welcome = room.join('three', { name: 'Taro', avatar: 'taro' }, () => {})
   const replica = new World('replica', welcome.seed, welcome.deltas, welcome.generator, false)
-  replica.acceptData(0, 0, replica.request(0, 0).revision, replica.terrain.generate(0, 0))
-  expect(replica.read(2, height - 1, 0)).toBe(Block.Log)
-  expect(leafLitter.get(replica.read(4, height - 1, 0))?.seed.leaves).toBe(Block.PalmLeaves)
-  expect(replica.voxelAt(0, height - 1, 0)).toBe(FALLING_WATER)
-  expect(replica.voxelAt(0, height, 0)).toBe(Block.Air)
+  for (const cx of new Set([chunkOf(bx), chunkOf(bx + 4)])) {
+    replica.acceptData(cx, chunkOf(bz), replica.request(cx, chunkOf(bz)).revision, replica.terrain.generate(cx, chunkOf(bz)))
+  }
+  expect(replica.read(bx + 2, height - 1, bz)).toBe(Block.Log)
+  expect(leafLitter.get(replica.read(bx + 4, height - 1, bz))?.seed.leaves).toBe(Block.PalmLeaves)
+  expect(replica.voxelAt(bx, height - 1, bz)).toBe(FALLING_WATER)
+  expect(replica.voxelAt(bx, height, bz)).toBe(Block.Air)
 })
 
 test('a connected peer receives the water moved into the cell vacated by floating ice', () => {
-  const y = 84, x = 8, z = 8
+  const y = 84
+  const [x, z] = besideDock('Morgenbucht')
   const basin = [[x - 1, z], [x + 1, z], [x, z - 1], [x, z + 1], [x, z]].flatMap(([bx, bz]) =>
     Array.from({ length: bx === x && bz === z ? y - 1 : y }, (_, i) => packBlockDelta(cellIndex(bx, i + 1, bz), Block.Stone)))
   const room = new Room({ code, seed: 'Morgenbucht', generator: GENERATOR_VERSION, time: 78, fires: [],
