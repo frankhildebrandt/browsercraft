@@ -5,7 +5,7 @@ import type { LightEmission } from '../blocks/light'
 import { hashAt } from '../world/noise'
 import type { BlockReader, Vec3 } from '../world/grid'
 import { LightVisibility } from './light-visibility'
-import { isFlame, lightPosition, pickLocalLights } from './local-lights'
+import { daylightDimming, isFlame, lightPosition, pickLocalLights } from './local-lights'
 import { aerialFogShader, makeFogUniforms } from './aerial-fog'
 
 const VISIBLE_PARTICLE_SOURCES = 36
@@ -225,8 +225,9 @@ export class FireEffects {
     }
   }
 
+  /** Lay out flames and point lights and animate their flicker; `daylight` (0–1) dims the lamps against the sun. */
   animate(now: number, pixelScale: number, camera: PerspectiveCamera, fogFar: number,
-    lightLimit: number, occluders?: BlockReader, focus: Vec3 = camera.position.toArray(), wind = 0) {
+    lightLimit: number, occluders?: BlockReader, focus: Vec3 = camera.position.toArray(), wind = 0, daylight = 0) {
     if (this.layoutDirty || this.lightLimit !== lightLimit || this.occluders !== occluders) {
       this.layoutDirty = false
       this.lightLimit = lightLimit
@@ -237,7 +238,7 @@ export class FireEffects {
     this.pixelScale.value = pixelScale
     for (const [index, profile] of this.activeLights.entries()) {
       const flicker = profile.flicker ? 1 + Math.sin(now * 14 + index) * .16 + Math.sin(now * 7.3) * .11 : 1
-      this.lights[index].intensity = profile.power * flicker * (1 + wind * (profile.windGain ?? 0))
+      this.lights[index].intensity = profile.power * flicker * (1 + wind * (profile.windGain ?? 0)) * daylightDimming(daylight)
     }
   }
 }

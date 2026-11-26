@@ -1,6 +1,14 @@
 import type { FireSource } from '../game/fire'
 import type { Vec3 } from '../world/grid'
 
+/** Share of a lamp's light that the midday sun outshines; lamps keep the rest. */
+export const DAYLIGHT_DIMMING = .75
+
+/** Strength factor for local lights at a daylight level from 0 (night) to 1 (midday). */
+export function daylightDimming(daylight: number) {
+  return 1 - DAYLIGHT_DIMMING * Math.min(1, Math.max(0, daylight))
+}
+
 export const isFlame = (kind: FireSource['kind']) => kind === 'burning' || kind === 'campfire' || kind === 'torch'
 
 export function lightPosition({ cell: [x, y, z], light, height, flame }: FireSource): Vec3 {

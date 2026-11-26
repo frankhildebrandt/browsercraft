@@ -776,9 +776,9 @@ export class Renderer {
     const lightX = Math.floor(lightFocus[0]), lightZ = Math.floor(lightFocus[2])
     const lightRoof = lightX === x && lightZ === z ? column?.roof : world?.skyColumn(lightX, lightZ).roof
     this.fire.animate(effectsTime, pixelScale, this.camera, range.localFar, lightSetup(this.graphics).count,
-      lightRoof !== undefined && lightFocus[1] < lightRoof ? world?.read : undefined, lightFocus, weather.wind)
+      lightRoof !== undefined && lightFocus[1] < lightRoof ? world?.read : undefined, lightFocus, weather.wind, air.daylight.value)
     this.carriedTorches(world, localTorch, lightFocus, animation)
-    this.terrainLighting.prepare(world, lightFocus, weather.wind)
+    this.terrainLighting.prepare(world, lightFocus, weather.wind, air.daylight.value)
     stamp = performance.now()
     costs.lights = stamp - mark
     mark = stamp

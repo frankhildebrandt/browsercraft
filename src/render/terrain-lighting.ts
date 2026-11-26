@@ -5,6 +5,7 @@ import { SIZE, chunkOf, columnKey } from '../world/grid'
 import type { Vec3 } from '../world/grid'
 import type { World } from '../world/world'
 import { TERRAIN_WIND_GAIN, TerrainLightField } from './terrain-light-field'
+import { DAYLIGHT_DIMMING } from './local-lights'
 import { CarriedTorchLight, carriedTorchShader } from './carried-torch-light'
 
 /**
@@ -39,6 +40,13 @@ export const terrainLightSampling = `
  */
 const pointLightCover = `
   #include <lights_pars_begin>
+  uniform float terrainDaylight;
+
+  /** Lamps under open sky fade against daylight like the point lights; caves and rooms keep them at full strength. */
+  float openSkyLampDimming() {
+    return 1.0 - ${DAYLIGHT_DIMMING.toFixed(2)} * terrainDaylight * smoothstep(0.30, 0.90, voxelDaylight);
+  }
+
   float pointLightCover(vec3 position) {
     float cover = 0.0;
     #if NUM_POINT_LIGHTS > 0
@@ -67,6 +75,7 @@ export class TerrainLighting {
     terrainLightActive: { value: false },
     terrainLightOutdoors: { value: false },
     terrainWindStrength: { value: 0 },
+    terrainDaylight: { value: 0 },
   }
   private world?: World
   private sources: readonly FireSource[] = []
@@ -100,8 +109,10 @@ export class TerrainLighting {
     this.refresh = true
   }
 
-  prepare(world: World | undefined, focus: Vec3, wind: number) {
+  /** Follow the light sources around `focus`; `daylight` (0–1) dims lamps under open sky. */
+  prepare(world: World | undefined, focus: Vec3, wind: number, daylight = 0) {
     this.uniforms.terrainWindStrength.value = wind
+    this.uniforms.terrainDaylight.value = daylight
     if (!world || world !== this.world) {
       this.uniforms.terrainLightActive.value = false
       return
@@ -159,13 +170,19 @@ export class TerrainLighting {
             float fill = terrainLightOutdoors ? max(terrainLightBlend, open) : terrainLightBlend;
             terrainLight = sampleTerrainLight(terrainLightSample) * fill * 6.0;
           }
+          float lampDimming = openSkyLampDimming();
+          terrainLight *= lampDimming;
         `)
         .replace('getPointLightInfo( pointLight, geometryPosition, directLight );', `
           getPointLightInfo( pointLight, geometryPosition, directLight );
           directLight.color *= 1.0 - terrainLightBlend;
         `)
         .replace('getAmbientLightIrradiance( ambientLightColor ) * voxelDaylight;',
-          'getAmbientLightIrradiance( ambientLightColor ) * voxelDaylight + terrainLight + sampleCarriedTorches(terrainLightSample);')
+          'getAmbientLightIrradiance( ambientLightColor ) * voxelDaylight + terrainLight + sampleCarriedTorches(terrainLightSample) * lampDimming;')
+        .replace('#include <emissivemap_fragment>', `
+          #include <emissivemap_fragment>
+          totalEmissiveRadiance *= mix(1.0, openSkyLampDimming(), 0.55);
+        `)
     }
   }
 }

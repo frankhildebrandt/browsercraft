@@ -11,7 +11,7 @@ import type { FireSource } from '../src/game/fire'
 import { DistantLights } from '../src/render/distant-lights'
 import { FireEffects } from '../src/render/fire-effects'
 import { LightVisibility } from '../src/render/light-visibility'
-import { lightPosition, pickLocalLights } from '../src/render/local-lights'
+import { daylightDimming, lightPosition, pickLocalLights } from '../src/render/local-lights'
 import { Block } from '../src/world/blocks'
 import { cellIndex, GENERATOR_VERSION } from '../src/world/grid'
 import type { Vec3 } from '../src/world/grid'
@@ -182,4 +182,18 @@ test.each(['offen', 'zu'])('a sub-voxel shift cannot toggle light at a narrow ch
     expect(raycast(eye, direction, scene.world.read, Math.hypot(...direction))?.block).toBe(Block.Stone)
     expect(new LightVisibility(scene.world.read, eye).illuminates(slitLight, position, 18)).toBe(durchgang === 'offen')
   }
+})
+
+test('lamps dim in daylight and shine at full strength at night', () => {
+  expect(daylightDimming(0)).toBe(1)
+  expect(daylightDimming(1)).toBeCloseTo(.25)
+  expect(daylightDimming(.5)).toBeGreaterThan(daylightDimming(1))
+  const camera = new PerspectiveCamera(69, 16 / 9, .055, 80)
+  const effects = new FireEffects()
+  effects.update([{ cell: [0, 0, -8], kind: 'glow', light: glowLight }])
+  const lamp = () => effects.lights.find(light => light.distance === glowLight.reach)!
+  effects.animate(2, 540, camera, 50, 8)
+  expect(lamp().intensity).toBe(glowLight.power)
+  effects.animate(3, 540, camera, 50, 8, undefined, undefined, 0, 1)
+  expect(lamp().intensity).toBeCloseTo(glowLight.power * .25)
 })
