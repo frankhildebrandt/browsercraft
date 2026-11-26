@@ -11,17 +11,18 @@ const surfaceClips = {
   slush: ['slush-a', 'slush-b'], puddle: ['puddle-a', 'puddle-b'],
 } as const satisfies Record<AudioMaterial | WetFootstep, readonly string[]>
 export type SoundSurface = keyof typeof surfaceClips
-export const ambientClips = ['rain', 'wind', 'surf', 'cave', 'fire'] as const
+export const ambientClips = ['rain', 'rain-light', 'rain-heavy', 'rain-roof', 'hail', 'leaves', 'chimes', 'wind', 'surf', 'cave',
+  'fire'] as const
 export type AmbientClip = typeof ambientClips[number]
 export const awardClips = ['award-bronze', 'award-silver', 'award-gold'] as const
 export const cues = { ui: 'menu', craft: 'craft', pickup: 'pickup', fire: 'ignite', open: 'door-open', close: 'door-close' } as const
 export type Cue = keyof typeof cues | 'mine' | 'place'
 
 export type Clip = typeof surfaceClips[SoundSurface][number] | AmbientClip | typeof awardClips[number] |
-  typeof cues[keyof typeof cues] | 'chop' | 'strike' | 'thunder' | 'latch'
+  typeof cues[keyof typeof cues] | 'chop' | 'strike' | 'thunder' | 'thunder-far' | 'latch'
 
 export const sampleNames: readonly Clip[] = [...new Set<Clip>([...Object.values(surfaceClips).flat(), ...ambientClips,
-  ...awardClips, ...Object.values(cues), 'chop', 'strike', 'thunder'])]
+  ...awardClips, ...Object.values(cues), 'chop', 'strike', 'thunder', 'thunder-far'])]
 export const preloadOrder = [...new Set<Clip>(['menu', ...surfaceClips.wood, ...surfaceClips.grass,
   'wind', 'surf', 'rain', ...sampleNames])]
 export const sampleUrl = (clip: Clip) => mediaUrl(`audio/${clip}.mp3`)

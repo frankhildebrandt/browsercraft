@@ -53,6 +53,7 @@ import { makeWater } from './water'
 import { weatherProfiles } from './weather-quality'
 import { SEA_WAVE_HEIGHT, SeaMotion } from './sea-state'
 import { Precipitation } from './precipitation'
+import { WeatherWonders } from './weather-wonders'
 import { clearWeather } from '../world/weather'
 import { DAY_LENGTH, skyPresets } from '../world/night-sky'
 import type { WeatherFrame } from '../world/weather'
@@ -126,6 +127,7 @@ export class Renderer {
   readonly clouds = new VolumetricClouds(this.atmosphere)
   private readonly underwater = new UnderwaterView()
   private readonly precipitation = new Precipitation()
+  private readonly wonders = new WeatherWonders(this.precipitation.ground)
   private readonly snow = new GroundSnow(this.precipitation.ground)
   private readonly groundMist = new GroundMist(this.precipitation.ground, this.atmosphere.mistColor)
   private readonly terrainFog = new TerrainFog(this.atmosphere, this.underwater, this.groundMist)
@@ -273,7 +275,7 @@ export class Renderer {
     this.scene.add(this.sky, this.terrain, this.distantTerrain.object, this.ocean.object, sun, sun.target, ambient,
       ...this.selection.lines, ...this.placement.lines, ...this.cracks.meshes, this.particles.object, this.fire.object, this.clouds.object,
       this.distantLights.object, ...this.fire.lights,
-      this.avatars.object, this.boat.object, this.metro.object, ...this.precipitation.meshes)
+      this.avatars.object, this.boat.object, this.metro.object, ...this.precipitation.meshes, ...this.wonders.meshes)
   }
 
   /**
@@ -301,6 +303,7 @@ export class Renderer {
     const previous = this.gl.getRenderTarget()
     const land = activeShader(this.graphics) === 'pbr' ? this.detailedSample : this.simpleSample
     let world: Promise<unknown>
+    const restoreWeather = this.revealWeather()
     try {
       this.gl.setRenderTarget(this.post.worldTarget)
       world = Promise.all([
@@ -309,10 +312,18 @@ export class Renderer {
       ])
     } finally {
       this.gl.setRenderTarget(previous)
+      restoreWeather()
     }
     return Promise.all([world, this.reflection.warm(this.gl, this.scene)]).then(() => {
       this.shaderWarmupMs = performance.now() - started
     })
+  }
+
+  /** Show the hidden weather particle layers so a warm-up compiles them; returns how to hide them again. */
+  private revealWeather() {
+    const hidden = [...this.precipitation.meshes, ...this.wonders.meshes].filter(mesh => !mesh.visible)
+    for (const mesh of hidden) mesh.visible = true
+    return () => { for (const mesh of hidden) mesh.visible = false }
   }
 
   /** Point lights to light the scene with: the graphics setting, capped by what this GPU's shaders can hold. */
@@ -328,7 +339,7 @@ export class Renderer {
       shader: activeShader(this.graphics), rayShadows: this.distantTerrain.ground.rayShadows.active,
       imageLook: this.graphics.imageLook, antialiasing: this.imageAntialiasing.active, textureResolution: this.blockTextures.resolution,
       detailTextureResolution: this.blockSurfaceDetail.resolution,
-      weatherQuality: activeWeather(this.graphics), weatherParticles: this.precipitation.count, post: this.post.ran.join(' '),
+      weatherQuality: activeWeather(this.graphics), weatherParticles: this.precipitation.count + this.wonders.count, post: this.post.ran.join(' '),
       renderTimes: this.renderTimes, startupStage: this.startup?.stage, surveyMs: this.distantTerrain.surveyTime,
       shaderWarmupMs: this.shaderWarmupMs }
   }
@@ -771,6 +782,9 @@ export class Renderer {
     air.airWind.value.set(weather.east, weather.south)
     air.cloudDrift.value.set(windEast * 3.2, windSouth * 3.2)
     air.rainfall.value = weather.rain
+    air.rainbow.value = submerged ? 0 : weather.rainbow
+    air.sheetLightning.value = weather.sheet
+    air.halo.value = submerged ? 0 : weather.sparkle
     air.ash.value = weather.ash
     air.embers.value = weather.embers
     this.groundWetness.value = world && !submerged ? weather.wetness : 0
@@ -875,6 +889,7 @@ export class Renderer {
       (lavaLevel === undefined || Math.abs(eye[1] - lavaLevel) < 17)
     this.precipitation.update(this.camera.position, effectsTime, animation, windEast, windSouth,
       weather, daylight, this.detailedEffects, weatherProfile, submerged, world, groundMist > .01, nearbyLava)
+    this.wonders.update(animation, weather, daylight, weatherProfile, Boolean(world && !submerged))
     this.sky.position.copy(this.camera.position)
     const updateShadow = this.lighting.update(this.camera, this.direction, daylight, animation, weather.cloud, weather.flash)
     this.look.lighting(this.lighting.sun.color, this.lighting.ambient.color, daylight)
