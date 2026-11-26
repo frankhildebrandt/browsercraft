@@ -28,24 +28,18 @@ function catalog(...ids: string[]) { return Response.json({ tracks: ids.map(id =
 
 afterEach(() => vi.unstubAllGlobals())
 
-test('plays a different track on completion and resumes the same stream after pause', async () => {
+test('plays the event slot once and leaves a pause before accepting another event', async () => {
   const request = vi.fn().mockResolvedValue(catalog(first, second))
   vi.stubGlobal('fetch', request)
   const { media, player } = setup()
-  player.select('alpen')
-  player.select('alpen')
-  await vi.waitFor(() => expect(media.paused).toBe(false))
-  expect(request).toHaveBeenCalledTimes(1)
-  expect(request.mock.calls[0][0].href).toBe(root + 'alpen')
-  const previous = media.src
-  expect(previous).toMatch(/\/alpen\/0[12]-[a-f0-9]{16}\.mp3$/)
-  player.pause()
-  expect(media.paused).toBe(true)
-  player.select('alpen')
+  player.select('alpen', 'arrival')
+  player.select('alpen', 'dawn')
+  await vi.waitFor(() => expect(media.src).toBe(root + 'alpen/' + second + '.mp3'))
   expect(media.paused).toBe(false)
-  expect(media.src).toBe(previous)
   media.dispatchEvent(new Event('ended'))
-  expect(media.src).not.toBe(previous)
+  player.select('alpen', 'dawn')
+  expect(media.paused).toBe(true)
+  expect(media.src).toBe('')
   expect(request).toHaveBeenCalledTimes(1)
 })
 
@@ -56,8 +50,8 @@ test('a catalog from an island already left cannot change the active biome strea
     .mockResolvedValueOnce(catalog(second))
   vi.stubGlobal('fetch', request)
   const { media, player } = setup()
-  player.select('alpen')
-  player.select('temperate')
+  player.select('alpen', 'dawn')
+  player.select('temperate', 'arrival')
   expect(request.mock.calls[0][1].signal.aborted).toBe(true)
   finishOld(catalog(first))
   await vi.waitFor(() => expect(media.src).toBe(`${root}temperate/${second}.mp3`))

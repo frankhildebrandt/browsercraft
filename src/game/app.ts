@@ -33,7 +33,8 @@ import { World } from '../world/world'
 import { blendWeather } from '../world/weather'
 import { IslandClock } from './island-clock'
 import type { IslandMoment } from './island-clock'
-import { DAY_LENGTH } from '../world/night-sky'
+import type { WeatherFrame } from '../world/weather'
+import { advanceDaylight, DAY_LENGTH } from '../world/night-sky'
 import { Sound } from './audio'
 import { InventoryCommands } from './inventory-commands'
 import { FrameStats } from './fps'
@@ -217,7 +218,7 @@ export class App {
       this.diagnostics.breakFrameSequence()
       this.audio.preload()
       if (document.hidden) {
-        this.audio.soundtrack()
+        this.audio.stopSoundtrack()
         this.audio.weather()
       }
     })
@@ -284,6 +285,10 @@ export class App {
     }, interval)
   }
 
+  private pendingSoundtrack?: 'arrival' | 'return'
+  private soundtrackPhase?: string
+  private soundtrackWeather?: string
+
   private get state() { return this.playState.screen }
   private get control() { return this.playState.control }
   private changeScreen(state: State) {
@@ -301,10 +306,14 @@ export class App {
     if (state !== 'home') this.revealStartup()
     this.ui.state(state)
     if (state === 'playing') {
-      this.audio.soundtrack(this.active?.session.world.terrain.biome)
+      const session = this.active?.session
+      if (session && this.pendingSoundtrack) {
+        this.audio.soundtrack(session.world.terrain.biome, this.pendingSoundtrack)
+        this.pendingSoundtrack = undefined
+      }
       return
     }
-    this.audio.soundtrack()
+    this.audio.stopSoundtrack()
     if (state !== 'sailing') this.audio.weather()
     this.input.activate(null)
     this.active?.session.player.stopHorizontal()
@@ -634,6 +643,7 @@ export class App {
       active.ride = undefined
       session.player.teleport(message.pose)
       session.station = null
+      this.pendingSoundtrack = 'return'
       this.arrivalNotice = { title: 'Zurück am Startpunkt', detail: returnMessage(message.cause) }
       this.ui.loading('Zurück an Land', 'Der Startpunkt wird geladen.')
       this.playState.moveTo('loading')
@@ -685,6 +695,9 @@ export class App {
     const interaction = new InteractionSystem(session)
     const inventory = new InventoryCommands(session, this.ui, this.audio, source.online)
     this.active = { ...source, session, chunks, interaction, inventory }
+    this.pendingSoundtrack = 'arrival'
+    this.soundtrackPhase = undefined
+    this.soundtrackWeather = undefined
     this.ui.room()
     this.diagnostics.task('Inselwechsel', performance.now() - started)
     if (this.voyage) return
@@ -703,6 +716,7 @@ export class App {
     this.ui.network()
     this.active?.chunks.dispose()
     this.active = undefined
+    this.pendingSoundtrack = undefined
     this.renderer.particles.clear()
     this.renderer.clearFireSources()
     this.updatePeers([])
@@ -810,7 +824,11 @@ export class App {
 
   private achievementUpdate(view: AchievementView, unlocks: Unlock[]) {
     if (this.state === 'achievements') this.ui.achievements.update(view)
-    if (unlocks.length) this.ui.achievements.announce(unlocks)
+    if (unlocks.length) {
+      this.ui.achievements.announce(unlocks)
+      const biome = this.active?.session.world.terrain.biome
+      if (biome && this.state === 'playing') this.audio.soundtrack(biome, 'achievement')
+    }
   }
 
   private showPause(detail = 'Fang die Maus oder wähle die Ziehsteuerung zum Weiterspielen.', title = 'Pause', held: boolean) {
@@ -1126,6 +1144,15 @@ export class App {
       arrival?.title ?? 'Bereit zum Erkunden')
   }
 
+  private playAtmosphereCue(session: Session, time: number, weather: string) {
+    const phase = time >= DAY_LENGTH / 2 ? 'night' : time < DAY_LENGTH / 12 ? 'dawn' : 'day'
+    const biome = session.world.terrain.biome
+    if (this.soundtrackPhase && this.soundtrackPhase !== phase && phase !== 'day') this.audio.soundtrack(biome, phase)
+    if (this.soundtrackWeather && this.soundtrackWeather !== weather) this.audio.soundtrack(biome, 'weather')
+    this.soundtrackPhase = phase
+    this.soundtrackWeather = weather
+  }
+
   private syncClock({ session, clock }: Pick<ActiveIsland, 'session' | 'clock'>,
     message: Pick<IslandMoment, 'time'> & Partial<IslandMoment> & Pick<Welcome, 'weatherOverride' | 'skyOverride' | 'effectOverride'>, reset = false) {
     const weatherOverride = message.weatherOverride ?? null
@@ -1225,15 +1252,16 @@ export class App {
       chunks.update(player.pose.position, ahead ? Math.min(6, this.prefs.distance) : this.prefs.distance, ahead)
     }
     this.diagnostics.mark('Chunks')
-    this.playState.advanceFrame(elapsed, dt => this.simulate(active, dt, scene.weatherTime))
-    this.diagnostics.mark('Simulation')
     const weather = session.weather.sample(scene.weatherTime, scene.time)
+    this.playState.advanceFrame(elapsed, dt => this.simulate(active, dt, scene, weather))
+    this.diagnostics.mark('Simulation')
     if (this.state === 'playing') {
       this.renderer.mark(interaction.hit ?? undefined, interaction.preview, session.world.read,
         this.input.miningHeld ? interaction.progress : 0)
       if (now >= this.hudTime) {
         this.hudTime = now + 85
         this.updateHud(weather.label)
+        this.playAtmosphereCue(session, scene.time, weather.label)
       }
     }
     this.diagnostics.mark('Vorbereitung')
@@ -1270,7 +1298,7 @@ export class App {
     const scene = islandMoment(active, now)
     const blend = smooth(arrivalProgress)
     const { departureEnvironment: source, departureWeather } = voyage
-    const sourceTime = (source.time + voyage.seconds) % DAY_LENGTH
+    const sourceTime = advanceDaylight(source.time, voyage.seconds)
     const daylightShift = (scene.time - sourceTime + DAY_LENGTH * 1.5) % DAY_LENGTH - DAY_LENGTH / 2
     const time = (sourceTime + daylightShift * blend + DAY_LENGTH) % DAY_LENGTH
     const weather = blend ? blendWeather(departureWeather, session.weather.sample(scene.weatherTime, scene.time), blend) : departureWeather
@@ -1303,17 +1331,19 @@ export class App {
     this.arrivalNotice = { title: 'Am Bootssteg', detail: 'Die Insel wurde wegen eines beschädigten Spielstands neu erzeugt.' }
   }
 
-  private simulate(active: ActiveIsland, dt: number, time: number) {
+  private simulate(active: ActiveIsland, dt: number, scene: IslandMoment, weather: WeatherFrame) {
     if (active.ride) return
     const { session, interaction } = active
     const movement = this.input.movement()
     const { player } = session
-    const moved = player.step(movement, dt, metroObstacle(active.metro, player.pose.position, time))
+    const air = player.gliding ? session.island.flightAir.sample(player.pose.position, scene, weather) : undefined
+    const moved = player.step(movement, dt, metroObstacle(active.metro, player.pose.position, scene.weatherTime), air)
     this.audio.move(player, session.world, movement.fast)
     this.view.motion = player.flying ? 'Fly' : player.swimming ? 'Swim' : !player.grounded ? 'Jump'
       : moved > .005 ? movement.fast ? 'Run' : 'Walk' : 'Idle'
     session.moved(moved)
     this.renderer.particles.update(dt)
+    if (air?.source === 'thermal' && player.gliding) this.renderer.particles.updraft(player.eye, player.direction, air, dt)
     const actions = this.input.actions()
     if (actions.mine || actions.interact) this.view.swing(this.animation)
     const previous = interaction.hit

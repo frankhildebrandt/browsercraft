@@ -97,6 +97,40 @@ test('distance counts swept movement on foot and excludes flight and repositioni
   expect(global.snapshot().totals.climb).toBeUndefined()
 })
 
+test('glider progress measures real flight and lift while rejecting discontinuities', () => {
+  const world = flat()
+  const player = new PlayerController({ position: [2, 35, 7], yaw: 0, pitch: 0 }, world.read, world.submerged)
+  const global = new AchievementProgress(), island = new AchievementProgress()
+  const tracker = new AchievementTracker(world, global, island, () => {})
+  const air = (source: 'thermal' | 'street' | 'ridge') => () => ({ east: 0, south: 0, up: 15, source })
+  const observe = (x: number, y: number, source: 'thermal' | 'street' | 'ridge') => {
+    player.pose.position = [x, y, 7]
+    tracker.step(player, .05, true, true, air(source))
+  }
+  observe(2, 35, 'thermal')
+  observe(3, 35.5, 'thermal')
+  observe(3, 35.5, 'street')
+  observe(5, 35.5, 'street')
+  observe(6, 35.5, 'ridge')
+  observe(14, 36, 'thermal')
+  expect(global.snapshot().totals).toMatchObject({ glide: 4, thermals: .5, cloudGlide: 2, ridgeGlide: 1 })
+  expect(island.value('longGlide')).toBe(4)
+  tracker.step(player, .05, true, true)
+  observe(14, 37, 'thermal')
+  expect(global.value('thermals')).toBe(.5)
+  observe(14, 32, 'street')
+  expect(global.value('cloudGlide')).toBe(2)
+})
+
+test('the island journal hides station milestones that its metro network cannot serve', () => {
+  const stations = achievementById.get('island-metroStops-2')!
+  const surface = achievementById.get('island-metroSurface-1')!
+  expect(achievementAvailable(stations, 'urban', 0, { stations: 3, surface: false })).toBe(false)
+  expect(achievementAvailable(stations, 'urban', 0, { stations: 4, surface: false })).toBe(true)
+  expect(achievementAvailable(surface, 'urban')).toBe(false)
+  expect(achievementAvailable(surface, 'urban', 0, { stations: 4, surface: true })).toBe(true)
+})
+
 test('landmarks count from nearby clear sight, including a biome-specific named landmark only once', () => {
   const world = flat()
   const design = definePrefab({ id: 'gipfelmal', name: 'Prüfmal', site: 'mountain', family: 'test',

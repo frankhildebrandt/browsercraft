@@ -1,6 +1,6 @@
 import { BoxGeometry, CanvasTexture, Group, Mesh, MeshBasicMaterial, PlaneGeometry, SRGBColorSpace } from 'three'
 import type { Vec3 } from '../world/grid'
-import type { MetroNetwork } from '../world/metro/network'
+import { surfaceStationCell, WIDE_METRO_TRACKS, type MetroNetwork } from '../world/metro/network'
 import { metroStairs, metroTransferLevel, stairCell } from '../world/metro/stairs'
 import { sharedMetroDoor } from '../world/metro/shared-platform'
 import { tunnelSigns, type MetroSignSpec } from './metro-tunnel-signs'
@@ -62,10 +62,11 @@ function signsFor(network: MetroNetwork): Sign[] {
   return network.stops.flatMap(stop => {
     const { line, name: title, axis, side, oppositeRail } = stop
     const [x, y, z] = stop.entrance
+    const direction = stop.surface ? Math.sign(stop.entrance[axis * 2] - stop.platform[axis * 2]) : 1
     const signs: Sign[] = [{
-      line, title, subtitle: oppositeRail ? 'U-BAHN · TREPPE' : 'U-BAHN · AUFZUG',
-      position: [x + (axis === 0 ? .509 : 0), y + 3.48, z + (axis === 1 ? .509 : 0)],
-      yaw: axis === 0 ? Math.PI / 2 : 0,
+      line, title, subtitle: stop.surface ? 'U-BAHN · BAHNSTEIG' : oppositeRail ? 'U-BAHN · TREPPE' : 'U-BAHN · AUFZUG',
+      position: [x + (axis === 0 ? .509 * direction : 0), y + (stop.surface ? 2.5 : 3.48), z + (axis === 1 ? .509 * direction : 0)],
+      yaw: wallYaw(axis === 0 ? 1 : 0, direction),
     }]
     const route = network.lines[line]
     if (stop.dockAccess && stop.dockPosts?.length) {
@@ -92,7 +93,7 @@ function signsFor(network: MetroNetwork): Sign[] {
       const normal = track === 0 ? side : -side
       const shared = sharedMetroDoor(stop, track === 1)
       const across = -(shared ? 3.2 : oppositeRail ? 4.49 : 9.49) * normal
-      const yaw = wallYaw(axis, shared ? -normal : normal)
+      const yaw = wallYaw(axis, shared || stop.surface ? -normal : normal)
       const circuit = track && route.reverse ? route.reverse : route
       const visits = circuit.stops.filter(visit => !!visit.returning === !!track)
       const index = visits.findIndex(visit => visit.id === stop.id)
@@ -105,6 +106,11 @@ function signsFor(network: MetroNetwork): Sign[] {
       const endpoint = route.kind === 'ring' || stop.id === terminals[track] ? next?.id ?? terminals[track] : terminals[track]
       const name = network.stops[endpoint].name
       const subtitle = oppositeRail ? `Gleis ${track + 1} · ${arrow} ${name}` : `${arrow} ${route.name}`
+      if (stop.surface) {
+        const [sx, sy, sz] = surfaceStationCell(stop, -8, ry + 4.4, WIDE_METRO_TRACKS / 2 + (track === 0 ? -3 : 3))
+        signs.push({ line, title, subtitle, yaw, position: [sx + .5, sy, sz + .5], ceiling: ry + 5 })
+        continue
+      }
       signs.push({ line, title, subtitle, yaw,
         position: [rx + (axis === 1 ? across : 5 * direction), ry + (shared ? 4.4 : 4),
           rz + (axis === 0 ? across : 5 * direction)], ceiling: shared ? ry + 6 : undefined })

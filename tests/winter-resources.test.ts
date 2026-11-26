@@ -6,7 +6,7 @@ import { Block, Item } from '../src/world/block-ids'
 import { ALPINE_HORNS_GENERATOR_VERSION, REGIONAL_SITE_GENERATOR_VERSION, chunkOf, columnIndex, localOf } from '../src/world/grid'
 import { Terrain } from '../src/world/terrain'
 import { faceTile } from '../src/world/tiles'
-import { IslandWeather, WEATHER_PHASE } from '../src/world/weather'
+import { IslandWeather, WEATHER_BLEND, WEATHER_PHASE } from '../src/world/weather'
 
 test('shallow lignite supplies the furnace and flint makes a firestarter', () => {
   const terrain = new Terrain('temperate:Kohlengrund', undefined, 512, 'oval', 'temperate')
@@ -65,9 +65,10 @@ test('natural snowfall settles over time and the ground stays snowy after the la
   expect(arriving).toBeDefined()
   expect(departing).toBeDefined()
   expect(weather.sample(arriving + 18).snowCover).toBeLessThan(weather.sample(arriving + 55).snowCover)
-  const melting = weather.sample(departing + 27)
+  const afterSnowfall = departing + WEATHER_BLEND + 13
+  const melting = weather.sample(afterSnowfall)
   expect(melting.snow).toBe(0)
   expect(melting.snowCover).toBeGreaterThan(.2)
-  expect(weather.sample(departing + 83).snowCover).toBe(0)
-  expect(new IslandWeather('Schneekamm', 'alpen').sample(departing + 27)).toEqual(melting)
+  expect(weather.sample(departing + WEATHER_BLEND + 69).snowCover).toBe(0)
+  expect(new IslandWeather('Schneekamm', 'alpen').sample(afterSnowfall)).toEqual(melting)
 })

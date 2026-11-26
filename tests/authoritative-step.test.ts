@@ -27,13 +27,13 @@ function roomRecord(): RoomRecord {
 
 test('the local island advances and saves its clock on island steps', () => {
   const session = new Session('local', 'Küste', 'Kiesel', 'collect')
-  session.time = DAY_LENGTH - .025
+  session.time = DAY_LENGTH - .01
   session.weatherTime = 611
   session.windTravel = [2, 3]
   for (let tick = 0; tick < 3; tick++) session.island.advance(SIMULATION_STEP, () => false)
 
   const saved = session.snapshot()
-  expect(saved.time).toBeCloseTo(.025)
+  expect(saved.time).toBeCloseTo(.0025, 9)
   expect(saved.weatherTime).toBeCloseTo(611.05)
   expect(saved.windTravel).not.toEqual([2, 3])
 })
@@ -94,7 +94,7 @@ test('two online players receive one leaf pickup from three blocks away and shar
   local.weatherTime = record.weatherTime!
   local.windTravel = record.windTravel!
   for (let tick = 0; tick < 24; tick++) local.island.advance(SIMULATION_STEP, () => false)
-  expect(saved.time).toBeCloseTo(.375, 9)
+  expect(saved.time).toBeCloseTo(.075, 9)
   expect(saved.time).toBeCloseTo(local.time, 9)
   expect(saved.weatherTime).toBeCloseTo(611.4, 9)
   expect(saved.weatherTime).toBeCloseTo(local.weatherTime, 9)

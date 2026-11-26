@@ -2,7 +2,7 @@ import type { Renderer } from '../render/renderer'
 import { ChunkManager } from '../world/chunk-manager'
 import { columnKey } from '../world/grid'
 import type { SectionMesh } from '../world/mesher'
-import { DAY_LENGTH } from '../world/night-sky'
+import { advanceDaylight, DAY_LENGTH } from '../world/night-sky'
 import { hashAt, seedHash } from '../world/noise'
 import { IslandWeather, WEATHER_PHASE, advanceWind } from '../world/weather'
 import type { WindTravel } from '../world/weather'
@@ -67,7 +67,7 @@ export class HomeShowcase {
     const drift = reducedMotion ? 0 : Math.sin((now - this.shownAt) * .00035) * .052
     scene.windTravel = advanceWind(scene.windTravel, scene.weatherTime, elapsed, scene.weather)
     scene.weatherTime += elapsed
-    scene.time = (scene.time + elapsed) % DAY_LENGTH
+    scene.time = advanceDaylight(scene.time, elapsed)
     const weather = scene.weather.sample(scene.weatherTime, scene.time)
     const { eye, yaw, pitch } = scene.view
     weather.sky.bearing = -yaw + weather.sky.bearing * .26
@@ -91,7 +91,7 @@ export class HomeShowcase {
     const world = new World(seed, seed, [], undefined, false, undefined, 512)
     const hash = seedHash(seed)
     const weather = new IslandWeather(seed, world.terrain.biome)
-    const weatherTime = Math.floor(hashAt(0, 751, 0, hash) * 80) * WEATHER_PHASE + 22 + hashAt(0, 752, 0, hash) * 50
+    const weatherTime = (Math.floor(hashAt(0, 751, 0, hash) * 80) + .23 + hashAt(0, 752, 0, hash) * .52) * WEATHER_PHASE
     const time = hashAt(0, 750, 0, hash) * DAY_LENGTH
     const meshes = new Map<string, ColumnMesh>()
     const chunks = new ChunkManager(world, {

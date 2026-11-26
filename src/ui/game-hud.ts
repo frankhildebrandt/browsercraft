@@ -17,11 +17,18 @@ import type { ElementCache } from './element-cache'
 import { slot } from './elements'
 
 const directionArrows = ['↑', '↖', '←', '↙', '↓', '↘', '→', '↗']
-function trailHint({ dx, dz, name, distance, pathType }: TrailDirection, yaw: number) {
+function directionArrow(dx: number, dz: number, yaw: number) {
   const turn = Math.atan2(-dx, -dz) - yaw
   const eighth = Math.round(turn * 4 / Math.PI)
-  return `${directionArrows[(eighth % 8 + 8) % 8]} ${name} ${distance} m${pathType ? ` · ${pathType}` : ''}`
+  return directionArrows[(eighth % 8 + 8) % 8]
 }
+function trailHint({ dx, dz, name, distance, pathType }: TrailDirection, yaw: number) {
+  return `${directionArrow(dx, dz, yaw)} ${name} ${distance} m${pathType ? ` · ${pathType}` : ''}`
+}
+
+const flightSources = { thermal: 'Thermik', ridge: 'Hangaufwind', street: 'Wolkenstraße', lee: 'Lee' }
+const climbRate = new Intl.NumberFormat('de', { minimumFractionDigits: 1, maximumFractionDigits: 1, signDisplay: 'exceptZero' })
+const altitude = new Intl.NumberFormat('de', { maximumFractionDigits: 0 })
 
 export class GameHud {
   private previousBar = ''
@@ -68,12 +75,20 @@ export class GameHud {
         return cell
       }))
     }
-    const [x, , z] = session.player.pose.position
+    const [x, y, z] = session.player.pose.position
     const { world } = session
     const outside = !world.contains(x, z)
     const { player } = session
-    const movement = player.gliding ? ` · Gleitschirm · ${Math.round(player.glideSpeed * 3.6)} km/h`
+    const movement = player.gliding ? ' · Gleitschirm'
       : player.flying ? ' · Flug' : player.swimming ? ' · Schwimmen' : ''
+    const flight = player.flightReadout
+    this.dom.get('hud-flight').hidden = !flight
+    if (flight) {
+      const { groundSpeed, vertical, air: { east, south, source } } = flight
+      const wind = Math.hypot(east, south)
+      const bearing = wind < .5 ? 'Windstill' : `Wind ${directionArrow(east, south, player.pose.yaw)} ${Math.round(wind * 3.6)} km/h`
+      this.dom.text('hud-flight', `${altitude.format(y)} m Höhe · ${Math.round(groundSpeed * 3.6)} km/h · ${climbRate.format(vertical)} m/s · ${bearing}${source ? ` · ${flightSources[source]}` : ''}`)
+    }
     const mode = session.temporaryCreative ? ' · Creative' : ''
     const { terrain } = world
     const place = outside ? 'Offenes Meer' : biomeName(terrain.biome)
@@ -84,7 +99,7 @@ export class GameHud {
     const selected = stacks[session.selected]
     this.dom.text('selection-name', selected ? `${itemInfo(selected.id)!.name} · ${free ? '∞' : selected.count}` : 'Hand')
     const edge = !outside && world.terrain.edgeDistance(x, z) < .8
-    const hint = player.gliding ? 'W abtauchen · S aufrichten · A/D lenken · F einklappen'
+    const hint = player.gliding ? 'W abtauchen · S bremsen · A/D lenken · F einklappen'
       : control === 'lock' ? 'Links abbauen · Rechts bauen · E Inventar · Esc Pause · F Gleitschirm'
       : 'Ziehen zum Umsehen · J abbauen · K bauen · E Inventar · Esc Pause · F Gleitschirm'
     this.dom.text('play-hint', needsPointer ? 'Klicke ins Spiel, um die Maus wieder zu fangen.'

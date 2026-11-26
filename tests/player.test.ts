@@ -42,7 +42,7 @@ test('the glider needs clearance, replaces creative flight and folds on landing 
   landing.flying = true
   expect(landing.toggleGlider()).toBe('opened')
   expect(landing.flying).toBe(false)
-  step(landing, {}, 65)
+  step(landing, {}, 90)
   expect(landing.grounded).toBe(true)
   expect(landing.gliding).toBe(false)
   expect(landing.pose.position[1]).toBeCloseTo(1, 3)

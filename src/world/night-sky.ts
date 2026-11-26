@@ -1,6 +1,11 @@
 import { hashAt } from './noise'
 
 export const DAY_LENGTH = 480
+export const DAYLIGHT_RATE = .25
+
+export function advanceDaylight(time: number, seconds: number) {
+  return (time + seconds * DAYLIGHT_RATE) % DAY_LENGTH
+}
 
 export const skyPresets = {
   quiet: { label: 'Ruhiger Himmel', code: 0 },
@@ -81,7 +86,7 @@ export function timeForSky(time: number, effect: SkyPreset | null) {
 /** Assign rare skies by island and day, then fade them with twilight and visibility. */
 export function nightSky(seed: number, weatherTime: number, dayTime: number, cloud: number, fog: number,
   chances: SkyChances, override: SkyPreset | null = null): SkyFrame {
-  const day = Math.round((weatherTime - dayTime) / DAY_LENGTH + .000001)
+  const day = Math.round((weatherTime * DAYLIGHT_RATE - dayTime) / DAY_LENGTH + .000001)
   const darkness = darknessAt(dayTime)
   const transparency = (1 - cloud ** 1.4) * (1 - fog * .92)
   const stars = darkness * transparency

@@ -13,6 +13,7 @@ export function railHeight(line: MetroLine, x: number, z: number) {
   for (const crossing of line.crossings ?? []) nearest = Math.min(nearest, distanceTo(crossing, x, z))
   let height = line.height - Math.max(0, 1 - nearest / RAMP) * line.id * CROSSING_SEPARATION
   for (const mountain of line.mountain ?? []) height = Math.max(height, heightAt(mountain, x, z))
+  for (const station of line.surfaceStations ?? []) height = Math.max(height, heightAt(station, x, z))
   return line.surface ? Math.max(height, heightAt(line.surface, x, z)) : height
 }
 
@@ -49,20 +50,21 @@ export function setCrossingGrades(line: MetroLine, before: readonly MetroLine[],
   }
 }
 
-function openAir(line: MetroLine, point: RailPoint) {
-  return !!line.surface && distanceTo(line.surface.area, ...point) === 0
+export function openAir(line: MetroLine, x: number, z: number) {
+  return (!!line.surface && distanceTo(line.surface.area, x, z) === 0) ||
+    (line.surfaceStations?.some(station => distanceTo(station.area, x, z) === 0) ?? false)
 }
 
 export function gradedSegments(line: MetroLine, from: RailPoint, to: RailPoint) {
-  if (!line.crossings && !line.surface && !line.mountain) return [{ from, to, y: line.height, exposed: false }]
+  if (!line.crossings && !line.surface && !line.mountain && !line.surfaceStations) return [{ from, to, y: line.height, exposed: false }]
   const steps = Math.abs(to[0] - from[0]) + Math.abs(to[1] - from[1])
   const dx = Math.sign(to[0] - from[0]), dz = Math.sign(to[1] - from[1])
   const result = []
-  let start = from, end = from, y = Math.round(railHeight(line, ...from)), exposed = openAir(line, from)
+  let start = from, end = from, y = Math.round(railHeight(line, ...from)), exposed = openAir(line, ...from)
   for (let i = 1; i <= steps; i++) {
     const point: RailPoint = [from[0] + i * dx, from[1] + i * dz]
     const nextY = Math.round(railHeight(line, ...point))
-    const nextExposed = openAir(line, point)
+    const nextExposed = openAir(line, ...point)
     if (nextY !== y || nextExposed !== exposed) {
       result.push({ from: start, to: end, y, exposed })
       start = point

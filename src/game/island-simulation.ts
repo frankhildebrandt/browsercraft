@@ -5,6 +5,7 @@ import { IslandWeather } from '../world/weather'
 import { Fires } from './fire'
 import { advanceIslandMoment } from './island-clock'
 import type { IslandMoment } from './island-clock'
+import { IslandFlightAir } from './flight-air'
 
 export const SIMULATION_STEP = 1 / 60
 type Environment = IslandMoment & IslandEnvironment
@@ -13,6 +14,8 @@ type Environment = IslandMoment & IslandEnvironment
 export class IslandSimulation {
   readonly weather: IslandWeather
   moment: IslandMoment
+  private airflow?: IslandFlightAir
+  get flightAir() { return this.airflow ??= new IslandFlightAir(this.world.terrain, this.world.seed) }
 
   constructor(readonly world: World, readonly fire: Fires = new Fires(world), environment: Partial<Environment> = {}) {
     this.moment = { time: environment.time ?? 78, weatherTime: environment.weatherTime ?? 0,

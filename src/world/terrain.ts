@@ -487,7 +487,8 @@ export class Terrain {
       }
     }
     const column = new PrefabColumn(cells, cx, cz)
-    this.placeTrees(column)
+    const metro = this.metro
+    this.placeTrees(column, metro)
     for (const index of plants) if (cells[index] === Block.Air) cells[index] = food.block
     for (const [index, block] of landFlora) if (cells[index] === Block.Air) cells[index] = block
     const sections: ColumnVoxels['sections'] = new Map()
@@ -498,7 +499,6 @@ export class Terrain {
     }
     this.trailPlan.stamp(column, cx, cz)
     for (const feature of features) column.place(feature)
-    const metro = this.metro
     if (metro?.has(cx, cz)) metro.stamp(new CaveBrush({
       data: cells, sections, oceanFloor: oceanFloor ?? undefined, geology: { ...this.geology, x: startX, z: startZ },
     }, cx, cz), cx, cz)
@@ -554,10 +554,12 @@ export class Terrain {
   }
 
   /** Stamp parts from anchors on both sides of each chunk edge. */
-  private placeTrees(column: PrefabColumn) {
+  private placeTrees(column: PrefabColumn, metro?: MetroWorks) {
     const reach = this.landscape?.profile.tree === 'palm' ? PALM_REACH : CROWN_RADIUS
     this.visitTrees(column.minX - reach, column.minZ - reach, column.maxX + reach, column.maxZ + reach,
-      tree => column.place(new TreePrefab(tree, this.seed)))
+      tree => {
+        if (!metro?.reservesSurfaceTree(tree.x, tree.z, reach)) column.place(new TreePrefab(tree, this.seed))
+      })
   }
 }
 

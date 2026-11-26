@@ -43,6 +43,7 @@ export class IslandView {
   motion: Motion = 'Idle'
   private fireRefresh = 0
   private weatherAudioRefresh = 0
+  private cloudRefresh = 0
 
   constructor(private readonly renderer: Renderer, private readonly hud: GameHud,
     private readonly audio: Sound, private readonly prefs: Preferences, private readonly localAvatar: () => Avatar) {}
@@ -52,6 +53,7 @@ export class IslandView {
     this.resetCamera()
     this.strikes = 0
     this.weatherAudioRefresh = 0
+    this.cloudRefresh = 0
   }
   invalidateLights() { this.fireRefresh = 0 }
   swing(animation: number) { if (this.renderer.swingHeldItem(animation)) this.strikes++ }
@@ -101,6 +103,13 @@ export class IslandView {
     const { elapsed, animation, playing } = frame
     const { position, yaw, pitch, third, avatarPose } = this.playerCamera(session, elapsed, frame.blend, !!active.ride)
     const submerged = world.submerged(...position)
+    if (submerged) {
+      this.renderer.clouds.clearStreets()
+      this.cloudRefresh = 0
+    } else if (frame.now >= this.cloudRefresh) {
+      this.renderer.clouds.setStreets(session.island.flightAir.streets(position, environment, weather), position)
+      this.cloudRefresh = frame.now + 210
+    }
     const avatar = online?.avatar ?? this.localAvatar()
     const glide = player.glidePose
     const offhandTorch = session.offhandTorch
@@ -109,7 +118,6 @@ export class IslandView {
     } : undefined, !third)
     this.lightSources(session, frame.now)
     if (playing) {
-      this.audio.soundtrack(world.terrain.biome)
       this.weatherSound(weather, session, player.eye, animation)
     }
     else if (!online) weather.flash = 0

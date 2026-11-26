@@ -1,5 +1,6 @@
 import { BoxGeometry, Color, DynamicDrawUsage, InstancedMesh, MeshLambertMaterial, Object3D } from 'three'
 import type { Vec3 } from '../world/grid'
+import type { FlightAir } from '../game/glider'
 
 const LIMIT = 128
 interface Chip {
@@ -10,19 +11,36 @@ interface Chip {
   age: number
   size: number
   color: Color
+  gravity?: number
 }
 
 const scatter = (width: number) => (Math.random() - .5) * width
+const thermalColor = new Color('#def7dc')
 
 export class Particles {
   private readonly chips: Chip[] = []
   private readonly transform = new Object3D()
+  private liftDelay = 0
   readonly object = new InstancedMesh(new BoxGeometry(), new MeshLambertMaterial(), LIMIT)
 
   constructor() {
     this.object.count = 0
     this.object.frustumCulled = false
     this.object.instanceMatrix.setUsage(DynamicDrawUsage)
+  }
+
+  updraft([x, y, z]: Vec3, [dx, , dz]: Vec3, air: FlightAir, dt: number) {
+    this.liftDelay -= dt
+    if (this.liftDelay > 0 || this.chips.length > LIMIT - 3) return
+    this.liftDelay = .14
+    for (let i = 0; i < 3; i++) {
+      const ahead = 6 + Math.random() * 11
+      this.chips.push({
+        position: [x + dx * ahead + scatter(9), y + scatter(8), z + dz * ahead + scatter(9)],
+        velocity: [air.east * .45, 1.3 + air.up * .3, air.south * .45],
+        axis: [.35, .21, .37], age: 0, lifetime: 1.3, size: .09 + Math.random() * .06, color: thermalColor, gravity: 0,
+      })
+    }
   }
 
   burst(cell: Vec3, face: Vec3, color: string, placed: boolean, impact?: Vec3) {
@@ -54,7 +72,7 @@ export class Particles {
         this.chips.splice(index, 1)
         continue
       }
-      chip.velocity[1] -= dt * 9
+      chip.velocity[1] -= dt * (chip.gravity ?? 9)
       for (let axis = 0; axis < 3; axis++) chip.position[axis] += chip.velocity[axis] * dt
     }
     const transform = this.transform
@@ -76,5 +94,6 @@ export class Particles {
   clear() {
     this.chips.length = 0
     this.object.count = 0
+    this.liftDelay = 0
   }
 }

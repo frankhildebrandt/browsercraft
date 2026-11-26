@@ -1,5 +1,6 @@
 import { expect, test } from 'vitest'
 import { Room } from '../server/room'
+import { AchievementProgress } from '../src/game/achievements/journal'
 import { metroDoor, metroDoorOffset, metroObstacle, metroPathClear } from '../src/game/metro-collisions'
 import { blocks } from '../src/blocks/catalog'
 import { bodyClear, PlayerController } from '../src/game/player'
@@ -8,11 +9,11 @@ import type { Input, ServerMessage } from '../src/multiplayer/protocol'
 import { Block } from '../src/world/block-ids'
 import { columnVoxel } from '../src/world/column-voxels'
 import { canFall } from '../src/world/block-gravity'
-import { GENERATOR_VERSION, METRO_GENERATOR_VERSION, METRO_NETWORK_GENERATOR_VERSION, chunkOf, localOf } from '../src/world/grid'
+import { GENERATOR_VERSION, METRO_GENERATOR_VERSION, METRO_NETWORK_GENERATOR_VERSION, METRO_TRAINS_GENERATOR_VERSION, chunkOf, localOf } from '../src/world/grid'
 import type { Vec3 } from '../src/world/grid'
 import { metroStairs, metroTransferLevel, stairCell } from '../src/world/metro/stairs'
 import { metroWagonGap, metroWagons, type MetroStop } from '../src/world/metro/network'
-import { gradedSegments, railHeight } from '../src/world/metro/grades'
+import { gradedSegments, openAir, railHeight } from '../src/world/metro/grades'
 import { metroSeat, metroTimetable } from '../src/world/metro/timetable'
 import { metroTurnRadius, pointOnTurn, railTurn } from '../src/world/metro/rail-turn'
 import { Terrain } from '../src/world/terrain'
@@ -281,6 +282,49 @@ test('Alpen stops connect to existing paths, neighboring tracks share a platform
   expect(canFall(Block.MetroCeilingLight)).toBe(false)
 }, 120000)
 
+test('an overland corridor adds a stop served in both directions with a walk-in platform', () => {
+  const legacy = new Terrain('Stadt~reich', METRO_TRAINS_GENERATOR_VERSION, 7680, 'oval', 'urban').metro!.network
+  const terrain = new Terrain('Stadt~reich', GENERATOR_VERSION, 7680, 'oval', 'urban')
+  const { lines, stops } = terrain.metro!.network
+  const stop = stops.find(stop => stop.surface)!
+  expect(legacy.stops.some(stop => stop.surface)).toBe(false)
+  expect(stops).toHaveLength(legacy.stops.length + 1)
+  expect(stop.id).toBe(legacy.stops.length)
+  const line = lines[stop.line], timetable = metroTimetable(line)
+  const visits = line.stops.filter(visit => visit.id === stop.id)
+  expect(visits.map(visit => Boolean(visit.returning))).toEqual([false, true])
+  const read = terrainReader(terrain)
+  let after = 0
+  for (const rail of [stop.rail, stop.oppositeRail!]) {
+    const arrival = timetable.arrival(0, stop.id, after)
+    const frame = timetable.frame(0, arrival + .1)
+    expect(frame.stop).toBe(stop.id)
+    expect(frame.position).toEqual(rail)
+    expect(bodyClear(metroDoor(frame, stop), read)).toBe(true)
+    const [x, y, z] = rail.map(Math.floor)
+    expect(openAir(line, x, z)).toBe(true)
+    expect(read(x, y, z)).toBe(stop.axis === 0 ? Block.MetroRailX : Block.MetroRailZ)
+    expect(read(x, y + 6, z)).toBe(Block.Air)
+    after = arrival + 5
+  }
+  const outside = [...stop.entrance] as Vec3
+  const axis = stop.axis * 2
+  outside[axis] += Math.sign(outside[axis] - stop.platform[axis])
+  expect(read(Math.floor(outside[0]), outside[1] - 1, Math.floor(outside[2]))).not.toBe(Block.Air)
+  expect(walk(read, [outside, stop.entrance, stop.platform])[1]).toBeCloseTo(stop.platform[1])
+  expect(walk(read, [stop.platform, stop.entrance, outside])[1]).toBeCloseTo(outside[1])
+}, 120000)
+
+test('a surface stop can reuse the level of an existing trail', () => {
+  const terrain = new Terrain('GB3Z4US~reich', GENERATOR_VERSION, 10000, 'archipelago', 'sonnengeoden')
+  const { stops } = terrain.metro!.network
+  const stop = stops.find(stop => stop.surface && stop.trail)!
+  const [x, y, z] = stop.entrance.map(Math.floor)
+  expect(terrain.dockTrailAt(x, z)?.at[1]).toBe(y - 1)
+  expect(stop.entrance[1]).toBe(stop.platform[1])
+  expect(walk(terrainReader(terrain), [stop.entrance, stop.platform])[1]).toBeCloseTo(y)
+}, 120000)
+
 test('three cars stop together and curved rail heads replace the protruding straight tracks', () => {
   const terrain = terrainFor()
   const line = terrain.metro!.network.lines[0]
@@ -346,7 +390,10 @@ test('passengers choose when to leave, remain aboard at stops and exit onto the 
   const room = new Room({ code: 'M234567', seed: 'suedsee:Kiesel', generator: GENERATOR_VERSION,
     time: 78, width: 256, shape: 'wild', deltas: [], fires: [] })
   const inbox: Record<string, ServerMessage[]> = { a: [], b: [] }
-  const welcome = room.join('a', { name: 'Frank', avatar: 'runa' }, message => inbox.a.push(message))
+  const journal = new AchievementProgress()
+  const account = 'a'.repeat(64)
+  const welcome = room.join('a', { name: 'Frank', avatar: 'runa' }, message => inbox.a.push(message), account,
+    { achievementGlobal: journal })
   room.join('b', { name: 'Mira', avatar: 'mira' }, message => inbox.b.push(message))
   const { lines: [line], stops } = welcome.metro!
   const table = metroTimetable(line), from = stops[line.stops[0].id], to = stops[line.stops[1].id]
@@ -366,6 +413,8 @@ test('passengers choose when to leave, remain aboard at stops and exit onto the 
   const a = lastMove('a')!.ride!, b = lastMove('b')!.ride!
   expect(a.car).toBe(b.car)
   expect(a.seat).not.toBe(b.seat)
+  expect(journal.value('metroStops')).toBe(1)
+  expect(journal.value('metroTrips')).toBe(0)
   room.tick(6)
   room.command('a', { type: 'metro-exit' })
   expect(lastMove('a')!.ride).toEqual(a)
@@ -380,4 +429,9 @@ test('passengers choose when to leave, remain aboard at stops and exit onto the 
   expect(lastMove('a')!.ride).toBeUndefined()
   expect(lastMove('b')!.pose.position).not.toEqual(lastMove('a')!.pose.position)
   expect(lastMove('b')!.ride).toBeUndefined()
+  expect(journal.value('metroDistance')).toBeGreaterThan(0)
+  expect(journal.value('metroTrips')).toBe(1)
+  expect(journal.snapshot().earned['global-metroTrips-1']).toBeDefined()
+  expect(room.snapshot().achievements?.[account]?.totals.metroStops).toBe(2)
+  expect(room.snapshot().achievements?.[account]?.earned['island-metroStops-1']).toBeDefined()
 })

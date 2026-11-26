@@ -30,6 +30,8 @@ import { atmosphereEdit, creativeStatus, dockArrival } from '../src/world/island
 import type { IslandAdminCommand, IslandResetSettings } from '../src/world/island-admin'
 import { AchievementProgress } from '../src/game/achievements/journal'
 import { AchievementTracker } from '../src/game/achievements/tracker'
+import type { FlightAir } from '../src/game/glider'
+import type { WeatherFrame } from '../src/world/weather'
 
 interface Member {
   view: Peer
@@ -38,6 +40,7 @@ interface Member {
   interaction: InteractionSystem
   input?: Input
   column?: string
+  boardedAt?: number
   account?: string
   movementRevision: number
   positionKey?: string
@@ -259,6 +262,7 @@ export class Room {
     const pending = member.input
     member.view.pose = input.pose
     member.view.motion = input.motion
+    if (member.view.glide && !input.glide) session.achievementTracker?.rebase()
     member.view.glide = input.glide
     member.view.offhandTorch = session.canHoldTorch(input.offhandTorch) ? input.offhandTorch : undefined
     member.session.player.pose = input.pose
@@ -395,6 +399,7 @@ export class Room {
     if (!position) return false
     const pose = { ...mover.view.pose, position }
     mover.view.ride = undefined
+    mover.boardedAt = undefined
     this.clearActions(mover)
     mover.session.station = null
     mover.session.closeChest()
@@ -451,6 +456,7 @@ export class Room {
       member.column = member.input = member.held = undefined
       member.movementRevision = 0
       member.view.ride = undefined
+      member.boardedAt = undefined
       member.menu = true
     }
     this.dirty = false
@@ -474,9 +480,18 @@ export class Room {
       return false
     })
     if (fireChanged) this.syncFire()
+    let airAt: ((position: Vec3) => FlightAir) | undefined
+    let weather: WeatherFrame | undefined
+    const { moment } = this.island
     for (const member of this.members.values()) {
-      if (this.stepMetro(member)) continue
-      if (!member.menu) member.session.achievementTracker?.step(member.session.player, dt, member.view.motion === 'Fly' || !!member.view.glide, true)
+      if (this.stepMetro(member, dt)) continue
+      if (!member.menu) {
+        const gliding = Boolean(member.view.glide)
+        if (gliding) airAt ??= position => this.island.flightAir.sample(position, moment,
+          weather ??= this.island.weather.sample(moment.weatherTime, moment.time))
+        member.session.achievementTracker?.step(member.session.player, dt, member.view.motion === 'Fly' || gliding, true,
+          gliding ? airAt : undefined)
+      }
       const { healthChanged, hazard } = stepPlayer(member.session, dt, {
         collectLeaves: !member.menu, onPickup: pickup => this.sendPickup(member, pickup),
       })
@@ -527,7 +542,9 @@ export class Room {
           const landing = metroDoor(frame, stop, across, along)
           if (this.clearMetroLanding(member, landing) &&
             metroPathClear(this.world.read, metroSeat(frame, ride), metroDoor(frame, stop, 0), doorway, landing)) {
+            const boardedAt = member.boardedAt
             this.moveByMetro(member, landing, stop.name)
+            member.session.achievementTracker?.metroStop(stop, this.islandRevision, boardedAt !== undefined && boardedAt !== stop.id)
             return
           }
         }
@@ -563,17 +580,22 @@ export class Room {
         return notice('Der Einstieg ist versperrt.')
       }
       this.moveByMetro(member, destination, `U${stop.line + 1} · Eingestiegen`, ride)
+      member.boardedAt = stop.id
+      member.session.achievementTracker?.metroStop(stop, this.islandRevision)
       return
     }
     notice('Zum Einsteigen an die offene Tür gehen.')
   }
 
-  private stepMetro(member: Member) {
+  private stepMetro(member: Member, dt: number) {
     const { ride } = member.view
     if (!ride) return false
     const line = this.world.terrain.metro!.network.lines[ride.line]
     const frame = metroTimetable(line).frame(ride.car, this.island.moment.weatherTime, ride.wagon)
-    member.view.pose = { ...member.view.pose, position: metroSeat(frame, ride) }
+    const position = metroSeat(frame, ride)
+    const [x, y, z] = member.view.pose.position
+    member.session.achievementTracker?.metroTravel(Math.hypot(position[0] - x, position[1] - y, position[2] - z), dt)
+    member.view.pose = { ...member.view.pose, position }
     member.session.player.pose = member.view.pose
     return true
   }
@@ -593,6 +615,7 @@ export class Room {
     const pose = { ...member.view.pose, position }
     this.clearActions(member)
     member.view.ride = ride
+    if (!ride) member.boardedAt = undefined
     member.session.player.teleport(pose)
     member.view.pose = pose
     if (!ride) this.rememberPosition(member)
@@ -633,6 +656,7 @@ export class Room {
 
   private returnPlayer(member: Member, cause?: 'sea' | 'lava') {
     member.view.ride = undefined
+    member.boardedAt = undefined
     const pose = this.spawn(member.session)
     this.stop(member)
     member.session.station = null

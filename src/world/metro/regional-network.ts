@@ -1,7 +1,7 @@
 import type { Terrain } from '../terrain'
 import { hashAt } from '../noise'
 import type { Vec3 } from '../grid'
-import { METRO_WAYPOINT_GENERATOR_VERSION } from '../grid'
+import { METRO_SURFACE_STOPS_GENERATOR_VERSION, METRO_WAYPOINT_GENERATOR_VERSION } from '../grid'
 import { planDockAccess } from './dock-access'
 import { setCrossingGrades } from './grades'
 import { WIDE_METRO_TRACKS, type MetroLine, type MetroNetwork, type MetroStop, type RailPoint } from './network'
@@ -10,6 +10,7 @@ import { ringTracks } from './ring'
 import { finishMetroRoutes } from './surface-route'
 import { stationUnderTrail, trailStations, type TrailStation } from './trail-stations'
 import { raiseMountainPlatforms } from './mountain-platforms'
+import { planSurfaceStations } from './overland-stops'
 
 function connectDock(terrain: Terrain, network: MetroNetwork) {
   const hubs = network.stops.filter(stop => stop.hub)
@@ -45,6 +46,7 @@ const xy = (axis: Axis, along: number, across: number): RailPoint => axis === 0 
 export function planMetroNetwork(terrain: Terrain, seed: number): MetroNetwork {
   const lines: MetroLine[] = [], stops: MetroStop[] = []
   const wide = terrain.version >= METRO_WAYPOINT_GENERATOR_VERSION
+  const surfaceStops = terrain.version >= METRO_SURFACE_STOPS_GENERATOR_VERSION
   const separation = wide ? WIDE_METRO_TRACKS : 10
   const span = Math.max(terrain.width, terrain.depth)
   const spacing = Math.max(wide ? 90 : 62, Math.round(span / (wide ? 21 : 33)))
@@ -251,6 +253,7 @@ export function planMetroNetwork(terrain: Terrain, seed: number): MetroNetwork {
       usedNames.add(stop.name)
       stop.enclosedStairs = true
     }
+    if (surfaceStops) planSurfaceStations(terrain, fallback.lines, fallback.stops)
     return connectDock(terrain, fallback)
   }
 
@@ -340,7 +343,13 @@ export function planMetroNetwork(terrain: Terrain, seed: number): MetroNetwork {
       if (change) connect(rim, change)
     }
   }
-  if (wide) raiseMountainPlatforms(terrain, lines, stops)
-  finishMetroRoutes(terrain, lines, stops)
+  if (surfaceStops) {
+    finishMetroRoutes(terrain, lines, stops)
+    planSurfaceStations(terrain, lines, stops)
+    raiseMountainPlatforms(terrain, lines, stops)
+  } else {
+    if (wide) raiseMountainPlatforms(terrain, lines, stops)
+    finishMetroRoutes(terrain, lines, stops)
+  }
   return connectDock(terrain, { lines, stops })
 }

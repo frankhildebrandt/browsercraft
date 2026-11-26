@@ -14,7 +14,7 @@ function closestPoint(from: RailPoint, to: RailPoint, x: number, z: number): Rai
 /** Raise highland platforms where their approaches can stay below dry rock at a usable grade. */
 export function raiseMountainPlatforms(terrain: Terrain, lines: MetroLine[], stops: readonly MetroStop[]) {
   for (const stop of stops) {
-    if (stop.hub || stop.transfer || !stop.oppositeRail) continue
+    if (stop.hub || stop.transfer || stop.surface || !stop.oppositeRail) continue
     const line = lines[stop.line], [x, y, z] = stop.rail, [rx, , rz] = stop.oppositeRail
     if (stop.entrance[1] - y < 38) continue
     const area: MetroCrossing = [Math.min(x, rx) - platformRadius, Math.min(z, rz) - platformRadius,
@@ -31,7 +31,7 @@ export function raiseMountainPlatforms(terrain: Terrain, lines: MetroLine[], sto
     for (const other of stops) if (other !== stop && other.line === stop.line) {
       for (const [px, py, pz] of [other.rail, other.oppositeRail ?? other.rail]) {
         const reach = Math.max(0, distanceTo(area, px, pz) - platformRadius)
-        height = Math.min(height, Math.floor(py + reach / METRO_RAMP_RUN))
+        height = Math.min(height, Math.floor((other.surface ? line.height : py) + reach / METRO_RAMP_RUN))
       }
     }
     for (const other of lines) if (other !== line && height > y + 7) for (const path of routes(other)) {

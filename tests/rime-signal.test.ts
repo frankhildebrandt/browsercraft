@@ -6,6 +6,7 @@ import { Session } from '../src/game/session'
 import { Block } from '../src/world/block-ids'
 import { cellIndex, chunkOf, type Vec3 } from '../src/world/grid'
 import { seedHash } from '../src/world/noise'
+import { advanceDaylight } from '../src/world/night-sky'
 import signal from '../src/world/prefabs/island/definitions/expeditions/rime-signal'
 import { IslandPrefab } from '../src/world/prefabs/island/island-prefab'
 import { prefabPalette } from '../src/world/prefabs/island/palette'
@@ -78,7 +79,7 @@ test('using the generated weather glass reads live conditions and the next settl
   simulation.applyAtmosphere({ weatherOverride: null })
   session.weatherTime = WEATHER_PHASE * 3 + 22
   const next = WEATHER_PHASE * 4 + WEATHER_BLEND
-  const expected = simulation.weather.sample(next, session.time + next - session.weatherTime)
+  const expected = simulation.weather.sample(next, advanceDaylight(session.time, next - session.weatherTime))
   interaction.step({ mine: false, place: true, interact: true, force: false }, .25, glass)
   expect(notices[1]).toContain(`Nächster Wetterabschnitt ${expected.label}`)
 })

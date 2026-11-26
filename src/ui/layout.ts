@@ -108,7 +108,7 @@ export const layout = `
     </div>
   </section>
   <section id="hud" aria-label="Spielanzeigen" hidden>
-    <div class="hud-top"><div class="hud-world-group"><span class="world-chip"><i class="crest" aria-hidden="true"></i><span id="hud-world"></span></span><span id="hud-weather" class="world-chip" title="Wetter"></span></div><span id="hud-room" class="world-chip" hidden></span></div>
+    <div class="hud-top"><div class="hud-world-group"><span class="world-chip"><i class="crest" aria-hidden="true"></i><span id="hud-world"></span></span><span id="hud-weather" class="world-chip" title="Wetter"></span><span id="hud-flight" class="world-chip" title="Gleitschirm · Höhe, Geschwindigkeit über Grund, Steigrate und Wind relativ zur Blickrichtung" hidden></span></div><span id="hud-room" class="world-chip" hidden></span></div>
     <div id="dock-guide" class="world-chip" hidden><span id="dock-arrow" aria-hidden="true">↑</span><span id="dock-label"></span></div>
     <div id="hud-activity" role="status"><span id="hud-network" class="world-chip" hidden></span><span id="hud-update" class="world-chip" hidden>Client-Update bereit</span></div>
     <div id="offshore-warning" hidden>

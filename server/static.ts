@@ -1,6 +1,7 @@
 import { open } from 'node:fs/promises'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { extname, resolve, sep } from 'node:path'
+import { pipeline } from 'node:stream/promises'
 import { PROTOCOL } from '../src/multiplayer/protocol'
 import type { Island, SeaChart } from '../src/multiplayer/protocol'
 
@@ -54,8 +55,8 @@ export async function serve(root: string, request: IncomingMessage, response: Se
   }
   try {
     const metadata = await handle.stat()
+    if (response.destroyed) return
     if (!metadata.isFile()) {
-      await handle.close()
       response.writeHead(404).end()
       return
     }
@@ -67,15 +68,13 @@ export async function serve(root: string, request: IncomingMessage, response: Se
         privateCache ? 'no-store' : 'no-cache',
     })
     if (request.method === 'HEAD') {
-      await handle.close()
       response.end()
       return
     }
-    const stream = handle.createReadStream()
-    response.on('close', () => stream.destroy())
-    stream.on('error', () => response.destroy()).pipe(response)
+    await pipeline(handle.createReadStream(), response)
   } catch (error) {
+    if (!response.destroyed) throw error
+  } finally {
     await handle.close()
-    throw error
   }
 }

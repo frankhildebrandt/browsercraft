@@ -7,6 +7,7 @@ import os
 import re
 import subprocess
 import time
+from datetime import datetime
 from pathlib import Path
 from tempfile import NamedTemporaryFile
 
@@ -14,15 +15,15 @@ from mcp import DEFAULT_APP, DEFAULT_CONNECTION, MusicMCP
 
 MODEL = {'provider': 'yue2', 'synthesis': 'yue2/YuE2-3B-BF16.gguf'}
 QUEUE_LIMIT = 5
-ATTEMPTS = 3
+ATTEMPTS = 6
 MAX_DURATION = 180
 SCENES = [
-    ('Erstes Licht', 58, 'first light, tentative sparse melody, warm clear tones, gentle opening'),
-    ('Aufbruch', 69, 'unhurried exploration, gentle walking pulse, spacious conversational phrases'),
-    ('Stiller Winkel', 62, 'sheltered resting spot, intimate solo instrument, pauses between notes'),
-    ('Weiter Blick', 75, 'overlook, widening soft harmonies, long phrases, restrained and spacious'),
-    ('Wetterwechsel', 67, 'changing weather, recurring quiet motif, soft tension slowly resolving'),
-    ('Nachts', 73, 'quiet starlight, low registers and delicate harmonics, little pulse'),
+    ('Erstes Licht', 178, 'first light, tentative sparse melody, warm clear tones, gentle opening'),
+    ('Aufbruch', 178, 'unhurried exploration, gentle walking pulse, spacious conversational phrases'),
+    ('Stiller Winkel', 178, 'sheltered resting spot, intimate solo instrument, pauses between notes'),
+    ('Weiter Blick', 178, 'overlook, widening soft harmonies, long phrases, restrained and spacious'),
+    ('Wetterwechsel', 178, 'changing weather, recurring quiet motif, soft tension slowly resolving'),
+    ('Nachts', 178, 'quiet starlight, low registers and delicate harmonics, little pulse'),
 ]
 
 
@@ -31,7 +32,7 @@ def arguments_for(biome, number, attempt, palette):
     digest = hashlib.sha256(f'wuerfelwild-yue2-180:{biome}-{number:02d}:{attempt}'.encode()).digest()
     return {
         'title': f'Würfelwild · {biome} {number:02d} · {subtitle}' + (f' · Take {attempt}' if attempt > 1 else ''),
-        'style': f'{palette}, {scene}, background game score, soft dynamics, instrumental, no vocals',
+        'style': f'{palette}, {scene}, one-shot game cue, develop the motif and resolve to a clear ending, instrumental, no vocals',
         'duration': min(duration, MAX_DURATION), 'seed': int.from_bytes(digest[:4], 'big'),
         'instrumental': True, 'lyrics': '[Instrumental]', 'variants': 1, 'model_selection': MODEL,
     }
@@ -51,14 +52,11 @@ def read_catalog(folder):
     return json.loads(path.read_text()) if path.is_file() else []
 
 
-def publish(folder, number, song):
+def publish(folder, number, song, source):
     chosen = song['params']
     if (not chosen.get('instrumental') or chosen.get('model_selection', {}).get('synthesis') != MODEL['synthesis']
             or song.get('output_kind') != 'audio' or song.get('audio_missing')):
         raise ValueError('Unexpected model, vocal mode, or audio result')
-    if not song.get('path'):
-        raise ValueError('Completed song has no audio file')
-    source = Path(song['path'])
     if not source.is_file():
         raise ValueError('Completed song audio file is unavailable')
     folder.mkdir(parents=True, exist_ok=True)
@@ -117,7 +115,7 @@ def verify(output, slots, work):
             seen_songs.add(track['songId'])
 
 
-def resolve_song(mcp, args):
+def resolve_song(mcp, args, admission_end):
     # A missing acknowledgement may still have queued a song. Check its unique
     # title and seed before submitting again.
     matches = mcp.call('list_songs', {'q': args['title'], 'limit': 20})
@@ -125,43 +123,52 @@ def resolve_song(mcp, args):
     for song in results:
         if song['title'] == args['title'] and song['seed'] == args['seed']:
             return song['id']
+    if time.time() >= admission_end:
+        return None
     return mcp.call('generate_music', args)['ids'][0]
 
 
-def run_batch(mcp, output, journal, work, slots):
+def run_batch(mcp, output, journal, work, slots, admission_end):
     queue = mcp.call('get_context', {'sections': ['queue']})['queue']
     if not queue.get('ready'):
         raise RuntimeError('Music Generator queue is unavailable')
     for biome, number, _ in slots:
         slot = f'{biome}-{number:02d}'
         item = work.get(slot)
-        if not item or item['status'] not in ('queued', 'running'):
+        if not item or item['status'] not in ('queued', 'running', 'export'):
             continue
         song = mcp.call('get_song', {'id': item['song']})
         status = song['status']
         if status == 'done':
-            try:
-                publish(output / biome, number, song)
-            except (ValueError, subprocess.SubprocessError) as error:
-                status = 'error'
-                print(f'{slot} rejected: {error}', flush=True)
-            else:
-                print(f'{slot} published', flush=True)
+            status = 'export'
+            source = output / 'source' / f'{song["id"]}.mp3'
+            if source.is_file():
+                try:
+                    publish(output / biome, number, song, source)
+                except (OSError, RuntimeError, ValueError, subprocess.SubprocessError) as error:
+                    print(f'{slot} export pending: {error}', flush=True)
+                else:
+                    status = 'done'
+                    print(f'{slot} published', flush=True)
         if status != item['status']:
             item['status'] = status
             atomic_json(journal, work)
+            if status == 'export':
+                print(f'{slot} ready for native MP3 export: {item["song"]}', flush=True)
             if status in ('error', 'cancelled'):
                 print(f'{slot} {status} on attempt {item["attempt"]}', flush=True)
     reserve = max(0, QUEUE_LIMIT - int(queue.get('queued', 0)) - int(bool(queue.get('active'))))
     for biome, number, palette in slots:
-        if not reserve:
+        if not reserve or time.time() >= admission_end:
             break
         slot = f'{biome}-{number:02d}'
         item = work.get(slot)
         if item and (item['status'] not in ('error', 'cancelled') or item['attempt'] >= ATTEMPTS):
             continue
         attempt = item['attempt'] + 1 if item else 1
-        song = resolve_song(mcp, arguments_for(biome, number, attempt, palette))
+        song = resolve_song(mcp, arguments_for(biome, number, attempt, palette), admission_end)
+        if song is None:
+            break
         work[slot] = {'attempt': attempt, 'song': song, 'status': 'queued'}
         atomic_json(journal, work)
         print(f'{slot} queued: {song}', flush=True)
@@ -176,7 +183,10 @@ def main():
     parser.add_argument('--app', type=Path, default=DEFAULT_APP)
     parser.add_argument('--interval', type=float, default=25)
     parser.add_argument('--once', action='store_true')
+    parser.add_argument('--cutoff', type=datetime.fromisoformat, required=True)
     options = parser.parse_args()
+    if options.cutoff.tzinfo is None:
+        parser.error('cutoff must include a UTC offset')
     options.output.mkdir(parents=True, exist_ok=True)
     with (options.output / 'generation.lock').open('a') as lock:
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
@@ -192,18 +202,15 @@ def generate(options):
     biome_order = list(dict.fromkeys(['alpen', 'temperate', 'mondseen', 'wurzelwildnis', 'suedsee', *palettes]))
     slots = [(biome, number, palettes[biome]) for number in range(1, 7) for biome in biome_order]
     previous = -1
-    while True:
+    cutoff = options.cutoff.timestamp()
+    while time.time() < cutoff:
         try:
             with MusicMCP(options.app, options.connection) as mcp:
-                completed = run_batch(mcp, options.output, journal, work, slots)
+                completed = run_batch(mcp, options.output, journal, work, slots, cutoff - 180)
                 if completed != previous:
                     print(f'{completed}/{len(slots)} tracks published', flush=True)
                     previous = completed
-                exhausted = sum(item['attempt'] >= ATTEMPTS and item['status'] in ('error', 'cancelled')
-                                for item in work.values())
-                if completed + exhausted == len(slots):
-                    if exhausted:
-                        return 1
+                if completed == len(slots):
                     verify(options.output, slots, work)
                     print(f'{completed} distinct tracks verified', flush=True)
                     return 0
@@ -213,7 +220,8 @@ def generate(options):
                 return 1
         if options.once:
             return 0
-        time.sleep(max(5, options.interval))
+        time.sleep(max(0, min(cutoff - time.time(), max(5, options.interval))))
+    return 0
 
 
 if __name__ == '__main__':
