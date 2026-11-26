@@ -23,7 +23,9 @@ const fragmentShader = /* glsl */ `
   void main() {
     vec4 color = texture2D(tColor, vUv);
     if (previousValid < 0.5 || shutter <= 0.0) { gl_FragColor = color; return; }
-    vec2 travel = (vUv - previousUv(viewPosition(vUv, sceneDepth(vUv)))) * shutter;
+    vec2 previous = previousUv(viewPosition(vUv, sceneDepth(vUv)));
+    if (previous.x < -0.5) { gl_FragColor = color; return; }
+    vec2 travel = (vUv - previous) * shutter;
     vec2 streak = travel * vec2(resolution.x / resolution.y, 1.0);
     float streakLength = length(streak);
     if (streakLength < 0.0006) { gl_FragColor = color; return; }

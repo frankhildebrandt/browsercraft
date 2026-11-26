@@ -217,6 +217,7 @@ export class PostPipeline {
     if (haze !== 'off' && this.volumetric.visible) chain('volumetric', (input, output) =>
       this.volumetric.render(gl, haze, frame.shadow, frame.sun.direction, frame.mist, input, output))
     if (this.shafts.visible) chain('shafts', (input, output) => this.shafts.render(gl, input, output))
+    this.sanitizeInto(gl, current, advance())
     run('temporal', () => current = this.temporal.render(gl, current.texture))
     chain('heat', (input, output) => this.heat.render(gl, input, output, time))
     const shutter = effects.motionBlur
@@ -251,8 +252,10 @@ export class PostPipeline {
   }
 
   /**
-   * Copy without invalid pixels. With multisampling it runs first, so in-place passes like bloom never draw into the
-   * resolved scene target, which three.js has already invalidated.
+   * Copy without invalid pixels. It runs after the screen-space lighting, before temporal antialiasing, blur, bloom,
+   * flare and eye adaptation, which would spread one invalid pixel over the whole frame for a frame or for good.
+   * With multisampling it also runs first, so in-place passes never draw into the resolved scene target, which
+   * three.js has already invalidated, and lighting passes do not gather invalid edge samples.
    */
   private sanitizeInto(gl: WebGLRenderer, source: WebGLRenderTarget, target: WebGLRenderTarget) {
     this.copyUniforms.tColor.value = source.texture

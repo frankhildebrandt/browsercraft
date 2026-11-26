@@ -30,7 +30,7 @@ const gatherShader = /* glsl */ `
     vec3 up = viewAt(uv + vec2(0.0, texel.y)) - center, down = center - viewAt(uv - vec2(0.0, texel.y));
     vec3 dx = abs(right.z) < abs(left.z) ? right : left;
     vec3 dy = abs(up.z) < abs(down.z) ? up : down;
-    return normalize(cross(dx, dy));
+    return safeNormalize(cross(dx, dy));
   }
 
   void main() {

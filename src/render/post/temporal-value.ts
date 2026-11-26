@@ -28,6 +28,8 @@ export class TemporalValue {
       void main() {
         float previous = texture2D(tPrevious, vec2(0.5)).r;
         float target = measureTarget();
+        if (isnan(target) || isinf(target)) target = previous;
+        if (isnan(previous) || isinf(previous)) previous = target;
         float speed = target > previous ? speeds[0] : speeds[1];
         gl_FragColor = vec4(mix(previous, target, 1.0 - exp(-elapsed * speed)), 0.0, 0.0, 1.0);
       }

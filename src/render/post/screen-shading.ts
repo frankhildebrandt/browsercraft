@@ -16,7 +16,7 @@ const fragmentShader = /* glsl */ `
   varying vec2 vUv;
 
   /** Face normal from screen derivatives; call it outside divergent branches, where derivatives stay valid. */
-  vec3 faceNormal(vec3 position) { return normalize(cross(dFdx(position), dFdy(position))); }
+  vec3 faceNormal(vec3 position) { return safeNormalize(cross(dFdx(position), dFdy(position))); }
 
   /** Darken lit faces whose short ray toward the sun hits nearby geometry in the depth buffer. */
   float contactShadow(vec3 position, vec3 normal, float distance) {

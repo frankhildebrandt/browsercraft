@@ -32,10 +32,18 @@ export const viewDepthShader = /* glsl */ `
     vec4 clip = cameraProjection * vec4(position, 1.0);
     return clip.xy / clip.w * 0.5 + 0.5;
   }
-  /** Where a view-space point of this frame appeared on screen in the previous frame. */
+  /**
+   * Where a view-space point of this frame appeared on screen in the previous frame, or (-1, -1) when it lay at or
+   * behind the previous camera plane, where the division would overflow.
+   */
   vec2 previousUv(vec3 position) {
     vec4 clip = previousViewProjection * cameraWorld * vec4(position, 1.0);
-    return clip.xy / clip.w * 0.5 + 0.5;
+    return clip.w > 1e-4 ? clip.xy / clip.w * 0.5 + 0.5 : vec2(-1.0);
+  }
+  /** Normalize, or return the view direction for degenerate vectors instead of NaN. */
+  vec3 safeNormalize(vec3 vector) {
+    float size = length(vector);
+    return size > 1e-8 ? vector / size : vec3(0.0, 0.0, 1.0);
   }
 `
 
