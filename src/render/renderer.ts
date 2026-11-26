@@ -707,8 +707,6 @@ export class Renderer {
     this.groundMist.update(groundMist, windEast, windSouth, mistSteps)
     const volumeSteps = groundMist > .01 ? weatherProfile.volumeSteps : 0
     this.groundMist.volume.update(volumeSteps, exposure)
-    this.sky.material.depthTest = volumeSteps > 0
-    this.sky.renderOrder = volumeSteps > 0 ? 100 : -100
     const lavaLevel = world?.terrain.rift?.lavaY
     const nearbyLava = land > .05 && (weather.effect.id === 'embers' || weather.embers > .015) &&
       (lavaLevel === undefined || Math.abs(eye[1] - lavaLevel) < 17)
