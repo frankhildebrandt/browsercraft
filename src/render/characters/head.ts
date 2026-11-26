@@ -34,17 +34,17 @@ function hairShape(head: HeadShape, style: number, crown: number) {
   const sweeping = style === 2 && head.anatomy === 'kobold'
   const scalp = style === 2 ? portraitMeshes.partedScalp : portraitMeshes.scalp
   mesh.sculpt(scalp, [0, 0, sweeping ? -.029 : -.003], [w * Math.max(1, crown), h, d * (sweeping ? 1.013 : 1.105)],
-    [shade(hair, .66), hair, shade(hair, 1.19), shade(hair, .82)])
+    [shade(hair, .66), hair, shade(hair, 1.19), shade(hair, .82)], 'hair')
   if (sweeping) fitFennecFringe(head)
   if (style === 4 || style === 6) {
     const upper = style === 6 ? h * .86 : h * .64
-    mesh.box(.04, upper, -d * .62, .127, .121, .156, shade(hair, 1.12))
-    if (style === 4) mesh.box(.064, upper - .146, -d * .64, .092, .193, .10, hair)
+    mesh.box(.04, upper, -d * .62, .127, .121, .156, shade(hair, 1.12), 'hair')
+    if (style === 4) mesh.box(.064, upper - .146, -d * .64, .092, .193, .10, hair, 'hair')
   }
   if (style === 5) {
     for (const side of [-1, 1]) {
-      mesh.box(side * w * .37, .105, -d * .39, .091, .251, .103, hair)
-      mesh.box(side * w * .433, .035, d * .12, .064, .179, .073, shade(hair, side === 1 ? 1.21 : .86))
+      mesh.box(side * w * .37, .105, -d * .39, .091, .251, .103, hair, 'hair')
+      mesh.box(side * w * .433, .035, d * .12, .064, .179, .073, shade(hair, side === 1 ? 1.21 : .86), 'hair')
     }
   }
 }
@@ -58,13 +58,13 @@ function facialHair(head: HeadShape, style: number, color: number) {
       h * (.28 - .069 * Math.floor(i / 5)), .019, .010, shade(color, 1.17), .003)
   }
   if (style === 2 || style >= 4) {
-    for (const side of [-1, 1]) mesh.box(side * w * .142, h * .286, z - .009, w * .27, .031, .033, color)
+    for (const side of [-1, 1]) mesh.box(side * w * .142, h * .286, z - .009, w * .27, .031, .033, color, 'hair')
   }
   if (style >= 3) {
-    mesh.box(0, .025, z - .028, w * (style === 3 ? .28 : .55), style === 3 ? .073 : .085, .091, color)
-    if (style === 4) mesh.box(0, -.022, z - .023, w * .39, .048, .081, shade(color, .85))
+    mesh.box(0, .025, z - .028, w * (style === 3 ? .28 : .55), style === 3 ? .073 : .085, .091, color, 'hair')
+    if (style === 4) mesh.box(0, -.022, z - .023, w * .39, .048, .081, shade(color, .85), 'hair')
     if (style === 5) for (const side of [-1, 1]) {
-      mesh.box(side * w * .17, -.055, z - .014, .065, .135, .062, color)
+      mesh.box(side * w * .17, -.055, z - .014, .065, .135, .062, color, 'hair')
       mesh.box(side * w * .17, -.104, z - .01, .07, .018, .068, head.paint)
     }
   }
@@ -90,7 +90,7 @@ function face(head: HeadShape, f: Features) {
       : anatomy === 'troll' ? folkMeshes.moorNose : human || folkNose ? portraitMeshes.humanNose : portraitMeshes.nose
     const relief = fitFacialRelief(template, size, y, head.surface.frontAt)
     mesh.sculpt(relief, [0, 0, 0], [1, 1, 1], grave ? graveSkin(skin) : stone ? stoneColors(skin) : portraitSkin(skin),
-      'matte', true, !!(elf || folkNose || stone || grave || anatomy === 'human'))
+      'skin', true, !!(elf || folkNose || stone || grave || anatomy === 'human'))
   }
   facePaint(head, f.markings, f.markings === 1 ? shade(skin, .53) : paint)
 }
@@ -183,7 +183,7 @@ export function characterHead(appearance: Appearance): HeadShape {
   if (anatomy === 'human') {
     colors.push(shade(skin, 1.04).multiply(shade(0xffeee8, 1)), shade(skin, .92).multiply(shade(0xf8f4ff, 1)))
   }
-  mesh.sculpt(template, [0, 0, 0], [1, 1, 1], colors, 'matte', true, !!(anatomy === 'human' || ox || beast || grave || anatomy === 'stone' || anatomy === 'spore'))
+  mesh.sculpt(template, [0, 0, 0], [1, 1, 1], colors, beast ? 'hair' : 'skin', true, !!(anatomy === 'human' || ox || beast || grave || anatomy === 'stone' || anatomy === 'spore'))
   if (isSculptedHair(f.hair)) head.hairMesh = fitSculptedHair(head, cut, crownRatio, profile.cheeks)
   else if (anatomy !== 'spore' && !fitted) {
     if (hornfolk && (f.hair === 2 || f.hair === 5)) fitHornfolkHair(head, crownRatio)
@@ -192,7 +192,7 @@ export function characterHead(appearance: Appearance): HeadShape {
       const part = fittedSkull([width, height, depth], { chin: 1, jaw: 1, cheek: profile.cheeks, crown: crownRatio },
         portraitMeshes.wayfarerPart).template
       mesh.sculpt(part, [0, 0, 0], [1, 1, 1],
-        [shade(head.hair, .72), head.hair, shade(head.hair, 1.14), shade(head.hair, .84)], 'matte', true, true)
+        [shade(head.hair, .72), head.hair, shade(head.hair, 1.14), shade(head.hair, .84)], 'hair', true, true)
     } else hairShape(head, f.hair, crownRatio)
   }
   folkDetails(head, f.nose)

@@ -48,10 +48,10 @@ function gearPanel(mesh: PixelMesh, gear: Gear, position: Vec3, dimensions: Vec3
   const [width, height, depth] = cuts[gear.piece - 1]
   const w = w0 * width, h = h0 * height, d = d0 * depth
   const color = dyes[gear.primary][1]
-  mesh.box(x, y, z, w, h, d, color)
+  mesh.box(x, y, z, w, h, d, color, 'cloth')
   edge(mesh, gear, position, [w, h, d])
-  pixelPattern(mesh, gear, [x, y, z + direction * (d / 2 + .001)], w, h, direction)
-  if (direction === 1) pixelPattern(mesh, gear, [x, y, z - d / 2 - .001], w, h, -1)
+  pixelPattern(mesh, gear, [x, y, z + direction * (d / 2 + .001)], w, h, direction, 'cloth')
+  if (direction === 1) pixelPattern(mesh, gear, [x, y, z - d / 2 - .001], w, h, -1, 'cloth')
 }
 
 const guards = {
@@ -88,7 +88,7 @@ export function handSurface(mesh: PixelMesh, slot: Extract<GearSlot, 'leftHand' 
   }
   const covered = gear.piece === 2 || gear.piece === 5
   mesh.sculpt(gripping ? handMeshes.skinGrip : handMeshes.skin, [0, 0, 0], [side * size, 1, size],
-    armSwatches(covered ? dyes[gear.primary][1] : skin), 'matte', true)
+    armSwatches(covered ? dyes[gear.primary][1] : skin), covered ? 'leather' : 'skin', true)
   gearPart(mesh, slot, gear, [0, -.044, .003 * size], [.128 * size, .079, .110 * size], folk)
 }
 

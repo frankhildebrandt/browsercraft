@@ -18,13 +18,13 @@ const kneeScale = (size: number): Vec3 => [.212 * size, .238, .211 * size]
 export function fitLegCloth(thigh: PixelMesh, calf: PixelMesh, size: number, color: number) {
   const fit = kneeScale(size)
   const swatches = [shade(color, .70), color, shade(color, 1.135)]
-  thigh.sculpt(legMeshes.breeches, [0, -upperLegLength, 0], fit, swatches, 'matte', true)
-  calf.sculpt(legMeshes.kneeCuff, [0, 0, 0], fit, swatches, 'matte', true)
+  thigh.sculpt(legMeshes.breeches, [0, -upperLegLength, 0], fit, swatches, 'cloth', true)
+  calf.sculpt(legMeshes.kneeCuff, [0, 0, 0], fit, swatches, 'cloth', true)
 }
 
 export function fitCalf(calf: PixelMesh, size: number, skin: number, hoof: boolean) {
   const swatches = [shade(skin, .67), skin, shade(skin, 1.14)]
-  calf.sculpt(hoof ? legMeshes.hock : legMeshes.calf, [0, 0, 0], kneeScale(size), swatches, 'matte', true)
+  calf.sculpt(hoof ? legMeshes.hock : legMeshes.calf, [0, 0, 0], kneeScale(size), swatches, hoof ? 'hair' : 'skin', true)
 }
 
 export function fitClovenHoof(foot: PixelMesh, size: number, skin: number) {

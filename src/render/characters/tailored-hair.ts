@@ -26,7 +26,7 @@ export function fitSculptedHair(head: HeadShape, cover: HeadwearKind | undefined
       if (i % 3 === 0) return point * spread * MathUtils.lerp(cheek, crown, MathUtils.smoothstep(template.points[i + 1], .68, .91))
       return loweredCrown && i % 3 === 1 ? point - MathUtils.smoothstep(point, .76, 1.03) * .032 : point
     })
-    mesh.sculpt({ ...template, points }, [0, 0, 0], [width, height, depth], palette, 'matte', true)
+    mesh.sculpt({ ...template, points }, [0, 0, 0], [width, height, depth], palette, 'hair', true)
   }
   const crest = hairStyle === sculptedHairStyles.crest
   sculpt(crest ? hairMeshes.crestScalp : hairMeshes.partedScalp, 1, !!cover)

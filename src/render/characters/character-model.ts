@@ -53,10 +53,10 @@ function bodyParts(body: Group, upperBody: Group, { gear }: Appearance, build: C
   const { skin, shirt, trousers } = colors
   const torso = new PixelMesh()
   if (chest.piece && !isTailoredChest(bodyGearVariant('chest', chest.piece)?.id)) {
-    torso.box(0, 1.265, -.004, shoulders * .97, .093, chestDepth * .83, skin)
-    torso.box(0, 1.164, .007, build.chest * .95, .144, chestDepth, skin)
-    torso.box(0, 1.044, -.004, (build.chest + build.waist) * .47, .117, chestDepth * .92, shade(skin, .93))
-    torso.box(0, .946, 0, build.waist, .097, waistDepth, skin)
+    torso.box(0, 1.265, -.004, shoulders * .97, .093, chestDepth * .83, skin, 'skin')
+    torso.box(0, 1.164, .007, build.chest * .95, .144, chestDepth, skin, 'skin')
+    torso.box(0, 1.044, -.004, (build.chest + build.waist) * .47, .117, chestDepth * .92, shade(skin, .93), 'skin')
+    torso.box(0, .946, 0, build.waist, .097, waistDepth, skin, 'skin')
   } else if (!chest.piece) {
     wearBaseCloth(torso, 'tunic', [0, 1.111, .006], [Math.max(build.chest, shoulders * .98), .413, chestDepth], shirt)
   }
@@ -66,20 +66,20 @@ function bodyParts(body: Group, upperBody: Group, { gear }: Appearance, build: C
   const beast = beastProfile(anatomy)
   if (beast) {
     torso.sculpt(beast.lynx ? folkMeshes.lynxNeck : folkMeshes.beastNeck, [0, 1.392, 0], [neck * (beast.lynx ? 1.06 : 1), .205, chestDepth * .75],
-      beastFur(skin, beast), 'matte', true, true)
+      beastFur(skin, beast), 'hair', true, true)
   } else if (anatomy === 'ox') {
     torso.sculpt(folkMeshes.oxNeck, [0, 1.362, 0], [neck * 1.27, .218, chestDepth * .85],
-      [skin, shade(skin, 1.065), shade(skin, .89)], 'matte', true, true)
+      [skin, shade(skin, 1.065), shade(skin, .89)], 'skin', true, true)
   } else if (anatomy === 'human') {
     torso.sculpt(folkMeshes.graveNeck, [0, 1.378, -.008], [neck * .98, .205, chestDepth * .66],
-      portraitSkin(skin), 'matte', true, true)
+      portraitSkin(skin), 'skin', true, true)
   } else if (anatomy === 'bone') {
     torso.sculpt(folkMeshes.graveNeck, [0, 1.380, 0], [neck, .212, chestDepth * .69],
-      graveSkin(skin), 'matte', true, true)
+      graveSkin(skin), 'skin', true, true)
   } else {
     torso.sculpt(fittedNeck ? portraitMeshes.humanNeck : portraitMeshes.neck, [0, fittedNeck ? 1.378 : 1.356, 0],
       [neck * (anatomy === 'stone' ? 1.08 : 1), fittedNeck ? .197 : .153, chestDepth * .66],
-      anatomy === 'stone' ? stoneColors(skin) : [skin, skin], 'matte', true)
+      anatomy === 'stone' ? stoneColors(skin) : [skin, skin], 'skin', true)
   }
   gearPart(torso, 'chest', chest, [0, 1.116, .008], [build.chest, .394, chestDepth + .022], anatomy)
   const backCut = bodyGearVariant('back', back.piece)?.id
@@ -117,9 +117,9 @@ function armParts(body: Group, appearance: Appearance, side: number, label: stri
   const lower = new PixelMesh()
   const long = wearsLongSleeves(gear.chest)
   if (!long) {
-    upper.box(0, -.105, 0, .149 * size, .243, .169 * size, skin)
+    upper.box(0, -.105, 0, .149 * size, .243, .169 * size, skin, 'skin')
     sleeveGear(upper, gear.chest, size)
-    lower.sculpt(handMeshes.forearm, [0, 0, 0], [size, 1, size], armSwatches(skin), 'matte', true)
+    lower.sculpt(handMeshes.forearm, [0, 0, 0], [size, 1, size], armSwatches(skin), 'skin', true)
   }
   gearPart(upper, shoulderSlot, gear[shoulderSlot], [side * .028, -.004, 0], [.222 * size, .162, .238 * size], anatomy)
   gearPart(lower, wristSlot, gear[wristSlot], [0, -.079, 0], [.167 * size, .118, .185 * size], anatomy)
@@ -152,7 +152,7 @@ function legParts(body: Group, { gear }: Appearance, side: number, label: string
     fitCalf(calf, size, skin, hoof)
     const sandal = footGear.piece === 6 || bodyGearVariant('feet', footGear.piece)?.id === 'strapSandal'
     if (hoof && !footGear.piece) fitClovenHoof(foot, size, skin)
-    else foot.box(0, -.352, .043, .19 * size, .167, .252 * size, hoof ? shade(skin, .41) : skin)
+    else foot.box(0, -.352, .043, .19 * size, .167, .252 * size, hoof ? shade(skin, .41) : skin, 'skin')
     gearPart(foot, footSlot, footGear, [0, sandal ? -.359 : -.261, .035],
       [.213 * size, sandal ? .137 : .292, .276 * size], anatomy)
     if (footGear.piece) foot.box(0, -.413, outsoleCenterZ, .223 * size, .046, outsoleDepth * size, 0x302c33)

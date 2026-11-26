@@ -52,7 +52,8 @@ export class ArmorFit {
     this.heavy = placement.heavy ?? gear.piece === 4
     this.side = placement.mirror ?? 1
     this.facing = placement.facing ?? 1
-    this.finish = placement.finish ?? 'metal'
+    // Matte gear is woven or sewn; plain matte is reserved for unworked surfaces like horn or eyes.
+    this.finish = placement.finish === 'matte' ? 'cloth' : placement.finish ?? 'metal'
   }
 
   plate(outline: Outline, [x, y, w, h]: ArmorFace, [back, bevel, front]: Vec3, color: PixelColor, inset = .73) {

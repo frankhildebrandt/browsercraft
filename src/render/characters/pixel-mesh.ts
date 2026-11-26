@@ -1,14 +1,45 @@
-import { BoxGeometry, BufferGeometry, Color, Float32BufferAttribute, Mesh, MeshStandardMaterial, Vector3 } from 'three'
+import { BoxGeometry, BufferGeometry, Color, Float32BufferAttribute, Mesh, Vector3 } from 'three'
+import type { MeshStandardMaterial } from 'three'
 import type { Vec3 } from '../../world/grid'
+import { surfaceMaterial } from './surface-detail'
+import type { Finish } from './surface-detail'
 
+export type { Finish } from './surface-detail'
 export type PixelColor = number | Color
-export type Finish = 'matte' | 'metal'
 
 const cube = new BoxGeometry().toNonIndexed()
 const cubePositions = cube.getAttribute('position')
 const cubeNormals = cube.getAttribute('normal')
-const matteMaterial = new MeshStandardMaterial({ vertexColors: true, roughness: .86 })
-const metalMaterial = new MeshStandardMaterial({ vertexColors: true, roughness: .40, metalness: .34 })
+const finishes = ['matte', 'cloth', 'leather', 'skin', 'hair', 'metal'] as const satisfies readonly Finish[]
+const materials = new Map<Finish, MeshStandardMaterial>()
+
+function material(finish: Finish) {
+  let shared = materials.get(finish)
+  if (!shared) materials.set(finish, shared = surfaceMaterial(finish))
+  return shared
+}
+
+/**
+ * Box-project each triangle onto the model plane it faces most, in model units.
+ * The detail maps repeat per unit, so every joint shows the same texel density without stretching.
+ */
+export function projectUvs(positions: readonly number[]) {
+  const uvs = new Float32Array(positions.length / 3 * 2)
+  for (let i = 0; i < positions.length; i += 9) {
+    const ax = positions[i], ay = positions[i + 1], az = positions[i + 2]
+    const ux = positions[i + 3] - ax, uy = positions[i + 4] - ay, uz = positions[i + 5] - az
+    const vx = positions[i + 6] - ax, vy = positions[i + 7] - ay, vz = positions[i + 8] - az
+    const nx = Math.abs(uy * vz - uz * vy), ny = Math.abs(uz * vx - ux * vz), nz = Math.abs(ux * vy - uy * vx)
+    for (let j = 0; j < 3; j++) {
+      const x = positions[i + j * 3], y = positions[i + j * 3 + 1], z = positions[i + j * 3 + 2]
+      const k = (i / 3 + j) * 2
+      if (nx >= ny && nx >= nz) uvs.set([z, y], k)
+      else if (ny >= nz) uvs.set([x, z], k)
+      else uvs.set([x, y], k)
+    }
+  }
+  return uvs
+}
 
 export const shade = (hex: PixelColor, factor: number) => new Color(hex).multiplyScalar(factor)
 
@@ -24,9 +55,9 @@ export interface MeshTemplate {
 }
 const surface = (): Surface => ({ positions: [], normals: [], colors: [] })
 
-/** Collect joint geometry into at most one draw call per material finish. */
+/** Collect joint geometry into at most one draw call per surface finish. */
 export class PixelMesh {
-  private readonly surfaces = { matte: surface(), metal: surface() }
+  private readonly surfaces = Object.fromEntries(finishes.map(finish => [finish, surface()])) as Record<Finish, Surface>
 
   /** Fit a Blender mesh to a joint and shade its faces with the chosen dye colors. */
   sculpt(template: MeshTemplate, [x, y, z]: Vec3, [w, h, d]: Vec3, swatches: readonly PixelColor[],
@@ -131,15 +162,20 @@ export class PixelMesh {
   }
 
   mesh() {
+    const used = finishes.filter(finish => this.surfaces[finish].positions.length)
+    const positions = used.flatMap(finish => this.surfaces[finish].positions)
     const geometry = new BufferGeometry()
-    const { matte, metal } = this.surfaces
-    geometry.setAttribute('position', new Float32BufferAttribute(matte.positions.concat(metal.positions), 3))
-    geometry.setAttribute('normal', new Float32BufferAttribute(matte.normals.concat(metal.normals), 3))
-    geometry.setAttribute('color', new Float32BufferAttribute(matte.colors.concat(metal.colors), 3))
-    if (!metal.positions.length) return new Mesh(geometry, matteMaterial)
-    if (!matte.positions.length) return new Mesh(geometry, metalMaterial)
-    geometry.addGroup(0, matte.positions.length / 3, 0)
-    geometry.addGroup(matte.positions.length / 3, metal.positions.length / 3, 1)
-    return new Mesh(geometry, [matteMaterial, metalMaterial])
+    geometry.setAttribute('position', new Float32BufferAttribute(positions, 3))
+    geometry.setAttribute('normal', new Float32BufferAttribute(used.flatMap(finish => this.surfaces[finish].normals), 3))
+    geometry.setAttribute('color', new Float32BufferAttribute(used.flatMap(finish => this.surfaces[finish].colors), 3))
+    geometry.setAttribute('uv', new Float32BufferAttribute(projectUvs(positions), 2))
+    if (used.length <= 1) return new Mesh(geometry, material(used[0] ?? 'matte'))
+    let start = 0
+    for (const [index, finish] of used.entries()) {
+      const count = this.surfaces[finish].positions.length / 3
+      geometry.addGroup(start, count, index)
+      start += count
+    }
+    return new Mesh(geometry, used.map(material))
   }
 }
