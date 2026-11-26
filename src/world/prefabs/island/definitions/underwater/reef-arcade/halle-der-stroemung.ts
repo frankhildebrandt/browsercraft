@@ -1,20 +1,69 @@
-import { Block } from '../../../../../block-ids'
+import { Block, Item } from '../../../../../block-ids'
+import { approach } from '../../../parts/regional/fittings'
 import { definePrefab } from '../../../prefab-design'
-import { prefabProfiles } from '../../../prefab-profile'
-import { arch } from '../../../parts/arch'
+
+const lengths = ['Kurz', 'Mittel', 'Lang'] as const
+const stones = ['Kalk', 'Basalt', 'Marmor'] as const
+const currents = ['Still', 'Fließend', 'Leuchtend'] as const
+
+/** How far the hall and its current channel run. */
+export function hallHalf(name: typeof lengths[number]) {
+  if (name === 'Lang') return 5
+  if (name === 'Mittel') return 4
+  return 3
+}
+
+export function hallStone(name: typeof stones[number]) {
+  if (name === 'Basalt') return Block.BasaltBricks
+  if (name === 'Marmor') return Block.MarbleTiles
+  return Block.TideLimestone
+}
 
 export default definePrefab({
   id: 'reef-arcade-8', name: 'Halle der Strömung', family: 'reef-arcade', site: 'reef',
-  profile: prefabProfiles.grand, trimOffset: 7,
-}, prefab => {
-  const w = prefab.width, l = prefab.length + 2
-  for (let z = -l; z <= l; z += 4) {
-    prefab.place(arch, [0, 0, z], { halfWidth: w, height: 2 })
-    for (const x of [-w, w]) {
-      prefab.post(x, 0, z + 1, prefab.palette.trim)
-      if (prefab.roll(22, x, z) > .15)
-        prefab.cell(x, 1, z + 1, Block.Lanternweed)
-    }
-  }
-  prefab.post(0, 1, -l, Block.ShellRelief)
+  profile: { width: 4, length: 6, height: 6, groundProbeReach: 8, maxGroundRelief: 10, requiresAccess: true },
+  trimOffset: 0,
+}, p => {
+  const length = p.appearance('Länge', lengths)
+  const rock = p.appearance('Stein', stones)
+  const current = p.appearance('Strom', currents)
+  const sealed = p.appearance('Verschluss', ['Offen', 'Eichentor']) === 'Eichentor'
+  const half = hallHalf(length)
+  const stone = hallStone(rock)
+  p.foundation(3, half, p.palette.stone, -1)
+  p.box(-2, 0, -half, 3, 0, half, Block.Sand)
+  p.box(-2, 1, -half, -2, 3, half, stone)
+  p.box(3, 1, -half, 3, 3, half, stone)
+  p.box(-2, 4, -half, 3, 4, half, Block.SlateRoof)
+  p.cell(0, 4, 0, Block.Air)
+  p.box(0, 1, -half, 0, 3, half, Block.Air)
+  if (current !== 'Still') p.box(2, 0, -half, 2, 0, half, Block.Water)
+  if (current === 'Leuchtend') p.cell(2, 1, 0, Block.GlowMoss)
+  p.cell(-2, 5, 0, Block.GlowMoss)
+  if (sealed) p.cell(0, 1, -half, Block.OakGate + p.rotation % 2)
+  approach(p, half + 1)
+  p.treasure(1, 1, 1, [
+    { id: Item.Windgrain, count: half - 2 },
+    { id: p.palette.food.item, count: 1 },
+  ])
+  p.cell(1, 2, 1, Block.FreightCrate)
+
+  p.describe('Hofbreite', 6)
+  p.describe('Hoflänge', half * 2 + 1)
+  p.describe('LaufY', 1)
+  p.describe('ZielY', 1)
+  p.describe('Steigung', 0)
+  p.describe('Räume', 1)
+  p.describe('TürX', 0)
+  p.describe('TürY', 1)
+  p.describe('TürZ', -half)
+  p.describe('StandX', 0)
+  p.describe('StandY', 1)
+  p.describe('StandZ', 1)
+  p.describe('KistenX', 1)
+  p.describe('KistenY', 1)
+  p.describe('KistenZ', 1)
+  p.describe('MoosX', current === 'Leuchtend' ? 2 : -2)
+  p.describe('MoosY', current === 'Leuchtend' ? 1 : 5)
+  p.describe('MoosZ', 0)
 })
