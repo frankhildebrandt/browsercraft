@@ -70,7 +70,7 @@ test.each([[0, 3, 0], [4, 2, 1], [5, 5, 1], [7, 4, 0], [10, 1, 1], [15, 5, 0]])(
   },
 )
 
-test('covered hairstyles keep only the flattened hairline and braids under shallow caps', () => {
+test('covered hairstyles keep only the flattened hairline and braids under shallow caps, the open wreath keeps the full style', () => {
   const appearance = defaultAppearance()
   changeFolk(appearance, 4)
   appearance.features.head = 2
@@ -84,7 +84,8 @@ test('covered hairstyles keep only the flattened hairline and braids under shall
       appearance.features.hair = cut
       const model = characterModel(appearance)
       const hair = hairMesh(model)
-      if (['linen', 'brim', 'reed'].includes(kind)) {
+      if (kind === 'reed') expect(hair, 'the open wreath leaves the hairstyle visible').toBeDefined()
+      else if (['linen', 'brim'].includes(kind)) {
         expect(hair).toBeDefined()
         hair!.geometry.computeBoundingBox()
         const box = hair!.geometry.boundingBox!

@@ -28,6 +28,10 @@ import { wearBaseCloth } from './wardrobe-cloth'
 import { portraitSkin } from './portrait-relief'
 import { graveSkin } from './grave-profile'
 import { stoneColors } from './spore-stone-profile'
+import { finishOf, isSoftPiece, softBackCut } from './fitted-wear'
+import { wearUpperArm } from './fitted-torso'
+import { coversCalf, wearBareFoot, wearSoftShoe } from './fitted-legs'
+import { dyes } from '../../characters/catalog'
 
 type BodyColors = ReturnType<typeof baseClothingColors> & { skin: number }
 
@@ -52,12 +56,8 @@ function bodyParts(body: Group, upperBody: Group, { gear }: Appearance, build: C
   const { chest, waist, back } = gear
   const { skin, shirt, trousers } = colors
   const torso = new PixelMesh()
-  if (chest.piece && !isTailoredChest(bodyGearVariant('chest', chest.piece)?.id)) {
-    torso.box(0, 1.265, -.004, shoulders * .97, .093, chestDepth * .83, skin, 'skin')
-    torso.box(0, 1.164, .007, build.chest * .95, .144, chestDepth, skin, 'skin')
-    torso.box(0, 1.044, -.004, (build.chest + build.waist) * .47, .117, chestDepth * .92, shade(skin, .93), 'skin')
-    torso.box(0, .946, 0, build.waist, .097, waistDepth, skin, 'skin')
-  } else if (!chest.piece) {
+  // Soft chest pieces are fitted tunics themselves; plate pieces sit over the plain shirt.
+  if (!chest.piece || (!isSoftPiece(chest) && !isTailoredChest(bodyGearVariant('chest', chest.piece)?.id))) {
     wearBaseCloth(torso, 'tunic', [0, 1.111, .006], [Math.max(build.chest, shoulders * .98), .413, chestDepth], shirt)
   }
   const fittedNeck = anatomy === 'human' || anatomy === 'elf' || anatomy === 'tusk' || anatomy === 'troll'
@@ -82,7 +82,7 @@ function bodyParts(body: Group, upperBody: Group, { gear }: Appearance, build: C
       anatomy === 'stone' ? stoneColors(skin) : [skin, skin], 'skin', true)
   }
   gearPart(torso, 'chest', chest, [0, 1.116, .008], [build.chest, .394, chestDepth + .022], anatomy)
-  const backCut = bodyGearVariant('back', back.piece)?.id
+  const backCut = bodyGearVariant('back', back.piece)?.id ?? softBackCut(back)
   const textile = isTailoredBack(backCut)
     ? fitTailoredBack(backCut, back, chest, Math.max(build.chest, shoulders * .92), chestDepth,
       [Boolean(gear.rightShoulder.piece), Boolean(gear.leftShoulder.piece)])
@@ -117,7 +117,7 @@ function armParts(body: Group, appearance: Appearance, side: number, label: stri
   const lower = new PixelMesh()
   const long = wearsLongSleeves(gear.chest)
   if (!long) {
-    upper.box(0, -.105, 0, .149 * size, .243, .169 * size, skin, 'skin')
+    wearUpperArm(upper, size, skin)
     sleeveGear(upper, gear.chest, size)
     lower.sculpt(handMeshes.forearm, [0, 0, 0], [size, 1, size], armSwatches(skin), 'skin', true)
   }
@@ -140,16 +140,25 @@ function legParts(body: Group, { gear }: Appearance, side: number, label: string
   const legSlot = pairedSlot('legs', side), footSlot = pairedSlot('feet', side)
   const legGear = gear[legSlot], footGear = gear[footSlot]
   const cut = bodyGearVariant('legs', legGear.piece)?.id
-  fitLegCloth(thigh, calf, size, trousers)
+  const softLegs = isSoftPiece(legGear)
+  const legColor = softLegs ? dyes[legGear.primary][1] : trousers
+  fitLegCloth(thigh, calf, size, legColor, softLegs ? finishOf(legGear) : 'cloth')
   if (isTailoredLeg(cut)) {
     const cup = new PixelMesh()
     fitLegProtection(thigh, cup, calf, cut, legGear, size, side)
     knee.add(cup.mesh())
-  } else gearPart(thigh, legSlot, legGear, [0, legGear.piece === 6 ? -.132 : -.165, .003],
+  } else if (!softLegs) gearPart(thigh, legSlot, legGear, [0, legGear.piece === 6 ? -.132 : -.165, .003],
     [.222 * size, legGear.piece === 6 ? .288 : .386, .24 * size], anatomy)
-  if (!wearTrailBoot(calf, foot, footGear, size, anatomy, side)) {
-    const hoof = anatomy === 'ox' || anatomy === 'satyr'
-    fitCalf(calf, size, skin, hoof)
+  const hoof = anatomy === 'ox' || anatomy === 'satyr'
+  const trouserCalf = softLegs && coversCalf(legGear)
+  if (wearTrailBoot(calf, foot, footGear, size, anatomy, side)) {
+    // The boot shaft covers the calf.
+  } else if (!hoof && (!footGear.piece || isSoftPiece(footGear))) {
+    fitCalf(calf, size, trouserCalf ? legColor : skin, false, trouserCalf ? finishOf(legGear) : 'skin')
+    if (footGear.piece) wearSoftShoe(calf, foot, footGear, size, skin)
+    else wearBareFoot(foot, size, skin)
+  } else {
+    fitCalf(calf, size, trouserCalf ? legColor : skin, hoof && !trouserCalf, trouserCalf ? finishOf(legGear) : undefined)
     const sandal = footGear.piece === 6 || bodyGearVariant('feet', footGear.piece)?.id === 'strapSandal'
     if (hoof && !footGear.piece) fitClovenHoof(foot, size, skin)
     else foot.box(0, -.352, .043, .19 * size, .167, .252 * size, hoof ? shade(skin, .41) : skin, 'skin')

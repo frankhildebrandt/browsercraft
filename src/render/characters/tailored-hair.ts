@@ -6,7 +6,9 @@ import { hairMeshes } from './hair-mesh-data'
 import { PixelMesh, shade } from './pixel-mesh'
 import type { MeshTemplate } from './pixel-mesh'
 
-const shallowCaps = new Set<HeadwearKind>(['linen', 'brim', 'reed'])
+const shallowCaps = new Set<HeadwearKind>(['linen', 'brim'])
+// Open headwear such as the reed wreath leaves the whole hairstyle visible.
+const openHeadwear = new Set<HeadwearKind>(['reed'])
 const crownTraits = new Set<Anatomy>(['ox', 'satyr', 'star', 'lynx', 'scale'])
 
 export function isSculptedHair(style: number) {
@@ -14,8 +16,9 @@ export function isSculptedHair(style: number) {
 }
 
 /** Fit the crown to the skull and tuck long hair into neck guards and hoods. */
-export function fitSculptedHair(head: HeadShape, cover: HeadwearKind | undefined, crown: number, cheek: number) {
+export function fitSculptedHair(head: HeadShape, headwear: HeadwearKind | undefined, crown: number, cheek: number) {
   const { hairStyle, anatomy, hair, paint, width, height, depth } = head
+  const cover = headwear && !openHeadwear.has(headwear) ? headwear : undefined
   if (!isSculptedHair(hairStyle) || anatomy === 'spore') return
   if (cover && !shallowCaps.has(cover)) return
   const braids = hairStyle === sculptedHairStyles.braids

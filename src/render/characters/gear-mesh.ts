@@ -19,7 +19,9 @@ import { folkArmorStyles } from './folk-armor-styles'
 import { fitHeadwear } from './headwear-models'
 import { wearGearVariant } from './gear-variants'
 import { wearShoulders } from './shoulder-wear'
-import { isSoftPiece, wearCuff } from './fitted-wear'
+import { isSoftPiece, wearCuff, wearGloveCuff } from './fitted-wear'
+import { wearBelt, wearShortSleeve, wearTunic } from './fitted-torso'
+import { wearSoftHeadwear } from './fitted-headwear'
 
 const cuts = [
   [1, .89, 1], [1, .94, 1.025], [1.09, .98, 1.08], [1.12, 1, 1.16], [1.15, 1.08, 1.23], [1.04, .77, 1.01],
@@ -71,7 +73,12 @@ export function gearPart(mesh: PixelMesh, slot: Exclude<GearSlot, 'head'>, gear:
   const mirror = gearMirror(slot)
   if (category === 'shoulders') return wearShoulders(mesh, gear, position, dimensions, style, mirror)
   if (wearGearVariant(mesh, category, gear, position, dimensions, mirror, direction, style.finish)) return
-  if (category === 'wrists' && isSoftPiece(gear)) return wearCuff(mesh, gear, position, dimensions)
+  if (isSoftPiece(gear)) {
+    if (category === 'wrists') return wearCuff(mesh, gear, position, dimensions)
+    if (category === 'chest') return wearTunic(mesh, gear, position, dimensions)
+    if (category === 'waist') return wearBelt(mesh, gear, position, dimensions)
+    if (category === 'hands') return wearGloveCuff(mesh, gear, position, dimensions)
+  }
   if (!isArmor(gear)) return gearPanel(mesh, gear, position, dimensions, direction)
   const fit = new ArmorFit(mesh, gear, position, dimensions, { facing: direction, finish: style.finish })
   if (category === 'chest') return folkChest(fit, folk, style)
@@ -94,11 +101,11 @@ export function handSurface(mesh: PixelMesh, slot: Extract<GearSlot, 'leftHand' 
   gearPart(mesh, slot, gear, [0, -.044, .003 * size], [.128 * size, .079, .110 * size], folk)
 }
 
+/** Short sleeves of the chest piece; palm-fibre tops (piece 6) are cut almost sleeveless. */
 export function sleeveGear(mesh: PixelMesh, gear: Gear, size: number) {
   const variant = bodyGearVariant('chest', gear.piece)
   if (variant?.id === 'huntingVest') return
-  if (isArmor(gear) || variant) mesh.box(0, -.111, 0, .164 * size, .224, .179 * size, shade(dyes[gear.primary][1], .56))
-  else gearPanel(mesh, gear, [0, -.105, 0], [.17 * size, gear.piece === 6 ? .097 : .145, .187 * size])
+  wearShortSleeve(mesh, gear, size, gear.piece === 6 ? .06 : isArmor(gear) || variant ? .2 : .15)
 }
 
 const headwear = [
@@ -110,6 +117,7 @@ export function headGear(head: HeadShape, gear: Gear) {
   if (!gear.piece) return
   if (fitHeadwear(head, gear)) return
   if (isArmor(gear)) return headArmor(head, gear)
+  if (isSoftPiece(gear)) return wearSoftHeadwear(head, gear)
   const { mesh, width: w, height: h, depth: d, anatomy } = head
   const y = h * (anatomy === 'spore' ? 1.3 : .987)
   const [width, height, depth] = headwear[gear.piece - 1]

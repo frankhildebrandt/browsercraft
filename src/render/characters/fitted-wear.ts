@@ -18,7 +18,13 @@ export function softSwatches(gear: Gear): PixelColor[] {
   return [shade(primary, .62), primary, shade(primary, 1.15), dyes[gear.secondary][1], dyes[gear.trim][1]]
 }
 
-const finishOf = (gear: Gear) => softFinishes[gear.piece] ?? 'cloth'
+export const finishOf = (gear: Gear) => softFinishes[gear.piece] ?? 'cloth'
+
+/** Soft cloaks and packs reuse the modelled short cape and woven pack with their own dyes. */
+export function softBackCut(gear: Gear) {
+  if (gear.piece === 1 || gear.piece === 5) return 'shortCape' as const
+  if (gear.piece === 2 || gear.piece === 6) return 'wovenPack' as const
+}
 
 /** Rings of a tube with rolled hems; `profile` gives the relative radius from bottom (0) to top (1). */
 export function hemmedTube(height: number, [rx, rz]: readonly [number, number], profile: (t: number) => number,
@@ -54,4 +60,12 @@ export function wearCuff(mesh: PixelMesh, gear: Gear, [x, y, z]: Vec3, [w, h, d]
       swatches, finish, true)
   }
   pixelPattern(mesh, gear, [x, y, z + d * .5 + .006], w * .3, h * .6, 1, finish, false)
+}
+
+/** The soft glove's cuff closes around the wrist; the glove body is the dyed hand itself. */
+export function wearGloveCuff(mesh: PixelMesh, gear: Gear, _position: Vec3, [w, , d]: Vec3) {
+  const swatches = softSwatches(gear)
+  const radius = [w * .44, d * .5] as const
+  mesh.sculpt(loft(hemmedTube(.034, radius, t => 1 + t * .12, 3, .25), 12), [0, -.004, 0], [1, 1, 1],
+    swatches, finishOf(gear), true)
 }

@@ -12,10 +12,10 @@ export interface Ring {
 }
 
 /**
- * Sweep elliptical rings from bottom to top into a closed, outward-facing mesh template.
- * Rings with a zero radius collapse to a pole, which rounds the ends without extra caps.
+ * Sweep elliptical rings from bottom to top into an outward-facing mesh template.
+ * Rings with a zero radius collapse to a pole, which rounds the ends; `open` leaves both ends uncapped.
  */
-export function loft(rings: readonly Ring[], sides = 10, capSwatch = 0): MeshTemplate {
+export function loft(rings: readonly Ring[], sides = 10, capSwatch = 0, open = false): MeshTemplate {
   const points: number[] = []
   const triangles: number[] = []
   for (const { y, radius: [rx, rz], center: [cx, cz] = [0, 0] } of rings) {
@@ -38,7 +38,9 @@ export function loft(rings: readonly Ring[], sides = 10, capSwatch = 0): MeshTem
       else triangles.push(first, first + side, first + side + 1, capSwatch)
     }
   }
-  cap(0, false)
-  cap(rings.length - 1, true)
+  if (!open) {
+    cap(0, false)
+    cap(rings.length - 1, true)
+  }
   return { points, triangles }
 }
