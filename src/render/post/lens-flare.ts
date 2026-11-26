@@ -8,14 +8,14 @@ const GHOSTS = 6
 const STREAK_TAPS = 12
 
 /**
- * Only light far above white feeds the lens: the sun, flames and lava. The excess is compressed, so the sun disk,
+ * Only glaring light feeds the lens: the sun, open flames and lava, not a lamp-lit wall. The excess is compressed, so the sun disk,
  * which can be a hundred times brighter than white, does not drown the frame in ghosts.
  */
 const brightShader = /* glsl */ `
   uniform sampler2D tColor;
   varying vec2 vUv;
   void main() {
-    vec3 excess = max(texture2D(tColor, vUv).rgb - 1.6, 0.0);
+    vec3 excess = max(texture2D(tColor, vUv).rgb - 3.0, 0.0);
     gl_FragColor = vec4(excess / (1.0 + max(excess.r, max(excess.g, excess.b))), 1.0);
   }
 `
@@ -79,7 +79,7 @@ const compositeShader = /* glsl */ `
   void main() {
     vec4 color = texture2D(tColor, vUv);
     float dirt = texture2D(tDirt, vUv * vec2(aspect, 1.0) * 0.5).r;
-    vec3 flare = texture2D(tGhosts, vUv).rgb * 0.35 + texture2D(tStreak, vUv).rgb * vec3(0.4, 0.55, 0.9);
+    vec3 flare = texture2D(tGhosts, vUv).rgb * 0.25 + texture2D(tStreak, vUv).rgb * vec3(0.4, 0.55, 0.9);
     vec2 toSun = (vUv - sunUv) * vec2(aspect, 1.0);
     vec3 backlight = sunGlow * exp(-dot(toSun, toSun) * 3.0);
     gl_FragColor = vec4(color.rgb + flare * (0.4 + dirt * 1.6) + backlight * dirt, color.a);

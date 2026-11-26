@@ -4,10 +4,13 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 
 export type BloomLevel = 'off' | 'subtle' | 'strong'
 
-/** Strength, spread and HDR threshold: only sun, fire, lava and glowing blocks exceed the threshold. */
+/**
+ * Strength, spread and HDR threshold. Only the sun, flames, lava and glowing blocks exceed the threshold; surfaces
+ * lit brightly by a lamp stay below it, so they do not glow like a light source of their own.
+ */
 const levels = {
-  subtle: { strength: .22, radius: .55, threshold: 1.15 },
-  strong: { strength: .55, radius: .8, threshold: .9 },
+  subtle: { strength: .2, radius: .5, threshold: 1.8 },
+  strong: { strength: .38, radius: .65, threshold: 1.5 },
 } as const
 
 /** HDR bloom composited back into the frame before tone mapping. */
