@@ -52,10 +52,32 @@ export function citadelHalf(half: number) { return Math.max(18, Math.floor(half 
 
 export function lotStep(half: number) { return half >= 256 ? 32 : 16 }
 
+export const buildingKinds = ['Haus', 'Halle', 'Turm', 'Kapelle', 'Speicher'] as const
+export type BuildingKind = typeof buildingKinds[number]
+
+export function buildingKind(x: number, z: number, step: number): BuildingKind {
+  const column = Math.floor(Math.abs(x) / step)
+  const row = Math.floor(Math.abs(z) / step)
+  return buildingKinds[(column + row * 2) % buildingKinds.length]
+}
+
 /** First building block beside the citadel, clear of the avenues. */
 export function sampleLot(half: number) {
   const citadel = citadelHalf(half)
   return { x: citadel + 8, z: citadel + 8, size: half >= 256 ? 18 : 10 }
+}
+
+/** Open square west of the citadel, off both avenues. */
+export function plazaAt(half: number) {
+  const citadel = citadelHalf(half)
+  const span = Math.max(11, Math.floor(half / 12))
+  return { x: -(citadel + span + 14), z: citadel + span + 14, span }
+}
+
+/** Large hall north-east of the citadel. */
+export function hallAt(half: number) {
+  const citadel = citadelHalf(half)
+  return { x: citadel + 10, z: -(citadel + 28), width: Math.min(28, Math.floor(half / 5)), depth: 16, height: 11 }
 }
 
 export default definePrefab({
@@ -72,6 +94,8 @@ export default definePrefab({
   const citadel = citadelHalf(half)
   const step = lotStep(half)
   const lot = sampleLot(half)
+  const plaza = plazaAt(half)
+  const hall = hallAt(half)
   const gate = half - 3
   const spire = tower === 'Hoch' ? 56 : 34
   p.box(-half, -4, -half, half - 1, -1, half - 1, Block.BasaltBricks)
@@ -88,9 +112,17 @@ export default definePrefab({
     if (Math.abs(x) <= 4 || Math.abs(z) <= 4) continue
     p.box(x, 1, z, x, 7, z, wall)
   }
-  for (let x = lot.x; x + lot.size < half - 6; x += step) for (let z = lot.z; z + lot.size < half - 6; z += step) {
-    for (const sx of [1, -1]) for (const sz of [1, -1]) placeBlock(p, sx * x, sz * z, lot.size, wall, (x * 3 + z) % 5)
+  for (let x = lot.x; x + lot.size < half - 8; x += step) for (let z = lot.z; z + lot.size < half - 8; z += step) {
+    for (const sx of [1, -1]) for (const sz of [1, -1]) {
+      const ox = sx * x
+      const oz = sz * z
+      if (overlaps(ox, oz, lot.size, lot.size, plaza.x - plaza.span, plaza.z - plaza.span, plaza.span * 2, plaza.span * 2)) continue
+      if (overlaps(ox, oz, lot.size, lot.size, hall.x, hall.z, hall.width, hall.depth)) continue
+      placeBuilding(p, ox, oz, buildingKind(ox, oz, step), wall, step)
+    }
   }
+  placeHall(p, hall.x, hall.z, hall.width, hall.depth, hall.height, wall)
+  placePlaza(p, plaza.x, plaza.z, plaza.span, wall)
   const rise = tower === 'Niedrig' ? 10 : 14
   p.box(-citadel, 1, -citadel, citadel, rise, citadel, wall)
   p.box(1 - citadel, 1, 1 - citadel, citadel - 1, rise - 1, citadel - 1, Block.Air)
@@ -103,6 +135,7 @@ export default definePrefab({
     p.box(x, rise, -4, x, spire - 6, -4, wall)
     p.cell(x, spire - 5, -4, Block.DockBrass)
   }
+  curtain(p, half, wall)
   for (const x of [-6, 6]) {
     p.box(x, 1, gate, x, 16, gate, wall)
     p.cell(x, 8, gate, Block.VioletAbbeyWindow)
@@ -159,11 +192,86 @@ export default definePrefab({
   p.describe('KistenZ', 0)
 })
 
-function placeBlock(p: { box: (x0: number, y0: number, z0: number, x1: number, y1: number, z1: number, block: number) => void },
-  x: number, z: number, size: number, wall: number, variety: number) {
-  const height = 4 + (variety + 5) % 6
-  p.box(x, 1, z, x + size - 1, height, z + size - 1, wall)
-  p.box(x + 1, height + 1, z + 1, x + 2, height + 1, z + 2, Block.DockBrass)
+type Box = (x0: number, y0: number, z0: number, x1: number, y1: number, z1: number, block: number) => void
+
+function overlaps(x: number, z: number, width: number, depth: number, ox: number, oz: number, ow: number, od: number) {
+  return x < ox + ow && x + width > ox && z < oz + od && z + depth > oz
+}
+
+function placeBuilding(p: { box: Box }, x: number, z: number, kind: BuildingKind, wall: number, step: number) {
+  const room = Math.min(step - 4, kind === 'Halle' || kind === 'Speicher' ? Math.floor(step * .7) : Math.floor(step * .45))
+  if (kind === 'Turm') {
+    p.box(x, 1, z, x + 4, 18, z + 4, wall)
+    p.box(x + 2, 1, z, x + 2, 3, z, Block.Air)
+    p.box(x + 1, 19, z + 1, x + 3, 19, z + 3, Block.DockBrass)
+    return
+  }
+  if (kind === 'Kapelle') {
+    p.box(x, 1, z, x + room, 6, z + room, wall)
+    p.box(x + 1, 1, z + 1, x + room - 1, 5, z + room - 1, Block.Air)
+    p.box(x + 2, 1, z, x + 3, 3, z, Block.Air)
+    const spire = x + Math.floor(room / 2)
+    const mid = z + Math.floor(room / 2)
+    p.box(spire, 7, mid, spire, 13, mid, wall)
+    p.box(spire, 14, mid, spire, 14, mid, Block.Amethyst)
+    return
+  }
+  if (kind === 'Halle') {
+    p.box(x, 1, z, x + room, 9, z + room - 2, Block.Marble)
+    p.box(x + 1, 1, z + 1, x + room - 1, 8, z + room - 3, Block.Air)
+    p.box(x + 3, 1, z, x + 6, 4, z, Block.Air)
+    p.box(x + 2, 5, z, x + 4, 6, z, Block.VioletAbbeyWindow)
+    return
+  }
+  if (kind === 'Speicher') {
+    p.box(x, 1, z, x + room, 4, z + room - 2, Block.BasaltBricks)
+    p.box(x + 1, 1, z + 1, x + room - 1, 3, z + room - 3, Block.Air)
+    p.box(x + 2, 1, z, x + 5, 3, z, Block.Air)
+    return
+  }
+  p.box(x, 1, z, x + room, 5, z + room, wall)
+  p.box(x + 1, 1, z + 1, x + room - 1, 4, z + room - 1, Block.Air)
+  p.box(x + 2, 1, z, x + 3, 3, z, Block.Air)
+  p.box(x, 6, z, x + room, 6, z + room, Block.SlateRoof)
+}
+
+function placeHall(p: { box: Box }, x: number, z: number, width: number, depth: number, height: number, wall: number) {
+  p.box(x, 1, z, x + width, height, z + depth, wall)
+  p.box(x + 1, 1, z + 1, x + width - 1, height - 1, z + depth - 1, Block.Air)
+  p.box(x + 4, 1, z, x + 8, 5, z, Block.Air)
+  p.box(x + 2, 6, z, x + width - 2, 7, z, Block.VioletAbbeyWindow)
+  p.box(x, height + 1, z, x + width, height + 1, z + depth, Block.SlateRoof)
+}
+
+function placePlaza(p: { box: Box; cell: (x: number, y: number, z: number, block: number) => void }, x: number, z: number, span: number, wall: number) {
+  p.box(x - span, 0, z - span, x + span, 0, z + span, Block.MarbleTiles)
+  p.box(x - span, 1, z - span, x + span, 8, z + span, Block.Air)
+  p.box(x - 2, 0, z - 2, x + 2, 0, z + 2, Block.Water)
+  p.box(x - 3, 1, z - 3, x + 3, 1, z - 3, wall)
+  p.box(x - 3, 1, z + 3, x + 3, 1, z + 3, wall)
+  p.box(x - 3, 1, z - 3, x - 3, 1, z + 3, wall)
+  p.box(x + 3, 1, z - 3, x + 3, 1, z + 3, wall)
+  p.cell(x, 1, z, Block.Air)
+  for (const side of [-span + 2, span - 2]) {
+    p.cell(x + side, 1, z, Block.WoodenSeat)
+    p.cell(x, 1, z + side, Block.WoodenSeat)
+  }
+  p.cell(x, 2, z + span - 1, Block.PaperLantern)
+}
+
+/** Curtain walls with a gate gap and towers along the south front. */
+function curtain(p: { box: Box; cell: (x: number, y: number, z: number, block: number) => void }, half: number, wall: number) {
+  const face = half - 4
+  p.box(-half + 6, 1, face, -8, 8, face + 2, wall)
+  p.box(8, 1, face, half - 6, 8, face + 2, wall)
+  for (let x = -half + 6; x <= -8; x += 2) p.cell(x, 9, face + 1, wall)
+  for (let x = 8; x <= half - 6; x += 2) p.cell(x, 9, face + 1, wall)
+  for (const x of [-half + 28, -Math.floor(half / 2), Math.floor(half / 2), half - 28]) {
+    if (Math.abs(x) < 14) continue
+    p.box(x, 1, face - 1, x + 4, 20, face + 2, wall)
+    p.cell(x + 2, 21, face, Block.DockBrass)
+    p.box(x + 2, 1, face - 1, x + 2, 3, face - 1, Block.Air)
+  }
 }
 
 function furnish(p: { cell: (x: number, y: number, z: number, block: number) => void }, x: number, z: number,

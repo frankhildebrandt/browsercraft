@@ -3,7 +3,7 @@ import { GENERATOR_VERSION } from '../src/world/grid'
 import { Block, Item } from '../src/world/block-ids'
 import { islandLayoutSeed } from '../src/world/expedition-density'
 import { seedHash } from '../src/world/noise'
-import city, { citadelHalf, sampleLot, useVioletCityHalf, violetCityAppears, violetCityHalfFor, wallBlock, type VioletCityHalf } from '../src/world/prefabs/island/definitions/field/landmarks/violetter-kranz'
+import city, { citadelHalf, hallAt, plazaAt, useVioletCityHalf, violetCityAppears, violetCityHalfFor, wallBlock, type VioletCityHalf } from '../src/world/prefabs/island/definitions/field/landmarks/violetter-kranz'
 import { IslandPrefab } from '../src/world/prefabs/island/island-prefab'
 import { prefabPalette } from '../src/world/prefabs/island/palette'
 
@@ -36,6 +36,17 @@ test('the violet ring city keeps a street open across at least 256 blocks', () =
       expect(at(0, 2, z)).toBe(Block.Air)
     }
     expect(at(0, 1, citadel + 2)).toBe(Block.Air)
+    const plaza = plazaAt(128)
+    const hall = hallAt(128)
+    expect(at(plaza.x, 1, plaza.z)).toBe(Block.Air)
+    expect(at(plaza.x, 0, plaza.z)).toBe(Block.Water)
+    expect(at(plaza.x + 6, 2, plaza.z)).toBe(Block.Air)
+    expect(at(hall.x, 8, hall.z)).toBe(wallBlock(String(p.configuration.get('Mauer')) as 'Violett' | 'Marmor' | 'Basalt'))
+    expect(at(hall.x + 2, 3, hall.z + 2)).toBe(Block.Air)
+    const stone = wallBlock(String(p.configuration.get('Mauer')) as 'Violett' | 'Marmor' | 'Basalt')
+    expect(at(-40, 7, 125)).toBe(stone)
+    expect(at(-100, 18, 124)).toBe(stone)
+    expect(at(-98, 21, 124)).toBe(Block.DockBrass)
     expect(p.accessPoints.length).toBeGreaterThan(0)
     expect(p.chests[0].loot).toContainEqual(expect.objectContaining({ id: Item.Opal }))
   }
@@ -49,14 +60,17 @@ test('larger islands can raise the violet city to 512 and 1024 blocks', () => {
   for (const half of [256, 512] as const) {
     const p = build(3, half)
     const at = (x: number, y: number, z: number) => p.writtenBlock(p.world(x, y, z))
-    const lot = sampleLot(half)
+    const hall = hallAt(half)
+    const plaza = plazaAt(half)
     const wall = wallBlock(String(p.configuration.get('Mauer')) as 'Violett' | 'Marmor' | 'Basalt')
     expect(p.configuration.get('Grösse')).toBe(half * 2)
     expect(at(-half, 0, 0)).toBe(Block.VioletTuff)
     expect(at(half - 1, 0, 0)).toBe(Block.VioletTuff)
     expect(at(0, 1, citadelHalf(half) + 4)).toBe(Block.Air)
-    expect(at(lot.x + 1, 3, lot.z + 1)).toBe(wall)
-    expect(at(lot.x + 2, 1, lot.z + 2)).toBe(Block.FreightCrate)
+    expect(at(hall.x, 8, hall.z)).toBe(wall)
+    expect(at(hall.x + hall.width, 8, hall.z + 4)).toBe(wall)
+    expect(at(plaza.x, 0, plaza.z)).toBe(Block.Water)
+    expect(at(plaza.x, 3, plaza.z)).toBe(Block.Air)
   }
 })
 
