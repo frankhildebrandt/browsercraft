@@ -26,22 +26,43 @@
 }
 #island-map-viewport:active { cursor: grabbing; }
 #island-map-canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
-#island-map-peers { position: absolute; inset: 0; pointer-events: none; }
-#island-map-signs { position: absolute; inset: 0; pointer-events: none; }
-.island-map-sign {
+/* Players above stations above signs, whatever their order in the markup. */
+#island-map-signs { position: absolute; inset: 0; pointer-events: none; z-index: 1; }
+#island-map-peers { position: absolute; inset: 0; pointer-events: none; z-index: 3; }
+/* The ID outranks the generic panel button style, which would make the pins large and dark. */
+#island-map-signs .island-map-sign {
   position: absolute;
   transform: translate(-50%, -50%);
-  width: 1.48rem;
-  height: 1.48rem;
+  width: 15px;
+  height: 15px;
+  min-height: 0;
   padding: 0;
-  border: 2px solid #292419;
+  display: grid;
+  place-items: center;
+  border: 1.5px solid #292419;
+  border-radius: 3px;
   background: #f2deb3;
   color: #2d2316;
-  line-height: 1;
+  font: 800 9px/1 system-ui, sans-serif;
   pointer-events: auto;
   cursor: pointer;
 }
-.island-map-sign:focus-visible, .island-map-sign[aria-pressed='true'] {
+.island-map-self {
+  position: absolute;
+  width: 22px;
+  height: 22px;
+  transform: translate(-50%, -50%) rotate(var(--heading, 0rad));
+  filter: drop-shadow(0 0 1px #102126) drop-shadow(0 0 1.5px #102126);
+}
+.island-map-self::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: #ffd27f;
+  clip-path: polygon(50% 0, 82% 82%, 50% 68%, 18% 82%);
+}
+#island-map-signs .island-map-sign:hover,
+#island-map-signs .island-map-sign:focus-visible, #island-map-signs .island-map-sign[aria-pressed='true'] {
   background: #fff2cd;
   outline: 2px solid #f6a956;
   z-index: 1;
@@ -106,7 +127,7 @@
   .island-map-panel { padding: .85rem; }
 }
 
-#island-map-metro-stations { position: absolute; inset: 0; pointer-events: none; }
+#island-map-metro-stations { position: absolute; inset: 0; pointer-events: none; z-index: 2; }
 
 .island-map-metro-station {
   position: absolute;
