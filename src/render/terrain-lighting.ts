@@ -7,7 +7,7 @@ import { lightFieldSource, type LightFieldRequest, type LightFieldResult } from 
 import type { Vec3 } from '../world/grid'
 import type { World } from '../world/world'
 import { TERRAIN_WIND_GAIN, TerrainLightField } from './terrain-light-field'
-import { DAYLIGHT_DIMMING } from './local-lights'
+import { DAYLIGHT_DIMMING, LIGHT_CAPACITY } from './local-lights'
 import { CarriedTorchLight, carriedTorchShader } from './carried-torch-light'
 
 /**
@@ -37,8 +37,9 @@ export const terrainLightSampling = `
 `
 
 /**
- * How strongly the point lights already cover a view-space position: 1 well inside a light's reach, 0 outside all.
- * In the open, the light field only fills in where no point light reaches, so near lamps do not count twice.
+ * How strongly the point lights already cover a view-space position: 1 well inside a light's reach, 0 outside all,
+ * scaled by each light's fade. In the open, the light field fills in where no point light reaches, so near lamps do
+ * not count twice, and it takes over a lamp smoothly while that lamp fades out of the budget.
  */
 const pointLightCover = `
   #include <lights_pars_begin>
@@ -49,12 +50,16 @@ const pointLightCover = `
     return 1.0 - ${DAYLIGHT_DIMMING.toFixed(2)} * terrainDaylight * smoothstep(0.30, 0.90, voxelDaylight);
   }
 
+  uniform float terrainPointWeights[${LIGHT_CAPACITY}];
+
   float pointLightCover(vec3 position) {
     float cover = 0.0;
     #if NUM_POINT_LIGHTS > 0
       for (int i = 0; i < NUM_POINT_LIGHTS; i++) {
         float reach = pointLights[i].distance;
-        if (reach > 0.0) cover = max(cover, 1.0 - smoothstep(0.5, 1.0, length(pointLights[i].position - position) / reach));
+        if (reach <= 0.0) continue;
+        float near = 1.0 - smoothstep(0.5, 1.0, length(pointLights[i].position - position) / reach);
+        cover = max(cover, near * terrainPointWeights[i]);
       }
     #endif
     return cover;
@@ -78,6 +83,8 @@ export class TerrainLighting {
     terrainLightOutdoors: { value: false },
     terrainWindStrength: { value: 0 },
     terrainDaylight: { value: 0 },
+    /** How far each point-light slot has faded in, so the light field takes over a lamp that fades out. */
+    terrainPointWeights: { value: new Float32Array(LIGHT_CAPACITY) },
   }
   private world?: World
   private sources: readonly FireSource[] = []
