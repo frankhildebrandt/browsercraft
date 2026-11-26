@@ -1,28 +1,73 @@
+import { Block, Item } from '../../../../../block-ids'
+import { approach } from '../../../parts/regional/fittings'
 import { definePrefab } from '../../../prefab-design'
-import { prefabProfiles } from '../../../prefab-profile'
+
+const heights = ['Niedrig', 'Mittel', 'Hoch'] as const
+const widths = ['Schmal', 'Breit'] as const
+const veins = ['Wenig', 'Band', 'Reich'] as const
+
+/** How high the spoil stands beside the lane. */
+export function heapRise(name: typeof heights[number]) {
+  if (name === 'Hoch') return 3
+  if (name === 'Mittel') return 2
+  return 1
+}
+
+/** Waste rock, with copper on the courses the vein calls for. */
+export function heapBlock(vein: typeof veins[number], y: number, z: number) {
+  if (vein === 'Reich' && y <= 2) return Block.CopperOre
+  if (vein === 'Band' && y === 1) return Block.CopperOre
+  if (vein === 'Wenig' && y === 1 && z % 4 === 0) return Block.CopperOre
+  return Block.MossCobble
+}
 
 export default definePrefab({
   id: 'mine-5', name: 'Kupferhalde', family: 'mine', site: 'mountain',
-  profile: prefabProfiles.deep, trimOffset: 4,
-}, prefab => {
-  const { stone, wood, trim, beam } = prefab.palette
-  const l = prefab.length + 2, w = prefab.width
-  prefab.foundation(w, l)
-  for (let z = -l; z <= 1; z++) {
-    for (const x of [-w, w])
-      prefab.box(x, 1, z, x, 4, z, stone)
-    prefab.box(-w + 1, 4, z, w - 1, 4 + Number(z < -1), z, stone)
-    if ((z + l) % 3 === 0) {
-      const edge = w - 1
-      for (const x of [-edge, edge])
-        prefab.box(x, 1, z, x, 3, z, beam)
-      prefab.box(-edge, 3, z, edge, 3, z, beam)
-    }
+  profile: { width: 5, length: 8, height: 6, groundProbeReach: 8, maxGroundRelief: 9, faceUphill: 'back', requiresAccess: true },
+  trimOffset: 0,
+}, p => {
+  const riseName = p.appearance('Höhe', heights)
+  const span = p.appearance('Breite', widths)
+  const vein = p.appearance('Erz', veins)
+  const sealed = p.appearance('Verschluss', ['Offen', 'Brettertor']) === 'Brettertor'
+  const rise = heapRise(riseName)
+  const l = 4
+  const { stone } = p.palette
+  const outer = span === 'Breit' ? 3 : 2
+  p.foundation(outer, l + 1, stone, -1)
+  p.box(-outer, 0, -l, outer, 0, l, stone)
+  p.box(-1, 1, -l, 1, 3, l, Block.Air)
+  for (let z = -l; z <= l; z++) for (const x of span === 'Breit' ? [-3, -2, 2, 3] : [-2, 2]) {
+    for (let y = 1; y <= rise; y++) p.cell(x, y, z, heapBlock(vein, y, z))
   }
-  for (let z = -l; z < l; z++) {
-    prefab.cell(0, 1, z, z % 2 ? trim : wood)
-    if (z < 1 && prefab.roll(12, 0, z) > .57)
-      prefab.cell(w - 1, 2, z, trim)
+  p.cell(1, 2, 1, Block.GlowMoss)
+  if (sealed) p.cell(0, 1, l, Block.OakGate + p.rotation % 2)
+  p.box(-1, 0, l + 1, 1, 0, l + 1, stone)
+  p.box(-1, 1, l + 1, 1, 3, l + 1, Block.Air)
+  for (let z = l + 2; z <= l + 8; z++) {
+    const tread = l + 2 - z
+    for (const x of [0, 1]) p.box(x, tread + 1, z, x, tread + 4, z, Block.Air)
   }
-  prefab.lantern(w - 1, 2, 1)
+  approach(p, l + 2)
+  p.treasure(1, 1, -1, [
+    { id: Item.CopperIngot, count: vein === 'Reich' ? 3 : vein === 'Band' ? 2 : 1 },
+    { id: p.palette.food.item, count: 1 },
+  ])
+  p.cell(1, 2, -1, Block.FreightCrate)
+
+  p.describe('Hofbreite', outer * 2 + 1)
+  p.describe('Hoflänge', l * 2 + 1)
+  p.describe('LaufY', 1)
+  p.describe('ZielY', 1)
+  p.describe('Steigung', 0)
+  p.describe('Räume', 1)
+  p.describe('TürX', 0)
+  p.describe('TürY', 1)
+  p.describe('TürZ', l)
+  p.describe('StandX', 0)
+  p.describe('StandY', 1)
+  p.describe('StandZ', 0)
+  p.describe('KistenX', 1)
+  p.describe('KistenY', 1)
+  p.describe('KistenZ', -1)
 })
