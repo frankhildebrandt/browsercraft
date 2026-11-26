@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { PerspectiveCamera, Vector3 } from 'three'
+import { Box3, PerspectiveCamera, Vector3 } from 'three'
 import { SkyLighting, sunTurnTolerance } from '../src/render/sun'
 import { DAY_LENGTH } from '../src/world/night-sky'
 
@@ -40,14 +40,39 @@ test('a still camera refreshes the shadow map only a few times per second while 
   expect(refreshes(lighting, camera, noon, 4)).toBeLessThanOrEqual(16)
 })
 
-test('moving the camera by a block refreshes the shadow map on the next allowed frame', () => {
-  const lighting = shadowingSky()
+test('a few steps inside a wide shadow map keep it, walking farther redraws it on the next allowed frame', () => {
+  const lighting = new SkyLighting()
+  lighting.configure(true, 135)
   const camera = standingCamera()
   const noon = DAY_LENGTH / 4
   refreshes(lighting, camera, noon - 1, 1)
   camera.position.x += 1
   camera.updateMatrixWorld(true)
+  expect(lighting.update(camera, sunAt(noon + .1), 1, noon + .1, 0, 0)).toBe(false)
+  camera.position.x += 4
+  camera.updateMatrixWorld(true)
   expect(lighting.update(camera, sunAt(noon + .2), 1, noon + .2, 0, 0)).toBe(true)
+})
+
+test('a small shadow map still follows the camera within a block', () => {
+  const lighting = shadowingSky()
+  const camera = standingCamera()
+  const noon = DAY_LENGTH / 4
+  refreshes(lighting, camera, noon - 1, 1)
+  camera.position.x += 1.8
+  camera.updateMatrixWorld(true)
+  expect(lighting.update(camera, sunAt(noon + .2), 1, noon + .2, 0, 0)).toBe(true)
+})
+
+test('only changes inside the drawn shadow volume invalidate the shadow map', () => {
+  const lighting = shadowingSky()
+  const camera = standingCamera()
+  const noon = DAY_LENGTH / 4
+  refreshes(lighting, camera, noon - 1, 1)
+  lighting.invalidateWithin(new Box3(new Vector3(800, 0, 800), new Vector3(816, 80, 816)))
+  expect(lighting.update(camera, sunAt(noon + .05), 1, noon + .05, 0, 0)).toBe(false)
+  lighting.invalidateWithin(new Box3(new Vector3(0, 0, 0), new Vector3(16, 80, 16)))
+  expect(lighting.update(camera, sunAt(noon + .1), 1, noon + .1, 0, 0)).toBe(true)
 })
 
 test('an invalidated shadow map refreshes by day but stays untouched while the sun is below the horizon', () => {
