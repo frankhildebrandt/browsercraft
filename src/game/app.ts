@@ -6,7 +6,8 @@ import type { ActiveIsland, IslandStart } from './active-island'
 import { islandMoment } from './active-island'
 import { IslandView } from '../render/island-view'
 import { HomeShowcase } from './home-showcase'
-import { islandFocus, mix, smooth } from './voyage-camera'
+import { islandFocus } from './voyage-camera'
+import { voyageEnvironment } from './voyage-environment'
 import { BlockEffects } from '../render/block-effects'
 import { Renderer } from '../render/renderer'
 import { OnlineClient, islands, multiplayerAccount, multiplayerProtocol } from '../multiplayer/client'
@@ -30,11 +31,10 @@ import type { IslandAdminCommand } from '../world/island-admin'
 import { SIZE, chunkOf, columnKey, sameCell } from '../world/grid'
 import type { Vec3 } from '../world/grid'
 import { World } from '../world/world'
-import { blendWeather } from '../world/weather'
 import { IslandClock } from './island-clock'
 import type { IslandMoment } from './island-clock'
 import type { WeatherFrame } from '../world/weather'
-import { advanceDaylight, DAY_LENGTH } from '../world/night-sky'
+import { DAY_LENGTH } from '../world/night-sky'
 import { Sound } from './audio'
 import { InventoryCommands } from './inventory-commands'
 import { FrameStats } from './fps'
@@ -1296,19 +1296,12 @@ export class App {
     this.ui.harbor.voyage(name, voyage.skipping ? 'Bootssteg wird geladen …' : phase, progress, voyage.skipping)
     this.renderer.setVoyage(shot, active.online.avatar)
     const scene = islandMoment(active, now)
-    const blend = smooth(arrivalProgress)
-    const { departureEnvironment: source, departureWeather } = voyage
-    const sourceTime = advanceDaylight(source.time, voyage.seconds)
-    const daylightShift = (scene.time - sourceTime + DAY_LENGTH * 1.5) % DAY_LENGTH - DAY_LENGTH / 2
-    const time = (sourceTime + daylightShift * blend + DAY_LENGTH) % DAY_LENGTH
-    const weather = blend ? blendWeather(departureWeather, session.weather.sample(scene.weatherTime, scene.time), blend) : departureWeather
-    const environment: IslandMoment = { time, weatherTime: mix(source.weatherTime + voyage.seconds, scene.weatherTime, blend),
-      windTravel: [mix(source.windTravel[0] + departureWeather.east * voyage.seconds, scene.windTravel[0], blend),
-        mix(source.windTravel[1] + departureWeather.south * voyage.seconds, scene.windTravel[1], blend)] }
+    const { weather, environment } = voyageEnvironment(voyage, arrivalProgress, scene,
+      () => session.weather.sample(scene.weatherTime, scene.time))
     this.view.lightSources(session, now)
     this.view.weatherSound(weather, session, eye, this.animation, !voyage.berthing)
     this.diagnostics.mark('Vorbereitung')
-    this.renderer.render(eye, yaw, pitch, time, this.animation, false, elapsed, weather, session.world, environment)
+    this.renderer.render(eye, yaw, pitch, environment.time, this.animation, false, elapsed, weather, session.world, environment)
     this.diagnostics.mark('Renderer')
     if (next === 'landed') this.finishVoyage(active, voyage)
   }
