@@ -100,6 +100,10 @@ export class Renderer {
   private readonly camera = new PerspectiveCamera(69, 1, .055, 174)
   private readonly terrain = new Group()
   private readonly columnBounds = new Box3()
+  /** Loading warm-up of the scene's shaders: running, finished, or not started since the last graphics change. */
+  private shaderWarmup?: Promise<void> | 'done'
+  private warmedLoad?: object
+  private shaderWarmupMs = 0
   private readonly columnCorner = new Vector3()
   private readonly metro = new MetroTrains()
   private readonly detail = new DetailRange()
@@ -270,6 +274,45 @@ export class Renderer {
       this.avatars.object, this.boat.object, this.metro.object, ...this.precipitation.meshes)
   }
 
+  /**
+   * Compile the loaded scene for every pass that draws it, the world target (the HDR target or the canvas) and the
+   * water mirror, so the first frames of play never wait for the GPU driver. Call it each loading frame of `load`
+   * (any object naming the load, e.g. the island); returns whether the warm-up has finished. A new load or a graphics
+   * change starts it over.
+   */
+  warmShaders(load: object) {
+    if (this.warmedLoad !== load) this.shaderWarmup = undefined
+    this.warmedLoad = load
+    if (this.shaderWarmup === 'done') return true
+    if (!this.shaderWarmup) {
+      const warmup: Promise<void> = this.compileScene().catch(() => {}).then(() => {
+        if (this.shaderWarmup === warmup) this.shaderWarmup = 'done'
+      })
+      this.shaderWarmup = warmup
+    }
+    return false
+  }
+
+  /** Compile the scene and the active land material into the world target, then the scene for the mirror. */
+  private compileScene() {
+    const started = performance.now()
+    const previous = this.gl.getRenderTarget()
+    const land = activeShader(this.graphics) === 'pbr' ? this.detailedSample : this.simpleSample
+    let world: Promise<unknown>
+    try {
+      this.gl.setRenderTarget(this.post.worldTarget)
+      world = Promise.all([
+        this.gl.compileAsync(this.scene, this.camera),
+        this.gl.compileAsync(land, this.camera, this.scene),
+      ])
+    } finally {
+      this.gl.setRenderTarget(previous)
+    }
+    return Promise.all([world, this.reflection.warm(this.gl, this.scene)]).then(() => {
+      this.shaderWarmupMs = performance.now() - started
+    })
+  }
+
   get stats() {
     return { triangles: this.gl.info.render.triangles, calls: this.gl.info.render.calls,
       geometries: this.gl.info.memory.geometries, width: this.canvas.width, height: this.canvas.height,
@@ -279,7 +322,8 @@ export class Renderer {
       imageLook: this.graphics.imageLook, antialiasing: this.imageAntialiasing.active, textureResolution: this.blockTextures.resolution,
       detailTextureResolution: this.blockSurfaceDetail.resolution,
       weatherQuality: activeWeather(this.graphics), weatherParticles: this.precipitation.count, post: this.post.ran.join(' '),
-      renderTimes: this.renderTimes, startupStage: this.startup?.stage, surveyMs: this.distantTerrain.surveyTime }
+      renderTimes: this.renderTimes, startupStage: this.startup?.stage, surveyMs: this.distantTerrain.surveyTime,
+      shaderWarmupMs: this.shaderWarmupMs }
   }
 
   resize(graphics: GraphicsSettings, distance: number) {
@@ -302,6 +346,7 @@ export class Renderer {
       shadowSetup(previous).size > 0 !== shadowSetup(this.graphics).size > 0
     this.gl.toneMapping = toneMapping[this.graphics.imageLook]
     this.gl.toneMappingExposure = 2 ** this.graphics.exposure
+    if (JSON.stringify(previous) !== JSON.stringify(this.graphics)) this.shaderWarmup = undefined
     this.post.configure(this.gl, this.graphics, this.scene, this.camera, this.canvas.width, this.canvas.height,
       this.gl.getPixelRatio())
     this.terrainFog.separateSurface(this.post.active)
@@ -593,20 +638,28 @@ export class Renderer {
     const detailed = !preview && activeShader(this.graphics) === 'pbr'
     const land = preview ? 'preview' : detailed ? 'pbr' : 'classic'
     const rays = !preview && this.graphics.rayTracing ? '-rays' : ''
-    const mode = `${land}${rays}-${this.graphics.imageLook}${this.imageAntialiasing.active ? '-fxaa' : ''}`
+    const target = this.post.active ? '-hdr' : this.imageAntialiasing.active ? '-fxaa' : ''
+    const mode = `${land}${rays}-${this.graphics.imageLook}${target}`
     if (this.startup.ready(mode)) return true
     const started = performance.now()
-    const ready = this.startup.advance(mode, [
-      { label: 'Farbtextur', texture: this.blockTextures.color },
-      { label: 'Himmel', object: this.sky },
-      { label: 'Wolkentextur', texture: this.clouds.texture },
-      { label: 'Wolkenvolumen', object: this.clouds.sample },
-      { label: 'Wasser', object: this.ocean.water[0] },
-      ...(!preview ? [{ label: 'Leuchttextur', texture: this.blockTextures.light }] : []),
-      ...(detailed ? [{ label: 'Relief- und Rauheitstextur', texture: this.blockTextures.normal }] : []),
-      { label: 'Voxel-Material', object: preview ? this.previewSample : detailed ? this.detailedSample : this.simpleSample },
-      ...(this.imageAntialiasing.active ? [{ label: 'Kantenglättung', object: this.imageAntialiasing.quad }] : []),
-    ])
+    const canvas = this.gl.getRenderTarget()
+    this.gl.setRenderTarget(this.post.worldTarget)
+    let ready: boolean
+    try {
+      ready = this.startup.advance(mode, [
+        { label: 'Farbtextur', texture: this.blockTextures.color },
+        { label: 'Himmel', object: this.sky },
+        { label: 'Wolkentextur', texture: this.clouds.texture },
+        { label: 'Wolkenvolumen', object: this.clouds.sample },
+        { label: 'Wasser', object: this.ocean.water[0] },
+        ...(!preview ? [{ label: 'Leuchttextur', texture: this.blockTextures.light }] : []),
+        ...(detailed ? [{ label: 'Relief- und Rauheitstextur', texture: this.blockTextures.normal }] : []),
+        { label: 'Voxel-Material', object: preview ? this.previewSample : detailed ? this.detailedSample : this.simpleSample },
+        ...(this.imageAntialiasing.active ? [{ label: 'Kantenglättung', object: this.imageAntialiasing.quad }] : []),
+      ])
+    } finally {
+      this.gl.setRenderTarget(canvas)
+    }
     if (!ready) {
       this.overviewWork = undefined
       this.renderedShadows = this.renderedReflection = false

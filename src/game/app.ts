@@ -55,6 +55,8 @@ import { Session } from './session'
 import { Voyage } from './voyage'
 import { readAchievements, type AchievementView, type Unlock } from './achievements/journal'
 
+/** Chunk radius that must be meshed before the loading screen compiles the scene's shaders for every pass. */
+const SHADER_WARMUP_RADIUS = 3
 const LEGACY_INVENTORY = 'Dein früheres Inselinventar wartet hier. Mach Platz und tritt der Insel erneut bei, um es zu übernehmen.'
 const UPDATE_ATTEMPT = 'wuerfelwild.client-update-attempt'
 
@@ -76,7 +78,8 @@ export class App {
   private readonly audio = new Sound()
   private readonly fps = new FrameStats()
   private readonly diagnostics = new GameDiagnostics(() => {
-    const { triangles, calls, geometries, textures, programs, shadows, reflection, overviewWork, renderTimes, startupStage, surveyMs } = this.renderer.stats
+    const { triangles, calls, geometries, textures, programs, shadows, reflection, overviewWork, renderTimes, startupStage, surveyMs,
+      shaderWarmupMs } = this.renderer.stats
     const chunks = this.active?.chunks
     const pass = shadows ? ', Schattenkarte erneuert' : reflection ? ', Reflexion erneuert' : ''
     const { lodQuality, distance } = this.prefs
@@ -89,10 +92,11 @@ export class App {
     ].flatMap(([name, ms]) => Number(ms) >= 1 ? [`${name} ${Math.round(Number(ms))} ms`] : [])
     const terrain = chunks ? ` · Chunks ${chunks.loaded} geladen / ${chunks.pending} offen · Mesh-Transfer ${(chunks.meshInputBytes / 1048576).toFixed(1)} MiB gesamt` : ''
     const survey = surveyMs >= 1 ? ` · Inselplan im Worker ${Math.round(surveyMs)} ms` : ''
+    const warmup = shaderWarmupMs >= 1 ? ` · Shader vorbereitet in ${Math.round(shaderWarmupMs)} ms` : ''
     const network = this.connection ? ` | Server ${this.connection.networkDiagnostics}` : ''
     const { context, cached, decoded, pending, voices } = this.audio.diagnostics
     const sound = `Audio ${context} · ${cached} Dateien, ${decoded} Clips, ${pending} in der Dekodierwarteschlange, ${voices} Stimmen`
-    return `${triangles} Dreiecke, ${calls} Draw Calls, ${geometries} GPU-Geometrien, ${textures} Texturen, ${programs} Shaderprogramme${pass}${overview}${terrain}${survey} · LOD ${lodQuality}, Detail ${distance}${network} | ${sound}${stages.length ? ` | ${stages.join(', ')}` : ''}`
+    return `${triangles} Dreiecke, ${calls} Draw Calls, ${geometries} GPU-Geometrien, ${textures} Texturen, ${programs} Shaderprogramme${pass}${overview}${terrain}${survey}${warmup} · LOD ${lodQuality}, Detail ${distance}${network} | ${sound}${stages.length ? ` | ${stages.join(', ')}` : ''}`
   })
   private readonly chunkTiming = (ms: number) => this.diagnostics.task('Chunk-Antwort', ms)
   private readonly markPreviewChunks = () => this.diagnostics.mark('Chunks')
@@ -1179,12 +1183,16 @@ export class App {
     if (!this.active.online.command({ type: 'return' })) this.ui.feedback('Die Verbindung zum Spielserver fehlt.')
   }
 
-  private ready(active: ActiveIsland, position: Vec3, detailedLanding = false) {
+  /**
+   * Whether the columns within `radius` chunks around `position` have arrived and the center column, or with
+   * `detailedLanding` every one of them, is meshed.
+   */
+  private ready(active: ActiveIsland, position: Vec3, detailedLanding = false, radius = 1) {
     const { world } = active.session
     const x = chunkOf(position[0])
     const z = chunkOf(position[2])
-    for (let dz = -1; dz <= 1; dz++) {
-      for (let dx = -1; dx <= 1; dx++) {
+    for (let dz = -radius; dz <= radius; dz++) {
+      for (let dx = -radius; dx <= radius; dx++) {
         if (!world.contains((x + dx) * SIZE, (z + dz) * SIZE)) continue
         const column = world.columns.get(columnKey(x + dx, z + dz))
         if (!column?.data || ((detailedLanding || !dx && !dz) && column.meshed !== column.revision)) return false
@@ -1200,6 +1208,12 @@ export class App {
     const position = player.pose.position
     active.chunks.update(position, this.prefs.distance)
     if (!this.renderer.islandPresented || !this.ready(active, position)) return
+    if (!this.ready(active, position, true, Math.min(SHADER_WARMUP_RADIUS, this.prefs.distance)) ||
+      !this.renderer.warmShaders(active)) {
+      this.ui.loading('Shader werden vorbereitet',
+        'Beim ersten Start mit diesen Grafikeinstellungen dauert das etwas länger.')
+      return
+    }
     if (!bodyClear(position, world.read)) {
       if (this.recoveringPose) {
         if (this.arrivalNotice) this.fail('Der Spielserver konnte keinen freien Standort finden.')

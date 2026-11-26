@@ -71,6 +71,24 @@ export class WaterReflection {
     this.invalidate()
   }
 
+  /**
+   * Compile `scene` as the mirror pass draws it: into the mirror target, with the mirror camera's layers and the
+   * water clip plane, all of which select their own shader variants. Resolves at once while mirroring is off.
+   */
+  warm(renderer: WebGLRenderer, scene: Scene): Promise<unknown> {
+    if (!this.target) return Promise.resolve()
+    const previousTarget = renderer.getRenderTarget()
+    const previousClipping = renderer.clippingPlanes
+    try {
+      renderer.clippingPlanes = this.clip
+      renderer.setRenderTarget(this.target)
+      return renderer.compileAsync(scene, this.camera)
+    } finally {
+      renderer.setRenderTarget(previousTarget)
+      renderer.clippingPlanes = previousClipping
+    }
+  }
+
   /** Share a mirror view across water and reuse it on frames that update shadows. */
   capture(renderer: WebGLRenderer, scene: Scene, camera: PerspectiveCamera, sky: Object3D, now: number, canRefresh: boolean) {
     const target = this.target
