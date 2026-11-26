@@ -1,6 +1,9 @@
 import type { FireSource } from '../game/fire'
 import type { Vec3 } from '../world/grid'
 
+/** Point lights allocated up front; the graphics settings decide how many of them light surfaces. */
+export const LIGHT_CAPACITY = 32
+
 /** Share of a lamp's light that the midday sun outshines; lamps keep the rest. */
 export const DAYLIGHT_DIMMING = .75
 

@@ -198,6 +198,7 @@ export class Renderer {
     if (!context) throw new Error('WebGL2 ist hier nicht verfügbar. Würfelwild benötigt einen Desktopbrowser mit aktivierter Hardwarebeschleunigung.')
     this.gl = new WebGLRenderer({ canvas, context, antialias: false })
     skipDarkPointLights()
+    this.terrainLighting.uniforms.terrainPointWeights.value = this.fire.slots.weights
     this.gl.toneMapping = ACESFilmicToneMapping
     if (staggerStartup) {
       this.terrainLighting.runInBackground()
