@@ -50,7 +50,7 @@ const pointLightCover = `
     return 1.0 - ${DAYLIGHT_DIMMING.toFixed(2)} * terrainDaylight * smoothstep(0.30, 0.90, voxelDaylight);
   }
 
-  uniform float terrainPointWeights[${LIGHT_CAPACITY}];
+  uniform vec4 terrainPointWeights[${LIGHT_CAPACITY / 4}];
 
   float pointLightCover(vec3 position) {
     float cover = 0.0;
@@ -59,7 +59,7 @@ const pointLightCover = `
         float reach = pointLights[i].distance;
         if (reach <= 0.0) continue;
         float near = 1.0 - smoothstep(0.5, 1.0, length(pointLights[i].position - position) / reach);
-        cover = max(cover, near * terrainPointWeights[i]);
+        cover = max(cover, near * terrainPointWeights[i / 4][i % 4]);
       }
     #endif
     return cover;
@@ -83,7 +83,7 @@ export class TerrainLighting {
     terrainLightOutdoors: { value: false },
     terrainWindStrength: { value: 0 },
     terrainDaylight: { value: 0 },
-    /** How far each point-light slot has faded in, so the light field takes over a lamp that fades out. */
+    /** How far each point-light slot has faded in, four per vec4, so the light field takes over a fading lamp. */
     terrainPointWeights: { value: new Float32Array(LIGHT_CAPACITY) },
   }
   private world?: World
