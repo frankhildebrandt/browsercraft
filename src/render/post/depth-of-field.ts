@@ -7,6 +7,16 @@ import { TemporalValue } from './temporal-value'
 export type FocusLevel = 'off' | 'subtle' | 'cinematic'
 
 const SAMPLES = 32
+/** Fewest gather samples per buffer pixel, however dense the buffer is. */
+const MIN_SAMPLES = 12
+
+/**
+ * Gather samples per buffer pixel: with `density` buffer pixels per CSS pixel and axis, density² neighbors, each with
+ * its own noise rotation, blend into what the eye resolves as one pixel, which then still sees about 32 samples.
+ */
+export function focusSamples(density: number) {
+  return Math.max(MIN_SAMPLES, Math.round(SAMPLES / Math.max(1, density) ** 2))
+}
 /**
  * Largest blur radius in pixels at 1080 lines, the defocus in diopters (1/m) that reaches it, and how strongly the
  * foreground blurs relative to the background.
@@ -70,8 +80,8 @@ const blurShader = /* glsl */ `
     vec3 sum = center.rgb;
     float weight = 1.0;
     float turn = screenNoise(gl_FragCoord.xy) * 6.2831853;
-    for (int i = 0; i < ${SAMPLES}; i++) {
-      float along = sqrt((float(i) + 0.5) / float(${SAMPLES}));
+    for (int i = 0; i < FOCUS_SAMPLES; i++) {
+      float along = sqrt((float(i) + 0.5) / float(FOCUS_SAMPLES));
       float angle = float(i) * 2.3999632 + turn;
       vec2 offset = vec2(cos(angle), sin(angle)) * along * max(centerRadius, maxRadius * 0.5);
       vec2 uv = vUv + offset / resolution;
@@ -100,6 +110,15 @@ export class DepthOfField {
       maxRadius: { value: 1 }, lensReach: { value: 1 }, nearStrength: { value: 1 },
     }
     this.material = screenMaterial('depth of field', blurShader, this.uniforms)
+    this.material.defines = { FOCUS_SAMPLES: SAMPLES }
+  }
+
+  /** Match the gather to the buffer's pixel density; recompiles only when the sample count changes. */
+  configure(density: number) {
+    const samples = focusSamples(density)
+    if (this.material.defines.FOCUS_SAMPLES === samples) return
+    this.material.defines = { FOCUS_SAMPLES: samples }
+    this.material.needsUpdate = true
   }
 
   render(gl: WebGLRenderer, level: Exclude<FocusLevel, 'off'>, input: Texture, output: WebGLRenderTarget, time: number) {

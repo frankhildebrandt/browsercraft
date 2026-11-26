@@ -301,7 +301,8 @@ export class Renderer {
       shadowSetup(previous).size > 0 !== shadowSetup(this.graphics).size > 0
     this.gl.toneMapping = toneMapping[this.graphics.imageLook]
     this.gl.toneMappingExposure = 2 ** this.graphics.exposure
-    this.post.configure(this.gl, this.graphics, this.scene, this.camera, this.canvas.width, this.canvas.height)
+    this.post.configure(this.gl, this.graphics, this.scene, this.camera, this.canvas.width, this.canvas.height,
+      this.gl.getPixelRatio())
     this.terrainFog.separateSurface(this.post.active)
     this.imageAntialiasing.resize(useAntialiasing(this.graphics) && !this.post.active, this.canvas.width, this.canvas.height)
     this.configureMaterialEffects()
