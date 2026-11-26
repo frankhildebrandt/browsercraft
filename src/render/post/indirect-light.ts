@@ -64,7 +64,7 @@ const gatherShader = /* glsl */ `
   }
 `
 
-/** Add the gathered bounce, tinted by the surface's own color as a stand-in for its albedo. */
+/** Add the gathered bounce to the visible surface share in alpha, tinted by its own color as a stand-in for albedo. */
 const compositeShader = /* glsl */ `
   ${viewDepthShader}
   uniform sampler2D tColor;
@@ -77,7 +77,8 @@ const compositeShader = /* glsl */ `
     if (sceneDepth(vUv) >= 1.0) { gl_FragColor = color; return; }
     vec3 bounce = texture2D(tBounce, vUv).rgb;
     vec3 albedo = color.rgb / (dot(color.rgb, vec3(0.2126, 0.7152, 0.0722)) + 0.35);
-    gl_FragColor = vec4(color.rgb + bounce * clamp(albedo, 0.0, 2.0) * strength, color.a);
+    float surface = clamp(color.a, 0.0, 1.0);
+    gl_FragColor = vec4(color.rgb + bounce * clamp(albedo, 0.0, 2.0) * strength * surface, color.a);
   }
 `
 

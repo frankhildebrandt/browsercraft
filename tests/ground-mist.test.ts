@@ -1,4 +1,4 @@
-import { Color, Vector2 } from 'three'
+import { Color, MeshLambertMaterial, ShaderLib, UniformsUtils, Vector2 } from 'three'
 import { expect, test } from 'vitest'
 import { BiomeLook } from '../src/render/biome-look'
 import { DistantLights } from '../src/render/distant-lights'
@@ -84,4 +84,22 @@ test('mist and fireflies use the natural floor under trees and avoid building in
   expect(world.set(x, ground - 1, z, Block.Water)).toBe(true)
   mist.write(0, world, x, z, ground, true)
   expect(mist.texture.image.data?.[1]).toBe(0)
+})
+
+test('terrain fog hands the post pipeline the surface share in front of the haze only when asked', () => {
+  const atmosphere = makeAtmosphere()
+  const mist = new GroundMist(new Precipitation().ground, atmosphere.mistColor)
+  const fog = new TerrainFog(atmosphere, new UnderwaterView(), mist)
+  const material = new MeshLambertMaterial()
+  fog.apply(material, true, true)
+  const { vertexShader, fragmentShader, uniforms } = ShaderLib.lambert
+  const shader = { vertexShader, fragmentShader, uniforms: UniformsUtils.clone(uniforms) }
+  material.onBeforeCompile(shader as never, undefined as never)
+  expect(shader.fragmentShader).toContain('if (fogSurfaceAlpha) gl_FragColor.a = fogSurface;')
+  expect(shader.fragmentShader.indexOf('gl_FragColor.a = fogSurface')).toBeLessThan(
+    shader.fragmentShader.indexOf('#include <tonemapping_fragment>'))
+  const flag = (shader.uniforms as unknown as Record<string, { value: boolean }>).fogSurfaceAlpha
+  expect(flag.value).toBe(false)
+  fog.separateSurface(true)
+  expect(flag.value).toBe(true)
 })
