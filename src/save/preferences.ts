@@ -4,6 +4,7 @@ import type { ViewMode } from '../game/follow-camera'
 import { MAX_VIEW_DISTANCE, MIN_VIEW_DISTANCE } from '../world/grid'
 import { readLodQuality } from '../world/lod-quality'
 import type { LodQuality } from '../world/lod-quality'
+import { optimalGoals, type OptimalGoal } from '../render/optimal-graphics'
 
 export interface Preferences extends GraphicsSettings, AudioSettings {
   sensitivity: number
@@ -12,11 +13,12 @@ export interface Preferences extends GraphicsSettings, AudioSettings {
   view: ViewMode
   tutorial: boolean
   debug: boolean
+  optimalTarget: OptimalGoal
 }
 
 const defaults: Preferences = {
   ...readGraphics({}), sensitivity: .22, distance: 4, lodQuality: 'standard', view: 'first', volume: .55,
-  audioLevels: readAudioLevels(undefined), muted: false, tutorial: true, debug: false,
+  audioLevels: readAudioLevels(undefined), muted: false, tutorial: true, debug: false, optimalTarget: 'balanced',
 }
 
 function defaultPreferences(): Preferences { return { ...defaults, audioLevels: { ...defaults.audioLevels } } }
@@ -40,6 +42,8 @@ export function readPreferences(): Preferences {
       muted: value.muted === true,
       tutorial: value.tutorial !== false,
       debug: value.debug === true,
+      optimalTarget: typeof value.optimalTarget === 'string' && Object.hasOwn(optimalGoals, value.optimalTarget)
+        ? value.optimalTarget as OptimalGoal : defaults.optimalTarget,
     }
   } catch {
     return defaultPreferences()

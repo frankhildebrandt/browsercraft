@@ -1,18 +1,31 @@
 import { channelIds, readAudioLevels } from '../game/sound/mix-settings'
 import { effectKeys, gradeKeys, type GradeKey } from '../render/graphics-effects'
-import { readGraphics } from '../render/graphics-quality'
+import { graphicsPresets, matchPreset } from '../render/graphics-presets'
+import { readGraphics, type GraphicsSettings } from '../render/graphics-quality'
+import { optimalGoals, type OptimalGoal } from '../render/optimal-graphics'
 import type { Preferences } from '../save/preferences'
 import { SIZE } from '../world/grid'
 import { readLodQuality } from '../world/lod-quality'
 import type { ElementCache } from './element-cache'
+import { Subdialogs } from './subdialogs'
 
 type Change = <K extends keyof Preferences>(key: K, value: Preferences[K]) => void
+export interface SettingsActions {
+  setting: Change
+  /** Apply a stage of the simple graphics slider. */
+  graphicsPreset(index: number): void
+  /** Measure and apply the best stage for this hardware. */
+  graphicsOptimal(): void
+}
 const numberSettings = ['sensitivity', 'distance', 'volume'] as const
 const switches = ['muted', 'tutorial', 'debug', 'rayTracing'] as const
 const graphicsSelects = [
   'quality', 'shader', 'renderScale', 'shadowResolution', 'shadowSoftness', 'textureQuality', 'textureFilter', 'antialiasing',
   'imageLook', 'weatherQuality', 'photoScale', ...effectKeys,
 ] as const
+
+/** Where the slider rests for custom settings: at the stage of the same profile. */
+const profileStage: Record<GraphicsSettings['quality'], number> = { reduced: 1, normal: 2, ultra: 3, cinema: 5, insane: 6 }
 
 /** Show a grading slider as EV offset, signed temperature shift or percentage of neutral. */
 function gradeLabel(key: GradeKey, value: number) {
@@ -22,17 +35,22 @@ function gradeLabel(key: GradeKey, value: number) {
   return `${Math.round(value * 100)} %`
 }
 
+/** The pause menu settings: subdialogs per area, the simple graphics slider and every individual control. */
 export class PauseSettings {
-  private readonly tabs: HTMLButtonElement[]
-  private selected: HTMLButtonElement
+  private readonly subdialogs: Subdialogs
+  private custom = false
 
-  constructor(private readonly dom: ElementCache, change: Change) {
-    this.tabs = [...dom.get('pause').querySelectorAll<HTMLButtonElement>('[role="tab"]')]
-    this.selected = this.tabs[0]
-    for (const tab of this.tabs) {
-      tab.addEventListener('click', () => this.select(tab))
-      tab.addEventListener('keydown', event => this.navigate(event))
-    }
+  constructor(private readonly dom: ElementCache, actions: SettingsActions) {
+    const change = actions.setting
+    this.subdialogs = new Subdialogs(dom.get('pause'))
+    const preset = dom.get<HTMLInputElement>('graphics-preset')
+    preset.addEventListener('input', () => this.presetLabel(preset.valueAsNumber, false))
+    preset.addEventListener('change', () => actions.graphicsPreset(preset.valueAsNumber))
+    dom.get('graphics-optimal').addEventListener('click', actions.graphicsOptimal)
+    const goal = dom.get<HTMLSelectElement>('optimalTarget')
+    goal.addEventListener('change', () => {
+      if (Object.hasOwn(optimalGoals, goal.value)) change('optimalTarget', goal.value as OptimalGoal)
+    })
     for (const key of numberSettings) {
       const input = dom.get<HTMLInputElement>(key)
       input.addEventListener('input', () => change(key, input.valueAsNumber))
@@ -61,14 +79,28 @@ export class PauseSettings {
   }
 
   adminAccess(allowed: boolean) {
-    const admin = this.dom.get<HTMLButtonElement>('settings-tab-admin')
-    if (!allowed && this.selected === admin) this.select(this.tabs[0], this.dom.get('pause').contains(document.activeElement))
-    admin.hidden = !allowed
+    this.dom.get<HTMLButtonElement>('open-admin').hidden = !allowed
+  }
+
+  /** Close the topmost subdialog; false when none was open. */
+  closeSubdialog() { return this.subdialogs.closeTop() }
+
+  closeSubdialogs() { this.subdialogs.closeAll() }
+
+  /** Show the progress or result of the "Optimal" measurement; `busy` locks the button meanwhile. */
+  optimalStatus(text: string, busy: boolean) {
+    this.dom.text('graphics-optimal-status', text)
+    this.dom.get<HTMLButtonElement>('graphics-optimal').disabled = busy
+    this.dom.get<HTMLInputElement>('graphics-preset').disabled = busy
   }
 
   render(preferences: Preferences) {
     const { dom } = this
-    for (const key of [...numberSettings, ...graphicsSelects, ...gradeKeys, 'lodQuality', 'view'] as const) {
+    const stage = matchPreset(preferences)
+    this.custom = stage < 0
+    this.value('graphics-preset', this.custom ? profileStage[preferences.quality] : stage)
+    this.presetLabel(this.custom ? -1 : stage, true)
+    for (const key of [...numberSettings, ...graphicsSelects, ...gradeKeys, 'lodQuality', 'view', 'optimalTarget'] as const) {
       this.value(key, preferences[key])
     }
     for (const key of gradeKeys) this.dom.get(`${key}-out`).textContent = gradeLabel(key, preferences[key])
@@ -96,26 +128,9 @@ export class PauseSettings {
 
   private number(id: string) { return this.dom.get<HTMLInputElement>(id).valueAsNumber }
 
-  private select(tab: HTMLButtonElement, focus = false) {
-    this.selected = tab
-    for (const button of this.tabs) {
-      const selected = button === tab
-      button.setAttribute('aria-selected', String(selected))
-      button.tabIndex = selected ? 0 : -1
-      this.dom.get(button.getAttribute('aria-controls')!).hidden = !selected
-    }
-    if (focus) tab.focus()
-  }
-
-  private navigate(event: KeyboardEvent) {
-    const visible = this.tabs.filter(tab => !tab.hidden)
-    const index = visible.indexOf(this.selected)
-    const last = visible.length - 1
-    const next = event.key === 'ArrowRight' ? (index + 1) % visible.length
-      : event.key === 'ArrowLeft' ? (index + last) % visible.length
-      : event.key === 'Home' ? 0 : event.key === 'End' ? last : undefined
-    if (next === undefined) return
-    event.preventDefault()
-    this.select(visible[next], true)
+  /** Name the stage under the slider; a custom combination reads as such until the slider moves. */
+  private presetLabel(stage: number, settled: boolean) {
+    const custom = stage < 0 || (settled && this.custom)
+    this.dom.text('graphics-preset-out', custom ? 'Benutzerdefiniert' : graphicsPresets[stage].label)
   }
 }

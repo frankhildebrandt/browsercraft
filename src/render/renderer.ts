@@ -313,6 +313,34 @@ export class Renderer {
   }
 
   /** Switch the shader features of the detailed material; they need the PBR shader, reflections the post pipeline. */
+  /** The graphics chip as WebGL reports it, unmasked where the browser allows it. */
+  get gpuName() {
+    const context = this.gl.getContext()
+    const info = context.getExtension('WEBGL_debug_renderer_info')
+    return String(context.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : context.RENDERER) ?? '')
+  }
+
+  /**
+   * Render with `settings` through `draw` and return the mean milliseconds per frame. Each frame waits for the GPU
+   * by reading a pixel, so vsync does not cap the result; warm-up frames compile shaders and fill caches first.
+   */
+  measureFrames(settings: GraphicsSettings, distance: number, draw: () => void, frames = 8, warmup = 3) {
+    const previous = this.graphics
+    const context = this.gl.getContext()
+    const pixel = new Uint8Array(4)
+    const frame = () => {
+      draw()
+      context.readPixels(0, 0, 1, 1, context.RGBA, context.UNSIGNED_BYTE, pixel)
+    }
+    this.resize(settings, distance)
+    for (let index = 0; index < warmup; index++) frame()
+    const started = performance.now()
+    for (let index = 0; index < frames; index++) frame()
+    const milliseconds = (performance.now() - started) / frames
+    this.resize(previous, distance)
+    return milliseconds
+  }
+
   /**
    * Render one frame with `settings` (usually the photo settings) through `draw` and return it as a PNG. The canvas
    * returns to the previous settings right after; the snapshot is taken before that.

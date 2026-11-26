@@ -53,6 +53,8 @@ interface Actions {
   sail(destination: Destination, origin: ChartPoint): void
   skipVoyage(): void
   setting<K extends keyof Preferences>(key: K, value: Preferences[K]): void
+  graphicsPreset(index: number): void
+  graphicsOptimal(): void
   choose(slot: number): void
   assign(slot: number, id: number): void
   move(from: number, to: number): void
@@ -80,7 +82,7 @@ export class UI {
   constructor(private readonly root: HTMLElement, icon: (id: number) => string, actions: Actions, avatar: Avatar) {
     root.innerHTML = layout
     connectDiagnostics(root, actions.diagnostics)
-    this.settings = new PauseSettings(this.dom, actions.setting)
+    this.settings = new PauseSettings(this.dom, actions)
     this.hud = new GameHud(this.dom, icon)
     this.lobby = new OnlineLobby(actions.connect, avatar, actions.retryConnection)
     this.character = new CharacterEditor(actions.characterClose, actions.characterApply)
@@ -111,6 +113,7 @@ export class UI {
   state(state: State, focus = true) {
     const visible = state === 'playing' ? 'hud' : state
     if (state !== 'character-editor' && !this.screens['character-editor'].hidden) this.character.hide()
+    if (state !== 'pause') this.settings.closeSubdialogs()
     for (const view of views) this.screens[view].hidden = view !== visible
     this.root.dataset.state = state
     if (focus && state !== 'playing') this.screens[visible].querySelector<HTMLElement>('h1,h2')?.focus({ preventScroll: true })
@@ -150,6 +153,11 @@ export class UI {
       this.dom.get(id).hidden = !label
     }
   }
+
+  /** Close the topmost settings subdialog; false when none was open. */
+  closeSubdialog() { return this.settings.closeSubdialog() }
+
+  optimalStatus(text: string, busy: boolean) { this.settings.optimalStatus(text, busy) }
 
   adminAccess(admin: boolean) {
     this.settings.adminAccess(admin)

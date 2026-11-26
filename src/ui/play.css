@@ -20,10 +20,26 @@
 }
 .pause-character > div { display: grid; gap: .12rem; }
 .pause-character small { color: var(--muted); }
-.settings-tabs { display: flex; flex-wrap: wrap; gap: .4rem; padding: .8rem 0 0; border-top: 1px solid var(--border); }
-.settings-tabs button { padding: .45rem .65rem; }
-.settings-tabs button[aria-selected="true"] { color: var(--mint-ink); background: var(--mint); border-color: var(--mint); }
-.settings-panel { display: grid; gap: .85rem; }
+.settings-menu { display: grid; grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr)); gap: .5rem; padding-top: .8rem; border-top: 1px solid var(--border); }
+.settings-menu button { padding: .6rem .75rem; }
+.settings-dialog { width: min(calc(100% - 2rem), 46rem); max-height: min(calc(100% - 2rem), 56rem); overflow: auto; color: var(--text); }
+.settings-dialog[open] { display: grid; gap: .9rem; align-content: start; }
+.settings-dialog::backdrop { background: #08140fb8; }
+.settings-dialog .panel-head h2 { margin: 0; }
+.graphics-simple { display: grid; gap: .8rem; }
+.preset-slider { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: .45rem; font-weight: 700; }
+.preset-slider output { font-family: var(--pixel-font); font-size: 1.15rem; color: var(--accent); }
+.preset-slider input { grid-column: 1 / -1; width: 100%; margin: 0; }
+/* Each name sits under its slider stop; the thumb travels inside the track, inset by half its width (about 8px). */
+.preset-scale { position: relative; height: 1.1em; margin: -.35rem 8px 0; font-size: .7rem; color: var(--muted); }
+.preset-scale span { position: absolute; left: calc(var(--stop) * 100%); transform: translateX(-50%); white-space: nowrap; }
+.preset-scale span:first-child { transform: translateX(-8px); }
+.preset-scale span:last-child { transform: translateX(calc(-100% + 8px)); }
+.optimal-row { display: grid; grid-template-columns: 1fr auto; align-items: end; gap: .75rem; }
+.optimal-row label { display: grid; gap: .35rem; font-size: .87rem; font-weight: 650; }
+.optimal-row button { min-width: 8rem; }
+#graphics-optimal-status { min-height: 1.2em; margin: 0; font-size: .84rem; }
+@media (max-width: 490px) { .optimal-row { grid-template-columns: 1fr; } .preset-scale { display: none; } }
 .settings { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .65rem 1rem; }
 .settings-note { grid-column: 1 / -1; }
 .settings-heading { grid-column: 1 / -1; margin: .55rem 0 0; padding-top: .55rem; border-top: 1px solid var(--border); font-size: .78rem; letter-spacing: .06em; text-transform: uppercase; color: var(--accent); }

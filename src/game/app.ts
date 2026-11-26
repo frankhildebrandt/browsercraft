@@ -39,6 +39,9 @@ import { Sound } from './audio'
 import { InventoryCommands } from './inventory-commands'
 import { FrameStats } from './fps'
 import { isGraphicsSetting, photoGraphics } from '../render/graphics-quality'
+import { applyPreset, graphicsPresets } from '../render/graphics-presets'
+import { chooseStage, gpuTier, targetFrameTime } from '../render/optimal-graphics'
+import { measureRefreshRate, nextFrame } from './display-refresh'
 import { savePhoto } from '../ui/save-photo'
 import { GameDiagnostics } from './diagnostics'
 import { Fires } from './fire'
@@ -114,6 +117,7 @@ export class App {
   private hudTime = 0
   private animation = 0
   private contextLost = false
+  private optimizing = false
   private lastState: State = 'home'
   private recoveringPose = false
 
@@ -144,6 +148,8 @@ export class App {
       chest: command => this.inventory?.chest(command),
       diagnostics: () => this.diagnosticText(),
       setting: (key, value) => this.setting(key, value),
+      graphicsPreset: index => this.applyGraphics(applyPreset(this.prefs, index)),
+      graphicsOptimal: () => void this.optimizeGraphics(),
     }, this.avatar)
     this.view = new IslandView(this.renderer, this.ui.hud, this.audio, this.prefs, () => this.avatar)
     this.updates = new ClientUpdates(CLIENT_VERSION, release => {
@@ -754,6 +760,12 @@ export class App {
       }
       return
     }
+    if ((event.key === 'Escape' || event.code === 'Escape') && this.state === 'pause' && !event.defaultPrevented &&
+      this.ui.closeSubdialog()) {
+      event.preventDefault()
+      event.stopPropagation()
+      return
+    }
     const close = this.playState.menuKey(event)
     if (close === 'admin') this.closeAdmin()
     else if (close === 'harbor') this.closeHarbor()
@@ -1099,6 +1111,51 @@ export class App {
     if (key === 'view') {
       this.view.resetCamera()
       if (this.state === 'playing') this.ui.feedback(this.prefs.view === 'third' ? 'Drittperson' : 'Ego-Ansicht')
+    }
+  }
+
+  /** Replace all graphics preferences at once and reconfigure the renderer a single time. */
+  private applyGraphics(graphics: Preferences) {
+    Object.assign(this.prefs, graphics)
+    writePreferences(this.prefs)
+    this.ui.preferences(this.prefs)
+    this.resize()
+  }
+
+  /**
+   * Pick the best slider stage for this hardware: the graphics chip sets the starting stage, short measurements of
+   * the current view climb or descend from there, within the frame budget of the chosen goal. Without a loaded
+   * island the chip alone decides.
+   */
+  private async optimizeGraphics() {
+    if (this.optimizing) return
+    this.optimizing = true
+    const chip = this.renderer.gpuName || 'unbekannter Grafikchip'
+    const start = gpuTier(chip)
+    try {
+      if (!this.active || this.contextLost) {
+        this.applyGraphics(applyPreset(this.prefs, start))
+        this.ui.optimalStatus(`${graphicsPresets[start].label} nach Grafikchip (${chip}). Für eine Messung zuerst eine Insel betreten.`, false)
+        return
+      }
+      this.ui.optimalStatus(`${chip} · Bildwiederholrate wird gemessen …`, true)
+      const refresh = await measureRefreshRate()
+      const budget = targetFrameTime(this.prefs.optimalTarget, refresh)
+      const results: string[] = []
+      const stage = await chooseStage(start, async index => {
+        const { label } = graphicsPresets[index]
+        this.ui.optimalStatus(`${chip} · misst ${label} …`, true)
+        await nextFrame()
+        const milliseconds = this.renderer.measureFrames(applyPreset(this.prefs, index), this.prefs.distance,
+          () => this.draw(performance.now(), 0, 0))
+        results.push(`${label} ${milliseconds.toFixed(1)} ms`)
+        return milliseconds
+      }, budget)
+      this.applyGraphics(applyPreset(this.prefs, stage))
+      this.ui.optimalStatus(`Optimal: ${graphicsPresets[stage].label} für ${Math.round(1000 / budget)} fps auf ${chip}. ` +
+        `Gemessen: ${results.join(' · ')}.`, false)
+    } finally {
+      this.optimizing = false
     }
   }
 
