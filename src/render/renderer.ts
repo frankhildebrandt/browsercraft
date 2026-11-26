@@ -3,7 +3,7 @@ import type { MetroNetwork } from '../world/metro/network'
 import {
   ACESFilmicToneMapping, AgXToneMapping, BufferAttribute, BufferGeometry, Color, Fog,
   Group, InstancedMesh, MathUtils, Mesh, MeshLambertMaterial, MeshStandardMaterial,
-  NeutralToneMapping, PerspectiveCamera, Scene, Vector3, WebGLRenderer,
+  NeutralToneMapping, PerspectiveCamera, Scene, Sphere, Vector3, WebGLRenderer,
 } from 'three'
 import { SIZE, WIDTH, columnKey } from '../world/grid'
 import type { BlockReader, Vec3 } from '../world/grid'
@@ -80,7 +80,8 @@ function geometry(surface: SurfaceMesh) {
   result.setAttribute('uv', new BufferAttribute(surface.uv, 2))
   if (surface.skylight) result.setAttribute('skylight', new BufferAttribute(surface.skylight, 1, true))
   result.setIndex(new BufferAttribute(surface.indices, 1))
-  result.computeBoundingSphere()
+  const [x, y, z, radius] = surface.sphere
+  result.boundingSphere = new Sphere(new Vector3(x, y, z), radius)
   return result
 }
 
