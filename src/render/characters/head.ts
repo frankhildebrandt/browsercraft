@@ -14,6 +14,7 @@ import { fitGraveHair, graveMarkings, graveSkin, graveSkull } from './grave-prof
 import { fitHornfolkHair, fitThornGoatee } from './hornfolk-profile'
 import { fittedOxHead, oxProfile } from './ox-profile'
 import { PixelMesh, shade } from './pixel-mesh'
+import { fitHairLocks } from './hair-locks'
 import { hoodHasSideOpenings, isTailoredHeadwear } from './tailored-headwear'
 import { fitSculptedHair, isSculptedHair } from './tailored-hair'
 import { tuskProfile } from './tusk-profile'
@@ -32,21 +33,11 @@ function hairShape(head: HeadShape, style: number, crown: number) {
   if (!style) return
   const { mesh, width: w, height: h, depth: d, hair } = head
   const sweeping = style === 2 && head.anatomy === 'kobold'
-  const scalp = style === 2 ? portraitMeshes.partedScalp : portraitMeshes.scalp
-  mesh.sculpt(scalp, [0, 0, sweeping ? -.029 : -.003], [w * Math.max(1, crown), h, d * (sweeping ? 1.013 : 1.105)],
+  // Locks cover the head; only the fennec fringe still sits on the sculpted scalp.
+  if (!sweeping) return fitHairLocks(head, style, Math.max(1, crown))
+  mesh.sculpt(portraitMeshes.partedScalp, [0, 0, -.029], [w * Math.max(1, crown), h, d * 1.013],
     [shade(hair, .66), hair, shade(hair, 1.19), shade(hair, .82)], 'hair')
-  if (sweeping) fitFennecFringe(head)
-  if (style === 4 || style === 6) {
-    const upper = style === 6 ? h * .86 : h * .64
-    mesh.box(.04, upper, -d * .62, .127, .121, .156, shade(hair, 1.12), 'hair')
-    if (style === 4) mesh.box(.064, upper - .146, -d * .64, .092, .193, .10, hair, 'hair')
-  }
-  if (style === 5) {
-    for (const side of [-1, 1]) {
-      mesh.box(side * w * .37, .105, -d * .39, .091, .251, .103, hair, 'hair')
-      mesh.box(side * w * .433, .035, d * .12, .064, .179, .073, shade(hair, side === 1 ? 1.21 : .86), 'hair')
-    }
-  }
+  fitFennecFringe(head)
 }
 
 function facialHair(head: HeadShape, style: number, color: number) {

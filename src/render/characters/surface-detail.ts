@@ -1,4 +1,4 @@
-import { DataTexture, LinearMipmapLinearFilter, MeshStandardMaterial, RepeatWrapping, RGBAFormat, Vector2 } from 'three'
+import { DataTexture, LinearMipmapLinearFilter, RepeatWrapping, RGBAFormat } from 'three'
 
 /** Surface families of the character meshes; each gets its own tileable detail and normal map. */
 export type Finish = 'matte' | 'metal' | 'skin' | 'hair' | 'leather' | 'cloth' | 'wood'
@@ -144,12 +144,8 @@ export function bakeSurface(finish: Finish) {
   return { map: texture(color, density), normalMap: texture(normal, density) }
 }
 
-/** Shared vertex-colored material for one surface family, with its detail maps baked on first use. */
-export function surfaceMaterial(finish: Finish) {
+/** Lighting response of one surface family. */
+export function surfaceResponse(finish: Finish) {
   const { normalScale, roughness, metalness = 0 } = recipes[finish]
-  const { map, normalMap } = bakeSurface(finish)
-  const material = new MeshStandardMaterial({ vertexColors: true, roughness, metalness, map, normalMap,
-    normalScale: new Vector2(normalScale, normalScale) })
-  material.name = `Figur ${finish}`
-  return material
+  return { normalScale, roughness, metalness }
 }

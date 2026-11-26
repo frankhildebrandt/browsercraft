@@ -1,7 +1,8 @@
 import { BoxGeometry, BufferGeometry, Color, Float32BufferAttribute, Mesh, Vector3 } from 'three'
 import type { MeshStandardMaterial } from 'three'
 import type { Vec3 } from '../../world/grid'
-import { surfaceMaterial } from './surface-detail'
+import { surfaceMaterial } from './surface-material'
+import { surfaceCavity } from './painted-shading'
 import type { Finish } from './surface-detail'
 
 export type { Finish } from './surface-detail'
@@ -47,13 +48,15 @@ interface Surface {
   positions: number[]
   normals: number[]
   colors: number[]
+  /** Painted crease amount per vertex; only smooth sculpts fill it, the rest stays flat (zero). */
+  cavity: number[]
 }
 export interface MeshTemplate {
   points: readonly number[]
   triangles: readonly number[]
   tones?: readonly number[] // Baked vertex tint, where 128 is the selected material color.
 }
-const surface = (): Surface => ({ positions: [], normals: [], colors: [] })
+const surface = (): Surface => ({ positions: [], normals: [], colors: [], cavity: [] })
 
 /** Collect joint geometry into at most one draw call per surface finish. */
 export class PixelMesh {
@@ -62,7 +65,7 @@ export class PixelMesh {
   /** Fit a Blender mesh to a joint and shade its faces with the chosen dye colors. */
   sculpt(template: MeshTemplate, [x, y, z]: Vec3, [w, h, d]: Vec3, swatches: readonly PixelColor[],
     finish: Finish = 'matte', smooth = false, blendSwatches = false) {
-    const { positions, normals, colors } = this.surfaces[finish]
+    const { positions, normals, colors, cavity } = this.surfaces[finish]
     const { points, triangles, tones } = template
     const palette = swatches.map(color => new Color(color))
     const vertices: Vector3[] = []
@@ -94,6 +97,8 @@ export class PixelMesh {
       }
       for (const vertexNormal of vertexNormals) vertexNormal.normalize()
     }
+    const creases = vertexNormals && surfaceCavity(vertices, vertexNormals, triangles)
+    if (creases) while (cavity.length < positions.length / 3) cavity.push(0)
     for (let i = 0; i < triangles.length; i += 4) {
       const first = triangles[i], second = triangles[i + (mirrored ? 2 : 1)], third = triangles[i + (mirrored ? 1 : 2)]
       const a = vertices[first], b = vertices[second], c = vertices[third]
@@ -106,6 +111,7 @@ export class PixelMesh {
         normals.push(x, y, z)
         const tint = tones ? tones[index] / 128 : 1
         colors.push(r * tint, g * tint, blue * tint)
+        if (creases) cavity.push(creases[index])
       }
     }
   }
@@ -169,6 +175,10 @@ export class PixelMesh {
     geometry.setAttribute('normal', new Float32BufferAttribute(used.flatMap(finish => this.surfaces[finish].normals), 3))
     geometry.setAttribute('color', new Float32BufferAttribute(used.flatMap(finish => this.surfaces[finish].colors), 3))
     geometry.setAttribute('uv', new Float32BufferAttribute(projectUvs(positions), 2))
+    geometry.setAttribute('paintCavity', new Float32BufferAttribute(used.flatMap(finish => {
+      const { positions, cavity } = this.surfaces[finish]
+      return cavity.concat(new Array(positions.length / 3 - cavity.length).fill(0))
+    }), 1))
     if (used.length <= 1) return new Mesh(geometry, material(used[0] ?? 'matte'))
     let start = 0
     for (const [index, finish] of used.entries()) {
