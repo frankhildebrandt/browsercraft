@@ -10,8 +10,8 @@ import { shade } from './pixel-mesh'
 import { pixelPattern } from './gear-pattern'
 import { ArmorFit, isArmor } from './armor-fit'
 import { headArmor } from './armor-head'
-import { handMeshes } from './hand-mesh-data'
-import { armSwatches, wearGripGlove } from './hand-surfaces'
+import { armSwatches, handTemplate, wearGripGlove } from './hand-surfaces'
+import type { HandPose } from './hand-surfaces'
 import { footArmor, handArmor, legArmor, wristArmor } from './armor-limbs'
 import { backArmor, waistArmor } from './armor-torso'
 import { folkChest, folkFitting } from './folk-armor'
@@ -19,6 +19,7 @@ import { folkArmorStyles } from './folk-armor-styles'
 import { fitHeadwear } from './headwear-models'
 import { wearGearVariant } from './gear-variants'
 import { wearShoulders } from './shoulder-wear'
+import { isSoftPiece, wearCuff } from './fitted-wear'
 
 const cuts = [
   [1, .89, 1], [1, .94, 1.025], [1.09, .98, 1.08], [1.12, 1, 1.16], [1.15, 1.08, 1.23], [1.04, .77, 1.01],
@@ -70,6 +71,7 @@ export function gearPart(mesh: PixelMesh, slot: Exclude<GearSlot, 'head'>, gear:
   const mirror = gearMirror(slot)
   if (category === 'shoulders') return wearShoulders(mesh, gear, position, dimensions, style, mirror)
   if (wearGearVariant(mesh, category, gear, position, dimensions, mirror, direction, style.finish)) return
+  if (category === 'wrists' && isSoftPiece(gear)) return wearCuff(mesh, gear, position, dimensions)
   if (!isArmor(gear)) return gearPanel(mesh, gear, position, dimensions, direction)
   const fit = new ArmorFit(mesh, gear, position, dimensions, { facing: direction, finish: style.finish })
   if (category === 'chest') return folkChest(fit, folk, style)
@@ -79,15 +81,15 @@ export function gearPart(mesh: PixelMesh, slot: Exclude<GearSlot, 'head'>, gear:
 }
 
 /** Fit a hand to the same wrist frame in the character rig and the viewmodel. */
-export function handSurface(mesh: PixelMesh, slot: Extract<GearSlot, 'leftHand' | 'rightHand'>, gear: Gear, skin: number, size: number, folk: FolkId, gripping = false) {
+export function handSurface(mesh: PixelMesh, slot: Extract<GearSlot, 'leftHand' | 'rightHand'>, gear: Gear, skin: number, size: number, folk: FolkId, pose: HandPose = 'rest') {
   const side = gearMirror(slot)
   if (bodyGearVariant('hands', gear.piece)?.id === 'gripGlove') {
     const fit = new ArmorFit(mesh, gear, [0, -.053, .012 * size], [.164 * size, .105, .186 * size], { mirror: side, finish: 'matte' })
-    wearGripGlove(fit, gripping)
+    wearGripGlove(fit, pose)
     return
   }
   const covered = gear.piece === 2 || gear.piece === 5
-  mesh.sculpt(gripping ? handMeshes.skinGrip : handMeshes.skin, [0, 0, 0], [side * size, 1, size],
+  mesh.sculpt(handTemplate(pose), [0, 0, 0], [side * size, 1, size],
     armSwatches(covered ? dyes[gear.primary][1] : skin), covered ? 'leather' : 'skin', true)
   gearPart(mesh, slot, gear, [0, -.044, .003 * size], [.128 * size, .079, .110 * size], folk)
 }

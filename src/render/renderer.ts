@@ -199,8 +199,8 @@ export class Renderer {
     const atlas = makeAtlas()
     this.blockSurfaceDetail = new BlockSurfaceDetail(staggerStartup)
     this.blockTextures = new BlockTextureAtlas(atlas)
-    const torches = new HandTorchModels(this.blockTextures)
-    this.heldItem = new HeldItem(torches)
+    const torches = new HandTorchModels()
+    this.heldItem = new HeldItem(torches, this.blockTextures)
     this.avatars = new Avatars(torches)
     const map = this.blockTextures.color
     this.alpineRock = new AlpineRockPalette(atlas.palette)

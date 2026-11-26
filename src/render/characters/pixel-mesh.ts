@@ -10,7 +10,7 @@ export type PixelColor = number | Color
 const cube = new BoxGeometry().toNonIndexed()
 const cubePositions = cube.getAttribute('position')
 const cubeNormals = cube.getAttribute('normal')
-const finishes = ['matte', 'cloth', 'leather', 'skin', 'hair', 'metal'] as const satisfies readonly Finish[]
+const finishes = ['matte', 'cloth', 'leather', 'wood', 'skin', 'hair', 'metal'] as const satisfies readonly Finish[]
 const materials = new Map<Finish, MeshStandardMaterial>()
 
 function material(finish: Finish) {

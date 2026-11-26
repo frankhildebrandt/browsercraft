@@ -28,8 +28,10 @@ def main():
         'forearm': forearm().object('Unterarm', skin),
         'skin': hand().object('Hand ausgeruht', skin),
         'skinGrip': hand(gripping=True).object('Hand im Griff', skin),
+        'skinRelaxed': hand(relaxed=True).object('Hand locker', skin),
         'leather': fit_coordinates(hand(leather=True), hand_origin, hand_size).object('Arbeitshandschuh', work),
         'leatherGrip': fit_coordinates(hand(leather=True, gripping=True), hand_origin, hand_size).object('Arbeitshandschuh im Griff', work),
+        'leatherRelaxed': fit_coordinates(hand(leather=True, relaxed=True), hand_origin, hand_size).object('Arbeitshandschuh locker', work),
         'gloveTrim': fit_coordinates(glove_panels(), hand_origin, hand_size).object('Verstärkung und Nähte', work),
         'lining': fit_coordinates(lining, bracer_origin, bracer_size).object('Lederfutter der Armschiene', work),
         'plates': fit_coordinates(plates, bracer_origin, bracer_size).object('Gelenkte Lamellen und Beschläge', steel),
@@ -41,7 +43,9 @@ def main():
     output.mkdir(parents=True, exist_ok=True)
     objects['forearm'].hide_render = True
     objects['skinGrip'].hide_render = True
-    for name in ['forearm', 'skin', 'skinGrip', 'leather', 'leatherGrip']:
+    objects['leatherRelaxed'].hide_render = True
+    objects['skinRelaxed'].location = (-.42, .008, .007)
+    for name in ['forearm', 'skin', 'skinGrip', 'skinRelaxed', 'leather', 'leatherGrip', 'leatherRelaxed']:
         for face in objects[name].data.polygons:
             face.use_smooth = True
     objects['skin'].location = (-.265, .008, .007)

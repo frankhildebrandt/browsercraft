@@ -46,6 +46,7 @@ export default defineScene(parameters => {
       { ...front, name: 'koerper', eye: [-1.1, y + 1.05, -2.2], target: [-1.1, y + .9, 0] },
       { name: 'ego-nacht', eye: [0, y + 1.6, -4], target: [0, y + 1.4, 4], time: 340, offhandTorch: Block.Torch, avatar: custom },
       { name: 'ego-tag', eye: [0, y + 1.6, -4], target: [0, y + 1.4, 4], offhandTorch: Block.Torch, avatar: avatars[3] },
+      { name: 'ego-schlicht', eye: [0, y + 1.6, -4], target: [0, y + 1.4, 4], time: 340, offhandTorch: Block.Torch, hand: Block.Boards },
       { name: 'ego-block', eye: [0, y + 1.6, -4], target: [0, y + 1.4, 4], hand: Block.Stone, avatar: custom },
     ],
   }

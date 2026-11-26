@@ -150,7 +150,7 @@ test('left and right hands and boots retain their own pieces, dyes and patterns 
   disposeCharacter(customized)
 
   const hand = new HandModel()
-  hand.style(encodeAppearance(decoded), false)
+  hand.style(encodeAppearance(decoded), 'rest')
   expect(hasDye(meshAt(hand.object, 'Hand'), decoded.gear.rightHand.primary)).toBe(true)
   expect(hasDye(meshAt(hand.object, 'Hand'), decoded.gear.leftHand.primary)).toBe(false)
 })
@@ -176,7 +176,7 @@ test('the fitted work glove and layered bracer share dyes and patterns between c
   appearance.gear.rightWrist = wrist
   const thirdPerson = characterModel(appearance)
   const view = new HandModel()
-  view.style(encodeAppearance(appearance), false)
+  view.style(encodeAppearance(appearance), 'rest')
   const firstHand = meshAt(view.object, 'Hand')
   const firstWrist = meshAt(view.object, 'Unterarm')
   for (const [piece, third, first] of [
@@ -189,14 +189,14 @@ test('the fitted work glove and layered bracer share dyes and patterns between c
   }
   expect(firstWrist.geometry.groups).toHaveLength(2)
   const openHand = firstHand.geometry.getAttribute('position').array
-  view.style(encodeAppearance(appearance), true)
+  view.style(encodeAppearance(appearance), 'grip')
   const grip = meshAt(view.object, 'Hand')
   expect(grip.geometry.getAttribute('position').array).not.toEqual(openHand)
   expect(meshAt(view.object, 'Unterarm')).toBe(firstWrist)
   for (const dye of [glove.primary, glove.secondary, glove.trim]) expect(hasDye(grip, dye)).toBe(true)
   const gripColors = grip.geometry.getAttribute('color').array
   glove.pattern = 5
-  view.style(encodeAppearance(appearance), true)
+  view.style(encodeAppearance(appearance), 'grip')
   expect(meshAt(view.object, 'Hand').geometry.getAttribute('color').array).not.toEqual(gripColors)
   disposeCharacter(thirdPerson)
   disposeCharacter(view.object)

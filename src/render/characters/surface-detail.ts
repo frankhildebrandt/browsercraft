@@ -1,7 +1,7 @@
 import { DataTexture, LinearMipmapLinearFilter, MeshStandardMaterial, RepeatWrapping, RGBAFormat, Vector2 } from 'three'
 
 /** Surface families of the character meshes; each gets its own tileable detail and normal map. */
-export type Finish = 'matte' | 'metal' | 'skin' | 'hair' | 'leather' | 'cloth'
+export type Finish = 'matte' | 'metal' | 'skin' | 'hair' | 'leather' | 'cloth' | 'wood'
 
 const SIZE = 128
 
@@ -62,6 +62,8 @@ const clothSlub = octaves(31, 8, 16)
 const leatherGrain = octaves(41, 12, 24)
 const leatherCells = tileNoise(20, 47)
 const brushed = streaks(53, 64)
+const grain = streaks(61, 16, 48)
+const knots = tileNoise(5, 67)
 const metalDents = octaves(59, 6, 12)
 
 function weave(x: number, y: number) {
@@ -98,6 +100,11 @@ const recipes: Record<Finish, Recipe> = {
     tone: (x, y) => [(leatherGrain(x, y) - .5) * .2 - Math.max(0, .3 - leatherCells(x, y)) * .3, 0],
     height: (x, y) => leatherGrain(x, y) * .6 + Math.min(.4, leatherCells(x, y)),
     normalScale: .5, roughness: .7, density: 8,
+  },
+  wood: {
+    tone: (x, y) => [(grain(x, y) - .5) * .34 - Math.max(0, knots(x, y) - .8) * .5, 0],
+    height: (x, y) => grain(x, y) + Math.max(0, knots(x, y) - .8) * 1.5,
+    normalScale: .55, roughness: .84, density: 9,
   },
   metal: {
     tone: (x, y) => [(brushed(x, y) - .5) * .16 + (metalDents(x, y) - .5) * .1, 0],

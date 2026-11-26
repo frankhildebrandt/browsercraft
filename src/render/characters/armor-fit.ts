@@ -70,9 +70,9 @@ export class ArmorFit {
     this.mesh.box(...this.point(x, y, z), sx * w, sy * h, sz * d, color, metal ? this.finish : 'matte')
   }
 
-  sculpt(template: MeshTemplate, swatches: readonly PixelColor[], smooth = false) {
+  sculpt(template: MeshTemplate, swatches: readonly PixelColor[], smooth = false, finish = this.finish) {
     const [w, h, d] = this.size
-    this.mesh.sculpt(template, this.origin, [w * this.side, h, d * this.facing], swatches, this.finish, smooth)
+    this.mesh.sculpt(template, this.origin, [w * this.side, h, d * this.facing], swatches, finish, smooth)
   }
 
   inlay([x, y, w, h]: ArmorFace, z: number) {
