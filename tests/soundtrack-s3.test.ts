@@ -2,6 +2,7 @@ import { createServer } from 'node:http'
 import { once } from 'node:events'
 import { afterEach, expect, test, vi } from 'vitest'
 import { serveSoundtrack } from '../server/soundtrack'
+import { soundtrackCatalog } from '../server/soundtrack-catalog'
 import { soundtrackObjects } from '../server/soundtrack-objects'
 
 const id = '01-0123456789abcdef'
@@ -88,4 +89,10 @@ test('keeps music out of the save prefix when both use the same bucket', () => {
   expect(() => soundtrackObjects({
     WUERFELWILD_S3_BUCKET: 'game', WUERFELWILD_SOUNDTRACK_S3_PREFIX: 'wuerfelwild/v1/music',
   })).toThrow(/getrennte S3-Präfixe/)
+})
+
+test('accepts soundtrack durations through six minutes', () => {
+  const atLimit = { ...track, duration: 360 }
+  const overLimit = { ...track, id: '02-0123456789abcdef', duration: 360.01 }
+  expect(soundtrackCatalog(JSON.stringify([atLimit, overLimit]))).toEqual([atLimit])
 })
