@@ -5,7 +5,6 @@ import type { LightEmission } from '../blocks/light'
 import { hashAt } from '../world/noise'
 import type { BlockReader, Vec3 } from '../world/grid'
 import { LightVisibility } from './light-visibility'
-import { lightSlots } from './light-variants'
 import { daylightDimming, isFlame, lightPosition, pickLocalLights } from './local-lights'
 import { aerialFogShader, makeFogUniforms } from './aerial-fog'
 
@@ -27,8 +26,6 @@ export class FireEffects {
   private layoutDirty = true
   private lightLimit = 8
   private spreadLights = true
-  /** Turn a wanted point-light slot count into one whose shaders are compiled; see `LightVariants`. */
-  slotsFor: (wanted: number) => number = wanted => wanted
   private occluders?: BlockReader
   readonly lights = Array.from({ length: LIGHT_CAPACITY }, () => new PointLight(0xffffff, 0, 0, 1.45))
   private readonly activeLights: LightEmission[] = []
@@ -152,27 +149,6 @@ export class FireEffects {
     this.layoutDirty = true
   }
 
-  /** Number of point-light slots the scene currently shows; three.js compiles one shader variant per count. */
-  get shownSlots() {
-    return this.lights.filter(light => light.visible).length
-  }
-
-  /** Show `slots` point-light slots while `compile` runs, then restore the scene's own lights. */
-  withSlots<T>(slots: number, compile: () => T) {
-    const shown = this.lights.map(light => light.visible)
-    for (const [index, light] of this.lights.entries()) light.visible = index < slots
-    try {
-      return compile()
-    } finally {
-      for (const [index, light] of this.lights.entries()) light.visible = shown[index]
-    }
-  }
-
-  /** Lay the lights out again, e.g. once another slot count has finished compiling. */
-  relayout() {
-    this.layoutDirty = true
-  }
-
   update(sources: readonly FireSource[]) {
     this.sources = sources
     this.layoutDirty = true
@@ -231,8 +207,7 @@ export class FireEffects {
     this.object.visible = cursor > 0
     const selected = pickLocalLights(candidates.filter(source => source.lightsTerrain), Math.min(LIGHT_CAPACITY, lightLimit),
       ({ cell, location, light }) => !visibility || visibility.illuminates(cell, location, light.reach), this.spreadLights)
-    const slots = this.slotsFor(lightSlots(selected.length))
-    selected.length = Math.min(selected.length, slots)
+    const slots = Math.ceil(selected.length / 4) * 4
     this.activeLights.length = selected.length
     for (const [index, light] of this.lights.entries()) {
       const source = selected[index]
