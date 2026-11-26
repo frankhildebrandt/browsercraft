@@ -13,6 +13,7 @@ import type { PrefabDesign, PrefabSite } from './prefab-design'
 import { IslandPrefab } from './island-prefab'
 import { prefabPalette } from './palette'
 import type { PrefabProfile } from './prefab-profile'
+import violetKranz, { violetCityAppears } from './definitions/field/landmarks/violetter-kranz'
 import { planTown } from './urban-placement'
 
 interface PrefabTerrain {
@@ -170,11 +171,43 @@ export class IslandPrefabs {
     const dense = discoveryDensity === 'reich'
     const features = [...crossings, ...this.planCity(crossings)]
     this.planRegional(features, discoveryDensity)
+    this.planVioletCity(features)
     if (sparse) return features.length ? features : this.plan(features, 1)
     const result = this.plan(features, undefined, dense)
     this.planUnderwater(result, dense)
     if (!nativeLandmarks.has(biome)) this.planLandmarks(result, dense)
     return result
+  }
+
+  /** One circular mage city, on its own roll, so the ordinary prefab pools stay put. */
+  private planVioletCity(placed: IslandPrefab[]) {
+    if (!violetCityAppears(this.seed) || this.terrain.urban) return
+    if (placed.some(prefab => prefab.design.id === violetKranz.id)) return
+    const { width, depth } = this.terrain
+    if (width < 400) return
+    const reach = 22
+    for (let attempt = 0; attempt < 80; attempt++) {
+      const roll = (tag: number) => hashAt(attempt, tag, 8802, this.seed)
+      const x = Math.floor((roll(1) * 2 - 1) * (width / 2 - 56))
+      const z = Math.floor((roll(2) * 2 - 1) * (depth / 2 - 56))
+      if (Math.hypot(x, z) < 56 || nearHarbor(x, z, 18)) continue
+      if (placed.some(prefab => Math.hypot(prefab.x - x, prefab.z - z) < 40)) continue
+      let low = Infinity
+      let high = -Infinity
+      let dry = true
+      for (let dz = -reach; dz <= reach && dry; dz += 2) for (let dx = -reach; dx <= reach; dx += 2) {
+        if (dx * dx + dz * dz > reach * reach) continue
+        const ground = this.terrain.surface(x + dx, z + dz)
+        if (ground <= this.terrain.waterlineAt(x + dx, z + dz)) { dry = false; break }
+        low = Math.min(low, ground)
+        high = Math.max(high, ground)
+      }
+      if (!dry || high - low > 8) continue
+      const prefab = this.make(violetKranz, x, high + 1, z, Math.floor(roll(3) * 24))
+      if (!this.fits(prefab, placed, true)) continue
+      placed.push(prefab)
+      return
+    }
   }
 
   /** Give an expedition biome a characteristic site before spending the generic placement budget. */
@@ -402,13 +435,13 @@ export class IslandPrefabs {
     return true
   }
 
-  private fits(prefab: IslandPrefab, placed: readonly IslandPrefab[]) {
+  private fits(prefab: IslandPrefab, placed: readonly IslandPrefab[], allowTrails = false) {
     const { minX, maxX, minZ, maxZ } = prefab
     const { terrain } = this
     if (prefab.design.profile.requiresAccess && !prefab.accessPoints.length) return false
     if (minX < terrain.minX || maxX > terrain.maxX || minZ < terrain.minZ || maxZ > terrain.maxZ || prefab.topY >= HEIGHT) return false
     if (terrain.reservesDock?.(minX, maxX, minZ, maxZ)) return false
-    if (terrain.reservesTrail?.(prefab)) return false
+    if (!allowTrails && terrain.reservesTrail?.(prefab)) return false
     if (terrain.reservesMountainAscent?.((minX + maxX) / 2, (minZ + maxZ) / 2, Math.hypot(maxX - minX, maxZ - minZ) / 2 + 1)) return false
     if (prefab.design.profile.waterBody !== 'freshwater' && terrain.lakes.some(({ x, z }) =>
       minX <= x + 3 && maxX >= x - 3 && minZ <= z + 3 && maxZ >= z - 3)) return false
