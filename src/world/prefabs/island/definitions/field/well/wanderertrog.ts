@@ -1,34 +1,95 @@
 import { Block, Item } from '../../../../../block-ids'
-import { ellipse } from '../../../ellipse'
-import { entranceSteps } from '../../../parts/entrance-steps'
-import { roof } from '../../../parts/roof'
 import { definePrefab } from '../../../prefab-design'
+import { slateGable } from '../../../parts/slate-gable'
+
+const shelters = ['Offene Tränke', 'Kleine Laube', 'Windschutz'] as const
+const keeps = ['Links', 'Rechts'] as const
+
+/** Stack the trough cache so later traveler goods can be added to one list. */
+function furnishCache(p: {
+  treasure: (x: number, y: number, z: number, loot: readonly { id: number; count: number }[]) => void
+  cell: (x: number, y: number, z: number, block: number) => void
+  roll: (tag: number, x?: number, z?: number) => number
+}, x: number, z: number) {
+  p.treasure(x, 1, z, [
+    { id: Block.CeramicJug, count: 1 },
+    { id: Item.Rod, count: 2 + Math.floor(p.roll(61, x, z) * 2) },
+    { id: Block.PaperLantern, count: 1 },
+  ])
+  p.cell(x, 2, z, Block.FreightCrate)
+}
 
 export default definePrefab({
   id: 'well-2', name: 'Wanderertrog', family: 'well', site: 'field',
-  profile: { width: 5, length: 4, height: 5, groundProbeReach: 7 }, trimOffset: 1,
+  profile: { width: 6, length: 6, height: 6, groundProbeReach: 10, maxGroundRelief: 6, minimumDryRise: 3, requiresAccess: true },
+  trimOffset: 1,
 }, p => {
-  const shelter = p.appearance('Rastplatz', ['Offene Tränke', 'Kleine Laube', 'Windschutz'])
+  const shelter = p.appearance('Rastplatz', shelters)
   const length = p.appearance('Troglänge', [3, 5, 7])
-  const worn = p.appearance('Erhaltungszustand', ['Gepflegt', 'Ausgetreten']) === 'Ausgetreten'
-  const half = (length - 1) / 2
-  const { stone, beam, wood, trim } = p.palette
+  const keep = p.appearance('Trogseite', keeps)
+  const worn = p.appearance('Erhaltung', ['Gepflegt', 'Ausgetreten']) === 'Ausgetreten'
+  const sealed = p.appearance('Verschluss', ['Offen', 'Eichentor']) === 'Eichentor'
+  const side = keep === 'Links' ? -1 : 1
+  const { palette: { stone, beam, wood } } = p
   const basin = worn ? Block.MossCobble : Block.LimestoneAshlar
+  const trough = side * 3
+  const run = (length - 1) / 2
+  const outerZ = p.length
+  const doorX = side * 2
+  const doorZ = 4
+  const chestX = doorX
+  const chestZ = 5
 
-  ellipse(half + 3, 4, (x, z) => p.post(x, 0, z, stone))
-  p.box(-half - 1, 0, -1, half + 1, 1, 1, basin)
-  p.box(-half, 1, 0, half, 1, 0, Block.Water)
-  p.box(-half, 1, 2, half, 2, 2, Block.Air)
-  p.box(-1, 0, 2, 1, 0, 4, trim)
-  p.post(-half - 1, 0, -2, stone)
-  p.treasure(-half - 1, 1, -2, [{ id: Block.CeramicJug, count: 1 }, { id: Item.Rod, count: 3 }, { id: Block.PaperLantern, count: 1 }])
-  p.cell(half + 1, 2, 0, Block.CeramicJug)
-  p.cell(0, 1, shelter === 'Windschutz' ? -2 : -3, Block.UpholsteredBench)
-  p.lantern(half, 1, -2)
-  if (shelter !== 'Offene Tränke') {
-    for (const x of [-2, 2]) p.box(x, 1, -3, x, 3, -3, beam)
-    if (shelter === 'Windschutz') p.box(-2, 1, -3, 2, 2, -3, wood)
-    p.place(roof, [0, 4, -2], { halfWidth: 2, halfLength: 1, slope: .58, surface: trim, gable: wood })
+  p.foundation(p.width, outerZ, stone)
+  p.box(1 - p.width, 0, 1 - outerZ, p.width - 1, 0, outerZ - 1, Block.GardenPaving)
+  p.box(1 - p.width, 1, 1 - outerZ, p.width - 1, 3, outerZ - 1, Block.Air)
+  for (let z = 1 - run; z <= 1; z++) {
+    p.cell(trough, 0, z, Block.Water)
+    p.cell(trough - side, 1, z, basin)
+    p.cell(trough + side, 1, z, basin)
   }
-  p.place(entranceSteps, [0, 0, 4], { width: 1 })
+  p.cell(-side * 2, 1, 1, Block.UpholsteredBench)
+  p.cell(0, 2, -2, Block.PaperLantern)
+  if (shelter !== 'Offene Tränke') {
+    for (const x of [-2, 2]) p.box(x, 1, -2, x, 3, -2, beam)
+    if (shelter === 'Windschutz') p.box(-2, 1, -2, 2, 2, -2, wood)
+    p.place(slateGable, [0, 0, -2], { width: 2, length: 1, eaves: 4, wall: wood, tile: Block.SlateRoof })
+  }
+  for (let z = 0; z <= outerZ; z++) p.box(0, 1, z, 0, 2, z, Block.Air)
+  for (let x = side; x !== doorX; x += side) p.box(x, 1, doorZ, x, 2, doorZ, Block.Air)
+  if (sealed) p.cell(doorX, 1, doorZ, Block.OakGate + (p.rotation + 1) % 2)
+  else p.box(doorX, 1, doorZ, doorX, 2, doorZ, Block.Air)
+  p.cell(1, 1, 3, Block.GlowMoss)
+  if (worn) p.cell(-side, 1, 2, Block.MossCobble)
+  furnishCache(p, chestX, chestZ)
+
+  p.describe('Hofbreite', p.width)
+  p.describe('Hoflänge', outerZ)
+  p.describe('TrogX', trough)
+  p.describe('Räume', shelter === 'Offene Tränke' ? 1 : 2)
+  p.describe('TürX', doorX)
+  p.describe('TürY', 1)
+  p.describe('TürZ', doorZ)
+  p.describe('StandX', doorX)
+  p.describe('StandY', 1)
+  p.describe('StandZ', doorZ)
+  p.describe('KistenX', chestX)
+  p.describe('KistenY', 1)
+  p.describe('KistenZ', chestZ)
+  const stairs = Block.StoneStairs + (p.rotation + 2) % 4
+  let step = 0
+  for (let z = outerZ + 1; z <= outerZ + 10; z++) {
+    const low = Math.min(p.ground(0, z), p.ground(1, z))
+    if (low >= step) {
+      for (const x of [0, 1]) p.box(x, low + 1, z, x, low + 4, z, Block.Air)
+      p.access(0, z)
+      break
+    }
+    for (const x of [0, 1]) {
+      if (p.ground(x, z) < step) p.post(x, step - 1, z, stone)
+      p.cell(x, step, z, stairs)
+      p.box(x, step + 1, z, x, step + 4, z, Block.Air)
+    }
+    step -= 1
+  }
 })

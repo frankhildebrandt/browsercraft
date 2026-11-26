@@ -1,28 +1,78 @@
+import { Block, Item } from '../../../../../block-ids'
+import { approach } from '../../../parts/regional/fittings'
 import { definePrefab } from '../../../prefab-design'
-import { prefabProfiles } from '../../../prefab-profile'
+
+const rings = ['Eine', 'Zwei', 'Drei'] as const
+const stones = ['Granit', 'Basalt', 'Kalk'] as const
+const soles = ['Trocken', 'Nass', 'Erz'] as const
+
+/** Dressed stone for one ring of the open pit. */
+export function benchBlock(name: typeof stones[number]) {
+  if (name === 'Basalt') return Block.BasaltBricks
+  if (name === 'Kalk') return Block.LimestoneAshlar
+  return Block.GraniteAshlar
+}
 
 export default definePrefab({
   id: 'mine-6', name: 'Tagebruch', family: 'mine', site: 'mountain',
-  profile: prefabProfiles.roomy, trimOffset: 5,
-}, prefab => {
-  const { stone, wood, trim, beam } = prefab.palette
-  const l = prefab.length + 2, w = prefab.width
-  prefab.foundation(w, l)
-  for (let z = -l; z <= 1; z++) {
-    for (const x of [-w, w])
-      prefab.box(x, 1, z, x, 4, z, stone)
-    prefab.box(-w + 1, 4, z, w - 1, 4 + Number(z < -1), z, stone)
-    if ((z + l) % 3 === 0) {
-      const edge = w - 1
-      for (const x of [-edge, edge])
-        prefab.box(x, 1, z, x, 3, z, beam)
-      prefab.box(-edge, 3, z, edge, 3, z, beam)
-    }
+  profile: { width: 5, length: 8, height: 6, groundProbeReach: 8, maxGroundRelief: 9, faceUphill: 'back', requiresAccess: true },
+  trimOffset: 0,
+}, p => {
+  const ring = p.appearance('Bänke', rings)
+  const rock = p.appearance('Stein', stones)
+  const sole = p.appearance('Sohle', soles)
+  const sealed = p.appearance('Verschluss', ['Offen', 'Brettertor']) === 'Brettertor'
+  const l = 4
+  const { stone } = p.palette
+  const bench = benchBlock(rock)
+  p.foundation(4, l + 1, stone, -1)
+  p.box(-4, 0, -l, 4, 0, l, stone)
+  p.box(-1, 1, 1 - l, 1, 4, l, Block.Air)
+  for (let z = -l; z <= l; z++) for (const x of [-2, 2]) p.cell(x, 1, z, bench)
+  p.box(-1, 1, -l, 1, 2, -l, bench)
+  if (ring !== 'Eine') for (let z = -l; z <= l; z++) for (const x of [-3, 3]) {
+    p.cell(x, 1, z, bench)
+    p.cell(x, 2, z, bench)
   }
-  for (let z = -l; z < l; z++) {
-    prefab.cell(0, 1, z, z % 2 ? trim : wood)
-    if (z < 1 && prefab.roll(12, 0, z) > .57)
-      prefab.cell(w - 1, 2, z, trim)
+  if (ring === 'Drei') for (let z = -l; z <= l; z++) for (const x of [-4, 4]) {
+    for (let y = 1; y <= 3; y++) p.cell(x, y, z, bench)
   }
-  prefab.lantern(w - 1, 2, 1)
+  if (sole === 'Erz') {
+    p.cell(0, 2, -l, Block.IronOre)
+    p.cell(-1, 1, -l, Block.IronOre)
+  }
+  if (sole === 'Nass') {
+    p.cell(2, 0, 0, Block.Water)
+    p.cell(2, 1, 0, Block.Air)
+  }
+  p.cell(1, 2, 1, Block.GlowMoss)
+  if (sealed) p.cell(0, 1, l, Block.OakGate + p.rotation % 2)
+  p.box(-1, 0, l + 1, 1, 0, l + 1, stone)
+  p.box(-1, 1, l + 1, 1, 3, l + 1, Block.Air)
+  for (let z = l + 2; z <= l + 8; z++) {
+    const tread = l + 2 - z
+    for (const x of [0, 1]) p.box(x, tread + 1, z, x, tread + 4, z, Block.Air)
+  }
+  approach(p, l + 2)
+  p.treasure(1, 1, -1, [
+    { id: Item.IronIngot, count: sole === 'Erz' ? 3 : 1 },
+    { id: p.palette.food.item, count: 1 },
+  ])
+  p.cell(1, 2, -1, Block.FreightCrate)
+
+  p.describe('Hofbreite', ring === 'Drei' ? 9 : ring === 'Zwei' ? 7 : 5)
+  p.describe('Hoflänge', l * 2 + 1)
+  p.describe('LaufY', 1)
+  p.describe('ZielY', 1)
+  p.describe('Steigung', 0)
+  p.describe('Räume', 1)
+  p.describe('TürX', 0)
+  p.describe('TürY', 1)
+  p.describe('TürZ', l)
+  p.describe('StandX', 0)
+  p.describe('StandY', 1)
+  p.describe('StandZ', 0)
+  p.describe('KistenX', 1)
+  p.describe('KistenY', 1)
+  p.describe('KistenZ', -1)
 })

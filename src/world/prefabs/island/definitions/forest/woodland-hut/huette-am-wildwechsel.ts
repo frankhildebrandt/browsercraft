@@ -1,21 +1,59 @@
-import { Block } from '../../../../../block-ids'
+import { Block, Item } from '../../../../../block-ids'
 import { definePrefab } from '../../../prefab-design'
-import { prefabProfiles } from '../../../prefab-profile'
-import { entranceSteps } from '../../../parts/entrance-steps'
-import { shelter } from '../../../parts/shelter'
+import { woodlandPlanks } from '../../../parts/woodland-planks'
+
+const spans = [2, 3, 4] as const
+const sides = ['Rechts', 'Links'] as const
+const roofs = ['Bretter', 'Laub', 'Offen'] as const
 
 export default definePrefab({
   id: 'woodland-hut-6', name: 'Hütte am Wildwechsel', family: 'woodland-hut', site: 'forest',
-  profile: prefabProfiles.roomy, trimOffset: 5,
-}, prefab => {
-  const w = Math.max(2, prefab.width - 1), l = prefab.length, floor = 3
-  for (const x of [-w, w])
-    for (const z of [-l, l])
-      prefab.post(x, floor, z, prefab.palette.beam)
-  prefab.box(-w, floor, -l, w, floor, l + 1, prefab.palette.wood)
-  prefab.place(shelter, [0, floor, 0], { halfWidth: w, halfLength: l, height: Math.max(4, prefab.height - 2), slope: 1 })
-  prefab.place(entranceSteps, [0, floor, l + 1], { width: 2 })
-  prefab.cell(-w, floor + 1, l + 1, Block.RootTotem)
-  for (const x of [-w - 1, w + 1])
-    prefab.cell(x, prefab.ground(x, l) + 1, l, Block.ShelfFungus)
+  profile: { width: 7, length: 6, height: 5, groundProbeReach: 8, maxGroundRelief: 6, minimumDryRise: 2, requiresAccess: true },
+  trimOffset: 5,
+}, p => {
+  const span = p.appearance('Wechsellänge', spans)
+  const side = p.appearance('Hütte', sides) === 'Rechts' ? 1 : -1
+  const roof = p.appearance('Dach', roofs)
+  const sealed = p.appearance('Verschluss', ['Offen', 'Eichentor']) === 'Eichentor'
+  const cover = roof === 'Laub' ? Block.Leaves : roof === 'Bretter' ? Block.Boards : 0
+
+  p.place(woodlandPlanks, [0, 0, 0], {
+    halfWidth: 1, halfLength: span, center: () => 0,
+    supported: z => Math.abs(z) === span || z % 2 === 0, rails: [], weathered: false,
+  })
+  for (let z = -span; z <= span; z++) for (const x of [-1, 0, 1]) p.cell(x, 0, z, Block.RootLoam)
+  for (const x of [-2, 2]) p.post(x, 1, -span + 1, Block.Log)
+  for (let z = -1; z <= 1; z++) {
+    p.cell(side * 2, 0, z, Block.Boards)
+    p.cell(side * 3, 0, z, Block.Boards)
+    p.box(side * 2, 1, z, side * 3, 2, z, Block.Air)
+    if (z !== 0) p.cell(side * 2, 1, z, Block.Log)
+    if (cover) {
+      p.cell(side * 2, 3, z, cover)
+      p.cell(side * 3, 3, z, cover)
+    }
+  }
+  p.treasure(side * 3, 1, 1, [
+    { id: Item.MistBerries, count: 1 + Math.floor(p.roll(61, side, 1) * 2) },
+    { id: p.palette.food.item, count: 1 },
+  ])
+  p.cell(side * 3, 2, 1, Block.FreightCrate)
+  for (let z = -span; z <= span; z++) p.box(0, 1, z, 0, 2, z, Block.Air)
+  if (sealed) p.cell(0, 1, span, Block.OakGate + p.rotation % 2)
+  p.post(side * 5, 0, 2, Block.Log)
+  p.cell(side * 5, 1, 2, Block.GlowMoss)
+
+  p.describe('Hofbreite', p.width)
+  p.describe('Hoflänge', span)
+  p.describe('HütteX', side)
+  p.describe('Räume', 2)
+  p.describe('TürX', 0)
+  p.describe('TürY', 1)
+  p.describe('TürZ', span)
+  p.describe('StandX', side * 3)
+  p.describe('StandY', 1)
+  p.describe('StandZ', 0)
+  p.describe('KistenX', side * 3)
+  p.describe('KistenY', 1)
+  p.describe('KistenZ', 1)
 })
