@@ -12,6 +12,7 @@ import { discoverIslandDimensions } from '../src/world/island-size'
 import { islandOutline } from '../src/world/island-outlines'
 import type { IslandLocation } from '../src/world/sea-chart'
 import type { Mode } from '../src/game/session'
+import { islandAdmins } from './admin-access'
 import type { GameConnection, GameEndpoint } from './game-connection'
 import { IslandNetwork } from './island-network'
 import { followSavedIsland } from './island-join'
@@ -23,7 +24,7 @@ import { s3SaveObjects } from './s3-save-objects'
 import { serve } from './static'
 import { isSoundtrackPath, serveSoundtrack } from './soundtrack'
 import { soundtrackObjects } from './soundtrack-objects'
-import { WatchYTAccounts, WatchYTUnavailable, watchytAccountKey } from './watchyt'
+import { WatchYTAccounts, WatchYTUnavailable } from './watchyt'
 import type { WatchYTIdentity } from './watchyt'
 import { websocketTransport } from './websocket-transport'
 
@@ -44,8 +45,7 @@ const accessMode = process.env.WUERFELWILD_WATCHYT_ONLY ?? '0'
 if (accessMode !== '0' && accessMode !== '1') throw new Error('WUERFELWILD_WATCHYT_ONLY erwartet 0 oder 1.')
 const watchytOnly = accessMode === '1'
 const watchyt = new WatchYTAccounts(process.env.WATCHYT_URL)
-const admins = new Set((process.env.WUERFELWILD_ADMIN_DISCORD_IDS ?? '').split(',')
-  .map(id => id.trim()).filter(Boolean).map(watchytAccountKey))
+const isAdmin = islandAdmins(process.env)
 if (watchytOnly && !watchyt.enabled) throw new Error('Der WatchYT-only-Betrieb benötigt WATCHYT_URL.')
 if (!existsSync(resolve(ROOT, 'index.html'))) throw new Error('Erzeuge zuerst den Browserbuild mit npm run build.')
 const objects = s3SaveObjects(process.env)
@@ -262,7 +262,7 @@ function connectGame(socket: GameConnection, cookie: string | undefined, verifie
         const profile = source.departure(id)
         if (!persist(source, true)) throw new Error('Die Ausgangsinsel konnte nicht gespeichert werden.')
         const legacyKey = !watchytPlayer && message.type === 'sail' ? message.legacyKey : undefined
-        const welcome = target.join(id, profile, send, account, { dock: true, rememberPosition: watchytPlayer, admin: admins.has(account),
+        const welcome = target.join(id, profile, send, account, { dock: true, rememberPosition: watchytPlayer, admin: isAdmin(account),
           progress: characterArrival(target, account, legacyKey), achievementGlobal: store.achievementProgress(account) })
         room = target
         source.leave(id)
@@ -331,7 +331,7 @@ function connectGame(socket: GameConnection, cookie: string | undefined, verifie
       const welcome = requested.join(id, { name: identity?.name ?? connect.name, avatar }, send, character, {
         resume: connect.type === 'join' ? connect.resume : undefined,
         islandRevision: connect.type === 'join' ? connect.islandRevision : undefined,
-        admin: Boolean(identity && admins.has(character)),
+        admin: isAdmin(character, Boolean(identity)),
         rememberPosition: Boolean(identity),
         progress: characterArrival(requested, character, legacyKey),
         achievementGlobal: store.achievementProgress(character),

@@ -308,7 +308,7 @@ Wähle Seed, Biom, Größe und Form der Insel. **Zufällig** füllt das Seed-Fel
 
 **Zufällige Insel** würfelt Seed, Biom, Größe, Form und Tageszeit aus. Die Vorschläge starten mit automatischem Wetter, Himmel und Effekten für das neue Biom. Prüfe oder ändere den Vorschlag und bestätige dann **Insel zurücksetzen**, um alle Werte gemeinsam zu übernehmen.
 
-Wer eine Insel angelegt oder entdeckt hat, verwaltet sie. Für bestehende Inseln ohne gespeicherten Besitzer kann der Server über `WUERFELWILD_ADMIN_DISCORD_IDS` eine kommagetrennte Liste von Discord-Benutzer-IDs mit inselübergreifenden Adminrechten hinterlegen. Die Rechte werden mit dem bestätigten WatchYT-Konto abgeglichen.
+Wer eine Insel angelegt oder entdeckt hat, verwaltet sie. Für bestehende Inseln ohne gespeicherten Besitzer kann der Server über `WUERFELWILD_ADMIN_DISCORD_IDS` eine kommagetrennte Liste von Discord-Benutzer-IDs mit inselübergreifenden Adminrechten hinterlegen. Die Rechte werden mit dem bestätigten WatchYT-Konto abgeglichen. Bei einer lokalen Installation macht `WUERFELWILD_EVERYONE_ADMIN=1` jeden Spieler auf jeder Insel zum Admin. Im WatchYT-only-Betrieb verweigert der Server diese Einstellung.
 
 Unter **Spieler online** können Inseladmins anderen verbundenen Spielern Adminrechte erteilen oder entziehen. Erteilte Rechte bleiben für das jeweilige Konto auf dieser Insel gespeichert. Inselbesitzer und serverseitig eingetragene Admins behalten ihre fest zugewiesenen Rechte. Mit **Zum Spieler teleportieren** und **Spieler zu mir holen** lässt sich ein Spieler an einen freien, begehbaren Platz in der Nähe des anderen versetzen.
 
