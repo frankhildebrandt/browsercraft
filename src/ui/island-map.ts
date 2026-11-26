@@ -25,6 +25,8 @@ export class IslandMap {
   private session?: Session
   private peers: readonly Peer[] = []
   private readonly peerMarkers = new Map<string, HTMLElement>()
+  /** The player's own arrow, kept in the marker layer above signs and stations. */
+  private readonly self = el('span', 'island-map-self')
   private worker?: Worker
   private cache?: { terrain: Terrain; data: IslandMapData }
   private fitScale = 1
@@ -210,9 +212,19 @@ export class IslandMap {
 
     const [dockX, , dockZ] = session.world.dock.position
     this.mark(context, view.project([dockX, dockZ]), '#9af4db')
-    const { position: [x, , z], yaw } = session.player.pose
-    this.mark(context, view.project([x, z]), '#ffd27f', yaw)
+    this.drawSelf(session)
     this.drawPeers()
+  }
+
+  /** Point the player's arrow along their view; it lives above signs and stations so it is never hidden. */
+  private drawSelf(session: Session) {
+    if (!this.self.isConnected) this.markers.append(this.self)
+    const { position: [x, , z], yaw } = session.player.pose
+    const [left, top] = this.view.project([x, z])
+    this.self.hidden = left < 0 || left > this.view.width || top < 0 || top > this.view.height
+    this.self.style.left = `${Math.round(left)}px`
+    this.self.style.top = `${Math.round(top)}px`
+    this.self.style.setProperty('--heading', `${-yaw}rad`)
   }
 
   private drawPeers() {
