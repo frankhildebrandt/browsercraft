@@ -1,0 +1,105 @@
+{
+  "ground": "island",
+  "seed": "savanne:Steingarten 20~reich",
+  "generator": 61,
+  "chunks": {
+    "x": [
+      -1,
+      5
+    ],
+    "z": [
+      -5,
+      1
+    ]
+  },
+  "width": 512,
+  "depth": 512,
+  "biome": "savanne",
+  "shape": "oval",
+  "detailDistance": 6,
+  "parameters": {
+    "variante": 2
+  },
+  "ticks": 0,
+  "columns": 49,
+  "measurements": {
+    "zugang": true,
+    "kies": true,
+    "veranda": true,
+    "torGeoeffnet": false,
+    "fund": true,
+    "leuchtmoos": true,
+    "rueckweg": true,
+    "varianten": "Zuschnitt Eng · Hof Steinreihe · Fund Rechts · Nischen 2 · Baualter Junger Putz · Erhaltung Gepflegt · Verschluss Offen · Hofbreite 5 · Hoflänge 7 · Räume 3 · TürX 3 · TürY 1 · TürZ 0 · StandX 3 · StandY 1 · StandZ 0 · KistenX 3 · KistenY 1 · KistenZ 1 · Zugang Ausgeschilderter Weg vom Bootssteg"
+  },
+  "differences": [],
+  "views": [
+    {
+      "name": "kies",
+      "eye": [
+        31.5,
+        59,
+        -14.5
+      ],
+      "target": [
+        44.5,
+        47,
+        -27.5
+      ],
+      "time": 150,
+      "weather": "clear"
+    },
+    {
+      "name": "fund",
+      "eye": [
+        45.5,
+        47.6,
+        -24.5
+      ],
+      "target": [
+        43.5,
+        46.6,
+        -24.5
+      ],
+      "time": 168,
+      "weather": "clear"
+    }
+  ],
+  "backend": "WebKit",
+  "shots": [
+    {
+      "file": "fund.png",
+      "submerged": false,
+      "triangles": 82010,
+      "calls": 85,
+      "geometries": 140,
+      "width": 960,
+      "height": 540,
+      "textures": 13,
+      "programs": 13,
+      "shadows": false,
+      "reflection": true,
+      "shader": "pbr",
+      "rayShadows": false,
+      "imageLook": "filmic",
+      "antialiasing": false,
+      "textureResolution": 128,
+      "detailTextureResolution": 0,
+      "weatherQuality": "normal",
+      "weatherParticles": 0,
+      "renderTimes": {
+        "startup": 0,
+        "overview": 0,
+        "scene": 0,
+        "lod": 0,
+        "seams": 0,
+        "lights": 0,
+        "effects": 0,
+        "reflection": 44,
+        "draw": 1,
+        "antialiasing": 0
+      },
+      "surveyMs": 0
+    }
+  ]
+}
