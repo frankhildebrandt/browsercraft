@@ -166,7 +166,7 @@ test.each([
   { damage: 'inventory on a non-chest cell', index: cellIndex(7, 40, -515), count: 12, edits: [] },
   { damage: 'invalid chest stack', index: generatedIndex, count: STACK_LIMIT + 1, edits: [] },
   { damage: 'out-of-bounds position', index: cellIndex(512, 41, -515), count: 12, edits: [] },
-])('both load paths recover a save with $damage', async ({ index, count, edits }) => {
+])('a local save recovers and the server drops only the stray chest of a save with $damage', async ({ index, count, edits }) => {
   smallTerrain()
   const island = filledIsland()
   const inventory = new Inventory()
@@ -187,8 +187,23 @@ test.each([
   new RoomStore(path).write({ ...roomRecord(island), deltas, chests })
   const server = new RoomStore(path)
   await server.open()
-  expect(server.wasRecovered(code)).toBe(true)
-  expect(server.read(code)).toMatchObject({ islandRevision: 2, chests: [], deltas: [] })
+  expect(server.wasRecovered(code)).toBe(false)
+  expect(server.read(code)).toMatchObject({ islandRevision: 1, chests: [], deltas })
+})
+
+test('a stray chest leaves the other chests, block edits and players of a server island in place', async () => {
+  smallTerrain()
+  const record = roomRecord(filledIsland())
+  const stray = new Inventory()
+  stray.add(Block.Stone, 4)
+  const players = { ['a'.repeat(64)]: { inventory: Array(24).fill(null), offshore: { health: 100, exposure: 0 } } }
+  const path = storeDirectory()
+  const saved = { ...record, players, chests: [...record.chests!, [cellIndex(7, 40, -515), stray.slots] as ChestRecord] }
+  new RoomStore(path).write(saved)
+  const server = new RoomStore(path)
+  await server.open()
+  expect(server.wasRecovered(code)).toBe(false)
+  expect(server.read(code)).toMatchObject({ islandRevision: 1, deltas: record.deltas, chests: record.chests, players })
 })
 
 test('a restarted server room opens both saved chests with their contents', async () => {
@@ -228,8 +243,9 @@ test('server validation checks a changed save even after accepting its previous 
   await store.open()
   const deltas = [...record.deltas, packBlockDelta(generatedIndex, Block.Air)]
   store.write({ ...record, deltas })
-  expect(store.read(code)).toMatchObject({ islandRevision: 2, chests: [], deltas: [] })
-  expect(store.wasRecovered(code)).toBe(true)
+  const placedChest = record.chests!.filter(([index]) => index !== generatedIndex)
+  expect(store.read(code)).toMatchObject({ islandRevision: 1, chests: placedChest, deltas })
+  expect(store.wasRecovered(code)).toBe(false)
 })
 
 test('the server can reload a checkpoint of its own live room without generating chest columns', () => {
