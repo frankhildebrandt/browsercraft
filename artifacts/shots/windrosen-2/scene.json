@@ -1,0 +1,138 @@
+{
+  "ground": "island",
+  "seed": "savanne:Platz der Windrosen 42~reich",
+  "generator": 72,
+  "chunks": {
+    "x": [
+      -6,
+      0
+    ],
+    "z": [
+      -5,
+      1
+    ]
+  },
+  "width": 512,
+  "depth": 512,
+  "biome": "savanne",
+  "shape": "oval",
+  "detailDistance": 6,
+  "parameters": {
+    "variante": 2
+  },
+  "ticks": 0,
+  "columns": 49,
+  "measurements": {
+    "zugang": true,
+    "rose": true,
+    "torGeoeffnet": false,
+    "fund": true,
+    "leuchtmoos": true,
+    "rueckweg": true,
+    "varianten": "Zuschnitt Weit · Hof Offene Rose · Fund Nord · Baualter Alter Ziegel · Erhaltung Lücke · Verschluss Offen · Hofbreite 6 · Hoflänge 7 · Räume 2 · TürX 0 · TürY 1 · TürZ -1 · StandX 0 · StandY 1 · StandZ -2 · KistenX 1 · KistenY 1 · KistenZ -2 · Zugang Ausgeschilderter Weg vom Bootssteg"
+  },
+  "differences": [],
+  "views": [
+    {
+      "name": "rose",
+      "eye": [
+        -20.5,
+        54,
+        -35.5
+      ],
+      "target": [
+        -33.5,
+        42,
+        -21.5
+      ],
+      "time": 150,
+      "weather": "clear"
+    },
+    {
+      "name": "fund",
+      "eye": [
+        -34.5,
+        42.6,
+        -20.5
+      ],
+      "target": [
+        -35.5,
+        41.6,
+        -22.5
+      ],
+      "time": 168,
+      "weather": "clear"
+    }
+  ],
+  "backend": "WebKit",
+  "shots": [
+    {
+      "file": "rose.png",
+      "submerged": false,
+      "triangles": 94376,
+      "calls": 118,
+      "geometries": 200,
+      "width": 960,
+      "height": 540,
+      "textures": 15,
+      "programs": 21,
+      "shadows": false,
+      "reflection": true,
+      "shader": "pbr",
+      "rayShadows": false,
+      "imageLook": "filmic",
+      "antialiasing": false,
+      "textureResolution": 128,
+      "detailTextureResolution": 0,
+      "weatherQuality": "normal",
+      "weatherParticles": 387,
+      "renderTimes": {
+        "startup": 0,
+        "overview": 0,
+        "scene": 0,
+        "lod": 0,
+        "seams": 0,
+        "lights": 0,
+        "effects": 0,
+        "reflection": 0,
+        "draw": 1,
+        "antialiasing": 0
+      },
+      "surveyMs": 0
+    },
+    {
+      "file": "fund.png",
+      "submerged": false,
+      "triangles": 73522,
+      "calls": 102,
+      "geometries": 206,
+      "width": 960,
+      "height": 540,
+      "textures": 15,
+      "programs": 21,
+      "shadows": true,
+      "reflection": false,
+      "shader": "pbr",
+      "rayShadows": false,
+      "imageLook": "filmic",
+      "antialiasing": false,
+      "textureResolution": 128,
+      "detailTextureResolution": 0,
+      "weatherQuality": "normal",
+      "weatherParticles": 387,
+      "renderTimes": {
+        "startup": 0,
+        "overview": 0,
+        "scene": 0,
+        "lod": 0,
+        "seams": 0,
+        "lights": 0,
+        "effects": 0,
+        "reflection": 0,
+        "draw": 1,
+        "antialiasing": 0
+      },
+      "surveyMs": 0
+    }
+  ]
+}

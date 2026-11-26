@@ -1,0 +1,139 @@
+{
+  "ground": "island",
+  "seed": "savanne:Steingarten 1~reich",
+  "generator": 61,
+  "chunks": {
+    "x": [
+      -1,
+      5
+    ],
+    "z": [
+      3,
+      9
+    ]
+  },
+  "width": 512,
+  "depth": 512,
+  "biome": "savanne",
+  "shape": "oval",
+  "detailDistance": 6,
+  "parameters": {
+    "variante": 0
+  },
+  "ticks": 0,
+  "columns": 49,
+  "measurements": {
+    "zugang": true,
+    "kies": true,
+    "veranda": true,
+    "torGeoeffnet": true,
+    "fund": true,
+    "leuchtmoos": true,
+    "rueckweg": true,
+    "varianten": "Zuschnitt Weit · Hof Kieshof · Fund Nord · Nischen 2 · Baualter Junger Putz · Erhaltung Gepflegt · Verschluss Eichentor · Hofbreite 5 · Hoflänge 7 · Räume 3 · TürX 0 · TürY 1 · TürZ -4 · StandX 0 · StandY 1 · StandZ -5 · KistenX 1 · KistenY 1 · KistenZ -5 · Zugang Ausgeschilderter Weg vom Bootssteg"
+  },
+  "differences": [],
+  "views": [
+    {
+      "name": "kies",
+      "eye": [
+        25.5,
+        50,
+        113.5
+      ],
+      "target": [
+        38.5,
+        38,
+        100.5
+      ],
+      "time": 150,
+      "weather": "clear"
+    },
+    {
+      "name": "fund",
+      "eye": [
+        42.5,
+        38.2,
+        100.5
+      ],
+      "target": [
+        43.5,
+        37.6,
+        101.5
+      ],
+      "time": 168,
+      "weather": "clear"
+    }
+  ],
+  "backend": "WebKit",
+  "shots": [
+    {
+      "file": "kies.png",
+      "submerged": false,
+      "triangles": 80688,
+      "calls": 89,
+      "geometries": 134,
+      "width": 960,
+      "height": 540,
+      "textures": 14,
+      "programs": 15,
+      "shadows": false,
+      "reflection": true,
+      "shader": "pbr",
+      "rayShadows": false,
+      "imageLook": "filmic",
+      "antialiasing": false,
+      "textureResolution": 128,
+      "detailTextureResolution": 0,
+      "weatherQuality": "normal",
+      "weatherParticles": 387,
+      "renderTimes": {
+        "startup": 0,
+        "overview": 0,
+        "scene": 0,
+        "lod": 0,
+        "seams": 0,
+        "lights": 0,
+        "effects": 0,
+        "reflection": 0,
+        "draw": 2,
+        "antialiasing": 0
+      },
+      "surveyMs": 0
+    },
+    {
+      "file": "fund.png",
+      "submerged": false,
+      "triangles": 61980,
+      "calls": 76,
+      "geometries": 146,
+      "width": 960,
+      "height": 540,
+      "textures": 14,
+      "programs": 15,
+      "shadows": true,
+      "reflection": false,
+      "shader": "pbr",
+      "rayShadows": false,
+      "imageLook": "filmic",
+      "antialiasing": false,
+      "textureResolution": 128,
+      "detailTextureResolution": 0,
+      "weatherQuality": "normal",
+      "weatherParticles": 387,
+      "renderTimes": {
+        "startup": 0,
+        "overview": 0,
+        "scene": 0,
+        "lod": 0,
+        "seams": 0,
+        "lights": 0,
+        "effects": 0,
+        "reflection": 0,
+        "draw": 2,
+        "antialiasing": 0
+      },
+      "surveyMs": 0
+    }
+  ]
+}
