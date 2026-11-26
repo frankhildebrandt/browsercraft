@@ -27,7 +27,9 @@ import { FireEffects } from './fire-effects'
 import { GrassRenderer } from './grass'
 import { applyGroundRain } from './ground-rain'
 import { GroundSnow } from './ground-snow'
-import { activeShader, detailResolution, graphicsProfiles, readGraphics, renderPixelRatio, shadowSetup, useAntialiasing } from './graphics-quality'
+import {
+  activeShader, activeWeather, detailResolution, graphicsProfiles, readGraphics, renderPixelRatio, shadowSetup, useAntialiasing,
+} from './graphics-quality'
 import type { GraphicsSettings } from './graphics-quality'
 import { GroundMist, groundMistStrength } from './ground-mist'
 import { HeldItem } from './held-item'
@@ -68,7 +70,7 @@ import { skyExposure } from '../world/skylight'
 import { caveDaylight } from '../world/cave-daylight'
 import { fadeVoyageLand } from './voyage-fade'
 import { RenderStartup } from './render-startup'
-import { PostPipeline } from './post/post-pipeline'
+import { PostPipeline, type PostFrame } from './post/post-pipeline'
 import { resolveEffects } from './graphics-effects'
 import { EnvironmentLighting } from './environment-lighting'
 import { ScreenReflections } from './screen-reflections'
@@ -270,7 +272,7 @@ export class Renderer {
       shader: activeShader(this.graphics), rayShadows: this.distantTerrain.ground.rayShadows.active,
       imageLook: this.graphics.imageLook, antialiasing: this.imageAntialiasing.active, textureResolution: this.blockTextures.resolution,
       detailTextureResolution: this.blockSurfaceDetail.resolution,
-      weatherQuality: this.graphics.weatherQuality, weatherParticles: this.precipitation.count, post: this.post.ran.join(' '),
+      weatherQuality: activeWeather(this.graphics), weatherParticles: this.precipitation.count, post: this.post.ran.join(' '),
       renderTimes: this.renderTimes, startupStage: this.startup?.stage, surveyMs: this.distantTerrain.surveyTime }
   }
 
@@ -311,6 +313,19 @@ export class Renderer {
   }
 
   /** Switch the shader features of the detailed material; they need the PBR shader, reflections the post pipeline. */
+  /**
+   * Render one frame with `settings` (usually the photo settings) through `draw` and return it as a PNG. The canvas
+   * returns to the previous settings right after; the snapshot is taken before that.
+   */
+  capturePhoto(settings: GraphicsSettings, distance: number, draw: () => void) {
+    const previous = this.graphics
+    this.resize(settings, distance)
+    draw()
+    const photo = new Promise<Blob | null>(resolve => this.canvas.toBlob(resolve, 'image/png'))
+    this.resize(previous, distance)
+    return photo
+  }
+
   private configureMaterialEffects() {
     const effects = resolveEffects(this.graphics)
     const pbr = activeShader(this.graphics) === 'pbr'
@@ -561,7 +576,7 @@ export class Renderer {
     const daylight = Math.min(1, Math.max(0, (this.direction.y + .16) * 2.35))
     const dusk = Math.max(0, 1 - Math.abs(this.direction.y) * 4.8) * .55
     const air = this.atmosphere
-    const weatherProfile = weatherProfiles[this.graphics.weatherQuality]
+    const weatherProfile = weatherProfiles[activeWeather(this.graphics)]
     air.weatherDetail.value = weatherProfile.detail
     air.weatherAnimation.value = animation
     const sky = weather.sky
@@ -771,9 +786,10 @@ export class Renderer {
     stamp = performance.now()
     costs.reflection = stamp - mark
     mark = stamp
-    this.post.begin(this.gl, this.camera, this.sunForPost(fogSun))
+    if (this.post.active) this.post.begin(this.gl, this.camera, this.postFrame(fogSun, Math.min(1, fog + groundMist), weather,
+      submerged, exposure, animation))
     this.gl.render(this.scene, this.camera)
-    this.post.captureHistory(this.gl, this.camera)
+    this.post.endWorld(this.gl, this.camera)
     if (drawEquipment) {
       this.post.beginEquipment(this.gl)
       drawEquipment()
@@ -783,20 +799,31 @@ export class Renderer {
     this.imageAntialiasing.apply(this.gl)
     costs.antialiasing = this.imageAntialiasing.active ? performance.now() - stamp : 0
     mark = performance.now()
-    this.post.finish(this.gl, animation)
+    this.post.finish(this.gl)
     costs.post = this.post.active ? performance.now() - mark : 0
     this.presented ||= this.islandPrepared
     this.backdropVisible = this.distantTerrain.object.visible && exposure > 0
     return true
   }
 
-  /** The sun for light shafts and contact shadows; `strength` is the share of direct sunlight reaching the ground. */
-  private sunForPost(strength: number) {
+  /**
+   * Gather the frame state the post passes read: the sun (`sunlight` is the share of direct light reaching the ground),
+   * its shadow map, the haze, and rain, frost or water on the lens. Rain only wets the lens under open sky.
+   */
+  private postFrame(sunlight: number, mist: number, weather: WeatherFrame, submerged: boolean, skyOpen: number,
+    time: number): PostFrame {
     const sun = this.postSun
+    const light = this.lighting.sun
     sun.direction.copy(this.direction)
-    sun.color.copy(this.lighting.sun.color).multiplyScalar(Math.min(2, this.lighting.sun.intensity * .5))
-    sun.strength = strength
-    return sun
+    sun.color.copy(light.color).multiplyScalar(Math.min(2, light.intensity * .5))
+    sun.strength = sunlight
+    const map = light.castShadow ? light.shadow.map?.depthTexture : undefined
+    const dry = submerged ? 0 : 1
+    return {
+      sun, mist, time,
+      shadow: map ? { map, matrix: light.shadow.matrix } : null,
+      lens: { rain: weather.rain * Math.min(1, skyOpen) * dry, frost: Math.max(weather.snow, weather.snowCover * .6) * dry, underwater: 1 - dry },
+    }
   }
 
   private styleLand(mesh: Mesh) {

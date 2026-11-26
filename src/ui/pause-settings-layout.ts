@@ -1,11 +1,10 @@
 import { audioChannels, channelIds } from '../game/sound/mix-settings'
 import { effectSettings, gradeRanges, type EffectKey, type GradeKey } from '../render/graphics-effects'
 import {
-  antialiasingModes, graphicsProfiles, imageLooks, materialShaders, renderScales, shadowResolutions, shadowSoftnesses,
-  textureFilters, textureQualities,
+  antialiasingModes, graphicsProfiles, imageLooks, materialShaders, photoScales, renderScales, shadowResolutions, shadowSoftnesses,
+  textureFilters, textureQualities, weatherChoices,
 } from '../render/graphics-quality'
 import { TILE_RESOLUTION } from '../world/atlas-layout'
-import { weatherProfiles } from '../render/weather-quality'
 import { MAX_VIEW_DISTANCE, MIN_VIEW_DISTANCE } from '../world/grid'
 import { lodProfiles } from '../world/lod-quality'
 import { diagnosticsPanel } from './diagnostics'
@@ -36,6 +35,7 @@ export const controls = `
   <span><kbd>T</kbd> Weltkarte am Steg</span>
   <span><kbd>F6</kbd> oder <kbd>M</kbd> Inselkarte</span>
   <span><kbd>F7</kbd> Erfolge</span>
+  <span><kbd>F2</kbd> Foto in Wahnsinnsqualität</span>
   <span><kbd>Esc</kbd> Pause / weiter</span>
 `
 
@@ -72,14 +72,18 @@ export const pauseSettingsLayout = `
       ${effect('sharpening')}
       ${range('distance', 'Detail-Sichtweite', MIN_VIEW_DISTANCE, MAX_VIEW_DISTANCE, 1)}
       ${select('lodQuality', 'LOD-Qualität', labels(lodProfiles))}
-      <small class="settings-note muted">„Automatisch“ folgt dem Grafikprofil: Im Profil „Kino“ ist jeder Effekt an, in den übrigen Profilen aus.</small>
+      <small class="settings-note muted">„Automatisch“ folgt dem Grafikprofil: In „Kino“ ist jeder Effekt an, in „Wahnsinn“ auf der stärksten Stufe, in den übrigen Profilen aus.</small>
       ${heading('Licht')}
       ${select('imageLook', 'Bildlook', imageLooks)}
       ${grade('exposure')}
       ${effect('bloom')}
       ${effect('lightShafts')}
+      ${effect('volumetricLight')}
+      ${effect('indirectLight')}
       ${effect('autoExposure')}
+      ${effect('nightVision')}
       ${effect('environmentLighting')}
+      ${effect('heatHaze')}
       ${heading('Schatten')}
       ${select('shadowResolution', 'Schattenauflösung', shadowResolutions)}
       ${select('shadowSoftness', 'Schattenweichheit', labels(shadowSoftnesses))}
@@ -99,13 +103,19 @@ export const pauseSettingsLayout = `
       <small class="settings-note muted">Parallax-Relief, Spiegelungen und Umgebungsreflexionen auf dem Gelände benötigen den PBR-Materialshader.</small>
       ${heading('Kamera und Look')}
       ${effect('depthOfField')}
+      ${effect('motionBlur')}
+      ${effect('lensFlare')}
+      ${effect('lensWeather')}
+      ${effect('filmLook')}
+      ${grade('whiteBalance')}
       ${effect('vignette')}
       ${effect('filmGrain')}
       ${effect('chromaticAberration')}
       ${grade('saturation')}
       ${grade('contrast')}
       ${heading('Wetter und Diagnose')}
-      ${select('weatherQuality', 'Wetterqualität', labels(weatherProfiles))}
+      ${select('weatherQuality', 'Wetterqualität', weatherChoices)}
+      ${select('photoScale', 'Fotoauflösung · F2', photoScales)}
       <label class="check"><input id="debug" type="checkbox"> Leistungsdaten anzeigen</label>
     </div>
     ${diagnosticsPanel}

@@ -38,7 +38,8 @@ import { advanceDaylight, DAY_LENGTH } from '../world/night-sky'
 import { Sound } from './audio'
 import { InventoryCommands } from './inventory-commands'
 import { FrameStats } from './fps'
-import { isGraphicsSetting } from '../render/graphics-quality'
+import { isGraphicsSetting, photoGraphics } from '../render/graphics-quality'
+import { savePhoto } from '../ui/save-photo'
 import { GameDiagnostics } from './diagnostics'
 import { Fires } from './fire'
 import { InputManager } from './input'
@@ -157,7 +158,7 @@ export class App {
       torch: () => this.toggleTorch(),
       creative: () => this.toggleCreative(),
       view: () => this.setting('view', this.prefs.view === 'first' ? 'third' : 'first'),
-      blur: () => this.blur(), debug: () => this.setting('debug', !this.prefs.debug),
+      blur: () => this.blur(), debug: () => this.setting('debug', !this.prefs.debug), photo: () => void this.takePhoto(),
       releasedMine: () => this.active?.interaction.stopMining(),
     })
     this.pointer = new Pointer(canvas, () => {
@@ -1099,6 +1100,20 @@ export class App {
       this.view.resetCamera()
       if (this.state === 'playing') this.ui.feedback(this.prefs.view === 'third' ? 'Drittperson' : 'Ego-Ansicht')
     }
+  }
+
+  /** Render the current view once more in the photo settings and download it. */
+  private async takePhoto() {
+    if (!this.active || this.contextLost) return
+    this.ui.feedback('Foto wird gerendert …')
+    const photo = await this.renderer.capturePhoto(photoGraphics(this.prefs), this.prefs.distance,
+      () => this.draw(performance.now(), 0, 0))
+    if (!photo) {
+      this.ui.feedback('Das Foto war zu groß für den Grafikspeicher. Wähle eine kleinere Fotoauflösung.')
+      return
+    }
+    savePhoto(photo)
+    this.ui.feedback('Foto gespeichert.')
   }
 
   private returnToStart() {

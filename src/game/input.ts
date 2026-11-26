@@ -14,12 +14,13 @@ interface InputEvents {
   view(): void
   blur(): void
   debug(): void
+  photo(): void
   releasedMine(): void
 }
 
 const TRACKED = new Set([
   'KeyW', 'KeyA', 'KeyS', 'KeyD', 'Space', 'ShiftLeft', 'ShiftRight', 'ControlLeft', 'ControlRight',
-  'KeyQ', 'KeyF', 'KeyG', 'KeyE', 'KeyJ', 'KeyK', 'KeyV', 'KeyT', 'KeyR', 'F3', 'F5',
+  'KeyQ', 'KeyF', 'KeyG', 'KeyE', 'KeyJ', 'KeyK', 'KeyV', 'KeyT', 'KeyR', 'F2', 'F3', 'F5',
 ])
 const DOUBLE_TAP_MS = 300
 
@@ -118,6 +119,7 @@ export class InputManager {
       this.lastSpace = null
       this.events.glide()
     }
+    if (code === 'F2') this.events.photo()
     if (code === 'F3') this.events.debug()
     if (code === 'F5') this.events.creative()
     if (code === 'Space') this.pressSpace(event.timeStamp)

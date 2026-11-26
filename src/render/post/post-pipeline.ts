@@ -1,5 +1,5 @@
 import { Color, DepthTexture, HalfFloatType, LinearFilter, WebGLRenderTarget } from 'three'
-import type { PerspectiveCamera, Scene, WebGLRenderer } from 'three'
+import type { PerspectiveCamera, Scene, Texture, WebGLRenderer } from 'three'
 import { antialiasingAuto, resolveEffects, usesPostPipeline, type ResolvedEffects } from '../graphics-effects'
 import type { GraphicsSettings } from '../graphics-quality'
 import { AmbientOcclusion } from './ambient-occlusion'
@@ -10,11 +10,29 @@ import { DepthOfField } from './depth-of-field'
 import { EdgeSmoothing } from './edge-smoothing'
 import { FrameHistory } from './frame-history'
 import { FrameView, type PostSun } from './frame-view'
+import { HeatHaze } from './heat-haze'
+import { IndirectLight } from './indirect-light'
+import { LensFlare } from './lens-flare'
+import { LensWeather, type LensWeatherState } from './lens-weather'
 import { LightShafts } from './light-shafts'
+import { MotionBlur } from './motion-blur'
 import { msaaSamples, planStages, type PostStage } from './post-stages'
 import { Present } from './present'
 import { ScreenPainter, hdrTarget, screenMaterial, textureSlot } from './screen-pass'
 import { ScreenShading } from './screen-shading'
+import { TemporalAntialiasing } from './temporal-aa'
+import { VolumetricLight, type SunShadow } from './volumetric-light'
+
+/** What the post passes need to know about the frame beyond the camera and the depth buffer. */
+export interface PostFrame {
+  sun: PostSun
+  /** The sun shadow map for volumetric light, or null while shadows are off. */
+  shadow: SunShadow | null
+  /** Fog and weather haze from 0 to 1; it thickens the volumetric light. */
+  mist: number
+  lens: LensWeatherState
+  time: number
+}
 
 /**
  * Copy with NaN and infinity repaired from the valid direct neighbors. Multisampling shades edge samples outside
@@ -62,6 +80,13 @@ export class PostPipeline {
   private readonly shading = new ScreenShading(this.view)
   private readonly shafts = new LightShafts(this.view)
   private readonly focus = new DepthOfField(this.view)
+  private readonly indirect = new IndirectLight(this.view)
+  private readonly volumetric = new VolumetricLight(this.view)
+  private readonly temporal = new TemporalAntialiasing(this.view)
+  private readonly heat = new HeatHaze(this.view)
+  private readonly motion = new MotionBlur(this.view)
+  private readonly flare = new LensFlare(this.view)
+  private readonly lensWeather = new LensWeather()
   private readonly bloom = new Bloom()
   private readonly exposure = new AutoExposure()
   private readonly grade = new ColorGrade()
@@ -80,6 +105,8 @@ export class PostPipeline {
   private effects?: ResolvedEffects
   private stages: PostStage[] = []
   private reflections = false
+  private frame?: PostFrame
+  private jittered = false
   /** Stages the last frame ran, for the performance overlay. */
   ran: PostStage[] = []
 
@@ -103,25 +130,35 @@ export class PostPipeline {
     for (const target of [this.sceneTarget, ...this.hdr, ...this.display, this.equipment]) {
       if (target.width !== width || target.height !== height) target.setSize(width, height)
     }
-    this.history.setSize(width, height)
-    this.shafts.setSize(width, height)
-    this.edges.setSize(width, height)
+    for (const pass of [this.history, this.shafts, this.edges, this.indirect, this.volumetric, this.temporal, this.flare]) {
+      pass.setSize(width, height)
+    }
+    this.view.reset()
+    this.view.temporal = this.stages.includes('temporal')
     this.shading.configure(this.stages.includes('occlusion'), this.effects.contactShadows === 'on')
     this.occlusion.configure(this.effects.ambientOcclusion, scene, camera, this.sceneTarget.depthTexture!, width, height)
     this.bloom.configure(this.effects.bloom, width, height)
   }
 
-  /** Bind the HDR scene target and update the shared camera, depth and sun uniforms. */
-  begin(gl: WebGLRenderer, camera: PerspectiveCamera, sun: PostSun) {
+  /**
+   * Bind the HDR scene target, update the shared camera, depth and sun uniforms and, for temporal antialiasing,
+   * jitter the projection until `endWorld`.
+   */
+  begin(gl: WebGLRenderer, camera: PerspectiveCamera, frame: PostFrame) {
     this.history.prepare(this.active && this.reflections, camera)
     const target = this.sceneTarget
     if (!target) return
-    this.view.update(camera, target.depthTexture!, target.width, target.height, sun)
+    this.frame = frame
+    this.view.update(camera, target.depthTexture!, target.width, target.height, frame.sun, frame.time)
+    this.jittered = this.view.temporal
+    if (this.jittered) this.temporal.jitter(camera, target.width, target.height)
     gl.setRenderTarget(target)
   }
 
-  /** Keep the lit world (without the first-person hand) for next frame's reflections. */
-  captureHistory(gl: WebGLRenderer, camera: PerspectiveCamera) {
+  /** Remove the jitter and keep the lit world (without the first-person hand) for next frame's reflections. */
+  endWorld(gl: WebGLRenderer, camera: PerspectiveCamera) {
+    if (this.jittered) camera.updateProjectionMatrix()
+    this.jittered = false
     if (!this.sceneTarget || !this.reflections) return
     this.history.capture(gl, this.sceneTarget.texture, camera)
   }
@@ -139,14 +176,14 @@ export class PostPipeline {
   }
 
   /** Run the planned passes and present the graded frame on the canvas. */
-  finish(gl: WebGLRenderer, time: number) {
-    const { sceneTarget, settings, effects } = this
+  finish(gl: WebGLRenderer) {
+    const { sceneTarget, settings, effects, frame } = this
     this.ran = []
-    if (!sceneTarget || !settings || !effects) return
+    if (!sceneTarget || !settings || !effects || !frame) return
     const autoReset = gl.info.autoReset
     gl.info.autoReset = false
     try {
-      this.runPasses(gl, sceneTarget, settings, effects, time)
+      this.runPasses(gl, sceneTarget, settings, effects, frame)
     } finally {
       gl.info.autoReset = autoReset
       gl.setRenderTarget(null)
@@ -155,45 +192,62 @@ export class PostPipeline {
   }
 
   private runPasses(gl: WebGLRenderer, sceneTarget: WebGLRenderTarget, settings: GraphicsSettings,
-    effects: ResolvedEffects, time: number) {
+    effects: ResolvedEffects, frame: PostFrame) {
+    const { time } = frame
     let current = sceneTarget
     const advance = () => current = current === this.hdr[0] ? this.hdr[1] : this.hdr[0]
+    const writable = () => current === sceneTarget ? sceneTarget.samples === 0 : this.hdr.includes(current)
     if (sceneTarget.samples > 0) this.sanitizeInto(gl, sceneTarget, advance())
     const run = (stage: PostStage, pass: () => void) => {
       if (!this.stages.includes(stage)) return
       pass()
       this.ran.push(stage)
     }
+    /** Run a pass that reads the current HDR image and writes the next one. */
+    const chain = (stage: PostStage, pass: (input: Texture, output: WebGLRenderTarget) => void) =>
+      run(stage, () => {
+        const input = current.texture
+        pass(input, advance())
+      })
     run('occlusion', () => this.occlusion.render(gl, current))
-    run('shading', () => {
-      const input = current.texture
-      this.shading.render(gl, input, this.occlusion.texture, advance())
-    })
-    if (this.shafts.visible) run('shafts', () => {
-      const input = current.texture
-      this.shafts.render(gl, input, advance())
-    })
+    chain('shading', (input, output) => this.shading.render(gl, input, this.occlusion.texture, output))
+    const bounce = effects.indirectLight
+    if (bounce !== 'off') chain('indirect', (input, output) => this.indirect.render(gl, bounce, input, output))
+    const haze = effects.volumetricLight
+    if (haze !== 'off' && this.volumetric.visible) chain('volumetric', (input, output) =>
+      this.volumetric.render(gl, haze, frame.shadow, frame.sun.direction, frame.mist, input, output))
+    if (this.shafts.visible) chain('shafts', (input, output) => this.shafts.render(gl, input, output))
+    run('temporal', () => current = this.temporal.render(gl, current.texture))
+    chain('heat', (input, output) => this.heat.render(gl, input, output, time))
+    const shutter = effects.motionBlur
+    if (shutter !== 'off') chain('motion', (input, output) => this.motion.render(gl, shutter, input, output))
     const lens = effects.depthOfField
-    if (lens !== 'off') run('focus', () => {
-      const input = current.texture
-      this.focus.render(gl, lens, input, advance(), time)
+    if (lens !== 'off') chain('focus', (input, output) => this.focus.render(gl, lens, input, output, time))
+    run('bloom', () => {
+      if (!writable()) this.sanitizeInto(gl, current, advance())
+      this.bloom.render(gl, current)
     })
-    run('bloom', () => this.bloom.render(gl, current))
+    chain('flare', (input, output) => this.flare.render(gl, input, output))
     run('exposure', () => this.exposure.update(gl, current.texture, time))
-    const [graded, smoothed] = this.display
+    let display = this.display[0]
+    const nextDisplay = () => display = display === this.display[0] ? this.display[1] : this.display[0]
     run('grade', () => this.grade.render(gl, {
       curve: settings.imageLook, exposure: 2 ** settings.exposure,
       adaptation: this.stages.includes('exposure') ? this.exposure.texture : null,
-      saturation: settings.saturation, contrast: settings.contrast,
+      saturation: settings.saturation, contrast: settings.contrast, whiteBalance: settings.whiteBalance,
       vignette: effects.vignette === 'on', aberration: effects.chromaticAberration === 'on',
+      nightVision: effects.nightVision === 'on', look: effects.filmLook,
       equipment: this.equipmentDrawn ? this.equipment.texture : null,
-    }, current.texture, graded))
-    let output = graded
-    run('edges', () => {
-      this.edges.render(gl, antialiasingAuto(settings) === 'smaa' ? 'smaa' : 'fxaa', graded, smoothed)
-      output = smoothed
+    }, current.texture, display))
+    if (LensWeather.active(frame.lens)) run('lens', () => {
+      const input = display.texture
+      this.lensWeather.render(gl, frame.lens, input, nextDisplay(), time)
     })
-    run('present', () => this.present.render(gl, output.texture, effects.sharpening, effects.filmGrain === 'on', time))
+    run('edges', () => {
+      const input = display
+      this.edges.render(gl, antialiasingAuto(settings) === 'smaa' ? 'smaa' : 'fxaa', input, nextDisplay())
+    })
+    run('present', () => this.present.render(gl, display.texture, effects.sharpening, effects.filmGrain === 'on', time))
   }
 
   /**

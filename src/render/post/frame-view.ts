@@ -17,6 +17,9 @@ export const viewDepthShader = /* glsl */ `
   uniform float cameraFar;
   uniform mat4 cameraProjection;
   uniform mat4 cameraProjectionInverse;
+  uniform mat4 cameraWorld;
+  uniform mat4 previousViewProjection;
+  uniform float previousValid;
   uniform vec2 resolution;
 
   float sceneDepth(vec2 uv) { return textureLod(tDepth, uv, 0.0).x; }
@@ -29,6 +32,11 @@ export const viewDepthShader = /* glsl */ `
     vec4 clip = cameraProjection * vec4(position, 1.0);
     return clip.xy / clip.w * 0.5 + 0.5;
   }
+  /** Where a view-space point of this frame appeared on screen in the previous frame. */
+  vec2 previousUv(vec3 position) {
+    vec4 clip = previousViewProjection * cameraWorld * vec4(position, 1.0);
+    return clip.xy / clip.w * 0.5 + 0.5;
+  }
 `
 
 /** Shared per-frame camera, depth and sun uniforms for every post pass. */
@@ -39,7 +47,11 @@ export class FrameView {
     cameraFar: { value: 1000 },
     cameraProjection: { value: new Matrix4() },
     cameraProjectionInverse: { value: new Matrix4() },
+    cameraWorld: { value: new Matrix4() },
+    previousViewProjection: { value: new Matrix4() },
+    previousValid: { value: 0 },
     resolution: { value: new Vector2(1, 1) },
+    noiseFrame: { value: 0 },
   }
   /** Sun direction in view space. */
   readonly sunView = new Vector3()
@@ -47,10 +59,28 @@ export class FrameView {
   readonly sunScreen = new Vector3()
   readonly sunColor = new Color()
   sunStrength = 0
+  /** Seconds since the previous frame; 0 for still frames and after a reset. */
+  elapsed = 0
+  /** Whether temporal antialiasing averages frames, so screen noise may change from frame to frame. */
+  temporal = false
   private readonly clip = new Vector3()
+  private readonly viewProjection = new Matrix4()
+  private hasPrevious = false
+  private time = 0
 
-  update(camera: PerspectiveCamera, depth: Texture, width: number, height: number, sun: PostSun) {
+  /** Forget the previous frame, for example after a resize or a camera cut. */
+  reset() { this.hasPrevious = false }
+
+  update(camera: PerspectiveCamera, depth: Texture, width: number, height: number, sun: PostSun, time: number) {
     const { uniforms } = this
+    uniforms.previousViewProjection.value.copy(this.viewProjection)
+    uniforms.previousValid.value = this.hasPrevious ? 1 : 0
+    this.elapsed = this.hasPrevious ? Math.max(0, time - this.time) : 0
+    this.time = time
+    this.viewProjection.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)
+    this.hasPrevious = true
+    uniforms.cameraWorld.value.copy(camera.matrixWorld)
+    uniforms.noiseFrame.value = this.temporal ? (uniforms.noiseFrame.value + 1) % 64 : 0
     uniforms.tDepth.value = depth
     uniforms.cameraNear.value = camera.near
     uniforms.cameraFar.value = camera.far

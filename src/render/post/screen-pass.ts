@@ -10,9 +10,16 @@ const vertexShader = /* glsl */ `
   }
 `
 
-/** Interleaved gradient noise per pixel, for jittering ray starts and sample rotations. */
+/**
+ * Interleaved gradient noise per pixel, for jittering ray starts and sample rotations. `noiseFrame` shifts the
+ * pattern every frame so temporal antialiasing averages the noise away; without it the pattern stays still.
+ */
 export const screenNoiseShader = /* glsl */ `
-  float screenNoise(vec2 pixel) { return fract(52.9829189 * fract(dot(pixel, vec2(0.06711056, 0.00583715)))); }
+  uniform float noiseFrame;
+  float screenNoise(vec2 pixel) {
+    pixel += noiseFrame * vec2(5.588238, 2.313549);
+    return fract(52.9829189 * fract(dot(pixel, vec2(0.06711056, 0.00583715))));
+  }
 `
 
 /** Create a material that shades every pixel of a full-screen triangle. */

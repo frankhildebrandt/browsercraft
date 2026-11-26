@@ -1,6 +1,9 @@
 import { expect, test } from 'vitest'
 import { effectSettings, gradeRanges, resolveEffects, usesPostPipeline } from '../src/render/graphics-effects'
-import { isGraphicsSetting, readGraphics, renderPixelRatio, shadowSetup } from '../src/render/graphics-quality'
+import {
+  activeWeather, isGraphicsSetting, photoGraphics, readGraphics, renderPixelRatio, shadowSetup,
+} from '../src/render/graphics-quality'
+import { antialiasingAuto } from '../src/render/graphics-effects'
 
 test('every effect follows the profile and stays off outside the cinema profile', () => {
   for (const quality of ['reduced', 'normal', 'ultra'] as const) {
@@ -8,8 +11,10 @@ test('every effect follows the profile and stays off outside the cinema profile'
     expect(effects).toMatchObject({
       bloom: 'off', ambientOcclusion: 'off', contactShadows: 'off', lightShafts: 'off', autoExposure: 'off',
       depthOfField: 'off', vignette: 'off', filmGrain: 'off', chromaticAberration: 'off', sharpening: 'off',
-      environmentLighting: 'off', screenReflections: 'off', parallax: 'off',
+      environmentLighting: 'off', screenReflections: 'off', parallax: 'off', volumetricLight: 'off', indirectLight: 'off',
+      heatHaze: 'off', nightVision: 'off', motionBlur: 'off', lensFlare: 'off', lensWeather: 'off', filmLook: 'off',
     })
+    expect(activeWeather(readGraphics({ quality }))).toBe('normal')
     expect(usesPostPipeline(readGraphics({ quality }))).toBe(false)
   }
 })
@@ -55,7 +60,7 @@ test('render scale multiplies the native pixel ratio and respects the pixel budg
   expect(renderPixelRatio(readGraphics({ quality: 'cinema' }), 1920, 1080, 1)).toBe(2)
   expect(renderPixelRatio(readGraphics({ quality: 'normal', renderScale: '50' }), 1600, 900, 2)).toBe(1)
   expect(renderPixelRatio(readGraphics({ quality: 'reduced', renderScale: '200' }), 1920, 1080, 1)).toBe(2)
-  expect(renderPixelRatio(readGraphics({ renderScale: '200' }), 3840, 2160, 2)).toBeCloseTo(4096 / 3840)
+  expect(renderPixelRatio(readGraphics({ renderScale: '200' }), 3840, 2160, 2)).toBeCloseTo(8192 / 3840)
 })
 
 test('shadow resolution follows the profile and softness keeps its size in the world', () => {
@@ -73,4 +78,31 @@ test('every graphics preference, new effects included, reconfigures the renderer
   }
   expect(isGraphicsSetting('volume')).toBe(false)
   expect(isGraphicsSetting('distance')).toBe(false)
+})
+
+test('the insane profile pushes every effect to its strongest level', () => {
+  const settings = readGraphics({ quality: 'insane' })
+  const effects = resolveEffects(settings)
+  for (const [key, value] of Object.entries(effects)) expect.soft(value, key).not.toBe('off')
+  expect(effects).toMatchObject({ ambientOcclusion: 'ultra', motionBlur: 'cinematic', bloom: 'strong' })
+  expect(antialiasingAuto(settings)).toBe('taa')
+  expect(activeWeather(settings)).toBe('extreme')
+  expect(activeWeather(readGraphics({ quality: 'cinema' }))).toBe('ultra')
+  expect(activeWeather(readGraphics({ quality: 'insane', weatherQuality: 'high' }))).toBe('high')
+  expect(renderPixelRatio(settings, 1920, 1080, 1)).toBe(3)
+  expect(shadowSetup(settings).size).toBe(8192)
+})
+
+test('film looks, white balance and huge render scales are read from storage', () => {
+  const settings = readGraphics({ filmLook: 'tealOrange', whiteBalance: -4, renderScale: '400', antialiasing: 'taa' })
+  expect(settings).toMatchObject({ filmLook: 'tealOrange', whiteBalance: gradeRanges.whiteBalance.min, renderScale: '400' })
+  expect(usesPostPipeline(settings)).toBe(true)
+  expect(usesPostPipeline(readGraphics({ whiteBalance: .3 }))).toBe(true)
+  expect(renderPixelRatio(settings, 3840, 2160, 1)).toBeCloseTo(8192 / 3840)
+})
+
+test('a photo renders the insane profile at a multiple of the screen resolution', () => {
+  const photo = photoGraphics(readGraphics({ quality: 'normal', bloom: 'off', photoScale: '3' }))
+  expect(photo).toMatchObject({ quality: 'insane', renderScale: '300', bloom: 'off' })
+  expect(photoGraphics(readGraphics({})).renderScale).toBe('200')
 })

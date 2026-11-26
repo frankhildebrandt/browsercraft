@@ -14,6 +14,8 @@ const cameras = {
   mauer: { eye: [4.6, floor + 1.6, -.6], target: [5.4, floor + 1.1, -3], time: 150, weatherTime: 70 },
   regen: { eye: [-3, floor + 1.7, 11], target: [4, floor + 1.5, -6], time: 140, weatherTime: 300, weather: 'rain' },
   nacht: { eye: [-6, floor + 2.1, 9], target: [6, floor + 2, -5], time: 372, weatherTime: 70 },
+  glut: { eye: [7.2, floor + 2.9, -1.6], target: [7, floor + 3.6, -3.4], time: 228, weatherTime: 70 },
+  schnee: { eye: [-8, floor + 2.1, 12], target: [4, floor + 1.2, -4], time: 120, weatherTime: 300, weather: 'snow' },
 } satisfies Record<string, Omit<SceneView, 'name'>>
 
 /** Graphics variants per shot: the classic profiles, the cinema profile and each effect on its own. */
@@ -34,6 +36,19 @@ const variants: Record<string, Partial<GraphicsSettings>> = {
   msaa: { antialiasing: 'msaa8' },
   'kino-msaa': { quality: 'cinema', antialiasing: 'msaa4' },
   look: { vignette: 'on', filmGrain: 'on', chromaticAberration: 'on', saturation: 1.15, contrast: 1.1 },
+  wahnsinn: { quality: 'insane' },
+  volumen: { volumetricLight: 'dense' },
+  ssgi: { indirectLight: 'strong' },
+  hitze: { heatHaze: 'on' },
+  nachtsehen: { nightVision: 'on' },
+  flare: { lensFlare: 'on' },
+  linse: { lensWeather: 'on' },
+  taa: { antialiasing: 'taa' },
+  'look-analog': { filmLook: 'analog' },
+  'look-teal': { filmLook: 'tealOrange' },
+  'look-bleach': { filmLook: 'bleach' },
+  'look-nordisch': { filmLook: 'nordic' },
+  'wetter-extrem': { weatherQuality: 'extreme' },
 }
 
 /** Shots with the first-person hand, which draws into its own layer in the post pipeline. */
@@ -68,6 +83,9 @@ export default defineScene(parameters => {
       }
       scene.fill([-6, floor - 1, 3], [-2, floor - 1, 8], Block.Stone)
       scene.fill([-6, floor, 3], [-2, floor, 8], Block.Water)
+      scene.fill([11, floor - 1, 0], [14, floor - 1, 3], Block.Stone)
+      scene.fill([11, floor, 0], [14, floor, 3], Block.Lava)
+      scene.write(9, floor + 1, 3, Block.Campfire)
       scene.advance(30)
     },
   }

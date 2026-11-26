@@ -11,12 +11,15 @@ const numberSettings = ['sensitivity', 'distance', 'volume'] as const
 const switches = ['muted', 'tutorial', 'debug', 'rayTracing'] as const
 const graphicsSelects = [
   'quality', 'shader', 'renderScale', 'shadowResolution', 'shadowSoftness', 'textureQuality', 'textureFilter', 'antialiasing',
-  'imageLook', 'weatherQuality', ...effectKeys,
+  'imageLook', 'weatherQuality', 'photoScale', ...effectKeys,
 ] as const
 
-/** Show a grading slider as EV offset or as a percentage of neutral. */
+/** Show a grading slider as EV offset, signed temperature shift or percentage of neutral. */
 function gradeLabel(key: GradeKey, value: number) {
-  return key === 'exposure' ? `${value > 0 ? '+' : ''}${value.toFixed(1)} EV` : `${Math.round(value * 100)} %`
+  const sign = value > 0 ? '+' : ''
+  if (key === 'exposure') return `${sign}${value.toFixed(1)} EV`
+  if (key === 'whiteBalance') return `${sign}${Math.round(value * 100)}`
+  return `${Math.round(value * 100)} %`
 }
 
 export class PauseSettings {

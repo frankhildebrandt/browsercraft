@@ -2,12 +2,13 @@ import { WebGLRenderTarget } from 'three'
 import type { DepthTexture, PerspectiveCamera, Scene, Texture, WebGLRenderer } from 'three'
 import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js'
 
-export type OcclusionLevel = 'off' | 'medium' | 'high'
+export type OcclusionLevel = 'off' | 'medium' | 'high' | 'ultra'
 
-/** Sample counts and buffer scale per level. Medium traces at half resolution. */
+/** Sample counts, buffer scale and world radius per level. Medium traces at half resolution. */
 const levels = {
-  medium: { samples: 8, scale: .5 },
-  high: { samples: 16, scale: 1 },
+  medium: { samples: 8, scale: .5, radius: .62 },
+  high: { samples: 16, scale: 1, radius: .62 },
+  ultra: { samples: 32, scale: 1, radius: .9 },
 } as const
 
 /** GTAO that reconstructs normals from the main depth buffer, so it needs no second scene pass. */
@@ -38,12 +39,12 @@ export class AmbientOcclusion {
     if (level === 'off' || this.level !== level || this.depth !== depth) this.dispose()
     this.level = level
     if (level === 'off') return
-    const { samples, scale } = levels[level]
+    const { samples, scale, radius } = levels[level]
     const w = Math.max(1, Math.round(width * scale)), h = Math.max(1, Math.round(height * scale))
     if (!this.pass) {
       this.depth = depth
       this.pass = new DepthOnlyGtao(scene, camera, w, h, { depthTexture: depth })
-      this.pass.updateGtaoMaterial({ radius: .62, distanceExponent: 1.6, thickness: 1.4, scale: 1, samples })
+      this.pass.updateGtaoMaterial({ radius, distanceExponent: 1.6, thickness: 1.4, scale: 1, samples })
       this.pass.updatePdMaterial({ lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: 6, rings: 2, samples: 12 })
       this.pass.output = GTAOPass.OUTPUT.Off
     }

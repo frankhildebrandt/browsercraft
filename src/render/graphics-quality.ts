@@ -6,15 +6,17 @@ export const graphicsProfiles = {
   normal: { label: 'Realistisch', scale: 1, width: 1920, height: 1080, shadowSize: 1536, reflectionWidth: 768 },
   ultra: { label: 'Ultra', scale: 1.4, width: 2560, height: 1440, shadowSize: 2048, reflectionWidth: 1280 },
   cinema: { label: 'Kino · übertrieben', scale: 2, width: 3840, height: 2160, shadowSize: 4096, reflectionWidth: 1920 },
+  insane: { label: 'Wahnsinn · nur starke GPUs', scale: 3, width: 5760, height: 3240, shadowSize: 8192, reflectionWidth: 2560 },
 } as const
 
 export const materialShaders = { auto: 'Automatisch', classic: 'Klassisch', pbr: 'PBR · Materialrelief' } as const
 export const antialiasingModes = {
-  auto: 'Automatisch', off: 'Aus', fxaa: 'FXAA', smaa: 'SMAA', msaa4: 'MSAA 4×', msaa8: 'MSAA 8×',
+  auto: 'Automatisch', off: 'Aus', fxaa: 'FXAA', smaa: 'SMAA', msaa4: 'MSAA 4×', msaa8: 'MSAA 8×', taa: 'TAA · temporal',
 } as const
 export const imageLooks = { filmic: 'Filmisch · ACES', natural: 'Natürlich · AgX', neutral: 'Neutral' } as const
 export const renderScales = {
   auto: 'Profil', '50': '50 %', '75': '75 %', '100': '100 %', '125': '125 %', '150': '150 %', '200': '200 % · Supersampling',
+  '300': '300 %', '400': '400 % · Wahnsinn',
 } as const
 export const shadowResolutions = {
   auto: 'Profil', off: 'Aus', '1024': '1024 px', '2048': '2048 px', '4096': '4096 px', '8192': '8192 px',
@@ -24,6 +26,9 @@ export const shadowSoftnesses = {
   auto: { label: 'Automatisch', radius: 2 }, sharp: { label: 'Scharf', radius: 1 },
   soft: { label: 'Weich', radius: 2 }, wide: { label: 'Sehr weich', radius: 4 },
 } as const
+/** Photo resolution as a multiple of the screen. */
+export const photoScales = { '2': '2-fach', '3': '3-fach', '4': '4-fach' } as const
+export const weatherChoices = { auto: 'Automatisch', normal: 'Normal', high: 'Hoch', ultra: 'Ultra', extreme: 'Extrem' } as const
 export const textureQualities = {
   high: { label: 'Hoch', mip: 0, detail: 0 }, medium: { label: 'Mittel', mip: 1, detail: 0 },
   low: { label: 'Niedrig', mip: 2, detail: 0 },
@@ -36,8 +41,8 @@ export type DetailResolution = typeof textureQualities[TextureQuality]['detail']
 export type AntialiasingMode = Exclude<keyof typeof antialiasingModes, 'auto'>
 
 const REFERENCE_SHADOW_SIZE = 1536
-/** Largest render dimension a manual render scale may reach. */
-const MAX_RENDER_SIZE = 4096
+/** Largest render dimension a manual render scale or a photo may reach. */
+const MAX_RENDER_SIZE = 8192
 
 export interface GraphicsSettings extends EffectSettings, GradeSettings {
   quality: keyof typeof graphicsProfiles
@@ -50,7 +55,8 @@ export interface GraphicsSettings extends EffectSettings, GradeSettings {
   textureFilter: typeof textureFilters[number]
   antialiasing: keyof typeof antialiasingModes
   imageLook: keyof typeof imageLooks
-  weatherQuality: WeatherQuality
+  weatherQuality: WeatherQuality | 'auto'
+  photoScale: keyof typeof photoScales
 }
 
 /** Read stored graphics settings, replacing every unknown value by the default of the classic profiles. */
@@ -68,6 +74,7 @@ export function readGraphics(value: Partial<Record<keyof GraphicsSettings, unkno
     antialiasing: pick(antialiasingModes, value.antialiasing, 'auto'),
     imageLook: pick(imageLooks, value.imageLook, 'filmic'),
     weatherQuality: readWeatherQuality(value.weatherQuality),
+    photoScale: pick(photoScales, String(value.photoScale), '2'),
     ...readEffects(value),
   }
 }
@@ -87,6 +94,17 @@ export function useAntialiasing(settings: GraphicsSettings) {
   return antialiasingAuto(settings) === 'fxaa'
 }
 
+/** The weather quality in effect: the cinema profiles raise `auto` to Ultra and Extreme. */
+export function activeWeather({ quality, weatherQuality }: GraphicsSettings): WeatherQuality {
+  if (weatherQuality !== 'auto') return weatherQuality
+  return quality === 'insane' ? 'extreme' : quality === 'cinema' ? 'ultra' : 'normal'
+}
+
+/** Settings for a photo: the insane profile at the chosen multiple of the screen, manual choices kept. */
+export function photoGraphics(settings: GraphicsSettings): GraphicsSettings {
+  return { ...settings, quality: 'insane', renderScale: `${Number(settings.photoScale) * 100}` as GraphicsSettings['renderScale'] }
+}
+
 export function activeShader({ quality, shader }: GraphicsSettings) {
   return shader === 'auto' ? quality === 'reduced' ? 'classic' : 'pbr' : shader
 }
@@ -101,7 +119,7 @@ export function renderPixelRatio(settings: GraphicsSettings, width: number, heig
     return Math.min(deviceRatio * Number(renderScale) / 100, MAX_RENDER_SIZE / width, MAX_RENDER_SIZE / height)
   }
   const profile = graphicsProfiles[quality]
-  const scale = quality === 'ultra' || quality === 'cinema' ? profile.scale : Math.min(deviceRatio, profile.scale)
+  const scale = quality === 'reduced' || quality === 'normal' ? Math.min(deviceRatio, profile.scale) : profile.scale
   return Math.min(scale, profile.width / width, profile.height / height)
 }
 

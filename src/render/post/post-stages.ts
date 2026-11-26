@@ -1,11 +1,13 @@
 import { antialiasingAuto, resolveEffects } from '../graphics-effects'
 import type { GraphicsSettings } from '../graphics-quality'
 
-export type PostStage = 'occlusion' | 'shading' | 'shafts' | 'focus' | 'bloom' | 'exposure' | 'grade' | 'edges' | 'present'
+export type PostStage = 'occlusion' | 'shading' | 'indirect' | 'volumetric' | 'shafts' | 'temporal' | 'heat' | 'motion'
+  | 'focus' | 'bloom' | 'flare' | 'exposure' | 'grade' | 'lens' | 'edges' | 'present'
 
 /**
- * Order the post passes for the chosen settings: occlusion and contact shadows darken the lit scene, light
- * shafts scatter into it, the lens blurs and blooms it, the eye adapts, then the image is graded for display.
+ * Order the post passes for the chosen settings: occlusion and contact shadows darken the lit scene, bounced light
+ * and scattering brighten it, temporal antialiasing settles their noise, the air shimmers, then camera and lens blur,
+ * bloom and flare it, the eye adapts, the image is graded, and drops or frost on the lens refract the result.
  */
 export function planStages(settings: GraphicsSettings): PostStage[] {
   const effects = resolveEffects(settings)
@@ -14,11 +16,18 @@ export function planStages(settings: GraphicsSettings): PostStage[] {
   const steps: [PostStage, boolean][] = [
     ['occlusion', occlusion],
     ['shading', occlusion || effects.contactShadows === 'on'],
+    ['indirect', effects.indirectLight !== 'off'],
+    ['volumetric', effects.volumetricLight !== 'off'],
     ['shafts', effects.lightShafts === 'on'],
+    ['temporal', antialiasing === 'taa'],
+    ['heat', effects.heatHaze === 'on'],
+    ['motion', effects.motionBlur !== 'off'],
     ['focus', effects.depthOfField !== 'off'],
     ['bloom', effects.bloom !== 'off'],
+    ['flare', effects.lensFlare === 'on'],
     ['exposure', effects.autoExposure === 'on'],
     ['grade', true],
+    ['lens', effects.lensWeather === 'on'],
     ['edges', antialiasing === 'fxaa' || antialiasing === 'smaa'],
     ['present', true],
   ]
