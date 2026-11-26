@@ -1,6 +1,7 @@
 import { SIMULATION_STEP } from '../../src/game/island-simulation'
 import { readGraphics } from '../../src/render/graphics-quality'
 import { Renderer } from '../../src/render/renderer'
+import { Block } from '../../src/world/block-ids'
 import { columnKey } from '../../src/world/grid'
 import type { Vec3 } from '../../src/world/grid'
 import { meshColumn } from '../../src/world/mesher'
@@ -98,8 +99,11 @@ export class SceneStage {
       renderer.clouds.setStreets(scene.simulation.flightAir.streets(eye, moment, conditions), eye)
       renderer.updateFireSources(scene.world, scene.simulation.fire)
     }
+    renderer.setPeers((view.figures ?? []).map(({ position, yaw, motion = 'Idle', ...figure }, index) =>
+      ({ ...figure, id: `figur-${index}`, name: '', pose: { position, yaw, pitch: 0 }, motion, strike: 0 })))
     const hand = view.hand
-    const equipment = hand === undefined ? undefined : () => renderer.renderHeldItem(hand, 'runa', clock, 0, 0)
+    const equipment = hand === undefined && view.offhandTorch === undefined ? undefined
+      : () => renderer.renderHeldItem(hand ?? Block.Air, view.avatar ?? 'runa', clock, 0, 0, view.offhandTorch)
     renderer.render(eye, yaw, pitch, time, clock, submerged, 0, conditions, scene.world, undefined, eye, equipment)
     return submerged
   }
