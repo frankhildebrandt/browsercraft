@@ -75,3 +75,13 @@ test('the first sunrise after the night refreshes the stale shadow map', () => {
 test('a low sun tolerates a much smaller turn than a high sun before shadows are redrawn', () => {
   expect(sunTurnTolerance(.17)).toBeLessThan(sunTurnTolerance(.88) / 20)
 })
+
+test('entering at night draws the shadow map once, then waits for the sun to rise', () => {
+  const lighting = shadowingSky()
+  const camera = standingCamera()
+  const midnight = DAY_LENGTH * .75
+  expect(lighting.update(camera, sunAt(midnight), 0, midnight, 0, 0)).toBe(true)
+  expect(refreshes(lighting, camera, midnight + 1, 4)).toBe(0)
+  lighting.configure(true, 80, 2048)
+  expect(lighting.update(camera, sunAt(midnight + 6), 0, midnight + 6, 0, 0)).toBe(true)
+})

@@ -155,12 +155,21 @@ export class PostPipeline {
     gl.setRenderTarget(target)
   }
 
-  /** Remove the jitter and keep the lit world (without the first-person hand) for next frame's reflections. */
+  /**
+   * Remove the jitter and keep the lit world (without the first-person hand) for next frame's reflections. The copy
+   * keeps the frame's draw statistics, which would otherwise only count the copy.
+   */
   endWorld(gl: WebGLRenderer, camera: PerspectiveCamera) {
     if (this.jittered) camera.updateProjectionMatrix()
     this.jittered = false
     if (!this.sceneTarget || !this.reflections) return
-    this.history.capture(gl, this.sceneTarget.texture, camera)
+    const autoReset = gl.info.autoReset
+    gl.info.autoReset = false
+    try {
+      this.history.capture(gl, this.sceneTarget.texture, camera)
+    } finally {
+      gl.info.autoReset = autoReset
+    }
   }
 
   /** Bind and clear the transparent equipment layer for the first-person hand and tool. */
