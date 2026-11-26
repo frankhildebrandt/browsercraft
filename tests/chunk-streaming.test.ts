@@ -51,6 +51,7 @@ afterEach(() => {
 
 test('world entry publishes surfaces and defers deep geometry until the player descends', () => {
   vi.stubGlobal('Worker', ChunkWorker)
+  vi.stubGlobal('navigator', { hardwareConcurrency: 4 })
   const world = new World('stream', 'Morgenbucht')
   const events: string[] = []
   let overviewDrawn = false
