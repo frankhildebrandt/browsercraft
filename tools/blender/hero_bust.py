@@ -112,6 +112,18 @@ def wrinkles(sculpt, traits):
     s.commit()
 
 
+def _cut_below(obj, height):
+    """Cut a solid flat at `height` and close the cut so the voxel remesher still sees a solid."""
+    bm = bmesh.new()
+    bm.from_mesh(obj.data)
+    bmesh.ops.bisect_plane(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:], plane_co=(0, 0, height),
+                           plane_no=(0, 0, 1), clear_inner=True)
+    bmesh.ops.holes_fill(bm, edges=[edge for edge in bm.edges if edge.is_boundary])
+    bm.to_mesh(obj.data)
+    bm.free()
+    return obj
+
+
 def torso():
     """A thick neck on broad, sloping shoulders, cut off below the chest like a bust."""
     blob = Blob('Oberkoerper', .004)
@@ -123,27 +135,32 @@ def torso():
         blob.capsule((side * .03, .035, -.035), (side * .17, .025, -.085), .05, 3)
         blob.ellipsoid((side * .2, .02, -.13), (.065, .06, .07), 3)
         blob.ellipsoid((side * .075, -.045, -.17), (.08, .035, .06), 3)
-    body = blob.mesh()
-    cut = body.data
-    bm = bmesh.new()
-    bm.from_mesh(cut)
-    bmesh.ops.bisect_plane(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:], plane_co=(0, 0, -.3), plane_no=(0, 0, 1),
-                           clear_inner=True)
-    # Close the cut so the voxel remesher sees a solid.
-    bmesh.ops.holes_fill(bm, edges=[edge for edge in bm.edges if edge.is_boundary])
-    bm.to_mesh(cut)
-    bm.free()
-    return body
+    return _cut_below(blob.mesh(), -.3)
 
 
-def head(traits=Character()):
+def neck():
+    """Only the neck of the bust, a little wider than the body's neck so it covers the join under the collar."""
+    blob = Blob('Hals', .004)
+    blob.capsule((0, .016, -.06), (0, .008, .04), .077)
+    blob.capsule((0, .05, -.04), (0, .05, .07), .055, 3)
+    return _cut_below(blob.mesh(), -.03)
+
+
+def sculpt_head(traits=Character(), bust=True):
+    """The sculpted head on a bust (for the clay study) or on a neck only (for the game), and its eyes."""
     material = bpy.data.materials.new('Vorform')
-    head = fuse([anatomical_head(0, material, lift=0), torso()], 'Kopf', voxel=.0011, smooth=4, subdivide=2)
+    base = torso() if bust else neck()
+    head = fuse([anatomical_head(0, material, lift=0), base], 'Kopf', voxel=.0011, smooth=4, subdivide=2)
     exaggerate(Sculpt(head), traits)
     # Re-fusing with the lids also evens out the skin between the strokes.
     head = fuse([head, lid_blob(traits)], 'Kopf', voxel=.0009, smooth=4)
     wrinkles(Sculpt(head), traits)
     eyes = [ellipsoid((side * EYE[0], EYE[1], EYE[2]), (EYE_RADIUS,) * 3, 'Auge') for side in (1, -1)]
+    return head, eyes
+
+
+def head(traits=Character()):
+    head, eyes = sculpt_head(traits)
     return [head, *eyes, *all_hair(head)]
 
 

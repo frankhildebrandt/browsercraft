@@ -36,10 +36,11 @@ def eye_colour(nodes, links):
     ramp = nodes.new('ShaderNodeValToRGB')
     ramp.color_ramp.interpolation = 'CONSTANT'
     elements = ramp.color_ramp.elements
+    # Positions are 1 + normal.y: 0 looks straight ahead. A large iris reads at game distance; the white stays muted.
     elements[0].position, elements[0].color = 0, (.02, .015, .012, 1)
-    elements[1].position, elements[1].color = .012, (*linear(PREVIEW['iris']), 1)
-    sclera = elements.new(.06)
-    sclera.color = (.8, .78, .74, 1)
+    elements[1].position, elements[1].color = .035, (*linear(PREVIEW['iris']), 1)
+    sclera = elements.new(.2)
+    sclera.color = (.55, .53, .5, 1)
     facing = nodes.new('ShaderNodeMath')
     facing.operation = 'ADD'
     facing.inputs[1].default_value = 1

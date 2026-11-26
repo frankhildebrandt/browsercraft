@@ -30,6 +30,8 @@ LIFT = -.035
 HEAD_TEXEL_SCALE = 3
 REGIONS = ('skin', 'hair', 'primary', 'secondary', 'leather')
 # Default editor colors used only for the preview render.
+# Presentations whose head, hair and beards come from the sculpt (hero_head_export.py) instead of this body.
+SCULPTED_HEADS = {0}
 PREVIEW = {'skin': (.79, .56, .4), 'hair': (.44, .25, .22), 'primary': (.27, .52, .45), 'secondary': (.42, .35, .3)}
 
 
@@ -44,8 +46,12 @@ def figure(presentation):
     bpy.context.view_layer.objects.active = face
     face.select_set(True)
     bpy.ops.object.transform_apply(location=True)
-    styles = hairstyles(face, materials['hair'], presentation == 0)
-    parts = [torso, face, *hands(presentation, materials['skin']), *clothes(torso, presentation, materials)]
+    sculpted = presentation in SCULPTED_HEADS
+    styles = {} if sculpted else hairstyles(face, materials['hair'], presentation == 0)
+    parts = [torso, *([] if sculpted else [face]), *hands(presentation, materials['skin']),
+             *clothes(torso, presentation, materials)]
+    if sculpted:
+        bpy.data.objects.remove(face)
     bpy.ops.object.select_all(action='DESELECT')
     for part in parts:
         part.select_set(True)
@@ -59,7 +65,8 @@ def figure(presentation):
     bpy.ops.uv.select_all(action='SELECT')
     bpy.ops.uv.pack_islands(margin=.008)
     bpy.ops.object.mode_set(mode='OBJECT')
-    unwrap_hair(list(styles.values()))
+    if styles:
+        unwrap_hair(list(styles.values()))
     return torso, materials, list(styles.values())
 
 
@@ -231,12 +238,13 @@ def main():
                                              RIGS[presentation]['Arm'][0])
         shade = save_png(shade_pixels, characters / f'wegmensch-{presentation}-schatten.png')
         regions = save_png(region_pixels, characters / f'wegmensch-{presentation}-bereiche.png')
-        hair_shade = save_png(bake_hair(styles, presentation, materials['hair']),
-                              characters / f'wegmensch-{presentation}-haar.png')
         armatures.append(rig(obj, presentation, styles))
         obj.data.materials.clear()
         obj.data.materials.append(runtime_material(f'Wegmensch {presentation}', shade, regions))
-        hair_material = hair_runtime_material(f'Haar {presentation}', hair_shade)
+        if styles:
+            hair_shade = save_png(bake_hair(styles, presentation, materials['hair']),
+                                  characters / f'wegmensch-{presentation}-haar.png')
+            hair_material = hair_runtime_material(f'Haar {presentation}', hair_shade)
         for style in styles:
             style.data.uv_layers.remove(style.data.uv_layers['Straehnen'])
             style.data.materials.clear()

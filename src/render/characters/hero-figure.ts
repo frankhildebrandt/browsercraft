@@ -1,4 +1,4 @@
-import { Bone, Color, Group, MeshStandardMaterial, NoColorSpace, Skeleton, SkinnedMesh, TextureLoader } from 'three'
+import { Bone, Color, Group, Mesh, MeshStandardMaterial, NoColorSpace, Skeleton, SkinnedMesh, TextureLoader } from 'three'
 import type { BufferGeometry, Texture } from 'three'
 import type { Appearance } from '../../characters/appearance'
 import { baseClothingColors } from '../../characters/base-clothing'
@@ -8,6 +8,7 @@ import { mediaUrl } from '../../update/version'
 import { loadModel } from '../models'
 import { armElbowY, chestPivotHeight, hipsHeight, lowerLegLength, upperLegLength } from './rig-dimensions'
 import { handWristY } from './hand-surfaces'
+import { attachSculptedHead, hasSculptedHead } from './sculpted-head'
 
 /** Joint x offsets of the baked figures, matching tools/blender/hero_body.py. */
 const rigs = [{ arm: .3236, leg: .1036 }, { arm: .2568, leg: .1187 }] as const
@@ -15,7 +16,7 @@ const HEAD_HEIGHT = 1.392
 const ARM_HEIGHT = 1.278
 
 interface Part { geometry: BufferGeometry; boneNames: string[] }
-interface Asset { body: Part; hair: Map<string, Part>; shade: Texture; regions: Texture; hairShade: Texture }
+interface Asset { body: Part; hair: Map<string, Part>; shade: Texture; regions: Texture; hairShade?: Texture }
 
 // Hairstyle and beard meshes are named like `Haar_3` or `Bart_4`; Blender may append a number.
 const hairPart = /^(Haar|Bart)_(\d)/
@@ -37,8 +38,10 @@ function asset(presentation: number) {
   let pending = assets.get(presentation)
   if (!pending) {
     const name = `characters/wegmensch-${presentation}`
+    // Figures with a sculpted head carry their hair in the head asset instead.
+    const hairShade = hasSculptedHead(presentation) ? Promise.resolve(undefined) : texture(mediaUrl(`${name}-haar.png`))
     pending = Promise.all([loadModel(mediaUrl(`${name}.glb`)), texture(mediaUrl(`${name}-schatten.png`)),
-      texture(mediaUrl(`${name}-bereiche.png`)), texture(mediaUrl(`${name}-haar.png`))]).then(([gltf, shade, regions, hairShade]) => {
+      texture(mediaUrl(`${name}-bereiche.png`)), hairShade]).then(([gltf, shade, regions, hairShade]) => {
       let body: Part | undefined
       const hair = new Map<string, Part>()
       gltf.scene.updateMatrixWorld(true)
@@ -148,6 +151,10 @@ export async function heroFigure(appearance: Appearance) {
   const body = joints(root, presentation)
   const colors = heroColors(appearance)
   attach(root, body, source.body, heroMaterial(source, colors, showsStubble(appearance)), 'Heldenfigur')
+  if (hasSculptedHead(presentation)) {
+    await attachSculptedHead(appearance, body.getObjectByName('Kopf')!)
+    return root
+  }
   const hair = new MeshStandardMaterial({ map: source.hairShade, roughness: .62,
     color: new Color(colors[1]).multiplyScalar(2) })
   for (const name of heroHairParts(appearance)) {
@@ -161,8 +168,8 @@ export async function heroFigure(appearance: Appearance) {
 export function disposeHeroFigure(root: Group) {
   const materials = new Set<MeshStandardMaterial>()
   root.traverse(object => {
-    if (!(object instanceof SkinnedMesh)) return
-    object.skeleton.dispose()
+    if (!(object instanceof Mesh)) return
+    if (object instanceof SkinnedMesh) object.skeleton.dispose()
     if (object.material instanceof MeshStandardMaterial) materials.add(object.material)
   })
   for (const material of materials) material.dispose()

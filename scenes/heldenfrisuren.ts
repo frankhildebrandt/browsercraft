@@ -39,6 +39,8 @@ export default defineScene(parameters => {
       row,
       { ...row, name: 'links', eye: [-1.9, head + .05, -1.5], target: [-1.6, head - .02, 0] },
       { ...row, name: 'mitte', eye: [.2, head + .05, -1.5], target: [.3, head - .02, 0] },
+      { ...row, name: 'gesicht', eye: [-.95, head + .02, -.75], target: [-1.24, head - .02, 0] },
+      { ...row, name: 'gesicht-abend', time: 330, eye: [.32, head + .02, -.7], target: [.6, head - .02, 0] },
       { ...row, name: 'rechts', eye: [1.9, head + .05, -1.5], target: [1.6, head - .02, 0] },
     ],
   }

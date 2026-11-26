@@ -113,6 +113,8 @@ def vertex_tint(obj, tint):
     co = np.zeros(len(mesh.vertices) * 3)
     mesh.vertices.foreach_get('co', co)
     rgb = tint(co.reshape(-1, 3))
+    if 'Toenung' in mesh.color_attributes:
+        mesh.color_attributes.remove(mesh.color_attributes['Toenung'])
     attribute = mesh.color_attributes.new('Toenung', 'FLOAT_COLOR', 'POINT')
     attribute.data.foreach_set('color', np.hstack([rgb, np.ones((len(rgb), 1))]).ravel().astype(np.float32))
 
