@@ -62,6 +62,7 @@ test('automatic weather and its wind last several minutes per phase', () => {
 
 test('storm flashes have a consistent direction and are followed by distinct thunder events', () => {
   const weather = new IslandWeather('Wetterprobe', 'regenwald')
+  weather.setOverride('thunder')
   let lastThunder: number | undefined
   let lastFlash = -Infinity
   let flashes = 0, thunder = 0

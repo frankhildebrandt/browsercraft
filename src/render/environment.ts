@@ -9,6 +9,7 @@ import { solarHorizonShader } from './solar-horizon'
 import { sunShaftsShader } from './sun-shafts-shader'
 import { standaloneVolumeSun } from './volumetric-fog'
 import type { CloudSunlight } from './volumetric-clouds'
+import { weatherSkyShader } from './weather-sky'
 
 export function makeAtmosphere() {
   return {
@@ -45,6 +46,9 @@ export function makeAtmosphere() {
     skyHeading: { value: new Vector2(0, -1) },
     skyVariant: { value: .5 },
     moonPhase: { value: .5 },
+    rainbow: { value: 0 },
+    sheetLightning: { value: 0 },
+    halo: { value: 0 },
   }
 }
 
@@ -179,6 +183,7 @@ const skyFragment = `
   }
 
   ${skyEvents}
+  ${weatherSkyShader}
 
   vec3 skyColor(vec3 ray) {
     float height = max(ray.y, 0.0);
@@ -206,7 +211,9 @@ const skyFragment = `
     }
     if (skyStrength > 0.01) color += localSkyEvent(ray, point) * skyStrength * smoothstep(0.015, 0.12, height);
 
-    if (stormFlash > 0.04) color += mix(vec3(0.76, 0.91, 1.22), vec3(1.17, 0.69, 0.30), embers) * lightning(ray) * stormFlash * 2.5;
+    color += rainbowLight(ray) + sunHalo(ray) + sheetGlow(ray);
+    float bolt = stormFlash * (1.0 - sheetLightning);
+    if (bolt > 0.04) color += mix(vec3(0.76, 0.91, 1.22), vec3(1.17, 0.69, 0.30), embers) * lightning(ray) * bolt * 2.5;
     return color;
   }
 

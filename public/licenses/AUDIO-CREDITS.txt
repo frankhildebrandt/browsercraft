@@ -82,3 +82,28 @@ Oberflächenzustände
   https://opengameart.org/content/9-wet-snow-steps
 
 Die Freesound-Ausschnitte wurden aus den jeweils verfügbaren HQ-Vorschauen geschnitten.
+
+Wetterklänge (Regenstärken, Hagel, Blütensturm, Glimmerregen, ferner Donner):
+- soundrecorder7 / Freesound, Light Rain
+  rain-light
+  https://freesound.org/s/167034/
+- Rubaoliva / Freesound, Heavy_Rain_Loop.wav
+  rain-heavy
+  https://freesound.org/s/624645/
+- Ogrebane / OpenGameArt, Rain in the Gutter Loop
+  rain-roof
+  https://opengameart.org/content/rain-gutter-loop
+- khenshom / Freesound, Rain and hail fall on ground - Close Up
+  hail
+  https://freesound.org/s/503280/
+- silencyo / Freesound, Wind Mistral, Medium Leaves Foliage, strong gusts, Close Up
+  leaves
+  https://freesound.org/s/81790/
+- giddster / Freesound, Wind chimes 1
+  chimes
+  https://freesound.org/s/437337/
+- TRP / Freesound, Rolling thunder short muffled
+  thunder-far
+  https://freesound.org/s/574391/
+
+Das Eisklingeln im Diamantstaub wird im Spiel synthetisch erzeugt und nutzt keine Aufnahme.
