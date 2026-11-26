@@ -1,0 +1,138 @@
+{
+  "ground": "island",
+  "seed": "kronenfall:Hofgarten 21~reich",
+  "generator": 59,
+  "chunks": {
+    "x": [
+      -1,
+      5
+    ],
+    "z": [
+      1,
+      7
+    ]
+  },
+  "width": 512,
+  "depth": 512,
+  "biome": "kronenfall",
+  "shape": "oval",
+  "detailDistance": 6,
+  "parameters": {
+    "variante": 2
+  },
+  "ticks": 0,
+  "columns": 49,
+  "measurements": {
+    "zugang": true,
+    "wege": 3,
+    "torGeoeffnet": true,
+    "fund": true,
+    "leuchtmoos": true,
+    "rueckweg": true,
+    "varianten": "Zuschnitt Weit · Beet Parterre · Fund Nord · Baualter Junger Putz · Erhaltung Verwildert · Verschluss Eichentor · Hofbreite 7 · Hoflänge 9 · Räume 3 · TürX 0 · TürZ -5 · StandX 0 · StandZ -7 · KistenX 1 · KistenZ -7 · NordZ -7 · Zugang Ausgeschilderter Weg vom Bootssteg"
+  },
+  "differences": [],
+  "views": [
+    {
+      "name": "garten",
+      "eye": [
+        26.5,
+        65,
+        68.5
+      ],
+      "target": [
+        42.5,
+        50,
+        68.5
+      ],
+      "time": 150,
+      "weather": "clear"
+    },
+    {
+      "name": "fund",
+      "eye": [
+        48.5,
+        51.4,
+        68.5
+      ],
+      "target": [
+        49.5,
+        50.6,
+        69.5
+      ],
+      "time": 168,
+      "weather": "clear"
+    }
+  ],
+  "backend": "WebKit",
+  "shots": [
+    {
+      "file": "garten.png",
+      "submerged": false,
+      "triangles": 98976,
+      "calls": 128,
+      "geometries": 177,
+      "width": 960,
+      "height": 540,
+      "textures": 15,
+      "programs": 19,
+      "shadows": false,
+      "reflection": true,
+      "shader": "pbr",
+      "rayShadows": false,
+      "imageLook": "filmic",
+      "antialiasing": false,
+      "textureResolution": 128,
+      "detailTextureResolution": 0,
+      "weatherQuality": "normal",
+      "weatherParticles": 593,
+      "renderTimes": {
+        "startup": 0,
+        "overview": 0,
+        "scene": 0,
+        "lod": 0,
+        "seams": 0,
+        "lights": 0,
+        "effects": 0,
+        "reflection": 0,
+        "draw": 1.0000000000009095,
+        "antialiasing": 0
+      },
+      "surveyMs": 0
+    },
+    {
+      "file": "fund.png",
+      "submerged": false,
+      "triangles": 70154,
+      "calls": 84,
+      "geometries": 184,
+      "width": 960,
+      "height": 540,
+      "textures": 15,
+      "programs": 19,
+      "shadows": true,
+      "reflection": false,
+      "shader": "pbr",
+      "rayShadows": false,
+      "imageLook": "filmic",
+      "antialiasing": false,
+      "textureResolution": 128,
+      "detailTextureResolution": 0,
+      "weatherQuality": "normal",
+      "weatherParticles": 555,
+      "renderTimes": {
+        "startup": 0,
+        "overview": 0,
+        "scene": 0,
+        "lod": 0,
+        "seams": 0,
+        "lights": 0,
+        "effects": 0,
+        "reflection": 0,
+        "draw": 1.0000000000009095,
+        "antialiasing": 0
+      },
+      "surveyMs": 0
+    }
+  ]
+}

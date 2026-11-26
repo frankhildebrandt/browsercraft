@@ -1,0 +1,138 @@
+{
+  "ground": "island",
+  "seed": "savanne:Kleine Hangbeete 5~reich",
+  "generator": 60,
+  "chunks": {
+    "x": [
+      -1,
+      5
+    ],
+    "z": [
+      -5,
+      1
+    ]
+  },
+  "width": 512,
+  "depth": 512,
+  "biome": "savanne",
+  "shape": "oval",
+  "detailDistance": 6,
+  "parameters": {
+    "variante": 2
+  },
+  "ticks": 0,
+  "columns": 49,
+  "measurements": {
+    "zugang": true,
+    "ebenen": 3,
+    "torGeoeffnet": false,
+    "fund": true,
+    "leuchtmoos": true,
+    "rueckweg": true,
+    "varianten": "Zuschnitt Eng · Ebenen 3 · Treppe Links · Fund Unten · Baualter Alter Ziegel · Erhaltung Verwildert · Verschluss Offen · Räume 3 · TürX -2 · TürY 1 · TürZ 1 · StandX -2 · StandY 1 · StandZ 2 · KistenX -1 · KistenY 1 · KistenZ 1 · Halb 3 · Zugang Ausgeschilderter Weg vom Bootssteg"
+  },
+  "differences": [],
+  "views": [
+    {
+      "name": "hang",
+      "eye": [
+        55.5,
+        52,
+        -16.5
+      ],
+      "target": [
+        44.5,
+        41,
+        -28.5
+      ],
+      "time": 150,
+      "weather": "clear"
+    },
+    {
+      "name": "fund",
+      "eye": [
+        42.5,
+        41.2,
+        -23.5
+      ],
+      "target": [
+        43.5,
+        40.6,
+        -25.5
+      ],
+      "time": 168,
+      "weather": "clear"
+    }
+  ],
+  "backend": "WebKit",
+  "shots": [
+    {
+      "file": "hang.png",
+      "submerged": false,
+      "triangles": 78618,
+      "calls": 88,
+      "geometries": 144,
+      "width": 960,
+      "height": 540,
+      "textures": 14,
+      "programs": 14,
+      "shadows": false,
+      "reflection": true,
+      "shader": "pbr",
+      "rayShadows": false,
+      "imageLook": "filmic",
+      "antialiasing": false,
+      "textureResolution": 128,
+      "detailTextureResolution": 0,
+      "weatherQuality": "normal",
+      "weatherParticles": 387,
+      "renderTimes": {
+        "startup": 0,
+        "overview": 0,
+        "scene": 0,
+        "lod": 0,
+        "seams": 0,
+        "lights": 0,
+        "effects": 0,
+        "reflection": 0,
+        "draw": 0.9999999999990905,
+        "antialiasing": 0
+      },
+      "surveyMs": 0
+    },
+    {
+      "file": "fund.png",
+      "submerged": false,
+      "triangles": 59580,
+      "calls": 69,
+      "geometries": 147,
+      "width": 960,
+      "height": 540,
+      "textures": 14,
+      "programs": 14,
+      "shadows": true,
+      "reflection": false,
+      "shader": "pbr",
+      "rayShadows": false,
+      "imageLook": "filmic",
+      "antialiasing": false,
+      "textureResolution": 128,
+      "detailTextureResolution": 0,
+      "weatherQuality": "normal",
+      "weatherParticles": 387,
+      "renderTimes": {
+        "startup": 0,
+        "overview": 0,
+        "scene": 0,
+        "lod": 0,
+        "seams": 0,
+        "lights": 0,
+        "effects": 0,
+        "reflection": 0,
+        "draw": 0.9999999999990905,
+        "antialiasing": 0
+      },
+      "surveyMs": 0
+    }
+  ]
+}

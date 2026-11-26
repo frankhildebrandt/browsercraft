@@ -1,0 +1,138 @@
+{
+  "ground": "island",
+  "seed": "kronenfall:Alter Hüttenplatz 32~reich",
+  "generator": 65,
+  "chunks": {
+    "x": [
+      -8,
+      -2
+    ],
+    "z": [
+      -9,
+      -3
+    ]
+  },
+  "width": 512,
+  "depth": 512,
+  "biome": "kronenfall",
+  "shape": "oval",
+  "detailDistance": 6,
+  "parameters": {
+    "variante": 2
+  },
+  "ticks": 0,
+  "columns": 49,
+  "measurements": {
+    "zugang": true,
+    "hof": true,
+    "torGeoeffnet": true,
+    "fund": true,
+    "leuchtmoos": true,
+    "rueckweg": true,
+    "varianten": "Zuschnitt Eng · Hof Meiler · Fund Nord · Baualter Alter Ziegel · Erhaltung Verwildert · Verschluss Eichentor · Hofbreite 5 · Hoflänge 6 · Räume 2 · TürX 0 · TürY 1 · TürZ -1 · StandX 0 · StandY 1 · StandZ -2 · KistenX 1 · KistenY 1 · KistenZ -2 · Zugang Ausgeschilderter Weg vom Bootssteg"
+  },
+  "differences": [],
+  "views": [
+    {
+      "name": "hof",
+      "eye": [
+        -55.5,
+        57,
+        -103.5
+      ],
+      "target": [
+        -67.5,
+        45,
+        -90.5
+      ],
+      "time": 150,
+      "weather": "clear"
+    },
+    {
+      "name": "fund",
+      "eye": [
+        -68.5,
+        45.6,
+        -89.5
+      ],
+      "target": [
+        -69.5,
+        44.6,
+        -91.5
+      ],
+      "time": 168,
+      "weather": "clear"
+    }
+  ],
+  "backend": "WebKit",
+  "shots": [
+    {
+      "file": "hof.png",
+      "submerged": false,
+      "triangles": 64924,
+      "calls": 93,
+      "geometries": 148,
+      "width": 960,
+      "height": 540,
+      "textures": 16,
+      "programs": 15,
+      "shadows": false,
+      "reflection": true,
+      "shader": "pbr",
+      "rayShadows": false,
+      "imageLook": "filmic",
+      "antialiasing": false,
+      "textureResolution": 128,
+      "detailTextureResolution": 0,
+      "weatherQuality": "normal",
+      "weatherParticles": 0,
+      "renderTimes": {
+        "startup": 0,
+        "overview": 0,
+        "scene": 0,
+        "lod": 0,
+        "seams": 0,
+        "lights": 1,
+        "effects": 0,
+        "reflection": 0,
+        "draw": 1.0000000000009095,
+        "antialiasing": 0
+      },
+      "surveyMs": 0
+    },
+    {
+      "file": "fund.png",
+      "submerged": false,
+      "triangles": 49222,
+      "calls": 69,
+      "geometries": 156,
+      "width": 960,
+      "height": 540,
+      "textures": 16,
+      "programs": 15,
+      "shadows": true,
+      "reflection": false,
+      "shader": "pbr",
+      "rayShadows": false,
+      "imageLook": "filmic",
+      "antialiasing": false,
+      "textureResolution": 128,
+      "detailTextureResolution": 0,
+      "weatherQuality": "normal",
+      "weatherParticles": 0,
+      "renderTimes": {
+        "startup": 0,
+        "overview": 0,
+        "scene": 0,
+        "lod": 0,
+        "seams": 0,
+        "lights": 1,
+        "effects": 0,
+        "reflection": 0,
+        "draw": 1.0000000000009095,
+        "antialiasing": 0
+      },
+      "surveyMs": 0
+    }
+  ]
+}

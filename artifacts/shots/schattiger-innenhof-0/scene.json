@@ -1,0 +1,104 @@
+{
+  "ground": "island",
+  "seed": "steppe:Schattiger Innenhof 7~reich",
+  "generator": 58,
+  "chunks": {
+    "x": [
+      -7,
+      -1
+    ],
+    "z": [
+      -4,
+      2
+    ]
+  },
+  "width": 512,
+  "depth": 512,
+  "biome": "steppe",
+  "shape": "oval",
+  "detailDistance": 6,
+  "parameters": {
+    "variante": 0
+  },
+  "ticks": 0,
+  "columns": 49,
+  "measurements": {
+    "zugang": true,
+    "kammern": 5,
+    "torGeoeffnet": false,
+    "fund": true,
+    "leuchtmoos": true,
+    "rueckweg": true,
+    "varianten": "Zuschnitt Weit · Nischen 2 · Schatten Kreuzgang · Fund Rechts · Baualter Alter Ziegel · Erhaltung Verwittert · Verschluss Offen · Hofbreite 7 · Hoflänge 11 · Räume 5 · TürX 3 · TürZ 2 · SalonZ -7 · StandX 5 · StandZ 2 · KistenX 6 · KistenZ 2 · Becken 5 · Zugang Ausgeschilderter Weg vom Bootssteg"
+  },
+  "differences": [],
+  "views": [
+    {
+      "name": "hof",
+      "eye": [
+        -60.5,
+        54,
+        -22.5
+      ],
+      "target": [
+        -60.5,
+        39,
+        -4.5
+      ],
+      "time": 156,
+      "weather": "clear"
+    },
+    {
+      "name": "fund",
+      "eye": [
+        -62.5,
+        40.4,
+        -6.5
+      ],
+      "target": [
+        -66.5,
+        39.6,
+        -6.5
+      ],
+      "time": 172,
+      "weather": "clear"
+    }
+  ],
+  "backend": "WebKit",
+  "shots": [
+    {
+      "file": "hof.png",
+      "submerged": false,
+      "triangles": 90716,
+      "calls": 90,
+      "geometries": 140,
+      "width": 960,
+      "height": 540,
+      "textures": 14,
+      "programs": 14,
+      "shadows": false,
+      "reflection": true,
+      "shader": "pbr",
+      "rayShadows": false,
+      "imageLook": "filmic",
+      "antialiasing": false,
+      "textureResolution": 128,
+      "detailTextureResolution": 0,
+      "weatherQuality": "normal",
+      "weatherParticles": 387,
+      "renderTimes": {
+        "startup": 0,
+        "overview": 0,
+        "scene": 0,
+        "lod": 0,
+        "seams": 0,
+        "lights": 0,
+        "effects": 0,
+        "reflection": 40,
+        "draw": 1.0000000000009095,
+        "antialiasing": 0
+      },
+      "surveyMs": 0
+    }
+  ]
+}

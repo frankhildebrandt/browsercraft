@@ -1,0 +1,138 @@
+{
+  "ground": "island",
+  "seed": "savanne:Lehmterrassen 49~reich",
+  "generator": 62,
+  "chunks": {
+    "x": [
+      -9,
+      -3
+    ],
+    "z": [
+      5,
+      11
+    ]
+  },
+  "width": 512,
+  "depth": 512,
+  "biome": "savanne",
+  "shape": "oval",
+  "detailDistance": 6,
+  "parameters": {
+    "variante": 2
+  },
+  "ticks": 0,
+  "columns": 49,
+  "measurements": {
+    "zugang": true,
+    "damm": true,
+    "torGeoeffnet": false,
+    "fund": true,
+    "leuchtmoos": true,
+    "rueckweg": true,
+    "varianten": "Zuschnitt Eng · Hof Becken · Fund Nord · Ebenen 3 · Baualter Junger Lehm · Erhaltung Verwildert · Verschluss Offen · Hofbreite 4 · Hoflänge 6 · Räume 3 · TürX 0 · TürY 1 · TürZ -2 · StandX 0 · StandY 1 · StandZ -3 · KistenX 1 · KistenY 1 · KistenZ -3 · Zugang Ausgeschilderter Weg vom Bootssteg"
+  },
+  "differences": [],
+  "views": [
+    {
+      "name": "lehm",
+      "eye": [
+        -97.5,
+        48,
+        120.5
+      ],
+      "target": [
+        -85.5,
+        38,
+        132.5
+      ],
+      "time": 150,
+      "weather": "clear"
+    },
+    {
+      "name": "fund",
+      "eye": [
+        -84.5,
+        38.6,
+        134.5
+      ],
+      "target": [
+        -86.5,
+        37.6,
+        135.5
+      ],
+      "time": 168,
+      "weather": "clear"
+    }
+  ],
+  "backend": "WebKit",
+  "shots": [
+    {
+      "file": "lehm.png",
+      "submerged": false,
+      "triangles": 98504,
+      "calls": 102,
+      "geometries": 151,
+      "width": 960,
+      "height": 540,
+      "textures": 13,
+      "programs": 17,
+      "shadows": false,
+      "reflection": true,
+      "shader": "pbr",
+      "rayShadows": false,
+      "imageLook": "filmic",
+      "antialiasing": false,
+      "textureResolution": 128,
+      "detailTextureResolution": 0,
+      "weatherQuality": "normal",
+      "weatherParticles": 0,
+      "renderTimes": {
+        "startup": 0,
+        "overview": 0,
+        "scene": 0,
+        "lod": 0,
+        "seams": 0,
+        "lights": 1,
+        "effects": 0,
+        "reflection": 0,
+        "draw": 1,
+        "antialiasing": 0
+      },
+      "surveyMs": 0
+    },
+    {
+      "file": "fund.png",
+      "submerged": false,
+      "triangles": 80430,
+      "calls": 75,
+      "geometries": 163,
+      "width": 960,
+      "height": 540,
+      "textures": 13,
+      "programs": 17,
+      "shadows": true,
+      "reflection": false,
+      "shader": "pbr",
+      "rayShadows": false,
+      "imageLook": "filmic",
+      "antialiasing": false,
+      "textureResolution": 128,
+      "detailTextureResolution": 0,
+      "weatherQuality": "normal",
+      "weatherParticles": 0,
+      "renderTimes": {
+        "startup": 0,
+        "overview": 0,
+        "scene": 0,
+        "lod": 0,
+        "seams": 0,
+        "lights": 1,
+        "effects": 0,
+        "reflection": 0,
+        "draw": 1,
+        "antialiasing": 0
+      },
+      "surveyMs": 0
+    }
+  ]
+}
