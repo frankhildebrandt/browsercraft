@@ -1,7 +1,9 @@
 import { build, normalizePath } from 'vite'
-import { fileURLToPath } from 'node:url'
+import { fileURLToPath, pathToFileURL } from 'node:url'
 
 const captureRunner = { path: fileURLToPath(new URL('./capture.ts', import.meta.url)), name: 'capture' }
+// Media such as character textures and tool models load straight from the project's public folder.
+const mediaBase = pathToFileURL(fileURLToPath(new URL('../../public/', import.meta.url))).href
 
 /**
  * Bundle a trusted local scene into one self-contained page without starting Vite or a game server.
@@ -12,12 +14,12 @@ export async function scenePage(scenePath, parameters, options, runner = capture
   const source = `
     import makeScene from ${JSON.stringify(normalizePath(scenePath))}
     import { ${runner.name} as run } from ${JSON.stringify(normalizePath(runner.path))}
+    const fail = error => window.finishScene({ error: error.message ?? String(error) })
     try {
-      const result = run(makeScene(${JSON.stringify(parameters)}), ${JSON.stringify(options)})
-      window.finishScene(result)
-    } catch (error) { window.finishScene({ error: error.message ?? String(error) }) }`
+      Promise.resolve(run(makeScene(${JSON.stringify(parameters)}), ${JSON.stringify(options)})).then(window.finishScene, fail)
+    } catch (error) { fail(error) }`
   const bundle = await build({
-    configFile: false, publicDir: false, envDir: false, logLevel: 'error',
+    configFile: false, publicDir: false, envDir: false, logLevel: 'error', base: mediaBase,
     define: { __MEDIA_PATH__: '""', __CLIENT_VERSION__: '""' },
     plugins: [{ name: 'scene-entry', resolveId: id => id === entry ? '\0' + entry : undefined,
       load: id => id === '\0' + entry ? source : undefined }],

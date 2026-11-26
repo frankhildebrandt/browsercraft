@@ -3,7 +3,7 @@ import type { Avatar } from '../src/characters/appearance'
 import { folk } from '../src/characters/catalog'
 import { folkLoadouts } from '../src/characters/folk-loadouts'
 import { equipWardrobe } from '../src/characters/outfits'
-import { Block } from '../src/world/block-ids'
+import { Block, Item } from '../src/world/block-ids'
 import { defineScene } from '../tools/scenes/scene'
 import type { SceneFigure, SceneView } from '../tools/scenes/scene'
 import { FLAT_FLOOR_Y } from '../tools/scenes/scene-world'
@@ -24,7 +24,6 @@ const lineup = (avatars: readonly Avatar[], motion?: SceneFigure['motion']): Sce
 
 /**
  * Show procedural figures in the game renderer and the first-person arms with an off-hand torch.
- * Tool and classic-avatar GLBs are not served to the offline page, so the scene sticks to procedural models.
  */
 export default defineScene(parameters => {
   const outfit = parameters.choice('kleidung', '0', ['0', '1', '2'])
@@ -48,6 +47,7 @@ export default defineScene(parameters => {
       { name: 'ego-nacht', eye: [0, y + 1.6, -4], target: [0, y + 1.4, 4], time: 340, offhandTorch: Block.Torch, avatar: custom },
       { name: 'ego-tag', eye: [0, y + 1.6, -4], target: [0, y + 1.4, 4], offhandTorch: Block.Torch, avatar: avatars[3] },
       { name: 'ego-schlicht', eye: [0, y + 1.6, -4], target: [0, y + 1.4, 4], time: 340, offhandTorch: Block.Torch, hand: Block.Boards },
+      { name: 'ego-hacke', eye: [0, y + 1.6, -4], target: [0, y + 1.4, 4], time: 340, offhandTorch: Block.Torch, hand: Item.StonePick, avatar: custom },
       { name: 'ego-block', eye: [0, y + 1.6, -4], target: [0, y + 1.4, 4], hand: Block.Stone, avatar: custom },
     ],
   }
