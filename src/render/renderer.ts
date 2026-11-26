@@ -71,6 +71,7 @@ import { skyExposure } from '../world/skylight'
 import { caveDaylight } from '../world/cave-daylight'
 import { fadeVoyageLand } from './voyage-fade'
 import { RenderStartup } from './render-startup'
+import { skipDarkPointLights } from './point-light-skip'
 import { PostPipeline, type PostFrame } from './post/post-pipeline'
 import { resolveEffects } from './graphics-effects'
 import { EnvironmentLighting } from './environment-lighting'
@@ -192,6 +193,7 @@ export class Renderer {
     const context = canvas.getContext('webgl2', { alpha: false, antialias: false, powerPreference: 'high-performance' })
     if (!context) throw new Error('WebGL2 ist hier nicht verfügbar. Würfelwild benötigt einen Desktopbrowser mit aktivierter Hardwarebeschleunigung.')
     this.gl = new WebGLRenderer({ canvas, context, antialias: false })
+    skipDarkPointLights()
     this.gl.toneMapping = ACESFilmicToneMapping
     if (staggerStartup) {
       this.terrainLighting.runInBackground()
@@ -308,6 +310,7 @@ export class Renderer {
     const { field } = lightSetup(this.graphics)
     this.terrainLighting.configure(field.width, field.height, field.outdoors)
     this.fire.spreadOverAreas(!field.outdoors)
+    this.fire.reserve(lightSetup(this.graphics).count)
     if (this.blockTextures.select(this.graphics.textureQuality, this.gl.capabilities.maxTextureSize)) this.startup?.reset()
     const anisotropy = Math.min(textureFilter, this.gl.capabilities.getMaxAnisotropy()) || 1
     this.blockSurfaceDetail.select(detailResolution(this.graphics.textureQuality, this.gl.capabilities.maxTextureSize), anisotropy)

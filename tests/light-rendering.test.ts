@@ -66,8 +66,22 @@ test('light sources reach farther and keep the point-light budget in both qualit
 
   fire.animate(2, 540, camera, 74, 16)
   expect(fire.lights.filter(light => light.intensity > 0)).toHaveLength(12)
-  expect(fire.lights.filter(light => light.visible)).toHaveLength(12)
+  expect(fire.lights.filter(light => light.visible)).toHaveLength(16)
   expect(fire.lights.filter(light => light.visible && light.intensity === 0).every(light => light.distance === 0)).toBe(true)
+})
+
+test('the scene always shows the full point-light budget, so lamps coming and going never change the shader', () => {
+  const camera = new PerspectiveCamera(69, 16 / 9, .055, 174)
+  camera.updateMatrixWorld()
+  const fire = new FireEffects()
+  fire.reserve(16)
+  expect(fire.lights.filter(light => light.visible)).toHaveLength(16)
+  for (const count of [0, 1, 5, 14]) {
+    fire.update(Array.from({ length: count }, (_, i): FireSource => ({ cell: [i * 3 - 14, 0, -20], kind: 'torch', light: torchLight })))
+    fire.animate(count, 540, camera, 74, 16)
+    expect(fire.lights.filter(light => light.visible)).toHaveLength(16)
+    expect(fire.lights.filter(light => light.intensity > 0)).toHaveLength(count)
+  }
 })
 
 test('an active tide prism draws drifting particles while a steady lamp draws none', () => {

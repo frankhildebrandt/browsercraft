@@ -12,6 +12,9 @@ const VISIBLE_PARTICLE_SOURCES = 36
 const FIRE_DETAIL_DISTANCE = 34
 /** Point lights allocated up front; the graphics settings decide how many of them light surfaces. */
 const LIGHT_CAPACITY = 32
+
+/** Point-light slots shown for a light budget: always the full budget, so the shader variant never changes. */
+const lightSlots = (lightLimit: number) => Math.max(0, Math.min(LIGHT_CAPACITY, lightLimit))
 const PARTICLES_PER_FIRE = 17
 const MAX_PARTICLES = VISIBLE_PARTICLE_SOURCES * PARTICLES_PER_FIRE
 
@@ -149,6 +152,17 @@ export class FireEffects {
     this.layoutDirty = true
   }
 
+  /**
+   * Show `lightLimit` point-light slots from now on, lit or not. three.js compiles one shader variant per point-light
+   * count, so a fixed count compiles once with the graphics settings instead of stalling whenever lamps come and go.
+   * Unlit slots cost almost nothing, since the shaders skip lights without contribution.
+   */
+  reserve(lightLimit: number) {
+    const slots = lightSlots(lightLimit)
+    for (const [index, light] of this.lights.entries()) light.visible = index < slots
+    this.layoutDirty = true
+  }
+
   update(sources: readonly FireSource[]) {
     this.sources = sources
     this.layoutDirty = true
@@ -207,7 +221,7 @@ export class FireEffects {
     this.object.visible = cursor > 0
     const selected = pickLocalLights(candidates.filter(source => source.lightsTerrain), Math.min(LIGHT_CAPACITY, lightLimit),
       ({ cell, location, light }) => !visibility || visibility.illuminates(cell, location, light.reach), this.spreadLights)
-    const slots = Math.ceil(selected.length / 4) * 4
+    const slots = lightSlots(lightLimit)
     this.activeLights.length = selected.length
     for (const [index, light] of this.lights.entries()) {
       const source = selected[index]
