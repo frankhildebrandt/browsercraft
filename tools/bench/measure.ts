@@ -4,7 +4,7 @@ import type { BuiltScene, SceneView } from '../scenes/scene'
 import { DEFAULT_TIME, SceneStage } from '../scenes/stage'
 import { routeFrames } from './route'
 import type { RouteFrame } from './route'
-import { summarize } from './stats'
+import { PhaseTotals, summarize } from './stats'
 
 export interface BenchOptions {
   width: number
@@ -65,7 +65,8 @@ function measureProfile(stage: SceneStage, scene: BuiltScene, quality: GraphicsS
   warmUp(stage, route, clock)
   finish()
   const cpu: number[] = [], total: number[] = []
-  let calls = 0, triangles = 0, shadows = 0, reflections = 0
+  const phases = new PhaseTotals()
+  let calls = 0, triangles = 0, shadows = 0, reflections = 0, mirrorCalls = 0, mirrorTriangles = 0
   for (const [index, { view, eye, target }] of route.entries()) {
     const tick = clock.next(view)
     const start = performance.now()
@@ -78,14 +79,20 @@ function measureProfile(stage: SceneStage, scene: BuiltScene, quality: GraphicsS
     calls += stats.calls
     triangles += stats.triangles
     shadows += Number(stats.shadows)
-    reflections += Number(stats.reflection)
+    if (stats.reflection) {
+      reflections++
+      mirrorCalls += stats.mirror.calls
+      mirrorTriangles += stats.mirror.triangles
+    }
+    phases.add(stats.renderTimes)
   }
   const { width, height } = stage.renderer.stats
   const seconds = frames * FRAME_SECONDS
   return { profile: quality, width, height, frame: summarize(total), cpu: summarize(cpu),
     calls: Math.round(calls / frames), triangles: Math.round(triangles / frames),
+    mirror: { calls: Math.round(mirrorCalls / Math.max(1, reflections)), triangles: Math.round(mirrorTriangles / Math.max(1, reflections)) },
     shadowsPerSecond: Math.round(shadows / seconds * 10) / 10, reflectionsPerSecond: Math.round(reflections / seconds * 10) / 10,
-    samples: { frame: total, cpu } }
+    phases: phases.means(), samples: { frame: total, cpu } }
 }
 
 /** Page runner for the benchmark: measure every requested graphics profile on one shared stage. */

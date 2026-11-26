@@ -43,6 +43,12 @@ function printRun(run) {
       `${ms(p.frame.p95)} ${ms(p.frame.p99)} ${ms(p.frame.max)} │     ${ms(p.cpu.mean)} ${ms(p.cpu.p95)} │ ${String(p.calls).padStart(5)} ` +
       `${String(p.triangles).padStart(9)}  ${String(p.shadowsPerSecond).padStart(10)}  ${String(p.reflectionsPerSecond).padStart(9)}`)
   }
+  console.log('\nSpiegelpass je Erneuerung: Draw Calls und Dreiecke')
+  for (const p of run.profiles) console.log(`${p.profile.padEnd(10)}  ${p.mirror?.calls ?? '-'} Draws · ${p.mirror?.triangles ?? '-'} Dreiecke`)
+  console.log('\nCPU je Renderphase, Mittel pro Frame in ms')
+  for (const p of run.profiles) {
+    console.log(`${p.profile.padEnd(10)}  ${Object.entries(p.phases).map(([phase, value]) => `${phase} ${value.toFixed(2)}`).join(' · ')}`)
+  }
 }
 
 async function printComparison(file, run) {

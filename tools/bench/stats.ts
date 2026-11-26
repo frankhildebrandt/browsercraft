@@ -32,3 +32,18 @@ export function compareRuns(before: { profiles: readonly ProfileResult[] }, afte
       p99: change(old[metric].p99, current[metric].p99) }))
   })
 }
+
+/** Sum renderer phase timings over frames and report their mean per frame in milliseconds. */
+export class PhaseTotals {
+  private readonly totals = new Map<string, number>()
+  private frames = 0
+
+  add(times: Readonly<Record<string, number>>) {
+    this.frames++
+    for (const [phase, ms] of Object.entries(times)) this.totals.set(phase, (this.totals.get(phase) ?? 0) + ms)
+  }
+
+  means() {
+    return Object.fromEntries(Array.from(this.totals, ([phase, total]) => [phase, round(total / this.frames)]))
+  }
+}

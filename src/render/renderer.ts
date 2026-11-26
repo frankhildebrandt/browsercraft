@@ -43,7 +43,7 @@ import { seaHorizon, SUN_DISK_RADIUS } from './solar-horizon'
 import { Avatars } from './avatars'
 import type { AvatarFrame } from './avatars'
 import type { Avatar, Peer } from '../multiplayer/protocol'
-import { OVERLAY_LAYER, WATER_LAYER, WATER_PLANE, WaterReflection } from './reflection'
+import { hideBelowMirror, OVERLAY_LAYER, UNMIRRORED_LAYER, WATER_LAYER, WATER_PLANE, WaterReflection } from './reflection'
 import { SkyLighting } from './sun'
 import { makeAtlas, makeIcons } from './textures'
 import { makeWater } from './water'
@@ -236,6 +236,8 @@ export class Renderer {
     this.camera.rotation.order = 'YXZ'
     this.camera.layers.enable(WATER_LAYER)
     this.camera.layers.enable(OVERLAY_LAYER)
+    this.camera.layers.enable(UNMIRRORED_LAYER)
+    this.lighting.sun.shadow.camera.layers.enable(UNMIRRORED_LAYER)
     this.scene.fog = this.fog
     this.particles.object.layers.set(OVERLAY_LAYER)
     this.fire.object.layers.set(OVERLAY_LAYER)
@@ -251,7 +253,7 @@ export class Renderer {
     return { triangles: this.gl.info.render.triangles, calls: this.gl.info.render.calls,
       geometries: this.gl.info.memory.geometries, width: this.canvas.width, height: this.canvas.height,
       textures: this.gl.info.memory.textures, programs: this.gl.info.programs?.length ?? 0,
-      shadows: this.renderedShadows, reflection: this.renderedReflection, overviewWork: this.overviewWork,
+      shadows: this.renderedShadows, reflection: this.renderedReflection, mirror: this.reflection.drawn, overviewWork: this.overviewWork,
       shader: activeShader(this.graphics), rayShadows: this.distantTerrain.ground.rayShadows.active,
       imageLook: this.graphics.imageLook, antialiasing: this.imageAntialiasing.active, textureResolution: this.blockTextures.resolution,
       detailTextureResolution: this.blockSurfaceDetail.resolution,
@@ -353,6 +355,7 @@ export class Renderer {
       }
       if (section.grass) {
         const blades = this.grass.create(section.grass)
+        blades.layers.set(UNMIRRORED_LAYER)
         layer.add(blades)
       }
       if (section.campfires) {
@@ -360,6 +363,7 @@ export class Renderer {
           layer.add(model)
         }
       }
+      hideBelowMirror(layer)
     }
     column.updateMatrixWorld(true)
     this.lighting.invalidate()

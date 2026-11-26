@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import { routeFrames } from '../tools/bench/route'
-import { compareRuns, summarize } from '../tools/bench/stats'
+import { compareRuns, PhaseTotals, summarize } from '../tools/bench/stats'
 import type { SceneView } from '../tools/scenes/scene'
 
 const views: SceneView[] = [
@@ -39,4 +39,11 @@ test('a comparison lists the relative change of each profile measured in both ru
     { profile: 'normal', metric: 'cpu', mean: 0, p50: 0, p95: 0, p99: 0 },
   ])
   expect(compareRuns(run(20), { profiles: [] })).toEqual([])
+})
+
+test('phase totals report the mean CPU time per frame of each renderer phase', () => {
+  const phases = new PhaseTotals()
+  phases.add({ scene: 1, reflection: 3 })
+  phases.add({ scene: 2, reflection: 0 })
+  expect(phases.means()).toEqual({ scene: 1.5, reflection: 1.5 })
 })

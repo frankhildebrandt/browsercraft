@@ -436,3 +436,7 @@ Der neue Benchmark `npm run bench` verglich den Stand vor den Performance-Änder
 | Flug | Ultra | 4,61 ms | 4,69 ms | 0,94 ms | 1,09 ms | 15 → 15 |
 
 Bei stehender Kamera und Tageslicht entfällt fast jede Neuberechnung der Schattenkarte. Beim Flug liegen die Unterschiede innerhalb der Schwankung von bis zu 15 Prozent zwischen zwei Läufen. Dort erneuern Bewegung und Spiegelung beide Zusatzpässe jeweils rund 15-mal pro Sekunde. Der Himmel ohne Überzeichnung bringt auf dieser GPU keinen messbaren Gewinn, vermutlich weil Apple-GPUs verdeckte undurchsichtige Flächen ohnehin vor dem Shading verwerfen. Auf schwächerer Hardware und klassischen Desktop-GPUs steht die Messung aus. Dreizehn Vergleichsbilder der Szenenwerkstatt blieben nach den Renderänderungen pixelgleich. [Messflug](scenes/messflug.ts)
+
+### Spiegelpass
+
+Der Spiegelpass überspringt jetzt Detailabschnitte, die vollständig unter der Wasserlinie liegen, sowie die Grashalme. Entlang des Messflugs sank er je Erneuerung von 67 auf 53 Draw Calls und von rund 167.000 auf 115.000 Dreiecke. Die 32 geprüften Ansichten aus Seegang, Wasserstellen, Steg-Wanderweg, Inselatmosphäre, Versunkener Gruft und Messflug blieben pixelgleich. Auf dem Apple M5 Pro änderte sich die Framezeit dadurch nicht messbar. Selbst ganz ohne Spiegelpass lag sie dort nur 0,3 bis 0,4 ms niedriger. Ein Lauf ohne Wechsel der globalen Clipping-Ebene zeigte keine geringere CPU-Zeit. Die Programmauswahl beim Wechsel kostet also kaum etwas.
