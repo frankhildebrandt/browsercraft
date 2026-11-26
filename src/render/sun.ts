@@ -4,6 +4,18 @@ import type { PerspectiveCamera } from 'three'
 const SHADOW_SIZE = 1536
 const SHADOW_INTERVAL = 1 / 16
 const SUN_DISTANCE = 105
+/** A shadow tip may drift this far (blocks) before the map is redrawn for the turning sun. */
+const SHADOW_TIP_DRIFT = .25
+/** Height (blocks) of the tall casters whose shadow tips set the drift budget. */
+const SHADOW_CASTER_HEIGHT = 12
+
+/**
+ * Return how far (radians) the sun may turn before the shadow tip of a tall caster drifts noticeably.
+ * A shadow of length H / tan(e) moves by H / sin²(e) per radian of elevation, so low suns need frequent redraws.
+ */
+export function sunTurnTolerance(elevationSine: number) {
+  return SHADOW_TIP_DRIFT * elevationSine ** 2 / SHADOW_CASTER_HEIGHT
+}
 
 export class SkyLighting {
   readonly sun = new DirectionalLight()
@@ -52,7 +64,11 @@ export class SkyLighting {
 
   invalidate() { this.dirty = true }
 
-  /** Fit the shadow volume around the player and snap it to the light-space texel grid. */
+  /**
+   * Fit the shadow volume around the player and snap it to the light-space texel grid.
+   * Return whether the shadow map needs a redraw: at most every SHADOW_INTERVAL, never while the sun is below
+   * the horizon, and only after the focus moved, the scene was invalidated or the sun turned past its tolerance.
+   */
   update(camera: PerspectiveCamera, direction: Vector3, daylight: number, now: number, cloud: number, flash: number) {
     const sunHeight = Math.max(0, direction.y)
     this.sun.intensity = .075 + Math.pow(sunHeight, .75) * 2.88 * (1 - cloud * .83) + flash * 1.45
@@ -75,12 +91,16 @@ export class SkyLighting {
     focus.addScaledVector(this.right, Math.round(x / texel) * texel - x)
     focus.addScaledVector(this.up, Math.round(y / texel) * texel - y)
     this.sun.position.copy(focus).addScaledVector(direction, SUN_DISTANCE)
-    if (!this.sun.castShadow || now - this.updated < SHADOW_INTERVAL) return false
-    if (!this.dirty && direction.dot(this.previousSun) > .9999998 && focus.distanceToSquared(this.previousPosition) < .21) return false
+    if (!this.sun.castShadow || direction.y <= 0 || now - this.updated < SHADOW_INTERVAL) return false
+    if (!this.dirty && !this.sunTurned(direction) && focus.distanceToSquared(this.previousPosition) < .21) return false
     this.updated = now
     this.previousPosition.copy(focus)
     this.previousSun.copy(direction)
     this.dirty = false
     return true
+  }
+
+  private sunTurned(direction: Vector3) {
+    return direction.angleTo(this.previousSun) > sunTurnTolerance(direction.y)
   }
 }
