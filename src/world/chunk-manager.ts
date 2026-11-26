@@ -19,7 +19,16 @@ export interface ChunkSink {
 
 interface WorkerSlot { worker: Worker; snapshots: MeshSnapshotSender; busy?: string; depth?: readonly number[]; reply?: ChunkReply }
 interface DepthWork { revision: number; layers: readonly number[] }
-const POOL_SIZE = 2
+const MIN_WORKERS = 2
+const MAX_WORKERS = 4
+/** Cores left for the main thread and the overview, save and audio workers. */
+const RESERVED_CORES = 2
+
+/** Size the chunk worker pool from the reported core count, keeping two workers on small or unknown devices. */
+export function chunkWorkerCount(cores: number | undefined) {
+  if (!cores) return MIN_WORKERS
+  return Math.min(MAX_WORKERS, Math.max(MIN_WORKERS, cores - RESERVED_CORES))
+}
 const FRAME_BUDGET_MS = 4
 
 export class ChunkManager {
@@ -42,7 +51,7 @@ export class ChunkManager {
     this.publication = new MeshPublication((x, z, sections) => sink.setColumn(x, z, sections))
     this.world.onMeshOpening = columns => this.publication.join(columns)
     try {
-      for (let index = 0; index < POOL_SIZE; index++) {
+      for (let index = chunkWorkerCount(globalThis.navigator?.hardwareConcurrency); index > 0; index--) {
         const worker = new Worker(new URL('./chunk.worker.ts', import.meta.url), { type: 'module' })
         const slot: WorkerSlot = { worker, snapshots: new MeshSnapshotSender() }
         worker.onmessage = ({ data }: MessageEvent<ChunkReply>) => { if (!this.stopped && !this.failed) slot.reply = data }

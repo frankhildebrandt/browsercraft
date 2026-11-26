@@ -252,6 +252,9 @@ const skyFragment = `
   }
 `
 
+/** Opaque queue slot after terrain, props and avatars; transparent passes still follow. */
+const SKY_RENDER_ORDER = 100
+
 export function makeSky(atmosphere: Atmosphere, water: UnderwaterView, groundMist: GroundMist, clouds: CloudSunlight) {
   const material = new ShaderMaterial({
     name: 'Würfelwild atmosphere',
@@ -263,12 +266,13 @@ export function makeSky(atmosphere: Atmosphere, water: UnderwaterView, groundMis
         gl_Position.z = gl_Position.w;
       }
     `,
-    fragmentShader: skyFragment, side: BackSide, depthWrite: false, depthTest: false,
+    fragmentShader: skyFragment, side: BackSide, depthWrite: false,
     uniforms: { ...atmosphere, ...groundMist.uniforms, ...clouds, isUnderwater: water.active, eyeWaterDepth: water.depth,
       underwaterHaze: { value: water.haze }, waterSkyExposure: water.skyOpen },
   })
   const sky = new Mesh(new SphereGeometry(145, 24, 16), material)
   sky.frustumCulled = false
-  sky.renderOrder = -100
+  // Drawn after all opaque geometry at the far plane, the sky shades only pixels nothing else covers.
+  sky.renderOrder = SKY_RENDER_ORDER
   return sky
 }

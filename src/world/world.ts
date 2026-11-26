@@ -76,6 +76,7 @@ interface BlockConsequences {
 
 export class World {
   readonly columns = new Map<string, Column>()
+  private lastColumn?: Column
   readonly terrain: Terrain
   readonly dock: DockLayout
   readonly water = new WaterFlow(this)
@@ -227,7 +228,7 @@ export class World {
 
   baseAt(x: number, y: number, z: number): number {
     if (!this.inBounds(x, y, z)) return oceanBlock(y)
-    const column = this.columns.get(columnKey(chunkOf(x), chunkOf(z)))
+    const column = this.columnAt(chunkOf(x), chunkOf(z))
     return column?.data ? columnVoxel(column, localOf(x), y, localOf(z)) : UNKNOWN
   }
 
@@ -254,7 +255,7 @@ export class World {
 
   voxelAt = (x: number, y: number, z: number): number => {
     if (!this.inBounds(x, y, z)) return oceanBlock(y)
-    const column = this.columns.get(columnKey(chunkOf(x), chunkOf(z)))
+    const column = this.columnAt(chunkOf(x), chunkOf(z))
     if (!column?.data) return UNKNOWN
     const lx = localOf(x), lz = localOf(z)
     return column.flow?.get(columnIndex(lx, y, lz)) ?? columnVoxel(column, lx, y, lz)
@@ -277,7 +278,7 @@ export class World {
 
   skyColumn = (x: number, z: number) => {
     if (!this.contains(x, z)) return oceanSkylight
-    const column = this.columns.get(columnKey(chunkOf(x), chunkOf(z)))
+    const column = this.columnAt(chunkOf(x), chunkOf(z))
     if (!column?.data) return unloadedSkylight
     let profile = this.skyProfiles.get(column)
     if (!profile || profile.revision !== column.revision) {
@@ -296,7 +297,7 @@ export class World {
   /** Height at which outdoor precipitation meets the first roof, terrain or water surface. */
   precipitationCeiling(x: number, z: number): number {
     if (!this.contains(x, z)) return WATERLINE + 1
-    const column = this.columns.get(columnKey(chunkOf(x), chunkOf(z)))
+    const column = this.columnAt(chunkOf(x), chunkOf(z))
     if (!column?.data) return HEIGHT
     return this.weatherSurface.ceiling(column, column.data, localOf(x), localOf(z))
   }
@@ -609,6 +610,15 @@ export class World {
     if (delta) this.onBlockDelta?.(delta.index, delta.block)
   }
 
+  /** Find a column record, reusing the previous hit because neighbouring voxel reads cluster in one column. */
+  private columnAt(cx: number, cz: number) {
+    const last = this.lastColumn
+    if (last?.x === cx && last.z === cz) return last
+    const column = this.columns.get(columnKey(cx, cz))
+    if (column) this.lastColumn = column
+    return column
+  }
+
   request(cx: number, cz: number): Column {
     const key = columnKey(cx, cz)
     const existing = this.columns.get(key)
@@ -696,6 +706,7 @@ export class World {
     const key = columnKey(cx, cz)
     const hadData = Boolean(this.columns.get(key)?.data)
     this.columns.delete(key)
+    if (this.lastColumn?.x === cx && this.lastColumn.z === cz) this.lastColumn = undefined
     if (hadData) this.invalidateNeighbors(cx, cz)
   }
 

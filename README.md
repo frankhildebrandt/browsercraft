@@ -85,6 +85,20 @@ Auf macOS nutzt die Aufnahme das System-WebKit in einer unsichtbaren Ansicht. De
 
 Eine neue Datei `scenes/<name>.ts` mit einem Standardexport aus `defineScene` genügt. `npm run scene -- --list` findet sie automatisch. Der Torbogen zeigt die parametrische Bauweise, die Eisrinne einen nachgestellten Abbau mit Wasserphysik. [Torbogen](scenes/torbogen.ts) · [Prefab des Torbogens](scenes/prefabs/stone-arch.ts) · [Frostfjord](scenes/frostfjord.ts)
 
+## Leistungsmessung
+
+Der Benchmark fliegt die Ansichten einer Szene als Kamerafahrt ab und misst jedes Grafikprofil im Spielrenderer der Szenenwerkstatt. Die Standardszene `messflug` führt über Morgenbucht vom Steg über die Stille Wache den Hang hinauf auf einen Kamm mit Blick aufs Meer. Mit `route=stand` bleibt die Kamera am Steg stehen.
+
+```sh
+npm run bench
+npm run bench -- --set route=stand --profile normal,ultra
+npm run bench -- --frames 960 --compare artifacts/bench/<früherer-lauf>.json
+```
+
+Vor der Messung fliegt der Benchmark die Route einmal ungemessen ab und wartet am Start, bis die Fernlandschaft installiert ist. Danach misst er jeden Frame zweimal: die CPU-Zeit bis zur Übergabe an WebGL und die Gesamtzeit, bis die GPU fertig ist. Wetteruhr und Tageszeit laufen wie im Spiel mit 60 Hz weiter. Die Tabelle zeigt Mittelwert, p50, p95, p99 und Maximum, dazu Draw Calls, Dreiecke sowie Schatten- und Spiegelungspässe pro Sekunde. Darunter folgen Draw Calls und Dreiecke je Spiegelpass und die CPU-Zeit jeder Renderphase. Jeder Lauf landet mit Commit und Einzelwerten unter `artifacts/bench/`. `--compare` zeigt die Änderung gegenüber einem früheren Lauf in Prozent.
+
+WebKit rundet Zeitstempel auf eine Millisekunde. Der Mittelwert ist deshalb die genaueste Größe. Das Warten auf die GPU reiht CPU- und GPU-Arbeit hintereinander, sodass die Werte über der Framezeit im laufenden Spiel liegen. Für Vergleiche zwischen zwei Ständen bleiben sie aussagekräftig. Chunk-Streaming und Worker misst der Benchmark nicht, denn die Szene lädt alle Spalten vorab. Zwischen zwei Läufen schwanken die Mittelwerte auf einem Apple M5 Pro um bis zu 15 Prozent. Vergleiche daher mehrere abwechselnde Läufe. Der Chromium-Weg nutzt SwiftShader und misst damit Software-Rendering. [Messflug](scenes/messflug.ts) · [Messschleife](tools/bench/measure.ts)
+
 ## Charaktereditor
 
 Wähle **Figur bearbeiten** auf der Startansicht oder in der Mehrspieler-Lobby. Im Spiel erreichst du den Editor über **Esc → Charaktereditor öffnen**. Wähle aus 16 Völkern und passe Geschlecht, Größe, Körperbau, Gesicht, Haare und Farben an. Unter **Gesichtsausdruck** gibt es sechs Vorlagen von freundlich über grimmig bis zornig. Augenform und Mund bleiben separat einstellbar. **Geschlecht** verändert unter anderem Schultern, Taille, Becken und Kiefer. Bei gehörnten Völkern und Völkern mit Hauern ändert sich auch deren Form. In der Vorschau kannst du die Figur drehen und das Gesicht vergrößern. Runa, Taro und Mira findest du unter **Klassische Figuren**.

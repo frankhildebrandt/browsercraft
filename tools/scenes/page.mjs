@@ -1,15 +1,19 @@
 import { build, normalizePath } from 'vite'
 import { fileURLToPath } from 'node:url'
 
-/** Bundle a trusted local scene into one self-contained page without starting Vite or a game server. */
-export async function scenePage(scenePath, parameters, options) {
+const captureRunner = { path: fileURLToPath(new URL('./capture.ts', import.meta.url)), name: 'capture' }
+
+/**
+ * Bundle a trusted local scene into one self-contained page without starting Vite or a game server.
+ * The runner module export receives the built scene and the options and returns the page result.
+ */
+export async function scenePage(scenePath, parameters, options, runner = captureRunner) {
   const entry = 'virtual:wuerfelwild-capture'
-  const capturePath = fileURLToPath(new URL('./capture.ts', import.meta.url))
   const source = `
     import makeScene from ${JSON.stringify(normalizePath(scenePath))}
-    import { capture } from ${JSON.stringify(normalizePath(capturePath))}
+    import { ${runner.name} as run } from ${JSON.stringify(normalizePath(runner.path))}
     try {
-      const result = capture(makeScene(${JSON.stringify(parameters)}), ${JSON.stringify(options)})
+      const result = run(makeScene(${JSON.stringify(parameters)}), ${JSON.stringify(options)})
       window.finishScene(result)
     } catch (error) { window.finishScene({ error: error.message ?? String(error) }) }`
   const bundle = await build({

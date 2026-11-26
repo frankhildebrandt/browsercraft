@@ -12,7 +12,10 @@ export interface SurfaceMesh {
   uv: Float32Array<ArrayBuffer>
   indices: Uint32Array<ArrayBuffer>
   skylight?: Uint8Array<ArrayBuffer>
+  /** Center and radius enclosing every vertex, measured in the worker so the main thread skips the scan. */
+  sphere: Sphere
 }
+export type Sphere = readonly [x: number, y: number, z: number, radius: number]
 export interface WaterMesh extends SurfaceMesh {
   depth: Float32Array<ArrayBuffer>
   /** Horizontal current and splash amount. A negative splash marks a supported surface step. */
@@ -29,6 +32,18 @@ export interface SectionMesh {
   campfires?: Uint8Array<ArrayBuffer>
 }
 
+/** Bound flat xyz positions by the sphere around their axis-aligned box. */
+export function enclosingSphere(positions: ArrayLike<number>): Sphere {
+  const min = [Infinity, Infinity, Infinity], max = [-Infinity, -Infinity, -Infinity]
+  for (let index = 0; index < positions.length; index++) {
+    const axis = index % 3
+    min[axis] = Math.min(min[axis], positions[index])
+    max[axis] = Math.max(max[axis], positions[index])
+  }
+  const [dx, dy, dz] = [max[0] - min[0], max[1] - min[1], max[2] - min[2]]
+  return [(min[0] + max[0]) / 2, (min[1] + max[1]) / 2, (min[2] + max[2]) / 2, Math.hypot(dx, dy, dz) / 2]
+}
+
 export class SurfaceBuffer {
   readonly positions: number[] = []
   readonly normals: number[] = []
@@ -41,6 +56,7 @@ export class SurfaceBuffer {
     return {
       positions: new Float32Array(this.positions), normals: new Int8Array(this.normals),
       colors: new Uint8Array(this.colors), uv: new Float32Array(this.uv), indices: new Uint32Array(this.indices),
+      sphere: enclosingSphere(this.positions),
     }
   }
 
