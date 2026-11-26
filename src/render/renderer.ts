@@ -72,6 +72,7 @@ import { caveDaylight } from '../world/cave-daylight'
 import { fadeVoyageLand } from './voyage-fade'
 import { RenderStartup } from './render-startup'
 import { skipDarkPointLights } from './point-light-skip'
+import { supportedPointLights } from './local-lights'
 import { PostPipeline, type PostFrame } from './post/post-pipeline'
 import { resolveEffects } from './graphics-effects'
 import { EnvironmentLighting } from './environment-lighting'
@@ -314,6 +315,11 @@ export class Renderer {
     })
   }
 
+  /** Point lights to light the scene with: the graphics setting, capped by what this GPU's shaders can hold. */
+  private get lightBudget() {
+    return Math.min(lightSetup(this.graphics).count, supportedPointLights(this.gl.capabilities.maxFragmentUniforms))
+  }
+
   get stats() {
     return { triangles: this.gl.info.render.triangles, calls: this.gl.info.render.calls,
       geometries: this.gl.info.memory.geometries, width: this.canvas.width, height: this.canvas.height,
@@ -356,7 +362,7 @@ export class Renderer {
     const { field } = lightSetup(this.graphics)
     this.terrainLighting.configure(field.width, field.height, field.outdoors)
     this.fire.spreadOverAreas(!field.outdoors)
-    this.fire.reserve(lightSetup(this.graphics).count)
+    this.fire.reserve(this.lightBudget)
     if (this.blockTextures.select(this.graphics.textureQuality, this.gl.capabilities.maxTextureSize)) this.startup?.reset()
     const anisotropy = Math.min(textureFilter, this.gl.capabilities.getMaxAnisotropy()) || 1
     this.blockSurfaceDetail.select(detailResolution(this.graphics.textureQuality, this.gl.capabilities.maxTextureSize), anisotropy)
@@ -849,7 +855,7 @@ export class Renderer {
     this.distantLights.animate(effectsTime, pixelScale, daylight, land)
     const lightX = Math.floor(lightFocus[0]), lightZ = Math.floor(lightFocus[2])
     const lightRoof = lightX === x && lightZ === z ? column?.roof : world?.skyColumn(lightX, lightZ).roof
-    this.fire.animate(effectsTime, pixelScale, this.camera, range.localFar, lightSetup(this.graphics).count,
+    this.fire.animate(effectsTime, pixelScale, this.camera, range.localFar, this.lightBudget,
       lightRoof !== undefined && lightFocus[1] < lightRoof ? world?.read : undefined, lightFocus, weather.wind, air.daylight.value)
     this.carriedTorches(world, localTorch, lightFocus, animation)
     this.terrainLighting.prepare(world, lightFocus, weather.wind, air.daylight.value)

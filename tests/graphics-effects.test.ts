@@ -5,6 +5,7 @@ import {
   shadowResolutionSteps, shadowSetup,
 } from '../src/render/graphics-quality'
 import { antialiasingAuto } from '../src/render/graphics-effects'
+import { LIGHT_CAPACITY, supportedPointLights } from '../src/render/local-lights'
 
 test('every effect follows the profile and stays off outside the cinema profile', () => {
   for (const quality of ['reduced', 'normal', 'ultra'] as const) {
@@ -120,10 +121,19 @@ test('lit light sources and the light spread follow the profile and keep the cla
   expect(lightSetup(readGraphics({ quality: 'reduced' }))).toEqual({ count: 4, field: { width: 64, height: 64, outdoors: false } })
   expect(lightSetup(readGraphics({ quality: 'normal' }))).toEqual({ count: 8, field: { width: 64, height: 64, outdoors: false } })
   expect(lightSetup(readGraphics({ quality: 'ultra' })).count).toBe(8)
-  expect(lightSetup(readGraphics({ quality: 'cinema' }))).toEqual({ count: 16, field: { width: 128, height: 64, outdoors: true } })
-  expect(lightSetup(readGraphics({ quality: 'insane' }))).toEqual({ count: 32, field: { width: 192, height: 64, outdoors: true } })
+  expect(lightSetup(readGraphics({ quality: 'cinema' }))).toEqual({ count: 64, field: { width: 128, height: 64, outdoors: true } })
+  expect(lightSetup(readGraphics({ quality: 'insane' }))).toEqual({ count: 128, field: { width: 192, height: 64, outdoors: true } })
   expect(lightSetup(readGraphics({ quality: 'normal', lightSources: '32', lightSpread: 'near' })))
     .toEqual({ count: 32, field: { width: 64, height: 64, outdoors: true } })
+  expect(lightSetup(readGraphics({ quality: 'normal', lightSources: '128' })).count).toBe(128)
   expect(readGraphics({ lightSources: '7', lightSpread: 'everywhere' })).toMatchObject({ lightSources: 'auto', lightSpread: 'auto' })
   expect(isGraphicsSetting('lightSources')).toBe(true)
+})
+
+test('the light budget stays within what the GPU can hold in fragment uniforms', () => {
+  expect(supportedPointLights(1024)).toBeGreaterThanOrEqual(128)
+  expect(supportedPointLights(512)).toBeLessThan(64)
+  expect(supportedPointLights(512)).toBeGreaterThanOrEqual(16)
+  expect(supportedPointLights(128)).toBe(4)
+  expect(supportedPointLights(4096)).toBe(LIGHT_CAPACITY)
 })
