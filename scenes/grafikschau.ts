@@ -1,0 +1,74 @@
+import type { GraphicsSettings } from '../src/render/graphics-quality'
+import { Block } from '../src/world/block-ids'
+import { torchPlacement } from '../src/world/torch-state'
+import { defineScene } from '../tools/scenes/scene'
+import type { SceneView } from '../tools/scenes/scene'
+import { FLAT_FLOOR_Y } from '../tools/scenes/scene-world'
+
+const floor = FLAT_FLOOR_Y
+
+/** Camera shots that each favor some of the cinematic effects. */
+const cameras = {
+  gegenlicht: { eye: [13, floor + 2.4, 15], target: [-4, floor + 4.5, -7], time: 214, weatherTime: 70 },
+  platz: { eye: [-8, floor + 2.1, 12], target: [4, floor + 1.2, -4], time: 160, weatherTime: 70 },
+  mauer: { eye: [4.6, floor + 1.6, -.6], target: [5.4, floor + 1.1, -3], time: 150, weatherTime: 70 },
+  regen: { eye: [-3, floor + 1.7, 11], target: [4, floor + 1.5, -6], time: 140, weatherTime: 300, weather: 'rain' },
+  nacht: { eye: [-6, floor + 2.1, 9], target: [6, floor + 2, -5], time: 372, weatherTime: 70 },
+} satisfies Record<string, Omit<SceneView, 'name'>>
+
+/** Graphics variants per shot: the classic profiles, the cinema profile and each effect on its own. */
+const variants: Record<string, Partial<GraphicsSettings>> = {
+  realistisch: { quality: 'normal' },
+  ultra: { quality: 'ultra' },
+  kino: { quality: 'cinema' },
+  ao: { ambientOcclusion: 'high' },
+  kontakt: { contactShadows: 'on' },
+  bloom: { bloom: 'strong' },
+  strahlen: { lightShafts: 'on' },
+  tiefe: { depthOfField: 'cinematic' },
+  ibl: { environmentLighting: 'on' },
+  relief: { parallax: 'on' },
+  spiegel: { screenReflections: 'on' },
+  auge: { autoExposure: 'on' },
+  schatten: { shadowResolution: '8192', shadowSoftness: 'wide' },
+  msaa: { antialiasing: 'msaa8' },
+  'kino-msaa': { quality: 'cinema', antialiasing: 'msaa4' },
+  look: { vignette: 'on', filmGrain: 'on', chromaticAberration: 'on', saturation: 1.15, contrast: 1.1 },
+}
+
+/** Shots with the first-person hand, which draws into its own layer in the post pipeline. */
+const handVariants: Record<string, Partial<GraphicsSettings>> = {
+  'hand-realistisch': { quality: 'normal' },
+  'hand-kino': { quality: 'cinema' },
+  'hand-kino-msaa': { quality: 'cinema', antialiasing: 'msaa4' },
+}
+
+export default defineScene(parameters => {
+  const camera = cameras[parameters.choice('kamera', 'gegenlicht', Object.keys(cameras) as (keyof typeof cameras)[])]
+  const only = parameters.choice('varianten', 'alle', ['alle', 'profile', 'hand', ...Object.keys(variants)])
+  const names = only === 'alle' ? Object.keys(variants) : only === 'profile' ? ['realistisch', 'ultra', 'kino'] : [only]
+  const views: SceneView[] = only === 'hand'
+    ? Object.entries(handVariants).map(([name, graphics]) => ({ ...camera, name, graphics, hand: Block.Log }))
+    : names.map(name => ({ ...camera, name, graphics: variants[name] }))
+  return {
+    chunks: { x: [-2, 1], z: [-2, 1] },
+    views,
+    build(scene) {
+      scene.fill([-9, floor, -9], [10, floor, 13], Block.CutStone)
+      scene.fill([2, floor + 1, -9], [8, floor + 4, -4], Block.Stone)
+      scene.fill([3, floor + 1, -8], [7, floor + 4, -5], Block.Air)
+      for (const [x, z] of [[2, -9], [8, -9], [2, -4], [8, -4]]) scene.fill([x, floor + 1, z], [x, floor + 4, z], Block.Log)
+      scene.fill([1, floor + 5, -10], [9, floor + 5, -3], Block.Boards)
+      scene.fill([4, floor + 2, -4], [5, floor + 3, -4], Block.StoneWindow)
+      scene.fill([6, floor + 1, -4], [6, floor + 2, -4], Block.Air)
+      scene.write(7, floor + 3, -3, torchPlacement(Block.Torch, [0, 0, -1]))
+      for (const [x, z, height] of [[-6, -5, 5], [-11, 3, 6], [-2, -12, 6], [12, 6, 5]]) {
+        scene.fill([x, floor + 1, z], [x, floor + height, z], Block.Log)
+        scene.fill([x - 2, floor + height - 1, z - 2], [x + 2, floor + height + 1, z + 2], Block.Leaves, current => current === Block.Air)
+      }
+      scene.fill([-6, floor - 1, 3], [-2, floor - 1, 8], Block.Stone)
+      scene.fill([-6, floor, 3], [-2, floor, 8], Block.Water)
+      scene.advance(30)
+    },
+  }
+})

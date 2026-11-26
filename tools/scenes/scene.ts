@@ -22,6 +22,8 @@ export interface SceneView {
   meshStage?: 'overview' | 'surface' | 'complete'
   previewRadius?: number
   graphics?: Partial<GraphicsSettings>
+  /** Block or item held in the first-person hand, drawn like in the game. */
+  hand?: number
 }
 
 type Measurements = Record<string, number | string | boolean>
