@@ -1,14 +1,18 @@
 import { graphicsPresets } from '../render/graphics-presets'
 import {
-  antialiasingModes, graphicsProfiles, imageLooks, materialShaders, photoScales, renderScales, shadowResolutions, shadowSoftnesses,
-  textureFilters, textureQualities, weatherChoices,
+  antialiasingModes, graphicsProfiles, imageLooks, materialShaders, photoScales, renderScaleSteps, renderScales,
+  shadowResolutionSteps, shadowResolutions, shadowSoftnesses, textureFilters, textureQualities, weatherChoices,
 } from '../render/graphics-quality'
 import { optimalGoals } from '../render/optimal-graphics'
 import { TILE_RESOLUTION } from '../world/atlas-layout'
 import { MAX_VIEW_DISTANCE, MIN_VIEW_DISTANCE } from '../world/grid'
 import { lodProfiles } from '../world/lod-quality'
 import { diagnosticsPanel } from './diagnostics'
-import { effect, grade, heading, labels, range, select, subdialog, subdialogButton } from './settings-fields'
+import { effect, grade, heading, labels, ordered, range, select, subdialog, subdialogButton } from './settings-fields'
+
+/** Names under a stepped slider, each centered on its stop. */
+const stops = (names: readonly string[]) => `<div class="preset-scale" aria-hidden="true">${names.map((name, index) =>
+  `<span style="--stop: ${index / (names.length - 1)}">${name}</span>`).join('')}</div>`
 
 /** One slider over the graphics stages, the hardware-aware "Optimal" button and the way to the advanced settings. */
 export const graphicsSimpleLayout = subdialog('graphics', 'Grafik', `
@@ -16,9 +20,13 @@ export const graphicsSimpleLayout = subdialog('graphics', 'Grafik', `
     <label class="preset-slider">Grafikstufe <output id="graphics-preset-out" for="graphics-preset"></output>
       <input id="graphics-preset" type="range" min="0" max="${graphicsPresets.length - 1}" step="1" aria-describedby="graphics-preset-help">
     </label>
-    <div class="preset-scale" aria-hidden="true">${graphicsPresets.map(({ label }, index) =>
-      `<span style="--stop: ${index / (graphicsPresets.length - 1)}">${label}</span>`).join('')}</div>
-    <small id="graphics-preset-help" class="muted">Jede Stufe stellt alle Grafikoptionen ein. Bildlook, Belichtung und Farbregler bleiben, wie du sie eingestellt hast.</small>
+    ${stops(graphicsPresets.map(({ label }) => label))}
+    <small id="graphics-preset-help" class="muted">Jede Stufe stellt alle Grafikoptionen ein. Renderauflösung, Bildlook, Belichtung und Farbregler bleiben, wie du sie eingestellt hast.</small>
+    <label class="preset-slider">Renderauflösung <output id="render-scale-out" for="render-scale"></output>
+      <input id="render-scale" type="range" min="0" max="${renderScaleSteps.length - 1}" step="1" aria-describedby="render-scale-help">
+    </label>
+    ${stops(renderScaleSteps.map(step => step === 'auto' ? 'Auto' : `${step} %`))}
+    <small id="render-scale-help" class="muted">„Auto“ folgt der Grafikstufe. Unter 100 % rendert das Spiel kleiner und skaliert hoch, darüber glättet Supersampling die Kanten.</small>
     <div class="optimal-row">
       ${select('optimalTarget', 'Optimal ausrichten auf', optimalGoals)}
       <button type="button" id="graphics-optimal" class="primary">Optimal</button>
@@ -33,7 +41,7 @@ export const graphicsAdvancedLayout = subdialog('graphics-advanced', 'Erweiterte
   <div class="settings">
     ${heading('Profil und Bild')}
     ${select('quality', 'Grafikprofil', labels(graphicsProfiles))}
-    ${select('renderScale', 'Renderauflösung', renderScales)}
+    ${select('renderScale', 'Renderauflösung', ordered(renderScales, renderScaleSteps))}
     ${select('antialiasing', 'Kantenglättung', antialiasingModes)}
     ${effect('sharpening')}
     ${range('distance', 'Detail-Sichtweite', MIN_VIEW_DISTANCE, MAX_VIEW_DISTANCE, 1)}
@@ -51,7 +59,7 @@ export const graphicsAdvancedLayout = subdialog('graphics-advanced', 'Erweiterte
     ${effect('environmentLighting')}
     ${effect('heatHaze')}
     ${heading('Schatten')}
-    ${select('shadowResolution', 'Schattenauflösung', shadowResolutions)}
+    ${select('shadowResolution', 'Schattenauflösung', ordered(shadowResolutions, shadowResolutionSteps))}
     ${select('shadowSoftness', 'Schattenweichheit', labels(shadowSoftnesses))}
     ${effect('ambientOcclusion')}
     ${effect('contactShadows')}

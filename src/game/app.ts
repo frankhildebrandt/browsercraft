@@ -150,6 +150,7 @@ export class App {
       setting: (key, value) => this.setting(key, value),
       graphicsPreset: index => this.applyGraphics(applyPreset(this.prefs, index)),
       graphicsOptimal: () => void this.optimizeGraphics(),
+      renderSize: settings => this.renderer.renderSize(settings),
     }, this.avatar)
     this.view = new IslandView(this.renderer, this.ui.hud, this.audio, this.prefs, () => this.avatar)
     this.updates = new ClientUpdates(CLIENT_VERSION, release => {

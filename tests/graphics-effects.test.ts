@@ -1,7 +1,8 @@
 import { expect, test } from 'vitest'
 import { effectSettings, gradeRanges, resolveEffects, usesPostPipeline } from '../src/render/graphics-effects'
 import {
-  activeWeather, isGraphicsSetting, photoGraphics, readGraphics, renderPixelRatio, shadowSetup,
+  activeWeather, isGraphicsSetting, photoGraphics, readGraphics, renderPixelRatio, renderScaleSteps, renderSize,
+  shadowResolutionSteps, shadowSetup,
 } from '../src/render/graphics-quality'
 import { antialiasingAuto } from '../src/render/graphics-effects'
 
@@ -51,6 +52,14 @@ test('stored effect choices are validated against the catalog', () => {
   expect(settings.exposure).toBe(gradeRanges.exposure.max)
   expect(settings.saturation).toBe(gradeRanges.saturation.neutral)
   for (const { options } of Object.values(effectSettings)) expect(Object.keys(options)).toContain('auto')
+})
+
+test('render scales run from a quarter up in a fixed order that starts with the profile', () => {
+  expect(renderScaleSteps).toEqual(['auto', '25', '50', '75', '100', '125', '150', '200', '300', '400'])
+  expect(shadowResolutionSteps).toEqual(['auto', 'off', '1024', '2048', '4096', '8192'])
+  expect(renderPixelRatio(readGraphics({ renderScale: '25' }), 1600, 900, 2)).toBe(.5)
+  expect(renderSize(readGraphics({ renderScale: '25' }), 1600, 900, 2)).toEqual([800, 450])
+  expect(renderSize(readGraphics({ quality: 'normal' }), 1600, 900, 1)).toEqual([1600, 900])
 })
 
 test('render scale multiplies the native pixel ratio and respects the pixel budget', () => {

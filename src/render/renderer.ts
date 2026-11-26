@@ -28,7 +28,7 @@ import { GrassRenderer } from './grass'
 import { applyGroundRain } from './ground-rain'
 import { GroundSnow } from './ground-snow'
 import {
-  activeShader, activeWeather, detailResolution, graphicsProfiles, readGraphics, renderPixelRatio, shadowSetup, useAntialiasing,
+  activeShader, activeWeather, detailResolution, graphicsProfiles, readGraphics, renderPixelRatio, renderSize, shadowSetup, useAntialiasing,
 } from './graphics-quality'
 import type { GraphicsSettings } from './graphics-quality'
 import { GroundMist, groundMistStrength } from './ground-mist'
@@ -313,6 +313,11 @@ export class Renderer {
   }
 
   /** Switch the shader features of the detailed material; they need the PBR shader, reflections the post pipeline. */
+  /** The drawing buffer size the canvas would get with `settings` at its current CSS size. */
+  renderSize(settings: GraphicsSettings) {
+    return renderSize(settings, Math.max(1, this.canvas.clientWidth), Math.max(1, this.canvas.clientHeight), devicePixelRatio)
+  }
+
   /** The graphics chip as WebGL reports it, unmasked where the browser allows it. */
   get gpuName() {
     const context = this.gl.getContext()

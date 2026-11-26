@@ -1,10 +1,16 @@
 import { effectSettings, gradeRanges, type EffectKey, type GradeKey } from '../render/graphics-effects'
 
-export const selectOptions = (options: Readonly<Record<string, string>>) =>
-  Object.entries(options).map(([id, name]) => `<option value="${id}">${name}</option>`).join('')
+type Options = Readonly<Record<string, string>> | readonly (readonly [string, string])[]
+
+/** Option elements in the given order; records list numeric keys first, so pass `ordered` entries where it matters. */
+export const selectOptions = (options: Options) =>
+  (Array.isArray(options) ? options : Object.entries(options)).map(([id, name]) => `<option value="${id}">${name}</option>`).join('')
+/** Entries of `options` in the order of `steps`. */
+export const ordered = <K extends string>(options: Readonly<Record<K, string>>, steps: readonly K[]) =>
+  steps.map(step => [step, options[step]] as const)
 export const range = (id: string, label: string, min = 0, max = 1, step = .01) =>
   `<label>${label}<output id="${id}-out" for="${id}"></output><input id="${id}" type="range" min="${min}" max="${max}" step="${step}"></label>`
-export const select = (id: string, label: string, options: Readonly<Record<string, string>>) =>
+export const select = (id: string, label: string, options: Options) =>
   `<label>${label}<select id="${id}">${selectOptions(options)}</select></label>`
 export const effect = (id: EffectKey) => select(id, effectSettings[id].label, effectSettings[id].options)
 export const grade = (id: GradeKey) => {

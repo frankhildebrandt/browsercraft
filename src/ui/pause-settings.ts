@@ -1,7 +1,7 @@
 import { channelIds, readAudioLevels } from '../game/sound/mix-settings'
 import { effectKeys, gradeKeys, type GradeKey } from '../render/graphics-effects'
 import { graphicsPresets, matchPreset } from '../render/graphics-presets'
-import { readGraphics, type GraphicsSettings } from '../render/graphics-quality'
+import { readGraphics, renderScaleSteps, renderScales, type GraphicsSettings } from '../render/graphics-quality'
 import { optimalGoals, type OptimalGoal } from '../render/optimal-graphics'
 import type { Preferences } from '../save/preferences'
 import { SIZE } from '../world/grid'
@@ -16,6 +16,8 @@ export interface SettingsActions {
   graphicsPreset(index: number): void
   /** Measure and apply the best stage for this hardware. */
   graphicsOptimal(): void
+  /** The drawing buffer size the canvas would get with `settings`. */
+  renderSize(settings: GraphicsSettings): [number, number]
 }
 const numberSettings = ['sensitivity', 'distance', 'volume'] as const
 const switches = ['muted', 'tutorial', 'debug', 'rayTracing'] as const
@@ -39,9 +41,14 @@ function gradeLabel(key: GradeKey, value: number) {
 export class PauseSettings {
   private readonly subdialogs: Subdialogs
   private custom = false
+  private shown?: Preferences
 
-  constructor(private readonly dom: ElementCache, actions: SettingsActions) {
+  constructor(private readonly dom: ElementCache, private readonly actions: SettingsActions) {
     const change = actions.setting
+    const scale = dom.get<HTMLInputElement>('render-scale')
+    scale.addEventListener('input', () => this.scaleLabel(renderScaleSteps[scale.valueAsNumber]))
+    scale.addEventListener('change', () => change('renderScale', renderScaleSteps[scale.valueAsNumber]))
+    addEventListener('resize', () => this.resolutions())
     this.subdialogs = new Subdialogs(dom.get('pause'))
     const preset = dom.get<HTMLInputElement>('graphics-preset')
     preset.addEventListener('input', () => this.presetLabel(preset.valueAsNumber, false))
@@ -96,6 +103,9 @@ export class PauseSettings {
 
   render(preferences: Preferences) {
     const { dom } = this
+    this.shown = preferences
+    this.value('render-scale', renderScaleSteps.indexOf(preferences.renderScale))
+    this.resolutions()
     const stage = matchPreset(preferences)
     this.custom = stage < 0
     this.value('graphics-preset', this.custom ? profileStage[preferences.quality] : stage)
@@ -127,6 +137,26 @@ export class PauseSettings {
   }
 
   private number(id: string) { return this.dom.get<HTMLInputElement>(id).valueAsNumber }
+
+  /** Show the pixel size of every render scale for the current window, in the slider label and the advanced list. */
+  private resolutions() {
+    const preferences = this.shown
+    if (!preferences) return
+    this.scaleLabel(preferences.renderScale)
+    for (const option of this.dom.get<HTMLSelectElement>('renderScale').options) {
+      const step = option.value as GraphicsSettings['renderScale']
+      option.textContent = `${renderScales[step]} · ${this.size(step)}`
+    }
+  }
+
+  private scaleLabel(step: GraphicsSettings['renderScale']) {
+    this.dom.text('render-scale-out', `${step === 'auto' ? 'Auto' : `${step} %`} · ${this.size(step)}`)
+  }
+
+  private size(step: GraphicsSettings['renderScale']) {
+    const [width, height] = this.actions.renderSize({ ...this.shown!, renderScale: step })
+    return `${width} × ${height}`
+  }
 
   /** Name the stage under the slider; a custom combination reads as such until the slider moves. */
   private presetLabel(stage: number, settled: boolean) {

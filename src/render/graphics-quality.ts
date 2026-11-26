@@ -15,12 +15,16 @@ export const antialiasingModes = {
 } as const
 export const imageLooks = { filmic: 'Filmisch · ACES', natural: 'Natürlich · AgX', neutral: 'Neutral' } as const
 export const renderScales = {
-  auto: 'Profil', '50': '50 %', '75': '75 %', '100': '100 %', '125': '125 %', '150': '150 %', '200': '200 % · Supersampling',
+  auto: 'Automatisch', '25': '25 %', '50': '50 %', '75': '75 %', '100': '100 %', '125': '125 %', '150': '150 %', '200': '200 % · Supersampling',
   '300': '300 %', '400': '400 % · Wahnsinn',
 } as const
+/** Display order of the render scales; JavaScript would list numeric keys before `auto`. */
+export const renderScaleSteps = ['auto', '25', '50', '75', '100', '125', '150', '200', '300', '400'] as const
 export const shadowResolutions = {
   auto: 'Profil', off: 'Aus', '1024': '1024 px', '2048': '2048 px', '4096': '4096 px', '8192': '8192 px',
 } as const
+/** Display order of the shadow map sizes, with the profile choice and "off" first. */
+export const shadowResolutionSteps = ['auto', 'off', '1024', '2048', '4096', '8192'] as const
 /** Filter radius in texels of the reference 1536 px map; larger maps scale it to keep the world-space penumbra. */
 export const shadowSoftnesses = {
   auto: { label: 'Automatisch', radius: 2 }, sharp: { label: 'Scharf', radius: 1 },
@@ -121,6 +125,12 @@ export function renderPixelRatio(settings: GraphicsSettings, width: number, heig
   const profile = graphicsProfiles[quality]
   const scale = quality === 'reduced' || quality === 'normal' ? Math.min(deviceRatio, profile.scale) : profile.scale
   return Math.min(scale, profile.width / width, profile.height / height)
+}
+
+/** The drawing buffer size in pixels for a CSS size, as the canvas will be sized for these settings. */
+export function renderSize(settings: GraphicsSettings, width: number, height: number, deviceRatio: number): [number, number] {
+  const ratio = renderPixelRatio(settings, width, height, deviceRatio)
+  return [Math.floor(width * ratio), Math.floor(height * ratio)]
 }
 
 /** Return the sun shadow map size (0 = off) and its PCF radius in texels. */

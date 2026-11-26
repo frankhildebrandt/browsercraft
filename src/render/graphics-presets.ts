@@ -1,7 +1,10 @@
 import { readGraphics, type GraphicsSettings } from './graphics-quality'
 
-/** Personal taste that no stage overrides: tone curve, exposure, grading and the photo size. */
-const personalKeys = ['imageLook', 'exposure', 'saturation', 'contrast', 'whiteBalance', 'photoScale'] as const
+/**
+ * Settings no stage overrides: personal taste (tone curve, exposure, grading, photo size) and the render resolution,
+ * which the player sets alongside the stage.
+ */
+const personalKeys = ['imageLook', 'exposure', 'saturation', 'contrast', 'whiteBalance', 'photoScale', 'renderScale'] as const
 type PersonalKey = typeof personalKeys[number]
 type StageSettings = Omit<GraphicsSettings, PersonalKey>
 
@@ -14,7 +17,7 @@ const stage = (label: string, overrides: Partial<StageSettings>) => {
 
 /** The steps of the simple graphics slider, from the lightest to the heaviest. */
 export const graphicsPresets = [
-  stage('Minimal', { quality: 'reduced', renderScale: '75', textureQuality: 'medium' }),
+  stage('Minimal', { quality: 'reduced', textureQuality: 'low' }),
   stage('Niedrig', { quality: 'reduced' }),
   stage('Mittel', { quality: 'normal' }),
   stage('Hoch', { quality: 'ultra' }),

@@ -17,6 +17,13 @@ test('a stage resets every performance setting but keeps the personal look', () 
   expect(matchPreset({ ...applied, ambientOcclusion: 'high' })).toBe(-1)
 })
 
+test('the render resolution stays independent of the stage', () => {
+  const scaled = applyPreset(readGraphics({ renderScale: '25' }), 5)
+  expect(scaled.renderScale).toBe('25')
+  expect(matchPreset(scaled)).toBe(5)
+  expect(graphicsPresets.every(({ settings }) => !('renderScale' in settings))).toBe(true)
+})
+
 test('the default settings match the medium stage, the classic realistic profile', () => {
   expect(matchPreset(readGraphics({}))).toBe(2)
 })

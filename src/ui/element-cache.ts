@@ -4,7 +4,7 @@ type TextId = 'loading-title' | 'loading-detail' | 'pause-mode' | 'pause-title' 
   'error-title' | 'error-detail' | 'hud-world' | 'hud-weather' | 'hud-flight' | 'debug-panel' | 'target-name' | 'target-extra' |
   'tutorial-counter' | 'tutorial-title' | 'tutorial-body' | 'selection-name' | 'play-hint' | 'toast' | 'offshore-text' | 'offshore-value' |
   'inventory-title' | 'inventory-context' | 'pause-room' | 'pause-character-name' | 'hud-room' |
-  'metro-line' | 'metro-location' | 'metro-upcoming' | 'graphics-optimal-status' | 'graphics-preset-out'
+  'metro-line' | 'metro-location' | 'metro-upcoming' | 'graphics-optimal-status' | 'graphics-preset-out' | 'render-scale-out'
 
 export class ElementCache {
   private readonly nodes = new Map<string, HTMLElement>()

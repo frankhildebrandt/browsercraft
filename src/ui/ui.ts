@@ -23,6 +23,7 @@ import { IslandMap } from './island-map'
 import { AchievementBook } from './achievement-view'
 import { connectDiagnostics } from './diagnostics'
 import { PauseSettings } from './pause-settings'
+import type { GraphicsSettings } from '../render/graphics-quality'
 
 export type State = 'home' | 'loading' | 'playing' | 'inventory' | 'pause' | 'admin' | 'error' | 'harbor' | 'island-map' | 'sailing' | 'character-editor' | 'achievements'
 
@@ -55,6 +56,7 @@ interface Actions {
   setting<K extends keyof Preferences>(key: K, value: Preferences[K]): void
   graphicsPreset(index: number): void
   graphicsOptimal(): void
+  renderSize(settings: GraphicsSettings): [number, number]
   choose(slot: number): void
   assign(slot: number, id: number): void
   move(from: number, to: number): void
