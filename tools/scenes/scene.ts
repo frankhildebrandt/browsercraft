@@ -40,6 +40,10 @@ export interface SceneView {
   offhandTorch?: number
   /** Characters standing in the scene for this view. */
   figures?: SceneFigure[]
+  /** Draw Wegmenschen as the painted hero figures. */
+  heroFigures?: boolean
+  /** Seconds the figures' motion clips advance with each drawn frame, to show a pose mid-stride. */
+  motionStep?: number
 }
 
 type Measurements = Record<string, number | string | boolean>

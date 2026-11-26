@@ -99,12 +99,13 @@ export class SceneStage {
       renderer.clouds.setStreets(scene.simulation.flightAir.streets(eye, moment, conditions), eye)
       renderer.updateFireSources(scene.world, scene.simulation.fire)
     }
+    renderer.useHeroFigures(view.heroFigures ?? false)
     renderer.setPeers((view.figures ?? []).map(({ position, yaw, motion = 'Idle', ...figure }, index) =>
       ({ ...figure, id: `figur-${index}`, name: '', pose: { position, yaw, pitch: 0 }, motion, strike: 0 })))
     const hand = view.hand
     const equipment = hand === undefined && view.offhandTorch === undefined ? undefined
       : () => renderer.renderHeldItem(hand ?? Block.Air, view.avatar ?? 'runa', clock, 0, 0, view.offhandTorch)
-    renderer.render(eye, yaw, pitch, time, clock, submerged, 0, conditions, scene.world, undefined, eye, equipment)
+    renderer.render(eye, yaw, pitch, time, clock, submerged, view.motionStep ?? 0, conditions, scene.world, undefined, eye, equipment)
     return submerged
   }
 }

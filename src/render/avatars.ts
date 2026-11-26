@@ -8,6 +8,7 @@ import { decodeAppearance, isClassicAvatar } from '../characters/appearance'
 import type { Avatar, ClassicAvatar } from '../characters/appearance'
 import { followCape } from './characters/cape-motion'
 import { characterBounds, characterModel, disposeCharacter } from './characters/character-model'
+import { disposeHeroFigure, heroFigure, isHeroAppearance } from './characters/hero-figure'
 import { characterMotionClip, characterMotions } from './characters/character-motion'
 import { blinkOffset, followBlink } from './characters/eye-blink'
 import type { Motion, Peer } from '../multiplayer/protocol'
@@ -33,6 +34,7 @@ interface Puppet {
   strike: number
   work: number
   customModel?: Group
+  heroModel?: Group
   mixer?: AnimationMixer
   cape?: ReturnType<typeof followCape>
   blink?: ReturnType<typeof followBlink>
@@ -75,8 +77,19 @@ export class Avatars {
   private local?: Puppet
   private cockpit?: GliderView
   private readonly gripRotation = new Quaternion()
+  private heroFigures = false
 
   constructor(private readonly torches?: HandTorchModels) {}
+
+  /** Switch Wegmenschen between the modular figures and the painted hero figures; puppets are rebuilt. */
+  useHeroFigures(enabled: boolean) {
+    if (enabled === this.heroFigures) return
+    this.heroFigures = enabled
+    for (const puppet of this.puppets.values()) this.remove(puppet)
+    this.puppets.clear()
+    if (this.local) this.remove(this.local)
+    this.local = undefined
+  }
 
   setLocal(frame?: AvatarFrame, firstPerson = false) {
     if (firstPerson && frame?.glide) {
@@ -156,6 +169,7 @@ export class Avatars {
     puppet.glider?.dispose()
     puppet.torchGrip?.removeFromParent()
     if (puppet.customModel) disposeCharacter(puppet.customModel)
+    if (puppet.heroModel) disposeHeroFigure(puppet.heroModel)
     puppet.label?.material.map?.dispose()
     puppet.label?.material.dispose()
   }
@@ -213,7 +227,15 @@ export class Avatars {
       torchId: frame.offhandTorch,
     }
     const appearance = decodeAppearance(frame.avatar)
-    if (appearance) {
+    if (appearance && this.heroFigures && isHeroAppearance(appearance)) {
+      void heroFigure(appearance).then(model => {
+        if (node.parent !== this.object) return disposeHeroFigure(model)
+        puppet.heroModel = model
+        if (label) label.position.y = characterBounds(model).max.y + .17
+        node.add(model)
+        this.animateModel(puppet, model, characterMotions.map(motion => characterMotionClip(appearance, motion)))
+      }).catch(modelError)
+    } else if (appearance) {
       const model = puppet.customModel = characterModel(appearance)
       puppet.cape = followCape(model)
       puppet.blink = followBlink(model, blinkOffset(appearance.features))

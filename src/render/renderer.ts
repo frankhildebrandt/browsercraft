@@ -524,6 +524,9 @@ export class Renderer {
     this.terrainLighting.carried.set(positions, animation)
   }
 
+  /** Show Wegmenschen as the painted hero figures instead of the modular figures. */
+  useHeroFigures(enabled: boolean) { this.avatars.useHeroFigures(enabled) }
+
   setLocalAvatar(frame?: AvatarFrame, firstPerson = false) {
     this.avatars.setLocal(frame, firstPerson)
   }
