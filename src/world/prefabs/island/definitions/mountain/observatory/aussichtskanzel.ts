@@ -1,24 +1,78 @@
-import { Block } from '../../../../../block-ids'
+import { Block, Item } from '../../../../../block-ids'
+import { approach } from '../../../parts/regional/fittings'
 import { definePrefab } from '../../../prefab-design'
-import { prefabProfiles } from '../../../prefab-profile'
-import { arch } from '../../../parts/arch'
-import { ellipse } from '../../../ellipse'
+
+const widths = [5, 7] as const
+const rails = ['Eisen', 'Stein', 'Messing'] as const
+const views = ['Linse', 'Fahne', 'Bank'] as const
+
+/** Half-width of an odd pulpit span. */
+export function pulpitHalf(span: number) { return (span - 1) / 2 }
+
+export function railBlock(name: typeof rails[number]) {
+  if (name === 'Stein') return Block.StoneFence
+  if (name === 'Messing') return Block.CopperFence
+  return Block.IronFence
+}
+
+export function viewBlock(name: typeof views[number]) {
+  if (name === 'Fahne') return Block.CobaltVane
+  if (name === 'Bank') return Block.UpholsteredBench
+  return Block.Sunlens
+}
 
 export default definePrefab({
   id: 'observatory-4', name: 'Aussichtskanzel', family: 'observatory', site: 'mountain',
-  profile: prefabProfiles.broad, trimOffset: 3,
-}, prefab => {
-  const w = prefab.width + 1, l = prefab.length + 1
-  ellipse(w, l, (x, z, d) => {
-    prefab.post(x, 0, z, prefab.palette.stone)
-    if (d > .55 && (Math.abs(x) > 1 || z < 0))
-      prefab.cell(x, 1, z, prefab.palette.trim)
-  })
-  prefab.post(0, -1, l + 1, prefab.palette.stone)
-  const h = Math.ceil(prefab.height / 2)
-  prefab.place(arch, [0, 0, -l + 1], { halfWidth: prefab.width - 1, height: h })
-  prefab.place(arch, [0, 1, 1], { halfWidth: prefab.width - 1, height: h })
-  prefab.box(0, 1, 0, 0, h, 0, prefab.palette.trim)
-  prefab.cell(0, h, 0, Block.CompassMosaic)
-  prefab.lantern(0, h + 1, 0)
+  profile: { width: 5, length: 9, height: 5, groundProbeReach: 8, maxGroundRelief: 9, faceUphill: 'back', requiresAccess: true },
+  trimOffset: 0,
+}, p => {
+  const span = p.appearance('Breite', widths)
+  const railName = p.appearance('Geländer', rails)
+  const viewName = p.appearance('Ausblick', views)
+  const sealed = p.appearance('Verschluss', ['Offen', 'Eichentor']) === 'Eichentor'
+  const w = pulpitHalf(span)
+  const rail = railBlock(railName)
+  const view = viewBlock(viewName)
+  const stone = p.palette.stone
+  const door = 4
+  p.foundation(w, door + 1, stone, -1)
+  p.box(-w, 1, -1, w, 4, door + 1, Block.Air)
+  p.box(-w, 0, -1, w, 0, door, Block.SlateAshlar)
+  p.box(-w, 1, -1, w, 3, -1, stone)
+  p.box(-w, 1, 0, -w, 1, door, rail)
+  p.box(w, 1, 0, w, 1, door, rail)
+  p.box(-w, 1, door, -2, 1, door, rail)
+  p.box(2, 1, door, w, 1, door, rail)
+  p.box(-1, 1, door, 1, 3, door + 1, Block.Air)
+  p.cell(0, 4, -1, view)
+  p.cell(-2, 1, 2, Block.UpholsteredBench)
+  p.cell(1 - w, 1, 0, stone)
+  p.cell(1 - w, 2, 0, Block.GlowMoss)
+  if (sealed) p.cell(0, 1, door, Block.OakGate + p.rotation % 2)
+  p.box(-1, 0, door + 1, 1, 0, door + 1, stone)
+  approach(p, door + 2)
+  p.treasure(w - 1, 1, 2, [
+    { id: Item.Sunprism, count: span === 7 ? 2 : 1 },
+    { id: p.palette.food.item, count: 1 },
+  ])
+  p.cell(w - 1, 2, 2, Block.FreightCrate)
+
+  p.describe('Hofbreite', span)
+  p.describe('Hoflänge', door + 2)
+  p.describe('LaufY', 1)
+  p.describe('ZielY', 1)
+  p.describe('Steigung', 0)
+  p.describe('Räume', 1)
+  p.describe('TürX', 0)
+  p.describe('TürY', 1)
+  p.describe('TürZ', door)
+  p.describe('StandX', 0)
+  p.describe('StandY', 1)
+  p.describe('StandZ', 2)
+  p.describe('KistenX', w - 1)
+  p.describe('KistenY', 1)
+  p.describe('KistenZ', 2)
+  p.describe('MoosX', 1 - w)
+  p.describe('MoosY', 2)
+  p.describe('MoosZ', 0)
 })
