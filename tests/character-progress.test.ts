@@ -3,6 +3,8 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { expect, test } from 'vitest'
 import { Room } from '../server/room'
+import { startPose } from '../src/game/session'
+import { World } from '../src/world/world'
 import { RoomStore } from '../server/room-store'
 import type { CharacterProgress, Input, PlayerProgress, RoomRecord } from '../src/multiplayer/protocol'
 import { Block, Item } from '../src/world/blocks'
@@ -102,4 +104,31 @@ test('a saved position inside terrain falls back to the island spawn, while boat
   const arrival = room.join('arrival', profile, () => {}, owner, { dock: true, rememberPosition: true })
   expect(arrival.pose.position[2]).toBeGreaterThan(35)
   expect(room.snapshot().positions?.[owner]).toEqual(arrival.pose)
+})
+
+/** The same island the room generates, for reading where its dock lies. */
+const recordWorld = () => new World(record.code, record.seed, record.deltas, record.generator)
+
+test('the island start point is the dock: on first arrival and when returning to start', () => {
+  const room = new Room(record)
+  const messages: unknown[] = []
+  const fresh = room.join('fresh', profile, message => messages.push(message), owner)
+  const dock = recordWorld().dock.position
+  const nearDock = ([x, y, z]: readonly number[]) => Math.hypot(x - dock[0], z - dock[2]) < 3 && Math.abs(y - dock[1]) < 1
+  expect(nearDock(fresh.pose.position)).toBe(true)
+  room.command('fresh', { type: 'stop' })
+  room.command('fresh', { type: 'return' })
+  expect(messages).toContainEqual(expect.objectContaining({ type: 'return', pose: expect.objectContaining({ position: expect.anything() }) }))
+  const returns = messages.filter(message => (message as { type: string }).type === 'return') as { pose: { position: number[] } }[]
+  const returned = returns[returns.length - 1].pose
+  expect(nearDock(returned.position)).toBe(true)
+  const second = room.join('second', profile, () => {}, 'c'.repeat(64))
+  expect(nearDock(second.pose.position)).toBe(true)
+  expect(second.pose.position).not.toEqual(returned.position)
+})
+
+test('a new local session starts on the dock as well', () => {
+  const world = recordWorld()
+  const { position } = startPose(world)
+  expect(Math.hypot(position[0] - world.dock.position[0], position[2] - world.dock.position[2])).toBeLessThan(1)
 })
