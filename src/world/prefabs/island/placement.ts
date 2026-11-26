@@ -13,7 +13,7 @@ import type { PrefabDesign, PrefabSite } from './prefab-design'
 import { IslandPrefab } from './island-prefab'
 import { prefabPalette } from './palette'
 import type { PrefabProfile } from './prefab-profile'
-import violetKranz, { violetCityAppears } from './definitions/field/landmarks/violetter-kranz'
+import violetKranz, { useVioletCityHalf, violetCityAppears, violetCityAnchor, violetCityHalfFor } from './definitions/field/landmarks/violetter-kranz'
 import { planTown } from './urban-placement'
 
 interface PrefabTerrain {
@@ -170,8 +170,8 @@ export class IslandPrefabs {
     const sparse = discoveryDensity === 'vereinzelt'
     const dense = discoveryDensity === 'reich'
     const features = [...crossings, ...this.planCity(crossings)]
-    this.planRegional(features, discoveryDensity)
     this.planVioletCity(features)
+    this.planRegional(features, discoveryDensity)
     if (sparse) return features.length ? features : this.plan(features, 1)
     const result = this.plan(features, undefined, dense)
     this.planUnderwater(result, dense)
@@ -184,26 +184,15 @@ export class IslandPrefabs {
     if (!violetCityAppears(this.seed) || this.terrain.urban) return
     if (placed.some(prefab => prefab.design.id === violetKranz.id)) return
     const { width, depth } = this.terrain
-    if (width < 400) return
-    const reach = 22
-    for (let attempt = 0; attempt < 80; attempt++) {
-      const roll = (tag: number) => hashAt(attempt, tag, 8802, this.seed)
-      const x = Math.floor((roll(1) * 2 - 1) * (width / 2 - 56))
-      const z = Math.floor((roll(2) * 2 - 1) * (depth / 2 - 56))
-      if (Math.hypot(x, z) < 56 || nearHarbor(x, z, 18)) continue
-      if (placed.some(prefab => Math.hypot(prefab.x - x, prefab.z - z) < 40)) continue
-      let low = Infinity
-      let high = -Infinity
-      let dry = true
-      for (let dz = -reach; dz <= reach && dry; dz += 2) for (let dx = -reach; dx <= reach; dx += 2) {
-        if (dx * dx + dz * dz > reach * reach) continue
-        const ground = this.terrain.surface(x + dx, z + dz)
-        if (ground <= this.terrain.waterlineAt(x + dx, z + dz)) { dry = false; break }
-        low = Math.min(low, ground)
-        high = Math.max(high, ground)
-      }
-      if (!dry || high - low > 8) continue
-      const prefab = this.make(violetKranz, x, high + 1, z, Math.floor(roll(3) * 24))
+    const half = violetCityHalfFor(width, depth, this.seed)
+    if (!half) return
+    const z = violetCityAnchor(half, depth)
+    for (const x of [0, Math.floor(width / 6), -Math.floor(width / 6)]) {
+      if (x - half < this.terrain.minX + 4 || x + half >= this.terrain.maxX - 4) continue
+      const surface = this.terrain.surface(x, z)
+      if (surface <= this.terrain.waterlineAt(x, z)) continue
+      useVioletCityHalf(half)
+      const prefab = this.make(violetKranz, x, surface + 6, z, 0, 0)
       if (!this.fits(prefab, placed, true)) continue
       placed.push(prefab)
       return

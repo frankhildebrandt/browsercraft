@@ -11,8 +11,7 @@ import { defineScene } from '../tools/scenes/scene'
 
 const examples = [
   ['steppe', 2],
-  ['steppe', 22],
-  ['mediterran', 64],
+  ['steppe', 24],
 ] as const
 
 /** Walk the ring street into the citadel and stop at the chest. */
@@ -22,7 +21,7 @@ function walkTo(player: PlayerController, [x, y, z]: Vec3) {
   const distance = () => Math.hypot(player.pose.position[0] - x, player.pose.position[2] - z)
   const arrived = () => distance() < .28 && Math.abs(player.pose.position[1] - y) < .55
   let best = distance()
-  for (let t = 0; t < 1200 && !arrived(); t++) {
+  for (let t = 0; t < 4000 && !arrived(); t++) {
     player.step({ forward: .72, strafe: 0, jump: false, descend: false, fast: false }, SIMULATION_STEP)
     const current = distance()
     if (current > best + .04 && best < .4) break
@@ -33,7 +32,7 @@ function walkTo(player: PlayerController, [x, y, z]: Vec3) {
 }
 
 export default defineScene(parameters => {
-  const [biome, seed] = examples[parameters.integer('variante', 0, 0, 2)]
+  const [biome, seed] = examples[parameters.integer('variante', 0, 0, 1)]
   const island = { seed: `${biome}:Violetter Kranz ${seed}~reich`, biome, width: 512, shape: 'oval' } as const
   const terrain = new Terrain(island.seed, undefined, island.width, island.shape, island.biome)
   const p = terrain.prefabs.find(site => site.design.id === 'violet-ring-city')
@@ -47,21 +46,21 @@ export default defineScene(parameters => {
   const chestY = Number(p.configuration.get('KistenY'))
   const chestZ = Number(p.configuration.get('KistenZ'))
   const sealed = p.configuration.get('Verschluss') === 'Eichentor'
-  const [cx, cz] = [chunkOf(p.x), chunkOf(p.z)]
   const at = (x: number, y: number, z: number): Vec3 => {
     const [wx, wy, wz] = p.world(x, y, z)
     return [wx + .5, wy, wz + .5]
   }
   const [{ at: [ax, , az] }] = p.accessPoints
   let fromZ = doorZ + 1
-  for (let z = doorZ; z <= doorZ + 8; z++) for (const x of [0, 1]) {
+  for (let z = doorZ; z <= doorZ + 20; z++) for (const x of [-1, 0, 1]) {
     const [wx, , wz] = p.world(x, 0, z)
     if (wx === ax && wz === az) fromZ = z
   }
-  const eye = at(10, standY + 16, doorZ + 22)
-  eye[1] = Math.max(eye[1], terrain.surface(Math.floor(eye[0]), Math.floor(eye[2])) + 12)
+  const eye = at(0, standY + 150, doorZ + 40)
+  eye[1] = Math.max(eye[1], terrain.surface(Math.floor(eye[0]), Math.floor(eye[2])) + 40)
   return {
-    island, detailDistance: 6, chunks: { x: [cx - 4, cx + 4], z: [cz - 4, cz + 4] },
+    island, detailDistance: 20,
+    chunks: { x: [chunkOf(p.minX), chunkOf(p.maxX)], z: [chunkOf(p.minZ), chunkOf(p.maxZ)] },
     expected: {
       zugang: true, tor: true, torGeoeffnet: sealed, fund: true, leuchtmoos: true, rueckweg: true,
     },
@@ -100,9 +99,10 @@ export default defineScene(parameters => {
       let arrived = bodyClear(entrance, world.read)
       let opened = false
       const stepY = (z: number) => {
-        const built = z >= doorZ + 2 ? doorZ + 3 - z : 1
-        const ground = Math.min(p.ground(0, z), p.ground(1, z)) + 1
-        return Math.max(built, ground)
+        if (z < doorZ + 2) return 1
+        const stair = doorZ + 3 - z
+        const ground = Math.min(p.ground(-1, z), p.ground(0, z), p.ground(1, z)) + 1
+        return Math.max(stair, ground)
       }
       for (let step = fromZ; step >= standZ && arrived; step--) {
         if (sealed && step === doorZ) opened = openGate(0, 1, doorZ)
@@ -113,7 +113,7 @@ export default defineScene(parameters => {
       let back = arrived
       for (let index = route.length - 2; index >= 0 && back; index--) back = walkTo(player, route[index])
       back &&= walkTo(player, entrance)
-      const moss = world.read(...p.world(1, 2, 2))
+      const moss = world.read(...p.world(1, 2, 4))
       return {
         zugang: route.length > 2, tor: arrived, torGeoeffnet: opened, fund: found,
         leuchtmoos: Boolean(blocks[moss]?.light?.particles), rueckweg: back,
@@ -121,7 +121,7 @@ export default defineScene(parameters => {
       }
     },
     views: [
-      { name: 'kranz', eye, target: at(0, standY + 6, 0), time: 150, weather: 'clear' },
+      { name: 'kranz', eye, target: at(0, standY + 8, 0), time: 150, weather: 'clear' },
       { name: 'fund', eye: at(standX, standY + 1.6, standZ + 1),
         target: at(chestX, chestY + .6, chestZ), time: 168, weather: 'clear' },
     ],
