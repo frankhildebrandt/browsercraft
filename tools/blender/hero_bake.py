@@ -1,9 +1,11 @@
 """Bake the painted look of a heroic figure into two textures with Cycles.
 
 `shade` holds lighting and painted detail as a multiplier (stored at half value so it can brighten);
-`regions` says which editor color tints each texel: R skin, G hair, B tunic, A trousers. Texels whose
+`regions` says which editor color tints each texel: R skin, G hair, B tunic and 1 − A trousers. Texels whose
 weights sum below one keep the shade as their own color, which is how eyes and leather stay fixed.
-At runtime: albedo = (R·skin + G·hair + B·tunic + A·trousers + (1 − ΣRGBA)) · 2 · shade.
+At runtime: albedo = (R·skin + G·hair + B·tunic + (1 − A)·trousers + (1 − Σweights)) · 2 · shade.
+Alpha never drops to zero where the color channels matter: browsers may premultiply PNG alpha on decode,
+which would erase the color of fully transparent texels. The same holds for the stubble in the shade alpha.
 """
 
 import bpy
@@ -121,7 +123,7 @@ def target(n, picture):
 def face_images(presentation):
     canvas = face_paint(presentation, size=512)
     paint = np.dstack([canvas.rgb, canvas.alpha])
-    masks = np.dstack([canvas.hair, canvas.keep, np.zeros_like(canvas.hair), np.ones_like(canvas.hair)])
+    masks = np.dstack([canvas.hair, canvas.keep, canvas.stubble, np.ones_like(canvas.hair)])
     images = []
     for name, pixels in (('Gesicht', paint), ('Gesichtsmasken', masks)):
         picture = bpy.data.images.new(f'{name} {presentation}', 512, 512, alpha=True, float_buffer=True)
@@ -152,13 +154,14 @@ def face_layer(n, split, normal, head):
     n.link(samples[1].outputs['Color'], split_masks, 0)
     hair = n.math('MULTIPLY', split_masks.outputs['Red'], facing)
     keep = n.math('MULTIPLY', split_masks.outputs['Green'], facing)
-    return samples[0].outputs['Color'], coverage, hair, keep
+    stubble = n.math('MULTIPLY', split_masks.outputs['Blue'], facing)
+    return samples[0].outputs['Color'], coverage, hair, keep, stubble
 
 
 def skin_material(material, presentation, head, light, passes):
     n = Nodes(material)
     value, split, normal, _ = light(n)
-    color, coverage, hair, keep = face_layer(n, split, normal, head)
+    color, coverage, hair, keep, stubble = face_layer(n, split, normal, head)
     # Paint as a multiplier on the skin: the stroke color relative to the default skin, in linear light.
     gamma = n.new('ShaderNodeGamma', Gamma=2.2)
     n.link(color, gamma, 'Color')
@@ -176,26 +179,33 @@ def skin_material(material, presentation, head, light, passes):
     n.link(skin, rgb, 'Red')
     n.link(hair, rgb, 'Green')
     passes['regions'](n, rgb.outputs[0], 0)
+    passes['stubble'](n, stubble)
 
 
-def hair_material(material, head, light, passes):
+def hair_material(material, light):
+    """Strands painted along each lock's flow UVs: dark roots, a glossy band and lighter tips."""
     n = Nodes(material)
-    value, split, normal, coords = light(n)
-    _, _, width, base, height = head
-    # Strands run down the head: stripes vary quickly around it and slowly with height.
-    around = n.new('ShaderNodeTexGradient', _gradient_type='RADIAL')
-    n.link(coords.outputs['Object'], around, 'Vector')
+    value, split, _, coords = light(n)
+    flow = n.new('ShaderNodeUVMap', _uv_map='Straehnen')
+    uv = n.new('ShaderNodeSeparateXYZ')
+    n.link(flow.outputs[0], uv, 0)
+    lock = n.new('ShaderNodeTexNoise', Scale=6.0, Detail=0.0)
+    n.link(coords.outputs['Object'], lock, 'Vector')
     vector = n.new('ShaderNodeCombineXYZ')
-    n.link(n.math('MULTIPLY', around.outputs['Fac'], 70), vector, 0)
-    n.link(n.math('MULTIPLY', split.outputs['Z'], 9), vector, 1)
-    noise = n.new('ShaderNodeTexNoise', Scale=1.0, Detail=3.0, Roughness=.55)
+    n.link(n.math('ADD', n.math('MULTIPLY', uv.outputs['X'], 16), n.math('MULTIPLY', lock.outputs['Fac'], 3)), vector, 0)
+    n.link(n.math('MULTIPLY', uv.outputs['Y'], .8), vector, 1)
+    noise = n.new('ShaderNodeTexNoise', Scale=1.0, Detail=3.0, Roughness=.6)
     n.link(vector.outputs[0], noise, 'Vector')
-    strands = n.remap(noise.outputs['Fac'], .3, .7, .62, 1.22)
-    band = n.remap(n.math('ABSOLUTE', n.math('SUBTRACT', split.outputs['Z'], base + height * .84)), 0, height * .12, 1.3, 1)
-    value = n.math('MULTIPLY', n.math('MULTIPLY', value, strands), band)
-    passes['shade'](n, painterly(n, value))
-    passes['regions'](n, (0, 1, 0), 0)
+    strands = n.remap(noise.outputs['Fac'], .3, .7, .6, 1.25)
+    along = uv.outputs['Y']
+    root = n.remap(along, 0, .25, .62, 1)
+    gloss = n.remap(n.math('ABSOLUTE', n.math('SUBTRACT', along, .38)), 0, .14, 1.35, 1)
+    value = n.math('MULTIPLY', n.math('MULTIPLY', n.math('MULTIPLY', value, strands), root), gloss)
+    passes_shade(n, painterly(n, value))
 
+
+def passes_shade(n, color):
+    output(n, half(n, color))
 
 def band(n, z, low, high, soft=.006):
     """1 inside the height band [low, high] with soft edges, else 0."""
@@ -253,14 +263,37 @@ def cloth_material(material, region, light, passes, arm_x, own=None):
                       1 if region == 'secondary' else 0)
 
 
+def bake_hair(objects, presentation, material):
+    """Bake all hairstyles and beards of one figure into a shared atlas and return its pixels."""
+    picture = image(f'Haar {presentation}')
+    hair_material(material, lighting)
+    nodes = material.node_tree.nodes
+    node = nodes.new('ShaderNodeTexImage')
+    node.image = picture
+    nodes.active = node
+    bpy.ops.object.select_all(action='DESELECT')
+    for obj in objects:
+        obj.select_set(True)
+    bpy.context.view_layer.objects.active = objects[0]
+    bpy.ops.object.bake(type='EMIT')
+    pixels = np.flipud(np.array(picture.pixels[:], np.float32).reshape(SIZE, SIZE, 4)).copy()
+    pixels[..., 3] = 1
+    return np.clip(pixels, 0, 1)
+
+
 def bake(figure, presentation, head, materials, arm_x):
-    """Bake `figure` (one joined, UV-unwrapped mesh) and return shade and region pixel arrays."""
+    """Bake `figure` (one joined, UV-unwrapped mesh) and return shade and region pixel arrays.
+
+    The shade alpha holds 1 − stubble / 2, so the game can show stubble only with a beard.
+    """
     scene = bpy.context.scene
     scene.render.engine = 'CYCLES'
     scene.cycles.samples = 32
-    scene.render.bake.margin = 8
+    # Fill every empty texel from the nearest island so mipmaps never blend the black background into seams.
+    scene.render.bake.margin = 64
+    scene.render.bake.margin_type = 'EXTEND'
     results = {}
-    for pass_name in ('shade', 'regions', 'trousers'):
+    for pass_name in ('shade', 'regions', 'trousers', 'stubble'):
         picture = image(f'{pass_name} {presentation}')
 
         def shade(n, color, picture=picture):
@@ -275,9 +308,16 @@ def bake(figure, presentation, head, materials, arm_x):
                 output(n, constant(n, (trousers, trousers, trousers)))
             target(n, picture)
 
-        passes = {'shade': shade, 'regions': regions}
+        def stubble(n, coverage, picture=picture):
+            if pass_name == 'stubble':
+                gray = n.new('ShaderNodeCombineColor')
+                for channel in ('Red', 'Green', 'Blue'):
+                    n.link(coverage, gray, channel)
+                output(n, gray.outputs[0])
+            target(n, picture)
+
+        passes = {'shade': shade, 'regions': regions, 'stubble': stubble}
         skin_material(materials['skin'], presentation, head, lighting, passes)
-        hair_material(materials['hair'], head, lighting, passes)
         cloth_material(materials['primary'], 'primary', lighting, passes, arm_x)
         cloth_material(materials['secondary'], 'secondary', lighting, passes, arm_x)
         cloth_material(materials['leather'], 'leather', lighting, passes, arm_x, LEATHER)
@@ -287,9 +327,9 @@ def bake(figure, presentation, head, materials, arm_x):
         bpy.ops.object.bake(type='EMIT')
         results[pass_name] = np.flipud(np.array(picture.pixels[:], np.float32).reshape(SIZE, SIZE, 4))
     shade_pixels = results['shade'].copy()
-    shade_pixels[..., 3] = 1
+    shade_pixels[..., 3] = 1 - results['stubble'][..., 0] / 2
     region_pixels = results['regions'].copy()
-    region_pixels[..., 3] = results['trousers'][..., 0]
+    region_pixels[..., 3] = 1 - results['trousers'][..., 0]
     return np.clip(shade_pixels, 0, 1), np.clip(region_pixels, 0, 1)
 
 

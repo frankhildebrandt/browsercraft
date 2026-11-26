@@ -1,8 +1,8 @@
 """Paint the stylized face layer of the Wegmensch heads in a front projection.
 
 The layer covers u = x / head width in [-.5, .5] and v = height on the head in [0, 1]. It provides the
-stroke color with its coverage as alpha, plus masks for strokes that take the hair color (brows, stubble)
-and strokes that keep their own color (eyes).
+stroke color with its coverage as alpha, plus masks for strokes that take the hair color (brows), strokes
+that keep their own color (eyes) and the stubble, which the game shows only with a beard.
 """
 
 import numpy as np
@@ -23,6 +23,7 @@ class Canvas:
         self.alpha = np.zeros((size, size), np.float32)
         self.hair = np.zeros((size, size), np.float32)
         self.keep = np.zeros((size, size), np.float32)
+        self.stubble = np.zeros((size, size), np.float32)
 
     @property
     def rgb(self):
@@ -81,27 +82,29 @@ def face_paint(presentation, iris=(.3, .2, .12), size=1024):
     # Soft modelling paint first: warm cheeks, cool sockets, darker sides of the nose and the jaw.
     for side in (1, -1):
         c.paint(c.ellipse(side * .27, .41, .12, .08, 1) * .45, (.86, .4, .33))
-        c.paint(c.ellipse(side * .21, .56, .13, .075, 1) * (.5 if man else .55), (.42, .26, .26) if man else (.48, .27, .33))
+        c.paint(c.ellipse(side * .21, .57, .12, .06, 1) * (.35 if man else .4), (.5, .32, .3) if man else (.55, .32, .36))
         c.paint(c.ellipse(side * .07, .45, .03, .1, 1) * .3, (.5, .3, .24))
-        c.paint(c.ellipse(side * .22, .505, .1, .03, 1) * .25, (.45, .28, .3))
         c.paint(c.stroke([(side * .09, .37), (side * .16, .29), (side * .15, .21)], [.01, .016, .006], 1) * .45, (.45, .26, .22))
-        c.paint(c.ellipse(side * .2, .5, .09, .025, 1) * .3, (.5, .32, .3))
-        c.paint(c.ellipse(side * .4, .45, .09, .2, 1) * .35, (.55, .33, .27))
+        c.paint(c.ellipse(side * .42, .45, .08, .2, 1) * .25, (.6, .38, .3))
     if man:
-        # Stubble shadow over jaw, chin and upper lip, tinted by the hair color at runtime.
+        # Stubble over jaw, chin and upper lip; the game tints it with the hair color when a beard is chosen.
         jaw = smooth(.36, .2, c.v) * smooth(.46, .3, np.abs(c.u)) + c.ellipse(0, .28, .14, .04, 1) * .8
-        c.paint(np.clip(jaw, 0, 1) * .45, (.22, .19, .2), hair=True)
+        c.stubble = np.clip(jaw, 0, 1) * (1 - c.ellipse(0, .23, .1, .04, .6))
     c.paint(c.ellipse(0, .4, .03, .022, 1) * .35, (1, .82, .72))
     # Lips: a darker upper lip, a fuller lower lip with a highlight, and the mouth line.
-    lip = (.62, .3, .27) if man else (.72, .24, .28)
-    c.paint(c.ellipse(0, .247, .11 if man else .105, .024, .7), lip)
-    c.paint(c.ellipse(0, .215, .095 if man else .1, .03, .7), tuple(x * 1.15 for x in lip))
+    lip = (.58, .3, .26) if man else (.74, .22, .28)
+    # A shadow under the nose, the cupid's bow of the upper lip and a fuller lower lip.
+    c.paint(c.ellipse(0, .29, .07, .025, 1) * .35, (.5, .3, .25))
+    bow = c.stroke([(-.11, .24), (-.04, .258), (0, .252), (.04, .258), (.11, .24)], [.012, .02, .016, .02, .012], .6)
+    c.paint(bow * (.8 if man else 1), lip)
+    c.paint(c.ellipse(0, .212, .1 if man else .1, .03, .6) * (.75 if man else 1), tuple(x * 1.15 for x in lip))
+    c.paint(c.ellipse(0, .175, .07, .02, 1) * .3, (.5, .3, .25))
     c.paint(c.ellipse(0, .212, .04, .008, 1) * .3, (1, .85, .8))
     c.paint(c.stroke([(-.11, .238), (-.04, .231), (0, .233), (.04, .231), (.11, .238)], [.003, .008, .008, .008, .003], .7),
             (.3, .12, .11))
     for side in (1, -1):
         eye_u, eye_v = side * .215, .552
-        width, height = (.088, .032) if man else (.094, .04)
+        width, height = (.1, .036) if man else (.106, .045)
         opening = almond(c, eye_u, eye_v, width, height, .09 if man else .16)
         # Lid crease and shadow above the eye.
         c.paint(c.stroke([(eye_u - side * .07, eye_v + .03), (eye_u, eye_v + .052), (eye_u + side * .08, eye_v + .034)],

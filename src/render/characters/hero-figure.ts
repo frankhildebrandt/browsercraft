@@ -14,7 +14,11 @@ const rigs = [{ arm: .3236, leg: .1036 }, { arm: .2568, leg: .1187 }] as const
 const HEAD_HEIGHT = 1.392
 const ARM_HEIGHT = 1.278
 
-interface Asset { geometry: BufferGeometry; boneNames: string[]; shade: Texture; regions: Texture }
+interface Part { geometry: BufferGeometry; boneNames: string[] }
+interface Asset { body: Part; hair: Map<string, Part>; shade: Texture; regions: Texture; hairShade: Texture }
+
+// Hairstyle and beard meshes are named like `Haar_3` or `Bart_4`; Blender may append a number.
+const hairPart = /^(Haar|Bart)_(\d)/
 
 const assets = new Map<number, Promise<Asset>>()
 
@@ -34,13 +38,19 @@ function asset(presentation: number) {
   if (!pending) {
     const name = `characters/wegmensch-${presentation}`
     pending = Promise.all([loadModel(mediaUrl(`${name}.glb`)), texture(mediaUrl(`${name}-schatten.png`)),
-      texture(mediaUrl(`${name}-bereiche.png`))]).then(([gltf, shade, regions]) => {
-      let skinned: SkinnedMesh | undefined
+      texture(mediaUrl(`${name}-bereiche.png`)), texture(mediaUrl(`${name}-haar.png`))]).then(([gltf, shade, regions, hairShade]) => {
+      let body: Part | undefined
+      const hair = new Map<string, Part>()
       gltf.scene.updateMatrixWorld(true)
-      gltf.scene.traverse(object => { if (object instanceof SkinnedMesh) skinned ??= object })
-      if (!skinned) throw new Error(`${name}.glb enthält kein Skinned Mesh.`)
-      const geometry = skinned.geometry.clone().applyMatrix4(skinned.matrixWorld)
-      return { geometry, boneNames: skinned.skeleton.bones.map(bone => bone.name), shade, regions }
+      gltf.scene.traverse(object => {
+        if (!(object instanceof SkinnedMesh)) return
+        const part = { geometry: object.geometry.clone().applyMatrix4(object.matrixWorld), boneNames: object.skeleton.bones.map(bone => bone.name) }
+        const match = hairPart.exec(object.name)
+        if (match) hair.set(`${match[1]}_${match[2]}`, part)
+        else body ??= part
+      })
+      if (!body) throw new Error(`${name}.glb enthält keinen Körper.`)
+      return { body, hair, shade, regions, hairShade }
     })
     assets.set(presentation, pending)
   }
@@ -82,24 +92,51 @@ export function heroColors({ features, gear, ...appearance }: Appearance) {
   ] as const
 }
 
-function heroMaterial({ shade, regions }: Asset, colors: readonly number[]) {
+/** Stubble is painted on every man's face and shows with any beard choice; women never show it. */
+const showsStubble = ({ features }: Appearance) => features.presentation === 0 && features.beard > 0
+
+function heroMaterial({ shade, regions }: Asset, colors: readonly number[], stubble: boolean) {
   const material = new MeshStandardMaterial({ map: shade, roughness: .86 })
   const tints = colors.map(hex => new Color(hex))
   material.onBeforeCompile = shader => {
     shader.uniforms.regionMap = { value: regions }
     shader.uniforms.regionColors = { value: tints }
+    shader.uniforms.stubble = { value: stubble ? .75 : 0 }
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', '#include <common>\nuniform sampler2D regionMap;\nuniform vec3 regionColors[4];')
+      .replace('#include <common>', '#include <common>\nuniform sampler2D regionMap;\nuniform vec3 regionColors[4];\nuniform float stubble;')
       .replace('#include <map_fragment>', `
         vec4 shade = texture2D(map, vMapUv);
         vec4 region = texture2D(regionMap, vMapUv);
-        vec3 tint = region.r * regionColors[0] + region.g * regionColors[1] + region.b * regionColors[2] + region.a * regionColors[3];
-        tint += max(0.0, 1.0 - dot(region, vec4(1.0)));
+        // Alpha stores 1 - weight so that it never hides color data from a premultiplying image decoder.
+        vec4 weights = vec4(region.rgb, 1.0 - region.a);
+        vec3 tint = weights.r * regionColors[0] + weights.g * regionColors[1] + weights.b * regionColors[2] + weights.a * regionColors[3];
+        tint += max(0.0, 1.0 - dot(weights, vec4(1.0)));
+        tint = mix(tint, regionColors[1] * 0.6, (1.0 - shade.a) * 2.0 * stubble);
         diffuseColor.rgb *= tint * shade.rgb * 2.0;
       `)
   }
   material.customProgramCacheKey = () => 'hero-figure'
   return material
+}
+
+/** Names of the hairstyle and beard meshes the appearance shows; the man's model alone carries beards. */
+export function heroHairParts({ features }: Appearance) {
+  const parts = features.hair ? [`Haar_${features.hair}`] : []
+  if (features.presentation === 0 && features.beard >= 2) parts.push(`Bart_${features.beard}`)
+  return parts
+}
+
+function attach(root: Group, joints: Bone, { geometry, boneNames }: Part, material: MeshStandardMaterial, name: string) {
+  const mesh = new SkinnedMesh(geometry, material)
+  mesh.name = name
+  mesh.frustumCulled = false
+  root.add(mesh)
+  root.updateMatrixWorld(true)
+  mesh.bind(new Skeleton(boneNames.map(bone => {
+    const joint = joints.getObjectByName(bone)
+    if (!(joint instanceof Bone)) throw new Error(`Gelenk ${bone} fehlt in der Heldenfigur.`)
+    return joint
+  })))
 }
 
 /** Load and bind one painted figure for the appearance; resolves to a root group like characterModel. */
@@ -109,26 +146,24 @@ export async function heroFigure(appearance: Appearance) {
   const root = new Group()
   root.scale.setScalar(characterBuild(appearance.features).scale)
   const body = joints(root, presentation)
-  const mesh = new SkinnedMesh(source.geometry, heroMaterial(source, heroColors(appearance)))
-  mesh.name = 'Heldenfigur'
-  mesh.frustumCulled = false
-  root.add(mesh)
-  root.updateMatrixWorld(true)
-  const bones = source.boneNames.map(name => {
-    const joint = body.getObjectByName(name)
-    if (!(joint instanceof Bone)) throw new Error(`Gelenk ${name} fehlt in der Heldenfigur.`)
-    return joint
-  })
-  mesh.bind(new Skeleton(bones))
+  const colors = heroColors(appearance)
+  attach(root, body, source.body, heroMaterial(source, colors, showsStubble(appearance)), 'Heldenfigur')
+  const hair = new MeshStandardMaterial({ map: source.hairShade, roughness: .62,
+    color: new Color(colors[1]).multiplyScalar(2) })
+  for (const name of heroHairParts(appearance)) {
+    const part = source.hair.get(name)
+    if (part) attach(root, body, part, hair, name)
+  }
   return root
 }
 
 /** Release what belongs to one figure; geometry and textures stay shared between figures. */
 export function disposeHeroFigure(root: Group) {
+  const materials = new Set<MeshStandardMaterial>()
   root.traverse(object => {
     if (!(object instanceof SkinnedMesh)) return
     object.skeleton.dispose()
-    const material = object.material
-    if (material instanceof MeshStandardMaterial) material.dispose()
+    if (object.material instanceof MeshStandardMaterial) materials.add(object.material)
   })
+  for (const material of materials) material.dispose()
 }

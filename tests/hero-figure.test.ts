@@ -2,7 +2,7 @@ import { expect, test } from 'vitest'
 import { changeFolk, defaultAppearance } from '../src/characters/appearance'
 import { baseClothingColors } from '../src/characters/base-clothing'
 import { dyes, hairColors, skinColors } from '../src/characters/catalog'
-import { heroColors, isHeroAppearance } from '../src/render/characters/hero-figure'
+import { heroColors, heroHairParts, isHeroAppearance } from '../src/render/characters/hero-figure'
 
 test('only Wegmenschen use the painted hero figures', () => {
   const appearance = defaultAppearance()
@@ -21,4 +21,15 @@ test('the hero figure takes skin, hair, tunic and trouser colors from the editor
   const [skin, hair, tunic, trousers] = heroColors(appearance)
   expect([skin, hair, tunic]).toEqual([skinColors[5][1], hairColors[3][1], dyes[12][1]])
   expect(trousers).toBe(baseClothingColors(appearance).trousers)
+})
+
+test('the hero figure wears the chosen hairstyle and, for men, a modelled beard', () => {
+  const appearance = defaultAppearance()
+  changeFolk(appearance, 0)
+  Object.assign(appearance.features, { presentation: 0, hair: 3, beard: 4 })
+  expect(heroHairParts(appearance)).toEqual(['Haar_3', 'Bart_4'])
+  Object.assign(appearance.features, { hair: 0, beard: 1 })
+  expect(heroHairParts(appearance)).toEqual([])
+  Object.assign(appearance.features, { presentation: 1, hair: 5, beard: 4 })
+  expect(heroHairParts(appearance)).toEqual(['Haar_5'])
 })

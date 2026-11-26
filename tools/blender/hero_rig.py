@@ -54,8 +54,20 @@ def weights(point, bones, hair):
     return {name: score / total for name, score in best if score / total > .02}
 
 
-def rig(obj, presentation):
-    """Create an armature for `obj`, assign vertex groups and parent the mesh to it."""
+def bind(obj, armature, bones, hair=False, beard=False):
+    """Weight `obj` to the bones and parent it to the armature."""
+    groups = {name: obj.vertex_groups.new(name=name) for name, _, _ in bones}
+    for vertex in obj.data.vertices:
+        weighted = {'Kopf': 1} if beard else weights(vertex.co, bones, hair)
+        for name, weight in weighted.items():
+            groups[name].add([vertex.index], weight, 'REPLACE')
+    modifier = obj.modifiers.new('Skelett', 'ARMATURE')
+    modifier.object = armature
+    obj.parent = armature
+
+
+def rig(body, presentation, hair=()):
+    """Create an armature, then skin the body and the hairstyle and beard meshes to it."""
     bones = segments(presentation)
     data = bpy.data.armatures.new(f'Skelett {presentation}')
     armature = bpy.data.objects.new(f'Skelett {presentation}', data)
@@ -72,16 +84,7 @@ def rig(obj, presentation):
         if parent:
             bone.parent = edit[parent if parent in edit else f"{parent}_{name.split('_')[1]}"]
     bpy.ops.object.mode_set(mode='OBJECT')
-    groups = {name: obj.vertex_groups.new(name=name) for name, _, _ in bones}
-    hair_slots = {index for index, slot in enumerate(obj.material_slots) if slot.material and 'hair' in slot.material.name}
-    hair_vertices = set()
-    for polygon in obj.data.polygons:
-        if polygon.material_index in hair_slots:
-            hair_vertices.update(polygon.vertices)
-    for vertex in obj.data.vertices:
-        for name, weight in weights(vertex.co, bones, vertex.index in hair_vertices).items():
-            groups[name].add([vertex.index], weight, 'REPLACE')
-    modifier = obj.modifiers.new('Skelett', 'ARMATURE')
-    modifier.object = armature
-    obj.parent = armature
+    bind(body, armature, bones)
+    for obj in hair:
+        bind(obj, armature, bones, hair=True, beard=obj.name.startswith('Bart'))
     return armature
