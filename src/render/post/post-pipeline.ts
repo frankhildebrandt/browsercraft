@@ -112,6 +112,9 @@ export class PostPipeline {
 
   get active() { return this.sceneTarget !== undefined }
 
+  /** The HDR target the world is drawn into while the pipeline is active, or null for the canvas. */
+  get worldTarget() { return this.sceneTarget ?? null }
+
   /** `density` is the number of buffer pixels per CSS pixel and axis: 2 on a Retina screen or when supersampling. */
   configure(gl: WebGLRenderer, settings: GraphicsSettings, scene: Scene, camera: PerspectiveCamera, width: number, height: number,
     density = 1) {
