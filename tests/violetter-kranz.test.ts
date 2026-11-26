@@ -3,7 +3,7 @@ import { GENERATOR_VERSION } from '../src/world/grid'
 import { Block, Item } from '../src/world/block-ids'
 import { islandLayoutSeed } from '../src/world/expedition-density'
 import { seedHash } from '../src/world/noise'
-import city, { citadelHalf, hallAt, plazaAt, useVioletCityHalf, violetCityAppears, violetCityHalfFor, wallBlock, type VioletCityHalf } from '../src/world/prefabs/island/definitions/field/landmarks/violetter-kranz'
+import city, { citadelHalf, facadeGlassAt, hallAt, plazaAt, sampleLot, useVioletCityHalf, violetCityAppears, violetCityHalfFor, wallBlock, type VioletCityHalf } from '../src/world/prefabs/island/definitions/field/landmarks/violetter-kranz'
 import { IslandPrefab } from '../src/world/prefabs/island/island-prefab'
 import { prefabPalette } from '../src/world/prefabs/island/palette'
 
@@ -49,6 +49,17 @@ test('the violet ring city keeps a street open across at least 256 blocks', () =
     expect(at(-98, 21, 124)).toBe(Block.DockBrass)
     expect(p.accessPoints.length).toBeGreaterThan(0)
     expect(p.chests[0].loot).toContainEqual(expect.objectContaining({ id: Item.Opal }))
+    const lot = sampleLot(128)
+    const [gx, gz] = facadeGlassAt(lot.x, lot.z, lot.size)
+    expect(at(lot.x, 11, lot.z)).toBe(Block.Marble)
+    expect(at(lot.x + 1, 3, lot.z + 1)).toBe(Block.Air)
+    expect(at(gx, 8, gz)).toBe(Block.VioletAbbeyWindow)
+    expect(at(gx, 3, gz)).toBe(Block.VioletAbbeyWindow)
+    const cx = lot.x + Math.floor(lot.size / 2)
+    const cz = lot.z + Math.floor(lot.size / 2)
+    let slate = false
+    for (let y = 12; y <= 40; y++) if (at(cx, y, cz) === Block.BlueSlate) slate = true
+    expect(slate).toBe(true)
   }
   expect(towers.size).toBe(3)
   expect(walls.size).toBe(3)
@@ -71,6 +82,15 @@ test('larger islands can raise the violet city to 512 and 1024 blocks', () => {
     expect(at(hall.x + hall.width, 8, hall.z + 4)).toBe(wall)
     expect(at(plaza.x, 0, plaza.z)).toBe(Block.Water)
     expect(at(plaza.x, 3, plaza.z)).toBe(Block.Air)
+    const lot = sampleLot(half)
+    const [gx, gz] = facadeGlassAt(lot.x, lot.z, lot.size)
+    expect(at(lot.x, 11, lot.z)).toBe(Block.Marble)
+    expect(at(gx, 9, gz)).toBe(Block.VioletAbbeyWindow)
+    const cx = lot.x + Math.floor(lot.size / 2)
+    const cz = lot.z + Math.floor(lot.size / 2)
+    let slate = false
+    for (let y = 16; y <= 48; y++) if (at(cx, y, cz) === Block.BlueSlate) slate = true
+    expect(slate).toBe(true)
   }
 })
 

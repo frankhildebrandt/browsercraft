@@ -7,6 +7,7 @@ import { architectureStates } from '../src/world/architecture-blocks'
 import { Item } from '../src/world/block-ids'
 import { chunkOf, type Vec3 } from '../src/world/grid'
 import { Terrain } from '../src/world/terrain'
+import { sampleLot } from '../src/world/prefabs/island/definitions/field/landmarks/violetter-kranz'
 import { defineScene } from '../tools/scenes/scene'
 
 const examples = [
@@ -58,6 +59,8 @@ export default defineScene(parameters => {
   }
   const eye = at(Math.round(doorZ * .45), standY + 70, Math.round(doorZ * .72))
   eye[1] = Math.max(eye[1], terrain.surface(Math.floor(eye[0]), Math.floor(eye[2])) + 40)
+  const half = Number(p.configuration.get('Grösse')) / 2
+  const lot = sampleLot(half)
   return {
     island, detailDistance: 20,
     chunks: { x: [chunkOf(p.minX), chunkOf(p.maxX)], z: [chunkOf(p.minZ), chunkOf(p.maxZ)] },
@@ -122,6 +125,8 @@ export default defineScene(parameters => {
     },
     views: [
       { name: 'kranz', eye, target: at(0, standY + 8, 0), time: 150, weather: 'clear' },
+      { name: 'haeuser', eye: at(lot.x - 14, 20, lot.z + lot.size + 18),
+        target: at(lot.x + 8, 11, lot.z + 5), time: 150, weather: 'clear' },
       { name: 'fund', eye: at(standX, standY + 1.6, standZ + 1),
         target: at(chestX, chestY + .6, chestZ), time: 168, weather: 'clear' },
     ],
