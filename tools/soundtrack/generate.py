@@ -16,24 +16,31 @@ from mcp import DEFAULT_APP, DEFAULT_CONNECTION, MusicMCP
 MODEL = {'provider': 'yue2', 'synthesis': 'yue2/YuE2-3B-BF16.gguf'}
 QUEUE_LIMIT = 5
 ATTEMPTS = 6
-MAX_DURATION = 180
+MAX_DURATION = 360
+# Allow for MP3 encoder delay without cutting the musical ending during export.
+REQUESTED_DURATION = MAX_DURATION - .2
 SCENES = [
-    ('Erstes Licht', 178, 'first light, tentative sparse melody, warm clear tones, gentle opening'),
-    ('Aufbruch', 178, 'unhurried exploration, gentle walking pulse, spacious conversational phrases'),
-    ('Stiller Winkel', 178, 'sheltered resting spot, intimate solo instrument, pauses between notes'),
-    ('Weiter Blick', 178, 'overlook, widening soft harmonies, long phrases, restrained and spacious'),
-    ('Wetterwechsel', 178, 'changing weather, recurring quiet motif, soft tension slowly resolving'),
-    ('Nachts', 178, 'quiet starlight, low registers and delicate harmonics, little pulse'),
+    ('Erstes Licht', 0, 1, 'dawn, an ascending motif in open intervals, gentle answering phrases, bright resolved cadence'),
+    ('Aufbruch', 1, 2, 'island arrival, travelling motif in a light 6/8 pulse, two contrasting phrases and a firm landing'),
+    ('Stiller Winkel', 2, 0, 'return to the safe start point, short familiar motif, quiet call and response with breathing space'),
+    ('Weiter Blick', 1, 0, 'achievement, a clear rising fanfare developed into a celebratory chamber theme with a decisive cadence'),
+    ('Wetterwechsel', 2, 1, 'change of weather, shifting syncopation, unstable harmony opening into a settled closing phrase'),
+    ('Nachts', 0, 2, 'nightfall, unmetered descending motif, restrained dynamics, a quiet last note with a natural tail'),
 ]
 
 
 def arguments_for(biome, number, attempt, palette):
-    subtitle, duration, scene = SCENES[number - 1]
-    digest = hashlib.sha256(f'wuerfelwild-yue2-180:{biome}-{number:02d}:{attempt}'.encode()).digest()
+    subtitle, lead, accompaniment, scene = SCENES[number - 1]
+    mood, first, second, third, landscape = palette.split(', ', 4)
+    instruments = (first, second, third)
+    arrangement = f'{instruments[lead]} carries the theme, {instruments[accompaniment]} accompanies'
+    digest = hashlib.sha256(f'wuerfelwild-yue2-cues-v2:{biome}-{number:02d}:{attempt}'.encode()).digest()
     return {
-        'title': f'Würfelwild · {biome} {number:02d} · {subtitle}' + (f' · Take {attempt}' if attempt > 1 else ''),
-        'style': f'{palette}, {scene}, one-shot game cue, develop the motif and resolve to a clear ending, instrumental, no vocals',
-        'duration': min(duration, MAX_DURATION), 'seed': int.from_bytes(digest[:4], 'big'),
+        'title': f'Würfelwild · {biome} {number:02d} · {subtitle} · Neufassung {attempt}',
+        'style': (f'{mood.removesuffix(" ambient")}, {landscape}, {arrangement}, {scene}, '
+                  'self-contained instrumental game cue, let the musical form determine the length, '
+                  'resolve the final phrase before the time limit and let the instruments decay naturally, no vocals'),
+        'duration': REQUESTED_DURATION, 'seed': int.from_bytes(digest[:4], 'big'),
         'instrumental': True, 'lyrics': '[Instrumental]', 'variants': 1, 'model_selection': MODEL,
     }
 
@@ -63,7 +70,7 @@ def publish(folder, number, song, source):
     with NamedTemporaryFile(suffix='.mp3', dir=folder) as output:
         subprocess.run(['ffmpeg', '-nostdin', '-y', '-v', 'error', '-i', source, '-vn',
                         '-af', 'loudnorm=I=-20:TP=-1.5:LRA=11', '-ar', '44100', '-ac', '2',
-                        '-t', str(MAX_DURATION - .15), '-codec:a', 'libmp3lame', '-q:a', '4', output.name],
+                        '-codec:a', 'libmp3lame', '-q:a', '4', output.name],
                        check=True, timeout=180)
         metadata = subprocess.check_output(['ffprobe', '-v', 'error', '-select_streams', 'a:0', '-show_entries',
                                             'stream=codec_name,channels:format=duration',
@@ -71,7 +78,7 @@ def publish(folder, number, song, source):
         probe = json.loads(metadata)
         duration = float(probe['format']['duration'])
         if (probe['streams'] != [{'codec_name': 'mp3', 'channels': 2}] or
-                not 35 <= duration <= MAX_DURATION or Path(output.name).stat().st_size < 50_000):
+                not 0 < duration <= MAX_DURATION):
             raise ValueError(f'Invalid stereo MP3 or duration: {duration:.1f} seconds')
         levels = subprocess.run(['ffmpeg', '-nostdin', '-hide_banner', '-i', output.name,
                                  '-af', 'volumedetect', '-f', 'null', '-'],
@@ -98,18 +105,23 @@ def publish(folder, number, song, source):
 def verify(output, slots, work):
     seen_audio = set()
     seen_songs = set()
-    for biome in dict.fromkeys(biome for biome, _, _ in slots):
+    expected = {}
+    for biome, number, _ in slots:
+        expected.setdefault(biome, []).append(number)
+    for biome, numbers in expected.items():
         folder = output / biome
         catalog = read_catalog(folder)
-        if [track['slot'] for track in catalog] != list(range(1, 7)):
-            raise ValueError(f'{biome}: expected six catalog slots')
+        if len(numbers) < len(SCENES):
+            catalog = [track for track in catalog if track['slot'] in numbers]
+        if [track['slot'] for track in catalog] != sorted(numbers):
+            raise ValueError(f'{biome}: missing or duplicate catalog slots')
         for track in catalog:
             slot = f'{biome}-{track["slot"]:02d}'
             audio = (folder / f'{track["id"]}.mp3').read_bytes()
             digest = hashlib.sha256(audio).hexdigest()[:16]
             if (track['id'] != f'{track["slot"]:02d}-{digest}' or digest in seen_audio
                     or track['songId'] in seen_songs or track['songId'] != work[slot]['song']
-                    or track['model'] != MODEL['synthesis'] or not 35 <= track['duration'] <= MAX_DURATION):
+                    or track['model'] != MODEL['synthesis'] or not 0 < track['duration'] <= MAX_DURATION):
                 raise ValueError(f'{slot}: invalid or duplicate soundtrack entry')
             seen_audio.add(digest)
             seen_songs.add(track['songId'])
@@ -173,7 +185,7 @@ def run_batch(mcp, output, journal, work, slots, admission_end):
         atomic_json(journal, work)
         print(f'{slot} queued: {song}', flush=True)
         reserve -= 1
-    return sum(item['status'] == 'done' for item in work.values())
+    return sum(work.get(f'{biome}-{number:02d}', {}).get('status') == 'done' for biome, number, _ in slots)
 
 
 def main():
@@ -183,6 +195,7 @@ def main():
     parser.add_argument('--app', type=Path, default=DEFAULT_APP)
     parser.add_argument('--interval', type=float, default=25)
     parser.add_argument('--once', action='store_true')
+    parser.add_argument('--slot', action='append', help='Limit generation to a biome and track slot, e.g. vulkan-03')
     parser.add_argument('--cutoff', type=datetime.fromisoformat, required=True)
     options = parser.parse_args()
     if options.cutoff.tzinfo is None:
@@ -201,6 +214,12 @@ def generate(options):
     # Round robin provides an initial score for each biome early.
     biome_order = list(dict.fromkeys(['alpen', 'temperate', 'mondseen', 'wurzelwildnis', 'suedsee', *palettes]))
     slots = [(biome, number, palettes[biome]) for number in range(1, 7) for biome in biome_order]
+    if options.slot:
+        by_slot = {f'{biome}-{number:02d}': (biome, number, palette) for biome, number, palette in slots}
+        invalid = set(options.slot) - by_slot.keys()
+        if invalid:
+            raise ValueError(f'Unknown soundtrack slots: {", ".join(sorted(invalid))}')
+        slots = [by_slot[slot] for slot in dict.fromkeys(options.slot)]
     previous = -1
     cutoff = options.cutoff.timestamp()
     while time.time() < cutoff:
