@@ -8,6 +8,7 @@ import { promisify } from 'node:util'
 
 const run = promisify(execFile)
 const limits = { maxBuffer: 96 * 1024 * 1024, timeout: 120_000 }
+const limitsFor = timeout => ({ ...limits, timeout: timeout ?? limits.timeout })
 
 async function webkitHost() {
   const source = fileURLToPath(new URL('./webview.swift', import.meta.url))
@@ -25,20 +26,20 @@ async function webkitHost() {
   return host
 }
 
-/** Use the system WebKit on macOS, or a private headless Chromium process on CI. */
-export async function renderOffscreen(page) {
+/** Use the system WebKit on macOS, or a private headless Chromium process on CI. `timeout` is in milliseconds. */
+export async function renderOffscreen(page, timeout) {
   const directory = await mkdtemp(join(tmpdir(), 'wuerfelwild-scene-'))
   try {
     const file = join(directory, 'scene.html')
     await writeFile(file, page)
     if (process.platform === 'darwin' && !process.env.WUERFELWILD_CHROMIUM) {
-      const { stdout } = await run(await webkitHost(), [file], limits)
+      const { stdout } = await run(await webkitHost(), [file], limitsFor(timeout))
       return { backend: 'WebKit', result: JSON.parse(stdout) }
     }
     const executable = process.env.WUERFELWILD_CHROMIUM || 'chromium'
     const { stdout } = await run(executable, ['--headless', '--no-first-run', '--disable-background-networking',
       '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--user-data-dir=' + join(directory, 'profile'),
-      '--dump-dom', pathToFileURL(file).href], limits)
+      '--dump-dom', pathToFileURL(file).href], limitsFor(timeout))
     const json = stdout.match(/<script id="result" type="application\/json">([^<]+)<\/script>/)?.[1]
     if (!json) throw new Error('Chromium lieferte kein Szenenbild. Benötigt wird ein Headless-Browser mit WebGL2.')
     return { backend: 'Chromium', result: JSON.parse(json) }

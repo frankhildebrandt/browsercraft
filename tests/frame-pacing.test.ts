@@ -34,7 +34,8 @@ test('a mirror refresh skips shadow frames and reuses its previous texture when 
   scene.updateMatrixWorld(true)
   reflection.add(sea)
   const render = vi.fn()
-  const renderer = { render, getRenderTarget: () => null, setRenderTarget: vi.fn(), clippingPlanes: [] } as unknown as WebGLRenderer
+  const renderer = { render, getRenderTarget: () => null, setRenderTarget: vi.fn(), clippingPlanes: [],
+    info: { render: { calls: 0, triangles: 0 } } } as unknown as WebGLRenderer
   const sky = new Object3D()
   const texture = reflection.capture(renderer, scene, camera, sky, 1, true)?.texture
   expect(texture).toBeTruthy()

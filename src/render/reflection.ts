@@ -2,10 +2,16 @@ import {
   Frustum, Matrix4, PerspectiveCamera, Plane, Quaternion, Vector3, WebGLRenderTarget,
 } from 'three'
 import type { Mesh, Object3D, Scene, WebGLRenderer } from 'three'
+import { SIZE } from '../world/grid'
 import { OCEAN_SURFACE } from '../world/ocean'
 
 export const WATER_LAYER = 1
 export const OVERLAY_LAYER = 2
+/**
+ * Geometry the mirror pass skips: sections its clip plane would discard and grass blades, which add many
+ * triangles but no visible detail at mirror resolution. The main and shadow cameras still draw it.
+ */
+export const UNMIRRORED_LAYER = 3
 export const WATER_PLANE = OCEAN_SURFACE
 const MOVING_INTERVAL = 1 / 20
 const STILL_INTERVAL = 1 / 8
@@ -17,6 +23,17 @@ const BIAS = new Matrix4().set(
   0, 0, 1, 0,
   0, 0, 0, 1,
 )
+
+/**
+ * Move every default-layer object of a detail section that lies wholly below the mirror plane to
+ * UNMIRRORED_LAYER, so the mirror pass neither culls nor submits geometry its clip plane would discard.
+ */
+export function hideBelowMirror(section: Object3D) {
+  if (section.position.y + SIZE > WATER_PLANE) return
+  section.traverse(object => {
+    if (object !== section && object.layers.mask === 1) object.layers.set(UNMIRRORED_LAYER)
+  })
+}
 
 export class WaterReflection {
   private readonly camera = new PerspectiveCamera()
@@ -31,6 +48,8 @@ export class WaterReflection {
   private updated = -Infinity
   private lastRenderCost = 0
   readonly matrix = new Matrix4()
+  /** Draw calls and triangles of the most recent mirror refresh. */
+  readonly drawn = { calls: 0, triangles: 0 }
 
   add(mesh: Mesh) { this.water.add(mesh) }
   remove(mesh: Mesh) { this.water.delete(mesh) }
@@ -89,6 +108,8 @@ export class WaterReflection {
       const start = performance.now()
       renderer.render(scene, mirror)
       this.lastRenderCost = performance.now() - start
+      this.drawn.calls = renderer.info.render.calls
+      this.drawn.triangles = renderer.info.render.triangles
       this.updated = now
       this.lastEye.copy(camera.position)
       this.lastLook.copy(camera.quaternion)

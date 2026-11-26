@@ -6,6 +6,7 @@ server-rust/target/
 coverage/
 .blender/
 artifacts/scenes/
+artifacts/bench/
 __pycache__/
 .DS_Store
 

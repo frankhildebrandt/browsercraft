@@ -19,6 +19,7 @@
     "check:core": "node --experimental-strip-types tools/check-core.ts",
     "test": "vitest run",
     "scene": "node tools/scenes/run.mjs",
+    "bench": "node tools/bench/run.mjs",
     "blender": "node tools/blender/run.mjs"
   },
   "dependencies": {

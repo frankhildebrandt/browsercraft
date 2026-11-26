@@ -421,3 +421,22 @@ Die Szenenwerkstatt prüfte den Lavakanal nach 55 Simulationsschritten. Alle dre
 Die Sichtprüfung in System-WebKit auf macOS ARM64 deckte Kronenfall, Nebelkrone bei Nacht, Frostfjord bei Schneesturm, Südsee bei Nebelregen, Aschelande und Alpen ab. Die Kronenfall-Szene zeigt dieselbe Kameraposition bei klarer Sicht, Wetternebel und reinem Bodennebel. Drei gesetzte Leuchtblöcke verteilen sich auf unterschiedliche Entfernungen. Die Höhlenprobe zeigt die beleuchtete Innenwand und den Nebel auf der gegenüberliegenden Felswand. Die 1.120 × 630 großen Einzelbilder umfassten 14 bis 149 Draw Calls und rund 44.000 bis 138.100 Dreiecke. In der Alpenprobe ist an derselben steilen LOD-Kante sowohl im Nebel als auch bei klarer Sicht ein schmaler Geometriespalt sichtbar. [Biomnebel](scenes/biom-nebel.ts) · [Höhlenöffnung](scenes/nebelkante.ts)
 
 Typprüfung, 652 Tests, Client- und Serverbuild sowie `git diff --check` bestanden. Die gezielten Tests prüfen den klimabhängigen Sichtbereich, gemeinsame Nebelwerte für Feuer und Fernlichter und den Bodennebel unter Baumkronen und Gebäudedächern. [Nebeltests](tests/ground-mist.test.ts)
+
+## Leistungsmessung und Frame-Kosten
+
+Der neue Benchmark `npm run bench` verglich den Stand vor den Performance-Änderungen mit dem Branch `t3/browsergame-performance-fixes`. Gemessen wurde mit System-WebKit auf einem Apple M5 Pro bei 1600 × 900 Fensterpixeln mit 480 Frames pro Profil. Die Werte sind Mediane aus je drei abwechselnden Läufen und enthalten das Warten auf die GPU.
+
+| Route | Profil | Frame vorher | Frame nachher | CPU vorher | CPU nachher | Schattenpässe/s |
+| --- | --- | --- | --- | --- | --- | --- |
+| Stand | Reduziert | 1,32 ms | 1,27 ms | 0,26 ms | 0,25 ms | 0 → 0 |
+| Stand | Realistisch | 2,50 ms | 2,38 ms | 0,44 ms | 0,37 ms | 3,3 → 0,1 |
+| Stand | Ultra | 3,89 ms | 3,56 ms | 0,52 ms | 0,39 ms | 3,3 → 0,1 |
+| Flug | Reduziert | 1,65 ms | 1,53 ms | 0,67 ms | 0,56 ms | 0 → 0 |
+| Flug | Realistisch | 2,99 ms | 2,93 ms | 0,77 ms | 0,81 ms | 15 → 15 |
+| Flug | Ultra | 4,61 ms | 4,69 ms | 0,94 ms | 1,09 ms | 15 → 15 |
+
+Bei stehender Kamera und Tageslicht entfällt fast jede Neuberechnung der Schattenkarte. Beim Flug liegen die Unterschiede innerhalb der Schwankung von bis zu 15 Prozent zwischen zwei Läufen. Dort erneuern Bewegung und Spiegelung beide Zusatzpässe jeweils rund 15-mal pro Sekunde. Der Himmel ohne Überzeichnung bringt auf dieser GPU keinen messbaren Gewinn, vermutlich weil Apple-GPUs verdeckte undurchsichtige Flächen ohnehin vor dem Shading verwerfen. Auf schwächerer Hardware und klassischen Desktop-GPUs steht die Messung aus. Dreizehn Vergleichsbilder der Szenenwerkstatt blieben nach den Renderänderungen pixelgleich. [Messflug](scenes/messflug.ts)
+
+### Spiegelpass
+
+Der Spiegelpass überspringt jetzt Detailabschnitte, die vollständig unter der Wasserlinie liegen, sowie die Grashalme. Entlang des Messflugs sank er je Erneuerung von 67 auf 53 Draw Calls und von rund 167.000 auf 115.000 Dreiecke. Die 32 geprüften Ansichten aus Seegang, Wasserstellen, Steg-Wanderweg, Inselatmosphäre, Versunkener Gruft und Messflug blieben pixelgleich. Auf dem Apple M5 Pro änderte sich die Framezeit dadurch nicht messbar. Selbst ganz ohne Spiegelpass lag sie dort nur 0,3 bis 0,4 ms niedriger. Ein Lauf ohne Wechsel der globalen Clipping-Ebene zeigte keine geringere CPU-Zeit. Die Programmauswahl beim Wechsel kostet also kaum etwas.
