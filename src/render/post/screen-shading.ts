@@ -39,6 +39,9 @@ const fragmentShader = /* glsl */ `
     return 1.0;
   }
 
+  /** Share of the pixel that is lit surface rather than fog in front of it, as the terrain fog wrote it to alpha. */
+  float surfaceShare(vec4 color) { return clamp(color.a, 0.0, 1.0); }
+
   void main() {
     vec4 color = texture2D(tColor, vUv);
     float depth = sceneDepth(vUv);
@@ -54,7 +57,7 @@ const fragmentShader = /* glsl */ `
     #ifdef USE_CONTACT
       shade *= contactShadow(position, normal, distance);
     #endif
-    gl_FragColor = vec4(color.rgb * shade, color.a);
+    gl_FragColor = vec4(color.rgb * mix(1.0, shade, surfaceShare(color)), color.a);
   }
 `
 
