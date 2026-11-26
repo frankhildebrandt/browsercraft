@@ -5,20 +5,20 @@ import { faceTile, Tile } from '../world/tiles'
 import { lavaAtlasBounds } from './lava'
 import { PRECIPITATION_GRID } from './precipitation'
 import type { Precipitation } from './precipitation'
+import { precipitationRoofShader } from './precipitation-roof'
 
 const [lavaX, lavaY, lavaSize] = lavaAtlasBounds
 type SnowSurface = 'voxel' | 'overview' | 'transition' | 'construction'
 
 export const snowRoofShader = /* glsl */ `
-  uniform sampler2D snowCeiling;
-  uniform vec2 snowOrigin;
+  ${precipitationRoofShader}
 
   float snowExposure(vec3 position, float fallback) {
-    vec2 uv = (floor(position.xz) - snowOrigin + 0.5) / ${PRECIPITATION_GRID}.0;
+    vec2 uv = (floor(position.xz) - rainOrigin + 0.5) / ${PRECIPITATION_GRID}.0;
     vec2 offset = abs(uv - 0.5);
     float region = 1.0 - smoothstep(0.39, 0.49, max(offset.x, offset.y));
     if (region <= 0.0) return fallback;
-    float aboveRoof = position.y - texture2D(snowCeiling, uv).r;
+    float aboveRoof = position.y - texture2D(rainCeiling, uv).r;
     return mix(fallback, smoothstep(-0.16, -0.02, aboveRoof), region);
   }
 `
@@ -51,7 +51,7 @@ export class GroundSnow {
   readonly exposure
 
   constructor(roof: Precipitation['ground']) {
-    this.exposure = { snowCeiling: roof.rainCeiling, snowOrigin: roof.rainOrigin }
+    this.exposure = { rainCeiling: roof.rainCeiling, rainOrigin: roof.rainOrigin }
   }
 
   apply(material: Material, surface: SnowSurface) {

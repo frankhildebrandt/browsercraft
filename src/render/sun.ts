@@ -2,6 +2,7 @@ import { Color, DirectionalLight, HemisphereLight, Vector3 } from 'three'
 import type { PerspectiveCamera } from 'three'
 
 const SHADOW_SIZE = 1536
+const SHADOW_SOFTNESS = 2
 const SHADOW_INTERVAL = 1 / 16
 const SUN_DISTANCE = 105
 /** A shadow tip may drift this far (blocks) before the map is redrawn for the turning sun. */
@@ -42,12 +43,14 @@ export class SkyLighting {
     shadow.camera.far = 210
     shadow.normalBias = .085
     shadow.bias = -.00028
-    shadow.radius = 2
+    shadow.radius = SHADOW_SOFTNESS
   }
 
-  configure(enabled: boolean, radius: number, size = SHADOW_SIZE) {
+  /** Cover `radius` blocks around the player with a `size`² map filtered over `softness` texels. */
+  configure(enabled: boolean, radius: number, size = SHADOW_SIZE, softness = SHADOW_SOFTNESS) {
     const shadow = this.sun.shadow
     this.sun.castShadow = enabled
+    shadow.radius = softness
     if (shadow.map && (!enabled || shadow.mapSize.x !== size)) {
       shadow.map.dispose()
       shadow.map = null

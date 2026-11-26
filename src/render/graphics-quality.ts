@@ -1,14 +1,29 @@
+import { antialiasingAuto, pick, readEffects, type EffectSettings, type GradeSettings } from './graphics-effects'
 import { readWeatherQuality, type WeatherQuality } from './weather-quality'
 
 export const graphicsProfiles = {
   reduced: { label: 'Reduziert', scale: .62, width: 1920, height: 1080, shadowSize: 0, reflectionWidth: 0 },
   normal: { label: 'Realistisch', scale: 1, width: 1920, height: 1080, shadowSize: 1536, reflectionWidth: 768 },
   ultra: { label: 'Ultra', scale: 1.4, width: 2560, height: 1440, shadowSize: 2048, reflectionWidth: 1280 },
+  cinema: { label: 'Kino · übertrieben', scale: 2, width: 3840, height: 2160, shadowSize: 4096, reflectionWidth: 1920 },
 } as const
 
 export const materialShaders = { auto: 'Automatisch', classic: 'Klassisch', pbr: 'PBR · Materialrelief' } as const
-export const antialiasingModes = { auto: 'Automatisch', off: 'Aus', fxaa: 'FXAA' } as const
+export const antialiasingModes = {
+  auto: 'Automatisch', off: 'Aus', fxaa: 'FXAA', smaa: 'SMAA', msaa4: 'MSAA 4×', msaa8: 'MSAA 8×',
+} as const
 export const imageLooks = { filmic: 'Filmisch · ACES', natural: 'Natürlich · AgX', neutral: 'Neutral' } as const
+export const renderScales = {
+  auto: 'Profil', '50': '50 %', '75': '75 %', '100': '100 %', '125': '125 %', '150': '150 %', '200': '200 % · Supersampling',
+} as const
+export const shadowResolutions = {
+  auto: 'Profil', off: 'Aus', '1024': '1024 px', '2048': '2048 px', '4096': '4096 px', '8192': '8192 px',
+} as const
+/** Filter radius in texels of the reference 1536 px map; larger maps scale it to keep the world-space penumbra. */
+export const shadowSoftnesses = {
+  auto: { label: 'Automatisch', radius: 2 }, sharp: { label: 'Scharf', radius: 1 },
+  soft: { label: 'Weich', radius: 2 }, wide: { label: 'Sehr weich', radius: 4 },
+} as const
 export const textureQualities = {
   high: { label: 'Hoch', mip: 0, detail: 0 }, medium: { label: 'Mittel', mip: 1, detail: 0 },
   low: { label: 'Niedrig', mip: 2, detail: 0 },
@@ -18,11 +33,19 @@ export const textureQualities = {
 export const textureFilters = [4, 8, 16] as const
 export type TextureQuality = keyof typeof textureQualities
 export type DetailResolution = typeof textureQualities[TextureQuality]['detail']
+export type AntialiasingMode = Exclude<keyof typeof antialiasingModes, 'auto'>
 
-export interface GraphicsSettings {
+const REFERENCE_SHADOW_SIZE = 1536
+/** Largest render dimension a manual render scale may reach. */
+const MAX_RENDER_SIZE = 4096
+
+export interface GraphicsSettings extends EffectSettings, GradeSettings {
   quality: keyof typeof graphicsProfiles
   shader: keyof typeof materialShaders
   rayTracing: boolean
+  renderScale: keyof typeof renderScales
+  shadowResolution: keyof typeof shadowResolutions
+  shadowSoftness: keyof typeof shadowSoftnesses
   textureQuality: TextureQuality
   textureFilter: typeof textureFilters[number]
   antialiasing: keyof typeof antialiasingModes
@@ -30,30 +53,62 @@ export interface GraphicsSettings {
   weatherQuality: WeatherQuality
 }
 
+/** Read stored graphics settings, replacing every unknown value by the default of the classic profiles. */
 export function readGraphics(value: Partial<Record<keyof GraphicsSettings, unknown>>): GraphicsSettings {
-  const { quality, shader, textureQuality, textureFilter, antialiasing, imageLook } = value
+  const { textureFilter } = value
   return {
-    quality: quality === 'reduced' || quality === 'ultra' ? quality : 'normal',
-    shader: shader === 'classic' || shader === 'pbr' ? shader : 'auto',
+    quality: pick(graphicsProfiles, value.quality, 'normal'),
+    shader: pick(materialShaders, value.shader, 'auto'),
     rayTracing: value.rayTracing === true,
-    textureQuality: typeof textureQuality === 'string' && Object.hasOwn(textureQualities, textureQuality)
-      ? textureQuality as TextureQuality : 'high',
+    renderScale: pick(renderScales, String(value.renderScale), 'auto'),
+    shadowResolution: pick(shadowResolutions, String(value.shadowResolution), 'auto'),
+    shadowSoftness: pick(shadowSoftnesses, value.shadowSoftness, 'auto'),
+    textureQuality: pick(textureQualities, value.textureQuality, 'high'),
     textureFilter: textureFilter === 8 || textureFilter === 16 ? textureFilter : 4,
-    antialiasing: antialiasing === 'off' || antialiasing === 'fxaa' ? antialiasing : 'auto',
-    imageLook: imageLook === 'natural' || imageLook === 'neutral' ? imageLook : 'filmic',
+    antialiasing: pick(antialiasingModes, value.antialiasing, 'auto'),
+    imageLook: pick(imageLooks, value.imageLook, 'filmic'),
     weatherQuality: readWeatherQuality(value.weatherQuality),
+    ...readEffects(value),
   }
 }
+
+const graphicsKeys = new Set<string>(Object.keys(readGraphics({})))
+
+/** Whether a preference belongs to the graphics settings, so changing it has to reconfigure the renderer. */
+export function isGraphicsSetting(key: string) { return graphicsKeys.has(key) }
 
 export function detailResolution(quality: TextureQuality, maxSize: number): DetailResolution {
   const { detail } = textureQualities[quality]
   return ([1024, 512, 256] as const).find(size => size <= detail && size <= maxSize) ?? 0
 }
 
-export function useAntialiasing({ quality, antialiasing }: GraphicsSettings) {
-  return antialiasing === 'fxaa' || antialiasing === 'auto' && quality === 'ultra'
+/** Whether the direct canvas path smooths edges with FXAA after drawing. */
+export function useAntialiasing(settings: GraphicsSettings) {
+  return antialiasingAuto(settings) === 'fxaa'
 }
 
 export function activeShader({ quality, shader }: GraphicsSettings) {
   return shader === 'auto' ? quality === 'reduced' ? 'classic' : 'pbr' : shader
+}
+
+/**
+ * Return the canvas pixel ratio for a CSS size. The profile scale applies relative to CSS pixels and stops at the
+ * profile resolution; a manual render scale multiplies the device ratio up to MAX_RENDER_SIZE per axis.
+ */
+export function renderPixelRatio(settings: GraphicsSettings, width: number, height: number, deviceRatio: number) {
+  const { quality, renderScale } = settings
+  if (renderScale !== 'auto') {
+    return Math.min(deviceRatio * Number(renderScale) / 100, MAX_RENDER_SIZE / width, MAX_RENDER_SIZE / height)
+  }
+  const profile = graphicsProfiles[quality]
+  const scale = quality === 'ultra' || quality === 'cinema' ? profile.scale : Math.min(deviceRatio, profile.scale)
+  return Math.min(scale, profile.width / width, profile.height / height)
+}
+
+/** Return the sun shadow map size (0 = off) and its PCF radius in texels. */
+export function shadowSetup(settings: GraphicsSettings) {
+  const { shadowResolution, shadowSoftness, quality } = settings
+  const size = shadowResolution === 'auto' ? graphicsProfiles[quality].shadowSize
+    : shadowResolution === 'off' ? 0 : Number(shadowResolution)
+  return size ? { size, radius: shadowSoftnesses[shadowSoftness].radius * size / REFERENCE_SHADOW_SIZE } : { size: 0, radius: 0 }
 }

@@ -1,4 +1,5 @@
 import { channelIds, readAudioLevels } from '../game/sound/mix-settings'
+import { effectKeys, gradeKeys, type GradeKey } from '../render/graphics-effects'
 import { readGraphics } from '../render/graphics-quality'
 import type { Preferences } from '../save/preferences'
 import { SIZE } from '../world/grid'
@@ -8,7 +9,15 @@ import type { ElementCache } from './element-cache'
 type Change = <K extends keyof Preferences>(key: K, value: Preferences[K]) => void
 const numberSettings = ['sensitivity', 'distance', 'volume'] as const
 const switches = ['muted', 'tutorial', 'debug', 'rayTracing'] as const
-const graphicsSelects = ['quality', 'shader', 'textureQuality', 'textureFilter', 'antialiasing', 'imageLook', 'weatherQuality'] as const
+const graphicsSelects = [
+  'quality', 'shader', 'renderScale', 'shadowResolution', 'shadowSoftness', 'textureQuality', 'textureFilter', 'antialiasing',
+  'imageLook', 'weatherQuality', ...effectKeys,
+] as const
+
+/** Show a grading slider as EV offset or as a percentage of neutral. */
+function gradeLabel(key: GradeKey, value: number) {
+  return key === 'exposure' ? `${value > 0 ? '+' : ''}${value.toFixed(1)} EV` : `${Math.round(value * 100)} %`
+}
 
 export class PauseSettings {
   private readonly tabs: HTMLButtonElement[]
@@ -38,6 +47,10 @@ export class PauseSettings {
       input.addEventListener('change', () =>
         change(key, readGraphics({ [key]: key === 'textureFilter' ? Number(input.value) : input.value })[key]))
     }
+    for (const key of gradeKeys) {
+      const input = dom.get<HTMLInputElement>(key)
+      input.addEventListener('input', () => change(key, readGraphics({ [key]: input.valueAsNumber })[key]))
+    }
     const lod = dom.get<HTMLSelectElement>('lodQuality')
     lod.addEventListener('change', () => change('lodQuality', readLodQuality(lod.value)))
     const view = dom.get<HTMLSelectElement>('view')
@@ -52,9 +65,10 @@ export class PauseSettings {
 
   render(preferences: Preferences) {
     const { dom } = this
-    for (const key of [...numberSettings, ...graphicsSelects, 'lodQuality', 'view'] as const) {
+    for (const key of [...numberSettings, ...graphicsSelects, ...gradeKeys, 'lodQuality', 'view'] as const) {
       this.value(key, preferences[key])
     }
+    for (const key of gradeKeys) this.dom.get(`${key}-out`).textContent = gradeLabel(key, preferences[key])
     for (const key of switches) dom.get<HTMLInputElement>(key).checked = preferences[key]
     for (const id of channelIds) {
       const level = preferences.audioLevels[id]

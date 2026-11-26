@@ -3,6 +3,7 @@ import type { makeAtmosphere } from './environment'
 import { lavaAtlasBounds } from './lava'
 import { PRECIPITATION_GRID } from './precipitation'
 import type { Precipitation } from './precipitation'
+import { precipitationRoofShader } from './precipitation-roof'
 
 const [lavaX, lavaY, lavaSize] = lavaAtlasBounds
 
@@ -12,8 +13,7 @@ const varyings = `
 `
 
 const ground = `
-  uniform sampler2D rainCeiling;
-  uniform vec2 rainOrigin;
+  ${precipitationRoofShader}
   uniform float groundWetness;
   uniform float groundRainfall;
   uniform float groundRainClock;
@@ -119,12 +119,21 @@ const shine = `
     float grazing = pow(1.0 - facing, 3.5);
     float sheen = pools * (0.12 + grazing * 0.58) + damp * grazing * 0.075;
     if (groundRainDetail > 0.0) sheen += damp * grazing * (.09 + .12 * pools);
-    outgoingLight = mix(outgoingLight, groundRainSky, sheen) +
+    vec3 mirrored = groundRainSky;
+    #ifdef SCREEN_REFLECTIONS
+      vec4 traced = screenMirror(-vViewPosition, nonPerturbedNormal);
+      mirrored = mix(mirrored, traced.rgb, traced.a);
+      sheen = mix(sheen, max(sheen, pools * 0.62), traced.a);
+    #endif
+    outgoingLight = mix(outgoingLight, mirrored, sheen) +
       vec3(0.19, 0.25, 0.30) * impacts * (0.42 + groundRainDaylight * 0.58);
   }
 `
 
-/** Apply wet color, sky sheen and short impact rings to exposed terrain in either quality mode. */
+/**
+ * Apply wet color, sky sheen and short impact rings to exposed terrain in either quality mode. With screen-space
+ * reflections compiled in, the sheen mirrors traced geometry instead of only the horizon color.
+ */
 export function applyGroundRain(material: Material, roof: Precipitation['ground'],
   atmosphere: ReturnType<typeof makeAtmosphere>, groundWetness: { value: number }) {
   const previous = material.onBeforeCompile

@@ -38,6 +38,7 @@ import { advanceDaylight, DAY_LENGTH } from '../world/night-sky'
 import { Sound } from './audio'
 import { InventoryCommands } from './inventory-commands'
 import { FrameStats } from './fps'
+import { isGraphicsSetting } from '../render/graphics-quality'
 import { GameDiagnostics } from './diagnostics'
 import { Fires } from './fire'
 import { InputManager } from './input'
@@ -1092,8 +1093,7 @@ export class App {
     writePreferences(this.prefs)
     this.ui.preferences(this.prefs)
     if (key === 'volume' || key === 'muted' || key === 'audioLevels') this.audio.configure(this.prefs)
-    if (key === 'distance' || key === 'quality' || key === 'shader' || key === 'rayTracing' || key === 'textureFilter' ||
-      key === 'antialiasing' || key === 'imageLook' || key === 'textureQuality' || key === 'weatherQuality') this.resize()
+    if (key === 'distance' || isGraphicsSetting(key)) this.resize()
     if (key === 'lodQuality') this.renderer.setLodQuality(this.prefs.lodQuality)
     if (key === 'view') {
       this.view.resetCamera()
