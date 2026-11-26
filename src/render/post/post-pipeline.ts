@@ -112,7 +112,9 @@ export class PostPipeline {
 
   get active() { return this.sceneTarget !== undefined }
 
-  configure(gl: WebGLRenderer, settings: GraphicsSettings, scene: Scene, camera: PerspectiveCamera, width: number, height: number) {
+  /** `density` is the number of buffer pixels per CSS pixel and axis: 2 on a Retina screen or when supersampling. */
+  configure(gl: WebGLRenderer, settings: GraphicsSettings, scene: Scene, camera: PerspectiveCamera, width: number, height: number,
+    density = 1) {
     if (!usesPostPipeline(settings)) {
       this.release()
       return
@@ -136,7 +138,8 @@ export class PostPipeline {
     this.view.reset()
     this.view.temporal = this.stages.includes('temporal')
     this.shading.configure(this.stages.includes('occlusion'), this.effects.contactShadows === 'on')
-    this.occlusion.configure(this.effects.ambientOcclusion, scene, camera, this.sceneTarget.depthTexture!, width, height)
+    this.occlusion.configure(this.effects.ambientOcclusion, scene, camera, this.sceneTarget.depthTexture!, width, height, density)
+    this.focus.configure(density)
     this.bloom.configure(this.effects.bloom, width, height)
   }
 

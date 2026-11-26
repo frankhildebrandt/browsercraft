@@ -16,13 +16,23 @@ export function lightPosition({ cell: [x, y, z], light, height, flame }: FireSou
   return [x + .5, y + (height ?? light.height), z + .5]
 }
 
+/** The first `limit` eligible sources; stops checking once enough are found, since eligibility traces rays. */
+function firstEligible<T>(sources: readonly T[], limit: number, eligible: (source: T) => boolean) {
+  const result: T[] = []
+  for (const source of sources) {
+    if (result.length === limit) break
+    if (eligible(source)) result.push(source)
+  }
+  return result
+}
+
 /**
  * Spread the light budget across nearby areas before lighting dense groups. With `spread` off, take the nearest
  * eligible sources: the light field then lights everything farther away, and the point lights stay close.
  */
 export function pickLocalLights<T extends FireSource>(nearestFirst: readonly T[], limit: number,
   eligible: (source: T) => boolean = () => true, spread = true): T[] {
-  if (!spread) return nearestFirst.filter(eligible).slice(0, limit)
+  if (!spread) return firstEligible(nearestFirst, limit, eligible)
   const result: T[] = []
   const remainder: T[] = []
   const areas = new Set<string>()

@@ -1,6 +1,8 @@
 import { expect, test } from 'vitest'
 import { resolveEffects } from '../src/render/graphics-effects'
 import { readGraphics } from '../src/render/graphics-quality'
+import { occlusionScale } from '../src/render/post/ambient-occlusion'
+import { focusSamples } from '../src/render/post/depth-of-field'
 import { msaaSamples, planStages } from '../src/render/post/post-stages'
 import { halton } from '../src/render/post/temporal-aa'
 
@@ -41,4 +43,14 @@ test('the temporal jitter walks a low-discrepancy pattern inside the pixel', () 
   expect([1, 2, 3, 4].map(index => halton(index, 2))).toEqual([.5, .25, .75, .125])
   expect(halton(1, 3)).toBeCloseTo(1 / 3)
   expect(halton(2, 3)).toBeCloseTo(2 / 3)
+})
+
+test('soft screen effects work no finer than one sample per CSS pixel on dense buffers', () => {
+  expect(occlusionScale('high', 1)).toBe(1)
+  expect(occlusionScale('high', 2)).toBe(.5)
+  expect(occlusionScale('ultra', 3)).toBeCloseTo(1 / 3)
+  expect(occlusionScale('medium', 2)).toBe(.25)
+  expect(focusSamples(1)).toBe(32)
+  expect(focusSamples(1.4)).toBe(16)
+  expect(focusSamples(2)).toBe(12)
 })
