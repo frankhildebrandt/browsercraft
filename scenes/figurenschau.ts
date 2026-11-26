@@ -30,7 +30,7 @@ export default defineScene(parameters => {
   const outfit = parameters.choice('kleidung', '0', ['0', '1', '2'])
   const folks = [0, 0, 1, 4, 5, 15]
   const avatars = folks.map((origin, index) => dressed(origin, Number(outfit), index % 2))
-  const figures = lineup(avatars)
+  const figures = lineup(avatars).map((figure, index) => index === 1 ? { ...figure, offhandTorch: Block.Torch } : figure)
   const front: SceneView = { name: 'reihe', eye: [0, y + 1.25, -5.4], target: [0, y + .95, 0], figures }
   const custom = avatars[0]
   return {
@@ -43,6 +43,7 @@ export default defineScene(parameters => {
       { ...front, name: 'dreiviertel', eye: [-3.4, y + 1.55, -3.6], target: [.4, y + .95, .2] },
       { ...front, name: 'nah', eye: [-2.05, y + 1.62, -1.75], target: [-1.65, y + 1.35, 0] },
       { ...front, name: 'portraet', eye: [-1.95, y + 1.62, -.62], target: [-1.65, y + 1.56, 0] },
+      { ...front, name: 'fackeltraeger', eye: [-.6, y + 1.5, -1.6], target: [-1.65, y + 1.1, 0], time: 340 },
       { ...front, name: 'koerper', eye: [-1.1, y + 1.05, -2.2], target: [-1.1, y + .9, 0] },
       { name: 'ego-nacht', eye: [0, y + 1.6, -4], target: [0, y + 1.4, 4], time: 340, offhandTorch: Block.Torch, avatar: custom },
       { name: 'ego-tag', eye: [0, y + 1.6, -4], target: [0, y + 1.4, 4], offhandTorch: Block.Torch, avatar: avatars[3] },
