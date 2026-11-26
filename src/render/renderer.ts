@@ -1,7 +1,7 @@
 import { MetroTrains } from './metro-trains'
 import type { MetroNetwork } from '../world/metro/network'
 import {
-  ACESFilmicToneMapping, AgXToneMapping, BufferAttribute, BufferGeometry, Color, Fog,
+  ACESFilmicToneMapping, AgXToneMapping, Box3, BufferAttribute, BufferGeometry, Color, Fog,
   Group, InstancedMesh, MathUtils, Mesh, MeshLambertMaterial, MeshStandardMaterial,
   NeutralToneMapping, PerspectiveCamera, Scene, Sphere, Vector3, WebGLRenderer,
 } from 'three'
@@ -99,6 +99,8 @@ export class Renderer {
   private readonly scene = new Scene()
   private readonly camera = new PerspectiveCamera(69, 1, .055, 174)
   private readonly terrain = new Group()
+  private readonly columnBounds = new Box3()
+  private readonly columnCorner = new Vector3()
   private readonly metro = new MetroTrains()
   private readonly detail = new DetailRange()
   private readonly alpineRock: AlpineRockPalette
@@ -451,7 +453,7 @@ export class Renderer {
       hideBelowMirror(layer)
     }
     column.updateMatrixWorld(true)
-    this.lighting.invalidate()
+    this.invalidateShadowsAt(column)
   }
 
   removeColumn(x: number, z: number, unload = true) {
@@ -471,7 +473,19 @@ export class Renderer {
     }
     this.terrain.remove(column)
     this.columns.delete(key)
-    this.lighting.invalidate()
+    this.invalidateShadowsAt(column)
+  }
+
+  /** Redraw the sun's shadow map only when a changed column reaches into the volume it was drawn from. */
+  private invalidateShadowsAt(column: Group) {
+    const { x, z } = column.position
+    this.columnBounds.makeEmpty()
+    for (const { position: { y } } of column.children) {
+      this.columnBounds.expandByPoint(this.columnCorner.set(x, y, z))
+      this.columnBounds.expandByPoint(this.columnCorner.set(x + SIZE, y + SIZE, z + SIZE))
+    }
+    if (this.columnBounds.isEmpty()) return
+    this.lighting.invalidateWithin(this.columnBounds)
   }
 
   mark(target?: Pick<Hit, 'cell' | 'block'>, place?: { cell: Vec3; block: number; allowed: boolean }, read?: BlockReader, mining = 0) {

@@ -1,5 +1,5 @@
-import { Color, DirectionalLight, HemisphereLight, Vector3 } from 'three'
-import type { PerspectiveCamera } from 'three'
+import { Color, DirectionalLight, Frustum, HemisphereLight, Vector3 } from 'three'
+import type { Box3, PerspectiveCamera } from 'three'
 
 const SHADOW_SIZE = 1536
 const SHADOW_SOFTNESS = 2
@@ -9,6 +9,17 @@ const SUN_DISTANCE = 105
 const SHADOW_TIP_DRIFT = .25
 /** Height (blocks) of the tall casters whose shadow tips set the drift budget. */
 const SHADOW_CASTER_HEIGHT = 12
+/** The focus may wander this share of the shadow radius before the map is redrawn, at least MIN_FOCUS_DRIFT blocks. */
+const FOCUS_DRIFT_SHARE = .03
+const MIN_FOCUS_DRIFT = .46
+
+/**
+ * How far (blocks) the shadow focus may move before the map is redrawn. Shadows are anchored to the world, so a
+ * wide map stays valid while the player walks a few blocks; only its far edge shifts slightly.
+ */
+export function focusDrift(radius: number) {
+  return Math.max(MIN_FOCUS_DRIFT, radius * FOCUS_DRIFT_SHARE)
+}
 
 /**
  * Return how far (radians) the sun may turn before the shadow tip of a tall caster drifts noticeably.
@@ -35,6 +46,8 @@ export class SkyLighting {
   private radius = 55
   private updated = -Infinity
   private dirty = true
+  /** The shadow camera's volume at the last redraw, or undefined before the first one. */
+  private coverage?: Frustum
 
   constructor() {
     const shadow = this.sun.shadow
@@ -56,6 +69,7 @@ export class SkyLighting {
       shadow.map = null
     }
     if (!shadow.map) this.updated = -Infinity
+    this.coverage = undefined
     shadow.mapSize.set(size, size)
     this.radius = radius
     const camera = this.sun.shadow.camera
@@ -67,6 +81,11 @@ export class SkyLighting {
 
   invalidate() { this.dirty = true }
 
+  /** Mark the map stale only if the changed `box` lies inside the volume the last shadow map was drawn from. */
+  invalidateWithin(box: Box3) {
+    if (!this.coverage || this.coverage.intersectsBox(box)) this.dirty = true
+  }
+
   /**
    * Whether the current shadow map was drawn at least once. Without one, the terrain materials sample an empty
    * placeholder and draw as plain fog, so an island entered at night draws its map once with the sun below.
@@ -76,7 +95,8 @@ export class SkyLighting {
   /**
    * Fit the shadow volume around the player and snap it to the light-space texel grid.
    * Return whether the shadow map needs a redraw: at most every SHADOW_INTERVAL, while the sun is below the horizon
-   * only if no map exists yet, and only after the focus moved, the scene was invalidated or the sun turned past its
+   * only if no map exists yet, and only after the focus moved past its drift budget, the scene changed inside the
+   * shadow volume or the sun turned past its
    * tolerance.
    */
   update(camera: PerspectiveCamera, direction: Vector3, daylight: number, now: number, cloud: number, flash: number) {
@@ -102,12 +122,22 @@ export class SkyLighting {
     focus.addScaledVector(this.up, Math.round(y / texel) * texel - y)
     this.sun.position.copy(focus).addScaledVector(direction, SUN_DISTANCE)
     if (!this.sun.castShadow || (direction.y <= 0 && this.hasMap) || now - this.updated < SHADOW_INTERVAL) return false
-    if (!this.dirty && !this.sunTurned(direction) && focus.distanceToSquared(this.previousPosition) < .21) return false
+    const wandered = focus.distanceTo(this.previousPosition) >= focusDrift(this.radius)
+    if (!this.dirty && !this.sunTurned(direction) && !wandered) return false
     this.updated = now
     this.previousPosition.copy(focus)
     this.previousSun.copy(direction)
     this.dirty = false
+    this.rememberCoverage()
     return true
+  }
+
+  /** Store the shadow camera's volume for this redraw, so changes outside it can leave the map alone. */
+  private rememberCoverage() {
+    this.sun.updateMatrixWorld()
+    this.sun.target.updateMatrixWorld()
+    this.sun.shadow.updateMatrices(this.sun)
+    this.coverage = (this.coverage ?? new Frustum()).copy(this.sun.shadow.getFrustum())
   }
 
   private sunTurned(direction: Vector3) {
