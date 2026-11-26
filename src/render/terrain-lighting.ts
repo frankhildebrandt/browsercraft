@@ -4,37 +4,68 @@ import type { FireSource } from '../game/fire'
 import { SIZE, chunkOf, columnKey } from '../world/grid'
 import type { Vec3 } from '../world/grid'
 import type { World } from '../world/world'
-import { LIGHT_FIELD_SIDE, TERRAIN_WIND_GAIN, TerrainLightField, withinLightField } from './terrain-light-field'
+import { TERRAIN_WIND_GAIN, TerrainLightField } from './terrain-light-field'
 import { CarriedTorchLight, carriedTorchShader } from './carried-torch-light'
 
-const SIDE = LIGHT_FIELD_SIDE
-const originFor = (value: number) => (chunkOf(value) + .5) * SIZE - SIDE / 2
+/**
+ * Light field strength in the open relative to caves. Calibrated for dark rooms, the field would light the open far
+ * weaker than the point lights it stands in for.
+ */
+const OUTDOOR_GAIN = 2.6
+
+/** Chunk-aligned field origin that centers a field of `side` blocks on `value`. */
+const originFor = (value: number, side: number) => (chunkOf(value) + .5) * SIZE - side / 2
 
 export const terrainLightSampling = `
   uniform highp sampler3D terrainLightField;
   uniform vec3 terrainLightOrigin;
+  uniform vec3 terrainLightSize;
   uniform bool terrainLightActive;
+  uniform bool terrainLightOutdoors;
   uniform float terrainWindStrength;
 
   vec3 sampleTerrainLight(vec3 position) {
     vec3 texel = position - terrainLightOrigin;
     if (!terrainLightActive || any(lessThan(texel, vec3(0.5))) ||
-        any(greaterThan(texel, vec3(${SIDE - .5})))) return vec3(0.0);
-    vec4 light = texture(terrainLightField, texel / ${SIDE}.0);
+        any(greaterThan(texel, terrainLightSize - 0.5))) return vec3(0.0);
+    vec4 light = texture(terrainLightField, texel / terrainLightSize);
     return light.rgb * (1.0 + light.a * terrainWindStrength * ${TERRAIN_WIND_GAIN.toFixed(6)});
   }
 `
 
-/** Keep a chunk-aligned light texture shared by both terrain quality modes. */
+/**
+ * How strongly the point lights already cover a view-space position: 1 well inside a light's reach, 0 outside all.
+ * In the open, the light field only fills in where no point light reaches, so near lamps do not count twice.
+ */
+const pointLightCover = `
+  #include <lights_pars_begin>
+  float pointLightCover(vec3 position) {
+    float cover = 0.0;
+    #if NUM_POINT_LIGHTS > 0
+      for (int i = 0; i < NUM_POINT_LIGHTS; i++) {
+        float reach = pointLights[i].distance;
+        if (reach > 0.0) cover = max(cover, 1.0 - smoothstep(0.5, 1.0, length(pointLights[i].position - position) / reach));
+      }
+    #endif
+    return cover;
+  }
+`
+
+/**
+ * Keep a chunk-aligned light texture shared by both terrain quality modes. In caves and rooms it replaces the point
+ * lights; with `outdoors` it also lights the open wherever no point light reaches.
+ */
 export class TerrainLighting {
   readonly carried = new CarriedTorchLight()
-  private readonly field = new TerrainLightField()
-  private readonly texture = new Data3DTexture(this.field.pixels, SIDE, SIDE, SIDE)
+  private field = new TerrainLightField()
+  private texture = this.fieldTexture()
   private readonly origin = new Vector3()
   readonly uniforms = {
     terrainLightField: { value: this.texture },
     terrainLightOrigin: { value: this.origin },
+    terrainLightSize: { value: new Vector3(this.field.width, this.field.height, this.field.width) },
     terrainLightActive: { value: false },
+    terrainLightOutdoors: { value: false },
     terrainWindStrength: { value: 0 },
   }
   private world?: World
@@ -42,9 +73,24 @@ export class TerrainLighting {
   private signature = ''
   private refresh = true
 
-  constructor() {
-    this.texture.minFilter = this.texture.magFilter = LinearFilter
-    this.texture.needsUpdate = true
+  /** Resize the field to `width` × `height` × `width` blocks and choose whether it lights the open. */
+  configure(width: number, height: number, outdoors: boolean) {
+    this.uniforms.terrainLightOutdoors.value = outdoors
+    if (this.field.width === width && this.field.height === height) return
+    this.field = new TerrainLightField(width, height)
+    this.texture.dispose()
+    this.texture = this.uniforms.terrainLightField.value = this.fieldTexture()
+    this.uniforms.terrainLightSize.value.set(width, height, width)
+    this.signature = ''
+    this.refresh = true
+  }
+
+  private fieldTexture() {
+    const { pixels, width, height } = this.field
+    const texture = new Data3DTexture(pixels, width, height, width)
+    texture.minFilter = texture.magFilter = LinearFilter
+    texture.needsUpdate = true
+    return texture
   }
 
   setSources(world?: World, sources: readonly FireSource[] = []) {
@@ -60,16 +106,17 @@ export class TerrainLighting {
       this.uniforms.terrainLightActive.value = false
       return
     }
-    const [ox, oy, oz] = focus.map(originFor) as Vec3
+    const { width, height } = this.field
+    const [ox, oy, oz] = [originFor(focus[0], width), originFor(focus[1], height), originFor(focus[2], width)]
     if (!this.refresh && this.origin.x === ox && this.origin.y === oy && this.origin.z === oz) return
     this.refresh = false
 
-    const sources = this.sources.filter(({ cell: [x, y, z] }) => withinLightField(x - ox, y - oy, z - oz))
+    const sources = this.sources.filter(({ cell: [x, y, z] }) => this.field.contains(x - ox, y - oy, z - oz))
     this.uniforms.terrainLightActive.value = sources.length > 0
     const revisions = []
     if (sources.length) {
-      for (let z = chunkOf(oz); z <= chunkOf(oz + SIDE - 1); z++) {
-        for (let x = chunkOf(ox); x <= chunkOf(ox + SIDE - 1); x++) {
+      for (let z = chunkOf(oz); z <= chunkOf(oz + width - 1); z++) {
+        for (let x = chunkOf(ox); x <= chunkOf(ox + width - 1); x++) {
           const column = world.columns.get(columnKey(x, z))
           revisions.push(column?.data ? column.revision : 0)
         }
@@ -98,16 +145,19 @@ export class TerrainLighting {
         ${terrainLightSampling}
         ${carriedTorchShader}
       ` + shader.fragmentShader
+        .replace('#include <lights_pars_begin>', pointLightCover)
         .replace('vec3 geometryPosition = - vViewPosition;', `
           vec3 geometryPosition = - vViewPosition;
           vec3 terrainLight = vec3(0.0);
           float terrainLightBlend = 0.0;
-          if (terrainLightActive && voxelDaylight < 0.30) {
+          if (terrainLightActive && (voxelDaylight < 0.30 || terrainLightOutdoors)) {
             vec3 texel = terrainLightSample - terrainLightOrigin;
-            vec3 edge = min(texel, vec3(${SIDE}.0) - texel);
+            vec3 edge = min(texel, terrainLightSize - texel);
             float inside = smoothstep(1.0, 5.0, min(edge.x, min(edge.y, edge.z)));
             terrainLightBlend = inside * (1.0 - smoothstep(0.025, 0.30, voxelDaylight));
-            terrainLight = sampleTerrainLight(terrainLightSample) * terrainLightBlend * 6.0;
+            float open = inside * (1.0 - pointLightCover(geometryPosition)) * ${OUTDOOR_GAIN.toFixed(1)};
+            float fill = terrainLightOutdoors ? max(terrainLightBlend, open) : terrainLightBlend;
+            terrainLight = sampleTerrainLight(terrainLightSample) * fill * 6.0;
           }
         `)
         .replace('getPointLightInfo( pointLight, geometryPosition, directLight );', `

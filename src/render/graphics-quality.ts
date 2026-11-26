@@ -2,11 +2,16 @@ import { antialiasingAuto, pick, readEffects, type EffectSettings, type GradeSet
 import { readWeatherQuality, type WeatherQuality } from './weather-quality'
 
 export const graphicsProfiles = {
-  reduced: { label: 'Reduziert', scale: .62, width: 1920, height: 1080, shadowSize: 0, reflectionWidth: 0 },
-  normal: { label: 'Realistisch', scale: 1, width: 1920, height: 1080, shadowSize: 1536, reflectionWidth: 768 },
-  ultra: { label: 'Ultra', scale: 1.4, width: 2560, height: 1440, shadowSize: 2048, reflectionWidth: 1280 },
-  cinema: { label: 'Kino · übertrieben', scale: 2, width: 3840, height: 2160, shadowSize: 4096, reflectionWidth: 1920 },
-  insane: { label: 'Wahnsinn · nur starke GPUs', scale: 3, width: 5760, height: 3240, shadowSize: 8192, reflectionWidth: 2560 },
+  reduced: { label: 'Reduziert', scale: .62, width: 1920, height: 1080, shadowSize: 0, reflectionWidth: 0, lights: 4, lightSpread: 'caves' },
+  normal: { label: 'Realistisch', scale: 1, width: 1920, height: 1080, shadowSize: 1536, reflectionWidth: 768, lights: 8, lightSpread: 'caves' },
+  ultra: { label: 'Ultra', scale: 1.4, width: 2560, height: 1440, shadowSize: 2048, reflectionWidth: 1280, lights: 8, lightSpread: 'caves' },
+  cinema: {
+    label: 'Kino · übertrieben', scale: 2, width: 3840, height: 2160, shadowSize: 4096, reflectionWidth: 1920, lights: 16, lightSpread: 'far',
+  },
+  insane: {
+    label: 'Wahnsinn · nur starke GPUs', scale: 3, width: 5760, height: 3240, shadowSize: 8192, reflectionWidth: 2560, lights: 32,
+    lightSpread: 'wide',
+  },
 } as const
 
 export const materialShaders = { auto: 'Automatisch', classic: 'Klassisch', pbr: 'PBR · Materialrelief' } as const
@@ -30,6 +35,23 @@ export const shadowSoftnesses = {
   auto: { label: 'Automatisch', radius: 2 }, sharp: { label: 'Scharf', radius: 1 },
   soft: { label: 'Weich', radius: 2 }, wide: { label: 'Sehr weich', radius: 4 },
 } as const
+/** How many light sources light surfaces directly as point lights, nearest and spread over areas first. */
+export const lightSourceCounts = { auto: 'Profil', '4': '4', '8': '8', '16': '16', '32': '32' } as const
+export const lightSourceSteps = ['auto', '4', '8', '16', '32'] as const
+/**
+ * How far light spreads block by block through the light field: only in caves and rooms, or also in the open,
+ * where it lights the surroundings of every lamp beyond the point light budget. Width is horizontal, in blocks.
+ */
+export const lightSpreads = {
+  auto: { label: 'Profil', width: 0, outdoors: false },
+  caves: { label: 'Nur Höhlen und Innenräume', width: 64, outdoors: false },
+  near: { label: 'Überall · 64 Blöcke', width: 64, outdoors: true },
+  far: { label: 'Überall · 128 Blöcke', width: 128, outdoors: true },
+  wide: { label: 'Überall · 192 Blöcke', width: 192, outdoors: true },
+} as const
+/** Height of the light field in blocks, enough for buildings and cave floors around the player. */
+const LIGHT_FIELD_HEIGHT = 64
+
 /** Photo resolution as a multiple of the screen. */
 export const photoScales = { '2': '2-fach', '3': '3-fach', '4': '4-fach' } as const
 export const weatherChoices = { auto: 'Automatisch', normal: 'Normal', high: 'Hoch', ultra: 'Ultra', extreme: 'Extrem' } as const
@@ -55,6 +77,8 @@ export interface GraphicsSettings extends EffectSettings, GradeSettings {
   renderScale: keyof typeof renderScales
   shadowResolution: keyof typeof shadowResolutions
   shadowSoftness: keyof typeof shadowSoftnesses
+  lightSources: keyof typeof lightSourceCounts
+  lightSpread: keyof typeof lightSpreads
   textureQuality: TextureQuality
   textureFilter: typeof textureFilters[number]
   antialiasing: keyof typeof antialiasingModes
@@ -73,6 +97,8 @@ export function readGraphics(value: Partial<Record<keyof GraphicsSettings, unkno
     renderScale: pick(renderScales, String(value.renderScale), 'auto'),
     shadowResolution: pick(shadowResolutions, String(value.shadowResolution), 'auto'),
     shadowSoftness: pick(shadowSoftnesses, value.shadowSoftness, 'auto'),
+    lightSources: pick(lightSourceCounts, String(value.lightSources), 'auto'),
+    lightSpread: pick(lightSpreads, value.lightSpread, 'auto'),
     textureQuality: pick(textureQualities, value.textureQuality, 'high'),
     textureFilter: textureFilter === 8 || textureFilter === 16 ? textureFilter : 4,
     antialiasing: pick(antialiasingModes, value.antialiasing, 'auto'),
@@ -131,6 +157,16 @@ export function renderPixelRatio(settings: GraphicsSettings, width: number, heig
 export function renderSize(settings: GraphicsSettings, width: number, height: number, deviceRatio: number): [number, number] {
   const ratio = renderPixelRatio(settings, width, height, deviceRatio)
   return [Math.floor(width * ratio), Math.floor(height * ratio)]
+}
+
+/** Return how many point lights light surfaces and the size of the light field, and whether it lights the open. */
+export function lightSetup({ quality, lightSources, lightSpread }: GraphicsSettings) {
+  const profile = graphicsProfiles[quality]
+  const spread = lightSpreads[lightSpread === 'auto' ? profile.lightSpread : lightSpread]
+  return {
+    count: lightSources === 'auto' ? profile.lights : Number(lightSources),
+    field: { width: spread.width, height: LIGHT_FIELD_HEIGHT, outdoors: spread.outdoors },
+  }
 }
 
 /** Return the sun shadow map size (0 = off) and its PCF radius in texels. */

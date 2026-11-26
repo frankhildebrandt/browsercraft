@@ -28,7 +28,8 @@ import { GrassRenderer } from './grass'
 import { applyGroundRain } from './ground-rain'
 import { GroundSnow } from './ground-snow'
 import {
-  activeShader, activeWeather, detailResolution, graphicsProfiles, readGraphics, renderPixelRatio, renderSize, shadowSetup, useAntialiasing,
+  activeShader, activeWeather, detailResolution, graphicsProfiles, lightSetup, readGraphics, renderPixelRatio, renderSize, shadowSetup,
+  useAntialiasing,
 } from './graphics-quality'
 import type { GraphicsSettings } from './graphics-quality'
 import { GroundMist, groundMistStrength } from './ground-mist'
@@ -299,6 +300,9 @@ export class Renderer {
     this.post.configure(this.gl, this.graphics, this.scene, this.camera, this.canvas.width, this.canvas.height)
     this.imageAntialiasing.resize(useAntialiasing(this.graphics) && !this.post.active, this.canvas.width, this.canvas.height)
     this.configureMaterialEffects()
+    const { field } = lightSetup(this.graphics)
+    this.terrainLighting.configure(field.width, field.height, field.outdoors)
+    this.fire.spreadOverAreas(!field.outdoors)
     if (this.blockTextures.select(this.graphics.textureQuality, this.gl.capabilities.maxTextureSize)) this.startup?.reset()
     const anisotropy = Math.min(textureFilter, this.gl.capabilities.getMaxAnisotropy()) || 1
     this.blockSurfaceDetail.select(detailResolution(this.graphics.textureQuality, this.gl.capabilities.maxTextureSize), anisotropy)
@@ -771,7 +775,7 @@ export class Renderer {
     this.distantLights.animate(effectsTime, pixelScale, daylight, land)
     const lightX = Math.floor(lightFocus[0]), lightZ = Math.floor(lightFocus[2])
     const lightRoof = lightX === x && lightZ === z ? column?.roof : world?.skyColumn(lightX, lightZ).roof
-    this.fire.animate(effectsTime, pixelScale, this.camera, range.localFar, this.detailedEffects,
+    this.fire.animate(effectsTime, pixelScale, this.camera, range.localFar, lightSetup(this.graphics).count,
       lightRoof !== undefined && lightFocus[1] < lightRoof ? world?.read : undefined, lightFocus, weather.wind)
     this.carriedTorches(world, localTorch, lightFocus, animation)
     this.terrainLighting.prepare(world, lightFocus, weather.wind)

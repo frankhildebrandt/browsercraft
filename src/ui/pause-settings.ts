@@ -22,7 +22,8 @@ export interface SettingsActions {
 const numberSettings = ['sensitivity', 'distance', 'volume'] as const
 const switches = ['muted', 'tutorial', 'debug', 'rayTracing'] as const
 const graphicsSelects = [
-  'quality', 'shader', 'renderScale', 'shadowResolution', 'shadowSoftness', 'textureQuality', 'textureFilter', 'antialiasing',
+  'quality', 'shader', 'renderScale', 'shadowResolution', 'shadowSoftness', 'lightSources', 'lightSpread', 'textureQuality',
+  'textureFilter', 'antialiasing',
   'imageLook', 'weatherQuality', 'photoScale', ...effectKeys,
 ] as const
 

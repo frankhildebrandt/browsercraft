@@ -24,7 +24,7 @@ export const graphicsPresets = [
   stage('Sehr hoch', {
     quality: 'ultra', ambientOcclusion: 'medium', contactShadows: 'on', bloom: 'subtle', environmentLighting: 'on',
     parallax: 'on', sharpening: 'light', antialiasing: 'smaa', shadowResolution: '4096', weatherQuality: 'high',
-    textureQuality: 'detail512', textureFilter: 16,
+    textureQuality: 'detail512', textureFilter: 16, lightSources: '16', lightSpread: 'near',
   }),
   stage('Kino', { quality: 'cinema', textureQuality: 'detail1024', textureFilter: 16 }),
   stage('Wahnsinn', { quality: 'insane', textureQuality: 'detail1024', textureFilter: 16, rayTracing: true }),

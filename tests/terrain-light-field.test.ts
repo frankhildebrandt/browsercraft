@@ -51,3 +51,17 @@ test('the volume texture carries the wind contribution of the light reaching eac
   expect(field.pixels[12 * 4 + 3]).toBe(0)
   expect(field.pixels[13 * 4 + 3]).toBe(0)
 })
+
+test('a wide, flat field spreads light by the same rules as the classic cube', () => {
+  const { scene } = verdeckt({ durchgang: 'offen' })
+  const sources = scene.simulation.fire.sources()
+  const cube = new TerrainLightField()
+  const wide = new TerrainLightField(128, 64)
+  const cubeOrigin: Vec3 = [-12, 16, -12], wideOrigin: Vec3 = [-44, 16, -44]
+  cube.rebuild(scene.world.voxelAt, cubeOrigin, sources)
+  wide.rebuild(scene.world.voxelAt, wideOrigin, sources)
+  const wideRed = ([x, y, z]: Vec3) => wide.pixels[(x - wideOrigin[0] + (y - wideOrigin[1]) * 128 + (z - wideOrigin[2]) * 128 * 64) * 4]
+  for (const cell of [[5, 32, 2], [5, 32, 5], [0, 33, 0]] as Vec3[]) expect(wideRed(cell)).toBe(redAt(cube, cubeOrigin, cell))
+  expect(wide.contains(127, 63, 127)).toBe(true)
+  expect(wide.contains(0, 64, 0)).toBe(false)
+})

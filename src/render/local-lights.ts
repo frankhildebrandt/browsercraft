@@ -8,9 +8,13 @@ export function lightPosition({ cell: [x, y, z], light, height, flame }: FireSou
   return [x + .5, y + (height ?? light.height), z + .5]
 }
 
-/** Spread the light budget across nearby areas before lighting dense groups. */
+/**
+ * Spread the light budget across nearby areas before lighting dense groups. With `spread` off, take the nearest
+ * eligible sources: the light field then lights everything farther away, and the point lights stay close.
+ */
 export function pickLocalLights<T extends FireSource>(nearestFirst: readonly T[], limit: number,
-  eligible: (source: T) => boolean = () => true): T[] {
+  eligible: (source: T) => boolean = () => true, spread = true): T[] {
+  if (!spread) return nearestFirst.filter(eligible).slice(0, limit)
   const result: T[] = []
   const remainder: T[] = []
   const areas = new Set<string>()

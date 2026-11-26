@@ -1,6 +1,7 @@
 import { graphicsPresets } from '../render/graphics-presets'
 import {
-  antialiasingModes, graphicsProfiles, imageLooks, materialShaders, photoScales, renderScaleSteps, renderScales,
+  antialiasingModes, graphicsProfiles, imageLooks, lightSourceCounts, lightSourceSteps, lightSpreads, materialShaders, photoScales,
+  renderScaleSteps, renderScales,
   shadowResolutionSteps, shadowResolutions, shadowSoftnesses, textureFilters, textureQualities, weatherChoices,
 } from '../render/graphics-quality'
 import { optimalGoals } from '../render/optimal-graphics'
@@ -58,6 +59,9 @@ export const graphicsAdvancedLayout = subdialog('graphics-advanced', 'Erweiterte
     ${effect('nightVision')}
     ${effect('environmentLighting')}
     ${effect('heatHaze')}
+    ${select('lightSources', 'Beleuchtende Lichtquellen', ordered(lightSourceCounts, lightSourceSteps))}
+    ${select('lightSpread', 'Lichtausbreitung', labels(lightSpreads))}
+    <small class="settings-note muted">Die nächsten Lichtquellen beleuchten als Punktlichter. Mit Lichtausbreitung im Freien erhellt jede weitere Laterne, Fackel und Feuer im gewählten Umkreis ihre Umgebung über das Lichtfeld.</small>
     ${heading('Schatten')}
     ${select('shadowResolution', 'Schattenauflösung', ordered(shadowResolutions, shadowResolutionSteps))}
     ${select('shadowSoftness', 'Schattenweichheit', labels(shadowSoftnesses))}

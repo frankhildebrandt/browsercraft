@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest'
 import { effectSettings, gradeRanges, resolveEffects, usesPostPipeline } from '../src/render/graphics-effects'
 import {
-  activeWeather, isGraphicsSetting, photoGraphics, readGraphics, renderPixelRatio, renderScaleSteps, renderSize,
+  activeWeather, isGraphicsSetting, lightSetup, photoGraphics, readGraphics, renderPixelRatio, renderScaleSteps, renderSize,
   shadowResolutionSteps, shadowSetup,
 } from '../src/render/graphics-quality'
 import { antialiasingAuto } from '../src/render/graphics-effects'
@@ -114,4 +114,16 @@ test('a photo renders the insane profile at a multiple of the screen resolution'
   const photo = photoGraphics(readGraphics({ quality: 'normal', bloom: 'off', photoScale: '3' }))
   expect(photo).toMatchObject({ quality: 'insane', renderScale: '300', bloom: 'off' })
   expect(photoGraphics(readGraphics({})).renderScale).toBe('200')
+})
+
+test('lit light sources and the light spread follow the profile and keep the classic profiles unchanged', () => {
+  expect(lightSetup(readGraphics({ quality: 'reduced' }))).toEqual({ count: 4, field: { width: 64, height: 64, outdoors: false } })
+  expect(lightSetup(readGraphics({ quality: 'normal' }))).toEqual({ count: 8, field: { width: 64, height: 64, outdoors: false } })
+  expect(lightSetup(readGraphics({ quality: 'ultra' })).count).toBe(8)
+  expect(lightSetup(readGraphics({ quality: 'cinema' }))).toEqual({ count: 16, field: { width: 128, height: 64, outdoors: true } })
+  expect(lightSetup(readGraphics({ quality: 'insane' }))).toEqual({ count: 32, field: { width: 192, height: 64, outdoors: true } })
+  expect(lightSetup(readGraphics({ quality: 'normal', lightSources: '32', lightSpread: 'near' })))
+    .toEqual({ count: 32, field: { width: 64, height: 64, outdoors: true } })
+  expect(readGraphics({ lightSources: '7', lightSpread: 'everywhere' })).toMatchObject({ lightSources: 'auto', lightSpread: 'auto' })
+  expect(isGraphicsSetting('lightSources')).toBe(true)
 })

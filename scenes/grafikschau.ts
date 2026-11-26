@@ -16,6 +16,7 @@ const cameras = {
   nacht: { eye: [-6, floor + 2.1, 9], target: [6, floor + 2, -5], time: 372, weatherTime: 70 },
   glut: { eye: [7.2, floor + 2.9, -1.6], target: [7, floor + 3.6, -3.4], time: 228, weatherTime: 70 },
   laterne: { eye: [-.4, floor + 2.5, -2.6], target: [1.5, floor + 2.3, -5.2], time: 150, weatherTime: 300, weather: 'coastalGale' },
+  laternenweg: { eye: [-31, floor + 2.4, 13], target: [0, floor + 1.4, 9], time: 372, weatherTime: 70 },
   schnee: { eye: [-8, floor + 2.1, 12], target: [4, floor + 1.2, -4], time: 120, weatherTime: 300, weather: 'snow' },
 } satisfies Record<string, Omit<SceneView, 'name'>>
 
@@ -50,6 +51,10 @@ const variants: Record<string, Partial<GraphicsSettings>> = {
   'look-bleach': { filmLook: 'bleach' },
   'look-nordisch': { filmLook: 'nordic' },
   'wetter-extrem': { weatherQuality: 'extreme' },
+  'lichter-32': { lightSources: '32' },
+  'licht-weit': { lightSpread: 'far' },
+  'licht-feld-4': { lightSources: '4', lightSpread: 'far' },
+  'licht-beides': { lightSources: '32', lightSpread: 'wide' },
   'ohne-hitze': { quality: 'insane', heatHaze: 'off' },
   'ohne-flare': { quality: 'insane', lensFlare: 'off' },
   'ohne-volumen': { quality: 'insane', volumetricLight: 'off' },
@@ -94,6 +99,10 @@ export default defineScene(parameters => {
       scene.write(9, floor + 1, 3, Block.Campfire)
       scene.write(1, floor + 1, -5, Block.Stone)
       scene.write(1, floor + 2, -5, Block.CopperLantern)
+      for (let x = -28; x <= 28; x += 5) {
+        scene.write(x, floor + 1, 9, Block.Stone)
+        scene.write(x, floor + 2, 9, Block.CopperLantern)
+      }
       scene.advance(30)
     },
   }
