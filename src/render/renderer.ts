@@ -299,6 +299,7 @@ export class Renderer {
     this.gl.toneMapping = toneMapping[this.graphics.imageLook]
     this.gl.toneMappingExposure = 2 ** this.graphics.exposure
     this.post.configure(this.gl, this.graphics, this.scene, this.camera, this.canvas.width, this.canvas.height)
+    this.terrainFog.separateSurface(this.post.active)
     this.imageAntialiasing.resize(useAntialiasing(this.graphics) && !this.post.active, this.canvas.width, this.canvas.height)
     this.configureMaterialEffects()
     const { field } = lightSetup(this.graphics)

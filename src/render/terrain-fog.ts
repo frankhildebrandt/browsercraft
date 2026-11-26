@@ -10,6 +10,7 @@ import { materialVolumeSun } from './volumetric-fog'
 /** A shared haze pass for the detailed world, low-poly terrain and distant structures. */
 export class TerrainFog {
   readonly uniforms = makeFogUniforms()
+  private readonly surface = { fogSurfaceAlpha: { value: false } }
 
   constructor(private readonly atmosphere: Atmosphere, private readonly water: UnderwaterView,
     private readonly groundMist: GroundMist) {}
@@ -28,13 +29,21 @@ export class TerrainFog {
     viewerExposure.value = exterior
   }
 
+  /**
+   * Write the share of each opaque pixel that is surface rather than haze into alpha, so screen-space shading in the
+   * post pipeline can darken the ground without darkening the fog in front of it.
+   */
+  separateSurface(enabled: boolean) {
+    this.surface.fogSurfaceAlpha.value = enabled
+  }
+
   apply(material: Material, voxel = false, localMist = false) {
     const previous = material.onBeforeCompile
     const programKey = material.customProgramCacheKey()
     material.customProgramCacheKey = () => `${programKey}|aerial-fog-${voxel ? 'voxel' : 'world'}-${localMist}`
     material.onBeforeCompile = (shader, renderer) => {
       previous.call(material, shader, renderer)
-      Object.assign(shader.uniforms, this.atmosphere, this.uniforms, this.groundMist.uniforms, {
+      Object.assign(shader.uniforms, this.atmosphere, this.uniforms, this.groundMist.uniforms, this.surface, {
         terrainUnderwaterHaze: { value: this.water.haze },
       })
       const varying = 'varying vec3 fogViewPosition;\n'
@@ -49,24 +58,33 @@ export class TerrainFog {
         if (volumeFogSteps == 0) {
           float opacity = groundMistOpacity(cameraPosition, cameraPosition + fogOffset);
           gl_FragColor.rgb = mix(gl_FragColor.rgb, groundMistColor, opacity);
+          fogSurface *= 1.0 - opacity;
         }
       ` : ''
       shader.fragmentShader = varying + skyLight + aerialFogShader + volumetricGroundMistShader +
-        'uniform vec3 terrainUnderwaterHaze;\n' +
+        'uniform vec3 terrainUnderwaterHaze;\nuniform bool fogSurfaceAlpha;\n' +
         shader.fragmentShader.replace('#include <shadowmap_pars_fragment>', `
           #include <shadowmap_pars_fragment>
           ${materialVolumeSun}
         `).replace('#include <tonemapping_fragment>', `
           vec3 fogOffset = transpose(mat3(viewMatrix)) * fogViewPosition;
+          float fogSurface = 1.0;
           ${legacy}
           float fogOpacity = aerialFogOpacity(cameraPosition, fogOffset);
           if (!fogUnderwater && fogOpacity > 0.0) {
             vec3 fogRay = normalize(fogOffset);
-            gl_FragColor.rgb = mix(gl_FragColor.rgb, fogSkyBackdrop(fogRay), fogOpacity * ${outside});
+            float haze = fogOpacity * ${outside};
+            gl_FragColor.rgb = mix(gl_FragColor.rgb, fogSkyBackdrop(fogRay), haze);
+            fogSurface *= 1.0 - haze;
           }
           if (!fogUnderwater && volumeFogSteps > 0) {
-            gl_FragColor.rgb = compositeVolumeFog(gl_FragColor.rgb, cameraPosition, fogOffset);
+            vec4 volume = sampleVolumeFog(cameraPosition, fogOffset);
+            gl_FragColor.rgb = gl_FragColor.rgb * volume.a + volume.rgb;
+            fogSurface *= volume.a;
           }
+          #ifdef OPAQUE
+            if (fogSurfaceAlpha) gl_FragColor.a = fogSurface;
+          #endif
           #include <tonemapping_fragment>
         `).replace('#include <fog_fragment>', `
           if (fogUnderwater) {

@@ -71,7 +71,7 @@ export const volumeFogShader = (grid: number, tilePeriod: number) => /* glsl */ 
     float floorY = local > 0.0 ? texture2D(groundMistFloor, uv).r : seaLevel;
     float fromGround = point.y - floorY;
     float fromSea = point.y - seaLevel;
-    float low = smoothstep(-.15, .50, fromGround) * (1.0 - smoothstep(1.0, 6.2, fromGround));
+    float low = smoothstep(-.15, .40, fromGround) * (1.0 - smoothstep(.55, 2.8, fromGround));
     float bank = smoothstep(-.10, .45, fromSea) * (1.0 - smoothstep(3.0, 9.5, fromSea)) * .36;
     float layer = mix(bank, low, local);
     if (layer <= .001 || (local > .70 && floorY >= ${HEIGHT}.0)) return 0.0;
@@ -105,9 +105,10 @@ export const volumeFogShader = (grid: number, tilePeriod: number) => /* glsl */ 
       vec3 point = eye + ray * ((float(i) + phase) * stepSize);
       float density = volumeDensity(point);
       if (density < .002) continue;
-      float opacity = 1.0 - exp(-strength * density * stepSize * .26);
-      float visibility = sunlight > .008 ? volumeSunVisibility(point) : 0.0;
-      scattered += transmittance * opacity * (ambient + volumeSunColor * visibility * sunlight);
+      float opacity = 1.0 - exp(-strength * density * stepSize * .18);
+      float visibility = sunlight > .008 ? volumeSunVisibility(point) : 1.0;
+      vec3 skylight = ambient * mix(.42, 1.0, visibility);
+      scattered += transmittance * opacity * (skylight + volumeSunColor * visibility * sunlight);
       transmittance *= 1.0 - opacity;
     }
     return vec4(scattered, transmittance);
