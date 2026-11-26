@@ -3,6 +3,8 @@ import fackelgang from '../scenes/fackelgang'
 import verdeckt from '../scenes/verdeckt'
 import windCollector from '../src/blocks/definitions/decoration/light/wind-collector'
 import { LIGHT_FIELD_SIDE, TerrainLightField } from '../src/render/terrain-light-field'
+import { fieldSource, lightFieldSource, snapshotReader } from '../src/render/light-field-request'
+import { columnKey } from '../src/world/grid'
 import type { Vec3 } from '../src/world/grid'
 import { Block } from '../src/world/block-ids'
 
@@ -46,7 +48,7 @@ test('the volume texture carries the wind contribution of the light reaching eac
   const field = new TerrainLightField()
   const origin: Vec3 = [0, 0, 0]
   const read = (x: number) => x === 12 ? Block.Stone : Block.Air
-  field.rebuild(read, origin, [{ cell: [4, 0, 0], kind: 'glow', light: windCollector.light! }])
+  field.rebuild(read, origin, [{ cell: [4, 0, 0], light: windCollector.light! }])
   expect(field.pixels[5 * 4 + 3]).toBeGreaterThan(0)
   expect(field.pixels[12 * 4 + 3]).toBe(0)
   expect(field.pixels[13 * 4 + 3]).toBe(0)
@@ -64,4 +66,18 @@ test('a wide, flat field spreads light by the same rules as the classic cube', (
   for (const cell of [[5, 32, 2], [5, 32, 5], [0, 33, 0]] as Vec3[]) expect(wideRed(cell)).toBe(redAt(cube, cubeOrigin, cell))
   expect(wide.contains(127, 63, 127)).toBe(true)
   expect(wide.contains(0, 64, 0)).toBe(false)
+})
+
+test('a field built in the background from column snapshots matches the one built from the live world', () => {
+  const { scene } = fackelgang()
+  const { world } = scene
+  const sources = scene.simulation.fire.sources()
+  const origin: Vec3 = [-16, 16, -16]
+  const live = new TerrainLightField()
+  live.rebuild(world.voxelAt, origin, sources)
+  const snapshots = new Map(Array.from(world.columns.values(), ({ x, z }) => [columnKey(x, z), world.meshData(x, z)!]))
+  const request = structuredClone({ sources: sources.map(lightFieldSource), snapshots })
+  const background = new TerrainLightField()
+  background.rebuild(snapshotReader(request.snapshots, world.width, world.depth), origin, request.sources.map(fieldSource))
+  expect(background.pixels).toEqual(live.pixels)
 })

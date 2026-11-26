@@ -192,6 +192,7 @@ export class Renderer {
     this.gl = new WebGLRenderer({ canvas, context, antialias: false })
     this.gl.toneMapping = ACESFilmicToneMapping
     if (staggerStartup) {
+      this.terrainLighting.runInBackground()
       this.startup = new RenderStartup(this.gl, this.scene, this.camera)
       canvas.addEventListener('webglcontextrestored', () => this.startup?.reset())
     }

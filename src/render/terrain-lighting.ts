@@ -1,7 +1,9 @@
 import { Data3DTexture, LinearFilter, Vector3 } from 'three'
 import type { Material } from 'three'
 import type { FireSource } from '../game/fire'
-import { SIZE, chunkOf, columnKey } from '../world/grid'
+import { SIZE, chunkOf, columnKey, sameCell } from '../world/grid'
+import type { ColumnVoxels } from '../world/column-voxels'
+import { lightFieldSource, type LightFieldRequest, type LightFieldResult } from './light-field-request'
 import type { Vec3 } from '../world/grid'
 import type { World } from '../world/world'
 import { TERRAIN_WIND_GAIN, TerrainLightField } from './terrain-light-field'
@@ -81,6 +83,11 @@ export class TerrainLighting {
   private sources: readonly FireSource[] = []
   private signature = ''
   private refresh = true
+  private planned: Vec3 = [NaN, NaN, NaN]
+  private worker?: Worker
+  private readonly sent = new Map<string, number>()
+  private pending?: { id: number; origin: Vec3; signature: string }
+  private requests = 0
 
   /** Resize the field to `width` × `height` × `width` blocks and choose whether it lights the open. */
   configure(width: number, height: number, outdoors: boolean) {
@@ -102,8 +109,27 @@ export class TerrainLighting {
     return texture
   }
 
+  /**
+   * Build the field in a worker from now on, so a rebuild never stalls a frame. The old field stays visible until the
+   * new one arrives; without worker support the field keeps building on the main thread.
+   */
+  runInBackground() {
+    if (this.worker || typeof Worker === 'undefined') return
+    try {
+      const worker = this.worker = new Worker(new URL('./light-field.worker.ts', import.meta.url), { type: 'module' })
+      worker.onmessage = ({ data }: MessageEvent<LightFieldResult>) => this.accept(data)
+      worker.onerror = () => this.stopBackground()
+    } catch {
+      this.stopBackground()
+    }
+  }
+
   setSources(world?: World, sources: readonly FireSource[] = []) {
-    if (this.world !== world) this.signature = ''
+    if (this.world !== world) {
+      this.signature = ''
+      this.sent.clear()
+      this.pending = undefined
+    }
     this.world = world
     this.sources = sources
     this.refresh = true
@@ -118,28 +144,98 @@ export class TerrainLighting {
       return
     }
     const { width, height } = this.field
-    const [ox, oy, oz] = [originFor(focus[0], width), originFor(focus[1], height), originFor(focus[2], width)]
-    if (!this.refresh && this.origin.x === ox && this.origin.y === oy && this.origin.z === oz) return
+    const origin: Vec3 = [originFor(focus[0], width), originFor(focus[1], height), originFor(focus[2], width)]
+    if (!this.refresh && sameCell(origin, this.planned)) return
     this.refresh = false
+    this.planned = origin
+    if (this.pending) {
+      this.refresh = true
+      return
+    }
+    const sources = this.sources.filter(({ cell: [x, y, z] }) => this.field.contains(x - origin[0], y - origin[1], z - origin[2]))
+    const signature = this.signatureFor(world, origin, sources)
+    if (signature === this.signature) return
+    if (!sources.length) this.show(origin, false, signature)
+    else if (this.worker) this.request(world, origin, sources, signature)
+    else {
+      this.field.rebuild(world.voxelAt, origin, sources)
+      this.texture.needsUpdate = true
+      this.show(origin, true, signature)
+    }
+  }
 
-    const sources = this.sources.filter(({ cell: [x, y, z] }) => this.field.contains(x - ox, y - oy, z - oz))
-    this.uniforms.terrainLightActive.value = sources.length > 0
+  /** Identify a field by its origin, the revisions of the columns it covers and its light sources. */
+  private signatureFor(world: World, [ox, oy, oz]: Vec3, sources: readonly FireSource[]) {
     const revisions = []
     if (sources.length) {
-      for (let z = chunkOf(oz); z <= chunkOf(oz + width - 1); z++) {
-        for (let x = chunkOf(ox); x <= chunkOf(ox + width - 1); x++) {
-          const column = world.columns.get(columnKey(x, z))
-          revisions.push(column?.data ? column.revision : 0)
-        }
+      for (const [x, z] of this.coveredColumns(ox, oz)) {
+        const column = world.columns.get(columnKey(x, z))
+        revisions.push(column?.data ? column.revision : 0)
       }
     }
     const lights = sources.map(({ cell, kind }) => `${cell.join(',')}:${kind}`).sort()
-    const signature = `${ox},${oy},${oz}|${revisions.join(',')}|${lights.join(';')}`
-    if (signature === this.signature) return
-    this.signature = signature
-    this.origin.set(ox, oy, oz)
-    this.field.rebuild(world.voxelAt, [ox, oy, oz], sources)
+    return `${ox},${oy},${oz}|${revisions.join(',')}|${lights.join(';')}`
+  }
+
+  private *coveredColumns(ox: number, oz: number) {
+    const { width } = this.field
+    for (let z = chunkOf(oz); z <= chunkOf(oz + width - 1); z++) {
+      for (let x = chunkOf(ox); x <= chunkOf(ox + width - 1); x++) yield [x, z] as const
+    }
+  }
+
+  /** Send the worker the columns that changed since its last build, then the build itself. */
+  private request(world: World, origin: Vec3, sources: readonly FireSource[], signature: string) {
+    const columns: [string, ColumnVoxels][] = []
+    const keep: string[] = []
+    const transfer: ArrayBuffer[] = []
+    for (const [x, z] of this.coveredColumns(origin[0], origin[2])) {
+      const key = columnKey(x, z)
+      const column = world.columns.get(key)
+      if (!column?.data) continue
+      keep.push(key)
+      if (this.sent.get(key) === column.revision) continue
+      const snapshot = world.meshData(x, z)
+      if (!snapshot) continue
+      columns.push([key, snapshot])
+      transfer.push(snapshot.data.buffer, ...Array.from(snapshot.sections.values(), section => section.buffer))
+      if (snapshot.oceanFloor) transfer.push(snapshot.oceanFloor.buffer)
+      this.sent.set(key, column.revision)
+    }
+    const kept = new Set(keep)
+    for (const key of this.sent.keys()) if (!kept.has(key)) this.sent.delete(key)
+    const id = ++this.requests
+    this.pending = { id, origin, signature }
+    const message: LightFieldRequest = {
+      id, width: this.field.width, height: this.field.height, origin, bounds: [world.width, world.depth],
+      sources: sources.map(lightFieldSource), columns, keep,
+    }
+    this.worker!.postMessage(message, transfer)
+  }
+
+  /** Show a finished background build unless the field was resized or replaced meanwhile. */
+  private accept({ id, pixels }: LightFieldResult) {
+    const pending = this.pending
+    this.pending = undefined
+    this.refresh = true
+    if (pending?.id !== id || pixels.length !== this.field.pixels.length) return
+    this.field.pixels.set(pixels)
     this.texture.needsUpdate = true
+    this.show(pending.origin, true, pending.signature)
+  }
+
+  private show(origin: Vec3, active: boolean, signature: string) {
+    this.origin.set(...origin)
+    this.uniforms.terrainLightActive.value = active
+    this.signature = signature
+  }
+
+  private stopBackground() {
+    this.worker?.terminate()
+    this.worker = undefined
+    this.pending = undefined
+    this.sent.clear()
+    this.refresh = true
   }
 
   apply(material: Material) {

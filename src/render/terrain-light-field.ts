@@ -1,6 +1,6 @@
 import { Color } from 'three'
 import { lightEmissions, MAX_LIGHT_REACH } from '../blocks/catalog'
-import type { FireSource } from '../game/fire'
+import type { FieldSource } from './light-field-request'
 import type { BlockReader, Vec3 } from '../world/grid'
 import { lightPasses } from './light-paths'
 
@@ -43,7 +43,7 @@ export class TerrainLightField {
 
   private indexOf(x: number, y: number, z: number) { return x + y * this.width + z * this.plane }
 
-  rebuild(read: BlockReader, [ox, oy, oz]: Vec3, sources: readonly FireSource[]) {
+  rebuild(read: BlockReader, [ox, oy, oz]: Vec3, sources: readonly FieldSource[]) {
     this.pixels.fill(0)
     if (!sources.length) return
     this.levels.fill(0)
