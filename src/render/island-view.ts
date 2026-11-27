@@ -37,6 +37,8 @@ interface ViewFrame {
   /** A photo capture: the world without hands, tools or block markers. */
   photo?: boolean
   frames?: FrameSample
+  /** Progress of the current bite while the player eats, for the hand animation. */
+  bite?: number
 }
 
 /** Present an active island from the player's camera, using the authoritative session state. */
@@ -125,7 +127,7 @@ export class IslandView {
     }
     else if (!online) weather.flash = 0
     const equipment = showsEquipment({ third, playing, riding: !!active.ride, photo: !!frame.photo }) ? () => this.renderer.renderHeldItem(session.selectedId, avatar, animation,
-      elapsed, frame.reducedMotion ? 0 : player.walkingSpeed, offhandTorch) : undefined
+      elapsed, frame.reducedMotion ? 0 : player.walkingSpeed, offhandTorch, frame.bite) : undefined
     this.renderer.render(position, yaw, pitch, environment.time, animation, submerged, elapsed, weather, world, environment,
       third ? player.eye : position, equipment, offhandTorch === undefined ? undefined : avatarPose)
     if (playing && (third || interaction.hit)) {

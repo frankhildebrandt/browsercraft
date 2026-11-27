@@ -9,6 +9,7 @@ import { footstepLayers, groundWeather, type GroundWeather } from './sound/footi
 import { AudioMixer } from './sound/audio-mixer'
 import { BiomeSoundtrack, type SoundtrackCue } from './sound/biome-soundtrack'
 import { coinChime } from './sound/coin-chime'
+import { munch } from './sound/munch'
 import { readAudioLevels, type AudioChannel, type AudioSettings } from './sound/mix-settings'
 import { resonanceNote } from './sound/resonance'
 import { SampleBank, type Mix } from './sound/sample-bank'
@@ -25,6 +26,8 @@ const surfaces = { grass: .39, earth: .54, mud: .53, gravel: .5, sand: .62, ston
   metal: .38, ice: .48, water: .58, cloth: .38, 'wet-grass': .54, 'wet-gravel': .52, 'wet-sand': .62,
   'wet-stone': .53, slush: .58, puddle: .50 } satisfies Record<SoundSurface, number>
 
+const MUNCH_VARIANTS = 3
+
 export class Sound {
   private context?: AudioContext
   private mixer?: AudioMixer
@@ -35,6 +38,8 @@ export class Sound {
   private readonly footsteps = new Footsteps()
   private readonly resonances = new Map<number, AudioBuffer>()
   private coinBuffer?: AudioBuffer
+  private readonly munches: AudioBuffer[] = []
+  private nextMunch = 0
   private settings: AudioSettings = { volume: .55, muted: false, audioLevels: readAudioLevels(undefined) }
   private epoch = 0
   private playing = false
@@ -156,6 +161,16 @@ export class Sound {
     if (!context || context.state !== 'running' || !output || settings.muted || !settings.audioLevels.ui || document.hidden) return
     this.coinBuffer ??= coinChime(context)
     samples.play(this.coinBuffer, output, { gain: .42 }, true)
+  }
+
+  /** Play one synthesized bite on the action channel; the `swallow` that finishes an item sounds lower and fuller. */
+  munch(swallow = false) {
+    const { context, samples, mixer, settings } = this
+    const output = mixer?.output('actions', true)
+    if (!context || context.state !== 'running' || !output || settings.muted || !settings.audioLevels.actions || document.hidden) return
+    const variant = this.nextMunch++ % MUNCH_VARIANTS
+    const buffer = this.munches[variant] ??= munch(context, variant)
+    samples.play(buffer, output, { gain: swallow ? .5 : .36, rate: (swallow ? .78 : .94) + Math.random() * .12 })
   }
 
   resonate(frequency: number, source: Source) {

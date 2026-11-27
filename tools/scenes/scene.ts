@@ -24,6 +24,8 @@ export interface SceneView {
   graphics?: Partial<GraphicsSettings>
   /** Block or item held in the first-person hand, drawn like in the game. */
   hand?: number
+  /** Progress of a bite from 0 to 1 when the held food is being eaten. */
+  bite?: number
 }
 
 type Measurements = Record<string, number | string | boolean>
