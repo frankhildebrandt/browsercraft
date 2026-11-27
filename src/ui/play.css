@@ -110,6 +110,17 @@
 #offshore-warning > div { display: flex; align-items: center; gap: .5rem; margin-top: .2rem; }
 #offshore-health { flex: 1; height: .5rem; accent-color: #dd7d66; }
 #offshore-value { min-width: 3rem; text-align: right; font-variant-numeric: tabular-nums; }
+#satiation-meter {
+  display: flex; align-items: center; gap: .5rem; width: min(17rem, calc(100vw - 2rem)); padding: .3rem .63rem;
+  background: #182e2bde; border: 1px solid #c6e2cd3d; border-radius: 9px; font-size: .8rem; font-weight: 700;
+}
+#satiation-meter[hidden] { display: none; }
+#satiation-bar { flex: 1; height: .5rem; accent-color: #d9a84e; }
+#satiation-value { min-width: 2.6rem; text-align: right; font-variant-numeric: tabular-nums; }
+#satiation-meter.hungry { background: #231d1bed; border-color: #d58c7280; color: #ffe3bb; }
+#satiation-meter.hungry #satiation-bar { accent-color: #dd7d66; animation: satiation-pulse 1.6s ease-in-out infinite; }
+@keyframes satiation-pulse { 50% { opacity: .45; } }
+@media (prefers-reduced-motion: reduce) { #satiation-meter.hungry #satiation-bar { animation: none; } }
 #debug-panel {
   position: absolute; left: 1rem; top: 3.65rem;
   max-width: calc(100% - 2rem);

@@ -24,6 +24,7 @@ import { isHandTorch } from './hand-torch'
 import type { Slots } from './inventory'
 import { PlayerCharacter } from './player-character'
 import type { OffshoreState } from './offshore'
+import { recoveryShare } from './food/satiation'
 import { PlayerController, bodyClear, bodyInLava } from './player'
 import { LeafPickups } from './leaf-pickups'
 import type { Pose } from './player'
@@ -53,6 +54,7 @@ export interface SessionData {
   tutorial: Tutorial
   deltas: VoxelDeltas
   offshore?: OffshoreState
+  satiation?: number
   fires?: FireRecord[]
   chests?: ChestRecord[]
   achievements?: AchievementData
@@ -108,7 +110,7 @@ export class Session {
     this.island = realm instanceof IslandSimulation ? realm :
       new IslandSimulation(world, realm?.fire ?? new Fires(world, saved?.fires), saved)
     this.player = new PlayerController(saved ? structuredClone(saved.pose) : startPose(this.world), this.world.read, this.world.submerged)
-    this.character = new PlayerCharacter(saved?.inventory, saved?.offshore)
+    this.character = new PlayerCharacter(saved?.inventory, saved?.offshore, saved?.satiation)
     this.islandAchievements = new AchievementProgress(saved?.achievements)
     this.bar = saved?.bar.slice() ?? DEFAULT_BAR.slice()
     this.regularSlot = saved?.selected ?? 0
@@ -131,12 +133,24 @@ export class Session {
     return true
   }
 
-  stepHazards(dt: number): boolean {
+  /**
+   * Advance hunger, hazards, regeneration and starvation of a survival character; `exerting` doubles the hunger.
+   * Returns whether health, sea exposure or the shown satiation changed.
+   */
+  stepHazards(dt: number, exerting = false): boolean {
     if (this.creative) return false
     const [x, y, z] = this.player.pose.position
     const outside = !this.world.contains(x, z)
-    return this.offshore.advance(dt, outside, outside && this.world.submerged(x, y + .05, z), !outside && this.inLava)
+    const { satiation, offshore } = this.character
+    const hungerChanged = satiation.advance(dt, exerting)
+    const healthChanged = offshore.advance(dt, outside, outside && this.world.submerged(x, y + .05, z), !outside && this.inLava,
+      recoveryShare(satiation.value))
+    const starved = offshore.starve(satiation.starvation(dt))
+    return hungerChanged || healthChanged || starved
   }
+
+  /** Whether the character has the strength to sprint; free building and creative never tire. */
+  get canSprint() { return this.creative || this.character.satiation.canSprint }
 
   get selectedId() {
     return (this.creative ? this.bar[this.selected] : this.inventory.slots[this.selected]?.id) ?? Block.Air

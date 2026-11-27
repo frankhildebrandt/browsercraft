@@ -100,6 +100,11 @@ export class InputManager {
     return this.mine || (this.control === 'drag' && this.keys.has('KeyJ'))
   }
 
+  /** Whether the use action (right mouse button or K) is held down, which eats selected food. */
+  get useHeld() {
+    return this.place || (this.control === 'drag' && this.keys.has('KeyK'))
+  }
+
   private onKeyDown = (event: KeyboardEvent) => {
     if (!this.control || isEditableTarget(event.target)) return
     const { code } = event

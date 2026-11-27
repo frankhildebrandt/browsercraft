@@ -99,7 +99,8 @@ export class SceneStage {
       renderer.updateFireSources(scene.world, scene.simulation.fire)
     }
     const hand = view.hand
-    const equipment = hand === undefined ? undefined : () => renderer.renderHeldItem(hand, 'runa', clock, 0, 0)
+    const settle = view.bite === undefined ? 0 : 1
+    const equipment = hand === undefined ? undefined : () => renderer.renderHeldItem(hand, 'runa', clock, settle, 0, undefined, view.bite)
     renderer.render(eye, yaw, pitch, time, clock, submerged, 0, conditions, scene.world, undefined, eye, equipment)
     return submerged
   }

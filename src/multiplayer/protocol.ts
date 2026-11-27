@@ -50,6 +50,8 @@ export interface Input extends Actions {
   target: Vec3 | null
   slot?: number
   held?: boolean
+  /** Holding the use action with food selected, which the server turns into a meal. */
+  eat?: boolean
   movementRevision?: number
 }
 
@@ -112,6 +114,8 @@ export interface RoomRecord {
 }
 
 export type { PlayerProgress }
+/** Feedback the client presents for a confirmed character change. */
+export type PlayerCue = 'craft' | 'pickup' | 'eat'
 export type StoredPlayer = PlayerProgress & { revision?: number }
 export type CharacterProgress = PlayerProgress & { revision: number }
 export type FlowChange = [x: number, y: number, z: number, level: number]
@@ -143,8 +147,8 @@ export type ServerMessage = Welcome | AppearanceChange |
   ({ type: 'block' } & BlockChange) |
   { type: 'water'; changes: FlowChange[] } |
   { type: 'fire'; fires: FireRecord[]; ignition?: Vec3 } |
-  { type: 'player'; player: PlayerProgress; station: Vec3 | null; cue?: 'craft' | 'pickup' } |
-  { type: 'health'; offshore: OffshoreState } |
+  { type: 'player'; player: PlayerProgress; station: Vec3 | null; cue?: PlayerCue } |
+  { type: 'health'; offshore: OffshoreState; satiation: number } |
   { type: 'achievements'; view: AchievementView; unlocks: Unlock[] } |
   { type: 'wallet'; taler: number; change: number } |
   { type: 'mining'; target: Vec3 | null; slot: number; progress: number } |
@@ -203,6 +207,7 @@ export function readClientMessage(raw: string): ClientMessage | null {
       (message.slot !== undefined && !integer(message.slot, 0, HOTBAR_SIZE - 1)) ||
       (message.movementRevision !== undefined && !validIslandRevision(message.movementRevision)) ||
       (message.held !== undefined && typeof message.held !== 'boolean') ||
+      (message.eat !== undefined && typeof message.eat !== 'boolean') ||
       (message.interact !== undefined && typeof message.interact !== 'boolean') ||
       typeof mine !== 'boolean' || typeof place !== 'boolean' || typeof force !== 'boolean') return null
     return target === null || (vector(target) && target.every(Number.isInteger) && inBounds(...target, MAX_ISLAND_WIDTH)) ? message : null

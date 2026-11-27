@@ -564,11 +564,12 @@ export class Renderer {
 
   resetHeldItem() { this.heldItem.reset() }
 
-  renderHeldItem(id: number, avatar: Avatar, now: number, elapsed: number, walkingSpeed: number, offhandTorch?: number) {
+  /** Draw the first-person hand with its item; `bite` is the progress of a bite while eating. */
+  renderHeldItem(id: number, avatar: Avatar, now: number, elapsed: number, walkingSpeed: number, offhandTorch?: number, bite?: number) {
     const local = this.fire.illuminationAt(this.camera.position)
     this.heldItem.render(this.gl, id, avatar, this.camera.aspect, now, this.atmosphere.daylight.value,
       this.underwater.active.value, Math.min(1, this.underwater.skyOpen.value + local + (offhandTorch === undefined ? 0 : .7)),
-      elapsed, walkingSpeed, offhandTorch)
+      elapsed, walkingSpeed, offhandTorch, bite)
   }
 
   updateFireSources(world: World, fire: Fires) {

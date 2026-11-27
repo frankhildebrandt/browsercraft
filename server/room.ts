@@ -10,7 +10,8 @@ import type { PlayerPickup } from '../src/game/player-step'
 import { Session, startPose } from '../src/game/session'
 import type { Mode } from '../src/game/session'
 import type {
-  CharacterProgress, ChestCommand, Command, FlowChange, Input, Peer, PlayerProgress, Profile, RoomRecord, ServerMessage, StoredPlayer, Welcome,
+  CharacterProgress, ChestCommand, Command, FlowChange, Input, Peer, PlayerCue, PlayerProgress, Profile, RoomRecord, ServerMessage, StoredPlayer,
+  Welcome,
 } from '../src/multiplayer/protocol'
 import { ROOM_SIZE } from '../src/multiplayer/protocol'
 import { blocks } from '../src/blocks/catalog'
@@ -35,6 +36,8 @@ import { AchievementTracker } from '../src/game/achievements/tracker'
 import { ADMIN_TALER_GRANT, rewardFor } from '../src/game/wallet/rewards'
 import { Wallet } from '../src/game/wallet/wallet'
 import { MemberWallet } from './member-wallet'
+import { MemberMeal } from './member-meal'
+import { SATED_NOTICE } from '../src/game/food/meal'
 import type { FlightAir } from '../src/game/glider'
 import type { WeatherFrame } from '../src/world/weather'
 
@@ -48,6 +51,7 @@ interface Member {
   boardedAt?: number
   account?: string
   wallet: MemberWallet
+  meal: MemberMeal
   /** Server-wide admin rights from the environment, unlike island ownership. */
   serverAdmin: boolean
   movementRevision: number
@@ -164,7 +168,7 @@ export class Room {
     if (account && accountKey(account)) view.canReceiveAdmin = true
     if (options.admin || (account !== undefined && account === this.owner)) view.adminRole = 'fixed'
     else if (account && this.administrators.has(account)) view.adminRole = 'delegated'
-    const member = { view, send, session, account, wallet, serverAdmin: options.admin === true, positionKey,
+    const member = { view, send, session, account, wallet, meal: new MemberMeal(), serverAdmin: options.admin === true, positionKey,
       revision: saved?.revision ?? 0, movementRevision: 0, menu: Boolean(atDock || resume || savedPose), holdTime: 0,
       progress: 0, progressTarget: null, progressSlot: 0 } satisfies Omit<Member, 'interaction'>
     const joined: Member = { ...member, interaction: this.interaction(member) }
@@ -270,6 +274,7 @@ export class Room {
     if (!session.creative) {
       if (input.slot === undefined || input.motion === 'Fly') return
       session.select(input.slot)
+      member.meal.hold(input.eat === true)
       member.held = input.held && input.mine ? input : undefined
       member.holdTime = .18
     } else if (!session.assign(0, input.item)) return
@@ -479,6 +484,7 @@ export class Room {
       member.view.strike = member.progress = member.holdTime = 0
       member.progressTarget = null
       member.column = member.input = member.held = undefined
+      member.meal.stop()
       member.movementRevision = 0
       member.view.ride = undefined
       member.boardedAt = undefined
@@ -518,7 +524,7 @@ export class Room {
           gliding ? airAt : undefined)
       }
       const { healthChanged, hazard } = stepPlayer(member.session, dt, {
-        collectLeaves: !member.menu, onPickup: pickup => this.sendPickup(member, pickup),
+        collectLeaves: !member.menu, onPickup: pickup => this.sendPickup(member, pickup), exerting: this.exerting(member),
       })
       if (healthChanged) {
         if (hazard) {
@@ -526,7 +532,8 @@ export class Room {
           continue
         }
         this.checkpoint(member, member.session.character.snapshot())
-        member.send({ type: 'health', offshore: member.session.offshore.snapshot() })
+        member.send({ type: 'health', offshore: member.session.offshore.snapshot(),
+          satiation: member.session.character.satiation.value })
       }
       member.holdTime -= dt
       const pending = member.input ?? (member.held && member.holdTime > 0 ? { ...member.held, place: false } : undefined)
@@ -534,6 +541,7 @@ export class Room {
       if (pending?.target && bodyClear(member.view.pose.position, this.world.read)) {
         member.interaction.step(pending, dt, pending.target)
       } else member.interaction.step(QUIET, dt, null)
+      this.stepMeal(member, dt)
       if (!member.session.canHoldTorch(member.view.offhandTorch)) member.view.offhandTorch = undefined
       this.sendProgress(member)
     }
@@ -544,6 +552,18 @@ export class Room {
     const state: ServerMessage = { type: 'state', ...this.island.environment, peers: [...this.members.values()].map(member => member.view) }
     if (this.sharedSnapshots) this.members.values().next().value?.send(state)
     else this.broadcast(state)
+  }
+
+  /** Sprinting, swimming and mining make a character hungry twice as fast. */
+  private exerting({ view, interaction }: Member) {
+    return view.motion === 'Run' || view.motion === 'Swim' || interaction.progress > 0
+  }
+
+  /** Let a held eat action finish a meal, or tell a sated player once why nothing happens. */
+  private stepMeal(member: Member, dt: number) {
+    const outcome = member.meal.step(member.session, dt)
+    if (outcome === 'eaten') this.syncPlayer(member, 'eat')
+    else if (outcome === 'sated') member.send({ type: 'notice', message: SATED_NOTICE })
   }
 
   private metroCommand(member: Member, command: MetroAction) {
@@ -676,6 +696,7 @@ export class Room {
     member.view.glide = undefined
     member.input = member.held = undefined
     member.interaction.stopMining()
+    member.meal.stop()
     this.sendProgress(member)
   }
 
@@ -755,7 +776,7 @@ export class Room {
     if (pickup.bundle.seeds) member.send({ type: 'notice', message: `${pickup.bundle.seed.name} eingesammelt.` })
   }
 
-  private syncPlayer(member: Member, cue?: 'craft' | 'pickup') {
+  private syncPlayer(member: Member, cue?: PlayerCue) {
     if (this.mode !== 'collect' || !member.account) return
     const player = member.session.character.snapshot()
     this.checkpoint(member, player)

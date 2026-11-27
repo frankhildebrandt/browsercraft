@@ -56,6 +56,7 @@ import { Voyage } from './voyage'
 import { readAchievements, type AchievementView, type Unlock } from './achievements/journal'
 import { itemInfo } from '../items/catalog'
 import { BlockDiscoveryNotice } from '../ui/block-discovery'
+import { MealControl } from './food/meal-control'
 
 /** Chunk radius that must be meshed before the loading screen compiles the scene's shaders for every pass. */
 const SHADER_WARMUP_RADIUS = 3
@@ -81,6 +82,10 @@ export class App {
   private readonly pointer: Pointer
   private readonly playState: PlayState
   private readonly audio = new Sound()
+  private readonly meal = new MealControl({
+    munch: swallow => this.audio.munch(swallow),
+    notice: message => { if (this.state === 'playing') this.ui.feedback(message) },
+  })
   private readonly fps = new FrameStats()
   private readonly diagnostics = new GameDiagnostics(() => {
     const { triangles, calls, geometries, textures, programs, shadows, reflection, overviewWork, renderTimes, startupStage, surveyMs,
@@ -634,14 +639,21 @@ export class App {
         { cell: message.ignition, listener: session.player.pose })
       this.view.invalidateLights()
     } else if (message.type === 'player') {
+      const hunger = session.character.satiation.value
       session.character.restore(message.player)
+      this.meal.observe(hunger, session.character.satiation.value)
       if ((message.cue === 'craft' && this.state === 'inventory') || (message.cue === 'pickup' && this.state === 'playing')) {
         this.audio.play(message.cue)
-      }
+      } else if (message.cue === 'eat' && this.state === 'playing') this.meal.eaten()
       session.station = message.station
       if (this.state === 'inventory') this.ui.updateInventory(session)
       else this.updateHud()
-    } else if (message.type === 'health') session.offshore.restore(message.offshore)
+    } else if (message.type === 'health') {
+      const hunger = session.character.satiation.value
+      session.offshore.restore(message.offshore)
+      session.character.satiation.restore(message.satiation)
+      this.meal.observe(hunger, message.satiation)
+    }
     else if (message.type === 'station') this.openInventory(message.cell)
     else if (message.type === 'chest') {
       if (message.player) session.character.restore(message.player)
@@ -1376,6 +1388,7 @@ export class App {
     this.diagnostics.mark('Vorbereitung')
     this.view.draw(active, scene, weather, { now, elapsed, animation: this.animation, playing: this.state === 'playing',
       blend: this.playState.frameBlend, reducedMotion: this.reducedMotion.matches, photo,
+      bite: this.state === 'playing' ? this.meal.bite : undefined,
       frames: freshStats && this.prefs.debug ? this.fps : undefined })
     this.diagnostics.mark('Renderer')
     if (this.state === 'loading' && !this.applyingUpdate) this.ui.loadingLandscape(this.renderer.hasIslandBackdrop)
@@ -1437,6 +1450,7 @@ export class App {
     if (active.ride) return
     const { session, interaction } = active
     const movement = this.input.movement()
+    movement.fast &&= session.canSprint
     const { player } = session
     const air = player.gliding ? session.island.flightAir.sample(player.pose.position, scene, weather) : undefined
     const moved = player.step(movement, dt, metroObstacle(active.metro, player.pose.position, scene.weatherTime), air)
@@ -1447,12 +1461,13 @@ export class App {
     this.renderer.particles.update(dt)
     if (air?.source === 'thermal' && player.gliding) this.renderer.particles.updraft(player.eye, player.direction, air, dt)
     const actions = this.input.actions()
-    if (actions.mine || actions.interact) this.view.swing(this.animation)
     const previous = interaction.hit
     interaction.aim()
     const hit = interaction.hit
     if (previous && (!hit || previous.block !== hit.block || !sameCell(previous.cell, hit.cell))) interaction.stopMining()
-    active.online.step(dt, { ...actions, held: session.creative ? undefined : actions.held,
+    if (this.meal.step(session, dt, this.input.useHeld, hit?.block)) actions.place = actions.interact = false
+    if (actions.mine || actions.interact) this.view.swing(this.animation)
+    active.online.step(dt, { ...actions, eat: this.meal.eating, held: session.creative ? undefined : actions.held,
       slot: session.selected, pose: player.pose, item: session.selectedId, motion: this.view.motion,
       glide: player.glidePose, offhandTorch: session.offhandTorch, target: hit?.cell ?? null })
   }

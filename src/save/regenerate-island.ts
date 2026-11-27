@@ -25,7 +25,7 @@ export function regenerateIsland(record: SaveRecord): SaveRecord {
   const layout = upgradedLayout(record)
   return {
     ...record, ...layout, ...islandStart(layout), revision: record.revision + 1,
-    inventory: new Inventory().slots, bar: [...DEFAULT_BAR], selected: 0, offshore: undefined,
+    inventory: new Inventory().slots, bar: [...DEFAULT_BAR], selected: 0, offshore: undefined, satiation: undefined,
     deltas: new Uint32Array(), fires: [], achievements: undefined,
   }
 }

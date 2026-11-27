@@ -7,8 +7,17 @@ import type { Avatar } from '../multiplayer/protocol'
 import { HandModel } from './hand-model'
 import type { HandTorchModels } from './hand-torch-model'
 import { woodBase, woodVariantOf } from '../world/wood-species'
+import { foodByItem } from '../world/foods'
+import { foodModel } from './food-model'
 
 const SWING_SECONDS = .32
+/** Chews per bite, matching the munch sounds of one eaten item. */
+const CHEWS = 4
+
+/** Lift towards the mouth while eating: zero at rest, one at the mouth, with a chewing bob over the bite `progress`. */
+export function eatingLift(progress: number) {
+  return 1 - .16 * Math.max(0, Math.sin(progress * CHEWS * Math.PI * 2))
+}
 
 /** Reach the block quickly and ease the hand back to its rest position. */
 export function handReach(elapsed: number) {
@@ -33,6 +42,7 @@ export class HeldItem {
   private lastStrike = -Infinity
   private gait = 0
   private gaitWeight = 0
+  private eatWeight = 0
 
   constructor(private readonly torches: HandTorchModels) {
     this.key.position.set(-2, 4, 3)
@@ -54,7 +64,7 @@ export class HeldItem {
 
   /** Render the arm and any equipment after clearing the world's depth buffer. */
   render(gl: WebGLRenderer, id: number, avatar: Avatar, aspect: number, now: number, daylight: number,
-    underwater: boolean, exposure: number, elapsed: number, walkingSpeed: number, offhandTorch?: number) {
+    underwater: boolean, exposure: number, elapsed: number, walkingSpeed: number, offhandTorch?: number, bite?: number) {
     const model = this.model(id)
     if (this.tool.children[0] !== (model ?? undefined)) {
       this.tool.clear()
@@ -83,10 +93,13 @@ export class HeldItem {
       this.offhand.position.set(-aspect * .32 - sway * .014, -.405 + Math.sin(now * 3) * .009 - rise * .010, -1.18)
       this.offhand.rotation.set(-.19, .31, -.20 - sway * .026)
     }
+    this.eatWeight += ((bite === undefined ? 0 : 1) - this.eatWeight) * -Math.expm1(-elapsed * 12)
+    const eat = this.eatWeight * eatingLift(bite ?? 0)
+    this.tool.scale.setScalar(1 - (bite ?? 0) * .3 * this.eatWeight)
     this.grip.scale.setScalar(scale)
-    this.grip.position.set(aspect * .33 - swing * aspect * .19 + sway * .014,
-      -.325 + Math.sin(now * 3) * .009 + swing * .10 + rise * .012, -1.10 - swing * .37)
-    this.grip.rotation.set(-.24 - swing * .77, -.31 + swing * .34, .26 + swing * .59 + sway * .026)
+    this.grip.position.set(aspect * (.33 - eat * .25) - swing * aspect * .19 + sway * .014,
+      -.325 + Math.sin(now * 3) * .009 + swing * .10 + rise * .012 + eat * .17, -1.10 - swing * .37 + eat * .42)
+    this.grip.rotation.set(-.24 - swing * .77 + eat * .55, -.31 + swing * .34 + eat * .62, .26 + swing * .59 + sway * .026 + eat * .35)
     this.fill.intensity = (.66 + daylight * .69) * exposure
     this.key.intensity = (.56 + daylight * 1.74) * exposure
     this.fill.color.setHex(underwater ? 0xa9dce2 : 0xfff2db)
@@ -108,6 +121,12 @@ export class HeldItem {
   private model(id: number) {
     const cached = this.models.get(id)
     if (cached !== undefined) return cached
+    const food = foodByItem.get(id)
+    if (food) {
+      const model = foodModel(food)
+      this.models.set(id, model)
+      return model
+    }
     const url = toolAsset(id, 'glb')
     this.models.set(id, null)
     if (!url) return null
