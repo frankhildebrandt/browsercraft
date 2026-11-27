@@ -22,15 +22,16 @@ test('soft ground resists less than stone, bedrock, liquids, the dock and unknow
   }
 })
 
-test('a blast removes a rough sphere that reaches further through earth than through stone', () => {
+test('a blast tears a big rough crater that reaches further through earth than through stone', () => {
   const earth = planBlast(center, filled(Block.Earth), 7)
   const stone = planBlast(center, filled(Block.Stone), 7)
   const reach = (cells: readonly number[][]) => Math.max(...cells.map(distance))
-  expect(earth.removed.length).toBeGreaterThan(80)
-  expect(reach(earth.removed)).toBeGreaterThan(3)
+  expect(earth.removed.length).toBeGreaterThan(350)
+  expect(reach(earth.removed)).toBeGreaterThan(4.4)
   expect(reach(earth.removed)).toBeLessThan(BLAST_RADIUS * 1.1)
-  expect(reach(stone.removed)).toBeLessThan(2.4)
-  expect(stone.removed.length).toBeLessThan(earth.removed.length / 2)
+  expect(reach(stone.removed)).toBeGreaterThan(3.5)
+  expect(stone.removed.length).toBeGreaterThan(150)
+  expect(stone.removed.length).toBeLessThan(earth.removed.length)
   expect(earth.removed.every(([, , , block]) => block === Block.Earth)).toBe(true)
 })
 

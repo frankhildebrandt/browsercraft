@@ -3,12 +3,12 @@ import type { BlockReader, Vec3 } from '../../world/grid'
 import { hashAt } from '../../world/noise'
 import { blastResistance } from './blast-resistance'
 
-export const BLAST_RADIUS = 3.6
-export const MAX_BLAST_CELLS = 180
+export const BLAST_RADIUS = 5
+export const MAX_BLAST_CELLS = 600
 /** Share by which the reach of single cells varies, so craters come out ragged instead of perfectly round. */
 const RAGGEDNESS = .1
 /** Resistance a blast overcomes at its centre; it falls off linearly towards the reach. */
-const BLAST_POWER = 4
+const BLAST_POWER = 8
 
 /** A removed cell and the block it held, which the client needs for debris of the right colour. */
 export type BlastCell = [x: number, y: number, z: number, block: number]

@@ -2,7 +2,7 @@ import type { Vec3 } from '../../world/grid'
 
 export const MAX_BLAST_DAMAGE = 60
 /** Distance from the blast at which bodies feel nothing anymore. */
-export const BLAST_REACH = 7
+export const BLAST_REACH = 8
 /** Speed in blocks per second a body right next to the blast is thrown away with. */
 const MAX_PUSH = 15
 /** Share of the push that always lifts, so bodies on the ground leave it instead of sliding. */
