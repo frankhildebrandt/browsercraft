@@ -181,8 +181,9 @@ export class Room {
     const { session, view, send } = member
     return new InteractionSystem(session, {
       notice: message => send({ type: 'notice', message }),
-      changed: (_cell, _face, _block, placed) => {
+      changed: (_cell, _face, block, placed) => {
         session.achievementTracker?.add(placed ? 'placed' : 'mined')
+        if (!placed) session.achievementTracker?.mined(block, !session.creative)
         view.strike++
         this.syncFire()
         this.syncPlayer(this.members.get(view.id)!)
@@ -729,6 +730,7 @@ export class Room {
       return
     }
     if (pickup.fireChanged) this.syncFire()
+    member.session.achievementTracker?.saw(pickup.bundle.seed.leaves)
     this.syncPlayer(member, 'pickup')
     if (pickup.bundle.seeds) member.send({ type: 'notice', message: `${pickup.bundle.seed.name} eingesammelt.` })
   }

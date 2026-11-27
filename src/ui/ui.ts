@@ -12,6 +12,8 @@ import { ElementCache } from './element-cache'
 import { by } from './elements'
 import { Harbor } from './harbor'
 import { InventoryView } from './inventory-view'
+import { blockCollection } from './material-progress'
+import type { AchievementData } from '../game/achievements/journal'
 import { layout } from './layout'
 import { OnlineLobby } from './online-lobby'
 import { ROOM_SIZE } from '../multiplayer/protocol'
@@ -224,6 +226,11 @@ export class UI {
     this.settings.render(preferences)
   }
 
+
+  /** Show the seen and mined blocks of a global journal in the material catalog. */
+  blockJournal(journal?: AchievementData) {
+    this.inventory.trackBlocks(journal && blockCollection(journal))
+  }
 
   feedback(message: string) {
     window.clearTimeout(this.toastTimer)

@@ -1,8 +1,10 @@
 import type { Session } from '../game/session'
 import type { ChestCommand } from '../multiplayer/protocol'
-import { el, slot } from './elements'
+import { button, el, slot } from './elements'
 import { ChestPanel } from './chest-view'
+import { collectionChanged, inventoryPage, type InventoryPage } from './catalog-mode'
 import { MaterialCatalog } from './material-catalog'
+import type { BlockCollection } from './material-progress'
 import { InventoryHover } from './inventory-hover'
 import { RecipeBook } from './recipe-book'
 import { BackpackPanel } from './backpack-panel'
@@ -23,6 +25,9 @@ export class InventoryView {
   private current: string | undefined
   private readonly chest: ChestPanel
   private readonly materialsCatalog: MaterialCatalog
+  private readonly blockBook: MaterialCatalog
+  private blockBookOpen = false
+  private page?: InventoryPage
   private readonly hover = new InventoryHover()
   private readonly recipes: RecipeBook
   private readonly backpack: BackpackPanel
@@ -31,12 +36,22 @@ export class InventoryView {
   constructor(private readonly root: HTMLElement, private readonly icon: (id: number) => string, private readonly actions: Actions) {
     this.chest = new ChestPanel(icon, actions.chest, actions.sort)
     this.backpack = new BackpackPanel(icon, index => this.pick(index), actions.sort, 'stack')
-    this.materialsCatalog = new MaterialCatalog(icon, id => actions.assign(this.assigned, id), this.hover)
+    this.materialsCatalog = new MaterialCatalog(icon, this.hover, id => actions.assign(this.assigned, id))
+    this.blockBook = new MaterialCatalog(icon, this.hover)
     this.recipes = new RecipeBook(icon, this.hover, actions.craft)
+  }
+
+  /** Mark seen and mined blocks in both catalogs and re-render an open one whose marks changed. */
+  trackBlocks(collection?: BlockCollection) {
+    const changed = collectionChanged(this.blockBook.tracked, collection)
+    this.materialsCatalog.track(collection)
+    this.blockBook.track(collection)
+    if (changed && this.session && (this.page === 'materials' || this.page === 'blocks')) this.render(this.session)
   }
 
   open(session: Session) {
     this.source = null
+    this.blockBookOpen = false
     this.recipes.reset()
     this.assigned = session.selected
     this.current = session.id
@@ -51,8 +66,9 @@ export class InventoryView {
     const offsets = scrollOffsets(this.root)
     this.hover.clear()
     const chest = session.chestView
+    this.page = inventoryPage({ chest: Boolean(chest), creative: session.creative, blockBook: this.blockBookOpen })
     this.root.replaceChildren(chest ? this.chest.render(session, chest, () => this.render(session))
-      : session.creative ? this.materials(session) : this.supplies(session))
+      : this.page === 'materials' ? this.materials(session) : this.page === 'blocks' ? this.blocks(session) : this.supplies(session))
     restoreScroll(this.root, offsets)
     if (focus) this.restoreFocus(focus)
   }
@@ -82,10 +98,28 @@ export class InventoryView {
     return view
   }
 
+  /** The read-only block book of collect mode with the same sections, progress and marks as the material catalog. */
+  private blocks(session: Session) {
+    const view = el('div', 'material-view')
+    const back = this.switchButton('Zurück zum Vorrat', false, session)
+    view.append(el('p', 'muted', 'Hier siehst du, welche Blöcke du schon gesehen und im Sammelmodus abgebaut hast.'), back,
+      this.blockBook.render())
+    return view
+  }
+
+  private switchButton(text: string, open: boolean, session: Session) {
+    const node = button(text, () => {
+      this.blockBookOpen = open
+      this.render(session)
+    }, 'block-book-switch')
+    node.dataset.focus = open ? 'open-block-book' : 'close-block-book'
+    return node
+  }
+
   private supplies(session: Session) {
     const grid = el('div', 'workshop')
     const storage = el('div', 'storage')
-    storage.append(el('h3', '', 'Vorrat'), el('p', 'muted', 'Wähle einen Stapel und dann seinen Zielplatz. Gleiche Materialien werden zusammengeführt.'),
+    storage.append(el('h3', '', 'Vorrat'), this.switchButton('Blockkunde', true, session), el('p', 'muted', 'Wähle einen Stapel und dann seinen Zielplatz. Gleiche Materialien werden zusammengeführt.'),
       this.backpack.element)
     this.backpack.update(session.inventory.slots, this.source)
     grid.append(storage, this.recipes.render(session))
