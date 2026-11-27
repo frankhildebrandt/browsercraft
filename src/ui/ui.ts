@@ -25,6 +25,7 @@ import { IslandMap } from './island-map'
 import { AchievementBook } from './achievement-view'
 import { connectDiagnostics } from './diagnostics'
 import { PauseSettings } from './pause-settings'
+import { TalerDisplay } from './taler-display'
 import type { GraphicsSettings } from '../render/graphics-quality'
 
 export type State = 'home' | 'loading' | 'playing' | 'inventory' | 'pause' | 'admin' | 'error' | 'harbor' | 'island-map' | 'sailing' | 'character-editor' | 'achievements'
@@ -77,6 +78,7 @@ export class UI {
   readonly harbor: Harbor
   readonly islandMap: IslandMap
   readonly admin: IslandAdminView
+  readonly taler = new TalerDisplay()
   private readonly inventory: InventoryView
   private readonly screens: Record<(typeof views)[number], HTMLElement>
   private readonly dom = new ElementCache()

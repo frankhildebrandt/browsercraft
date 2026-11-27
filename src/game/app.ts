@@ -531,6 +531,7 @@ export class App {
         (message.depth === undefined || active.session.world.depth === message.depth) &&
         (message.shape === undefined || active.session.world.terrain.shape === message.shape)) {
         this.adoptJournal(message.achievements)
+        this.ui.taler.show(message.taler)
         this.refreshOnline(active, message)
         return
       }
@@ -559,6 +560,7 @@ export class App {
       this.lastStrike = 0
       this.switchIsland()
       this.adoptJournal(message.achievements)
+      this.ui.taler.show(message.taler)
       this.begin(session, { online: connection, clock, legacyPending: message.legacyPending, islandRevision, metro: message.metro })
       if (message.recovered) this.noticeIslandRecovery()
       else if (reset) this.arrivalNotice = { title: 'Am Bootssteg', detail: 'Die Insel wurde neu erzeugt.' }
@@ -575,6 +577,9 @@ export class App {
     if (message.type === 'achievements') {
       this.onlineJournal = message.view
       this.achievementUpdate(message.view, message.unlocks)
+    } else if (message.type === 'wallet') {
+      this.ui.taler.change(message.taler, message.change)
+      if (message.change > 0) this.audio.coin()
     } else if (message.type === 'appearance') {
       if (connection.usesAccount) this.ui.lobby.setAvatar(connection.avatar)
       const saved = connection.usesAccount || this.setLocalAvatar(connection.avatar)
@@ -932,6 +937,7 @@ export class App {
     this.ui.admin.show(session.name, { seed: session.seed, biome, width, depth, shape }, session.island.environment,
       session.mode === 'collect' ? session.temporaryCreative : undefined)
     this.ui.admin.players.update(this.peers)
+    this.ui.admin.allowTalerGrant(active.online.serverAdmin)
     this.playState.moveTo('admin')
   }
 

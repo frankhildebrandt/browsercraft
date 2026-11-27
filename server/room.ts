@@ -32,6 +32,9 @@ import { atmosphereEdit, creativeStatus, dockArrival } from '../src/world/island
 import type { IslandAdminCommand, IslandResetSettings } from '../src/world/island-admin'
 import { AchievementProgress } from '../src/game/achievements/journal'
 import { AchievementTracker } from '../src/game/achievements/tracker'
+import { ADMIN_TALER_GRANT, rewardFor } from '../src/game/wallet/rewards'
+import { Wallet } from '../src/game/wallet/wallet'
+import { MemberWallet } from './member-wallet'
 import type { FlightAir } from '../src/game/glider'
 import type { WeatherFrame } from '../src/world/weather'
 
@@ -44,6 +47,9 @@ interface Member {
   column?: string
   boardedAt?: number
   account?: string
+  wallet: MemberWallet
+  /** Server-wide admin rights from the environment, unlike island ownership. */
+  serverAdmin: boolean
   movementRevision: number
   positionKey?: string
   revision: number
@@ -65,6 +71,7 @@ interface Arrival {
   rememberPosition?: boolean
   progress?: () => ArrivalProgress
   achievementGlobal?: AchievementProgress
+  wallet?: Wallet
 }
 
 export class Room {
@@ -141,7 +148,8 @@ export class Room {
       throw new Error('Dieser Spieler ist bereits im Raum.')
     }
     const session = new Session(this.code, this.name, this.world.seed, this.mode, undefined, this.island)
-    this.trackAchievements(session, send, account, options.achievementGlobal)
+    const wallet = new MemberWallet(options.wallet ?? new Wallet(), send, () => { this.dirty = true })
+    this.trackAchievements(session, send, wallet, account, options.achievementGlobal)
     if (options.dock) session.achievementTracker?.add('voyages')
     const arrival = this.mode === 'collect' ? options.progress?.() : undefined
     const saved = arrival ? arrival.current : this.mode === 'collect' && account ? this.players.get(account) : undefined
@@ -156,8 +164,8 @@ export class Room {
     if (account && accountKey(account)) view.canReceiveAdmin = true
     if (options.admin || (account !== undefined && account === this.owner)) view.adminRole = 'fixed'
     else if (account && this.administrators.has(account)) view.adminRole = 'delegated'
-    const member = { view, send, session, account, positionKey, revision: saved?.revision ?? 0, movementRevision: 0,
-      menu: Boolean(atDock || resume || savedPose), holdTime: 0,
+    const member = { view, send, session, account, wallet, serverAdmin: options.admin === true, positionKey,
+      revision: saved?.revision ?? 0, movementRevision: 0, menu: Boolean(atDock || resume || savedPose), holdTime: 0,
       progress: 0, progressTarget: null, progressSlot: 0 } satisfies Omit<Member, 'interaction'>
     const joined: Member = { ...member, interaction: this.interaction(member) }
     this.members.set(id, joined)
@@ -165,7 +173,8 @@ export class Room {
     return this.welcome(joined, arrival?.legacyPending)
   }
 
-  private trackAchievements(session: Session, send: Member['send'], account?: string, global?: AchievementProgress) {
+  /** Track a session's achievements and pay the Taler reward of every unlock. */
+  private trackAchievements(session: Session, send: Member['send'], wallet: MemberWallet, account?: string, global?: AchievementProgress) {
     if (account) {
       session.islandAchievements = this.achievementIslands.get(account) ?? session.islandAchievements
       this.achievementIslands.set(account, session.islandAchievements)
@@ -174,6 +183,8 @@ export class Room {
       (view, unlocks) => {
         this.dirty = true
         send({ type: 'achievements', view, unlocks })
+        const reward = rewardFor(unlocks.map(unlock => unlock.id))
+        if (reward) wallet.credit(reward)
       })
   }
 
@@ -213,7 +224,8 @@ export class Room {
       biome: this.world.terrain.biomeOverride, metro: this.world.terrain.metro?.network,
       ...this.island.environment, deltas: Array.from(this.world.snapshot()),
       fires: this.fire.snapshot(), player: this.mode === 'collect' ? member.session.character.snapshot() : undefined,
-      legacyPending, achievements: member.session.achievementTracker?.view }
+      legacyPending, achievements: member.session.achievementTracker?.view,
+      taler: member.wallet.balance, ...(member.serverAdmin && { serverAdmin: true }) }
   }
 
   /** Commit legacy removal with the replacement checkpoint so a retry cannot duplicate the items. */
@@ -349,6 +361,7 @@ export class Room {
       }
       return member.send({ type: 'admin-result', success: true, message: creativeStatus(command.enabled), creative: command.enabled })
     }
+    if (command.type === 'taler-grant') return this.grantTaler(member, reply)
     try {
       if (command.type === 'island-reset') {
         this.resetIsland(command, write, preparedWorld ?? this.resetWorld(command))
@@ -376,6 +389,13 @@ export class Room {
       console.error(`Inselverwaltung für ${this.code} konnte nicht gespeichert werden.`, error)
       reply(false, 'Die Änderung konnte nicht gespeichert werden.')
     }
+  }
+
+  /** Let a server admin add test Taler to their own wallet; island owners are refused so they cannot mint money. */
+  private grantTaler(member: Member, reply: (success: boolean, message: string) => void) {
+    if (!member.serverAdmin) return reply(false, 'Nur Server-Admins können Taler vergeben.')
+    if (!member.wallet.credit(ADMIN_TALER_GRANT)) return reply(false, 'In deine Börse passen keine weiteren Taler.')
+    reply(true, `${ADMIN_TALER_GRANT} Taler gutgeschrieben.`)
   }
 
   private changeAdmin(target: Member, enabled: boolean, write: (record: RoomRecord) => void) {
@@ -449,7 +469,7 @@ export class Room {
     for (const { member, session, pose } of next) {
       const global = member.session.achievementTracker?.global
       member.session.achievementTracker?.publish()
-      this.trackAchievements(session, member.send, member.account, global)
+      this.trackAchievements(session, member.send, member.wallet, member.account, global)
       member.session = session
       member.interaction = this.interaction(member)
       member.view.pose = pose

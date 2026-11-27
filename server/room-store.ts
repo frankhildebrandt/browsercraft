@@ -10,7 +10,7 @@ import { accountKey, decodeRoom, resetRoom } from './room-record'
 import type { IslandIndexRecord, SaveDisk } from './save-disk'
 import { SaveFiles } from './save-files'
 import type { SaveObjects } from './save-files'
-import { AchievementProgress } from '../src/game/achievements/journal'
+import { journalRevision, readAccountJournal, writeAccountJournal, type AccountJournal } from './account-journal'
 import { GeneratedChestChecks } from '../src/save/saved-chests'
 
 interface CharacterProfile { avatar: Avatar; code: string }
@@ -21,7 +21,7 @@ export class RoomStore {
   private readonly characters = new Map<string, CharacterProgress>()
   private readonly recovered = new Set<string>()
   private readonly repaired = new Set<string>()
-  private readonly journals = new Map<string, { progress: AchievementProgress; saved: number }>()
+  private readonly journals = new Map<string, { journal: AccountJournal; saved: number }>()
   private readonly validatedRooms = new Map<string, string>()
   private readonly chestChecks = new GeneratedChestChecks()
 
@@ -113,21 +113,27 @@ export class RoomStore {
     return this.characters.get(account)
   }
 
-  achievementProgress(account: string) {
+  achievementProgress(account: string) { return this.journal(account).progress }
+
+  /** The Taler wallet of an account, shared by every room the account visits. */
+  wallet(account: string) { return this.journal(account).wallet }
+
+  private journal(account: string) {
     if (!accountKey(account)) throw new Error('Ungültiges Erfolgsjournal.')
     const current = this.journals.get(account)
-    if (current) return current.progress
+    if (current) return current.journal
     const body = this.files.read(`achievements/${account}.json`)
-    const progress = new AchievementProgress(body === undefined ? undefined : JSON.parse(body))
-    this.journals.set(account, { progress, saved: 0 })
-    return progress
+    const journal = readAccountJournal(body === undefined ? undefined : JSON.parse(body))
+    this.journals.set(account, { journal, saved: 0 })
+    return journal
   }
 
   checkpointAchievements() {
     for (const [account, state] of this.journals) {
-      if (state.saved === state.progress.revision) continue
-      this.files.write(`achievements/${account}.json`, JSON.stringify(state.progress.snapshot()))
-      state.saved = state.progress.revision
+      const revision = journalRevision(state.journal)
+      if (state.saved === revision) continue
+      this.files.write(`achievements/${account}.json`, writeAccountJournal(state.journal))
+      state.saved = revision
     }
   }
 

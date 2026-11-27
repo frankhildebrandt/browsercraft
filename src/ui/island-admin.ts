@@ -1,3 +1,4 @@
+import { ADMIN_TALER_GRANT } from '../game/wallet/rewards'
 import { atmosphereForBiome } from '../world/biome-atmosphere'
 import { biomes, validIslandBiome } from '../world/biomes'
 import { expeditionDensities, expeditionDensity, splitExpeditionSeed } from '../world/expedition-density'
@@ -23,6 +24,10 @@ export const islandAdminLayout = `
         <span>Temporäres Creative<small id="admin-creative-help">Für deinen Charakter auf dieser Insel. Im Spiel auch mit F5.</small></span>
         <input id="admin-creative" type="checkbox" role="switch" aria-label="Temporäres Creative" aria-describedby="admin-creative-help">
       </label>
+      <div id="admin-taler-setting" class="admin-setting admin-taler" hidden>
+        <span>Test-Taler<small>Nur für Server-Admins: schreibt deinem Charakter Würfeltaler gut.</small></span>
+        <button id="admin-taler" type="button">+${ADMIN_TALER_GRANT} Taler</button>
+      </div>
       ${islandPlayersAdminLayout}
       <form id="admin-time-form" class="admin-setting">
         <label>Tageszeit<input id="admin-time" type="time" required></label>
@@ -99,6 +104,7 @@ export class IslandAdminView {
     this.seed.addEventListener('input', this.updateDensity)
     this.density.addEventListener('change', this.updateDensity)
     by('admin-close').addEventListener('click', close)
+    by('admin-taler').addEventListener('click', () => action({ type: 'taler-grant' }))
     this.creative.addEventListener('change', () => {
       const enabled = this.creative.checked
       this.setCreative(!enabled)
@@ -164,6 +170,9 @@ export class IslandAdminView {
   }
 
   setCreative(enabled: boolean) { this.creative.checked = enabled }
+
+  /** Offer the test Taler grant only to server admins; the server checks the right again. */
+  allowTalerGrant(allowed: boolean) { by('admin-taler-setting').hidden = !allowed }
 
   updateAtmosphere(changes: Partial<IslandEnvironment>) {
     if (!this.randomDraft) this.fillAtmosphere(changes)

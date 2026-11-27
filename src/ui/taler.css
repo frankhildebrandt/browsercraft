@@ -1,0 +1,28 @@
+.taler-icon { width: 1.15em; height: 1.15em; flex: 0 0 auto; filter: drop-shadow(0 1px 0 #0d1b2180); }
+.taler-chip { position: relative; display: inline-flex; align-items: center; gap: .4rem; font-variant-numeric: tabular-nums; color: #ffe7a8; }
+.hud-side { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: .35rem; }
+.inventory-taler { padding: .32rem .62rem; border: 1px solid #e9b94c55; border-radius: 9px; background: #e9b94c14; font-weight: 760; }
+
+.taler-float {
+  position: absolute; top: 100%; right: .4rem; margin-top: .25rem;
+  color: #ffe08a; font-size: .86rem; font-weight: 800; white-space: nowrap;
+  text-shadow: 0 1px 2px #0d1b21, 0 0 6px #0d1b2199;
+  pointer-events: none;
+  animation: taler-rise 1.6s ease-out forwards;
+}
+.taler-float.taler-loss { color: #ffb59a; }
+.taler-float + .taler-float { margin-top: 1.35rem; }
+@keyframes taler-rise {
+  0% { opacity: 0; transform: translateY(.6rem) scale(.9); }
+  14% { opacity: 1; transform: translateY(0) scale(1.06); }
+  70% { opacity: 1; transform: translateY(-.15rem) scale(1); }
+  100% { opacity: 0; transform: translateY(-.9rem); }
+}
+
+.achievement-reward { display: flex; align-items: center; gap: .3rem; margin-top: .2rem; color: #ffe08a; font-weight: 800; }
+
+.admin-taler > span small { display: block; margin-top: .2rem; color: var(--muted); }
+
+@media (prefers-reduced-motion: reduce) {
+  .taler-float { animation: none; }
+}
