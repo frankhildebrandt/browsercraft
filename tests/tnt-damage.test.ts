@@ -32,7 +32,7 @@ test('a lit charge burns four seconds; one set off by a blast only 0.4 to 1.2 se
   expect(chainFuse([3, 20, -3], 11)).toBe(fuses[3])
 })
 
-test('the charge flashes white every quarter second and faster just before it goes off', () => {
+test('the charge glows up every quarter second and faster just before it goes off', () => {
   const pulses = (from: number, to: number) => {
     let count = 0, lit = false
     for (let left = from; left > to; left -= .005) {

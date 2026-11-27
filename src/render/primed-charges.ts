@@ -8,8 +8,10 @@ import { atlasRect } from './atlas-rect'
 
 /** Face order of a three.js box and the block face direction each one shows. */
 const BOX_FACES = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]] as const
-const FLASH_GLOW = .75
-const FLASH_SWELL = .05
+/** The lit crate glows from within like embers through its seams, pulsing towards the blast. */
+const EMBER = 0xff6a1e
+const FLASH_GLOW = .42
+const FLASH_SWELL = .025
 const SPARK_SIZE = .09
 
 interface Charge { readonly fuse: TntFuse; readonly body: Mesh<BoxGeometry, MeshLambertMaterial>; readonly spark: Mesh }
@@ -28,21 +30,21 @@ function chargeGeometry() {
 }
 
 /**
- * The burning charges of the island: TNT cubes at their former cells that pulse white ever faster towards the blast,
- * with a spark sputtering on the fuse. Each charge has its own material so the pulses keep their own rhythm.
+ * The burning charges of the island: blasting crates at their former cells that glow ember-red ever faster towards the
+ * blast, with a spark sputtering on the fuse socket. Each charge has its own material so the pulses keep their own rhythm.
  */
 export class PrimedCharges {
   readonly object = new Group()
   private readonly geometry = chargeGeometry()
   private readonly sparkGeometry = new BoxGeometry(SPARK_SIZE, SPARK_SIZE, SPARK_SIZE)
-  private readonly sparkMaterial = new MeshBasicMaterial({ color: 0xffd98a, fog: false })
+  private readonly sparkMaterial = new MeshBasicMaterial({ color: 0xfff0b8, fog: false })
   private readonly charges = new Map<number, Charge>()
 
   constructor(private readonly map: Texture) {}
 
   add(fuse: TntFuse) {
     this.remove(fuse.id)
-    const body = new Mesh(this.geometry, new MeshLambertMaterial({ map: this.map, emissive: 0xffffff, emissiveIntensity: 0 }))
+    const body = new Mesh(this.geometry, new MeshLambertMaterial({ map: this.map, emissive: EMBER, emissiveIntensity: 0 }))
     const spark = new Mesh(this.sparkGeometry, this.sparkMaterial)
     const [x, y, z] = fuse.cell
     body.position.set(x + .5, y + .5, z + .5)
