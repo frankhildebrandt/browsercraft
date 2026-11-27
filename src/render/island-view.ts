@@ -1,3 +1,4 @@
+import { showsEquipment } from './equipment-visibility'
 import type { ActiveIsland } from '../game/active-island'
 import type { Sound } from '../game/audio'
 import { cameraClear, FollowCamera } from '../game/follow-camera'
@@ -33,6 +34,8 @@ interface ViewFrame {
   playing: boolean
   blend: number
   reducedMotion: boolean
+  /** A photo capture: the world without hands, tools or block markers. */
+  photo?: boolean
   frames?: FrameSample
 }
 
@@ -121,7 +124,7 @@ export class IslandView {
       this.weatherSound(weather, session, player.eye, animation)
     }
     else if (!online) weather.flash = 0
-    const equipment = !third && playing && !active.ride ? () => this.renderer.renderHeldItem(session.selectedId, avatar, animation,
+    const equipment = showsEquipment({ third, playing, riding: !!active.ride, photo: !!frame.photo }) ? () => this.renderer.renderHeldItem(session.selectedId, avatar, animation,
       elapsed, frame.reducedMotion ? 0 : player.walkingSpeed, offhandTorch) : undefined
     this.renderer.render(position, yaw, pitch, environment.time, animation, submerged, elapsed, weather, world, environment,
       third ? player.eye : position, equipment, offhandTorch === undefined ? undefined : avatarPose)
