@@ -8,6 +8,7 @@ import { Footsteps, type Footstep } from './sound/footsteps'
 import { footstepLayers, groundWeather, type GroundWeather } from './sound/footing'
 import { AudioMixer } from './sound/audio-mixer'
 import { BiomeSoundtrack, type SoundtrackCue } from './sound/biome-soundtrack'
+import { coinChime } from './sound/coin-chime'
 import { readAudioLevels, type AudioChannel, type AudioSettings } from './sound/mix-settings'
 import { resonanceNote } from './sound/resonance'
 import { SampleBank, type Mix } from './sound/sample-bank'
@@ -33,6 +34,7 @@ export class Sound {
   private readonly selection = new SampleSelection()
   private readonly footsteps = new Footsteps()
   private readonly resonances = new Map<number, AudioBuffer>()
+  private coinBuffer?: AudioBuffer
   private settings: AudioSettings = { volume: .55, muted: false, audioLevels: readAudioLevels(undefined) }
   private epoch = 0
   private playing = false
@@ -145,6 +147,15 @@ export class Sound {
 
   achievement(tier: 1 | 2 | 3) {
     this.trigger(awardClips[tier - 1], { gain: .67 + tier * .08 }, 'ui', false, 1500)
+  }
+
+  /** Ring the synthesized coin chime of a Taler gain on the interface channel, which also plays in menus. */
+  coin() {
+    const { context, samples, mixer, settings } = this
+    const output = mixer?.output('ui', false)
+    if (!context || context.state !== 'running' || !output || settings.muted || !settings.audioLevels.ui || document.hidden) return
+    this.coinBuffer ??= coinChime(context)
+    samples.play(this.coinBuffer, output, { gain: .42 }, true)
   }
 
   resonate(frequency: number, source: Source) {

@@ -124,6 +124,10 @@ export type Welcome = {
   type: 'welcome'; avatar?: Avatar; id: string; pose: Pose; mode: Mode; island: string; player?: PlayerProgress; legacyPending?: true
   metro?: MetroNetwork
   admin?: true; reset?: true; recovered?: true; achievements?: AchievementView; diagnosticsPing?: true
+  /** Würfeltaler balance of the account. */
+  taler: number
+  /** Set for server-wide admins, who may grant themselves Taler for testing. */
+  serverAdmin?: true
 } &
   Omit<RoomRecord, 'players' | 'positions' | 'chests' | 'mode' | 'island' | 'owner' | 'administrators' | 'achievements'>
 export type ServerMessage = Welcome | AppearanceChange |
@@ -142,6 +146,7 @@ export type ServerMessage = Welcome | AppearanceChange |
   { type: 'player'; player: PlayerProgress; station: Vec3 | null; cue?: 'craft' | 'pickup' } |
   { type: 'health'; offshore: OffshoreState } |
   { type: 'achievements'; view: AchievementView; unlocks: Unlock[] } |
+  { type: 'wallet'; taler: number; change: number } |
   { type: 'mining'; target: Vec3 | null; slot: number; progress: number } |
   { type: 'station'; cell: Vec3 } |
   { type: 'chest'; chest: ChestView | null; open?: true; player?: PlayerProgress } |

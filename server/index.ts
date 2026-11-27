@@ -263,7 +263,8 @@ function connectGame(socket: GameConnection, cookie: string | undefined, verifie
         if (!persist(source, true)) throw new Error('Die Ausgangsinsel konnte nicht gespeichert werden.')
         const legacyKey = !watchytPlayer && message.type === 'sail' ? message.legacyKey : undefined
         const welcome = target.join(id, profile, send, account, { dock: true, rememberPosition: watchytPlayer, admin: isAdmin(account),
-          progress: characterArrival(target, account, legacyKey), achievementGlobal: store.achievementProgress(account) })
+          progress: characterArrival(target, account, legacyKey), achievementGlobal: store.achievementProgress(account),
+          wallet: store.wallet(account) })
         room = target
         source.leave(id)
         if (!source.size) rooms.delete(source.code)
@@ -335,6 +336,7 @@ function connectGame(socket: GameConnection, cookie: string | undefined, verifie
         rememberPosition: Boolean(identity),
         progress: characterArrival(requested, character, legacyKey),
         achievementGlobal: store.achievementProgress(character),
+        wallet: store.wallet(character),
       })
       watchytPlayer = Boolean(identity)
       if (watchytPlayer) rememberCharacter(character, avatar, requested.code)

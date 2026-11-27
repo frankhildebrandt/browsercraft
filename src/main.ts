@@ -7,6 +7,7 @@ import './ui/island-map.css'
 import './ui/dialogs.css'
 import './ui/character-editor.css'
 import './ui/achievements.css'
+import './ui/taler.css'
 
 const canvas = document.querySelector<HTMLCanvasElement>('#world')!
 const root = document.querySelector<HTMLElement>('#interface')!
