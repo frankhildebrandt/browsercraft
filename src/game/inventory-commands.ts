@@ -1,5 +1,6 @@
 import type { OnlineClient } from '../multiplayer/client'
 import type { ChestCommand } from '../multiplayer/protocol'
+import type { TradeSide } from './trade/trade-deal'
 import type { UI } from '../ui/ui'
 import { isCreativeMaterial } from '../blocks/catalog'
 import type { Sound } from './audio'
@@ -28,6 +29,11 @@ export class InventoryCommands {
 
   craft(index: number, amount: number) {
     if (!this.session.creative) this.online.command({ type: 'craft', recipe: index, amount })
+  }
+
+  /** Ask the trader `npc` to sell `count` of `item` to the player or to buy them from it. */
+  trade(npc: number, side: TradeSide, item: number, count: number) {
+    if (!this.session.creative) this.online.command({ type: 'trade', npc, item, side, count })
   }
 
   /** Ask the server to merge and order the backpack behind the hotbar. */

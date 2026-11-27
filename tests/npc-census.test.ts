@@ -12,9 +12,20 @@ const town = (name: string, budget: number): NpcSettlement => ({ name, budget, s
 
 test('the dock always gets a harbormaster and a fisher, and squares, markets and inns come before streets', () => {
   const npcs = planNpcs('Kiesel', 'temperate', [dock, town('Hauptort', 3)])
-  expect(npcs.map(npc => npc.role)).toEqual(['harbormaster', 'fisher', 'villager', 'villager', 'innkeeper'])
+  expect(npcs.map(npc => npc.role)).toEqual(['harbormaster', 'fisher', 'villager', expect.stringMatching(/^(grocer|builder)$/), 'innkeeper'])
   expect(npcs.map(npc => npc.site)).toEqual(['harbor', 'pier', 'square', 'market', 'inn'])
   expect(npcs.map(npc => npc.id)).toEqual([0, 1, 2, 3, 4])
+})
+
+test('market stalls alternate between a grocer and a builder, bazaars have a curiosity dealer', () => {
+  const markets: NpcSettlement = { name: 'Markt', budget: 4, sites: [
+    { kind: 'market', at: [0, 40, 0] }, { kind: 'market', at: [9, 40, 0] }, { kind: 'bazaar', at: [20, 40, 0] }, { kind: 'stall', at: [30, 40, 0] },
+  ] }
+  const npcs = planNpcs('Kiesel', 'temperate', [markets])
+  const roles = (site: string) => npcs.filter(npc => npc.site === site).map(npc => npc.role).sort()
+  expect(roles('market')).toEqual(['builder', 'grocer'])
+  expect(roles('bazaar')).toEqual(['curio'])
+  expect(roles('stall')).toEqual(['merchant'])
 })
 
 test('the census is deterministic per seed and varies between islands', () => {
@@ -48,12 +59,13 @@ test('a settlement with fewer sites than its budget shares a site between neighb
 test('a generated town island seats NPCs at the dock and in front of its public buildings', () => {
   const terrain = new Terrain('urban:Quartier 0~normal', undefined, 512, 'square', 'urban')
   const settlements = npcSettlements(terrain)
-  expect(settlements[0]).toMatchObject({ name: 'Bootssteg', budget: 2 })
+  expect(settlements[0]).toMatchObject({ name: 'Bootssteg', budget: 3 })
   const capital = settlements.find(settlement => settlement.name === 'Hauptort')!
   expect(capital.budget).toBe(3)
   expect(capital.sites.map(site => site.kind)).toEqual(expect.arrayContaining(['square', 'market', 'inn', 'bakery']))
   const npcs = planNpcs('urban:Quartier 0~normal', terrain.biome, settlements)
-  expect(npcs.filter(npc => npc.site !== 'harbor' && npc.site !== 'pier')).toHaveLength(3)
+  expect(npcs[2]).toMatchObject({ site: 'stall', role: 'merchant' })
+  expect(npcs.filter(npc => npc.site !== 'harbor' && npc.site !== 'pier' && npc.site !== 'stall')).toHaveLength(3)
   const [x, , z] = terrain.dock.position
   expect(Math.hypot(npcs[0].anchor[0] - x, npcs[0].anchor[2] - z)).toBeLessThan(10)
 })

@@ -11,12 +11,14 @@ import { npcSettlements } from '../src/game/npcs/npc-sites'
 import { NpcWalker } from '../src/game/npcs/npc-walker'
 import { npcPose } from '../src/game/npcs/npc-wire'
 import type { NpcCard, NpcPose } from '../src/game/npcs/npc-wire'
-import type { ServerMessage } from '../src/multiplayer/protocol'
+import type { ServerMessage, Trade } from '../src/multiplayer/protocol'
 import type { Vec3 } from '../src/world/grid'
 import { DAY_LENGTH } from '../src/world/night-sky'
 import { hashAt, seedHash } from '../src/world/noise'
 import { NPC_LEAVE_RANGE, NpcAudience } from './npc-audience'
 import type { PresentNpc } from './npc-audience'
+import { NpcMarket } from './npc-market'
+import type { NpcCustomer } from './npc-market'
 
 /** A connected player as the NPCs perceive it. */
 export interface NpcListener {
@@ -25,6 +27,8 @@ export interface NpcListener {
   readonly position: Vec3
   /** Whether the player's character is hungry, which NPCs remark on. */
   readonly hungry: boolean
+  /** The player's side of a trade; absent while building freely, when traders only talk. */
+  readonly customer?: NpcCustomer
   send(message: ServerMessage): void
 }
 
@@ -37,9 +41,12 @@ const ATTENTION_RANGE = 4
 const TALK_RANGE = 5
 const TALK_COOLDOWN = .8
 const LISTENING_SECONDS = 5
+/** How long a trader keeps still for a player at its stall after the last trade. */
+const TRADING_SECONDS = 30
 const PLACE_RETRY = 5
 const SEARCH_MARGIN = 6
 const TOO_FAR = 'Geh näher heran, um zu sprechen.'
+const FREE_TRADE = 'Im Freibau brauchst du keinen Handel.'
 
 interface Resident {
   readonly profile: NpcProfile
@@ -62,10 +69,13 @@ export class RoomNpcs {
   private readonly audience = new NpcAudience()
   private readonly conversations = new Map<string, NpcConversation>()
   private readonly talkReady = new Map<string, number>()
+  private readonly market: NpcMarket
   private elapsed = 0
   private clock = 0
 
-  constructor(private readonly island: IslandSimulation, private readonly islandName: string, private readonly load: ColumnLoader) {}
+  constructor(private readonly island: IslandSimulation, private readonly islandName: string, private readonly load: ColumnLoader) {
+    this.market = new NpcMarket(island.world.seed, island.world.terrain.biome)
+  }
 
   /** Planned lazily, after the island's routes and prefabs have been prepared for arrivals. */
   private get residents(): Resident[] {
@@ -103,6 +113,7 @@ export class RoomNpcs {
     const step = this.elapsed
     this.elapsed = 0
     const night = this.island.moment.time >= DAY_LENGTH / 2
+    this.market.observe(this.island.moment.time)
     for (const resident of this.residents) this.think(resident, step, listeners, night)
     const present = this.residents.flatMap(({ card, pose }): PresentNpc[] => pose ? [{ card, pose }] : [])
     for (const listener of listeners) {
@@ -150,18 +161,46 @@ export class RoomNpcs {
     return nearest
   }
 
-  /** Answer a player who talks to the NPC `id`; unknown or unseen NPCs are ignored, distant ones refused. */
+  /**
+   * Answer a player who talks to the NPC `id` with a line of dialogue; a trader also opens its stall to a player in
+   * collect mode. Unknown or unseen NPCs are ignored, distant ones refused.
+   */
   talk(listener: NpcListener, id: number) {
+    if (this.clock < (this.talkReady.get(listener.id) ?? 0)) return
+    const resident = this.approach(listener, id)
+    if (!resident) return
+    this.talkReady.set(listener.id, this.clock + TALK_COOLDOWN)
+    listener.send(this.answer(resident, listener))
+    const stall = this.market.stall(resident.profile)
+    const customer = stall && listener.customer
+    if (customer) listener.send(this.market.offers(stall, customer, { open: true }))
+    this.listen(resident, listener, customer ? TRADING_SECONDS : LISTENING_SECONDS)
+  }
+
+  /** Let a player trade with the NPC `id`: it must be a trader in reach and the player must not build freely. */
+  trade(listener: NpcListener, { npc, side, item, count }: Trade) {
+    const resident = this.approach(listener, npc)
+    if (!resident) return
+    const stall = this.market.stall(resident.profile)
+    if (!stall) return listener.send({ type: 'notice', message: `${resident.profile.name} handelt nicht.` })
+    if (!listener.customer) return listener.send({ type: 'notice', message: FREE_TRADE })
+    this.listen(resident, listener, TRADING_SECONDS)
+    listener.send(this.market.trade(stall, { side, item, count }, listener.customer))
+  }
+
+  /** The NPC `id` if the listener sees it close enough to talk; a distant one is refused with a notice. */
+  private approach(listener: NpcListener, id: number): Resident | undefined {
     const resident = this.residents[id]
     const walker = resident?.walker
-    if (!walker || !this.audience.sees(listener.id, id) || this.clock < (this.talkReady.get(listener.id) ?? 0)) return
+    if (!walker || !this.audience.sees(listener.id, id)) return
     const [x, y, z] = listener.position
-    if (Math.hypot(x - walker.position[0], y - walker.position[1], z - walker.position[2]) > TALK_RANGE) {
-      return listener.send({ type: 'notice', message: TOO_FAR })
-    }
-    this.talkReady.set(listener.id, this.clock + TALK_COOLDOWN)
-    resident.listener = { position: listener.position, until: this.clock + LISTENING_SECONDS }
-    listener.send(this.answer(resident, listener))
+    if (Math.hypot(x - walker.position[0], y - walker.position[1], z - walker.position[2]) <= TALK_RANGE) return resident
+    listener.send({ type: 'notice', message: TOO_FAR })
+  }
+
+  /** Keep the NPC standing and facing the listener for `seconds`. */
+  private listen(resident: Resident, listener: NpcListener, seconds: number) {
+    resident.listener = { position: listener.position, until: this.clock + seconds }
   }
 
   /** The reply of an NPC to a player talking to it: a line of dialogue fitting the moment. */
@@ -178,7 +217,7 @@ export class RoomNpcs {
     return {
       npc: profile.id, role: profile.role, name: profile.name, title: npcTitle(profile.role, presentation), island: this.islandName,
       climate: outfitForBiome(world.terrain.biome), weather: weather.sample(moment.weatherTime, moment.time), time: moment.time,
-      hungry: listener.hungry, player: listener.name,
+      hungry: listener.hungry, player: listener.name, freeBuild: !listener.customer,
     }
   }
 }

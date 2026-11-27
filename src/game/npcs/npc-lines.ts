@@ -2,6 +2,7 @@ import type { OutfitId } from '../../characters/outfits'
 import { DAY_LENGTH } from '../../world/night-sky'
 import { patterns } from '../../world/weather-patterns'
 import type { Conditions } from '../../world/weather-patterns'
+import { TRADER_ROLES } from '../trade/trader-roles'
 import type { NpcRole } from './npc-roles'
 
 /** Weather an NPC can see and talk about. */
@@ -21,6 +22,8 @@ export interface DialogueContext {
   readonly time: number
   readonly hungry: boolean
   readonly player: string
+  /** Whether the player builds freely and has no use for trade. */
+  readonly freeBuild: boolean
 }
 
 export interface DialogueTopic {
@@ -42,7 +45,14 @@ export const introductions: Readonly<Record<NpcRole, string>> = {
   innkeeper: 'Herein, herein! Ich bin {name}, {title} hier. Auf {island} geht keiner hungrig ins Bett.',
   baker: 'Riechst du das? Frisches Brot! Ich bin {name}, {title} von {island}.',
   farmer: 'Grüß dich, {player}. {name} mein Name, {title} auf {island}.',
+  merchant: 'Hereinspaziert, {player}! Ich bin {name}, {title} von {island}. Fackeln, Werkzeug und Proviant – sieh dich ruhig um.',
+  grocer: 'Frisch vom Feld und aus dem Wald! Ich bin {name}, {title} auf {island}. Früchte, Nüsse und Saatgut, alles da.',
+  builder: 'Du baust etwas? Dann bist du bei mir richtig. {name}, {title} – Stein, Bretter und Ziegel von {island}.',
+  curio: 'Ah, ein Kenner! Ich bin {name}, {title}. Was ich anbiete, findest du auf {island} sonst nirgends.',
 }
+
+/** Trader roles, who talk shop with players in collect mode and wave trade away in free building. */
+const traderRoles = new Set<NpcRole>(TRADER_ROLES)
 
 const moodTopics: readonly DialogueTopic[] = [
   { id: 'hunger', weight: 8, when: ({ hungry }) => hungry, lines: [
@@ -165,7 +175,33 @@ const roleTopics: readonly DialogueTopic[] = [
     'Die Erde hier ist gut. Man muss ihr nur zuhören.',
     'Vor dem Regen säen, nach dem Regen ernten – so einfach und doch so schwer.',
   ]),
+  role('merchant', [
+    'Ohne Fackel in die Höhle? Bei mir bekommst du welche für einen Taler.',
+    'Eine gute Axt spart dir den halben Tag. Schau dir mein Werkzeug an.',
+    'Erz und Barren kaufe ich gern. Bring mir, was du in den Stollen findest.',
+  ]),
+  role('grocer', [
+    'Iss bunt, sagt meine Mutter. Bei mir gibt es Früchte von vielen Inseln.',
+    'Saatgut für deinen Garten? Aus einem einzigen Samen wird ein ganzer Baum.',
+    'Hast du Nüsse oder Pilze gesammelt? Die kaufe ich dir gern ab.',
+  ]),
+  role('builder', [
+    'Gutes Mauerwerk beginnt mit gutem Stein. Und den habe ich.',
+    'Glas, Ziegel, Bretter – was deinem Haus noch fehlt, bekommst du hier.',
+    'Übrige Bausteine nehme ich zurück, wenn du dich verplant hast. Billiger, versteht sich.',
+  ]),
+  role('curio', [
+    'Dieses Stück stammt von einer Insel, die kaum jemand je gesehen hat.',
+    'Edelsteine, Muscheln, seltsame Ornamente – ich sammle alles, was glitzert.',
+    'Bringst du mir etwas Seltenes, zahle ich gut. Mehr oder weniger gut.',
+  ]),
 ]
+
+const freeTradeTopic: DialogueTopic = { id: 'free-trade', weight: 8, when: ({ role, freeBuild }) => freeBuild && traderRoles.has(role), lines: [
+  'Im Freibau brauchst du keinen Handel, {player} – hier liegt doch alles bereit.',
+  'Handeln? Im Freibau hast du alles im Überfluss. Erzähl mir lieber, was du baust.',
+  'Meine Waage ruht, solange auf {island} frei gebaut wird. Im Sammelmodus kommen wir ins Geschäft.',
+] }
 
 const climate = (id: OutfitId, lines: readonly string[]): DialogueTopic => ({ id, weight: 2, when: context => context.climate === id, lines })
 
@@ -223,5 +259,5 @@ const loreTopic: DialogueTopic = { id: 'lore', weight: 1.5, when: always, lines:
 ] }
 
 export const dialogueTopics: readonly DialogueTopic[] = [
-  ...moodTopics, ...wonderTopics, ...weatherTopics, ...timeTopics, ...roleTopics, ...climateTopics, loreTopic,
+  ...moodTopics, ...wonderTopics, ...weatherTopics, ...timeTopics, ...roleTopics, freeTradeTopic, ...climateTopics, loreTopic,
 ]

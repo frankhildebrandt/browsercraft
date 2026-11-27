@@ -4,6 +4,7 @@ import { seedHash } from '../world/noise'
 
 type Motif = readonly [hue: number, pixels: string]
 const art = {
+  coin: [45, '...11111.../.112222211./.122232221./12223332221/12233333221/12243334221/12244344221/12224442221/.122242221./.112222211./...11111...'],
   boot: [34, '....1111.../....1221.../....1221.../...11221.../...12221.../..112221.../.11222211../1122332211./12222222221/11111111111/.111111111.'],
   rope: [33, '....111..11/...1221.111/..1221.1121/.1221.1121./1221.1121../12211121.../.1222221.../..11111..1./......1.11./......111../.......1...'],
   wave: [197, '.........../......111../.....12331./....1231.../...1231..1./..12211111./.1222222221/12223322221/11111111111/.122111221./..11...11..'],
@@ -39,7 +40,7 @@ const metricArt: Record<Metric, Design> = {
   voyages: 'sail', summit: 'hill', depth: 'crystal', landmarks: 'flag', biomes: 'atlas', caves: 'cavern',
   glide: 'glider', longGlide: 'glider', thermals: 'updraft', cloudGlide: 'clouds', ridgeGlide: 'ridge',
   metroTrips: 'metro', metroDistance: 'metro', metroStops: 'station', metroSurface: 'station',
-  blocksSeen: 'eye', blocksMined: 'pick',
+  purchases: 'coin', sales: 'coin', traded: 'coin', blocksSeen: 'eye', blocksMined: 'pick',
 }
 const trees: Partial<Record<Biome['tree'], Design>> = {
   spruce: 'pine', 'pine-scrub': 'pine', palm: 'palm', willow: 'willow',

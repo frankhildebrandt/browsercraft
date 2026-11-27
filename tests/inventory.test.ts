@@ -89,3 +89,13 @@ test('a campfire can be crafted by hand and its firestarter needs a workbench', 
   expect(inventory.count(Block.Campfire)).toBe(1)
   expect(inventory.count(Item.Firestarter)).toBe(1)
 })
+
+test('removing items takes them from every stack or leaves the inventory untouched', () => {
+  const inventory = new Inventory()
+  inventory.add(Block.Stone, 60)
+  expect(inventory.remove(Block.Stone, 70)).toBe(false)
+  expect(inventory.count(Block.Stone)).toBe(60)
+  expect(inventory.remove(Block.Stone, 55)).toBe(true)
+  expect(inventory.count(Block.Stone)).toBe(5)
+  expect(inventory.slots.filter(Boolean)).toHaveLength(1)
+})
