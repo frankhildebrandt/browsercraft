@@ -100,6 +100,8 @@ export class SceneStage {
       renderer.clouds.setStreets(scene.simulation.flightAir.streets(eye, moment, conditions), eye)
       renderer.updateFireSources(scene.world, scene.simulation.fire)
     }
+    this.renderer.charges.clear()
+    this.built.charges.forEach(({ cell, remaining }, id) => this.renderer.charges.add({ id, cell, detonateAt: clock + remaining }))
     const hand = view.hand
     const settle = view.bite === undefined ? 0 : 1
     const equipment = hand === undefined ? undefined : () => renderer.renderHeldItem(hand, 'runa', clock, settle, 0, undefined, view.bite)

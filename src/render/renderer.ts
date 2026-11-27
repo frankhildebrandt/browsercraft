@@ -41,6 +41,7 @@ import { ImageAntialiasing } from './image-antialiasing'
 import { animateLava } from './lava'
 import { OceanRenderer } from './ocean'
 import { Particles } from './particles'
+import { PrimedCharges } from './primed-charges'
 import { VolumetricClouds } from './volumetric-clouds'
 import { seaHorizon, SUN_DISK_RADIUS } from './solar-horizon'
 import { Avatars } from './avatars'
@@ -197,6 +198,7 @@ export class Renderer {
   private overviewWork?: ReturnType<DistantTerrain['prepareFrame']>
   private readonly renderTimes = { startup: 0, overview: 0, scene: 0, lod: 0, seams: 0, lights: 0, effects: 0, reflection: 0, draw: 0, antialiasing: 0, post: 0 }
   readonly particles = new Particles()
+  readonly charges: PrimedCharges
   readonly icon: (id: number) => string
 
   constructor(readonly canvas: HTMLCanvasElement, buildOverview?: BuildOverview, staggerStartup = false) {
@@ -218,6 +220,7 @@ export class Renderer {
     this.heldItem = new HeldItem(torches)
     this.avatars = new Avatars(torches)
     const map = this.blockTextures.color
+    this.charges = new PrimedCharges(map)
     this.alpineRock = new AlpineRockPalette(atlas.palette)
     this.distantTerrain = new DistantTerrain(this.alpineRock, map, this.voyageVisibility, this.detail, this.snow, this.terrainFog, buildOverview)
     this.icon = makeIcons(atlas.image)
@@ -278,7 +281,7 @@ export class Renderer {
     this.scene.add(this.sky, this.terrain, this.distantTerrain.object, this.ocean.object, sun, sun.target, ambient,
       ...this.selection.lines, ...this.placement.lines, ...this.cracks.meshes, this.particles.object, this.fire.object, this.clouds.object,
       this.distantLights.object, ...this.fire.lights,
-      this.avatars.object, this.npcs.object, this.boat.object, this.metro.object, ...this.precipitation.meshes, ...this.wonders.meshes)
+      this.avatars.object, this.npcs.object, this.charges.object, this.boat.object, this.metro.object, ...this.precipitation.meshes, ...this.wonders.meshes)
   }
 
   /**
@@ -595,6 +598,9 @@ export class Renderer {
 
   setNpcs(figures: readonly NpcFigure[]) { this.npcs.sync(figures) }
 
+  /** Light the surroundings of a blast at `location` with a short flash. */
+  flare(location: Vec3) { this.fire.flare(location) }
+
   /** Show the name tag of the NPC the player aims at, or none. */
   focusNpc(id?: number) { this.npcs.focus(id) }
 
@@ -878,6 +884,7 @@ export class Renderer {
     this.metro.update(effectsTime, eye, !this.voyage)
     this.avatars.update(elapsed, this.camera.position, this.metro.passengerPosition(effectsTime))
     this.npcs.update(elapsed, this.camera.position)
+    this.charges.update(effectsTime, animation)
     const pixelScale = this.canvas.height * this.camera.projectionMatrix.elements[5] * .5
     this.distantLights.animate(effectsTime, pixelScale, daylight, land)
     const lightX = Math.floor(lightFocus[0]), lightZ = Math.floor(lightFocus[2])

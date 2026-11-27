@@ -9,6 +9,7 @@ import { stepPlayer } from '../src/game/player-step'
 import type { PlayerPickup } from '../src/game/player-step'
 import { Session, startPose } from '../src/game/session'
 import type { Mode } from '../src/game/session'
+import type { Hazard } from '../src/game/offshore'
 import type {
   CharacterProgress, ChestCommand, Command, FlowChange, Input, Peer, PlayerCue, PlayerProgress, Profile, RoomRecord, ServerMessage, StoredPlayer,
   Welcome,
@@ -45,6 +46,9 @@ import type { NpcCustomer } from './npc-market'
 import type { TradeDeal } from '../src/game/trade/trade-deal'
 import type { FlightAir } from '../src/game/glider'
 import type { WeatherFrame } from '../src/world/weather'
+import type { TntBlast } from '../src/game/tnt/explosives'
+import { BLAST_REACH, blastImpact } from '../src/game/tnt/blast-damage'
+import type { BlastImpact } from '../src/game/tnt/blast-damage'
 
 interface Member {
   view: Peer
@@ -136,7 +140,8 @@ export class Room {
       const { cell, block } = change
       this.dirty = true
       if (this.world.voxelAt(...cell) === block) this.waterChanges.delete(cellIndex(...cell))
-      this.broadcast({ type: 'block', ...change })
+      this.island.explosives.watch(change)
+      if (change.kind !== 'blast') this.broadcast({ type: 'block', ...change })
       for (const member of this.members.values()) {
         const station = member.session.station
         if (station && sameCell(station, cell) && !member.session.activeStation) {
@@ -146,6 +151,39 @@ export class Room {
         if (member.session.chest && sameCell(member.session.chest, cell) && !member.session.activeChest) this.closeChest(member)
       }
     }
+    this.island.explosives.events = {
+      primed: fuse => this.broadcast({ type: 'tnt-primed', ...fuse }),
+      exploded: blast => this.blasted(blast),
+    }
+  }
+
+  /**
+   * Tell every member about a blast, whose broken cells travel in this message instead of block messages, and push
+   * them away; survival characters also lose health. NPCs nearby run home, and the igniter's journal counts it.
+   */
+  private blasted(blast: TntBlast) {
+    const { id, cell, radius, removed, igniter, chainSize } = blast
+    this.npcs.startle(cell, BLAST_REACH)
+    for (const member of this.members.values()) {
+      const impact: BlastImpact = member.view.ride ? { damage: 0 } :
+        blastImpact(cell, member.view.pose.position, this.mode === 'collect' && !member.session.creative)
+      member.send({ type: 'tnt-explode', id, cell, radius, removed, impulse: impact.impulse })
+      if (impact.damage) this.hurt(member, impact.damage)
+      if (igniter === member.view.id) this.countBlast(member, chainSize)
+    }
+  }
+
+  /** Take blast damage from a survival character, sending it back to the start point when nothing is left. */
+  private hurt(member: Member, damage: number) {
+    if (!member.session.offshore.hurt(damage)) return this.returnPlayer(member, 'blast')
+    this.checkpoint(member, member.session.character.snapshot())
+    member.send({ type: 'health', offshore: member.session.offshore.snapshot(), satiation: member.session.character.satiation.value })
+  }
+
+  private countBlast({ session }: Member, chainSize: number) {
+    session.achievementTracker?.add('blasts')
+    session.achievementTracker?.best('chainBlast', chainSize)
+    session.achievementTracker?.publish()
   }
 
   get size() { return this.members.size }
@@ -225,6 +263,11 @@ export class Room {
         send({ type: 'station', cell })
       },
       useChest: cell => this.openChest(this.members.get(view.id)!, cell),
+      ignite: cell => {
+        const reason = session.island.explosives.prime(cell, view.id)
+        if (!reason) view.strike++
+        return reason
+      },
       occupied: (cell, box, block) => this.bodiesExcept(view.id).some(position =>
         block === undefined ? bodyIntersects(position, cell, box) : bodyIntersectsBlock(position, cell, block, this.world.read)),
     })
@@ -242,7 +285,7 @@ export class Room {
       generator: this.world.terrain.version, width: this.world.width, depth: this.world.depth, shape: this.world.terrain.shape,
       biome: this.world.terrain.biomeOverride, metro: this.world.terrain.metro?.network,
       ...this.island.environment, deltas: Array.from(this.world.snapshot()),
-      fires: this.fire.snapshot(), player: this.mode === 'collect' ? member.session.character.snapshot() : undefined,
+      fires: this.fire.snapshot(), primed: this.island.explosives.burning, player: this.mode === 'collect' ? member.session.character.snapshot() : undefined,
       legacyPending, achievements: member.session.achievementTracker?.view,
       taler: member.wallet.balance, ...(member.serverAdmin && { serverAdmin: true }) }
   }
@@ -467,6 +510,7 @@ export class Room {
   private resetIsland({ seed, biome, width, depth = width, shape, environment }: IslandResetSettings,
     write: (record: RoomRecord) => void, world: World) {
     const island = new IslandSimulation(world, undefined, { ...this.island.environment, ...environment })
+    this.island.explosives.clear()
     const positions = new Map([...this.positions.keys()].map(key => [key, dockArrival(world.dock.position)] as const))
     const next = Array.from(this.members.values(), (member, index) => {
       const before = member.session
@@ -756,7 +800,7 @@ export class Room {
     this.syncPlayer(member)
   }
 
-  private returnPlayer(member: Member, cause?: 'sea' | 'lava') {
+  private returnPlayer(member: Member, cause?: Hazard) {
     member.view.ride = undefined
     member.boardedAt = undefined
     const pose = this.spawn(member.session)

@@ -10,6 +10,7 @@ import { npcRoles, npcTitle } from '../src/game/npcs/npc-roles'
 import { npcSettlements } from '../src/game/npcs/npc-sites'
 import { NpcWalker } from '../src/game/npcs/npc-walker'
 import { npcPose } from '../src/game/npcs/npc-wire'
+import { startledLines } from '../src/game/npcs/npc-lines'
 import type { NpcCard, NpcPose } from '../src/game/npcs/npc-wire'
 import type { ServerMessage, Trade } from '../src/multiplayer/protocol'
 import type { Vec3 } from '../src/world/grid'
@@ -55,6 +56,8 @@ interface Resident {
   pose?: NpcPose
   awake: boolean
   retry: number
+  /** Set by a blast nearby until the NPC has told the next player about it. */
+  startled?: boolean
   listener?: { readonly position: Vec3; readonly until: number }
 }
 
@@ -203,8 +206,25 @@ export class RoomNpcs {
     resident.listener = { position: listener.position, until: this.clock + seconds }
   }
 
-  /** The reply of an NPC to a player talking to it: a line of dialogue fitting the moment. */
+  /** Send the NPCs within `reach` of a blast at `center` straight home, startled, without harming them. */
+  startle(center: Vec3, reach: number) {
+    for (const resident of this.residents) {
+      const { walker } = resident
+      if (!walker) continue
+      const [x, y, z] = walker.position
+      if (Math.hypot(x - center[0], y - center[1], z - center[2]) > reach) continue
+      walker.returnHome(this.island.world.read)
+      resident.startled = true
+    }
+  }
+
+  /** The reply of an NPC to a player talking to it: a remark on a recent blast, else a line fitting the moment. */
   private answer(resident: Resident, listener: NpcListener): ServerMessage {
+    if (resident.startled) {
+      resident.startled = false
+      const line = startledLines[Math.floor(hashAt(resident.profile.id, this.clock, 0, 4721) * startledLines.length)]
+      return { type: 'npc-line', npc: resident.profile.id, text: line }
+    }
     const key = `${listener.id}:${resident.profile.id}`
     let conversation = this.conversations.get(key)
     if (!conversation) this.conversations.set(key, conversation = new NpcConversation(seedHash(key)))

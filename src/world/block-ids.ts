@@ -22,7 +22,7 @@ export const Block = {
   BirchLog: 207, LarchLog: 208, RedwoodLog: 209, MangroveLog: 210, AcaciaLog: 211, CedarLog: 212,
   MapleLog: 213, EbonyLog: 214, BirchLeaves: 215, AutumnLeaves: 216, MangroveLeaves: 217,
   AcaciaLeaves: 218, CedarLeaves: 219, MapleLeaves: 220, RedwoodLeaves: 221, EbonyLeaves: 222,
-  Furnace: 223,
+  Furnace: 223, Tnt: 224,
   Chest: 256, CutStone: 257, MarbleTiles: 258, BasaltBricks: 259, SandstoneCarving: 260,
   GlazedTerracotta: 261, SlateMosaic: 262, CopperPanel: 263, QuartzPillar: 264,
   DockSandstone: 300, DockGranite: 301, DockRedwood: 302, DockBasalt: 303,

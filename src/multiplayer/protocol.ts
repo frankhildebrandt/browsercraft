@@ -32,6 +32,8 @@ import { MAX_NPCS } from '../game/npcs/npc-census'
 import type { NpcCard, NpcPose } from '../game/npcs/npc-wire'
 import type { TradeDeal, TradeSide } from '../game/trade/trade-deal'
 import type { TradeOffers } from '../game/trade/trade-offers'
+import type { TntFuse } from '../game/tnt/explosives'
+import type { BlastCell } from '../game/tnt/blast'
 
 export { AVATARS } from '../characters/appearance'
 export type { Avatar } from '../characters/appearance'
@@ -140,6 +142,8 @@ export type Welcome = {
   taler: number
   /** Set for server-wide admins, who may grant themselves Taler for testing. */
   serverAdmin?: true
+  /** Charges already burning on the island. */
+  primed?: TntFuse[]
 } &
   Omit<RoomRecord, 'players' | 'positions' | 'chests' | 'mode' | 'island' | 'owner' | 'administrators' | 'achievements'>
 export type ServerMessage = Welcome | AppearanceChange |
@@ -167,6 +171,8 @@ export type ServerMessage = Welcome | AppearanceChange |
   NpcUpdate |
   { type: 'npc-line'; npc: number; text: string } |
   NpcTrade |
+  TntPrimed |
+  TntExplode |
   { type: 'error'; message: string; retry?: true; upgrade?: true }
 
 /**
@@ -174,6 +180,15 @@ export type ServerMessage = Welcome | AppearanceChange |
  * panel, `deal` reports the trade that led to the update.
  */
 export type NpcTrade = { type: 'npc-trade'; npc: number; taler: number; open?: true; deal?: TradeDeal } & TradeOffers
+
+/** A charge was lit: its block is gone and it goes off at the island weather time `detonateAt`. */
+export type TntPrimed = { type: 'tnt-primed' } & TntFuse
+
+/**
+ * A charge went off at `cell`: the listed cells are air now, with the blocks they held for the debris. `impulse` is the
+ * velocity the blast gives the receiving player, absent when it does not reach them.
+ */
+export type TntExplode = { type: 'tnt-explode'; id: number; cell: Vec3; radius: number; removed: readonly BlastCell[]; impulse?: Vec3 }
 
 /** NPCs coming into a player's view, new poses of known ones and NPCs leaving the view. */
 export type NpcUpdate = { type: 'npcs'; enter?: NpcCard[]; poses?: NpcPose[]; leave?: number[] }

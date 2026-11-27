@@ -1,3 +1,5 @@
+import { generator, pole } from './synth-noise'
+
 const LENGTH = .15
 const PEAK = .5
 const FADE = .025
@@ -7,24 +9,10 @@ const HIGH_PASS = 450
 const LOW_PASS = 3_800
 const JAW_HERTZ = 130
 
-/** A small deterministic xorshift generator, so every variant keeps its own grain pattern. */
-function generator(seed: number) {
-  let state = (Math.imul(seed, 0x9e3779b9) >>> 0) || 1
-  return () => {
-    state ^= state << 13
-    state ^= state >>> 17
-    state ^= state << 5
-    return (state >>> 0) / 0x1_0000_0000
-  }
-}
-
 /** Onsets in seconds and levels of the tiny fractures that make up one bite. */
 function fractures(random: () => number) {
   return Array.from({ length: 6 + Math.floor(random() * 4) }, () => ({ onset: .004 + random() * .085, level: .35 + random() * .65 }))
 }
-
-/** Coefficient of a one-pole filter with `cutoff` hertz at `sampleRate`. */
-const pole = (cutoff: number, sampleRate: number) => 1 - Math.exp(-2 * Math.PI * cutoff / sampleRate)
 
 /** Synthesize variant `variant` of a crunchy bite at `sampleRate`: band-limited noise grains over a soft jaw thud. */
 export function munchSamples(sampleRate: number, variant: number) {

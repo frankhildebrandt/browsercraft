@@ -14,5 +14,6 @@ export type BlockChange = BlockWrite & (
   { kind: 'gravity'; driftFrom?: Vec3 } |
   { kind: 'growth' } |
   { kind: 'pickup' } |
-  { kind: 'lava' }
+  { kind: 'lava' } |
+  { kind: 'blast' }
 )

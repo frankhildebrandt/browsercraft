@@ -5,10 +5,11 @@ const DAMAGE_PER_SECOND = 7.5
 const LAVA_DAMAGE_PER_SECOND = 36
 const RECOVERY_PER_SECOND = 18
 export const MAX_HEALTH = 100
-export type Hazard = 'sea' | 'lava'
+export type Hazard = 'sea' | 'lava' | 'blast'
 
 export function returnMessage(cause?: Hazard) {
   if (cause === 'lava') return 'Du bist in Lava geraten. Dein Inventar ist bei dir.'
+  if (cause === 'blast') return 'Eine Explosion hat dich erwischt. Dein Inventar ist bei dir.'
   if (cause === 'sea') return 'Du bist im offenen Meer ertrunken. Dein Inventar ist bei dir.'
   return 'Du bist wieder am Startpunkt.'
 }
@@ -58,6 +59,12 @@ export class OffshoreHealth {
       this.health = Math.max(0, health - DAMAGE_PER_SECOND * damageTime)
     }
     return this.health !== health || this.exposure !== exposure
+  }
+
+  /** Lose `points` of health to a blast or another sudden hit; returns whether the character is still alive. */
+  hurt(points: number): boolean {
+    this.health = Math.max(0, this.health - points)
+    return this.health > 0
   }
 
   /** Lose `points` of health to starvation without dropping below the starvation floor; returns whether it changed. */

@@ -10,4 +10,6 @@ export interface InteractionFeedback {
   barrierChanged?(cell: Vec3, id: number, open: boolean): void
   resonated?(cell: Vec3, frequency: number): void
   occupied?(cell: Vec3, box?: Box, block?: number): boolean
+  /** Light the charge at `cell` for this player; returns why it failed, or an empty string once it burns. */
+  ignite?(cell: Vec3): string
 }
