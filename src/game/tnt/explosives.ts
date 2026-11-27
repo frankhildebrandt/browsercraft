@@ -15,7 +15,7 @@ import { serverPrimedBudget } from './primed-budget'
 import type { FuseHolder, PrimedBudget } from './primed-budget'
 
 export const MAX_PRIMED_PER_PLAYER = 8
-export const MAX_PRIMED_PER_ISLAND = 64
+export const MAX_PRIMED_PER_ISLAND = 128
 /** Blasts resolved in one simulation step; later ones go off a step after their time. */
 const MAX_BLASTS_PER_STEP = 4
 const FLAME_CHECK_SECONDS = .5
@@ -68,7 +68,10 @@ export class Explosives implements FuseHolder {
   private get sheltered() { return this.shelter ??= blastShelter(this.world) }
   get burning(): TntFuse[] { return Array.from(this.fuses.values(), view) }
 
-  /** Why the charge at `cell` cannot be lit by `igniter` right now, or an empty string when it can. */
+  /**
+   * Why the charge at `cell` cannot be lit by `igniter` right now, or an empty string when it can. Only charges a player
+   * lights by hand count towards that player's limit; a chain reaction is bounded by the island and server limits.
+   */
   refusal(cell: Vec3, igniter?: string): string {
     if (this.world.baseAt(...cell) !== Block.Tnt) return 'Hier liegt kein TNT.'
     if (igniter && [...this.fuses.values()].filter(fuse => fuse.igniter === igniter).length >= MAX_PRIMED_PER_PLAYER) {
@@ -109,7 +112,7 @@ export class Explosives implements FuseHolder {
   }
 
   private light(cell: Vec3, seconds: number, igniter?: string, chain?: number): string {
-    const reason = this.refusal(cell, igniter)
+    const reason = this.refusal(cell, chain === undefined ? igniter : undefined)
     if (reason) return reason
     if (!this.world.blast(cell)) return 'Das TNT lässt sich hier nicht zünden.'
     const id = this.nextId++

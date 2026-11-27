@@ -3,7 +3,7 @@ import { isLava } from '../../world/lava-level'
 import { isWater } from '../../world/water-level'
 
 /** Extra resistance per tool tier a block needs, so rock and ore hold out longer than soil of similar hardness. */
-const TIER_TOUGHNESS = .6
+const TIER_TOUGHNESS = .3
 
 /**
  * How much blast the block `id` withstands, derived from its hardness and tool tier. Liquids, the dock, unbreakable
