@@ -57,6 +57,8 @@ import { readAchievements, type AchievementView, type Unlock } from './achieveme
 import { itemInfo } from '../items/catalog'
 import { BlockDiscoveryNotice } from '../ui/block-discovery'
 import { MealControl } from './food/meal-control'
+import { NpcRoster } from './npcs/npc-roster'
+import { aimNpc } from './npcs/npc-aim'
 
 /** Chunk radius that must be meshed before the loading screen compiles the scene's shaders for every pass. */
 const SHADER_WARMUP_RADIUS = 3
@@ -115,6 +117,7 @@ export class App {
   private applyingCharacter = false
   private active?: ActiveIsland
   private peers: readonly Peer[] = []
+  private readonly npcs = new NpcRoster()
   private connection?: OnlineClient
   private checkingServer = false
   private continuation?: OnlineResume
@@ -505,6 +508,7 @@ export class App {
       if (this.state === 'admin') this.ui.admin.status('Creative wurde beim Verbindungsabbruch beendet.')
     }
     this.updatePeers([])
+    this.clearNpcs()
     if (this.voyage && !this.voyage.accepted) this.voyage.failure = 'Die Verbindung wurde während der Überfahrt unterbrochen.'
     if (status === 'upgrade') {
       this.ui.network('Client-Update für den Mehrspieler erforderlich.')
@@ -683,6 +687,10 @@ export class App {
       this.ui.loading('Zurück an Land', 'Der Startpunkt wird geladen.')
       this.playState.moveTo('loading')
     } else if (message.type === 'notice' && (this.state === 'playing' || this.state === 'inventory')) this.ui.feedback(message.message)
+    else if (message.type === 'npcs') {
+      this.npcs.apply(message)
+      this.renderer.setNpcs(this.npcs.figures)
+    } else if (message.type === 'npc-line') this.renderer.npcSay(message.npc, message.text)
   }
 
   private refreshOnline(active: ActiveIsland, message: Welcome) {
@@ -755,6 +763,7 @@ export class App {
     this.renderer.particles.clear()
     this.renderer.clearFireSources()
     this.updatePeers([])
+    this.clearNpcs()
     this.renderer.setLocalAvatar()
     this.ui.room()
     this.view.invalidateLights()
@@ -1077,6 +1086,7 @@ export class App {
     this.renderer.particles.clear()
     this.renderer.clearFireSources()
     this.updatePeers([])
+    this.clearNpcs()
     this.view.invalidateLights()
     if (this.voyage) this.voyage.accepted = true
   }
@@ -1086,6 +1096,11 @@ export class App {
     this.renderer.setPeers(peers)
     this.ui.islandMap.setPeers(peers)
     if (this.state === 'admin') this.ui.admin.players.update(peers)
+  }
+
+  private clearNpcs() {
+    this.npcs.clear()
+    this.renderer.setNpcs([])
   }
 
   private clearVoyage() {
@@ -1446,6 +1461,12 @@ export class App {
     this.arrivalNotice = { title: 'Am Bootssteg', detail: 'Die Insel wurde wegen eines beschädigten Spielstands neu erzeugt.' }
   }
 
+  /** The use action talks to the aimed NPC instead of building or operating the block behind it. */
+  private talkTo(active: ActiveIsland, npc: number, actions: { place: boolean; interact: boolean }) {
+    if (actions.interact) active.online.command({ type: 'talk', npc })
+    actions.place = actions.interact = false
+  }
+
   private simulate(active: ActiveIsland, dt: number, scene: IslandMoment, weather: WeatherFrame) {
     if (active.ride) return
     const { session, interaction } = active
@@ -1465,7 +1486,10 @@ export class App {
     interaction.aim()
     const hit = interaction.hit
     if (previous && (!hit || previous.block !== hit.block || !sameCell(previous.cell, hit.cell))) interaction.stopMining()
-    if (this.meal.step(session, dt, this.input.useHeld, hit?.block)) actions.place = actions.interact = false
+    const npc = aimNpc(player.eye, player.direction, this.npcs.figures, hit?.distance ?? Infinity)
+    this.renderer.focusNpc(npc)
+    if (npc !== undefined) this.talkTo(active, npc, actions)
+    if (this.meal.step(session, dt, this.input.useHeld && npc === undefined, hit?.block)) actions.place = actions.interact = false
     if (actions.mine || actions.interact) this.view.swing(this.animation)
     active.online.step(dt, { ...actions, eat: this.meal.eating, held: session.creative ? undefined : actions.held,
       slot: session.selected, pose: player.pose, item: session.selectedId, motion: this.view.motion,

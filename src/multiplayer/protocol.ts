@@ -28,6 +28,8 @@ import type { SkyPreset } from '../world/night-sky'
 import type { EffectId } from '../world/island-effects'
 import type { IslandBiome } from '../world/biomes'
 import type { AchievementData, AchievementView, Unlock } from '../game/achievements/journal'
+import { MAX_NPCS } from '../game/npcs/npc-census'
+import type { NpcCard, NpcPose } from '../game/npcs/npc-wire'
 
 export { AVATARS } from '../characters/appearance'
 export type { Avatar } from '../characters/appearance'
@@ -65,7 +67,9 @@ export type ChestCommand = { type: 'chest-move'; from: number; to: number } |
 export type Command =
   { type: 'stop' | 'resume' | 'return' | 'chest-close' | 'sort' } |
   { type: 'move'; from: number; to: number } |
-  { type: 'craft'; recipe: number; amount: number } | ChestCommand | MetroAction
+  { type: 'craft'; recipe: number; amount: number } | ChestCommand | MetroAction | Talk
+/** Speak to the NPC the player aims at; the server checks the distance and answers with an `npc-line`. */
+export type Talk = { type: 'talk'; npc: number }
 export type AppearanceChange = { type: 'appearance'; avatar: Avatar }
 export type Ping = { type: 'ping'; id: number }
 export type ClientMessage = Connect | AppearanceChange | Ping | ((Input | Command | Sail | IslandAdminCommand) & { islandRevision?: number })
@@ -156,7 +160,12 @@ export type ServerMessage = Welcome | AppearanceChange |
   { type: 'chest'; chest: ChestView | null; open?: true; player?: PlayerProgress } |
   { type: 'return'; pose: Pose; cause?: Hazard } |
   { type: 'notice'; message: string } |
+  NpcUpdate |
+  { type: 'npc-line'; npc: number; text: string } |
   { type: 'error'; message: string; retry?: true; upgrade?: true }
+
+/** NPCs coming into a player's view, new poses of known ones and NPCs leaving the view. */
+export type NpcUpdate = { type: 'npcs'; enter?: NpcCard[]; poses?: NpcPose[]; leave?: number[] }
 
 export const validCode = (value: unknown): value is string =>
   typeof value === 'string' && /^[A-HJ-NP-Z2-9]{7}$/.test(value)
@@ -217,6 +226,7 @@ export function readClientMessage(raw: string): ClientMessage | null {
   if (message.type === 'metro-lift') return integer(message.stop, 0, 255) && typeof message.exit === 'boolean' ? message : null
   if (message.type === 'metro-board') return integer(message.stop, 0, 255) ? message : null
   if (message.type === 'metro-exit') return message
+  if (message.type === 'talk') return integer(message.npc, 0, MAX_NPCS - 1) ? message : null
   if (message.type === 'sail') return validCode(message.code) && optionalKey(message.legacyKey) ? message : null
   if (message.type === 'explore') return validCourse(message.course) ? message : null
   if (message.type === 'move') return integer(message.from, 0, INVENTORY_SIZE - 1) &&

@@ -48,6 +48,8 @@ export class SceneStage {
       this.renderer.setIsland(world)
     }
     this.weather = new IslandWeather(world.seed, world.terrain.biome)
+    this.renderer.setNpcs(built.npcs?.figures ?? [])
+    for (const { npc, text } of built.npcs?.speech ?? []) this.renderer.npcSay(npc, text)
   }
 
   /** Apply the island preview, metro, graphics profile and mesh stage a view asks for. */
