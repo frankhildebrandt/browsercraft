@@ -6,5 +6,6 @@ import kuestenkloster from './kuestenkloster'
 import leererFischstand from './leerer-fischstand'
 import verandaUeberDerFlut from './veranda-ueber-der-flut'
 import uferpavillon from './uferpavillon'
+import huetteAmFluestersteg from './huette-am-fluestersteg'
 
-export default [strandlaube, wartebankAmWasser, windschutzAmStrand, haltestelleAmFlachwasser, kuestenkloster, leererFischstand, verandaUeberDerFlut, uferpavillon] as const
+export default [strandlaube, wartebankAmWasser, windschutzAmStrand, haltestelleAmFlachwasser, kuestenkloster, leererFischstand, verandaUeberDerFlut, uferpavillon, huetteAmFluestersteg] as const
