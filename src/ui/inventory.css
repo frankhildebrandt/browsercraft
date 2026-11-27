@@ -67,6 +67,16 @@
   overflow-wrap: anywhere;
 }
 .material-name { pointer-events: none; font-size: .85rem; font-weight: 700; }
+.material-status { display: block; font-weight: 400; color: var(--muted); }
+.material-tile { position: relative; }
+.material-tile.unseen .item-icon { opacity: .4; filter: grayscale(.8); }
+.material-progress { color: var(--muted); font-size: .8rem; font-weight: 400; }
+h3 > .material-progress { margin-left: .6rem; }
+.block-marks { position: absolute; right: 3px; bottom: 3px; display: flex; gap: 1px; pointer-events: none; }
+.block-mark { display: grid; width: 12px; height: 12px; padding: 1px; border-radius: 3px; background: #0d1b21c7; }
+.block-mark svg { width: 100%; height: 100%; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.block-mark-seen svg { stroke: var(--mint); }
+.block-mark-mined svg { stroke: var(--accent); }
 .recipe-details { width: 18rem; }
 .recipe-details h4 { line-height: 1.25; }
 .recipe-status { color: var(--muted); font-size: .76rem; }

@@ -19,6 +19,14 @@ const STEP_UP = .51
 const JUMP_SPEED = 7.17
 
 export interface Pose { position: Vec3; yaw: number; pitch: number }
+
+/** Write the unit view direction of a pose into `out` and return it. */
+export function viewDirection({ yaw, pitch }: Pick<Pose, 'yaw' | 'pitch'>, out: Vec3): Vec3 {
+  out[0] = -Math.sin(yaw) * Math.cos(pitch)
+  out[1] = Math.sin(pitch)
+  out[2] = -Math.cos(yaw) * Math.cos(pitch)
+  return out
+}
 export interface Movement { forward: number; strafe: number; jump: boolean; descend: boolean; fast: boolean }
 
 export function bodyBounds([x, y, z]: Vec3): [Vec3, Vec3] {
@@ -85,8 +93,7 @@ export class PlayerController {
   }
 
   get direction(): Vec3 {
-    const { yaw, pitch } = this.pose
-    return [-Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), -Math.cos(yaw) * Math.cos(pitch)]
+    return viewDirection(this.pose, [0, 0, 0])
   }
 
   look(dx: number, dy: number, sensitivity: number) {

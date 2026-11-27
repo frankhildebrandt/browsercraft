@@ -54,6 +54,8 @@ import { Pointer } from './pointer'
 import { Session } from './session'
 import { Voyage } from './voyage'
 import { readAchievements, type AchievementView, type Unlock } from './achievements/journal'
+import { itemInfo } from '../items/catalog'
+import { BlockDiscoveryNotice } from '../ui/block-discovery'
 
 /** Chunk radius that must be meshed before the loading screen compiles the scene's shaders for every pass. */
 const SHADER_WARMUP_RADIUS = 3
@@ -67,6 +69,9 @@ function id() {
 
 export class App {
   private onlineJournal?: AchievementView
+  private readonly discoveries = new BlockDiscoveryNotice(message => {
+    if (this.state === 'playing') this.ui.feedback(message)
+  }, kind => itemInfo(kind)?.name ?? 'Block')
   private readonly view: IslandView
   private readonly blockEffects: BlockEffects
   private readonly renderer: Renderer
@@ -525,7 +530,7 @@ export class App {
         (message.width === undefined || active.session.world.width === message.width) &&
         (message.depth === undefined || active.session.world.depth === message.depth) &&
         (message.shape === undefined || active.session.world.terrain.shape === message.shape)) {
-        this.onlineJournal = message.achievements
+        this.adoptJournal(message.achievements)
         this.refreshOnline(active, message)
         return
       }
@@ -553,7 +558,7 @@ export class App {
       session.tutorial = 5
       this.lastStrike = 0
       this.switchIsland()
-      this.onlineJournal = message.achievements
+      this.adoptJournal(message.achievements)
       this.begin(session, { online: connection, clock, legacyPending: message.legacyPending, islandRevision, metro: message.metro })
       if (message.recovered) this.noticeIslandRecovery()
       else if (reset) this.arrivalNotice = { title: 'Am Bootssteg', detail: 'Die Insel wurde neu erzeugt.' }
@@ -723,7 +728,7 @@ export class App {
     this.clearVoyage()
     this.connection?.close()
     this.connection = undefined
-    this.onlineJournal = undefined
+    this.adoptJournal(undefined)
     this.ui.achievements.clear()
     this.continuation = undefined
     this.ui.network()
@@ -841,7 +846,16 @@ export class App {
     else this.openHome()
   }
 
+  /** Take over the journal of an arrival without announcing the blocks it already holds. */
+  private adoptJournal(view?: AchievementView) {
+    this.onlineJournal = view
+    this.discoveries.reset(view?.global.blocksSeen)
+    this.ui.blockJournal(view?.global)
+  }
+
   private achievementUpdate(view: AchievementView, unlocks: Unlock[]) {
+    this.discoveries.update(view.global.blocksSeen, performance.now())
+    this.ui.blockJournal(view.global)
     if (this.state === 'achievements') this.ui.achievements.update(view)
     if (unlocks.length) {
       this.ui.achievements.announce(unlocks)

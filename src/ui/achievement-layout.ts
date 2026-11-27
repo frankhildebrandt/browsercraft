@@ -12,7 +12,7 @@ export const achievementLayout = `
       </div>
       <div class="achievement-filters">
         <label>Suche<input id="achievement-search" type="search" placeholder="Erfolg suchen" autocomplete="off"></label>
-        <label>Kategorie<select id="achievement-category"><option value="">Alle</option><option>Reise</option><option>Bewegung</option><option>Handwerk</option><option>Biome</option></select></label>
+        <label>Kategorie<select id="achievement-category"><option value="">Alle</option><option>Reise</option><option>Bewegung</option><option>Handwerk</option><option>Biome</option><option>Blöcke</option></select></label>
         <label>Status<select id="achievement-status"><option value="">Alle</option><option value="earned">Erreicht</option><option value="open">Offen</option></select></label>
       </div>
       <div id="achievement-list" class="achievement-list" role="list" aria-label="Erfolge"></div>

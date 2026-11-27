@@ -3,6 +3,7 @@ import type { ChestCommand } from '../multiplayer/protocol'
 import { el, slot } from './elements'
 import { ChestPanel } from './chest-view'
 import { MaterialCatalog } from './material-catalog'
+import type { BlockCollection } from './material-progress'
 import { InventoryHover } from './inventory-hover'
 import { RecipeBook } from './recipe-book'
 import { BackpackPanel } from './backpack-panel'
@@ -33,6 +34,11 @@ export class InventoryView {
     this.backpack = new BackpackPanel(icon, index => this.pick(index), actions.sort, 'stack')
     this.materialsCatalog = new MaterialCatalog(icon, id => actions.assign(this.assigned, id), this.hover)
     this.recipes = new RecipeBook(icon, this.hover, actions.craft)
+  }
+
+  /** Mark seen and mined blocks in the material catalog from the next render on. */
+  trackBlocks(collection?: BlockCollection) {
+    this.materialsCatalog.track(collection)
   }
 
   open(session: Session) {

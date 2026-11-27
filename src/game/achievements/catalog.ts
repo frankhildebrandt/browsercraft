@@ -1,10 +1,15 @@
 import { biomeName, biomes, type IslandBiome } from '../../world/biomes'
+import { minableKinds, sectionAchievements, shareGoals } from './block-achievements'
+import { blockKinds } from './block-kinds'
 
-export const metrics = ['walk', 'climb', 'swim', 'placed', 'mined', 'crafted', 'fires', 'voyages', 'summit', 'depth', 'landmarks', 'biomes', 'caves',
+export const counters = ['walk', 'climb', 'swim', 'placed', 'mined', 'crafted', 'fires', 'voyages', 'summit', 'depth', 'landmarks', 'biomes', 'caves',
   'glide', 'longGlide', 'thermals', 'cloudGlide', 'ridgeGlide', 'metroTrips', 'metroDistance', 'metroStops', 'metroSurface'] as const
-export type Metric = typeof metrics[number]
+export type Counter = typeof counters[number]
+export const blockMetrics = ['blocksSeen', 'blocksMined'] as const
+export type BlockMetric = typeof blockMetrics[number]
+export type Metric = Counter | BlockMetric
 export type Scope = 'global' | 'island'
-export type Category = 'Reise' | 'Bewegung' | 'Handwerk' | 'Biome'
+export type Category = 'Reise' | 'Bewegung' | 'Handwerk' | 'Biome' | 'Blöcke'
 export interface Achievement {
   id: string
   title: string
@@ -16,7 +21,12 @@ export interface Achievement {
   tier: 1 | 2 | 3
   biome?: IslandBiome
   site?: string
+  /** Material catalog section whose distinct kinds a block goal counts. */
+  group?: string
 }
+
+/** Tell whether a metric counts distinct block kinds instead of a running total. */
+export const isBlockMetric = (metric: Metric): metric is BlockMetric => metric === 'blocksSeen' || metric === 'blocksMined'
 
 const entries: Achievement[] = []
 const describe: Record<Metric, (amount: string) => string> = {
@@ -38,6 +48,8 @@ const describe: Record<Metric, (amount: string) => string> = {
   metroDistance: n => `${n} m mit der U-Bahn fahren.`,
   metroStops: n => `An ${n} verschiedenen U-Bahn-Stationen ein- oder aussteigen.`,
   metroSurface: () => 'Bei einer U-Bahn-Fahrt an einem oberirdischen Halt ein- oder aussteigen.',
+  blocksSeen: n => `${n} verschiedene Blockarten sehen.`,
+  blocksMined: n => `${n} verschiedene Blockarten im Sammelmodus abbauen.`,
 }
 export const formatAmount = new Intl.NumberFormat('de-DE', { maximumFractionDigits: 0 }).format
 const line = (scope: Scope, category: Category, metric: Metric, goals: number[], names: string[], key = String(metric)) => {
@@ -62,6 +74,11 @@ line('global', 'Handwerk', 'placed', [25, 500, 5000], ['Grundstein', 'Baugerüst
 line('global', 'Handwerk', 'mined', [25, 400, 2500], ['Erster Durchbruch', 'Klopfzeichen', 'Der Berg wird kleiner'])
 line('global', 'Handwerk', 'crafted', [5, 40, 250], ['Selbst gemacht', 'Werkbank ohne Feierabend', 'Alles aus eigener Hand'])
 line('global', 'Handwerk', 'fires', [1, 8, 30], ['Ein warmer Abend', 'Hüter der Glut', 'Unter tausend Funken'])
+line('global', 'Blöcke', 'blocksSeen', shareGoals(blockKinds.length, [.1, .3, .6]),
+  ['Blockkunde', 'Augen auf, Blöcke kommen', 'Wandelndes Materiallexikon'])
+line('global', 'Blöcke', 'blocksMined', shareGoals(minableKinds.length, [.05, .15, .4]),
+  ['Abbaulehrling', 'Abbaugeselle', 'Abbaumeister'])
+entries.push(...sectionAchievements())
 
 line('island', 'Bewegung', 'walk', [50, 500, 2500], ['Erste Spuren', 'Jede Bucht zu Fuß', 'Hier kenn ich jeden Stein'])
 line('island', 'Bewegung', 'climb', [5, 35, 150], ['Fester Griff', 'Kein Blick nach unten', 'An der Felswand daheim'])

@@ -29,6 +29,7 @@ const art = {
   glider: [196, '..1111111../.123333321./12222122221/1...1.1...1/....1.1..../.....1...../....121..../....111..../.....1.....'],
   updraft: [34, '.....1...../....121..../...12321.../..1112111../.....2...../..1112111../.12333221../..11121111./....123321./.....1111..'],
   metro: [219, '..1111111../.122222221./.123333321./.123121321./.123333321./.122222221./.132222231./..1111111../..1.....1../.11.....11.'],
+  eye: [168, '.........../...11111.../.113333311./13332223331/13321112331/13321312331/13321112331/13332223331/.113333311./...11111...'],
   station: [178, '...11111.../..1222221../.111111111./.13.1.1.31./..1.1.1.1../..1211121../.122222221./11111111111/..1.....1..'],
 } as const satisfies Record<string, Motif>
 
@@ -38,6 +39,7 @@ const metricArt: Record<Metric, Design> = {
   voyages: 'sail', summit: 'hill', depth: 'crystal', landmarks: 'flag', biomes: 'atlas', caves: 'cavern',
   glide: 'glider', longGlide: 'glider', thermals: 'updraft', cloudGlide: 'clouds', ridgeGlide: 'ridge',
   metroTrips: 'metro', metroDistance: 'metro', metroStops: 'station', metroSurface: 'station',
+  blocksSeen: 'eye', blocksMined: 'pick',
 }
 const trees: Partial<Record<Biome['tree'], Design>> = {
   spruce: 'pine', 'pine-scrub': 'pine', palm: 'palm', willow: 'willow',
