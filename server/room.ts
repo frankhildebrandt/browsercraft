@@ -15,7 +15,7 @@ import type {
 } from '../src/multiplayer/protocol'
 import { ROOM_SIZE } from '../src/multiplayer/protocol'
 import { blocks } from '../src/blocks/catalog'
-import { GENERATOR_VERSION, cellIndex, chunkOf, sameCell } from '../src/world/grid'
+import { GENERATOR_VERSION, SIZE, cellIndex, chunkOf, sameCell } from '../src/world/grid'
 import type { Vec3 } from '../src/world/grid'
 import { metroDoor, metroDoorOffset, metroDoorSide, metroObstacle, metroPathClear } from '../src/game/metro-collisions'
 import { sharedMetroDoor } from '../src/world/metro/shared-platform'
@@ -38,6 +38,9 @@ import { Wallet } from '../src/game/wallet/wallet'
 import { MemberWallet } from './member-wallet'
 import { MemberMeal } from './member-meal'
 import { SATED_NOTICE } from '../src/game/food/meal'
+import { HUNGRY } from '../src/game/food/satiation'
+import { RoomNpcs } from './room-npcs'
+import type { NpcListener } from './room-npcs'
 import type { FlightAir } from '../src/game/glider'
 import type { WeatherFrame } from '../src/world/weather'
 
@@ -96,6 +99,7 @@ export class Room {
   private readonly players: Map<string, StoredPlayer>
   private readonly positions: Map<string, Pose>
   private readonly achievementIslands = new Map<string, AchievementProgress>()
+  private npcs: RoomNpcs
   dirty = true
 
   constructor(record: RoomRecord, private recovered = false, private readonly sharedSnapshots = false) {
@@ -113,7 +117,12 @@ export class Room {
     }
     const world = new World(record.code, record.seed, record.deltas, record.generator, true, record.chests, record.width, record.shape, record.biome, record.depth)
     this.island = new IslandSimulation(world, new Fires(world, record.fires), record)
+    this.npcs = this.populate()
     this.bindWorld()
+  }
+
+  private populate() {
+    return new RoomNpcs(this.island, this.name, ([minX, , minZ], [maxX, , maxZ]) => this.loadColumns(minX, minZ, maxX, maxZ))
   }
 
   private bindWorld() {
@@ -214,10 +223,14 @@ export class Room {
         send({ type: 'station', cell })
       },
       useChest: cell => this.openChest(this.members.get(view.id)!, cell),
-      occupied: (cell, box, block) => [...this.members.values()].some(other =>
-        other.view.id !== view.id && (block === undefined ? bodyIntersects(other.view.pose.position, cell, box) :
-          bodyIntersectsBlock(other.view.pose.position, cell, block, this.world.read))),
+      occupied: (cell, box, block) => this.bodiesExcept(view.id).some(position =>
+        block === undefined ? bodyIntersects(position, cell, box) : bodyIntersectsBlock(position, cell, block, this.world.read)),
     })
+  }
+
+  /** Feet positions of every body except the member `id`: other players and NPCs. */
+  private bodiesExcept(id: string): Vec3[] {
+    return [...[...this.members.values()].filter(other => other.view.id !== id).map(other => other.view.pose.position), ...this.npcs.bodies]
   }
 
   private welcome(member: Member, legacyPending?: true, reset?: true): Welcome {
@@ -251,6 +264,7 @@ export class Room {
   }
 
   leave(id: string) {
+    this.npcs.forget(id)
     this.members.get(id)?.session.achievementTracker?.publish()
     return this.members.delete(id)
   }
@@ -317,6 +331,8 @@ export class Room {
       if (member.menu) this.manageChest(member, command)
     } else if (command.type === 'sort') {
       if (member.menu && !session.creative) this.sortBackpack(member)
+    } else if (command.type === 'talk') {
+      if (!member.menu && !member.view.ride) this.npcs.talk(this.listener(member), command.npc)
     } else if (member.menu && !session.creative && !session.chest) {
       let cue: 'craft' | undefined
       if (command.type === 'move') session.inventory.move(command.from, command.to)
@@ -464,6 +480,7 @@ export class Room {
       ...island.environment,
       deltas: [], chests: world.chests.snapshot(), fires: [], positions: Object.fromEntries(positions), achievements: undefined })
     this.island = island
+    this.npcs = this.populate()
     this.recovered = false
     this.islandRevision = islandRevision
     this.positions.clear()
@@ -545,6 +562,7 @@ export class Room {
       if (!member.session.canHoldTorch(member.view.offhandTorch)) member.view.offhandTorch = undefined
       this.sendProgress(member)
     }
+    this.npcs.step(dt, [...this.members.values()].filter(member => !member.view.ride).map(member => this.listener(member)))
     if (this.waterChanges.size) {
       this.broadcast({ type: 'water', changes: Array.from(this.waterChanges.values()) })
       this.waterChanges.clear()
@@ -552,6 +570,12 @@ export class Room {
     const state: ServerMessage = { type: 'state', ...this.island.environment, peers: [...this.members.values()].map(member => member.view) }
     if (this.sharedSnapshots) this.members.values().next().value?.send(state)
     else this.broadcast(state)
+  }
+
+  /** How the NPCs perceive a member; only survival characters can be hungry. */
+  private listener({ view, send, session }: Member): NpcListener {
+    return { id: view.id, name: view.name, position: view.pose.position, send,
+      hungry: !session.creative && session.character.satiation.value < HUNGRY }
   }
 
   /** Sprinting, swimming and mining make a character hungry twice as fast. */
@@ -799,7 +823,7 @@ export class Room {
   }
 
   trim() {
-    const positions = [...this.members.values()].map(member => member.view.pose.position)
+    const positions = [...[...this.members.values()].map(member => member.view.pose.position), ...this.npcs.activeHomes]
     for (const column of this.world.columns.values()) {
       if (positions.some(([x, , z]) => Math.max(Math.abs(chunkOf(x) - column.x), Math.abs(chunkOf(z) - column.z)) <= 2)) continue
       this.world.remove(column.x, column.z)
@@ -843,9 +867,14 @@ export class Room {
   }
 
   private loadNear([x, , z]: Vec3) {
+    this.loadColumns(x - SIZE, z - SIZE, x + SIZE, z + SIZE)
+  }
+
+  /** Generate every missing column of the island that overlaps the area between the two corners. */
+  private loadColumns(fromX: number, fromZ: number, toX: number, toZ: number) {
     const { minX, minZ, maxX, maxZ } = this.world.terrain
-    for (let cz = Math.max(chunkOf(minZ), chunkOf(z) - 1); cz <= Math.min(chunkOf(maxZ), chunkOf(z) + 1); cz++) {
-      for (let cx = Math.max(chunkOf(minX), chunkOf(x) - 1); cx <= Math.min(chunkOf(maxX), chunkOf(x) + 1); cx++) {
+    for (let cz = Math.max(chunkOf(minZ), chunkOf(fromZ)); cz <= Math.min(chunkOf(maxZ), chunkOf(toZ)); cz++) {
+      for (let cx = Math.max(chunkOf(minX), chunkOf(fromX)); cx <= Math.min(chunkOf(maxX), chunkOf(toX)); cx++) {
         const column = this.world.request(cx, cz)
         if (!column.data) {
           const { data, oceanFloor, sections } = this.world.terrain.generateColumn(cx, cz)

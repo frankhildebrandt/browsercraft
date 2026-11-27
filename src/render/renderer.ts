@@ -45,6 +45,8 @@ import { VolumetricClouds } from './volumetric-clouds'
 import { seaHorizon, SUN_DISK_RADIUS } from './solar-horizon'
 import { Avatars } from './avatars'
 import type { AvatarFrame } from './avatars'
+import { NpcFigures } from './npc-figures'
+import type { NpcFigure } from '../game/npcs/npc-roster'
 import type { Avatar, Peer } from '../multiplayer/protocol'
 import { hideBelowMirror, OVERLAY_LAYER, UNMIRRORED_LAYER, WATER_LAYER, WATER_PLANE, WaterReflection } from './reflection'
 import { SkyLighting } from './sun'
@@ -145,6 +147,7 @@ export class Renderer {
   private readonly screenReflections = new ScreenReflections(this.post.history.uniforms)
   private readonly parallax = new ParallaxRelief()
   private readonly avatars: Avatars
+  private readonly npcs = new NpcFigures()
   private peers: readonly Peer[] = []
   private readonly projected = new Vector3()
   private readonly campfires = new CampfireModels()
@@ -275,7 +278,7 @@ export class Renderer {
     this.scene.add(this.sky, this.terrain, this.distantTerrain.object, this.ocean.object, sun, sun.target, ambient,
       ...this.selection.lines, ...this.placement.lines, ...this.cracks.meshes, this.particles.object, this.fire.object, this.clouds.object,
       this.distantLights.object, ...this.fire.lights,
-      this.avatars.object, this.boat.object, this.metro.object, ...this.precipitation.meshes, ...this.wonders.meshes)
+      this.avatars.object, this.npcs.object, this.boat.object, this.metro.object, ...this.precipitation.meshes, ...this.wonders.meshes)
   }
 
   /**
@@ -590,6 +593,14 @@ export class Renderer {
     this.avatars.sync(peers)
   }
 
+  setNpcs(figures: readonly NpcFigure[]) { this.npcs.sync(figures) }
+
+  /** Show the name tag of the NPC the player aims at, or none. */
+  focusNpc(id?: number) { this.npcs.focus(id) }
+
+  /** Show a line an NPC says in a speech bubble above it. */
+  npcSay(id: number, text: string) { this.npcs.say(id, text) }
+
   private carriedTorches(world: World | undefined, local: Pose | undefined, focus: Vec3, animation: number) {
     const positions: Vec3[] = []
     if (world && !this.voyage) {
@@ -866,6 +877,7 @@ export class Renderer {
     }
     this.metro.update(effectsTime, eye, !this.voyage)
     this.avatars.update(elapsed, this.camera.position, this.metro.passengerPosition(effectsTime))
+    this.npcs.update(elapsed, this.camera.position)
     const pixelScale = this.canvas.height * this.camera.projectionMatrix.elements[5] * .5
     this.distantLights.animate(effectsTime, pixelScale, daylight, land)
     const lightX = Math.floor(lightFocus[0]), lightZ = Math.floor(lightFocus[2])
