@@ -12,6 +12,7 @@ const titles: Readonly<Record<string, readonly [seen: string, mined: string]>> =
   ladder: ['Leiterspiel', 'Sprosse für Sprosse'],
   roof: ['Unter allen Dächern', 'Dachdecker auf Abwegen'],
   slab: ['Halbe Sachen', 'Halbe-halbe'],
+  quarter: ['Viertel vor', 'Aufs Viertel genau'],
   bridge: ['Brückenschlag', 'Brücken hinter mir abgerissen'],
   wood: ['Holzauge, sei wachsam', 'Holzwurm'],
   masonry: ['Mauerblümchen', 'Mauerbrecher'],

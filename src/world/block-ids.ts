@@ -145,6 +145,12 @@ export const Block = {
   // The crypt lantern has an unlit and a lit state.
   CryptLantern: 16514, LitCryptLantern: 16515,
   SulfurVent: 16516, MetroRailX: 16517, MetroRailZ: 16518, MetroCeilingLight: 16519,
+  // Layered courses reserve three states for a half and four bands for a quarter.
+  DockCourseHalf: 16520, DockCourseQuarter: 16523,
+  CedarShingleHalf: 16527, CedarShingleQuarter: 16530,
+  SlateShingleHalf: 16534, SlateShingleQuarter: 16537,
+  CopperShingleHalf: 16541, CopperShingleQuarter: 16544,
+  TimberCourseHalf: 16548, TimberCourseQuarter: 16551,
   BirchBoards: 1031, LarchBoards: 2055, RedwoodBoards: 3079, MangroveBoards: 4103,
   AcaciaBoards: 5127, CedarBoards: 6151, MapleBoards: 7175, EbonyBoards: 8199,
 } as const

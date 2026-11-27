@@ -50,6 +50,7 @@ export class ArchitecturalBlock extends BlockType {
 
   get ingredients(): ReadonlyArray<readonly [number, number]> {
     if (this.form === 'window') return [[Item.Glass, 2], [this.finish, 2]]
+    if (this.form === 'quarter') return [[this.finish, 1]]
     if (this.form === 'stairs' || this.form === 'roof' || this.form === 'slab') return [[this.finish, 3]]
     const rod = woodByBoards.get(this.finish)?.rod ?? Item.Rod
     if (this.form === 'ladder') return this.wood ? [[this.finish, 1], [rod, 3]] : [[this.finish, 2]]

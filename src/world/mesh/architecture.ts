@@ -66,9 +66,9 @@ export function architectureMesh(land: SurfaceBuffer, glass: SurfaceBuffer, cell
       const positive = normal[axis] > 0
       if ((box[Number(positive)][axis] === Number(positive) && hidesFace(read(x + dx, y + dy, z + dz), normal)) ||
           boxFaceCovered(box, boxes, axis, positive)) return
-      if (block.form === 'slab' && dy === 0) {
+      if ((block.form === 'slab' || block.form === 'quarter') && dy === 0) {
         const state = architectureStates.get(read(x + dx, y, z + dz))
-        if (state?.block.form === 'slab' && state.direction === direction) return
+        if (state?.block.form === block.form && state.direction === direction) return
       }
       return faceTile(block.finish, dy)
     })

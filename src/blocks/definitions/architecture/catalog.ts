@@ -4,6 +4,6 @@ import { architectureCategories, type ArchitecturalBlock } from '../../families/
 
 const forms = Object.keys(architectureCategories)
 export const architectureBlocks = sortDefinitions(Object.values(import.meta.glob<ArchitecturalBlock>([
-  './**/*.ts', '!./**/catalog.ts',
+  './**/*.ts', '!./**/catalog.ts', '!./**/course-forms.ts',
 ], { eager: true, import: 'default' })),
   block => Math.floor(block.id / WOOD_ID_STRIDE) * forms.length + forms.indexOf(block.form))

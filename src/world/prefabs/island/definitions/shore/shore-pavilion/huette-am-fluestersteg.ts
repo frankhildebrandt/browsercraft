@@ -11,10 +11,16 @@ export function hutHalf(size: typeof sizes[number]) {
   return size === 'Gross' ? 3 : 2
 }
 
-export function roofBlock(name: typeof roofs[number]) {
-  if (name === 'Schiefer') return Block.SlateRoof
-  if (name === 'Kupfer') return Block.CopperRoof
-  return Block.CedarRoof
+export function shingleHalf(name: typeof roofs[number]) {
+  if (name === 'Schiefer') return Block.SlateShingleHalf
+  if (name === 'Kupfer') return Block.CopperShingleHalf
+  return Block.CedarShingleHalf
+}
+
+export function shingleQuarter(name: typeof roofs[number]) {
+  if (name === 'Schiefer') return Block.SlateShingleQuarter
+  if (name === 'Kupfer') return Block.CopperShingleQuarter
+  return Block.CedarShingleQuarter
 }
 
 export default definePrefab({
@@ -28,11 +34,12 @@ export default definePrefab({
   const light = p.appearance('Licht', lights)
   const sealed = p.appearance('Verschluss', ['Offen', 'Eichentor']) === 'Eichentor'
   const w = hutHalf(size)
-  const tile = roofBlock(roofName)
+  const half = shingleHalf(roofName)
+  const quarter = shingleQuarter(roofName)
 
   p.box(-w - 1, 0, 1, w + 1, 0, 4, Block.Stone)
-  p.box(-1, 0, 4, 1, 0, 4, Block.Boards)
-  p.box(-1, 0, -4, 1, 0, 0, Block.Dock)
+  p.box(-1, 0, 4, 1, 0, 4, Block.TimberCourseHalf + 2)
+  p.box(-1, 0, -4, 1, 0, 0, Block.DockCourseHalf + 2)
   p.box(-3, 0, -4, -2, 0, -1, Block.Water)
   p.box(2, 0, -4, 3, 0, -1, Block.Water)
 
@@ -41,11 +48,16 @@ export default definePrefab({
   p.box(-w, 1, 1, w, 3, 1, Block.Log)
   p.box(-w, 1, 3, w, 3, 3, Block.Log)
   for (let x = -w; x <= w; x++) {
-    const rise = w - Math.abs(x)
-    p.box(x, 4, 1, x, 4 + rise, 3, tile)
+    const top = 4 + w - Math.abs(x)
+    for (let y = 4; y < top; y++) p.box(x, y, 1, x, y, 3, half + 2)
+    p.box(x, top, 1, x, top, 3, quarter)
   }
+  p.box(-w - 1, 4, 1, -w - 1, 4, 3, quarter)
+  p.box(w + 1, 4, 1, w + 1, 4, 3, quarter)
   p.cell(w, 2, 2, Block.AmberAbbeyWindow)
   p.cell(-w, 2, 2, Block.AmberAbbeyWindow)
+  p.cell(w, 1, 2, Block.TimberCourseQuarter + 3)
+  p.cell(-w, 1, 2, Block.TimberCourseQuarter + 3)
   p.cell(1, 2, 2, Block.CopperLantern)
 
   p.box(-w - 1, 1, 3, -w - 1, 1, 5, Block.OakFence)
@@ -55,9 +67,9 @@ export default definePrefab({
   }
   p.box(-2, 1, -4, -2, 1, -2, Block.OakFence)
   p.box(3, 1, -3, 4, 1, -2, Block.Boards)
-  p.box(3, 2, -3, 4, 2, -2, tile)
+  p.box(3, 2, -3, 4, 2, -2, quarter)
   p.box(w + 1, 1, 2, w + 2, 2, 3, Block.Boards)
-  p.box(w + 1, 3, 2, w + 2, 3, 3, tile)
+  p.box(w + 1, 3, 2, w + 2, 3, 3, quarter)
 
   p.box(0, 1, -4, 0, 3, 4, Block.Air)
   p.box(1, 1, 4, 1, 3, 4, Block.Air)

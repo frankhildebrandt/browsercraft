@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest'
 import { Block, Item } from '../src/world/block-ids'
 import { seedHash } from '../src/world/noise'
-import hut, { hutHalf, roofBlock } from '../src/world/prefabs/island/definitions/shore/shore-pavilion/huette-am-fluestersteg'
+import hut, { hutHalf, shingleHalf, shingleQuarter } from '../src/world/prefabs/island/definitions/shore/shore-pavilion/huette-am-fluestersteg'
 import { IslandPrefab } from '../src/world/prefabs/island/island-prefab'
 import { prefabPalette } from '../src/world/prefabs/island/palette'
 
@@ -27,10 +27,13 @@ test('the whispering dock hut keeps a walk from the porch to the pier and a barl
       expect(at(0, 1, z)).toBe(Block.Air)
       expect(at(0, 2, z)).toBe(Block.Air)
     }
-    expect(at(0, 0, -2)).toBe(Block.Dock)
+    expect(at(0, 0, -2)).toBe(Block.DockCourseHalf + 2)
     expect(at(3, 0, -2)).toBe(Block.Water)
     expect(at(w, 2, 2)).toBe(Block.AmberAbbeyWindow)
-    expect(at(0, 4 + w, 2)).toBe(roofBlock(roof))
+    expect(at(w, 1, 2)).toBe(Block.TimberCourseQuarter + 3)
+    expect(at(0, 4, 2)).toBe(shingleHalf(roof) + 2)
+    expect(at(0, 4 + w, 2)).toBe(shingleQuarter(roof))
+    expect(at(w + 1, 4, 2)).toBe(shingleQuarter(roof))
     expect(at(-2, 3, -3)).toBe(Block.GlowMoss)
     expect(at(1, 1, 4)).toBe(Block.Air)
     if (light === 'Laterne') expect(at(-1, 2, 4)).toBe(Block.PaperLantern)

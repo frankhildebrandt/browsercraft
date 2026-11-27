@@ -31,6 +31,12 @@ function roofIcon(ctx: CanvasRenderingContext2D) {
   polygon(ctx, [[24, 42], [44, 15], [44, 28]])
 }
 
+function quarterIcon(ctx: CanvasRenderingContext2D) {
+  polygon(ctx, [[4, 30], [24, 22], [44, 30], [44, 36], [24, 44], [4, 36]])
+  ctx.fillStyle = '#ffffff44'
+  polygon(ctx, [[4, 30], [24, 22], [44, 30], [24, 38]])
+}
+
 function slabIcon(ctx: CanvasRenderingContext2D) {
   polygon(ctx, [[4, 23], [24, 12], [44, 23], [44, 32], [24, 43], [4, 32]])
   ctx.fillStyle = '#ffffff44'
@@ -70,6 +76,8 @@ export function architectureIcon(ctx: CanvasRenderingContext2D, block: Architect
     roofIcon(ctx)
   } else if (block.form === 'slab') {
     slabIcon(ctx)
+  } else if (block.form === 'quarter') {
+    quarterIcon(ctx)
   } else {
     ctx.beginPath()
     ctx.moveTo(5, 39)

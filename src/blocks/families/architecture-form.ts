@@ -3,7 +3,7 @@ import type { Box, Face } from '../geometry'
 
 export const architectureCategories = {
   window: 'Fenster', stairs: 'Treppen', fence: 'Zäune', gate: 'Zauntore', ladder: 'Leitern',
-  roof: 'Dachblöcke', slab: 'Halbblöcke', bridge: 'Brückenteile',
+  roof: 'Dachblöcke', slab: 'Halbblöcke', quarter: 'Viertelblöcke', bridge: 'Brückenteile',
 } as const
 
 export interface Orientation { direction: number; open?: boolean }
