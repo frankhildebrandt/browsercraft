@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { ChestStorage, validChests } from '../src/game/chest-storage'
+import { ChestStorage, chestInventory, validChests } from '../src/game/chest-storage'
 import { craftRecipe, recipes } from '../src/game/crafting'
 import { Inventory } from '../src/game/inventory'
 import { architectureBlocks } from '../src/world/architecture-blocks'
@@ -46,7 +46,7 @@ test('a wooden chest retains the species of the materials stored in its saved in
   const cell: Vec3 = [-1, 78, 2]
   const delta = packBlockDelta(cellIndex(...cell), chest)
   const storage = new ChestStorage(() => chest)
-  const bag = new Inventory()
+  const bag = chestInventory()
   bag.add(woods[8].boards, 12)
   expect(validPackedDelta(delta)).toBe(true)
   expect(storage.write(cell, bag)).toBe(true)

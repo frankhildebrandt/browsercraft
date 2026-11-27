@@ -8,6 +8,10 @@ import { Footsteps, type Footstep } from './sound/footsteps'
 import { footstepLayers, groundWeather, type GroundWeather } from './sound/footing'
 import { AudioMixer } from './sound/audio-mixer'
 import { BiomeSoundtrack, type SoundtrackCue } from './sound/biome-soundtrack'
+import { coinChime } from './sound/coin-chime'
+import { munch } from './sound/munch'
+import { blastBoom } from './sound/blast-boom'
+import { fuseHiss } from './sound/fuse-hiss'
 import { readAudioLevels, type AudioChannel, type AudioSettings } from './sound/mix-settings'
 import { resonanceNote } from './sound/resonance'
 import { SampleBank, type Mix } from './sound/sample-bank'
@@ -24,6 +28,12 @@ const surfaces = { grass: .39, earth: .54, mud: .53, gravel: .5, sand: .62, ston
   metal: .38, ice: .48, water: .58, cloth: .38, 'wet-grass': .54, 'wet-gravel': .52, 'wet-sand': .62,
   'wet-stone': .53, slush: .58, puddle: .50 } satisfies Record<SoundSurface, number>
 
+const MUNCH_VARIANTS = 3
+/** Distances in blocks at which a blast and a burning fuse fade out completely. */
+const BLAST_HEARING = 90
+const FUSE_HEARING = 18
+const HEARING = 13
+
 export class Sound {
   private context?: AudioContext
   private mixer?: AudioMixer
@@ -33,6 +43,11 @@ export class Sound {
   private readonly selection = new SampleSelection()
   private readonly footsteps = new Footsteps()
   private readonly resonances = new Map<number, AudioBuffer>()
+  private coinBuffer?: AudioBuffer
+  private readonly munches: AudioBuffer[] = []
+  private nextMunch = 0
+  private boomBuffer?: AudioBuffer
+  private hissBuffer?: AudioBuffer
   private settings: AudioSettings = { volume: .55, muted: false, audioLevels: readAudioLevels(undefined) }
   private epoch = 0
   private playing = false
@@ -147,6 +162,46 @@ export class Sound {
     this.trigger(awardClips[tier - 1], { gain: .67 + tier * .08 }, 'ui', false, 1500)
   }
 
+  /** Ring the synthesized coin chime of a Taler gain on the interface channel, which also plays in menus. */
+  coin() {
+    const { context, samples, mixer, settings } = this
+    const output = mixer?.output('ui', false)
+    if (!context || context.state !== 'running' || !output || settings.muted || !settings.audioLevels.ui || document.hidden) return
+    this.coinBuffer ??= coinChime(context)
+    samples.play(this.coinBuffer, output, { gain: .42 }, true)
+  }
+
+  /** Play one synthesized bite on the action channel; the `swallow` that finishes an item sounds lower and fuller. */
+  munch(swallow = false) {
+    const { context, samples, mixer, settings } = this
+    const output = mixer?.output('actions', true)
+    if (!context || context.state !== 'running' || !output || settings.muted || !settings.audioLevels.actions || document.hidden) return
+    const variant = this.nextMunch++ % MUNCH_VARIANTS
+    const buffer = this.munches[variant] ??= munch(context, variant)
+    samples.play(buffer, output, { gain: swallow ? .5 : .36, rate: (swallow ? .78 : .94) + Math.random() * .12 })
+  }
+
+  /** Play the synthesized blast of a charge, heard across a large part of the island and muffled under water. */
+  blast(source: Source) {
+    const context = this.context
+    if (context) this.playSynth(this.boomBuffer ??= blastBoom(context), source, BLAST_HEARING, .95)
+  }
+
+  /** Play the hiss of a charge's fuse from where it burns. */
+  fuse(source: Source) {
+    const context = this.context
+    if (context) this.playSynth(this.hissBuffer ??= fuseHiss(context), source, FUSE_HEARING, .5)
+  }
+
+  /** Play a synthesized `buffer` on the action channel from `source`, fading out at `hearing` blocks. */
+  private playSynth(buffer: AudioBuffer, source: Source, hearing: number, level: number) {
+    const { context, samples, mixer, settings } = this
+    const output = mixer?.output('actions', true)
+    if (!context || context.state !== 'running' || !output || settings.muted || !settings.audioLevels.actions || document.hidden) return
+    const { gain, pan } = this.spatial(source, hearing)
+    if (gain > 0) samples.play(buffer, output, { gain: gain * level, pan, cutoff: this.space?.submerged ? 500 : undefined })
+  }
+
   resonate(frequency: number, source: Source) {
     const { context, samples, mixer, settings } = this
     const output = mixer?.output('actions', true)
@@ -192,10 +247,10 @@ export class Sound {
     }
   }
 
-  private spatial({ cell, listener }: Source) {
+  private spatial({ cell, listener }: Source, hearing = HEARING) {
     const dx = cell[0] + .5 - listener.position[0], dy = cell[1] + .5 - listener.position[1], dz = cell[2] + .5 - listener.position[2]
     const distance = Math.hypot(dx, dy, dz)
-    return { gain: Math.max(0, 1 - distance / 13) ** 1.4,
+    return { gain: Math.max(0, 1 - distance / hearing) ** 1.4,
       pan: .85 * (dx * Math.cos(listener.yaw) - dz * Math.sin(listener.yaw)) / Math.max(1, Math.hypot(dx, dz)) }
   }
 

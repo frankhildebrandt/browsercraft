@@ -7,6 +7,7 @@ import { HOTBAR_SIZE, validSlots } from '../game/inventory'
 import { validFires } from '../game/fire'
 import type { Mode, SessionData } from '../game/session'
 import { validOffshore } from '../game/offshore'
+import { validSatiation } from '../game/food/satiation'
 import { islandBiome, validIslandBiome } from '../world/biomes'
 import { validWeatherOverride, validWeatherTime, validWindTravel } from '../world/weather'
 import { DAY_LENGTH, validSkyOverride } from '../world/night-sky'
@@ -88,6 +89,7 @@ export function parseRecord(value: unknown, id: string, allowObsolete = false, c
       !Array.isArray(xyz) || xyz.length !== 3 || !finite(xyz[0], Number.MIN_SAFE_INTEGER, Number.MAX_SAFE_INTEGER) ||
       !finite(xyz[1], MIN_Y, HEIGHT) || !finite(xyz[2], Number.MIN_SAFE_INTEGER, Number.MAX_SAFE_INTEGER) ||
       (record.offshore !== undefined && !validOffshore(record.offshore)) ||
+      (record.satiation !== undefined && !validSatiation(record.satiation)) ||
       (record.fires !== undefined && !validFires(record.fires, width, depth)) ||
       !finite(pose.yaw, -7, 7) || !finite(pose.pitch, -1.55, 1.55) ||
       !validSlots(slots) ||

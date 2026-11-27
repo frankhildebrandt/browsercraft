@@ -48,6 +48,8 @@ export class SceneStage {
       this.renderer.setIsland(world)
     }
     this.weather = new IslandWeather(world.seed, world.terrain.biome)
+    this.renderer.setNpcs(built.npcs?.figures ?? [])
+    for (const { npc, text } of built.npcs?.speech ?? []) this.renderer.npcSay(npc, text)
   }
 
   /** Apply the island preview, metro, graphics profile and mesh stage a view asks for. */
@@ -98,8 +100,11 @@ export class SceneStage {
       renderer.clouds.setStreets(scene.simulation.flightAir.streets(eye, moment, conditions), eye)
       renderer.updateFireSources(scene.world, scene.simulation.fire)
     }
+    this.renderer.charges.clear()
+    this.built.charges.forEach(({ cell, remaining }, id) => this.renderer.charges.add({ id, cell, detonateAt: clock + remaining }))
     const hand = view.hand
-    const equipment = hand === undefined ? undefined : () => renderer.renderHeldItem(hand, 'runa', clock, 0, 0)
+    const settle = view.bite === undefined ? 0 : 1
+    const equipment = hand === undefined ? undefined : () => renderer.renderHeldItem(hand, 'runa', clock, settle, 0, undefined, view.bite)
     renderer.render(eye, yaw, pitch, time, clock, submerged, 0, conditions, scene.world, undefined, eye, equipment)
     return submerged
   }

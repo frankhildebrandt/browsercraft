@@ -199,6 +199,6 @@ test('walking over shared leaf litter updates the collecting player and removes 
   expect(guest).toContainEqual({ type: 'block', kind: 'pickup', cell: [x, y, z], block: Block.Air })
   expect(host).toContainEqual(expect.objectContaining({ type: 'player', player: { inventory: expect.arrayContaining([
     { id: species.id, count: 1 }, { id: Block.Leaves, count: 1 },
-  ]), offshore: expect.anything() } }))
+  ]), offshore: expect.anything(), satiation: expect.any(Number) } }))
   expect(room.snapshot().players?.[account]?.inventory.filter(item => item?.id === species.id)).toEqual([{ id: species.id, count: 1 }])
 })

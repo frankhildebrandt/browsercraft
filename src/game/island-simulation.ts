@@ -6,6 +6,7 @@ import { Fires } from './fire'
 import { advanceIslandMoment } from './island-clock'
 import type { IslandMoment } from './island-clock'
 import { IslandFlightAir } from './flight-air'
+import { Explosives } from './tnt/explosives'
 
 export const SIMULATION_STEP = 1 / 60
 type Environment = IslandMoment & IslandEnvironment
@@ -13,6 +14,7 @@ type Environment = IslandMoment & IslandEnvironment
 /** An authoritative island advances once per tick, regardless of its number of players. */
 export class IslandSimulation {
   readonly weather: IslandWeather
+  readonly explosives: Explosives
   moment: IslandMoment
   private airflow?: IslandFlightAir
   get flightAir() { return this.airflow ??= new IslandFlightAir(this.world.terrain, this.world.seed) }
@@ -21,6 +23,7 @@ export class IslandSimulation {
     this.moment = { time: environment.time ?? 78, weatherTime: environment.weatherTime ?? 0,
       windTravel: environment.windTravel ? [...environment.windTravel] : [0, 0] }
     this.weather = new IslandWeather(world.seed, world.terrain.biome)
+    this.explosives = new Explosives(world, fire, () => this.moment.weatherTime)
     this.applyAtmosphere(environment)
   }
 
@@ -36,7 +39,7 @@ export class IslandSimulation {
     if (settings.effectOverride !== undefined) this.weather.effectOverride = settings.effectOverride
   }
 
-  /** Advance the clock and world together. The change flags describe world and fire mutations. */
+  /** Advance the clock and world together, burning charges included. The change flags describe world and fire mutations. */
   advance(dt: number, occupied: (cell: Vec3) => boolean, drift?: (from: Vec3, to: Vec3, id: number) => void) {
     this.moment = advanceIslandMoment(this.moment, dt, this.weather)
     let fireMoved = false
@@ -46,8 +49,11 @@ export class IslandSimulation {
     })
     const lavaChanged = this.world.lava.advance(dt, occupied)
     const waterMoved = this.world.water.advance(dt)
-    const fireChanged = this.fire.advance(dt) || fireMoved
+    const burnt = this.fire.advance(dt) || fireMoved
+    const flames = this.fire.lightRevision
+    const blasted = this.explosives.advance(dt)
+    const fireChanged = burnt || this.fire.lightRevision !== flames
     const treeGrew = this.world.growth.advance(dt, occupied)
-    return { changed: blocksMoved || waterMoved || lavaChanged || fireChanged || treeGrew, fireChanged }
+    return { changed: blocksMoved || waterMoved || lavaChanged || fireChanged || treeGrew || blasted, fireChanged }
   }
 }

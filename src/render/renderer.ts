@@ -1,7 +1,7 @@
 import { MetroTrains } from './metro-trains'
 import type { MetroNetwork } from '../world/metro/network'
 import {
-  ACESFilmicToneMapping, AgXToneMapping, BufferAttribute, BufferGeometry, Color, Fog,
+  ACESFilmicToneMapping, AgXToneMapping, Box3, BufferAttribute, BufferGeometry, Color, Fog,
   Group, InstancedMesh, MathUtils, Mesh, MeshLambertMaterial, MeshStandardMaterial,
   NeutralToneMapping, PerspectiveCamera, Scene, Sphere, Vector3, WebGLRenderer,
 } from 'three'
@@ -41,10 +41,13 @@ import { ImageAntialiasing } from './image-antialiasing'
 import { animateLava } from './lava'
 import { OceanRenderer } from './ocean'
 import { Particles } from './particles'
+import { PrimedCharges } from './primed-charges'
 import { VolumetricClouds } from './volumetric-clouds'
 import { seaHorizon, SUN_DISK_RADIUS } from './solar-horizon'
 import { Avatars } from './avatars'
 import type { AvatarFrame } from './avatars'
+import { NpcFigures } from './npc-figures'
+import type { NpcFigure } from '../game/npcs/npc-roster'
 import type { Avatar, Peer } from '../multiplayer/protocol'
 import { hideBelowMirror, OVERLAY_LAYER, UNMIRRORED_LAYER, WATER_LAYER, WATER_PLANE, WaterReflection } from './reflection'
 import { SkyLighting } from './sun'
@@ -53,6 +56,7 @@ import { makeWater } from './water'
 import { weatherProfiles } from './weather-quality'
 import { SEA_WAVE_HEIGHT, SeaMotion } from './sea-state'
 import { Precipitation } from './precipitation'
+import { WeatherWonders } from './weather-wonders'
 import { clearWeather } from '../world/weather'
 import { DAY_LENGTH, skyPresets } from '../world/night-sky'
 import type { WeatherFrame } from '../world/weather'
@@ -71,7 +75,8 @@ import { skyExposure } from '../world/skylight'
 import { caveDaylight } from '../world/cave-daylight'
 import { fadeVoyageLand } from './voyage-fade'
 import { RenderStartup } from './render-startup'
-import { LightVariants } from './light-variants'
+import { skipDarkPointLights } from './point-light-skip'
+import { supportedPointLights } from './local-lights'
 import { PostPipeline, type PostFrame } from './post/post-pipeline'
 import { resolveEffects } from './graphics-effects'
 import { EnvironmentLighting } from './environment-lighting'
@@ -99,6 +104,12 @@ export class Renderer {
   private readonly scene = new Scene()
   private readonly camera = new PerspectiveCamera(69, 1, .055, 174)
   private readonly terrain = new Group()
+  private readonly columnBounds = new Box3()
+  /** Loading warm-up of the scene's shaders: running, finished, or not started since the last graphics change. */
+  private shaderWarmup?: Promise<void> | 'done'
+  private warmedLoad?: object
+  private shaderWarmupMs = 0
+  private readonly columnCorner = new Vector3()
   private readonly metro = new MetroTrains()
   private readonly detail = new DetailRange()
   private readonly alpineRock: AlpineRockPalette
@@ -119,6 +130,7 @@ export class Renderer {
   readonly clouds = new VolumetricClouds(this.atmosphere)
   private readonly underwater = new UnderwaterView()
   private readonly precipitation = new Precipitation()
+  private readonly wonders = new WeatherWonders(this.precipitation.ground)
   private readonly snow = new GroundSnow(this.precipitation.ground)
   private readonly groundMist = new GroundMist(this.precipitation.ground, this.atmosphere.mistColor)
   private readonly terrainFog = new TerrainFog(this.atmosphere, this.underwater, this.groundMist)
@@ -136,11 +148,11 @@ export class Renderer {
   private readonly screenReflections = new ScreenReflections(this.post.history.uniforms)
   private readonly parallax = new ParallaxRelief()
   private readonly avatars: Avatars
+  private readonly npcs = new NpcFigures()
   private peers: readonly Peer[] = []
   private readonly projected = new Vector3()
   private readonly campfires = new CampfireModels()
   private readonly fire = new FireEffects(this.terrainFog.uniforms)
-  private readonly lightVariants = new LightVariants(slots => this.warmLightSlots(slots), () => this.fire.relayout())
   private readonly distantLights = new DistantLights(this.terrainFog.uniforms)
   private readonly reflection = new WaterReflection()
   private readonly ocean: OceanRenderer
@@ -186,14 +198,16 @@ export class Renderer {
   private overviewWork?: ReturnType<DistantTerrain['prepareFrame']>
   private readonly renderTimes = { startup: 0, overview: 0, scene: 0, lod: 0, seams: 0, lights: 0, effects: 0, reflection: 0, draw: 0, antialiasing: 0, post: 0 }
   readonly particles = new Particles()
+  readonly charges: PrimedCharges
   readonly icon: (id: number) => string
 
   constructor(readonly canvas: HTMLCanvasElement, buildOverview?: BuildOverview, staggerStartup = false) {
     const context = canvas.getContext('webgl2', { alpha: false, antialias: false, powerPreference: 'high-performance' })
     if (!context) throw new Error('WebGL2 ist hier nicht verfügbar. Würfelwild benötigt einen Desktopbrowser mit aktivierter Hardwarebeschleunigung.')
     this.gl = new WebGLRenderer({ canvas, context, antialias: false })
+    skipDarkPointLights()
+    this.terrainLighting.uniforms.terrainPointWeights.value = this.fire.slots.weights
     this.gl.toneMapping = ACESFilmicToneMapping
-    this.fire.slotsFor = wanted => this.lightVariants.choose(wanted)
     if (staggerStartup) {
       this.terrainLighting.runInBackground()
       this.startup = new RenderStartup(this.gl, this.scene, this.camera)
@@ -206,6 +220,7 @@ export class Renderer {
     this.heldItem = new HeldItem(torches)
     this.avatars = new Avatars(torches)
     const map = this.blockTextures.color
+    this.charges = new PrimedCharges(map)
     this.alpineRock = new AlpineRockPalette(atlas.palette)
     this.distantTerrain = new DistantTerrain(this.alpineRock, map, this.voyageVisibility, this.detail, this.snow, this.terrainFog, buildOverview)
     this.icon = makeIcons(atlas.image)
@@ -266,7 +281,60 @@ export class Renderer {
     this.scene.add(this.sky, this.terrain, this.distantTerrain.object, this.ocean.object, sun, sun.target, ambient,
       ...this.selection.lines, ...this.placement.lines, ...this.cracks.meshes, this.particles.object, this.fire.object, this.clouds.object,
       this.distantLights.object, ...this.fire.lights,
-      this.avatars.object, this.boat.object, this.metro.object, ...this.precipitation.meshes)
+      this.avatars.object, this.npcs.object, this.charges.object, this.boat.object, this.metro.object, ...this.precipitation.meshes, ...this.wonders.meshes)
+  }
+
+  /**
+   * Compile the loaded scene for every pass that draws it, the world target (the HDR target or the canvas) and the
+   * water mirror, so the first frames of play never wait for the GPU driver. Call it each loading frame of `load`
+   * (any object naming the load, e.g. the island); returns whether the warm-up has finished. A new load or a graphics
+   * change starts it over.
+   */
+  warmShaders(load: object) {
+    if (this.warmedLoad !== load) this.shaderWarmup = undefined
+    this.warmedLoad = load
+    if (this.shaderWarmup === 'done') return true
+    if (!this.shaderWarmup) {
+      const warmup: Promise<void> = this.compileScene().catch(() => {}).then(() => {
+        if (this.shaderWarmup === warmup) this.shaderWarmup = 'done'
+      })
+      this.shaderWarmup = warmup
+    }
+    return false
+  }
+
+  /** Compile the scene and the active land material into the world target, then the scene for the mirror. */
+  private compileScene() {
+    const started = performance.now()
+    const previous = this.gl.getRenderTarget()
+    const land = activeShader(this.graphics) === 'pbr' ? this.detailedSample : this.simpleSample
+    let world: Promise<unknown>
+    const restoreWeather = this.revealWeather()
+    try {
+      this.gl.setRenderTarget(this.post.worldTarget)
+      world = Promise.all([
+        this.gl.compileAsync(this.scene, this.camera),
+        this.gl.compileAsync(land, this.camera, this.scene),
+      ])
+    } finally {
+      this.gl.setRenderTarget(previous)
+      restoreWeather()
+    }
+    return Promise.all([world, this.reflection.warm(this.gl, this.scene)]).then(() => {
+      this.shaderWarmupMs = performance.now() - started
+    })
+  }
+
+  /** Show the hidden weather particle layers so a warm-up compiles them; returns how to hide them again. */
+  private revealWeather() {
+    const hidden = [...this.precipitation.meshes, ...this.wonders.meshes].filter(mesh => !mesh.visible)
+    for (const mesh of hidden) mesh.visible = true
+    return () => { for (const mesh of hidden) mesh.visible = false }
+  }
+
+  /** Point lights to light the scene with: the graphics setting, capped by what this GPU's shaders can hold. */
+  private get lightBudget() {
+    return Math.min(lightSetup(this.graphics).count, supportedPointLights(this.gl.capabilities.maxFragmentUniforms))
   }
 
   get stats() {
@@ -277,8 +345,9 @@ export class Renderer {
       shader: activeShader(this.graphics), rayShadows: this.distantTerrain.ground.rayShadows.active,
       imageLook: this.graphics.imageLook, antialiasing: this.imageAntialiasing.active, textureResolution: this.blockTextures.resolution,
       detailTextureResolution: this.blockSurfaceDetail.resolution,
-      weatherQuality: activeWeather(this.graphics), weatherParticles: this.precipitation.count, post: this.post.ran.join(' '),
-      renderTimes: this.renderTimes, startupStage: this.startup?.stage, surveyMs: this.distantTerrain.surveyTime }
+      weatherQuality: activeWeather(this.graphics), weatherParticles: this.precipitation.count + this.wonders.count, post: this.post.ran.join(' '),
+      renderTimes: this.renderTimes, startupStage: this.startup?.stage, surveyMs: this.distantTerrain.surveyTime,
+      shaderWarmupMs: this.shaderWarmupMs }
   }
 
   resize(graphics: GraphicsSettings, distance: number) {
@@ -301,13 +370,16 @@ export class Renderer {
       shadowSetup(previous).size > 0 !== shadowSetup(this.graphics).size > 0
     this.gl.toneMapping = toneMapping[this.graphics.imageLook]
     this.gl.toneMappingExposure = 2 ** this.graphics.exposure
-    this.post.configure(this.gl, this.graphics, this.scene, this.camera, this.canvas.width, this.canvas.height)
+    if (JSON.stringify(previous) !== JSON.stringify(this.graphics)) this.shaderWarmup = undefined
+    this.post.configure(this.gl, this.graphics, this.scene, this.camera, this.canvas.width, this.canvas.height,
+      this.gl.getPixelRatio())
     this.terrainFog.separateSurface(this.post.active)
     this.imageAntialiasing.resize(useAntialiasing(this.graphics) && !this.post.active, this.canvas.width, this.canvas.height)
     this.configureMaterialEffects()
     const { field } = lightSetup(this.graphics)
     this.terrainLighting.configure(field.width, field.height, field.outdoors)
     this.fire.spreadOverAreas(!field.outdoors)
+    this.fire.reserve(this.lightBudget)
     if (this.blockTextures.select(this.graphics.textureQuality, this.gl.capabilities.maxTextureSize)) this.startup?.reset()
     const anisotropy = Math.min(textureFilter, this.gl.capabilities.getMaxAnisotropy()) || 1
     this.blockSurfaceDetail.select(detailResolution(this.graphics.textureQuality, this.gl.capabilities.maxTextureSize), anisotropy)
@@ -450,7 +522,7 @@ export class Renderer {
       hideBelowMirror(layer)
     }
     column.updateMatrixWorld(true)
-    this.lighting.invalidate()
+    this.invalidateShadowsAt(column)
   }
 
   removeColumn(x: number, z: number, unload = true) {
@@ -470,7 +542,19 @@ export class Renderer {
     }
     this.terrain.remove(column)
     this.columns.delete(key)
-    this.lighting.invalidate()
+    this.invalidateShadowsAt(column)
+  }
+
+  /** Redraw the sun's shadow map only when a changed column reaches into the volume it was drawn from. */
+  private invalidateShadowsAt(column: Group) {
+    const { x, z } = column.position
+    this.columnBounds.makeEmpty()
+    for (const { position: { y } } of column.children) {
+      this.columnBounds.expandByPoint(this.columnCorner.set(x, y, z))
+      this.columnBounds.expandByPoint(this.columnCorner.set(x + SIZE, y + SIZE, z + SIZE))
+    }
+    if (this.columnBounds.isEmpty()) return
+    this.lighting.invalidateWithin(this.columnBounds)
   }
 
   mark(target?: Pick<Hit, 'cell' | 'block'>, place?: { cell: Vec3; block: number; allowed: boolean }, read?: BlockReader, mining = 0) {
@@ -486,11 +570,12 @@ export class Renderer {
 
   resetHeldItem() { this.heldItem.reset() }
 
-  renderHeldItem(id: number, avatar: Avatar, now: number, elapsed: number, walkingSpeed: number, offhandTorch?: number) {
+  /** Draw the first-person hand with its item; `bite` is the progress of a bite while eating. */
+  renderHeldItem(id: number, avatar: Avatar, now: number, elapsed: number, walkingSpeed: number, offhandTorch?: number, bite?: number) {
     const local = this.fire.illuminationAt(this.camera.position)
     this.heldItem.render(this.gl, id, avatar, this.camera.aspect, now, this.atmosphere.daylight.value,
       this.underwater.active.value, Math.min(1, this.underwater.skyOpen.value + local + (offhandTorch === undefined ? 0 : .7)),
-      elapsed, walkingSpeed, offhandTorch)
+      elapsed, walkingSpeed, offhandTorch, bite)
   }
 
   updateFireSources(world: World, fire: Fires) {
@@ -510,6 +595,17 @@ export class Renderer {
     this.peers = peers
     this.avatars.sync(peers)
   }
+
+  setNpcs(figures: readonly NpcFigure[]) { this.npcs.sync(figures) }
+
+  /** Light the surroundings of a blast at `location` with a short flash. */
+  flare(location: Vec3) { this.fire.flare(location) }
+
+  /** Show the name tag of the NPC the player aims at, or none. */
+  focusNpc(id?: number) { this.npcs.focus(id) }
+
+  /** Show a line an NPC says in a speech bubble above it. */
+  npcSay(id: number, text: string) { this.npcs.say(id, text) }
 
   private carriedTorches(world: World | undefined, local: Pose | undefined, focus: Vec3, animation: number) {
     const positions: Vec3[] = []
@@ -578,20 +674,28 @@ export class Renderer {
     const detailed = !preview && activeShader(this.graphics) === 'pbr'
     const land = preview ? 'preview' : detailed ? 'pbr' : 'classic'
     const rays = !preview && this.graphics.rayTracing ? '-rays' : ''
-    const mode = `${land}${rays}-${this.graphics.imageLook}${this.imageAntialiasing.active ? '-fxaa' : ''}`
+    const target = this.post.active ? '-hdr' : this.imageAntialiasing.active ? '-fxaa' : ''
+    const mode = `${land}${rays}-${this.graphics.imageLook}${target}`
     if (this.startup.ready(mode)) return true
     const started = performance.now()
-    const ready = this.startup.advance(mode, [
-      { label: 'Farbtextur', texture: this.blockTextures.color },
-      { label: 'Himmel', object: this.sky },
-      { label: 'Wolkentextur', texture: this.clouds.texture },
-      { label: 'Wolkenvolumen', object: this.clouds.sample },
-      { label: 'Wasser', object: this.ocean.water[0] },
-      ...(!preview ? [{ label: 'Leuchttextur', texture: this.blockTextures.light }] : []),
-      ...(detailed ? [{ label: 'Relief- und Rauheitstextur', texture: this.blockTextures.normal }] : []),
-      { label: 'Voxel-Material', object: preview ? this.previewSample : detailed ? this.detailedSample : this.simpleSample },
-      ...(this.imageAntialiasing.active ? [{ label: 'Kantenglättung', object: this.imageAntialiasing.quad }] : []),
-    ])
+    const canvas = this.gl.getRenderTarget()
+    this.gl.setRenderTarget(this.post.worldTarget)
+    let ready: boolean
+    try {
+      ready = this.startup.advance(mode, [
+        { label: 'Farbtextur', texture: this.blockTextures.color },
+        { label: 'Himmel', object: this.sky },
+        { label: 'Wolkentextur', texture: this.clouds.texture },
+        { label: 'Wolkenvolumen', object: this.clouds.sample },
+        { label: 'Wasser', object: this.ocean.water[0] },
+        ...(!preview ? [{ label: 'Leuchttextur', texture: this.blockTextures.light }] : []),
+        ...(detailed ? [{ label: 'Relief- und Rauheitstextur', texture: this.blockTextures.normal }] : []),
+        { label: 'Voxel-Material', object: preview ? this.previewSample : detailed ? this.detailedSample : this.simpleSample },
+        ...(this.imageAntialiasing.active ? [{ label: 'Kantenglättung', object: this.imageAntialiasing.quad }] : []),
+      ])
+    } finally {
+      this.gl.setRenderTarget(canvas)
+    }
     if (!ready) {
       this.overviewWork = undefined
       this.renderedShadows = this.renderedReflection = false
@@ -599,15 +703,6 @@ export class Renderer {
       costs.startup = performance.now() - started
     }
     return ready
-  }
-
-  /** Compile the scene and the land material for `slots` point lights without waiting on the GPU driver. */
-  private warmLightSlots(slots: number) {
-    const land = activeShader(this.graphics) === 'pbr' ? this.detailedSample : this.simpleSample
-    return this.fire.withSlots(slots, () => Promise.all([
-      this.gl.compileAsync(this.scene, this.camera),
-      this.gl.compileAsync(land, this.camera, this.scene),
-    ]))
   }
 
   render(eye: Vec3, yaw: number, pitch: number, time: number, animation: number, submerged: boolean,
@@ -705,6 +800,9 @@ export class Renderer {
     air.airWind.value.set(weather.east, weather.south)
     air.cloudDrift.value.set(windEast * 3.2, windSouth * 3.2)
     air.rainfall.value = weather.rain
+    air.rainbow.value = submerged ? 0 : weather.rainbow
+    air.sheetLightning.value = weather.sheet
+    air.halo.value = submerged ? 0 : weather.sparkle
     air.ash.value = weather.ash
     air.embers.value = weather.embers
     this.groundWetness.value = world && !submerged ? weather.wetness : 0
@@ -785,13 +883,13 @@ export class Renderer {
     }
     this.metro.update(effectsTime, eye, !this.voyage)
     this.avatars.update(elapsed, this.camera.position, this.metro.passengerPosition(effectsTime))
+    this.npcs.update(elapsed, this.camera.position)
+    this.charges.update(effectsTime, animation)
     const pixelScale = this.canvas.height * this.camera.projectionMatrix.elements[5] * .5
     this.distantLights.animate(effectsTime, pixelScale, daylight, land)
     const lightX = Math.floor(lightFocus[0]), lightZ = Math.floor(lightFocus[2])
     const lightRoof = lightX === x && lightZ === z ? column?.roof : world?.skyColumn(lightX, lightZ).roof
-    const lightBudget = lightSetup(this.graphics).count
-    this.lightVariants.tick(this.fire.shownSlots, lightBudget, () => this.gl.info.programs?.length ?? 0)
-    this.fire.animate(effectsTime, pixelScale, this.camera, range.localFar, lightBudget,
+    this.fire.animate(effectsTime, pixelScale, this.camera, range.localFar, this.lightBudget,
       lightRoof !== undefined && lightFocus[1] < lightRoof ? world?.read : undefined, lightFocus, weather.wind, air.daylight.value)
     this.carriedTorches(world, localTorch, lightFocus, animation)
     this.terrainLighting.prepare(world, lightFocus, weather.wind, air.daylight.value)
@@ -811,6 +909,7 @@ export class Renderer {
       (lavaLevel === undefined || Math.abs(eye[1] - lavaLevel) < 17)
     this.precipitation.update(this.camera.position, effectsTime, animation, windEast, windSouth,
       weather, daylight, this.detailedEffects, weatherProfile, submerged, world, groundMist > .01, nearbyLava)
+    this.wonders.update(animation, weather, daylight, weatherProfile, Boolean(world && !submerged))
     this.sky.position.copy(this.camera.position)
     const updateShadow = this.lighting.update(this.camera, this.direction, daylight, animation, weather.cloud, weather.flash)
     this.look.lighting(this.lighting.sun.color, this.lighting.ambient.color, daylight)

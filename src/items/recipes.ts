@@ -64,4 +64,5 @@ export const recipes = new RecipeRegistry([...materialRecipes, ...woodVariants,
   recipe(Block.CopperLantern, 3, [[Item.CopperIngot, 3]], 'market'),
   recipe(Block.Brick, 3, [[Block.RedClay, 3], [Block.Coal, 1]], 'furnace'),
   recipe(Block.Terracotta, 4, [[Block.RedClay, 4], [Block.Coal, 1]], 'furnace'),
+  recipe(Block.Tnt, 1, [[Block.Sulfur, 2], [Block.Coal, 2], [Block.Sand, 2]], 'bench'),
 ], publishedRecipeSlots).entries

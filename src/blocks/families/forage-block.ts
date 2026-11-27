@@ -11,6 +11,8 @@ export interface FoodPlant {
   readonly name: string
   readonly plant: string
   readonly shape: 'brush' | 'cactus' | 'grain' | 'pod' | 'mushroom' | 'rosette'
+  /** Satiation restored by eating one item: herbs and berries little, fruit and mushrooms more, nuts and grain most. */
+  readonly nutrition: number
   readonly color: string
 }
 

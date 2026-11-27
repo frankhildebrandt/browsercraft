@@ -30,7 +30,8 @@ const geology = new TileRange(forage.end, geologicalBlocks)
 const rings = new TileRange(geology.end, geologicalBlocks.filter(block => block.finish === 'wood'))
 const furnace = rings.end
 const chest = furnace + 2
-const doors = chest + 2
+const tnt = chest + 2
+const doors = tnt + 3
 const decorSides = new TileRange(doors + doorKinds.filter(door => door.finish === undefined).length * 2, decorativeBlocks)
 const decorTops = new TileRange(decorSides.end, decorativeBlocks.filter(block => block.top))
 const WOOD_TILES = 6
@@ -46,6 +47,7 @@ export const Tile = {
   Meadow: 0, Turf: 1, Earth: 2, Stone: 3, Sand: 4, Bark: 5, Rings: 6,
   Leaves: 7, Boards: 8, Slabs: 9, Bench: 10, BenchTop: 11, Ore: 12, Glow: 13, Bedrock: 14, Water: 15, Furrows: 16,
   FurnaceSide: furnace, FurnaceTop: furnace + 1, ChestSide: chest, ChestTop: chest + 1,
+  TntSide: tnt, TntTop: tnt + 1, TntBottom: tnt + 2,
 } as const
 
 export const biomeTile = (id: number) => terrain.tile(id)

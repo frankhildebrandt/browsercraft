@@ -8,7 +8,7 @@ import { recipes } from '../game/crafting'
 import { HEIGHT, MAX_ISLAND_WIDTH, MIN_Y, inBounds } from '../world/grid'
 import type { Vec3 } from '../world/grid'
 import type { FireRecord } from '../game/fire'
-import { TRANSFER_SLOTS } from '../game/chest-storage'
+import { CHEST_SIZE, TRANSFER_SLOTS } from '../game/chest-storage'
 import type { ChestRecord, ChestView } from '../game/chest-storage'
 import type { Pose } from '../game/player'
 import type { GliderPose } from '../game/glider'
@@ -28,6 +28,12 @@ import type { SkyPreset } from '../world/night-sky'
 import type { EffectId } from '../world/island-effects'
 import type { IslandBiome } from '../world/biomes'
 import type { AchievementData, AchievementView, Unlock } from '../game/achievements/journal'
+import { MAX_NPCS } from '../game/npcs/npc-census'
+import type { NpcCard, NpcPose } from '../game/npcs/npc-wire'
+import type { TradeDeal, TradeSide } from '../game/trade/trade-deal'
+import type { TradeOffers } from '../game/trade/trade-offers'
+import type { TntFuse } from '../game/tnt/explosives'
+import type { BlastCell } from '../game/tnt/blast'
 
 export { AVATARS } from '../characters/appearance'
 export type { Avatar } from '../characters/appearance'
@@ -50,6 +56,8 @@ export interface Input extends Actions {
   target: Vec3 | null
   slot?: number
   held?: boolean
+  /** Holding the use action with food selected, which the server turns into a meal. */
+  eat?: boolean
   movementRevision?: number
 }
 
@@ -61,9 +69,13 @@ export type Sail = { type: 'sail'; code: string; legacyKey?: string } | { type: 
 export type ChestCommand = { type: 'chest-move'; from: number; to: number } |
   { type: 'chest-fill'; slot: number; id: number | null }
 export type Command =
-  { type: 'stop' | 'resume' | 'return' | 'chest-close' } |
+  { type: 'stop' | 'resume' | 'return' | 'chest-close' | 'sort' } |
   { type: 'move'; from: number; to: number } |
-  { type: 'craft'; recipe: number; amount: number } | ChestCommand | MetroAction
+  { type: 'craft'; recipe: number; amount: number } | ChestCommand | MetroAction | Talk | Trade
+/** Speak to the NPC the player aims at; the server checks the distance and answers with an `npc-line`. */
+export type Talk = { type: 'talk'; npc: number }
+/** Buy `count` of `item` from the trader `npc` or sell them to it; answered with an `npc-trade` or a `notice`. */
+export type Trade = { type: 'trade'; npc: number; item: number; side: TradeSide; count: number }
 export type AppearanceChange = { type: 'appearance'; avatar: Avatar }
 export type Ping = { type: 'ping'; id: number }
 export type ClientMessage = Connect | AppearanceChange | Ping | ((Input | Command | Sail | IslandAdminCommand) & { islandRevision?: number })
@@ -112,6 +124,8 @@ export interface RoomRecord {
 }
 
 export type { PlayerProgress }
+/** Feedback the client presents for a confirmed character change. */
+export type PlayerCue = 'craft' | 'pickup' | 'eat'
 export type StoredPlayer = PlayerProgress & { revision?: number }
 export type CharacterProgress = PlayerProgress & { revision: number }
 export type FlowChange = [x: number, y: number, z: number, level: number]
@@ -124,6 +138,12 @@ export type Welcome = {
   type: 'welcome'; avatar?: Avatar; id: string; pose: Pose; mode: Mode; island: string; player?: PlayerProgress; legacyPending?: true
   metro?: MetroNetwork
   admin?: true; reset?: true; recovered?: true; achievements?: AchievementView; diagnosticsPing?: true
+  /** Würfeltaler balance of the account. */
+  taler: number
+  /** Set for server-wide admins, who may grant themselves Taler for testing. */
+  serverAdmin?: true
+  /** Charges already burning on the island. */
+  primed?: TntFuse[]
 } &
   Omit<RoomRecord, 'players' | 'positions' | 'chests' | 'mode' | 'island' | 'owner' | 'administrators' | 'achievements'>
 export type ServerMessage = Welcome | AppearanceChange |
@@ -139,15 +159,39 @@ export type ServerMessage = Welcome | AppearanceChange |
   ({ type: 'block' } & BlockChange) |
   { type: 'water'; changes: FlowChange[] } |
   { type: 'fire'; fires: FireRecord[]; ignition?: Vec3 } |
-  { type: 'player'; player: PlayerProgress; station: Vec3 | null; cue?: 'craft' | 'pickup' } |
-  { type: 'health'; offshore: OffshoreState } |
+  { type: 'player'; player: PlayerProgress; station: Vec3 | null; cue?: PlayerCue } |
+  { type: 'health'; offshore: OffshoreState; satiation: number } |
   { type: 'achievements'; view: AchievementView; unlocks: Unlock[] } |
+  { type: 'wallet'; taler: number; change: number } |
   { type: 'mining'; target: Vec3 | null; slot: number; progress: number } |
   { type: 'station'; cell: Vec3 } |
   { type: 'chest'; chest: ChestView | null; open?: true; player?: PlayerProgress } |
   { type: 'return'; pose: Pose; cause?: Hazard } |
   { type: 'notice'; message: string } |
+  NpcUpdate |
+  { type: 'npc-line'; npc: number; text: string } |
+  NpcTrade |
+  TntPrimed |
+  TntExplode |
   { type: 'error'; message: string; retry?: true; upgrade?: true }
+
+/**
+ * The lists of the trader `npc` for one player with the player's balance; `open` asks the client to show the trade
+ * panel, `deal` reports the trade that led to the update.
+ */
+export type NpcTrade = { type: 'npc-trade'; npc: number; taler: number; open?: true; deal?: TradeDeal } & TradeOffers
+
+/** A charge was lit: its block is gone and it goes off at the island weather time `detonateAt`. */
+export type TntPrimed = { type: 'tnt-primed' } & TntFuse
+
+/**
+ * A charge went off at `cell`: the listed cells are air now, with the blocks they held for the debris. `impulse` is the
+ * velocity the blast gives the receiving player, absent when it does not reach them.
+ */
+export type TntExplode = { type: 'tnt-explode'; id: number; cell: Vec3; radius: number; removed: readonly BlastCell[]; impulse?: Vec3 }
+
+/** NPCs coming into a player's view, new poses of known ones and NPCs leaving the view. */
+export type NpcUpdate = { type: 'npcs'; enter?: NpcCard[]; poses?: NpcPose[]; leave?: number[] }
 
 export const validCode = (value: unknown): value is string =>
   typeof value === 'string' && /^[A-HJ-NP-Z2-9]{7}$/.test(value)
@@ -198,21 +242,26 @@ export function readClientMessage(raw: string): ClientMessage | null {
       (message.slot !== undefined && !integer(message.slot, 0, HOTBAR_SIZE - 1)) ||
       (message.movementRevision !== undefined && !validIslandRevision(message.movementRevision)) ||
       (message.held !== undefined && typeof message.held !== 'boolean') ||
+      (message.eat !== undefined && typeof message.eat !== 'boolean') ||
       (message.interact !== undefined && typeof message.interact !== 'boolean') ||
       typeof mine !== 'boolean' || typeof place !== 'boolean' || typeof force !== 'boolean') return null
     return target === null || (vector(target) && target.every(Number.isInteger) && inBounds(...target, MAX_ISLAND_WIDTH)) ? message : null
   }
-  if (message.type === 'stop' || message.type === 'resume' || message.type === 'return' || message.type === 'chest-close') return message
+  if (message.type === 'stop' || message.type === 'resume' || message.type === 'return' || message.type === 'chest-close' ||
+    message.type === 'sort') return message
   if (message.type === 'metro-lift') return integer(message.stop, 0, 255) && typeof message.exit === 'boolean' ? message : null
   if (message.type === 'metro-board') return integer(message.stop, 0, 255) ? message : null
   if (message.type === 'metro-exit') return message
+  if (message.type === 'talk') return integer(message.npc, 0, MAX_NPCS - 1) ? message : null
+  if (message.type === 'trade') return integer(message.npc, 0, MAX_NPCS - 1) && integer(message.item, 1, 0xffff) &&
+    (message.side === 'buy' || message.side === 'sell') && integer(message.count, 1, STACK_LIMIT) ? message : null
   if (message.type === 'sail') return validCode(message.code) && optionalKey(message.legacyKey) ? message : null
   if (message.type === 'explore') return validCourse(message.course) ? message : null
   if (message.type === 'move') return integer(message.from, 0, INVENTORY_SIZE - 1) &&
     integer(message.to, 0, INVENTORY_SIZE - 1) ? message : null
   if (message.type === 'chest-move') return integer(message.from, 0, TRANSFER_SLOTS - 1) &&
     integer(message.to, 0, TRANSFER_SLOTS - 1) ? message : null
-  if (message.type === 'chest-fill') return integer(message.slot, 0, INVENTORY_SIZE - 1) &&
+  if (message.type === 'chest-fill') return integer(message.slot, 0, CHEST_SIZE - 1) &&
     (message.id === null || (integer(message.id, 0, 0xffff) && message.id !== Block.Water && isCreativeItem(message.id))) ? message : null
   if (message.type === 'craft') return integer(message.recipe, 0, recipes.length - 1) &&
     integer(message.amount, 1, INVENTORY_SIZE * STACK_LIMIT) ? message : null

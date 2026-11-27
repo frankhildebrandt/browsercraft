@@ -293,7 +293,7 @@ Korallen, Perlmuscheln, Waldporlinge, Vermessungssteine und versteinerte Muschel
 
 In den **Mondseen**, im **Leuchtmoor** und in ausgewählten bestehenden Biomen findest du leuchtende Flora. Sternquell und Laternentang beleuchten Wasser und Untergrund in Türkis, Mondkelche und Schleierleuchtlinge leuchten violett. Die **Tangwälder** bilden mehrstöckige Tangbestände, die **Perlenlagune** sandige Buchten mit Seegras und Korallen. Im Wasser verbergen sich auch versunkene Stege, Rifftore und Quellheiligtümer. Die acht neuen Pflanzen lassen sich von Hand sammeln und wieder setzen.
 
-Der Survival-Rucksack reist mit dem Charakter. Auf Kreativinseln nutzt du den Materialkatalog. Dein Rucksack steht auf der nächsten Survival-Insel wieder zur Verfügung. Bauten und Kisten bleiben auf der jeweiligen Insel.
+Der Survival-Rucksack reist mit dem Charakter. Er bietet 192 Plätze hinter den acht Plätzen der Werkzeugleiste, neue Funde füllen zuerst die Werkzeugleiste. **Sortieren** fasst gleiche Stapel zusammen und ordnet den Rucksack nach Werkzeugen, Blöcken und übrigen Gegenständen, die Werkzeugleiste bleibt dabei unverändert. Auf Kreativinseln nutzt du den Materialkatalog. Dein Rucksack steht auf der nächsten Survival-Insel wieder zur Verfügung. Bauten und Kisten bleiben auf der jeweiligen Insel.
 
 
 Im Mehrspieler wird beim Besuch einer früheren Survival-Insel ein alter Inselbestand einmalig in den Rucksack übernommen. Reicht der Platz nicht, bleibt der Altbestand dort gespeichert, bis du mit genügend freien Plätzen erneut beitrittst.
@@ -503,7 +503,7 @@ Drücke im **Freien Bauen** auf **E** und weise unter **Werkzeuge** ein Modell e
 
 ## Kisten, Türen und Dekoblöcke
 
-Eine **Kiste** entsteht aus sechs Brettern an der Werkbank. Öffne sie mit Rechtsklick oder **K**. Sie bietet 24 Plätze. Klicke im Sammelmodus auf den gewünschten Stapel und dann auf seinen Zielplatz. Im freien Bauen kannst du einen Platz mit einem Stapel aus deiner Werkzeugleiste füllen, Stapel verschieben und Plätze leeren. Im Mehrspieler teilen sich alle dieselbe Kiste und öffnen sie nacheinander. Der Inhalt bleibt beim Speichern, auf der Insel und beim Herunterfallen erhalten. Leere eine Kiste vor dem Abbau oder Anzünden.
+Eine **Kiste** entsteht aus sechs Brettern an der Werkbank. Öffne sie mit Rechtsklick oder **K**. Sie bietet 24 Plätze, dein Rucksack daneben 192 Plätze hinter der Werkzeugleiste. Klicke im Sammelmodus auf den gewünschten Stapel und dann auf seinen Zielplatz. Im freien Bauen kannst du einen Platz mit einem Stapel aus deiner Werkzeugleiste füllen, Stapel verschieben und Plätze leeren. Im Mehrspieler teilen sich alle dieselbe Kiste und öffnen sie nacheinander. Der Inhalt bleibt beim Speichern, auf der Insel und beim Herunterfallen erhalten. Leere eine Kiste vor dem Abbau oder Anzünden.
 
 **Türen** gibt es aus Standardholz, Birke, Lärche, Mammutbaum, Mangrove, Akazie, Zeder, Ahorn und Ebenholz. Sie brauchen zwei freie, trockene Zellen übereinander. Rechtsklick oder **K** öffnet und schließt das Türblatt. Beim Abbau erhältst du eine Tür zurück.
 

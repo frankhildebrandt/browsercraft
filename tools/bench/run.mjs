@@ -9,13 +9,16 @@ import { renderOffscreen } from '../scenes/offscreen.mjs'
 import { scenePage } from '../scenes/page.mjs'
 
 const PROFILES = ['reduced', 'normal', 'ultra', 'cinema', 'insane']
+const { module: profileSpec } = await runnerImport(fileURLToPath(new URL('./profile-spec.ts', import.meta.url)))
 const TIMEOUT_MS = 20 * 60_000
-const usage = 'npm run bench -- [szene] [--set name=wert] [--profile reduced,normal,ultra,cinema,insane] [--frames 480] ' +
+const usage = 'npm run bench -- [szene] [--set name=wert] [--profile reduced,normal,ultra,cinema,insane,cinema+bloom=off] [--frames 480] ' +
   '[--size 1600x900] [--compare lauf.json] [--out lauf.json]'
 
+/** Split and check `--profile`; each entry is a profile, optionally with `+key=value` overrides. */
 function profiles(value) {
-  const list = value.split(',').map(entry => entry.trim())
-  if (!list.length || list.some(entry => !PROFILES.includes(entry))) throw new Error(`--profile erlaubt ${PROFILES.join(', ')}.`)
+  const list = value.split(',').map(entry => entry.trim()).filter(Boolean)
+  if (!list.length) throw new Error(`--profile erlaubt ${PROFILES.join(', ')}.`)
+  for (const entry of list) profileSpec.parseProfile(entry)
   return list
 }
 

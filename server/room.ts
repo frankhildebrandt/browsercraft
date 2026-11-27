@@ -1,6 +1,7 @@
 import { Fires } from '../src/game/fire'
 import { IslandSimulation } from '../src/game/island-simulation'
 import { craftRecipe, recipes } from '../src/game/crafting'
+import { sortBackpack } from '../src/game/inventory-sort'
 import { InteractionSystem } from '../src/game/interaction'
 import { bodyClear, bodyInLava, bodyIntersects, bodyIntersectsBlock } from '../src/game/player'
 import type { Pose } from '../src/game/player'
@@ -8,12 +9,14 @@ import { stepPlayer } from '../src/game/player-step'
 import type { PlayerPickup } from '../src/game/player-step'
 import { Session, startPose } from '../src/game/session'
 import type { Mode } from '../src/game/session'
+import type { Hazard } from '../src/game/offshore'
 import type {
-  CharacterProgress, ChestCommand, Command, FlowChange, Input, Peer, PlayerProgress, Profile, RoomRecord, ServerMessage, StoredPlayer, Welcome,
+  CharacterProgress, ChestCommand, Command, FlowChange, Input, Peer, PlayerCue, PlayerProgress, Profile, RoomRecord, ServerMessage, StoredPlayer,
+  Welcome,
 } from '../src/multiplayer/protocol'
 import { ROOM_SIZE } from '../src/multiplayer/protocol'
 import { blocks } from '../src/blocks/catalog'
-import { GENERATOR_VERSION, cellIndex, chunkOf, sameCell } from '../src/world/grid'
+import { GENERATOR_VERSION, SIZE, cellIndex, chunkOf, sameCell } from '../src/world/grid'
 import type { Vec3 } from '../src/world/grid'
 import { metroDoor, metroDoorOffset, metroDoorSide, metroObstacle, metroPathClear } from '../src/game/metro-collisions'
 import { sharedMetroDoor } from '../src/world/metro/shared-platform'
@@ -31,8 +34,21 @@ import { atmosphereEdit, creativeStatus, dockArrival } from '../src/world/island
 import type { IslandAdminCommand, IslandResetSettings } from '../src/world/island-admin'
 import { AchievementProgress } from '../src/game/achievements/journal'
 import { AchievementTracker } from '../src/game/achievements/tracker'
+import { ADMIN_TALER_GRANT, rewardFor } from '../src/game/wallet/rewards'
+import { Wallet } from '../src/game/wallet/wallet'
+import { MemberWallet } from './member-wallet'
+import { MemberMeal } from './member-meal'
+import { SATED_NOTICE } from '../src/game/food/meal'
+import { HUNGRY } from '../src/game/food/satiation'
+import { RoomNpcs } from './room-npcs'
+import type { NpcListener } from './room-npcs'
+import type { NpcCustomer } from './npc-market'
+import type { TradeDeal } from '../src/game/trade/trade-deal'
 import type { FlightAir } from '../src/game/glider'
 import type { WeatherFrame } from '../src/world/weather'
+import type { TntBlast } from '../src/game/tnt/explosives'
+import { BLAST_REACH, blastImpact } from '../src/game/tnt/blast-damage'
+import type { BlastImpact } from '../src/game/tnt/blast-damage'
 
 interface Member {
   view: Peer
@@ -43,6 +59,10 @@ interface Member {
   column?: string
   boardedAt?: number
   account?: string
+  wallet: MemberWallet
+  meal: MemberMeal
+  /** Server-wide admin rights from the environment, unlike island ownership. */
+  serverAdmin: boolean
   movementRevision: number
   positionKey?: string
   revision: number
@@ -64,6 +84,7 @@ interface Arrival {
   rememberPosition?: boolean
   progress?: () => ArrivalProgress
   achievementGlobal?: AchievementProgress
+  wallet?: Wallet
 }
 
 export class Room {
@@ -84,6 +105,7 @@ export class Room {
   private readonly players: Map<string, StoredPlayer>
   private readonly positions: Map<string, Pose>
   private readonly achievementIslands = new Map<string, AchievementProgress>()
+  private npcs: RoomNpcs
   dirty = true
 
   constructor(record: RoomRecord, private recovered = false, private readonly sharedSnapshots = false) {
@@ -101,7 +123,12 @@ export class Room {
     }
     const world = new World(record.code, record.seed, record.deltas, record.generator, true, record.chests, record.width, record.shape, record.biome, record.depth)
     this.island = new IslandSimulation(world, new Fires(world, record.fires), record)
+    this.npcs = this.populate()
     this.bindWorld()
+  }
+
+  private populate() {
+    return new RoomNpcs(this.island, this.name, ([minX, , minZ], [maxX, , maxZ]) => this.loadColumns(minX, minZ, maxX, maxZ))
   }
 
   private bindWorld() {
@@ -113,7 +140,8 @@ export class Room {
       const { cell, block } = change
       this.dirty = true
       if (this.world.voxelAt(...cell) === block) this.waterChanges.delete(cellIndex(...cell))
-      this.broadcast({ type: 'block', ...change })
+      this.island.explosives.watch(change)
+      if (change.kind !== 'blast') this.broadcast({ type: 'block', ...change })
       for (const member of this.members.values()) {
         const station = member.session.station
         if (station && sameCell(station, cell) && !member.session.activeStation) {
@@ -123,6 +151,39 @@ export class Room {
         if (member.session.chest && sameCell(member.session.chest, cell) && !member.session.activeChest) this.closeChest(member)
       }
     }
+    this.island.explosives.events = {
+      primed: fuse => this.broadcast({ type: 'tnt-primed', ...fuse }),
+      exploded: blast => this.blasted(blast),
+    }
+  }
+
+  /**
+   * Tell every member about a blast, whose broken cells travel in this message instead of block messages, and push
+   * them away; survival characters also lose health. NPCs nearby run home, and the igniter's journal counts it.
+   */
+  private blasted(blast: TntBlast) {
+    const { id, cell, radius, removed, igniter, chainSize } = blast
+    this.npcs.startle(cell, BLAST_REACH)
+    for (const member of this.members.values()) {
+      const impact: BlastImpact = member.view.ride ? { damage: 0 } :
+        blastImpact(cell, member.view.pose.position, this.mode === 'collect' && !member.session.creative)
+      member.send({ type: 'tnt-explode', id, cell, radius, removed, impulse: impact.impulse })
+      if (impact.damage) this.hurt(member, impact.damage)
+      if (igniter === member.view.id) this.countBlast(member, chainSize)
+    }
+  }
+
+  /** Take blast damage from a survival character, sending it back to the start point when nothing is left. */
+  private hurt(member: Member, damage: number) {
+    if (!member.session.offshore.hurt(damage)) return this.returnPlayer(member, 'blast')
+    this.checkpoint(member, member.session.character.snapshot())
+    member.send({ type: 'health', offshore: member.session.offshore.snapshot(), satiation: member.session.character.satiation.value })
+  }
+
+  private countBlast({ session }: Member, chainSize: number) {
+    session.achievementTracker?.add('blasts')
+    session.achievementTracker?.best('chainBlast', chainSize)
+    session.achievementTracker?.publish()
   }
 
   get size() { return this.members.size }
@@ -140,7 +201,8 @@ export class Room {
       throw new Error('Dieser Spieler ist bereits im Raum.')
     }
     const session = new Session(this.code, this.name, this.world.seed, this.mode, undefined, this.island)
-    this.trackAchievements(session, send, account, options.achievementGlobal)
+    const wallet = new MemberWallet(options.wallet ?? new Wallet(), send, () => { this.dirty = true })
+    this.trackAchievements(session, send, wallet, account, options.achievementGlobal)
     if (options.dock) session.achievementTracker?.add('voyages')
     const arrival = this.mode === 'collect' ? options.progress?.() : undefined
     const saved = arrival ? arrival.current : this.mode === 'collect' && account ? this.players.get(account) : undefined
@@ -155,8 +217,8 @@ export class Room {
     if (account && accountKey(account)) view.canReceiveAdmin = true
     if (options.admin || (account !== undefined && account === this.owner)) view.adminRole = 'fixed'
     else if (account && this.administrators.has(account)) view.adminRole = 'delegated'
-    const member = { view, send, session, account, positionKey, revision: saved?.revision ?? 0, movementRevision: 0,
-      menu: Boolean(atDock || resume || savedPose), holdTime: 0,
+    const member = { view, send, session, account, wallet, meal: new MemberMeal(), serverAdmin: options.admin === true, positionKey,
+      revision: saved?.revision ?? 0, movementRevision: 0, menu: Boolean(atDock || resume || savedPose), holdTime: 0,
       progress: 0, progressTarget: null, progressSlot: 0 } satisfies Omit<Member, 'interaction'>
     const joined: Member = { ...member, interaction: this.interaction(member) }
     this.members.set(id, joined)
@@ -164,7 +226,8 @@ export class Room {
     return this.welcome(joined, arrival?.legacyPending)
   }
 
-  private trackAchievements(session: Session, send: Member['send'], account?: string, global?: AchievementProgress) {
+  /** Track a session's achievements and pay the Taler reward of every unlock. */
+  private trackAchievements(session: Session, send: Member['send'], wallet: MemberWallet, account?: string, global?: AchievementProgress) {
     if (account) {
       session.islandAchievements = this.achievementIslands.get(account) ?? session.islandAchievements
       this.achievementIslands.set(account, session.islandAchievements)
@@ -173,6 +236,8 @@ export class Room {
       (view, unlocks) => {
         this.dirty = true
         send({ type: 'achievements', view, unlocks })
+        const reward = rewardFor(unlocks.map(unlock => unlock.id))
+        if (reward) wallet.credit(reward)
       })
   }
 
@@ -180,8 +245,9 @@ export class Room {
     const { session, view, send } = member
     return new InteractionSystem(session, {
       notice: message => send({ type: 'notice', message }),
-      changed: (_cell, _face, _block, placed) => {
+      changed: (_cell, _face, block, placed) => {
         session.achievementTracker?.add(placed ? 'placed' : 'mined')
+        if (!placed) session.achievementTracker?.mined(block, !session.creative)
         view.strike++
         this.syncFire()
         this.syncPlayer(this.members.get(view.id)!)
@@ -197,10 +263,19 @@ export class Room {
         send({ type: 'station', cell })
       },
       useChest: cell => this.openChest(this.members.get(view.id)!, cell),
-      occupied: (cell, box, block) => [...this.members.values()].some(other =>
-        other.view.id !== view.id && (block === undefined ? bodyIntersects(other.view.pose.position, cell, box) :
-          bodyIntersectsBlock(other.view.pose.position, cell, block, this.world.read))),
+      ignite: cell => {
+        const reason = session.island.explosives.prime(cell, view.id)
+        if (!reason) view.strike++
+        return reason
+      },
+      occupied: (cell, box, block) => this.bodiesExcept(view.id).some(position =>
+        block === undefined ? bodyIntersects(position, cell, box) : bodyIntersectsBlock(position, cell, block, this.world.read)),
     })
+  }
+
+  /** Feet positions of every body except the member `id`: other players and NPCs. */
+  private bodiesExcept(id: string): Vec3[] {
+    return [...[...this.members.values()].filter(other => other.view.id !== id).map(other => other.view.pose.position), ...this.npcs.bodies]
   }
 
   private welcome(member: Member, legacyPending?: true, reset?: true): Welcome {
@@ -210,8 +285,9 @@ export class Room {
       generator: this.world.terrain.version, width: this.world.width, depth: this.world.depth, shape: this.world.terrain.shape,
       biome: this.world.terrain.biomeOverride, metro: this.world.terrain.metro?.network,
       ...this.island.environment, deltas: Array.from(this.world.snapshot()),
-      fires: this.fire.snapshot(), player: this.mode === 'collect' ? member.session.character.snapshot() : undefined,
-      legacyPending, achievements: member.session.achievementTracker?.view }
+      fires: this.fire.snapshot(), primed: this.island.explosives.burning, player: this.mode === 'collect' ? member.session.character.snapshot() : undefined,
+      legacyPending, achievements: member.session.achievementTracker?.view,
+      taler: member.wallet.balance, ...(member.serverAdmin && { serverAdmin: true }) }
   }
 
   /** Commit legacy removal with the replacement checkpoint so a retry cannot duplicate the items. */
@@ -233,6 +309,7 @@ export class Room {
   }
 
   leave(id: string) {
+    this.npcs.forget(id)
     this.members.get(id)?.session.achievementTracker?.publish()
     return this.members.delete(id)
   }
@@ -256,6 +333,7 @@ export class Room {
     if (!session.creative) {
       if (input.slot === undefined || input.motion === 'Fly') return
       session.select(input.slot)
+      member.meal.hold(input.eat === true)
       member.held = input.held && input.mine ? input : undefined
       member.holdTime = .18
     } else if (!session.assign(0, input.item)) return
@@ -296,6 +374,12 @@ export class Room {
       if (session.chest) this.closeChest(member)
     } else if (command.type === 'chest-move' || command.type === 'chest-fill') {
       if (member.menu) this.manageChest(member, command)
+    } else if (command.type === 'sort') {
+      if (member.menu && !session.creative) this.sortBackpack(member)
+    } else if (command.type === 'talk') {
+      if (!member.menu && !member.view.ride) this.npcs.talk(this.visitor(member), command.npc)
+    } else if (command.type === 'trade') {
+      if (!member.view.ride) this.npcs.trade(this.visitor(member), command)
     } else if (member.menu && !session.creative && !session.chest) {
       let cue: 'craft' | undefined
       if (command.type === 'move') session.inventory.move(command.from, command.to)
@@ -345,6 +429,7 @@ export class Room {
       }
       return member.send({ type: 'admin-result', success: true, message: creativeStatus(command.enabled), creative: command.enabled })
     }
+    if (command.type === 'taler-grant') return this.grantTaler(member, reply)
     try {
       if (command.type === 'island-reset') {
         this.resetIsland(command, write, preparedWorld ?? this.resetWorld(command))
@@ -372,6 +457,13 @@ export class Room {
       console.error(`Inselverwaltung für ${this.code} konnte nicht gespeichert werden.`, error)
       reply(false, 'Die Änderung konnte nicht gespeichert werden.')
     }
+  }
+
+  /** Let a server admin add test Taler to their own wallet; island owners are refused so they cannot mint money. */
+  private grantTaler(member: Member, reply: (success: boolean, message: string) => void) {
+    if (!member.serverAdmin) return reply(false, 'Nur Server-Admins können Taler vergeben.')
+    if (!member.wallet.credit(ADMIN_TALER_GRANT)) return reply(false, 'In deine Börse passen keine weiteren Taler.')
+    reply(true, `${ADMIN_TALER_GRANT} Taler gutgeschrieben.`)
   }
 
   private changeAdmin(target: Member, enabled: boolean, write: (record: RoomRecord) => void) {
@@ -418,6 +510,7 @@ export class Room {
   private resetIsland({ seed, biome, width, depth = width, shape, environment }: IslandResetSettings,
     write: (record: RoomRecord) => void, world: World) {
     const island = new IslandSimulation(world, undefined, { ...this.island.environment, ...environment })
+    this.island.explosives.clear()
     const positions = new Map([...this.positions.keys()].map(key => [key, dockArrival(world.dock.position)] as const))
     const next = Array.from(this.members.values(), (member, index) => {
       const before = member.session
@@ -435,6 +528,7 @@ export class Room {
       ...island.environment,
       deltas: [], chests: world.chests.snapshot(), fires: [], positions: Object.fromEntries(positions), achievements: undefined })
     this.island = island
+    this.npcs = this.populate()
     this.recovered = false
     this.islandRevision = islandRevision
     this.positions.clear()
@@ -445,7 +539,7 @@ export class Room {
     for (const { member, session, pose } of next) {
       const global = member.session.achievementTracker?.global
       member.session.achievementTracker?.publish()
-      this.trackAchievements(session, member.send, member.account, global)
+      this.trackAchievements(session, member.send, member.wallet, member.account, global)
       member.session = session
       member.interaction = this.interaction(member)
       member.view.pose = pose
@@ -455,6 +549,7 @@ export class Room {
       member.view.strike = member.progress = member.holdTime = 0
       member.progressTarget = null
       member.column = member.input = member.held = undefined
+      member.meal.stop()
       member.movementRevision = 0
       member.view.ride = undefined
       member.boardedAt = undefined
@@ -494,7 +589,7 @@ export class Room {
           gliding ? airAt : undefined)
       }
       const { healthChanged, hazard } = stepPlayer(member.session, dt, {
-        collectLeaves: !member.menu, onPickup: pickup => this.sendPickup(member, pickup),
+        collectLeaves: !member.menu, onPickup: pickup => this.sendPickup(member, pickup), exerting: this.exerting(member),
       })
       if (healthChanged) {
         if (hazard) {
@@ -502,7 +597,8 @@ export class Room {
           continue
         }
         this.checkpoint(member, member.session.character.snapshot())
-        member.send({ type: 'health', offshore: member.session.offshore.snapshot() })
+        member.send({ type: 'health', offshore: member.session.offshore.snapshot(),
+          satiation: member.session.character.satiation.value })
       }
       member.holdTime -= dt
       const pending = member.input ?? (member.held && member.holdTime > 0 ? { ...member.held, place: false } : undefined)
@@ -510,9 +606,11 @@ export class Room {
       if (pending?.target && bodyClear(member.view.pose.position, this.world.read)) {
         member.interaction.step(pending, dt, pending.target)
       } else member.interaction.step(QUIET, dt, null)
+      this.stepMeal(member, dt)
       if (!member.session.canHoldTorch(member.view.offhandTorch)) member.view.offhandTorch = undefined
       this.sendProgress(member)
     }
+    this.npcs.step(dt, [...this.members.values()].filter(member => !member.view.ride).map(member => this.listener(member)))
     if (this.waterChanges.size) {
       this.broadcast({ type: 'water', changes: Array.from(this.waterChanges.values()) })
       this.waterChanges.clear()
@@ -520,6 +618,45 @@ export class Room {
     const state: ServerMessage = { type: 'state', ...this.island.environment, peers: [...this.members.values()].map(member => member.view) }
     if (this.sharedSnapshots) this.members.values().next().value?.send(state)
     else this.broadcast(state)
+  }
+
+  /** How the NPCs perceive a member passing by; only survival characters can be hungry. */
+  private listener({ view, send, session }: Member): NpcListener {
+    return { id: view.id, name: view.name, position: view.pose.position, send,
+      hungry: !session.creative && session.character.satiation.value < HUNGRY }
+  }
+
+  /** How the NPCs perceive a member who talks or trades with them. */
+  private visitor(member: Member): NpcListener {
+    return { ...this.listener(member), customer: this.customer(member) }
+  }
+
+  /** The trading side of a member with a saved character in collect mode; traders only talk to free builders. */
+  private customer(member: Member): NpcCustomer | undefined {
+    const { account, session, wallet } = member
+    if (this.mode !== 'collect' || session.creative || !account) return
+    return { id: account, inventory: session.inventory, purse: wallet, settled: deal => this.settleTrade(member, deal) }
+  }
+
+  /** Save the changed inventory and count a completed trade towards the trade achievements. */
+  private settleTrade(member: Member, { side, taler }: TradeDeal) {
+    const tracker = member.session.achievementTracker
+    tracker?.add(side === 'buy' ? 'purchases' : 'sales')
+    tracker?.add('traded', taler)
+    tracker?.publish()
+    this.syncPlayer(member)
+  }
+
+  /** Sprinting, swimming and mining make a character hungry twice as fast. */
+  private exerting({ view, interaction }: Member) {
+    return view.motion === 'Run' || view.motion === 'Swim' || interaction.progress > 0
+  }
+
+  /** Let a held eat action finish a meal, or tell a sated player once why nothing happens. */
+  private stepMeal(member: Member, dt: number) {
+    const outcome = member.meal.step(member.session, dt)
+    if (outcome === 'eaten') this.syncPlayer(member, 'eat')
+    else if (outcome === 'sated') member.send({ type: 'notice', message: SATED_NOTICE })
   }
 
   private metroCommand(member: Member, command: MetroAction) {
@@ -652,10 +789,18 @@ export class Room {
     member.view.glide = undefined
     member.input = member.held = undefined
     member.interaction.stopMining()
+    member.meal.stop()
     this.sendProgress(member)
   }
 
-  private returnPlayer(member: Member, cause?: 'sea' | 'lava') {
+  /** Merge and order the backpack behind the hotbar, then confirm the new layout to the player. */
+  private sortBackpack(member: Member) {
+    const { inventory } = member.session
+    inventory.restore(sortBackpack(inventory.slots))
+    this.syncPlayer(member)
+  }
+
+  private returnPlayer(member: Member, cause?: Hazard) {
     member.view.ride = undefined
     member.boardedAt = undefined
     const pose = this.spawn(member.session)
@@ -719,11 +864,12 @@ export class Room {
       return
     }
     if (pickup.fireChanged) this.syncFire()
+    member.session.achievementTracker?.saw(pickup.bundle.seed.leaves)
     this.syncPlayer(member, 'pickup')
     if (pickup.bundle.seeds) member.send({ type: 'notice', message: `${pickup.bundle.seed.name} eingesammelt.` })
   }
 
-  private syncPlayer(member: Member, cue?: 'craft' | 'pickup') {
+  private syncPlayer(member: Member, cue?: PlayerCue) {
     if (this.mode !== 'collect' || !member.account) return
     const player = member.session.character.snapshot()
     this.checkpoint(member, player)
@@ -746,7 +892,7 @@ export class Room {
   }
 
   trim() {
-    const positions = [...this.members.values()].map(member => member.view.pose.position)
+    const positions = [...[...this.members.values()].map(member => member.view.pose.position), ...this.npcs.activeHomes]
     for (const column of this.world.columns.values()) {
       if (positions.some(([x, , z]) => Math.max(Math.abs(chunkOf(x) - column.x), Math.abs(chunkOf(z) - column.z)) <= 2)) continue
       this.world.remove(column.x, column.z)
@@ -790,9 +936,14 @@ export class Room {
   }
 
   private loadNear([x, , z]: Vec3) {
+    this.loadColumns(x - SIZE, z - SIZE, x + SIZE, z + SIZE)
+  }
+
+  /** Generate every missing column of the island that overlaps the area between the two corners. */
+  private loadColumns(fromX: number, fromZ: number, toX: number, toZ: number) {
     const { minX, minZ, maxX, maxZ } = this.world.terrain
-    for (let cz = Math.max(chunkOf(minZ), chunkOf(z) - 1); cz <= Math.min(chunkOf(maxZ), chunkOf(z) + 1); cz++) {
-      for (let cx = Math.max(chunkOf(minX), chunkOf(x) - 1); cx <= Math.min(chunkOf(maxX), chunkOf(x) + 1); cx++) {
+    for (let cz = Math.max(chunkOf(minZ), chunkOf(fromZ)); cz <= Math.min(chunkOf(maxZ), chunkOf(toZ)); cz++) {
+      for (let cx = Math.max(chunkOf(minX), chunkOf(fromX)); cx <= Math.min(chunkOf(maxX), chunkOf(toX)); cx++) {
         const column = this.world.request(cx, cz)
         if (!column.data) {
           const { data, oceanFloor, sections } = this.world.terrain.generateColumn(cx, cz)

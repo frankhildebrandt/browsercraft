@@ -9,13 +9,15 @@ import { HomeShowcase } from './home-showcase'
 import { islandFocus } from './voyage-camera'
 import { voyageEnvironment } from './voyage-environment'
 import { BlockEffects } from '../render/block-effects'
+import { BlastEffects } from '../render/blast-effects'
+import { Block } from '../world/block-ids'
 import { Renderer } from '../render/renderer'
 import { OnlineClient, islands, multiplayerAccount, multiplayerProtocol } from '../multiplayer/client'
 import type { OnlineStatus } from '../multiplayer/client'
 import type { Avatar } from '../characters/appearance'
 import { avatarName } from '../characters/appearance'
 import { readAvatar, writeAvatar } from '../save/character-preference'
-import type { Connect, Peer, ServerMessage, Welcome } from '../multiplayer/protocol'
+import type { Connect, NpcTrade, Peer, ServerMessage, TntExplode, Welcome } from '../multiplayer/protocol'
 import { readPreferences, writePreferences } from '../save/preferences'
 import type { Preferences } from '../save/preferences'
 import { ClientUpdates } from '../update/release'
@@ -54,7 +56,18 @@ import { Pointer } from './pointer'
 import { Session } from './session'
 import { Voyage } from './voyage'
 import { readAchievements, type AchievementView, type Unlock } from './achievements/journal'
+import { itemInfo } from '../items/catalog'
+import { BlockDiscoveryNotice } from '../ui/block-discovery'
+import { MealControl } from './food/meal-control'
+import { NpcRoster } from './npcs/npc-roster'
+import { atStall, tradeVisit } from './trade/trade-visit'
+import type { TradeVisit } from './trade/trade-visit'
+import type { TradeDeal } from './trade/trade-deal'
+import { formatTaler } from './wallet/taler-format'
+import { aimNpc } from './npcs/npc-aim'
 
+/** Chunk radius that must be meshed before the loading screen compiles the scene's shaders for every pass. */
+const SHADER_WARMUP_RADIUS = 3
 const LEGACY_INVENTORY = 'Dein früheres Inselinventar wartet hier. Mach Platz und tritt der Insel erneut bei, um es zu übernehmen.'
 const UPDATE_ATTEMPT = 'wuerfelwild.client-update-attempt'
 
@@ -65,8 +78,12 @@ function id() {
 
 export class App {
   private onlineJournal?: AchievementView
+  private readonly discoveries = new BlockDiscoveryNotice(message => {
+    if (this.state === 'playing') this.ui.feedback(message)
+  }, kind => itemInfo(kind)?.name ?? 'Block')
   private readonly view: IslandView
   private readonly blockEffects: BlockEffects
+  private readonly blastEffects: BlastEffects
   private readonly renderer: Renderer
   private readonly ui: UI
   private readonly updates: ClientUpdates
@@ -74,9 +91,14 @@ export class App {
   private readonly pointer: Pointer
   private readonly playState: PlayState
   private readonly audio = new Sound()
+  private readonly meal = new MealControl({
+    munch: swallow => this.audio.munch(swallow),
+    notice: message => { if (this.state === 'playing') this.ui.feedback(message) },
+  })
   private readonly fps = new FrameStats()
   private readonly diagnostics = new GameDiagnostics(() => {
-    const { triangles, calls, geometries, textures, programs, shadows, reflection, overviewWork, renderTimes, startupStage, surveyMs } = this.renderer.stats
+    const { triangles, calls, geometries, textures, programs, shadows, reflection, overviewWork, renderTimes, startupStage, surveyMs,
+      shaderWarmupMs } = this.renderer.stats
     const chunks = this.active?.chunks
     const pass = shadows ? ', Schattenkarte erneuert' : reflection ? ', Reflexion erneuert' : ''
     const { lodQuality, distance } = this.prefs
@@ -89,10 +111,11 @@ export class App {
     ].flatMap(([name, ms]) => Number(ms) >= 1 ? [`${name} ${Math.round(Number(ms))} ms`] : [])
     const terrain = chunks ? ` · Chunks ${chunks.loaded} geladen / ${chunks.pending} offen · Mesh-Transfer ${(chunks.meshInputBytes / 1048576).toFixed(1)} MiB gesamt` : ''
     const survey = surveyMs >= 1 ? ` · Inselplan im Worker ${Math.round(surveyMs)} ms` : ''
+    const warmup = shaderWarmupMs >= 1 ? ` · Shader vorbereitet in ${Math.round(shaderWarmupMs)} ms` : ''
     const network = this.connection ? ` | Server ${this.connection.networkDiagnostics}` : ''
     const { context, cached, decoded, pending, voices } = this.audio.diagnostics
     const sound = `Audio ${context} · ${cached} Dateien, ${decoded} Clips, ${pending} in der Dekodierwarteschlange, ${voices} Stimmen`
-    return `${triangles} Dreiecke, ${calls} Draw Calls, ${geometries} GPU-Geometrien, ${textures} Texturen, ${programs} Shaderprogramme${pass}${overview}${terrain}${survey} · LOD ${lodQuality}, Detail ${distance}${network} | ${sound}${stages.length ? ` | ${stages.join(', ')}` : ''}`
+    return `${triangles} Dreiecke, ${calls} Draw Calls, ${geometries} GPU-Geometrien, ${textures} Texturen, ${programs} Shaderprogramme${pass}${overview}${terrain}${survey}${warmup} · LOD ${lodQuality}, Detail ${distance}${network} | ${sound}${stages.length ? ` | ${stages.join(', ')}` : ''}`
   })
   private readonly chunkTiming = (ms: number) => this.diagnostics.task('Chunk-Antwort', ms)
   private readonly markPreviewChunks = () => this.diagnostics.mark('Chunks')
@@ -101,6 +124,9 @@ export class App {
   private applyingCharacter = false
   private active?: ActiveIsland
   private peers: readonly Peer[] = []
+  private readonly npcs = new NpcRoster()
+  /** The trader's stall the inventory screen shows, if any. */
+  private visit?: TradeVisit
   private connection?: OnlineClient
   private checkingServer = false
   private continuation?: OnlineResume
@@ -144,8 +170,9 @@ export class App {
       applyUpdate: () => void this.applyUpdate(),
       choose: index => this.select(index, false),
       assign: (slot, id) => this.inventory?.assign(slot, id), move: (from, to) => this.inventory?.move(from, to),
-      craft: (index, amount) => this.inventory?.craft(index, amount),
+      craft: (index, amount) => this.inventory?.craft(index, amount), sort: () => this.inventory?.sort(),
       chest: command => this.inventory?.chest(command),
+      trade: (side, item, count) => this.visit && this.inventory?.trade(this.visit.npc, side, item, count),
       diagnostics: () => this.diagnosticText(),
       setting: (key, value) => this.setting(key, value),
       graphicsPreset: index => this.applyGraphics(applyPreset(this.prefs, index)),
@@ -153,6 +180,7 @@ export class App {
       renderSize: settings => this.renderer.renderSize(settings),
     }, this.avatar)
     this.view = new IslandView(this.renderer, this.ui.hud, this.audio, this.prefs, () => this.avatar)
+    this.blastEffects = new BlastEffects(this.renderer, this.audio, amount => this.view.shake(amount))
     this.updates = new ClientUpdates(CLIENT_VERSION, release => {
       this.ui.release(Boolean(release), this.applyingUpdate)
       this.queueUpdate()
@@ -308,6 +336,7 @@ export class App {
       this.islandList?.abort()
       this.islandList = undefined
     }
+    if (state !== 'inventory') this.visit = undefined
     if (state !== 'inventory' && this.active?.session.chest) {
       this.active.online.command({ type: 'chest-close' })
       this.active.session.closeChest()
@@ -491,6 +520,7 @@ export class App {
       if (this.state === 'admin') this.ui.admin.status('Creative wurde beim Verbindungsabbruch beendet.')
     }
     this.updatePeers([])
+    this.clearNpcs()
     if (this.voyage && !this.voyage.accepted) this.voyage.failure = 'Die Verbindung wurde während der Überfahrt unterbrochen.'
     if (status === 'upgrade') {
       this.ui.network('Client-Update für den Mehrspieler erforderlich.')
@@ -521,8 +551,10 @@ export class App {
         (message.width === undefined || active.session.world.width === message.width) &&
         (message.depth === undefined || active.session.world.depth === message.depth) &&
         (message.shape === undefined || active.session.world.terrain.shape === message.shape)) {
-        this.onlineJournal = message.achievements
+        this.adoptJournal(message.achievements)
+        this.ui.taler.show(message.taler)
         this.refreshOnline(active, message)
+        this.showCharges(message, active.session)
         return
       }
       const world = new World(id, message.seed, message.deltas, message.generator, false, undefined, message.width, message.shape, message.biome, message.depth)
@@ -549,8 +581,10 @@ export class App {
       session.tutorial = 5
       this.lastStrike = 0
       this.switchIsland()
-      this.onlineJournal = message.achievements
+      this.adoptJournal(message.achievements)
+      this.ui.taler.show(message.taler)
       this.begin(session, { online: connection, clock, legacyPending: message.legacyPending, islandRevision, metro: message.metro })
+      this.showCharges(message, session)
       if (message.recovered) this.noticeIslandRecovery()
       else if (reset) this.arrivalNotice = { title: 'Am Bootssteg', detail: 'Die Insel wurde neu erzeugt.' }
       this.ui.room(1, session.mode)
@@ -566,6 +600,9 @@ export class App {
     if (message.type === 'achievements') {
       this.onlineJournal = message.view
       this.achievementUpdate(message.view, message.unlocks)
+    } else if (message.type === 'wallet') {
+      this.ui.taler.change(message.taler, message.change)
+      if (message.change > 0) this.audio.coin()
     } else if (message.type === 'appearance') {
       if (connection.usesAccount) this.ui.lobby.setAvatar(connection.avatar)
       const saved = connection.usesAccount || this.setLocalAvatar(connection.avatar)
@@ -612,6 +649,11 @@ export class App {
       const old = session.world.read(...message.cell)
       session.world.applyRemote(...message.cell, message.block)
       this.blockEffects.remote(session, message, old, active.interaction.hit, this.state === 'playing')
+    } else if (message.type === 'tnt-primed') {
+      session.world.applyRemote(...message.cell, Block.Air)
+      this.blastEffects.primed(message, session.player.pose, this.state === 'playing')
+    } else if (message.type === 'tnt-explode') {
+      this.receiveBlast(session, message)
     } else if (message.type === 'water') {
       for (const change of message.changes) session.world.applyFlow(...change)
     } else if (message.type === 'fire') {
@@ -620,14 +662,21 @@ export class App {
         { cell: message.ignition, listener: session.player.pose })
       this.view.invalidateLights()
     } else if (message.type === 'player') {
+      const hunger = session.character.satiation.value
       session.character.restore(message.player)
+      this.meal.observe(hunger, session.character.satiation.value)
       if ((message.cue === 'craft' && this.state === 'inventory') || (message.cue === 'pickup' && this.state === 'playing')) {
         this.audio.play(message.cue)
-      }
+      } else if (message.cue === 'eat' && this.state === 'playing') this.meal.eaten()
       session.station = message.station
       if (this.state === 'inventory') this.ui.updateInventory(session)
       else this.updateHud()
-    } else if (message.type === 'health') session.offshore.restore(message.offshore)
+    } else if (message.type === 'health') {
+      const hunger = session.character.satiation.value
+      session.offshore.restore(message.offshore)
+      session.character.satiation.restore(message.satiation)
+      this.meal.observe(hunger, message.satiation)
+    }
     else if (message.type === 'station') this.openInventory(message.cell)
     else if (message.type === 'chest') {
       if (message.player) session.character.restore(message.player)
@@ -657,6 +706,53 @@ export class App {
       this.ui.loading('Zurück an Land', 'Der Startpunkt wird geladen.')
       this.playState.moveTo('loading')
     } else if (message.type === 'notice' && (this.state === 'playing' || this.state === 'inventory')) this.ui.feedback(message.message)
+    else if (message.type === 'npcs') {
+      this.npcs.apply(message)
+      this.renderer.setNpcs(this.npcs.figures)
+      this.keepStall(session)
+    } else if (message.type === 'npc-line') this.renderer.npcSay(message.npc, message.text)
+    else if (message.type === 'npc-trade') this.receiveTrade(session, message)
+  }
+
+  /** Show the charges already burning on an island the player just reached. */
+  private showCharges({ primed = [] }: Welcome, session: Session) {
+    this.blastEffects.clear()
+    for (const fuse of primed) this.blastEffects.primed(fuse, session.player.pose, false)
+  }
+
+  /** Clear the cells a blast broke, throw the player with its push and show and sound it. */
+  private receiveBlast(session: Session, message: TntExplode) {
+    for (const [x, y, z] of message.removed) session.world.applyRemote(x, y, z, Block.Air)
+    if (message.impulse) session.player.push(message.impulse)
+    this.blastEffects.exploded(message, session.player.pose, this.state === 'playing')
+  }
+
+  /** Open a trader's stall when the server asks, or show its newer lists and the outcome of a trade. */
+  private receiveTrade(session: Session, message: NpcTrade) {
+    const trader = this.npcs.figures.find(figure => figure.id === message.npc)
+    if (message.open && trader && this.state === 'playing') {
+      this.visit = tradeVisit(trader, message)
+      this.openInventory()
+    } else if (this.visit?.npc === message.npc && this.state === 'inventory') {
+      this.visit = { ...this.visit, offers: message }
+      this.ui.updateTrade(session, this.visit)
+    }
+    if (message.deal) this.tradeDone(message.deal)
+  }
+
+  /** Confirm a completed trade with a short note and a sound; selling also rings the coin chime. */
+  private tradeDone({ side, item, count, taler }: TradeDeal) {
+    this.ui.feedback(`Handel abgeschlossen: ${count} × ${itemInfo(item)?.name ?? 'Ware'} für ${formatTaler(taler)} Taler.`)
+    if (side === 'buy') this.audio.play('craft')
+  }
+
+  /** Close the stall when its trader walks off or leaves the view. */
+  private keepStall(session: Session) {
+    if (!this.visit || this.state !== 'inventory') return
+    const trader = this.npcs.figures.find(figure => figure.id === this.visit?.npc)
+    if (atStall(session.player.pose.position, trader?.pose.position)) return
+    this.playState.pause()
+    this.ui.feedback('Der Handel ist beendet. Du bist zu weit vom Stand entfernt.')
   }
 
   private refreshOnline(active: ActiveIsland, message: Welcome) {
@@ -719,7 +815,7 @@ export class App {
     this.clearVoyage()
     this.connection?.close()
     this.connection = undefined
-    this.onlineJournal = undefined
+    this.adoptJournal(undefined)
     this.ui.achievements.clear()
     this.continuation = undefined
     this.ui.network()
@@ -728,7 +824,9 @@ export class App {
     this.pendingSoundtrack = undefined
     this.renderer.particles.clear()
     this.renderer.clearFireSources()
+    this.blastEffects.clear()
     this.updatePeers([])
+    this.clearNpcs()
     this.renderer.setLocalAvatar()
     this.ui.room()
     this.view.invalidateLights()
@@ -837,7 +935,16 @@ export class App {
     else this.openHome()
   }
 
+  /** Take over the journal of an arrival without announcing the blocks it already holds. */
+  private adoptJournal(view?: AchievementView) {
+    this.onlineJournal = view
+    this.discoveries.reset(view?.global.blocksSeen)
+    this.ui.blockJournal(view?.global)
+  }
+
   private achievementUpdate(view: AchievementView, unlocks: Unlock[]) {
+    this.discoveries.update(view.global.blocksSeen, performance.now())
+    this.ui.blockJournal(view.global)
     if (this.state === 'achievements') this.ui.achievements.update(view)
     if (unlocks.length) {
       this.ui.achievements.announce(unlocks)
@@ -914,6 +1021,7 @@ export class App {
     this.ui.admin.show(session.name, { seed: session.seed, biome, width, depth, shape }, session.island.environment,
       session.mode === 'collect' ? session.temporaryCreative : undefined)
     this.ui.admin.players.update(this.peers)
+    this.ui.admin.allowTalerGrant(active.online.serverAdmin)
     this.playState.moveTo('admin')
   }
 
@@ -1041,6 +1149,7 @@ export class App {
     this.renderer.particles.clear()
     this.renderer.clearFireSources()
     this.updatePeers([])
+    this.clearNpcs()
     this.view.invalidateLights()
     if (this.voyage) this.voyage.accepted = true
   }
@@ -1050,6 +1159,11 @@ export class App {
     this.renderer.setPeers(peers)
     this.ui.islandMap.setPeers(peers)
     if (this.state === 'admin') this.ui.admin.players.update(peers)
+  }
+
+  private clearNpcs() {
+    this.npcs.clear()
+    this.renderer.setNpcs([])
   }
 
   private clearVoyage() {
@@ -1064,7 +1178,7 @@ export class App {
     session.chest = chest
     session.advance(3)
     this.playState.moveTo('inventory')
-    this.ui.showInventory(session, this.control)
+    this.ui.showInventory(session, this.control, this.visit)
     this.audio.play('ui')
   }
 
@@ -1165,7 +1279,7 @@ export class App {
     if (!this.active || this.contextLost) return
     this.ui.feedback('Foto wird gerendert …')
     const photo = await this.renderer.capturePhoto(photoGraphics(this.prefs), this.prefs.distance,
-      () => this.draw(performance.now(), 0, 0))
+      () => this.draw(performance.now(), 0, 0, true))
     if (!photo) {
       this.ui.feedback('Das Foto war zu groß für den Grafikspeicher. Wähle eine kleinere Fotoauflösung.')
       return
@@ -1179,12 +1293,16 @@ export class App {
     if (!this.active.online.command({ type: 'return' })) this.ui.feedback('Die Verbindung zum Spielserver fehlt.')
   }
 
-  private ready(active: ActiveIsland, position: Vec3, detailedLanding = false) {
+  /**
+   * Whether the columns within `radius` chunks around `position` have arrived and the center column, or with
+   * `detailedLanding` every one of them, is meshed.
+   */
+  private ready(active: ActiveIsland, position: Vec3, detailedLanding = false, radius = 1) {
     const { world } = active.session
     const x = chunkOf(position[0])
     const z = chunkOf(position[2])
-    for (let dz = -1; dz <= 1; dz++) {
-      for (let dx = -1; dx <= 1; dx++) {
+    for (let dz = -radius; dz <= radius; dz++) {
+      for (let dx = -radius; dx <= radius; dx++) {
         if (!world.contains((x + dx) * SIZE, (z + dz) * SIZE)) continue
         const column = world.columns.get(columnKey(x + dx, z + dz))
         if (!column?.data || ((detailedLanding || !dx && !dz) && column.meshed !== column.revision)) return false
@@ -1200,6 +1318,12 @@ export class App {
     const position = player.pose.position
     active.chunks.update(position, this.prefs.distance)
     if (!this.renderer.islandPresented || !this.ready(active, position)) return
+    if (!this.ready(active, position, true, Math.min(SHADER_WARMUP_RADIUS, this.prefs.distance)) ||
+      !this.renderer.warmShaders(active)) {
+      this.ui.loading('Shader werden vorbereitet',
+        'Beim ersten Start mit diesen Grafikeinstellungen dauert das etwas länger.')
+      return
+    }
     if (!bodyClear(position, world.read)) {
       if (this.recoveringPose) {
         if (this.arrivalNotice) this.fail('Der Spielserver konnte keinen freien Standort finden.')
@@ -1285,7 +1409,8 @@ export class App {
     return this.diagnostics.text(`Client ${CLIENT_VERSION || 'Entwicklung'} | ${width} × ${height} | Grafik ${quality} · Shader ${shader} · Wetterqualität ${weatherQuality} · Geländestrahlen ${rayTracing ? 'an' : 'aus'} · Texturen ${textureResolution} px${detail} · Filter ${textureFilter}× · ${imageLook} · FXAA ${antialiasing ? 'an' : 'aus'} · LOD ${lodQuality} · Detail ${distance} · Ton ${muted ? 'stumm' : 'an'}${island}`)
   }
 
-  private draw(now: number, elapsed: number, realElapsed: number) {
+  /** Advance and render one frame; a `photo` frame leaves out hands, tools and block markers. */
+  private draw(now: number, elapsed: number, realElapsed: number, photo = false) {
     const freshStats = this.fps.frame(now)
     this.animation += elapsed
     const active = this.active
@@ -1328,7 +1453,8 @@ export class App {
     const weather = session.weather.sample(scene.weatherTime, scene.time)
     this.playState.advanceFrame(elapsed, dt => this.simulate(active, dt, scene, weather))
     this.diagnostics.mark('Simulation')
-    if (this.state === 'playing') {
+    if (photo) this.renderer.mark()
+    else if (this.state === 'playing') {
       this.renderer.mark(interaction.hit ?? undefined, interaction.preview, session.world.read,
         this.input.miningHeld ? interaction.progress : 0)
       if (now >= this.hudTime) {
@@ -1339,7 +1465,8 @@ export class App {
     }
     this.diagnostics.mark('Vorbereitung')
     this.view.draw(active, scene, weather, { now, elapsed, animation: this.animation, playing: this.state === 'playing',
-      blend: this.playState.frameBlend, reducedMotion: this.reducedMotion.matches,
+      blend: this.playState.frameBlend, reducedMotion: this.reducedMotion.matches, photo,
+      bite: this.state === 'playing' ? this.meal.bite : undefined,
       frames: freshStats && this.prefs.debug ? this.fps : undefined })
     this.diagnostics.mark('Renderer')
     if (this.state === 'loading' && !this.applyingUpdate) this.ui.loadingLandscape(this.renderer.hasIslandBackdrop)
@@ -1397,10 +1524,17 @@ export class App {
     this.arrivalNotice = { title: 'Am Bootssteg', detail: 'Die Insel wurde wegen eines beschädigten Spielstands neu erzeugt.' }
   }
 
+  /** The use action talks to the aimed NPC instead of building or operating the block behind it. */
+  private talkTo(active: ActiveIsland, npc: number, actions: { place: boolean; interact: boolean }) {
+    if (actions.interact) active.online.command({ type: 'talk', npc })
+    actions.place = actions.interact = false
+  }
+
   private simulate(active: ActiveIsland, dt: number, scene: IslandMoment, weather: WeatherFrame) {
     if (active.ride) return
     const { session, interaction } = active
     const movement = this.input.movement()
+    movement.fast &&= session.canSprint
     const { player } = session
     const air = player.gliding ? session.island.flightAir.sample(player.pose.position, scene, weather) : undefined
     const moved = player.step(movement, dt, metroObstacle(active.metro, player.pose.position, scene.weatherTime), air)
@@ -1411,12 +1545,16 @@ export class App {
     this.renderer.particles.update(dt)
     if (air?.source === 'thermal' && player.gliding) this.renderer.particles.updraft(player.eye, player.direction, air, dt)
     const actions = this.input.actions()
-    if (actions.mine || actions.interact) this.view.swing(this.animation)
     const previous = interaction.hit
     interaction.aim()
     const hit = interaction.hit
     if (previous && (!hit || previous.block !== hit.block || !sameCell(previous.cell, hit.cell))) interaction.stopMining()
-    active.online.step(dt, { ...actions, held: session.creative ? undefined : actions.held,
+    const npc = aimNpc(player.eye, player.direction, this.npcs.figures, hit?.distance ?? Infinity)
+    this.renderer.focusNpc(npc)
+    if (npc !== undefined) this.talkTo(active, npc, actions)
+    if (this.meal.step(session, dt, this.input.useHeld && npc === undefined, hit?.block)) actions.place = actions.interact = false
+    if (actions.mine || actions.interact) this.view.swing(this.animation)
+    active.online.step(dt, { ...actions, eat: this.meal.eating, held: session.creative ? undefined : actions.held,
       slot: session.selected, pose: player.pose, item: session.selectedId, motion: this.view.motion,
       glide: player.glidePose, offhandTorch: session.offhandTorch, target: hit?.cell ?? null })
   }

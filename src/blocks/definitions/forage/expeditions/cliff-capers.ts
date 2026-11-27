@@ -3,5 +3,5 @@ import { ForageBlock } from '../../../families/forage-block'
 
 export default new ForageBlock({
   block: Block.CliffCaperPatch, plant: 'Klippenkapernpolster', biome: 'windnadeln',
-  item: Item.CliffCapers, name: 'Klippenkapern', shape: 'rosette', color: '#c59a55',
+  item: Item.CliffCapers, name: 'Klippenkapern', shape: 'rosette', nutrition: 6, color: '#c59a55',
 })

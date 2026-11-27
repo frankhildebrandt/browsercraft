@@ -11,6 +11,14 @@ const levels = {
   ultra: { samples: 32, scale: 1, radius: .9 },
 } as const
 
+/**
+ * Buffer scale for a level: with `density` buffer pixels per CSS pixel and axis (supersampling or a Retina screen),
+ * trace no finer than one sample per CSS pixel. Soft occlusion shows no more detail than that.
+ */
+export function occlusionScale(level: Exclude<OcclusionLevel, 'off'>, density: number) {
+  return Math.max(.25, levels[level].scale / Math.max(1, density))
+}
+
 /** GTAO that reconstructs normals from the main depth buffer, so it needs no second scene pass. */
 class DepthOnlyGtao extends GTAOPass {
   /** Allocated by the base class only for its own normal pass. */
@@ -35,11 +43,13 @@ export class AmbientOcclusion {
   /** The denoised occlusion of the last frame, or null while the effect is off. */
   get texture(): Texture | null { return this.pass?.gtaoMap ?? null }
 
-  configure(level: OcclusionLevel, scene: Scene, camera: PerspectiveCamera, depth: DepthTexture, width: number, height: number) {
+  configure(level: OcclusionLevel, scene: Scene, camera: PerspectiveCamera, depth: DepthTexture, width: number, height: number,
+    density = 1) {
     if (level === 'off' || this.level !== level || this.depth !== depth) this.dispose()
     this.level = level
     if (level === 'off') return
-    const { samples, scale, radius } = levels[level]
+    const { samples, radius } = levels[level]
+    const scale = occlusionScale(level, density)
     const w = Math.max(1, Math.round(width * scale)), h = Math.max(1, Math.round(height * scale))
     if (!this.pass) {
       this.depth = depth

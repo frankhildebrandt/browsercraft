@@ -7,14 +7,16 @@ export type PlayerPickup = NonNullable<ReturnType<LeafPickups['advance']>>
 interface PlayerStepOptions {
   collectLeaves?: boolean
   onPickup?: (pickup: PlayerPickup) => void
+  /** Sprinting, swimming or mining, which makes the character hungry twice as fast. */
+  exerting?: boolean
 }
 
-/** Resolve a player's pickups and hazards at their current authoritative pose. */
-export function stepPlayer(session: Session, dt: number, { collectLeaves = true, onPickup }: PlayerStepOptions = {}) {
+/** Resolve a player's pickups, hunger and hazards at their current authoritative pose. */
+export function stepPlayer(session: Session, dt: number, { collectLeaves = true, onPickup, exerting }: PlayerStepOptions = {}) {
   const pickup = collectLeaves ? session.leafPickups.advance(dt) : undefined
   if (pickup) onPickup?.(pickup)
 
-  const healthChanged = session.stepHazards(dt)
+  const healthChanged = session.stepHazards(dt, exerting)
   const hazard: Hazard | undefined = !session.creative && !session.offshore.health
     ? session.inLava ? 'lava' : 'sea'
     : undefined

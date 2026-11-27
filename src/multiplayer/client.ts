@@ -81,6 +81,8 @@ export class OnlineClient {
   id = ''
   code = ''
   canAdmin = false
+  /** Server-wide admin rights, which also allow granting test Taler. */
+  serverAdmin = false
   islandRevision = 0
   private appearance: Avatar
   get avatar() { return this.appearance }
@@ -137,6 +139,7 @@ export class OnlineClient {
         if (validAvatar(message.avatar)) this.appearance = message.avatar
         this.code = message.code
         this.canAdmin = message.admin === true
+        this.serverAdmin = message.serverAdmin === true
         this.islandRevision = message.islandRevision ?? 0
         this.latestPose = message.pose
         this.movementRevision = 0
