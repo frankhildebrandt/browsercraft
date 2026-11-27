@@ -1,11 +1,12 @@
 import { expect, test } from 'vitest'
 import { NpcConversation } from '../src/game/npcs/npc-dialogue'
 import type { DialogueContext } from '../src/game/npcs/npc-dialogue'
+import { TRADER_ROLES } from '../src/game/trade/trader-roles'
 import { patterns } from '../src/world/weather-patterns'
 
 const day: DialogueContext = {
   npc: 3, role: 'harbormaster', name: 'Greta', title: 'Hafenmeisterin', island: 'Kiesel', climate: 'trail',
-  weather: { ...patterns.clear, rainbow: 0 }, time: 100, hungry: false, player: 'Runa',
+  weather: { ...patterns.clear, rainbow: 0 }, time: 100, hungry: false, player: 'Runa', freeBuild: false,
 }
 
 /** Topics of `count` consecutive lines one player hears from one NPC. */
@@ -67,4 +68,18 @@ test('every line is filled in without leftover placeholders', () => {
   for (const line of topics({ ...day, hungry: true, time: 300, weather: { ...patterns.hail, rainbow: 0 } }, 200)) {
     expect(line.text).not.toMatch(/[{}]/)
   }
+})
+
+test.each(TRADER_ROLES)('the %s greets with its wares and talks about trade', role => {
+  const lines = topics({ ...day, role, title: 'Händlerin' })
+  expect(lines[0].text).toMatch(/Taler|Ware|kauf|anbiete|Fackel|Stein|Saat|Beeren|Werkzeug/iu)
+  expect(lines.some(line => line.topic === role)).toBe(true)
+  expect(lines.some(line => line.topic === 'free-trade')).toBe(false)
+})
+
+test('in free building a trader explains that no trade is needed', () => {
+  const lines = topics({ ...day, role: 'merchant', title: 'Krämerin', freeBuild: true })
+  expect(lines.filter(line => line.topic === 'free-trade').length).toBeGreaterThan(10)
+  for (const line of lines.filter(line => line.topic === 'free-trade')) expect(line.text).toMatch(/frei/iu)
+  expect(topics({ ...day, freeBuild: true }).some(line => line.topic === 'free-trade')).toBe(false)
 })

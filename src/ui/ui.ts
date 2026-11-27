@@ -27,6 +27,8 @@ import { connectDiagnostics } from './diagnostics'
 import { PauseSettings } from './pause-settings'
 import { TalerDisplay } from './taler-display'
 import type { GraphicsSettings } from '../render/graphics-quality'
+import type { TradeSide } from '../game/trade/trade-deal'
+import type { TradeVisit } from '../game/trade/trade-visit'
 
 export type State = 'home' | 'loading' | 'playing' | 'inventory' | 'pause' | 'admin' | 'error' | 'harbor' | 'island-map' | 'sailing' | 'character-editor' | 'achievements'
 
@@ -66,6 +68,7 @@ interface Actions {
   craft(recipe: number, amount: number): void
   sort(): void
   chest(command: ChestCommand): void
+  trade(side: TradeSide, item: number, count: number): void
   diagnostics(): string
 }
 
@@ -205,7 +208,9 @@ export class UI {
     this.state('error')
   }
 
-  showInventory(session: Session, control: Control) {
+  /** Open the inventory screen, or the stall of `visit` in it. */
+  showInventory(session: Session, control: Control, visit?: TradeVisit) {
+    this.inventory.trade(visit)
     this.inventoryHeading(session)
     this.dom.get('continue-inventory').dataset.resume = control
     this.inventory.open(session)
@@ -217,11 +222,19 @@ export class UI {
     this.inventory.render(session)
   }
 
+  /** Show newer lists of the open stall, or leave the stall with undefined. */
+  updateTrade(session: Session, visit?: TradeVisit) {
+    this.inventory.trade(visit)
+    this.updateInventory(session)
+  }
+
   private inventoryHeading(session: Session) {
     const free = session.creative
     const station = session.activeStation
-    this.dom.text('inventory-context', station ? stationLabel[station] : free ? 'Freies Bauen' : 'Sammelmodus')
-    this.dom.text('inventory-title', session.chestView ? 'Kiste' : free ? 'Materialien & Werkzeuge' : 'Inventar & Herstellung')
+    const visit = this.inventory.trading
+    this.dom.text('inventory-context', visit ? visit.title : station ? stationLabel[station] : free ? 'Freies Bauen' : 'Sammelmodus')
+    this.dom.text('inventory-title', visit ? `Handel mit ${visit.name}` : session.chestView ? 'Kiste'
+      : free ? 'Materialien & Werkzeuge' : 'Inventar & Herstellung')
   }
 
   preferences(preferences: Preferences) {

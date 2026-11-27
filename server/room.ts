@@ -41,6 +41,8 @@ import { SATED_NOTICE } from '../src/game/food/meal'
 import { HUNGRY } from '../src/game/food/satiation'
 import { RoomNpcs } from './room-npcs'
 import type { NpcListener } from './room-npcs'
+import type { NpcCustomer } from './npc-market'
+import type { TradeDeal } from '../src/game/trade/trade-deal'
 import type { FlightAir } from '../src/game/glider'
 import type { WeatherFrame } from '../src/world/weather'
 
@@ -332,7 +334,9 @@ export class Room {
     } else if (command.type === 'sort') {
       if (member.menu && !session.creative) this.sortBackpack(member)
     } else if (command.type === 'talk') {
-      if (!member.menu && !member.view.ride) this.npcs.talk(this.listener(member), command.npc)
+      if (!member.menu && !member.view.ride) this.npcs.talk(this.visitor(member), command.npc)
+    } else if (command.type === 'trade') {
+      if (!member.view.ride) this.npcs.trade(this.visitor(member), command)
     } else if (member.menu && !session.creative && !session.chest) {
       let cue: 'craft' | undefined
       if (command.type === 'move') session.inventory.move(command.from, command.to)
@@ -572,10 +576,31 @@ export class Room {
     else this.broadcast(state)
   }
 
-  /** How the NPCs perceive a member; only survival characters can be hungry. */
+  /** How the NPCs perceive a member passing by; only survival characters can be hungry. */
   private listener({ view, send, session }: Member): NpcListener {
     return { id: view.id, name: view.name, position: view.pose.position, send,
       hungry: !session.creative && session.character.satiation.value < HUNGRY }
+  }
+
+  /** How the NPCs perceive a member who talks or trades with them. */
+  private visitor(member: Member): NpcListener {
+    return { ...this.listener(member), customer: this.customer(member) }
+  }
+
+  /** The trading side of a member with a saved character in collect mode; traders only talk to free builders. */
+  private customer(member: Member): NpcCustomer | undefined {
+    const { account, session, wallet } = member
+    if (this.mode !== 'collect' || session.creative || !account) return
+    return { id: account, inventory: session.inventory, purse: wallet, settled: deal => this.settleTrade(member, deal) }
+  }
+
+  /** Save the changed inventory and count a completed trade towards the trade achievements. */
+  private settleTrade(member: Member, { side, taler }: TradeDeal) {
+    const tracker = member.session.achievementTracker
+    tracker?.add(side === 'buy' ? 'purchases' : 'sales')
+    tracker?.add('traded', taler)
+    tracker?.publish()
+    this.syncPlayer(member)
   }
 
   /** Sprinting, swimming and mining make a character hungry twice as fast. */

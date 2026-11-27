@@ -30,6 +30,8 @@ import type { IslandBiome } from '../world/biomes'
 import type { AchievementData, AchievementView, Unlock } from '../game/achievements/journal'
 import { MAX_NPCS } from '../game/npcs/npc-census'
 import type { NpcCard, NpcPose } from '../game/npcs/npc-wire'
+import type { TradeDeal, TradeSide } from '../game/trade/trade-deal'
+import type { TradeOffers } from '../game/trade/trade-offers'
 
 export { AVATARS } from '../characters/appearance'
 export type { Avatar } from '../characters/appearance'
@@ -67,9 +69,11 @@ export type ChestCommand = { type: 'chest-move'; from: number; to: number } |
 export type Command =
   { type: 'stop' | 'resume' | 'return' | 'chest-close' | 'sort' } |
   { type: 'move'; from: number; to: number } |
-  { type: 'craft'; recipe: number; amount: number } | ChestCommand | MetroAction | Talk
+  { type: 'craft'; recipe: number; amount: number } | ChestCommand | MetroAction | Talk | Trade
 /** Speak to the NPC the player aims at; the server checks the distance and answers with an `npc-line`. */
 export type Talk = { type: 'talk'; npc: number }
+/** Buy `count` of `item` from the trader `npc` or sell them to it; answered with an `npc-trade` or a `notice`. */
+export type Trade = { type: 'trade'; npc: number; item: number; side: TradeSide; count: number }
 export type AppearanceChange = { type: 'appearance'; avatar: Avatar }
 export type Ping = { type: 'ping'; id: number }
 export type ClientMessage = Connect | AppearanceChange | Ping | ((Input | Command | Sail | IslandAdminCommand) & { islandRevision?: number })
@@ -162,7 +166,14 @@ export type ServerMessage = Welcome | AppearanceChange |
   { type: 'notice'; message: string } |
   NpcUpdate |
   { type: 'npc-line'; npc: number; text: string } |
+  NpcTrade |
   { type: 'error'; message: string; retry?: true; upgrade?: true }
+
+/**
+ * The lists of the trader `npc` for one player with the player's balance; `open` asks the client to show the trade
+ * panel, `deal` reports the trade that led to the update.
+ */
+export type NpcTrade = { type: 'npc-trade'; npc: number; taler: number; open?: true; deal?: TradeDeal } & TradeOffers
 
 /** NPCs coming into a player's view, new poses of known ones and NPCs leaving the view. */
 export type NpcUpdate = { type: 'npcs'; enter?: NpcCard[]; poses?: NpcPose[]; leave?: number[] }
@@ -227,6 +238,8 @@ export function readClientMessage(raw: string): ClientMessage | null {
   if (message.type === 'metro-board') return integer(message.stop, 0, 255) ? message : null
   if (message.type === 'metro-exit') return message
   if (message.type === 'talk') return integer(message.npc, 0, MAX_NPCS - 1) ? message : null
+  if (message.type === 'trade') return integer(message.npc, 0, MAX_NPCS - 1) && integer(message.item, 1, 0xffff) &&
+    (message.side === 'buy' || message.side === 'sell') && integer(message.count, 1, STACK_LIMIT) ? message : null
   if (message.type === 'sail') return validCode(message.code) && optionalKey(message.legacyKey) ? message : null
   if (message.type === 'explore') return validCourse(message.course) ? message : null
   if (message.type === 'move') return integer(message.from, 0, INVENTORY_SIZE - 1) &&

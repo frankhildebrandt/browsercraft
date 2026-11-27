@@ -10,7 +10,7 @@ const DOOR_DISTANCE = 2
 /** Prefabs people live or work at, by design id. */
 const prefabSites: Readonly<Record<string, NpcSiteKind>> = {
   'urban-brunnenplatz': 'square', 'urban-gartenhof': 'square', 'urban-markthalle': 'market', 'urban-gasthaus': 'inn',
-  'urban-giebelbaeckerei': 'bakery', 'expedition-copper-bazaar': 'market', 'expedition-terrace-villa': 'inn',
+  'urban-giebelbaeckerei': 'bakery', 'expedition-copper-bazaar': 'bazaar', 'expedition-terrace-villa': 'inn',
   'expedition-wayfarer-farm': 'farm', 'landmark-bauernhof': 'farm', 'stilt-house-8': 'pier', 'fjord-boatstead': 'pier',
   'expedition-storm-boatworks': 'pier',
 }
@@ -27,10 +27,14 @@ function prefabAnchor(prefab: IslandPrefab): Vec3 {
   return [x + door.outward[0] * DOOR_DISTANCE + .5, y + 1, z + door.outward[1] * DOOR_DISTANCE + .5]
 }
 
-/** The harbormaster's post beside the landing and the fisher's spot further out, clear of arriving players. */
+/**
+ * The harbormaster's post beside the landing, the fisher's spot further out and the general store at the foot of the
+ * dock, all clear of arriving players.
+ */
 function dockSettlement({ dock }: Terrain): NpcSettlement {
   const [x, y, z] = dock.position
-  return { name: 'Bootssteg', budget: 2, sites: [{ kind: 'harbor', at: [x + 1.5, y, z - 7] }, { kind: 'pier', at: [x - 2, y, z - 6] }] }
+  return { name: 'Bootssteg', budget: 3, sites: [{ kind: 'harbor', at: [x + 1.5, y, z - 7] }, { kind: 'pier', at: [x - 2, y, z - 6] },
+    { kind: 'stall', at: [x - 2.5, y, z - 11] }] }
 }
 
 /** Town districts with their sites; the capital is the busiest. */
@@ -47,7 +51,7 @@ function outlyingSettlements(terrain: Terrain, sites: readonly [IslandPrefab, Np
   return sites.filter(([prefab]) => !terrain.urban?.districtAt(prefab.x, prefab.z))
     .sort(([a], [b]) => Math.hypot(a.x - dx, a.z - dz) - Math.hypot(b.x - dx, b.z - dz))
     .slice(0, MAX_OUTLYING)
-    .map(([prefab, site]) => ({ name: prefab.design.name, budget: site.kind === 'market' ? 2 : 1, sites: [site] }))
+    .map(([prefab, site]) => ({ name: prefab.design.name, budget: site.kind === 'market' || site.kind === 'bazaar' ? 2 : 1, sites: [site] }))
 }
 
 /** Every settlement of a generated island, starting with the dock that every island has. */

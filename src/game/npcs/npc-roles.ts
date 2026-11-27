@@ -1,10 +1,11 @@
 import type { OutfitId } from '../../characters/outfits'
+import { TRADER_ROLES } from '../trade/trader-roles'
 
-export const NPC_ROLES = ['harbormaster', 'fisher', 'villager', 'innkeeper', 'baker', 'farmer'] as const
+export const NPC_ROLES = ['harbormaster', 'fisher', 'villager', 'innkeeper', 'baker', 'farmer', ...TRADER_ROLES] as const
 export type NpcRole = typeof NPC_ROLES[number]
 
 /** Icon drawn beside an NPC's name tag. */
-export type NpcIcon = 'anchor' | 'fish' | 'house' | 'mug' | 'bread' | 'wheat'
+export type NpcIcon = 'anchor' | 'fish' | 'house' | 'mug' | 'bread' | 'wheat' | 'sack' | 'basket' | 'brick' | 'gem'
 
 interface NpcRoleInfo {
   /** German job title for a woman and for a man. */
@@ -25,6 +26,10 @@ export const npcRoles: Readonly<Record<NpcRole, NpcRoleInfo>> = {
   innkeeper: { titles: ['Wirtin', 'Wirt'], icon: 'mug', radius: 4 },
   baker: { titles: ['Bäckerin', 'Bäcker'], icon: 'bread', radius: 4 },
   farmer: { titles: ['Bäuerin', 'Bauer'], icon: 'wheat', radius: 8, outfit: 'trail' },
+  merchant: { titles: ['Krämerin', 'Krämer'], icon: 'sack', radius: 2 },
+  grocer: { titles: ['Marktbäuerin', 'Marktbauer'], icon: 'basket', radius: 3, outfit: 'trail' },
+  builder: { titles: ['Baustoffhändlerin', 'Baustoffhändler'], icon: 'brick', radius: 3 },
+  curio: { titles: ['Kuriositätenhändlerin', 'Kuriositätenhändler'], icon: 'gem', radius: 3 },
 }
 
 export const isNpcRole = (value: unknown): value is NpcRole => NPC_ROLES.includes(value as NpcRole)

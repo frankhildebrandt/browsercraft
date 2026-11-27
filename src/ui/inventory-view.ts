@@ -9,6 +9,9 @@ import { InventoryHover } from './inventory-hover'
 import { RecipeBook } from './recipe-book'
 import { BackpackPanel } from './backpack-panel'
 import { restoreScroll, scrollOffsets } from './scroll-memory'
+import { TradePanel } from './trade-panel'
+import type { TradeSide } from '../game/trade/trade-deal'
+import type { TradeVisit } from '../game/trade/trade-visit'
 
 interface Actions {
   choose(slot: number): void
@@ -17,6 +20,7 @@ interface Actions {
   craft(recipe: number, amount: number): void
   sort(): void
   chest(command: ChestCommand): void
+  trade(side: TradeSide, item: number, count: number): void
 }
 
 export class InventoryView {
@@ -31,6 +35,8 @@ export class InventoryView {
   private readonly hover = new InventoryHover()
   private readonly recipes: RecipeBook
   private readonly backpack: BackpackPanel
+  private readonly stall: TradePanel
+  private visit?: TradeVisit
   private session: Session | undefined
 
   constructor(private readonly root: HTMLElement, private readonly icon: (id: number) => string, private readonly actions: Actions) {
@@ -39,6 +45,16 @@ export class InventoryView {
     this.materialsCatalog = new MaterialCatalog(icon, this.hover, id => actions.assign(this.assigned, id))
     this.blockBook = new MaterialCatalog(icon, this.hover)
     this.recipes = new RecipeBook(icon, this.hover, actions.craft)
+    this.stall = new TradePanel(icon, actions.trade)
+  }
+
+  /** The trader whose stall the screen shows instead of the inventory, or undefined. */
+  get trading() { return this.visit }
+
+  /** Show the stall of `visit`, keep it current with newer lists, or leave it with undefined. */
+  trade(visit?: TradeVisit) {
+    if (visit && visit.npc !== this.visit?.npc) this.stall.reset()
+    this.visit = visit
   }
 
   /** Mark seen and mined blocks in both catalogs and re-render an open one whose marks changed. */
@@ -67,7 +83,9 @@ export class InventoryView {
     this.hover.clear()
     const chest = session.chestView
     this.page = inventoryPage({ chest: Boolean(chest), creative: session.creative, blockBook: this.blockBookOpen })
-    this.root.replaceChildren(chest ? this.chest.render(session, chest, () => this.render(session))
+    const refresh = () => this.render(session)
+    this.root.replaceChildren(this.visit ? this.stall.render(session, this.visit, refresh)
+      : chest ? this.chest.render(session, chest, refresh)
       : this.page === 'materials' ? this.materials(session) : this.page === 'blocks' ? this.blocks(session) : this.supplies(session))
     restoreScroll(this.root, offsets)
     if (focus) this.restoreFocus(focus)

@@ -82,6 +82,14 @@ export class Inventory {
     return this.exchange([], { id, count })
   }
 
+  /** Take `count` of item `id` from wherever it lies, all or nothing. */
+  remove(id: number, count: number): boolean {
+    const slots = this.snapshot()
+    if (!takeFrom(slots, { id, count })) return false
+    this.slots = slots
+    return true
+  }
+
   consume(slot: number, id: number): boolean {
     const stack = this.slots[slot]
     if (stack?.id !== id) return false

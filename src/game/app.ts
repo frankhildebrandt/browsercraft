@@ -15,7 +15,7 @@ import type { OnlineStatus } from '../multiplayer/client'
 import type { Avatar } from '../characters/appearance'
 import { avatarName } from '../characters/appearance'
 import { readAvatar, writeAvatar } from '../save/character-preference'
-import type { Connect, Peer, ServerMessage, Welcome } from '../multiplayer/protocol'
+import type { Connect, NpcTrade, Peer, ServerMessage, Welcome } from '../multiplayer/protocol'
 import { readPreferences, writePreferences } from '../save/preferences'
 import type { Preferences } from '../save/preferences'
 import { ClientUpdates } from '../update/release'
@@ -58,6 +58,10 @@ import { itemInfo } from '../items/catalog'
 import { BlockDiscoveryNotice } from '../ui/block-discovery'
 import { MealControl } from './food/meal-control'
 import { NpcRoster } from './npcs/npc-roster'
+import { atStall, tradeVisit } from './trade/trade-visit'
+import type { TradeVisit } from './trade/trade-visit'
+import type { TradeDeal } from './trade/trade-deal'
+import { formatTaler } from './wallet/taler-format'
 import { aimNpc } from './npcs/npc-aim'
 
 /** Chunk radius that must be meshed before the loading screen compiles the scene's shaders for every pass. */
@@ -118,6 +122,8 @@ export class App {
   private active?: ActiveIsland
   private peers: readonly Peer[] = []
   private readonly npcs = new NpcRoster()
+  /** The trader's stall the inventory screen shows, if any. */
+  private visit?: TradeVisit
   private connection?: OnlineClient
   private checkingServer = false
   private continuation?: OnlineResume
@@ -163,6 +169,7 @@ export class App {
       assign: (slot, id) => this.inventory?.assign(slot, id), move: (from, to) => this.inventory?.move(from, to),
       craft: (index, amount) => this.inventory?.craft(index, amount), sort: () => this.inventory?.sort(),
       chest: command => this.inventory?.chest(command),
+      trade: (side, item, count) => this.visit && this.inventory?.trade(this.visit.npc, side, item, count),
       diagnostics: () => this.diagnosticText(),
       setting: (key, value) => this.setting(key, value),
       graphicsPreset: index => this.applyGraphics(applyPreset(this.prefs, index)),
@@ -325,6 +332,7 @@ export class App {
       this.islandList?.abort()
       this.islandList = undefined
     }
+    if (state !== 'inventory') this.visit = undefined
     if (state !== 'inventory' && this.active?.session.chest) {
       this.active.online.command({ type: 'chest-close' })
       this.active.session.closeChest()
@@ -690,7 +698,37 @@ export class App {
     else if (message.type === 'npcs') {
       this.npcs.apply(message)
       this.renderer.setNpcs(this.npcs.figures)
+      this.keepStall(session)
     } else if (message.type === 'npc-line') this.renderer.npcSay(message.npc, message.text)
+    else if (message.type === 'npc-trade') this.receiveTrade(session, message)
+  }
+
+  /** Open a trader's stall when the server asks, or show its newer lists and the outcome of a trade. */
+  private receiveTrade(session: Session, message: NpcTrade) {
+    const trader = this.npcs.figures.find(figure => figure.id === message.npc)
+    if (message.open && trader && this.state === 'playing') {
+      this.visit = tradeVisit(trader, message)
+      this.openInventory()
+    } else if (this.visit?.npc === message.npc && this.state === 'inventory') {
+      this.visit = { ...this.visit, offers: message }
+      this.ui.updateTrade(session, this.visit)
+    }
+    if (message.deal) this.tradeDone(message.deal)
+  }
+
+  /** Confirm a completed trade with a short note and a sound; selling also rings the coin chime. */
+  private tradeDone({ side, item, count, taler }: TradeDeal) {
+    this.ui.feedback(`Handel abgeschlossen: ${count} × ${itemInfo(item)?.name ?? 'Ware'} für ${formatTaler(taler)} Taler.`)
+    if (side === 'buy') this.audio.play('craft')
+  }
+
+  /** Close the stall when its trader walks off or leaves the view. */
+  private keepStall(session: Session) {
+    if (!this.visit || this.state !== 'inventory') return
+    const trader = this.npcs.figures.find(figure => figure.id === this.visit?.npc)
+    if (atStall(session.player.pose.position, trader?.pose.position)) return
+    this.playState.pause()
+    this.ui.feedback('Der Handel ist beendet. Du bist zu weit vom Stand entfernt.')
   }
 
   private refreshOnline(active: ActiveIsland, message: Welcome) {
@@ -1115,7 +1153,7 @@ export class App {
     session.chest = chest
     session.advance(3)
     this.playState.moveTo('inventory')
-    this.ui.showInventory(session, this.control)
+    this.ui.showInventory(session, this.control, this.visit)
     this.audio.play('ui')
   }
 

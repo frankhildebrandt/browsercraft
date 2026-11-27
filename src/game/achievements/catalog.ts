@@ -3,13 +3,14 @@ import { minableKinds, sectionAchievements, shareGoals } from './block-achieveme
 import { blockKinds } from './block-kinds'
 
 export const counters = ['walk', 'climb', 'swim', 'placed', 'mined', 'crafted', 'fires', 'voyages', 'summit', 'depth', 'landmarks', 'biomes', 'caves',
-  'glide', 'longGlide', 'thermals', 'cloudGlide', 'ridgeGlide', 'metroTrips', 'metroDistance', 'metroStops', 'metroSurface'] as const
+  'glide', 'longGlide', 'thermals', 'cloudGlide', 'ridgeGlide', 'metroTrips', 'metroDistance', 'metroStops', 'metroSurface',
+  'purchases', 'sales', 'traded'] as const
 export type Counter = typeof counters[number]
 export const blockMetrics = ['blocksSeen', 'blocksMined'] as const
 export type BlockMetric = typeof blockMetrics[number]
 export type Metric = Counter | BlockMetric
 export type Scope = 'global' | 'island'
-export type Category = 'Reise' | 'Bewegung' | 'Handwerk' | 'Biome' | 'Blöcke'
+export type Category = 'Reise' | 'Bewegung' | 'Handwerk' | 'Handel' | 'Biome' | 'Blöcke'
 export interface Achievement {
   id: string
   title: string
@@ -48,6 +49,9 @@ const describe: Record<Metric, (amount: string) => string> = {
   metroDistance: n => `${n} m mit der U-Bahn fahren.`,
   metroStops: n => `An ${n} verschiedenen U-Bahn-Stationen ein- oder aussteigen.`,
   metroSurface: () => 'Bei einer U-Bahn-Fahrt an einem oberirdischen Halt ein- oder aussteigen.',
+  purchases: n => `${n} Einkauf bei einem Händler abschließen.`,
+  sales: n => `${n} Verkauf an einen Händler abschließen.`,
+  traded: n => `Waren für insgesamt ${n} Taler kaufen oder verkaufen.`,
   blocksSeen: n => `${n} verschiedene Blockarten sehen.`,
   blocksMined: n => `${n} verschiedene Blockarten im Sammelmodus abbauen.`,
 }
@@ -74,6 +78,9 @@ line('global', 'Handwerk', 'placed', [25, 500, 5000], ['Grundstein', 'Baugerüst
 line('global', 'Handwerk', 'mined', [25, 400, 2500], ['Erster Durchbruch', 'Klopfzeichen', 'Der Berg wird kleiner'])
 line('global', 'Handwerk', 'crafted', [5, 40, 250], ['Selbst gemacht', 'Werkbank ohne Feierabend', 'Alles aus eigener Hand'])
 line('global', 'Handwerk', 'fires', [1, 8, 30], ['Ein warmer Abend', 'Hüter der Glut', 'Unter tausend Funken'])
+line('global', 'Handel', 'purchases', [1], ['Erster Einkauf'])
+line('global', 'Handel', 'sales', [1], ['Erster Verkauf'])
+line('global', 'Handel', 'traded', [250, 2500, 25000], ['Ins Geschäft gekommen', 'Gern gesehene Kundschaft', 'Handelshaus auf Reisen'])
 line('global', 'Blöcke', 'blocksSeen', shareGoals(blockKinds.length, [.1, .3, .6]),
   ['Blockkunde', 'Augen auf, Blöcke kommen', 'Wandelndes Materiallexikon'])
 line('global', 'Blöcke', 'blocksMined', shareGoals(minableKinds.length, [.05, .15, .4]),
