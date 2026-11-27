@@ -16,6 +16,7 @@ interface Chip {
 
 const scatter = (width: number) => (Math.random() - .5) * width
 const thermalColor = new Color('#def7dc')
+const smokeColor = new Color('#8a8580')
 
 export class Particles {
   private readonly chips: Chip[] = []
@@ -49,8 +50,7 @@ export class Particles {
     const center = impact ?? cell.map((value, axis) => value + .5 + face[axis] * (placed ? .48 : .16)) as Vec3
     const base = new Color(color)
     for (let index = 0; index < count; index++) {
-      if (this.chips.length === LIMIT) this.chips.shift()
-      this.chips.push({
+      this.add({
         position: center.map((value, axis) => value + scatter(spread) + face[axis] * .04) as Vec3,
         velocity: [scatter(3.8) + face[0] * 1.2, Math.random() * 2.8 + .5, scatter(3.8) + face[2] * 1.2],
         axis: [scatter(15), scatter(15), scatter(15)],
@@ -61,6 +61,38 @@ export class Particles {
       })
     }
     this.update(0)
+  }
+
+  /** Throw chips of the broken blocks away from a blast at `center`, each `piece` in the colour of its block. */
+  debris(center: Vec3, pieces: readonly { cell: Vec3; color: string }[]) {
+    for (const { cell, color } of pieces) {
+      const offset = cell.map((value, axis) => value + .5 - center[axis]) as Vec3
+      const length = Math.max(.5, Math.hypot(...offset))
+      const speed = 4 + Math.random() * 5
+      this.add({
+        position: cell.map(value => value + .5 + scatter(.6)) as Vec3,
+        velocity: [offset[0] / length * speed, 3 + Math.random() * 5, offset[2] / length * speed],
+        axis: [scatter(14), scatter(14), scatter(14)], age: 0, lifetime: .8 + Math.random() * .8,
+        size: .09 + Math.random() * .13, color: new Color(color).multiplyScalar(.7 + Math.random() * .5),
+      })
+    }
+  }
+
+  /** A slowly rising puff of grey smoke over a blast at `center`. */
+  smoke(center: Vec3) {
+    for (let index = 0; index < 14; index++) {
+      this.add({
+        position: [center[0] + scatter(2.4), center[1] + Math.random() * 1.6, center[2] + scatter(2.4)],
+        velocity: [scatter(1.4), .4 + Math.random() * .9, scatter(1.4)], axis: [scatter(2), scatter(2), scatter(2)],
+        age: 0, lifetime: 1.4 + Math.random() * .9, size: .55 + Math.random() * .5, gravity: -.35,
+        color: smokeColor.clone().multiplyScalar(.75 + Math.random() * .4),
+      })
+    }
+  }
+
+  private add(chip: Chip) {
+    if (this.chips.length === LIMIT) this.chips.shift()
+    this.chips.push(chip)
   }
 
   update(dt: number) {

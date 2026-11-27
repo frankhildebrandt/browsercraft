@@ -7,6 +7,7 @@ import { LightSlots, litRank } from './light-slots'
 import { LightVisibility } from './light-visibility'
 import { LIGHT_CAPACITY, daylightDimming, isFlame, lightPosition, pickLocalLights } from './local-lights'
 import { aerialFogShader, makeFogUniforms } from './aerial-fog'
+import { FLARE_COLOR, FLARE_POWER, FLARE_REACH, flareLevel } from './blast-flare'
 
 const VISIBLE_PARTICLE_SOURCES = 36
 const FIRE_DETAIL_DISTANCE = 34
@@ -36,6 +37,7 @@ export class FireEffects {
   /** Point-light slots with their lamps and fades; `weights` lets the terrain shader hand over to the light field. */
   readonly slots = new LightSlots<Lamp>(LIGHT_CAPACITY)
   private lastAnimation?: number
+  private flash?: { location: Vec3; start?: number }
   private laidOut = false
   readonly object = new Points(this.geometry, new ShaderMaterial({
     transparent: true,
@@ -168,6 +170,11 @@ export class FireEffects {
     this.layoutDirty = true
   }
 
+  /** Flash the light of a blast at `location`; it briefly borrows the last point-light slot of the budget. */
+  flare(location: Vec3) {
+    this.flash = { location }
+  }
+
   update(sources: readonly FireSource[]) {
     this.sources = sources
     this.layoutDirty = true
@@ -253,6 +260,28 @@ export class FireEffects {
     this.clock.value = now
     this.pixelScale.value = pixelScale
     for (const [index, light] of this.lights.entries()) this.shine(light, this.slots.at(index), now, wind, daylight)
+    this.shineFlare(now)
+  }
+
+  /** Override the last visible light slot with the fading flash of a blast, handing its terrain weight to it. */
+  private shineFlare(now: number) {
+    const flash = this.flash
+    if (!flash) return
+    flash.start ??= now
+    const level = flareLevel(now - flash.start)
+    if (!level) {
+      this.flash = undefined
+      return
+    }
+    let index = this.lights.length - 1
+    while (index >= 0 && !this.lights[index].visible) index--
+    if (index < 0) return
+    const light = this.lights[index]
+    light.position.set(...flash.location)
+    light.color.setHex(FLARE_COLOR)
+    light.distance = FLARE_REACH
+    light.intensity = FLARE_POWER * level
+    this.slots.weights[index] = 1
   }
 
   /** Place, color and flicker one point light for its lamp, scaled by the lamp's fade; a dark slot lights nothing. */

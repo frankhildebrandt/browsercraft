@@ -31,6 +31,9 @@ export interface SceneView {
 
 type Measurements = Record<string, number | string | boolean>
 
+/** A burning charge drawn in a scene `remaining` seconds before it goes off. */
+export interface SceneCharge { cell: Vec3; remaining: number }
+
 /** NPC figures standing in a scene, and lines some of them say in speech bubbles. */
 export interface SceneNpcs { figures: NpcFigure[]; speech?: { npc: number; text: string }[] }
 
@@ -44,13 +47,15 @@ export interface SceneRecipe {
   build?(scene: SceneWorld): Measurements | void
   /** NPCs to draw, placed once the scene world is built. */
   npcs?(scene: SceneWorld): SceneNpcs
+  /** Burning charges to draw, placed once the scene world is built. */
+  charges?(scene: SceneWorld): SceneCharge[]
 }
 
 /** Compile the same authored scene for a logic check or for a set of rendered views. */
 export function defineScene(recipe: (parameters: SceneParameters) => SceneRecipe) {
   return (inputs: Record<string, string> = {}) => {
     const parameters = new SceneParameters(inputs)
-    const { chunks, island, lod, detailDistance = 4, views, build, npcs, expected = {} } = recipe(parameters)
+    const { chunks, island, lod, detailDistance = 4, views, build, npcs, charges, expected = {} } = recipe(parameters)
     const names = new Set<string>()
     for (const { name, eye, target } of views) {
       if (!/^[a-z0-9][a-z0-9_-]*$/i.test(name) || names.has(name)) throw new Error(`Ungültiger oder doppelter Ansichtsname „${name}“.`)
@@ -61,6 +66,7 @@ export function defineScene(recipe: (parameters: SceneParameters) => SceneRecipe
     const scene = new SceneWorld(chunks, island)
     const measurements = build?.(scene) ?? {}
     const people = npcs?.(scene)
+    const burning = charges?.(scene) ?? []
     parameters.check()
     const differences = Object.entries(expected)
       .filter(([name, value]) => measurements[name] !== value)
@@ -71,7 +77,7 @@ export function defineScene(recipe: (parameters: SceneParameters) => SceneRecipe
       ...(island && { width: world.width, depth: world.depth, biome: world.terrain.biome, shape: world.terrain.shape, lod, detailDistance }),
       parameters: parameters.values, ticks: scene.ticks, columns: world.columns.size, measurements, differences, views,
     }
-    return { scene, views, report, lod, detailDistance, npcs: people }
+    return { scene, views, report, lod, detailDistance, npcs: people, charges: burning }
   }
 }
 

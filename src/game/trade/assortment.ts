@@ -79,7 +79,8 @@ const assortments: Readonly<Record<TraderRole, (biome: IslandBiome, draw: Draw) 
     const crafted = localBuilding(biome)
     return [...local, ...builderBasics, ...pick(crafted.length >= 3 ? crafted : inCategory('building'), 5, draw)]
   },
-  curio: (_biome, draw) => [...pick(inCategory('gem'), 3, draw), ...pick(inCategory('curio'), 3, draw), ...pick(inCategory('decor'), 5, draw)],
+  curio: (_biome, draw) => [Block.Tnt, ...pick(inCategory('gem'), 3, draw), ...pick(inCategory('curio'), 3, draw),
+    ...pick(inCategory('decor'), 5, draw)],
 }
 
 /**

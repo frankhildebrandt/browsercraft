@@ -40,7 +40,7 @@ const metricArt: Record<Metric, Design> = {
   voyages: 'sail', summit: 'hill', depth: 'crystal', landmarks: 'flag', biomes: 'atlas', caves: 'cavern',
   glide: 'glider', longGlide: 'glider', thermals: 'updraft', cloudGlide: 'clouds', ridgeGlide: 'ridge',
   metroTrips: 'metro', metroDistance: 'metro', metroStops: 'station', metroSurface: 'station',
-  purchases: 'coin', sales: 'coin', traded: 'coin', blocksSeen: 'eye', blocksMined: 'pick',
+  purchases: 'coin', sales: 'coin', traded: 'coin', blocksSeen: 'eye', blocksMined: 'pick', blasts: 'flame', chainBlast: 'flame',
 }
 const trees: Partial<Record<Biome['tree'], Design>> = {
   spruce: 'pine', 'pine-scrub': 'pine', palm: 'palm', willow: 'willow',

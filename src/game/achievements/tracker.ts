@@ -56,6 +56,12 @@ export class AchievementTracker {
     this.island.add(metric, amount)
   }
 
+  /** Raise a record such as the longest chain reaction to `amount` in both journals if it beats the old one. */
+  best(metric: Counter, amount: number) {
+    this.global.max(metric, amount)
+    this.island.max(metric, amount)
+  }
+
   /** Count the kind of a voxel as seen in the player's global journal. */
   saw(id: number) {
     const kind = blockKind(id)

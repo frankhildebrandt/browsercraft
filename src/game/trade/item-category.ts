@@ -6,7 +6,7 @@ import { GeologicalBlock } from '../../blocks/families/geological-block'
 import { SaplingBlock } from '../../blocks/families/sapling-block'
 import { itemInfo } from '../../items/catalog'
 import { recipes } from '../../items/recipes'
-import { Item } from '../../world/block-ids'
+import { Block, Item } from '../../world/block-ids'
 import { foodByItem } from '../../world/foods'
 import { ingots } from '../../world/metalworking'
 import { kindGroup } from '../achievements/block-kinds'
@@ -18,6 +18,8 @@ export type TradeCategory = 'food' | 'seed' | 'plant' | 'tool' | 'light' | 'gem'
 const gems = new Set<number>([Item.Crystal, Item.Sunprism, Item.BrinePearl, Item.StormRivet,
   ...geologicalBlocks.flatMap(({ gem }) => gem ? [gem[0]] : [])])
 const metals = new Set<number>(ingots.map(({ id }) => id))
+/** Crafted goods that only curio dealers deal in. */
+const oddities = new Set<number>([Block.Tnt])
 const crafted = new Set(recipes.map(({ result }) => result.id))
 /** Material catalog sections of blocks that people build walls, floors and roofs with. */
 const buildingGroups = new Set(['stairs', 'slab', 'window', 'fence', 'roof', 'gate', 'ladder', 'bridge', 'masonry', 'stone', 'wood'])
@@ -51,6 +53,7 @@ export function tradeCategory(id: number): TradeCategory | undefined {
   if (info.tool) return 'tool'
   if (gems.has(id)) return 'gem'
   if (metals.has(id)) return 'metal'
+  if (oddities.has(id)) return 'curio'
   const type = info.block === undefined ? undefined : blocks[info.block]
   return type ? blockCategory(type) : 'resource'
 }

@@ -10,6 +10,7 @@ import type { Climb } from './ledge'
 import { ladderContact, ladderVelocity } from './ladder'
 import { PlayerPresentation } from './player-presentation'
 import { GliderFlight, stillAir, type FlightAir } from './glider'
+import { Knockback } from './knockback'
 
 export const EYE = 1.62
 export const BODY_HEIGHT = 1.78
@@ -74,6 +75,7 @@ export class PlayerController {
   private south = 0
   private stairRise = 0
   private readonly presentation = new PlayerPresentation()
+  private readonly knock = new Knockback()
   private jumpBase?: number
   private climb?: Climb
   private ladder?: number
@@ -142,7 +144,20 @@ export class PlayerController {
     this.presentation.reset()
   }
 
+  /** Throw the player with the velocity `impulse` of a blast: up at once and sideways until friction stops them. */
+  push([east, up, south]: Vec3) {
+    this.foldGlider()
+    this.climb = this.jumpBase = undefined
+    this.ladder = undefined
+    this.knock.push(east, south)
+    if (up > 0) {
+      this.vertical = Math.max(this.vertical, up)
+      this.grounded = false
+    }
+  }
+
   teleport(pose: Pose) {
+    this.knock.reset()
     this.pose = pose
     this.flying = false
     this.foldGlider()
@@ -224,8 +239,9 @@ export class PlayerController {
     const weight = -Math.expm1(-dt / response)
     this.east += (east - this.east) * weight
     this.south += (south - this.south) * weight
-    this.move(0, this.east * dt, stepUp)
-    this.move(2, this.south * dt, stepUp)
+    const [knockEast, knockSouth] = this.knock.step(dt, this.grounded)
+    this.move(0, this.east * dt + knockEast, stepUp)
+    this.move(2, this.south * dt + knockSouth, stepUp)
     const moved = Math.hypot(position[0] - x, position[2] - z)
     let collided = this.move(1, this.vertical * dt)
     if (stepUp && moved > EPSILON && !collided) collided = this.settleStep(y)

@@ -4,7 +4,7 @@ import { blockKinds } from './block-kinds'
 
 export const counters = ['walk', 'climb', 'swim', 'placed', 'mined', 'crafted', 'fires', 'voyages', 'summit', 'depth', 'landmarks', 'biomes', 'caves',
   'glide', 'longGlide', 'thermals', 'cloudGlide', 'ridgeGlide', 'metroTrips', 'metroDistance', 'metroStops', 'metroSurface',
-  'purchases', 'sales', 'traded'] as const
+  'purchases', 'sales', 'traded', 'blasts', 'chainBlast'] as const
 export type Counter = typeof counters[number]
 export const blockMetrics = ['blocksSeen', 'blocksMined'] as const
 export type BlockMetric = typeof blockMetrics[number]
@@ -52,6 +52,8 @@ const describe: Record<Metric, (amount: string) => string> = {
   purchases: n => `${n} Einkauf bei einem Händler abschließen.`,
   sales: n => `${n} Verkauf an einen Händler abschließen.`,
   traded: n => `Waren für insgesamt ${n} Taler kaufen oder verkaufen.`,
+  blasts: n => `${n === '1' ? 'Eine Ladung' : `${n} Ladungen`} TNT selbst zünden und hochgehen lassen.`,
+  chainBlast: n => `${n} TNT-Ladungen in einer einzigen Kettenreaktion hochgehen lassen.`,
   blocksSeen: n => `${n} verschiedene Blockarten sehen.`,
   blocksMined: n => `${n} verschiedene Blockarten im Sammelmodus abbauen.`,
 }
@@ -78,6 +80,9 @@ line('global', 'Handwerk', 'placed', [25, 500, 5000], ['Grundstein', 'Baugerüst
 line('global', 'Handwerk', 'mined', [25, 400, 2500], ['Erster Durchbruch', 'Klopfzeichen', 'Der Berg wird kleiner'])
 line('global', 'Handwerk', 'crafted', [5, 40, 250], ['Selbst gemacht', 'Werkbank ohne Feierabend', 'Alles aus eigener Hand'])
 line('global', 'Handwerk', 'fires', [1, 8, 30], ['Ein warmer Abend', 'Hüter der Glut', 'Unter tausend Funken'])
+line('global', 'Handwerk', 'blasts', [1], ['Sprengmeister·in'])
+entries.push({ id: 'global-chainBlast-1', scope: 'global', category: 'Handwerk', metric: 'chainBlast', goal: 5, tier: 2,
+  title: 'Kettenreaktion', detail: describe.chainBlast(formatAmount(5)) })
 line('global', 'Handel', 'purchases', [1], ['Erster Einkauf'])
 line('global', 'Handel', 'sales', [1], ['Erster Verkauf'])
 line('global', 'Handel', 'traded', [250, 2500, 25000], ['Ins Geschäft gekommen', 'Gern gesehene Kundschaft', 'Handelshaus auf Reisen'])

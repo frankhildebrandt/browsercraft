@@ -38,6 +38,12 @@ const always = () => true
 const weather = (test: (conditions: DialogueWeather) => boolean) => ({ weather }: DialogueContext) => test(weather)
 const NIGHT = DAY_LENGTH / 2
 
+/** What an NPC says to the next player who talks to it after a blast went off nearby. */
+export const startledLines: readonly string[] = [
+  'Was war das für ein Knall?!', 'Mir klingeln noch die Ohren! Hast du das auch gehört?',
+  'Da hat doch jemand mit Sprengstoff hantiert! Pass bloß auf dich auf.',
+]
+
 export const introductions: Readonly<Record<NpcRole, string>> = {
   harbormaster: 'Willkommen auf {island}! Ich bin {name}, {title}. Wer hier anlegt, meldet sich bei mir – das hast du hiermit erledigt.',
   fisher: 'Na, {player}, auch Lust auf frischen Fang? Ich bin {name}, {title} auf {island}.',

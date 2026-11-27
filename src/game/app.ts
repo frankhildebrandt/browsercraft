@@ -9,13 +9,15 @@ import { HomeShowcase } from './home-showcase'
 import { islandFocus } from './voyage-camera'
 import { voyageEnvironment } from './voyage-environment'
 import { BlockEffects } from '../render/block-effects'
+import { BlastEffects } from '../render/blast-effects'
+import { Block } from '../world/block-ids'
 import { Renderer } from '../render/renderer'
 import { OnlineClient, islands, multiplayerAccount, multiplayerProtocol } from '../multiplayer/client'
 import type { OnlineStatus } from '../multiplayer/client'
 import type { Avatar } from '../characters/appearance'
 import { avatarName } from '../characters/appearance'
 import { readAvatar, writeAvatar } from '../save/character-preference'
-import type { Connect, NpcTrade, Peer, ServerMessage, Welcome } from '../multiplayer/protocol'
+import type { Connect, NpcTrade, Peer, ServerMessage, TntExplode, Welcome } from '../multiplayer/protocol'
 import { readPreferences, writePreferences } from '../save/preferences'
 import type { Preferences } from '../save/preferences'
 import { ClientUpdates } from '../update/release'
@@ -81,6 +83,7 @@ export class App {
   }, kind => itemInfo(kind)?.name ?? 'Block')
   private readonly view: IslandView
   private readonly blockEffects: BlockEffects
+  private readonly blastEffects: BlastEffects
   private readonly renderer: Renderer
   private readonly ui: UI
   private readonly updates: ClientUpdates
@@ -177,6 +180,7 @@ export class App {
       renderSize: settings => this.renderer.renderSize(settings),
     }, this.avatar)
     this.view = new IslandView(this.renderer, this.ui.hud, this.audio, this.prefs, () => this.avatar)
+    this.blastEffects = new BlastEffects(this.renderer, this.audio, amount => this.view.shake(amount))
     this.updates = new ClientUpdates(CLIENT_VERSION, release => {
       this.ui.release(Boolean(release), this.applyingUpdate)
       this.queueUpdate()
@@ -550,6 +554,7 @@ export class App {
         this.adoptJournal(message.achievements)
         this.ui.taler.show(message.taler)
         this.refreshOnline(active, message)
+        this.showCharges(message, active.session)
         return
       }
       const world = new World(id, message.seed, message.deltas, message.generator, false, undefined, message.width, message.shape, message.biome, message.depth)
@@ -579,6 +584,7 @@ export class App {
       this.adoptJournal(message.achievements)
       this.ui.taler.show(message.taler)
       this.begin(session, { online: connection, clock, legacyPending: message.legacyPending, islandRevision, metro: message.metro })
+      this.showCharges(message, session)
       if (message.recovered) this.noticeIslandRecovery()
       else if (reset) this.arrivalNotice = { title: 'Am Bootssteg', detail: 'Die Insel wurde neu erzeugt.' }
       this.ui.room(1, session.mode)
@@ -643,6 +649,11 @@ export class App {
       const old = session.world.read(...message.cell)
       session.world.applyRemote(...message.cell, message.block)
       this.blockEffects.remote(session, message, old, active.interaction.hit, this.state === 'playing')
+    } else if (message.type === 'tnt-primed') {
+      session.world.applyRemote(...message.cell, Block.Air)
+      this.blastEffects.primed(message, session.player.pose, this.state === 'playing')
+    } else if (message.type === 'tnt-explode') {
+      this.receiveBlast(session, message)
     } else if (message.type === 'water') {
       for (const change of message.changes) session.world.applyFlow(...change)
     } else if (message.type === 'fire') {
@@ -701,6 +712,19 @@ export class App {
       this.keepStall(session)
     } else if (message.type === 'npc-line') this.renderer.npcSay(message.npc, message.text)
     else if (message.type === 'npc-trade') this.receiveTrade(session, message)
+  }
+
+  /** Show the charges already burning on an island the player just reached. */
+  private showCharges({ primed = [] }: Welcome, session: Session) {
+    this.blastEffects.clear()
+    for (const fuse of primed) this.blastEffects.primed(fuse, session.player.pose, false)
+  }
+
+  /** Clear the cells a blast broke, throw the player with its push and show and sound it. */
+  private receiveBlast(session: Session, message: TntExplode) {
+    for (const [x, y, z] of message.removed) session.world.applyRemote(x, y, z, Block.Air)
+    if (message.impulse) session.player.push(message.impulse)
+    this.blastEffects.exploded(message, session.player.pose, this.state === 'playing')
   }
 
   /** Open a trader's stall when the server asks, or show its newer lists and the outcome of a trade. */
@@ -800,6 +824,7 @@ export class App {
     this.pendingSoundtrack = undefined
     this.renderer.particles.clear()
     this.renderer.clearFireSources()
+    this.blastEffects.clear()
     this.updatePeers([])
     this.clearNpcs()
     this.renderer.setLocalAvatar()

@@ -56,7 +56,7 @@ export class NpcWalker {
   /** Advance the behaviour by `dt` seconds. */
   step(dt: number, surroundings: NpcSurroundings) {
     const { read, attention } = surroundings
-    if (!safeStand(read, this.stand)) return this.rescue(read)
+    if (!safeStand(read, this.stand)) return this.returnHome(read)
     if (attention) return this.attend(attention)
     if (this.path.length) return this.walk(dt, surroundings)
     this.motion = 'Idle'
@@ -64,8 +64,11 @@ export class NpcWalker {
     if (this.pause <= 0) this.plan(surroundings)
   }
 
-  /** Return to the home stand after the current one became unsafe, or freeze while the home is unsafe too. */
-  private rescue(read: BlockReader) {
+  /**
+   * Return to the home stand at once, after the current one became unsafe or a blast startled the NPC; it freezes
+   * instead while the home is unsafe too.
+   */
+  returnHome(read: BlockReader) {
     this.motion = 'Idle'
     if (!safeStand(read, this.home)) return
     this.position.splice(0, 3, ...this.home)
@@ -130,7 +133,7 @@ export class NpcWalker {
     if (this.stand.every((value, axis) => value === this.home[axis])) return
     const way = findPath(read, this.stand, this.home, area)
     if (way) this.path = way
-    else this.rescue(read)
+    else this.returnHome(read)
   }
 
   private roll(tag: number) { return hashAt(this.plans, tag, 17, this.seed) }
