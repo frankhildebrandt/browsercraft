@@ -26,8 +26,33 @@
   margin-top: .75rem;
   max-height: min(465px, 60vh);
   overflow: auto;
-  scrollbar-color: #6a997f #25352e;
   padding: 5px;
+}
+.backpack-head { display: flex; align-items: center; gap: .6rem; margin: .9rem 0 .4rem; }
+.storage .backpack-head h4 { margin: 0; }
+.backpack-usage { font-size: .78rem; }
+.panel button.backpack-sort { min-height: 30px; margin-left: auto; padding: .2rem .65rem; font-size: .8rem; border-radius: 0; }
+.backpack-slots {
+  align-content: start;
+  max-height: min(18.5rem, 42vh);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+  padding: 5px;
+  border: 1px solid #10211d;
+  background: #10211d73;
+  box-shadow: inset 2px 2px #0b1915;
+}
+:is(.recipe-list, .backpack-slots)::-webkit-scrollbar { width: 12px; }
+:is(.recipe-list, .backpack-slots)::-webkit-scrollbar-track { background: var(--pixel-recess); box-shadow: inset 1px 0 #0b1915; }
+:is(.recipe-list, .backpack-slots)::-webkit-scrollbar-thumb {
+  background: #6a997f;
+  border: 2px solid var(--pixel-recess);
+  box-shadow: inset 2px 2px #8fbf9f, inset -2px -2px #426052;
+}
+:is(.recipe-list, .backpack-slots)::-webkit-scrollbar-thumb:hover { background: #7fb093; }
+@supports not selector(::-webkit-scrollbar) {
+  :is(.recipe-list, .backpack-slots) { scrollbar-color: #6a997f var(--pixel-recess); }
 }
 .recipe-empty { grid-column: 1 / -1; }
 .inventory-popover {

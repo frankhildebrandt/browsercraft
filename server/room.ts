@@ -1,6 +1,7 @@
 import { Fires } from '../src/game/fire'
 import { IslandSimulation } from '../src/game/island-simulation'
 import { craftRecipe, recipes } from '../src/game/crafting'
+import { sortBackpack } from '../src/game/inventory-sort'
 import { InteractionSystem } from '../src/game/interaction'
 import { bodyClear, bodyInLava, bodyIntersects, bodyIntersectsBlock } from '../src/game/player'
 import type { Pose } from '../src/game/player'
@@ -296,6 +297,8 @@ export class Room {
       if (session.chest) this.closeChest(member)
     } else if (command.type === 'chest-move' || command.type === 'chest-fill') {
       if (member.menu) this.manageChest(member, command)
+    } else if (command.type === 'sort') {
+      if (member.menu && !session.creative) this.sortBackpack(member)
     } else if (member.menu && !session.creative && !session.chest) {
       let cue: 'craft' | undefined
       if (command.type === 'move') session.inventory.move(command.from, command.to)
@@ -653,6 +656,13 @@ export class Room {
     member.input = member.held = undefined
     member.interaction.stopMining()
     this.sendProgress(member)
+  }
+
+  /** Merge and order the backpack behind the hotbar, then confirm the new layout to the player. */
+  private sortBackpack(member: Member) {
+    const { inventory } = member.session
+    inventory.restore(sortBackpack(inventory.slots))
+    this.syncPlayer(member)
   }
 
   private returnPlayer(member: Member, cause?: 'sea' | 'lava') {

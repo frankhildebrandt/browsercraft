@@ -20,6 +20,7 @@ export class RecipeBook {
     const activity = stationActivity[station ?? 'bench']
     view.append(el('h3', '', activity.title))
     const list = el('div', 'recipe-list icon-grid')
+    list.dataset.scroll = 'recipes'
     const tiles: Array<{ name: string; node: HTMLElement }> = []
     for (const [index, recipe] of recipes.entries()) {
       if (station && (recipe.station ?? 'bench') !== station) continue

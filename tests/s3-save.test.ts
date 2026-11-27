@@ -6,6 +6,7 @@ import { Room } from '../server/room'
 import { RoomStore } from '../server/room-store'
 import type { SaveObjects } from '../server/save-files'
 import type { RoomRecord } from '../src/multiplayer/protocol'
+import { INVENTORY_SIZE } from '../src/game/inventory'
 import { Block } from '../src/world/blocks'
 import { ARCHITECTURE_VERSION, CROWN_GENERATOR_VERSION, EXPEDITION_GENERATOR_VERSION, FJORD_GENERATOR_VERSION, GENERATOR_VERSION, MOUNTAIN_ASCENT_VERSION,
   NECROPOLIS_GENERATOR_VERSION, REGIONAL_ISLANDS_VERSION, RIFT_GENERATOR_VERSION, SNOW_MINERALS_VERSION, STEPPE_GENERATOR_VERSION, URBAN_REGION_VERSION, cellIndex } from '../src/world/grid'
@@ -17,7 +18,7 @@ const record: RoomRecord = {
   code: 'A234567', island: 'Lotsenholm', seed: 'suedsee:Kiesel', mode: 'collect', generator: GENERATOR_VERSION,
   time: 78, deltas: [cellIndex(-1, 32, -1) * 16 + Block.Air], fires: [],
   players: { [account]: {
-    inventory: [{ id: Block.Boards, count: 3 }, ...Array(23).fill(null)],
+    inventory: [{ id: Block.Boards, count: 3 }, ...Array(INVENTORY_SIZE - 1).fill(null)],
     offshore: { health: 100, exposure: 0 }, revision: 2,
   } },
   positions: { [account]: { position: [.5, 33, 42.5], yaw: .4, pitch: -.2 } },

@@ -61,6 +61,7 @@ interface Actions {
   assign(slot: number, id: number): void
   move(from: number, to: number): void
   craft(recipe: number, amount: number): void
+  sort(): void
   chest(command: ChestCommand): void
   diagnostics(): string
 }

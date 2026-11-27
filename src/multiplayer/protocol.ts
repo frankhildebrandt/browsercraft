@@ -8,7 +8,7 @@ import { recipes } from '../game/crafting'
 import { HEIGHT, MAX_ISLAND_WIDTH, MIN_Y, inBounds } from '../world/grid'
 import type { Vec3 } from '../world/grid'
 import type { FireRecord } from '../game/fire'
-import { TRANSFER_SLOTS } from '../game/chest-storage'
+import { CHEST_SIZE, TRANSFER_SLOTS } from '../game/chest-storage'
 import type { ChestRecord, ChestView } from '../game/chest-storage'
 import type { Pose } from '../game/player'
 import type { GliderPose } from '../game/glider'
@@ -61,7 +61,7 @@ export type Sail = { type: 'sail'; code: string; legacyKey?: string } | { type: 
 export type ChestCommand = { type: 'chest-move'; from: number; to: number } |
   { type: 'chest-fill'; slot: number; id: number | null }
 export type Command =
-  { type: 'stop' | 'resume' | 'return' | 'chest-close' } |
+  { type: 'stop' | 'resume' | 'return' | 'chest-close' | 'sort' } |
   { type: 'move'; from: number; to: number } |
   { type: 'craft'; recipe: number; amount: number } | ChestCommand | MetroAction
 export type AppearanceChange = { type: 'appearance'; avatar: Avatar }
@@ -202,7 +202,8 @@ export function readClientMessage(raw: string): ClientMessage | null {
       typeof mine !== 'boolean' || typeof place !== 'boolean' || typeof force !== 'boolean') return null
     return target === null || (vector(target) && target.every(Number.isInteger) && inBounds(...target, MAX_ISLAND_WIDTH)) ? message : null
   }
-  if (message.type === 'stop' || message.type === 'resume' || message.type === 'return' || message.type === 'chest-close') return message
+  if (message.type === 'stop' || message.type === 'resume' || message.type === 'return' || message.type === 'chest-close' ||
+    message.type === 'sort') return message
   if (message.type === 'metro-lift') return integer(message.stop, 0, 255) && typeof message.exit === 'boolean' ? message : null
   if (message.type === 'metro-board') return integer(message.stop, 0, 255) ? message : null
   if (message.type === 'metro-exit') return message
@@ -212,7 +213,7 @@ export function readClientMessage(raw: string): ClientMessage | null {
     integer(message.to, 0, INVENTORY_SIZE - 1) ? message : null
   if (message.type === 'chest-move') return integer(message.from, 0, TRANSFER_SLOTS - 1) &&
     integer(message.to, 0, TRANSFER_SLOTS - 1) ? message : null
-  if (message.type === 'chest-fill') return integer(message.slot, 0, INVENTORY_SIZE - 1) &&
+  if (message.type === 'chest-fill') return integer(message.slot, 0, CHEST_SIZE - 1) &&
     (message.id === null || (integer(message.id, 0, 0xffff) && message.id !== Block.Water && isCreativeItem(message.id))) ? message : null
   if (message.type === 'craft') return integer(message.recipe, 0, recipes.length - 1) &&
     integer(message.amount, 1, INVENTORY_SIZE * STACK_LIMIT) ? message : null

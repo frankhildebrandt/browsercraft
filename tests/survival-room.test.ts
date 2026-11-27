@@ -170,7 +170,7 @@ test('smelting requires a used furnace and persists fuel, ingots and forged tool
   const record = fixture(Block.Furnace).snapshot()
   record.players = { [owner]: { inventory: [
     { id: Block.IronOre, count: 3 }, { id: Block.Coal, count: 3 }, { id: Item.Rod, count: 2 },
-    ...Array(21).fill(null),
+    ...Array(INVENTORY_SIZE - 3).fill(null),
   ], offshore: { health: 100, exposure: 0 } } }
   const room = new Room(record)
   const messages: ServerMessage[] = []
@@ -205,7 +205,7 @@ test('smelting requires a used furnace and persists fuel, ingots and forged tool
 test('holding to mine expires after an interrupted connection and offshore death keeps the player’s items', () => {
   const saved = fixture().snapshot()
   saved.players = { [owner]: { inventory: [
-    { id: Block.Boards, count: 1 }, ...Array(23).fill(null),
+    { id: Block.Boards, count: 1 }, ...Array(INVENTORY_SIZE - 1).fill(null),
   ], offshore: { health: 1, exposure: 4 } } }
   const room = new Room(saved)
   const messages: ServerMessage[] = []
@@ -220,5 +220,5 @@ test('holding to mine expires after an interrupted connection and offshore death
   for (let tick = 0; tick < 5; tick++) offshore.tick(.05)
   expect(messages).toContainEqual(expect.objectContaining({ type: 'return', cause: 'sea' }))
   expect(offshore.snapshot().players?.[owner]).toMatchObject({ offshore: { health: 100, exposure: 0 },
-    inventory: [{ id: Block.Boards, count: 1 }, ...Array(23).fill(null)] })
+    inventory: [{ id: Block.Boards, count: 1 }, ...Array(INVENTORY_SIZE - 1).fill(null)] })
 })
