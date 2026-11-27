@@ -104,3 +104,5 @@ h3 > .material-progress { margin-left: .6rem; }
   .inventory-panel .panel-head { align-items: flex-start; flex-direction: column; }
   .material-filters { grid-template-columns: 1fr; }
 }
+.panel button.block-book-switch { min-height: 30px; margin: .4rem 0; padding: .2rem .65rem; font-size: .8rem; }
+.material.read-only { display: grid; place-items: center; aspect-ratio: 1; padding: 4px; border-radius: 8px; background: var(--raised); }
