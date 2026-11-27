@@ -148,7 +148,7 @@ export class App {
       applyUpdate: () => void this.applyUpdate(),
       choose: index => this.select(index, false),
       assign: (slot, id) => this.inventory?.assign(slot, id), move: (from, to) => this.inventory?.move(from, to),
-      craft: (index, amount) => this.inventory?.craft(index, amount),
+      craft: (index, amount) => this.inventory?.craft(index, amount), sort: () => this.inventory?.sort(),
       chest: command => this.inventory?.chest(command),
       diagnostics: () => this.diagnosticText(),
       setting: (key, value) => this.setting(key, value),

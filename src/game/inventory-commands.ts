@@ -29,4 +29,9 @@ export class InventoryCommands {
   craft(index: number, amount: number) {
     if (!this.session.creative) this.online.command({ type: 'craft', recipe: index, amount })
   }
+
+  /** Ask the server to merge and order the backpack behind the hotbar. */
+  sort() {
+    if (!this.session.creative) this.online.command({ type: 'sort' })
+  }
 }

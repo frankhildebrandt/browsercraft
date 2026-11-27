@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { Inventory } from '../src/game/inventory'
+import { chestInventory } from '../src/game/chest-storage'
 import { Session } from '../src/game/session'
 import { BlockEffects } from '../src/render/block-effects'
 import { Particles } from '../src/render/particles'
@@ -20,7 +20,7 @@ function loadWorld() {
 
 function fillChest(world: World, chest: Vec3) {
   expect(world.set(...chest, Block.Chest)).toBe(true)
-  const inventory = new Inventory()
+  const inventory = chestInventory()
   inventory.add(Block.Stone, 12)
   expect(world.chests.write(chest, inventory)).toBe(true)
 }

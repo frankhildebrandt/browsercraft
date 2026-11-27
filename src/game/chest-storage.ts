@@ -9,7 +9,12 @@ import type { Slots } from './inventory'
 
 export type ChestRecord = [index: number, slots: Slots]
 export interface ChestView { cell: Vec3; slots: Slots }
-export const TRANSFER_SLOTS = INVENTORY_SIZE * 2
+export const CHEST_SIZE = 24
+/** Chest transfers address the backpack first (0 … INVENTORY_SIZE - 1) and the chest behind it. */
+export const TRANSFER_SLOTS = INVENTORY_SIZE + CHEST_SIZE
+
+/** Create a chest inventory, padding smaller saved chest layouts to the chest capacity. */
+export const chestInventory = (slots?: Slots) => new Inventory(slots, CHEST_SIZE)
 
 export function validChests(value: unknown, deltas: Iterable<number>, width?: number, depth = width,
   validGenerated?: (indices: ReadonlySet<number>) => boolean): value is ChestRecord[] {
@@ -17,7 +22,7 @@ export function validChests(value: unknown, deltas: Iterable<number>, width?: nu
   const keys = new Set<number>()
   for (const entry of value) {
     if (!Array.isArray(entry) || entry.length !== 2 || !validCellIndex(entry[0], width, depth) ||
-      keys.has(entry[0]) || !validSlots(entry[1]) || !entry[1].some(Boolean)) return false
+      keys.has(entry[0]) || !validSlots(entry[1], CHEST_SIZE) || !entry[1].some(Boolean)) return false
     keys.add(entry[0])
   }
   if (!keys.size) return true
@@ -47,15 +52,15 @@ export class ChestStorage {
   }
 
   private copy(records?: ChestRecord[]) {
-    return new Map(records?.map(([key, slots]) => [key, new Inventory(slots).slots]))
+    return new Map(records?.map(([key, slots]) => [key, chestInventory(slots).slots]))
   }
 
   hasItems(cell: Vec3) { return this.contents.has(cellIndex(...cell)) }
 
-  read(cell: Vec3) { return new Inventory(this.contents.get(cellIndex(...cell))) }
+  read(cell: Vec3) { return chestInventory(this.contents.get(cellIndex(...cell))) }
 
   write(cell: Vec3, inventory: Inventory) {
-    if (!isChest(this.blockAt(cell)) || !validSlots(inventory.slots)) return false
+    if (!isChest(this.blockAt(cell)) || !validSlots(inventory.slots, CHEST_SIZE)) return false
     const key = cellIndex(...cell)
     if (inventory.slots.some(Boolean)) this.contents.set(key, inventory.snapshot())
     else this.contents.delete(key)
@@ -71,20 +76,25 @@ export class ChestStorage {
   }
 
   snapshot(): ChestRecord[] {
-    return Array.from(this.contents, ([key, slots]) => [key, new Inventory(slots).slots])
+    return Array.from(this.contents, ([key, slots]) => [key, chestInventory(slots).slots])
   }
 }
 
 export function moveChestStack(chest: Inventory, pack: Inventory, from: number, to: number, creative: boolean) {
   if (![from, to].every(index => Number.isInteger(index) && index >= 0 && index < TRANSFER_SLOTS)) return false
   if (creative && (from < INVENTORY_SIZE || to < INVENTORY_SIZE)) return false
-  const source = from < INVENTORY_SIZE ? pack : chest
-  const target = to < INVENTORY_SIZE ? pack : chest
-  return source.move(from % INVENTORY_SIZE, to % INVENTORY_SIZE, target)
+  const [source, sourceSlot] = transferSlot(chest, pack, from)
+  const [target, targetSlot] = transferSlot(chest, pack, to)
+  return source.move(sourceSlot, targetSlot, target)
+}
+
+/** Resolve a transfer index to its inventory and the slot inside it. */
+function transferSlot(chest: Inventory, pack: Inventory, index: number): [Inventory, number] {
+  return index < INVENTORY_SIZE ? [pack, index] : [chest, index - INVENTORY_SIZE]
 }
 
 export function fillChestSlot(chest: Inventory, slot: number, id: number | null) {
-  if (!Number.isInteger(slot) || slot < 0 || slot >= INVENTORY_SIZE) return false
+  if (!Number.isInteger(slot) || slot < 0 || slot >= CHEST_SIZE) return false
   if (id === null) {
     if (!chest.slots[slot]) return false
     chest.slots[slot] = null

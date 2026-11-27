@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { Inventory, STACK_LIMIT } from '../src/game/inventory'
+import { INVENTORY_SIZE, Inventory, STACK_LIMIT } from '../src/game/inventory'
 import { craftStatus, recipes } from '../src/game/crafting'
 import { Block, Item } from '../src/world/blocks'
 
@@ -15,7 +15,7 @@ test('inventory merges up to the limit and swaps different items', () => {
 })
 
 test('crafting uses freed slots and fails atomically when the output has no room', () => {
-  const inventory = new Inventory(Array.from({ length: 24 }, (_, index) =>
+  const inventory = new Inventory(Array.from({ length: INVENTORY_SIZE }, (_, index) =>
     index === 0 ? { id: Block.Log, count: 2 } : { id: Block.Stone, count: STACK_LIMIT }))
   const recipe = recipes[0]
   const before = inventory.snapshot()
