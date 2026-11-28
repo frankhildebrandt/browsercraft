@@ -21,7 +21,7 @@ export function seatCourse(rise: number, ground: (z: number) => number): SeatSte
 }
 
 export default definePrefab({
-  id: 'woodland-hut-8', name: 'Hochsitz am Waldrand', family: 'woodland-hut', site: 'forest',
+  id: 'woodland-hut-8', name: 'Hochsitz am Waldrand', family: 'woodland-hut', residents: ['forester'], site: 'forest',
   profile: { width: 5, length: 6, height: 11, groundProbeReach: 8, maxGroundRelief: 8, minimumDryRise: 2, requiresAccess: true },
   trimOffset: 7,
 }, p => {

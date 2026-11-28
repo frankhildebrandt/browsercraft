@@ -44,6 +44,7 @@ export function firingOven(p: PrefabBuilder, { body, brick, flue, weathered }: F
   p.box(0, 1, 2, 0, 2, 2, Block.Air)
   p.cell(0, 1, 1, Block.Furnace)
   p.cell(0, 2, 1, curb)
+  p.workspot('stoke', 0, 4, [0, 1], 1)
 }
 
 interface DryingShelterOptions {
@@ -69,4 +70,5 @@ export function dryingShelter(p: PrefabBuilder, { ware, racks, roof, stock }: Dr
   p.cell(-1, 2, 0, Block.CopperLantern)
   p.cell(-1, 1, 0, Block.FreightCrate)
   p.treasure(1, 1, 1, stock)
+  p.workspot('stock', 0, 2, [0, -1], 1)
 }

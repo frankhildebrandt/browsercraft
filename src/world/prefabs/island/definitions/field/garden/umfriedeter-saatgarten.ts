@@ -26,7 +26,7 @@ function furnishCache(p: {
 }
 
 export default definePrefab({
-  id: 'garden-8', name: 'Umfriedeter Saatgarten', family: 'garden', site: 'field',
+  id: 'garden-8', name: 'Umfriedeter Saatgarten', family: 'garden', residents: ['gardener'], site: 'field',
   profile: { width: 6, length: 8, height: 6, groundProbeReach: 12, maxGroundRelief: 5, requiresAccess: true },
   trimOffset: 5,
 }, p => {

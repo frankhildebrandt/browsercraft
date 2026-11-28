@@ -3,7 +3,7 @@ import { dryingShelter, firingOven, kilnYard } from '../../../parts/kiln-yard'
 import { definePrefab } from '../../../prefab-design'
 
 export default definePrefab({
-  id: 'kiln-5', name: 'Töpferstätte', family: 'kiln', site: 'field',
+  id: 'kiln-5', name: 'Töpferstätte', family: 'kiln', residents: ['potter'], site: 'field',
   profile: { width: 5, length: 5, height: 8, groundProbeReach: 7, requiresAccess: true }, trimOffset: 4,
 }, p => {
   const w = (p.appearance('Hofbreite', [11, 13]) - 1) / 2

@@ -1,4 +1,6 @@
 import type { Pose } from '../player'
+import { activityChore, WALKING } from './npc-chores'
+import type { NpcChore } from './npc-chores'
 import type { NpcMotion } from './npc-walker'
 import type { NpcCard, NpcPose } from './npc-wire'
 
@@ -6,14 +8,19 @@ import type { NpcCard, NpcPose } from './npc-wire'
 export interface NpcFigure extends NpcCard {
   readonly pose: Pose
   readonly motion: NpcMotion
+  /** The chore the NPC works at, whose rhythm the client plays with work swings. */
+  readonly chore?: NpcChore
   readonly strike: 0
 }
 
 /** The NPC changes a client receives in one `npcs` message. */
 export interface NpcChanges { readonly enter?: readonly NpcCard[]; readonly poses?: readonly NpcPose[]; readonly leave?: readonly number[] }
 
-const figure = (card: NpcCard, [, x, y, z, yaw, walking]: NpcPose): NpcFigure =>
-  ({ ...card, pose: { position: [x, y, z], yaw, pitch: 0 }, motion: walking ? 'Walk' : 'Idle', strike: 0 })
+function figure(card: NpcCard, [, x, y, z, yaw, activity]: NpcPose): NpcFigure {
+  const chore = activityChore(activity)
+  return { ...card, pose: { position: [x, y, z], yaw, pitch: 0 }, motion: activity === WALKING ? 'Walk' : 'Idle', strike: 0,
+    ...(chore && { chore }) }
+}
 
 /** The NPCs a client currently sees, kept from the server's enter, pose and leave updates. */
 export class NpcRoster {

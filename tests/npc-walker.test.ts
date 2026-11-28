@@ -1,6 +1,7 @@
 import { expect, test } from 'vitest'
 import { NpcWalker } from '../src/game/npcs/npc-walker'
 import type { NpcSurroundings } from '../src/game/npcs/npc-walker'
+import type { NpcWorkspot } from '../src/game/npcs/npc-chores'
 import { Block } from '../src/world/block-ids'
 import type { BlockReader, Vec3 } from '../src/world/grid'
 
@@ -84,4 +85,50 @@ test('an NPC whose floor disappears is brought back to its home', () => {
   const holed: BlockReader = (bx, by, bz) => bx === x && bz === z && by >= 6 && by < 10 ? Block.Air : world(bx, by, bz)
   walker.step(.1, { read: holed, night: false, obstacles: [] })
   expect(walker.position).toEqual(home)
+})
+
+const anvil: NpcWorkspot = { chore: 'hammer', stand: [-3.5, 10, 2.5], face: [-3.5, 11, 4.5] }
+
+/** Whether `walker` stands on the stand of `spot` facing its work. */
+function atWork(walker: NpcWalker, spot: NpcWorkspot) {
+  const facing = [-Math.sin(walker.yaw), -Math.cos(walker.yaw)]
+  const toward = [spot.face[0] - walker.position[0], spot.face[2] - walker.position[2]]
+  return distance(walker.position, spot.stand) < .01 && facing[0] * toward[0] + facing[1] * toward[1] > .99 * Math.hypot(...toward)
+}
+
+test('by day an NPC with a work spot spends much of its time working there, facing its work', () => {
+  const walker = new NpcWalker(home, 6, 13, 0, [anvil])
+  let working = 0
+  run(walker, 240, {}, current => {
+    if (!current.chore) return
+    working++
+    expect(current.chore).toBe('hammer')
+    expect(current.motion).toBe('Idle')
+    expect(atWork(current, anvil)).toBe(true)
+  })
+  expect(working).toBeGreaterThan(600)
+  expect(working).toBeLessThan(2300)
+})
+
+/** Step `walker` by day until it starts working, for at most four minutes. */
+function untilWorking(walker: NpcWalker) {
+  for (let elapsed = 0; elapsed < 240 && !walker.chore; elapsed += .1) walker.step(.1, { read: world, night: false, obstacles: [] })
+  expect(walker.chore).toBeDefined()
+}
+
+test('an NPC pauses its work for a close player and resumes it when the player leaves', () => {
+  const walker = new NpcWalker(home, 6, 13, 0, [anvil])
+  untilWorking(walker)
+  run(walker, 2, { attention: [walker.position[0] + 2, 10, walker.position[2]] }, ({ chore }) => expect(chore).toBeUndefined())
+  walker.step(.1, { read: world, night: false, obstacles: [] })
+  expect(walker.chore).toBe('hammer')
+  expect(atWork(walker, anvil)).toBe(true)
+})
+
+test('at night an NPC leaves its work and goes home', () => {
+  const walker = new NpcWalker(home, 6, 13, 0, [anvil])
+  untilWorking(walker)
+  run(walker, 60, { night: true })
+  expect(walker.chore).toBeUndefined()
+  expect(distance(walker.position, home)).toBeLessThan(.01)
 })

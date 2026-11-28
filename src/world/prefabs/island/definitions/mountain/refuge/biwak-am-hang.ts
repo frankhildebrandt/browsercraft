@@ -3,7 +3,7 @@ import { refugeShell } from '../../../parts/mountain-refuge'
 import { definePrefab } from '../../../prefab-design'
 
 export default definePrefab({
-  id: 'refuge-1', name: 'Biwak am Hang', family: 'refuge', site: 'mountain',
+  id: 'refuge-1', name: 'Biwak am Hang', family: 'refuge', residents: ['warden'], site: 'mountain',
   profile: { width: 3, length: 3, height: 5, groundProbeReach: 6, maxGroundRelief: 9,
     faceUphill: 'back', requiresAccess: true }, trimOffset: 0,
 }, p => {

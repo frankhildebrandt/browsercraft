@@ -1,31 +1,33 @@
 import { expect, test } from 'vitest'
 import { decodeAppearance } from '../src/characters/appearance'
 import { MAX_NPCS, planNpcs } from '../src/game/npcs/npc-census'
-import type { NpcSettlement } from '../src/game/npcs/npc-census'
+import type { NpcSettlement, NpcSite } from '../src/game/npcs/npc-census'
+import type { NpcRole } from '../src/game/npcs/npc-roles'
+import { npcRoles } from '../src/game/npcs/npc-roles'
 import { npcSettlements } from '../src/game/npcs/npc-sites'
+import { Block } from '../src/world/block-ids'
+import { islandPrefabCatalog } from '../src/world/prefabs/island/catalog'
+import { IslandPrefab } from '../src/world/prefabs/island/island-prefab'
+import { prefabPalette } from '../src/world/prefabs/island/palette'
 import { Terrain } from '../src/world/terrain'
+import type { Terrain as TerrainType } from '../src/world/terrain'
 
-const dock: NpcSettlement = { name: 'Bootssteg', budget: 2, sites: [{ kind: 'harbor', at: [2, 33, 150] }, { kind: 'pier', at: [-1, 33, 154] }] }
+/** The sites of one prefab standing alone beside a dock far away. */
+function npcSettlementsOf(prefab: IslandPrefab) {
+  const terrain = { prefabs: [prefab], dock: { position: [500, 40, 500] } } as unknown as TerrainType
+  return npcSettlements(terrain).slice(1).flatMap(settlement => settlement.sites)
+}
+
+const site = (role: NpcRole, x: number, z: number): NpcSite => ({ role, at: [x, 40, z], workspots: [] })
+const dock: NpcSettlement = { name: 'Bootssteg', budget: 2, sites: [site('harbormaster', 2, 150), site('fisher', -1, 154)] }
 const town = (name: string, budget: number): NpcSettlement => ({ name, budget, sites: [
-  { kind: 'street', at: [10, 40, 10] }, { kind: 'square', at: [0, 40, 0] }, { kind: 'inn', at: [20, 40, 0] }, { kind: 'market', at: [0, 40, 20] },
+  site('villager', 10, 10), site('villager', 0, 0), site('innkeeper', 20, 0), site('grocer', 0, 20),
 ] })
 
-test('the dock always gets a harbormaster and a fisher, and squares, markets and inns come before streets', () => {
+test('a settlement seats its liveliest residents first, one of each role before a second of any', () => {
   const npcs = planNpcs('Kiesel', 'temperate', [dock, town('Hauptort', 3)])
-  expect(npcs.map(npc => npc.role)).toEqual(['harbormaster', 'fisher', 'villager', expect.stringMatching(/^(grocer|builder)$/), 'innkeeper'])
-  expect(npcs.map(npc => npc.site)).toEqual(['harbor', 'pier', 'square', 'market', 'inn'])
+  expect(npcs.map(npc => npc.role)).toEqual(['harbormaster', 'fisher', 'grocer', 'innkeeper', 'villager'])
   expect(npcs.map(npc => npc.id)).toEqual([0, 1, 2, 3, 4])
-})
-
-test('market stalls alternate between a grocer and a builder, bazaars have a curiosity dealer', () => {
-  const markets: NpcSettlement = { name: 'Markt', budget: 4, sites: [
-    { kind: 'market', at: [0, 40, 0] }, { kind: 'market', at: [9, 40, 0] }, { kind: 'bazaar', at: [20, 40, 0] }, { kind: 'stall', at: [30, 40, 0] },
-  ] }
-  const npcs = planNpcs('Kiesel', 'temperate', [markets])
-  const roles = (site: string) => npcs.filter(npc => npc.site === site).map(npc => npc.role).sort()
-  expect(roles('market')).toEqual(['builder', 'grocer'])
-  expect(roles('bazaar')).toEqual(['curio'])
-  expect(roles('stall')).toEqual(['merchant'])
 })
 
 test('the census is deterministic per seed and varies between islands', () => {
@@ -36,7 +38,7 @@ test('the census is deterministic per seed and varies between islands', () => {
 })
 
 test('names on one island are unique, match the figure and look like German first names', () => {
-  const settlements = [dock, ...Array.from({ length: 6 }, (_, index) => town(`Nebenort ${index}`, 3))]
+  const settlements = [dock, ...Array.from({ length: 20 }, (_, index) => town(`Nebenort ${index}`, 4))]
   const npcs = planNpcs('Fernweh', 'urban', settlements)
   expect(npcs).toHaveLength(MAX_NPCS)
   expect(new Set(npcs.map(npc => npc.name)).size).toBe(npcs.length)
@@ -48,24 +50,52 @@ test('names on one island are unique, match the figure and look like German firs
   expect(presentations.size).toBe(2)
 })
 
-test('a settlement with fewer sites than its budget shares a site between neighbours', () => {
-  const lonely: NpcSettlement = { name: 'Hof', budget: 2, sites: [{ kind: 'farm', at: [40, 50, 40] }] }
-  const [first, second] = planNpcs('Acker', 'hafermark', [lonely])
-  expect(first.role).toBe('farmer')
-  expect(second.anchor).not.toEqual(first.anchor)
-  expect(Math.hypot(second.anchor[0] - first.anchor[0], second.anchor[2] - first.anchor[2])).toBeLessThan(4)
+test('every role works at least one chore and wears clothes that decode', () => {
+  for (const [role, info] of Object.entries(npcRoles)) {
+    expect(info.chores.length, role).toBeGreaterThan(0)
+    const [npc] = planNpcs('Werkstatt', 'temperate', [{ name: role, budget: 1, sites: [site(role as NpcRole, 0, 0)] }])
+    expect(decodeAppearance(npc.avatar), role).toBeDefined()
+  }
 })
 
-test('a generated town island seats NPCs at the dock and in front of its public buildings', () => {
+test('prefab designs name residents with known roles, and families such as kilns and gardens are inhabited', () => {
+  const { designs } = islandPrefabCatalog
+  const inhabited = designs.filter(design => design.residents?.length)
+  for (const design of inhabited) for (const role of design.residents!) expect(npcRoles[role], design.id).toBeDefined()
+  const families = new Set(inhabited.map(design => design.family))
+  for (const family of ['kiln', 'garden', 'well', 'woodland-hut', 'mine', 'observatory', 'town-housing']) expect(families).toContain(family)
+  expect(designs.find(design => design.id === 'urban-markthalle')?.residents).toEqual(['grocer', 'builder'])
+})
+
+test('a generated town island seats NPCs at the dock and at its inhabited buildings with work spots to tend', () => {
   const terrain = new Terrain('urban:Quartier 0~normal', undefined, 512, 'square', 'urban')
   const settlements = npcSettlements(terrain)
   expect(settlements[0]).toMatchObject({ name: 'Bootssteg', budget: 3 })
   const capital = settlements.find(settlement => settlement.name === 'Hauptort')!
-  expect(capital.budget).toBe(3)
-  expect(capital.sites.map(site => site.kind)).toEqual(expect.arrayContaining(['square', 'market', 'inn', 'bakery']))
+  expect(capital.budget).toBe(10)
+  expect(capital.sites.map(site => site.role)).toEqual(expect.arrayContaining(['villager', 'grocer', 'innkeeper', 'baker']))
   const npcs = planNpcs('urban:Quartier 0~normal', terrain.biome, settlements)
-  expect(npcs[2]).toMatchObject({ site: 'stall', role: 'merchant' })
-  expect(npcs.filter(npc => npc.site !== 'harbor' && npc.site !== 'pier' && npc.site !== 'stall')).toHaveLength(3)
+  expect(npcs.slice(0, 3).map(npc => npc.role)).toEqual(['harbormaster', 'fisher', 'merchant'])
+  expect(npcs.length).toBeGreaterThanOrEqual(capital.budget)
+  expect(npcs.length).toBeLessThanOrEqual(MAX_NPCS)
+  for (const npc of npcs) {
+    expect(npc.workspots.length, npc.role).toBeGreaterThan(0)
+    for (const spot of npc.workspots) expect(npcRoles[npc.role].chores).toContain(spot.chore)
+  }
   const [x, , z] = terrain.dock.position
   expect(Math.hypot(npcs[0].anchor[0] - x, npcs[0].anchor[2] - z)).toBeLessThan(10)
+})
+
+test('a potter works at the oven of its kiln yard, facing the fire hole whichever way the yard turns', () => {
+  const design = islandPrefabCatalog.designs.find(design => design.id === 'kiln-5')!
+  for (const rotation of [0, 1, 2, 3]) {
+    const kiln = new IslandPrefab(design, [0, 40, 0], 7, prefabPalette('temperate', design, 0), () => 39, undefined, rotation)
+    const stoke = kiln.workspots.find(spot => spot.chore === 'stoke')!
+    expect(stoke.at[1]).toBe(41)
+    expect(kiln.writtenBlock([Math.floor(stoke.toward[0]), stoke.at[1], Math.floor(stoke.toward[2])])).toBe(Block.Furnace)
+    expect(Math.hypot(stoke.toward[0] - stoke.at[0], stoke.toward[2] - stoke.at[2])).toBeCloseTo(3)
+    const [potter] = npcSettlementsOf(kiln)
+    expect(potter.role).toBe('potter')
+    expect(potter.workspots.map(spot => spot.chore)).toEqual(expect.arrayContaining(['stoke', 'stock']))
+  }
 })

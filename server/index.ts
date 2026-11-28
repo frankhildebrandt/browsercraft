@@ -264,7 +264,7 @@ function connectGame(socket: GameConnection, cookie: string | undefined, verifie
         const legacyKey = !watchytPlayer && message.type === 'sail' ? message.legacyKey : undefined
         const welcome = target.join(id, profile, send, account, { dock: true, rememberPosition: watchytPlayer, admin: isAdmin(account),
           progress: characterArrival(target, account, legacyKey), achievementGlobal: store.achievementProgress(account),
-          wallet: store.wallet(account) })
+          wallet: store.wallet(account), quests: store.quests(account) })
         room = target
         source.leave(id)
         if (!source.size) rooms.delete(source.code)
@@ -336,7 +336,7 @@ function connectGame(socket: GameConnection, cookie: string | undefined, verifie
         rememberPosition: Boolean(identity),
         progress: characterArrival(requested, character, legacyKey),
         achievementGlobal: store.achievementProgress(character),
-        wallet: store.wallet(character),
+        wallet: store.wallet(character), quests: store.quests(character),
       })
       watchytPlayer = Boolean(identity)
       if (watchytPlayer) rememberCharacter(character, avatar, requested.code)

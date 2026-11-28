@@ -28,6 +28,7 @@ import type { SkyPreset } from '../world/night-sky'
 import type { EffectId } from '../world/island-effects'
 import type { IslandBiome } from '../world/biomes'
 import type { AchievementData, AchievementView, Unlock } from '../game/achievements/journal'
+import type { QuestState, QuestView } from '../game/quests/quest-types'
 import { MAX_NPCS } from '../game/npcs/npc-census'
 import type { NpcCard, NpcPose } from '../game/npcs/npc-wire'
 import type { TradeDeal, TradeSide } from '../game/trade/trade-deal'
@@ -71,9 +72,14 @@ export type ChestCommand = { type: 'chest-move'; from: number; to: number } |
 export type Command =
   { type: 'stop' | 'resume' | 'return' | 'chest-close' | 'sort' } |
   { type: 'move'; from: number; to: number } |
-  { type: 'craft'; recipe: number; amount: number } | ChestCommand | MetroAction | Talk | Trade
-/** Speak to the NPC the player aims at; the server checks the distance and answers with an `npc-line`. */
+  { type: 'craft'; recipe: number; amount: number } | ChestCommand | MetroAction | Talk | NpcAsk | QuestCommand | Trade
+/** Speak to the NPC the player aims at; the server checks the distance and answers with an `npc-dialogue`. */
 export type Talk = { type: 'talk'; npc: number }
+/** Ask the NPC of a dialogue for more small talk or for its stall; answered with an `npc-dialogue` or an `npc-trade`. */
+export type NpcAsk = { type: 'npc-ask'; npc: number; topic: 'chat' | 'trade' }
+export type QuestAction = 'view' | 'accept' | 'complete' | 'abandon'
+/** Look at, take on, hand in or give up the quest `quest` of the NPC `npc`; answered with an `npc-quest` or `npc-dialogue`. */
+export type QuestCommand = { type: 'quest'; npc: number; quest: string; action: QuestAction }
 /** Buy `count` of `item` from the trader `npc` or sell them to it; answered with an `npc-trade` or a `notice`. */
 export type Trade = { type: 'trade'; npc: number; item: number; side: TradeSide; count: number }
 export type AppearanceChange = { type: 'appearance'; avatar: Avatar }
@@ -144,6 +150,10 @@ export type Welcome = {
   serverAdmin?: true
   /** Charges already burning on the island. */
   primed?: TntFuse[]
+  /** Quests under way on the island, for the quest tracker. */
+  quests?: QuestView[]
+  /** NPCs with quests the player can take on, for the marks above their heads. */
+  questOffers?: number[]
 } &
   Omit<RoomRecord, 'players' | 'positions' | 'chests' | 'mode' | 'island' | 'owner' | 'administrators' | 'achievements'>
 export type ServerMessage = Welcome | AppearanceChange |
@@ -169,7 +179,9 @@ export type ServerMessage = Welcome | AppearanceChange |
   { type: 'return'; pose: Pose; cause?: Hazard } |
   { type: 'notice'; message: string } |
   NpcUpdate |
-  { type: 'npc-line'; npc: number; text: string } |
+  NpcDialogue |
+  NpcQuest |
+  QuestTracker |
   NpcTrade |
   TntPrimed |
   TntExplode |
@@ -180,6 +192,15 @@ export type ServerMessage = Welcome | AppearanceChange |
  * panel, `deal` reports the trade that led to the update.
  */
 export type NpcTrade = { type: 'npc-trade'; npc: number; taler: number; open?: true; deal?: TradeDeal } & TradeOffers
+
+/** A choice in an NPC dialogue: one of its quests in the state the player is in, its stall or more small talk. */
+export type DialogueOption = { kind: 'quest'; quest: string; title: string; state: QuestState } | { kind: 'trade' } | { kind: 'chat' }
+/** What the NPC `npc` says to the player who talks to it, with the choices the player has. */
+export type NpcDialogue = { type: 'npc-dialogue'; npc: number; text: string; options: DialogueOption[] }
+/** The quest `quest` as the NPC `npc` presents it to the player. */
+export type NpcQuest = { type: 'npc-quest'; npc: number; quest: QuestView }
+/** The quests the player has under way on this island, for the quest tracker, and the NPCs with quests to take on. */
+export type QuestTracker = { type: 'quests'; quests: QuestView[]; offers: number[] }
 
 /** A charge was lit: its block is gone and it goes off at the island weather time `detonateAt`. */
 export type TntPrimed = { type: 'tnt-primed' } & TntFuse
@@ -192,6 +213,8 @@ export type TntExplode = { type: 'tnt-explode'; id: number; cell: Vec3; radius: 
 
 /** NPCs coming into a player's view, new poses of known ones and NPCs leaving the view. */
 export type NpcUpdate = { type: 'npcs'; enter?: NpcCard[]; poses?: NpcPose[]; leave?: number[] }
+
+const QUEST_ACTIONS: readonly QuestAction[] = ['view', 'accept', 'complete', 'abandon']
 
 export const validCode = (value: unknown): value is string =>
   typeof value === 'string' && /^[A-HJ-NP-Z2-9]{7}$/.test(value)
@@ -253,6 +276,9 @@ export function readClientMessage(raw: string): ClientMessage | null {
   if (message.type === 'metro-board') return integer(message.stop, 0, 255) ? message : null
   if (message.type === 'metro-exit') return message
   if (message.type === 'talk') return integer(message.npc, 0, MAX_NPCS - 1) ? message : null
+  if (message.type === 'npc-ask') return integer(message.npc, 0, MAX_NPCS - 1) && (message.topic === 'chat' || message.topic === 'trade') ? message : null
+  if (message.type === 'quest') return integer(message.npc, 0, MAX_NPCS - 1) && typeof message.quest === 'string' &&
+    /^q\d{1,3}$/.test(message.quest) && QUEST_ACTIONS.includes(message.action) ? message : null
   if (message.type === 'trade') return integer(message.npc, 0, MAX_NPCS - 1) && integer(message.item, 1, 0xffff) &&
     (message.side === 'buy' || message.side === 'sell') && integer(message.count, 1, STACK_LIMIT) ? message : null
   if (message.type === 'sail') return validCode(message.code) && optionalKey(message.legacyKey) ? message : null

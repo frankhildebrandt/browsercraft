@@ -47,6 +47,7 @@ import { seaHorizon, SUN_DISK_RADIUS } from './solar-horizon'
 import { Avatars } from './avatars'
 import type { AvatarFrame } from './avatars'
 import { NpcFigures } from './npc-figures'
+import type { QuestMark } from '../game/quests/quest-marks'
 import type { NpcFigure } from '../game/npcs/npc-roster'
 import type { Avatar, Peer } from '../multiplayer/protocol'
 import { hideBelowMirror, OVERLAY_LAYER, UNMIRRORED_LAYER, WATER_LAYER, WATER_PLANE, WaterReflection } from './reflection'
@@ -603,6 +604,16 @@ export class Renderer {
 
   /** Show the name tag of the NPC the player aims at, or none. */
   focusNpc(id?: number) { this.npcs.focus(id) }
+
+  /** Show quest marks above the heads of the NPCs in `marks`. */
+  setQuestMarks(marks: ReadonlyMap<number, QuestMark>) { this.npcs.mark(marks) }
+
+  /** Narrow the view by `zoom`, as in a dialogue that moves close to the speaker; 1 is the normal field of view. */
+  setViewZoom(zoom: number) {
+    if (this.camera.zoom === zoom) return
+    this.camera.zoom = zoom
+    this.camera.updateProjectionMatrix()
+  }
 
   /** Show a line an NPC says in a speech bubble above it. */
   npcSay(id: number, text: string) { this.npcs.say(id, text) }

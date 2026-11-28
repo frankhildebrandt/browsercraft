@@ -16,7 +16,7 @@ export function hallShingle(name: typeof roofs[number], quarter: boolean) {
 }
 
 export default definePrefab({
-  id: 'court-9', name: 'Totemlanghaus', family: 'court', site: 'field',
+  id: 'court-9', name: 'Totemlanghaus', family: 'court', residents: ['villager'], site: 'field',
   profile: { width: 8, length: 8, height: 9, groundProbeReach: 8, maxGroundRelief: 6, requiresAccess: true },
   trimOffset: 0,
 }, p => {

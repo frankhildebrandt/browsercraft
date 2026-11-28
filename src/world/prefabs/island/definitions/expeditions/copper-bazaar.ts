@@ -4,7 +4,7 @@ import { exchangeHall, marketArcade } from '../../parts/copper-bazaar/hall'
 import { marketStall, type StallUse } from '../../parts/copper-bazaar/stall'
 import { entranceSteps } from '../../parts/entrance-steps'
 
-export default definePrefab({ id: 'expedition-copper-bazaar', name: 'Bogenmarkt der Kupfergärten', site: 'field', family: 'expedition-market',
+export default definePrefab({ id: 'expedition-copper-bazaar', name: 'Bogenmarkt der Kupfergärten', site: 'field', family: 'expedition-market', residents: ['curio', 'grocer'],
   profile: { width: 11, length: 12, height: 13, groundProbeReach: 15, maxGroundRelief: 9 }, trimOffset: 5, landmark: true }, p => {
   const { width: w, length: l } = p
   const layout = p.appearance('Marktgrundriss', ['Spiegelhöfe', 'Versetzte Gassen', 'Einseitige Ladenzeile'])

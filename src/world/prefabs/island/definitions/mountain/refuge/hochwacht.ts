@@ -23,7 +23,7 @@ export function signalBlock(name: typeof signals[number]) {
 }
 
 export default definePrefab({
-  id: 'refuge-8', name: 'Hochwacht', family: 'refuge', site: 'mountain',
+  id: 'refuge-8', name: 'Hochwacht', family: 'refuge', residents: ['warden'], site: 'mountain',
   profile: { width: 3, length: 3, height: 5, groundProbeReach: 6, maxGroundRelief: 9, faceUphill: 'back', requiresAccess: true },
   trimOffset: 0,
 }, p => {

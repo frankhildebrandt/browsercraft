@@ -65,6 +65,9 @@ import type { TradeVisit } from './trade/trade-visit'
 import type { TradeDeal } from './trade/trade-deal'
 import { formatTaler } from './wallet/taler-format'
 import { aimNpc } from './npcs/npc-aim'
+import { DialogueFlow } from './dialogue/dialogue-flow'
+import { PlayerQuests } from './quests/player-quests'
+import type { QuestView } from './quests/quest-types'
 
 /** Chunk radius that must be meshed before the loading screen compiles the scene's shaders for every pass. */
 const SHADER_WARMUP_RADIUS = 3
@@ -127,6 +130,16 @@ export class App {
   private readonly npcs = new NpcRoster()
   /** The trader's stall the inventory screen shows, if any. */
   private visit?: TradeVisit
+  private readonly quests = new PlayerQuests()
+  private readonly dialogue = new DialogueFlow({
+    screen: () => this.state === 'dialogue' || this.state === 'playing' ? this.state : 'other',
+    open: () => this.playState.moveTo('dialogue'),
+    close: () => this.closeDialogue(),
+    send: command => this.active?.online.command(command),
+    show: (page, speaker) => this.ui.dialogue.show(page, speaker, this.reducedMotion.matches),
+    notice: text => this.ui.feedback(text),
+    figure: npc => this.npcs.figures.find(figure => figure.id === npc),
+  })
   private connection?: OnlineClient
   private checkingServer = false
   private continuation?: OnlineResume
@@ -166,6 +179,7 @@ export class App {
       adminOpen: () => this.openAdmin(), adminClose: () => this.closeAdmin(), administer: command => this.administer(command),
       home: () => this.home(),
       return: () => this.returnToStart(), inventoryClose: () => this.playState.pause(),
+      dialogueChoose: entry => this.dialogue.choose(entry),
       harborClose: () => this.closeHarbor(), sail: (island, origin) => this.startVoyage(island, origin),
       islandMapOpen: () => this.playState.openMap(), islandMapClose: () => this.playState.closeMap(),
       skipVoyage: () => this.skipVoyage(),
@@ -339,6 +353,10 @@ export class App {
       this.islandList = undefined
     }
     if (state !== 'inventory') this.visit = undefined
+    if (state !== 'dialogue') {
+      this.dialogue.end()
+      this.ui.dialogue.stop()
+    }
     if (state !== 'inventory' && this.active?.session.chest) {
       this.active.online.command({ type: 'chest-close' })
       this.active.session.closeChest()
@@ -353,8 +371,8 @@ export class App {
       }
       return
     }
-    this.audio.stopSoundtrack()
-    if (state !== 'sailing') this.audio.weather()
+    if (state !== 'dialogue') this.audio.stopSoundtrack()
+    if (state !== 'sailing' && state !== 'dialogue') this.audio.weather()
     this.input.activate(null)
     this.active?.session.player.stopHorizontal()
     this.view.motion = 'Idle'
@@ -555,6 +573,7 @@ export class App {
         (message.shape === undefined || active.session.world.terrain.shape === message.shape)) {
         this.adoptJournal(message.achievements)
         this.ui.taler.show(message.taler)
+        this.showQuests(message.quests ?? [], message.questOffers ?? [])
         this.refreshOnline(active, message)
         this.showCharges(message, active.session)
         return
@@ -585,6 +604,7 @@ export class App {
       this.switchIsland()
       this.adoptJournal(message.achievements)
       this.ui.taler.show(message.taler)
+      this.showQuests(message.quests ?? [], message.questOffers ?? [])
       this.begin(session, { online: connection, clock, legacyPending: message.legacyPending, islandRevision, metro: message.metro })
       this.showCharges(message, session)
       if (message.recovered) this.noticeIslandRecovery()
@@ -712,7 +732,8 @@ export class App {
       this.npcs.apply(message)
       this.renderer.setNpcs(this.npcs.figures)
       this.keepStall(session)
-    } else if (message.type === 'npc-line') this.renderer.npcSay(message.npc, message.text)
+    } else if (message.type === 'npc-dialogue' || message.type === 'npc-quest') this.dialogue.receive(message)
+    else if (message.type === 'quests') this.showQuests(message.quests, message.offers)
     else if (message.type === 'npc-trade') this.receiveTrade(session, message)
   }
 
@@ -732,7 +753,7 @@ export class App {
   /** Open a trader's stall when the server asks, or show its newer lists and the outcome of a trade. */
   private receiveTrade(session: Session, message: NpcTrade) {
     const trader = this.npcs.figures.find(figure => figure.id === message.npc)
-    if (message.open && trader && this.state === 'playing') {
+    if (message.open && trader && (this.state === 'playing' || this.state === 'dialogue')) {
       this.visit = tradeVisit(trader, message)
       this.openInventory()
     } else if (this.visit?.npc === message.npc && this.state === 'inventory') {
@@ -872,6 +893,19 @@ export class App {
     else if (close === 'harbor') this.closeHarbor()
     else if (close === 'character-editor') this.closeCharacter()
     else if (close === 'achievements') this.closeAchievements()
+    else if (close === 'dialogue') this.closeDialogue()
+  }
+
+  /** Track the quests under way and mark the NPCs with quests over their heads. */
+  private showQuests(quests: readonly QuestView[], offers: readonly number[]) {
+    this.quests.update(quests, offers)
+    this.ui.quests.track(quests)
+    if (this.active) this.renderer.setQuestMarks(this.quests.marks(this.active.session.inventory))
+  }
+
+  /** End the dialogue with an NPC and return to free play. */
+  private closeDialogue() {
+    if (this.state === 'dialogue') this.playState.resume(this.control)
   }
 
   private openMetro() {
@@ -1174,7 +1208,7 @@ export class App {
   }
 
   private openInventory(station: Vec3 | null = null, chest: Vec3 | null = null) {
-    if (this.state !== 'playing' || !this.active) return
+    if ((this.state !== 'playing' && this.state !== 'dialogue') || !this.active) return
     const { session } = this.active
     session.station = station
     session.chest = chest
@@ -1383,6 +1417,8 @@ export class App {
         upcoming: upcoming.map(id => metro.stops[id].name) })
     } else this.ui.hud.metroJourney()
     this.ui.hud.weather(weather ?? session.weather.sample(session.weatherTime, session.time).label)
+    this.ui.quests.update(session.inventory)
+    this.renderer.setQuestMarks(this.quests.marks(session.inventory))
     this.ui.harbor.compass(session)
   }
 
@@ -1465,6 +1501,7 @@ export class App {
         this.playAtmosphereCue(session, scene.time, weather.label)
       }
     }
+    this.renderer.setViewZoom(this.dialogue.frame(elapsed, player.pose, player.eye))
     this.diagnostics.mark('Vorbereitung')
     this.view.draw(active, scene, weather, { now, elapsed, animation: this.animation, playing: this.state === 'playing',
       blend: this.playState.frameBlend, reducedMotion: this.reducedMotion.matches, photo,

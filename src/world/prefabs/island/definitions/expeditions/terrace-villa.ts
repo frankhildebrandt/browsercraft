@@ -5,7 +5,7 @@ import { terraceSteps } from '../../parts/terrace-steps'
 import { terraceBath } from '../../parts/terrace-villa/court'
 import { terraceRoom, type InnRoom } from '../../parts/terrace-villa/room'
 
-export default definePrefab({ id: 'expedition-terrace-villa', name: 'Terrassenherberge', site: 'field', family: 'expedition-villa',
+export default definePrefab({ id: 'expedition-terrace-villa', residents: ['innkeeper'], name: 'Terrassenherberge', site: 'field', family: 'expedition-villa',
   profile: { width: 9, length: 11, height: 16, groundProbeReach: 14, maxGroundRelief: 10 }, trimOffset: 0, landmark: true }, p => {
   const { width: w, length: l } = p
   const levels = p.appearance('Terrassen', [2, 3, 4]), last = levels - 1

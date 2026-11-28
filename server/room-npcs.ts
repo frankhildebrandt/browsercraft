@@ -1,25 +1,23 @@
-import { decodeAppearance } from '../src/characters/appearance'
-import { outfitForBiome } from '../src/characters/outfits'
 import type { IslandSimulation } from '../src/game/island-simulation'
 import { planNpcs } from '../src/game/npcs/npc-census'
 import type { NpcProfile } from '../src/game/npcs/npc-census'
-import { NpcConversation } from '../src/game/npcs/npc-dialogue'
-import type { DialogueContext } from '../src/game/npcs/npc-dialogue'
-import { findStand } from '../src/game/npcs/npc-ground'
-import { npcRoles, npcTitle } from '../src/game/npcs/npc-roles'
+import { settleNpc } from '../src/game/npcs/npc-home'
+import type { ColumnLoader } from '../src/game/npcs/npc-home'
 import { npcSettlements } from '../src/game/npcs/npc-sites'
-import { NpcWalker } from '../src/game/npcs/npc-walker'
+import type { NpcWalker } from '../src/game/npcs/npc-walker'
 import { npcPose } from '../src/game/npcs/npc-wire'
-import { startledLines } from '../src/game/npcs/npc-lines'
 import type { NpcCard, NpcPose } from '../src/game/npcs/npc-wire'
-import type { ServerMessage, Trade } from '../src/multiplayer/protocol'
+import { planQuests, questPlaces } from '../src/game/quests/quest-board'
+import type { DialogueOption, NpcAsk, QuestCommand, ServerMessage, Trade } from '../src/multiplayer/protocol'
 import type { Vec3 } from '../src/world/grid'
 import { DAY_LENGTH } from '../src/world/night-sky'
-import { hashAt, seedHash } from '../src/world/noise'
 import { NPC_LEAVE_RANGE, NpcAudience } from './npc-audience'
 import type { PresentNpc } from './npc-audience'
+import { NpcChatter } from './npc-chatter'
 import { NpcMarket } from './npc-market'
 import type { NpcCustomer } from './npc-market'
+import { QuestDesk } from './npc-quests'
+import type { NpcQuester } from './npc-quests'
 
 /** A connected player as the NPCs perceive it. */
 export interface NpcListener {
@@ -30,24 +28,25 @@ export interface NpcListener {
   readonly hungry: boolean
   /** The player's side of a trade; absent while building freely, when traders only talk. */
   readonly customer?: NpcCustomer
+  /** The player's quest log and backpack; absent while building freely, when NPCs hand out no quests. */
+  readonly quester?: NpcQuester
   send(message: ServerMessage): void
 }
 
-/** Loads the generated columns between two corners so NPC homes can be found and walked. */
-export type ColumnLoader = (min: Vec3, max: Vec3) => void
+export type { ColumnLoader }
 
 const THINK_STEP = .1
 const WAKE_RANGE = NPC_LEAVE_RANGE
 const ATTENTION_RANGE = 4
 const TALK_RANGE = 5
 const TALK_COOLDOWN = .8
-const LISTENING_SECONDS = 5
-/** How long a trader keeps still for a player at its stall after the last trade. */
-const TRADING_SECONDS = 30
+/** How long an NPC keeps still for a player in a dialogue or at its stall after the last word. */
+const LISTENING_SECONDS = 30
 const PLACE_RETRY = 5
-const SEARCH_MARGIN = 6
 const TOO_FAR = 'Geh näher heran, um zu sprechen.'
 const FREE_TRADE = 'Im Freibau brauchst du keinen Handel.'
+const CHAT: DialogueOption = { kind: 'chat' }
+const TRADE: DialogueOption = { kind: 'trade' }
 
 interface Resident {
   readonly profile: NpcProfile
@@ -69,15 +68,17 @@ const horizontal = (a: Vec3, b: Vec3) => Math.hypot(a[0] - b[0], a[2] - b[2])
  */
 export class RoomNpcs {
   private planned?: Resident[]
+  private desk?: QuestDesk
   private readonly audience = new NpcAudience()
-  private readonly conversations = new Map<string, NpcConversation>()
+  private readonly chatter: NpcChatter
   private readonly talkReady = new Map<string, number>()
   private readonly market: NpcMarket
   private elapsed = 0
   private clock = 0
 
-  constructor(private readonly island: IslandSimulation, private readonly islandName: string, private readonly load: ColumnLoader) {
+  constructor(private readonly island: IslandSimulation, islandName: string, private readonly load: ColumnLoader) {
     this.market = new NpcMarket(island.world.seed, island.world.terrain.biome)
+    this.chatter = new NpcChatter(island, islandName)
   }
 
   /** Planned lazily, after the island's routes and prefabs have been prepared for arrivals. */
@@ -85,11 +86,28 @@ export class RoomNpcs {
     return this.planned ??= this.plan()
   }
 
+  /** The quests the residents hand out, planned with them. */
+  private get quests(): QuestDesk {
+    return this.desk ??= this.planDesk()
+  }
+
   private plan(): Resident[] {
     const { world } = this.island
     return planNpcs(world.seed, world.terrain.biome, npcSettlements(world.terrain)).map(profile => ({
       profile, card: { id: profile.id, name: profile.name, role: profile.role, avatar: profile.avatar }, awake: false, retry: 0,
     }))
+  }
+
+  private planDesk() {
+    const { world } = this.island
+    const profiles = this.residents.map(({ profile }) => profile)
+    const quests = planQuests(world.seed, world.terrain.biome, profiles, questPlaces(world.terrain))
+    return new QuestDesk(quests, npc => profiles[npc]?.name ?? 'jemandem')
+  }
+
+  /** The quest tracker of a player who arrives, empty while building freely. */
+  tracker(quester: NpcQuester) {
+    return this.quests.tracker(quester)
   }
 
   /** Feet positions of every placed NPC, for keeping players from building into them. */
@@ -105,7 +123,7 @@ export class RoomNpcs {
   forget(listener: string) {
     this.audience.forget(listener)
     this.talkReady.delete(listener)
-    for (const key of this.conversations.keys()) if (key.startsWith(`${listener}:`)) this.conversations.delete(key)
+    this.chatter.forget(listener)
   }
 
   /** Advance the NPCs by `dt` seconds and send every listener the changes in its view. */
@@ -122,6 +140,7 @@ export class RoomNpcs {
     for (const listener of listeners) {
       const update = this.audience.update(listener.id, listener.position, present)
       if (update) listener.send(update)
+      if (listener.quester) for (const message of this.quests.explore(listener.position, listener.quester)) listener.send(message)
     }
   }
 
@@ -134,22 +153,15 @@ export class RoomNpcs {
     if (!walker) return
     const obstacles = [...listeners.map(({ position }) => position), ...this.bodies.filter(body => body !== walker.position)]
     walker.step(dt, { read: this.island.world.read, night, obstacles, attention: this.attention(resident, walker, listeners) })
-    resident.pose = npcPose(resident.profile.id, walker.position, walker.yaw, walker.motion)
+    resident.pose = npcPose(resident.profile.id, walker.position, walker.yaw, walker.motion, walker.chore)
   }
 
   /** Find the home stand around the anchor once its columns are loaded; retried while none is free. */
   private settle(resident: Resident): NpcWalker | undefined {
     if (this.clock < resident.retry) return
     resident.retry = this.clock + PLACE_RETRY
-    const { profile } = resident
-    const { radius } = npcRoles[profile.role]
-    const [x, y, z] = profile.anchor
-    const reach = radius + SEARCH_MARGIN
-    this.load([x - reach, y, z - reach], [x + reach, y, z + reach])
-    const home = findStand(this.island.world.read, profile.anchor)
-    if (!home) return
-    const seed = seedHash(`${this.island.world.seed}:npc:${profile.id}`)
-    return new NpcWalker(home, radius, seed, hashAt(profile.id, 1, 0, seed) * Math.PI * 2)
+    const { world } = this.island
+    return settleNpc(resident.profile, world.seed, world.read, this.load)
   }
 
   /** The player the NPC turns to: whoever just talked to it, else the nearest player close by. */
@@ -165,19 +177,38 @@ export class RoomNpcs {
   }
 
   /**
-   * Answer a player who talks to the NPC `id` with a line of dialogue; a trader also opens its stall to a player in
-   * collect mode. Unknown or unseen NPCs are ignored, distant ones refused.
+   * Open a dialogue with a player who talks to the NPC `id`: a greeting, or the answer to an errand the player brings,
+   * with the NPC's quests, its stall and more small talk to choose from. Unknown or unseen NPCs are ignored, distant
+   * ones refused.
    */
   talk(listener: NpcListener, id: number) {
     if (this.clock < (this.talkReady.get(listener.id) ?? 0)) return
     const resident = this.approach(listener, id)
     if (!resident) return
     this.talkReady.set(listener.id, this.clock + TALK_COOLDOWN)
-    listener.send(this.answer(resident, listener))
+    const errand = listener.quester && this.quests.deliverErrands(id, listener.quester)
+    if (errand) listener.send(this.quests.tracker(listener.quester!))
+    this.converse(resident, listener, errand ?? this.line(resident, listener))
+  }
+
+  /** Answer a player in a dialogue who asks the NPC for more small talk or for its stall. */
+  ask(listener: NpcListener, { npc, topic }: NpcAsk) {
+    const resident = this.approach(listener, npc)
+    if (!resident) return
+    if (topic === 'chat') return this.converse(resident, listener, this.line(resident, listener))
     const stall = this.market.stall(resident.profile)
-    const customer = stall && listener.customer
-    if (customer) listener.send(this.market.offers(stall, customer, { open: true }))
-    this.listen(resident, listener, customer ? TRADING_SECONDS : LISTENING_SECONDS)
+    if (!stall) return listener.send({ type: 'notice', message: `${resident.profile.name} handelt nicht.` })
+    if (!listener.customer) return listener.send({ type: 'notice', message: FREE_TRADE })
+    this.listen(resident, listener)
+    listener.send(this.market.offers(stall, listener.customer, { open: true }))
+  }
+
+  /** Let a player in a dialogue look at, take on, hand in or give up a quest of the NPC. */
+  quest(listener: NpcListener, command: QuestCommand) {
+    const resident = this.approach(listener, command.npc)
+    if (!resident || !listener.quester) return
+    this.listen(resident, listener)
+    for (const message of this.quests.act(command, listener.quester)) listener.send(message)
   }
 
   /** Let a player trade with the NPC `id`: it must be a trader in reach and the player must not build freely. */
@@ -187,7 +218,7 @@ export class RoomNpcs {
     const stall = this.market.stall(resident.profile)
     if (!stall) return listener.send({ type: 'notice', message: `${resident.profile.name} handelt nicht.` })
     if (!listener.customer) return listener.send({ type: 'notice', message: FREE_TRADE })
-    this.listen(resident, listener, TRADING_SECONDS)
+    this.listen(resident, listener)
     listener.send(this.market.trade(stall, { side, item, count }, listener.customer))
   }
 
@@ -201,9 +232,18 @@ export class RoomNpcs {
     listener.send({ type: 'notice', message: TOO_FAR })
   }
 
-  /** Keep the NPC standing and facing the listener for `seconds`. */
-  private listen(resident: Resident, listener: NpcListener, seconds: number) {
-    resident.listener = { position: listener.position, until: this.clock + seconds }
+  /** Keep the NPC standing and facing the listener for a while. */
+  private listen(resident: Resident, listener: NpcListener) {
+    resident.listener = { position: listener.position, until: this.clock + LISTENING_SECONDS }
+  }
+
+  /** Say `text` to the listener and offer the NPC's quests, its stall to a customer and more small talk. */
+  private converse(resident: Resident, listener: NpcListener, text: string) {
+    const { profile } = resident
+    const quests = listener.quester ? this.quests.options(profile.id, listener.quester) : []
+    const trade = listener.customer && this.market.stall(profile) ? [TRADE] : []
+    this.listen(resident, listener)
+    listener.send({ type: 'npc-dialogue', npc: profile.id, text, options: [...quests, ...trade, CHAT] })
   }
 
   /** Send the NPCs within `reach` of a blast at `center` straight home, startled, without harming them. */
@@ -218,26 +258,11 @@ export class RoomNpcs {
     }
   }
 
-  /** The reply of an NPC to a player talking to it: a remark on a recent blast, else a line fitting the moment. */
-  private answer(resident: Resident, listener: NpcListener): ServerMessage {
-    if (resident.startled) {
-      resident.startled = false
-      const line = startledLines[Math.floor(hashAt(resident.profile.id, this.clock, 0, 4721) * startledLines.length)]
-      return { type: 'npc-line', npc: resident.profile.id, text: line }
-    }
-    const key = `${listener.id}:${resident.profile.id}`
-    let conversation = this.conversations.get(key)
-    if (!conversation) this.conversations.set(key, conversation = new NpcConversation(seedHash(key)))
-    return { type: 'npc-line', npc: resident.profile.id, text: conversation.next(this.context(resident, listener)).text }
-  }
-
-  private context({ profile }: Resident, listener: NpcListener): DialogueContext {
-    const { world, weather, moment } = this.island
-    const presentation = decodeAppearance(profile.avatar)?.features.presentation ?? 0
-    return {
-      npc: profile.id, role: profile.role, name: profile.name, title: npcTitle(profile.role, presentation), island: this.islandName,
-      climate: outfitForBiome(world.terrain.biome), weather: weather.sample(moment.weatherTime, moment.time), time: moment.time,
-      hungry: listener.hungry, player: listener.name, freeBuild: !listener.customer,
-    }
+  /** The next line of small talk of the NPC for the listener; a startled NPC talks about the blast first. */
+  private line(resident: Resident, listener: NpcListener) {
+    const startled = resident.startled ?? false
+    resident.startled = false
+    const partner = { id: listener.id, name: listener.name, hungry: listener.hungry, freeBuild: !listener.customer }
+    return this.chatter.line(resident.profile, partner, { startled, chore: resident.walker?.chore }, this.clock)
   }
 }

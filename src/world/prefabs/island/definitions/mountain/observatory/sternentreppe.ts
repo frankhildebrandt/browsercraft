@@ -28,7 +28,7 @@ export function starBlock(name: typeof marks[number]) {
 }
 
 export default definePrefab({
-  id: 'observatory-7', name: 'Sternentreppe', family: 'observatory', site: 'mountain',
+  id: 'observatory-7', name: 'Sternentreppe', family: 'observatory', residents: ['stargazer'], site: 'mountain',
   profile: { width: 4, length: 10, height: 8, groundProbeReach: 8, maxGroundRelief: 9, faceUphill: 'back', requiresAccess: true },
   trimOffset: 0,
 }, p => {

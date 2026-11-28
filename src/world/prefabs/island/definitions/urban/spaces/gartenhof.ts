@@ -2,7 +2,7 @@ import { Block } from '../../../../../block-ids'
 import { definePrefab } from '../../../prefab-design'
 import { roof } from '../../../parts/roof'
 
-export default definePrefab({ id: 'urban-gartenhof', name: 'Städtischer Gartenhof', site: 'urban', family: 'town-space', landmark: true,
+export default definePrefab({ id: 'urban-gartenhof', residents: ['villager', 'gardener'], name: 'Städtischer Gartenhof', site: 'urban', family: 'town-space', landmark: true,
   profile: { width: 7, length: 4, height: 4, groundProbeReach: 8 }, trimOffset: 2 }, p => {
   const bed = p.appearance('Beete', ['Kräutergarten', 'Lichtergarten']) === 'Kräutergarten' ? Block.BogFern : Block.Moonbell
   p.foundation(7, 4, Block.CutStone, -1)

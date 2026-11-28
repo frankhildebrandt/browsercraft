@@ -12,7 +12,7 @@ const shelves = ['Drei', 'Fünf'] as const
 export function dairyHalf(span: number) { return (span - 1) / 2 }
 
 export default definePrefab({
-  id: 'refuge-4', name: 'Sennerei', family: 'refuge', site: 'mountain',
+  id: 'refuge-4', name: 'Sennerei', family: 'refuge', residents: ['warden'], site: 'mountain',
   profile: { width: 3, length: 3, height: 5, groundProbeReach: 6, maxGroundRelief: 9, faceUphill: 'back', requiresAccess: true },
   trimOffset: 0,
 }, p => {

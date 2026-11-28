@@ -6,7 +6,7 @@ import { definePrefab } from '../../../prefab-design'
 const arrangements = { 'Offener Holzstand': 'open', Windfang: 'screened', Lagerschuppen: 'enclosed' } as const
 
 export default definePrefab({
-  id: 'woodland-hut-1', name: 'Waldschuppen', family: 'woodland-hut', site: 'forest',
+  id: 'woodland-hut-1', name: 'Waldschuppen', family: 'woodland-hut', residents: ['forester'], site: 'forest',
   profile: { width: 4, length: 4, height: 5, groundProbeReach: 7, maxGroundRelief: 6 }, trimOffset: 0,
 }, p => {
   const walls = arrangements[p.appearance('Aufbau', ['Offener Holzstand', 'Windfang', 'Lagerschuppen'])]

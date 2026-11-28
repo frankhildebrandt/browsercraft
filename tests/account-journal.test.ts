@@ -2,7 +2,7 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync, mkdirSync } from 'nod
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { expect, test } from 'vitest'
-import { readAccountJournal, writeAccountJournal } from '../server/account-journal'
+import { journalRevision, readAccountJournal, writeAccountJournal } from '../server/account-journal'
 import { RoomStore } from '../server/room-store'
 
 const earned = { 'global-walk-1': 1, 'global-walk-2': 2, 'global-crafted-3': 3 }
@@ -48,4 +48,15 @@ test('the room store migrates an old journal file once and keeps the wallet besi
   } finally {
     rmSync(directory, { recursive: true, force: true })
   }
+})
+
+test('quest logs are saved with the journal, count towards its revision and older journals start without any', () => {
+  const journal = readAccountJournal({ earned, wallet: { taler: 7 } })
+  expect(journal.quests.snapshot()).toEqual({})
+  const before = journalRevision(journal)
+  journal.quests.island('A234567', 0).accept('q0')
+  expect(journalRevision(journal)).toBe(before + 1)
+  const saved = JSON.parse(writeAccountJournal(journal))
+  expect(saved.quests).toEqual({ A234567: { revision: 0, quests: { q0: { status: 'active', marks: [] } } } })
+  expect(readAccountJournal(saved).quests.island('A234567', 0).record('q0')).toEqual({ status: 'active', marks: [] })
 })

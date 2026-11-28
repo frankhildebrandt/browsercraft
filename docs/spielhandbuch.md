@@ -65,6 +65,14 @@ Unter **Augenbrauen** kannst du zwischen **Automatisch** und fünf festen Formen
 
 Mit **Figur übernehmen** speicherst du deine Wahl. Gäste speichern die Figurenauswahl im Browser. Bei WatchYT trägt das Konto die Mehrspielerfigur über Inseln und Sitzungen hinweg. Unter **Charaktercode** kannst du eigene Figuren kopieren und in den Editor importieren.
 
+## Inselbewohner und Aufträge
+
+Auf jeder Insel leben bis zu 64 Bewohner am Bootssteg, in den Städten und an Höfen, Brennöfen, Gärten, Brunnen, Stollen, Waldhütten, Leuchtfeuern und Sternwarten. Tagsüber arbeiten sie dort: Sie schüren Öfen, pflegen Beete, schöpfen Wasser, hacken Holz, angeln oder halten Ausschau. Nachts gehen sie heim.
+
+Sprich einen Bewohner mit **Rechtsklick** an. Das Gespräch erscheint unten im Bild, und der Blick wendet sich der Person zu. Wähle eine Antwort mit **1–9** oder per Klick, **Leertaste** zeigt den Text sofort ganz und nimmt dann die markierte Antwort, **Esc** beendet das Gespräch. Händler bieten im Sammelmodus ihren Stand an.
+
+Im Sammelmodus vergeben Bewohner **Aufträge**. Über ihren Köpfen und vor den Antworten im Gespräch zeigt ein gelbes **!** einen neuen Auftrag, ein graues **?** einen laufenden und ein gelbes **?** einen, den du abschließen kannst. Bring Waren, besuche ein Wahrzeichen oder richte einem anderen Bewohner Grüße aus. Laufende Aufträge siehst du rechts im Bild. Beim Abschließen erhältst du Taler und manchmal Gegenstände. Dein Fortschritt bleibt je Insel gespeichert. Wird die Insel neu erzeugt, beginnen auch ihre Aufträge von vorn.
+
 ## Werkzeuge
 
 Drücke im **Freien Bauen** auf **E** und weise unter **Werkzeuge** ein Modell einem Leistenplatz zu. Im Sammelmodus stellst du Werkzeuge an der platzierten Werkbank her. Wähle den Leistenplatz mit **1–8**, um das Werkzeug in der Ich-Perspektive zu sehen.

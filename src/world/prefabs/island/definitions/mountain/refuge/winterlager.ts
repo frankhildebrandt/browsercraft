@@ -4,7 +4,7 @@ import { refugeHearth, refugeShell } from '../../../parts/mountain-refuge'
 import { definePrefab } from '../../../prefab-design'
 
 export default definePrefab({
-  id: 'refuge-6', name: 'Winterlager', family: 'refuge', site: 'mountain',
+  id: 'refuge-6', name: 'Winterlager', family: 'refuge', residents: ['warden'], site: 'mountain',
   profile: { width: 4, length: 4, height: 7, groundProbeReach: 7, maxGroundRelief: 10,
     faceUphill: 'back', requiresAccess: true }, trimOffset: 5,
 }, p => {

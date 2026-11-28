@@ -192,3 +192,15 @@ test('the character editor keeps the island paused until the player returns to t
   expect(state.screen).toBe('pause')
   expect(state.control).toBe('lock')
 })
+
+test('a dialogue keeps the world drawn like a menu, Escape asks to end it and it can resume play', () => {
+  const { state, calls } = setup('drag')
+  state.moveTo('dialogue')
+  expect(state.frameMode).toBe('menu')
+  const escape = key('Escape')
+  expect(state.menuKey(escape)).toBe('dialogue')
+  expect(escape.defaultPrevented).toBe(true)
+  state.resume('drag')
+  expect(state.screen).toBe('playing')
+  expect(calls).toContain('playing')
+})

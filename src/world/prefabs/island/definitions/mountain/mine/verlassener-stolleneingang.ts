@@ -37,7 +37,7 @@ export function veinItem(name: typeof veins[number]) {
 }
 
 export default definePrefab({
-  id: 'mine-1', name: 'Verlassener Stolleneingang', family: 'mine', site: 'mountain',
+  id: 'mine-1', name: 'Verlassener Stolleneingang', family: 'mine', residents: ['miner'], site: 'mountain',
   profile: { width: 5, length: 8, height: 6, groundProbeReach: 8, maxGroundRelief: 9, faceUphill: 'back', requiresAccess: true },
   trimOffset: 0,
 }, p => {

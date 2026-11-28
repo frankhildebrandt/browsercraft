@@ -1,6 +1,9 @@
 import type { Sprite, Vector3 } from 'three'
 import { decodeAppearance } from '../characters/appearance'
+import { npcChores } from '../game/npcs/npc-chores'
 import type { NpcFigure } from '../game/npcs/npc-roster'
+import type { QuestMark } from '../game/quests/quest-marks'
+import { questMarkSprite } from './quest-mark-sprite'
 import { npcRoles, npcTitle } from '../game/npcs/npc-roles'
 import { NPC_WALK_SPEED } from '../game/npcs/npc-walker'
 import { Avatars } from './avatars'
@@ -14,6 +17,12 @@ const HIDE_BEYOND = 80
 const BUBBLE_SECONDS = 7
 const BUBBLE_FADE = .6
 const BUBBLE_GAP = .08
+/** Spreads the first swings of neighbouring workers so they do not hammer in unison. */
+const GOLDEN = .618
+/** Space between the name tag and a quest mark, so the mark floats clear of the tag when it shows. */
+const MARK_LIFT = .5
+const MARK_BOB = .06
+const MARK_BOB_SPEED = 2.2
 
 interface Bubble { readonly sprite: Sprite; age: number }
 
@@ -23,6 +32,11 @@ const key = (id: number) => `npc-${id}`
 export class NpcFigures {
   private readonly cards = new Map<string, NpcFigure>()
   private readonly bubbles = new Map<number, Bubble>()
+  /** Seconds until the next work swing of every working NPC. */
+  private readonly swings = new Map<string, number>()
+  private marks: ReadonlyMap<number, QuestMark> = new Map()
+  private readonly markSprites = new Map<number, Sprite>()
+  private clock = 0
   private readonly avatars: Avatars
   private focused?: string
   get object() { return this.avatars.object }
@@ -41,6 +55,33 @@ export class NpcFigures {
     this.avatars.sync(figures.map((figure): AvatarPeer => ({ ...figure, id: key(figure.id),
       pace: figure.motion === 'Walk' ? NPC_WALK_SPEED / PLAYER_WALK_SPEED : undefined })))
     for (const id of this.bubbles.keys()) if (!this.cards.has(key(id))) this.silence(id)
+    for (const id of this.swings.keys()) if (!this.cards.get(id)?.chore) this.swings.delete(id)
+    this.placeMarks()
+  }
+
+  /** Show `marks` above the heads of the NPCs that have a quest for the player. */
+  mark(marks: ReadonlyMap<number, QuestMark>) {
+    this.marks = marks
+    this.placeMarks()
+  }
+
+  /** Put every mark on its NPC, replacing changed ones and following figures that were rebuilt. */
+  private placeMarks() {
+    for (const [id, sprite] of this.markSprites) {
+      const anchor = this.avatars.anchor(key(id))
+      if (this.marks.get(id) === sprite.userData.mark && anchor?.node === sprite.parent) continue
+      sprite.removeFromParent()
+      this.markSprites.delete(id)
+    }
+    for (const [id, mark] of this.marks) {
+      const anchor = this.avatars.anchor(key(id))
+      if (!anchor || this.markSprites.has(id)) continue
+      const sprite = questMarkSprite(mark)
+      sprite.userData.base = anchor.top + MARK_LIFT
+      sprite.position.y = sprite.userData.base
+      anchor.node.add(sprite)
+      this.markSprites.set(id, sprite)
+    }
   }
 
   /** Show the name tag of the aimed NPC regardless of its distance. */
@@ -60,11 +101,27 @@ export class NpcFigures {
   }
 
   update(dt: number, eye: Vector3) {
+    this.work(dt)
+    this.clock += dt
+    for (const [id, sprite] of this.markSprites) {
+      sprite.position.y = sprite.userData.base + Math.sin(this.clock * MARK_BOB_SPEED + id) * MARK_BOB
+    }
     this.avatars.update(dt, eye)
     for (const [id, bubble] of this.bubbles) {
       bubble.age += dt
       bubble.sprite.material.opacity = Math.min(1, (BUBBLE_SECONDS - bubble.age) / BUBBLE_FADE)
       if (bubble.age >= BUBBLE_SECONDS || !bubble.sprite.parent) this.silence(id)
+    }
+  }
+
+  /** Swing the tools of working NPCs in the rhythm of their chores; still chores such as watching do not swing. */
+  private work(dt: number) {
+    for (const [id, { id: npc, chore }] of this.cards) {
+      const swing = chore ? npcChores[chore].swing : 0
+      if (!swing) continue
+      const left = (this.swings.get(id) ?? swing * (npc * GOLDEN % 1)) - dt
+      if (left <= 0) this.avatars.strike(id)
+      this.swings.set(id, left <= 0 ? left + swing : left)
     }
   }
 

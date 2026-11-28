@@ -5,7 +5,7 @@ import { fieldMarketStall, marketCanopies, marketGoods } from '../../../parts/fi
 import { approach } from '../../../parts/regional/fittings'
 
 export default definePrefab({
-  id: 'court-2', name: 'Verlassener Marktstand', family: 'court', site: 'field',
+  id: 'court-2', name: 'Verlassener Marktstand', family: 'court', residents: ['villager'], site: 'field',
   profile: { ...prefabProfiles.compact, height: 4, maxGroundRelief: 3, requiresAccess: true }, trimOffset: 1,
 }, p => {
   const goods = p.appearance('Standware', marketGoods)

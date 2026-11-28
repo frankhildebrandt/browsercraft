@@ -39,7 +39,7 @@ export function onWheelRim(x: number, z: number, radius: number) {
 }
 
 export default definePrefab({
-  id: 'observatory-6', name: 'Sonnenrad auf dem Gipfel', family: 'observatory', site: 'mountain',
+  id: 'observatory-6', name: 'Sonnenrad auf dem Gipfel', family: 'observatory', residents: ['stargazer'], site: 'mountain',
   profile: { width: 6, length: 9, height: 5, groundProbeReach: 8, maxGroundRelief: 9, faceUphill: 'back', requiresAccess: true },
   trimOffset: 0,
 }, p => {

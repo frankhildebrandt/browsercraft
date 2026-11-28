@@ -25,7 +25,7 @@ function furnishCache(p: {
 }
 
 export default definePrefab({
-  id: 'kiln-6', name: 'Aschekammer', family: 'kiln', site: 'field',
+  id: 'kiln-6', name: 'Aschekammer', family: 'kiln', residents: ['potter'], site: 'field',
   profile: { width: 5, length: 7, height: 6, groundProbeReach: 12, maxGroundRelief: 5, requiresAccess: true },
   trimOffset: 4,
 }, p => {

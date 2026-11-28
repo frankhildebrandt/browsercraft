@@ -3,7 +3,7 @@ import { definePrefab } from '../../../prefab-design'
 import { coastalLookout } from '../../../parts/coastal-lookout'
 
 export default definePrefab({
-  id: 'shore-tower-7', name: 'Feuerturm', family: 'shore-tower', site: 'shore',
+  id: 'shore-tower-7', name: 'Feuerturm', family: 'shore-tower', residents: ['warden'], site: 'shore',
   profile: { width: 4, length: 4, height: 15, groundProbeReach: 6, maxGroundRelief: 5,
     faceWater: 'coast', waterBody: 'ocean', requiresAccess: true }, trimOffset: 6,
 }, p => {

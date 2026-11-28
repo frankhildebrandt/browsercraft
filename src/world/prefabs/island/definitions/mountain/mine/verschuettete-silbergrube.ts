@@ -10,7 +10,7 @@ const veins = ['Ader', 'Nest', 'Spiegel'] as const
 export function buryLength(name: typeof depths[number]) { return name === 'Mittel' ? 4 : 3 }
 
 export default definePrefab({
-  id: 'mine-7', name: 'Verschüttete Silbergrube', family: 'mine', site: 'mountain',
+  id: 'mine-7', name: 'Verschüttete Silbergrube', family: 'mine', residents: ['miner'], site: 'mountain',
   profile: { width: 5, length: 8, height: 6, groundProbeReach: 8, maxGroundRelief: 9, faceUphill: 'back', requiresAccess: true },
   trimOffset: 0,
 }, p => {

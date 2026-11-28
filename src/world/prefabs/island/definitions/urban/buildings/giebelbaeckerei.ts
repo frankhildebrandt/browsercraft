@@ -1,7 +1,7 @@
 import { Block } from '../../../../../block-ids'
 import { defineLandmark } from '../../../parts/building/landmark'
 
-export default defineLandmark({ id: 'urban-giebelbaeckerei', name: 'Giebelbäckerei', site: 'urban', family: 'town-housing',
+export default defineLandmark({ id: 'urban-giebelbaeckerei', residents: ['baker'], name: 'Giebelbäckerei', site: 'urban', family: 'town-housing',
   size: [3, 4], levels: 2, finish: 'brick', facades: ['Glasfront', 'Gesims'], roofs: ['Satteldach'], interior: ['Gasthaus'] },
 (p, { w, l }) => {
   p.cell(-w + 1, 1, -l + 1, Block.Furnace)

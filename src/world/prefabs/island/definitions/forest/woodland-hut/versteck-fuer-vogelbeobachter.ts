@@ -21,7 +21,7 @@ function furnishCache(p: {
 }
 
 export default definePrefab({
-  id: 'woodland-hut-2', name: 'Versteck für Vogelbeobachter', family: 'woodland-hut', site: 'forest',
+  id: 'woodland-hut-2', name: 'Versteck für Vogelbeobachter', family: 'woodland-hut', residents: ['forester'], site: 'forest',
   profile: { width: 5, length: 5, height: 4, groundProbeReach: 8, maxGroundRelief: 5, minimumDryRise: 2, requiresAccess: true },
   trimOffset: 5,
 }, p => {

@@ -21,7 +21,7 @@ function furnishCache(p: {
 }
 
 export default definePrefab({
-  id: 'well-3', name: 'Zisterne mit Laubdach', family: 'well', site: 'field',
+  id: 'well-3', name: 'Zisterne mit Laubdach', family: 'well', residents: ['villager'], site: 'field',
   profile: { width: 7, length: 6, height: 7, groundProbeReach: 10, maxGroundRelief: 6, minimumDryRise: 3, requiresAccess: true },
   trimOffset: 2,
 }, p => {

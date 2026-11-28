@@ -108,6 +108,18 @@ export const layout = `
       <button id="sailing-skip" type="button" aria-keyshortcuts="Space">Überfahrt überspringen · Leertaste</button>
     </div>
   </section>
+  <section id="dialogue" class="screen" aria-label="Gespräch" hidden>
+    <div class="dialogue-panel" role="dialog" aria-labelledby="dialogue-name" aria-describedby="dialogue-text">
+      <header class="dialogue-head">
+        <img id="dialogue-portrait" class="dialogue-portrait" alt="">
+        <div><h2 id="dialogue-name" tabindex="-1"></h2><span id="dialogue-role" class="dialogue-role"></span></div>
+      </header>
+      <p id="dialogue-text" class="dialogue-text"></p>
+      <div id="dialogue-quest" class="dialogue-quest" hidden></div>
+      <ol id="dialogue-options" class="dialogue-options"></ol>
+      <p class="dialogue-keys muted"><kbd>1</kbd>–<kbd>9</kbd> wählen · <kbd>Leertaste</kbd> weiter · <kbd>Esc</kbd> beenden</p>
+    </div>
+  </section>
   <section id="hud" aria-label="Spielanzeigen" hidden>
     <div class="hud-top"><div class="hud-world-group"><span class="world-chip"><i class="crest" aria-hidden="true"></i><span id="hud-world"></span></span><span id="hud-weather" class="world-chip" title="Wetter"></span><span id="hud-flight" class="world-chip" title="Gleitschirm · Höhe, Geschwindigkeit über Grund, Steigrate und Wind relativ zur Blickrichtung" hidden></span></div><div class="hud-side">${talerChip('hud-taler', 'world-chip')}<span id="hud-room" class="world-chip" hidden></span></div></div>
     <div id="dock-guide" class="world-chip" hidden><span id="dock-arrow" aria-hidden="true">↑</span><span id="dock-label"></span></div>
@@ -116,6 +128,7 @@ export const layout = `
       <strong id="offshore-text"></strong>
       <div><progress id="offshore-health" max="100" value="100" aria-label="Leben"></progress><span id="offshore-value"></span></div>
     </div>
+    <aside id="quest-tracker" aria-label="Aufträge" hidden></aside>
     <p id="debug-panel" hidden></p>
     <section id="metro-journey" aria-label="U-Bahn-Fahrt" hidden>
       <span id="metro-line"></span>
