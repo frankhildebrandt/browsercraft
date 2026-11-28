@@ -106,7 +106,7 @@ export class RoomNpcs {
   }
 
   /** The quest tracker of a player who arrives, empty while building freely. */
-  tracker(quester: NpcQuester): ServerMessage {
+  tracker(quester: NpcQuester) {
     return this.quests.tracker(quester)
   }
 

@@ -2,7 +2,7 @@ import type { Inventory } from '../src/game/inventory'
 import type { QuestLog } from '../src/game/quests/quest-log'
 import { handOver, questState, questView } from '../src/game/quests/quest-progress'
 import type { QuestDefinition } from '../src/game/quests/quest-types'
-import type { DialogueOption, QuestCommand, ServerMessage } from '../src/multiplayer/protocol'
+import type { DialogueOption, QuestCommand, QuestTracker, ServerMessage } from '../src/multiplayer/protocol'
 import type { Vec3 } from '../src/world/grid'
 
 /** A player who can take on quests: collect mode with a saved character. `changed` runs after goods or rewards moved. */
@@ -74,9 +74,10 @@ export class QuestDesk {
     return action === 'view' ? [answer] : [answer, this.tracker(quester)]
   }
 
-  /** The quests the player has under way, for the quest tracker. */
-  tracker(quester: NpcQuester): ServerMessage {
-    return { type: 'quests', quests: this.underway(quester).map(quest => this.view(quest, quester)) }
+  /** The quests the player has under way, for the quest tracker, and the givers of quests the player has not taken on. */
+  tracker(quester: NpcQuester): QuestTracker {
+    const offers = [...new Set(this.quests.filter(quest => !quester.log.record(quest.id)).map(quest => quest.giver))]
+    return { type: 'quests', quests: this.underway(quester).map(quest => this.view(quest, quester)), offers }
   }
 
   private complete(quest: QuestDefinition, quester: NpcQuester) {

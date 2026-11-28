@@ -2,6 +2,14 @@
 
 Jeder abgeschlossene Entwicklungsschritt erhält hier einen datierten Eintrag, der die Änderung, ihren Anlass und die durchgeführte Prüfung festhält. Der neueste Eintrag steht oben. Frühere Arbeiten sind thematisch in der [Architektur](ARCHITECTURE.md) und der [Abnahme](VERIFICATION.md) dokumentiert.
 
+## 2026-11-28 · Questmarker über den NPC-Köpfen
+
+**Änderung:** Über NPCs mit Aufträgen steht ein gelbes **!** (neu), ein gelbes **?** (abgabebereit) oder ein graues **?** (unterwegs). Der Server meldet mit Begrüßung und Tracker, welche NPCs Aufträge anbieten. Ob ein laufender Auftrag abgabebereit ist, leitet der Browser aus Tracker und Rucksack ab, so wechselt der Marker sofort beim Einsammeln der Waren.
+
+**Anlass:** Franks Wunsch nach Questmarkern wie in WoW.
+
+**Prüfung:** Tests für Markerwahl und Rangfolge, Markerzustand und Angebote im Raum, `npm run typecheck`, `npm run build`, gesamte Suite ohne neue Fehler gegenüber `main`. Nicht im Browser abgenommen.
+
 ## 2026-11-28 · Questfortschritt beim Inselreset verwerfen
 
 **Änderung:** Das Questlog einer Insel trägt die Inselrevision. Nach einem Reset beginnt ein leeres Log, und das alte wird beim nächsten Zugriff aus dem Account-Journal entfernt. Das gilt auch für Spieler, die beim Reset nicht im Raum waren.

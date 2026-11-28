@@ -66,6 +66,8 @@ import type { TradeDeal } from './trade/trade-deal'
 import { formatTaler } from './wallet/taler-format'
 import { aimNpc } from './npcs/npc-aim'
 import { DialogueFlow } from './dialogue/dialogue-flow'
+import { PlayerQuests } from './quests/player-quests'
+import type { QuestView } from './quests/quest-types'
 
 /** Chunk radius that must be meshed before the loading screen compiles the scene's shaders for every pass. */
 const SHADER_WARMUP_RADIUS = 3
@@ -128,6 +130,7 @@ export class App {
   private readonly npcs = new NpcRoster()
   /** The trader's stall the inventory screen shows, if any. */
   private visit?: TradeVisit
+  private readonly quests = new PlayerQuests()
   private readonly dialogue = new DialogueFlow({
     screen: () => this.state === 'dialogue' || this.state === 'playing' ? this.state : 'other',
     open: () => this.playState.moveTo('dialogue'),
@@ -570,7 +573,7 @@ export class App {
         (message.shape === undefined || active.session.world.terrain.shape === message.shape)) {
         this.adoptJournal(message.achievements)
         this.ui.taler.show(message.taler)
-        this.ui.quests.track(message.quests ?? [])
+        this.showQuests(message.quests ?? [], message.questOffers ?? [])
         this.refreshOnline(active, message)
         this.showCharges(message, active.session)
         return
@@ -601,7 +604,7 @@ export class App {
       this.switchIsland()
       this.adoptJournal(message.achievements)
       this.ui.taler.show(message.taler)
-      this.ui.quests.track(message.quests ?? [])
+      this.showQuests(message.quests ?? [], message.questOffers ?? [])
       this.begin(session, { online: connection, clock, legacyPending: message.legacyPending, islandRevision, metro: message.metro })
       this.showCharges(message, session)
       if (message.recovered) this.noticeIslandRecovery()
@@ -730,7 +733,7 @@ export class App {
       this.renderer.setNpcs(this.npcs.figures)
       this.keepStall(session)
     } else if (message.type === 'npc-dialogue' || message.type === 'npc-quest') this.dialogue.receive(message)
-    else if (message.type === 'quests') this.ui.quests.track(message.quests)
+    else if (message.type === 'quests') this.showQuests(message.quests, message.offers)
     else if (message.type === 'npc-trade') this.receiveTrade(session, message)
   }
 
@@ -891,6 +894,13 @@ export class App {
     else if (close === 'character-editor') this.closeCharacter()
     else if (close === 'achievements') this.closeAchievements()
     else if (close === 'dialogue') this.closeDialogue()
+  }
+
+  /** Track the quests under way and mark the NPCs with quests over their heads. */
+  private showQuests(quests: readonly QuestView[], offers: readonly number[]) {
+    this.quests.update(quests, offers)
+    this.ui.quests.track(quests)
+    if (this.active) this.renderer.setQuestMarks(this.quests.marks(this.active.session.inventory))
   }
 
   /** End the dialogue with an NPC and return to free play. */
@@ -1408,6 +1418,7 @@ export class App {
     } else this.ui.hud.metroJourney()
     this.ui.hud.weather(weather ?? session.weather.sample(session.weatherTime, session.time).label)
     this.ui.quests.update(session.inventory)
+    this.renderer.setQuestMarks(this.quests.marks(session.inventory))
     this.ui.harbor.compass(session)
   }
 

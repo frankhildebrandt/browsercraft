@@ -61,6 +61,7 @@ test('quest and ask commands name an NPC, a quest id and an action', () => {
 test('the harbormaster offers a quest that is taken on, carried out, handed in for its reward and saved', () => {
   const { room, messages, welcome, quests } = joined()
   expect(welcome.quests).toEqual([])
+  expect(welcome.questOffers).toContain(0)
   talkTo(room, messages, 0)
   const greeting = ofType(messages, 'npc-dialogue').at(-1) as NpcDialogue
   const offer = greeting.options.find(option => option.kind === 'quest')
@@ -69,7 +70,9 @@ test('the harbormaster offers a quest that is taken on, carried out, handed in f
   room.command('a', { type: 'quest', npc: 0, quest: 'q0', action: 'accept' })
   const accepted = ofType(messages, 'npc-quest').at(-1) as NpcQuest
   expect(accepted.quest).toMatchObject({ id: 'q0', state: 'active' })
-  expect((ofType(messages, 'quests').at(-1) as QuestTracker).quests.map(quest => quest.id)).toEqual(['q0'])
+  const tracker = ofType(messages, 'quests').at(-1) as QuestTracker
+  expect(tracker.quests.map(quest => quest.id)).toEqual(['q0'])
+  expect(tracker.offers).not.toContain(0)
   expect(quests.island(code, 0).record('q0')?.status).toBe('active')
 
   const [goal] = accepted.quest.objectives

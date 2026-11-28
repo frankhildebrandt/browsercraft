@@ -294,15 +294,16 @@ export class Room {
       biome: this.world.terrain.biomeOverride, metro: this.world.terrain.metro?.network,
       ...this.island.environment, deltas: Array.from(this.world.snapshot()),
       fires: this.fire.snapshot(), primed: this.island.explosives.burning, player: this.mode === 'collect' ? member.session.character.snapshot() : undefined,
-      legacyPending, achievements: member.session.achievementTracker?.view, quests: this.questTracker(member),
+      legacyPending, achievements: member.session.achievementTracker?.view, ...this.questTracker(member),
       taler: member.wallet.balance, ...(member.serverAdmin && { serverAdmin: true }) }
   }
 
-  /** The quests a member has under way, for the tracker of the welcome; absent while building freely. */
-  private questTracker(member: Member) {
+  /** The quests a member has under way and the quest givers, for the welcome; absent while building freely. */
+  private questTracker(member: Member): Pick<Welcome, 'quests' | 'questOffers'> {
     const quester = this.quester(member)
-    const tracker = quester && this.npcs.tracker(quester)
-    return tracker?.type === 'quests' ? tracker.quests : undefined
+    if (!quester) return {}
+    const { quests, offers } = this.npcs.tracker(quester)
+    return { quests, questOffers: offers }
   }
 
   /** Commit legacy removal with the replacement checkpoint so a retry cannot duplicate the items. */

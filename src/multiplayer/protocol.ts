@@ -152,6 +152,8 @@ export type Welcome = {
   primed?: TntFuse[]
   /** Quests under way on the island, for the quest tracker. */
   quests?: QuestView[]
+  /** NPCs with quests the player can take on, for the marks above their heads. */
+  questOffers?: number[]
 } &
   Omit<RoomRecord, 'players' | 'positions' | 'chests' | 'mode' | 'island' | 'owner' | 'administrators' | 'achievements'>
 export type ServerMessage = Welcome | AppearanceChange |
@@ -197,8 +199,8 @@ export type DialogueOption = { kind: 'quest'; quest: string; title: string; stat
 export type NpcDialogue = { type: 'npc-dialogue'; npc: number; text: string; options: DialogueOption[] }
 /** The quest `quest` as the NPC `npc` presents it to the player. */
 export type NpcQuest = { type: 'npc-quest'; npc: number; quest: QuestView }
-/** The quests the player has under way on this island, for the quest tracker. */
-export type QuestTracker = { type: 'quests'; quests: QuestView[] }
+/** The quests the player has under way on this island, for the quest tracker, and the NPCs with quests to take on. */
+export type QuestTracker = { type: 'quests'; quests: QuestView[]; offers: number[] }
 
 /** A charge was lit: its block is gone and it goes off at the island weather time `detonateAt`. */
 export type TntPrimed = { type: 'tnt-primed' } & TntFuse
