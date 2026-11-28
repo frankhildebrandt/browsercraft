@@ -100,7 +100,7 @@ Das Exportskript (Muster: [figure_export.py](../../tools/blender/figure_export.p
 2. Es wickelt das Mesh ab. Gesicht und Hände bekommen mehr Texel.
 3. Es backt Normal Map, Verdeckung, Kavitäten, Materialzonen, Position und Richtung nach `.blender/<volk>/karten.npz`.
 4. Es bindet die Figur an das Spielskelett (`hero_rig.rig`). Teile, die nur einem Gelenk folgen sollen, etwa der Schwanz der Hüfte, setzt es mit `pin` fest.
-5. Es schreibt `public/characters/<figur>.glb` und `<figur>-normal.png`.
+5. Es schreibt `public/characters/<figur>.glb` und speichert die Normalen für den Malschritt in der Kartendatei.
 6. Es rendert vier Farbvorlagen mit ihren Kameras (`figure_guides.py`): vorn, links, hinten und rechts, jeweils 1024 × 1536, orthografisch.
 
 ### 5.4 Übermalen
@@ -132,11 +132,19 @@ Die Reihenfolge der Farben in `FigureSpec.colours` bestimmt die Materialcodes ab
 | Gelenke | Die Höhen sind für alle Figuren gleich, damit die Bewegungsclips passen: Kopf 1,392, Oberkörper 0,975, Arm 1,278, Unterarm 1,048, Hand 0,924, Bein 0,828, Knie/Stiefel 0,437, Fuß 0,105. Nur die x-Abstände von Arm und Bein sind pro Figur frei. |
 | Größe | Modelliert wird im Grundmaß. Die Laufzeit skaliert mit `folk.scale` und der Größenwahl des Editors (`characterBuild`). Kleine Völker sind kleiner skaliert, ihre eigenen Proportionen wie ein großer Kopf oder kurze Beine gehören ins Modell. |
 | Dreiecke | Körper mit Kopf höchstens 12.000. Austauschbare Teile wie Frisuren oder Hörner je höchstens 2.500. |
-| Texturen | 2048² für den Körper. Formate und Kompression legt B2 fest, bis dahin PNG. |
-| Dateinamen | `public/characters/<volk>-<0\|1>.glb` und `-schatten.png`, `-bereiche.png`, `-normal.png`. 0 = Mann, 1 = Frau. Volksnamen ohne Umlaute und klein, etwa `auerochse`, `basaltzwerg`, `lichthain-elf`. |
-| Schattentextur | RGB ist die Farbe in linearem Licht mit halbem Wert (Shader: `× 2`). A ist 1 minus Stoppelanteil; Figuren ohne Stoppeln setzen 1. |
-| Bereichstextur | R Haut/Fell, G Haar, B Oberteil, A 1 minus Hose/Rock. Die Laufzeit tönt damit nach den Editorfarben; Details regelt B2. |
+| Texturen | In 2048² backen. Für die übermalte Figur die Bemalung als sRGB-WebP (1536², Qualität 86), die Normalen als Daten-WebP (1024², Qualität 90) und die Bereichsgewichte als verlustfreies RGBA-PNG (1024²) ausgeben. Ziel einschließlich GLB höchstens 2 MB. |
+| Dateinamen | `public/characters/<volk>-<0\|1>.glb` und `-schatten.webp`, `-bereiche.png`, `-normal.webp` (Wegmenschen verwenden PNG). 0 = Mann, 1 = Frau. Volksnamen ohne Umlaute und klein, etwa `auerochse`, `basaltzwerg`, `lichthain-elf`. |
+| Schattentextur | Bei übermalten Figuren enthält RGB das Gemälde in sRGB. Bei Wegmenschen enthält RGB die lineare Schattierung mit halbem Wert (Shader `× 2`). A ist 1 minus Stoppelanteil; Figuren ohne Stoppeln setzen 1. |
+| Bereichstextur | R Haut/Fell, G Haar, B Oberteil, A 1 minus Hose/Rock. Materialnamen in `FigureSpec.regions` einem Kanal 0–3 zuweisen. Unzugewiesene Materialien bleiben fest. `fixed(material, position)` schützt gemalte Details innerhalb einer Zone mit Gewicht 0–1. |
 | Code | Kleine Dateien, eine Aufgabe pro Modul, Funktionskopf-Kommentare auf Englisch, Bezeichner und Texte im Spiel auf Deutsch, wie im Repository üblich. Inline-Kommentare nur, wenn eine eigene Funktion es nicht klarer macht. |
+
+### Tönung und Budget beim Auerochsen
+
+Fell, Mähne, Schärpe und Rock beziehen ihre Farben aus Haut, Haar und den beiden Grundkleidungsfeldern. Für jeden Kanal vergleicht der Shader die Auswahl mit der linearen Standardfarbe des Volks bzw. Kleidungsstücks. Gleiche Farben ergeben den Faktor 1. Bei stärkerem Farbwechsel begrenzt eine weiche Kurve die Aufhellung. Die neue Farbe übernimmt die gemalte Helligkeitsstruktur. Hörner, Leder, Wickel, Rocksaum und Schnauzenspitze behalten ihre Bemalung.
+
+Das nackte Modell mit allen drei Texturen belegt 1.537.066 Byte. Die Texturen benötigen dekodiert 17 MiB als RGBA8 bzw. rund 22,7 MiB mit Mipmaps. WebKit lud und dekodierte die drei lokalen Dateien parallel in 25 ms im Median (sieben Aufrufe, 22–120 ms, ohne Netzwerk und GPU-Upload). WebP nutzt den vorhandenen Browserdecoder. Gegenüber den verkleinerten unkomprimierten Vorlagen meldet cwebp 38,61 dB PSNR für die Bemalung und 31,61 dB für die Normalen. Die geringere Normalenauflösung kostet feines Relief.
+
+Die Werkstattansicht `fellfarben` zeigt von links Rindenbraun, Ebenholz, Frostblau und Knochenweiß. Die mittleren Figuren tragen schneeweiße und tiefschwarze Mähnen. [Vergleich im Spielrenderer](../szenenbilder/auerochsen/fellfarben.png)
 
 ## 7. Anpassbares Äußeres
 

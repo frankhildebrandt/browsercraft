@@ -66,9 +66,9 @@ export function sculptedHeadParts({ features }: Appearance) {
   return parts
 }
 
-/** Colours for the head's regions: skin, hair (brows) and iris. */
+/** Editor colours for skin, brows, iris and beard (including stubble). */
 export function sculptedHeadColors({ features }: Appearance) {
-  return [skinColors[features.skin][1], hairColors[features.hairColor][1], eyeColors[features.iris][1]] as const
+  return [skinColors[features.skin][1], hairColors[features.hairColor][1], eyeColors[features.iris][1], hairColors[features.beardColor][1]] as const
 }
 
 /** Stubble is sculpted into the colour regions and shows with any beard choice. */
@@ -82,7 +82,7 @@ function headMaterial({ shade, regions, normal }: HeadAsset, colors: readonly nu
     shader.uniforms.regionColors = { value: tints }
     shader.uniforms.stubble = { value: stubble ? .4 : 0 }
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', '#include <common>\nuniform sampler2D regionMap;\nuniform vec3 regionColors[3];\nuniform float stubble;')
+      .replace('#include <common>', '#include <common>\nuniform sampler2D regionMap;\nuniform vec3 regionColors[4];\nuniform float stubble;')
       .replace('#include <map_fragment>', `
         vec4 shade = texture2D(map, vMapUv);
         vec4 region = texture2D(regionMap, vMapUv);
@@ -90,7 +90,7 @@ function headMaterial({ shade, regions, normal }: HeadAsset, colors: readonly nu
         vec3 tint = region.r * regionColors[0] + region.g * regionColors[1] + region.b * regionColors[2];
         tint += max(0.0, 1.0 - region.r - region.g - region.b);
         // Alpha holds 1 - stubble / 2 so that it never hides colour data from a premultiplying image decoder.
-        tint = mix(tint, regionColors[1] * 0.55, (1.0 - region.a) * 2.0 * stubble);
+        tint = mix(tint, regionColors[3] * 0.55, (1.0 - region.a) * 2.0 * stubble);
         diffuseColor.rgb *= tint * shade.rgb * 2.0;
       `)
   }
@@ -115,9 +115,8 @@ export async function attachSculptedHead(appearance: Appearance, joint: Object3D
     joint.add(mesh)
   }
   add(asset.head, headMaterial(asset, colors, showsStubble(appearance)), 'Modellierter Kopf')
-  const hair = hairMaterial(asset, colors[1])
   for (const name of sculptedHeadParts(appearance)) {
     const geometry = asset.parts.get(name)
-    if (geometry) add(geometry, hair, name)
+    if (geometry) add(geometry, hairMaterial(asset, name.startsWith('Bart_') ? colors[3] : colors[1]), name)
   }
 }

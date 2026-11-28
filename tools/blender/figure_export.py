@@ -84,7 +84,8 @@ def main(spec):
     low = game_mesh(high, low_hands, spec)
     maps = bake_figure(high, low, spec)
     np.savez_compressed(study / 'karten.npz', **maps)
-    write(maps['normal'], output / f'{spec.file}-normal.png')
+    if not spec.regions:
+        write(maps['normal'], output / f'{spec.file}-normal.png')
     armature = bind(low, spec)
     bpy.ops.wm.save_as_mainfile(filepath=str(study / 'export.blend'))
     export(low, armature, output / f'{spec.file}.glb')
