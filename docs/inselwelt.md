@@ -50,7 +50,7 @@ Im **Wanderergärtchen** wechseln Beetplan, Umfriedung und Pflegezustand. Die **
 
 Im **Zeltlager am Wanderweg** stehen zwei bis vier begehbare Zelte auf abgestützten Holzböden. Ihr Platz, die Farbe der Plane und der Zustand wechseln mit dem Seed. In der Vorratskiste am Zugang liegt ein Feueranzünder. Damit lässt sich die Feuerstelle zwischen den Zelten benutzen. Beispiele auf einer ovalen Insel mit **768 × 768 Blöcken** sind `steppe:Wanderlager 32~reich` und `temperate:Wanderlager 16~reich`. [Wanderlager-Prüfszene](../scenes/wanderlager.ts)
 
-Das **Biwak am Hang** hat eine offene Nische oder eine steinerne Windblende, ein bis zwei Liegeplätze und eine kleine Notvorratskiste. Das **Winterlager** hat eine Tür und eine Feuerstelle mit Kamin. Je nach Seed gibt es einen Windfang, zwei oder drei Liegeplätze und ein Dach aus Schiefer oder Kupfer. Beispiele auf einer ovalen Insel mit **768 × 768 Blöcken** sind `frostfjord:Bergschutzhütte 15~reich` und `frostfjord:Bergschutzhütte 4~reich`. [Berghütten-Prüfszene](../scenes/bergschutzhutten.ts)
+Das **Biwak am Hang** hat eine offene Nische oder eine steinerne Windblende, ein bis zwei Liegeplätze und eine kleine Notvorratskiste. Das **Winterlager** hat eine Tür und eine Feuerstelle mit Kamin. Je nach Seed gibt es einen Windfang, zwei oder drei Liegeplätze und ein Dach aus Schiefer oder Kupfer. Beispiele auf einer ovalen Insel mit **768 × 768 Blöcken** sind `frostfjord:Bergschutzhütte 28~reich` und `frostfjord:Bergschutzhütte 6~reich`. [Berghütten-Prüfszene](../scenes/bergschutzhutten.ts)
 
 Auf der **Netztrocknerei** hängen Netze an zwei oder drei Gestellen. Sie lassen sich an der Werkbank herstellen und in zwei Richtungen aufhängen. Der **Schwemmholzschuppen** hat einen Anleger, einen Platz zum Sortieren und einen gedeckten Holzvorrat. Beide Arbeitsplätze haben eine Leiter vom Wasser und eine gefüllte Vorratskiste. Beispiele auf einer ovalen Insel mit **768 × 768 Blöcken** sind `mediterran:Pfahlwerk 0~reich` und `frostfjord:Pfahlwerk 14~reich`. [Küstenarbeit-Prüfszene](../scenes/kuestenarbeit.ts)
 
@@ -290,3 +290,7 @@ Vom Südportal führt der Weg durch die Schatzrotunde zum Königssaal. Auf zwei 
 [Königssaal](szenenbilder/violetter-kranz/innen/koenigssaal.png) · [Thron](szenenbilder/violetter-kranz/innen/thron.png) · [Bankettsaal](szenenbilder/violetter-kranz/innen/bankettsaal.png) · [Lesesaal](szenenbilder/violetter-kranz/innen/lesesaal.png)
 
 In Häusern, Hallen und Speichern führt eine Leiter an der Rückwand durch die Zwischendecken. Stadttürme haben darüber Arbeitskammern mit Büchern, Fläschchen oder Kartenpult. Die ebenerdigen Magiertürme an Ring, Palast und Landung beherbergen Wachstuben mit Sitzbank, Vorratskiste und Hängelaterne. Die Spitzen auf den Dächern bilden den Dachschmuck.
+
+## Totemstadt
+
+Bei der Standortwahl der Totemstadt bleibt die zentrale Startlichtung von 21 × 21 Blöcken frei. Das gilt auch für die Zugangsbrücke und für Ersatzstandorte beim Anschluss an das Wegenetz.

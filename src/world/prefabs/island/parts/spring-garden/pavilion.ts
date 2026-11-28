@@ -1,3 +1,4 @@
+import { diningSet } from '../toolkit/furniture'
 import { Block, Item } from '../../../../block-ids'
 import type { PrefabBuilder } from '../../prefab-builder'
 import { masonryWall } from '../masonry-wall'
@@ -32,8 +33,7 @@ export function gardenPavilion(p: PrefabBuilder, { use, roof, worn, crop }: Pavi
         { id: Block.SpringValve, count: 1 }])
       break
     case 'tea':
-      p.cell(0, 1, -1, Block.DiningTable)
-      p.cell(1, 1, -1, Block.WickerStool)
+      p.place(diningSet, [0, 1, -1], { finish: 'wicker' })
       break
     case 'potting':
       p.cell(1, 1, -1, Block.ClayPlanter)

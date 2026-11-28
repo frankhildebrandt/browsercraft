@@ -31,6 +31,7 @@ export function warehouse(p: IslandPrefab, { accent, furnishing, roof }: Regiona
     p.box(x - 1, 4, l, x + 2, 4, l, accent)
     p.box(x, 4, l + 1, x + 1, 4, l + 2, roof ?? accent)
     p.cell(x - 1, 1, -l + 1, furnishing)
+    p.workspot('stock', x, 2 - l, [x - 1, 1 - l], 1)
     approach(p, platform + 2, 0, x)
   }
   for (const x of [-w + 1, w - 1]) p.box(x, 1, -l + 1, x, 3, -l + 1, beam)

@@ -7,7 +7,7 @@ export { lodgeFloor, lodgeRoof, lodgeWalls } from './lodge'
 export { mageRoof, observatoryRoof, readingCircle, marketCanopy, citadelMantle } from './violet-roofs'
 export { violetKeep, violetTower, violetStreetHouse, violetHall, violetPlaza, violetFacade,
   violetDormer, violetCornerTurret } from './violet-buildings'
-export { bookcase, counter, partition, seat, table } from './furniture'
+export { bookcase, counter, diningSet, partition, seat, table } from './furniture'
 export { slateGable } from '../slate-gable'
 export { leyArch } from '../violet-city/ley-gate'
 export { violetWard } from '../violet-city/wards'

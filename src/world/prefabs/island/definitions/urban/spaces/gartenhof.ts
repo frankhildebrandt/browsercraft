@@ -10,6 +10,7 @@ export default definePrefab({ id: 'urban-gartenhof', residents: ['villager', 'ga
   p.box(-1, 0, -4, 1, 0, 4, Block.GardenPaving)
   p.box(-7, 0, -1, 7, 0, 1, Block.GardenPaving)
   for (const x of [-6, -3, 3, 6]) for (const z of [-3, 3]) {
+    p.workspot('water', x, z - Math.sign(z), [x, z], 1)
     p.box(x, 1, z, x + 1, 1, z, Block.ClayPlanter)
     p.box(x, 2, z, x + 1, 2, z, bed)
   }

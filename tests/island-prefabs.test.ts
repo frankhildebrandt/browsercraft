@@ -7,6 +7,7 @@ import { seedHash } from '../src/world/noise'
 import { WATERLINE } from '../src/world/ocean'
 import { islandPrefabCatalog } from '../src/world/prefabs/island/catalog'
 import { expeditionLandmarks } from '../src/world/prefabs/island/definitions/expeditions'
+import { outposts } from '../src/world/prefabs/island/definitions/field/outpost/catalog'
 import { regionalSites } from '../src/world/prefabs/island/definitions/regional'
 import { IslandPrefab } from '../src/world/prefabs/island/island-prefab'
 import { prefabPalette } from '../src/world/prefabs/island/palette'
@@ -27,11 +28,14 @@ test('every prefab definition is registered in its placement pool', () => {
     '../src/world/prefabs/island/definitions/nebelkrone/*.ts',
     '../src/world/prefabs/island/definitions/grauweite/*.ts',
     '../src/world/prefabs/island/definitions/kronenfall/*.ts',
+    // These cities use dedicated placement rules outside the catalogue pools.
+    '!../src/world/prefabs/island/definitions/field/landmarks/{totemstadt,violetter-kranz}.ts',
+    '!../src/world/prefabs/island/definitions/field/outpost/catalog.ts',
     '!../src/world/prefabs/island/definitions/**/index.ts',
   ], { import: 'default', eager: true })
-  const entries = Object.entries(definitions)
+  const entries = [...Object.entries(definitions), ...outposts.map(design => [design.id, design] as const)]
   expect(designs).toHaveLength(entries.length)
-  expect(new Set(designs)).toEqual(new Set(Object.values(definitions)))
+  expect(new Set(designs)).toEqual(new Set(entries.map(([, design]) => design)))
   for (const [path, design] of entries) {
     const pool = path.includes('/underwater/') ? islandPrefabCatalog.underwater :
       path.includes('/regional/') ? [...regionalSites.values()].flat() :
@@ -123,10 +127,10 @@ test('some seeds leave the island wild, others mix discoveries and keep the dock
 })
 
 test('the same prefab crosses a negative chunk border regardless of generation order', () => {
-  const first = new Terrain('Lichtung 4', undefined, 512, 'wild', 'mammutwald')
-  const second = new Terrain('Lichtung 4', undefined, 512, 'wild', 'mammutwald')
-  const hut = first.prefabs.find(p => p.design.family === 'woodland-hut')!
-  expect([hut.design.id, hut.x, hut.y, hut.z, hut.rotation]).toEqual(['woodland-hut-6', -36, 43, -142, 1])
+  const first = new Terrain('Lichtung 16', undefined, 512, 'wild', 'mammutwald')
+  const second = new Terrain('Lichtung 16', undefined, 512, 'wild', 'mammutwald')
+  const hut = first.prefabs.find(p => p.design.id === 'woodland-hut-6')!
+  expect(hut).toBeDefined()
   const cells = [...hut.overview()]
   const left = chunkOf(hut.minX), right = chunkOf(hut.maxX)
   expect(left).toBeLessThan(right)

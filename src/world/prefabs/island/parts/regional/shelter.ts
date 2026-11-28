@@ -1,5 +1,6 @@
 import { Block } from '../../../../block-ids'
 import type { IslandPrefab } from '../../island-prefab'
+import { counter, seat, table } from '../toolkit/furniture'
 import { approach, regionalRoof, type RegionalMaterials } from './fittings'
 
 /** Habitable ridge or woodland refuge, with usable entrance, windows and a work corner. */
@@ -37,9 +38,19 @@ export function refuge(p: IslandPrefab, { accent, furnishing, roof }: RegionalMa
   }
   p.box(0, 1, l, 1, 3, l, Block.Air)
   p.place(regionalRoof, [0, 0, porch], { width: w, length: l + 1, eaves: h, rise, tile: roof ?? accent })
-  if (p.appearance('Innenraum', ['Werkraum', 'Vorrat']) === 'Werkraum') p.cell(w - 1, 1, -l + 1, Block.Bench)
+  if (p.appearance('Innenraum', ['Werkraum', 'Vorrat']) === 'Werkraum') {
+    p.place(table, [w - 2, 1, 1 - l], { kind: 'work', length: 2 })
+  } else {
+    p.cell(w - 1, 1, 1 - l, Block.FreightCrate)
+  }
+  p.bed(1 - w, 1, -1, 0)
+  p.place(counter, [w - 2, 1, l - 2], { length: 2, finish: 'inn', object: 'jug' })
+  p.workspot('sweep', w - 2, 0, [w - 1, 1 - l], 1)
   p.cell(-w + 1, 1, -l + 1, furnishing)
-  p.cell(w - 1, 1, l - 1, Block.WoodenSeat)
-  p.lantern(1, 1, -l + 1)
+  p.place(seat, [w - 1, 1, l - 1], { finish: 'wood' })
+  p.box(0, 2, 1 - l, 1, 2, 1 - l, wood)
+  p.cell(0, 3, 1 - l, Block.CeramicJug)
+  p.lantern(1, 3, 1 - l)
+  p.box(-1, 0, -1, 1, 0, 1, Block.LarchParquet)
   approach(p, l + 1)
 }

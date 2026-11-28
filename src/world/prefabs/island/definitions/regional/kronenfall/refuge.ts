@@ -5,5 +5,5 @@ import { refuge } from '../../../parts/regional/shelter'
 export default defineRegionalSite({
   id: 'kronenfall-refuge', biome: 'kronenfall', name: 'Speicherhaus der alten Krone', site: 'shore',
   profile: { width: 4, length: 4, height: 5, groundProbeReach: 6 },
-  furnishing: Block.FreightCrate, roof: Block.SlateAshlar,
+  residents: ['villager'], furnishing: Block.FreightCrate, roof: Block.SlateAshlar,
 }, refuge)

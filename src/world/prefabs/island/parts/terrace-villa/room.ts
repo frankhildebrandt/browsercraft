@@ -1,3 +1,4 @@
+import { diningSet } from '../toolkit/furniture'
 import { Block, Item } from '../../../../block-ids'
 import type { PrefabBuilder } from '../../prefab-builder'
 import { masonryWall } from '../masonry-wall'
@@ -42,12 +43,11 @@ export function terraceRoom(p: PrefabBuilder, { use, glass, stone, roofTile, mos
       p.treasure(0, 1, -1, [{ id: Block.BathStone, count: 1 }, { id: herb, count: 3 }, { id: Item.Glass, count: 3 }])
       break
     case 'guest':
-      p.cell(0, 1, -1, Block.UpholsteredBench)
+      p.bed(-1, 1, 1, 2)
       p.cell(1, 1, -1, Block.FreightCrate)
       break
     case 'lounge':
-      p.cell(0, 1, -1, Block.DiningTable)
-      p.cell(1, 1, -1, Block.WickerStool)
+      p.place(diningSet, [0, 1, -1], { finish: 'wicker' })
       break
     case 'supplies':
       p.cell(0, 1, -1, Block.Bench)

@@ -11,6 +11,8 @@ export default defineLandmark({ id: 'landmark-bauernhof', name: 'Bauernhof mit K
     for (const z of [-5, 4]) p.post(x, -1, z, p.palette.stone)
     if (x % 2) for (let z = -4; z <= 3; z += 2) p.cell(x, 1, z, crop)
   }
+  const path = w + 2 + w % 2
+  for (const z of [-2, 2]) p.workspot('harvest', path, z, [path + 1, z], 1)
   for (const z of [-5, 4]) p.box(w + 2, 1, z, w + 6, 1, z, Block.OakFence)
   for (const x of [-w + 1, -w + 2]) {
     p.post(x, 0, l + 3, p.palette.stone)

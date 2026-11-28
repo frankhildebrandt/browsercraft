@@ -5,5 +5,5 @@ import { refuge } from '../../../parts/regional/shelter'
 export default defineRegionalSite({
   id: 'smaragdtal-refuge', biome: 'smaragdtal', name: 'Talhaus der Steinsucher', site: 'forest',
   profile: { width: 4, length: 4, height: 4, groundProbeReach: 6 },
-  furnishing: Block.FreightCrate, roof: Block.SlateAshlar,
+  residents: ['villager'], furnishing: Block.FreightCrate, roof: Block.SlateAshlar,
 }, refuge)

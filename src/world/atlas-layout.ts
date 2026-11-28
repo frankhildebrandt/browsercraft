@@ -39,7 +39,7 @@ const treeTiles = decorTops.end + otherWoods.length * WOOD_TILES
 
 export const TILE_RESOLUTION = 128
 export const ATLAS_TILES = Math.ceil(Math.sqrt(treeTiles + 6))
-export const TILE_GUTTER = 16
+export const TILE_GUTTER = 12
 export const TILE_STRIDE = TILE_RESOLUTION + TILE_GUTTER * 2
 export const ATLAS_SIZE = TILE_STRIDE * ATLAS_TILES
 

@@ -88,3 +88,13 @@ Der Wegbauernhof lieferte das Wandfeld mit Eckständern und austauschbarer Füll
 Für die Fantasy-Bauten dienten die im Projekt belegten Spielreferenzen als Gestaltungsaufgaben. Die schwebende Nekropole aus WoW Classic gab den Anlass für eine aus der Ferne erkennbare Grablege. Browsercraft verwendet dafür helle Querrippen, dunkle Grabsteine, violette Firstakzente und die Materialfamilie `vault` für Treppen und Brücken. [Blizzard · Naxxramas](https://worldofwarcraft.blizzard.com/en-us/news/23572632/wow-classic-naxxramas-est-disponible)
 
 Final Fantasy XIV führt austauschbare Wohnhausdächer aus Holz, Stein und Verbundmaterial. Im Toolkit lässt sich entsprechend dieselbe Grundform etwa mit Zeder oder Marmor decken. Die bereits dokumentierten Schichtungen aus Guild Wars 2 und AION regten Gesimsbänder und gestaffelte Turmabschlüsse an. Das maritime Vorbild Sea of Thieves floss in geteerte Hafendielen mit Kupfergeländer ein, die Lesbarkeit der Silhouette aus Dota 2 in die Trennung von niedrigem Hofdach, Spitzhelm und viergetürmter Zitadelle. Diese Übertragungen sind eigene Entwurfsentscheidungen. [Square Enix · Housing-Katalog](https://fr.finalfantasyxiv.com/lodestone/topics/detail/03843d6bf7ba69adc37d7955ff7af43f3c43828a) · [Spielreferenzen und Herkunft](CLEAN_ROOM.md)
+
+## Sitzgruppen und bewohnte Räume
+
+`diningSet` setzt einen Tisch mit einem Sitz auf der lokalen positiven X-Seite. Mit `paired: true` kommt ein zweiter Sitz gegenüber hinzu. Über die Drehung von `place` lässt sich die Gruppe an der Wand ausrichten. Lesesaal, Lotsenstube, Gartenpavillon und Terrassenherberge nutzen dieselbe Anordnung. Die Trennwand der Teerholzwerft verwendet den Durchlass von `partition`; Tor und Beschlag setzt die Werft passend zur Raumseite.
+
+In den 19 regionalen Hütten teilen sich Werkbank oder Vorratskisten, Bett und Esstresen den Raum. Ein Wandbord trägt Krug und Licht. Der mittlere Gang verbindet Tür und Arbeitsbereich. Die Aufnahme zeigt die Werkraumvariante der Lärchenjochhütte auf der Insel `alpen:Fundfahrt 0~reich`.
+
+![Bett unter dem Fenster und Werkbank an der Rückwand der Lärchenjochhütte](szenenbilder/prefab-toolkit/laerchenjochhuette.png)
+
+Die Ansicht lässt sich mit `npm run scene -- biom-fundorte --set biom=alpen --set bau=regional-alpen-refuge --set seed=0 --view wohnraum` erzeugen.

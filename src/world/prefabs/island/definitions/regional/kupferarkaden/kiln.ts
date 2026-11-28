@@ -5,5 +5,5 @@ import { kiln } from '../../../parts/regional/court'
 export default defineRegionalSite({
   id: 'kupferarkaden-kiln', biome: 'kupferarkaden', name: 'Kupferwerk am Grünen Tor', site: 'field',
   profile: { width: 5, length: 4, height: 5, groundProbeReach: 7 },
-  furnishing: Block.FreightCrate, roof: Block.CopperPanel,
+  residents: ['miner'], furnishing: Block.FreightCrate, roof: Block.CopperPanel,
 }, kiln)

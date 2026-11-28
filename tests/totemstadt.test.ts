@@ -1,4 +1,5 @@
 import { expect, test } from 'vitest'
+import { Terrain } from '../src/world/terrain'
 import { Block, Item } from '../src/world/block-ids'
 import { bluffFloor } from '../src/world/prefabs/island/parts/totem-city/site'
 import { seedHash } from '../src/world/noise'
@@ -53,4 +54,11 @@ test('a level centre cannot conceal a hillside over the lodges or a submerged la
   expect(bluffFloor(site, 0, 0)).toBe(64)
   expect(bluffFloor({ ...site, surface: x => x > 15 ? 108 : 61 }, 0, 0)).toBeUndefined()
   expect(bluffFloor({ ...site, surface: (_, z) => z >= 47 ? 18 : 61 }, 0, 0)).toBeUndefined()
+})
+
+test('the mammoth forest keeps both its totem city and the starter clearing', () => {
+  const terrain = new Terrain('mammutwald:Revier')
+  const camp = terrain.prefabs.find(prefab => prefab.design === city)
+  expect(camp).toBeDefined()
+  expect(camp!.maxX < -10 || camp!.minX > 10 || camp!.maxZ < -10 || camp!.minZ > 10).toBe(true)
 })

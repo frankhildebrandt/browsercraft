@@ -43,7 +43,13 @@ export default defineScene(parameters => {
   const cx = chunkOf(site.x), cz = chunkOf(site.z)
   return {
     island: { ...island, seed }, chunks: { x: [cx - 3, cx + 3], z: [cz - 3, cz + 3] }, detailDistance: 5,
-    views: [{ name: 'fundort', eye, target, time: 139, weather: 'clear' }],
+    views: [
+      { name: 'fundort', eye, target, time: 139, weather: 'clear' },
+      ...(site.configuration.has('Innenraum') && site.design.id.endsWith('-refuge') ? [{
+        name: 'wohnraum', eye: site.world(1.5, 2.7, site.length - .2), target: site.world(-1, 1.5, -2),
+        time: 139, weather: 'clear' as const,
+      }] : []),
+    ],
     expected: { material: true },
     build(scene) {
       scene.advance(120)

@@ -196,3 +196,5 @@ Die Lodgeschalen und die Architektur des Violetten Kranzes wurden aus den eigene
 Bett, Flaschengruppe und Hängelaterne sind eigene Voxelmodelle mit prozeduralen Browsercraft-Oberflächen. Als Bildreferenzen für die Einrichtung dienten die Werkbänke, Auslagen und Wandregale in Dalarans Handwerksviertel. Die Szenenbilder stammen aus dem Browsercraft-Renderer. [Dalaraner Handwerksläden im Bildvergleich](https://pandafeifei.blogspot.com/2016/03/live-dalaran-vs-alpha-dalaran.html) · [Schreibstube](https://wow.zamimg.com/uploads/screenshots/normal/560572-.jpg)
 
 Der Königspalast, sein Thron und das Zinngedeck mit Teller und Stielbecher sind eigene Entwürfe. Der violette Hofbrokat nutzt das vorhandene prozedurale Brokatmuster.
+
+Die Sitzgruppen, Schlafnischen und Arbeitsplätze der überarbeiteten Insel-Prefabs kombinieren vorhandene Browsercraft-Blöcke und NPC-Tätigkeiten. Die [Aufnahme der Lärchenjochhütte](prefab-toolkit.md#sitzgruppen-und-bewohnte-räume) stammt aus dem Spielrenderer.

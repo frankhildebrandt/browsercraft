@@ -41,6 +41,7 @@ export function kiln(p: IslandPrefab, { accent, furnishing, roof }: RegionalMate
   }
   const x = plan === 'Seitenschlot' ? -w + 1 : 0
   chimney(x, h + 3)
+  if (p.design.residents?.includes('potter')) p.workspot('stoke', x, 2 - l, [x, 1 - l], 1)
   if (plan === 'Doppelzug') chimney(w - 1, h + 2)
   const front = l - 1
   for (const side of [-w, w]) {
@@ -51,6 +52,7 @@ export function kiln(p: IslandPrefab, { accent, furnishing, roof }: RegionalMate
   p.box(-w, h, -l, w, h, front, roof ?? accent)
   p.cell(x, h, -l, accent)
   p.cell(w - 1, 1, 0, furnishing)
+  if (p.design.residents?.includes('miner')) p.workspot('stock', w - 2, 0, [w - 1, 0], 1)
   p.lantern(-w + 1, 1, 0)
   approach(p, l + 1)
 }

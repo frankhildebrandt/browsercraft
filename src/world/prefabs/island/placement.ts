@@ -41,6 +41,7 @@ interface PrefabTerrain {
   forestCoverage(x: number, z: number, height: number, block: number): number
 }
 
+const STARTER_CLEARING_HALF = 10
 const nativeLandmarks = new Set<IslandBiome>(['urban', 'nebelkrone', 'grauweite', 'kronenfall'])
 const divingBiomes = new Set<IslandBiome>(['mondseen', 'leuchtmoor', 'kelpkueste', 'perlenlagune',
   'nebelwald', 'sumpf', 'mangroven', 'suedsee', 'smaragdtal', 'kristallhochland', 'flutgarten', 'sturmwerften', 'sporendelta', 'sonnengeoden', 'windklamm'])
@@ -457,6 +458,8 @@ export class IslandPrefabs {
     const { terrain } = this
     if (prefab.design.profile.requiresAccess && !prefab.accessPoints.length) return false
     if (minX < terrain.minX || maxX > terrain.maxX || minZ < terrain.minZ || maxZ > terrain.maxZ || prefab.topY >= HEIGHT) return false
+    if (prefab.design === totemstadt && minX <= STARTER_CLEARING_HALF && maxX >= -STARTER_CLEARING_HALF &&
+      minZ <= STARTER_CLEARING_HALF && maxZ >= -STARTER_CLEARING_HALF) return false
     if (terrain.reservesDock?.(minX, maxX, minZ, maxZ)) return false
     if (!allowTrails && terrain.reservesTrail?.(prefab)) return false
     if (terrain.reservesMountainAscent?.((minX + maxX) / 2, (minZ + maxZ) / 2, Math.hypot(maxX - minX, maxZ - minZ) / 2 + 1)) return false

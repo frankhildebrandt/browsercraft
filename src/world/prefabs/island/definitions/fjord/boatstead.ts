@@ -55,6 +55,7 @@ export default definePrefab({ id: 'fjord-boatstead', residents: ['fisher'], name
     p.box(x - 1, 0, l, x + 1, 0, l, ramp)
     p.place(boatHull, [x, 0, 2], { length: lengths, wide: bays === 1 })
   }
+  p.workspot('hammer', -store * 3, 2 - l, [-store * 3, 1 - l], 1)
   boatsteadRooms(p, { height, store, heated: roomCount === 3 })
   p.place(steps, [0, 0, -l], { length: 8 }, 2)
 })

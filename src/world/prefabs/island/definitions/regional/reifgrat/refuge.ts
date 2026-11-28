@@ -5,5 +5,5 @@ import { refuge } from '../../../parts/regional/shelter'
 export default defineRegionalSite({
   id: 'reifgrat-refuge', biome: 'reifgrat', name: 'Schneepasshütte am Reifgrat', site: 'mountain',
   profile: { width: 4, length: 4, height: 5, groundProbeReach: 6, maxGroundRelief: 12 },
-  furnishing: Block.FreightCrate, roof: Block.BlueSlate,
+  residents: ['villager'], furnishing: Block.FreightCrate, roof: Block.BlueSlate,
 }, refuge)

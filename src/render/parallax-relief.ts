@@ -1,12 +1,12 @@
 import { ShaderChunk } from 'three'
 import type { WebGLProgramParametersWithUniforms } from 'three'
-import { ATLAS_SIZE, TILE_RESOLUTION } from '../world/tiles'
+import { ATLAS_SIZE, TILE_GUTTER, TILE_RESOLUTION } from '../world/tiles'
 import { ShaderFeature, patchChunk } from './shader-feature'
 
 /** Relief depth as a share of one block face. Mortar joints and bark furrows sink this deep at most. */
 const DEPTH = .045
 /** Parallax never shifts further than the tile gutter can cover, in atlas texels. */
-const MAX_SHIFT = 14
+const MAX_SHIFT = TILE_GUTTER - 2
 const MAX_LAYERS = 32
 
 const tile = TILE_RESOLUTION / ATLAS_SIZE

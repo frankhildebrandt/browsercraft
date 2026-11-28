@@ -3,7 +3,7 @@ import { definePrefab } from '../../../prefab-design'
 import { lanternTower } from '../../../parts/signal-station/lantern-tower'
 import { keepersQuarters, landwardSteps } from '../../../parts/signal-station/quarters'
 
-export default definePrefab({ id: 'landmark-lotsenhaus', name: 'Lotsenhaus und Küstenfeuer', site: 'shore', family: 'shore-landmark',
+export default definePrefab({ id: 'landmark-lotsenhaus', residents: ['warden'], name: 'Lotsenhaus und Küstenfeuer', site: 'shore', family: 'shore-landmark',
   landmark: true, trimOffset: 0, profile: { width: 9, length: 7, height: 16, groundProbeReach: 11,
     faceWater: 'coast', waterBody: 'ocean' } }, p => {
   const tower = p.appearance('Turmachse', [-5, 5])
@@ -32,5 +32,6 @@ export default definePrefab({ id: 'landmark-lotsenhaus', name: 'Lotsenhaus und K
     { id: Item.CopperIngot, count: 2 + Math.floor(p.roll(257) * 4) }, { id: Block.CoastLens, count: 1 },
   ] })
   p.place(landwardSteps, [0, 0, 0], { run: l + 1 }, 2)
+  p.workspot('watch', 0, l - 2, [0, l + 2], 1)
   p.describe('Signalhöhe', floors * 4 + 2)
 })
