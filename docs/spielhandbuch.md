@@ -1,0 +1,161 @@
+# Spielhandbuch
+
+Beim Öffnen zeigt Würfelwild einen Pixelart-Ladescreen. Die Startansicht wechselt etwa alle 15 Sekunden zu einer neuen zufälligen Vorschauinsel. Die Kamera blickt vom Land, von der Küste oder vom Meer aus auf geladene Detail-Chunks. Tageszeit, Wetter und Himmelsereignisse variieren. Die nächste Ansicht wird im Hintergrund vorbereitet.
+
+## Spielmodi
+
+- Auf bestehenden Kreativinseln gilt **Freies Bauen**. Die Werkzeugleiste enthält acht Plätze mit unbegrenztem Material. Im Katalog kannst du die Plätze neu belegen. Mit zweimal kurzem Tippen auf die **Leertaste** schaltest du den freien Flug um.
+- **Erkunden und Sammeln** beginnt für neue Charaktere mit leeren Taschen. Holz und Wiesenboden kannst du mit der Hand abbauen. Verarbeite Holz zu Brettern und Stäben, platziere eine Werkbank und benutze sie. Die Holzspitzhacke erschließt Naturstein, mit der Steinspitzhacke gewinnst du Leuchtkristalle aus Leuchterz. Ein Leuchtblock entsteht an der Werkbank aus einem Kristall und zwei Brettern.
+
+Modus und Seed gehören zur Welt. Ein leerer Seed erzeugt beim Anlegen einen Zufallsseed. **Morgenbucht** ist der Seed der Startvorschau. Die Einführung reagiert auf ausgeführte Aktionen und lässt sich in der Pause ausblenden.
+
+## Steuerung
+
+| Eingabe | Aktion |
+| --- | --- |
+| **W A S D**, Maus | Bewegen und umsehen |
+| **Leertaste**, **Shift** | Eine Blockstufe springen, beim Anlaufen an einer Kante bis zu zwei Blöcke klettern oder schwimmen. Mit Shift schneller bewegen. |
+| **F** | Gleitschirm in der Luft öffnen oder einklappen |
+| **W**, **S**, **A/D** im Gleitflug | W beschleunigt den Sinkflug. S richtet den Schirm auf und bremst. A/D lenken links und rechts. |
+| **2× Leertaste** | Flug im freien Bauen ein- oder ausschalten |
+| **Leertaste**, **Q** im Flug oder Wasser | Steigen oder sinken |
+| **Linksklick** | Abbauen. Im Sammelmodus gedrückt halten. |
+| **Rechtsklick**, **Strg + Rechtsklick** | Platzieren oder Werkbank, Schmelzofen, Kiste und Tür benutzen. Mit Strg an der jeweiligen Oberfläche bauen. |
+| **1–8**, **Mausrad** | Werkzeugleistenplatz auswählen |
+| **V** | Zwischen Ego- und Drittpersonansicht wechseln |
+| **G** | Fackel in die linke Hand nehmen oder wegstecken, im Sammelmodus aus dem Inventar |
+| **T** | Am Bootssteg die Weltkarte öffnen |
+| **R** | An der offenen U-Bahn-Tür einsteigen oder beim Halt aussteigen. Auf älteren Inseln bedient R auch den Aufzug. |
+| **E**, **Esc** | Inventar oder Katalog öffnen. Mit Esc pausieren und fortsetzen. |
+| **F3** | Leistungsdaten, Insel- und Prefab-Konfiguration ein- oder ausblenden |
+| **F5** | Temporäres Creative mit Insel-Adminrechten umschalten |
+| **F6** oder **M** | Draufsicht der aktuellen Insel öffnen und schließen. Auch im Pausenmenü verfügbar |
+
+Die Inselkarte zeigt Gelände, Bergseen, sichtbare Bauten, Bootssteg und deinen Standort. Auf erschlossenen Inseln zeigt sie auch die U-Bahn-Linien und ihre Zugänge. Im Mehrspieler siehst du außerdem Namen und aktuelle Positionen der verbundenen Mitspieler auf der Insel. Mit Mausrad oder **+/−** zoomst du, mit Ziehen oder den Pfeiltasten verschiebst du die Karte. **Ganze Insel** stellt die Übersicht wieder her.
+
+U-Bahn-Wagen halten selbstständig an jeder Station. Geh an die offene Tür und drücke **R**. Beim gewünschten Halt steigst du mit **R** wieder aus. Ab Generator 68 führt ein ausgeschilderter Zugang vom landseitigen Steg zur ersten Station, wenn das Gelände eine Verbindung zulässt. Beleuchtete Treppen führen zu Bahnsteigen mit einem Gleis pro Richtung. Große Inseln bekommen mehr Halte entlang von Nord-Süd-, Ost-West-, Ring- oder Archipelstrecken. An ausgeschilderten Umsteigestationen sind die Bahnsteige zu Fuß verbunden. Auf der **F6-Karte** bewegt sich deine Position auch während der Fahrt mit.
+
+Ab Generator 69 liegen Halte bevorzugt an begehbaren Wegen und Ausflugszielen. Die größeren Bahnsteige haben mehr Platz am Treppenfuß. Treffen sich zwei Linien mit benachbarten Gleisen auf derselben Höhe, kann ein gemeinsamer Bahnsteig den Umstieg ermöglichen. Im Wagen zeigt die Fahrtanzeige den aktuellen Abschnitt und bis zu drei folgende Halte.
+
+Generator 70 ergänzt Dreiwagenzüge mit Türen an jedem Wagen, durchgehende Schienenkurven und fest montierte Deckenleuchten. Tunnelschilder zeigen Linie, nächsten Halt und Entfernung. Unter hohen Bergen können Rampen die Bahnsteige näher an die Oberfläche bringen. Beim Umsehen bleibt der Blick am fahrenden Wagen ausgerichtet.
+
+Wähle **Mit Ziehen spielen**, wenn der Browser die Mausfreigabe einschränkt oder du lieber mit gedrückter linker Maustaste schaust. **J** baut ab, **K** platziert oder benutzt den anvisierten Block, **Strg + K** baut an dessen Oberfläche.
+
+In Browsern mit Keyboard Lock hält **Vollbild mit Mausfang** die Maus auch im Pausenmenü gefangen. Drücke kurz **Esc** zum Pausieren oder Fortsetzen. **Tab** und **Enter** bedienen das Menü, auch die Schaltfläche **Maus freigeben**. Gibt der Browser die Maus frei, versucht **Esc**, sie erneut zu fangen. Falls der Browser dazu eine neue Eingabe verlangt, fängt **Enter** oder ein Klick auf **Fortsetzen** die Maus wieder.
+
+In der Drittpersonansicht siehst du deine Spielfigur über die Schulter. Im Einzel- und Mehrspieler erscheint deine gewählte Figur. Bei sehr engen Stellen wechselt die Kamera vorübergehend in die Ego-Ansicht. Die Kameraeinstellung findest du auch im Pausenmenü.
+
+In der Ego-Ansicht siehst du beim Abbauen den Schlag deiner Hand oder deines Werkzeugs. Im Sammelmodus breiten sich Risse bis zum Bruch aus. Der Block zerfällt in animierte Splitter. Beim freien Bauen bricht er sofort.
+
+Materialkatalog und Herstellung zeigen ihre Einträge als Symbole. Fahre mit der Maus über ein Symbol oder fokussiere es per Tab, um Name und beim Rezept die Zutatensymbole zu sehen. Die Zahlen an den Zutaten zeigen Vorrat und Bedarf. Über den Zutatensymbolen erscheinen deren Namen. Ein Klick auf ein herstellbares Rezept produziert einmal. **Alle** im Hinweis stellt die maximal mögliche Menge her.
+
+## Charaktereditor
+
+Wähle **Figur bearbeiten** auf der Startansicht oder in der Mehrspieler-Lobby. Im Spiel erreichst du den Editor über **Esc → Charaktereditor öffnen**. Wähle aus 16 Völkern und passe Geschlecht, Größe, Körperbau, Gesicht, Haare und Farben an. Unter **Gesichtsausdruck** gibt es sechs Vorlagen von freundlich über grimmig bis zornig. Augenform und Mund bleiben separat einstellbar. **Geschlecht** verändert unter anderem Schultern, Taille, Becken und Kiefer. Bei gehörnten Völkern und Völkern mit Hauern ändert sich auch deren Form. In der Vorschau kannst du die Figur drehen und das Gesicht vergrößern. Runa, Taro und Mira findest du unter **Klassische Figuren**.
+
+Unter **Bewegung** kannst du acht Animationen abspielen, vom Stand bis zum Rudern. Alle 16 Völker haben für beide Geschlechter eigene Bewegungsprofile. Felsgeborene setzen die Füße lange auf, Dorngänger heben ihre Hufe federnd an und Korallenleute schwimmen mit gleichzeitigen Armzügen. Deine Figur nutzt dasselbe Bewegungsprofil im Spiel und in der Mehrspieleransicht.
+
+Unter **Kleidung & Rüstung** kannst du vierzehn Plätze einzeln belegen und 109 Kleidungs- und Rüstungsformen kombinieren. Jedes Stück hat ein Pixelmuster und drei getrennte Farben. Brustharnische haben eine vorstehende Mittelrippe, Lamellenwesten überlappende Platten. Helme, Schulterstücke, Panzerhandschuhe, Knie- und Rückenplatten haben eigene räumliche Formen. In der Ego-Ansicht siehst du die Ausrüstung an der rechten Hand und am rechten Unterarm. Bei 32 Farben pro Kanal bieten allein die Farben eines voll belegten Outfits 32⁴² = 2²¹⁰ Kombinationen. Zehn Biom-Outfits liefern passende Startausrüstung, etwa Winterfell für Reifgrat, Bastgeflecht für die Flutgärten und Platten für Rotbruch. Kleidung und Rüstung bestimmen das Aussehen der Figur, auch beim Rudern und in der Drittpersonansicht.
+
+Die Form der Rüstung folgt dem gewählten Volk. Die Korallenleute tragen gewölbte Muschelplatten, die Grabwache trägt Rippenbögen und die Felsgeborenen tragen versetzte Steinplatten. Jedes Volk hat vier Heimatsets für Alltag, leichte Ausrüstung, Lamellen und schwere Rüstung. Wähle eines unter **Heimatset** und klicke **Heimatset anlegen**. Unter **Kopf** findest du dreizehn Formen von der Wetterkapuze und Lederhaube bis zum Spangen-, Visier- und Kammhelm. Das hochgeklappte Visier ist unter **Visierhelm (offen)** wählbar. Die Heimatsets kombinieren diese Kopfbedeckungen passend zu ihrer Ausrüstung. Unter **Linke Schulter** und **Rechte Schulter** kannst du vom Charakter aus gesehen je eine von dreizehn Formen wählen, getrennt färben oder eine Seite freilassen. Handgelenke, Handschuhe, Beinrüstung und Stiefel lassen sich ebenfalls links und rechts getrennt einstellen. Beim Import von WW1- und WW2-Codes verteilt der Editor gemeinsam gespeicherte Ausrüstung auf beide Seiten und übernimmt vorhandene asymmetrische Schultern. Die angezeigten Biome markieren deine aktuelle Insel, wenn sie dazugehört. Anschließend kannst du jedes Stück, Muster und jede Farbe einzeln anpassen. **Detail** vergrößert den gerade ausgewählten Ausrüstungsplatz in der 3D-Vorschau. Biom-Outfits für Reisen wählst du weiterhin über **Biom-Outfit**.
+
+Unter **Grundkleidung** kannst du Unterhemd und Hose getrennt färben. **Vorschau ohne Ausrüstung** blendet die äußeren Schichten vorübergehend aus. Die Farben bleiben beim Anlegen eines Heimatsets oder Biom-Outfits erhalten. Charaktercodes mit gefärbter Grundkleidung und automatischen Augenbrauen beginnen mit `ww4-`. Bestehende Codes übernehmen die ursprünglichen Standardfarben.
+
+Unter **Augenbrauen** kannst du zwischen **Automatisch** und fünf festen Formen wählen. Eine feste Form bleibt beim Wechsel des Gesichtsausdrucks erhalten. Charaktercodes mit fester Brauenform beginnen mit `ww5-`.
+
+Mit **Figur übernehmen** speicherst du deine Wahl. Gäste speichern die Figurenauswahl im Browser. Bei WatchYT trägt das Konto die Mehrspielerfigur über Inseln und Sitzungen hinweg. Unter **Charaktercode** kannst du eigene Figuren kopieren und in den Editor importieren.
+
+## Werkzeuge
+
+Drücke im **Freien Bauen** auf **E** und weise unter **Werkzeuge** ein Modell einem Leistenplatz zu. Im Sammelmodus stellst du Werkzeuge an der platzierten Werkbank her. Wähle den Leistenplatz mit **1–8**, um das Werkzeug in der Ich-Perspektive zu sehen.
+
+| Werkzeug | Rezept und Einsatz |
+| --- | --- |
+| Holzspitzhacke | 2 Bretter und 2 Holzstäbe. Baut Naturstein ab. |
+| Steinspitzhacke | 3 Natursteine und 2 Holzstäbe. Baut Naturstein schneller ab und erschließt Leuchterz. |
+| Steinschaufel | 1 Naturstein und 2 Holzstäbe. Baut Wiesenboden, Erde und Sand im Sammelmodus schneller ab. |
+| Gartenhacke | 2 Natursteine und 2 Holzstäbe. Rechtsklick oder **K** auf die freie Oberseite von Wiesenboden oder Erde erzeugt Ackerboden. |
+| Holzfälleraxt | 3 Natursteine und 2 Holzstäbe. Baut Stämme, Bretter und Werkbänke im Sammelmodus schneller ab. |
+| Feueranzünder | 1 Naturstein und 1 Holzstab. Entzündet Holz, Laub und Lagerfeuer per Rechtsklick oder **K**. |
+
+## Kisten, Türen und Dekoblöcke
+
+Eine **Kiste** entsteht aus sechs Brettern an der Werkbank. Öffne sie mit Rechtsklick oder **K**. Sie bietet 24 Plätze, dein Rucksack daneben 192 Plätze hinter der Werkzeugleiste. Klicke im Sammelmodus auf den gewünschten Stapel und dann auf seinen Zielplatz. Im freien Bauen kannst du einen Platz mit einem Stapel aus deiner Werkzeugleiste füllen, Stapel verschieben und Plätze leeren. Im Mehrspieler teilen sich alle dieselbe Kiste und öffnen sie nacheinander. Der Inhalt bleibt beim Speichern, auf der Insel und beim Herunterfallen erhalten. Leere eine Kiste vor dem Abbau oder Anzünden.
+
+**Türen** gibt es aus Standardholz, Birke, Lärche, Mammutbaum, Mangrove, Akazie, Zeder, Ahorn und Ebenholz. Sie brauchen zwei freie, trockene Zellen übereinander. Rechtsklick oder **K** öffnet und schließt das Türblatt. Beim Abbau erhältst du eine Tür zurück.
+
+Es gibt **108 Dekoblöcke** für Holz, Stein, Keramik, Metall, Innenräume und Gärten. Damit kannst du Parkett, Kassettentäfelung, Reliefs, Dachziegel, Gitter, Teppiche, Hocker, Pflanzkübel und Beeteinfassungen bauen. Dekorative Laternen beleuchten ihre Umgebung. Teppiche sind begehbar. Im freien Bauen findest du die Blöcke über **Kategorie → Alle Dekoblöcke** oder die Materialsuche. Im Sammelmodus stellst du sie an der Werkbank her und findest sie über die Rezeptsuche.
+
+### Fenster, Treppen und Zäune
+
+Fenster, Treppen und Zäune gibt es in allen neun Holzarten und in Varianten aus Stein oder Metall. Fenster und Treppen richten sich beim Platzieren nach dem Blick aus. Die Fenster lassen Licht und Sicht durch und halten die Spielfigur auf. Über die halben Stufen läufst du ohne Sprung. Zäune verbinden sich automatisch mit benachbarten Zäunen und massiven Wänden.
+
+Im Sammelmodus schmilzt der Schmelzofen aus drei Sandblöcken und einer Kohle drei Glasscheiben. An der Werkbank entstehen daraus die Fenster. Treppen und Zäune haben eigene Werkbankrezepte.
+
+**Leitern** aus Holz, Eisen oder Kupfer setzt du an feste Seitenwände. Mit **W** in Richtung der Leiter oder der **Leertaste** kletterst du hoch. Mit **S** oder **Q** steigst du hinunter. Halte am Ende **W**, um auf die obere Plattform zu treten.
+
+**Zauntore** gibt es passend zu allen Zaunmaterialien. Sie passen ihre Ausrichtung an angrenzende Zäune an. Mit **Rechtsklick** oder **K** im Ziehmodus öffnest und schließt du sie am Torflügel. Leitern und Zauntore findest du im Materialkatalog oder in der Rezeptliste der Werkbank.
+
+### Dachblöcke und Halbblöcke
+
+**Dachblöcke** gibt es aus neun Holzarten, Tonziegeln, Schiefer, Basalt, Kupfer und Sandstein. Die Schräge steigt in Blickrichtung an. Setze für ein Satteldach zwei Reihen aus entgegengesetzten Richtungen. Die Spielfigur kann die Schräge hinauflaufen.
+
+**Halbblöcke** gibt es aus neun Holzarten, Naturstein, Sandstein, Basalt, Ziegel, Marmor und Quarz. Ziele beim seitlichen Platzieren auf die gewünschte Hälfte. Auf einer Oberseite entsteht ein unterer Halbblock, an einer Unterseite ein oberer. Setze einen Halbblock gleichen Materials auf die freie Mittelfläche, um beide zu verbinden. Beim Abbau erhältst du beide zurück, wenn dein Inventar Platz dafür hat.
+
+Im freien Bauen findest du beide unter ihrer eigenen Kategorie. Im Sammelmodus ergeben drei passende Materialblöcke an der Werkbank vier Dachblöcke oder sechs Halbblöcke.
+
+## Feuer und Bäume
+
+Stelle ein **Lagerfeuer** im Inventar aus 3 Stämmen und 4 Natursteinen her. Im freien Bauen findest du es unter **Baumaterial**. Platziere es und benutze den **Feueranzünder** darauf. Mit **Strg + Rechtsklick** oder **Strg + K** löschst du es mit dem Feueranzünder in der Hand. Im Sammelmodus geht das auch mit leerer Hand. Wasser an der Seite oder von oben löscht ebenfalls.
+
+Aus einem Holzstab und einem Brett entstehen im Inventar zwei **Fackeln**. Im freien Bauen stehen sie im Materialkatalog. Platzierte Fackeln leuchten sofort und entzünden keine Nachbarblöcke. Fackeln beleuchten ihre Umgebung bis zu 18 Blöcke weit, Leuchtblöcke bis zu 20 und brennende Lagerfeuer bis zu 24. Bei freier Sicht erscheinen platzierte Lichtquellen und brennende Lagerfeuer auch jenseits geladener Chunks als Leuchtpunkte. Wetternebel begrenzt ihre Sichtbarkeit.
+
+Holzstämme, Bretter, Werkbänke und Laub brennen ab. Offene Brände greifen auf benachbarte Holzblöcke über. Die Feuerstelle hält ein Lagerfeuer in seiner Steinrunde. Feuer pausiert in entladenen Bereichen und setzt sich nach der Rückkehr fort.
+
+Je nach Biom und Seed wachsen Eichen, stufige Fichten, schmale Pappeln, breitkronige Weiden und weitere Baumarten.
+
+## Grafik und Wasser
+
+Im Pausenmenü unter **Grafikqualität** ist **Realistisch** vorausgewählt. Dieser Modus nutzt dynamische Sonnenschatten, Materialrelief und Landschaftsspiegelungen im Wasser. **Reduziert** senkt die Renderauflösung und verwendet einfachere Beleuchtung und Himmelsspiegelungen.
+
+Die **Detail-Sichtweite** regelt den räumlichen Radius um die Kamera von 32 bis 256 Metern in Schritten von 16 Metern. Der Ausgangswert beträgt 64 Meter. Sobald die Fernansicht verfügbar ist, zeichnet das Spiel Detailblöcke nur in Chunkabschnitten, die diese Kugel berühren. Die natürliche Oberfläche und Bäume gehen in einem bis zu 64 Meter breiten Bereich in die Fernansicht über. Beim Blick aus großer Höhe übernimmt die Ferndarstellung auch direkt unter der Kamera. Die **LOD-Qualität** reicht von **Sparsam** bis **Panorama**. Ab **Hoch** zeigen entfernte Spielerbauten auch Blocktexturen. Das Geländeraster reicht auf klassischen Inseln bis zu einem Block in **Panorama**. Regionale Inseln verwenden abhängig von Qualität und Ausdehnung ein gröberes Raster und eine begrenzte Anzahl entfernter Baumkronen. Die Einstellung lässt sich während des Spiels ändern und wird im Browser gespeichert.
+
+Ein Chunk breites Zwischenmesh verbindet das Voxelgelände mit dem Höhenprofil der Fernansicht. Kleine Nahtflächen schließen Lücken an natürlichen Geländekanten. Geländetexturen und Beleuchtung gehen schrittweise in die Fernansicht über. Entfernte Nadelbäume haben abgestufte Kronen.
+
+Tiefes, freies Meer nutzt oberhalb der Wasserlinie eine gemeinsame Oberfläche über Detailgrenzen hinweg. Für kürzlich erkundete Chunks hält das Spiel bis zu 16 MiB unveränderte Generatordaten inklusive Meeresboden im Speicher. Änderungen werden nach dem Laden der Generatordaten angewendet.
+
+Beim Öffnen einer Welt erscheint zuerst die Fernansicht hinter dem Ladepanel. Bei großen Inseln mit sehr hoher LOD-Qualität wird die Ferngeometrie danach verfeinert. Chunk-Worker zeichnen zuerst die Außenflächen und Abschnitte auf Spielerhöhe. Tiefere Abschnitte ergänzen die vorhandenen Meshes anschließend. Beim Blick von oben berücksichtigt die Sichtweite den Höhenunterschied zum Meer.
+
+Die Alpen folgen einer zusammenhängenden Kette mit Pässen, schneebedeckten Gipfeln und Felsflanken. Königsgipfel bildet einen dominanten Einzelberg, Kreidebruch helle Küstenabbrüche und Tafelkrone gestufte Sandsteinplateaus mit Schluchten.
+
+Die Fernansicht enthält Spielerbauten aus gespeicherten Blockänderungen sowie den generierten Bootssteg samt Verzierungen. Beim Näherkommen übernehmen die detaillierten Chunks mit Glas und Änderungen an der natürlichen Landschaft. Die Fernsicht berücksichtigt die Diagonale aus beiden Inselmaßen und der vertikalen Ausdehnung. Bei klarem Wetter reicht sie auch auf der größten Insel bis zur gegenüberliegenden Küste, sofern das Gelände den Blick freigibt. Nebel und Unterwassertrübung verkürzen die Sicht.
+
+Auf freiem Wiesenboden wachsen dreidimensionale Grashalme, die sich in Böen biegen.
+
+## Schwerkraft und Wasser
+
+Holz, Stein, Erde und alle weiteren beweglichen Blöcke fallen, sobald ihnen die Abstützung fehlt. Eine Verbindung zu einer tragenden Wand, einem Pfeiler oder anderen abgestützten Blöcken hält auch einen Überhang. Grundgestein bleibt fest. Fallende Blöcke verdrängen Wasser.
+
+Fallende Laubblöcke werden zu kleinen Blattsprites. Am Boden verteilen sie sich auf freie Nachbarfelder. Mehrere Blätter derselben Art können sich einen Sprite teilen. Im Sammelmodus sammelst du erreichbare Funde auf Fußhöhe automatisch im Umkreis von drei Blöcken ein. Goldbraune Samen im Laub bringen zusätzlich die Saat der Baumart. Wähle den Samen in der Werkzeugleiste und pflanze ihn mit **Rechtsklick** oder **K** auf geeigneten Boden wie Erde oder Sand. Bei freiem Platz wächst daraus in rund 36 Spielsekunden ein Baum. Laubdrops und abgeschlossene Wachstumsstufen bleiben im Spielstand erhalten.
+
+Palmen haben je nach Standort schräg gestufte Stämme und unterschiedlich lange, nach unten gebogene Wedel. Stamm und Wedel greifen auch über Chunkgrenzen hinweg ineinander. Eine verwurzelte Palme steht stabil, nach einem Schnitt im Stamm kann sie absacken.
+
+Wasser fließt nach unten und gleicht seine Höhe in verbundenen Becken aus, auch durch einen untergetauchten Durchlass. Die vorhandene Wassermenge bleibt beim Fließen und Verdrängen erhalten. Im **Freien Bauen** füllt **Wasser** aus dem Katalog eine Zielzelle einmalig. Mit dem ausgewählten Wasserwerkzeug kannst du eine anvisierte Zelle auch leeren. Der äußere Ozean liegt außerhalb der Flüssigkeitssimulation. Blockpositionen und Wasserstände werden gespeichert. Im Mehrspieler berechnet der Server dieselben Regeln für alle.
+
+Jenseits der Baugrenze kannst du weiterschwimmen und im **Freien Bauen** weiterfliegen. Im Sammelmodus kostet das offene Meer nach vier Sekunden im Wasser langsam Leben. Innerhalb der Baufläche erholst du dich. Beim Ertrinken startest du mit deinem Inventar am Startpunkt.
+
+Windrichtung und Windstärke bestimmen den Seegang. Starkregen verstärkt den Wellengang, bei rauer See bilden sich Schaumkronen und Brandung. Das Boot hebt und neigt sich mit den Wellen. Die Wellenform wird auf der GPU erzeugt. Die Flüssigkeitssimulation berechnet den Wasserstand und das Volumen in Blöcken.
+
+## Speichern
+
+Der Spielserver speichert Blockänderungen, Kisten, Survival-Inventar, Weltzeit und Feuer. Bei WatchYT speichert er auch die zuletzt besuchte Insel, Position und Blickrichtung des Charakters. Der Browser hält Einstellungen und die Gastidentität. Frühere Browserwelten werden von der Startseite nicht mehr geladen.
+
+Der Spielserver stellt eindeutig zuordenbare beschädigte Inseln wieder her. Inselcode, Routen und gültige Charakterdaten bleiben erhalten. Die Inselrevision steigt und die Spieler starten am neu erzeugten Bootssteg. Bei konfiguriertem S3 wird die Wiederherstellung dort gespeichert.
+
+Generator 21 sucht für hohe Gipfel und Klippen nach trockenen, zusammenhängenden Anstiegsseiten. Die Flanken passen sich dem Relief an und behalten auf den übrigen Seiten ihre Felsabbrüche. Auf Inseln mit wenig Platz fällt das Relief niedriger aus. Entlang der Anstiege reichen Springen und Klettern.
+
+In feuchten Biomen können Flüsse aus dem Hochland bis zur Küste führen. Ihr Wasserstand gehört zum generierten Flussbett und bleibt ohne laufende Wasserphysik erhalten. Ein gesetzter Block belegt die Flusszelle. Sobald er entfernt wird, liegt dort wieder Flusswasser. Flussbrücken passen sich an die Ufer an. Auf manchen Alpen-Archipelen verbinden Hochbrücken zwei ähnlich hohe Felsflanken über dem Meer. Deck, Geländer und Beleuchtung variieren mit der Insel. Beide Brückentypen werden als normale Weltblöcke erzeugt.
+
+Wer das Flussufer oder das Flussbett direkt aufgräbt, kann Wasser in einen tiefer liegenden Kanal oder ein Becken leiten. Die Öffnung speist den Abzweig, während der Pegel im Fluss erhalten bleibt. Ein Block in der Öffnung stoppt den Zufluss. Das bereits abgeflossene Wasser bleibt Teil der normalen Wassersimulation.
+
+Generator 26 baut Spielstände aus Generatorversion 1 bis 25 einmalig neu auf. Der Spielserver führt die Migration beim Öffnen der Inselstände aus. Der Reset leert Inventare und Kisten, entfernt Blockänderungen und Feuer und setzt die Spielfiguren an die neuen Bootsstege. Namen, Seeds, Inselkonfiguration, Kartenpositionen, Routen und WatchYT-Profile bleiben erhalten.

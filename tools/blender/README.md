@@ -16,7 +16,7 @@ Der zweite Befehl erstellt eine kleine Küstenmarke und prüft den GLB-Export du
 | `holz.png` | Separat verwendbare, prozedural erzeugte 128 × 128 Textur |
 | `kuestenmarke-vorschau.png` | Mit Cycles gerendertes Vorschaubild |
 
-Eigene Python-Skripte startest du mit `npm run blender -- pfad/zum/skript.py`. Argumente hinter dem Skriptpfad werden nach `--` übergeben. Die Skripte laufen ohne Oberfläche mit Werkseinstellungen und einem projektspezifischen Blender-Benutzerverzeichnis unter `.blender/user/`. Die generierten Dateien sind lokal. Für die Verwendung im Spiel übernimm fertige Assets gezielt und vermerke ihre Herkunft in `CLEAN_ROOM.md`.
+Eigene Python-Skripte startest du mit `npm run blender -- pfad/zum/skript.py`. Argumente hinter dem Skriptpfad werden nach `--` übergeben. Die Skripte laufen ohne Oberfläche mit Werkseinstellungen und einem projektspezifischen Blender-Benutzerverzeichnis unter `.blender/user/`. Die generierten Dateien sind lokal. Für die Verwendung im Spiel übernimm fertige Assets gezielt und vermerke ihre Herkunft in der [Asset-Herkunft](../../docs/CLEAN_ROOM.md).
 
 In der macOS-Agent-Sandbox schlug der Start von Metal fehl. Der Exporttest lief in einer lokalen Sitzung mit Metal-Zugriff erfolgreich.
 
