@@ -13,17 +13,17 @@ const reverseTriangleUv = [UV[0], UV[1], UV[3]]
 function roofMesh(land: SurfaceBuffer, [x, y, z]: Vec3, cell: Vec3, direction: number, finish: number,
   read: BlockReader, slope: SlopeGeometry) {
   const [rx, rz] = architectureDirections[direction]
-  for (const { normal, vertices, shade, alternateUv } of slope.faces[direction]) {
+  for (const { normal, vertices, shade, alternateUv, uv } of slope.faces[direction]) {
     const [dx, dy, dz] = normal
     if (dy !== 1) {
       const neighbor = read(x + dx, y + dy, z + dz)
       if (hidesFace(neighbor, normal)) continue
-      if (dy === 0 && dx * rx + dz * rz === 0) {
+      if (slope.parallelSides && dy === 0 && dx * rx + dz * rz === 0) {
         const state = architectureStates.get(neighbor)
         if (state?.block.design.slope === slope && state.direction === direction) continue
       }
     }
-    land.face(cell, vertices, normal, faceTile(finish, dy), shade, alternateUv ? reverseTriangleUv : UV)
+    land.face(cell, vertices, normal, faceTile(finish, dy), shade, uv ?? (alternateUv ? reverseTriangleUv : UV))
   }
 }
 

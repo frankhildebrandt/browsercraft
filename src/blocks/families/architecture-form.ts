@@ -8,9 +8,10 @@ export const architectureCategories = {
 
 export interface Orientation { direction: number; open?: boolean }
 export interface SlopeGeometry {
+  readonly parallelSides?: true
   readonly vertices: readonly Vec3[]
   readonly edges: readonly number[][]
-  readonly faces: readonly (readonly (Face & { alternateUv: boolean })[])[]
+  readonly faces: readonly (readonly (Face & { alternateUv: boolean; uv?: number[][] })[])[]
   clearance(direction: number, min: Vec3, max: Vec3, cell: Vec3): number
   intersect(direction: number, cell: Vec3, origin: Vec3, delta: Vec3, start: number, end: number, axis: number):
     { distance: number; axis: number; slope: boolean } | undefined

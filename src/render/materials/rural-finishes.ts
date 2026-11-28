@@ -1,7 +1,15 @@
 import type { DecorationFinish } from './expedition-finishes'
-import { noise, shade } from './pattern'
+import { cells, noise, shade, tint } from './pattern'
 
 export const ruralFinishes = {
+  trailStones: ({ u, v, id, color }) => {
+    const stone = cells(u, v, 6, id)
+    const side = stone.boundary - (stone.id < .24 ? .26 : .09)
+    const grit = (noise(u, v, 53, id) - .5) * 26
+    const dust = shade([106, 88, 64], grit)
+    const rock = shade(color, grit + (stone.id - .5) * 48)
+    return { color: tint(dust, rock, side * 14), height: side < 0 ? .33 : .53 + Math.min(.12, side), roughness: .96 }
+  },
   millFurrows: ({ u, v, color, id }) => {
     const radius = Math.hypot(u - .5, v - .5)
     const angle = Math.atan2(v - .5, u - .5)

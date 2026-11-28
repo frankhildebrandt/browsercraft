@@ -51,7 +51,7 @@ function intersectRoof(direction: number, cell: Vec3, origin: Vec3, delta: Vec3,
 export const roofForm: ArchitectureForm = {
   kind: 'roof', states: 4, output: 4, suffix: 'schindeldach',
   slope: {
-    vertices: roofVertices, edges: roofEdges, clearance: roofClearance, intersect: intersectRoof,
+    parallelSides: true, vertices: roofVertices, edges: roofEdges, clearance: roofClearance, intersect: intersectRoof,
     faces: architectureDirections.map((_, direction) => roofFaces.map(face => ({
       normal: orientRoof(face.normal, direction, 0), shade: face.shade,
       vertices: face.corners.map(index => orientRoof(roofVertices[index], direction)),

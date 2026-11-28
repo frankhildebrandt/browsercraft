@@ -4,7 +4,7 @@ import { SIMULATION_STEP } from '../src/game/island-simulation'
 import { bodyClear, type PlayerController } from '../src/game/player'
 import { Session } from '../src/game/session'
 import { architectureStates } from '../src/world/architecture-blocks'
-import { Item } from '../src/world/block-ids'
+import { Block, Item } from '../src/world/block-ids'
 import { SIZE, chunkOf, type Vec3 } from '../src/world/grid'
 import { Terrain } from '../src/world/terrain'
 import { defineScene } from '../tools/scenes/scene'
@@ -53,13 +53,13 @@ export default defineScene(parameters => {
     const [wx, wy, wz] = p.world(x, y, z)
     return [wx + .5, wy, wz + .5]
   }
-  const eye = at(0, 10, 43)
+  const eye = at(-5, 10, 50)
   return {
     island, detailDistance: 8, chunks: {
       x: chunkWindow(cx, terrain.minX, terrain.maxX), z: chunkWindow(cz, terrain.minZ, terrain.maxZ),
     },
     expected: {
-      zugang: true, tor: true, torGeoeffnet: sealed, fund: true, leuchtmoos: true, rueckweg: true,
+      zugang: true, tor: true, torGeoeffnet: sealed, fund: true, ratshaus: true, leuchtmoos: true, rueckweg: true,
     },
     build(scene) {
       const { world, simulation } = scene
@@ -90,28 +90,30 @@ export default defineScene(parameters => {
         if (ok) route.push(cell)
         return ok
       }
-      const entrance = at(0, 1, 45)
+      const entrance = at(0, 1, 47)
       player.teleport({ position: [...entrance], yaw: 0, pitch: 0 })
       let arrived = bodyClear(entrance, world.read)
       let opened = false
       if (arrived && sealed) opened = openGate(0, 1, 46)
-      for (let z = 44; z >= 4 && arrived; z--) arrived = go(at(0, 1, z))
+      for (let z = 46; z >= 4 && arrived; z--) arrived = go(at(0, 1, z))
       const avenue = arrived
       if (arrived) arrived = go(at(standX, standY, standZ))
       const found = arrived && takeChest()
-      let back = avenue
+      for (let z = standZ - 1; z >= -19 && arrived; z--) arrived = go(at(0, 1, z))
+      const council = arrived && world.read(...p.world(0, 0, -19)) === Block.CedarBoards
+      let back = council
       for (let index = route.length - 2; index >= 0 && back; index--) back = walkTo(player, route[index])
       back &&= walkTo(player, entrance)
       const moss = world.read(...p.world(mossX, mossY, mossZ))
       return {
-        zugang: route.length > 2, tor: avenue, torGeoeffnet: opened, fund: found,
+        zugang: route.length > 2, tor: avenue, torGeoeffnet: opened, fund: found, ratshaus: council,
         leuchtmoos: Boolean(blocks[moss]?.light?.particles), rueckweg: back,
         varianten: Array.from(p.configuration, ([key, value]) => `${key} ${value}`).join(' · '),
       }
     },
     views: [
-      { name: 'stadt', eye, target: at(0, 5, 8), time: 40, weather: 'clear' },
-      { name: 'gasse', eye: at(8, 5, 30), target: at(0, 2, 8), time: 40, weather: 'clear' },
+      { name: 'stadt', eye, target: at(1, 6, -8), time: 205, weather: 'clear' },
+      { name: 'gasse', eye: at(2, 3, 27), target: at(-2, 6, -12), time: 180, weather: 'clear' },
     ],
   }
 })
