@@ -12,6 +12,8 @@ async function stop() {
   await exited
 }
 
+exports.stop = stop
+
 exports.start = async function start(directory, shared) {
   if (active && active.shared !== shared) await stop()
   if (quitting) throw new Error('Browsercraft wird beendet.')

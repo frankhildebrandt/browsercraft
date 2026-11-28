@@ -21,7 +21,10 @@
     "scene": "node tools/scenes/run.mjs",
     "bench": "node tools/bench/run.mjs",
     "blender": "node tools/blender/run.mjs",
-    "desktop:mac": "npm run typecheck && vite build --outDir dist-desktop --emptyOutDir && npm run build:server -- --emptyOutDir && node tools/package-mac.mjs"
+    "desktop:mac": "npm run build:desktop && node tools/package-desktop.mjs darwin",
+    "build:desktop": "npm run typecheck && vite build --outDir dist-desktop --emptyOutDir && npm run build:server -- --emptyOutDir",
+    "desktop:linux": "npm run build:desktop && node tools/package-desktop.mjs linux",
+    "desktop:windows": "npm run build:desktop && node tools/package-desktop.mjs win32"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "3.1175.0",

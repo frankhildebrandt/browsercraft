@@ -2,7 +2,7 @@
 
 Für projekteigenen Code, Dokumentation und Spielinhalte gilt die [MIT-Lizenz](../LICENSE). Die README zeigt die [Szenenaufnahme des Küstentors](szenenbilder/kuestentor/0/tor.png).
 
-Das macOS-App-Icon zeigt eine schwebende Voxelinsel mit Baum und Tor. [Vektorvorlage](../assets/desktop-island.svg) und [macOS-Icon](../assets/Browsercraft.icns) wurden für das Projekt erstellt. Das Spielmenü nutzt die [Spielaufnahme vom Bergrücken](szenenbilder/bergruecken/1/ruecken.png) und die vorhandene Schrift [Pixelify Sans](../public/licenses/PixelifySans-OFL.txt).
+Das Desktop-App-Icon zeigt eine schwebende Voxelinsel mit Baum und Tor. [Vektorvorlage](../assets/desktop-island.svg), [macOS-Icon](../assets/Browsercraft.icns), [Windows-Icon](../assets/Browsercraft.ico) und [Linux-Icon](../assets/desktop-island.png) wurden für das Projekt erstellt. Das Spielmenü nutzt die [Spielaufnahme vom Bergrücken](szenenbilder/bergruecken/1/ruecken.png) und die vorhandene Schrift [Pixelify Sans](../public/licenses/PixelifySans-OFL.txt).
 
 Die funktionale Grundlage war die Browsercraft-Spezifikation in der Aufgabenstellung. Weltregeln, Generator, Voxel-Daten, Meshing, DDA, Physik, Inventar, Rezepte und Speicherformat wurden dafür im Repository implementiert. Als Referenz dienten die Schnittstellen der Browserplattform und der allgemeinen Renderbibliothek. Quellen für diese Schnittstellen sind die [Three.js-Referenz zum WebGLRenderer](https://threejs.org/docs/pages/WebGLRenderer), [MDN zu Pointer Lock](https://developer.mozilla.org/en-US/docs/Web/API/Pointer_Lock_API) und [MDN zum Abschluss von IndexedDB-Transaktionen](https://developer.mozilla.org/en-US/docs/Web/API/IDBTransaction/complete_event).
 

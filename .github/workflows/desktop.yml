@@ -1,0 +1,56 @@
+name: Desktop packages
+on:
+  pull_request:
+    paths:
+      - 'desktop/**'
+      - 'tools/*desktop.mjs'
+      - 'package*.json'
+      - '.github/workflows/desktop.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-24.04
+            target: linux
+            archive: Browsercraft-linux-x64.tar.gz
+            executable: Browsercraft-linux-x64/Browsercraft
+          - os: windows-2025
+            target: windows
+            archive: Browsercraft-win32-x64.zip
+            executable: Browsercraft-win32-x64/Browsercraft.exe
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run desktop:${{ matrix.target }}
+      - name: Start packaged simulation without Node on PATH
+        shell: bash
+        env:
+          ELECTRON_RUN_AS_NODE: '1'
+        run: |
+          archive="$GITHUB_WORKSPACE/artifacts/desktop/${{ matrix.archive }}"
+          check="$GITHUB_WORKSPACE/tools/check-desktop.mjs"
+          cd "$RUNNER_TEMP"
+          if [[ "$RUNNER_OS" == Windows ]]; then
+            unzip -q "$archive"
+          else
+            tar -xzf "$archive"
+          fi
+          "./${{ matrix.executable }}" "$check"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.target }}-x64
+          path: artifacts/desktop/${{ matrix.archive }}
+          compression-level: 0

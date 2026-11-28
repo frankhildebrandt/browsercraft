@@ -1,12 +1,20 @@
 # Serverbetrieb
 
-## macOS-App
+## Desktop-App
 
 ![Spielmenü der macOS-App mit lokaler Insel, LAN-Freigabe und Serversuche](szenenbilder/launcher/spielmenue.jpg)
 
-Mit der Node-Version aus der Projekt-README erzeugen `npm ci` und `npm run desktop:mac` ein lokal signiertes Bundle für die Architektur des Build-Macs unter `artifacts/desktop/Browsercraft-darwin-<arch>/Browsercraft.app`. Das Bundle lässt sich in den Programme-Ordner kopieren. JavaScript und WebGL2 laufen im mitgelieferten Chromium.
+Alle Pakete enthalten Chromium, die Node.js-Laufzeit von Electron, den Client und die lokale Spielsimulation samt Abhängigkeiten. Zum Spielen genügt das entpackte Paket. Der Rechner benötigt weder eine separate Installation von Node.js noch npm oder Rust.
 
-**Lokal spielen** startet die gebündelte Node-Spielsimulation auf `127.0.0.1:41681`. Gib in der Lobby einen Spielernamen ein und wähle **Beitreten**. Die Lobby merkt sich den zuletzt verwendeten Gastnamen für den nächsten Beitritt. Die Inseln liegen unter `~/Library/Application Support/Browsercraft/islands/`. Beim Beenden der App speichert die Simulation die geladenen Inseln.
+| System | Build-Befehl | Start nach dem Entpacken | Spielstände |
+| --- | --- | --- | --- |
+| macOS (Architektur des Build-Macs) | `npm run desktop:mac` | `Browsercraft.app` | `~/Library/Application Support/Browsercraft/islands/` |
+| Linux x64 | `npm run desktop:linux` | `./Browsercraft` | `${XDG_CONFIG_HOME:-~/.config}/Browsercraft/islands/` |
+| Windows x64 | `npm run desktop:windows` | `Browsercraft.exe` | `%APPDATA%\Browsercraft\islands\` |
+
+Zum **Bauen** zuerst `npm ci` ausführen. Die Pakete landen unter `artifacts/desktop/`. Für Linux das gesamte TAR.GZ-Archiv entpacken, für Windows das gesamte ZIP-Archiv. Der Ordner neben der ausführbaren Datei enthält Laufzeit und Spielinhalte. Der macOS-Build benötigt für die lokale Signatur einen Mac.
+
+**Lokal spielen** startet die gebündelte Node-Spielsimulation auf `127.0.0.1:41681`. Gib in der Lobby einen Spielernamen ein und wähle **Beitreten**. Die Lobby merkt sich den zuletzt verwendeten Gastnamen für den nächsten Beitritt. Beim Beenden der App speichert die Simulation die geladenen Inseln.
 
 **Im LAN hosten** gibt dieselben Inseln auf allen IPv4-Netzwerkschnittstellen frei. Andere Browsercraft-Apps im selben LAN zeigen den Rechner unter **Im LAN beitreten** an. Ein Klick öffnet die Lobby. macOS benötigt dafür Zugriff auf das lokale Netzwerk. Die Erkennung verwendet Bonjour (`_browsercraft._tcp`, UDP 5353). Der Spielverkehr läuft über TCP 41681. Bei Bedarf lässt sich der Port beim Start mit `WUERFELWILD_DESKTOP_PORT` ändern.
 

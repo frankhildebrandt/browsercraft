@@ -4,7 +4,8 @@ const lan = require('./lan.cjs')
 const localServer = require('./local-server.cjs')
 
 function windowFor(partition, preload) {
-  const window = new BrowserWindow({ width: preload ? 1080 : 1280, height: preload ? 740 : 820, backgroundColor: '#132620', webPreferences: {
+  const window = new BrowserWindow({ width: preload ? 1080 : 1280, height: preload ? 740 : 820, backgroundColor: '#132620',
+    icon: process.platform === 'linux' ? join(__dirname, 'island.png') : undefined, webPreferences: {
     partition, preload, sandbox: true, contextIsolation: true, nodeIntegration: false,
   } })
   window.webContents.setWindowOpenHandler(() => ({ action: 'deny' }))
