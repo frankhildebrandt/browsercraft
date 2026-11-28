@@ -12,7 +12,11 @@ Alle Pakete enthalten Chromium, die Node.js-Laufzeit von Electron, den Client un
 | Linux x64 | `npm run desktop:linux` | `./Browsercraft` | `${XDG_CONFIG_HOME:-~/.config}/Browsercraft/islands/` |
 | Windows x64 | `npm run desktop:windows` | `Browsercraft.exe` | `%APPDATA%\Browsercraft\islands\` |
 
-Zum **Bauen** zuerst `npm ci` ausführen. Die Pakete landen unter `artifacts/desktop/`. Für Linux das gesamte TAR.GZ-Archiv entpacken, für Windows das gesamte ZIP-Archiv. Der Ordner neben der ausführbaren Datei enthält Laufzeit und Spielinhalte. Der macOS-Build benötigt für die lokale Signatur einen Mac.
+Zum **Bauen** zuerst `npm ci` und `git submodule update --init -- assets/soundtrack` ausführen. Während das Soundtrack-Repository privat ist, benötigt der Build-Rechner Lesezugriff darauf. Die Pakete landen unter `artifacts/desktop/`. Für Linux das gesamte TAR.GZ-Archiv entpacken, für Windows das gesamte ZIP-Archiv. Der Ordner neben der ausführbaren Datei enthält Laufzeit und Spielinhalte. Der macOS-Build benötigt für die lokale Signatur einen Mac.
+
+Alle drei Pakete enthalten die im Submodul festgeschriebenen 56 Biom-Kataloge mit ihren 336 MP3s (rund 758 MB), Metadaten und CC-BY-4.0-Lizenz. Beim lokalen Spiel und beim LAN-Hosting liefert der eingebettete Server die Musik aus dem Paket. Der Desktop-Client verwendet dafür auch bei gesetzter Web-Build-Variable `VITE_SOUNDTRACK_BASE_URL` seinen Spielserver. Beim Beitritt zu einem externen Server liefert dieser seinen eigenen Client mit der dort konfigurierten Musikquelle.
+
+Die GitHub-Actions-Paketierung liest den festgeschriebenen Soundtrack-Commit in einem separaten Checkout. Für das private Repository ist das Actions-Secret `SOUNDTRACK_READ_KEY` im Browsercraft-Repository vorgesehen. Es enthält den privaten Teil eines SSH-Deploy-Keys mit reinem Lesezugriff auf `frankhildebrandt/browsercraft-soundtrack`. Der Checkout verwendet den Schlüssel ausschließlich beim Build.
 
 **Lokal spielen** startet die gebündelte Node-Spielsimulation auf `127.0.0.1:41681`. Gib in der Lobby einen Spielernamen ein und wähle **Beitreten**. Die Lobby merkt sich den zuletzt verwendeten Gastnamen für den nächsten Beitritt. Mit demselben Spielernamen setzt du auf der zuletzt besuchten Insel an deiner gespeicherten Position fort. Inventar im Sammelmodus und Erfolge gehören weiterhin zu deinem Charakter. Das gilt auch für lokal per LAN freigegebene Inseln.
 

@@ -51,6 +51,8 @@ export const pauseSettingsLayout = `
       <label class="check"><input id="muted" type="checkbox"> Ton stumm</label>
       ${channelIds.map(id => range(`sound-${id}`, audioChannels[id])).join('')}
     </div>
+    <p>Musik: <a href="https://github.com/frankhildebrandt/browsercraft-soundtrack" target="_blank" rel="noopener noreferrer">Browsercraft Soundtrack</a>
+      · erzeugt mit YuE2 · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a></p>
   `)}
   ${subdialog('character', 'Charakter', `
     <div class="pause-character">

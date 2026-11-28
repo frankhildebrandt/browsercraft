@@ -74,6 +74,12 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
-Audioaufnahmen und Soundeffekte
+Lokale Audioaufnahmen und Soundeffekte
 
 CC0 1.0, Quellen und Dateizuordnung: licenses/AUDIO-CREDITS.txt
+
+Gestreamte Biommusik
+
+Browsercraft Soundtrack · erzeugt mit YuE2
+https://github.com/frankhildebrandt/browsercraft-soundtrack
+CC BY 4.0 · https://creativecommons.org/licenses/by/4.0/

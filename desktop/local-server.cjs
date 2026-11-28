@@ -23,7 +23,8 @@ exports.start = async function start(directory, shared) {
   if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error('Ungültiger lokaler Spielport.')
   const child = fork(join(__dirname, 'dist-server/index.js'), [], {
     cwd: __dirname, execArgv: [],
-    env: { ELECTRON_RUN_AS_NODE: '1', HOST: shared ? '0.0.0.0' : '127.0.0.1', PORT: String(port), WUERFELWILD_DESKTOP: '1', WUERFELWILD_DATA: directory },
+    env: { ELECTRON_RUN_AS_NODE: '1', HOST: shared ? '0.0.0.0' : '127.0.0.1', PORT: String(port),
+      WUERFELWILD_DESKTOP: '1', WUERFELWILD_DATA: directory, WUERFELWILD_SOUNDTRACK_LOCAL_DIR: join(__dirname, 'soundtrack') },
   })
   const exited = new Promise(resolve => {
     const finished = () => {

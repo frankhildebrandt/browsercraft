@@ -6,6 +6,18 @@ Jeder abgeschlossene Entwicklungsschritt erhält hier einen datierten Eintrag, d
 
 Der Desktop-Inselserver speichert auch für Gastcharaktere die letzte Insel, Figur und Position. Zuvor führte der nächste lokale Beitritt zur Startinsel und verwendete den regulären Spawn. Typecheck und 19 Tests für Charakterfortschritt, Online-Client und Mehrspieler bestanden.
 
+## 2026-11-28 · Soundtrack in den nativen Apps
+
+Für Offline-Spiel und LAN-Freigabe enthalten macOS-App, Linux-TAR.GZ und Windows-ZIP den Soundtrack aus dem festgeschriebenen Git-Submodul einschließlich Track-Metadaten, Credits und Lizenz. Der lokale Spielserver liefert die MP3s aus dem Paket. Der Desktop-Build verwendet dafür die Musikroute des Servers auch dann, wenn für den Web-Build eine Raw-Adresse gesetzt ist. [Pakete bauen und Musikquelle](betrieb.md#desktop-app)
+
+Alle drei Plattformpakete auf dem Mac gebaut und jeweils die 730 enthaltenen Soundtrack-Dateien bytegenau mit dem Submodul verglichen. Die macOS-Signatur sowie Katalog und MP3-Teilabruf aus der laufenden gepackten Mac-App wurden geprüft. Typecheck und 13 Vitest-Fälle für Audio und den statischen Server bestanden. Der Laufzeittest für Windows und Linux ist im Workflow vorbereitet und benötigt bei privatem Soundtrack-Repository den konfigurierten Leseschlüssel.
+
+## 2026-11-28 · Biommusik für GitHub Raw vorbereitet
+
+Das zunächst private Soundtrack-Repository bündelt die 336 ausgewählten Aufnahmen aller 56 Biome, ihre Generierungsdaten und die Audiolizenz CC BY 4.0. Das Spiel kann beim Build auf einen festen Soundtrack-Commit eingestellt werden und lädt dann Katalog und MP3 direkt vom statischen Host. Für die private Phase nutzt die Standardkonfiguration weiter den Spielserver. Die Audioeinstellungen nennen Herkunft und Lizenz. [Konfiguration und Export](inselwelt.md#soundtrack-aus-github-raw)
+
+Alle 336 exportierten MP3s wurden gegen die Kataloge, Laufzeiten, Audioeigenschaften und SHA-256-Prüfsummen geprüft. Ein zweiter Export aus der Musikdatenbank war dateigleich. Der Produktionsbuild mit gepinnter Raw-Adresse, Typecheck und zwölf Vitest-Fälle für statische Kataloge, Serverstreaming und Audio bestanden.
+
 ## 2026-11-28 · Lesbare Beschriftungen vor Wolken
 
 Wolken verdeckten Teile der Figurenbeschriftungen. Sichtbare Pixel von Namensschildern, Sprechblasen und Questmarkierungen schreiben jetzt ihre Szenentiefe. Typecheck und 29 Avatar- und Dialogtests bestanden.
