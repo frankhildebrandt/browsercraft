@@ -1,17 +1,17 @@
 import { Block } from '../../../../block-ids'
 import type { PrefabBuilder } from '../../prefab-builder'
+import { bookcase, counter, partition, seat, table } from '../toolkit/furniture'
 import type { BuildingPlan, Interior } from './plan'
 
 function dining(p: PrefabBuilder, x: number, z: number, upholstered: boolean) {
-  p.cell(x, 1, z, Block.DiningTable)
-  const seat = upholstered ? Block.UpholsteredBench : Block.WickerStool
-  for (const dx of [-1, 1]) p.cell(x + dx, 1, z, seat)
+  p.place(table, [x, 1, z], { kind: 'dining' })
+  for (const dx of [-1, 1]) p.place(seat, [x + dx, 1, z], { finish: upholstered ? 'padded' : 'wicker' })
 }
 
 function homes(p: PrefabBuilder, plan: BuildingPlan, kind: Interior, upper: boolean) {
   const { w, l, storey, wall } = plan
   if (kind !== 'Gasthaus' || upper) {
-    for (const side of [-1, 1]) p.box(side * 2, 1, -1, side * (w - 1), storey - 1, -1, wall)
+    for (const x of [1 - w, 2]) p.place(partition, [x, 1, -1], { width: w - 2, height: storey - 1, finish: wall })
     p.cell(-w + 1, 1, -l + 1, Block.Chest)
     p.cell(-w + 2, 1, -l + 1, Block.CeramicJug)
   }
@@ -20,15 +20,14 @@ function homes(p: PrefabBuilder, plan: BuildingPlan, kind: Interior, upper: bool
   p.cell(-w + 1, 2, l - 2, Block.PaperLantern)
   if (kind === 'Gasthaus') {
     dining(p, 2, 3, true)
-    p.box(-w + 1, 1, -l + 2, -w + 1, 1, -l + 5, Block.WoodPaneling)
-    p.cell(-w + 1, 2, -l + 3, Block.CeramicJug)
+    p.place(counter, [-w + 1, 1, -l + 2], { length: 4, finish: 'inn', object: 'jug' }, 1)
   }
 }
 
 function library(p: PrefabBuilder, { w, l }: BuildingPlan) {
   for (let z = -l + 1; z <= l - 2; z++) {
     if (Math.abs(z) % 4 === 0) continue
-    p.box(-w + 1, 1, z, -w + 1, 2, z, Block.Bookcase)
+    p.place(bookcase, [-w + 1, 1, z], { width: 1, height: 2 })
   }
   p.box(-w + 2, 1, -l + 1, Math.min(2, w - 4), 2, -l + 1, Block.Bookcase)
   p.cell(-w + 1, 3, -l + 1, Block.PaperLantern)

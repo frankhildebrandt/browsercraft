@@ -2,6 +2,7 @@ import { Block, Item } from '../../../../block-ids'
 import type { PrefabBuilder } from '../../prefab-builder'
 import { masonryWall } from '../masonry-wall'
 import { slateGable } from '../slate-gable'
+import { citadelRoof } from '../toolkit'
 
 export type CourtUse = 'treasury' | 'stores' | 'charts' | 'kitchen' | 'mess' | 'smithy'
 interface CourtWing { use: CourtUse; tile: number; weathered: boolean; count: number }
@@ -14,7 +15,8 @@ export function courtWing(p: PrefabBuilder, { use, tile, weathered, count }: Cou
   for (const z of [-2, 2]) p.place(masonryWall, [0, 1, z], { ...wall, halfSpan: 3 })
   for (const x of [-3, 3]) p.place(masonryWall, [x, 1, 0], { ...wall, halfSpan: 1 }, 1)
   p.box(0, 1, 2, 0, 3, 2, Block.Air)
-  p.place(slateGable, [0, 0, 0], { width: 3, length: 2, eaves: 5, wall: Block.CrownAshlar,
+  if (use === 'treasury') p.place(citadelRoof, [0, 5, 0], { halfWidth: 2, halfLength: 1 })
+  else p.place(slateGable, [0, 0, 0], { width: 3, length: 2, eaves: 5, wall: Block.CrownAshlar,
     underlay: Block.CrownAshlar, tile })
   p.cell(-2, 1, 1, Block.WardLantern)
   if (use !== 'treasury') for (const x of [-2, 2]) p.cell(x, 2, -2, Block.PilgrimWindow + p.rotation % 2)

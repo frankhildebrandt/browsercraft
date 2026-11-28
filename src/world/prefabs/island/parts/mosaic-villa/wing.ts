@@ -2,6 +2,7 @@ import { Block, Item } from '../../../../block-ids'
 import type { PrefabBuilder } from '../../prefab-builder'
 import { masonryWall } from '../masonry-wall'
 import { slateGable } from '../slate-gable'
+import { glassRoof, houseRoof } from '../toolkit'
 
 export type VillaUse = 'dining' | 'archive' | 'bath' | 'guest' | 'craft' | 'garden'
 interface VillaWing { use: VillaUse; stone: number; trim: number; roof: number; glass: number; worn: boolean }
@@ -19,7 +20,9 @@ export function villaWing(p: PrefabBuilder, { use, stone, trim, roof, glass, wor
   }
   p.box(-1, 2, -2, 1, 3, -2, glass + p.rotation % 2)
   p.box(-1, 4, 2, 1, 4, 2, trim)
-  p.place(slateGable, [0, 0, 0], { width: 2, length: 2, eaves: 5,
+  if (use === 'garden') p.place(glassRoof, [0, 5, 0], { halfWidth: 2, halfLength: 2 })
+  else if (use === 'bath') p.place(houseRoof, [0, 5, 0], { halfWidth: 1, halfLength: 1, form: 'gable', covering: 'marble' })
+  else p.place(slateGable, [0, 0, 0], { width: 2, length: 2, eaves: 5,
     tile: roof, wall: stone, underlay: trim })
   if (worn && use === 'garden') p.box(1, 4, 0, 1, 5, 0, Block.Air)
   if (worn) p.cell(-2, 1, -1, Block.MossedAshlar)

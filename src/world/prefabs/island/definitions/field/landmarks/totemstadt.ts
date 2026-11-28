@@ -2,10 +2,10 @@ import { Block, Item } from '../../../../../block-ids'
 import { hashAt } from '../../../../../noise'
 import { definePrefab } from '../../../prefab-design'
 import { bluffSpruce, grassBluff, hideRack, lodgePath, paintedButtes } from '../../../parts/totem-city/grounds'
-import { hidePanels } from '../../../parts/totem-city/canopy'
 import { hideLodge } from '../../../parts/totem-city/lodge'
 import { hornedTotem } from '../../../parts/totem-city/totem'
 
+const skins = ['russet', 'teal', 'natural'] as const
 const hides = ['Rötel', 'Petrol', 'Natur'] as const
 const poles = ['Gefiedert', 'Zedernholz'] as const
 const norths = ['Langfirst', 'Rauchkrone'] as const
@@ -40,12 +40,12 @@ export default definePrefab({
     const turn = outer ? 0 : x > 0 ? 1 : 3
     if (outer) lodgePath(p, x, z + porch)
     else lodgePath(p, x - Math.sign(x) * porch, z)
-    const color = index < 2 ? 0 : (index + dye) % hidePanels.length
+    const color = index < 2 ? 0 : (index + dye) % skins.length
     p.place(hideLodge, [x, 0, z], {
-      radius, ridge, panel: hidePanels[color], smokeFlap: index < 2 || p.roll(42, x, z) > .55,
+      radius, ridge, skin: skins[color], smokeFlap: index < 2 || p.roll(42, x, z) > .55,
     }, turn)
   }
-  p.place(hideLodge, [0, 0, -19], { radius: 8, ridge: 5, panel: hidePanels[0], smokeFlap })
+  p.place(hideLodge, [0, 0, -19], { radius: 8, ridge: 5, skin: 'russet', smokeFlap })
   for (const [x, z, height] of [[-6, 8, 11], [8, -3, 13], [-10, -5, 8], [23, 30, 9]]) {
     p.place(hornedTotem, [x, 0, z], { height, painted })
   }
