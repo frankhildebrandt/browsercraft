@@ -4,6 +4,10 @@ Eine Voxel-Sandbox für den Desktopbrowser. Erkunde generierte Inseln, baue mit 
 
 ![Küstentor in Browsercraft](docs/szenenbilder/kuestentor/0/tor.png)
 
+## macOS-App
+
+Öffne **Browsercraft.app** und wähle **Lokal spielen**, **Im LAN hosten** oder einen gefundenen Server unter **Im LAN beitreten**. Die App enthält den Client, die lokale Spielsimulation und Chromium. Zum Bauen auf einem Mac dienen `npm ci` und `npm run desktop:mac`. [Build und Spielstände](docs/betrieb.md#macos-app)
+
 ## Lokal starten
 
 Vorausgesetzt sind Node.js 24 LTS, npm und Rust ab 1.88 auf macOS oder Linux. Die ebenfalls unterstützten Node-Versionen stehen in `package.json`. Der Browser-Client funktioniert weiterhin plattformübergreifend.

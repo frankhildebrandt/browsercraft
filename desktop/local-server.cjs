@@ -1,0 +1,55 @@
+const { fork } = require('node:child_process')
+const { join } = require('node:path')
+const lan = require('./lan.cjs')
+
+let active
+let quitting = false
+
+async function stop() {
+  if (!active) return
+  const { child, exited } = active
+  if (child.connected) child.disconnect()
+  await exited
+}
+
+exports.start = async function start(directory, shared) {
+  if (active && active.shared !== shared) await stop()
+  if (quitting) throw new Error('Browsercraft wird beendet.')
+  if (active) return active.ready
+
+  const port = Number(process.env.WUERFELWILD_DESKTOP_PORT ?? 41681)
+  if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error('Ungültiger lokaler Spielport.')
+  const child = fork(join(__dirname, 'dist-server/index.js'), [], {
+    cwd: __dirname, execArgv: [],
+    env: { ELECTRON_RUN_AS_NODE: '1', HOST: shared ? '0.0.0.0' : '127.0.0.1', PORT: String(port), WUERFELWILD_DATA: directory },
+  })
+  const exited = new Promise(resolve => {
+    const finished = () => {
+      if (active?.child === child) {
+        active = undefined
+        lan.unshare()
+      }
+      resolve()
+    }
+    child.once('exit', finished)
+    child.once('error', finished)
+  })
+  const ready = new Promise((resolve, reject) => {
+    child.once('message', () => {
+      if (shared) lan.share(port)
+      resolve(new URL('http://127.0.0.1:' + port))
+    })
+    child.once('error', reject)
+    void exited.then(() => reject(new Error('Der lokale Spielserver konnte nicht starten. Ist Port ' + port + ' belegt?')))
+  })
+  active = { shared, child, ready, exited }
+  return ready
+}
+
+exports.stopBeforeQuit = function stopBeforeQuit(event, app) {
+  if (!active) return
+  event.preventDefault()
+  if (quitting) return
+  quitting = true
+  void stop().then(() => app.quit())
+}

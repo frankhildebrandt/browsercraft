@@ -1,5 +1,19 @@
 # Serverbetrieb
 
+## macOS-App
+
+![Spielmenü der macOS-App mit lokaler Insel, LAN-Freigabe und Serversuche](szenenbilder/launcher/spielmenue.jpg)
+
+Mit der Node-Version aus der Projekt-README erzeugen `npm ci` und `npm run desktop:mac` ein lokal signiertes Bundle für die Architektur des Build-Macs unter `artifacts/desktop/Browsercraft-darwin-<arch>/Browsercraft.app`. Das Bundle lässt sich in den Programme-Ordner kopieren. JavaScript und WebGL2 laufen im mitgelieferten Chromium.
+
+**Lokal spielen** startet die gebündelte Node-Spielsimulation auf `127.0.0.1:41681`. Gib in der Lobby einen Spielernamen ein und wähle **Beitreten**. Die Lobby merkt sich den zuletzt verwendeten Gastnamen für den nächsten Beitritt. Die Inseln liegen unter `~/Library/Application Support/Browsercraft/islands/`. Beim Beenden der App speichert die Simulation die geladenen Inseln.
+
+**Im LAN hosten** gibt dieselben Inseln auf allen IPv4-Netzwerkschnittstellen frei. Andere Browsercraft-Apps im selben LAN zeigen den Rechner unter **Im LAN beitreten** an. Ein Klick öffnet die Lobby. macOS benötigt dafür Zugriff auf das lokale Netzwerk. Die Erkennung verwendet Bonjour (`_browsercraft._tcp`, UDP 5353). Der Spielverkehr läuft über TCP 41681. Bei Bedarf lässt sich der Port beim Start mit `WUERFELWILD_DESKTOP_PORT` ändern.
+
+Die Freigabe bleibt beim Schließen des Spielfensters aktiv. Ein Wechsel zu **Lokal spielen** beendet sie und trennt verbundene Mitspieler. Beim Beenden der App stoppt der Server ebenfalls. Bei getrennten Netzsegmenten oder blockiertem Multicast können Mitspieler die erreichbare Spieladresse direkt eingeben.
+
+**Mit Server verbinden** öffnet die HTTP- oder HTTPS-Spieladresse des Servers im App-Fenster. Pfad und Raumcode aus Einladungslinks bleiben erhalten. Der Server liefert seinen eigenen passenden Client aus. Schließe das Spielfenster, um wieder zur Serverauswahl zu gelangen.
+
 ## Mehrspieler
 
 ```sh

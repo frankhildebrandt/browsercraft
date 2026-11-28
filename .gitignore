@@ -11,3 +11,6 @@ __pycache__/
 .DS_Store
 
 .soundtrack/
+
+dist-desktop/
+artifacts/desktop/
