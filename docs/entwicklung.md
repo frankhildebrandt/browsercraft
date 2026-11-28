@@ -14,6 +14,10 @@ Das zunächst private Soundtrack-Repository bündelt die 336 ausgewählten Aufna
 
 Alle 336 exportierten MP3s wurden gegen die Kataloge, Laufzeiten, Audioeigenschaften und SHA-256-Prüfsummen geprüft. Ein zweiter Export aus der Musikdatenbank war dateigleich. Der Produktionsbuild mit gepinnter Raw-Adresse, Typecheck und zwölf Vitest-Fälle für statische Kataloge, Serverstreaming und Audio bestanden.
 
+## 2026-11-28 · Lesbare Beschriftungen vor Wolken
+
+Wolken verdeckten Teile der Figurenbeschriftungen. Sichtbare Pixel von Namensschildern, Sprechblasen und Questmarkierungen schreiben jetzt ihre Szenentiefe. Typecheck und 29 Avatar- und Dialogtests bestanden.
+
 ## 2026-11-28 · Eigenständige Linux- und Windows-Pakete
 
 Der Desktop-Build erzeugt für Linux x64 ein TAR.GZ und für Windows x64 ein ZIP mit ausführbarer Datei, Chromium, Node-Laufzeit, Inselserver und Spielinhalten. Beide Pakete verwenden das Insel-Icon und denselben Launcher wie die Mac-App. Ein plattformspezifischer CI-Test entpackt das jeweilige Archiv außerhalb des Checkouts, leert den Programmsuchpfad und ruft Spielseite und Protokollversion über den gestarteten Inselserver ab.

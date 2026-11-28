@@ -34,7 +34,7 @@ function material(mark: QuestMark) {
   context.fillText(glyph, WIDTH / 2, HEIGHT - 16)
   const texture = new CanvasTexture(canvas)
   texture.colorSpace = SRGBColorSpace
-  shared = new SpriteMaterial({ map: texture, transparent: true, depthWrite: false, toneMapped: false })
+  shared = new SpriteMaterial({ map: texture, transparent: true, alphaTest: 0.01, depthWrite: true, toneMapped: false })
   materials.set(mark, shared)
   return shared
 }

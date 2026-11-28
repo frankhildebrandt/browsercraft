@@ -84,7 +84,7 @@ function nameplate(name: string) {
   context.fillText(name, 128, 31, 222)
   const texture = new CanvasTexture(canvas)
   texture.colorSpace = SRGBColorSpace
-  const label = new Sprite(new SpriteMaterial({ map: texture, transparent: true, depthWrite: false, toneMapped: false }))
+  const label = new Sprite(new SpriteMaterial({ map: texture, transparent: true, alphaTest: 0.01, depthWrite: true, toneMapped: false }))
   label.position.y = 1.97
   label.scale.set(1.25, .3125, 1)
   return label
