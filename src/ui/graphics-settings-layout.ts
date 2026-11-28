@@ -22,7 +22,7 @@ export const graphicsSimpleLayout = subdialog('graphics', 'Grafik', `
       <input id="graphics-preset" type="range" min="0" max="${graphicsPresets.length - 1}" step="1" aria-describedby="graphics-preset-help">
     </label>
     ${stops(graphicsPresets.map(({ label }) => label))}
-    <small id="graphics-preset-help" class="muted">Jede Stufe stellt alle Grafikoptionen ein. Renderauflösung, Bildlook, Belichtung und Farbregler bleiben, wie du sie eingestellt hast.</small>
+    <small id="graphics-preset-help" class="muted">Die Grafikstufe bündelt die Qualitätseinstellungen. Deine persönlichen Einstellungen kannst du hier separat anpassen.</small>
     <label class="preset-slider">Renderauflösung <output id="render-scale-out" for="render-scale"></output>
       <input id="render-scale" type="range" min="0" max="${renderScaleSteps.length - 1}" step="1" aria-describedby="render-scale-help">
     </label>
@@ -33,6 +33,17 @@ export const graphicsSimpleLayout = subdialog('graphics', 'Grafik', `
       <button type="button" id="graphics-optimal" class="primary">Optimal</button>
     </div>
     <p id="graphics-optimal-status" class="muted" role="status"></p>
+    <div class="settings">
+      ${range('distance', 'Detail-Sichtweite', MIN_VIEW_DISTANCE, MAX_VIEW_DISTANCE, 1)}
+      ${select('lodQuality', 'LOD-Qualität', labels(lodProfiles))}
+      ${select('imageLook', 'Bildlook', imageLooks)}
+      ${grade('exposure')}
+      ${grade('whiteBalance')}
+      ${grade('saturation')}
+      ${grade('contrast')}
+      ${select('photoScale', 'Fotoauflösung · F2', photoScales)}
+      <label class="check"><input id="debug" type="checkbox"> Leistungsdaten anzeigen</label>
+    </div>
     <div class="actions">${subdialogButton('graphics-advanced', 'Erweiterte Einstellungen')}</div>
   </div>
 `)
@@ -45,12 +56,8 @@ export const graphicsAdvancedLayout = subdialog('graphics-advanced', 'Erweiterte
     ${select('renderScale', 'Renderauflösung', ordered(renderScales, renderScaleSteps))}
     ${select('antialiasing', 'Kantenglättung', antialiasingModes)}
     ${effect('sharpening')}
-    ${range('distance', 'Detail-Sichtweite', MIN_VIEW_DISTANCE, MAX_VIEW_DISTANCE, 1)}
-    ${select('lodQuality', 'LOD-Qualität', labels(lodProfiles))}
     <small class="settings-note muted">„Automatisch“ folgt dem Grafikprofil: In „Kino“ ist jeder Effekt an, in „Wahnsinn“ auf der stärksten Stufe, in den übrigen Profilen aus.</small>
     ${heading('Licht')}
-    ${select('imageLook', 'Bildlook', imageLooks)}
-    ${grade('exposure')}
     ${effect('bloom')}
     ${effect('lightShafts')}
     ${effect('volumetricLight')}
@@ -85,16 +92,11 @@ export const graphicsAdvancedLayout = subdialog('graphics-advanced', 'Erweiterte
     ${effect('lensFlare')}
     ${effect('lensWeather')}
     ${effect('filmLook')}
-    ${grade('whiteBalance')}
     ${effect('vignette')}
     ${effect('filmGrain')}
     ${effect('chromaticAberration')}
-    ${grade('saturation')}
-    ${grade('contrast')}
-    ${heading('Wetter, Foto und Diagnose')}
+    ${heading('Wetter und Diagnose')}
     ${select('weatherQuality', 'Wetterqualität', weatherChoices)}
-    ${select('photoScale', 'Fotoauflösung · F2', photoScales)}
-    <label class="check"><input id="debug" type="checkbox"> Leistungsdaten anzeigen</label>
   </div>
   ${diagnosticsPanel}
 `)
