@@ -105,6 +105,8 @@ export class IslandPrefab extends PrefabBuilder implements VoxelPrefab {
     for (let x = -w; x <= w; x++) for (let z = -h; z <= h; z++) this.post(x, y, z, block)
   }
 
+  columnTop(_cx: number, _cz: number) { return this.topY }
+
   stamp(brush: VoxelBrush) {
     for (const [from, to, block] of this.boxes) brush.fill(from, to, block)
   }

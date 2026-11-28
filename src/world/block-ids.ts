@@ -157,6 +157,7 @@ export const Block = {
   RussetHideToe: 16576, RussetHideHeel: 16580, TealHideToe: 16584, TealHideHeel: 16588,
   RawhideToe: 16592, RawhideHeel: 16596,
   GraveBrine: 16600, MortuarySilk: 16601, SkullKeystone: 16602, AmethystVault: 16603, MoonIvory: 16604,
+  BlackfrostIron: 16605, Rimeglass: 16606, FrostBeacon: 16607,
   BirchBoards: 1031, LarchBoards: 2055, RedwoodBoards: 3079, MangroveBoards: 4103,
   AcaciaBoards: 5127, CedarBoards: 6151, MapleBoards: 7175, EbonyBoards: 8199,
 } as const

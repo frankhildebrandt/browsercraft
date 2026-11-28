@@ -2,7 +2,7 @@ import { Block } from './block-ids'
 import { CaveBrush } from './caves/cave-brush'
 import type { ColumnVoxels } from './column-voxels'
 import { ALPINE_HORNS_GENERATOR_VERSION, ALPINE_RANGES_GENERATOR_VERSION, AREA, BIOME_TRAILS_GENERATOR_VERSION,
-  CAVE_GENERATOR_VERSION, CONNECTED_PREFABS_GENERATOR_VERSION, CONNECTED_TRAILS_GENERATOR_VERSION, GENERATOR_VERSION, METRO_GENERATOR_VERSION, METRO_NETWORK_GENERATOR_VERSION, METRO_STATIONS_GENERATOR_VERSION, SIZE,
+  CAVE_GENERATOR_VERSION, CITADEL_GENERATOR_VERSION, CONNECTED_PREFABS_GENERATOR_VERSION, CONNECTED_TRAILS_GENERATOR_VERSION, GENERATOR_VERSION, METRO_GENERATOR_VERSION, METRO_NETWORK_GENERATOR_VERSION, METRO_STATIONS_GENERATOR_VERSION, SIZE,
   TRAIL_NETWORK_GENERATOR_VERSION,
   VARIED_TRAILS_GENERATOR_VERSION, chunkOf, columnIndex, islandMin, playableGenerator } from './grid'
 import { alpineRange } from './alpine-ranges'
@@ -36,7 +36,12 @@ import { planRivers } from './river-plan'
 import { RIVER_WATER } from './water-level'
 import { CROWN_RADIUS, treeKind } from './tree-crowns'
 import type { TreeAnchor, TreeKind } from './tree-crowns'
-import { planBuriedCity, type BuriedCity } from './prefabs/undercity/placement'
+import { chooseCitadelRidge, type CitadelRidge } from './prefabs/ice-citadel/ridge'
+import { citadelDesign } from './prefabs/ice-citadel/fortress'
+import { SummitPrefab } from './prefabs/ice-citadel/summit-prefab'
+import { prefabPalette } from './prefabs/island/palette'
+import type { PrefabVolumeIndex } from './prefabs/volume-index'
+import { planBuriedCity } from './prefabs/undercity/placement'
 import { PrefabColumn } from './prefabs/prefab-column'
 import { planBridges } from './prefabs/island/bridge-placement'
 import { IslandPrefabs } from './prefabs/island/placement'
@@ -78,7 +83,8 @@ export class Terrain {
   private trailsPrepared = false
   private dockLayout?: DockLayout
   private metroWorks?: MetroWorks
-  private buriedCity?: BuriedCity | null
+  private buriedCity?: PrefabVolumeIndex | null
+  private readonly citadelRidge?: CitadelRidge
 
   constructor(seed: string, readonly version = GENERATOR_VERSION, width?: IslandWidth, shape?: IslandOutline,
     readonly biomeOverride?: IslandBiome, depth = width) {
@@ -103,6 +109,10 @@ export class Terrain {
     this.lake = this.outline.point(.43, -.35)
     if (this.biome === 'temperate') {
       this.regional = new BiomeVariation(this.biome, this.seed, this.outline.scale, this.ridge)
+    }
+    if (version >= CITADEL_GENERATOR_VERSION) {
+      this.citadelRidge = chooseCitadelRidge(this.biome, this.discoveryDensity, this.outline,
+        this.seed, (x, z) => this.landscapeHeight(x, z))
     }
     const look = this.landscape?.spawnLook
     this.starterTrees = look ? alpineStarterTrees(look.yaw) : TREES
@@ -269,7 +279,14 @@ export class Terrain {
       const crossings = this.discoveryDensity === 'wild' || this.discoveryDensity === 'vereinzelt' ? [] :
         planBridges(this, this.outline.islets(), seed).filter(bridge => !this.trailPlan.intersects(bridge) &&
           !this.reservesDock(bridge.minX, bridge.maxX, bridge.minZ, bridge.maxZ))
-      this.islandPrefabs = new IslandPrefabs(this, seed, undefined, [...crossings, ...this.trailPlan.features])
+      const sites = [...crossings, ...this.trailPlan.features]
+      const ridge = this.citadelRidge
+      if (ridge) {
+        const design = citadelDesign(ridge)
+        sites.push(new SummitPrefab(design, [ridge.x, ridge.base, ridge.z], seed, prefabPalette(this.biome, design, 0),
+          (x, z) => this.surface(x, z), undefined, ridge.rotation))
+      }
+      this.islandPrefabs = new IslandPrefabs(this, seed, undefined, sites)
     }
     return this.islandPrefabs
   }
@@ -302,7 +319,8 @@ export class Terrain {
   private surfaceFromBase(x: number, z: number, base: number, river: RiverSample | undefined) {
     let height = base
     for (const lake of this.lakes) height = lake.terrain(x, z, height)
-    return river ? riverbed(height, river) : height
+    const natural = river ? riverbed(height, river) : height
+    return this.citadelRidge?.surface(x, z, natural) ?? natural
   }
 
   waterlineAt(x: number, z: number) { return this.waterline(x, z, this.riverAt(x, z)) }
@@ -458,14 +476,16 @@ export class Terrain {
       limit = Math.max(limit, Math.ceil((trailTop + 1) / SIZE) * SIZE)
     }
     for (const feature of features) {
-      peak = Math.max(peak, feature.topY)
-      limit = Math.max(limit, Math.ceil((feature.topY + 1) / SIZE) * SIZE)
+      const top = feature.columnTop(cx, cz)
+      peak = Math.max(peak, top)
+      limit = Math.max(limit, Math.ceil((top + 1) / SIZE) * SIZE)
     }
     const city = this.undercity?.prefab
     if (city && Math.abs(startX - city.x) <= 32 && Math.abs(startZ - city.z) <= 32) {
       peak = Math.max(peak, city.topY)
       limit = Math.max(limit, Math.ceil((city.topY + 1) / SIZE) * SIZE)
     }
+    if (this.citadelRidge) limit = Math.max(limit, Math.ceil((peak + 1) / SIZE) * SIZE)
     const terrainHeight = Math.min(limit, Math.ceil((peak + 32) / SIZE) * SIZE)
     const cells = new Uint16Array(AREA * terrainHeight)
     const food = foodForBiome.get(this.biome)!

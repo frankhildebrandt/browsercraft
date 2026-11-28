@@ -78,8 +78,8 @@ export class IslandPrefabs {
     keepUnlinked = false): Generator<void, void> {
     if (this.placed.every(prefab => connected.has(prefab))) return
     const initial = this.placed
-    const missed = initial.filter(prefab => !connected.has(prefab))
-    const sites = initial.filter(prefab => connected.has(prefab))
+    const missed = initial.filter(prefab => !connected.has(prefab) && !prefab.design.fixedSite)
+    const sites = initial.filter(prefab => connected.has(prefab) || prefab.design.fixedSite)
     const relocated = new Map<IslandPrefab, IslandPrefab>()
     this.placed = sites
     this.columns.clear()

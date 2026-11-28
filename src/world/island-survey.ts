@@ -32,7 +32,13 @@ export function generatedConstructions(terrain: Terrain) {
 
 /** Export the generated information needed on the render thread. */
 export function surveyIsland(terrain: Terrain): IslandSurveyData {
-  const constructions = Float64Array.from(Array.from(generatedConstructions(terrain)).flat())
+  const blocks = generatedConstructions(terrain)
+  const constructions = new Float64Array(blocks.size * 2)
+  let offset = 0
+  for (const [cell, id] of blocks) {
+    constructions[offset++] = cell
+    constructions[offset++] = id
+  }
   const signs: IslandSurveyData['signs'] = []
   for (const [cell] of terrain.trailSignBlocks()) {
     const directions = terrain.trailDirections(cell)
