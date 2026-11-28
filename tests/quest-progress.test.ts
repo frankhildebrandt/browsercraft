@@ -12,7 +12,7 @@ const quest: QuestDefinition = {
 }
 
 test('a quest is offered, under way until its goods and places are done, then ready and finally done', () => {
-  const log = new QuestJournal().island('A234567')
+  const log = new QuestJournal().island('A234567', 0)
   const backpack = new Inventory()
   expect(questState(quest, log.record('q2'), backpack)).toBe('available')
   log.accept('q2')
@@ -27,7 +27,7 @@ test('a quest is offered, under way until its goods and places are done, then re
 })
 
 test('the view counts the goods in the backpack and says what fits the state', () => {
-  const log = new QuestJournal().island('A234567')
+  const log = new QuestJournal().island('A234567', 0)
   const backpack = new Inventory()
   backpack.add(Block.Torch, 3)
   expect(questView(quest, 'Ole', undefined, backpack)).toMatchObject({ state: 'available', text: 'Bring mir Fackeln.', giverName: 'Ole' })

@@ -38,7 +38,7 @@ import { AchievementTracker } from '../src/game/achievements/tracker'
 import { ADMIN_TALER_GRANT, rewardFor } from '../src/game/wallet/rewards'
 import { Wallet } from '../src/game/wallet/wallet'
 import { MemberWallet } from './member-wallet'
-import type { QuestJournal, QuestLog } from '../src/game/quests/quest-log'
+import type { QuestJournal } from '../src/game/quests/quest-log'
 import type { NpcQuester } from './npc-quests'
 import { MemberMeal } from './member-meal'
 import { SATED_NOTICE } from '../src/game/food/meal'
@@ -63,8 +63,8 @@ interface Member {
   boardedAt?: number
   account?: string
   wallet: MemberWallet
-  /** The member's quests on this island; absent while building freely. */
-  quests?: QuestLog
+  /** The member's quest logs, whose log of this island follows its revision; absent while building freely. */
+  quests?: QuestJournal
   meal: MemberMeal
   /** Server-wide admin rights from the environment, unlike island ownership. */
   serverAdmin: boolean
@@ -223,7 +223,7 @@ export class Room {
     if (account && accountKey(account)) view.canReceiveAdmin = true
     if (options.admin || (account !== undefined && account === this.owner)) view.adminRole = 'fixed'
     else if (account && this.administrators.has(account)) view.adminRole = 'delegated'
-    const quests = this.mode === 'collect' && account ? options.quests?.island(this.code) : undefined
+    const quests = this.mode === 'collect' && account ? options.quests : undefined
     const member = { view, send, session, account, wallet, quests, meal: new MemberMeal(), serverAdmin: options.admin === true, positionKey,
       revision: saved?.revision ?? 0, movementRevision: 0, menu: Boolean(atDock || resume || savedPose), holdTime: 0,
       progress: 0, progressTarget: null, progressSlot: 0 } satisfies Omit<Member, 'interaction'>
@@ -650,7 +650,8 @@ export class Room {
   private quester(member: Member): NpcQuester | undefined {
     const { quests, session, wallet } = member
     if (!quests || session.creative) return
-    return { log: quests, inventory: session.inventory, purse: wallet, changed: () => this.syncPlayer(member) }
+    return { log: quests.island(this.code, this.islandRevision), inventory: session.inventory, purse: wallet,
+      changed: () => this.syncPlayer(member) }
   }
 
   /** How the NPCs perceive a member who talks or trades with them. */

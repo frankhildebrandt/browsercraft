@@ -2,6 +2,14 @@
 
 Jeder abgeschlossene Entwicklungsschritt erhält hier einen datierten Eintrag, der die Änderung, ihren Anlass und die durchgeführte Prüfung festhält. Der neueste Eintrag steht oben. Frühere Arbeiten sind thematisch in der [Architektur](ARCHITECTURE.md) und der [Abnahme](VERIFICATION.md) dokumentiert.
 
+## 2026-11-28 · Questfortschritt beim Inselreset verwerfen
+
+**Änderung:** Das Questlog einer Insel trägt die Inselrevision. Nach einem Reset beginnt ein leeres Log, und das alte wird beim nächsten Zugriff aus dem Account-Journal entfernt. Das gilt auch für Spieler, die beim Reset nicht im Raum waren.
+
+**Anlass:** Nach einem Reset zeigten die Quest-IDs (`q<npc>`) auf andere Aufträge. Frank hat entschieden, den Fortschritt dabei mitzulöschen.
+
+**Prüfung:** Tests für Questlog, Journal und einen Inselreset im Raum mit anwesendem und abwesendem Spieler, `npm run typecheck`, gesamte Suite ohne neue Fehler gegenüber `main`.
+
 ## 2026-11-28 · Arbeitende Inselbewohner, Prefab-Bewohner, Dialoge und Aufträge
 
 **Änderung:** Prefab-Entwürfe definieren ihre Bewohner über `residents`, Bauteile melden Arbeitsplätze über `p.workspot(...)`. Sechs neue Rollen (Töpfer, Gärtner, Förster, Bergleute, Wächter, Sterndeuter) mit Symbolen und Dialogzeilen, elf Tätigkeiten mit Arbeitsbewegung im Client, bis zu 64 NPCs je Insel. Gespräche öffnen eine Dialogansicht nach dem Vorbild von DialogueUI mit Kameraschwenk, Schreibmaschinentext, nummerierten Antworten und Tastatursteuerung. Eine Questgrundlage plant je Insel Liefer-, Erkundungs- und Botengänge, prüft sie serverseitig, speichert den Fortschritt im Account-Journal und zeigt laufende Aufträge im Tracker. Protokoll 82.

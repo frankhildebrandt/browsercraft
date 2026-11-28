@@ -15,7 +15,7 @@ const account = 'e'.repeat(64)
 const code = 'E234567'
 
 function record(mode: 'collect' | 'free'): RoomRecord {
-  return { code, seed: 'Kiesel', mode, generator: GENERATOR_VERSION, time: 78, deltas: [], fires: [],
+  return { code, seed: 'Kiesel', mode, generator: GENERATOR_VERSION, time: 78, deltas: [], fires: [], owner: account,
     players: mode === 'collect' ? { [account]: { inventory: new Inventory().snapshot(), offshore: { health: 100, exposure: 0 } } } : undefined }
 }
 
@@ -70,7 +70,7 @@ test('the harbormaster offers a quest that is taken on, carried out, handed in f
   const accepted = ofType(messages, 'npc-quest').at(-1) as NpcQuest
   expect(accepted.quest).toMatchObject({ id: 'q0', state: 'active' })
   expect((ofType(messages, 'quests').at(-1) as QuestTracker).quests.map(quest => quest.id)).toEqual(['q0'])
-  expect(quests.island(code).record('q0')?.status).toBe('active')
+  expect(quests.island(code, 0).record('q0')?.status).toBe('active')
 
   const [goal] = accepted.quest.objectives
   const target = cards(messages).find(card => goal.label.includes(card.name))!
@@ -85,7 +85,7 @@ test('the harbormaster offers a quest that is taken on, carried out, handed in f
   expect(done.quest).toMatchObject({ state: 'done', text: done.quest.text })
   expect(ofType(messages, 'wallet').at(-1)).toMatchObject({ taler: 10 + done.quest.reward.taler })
   expect((ofType(messages, 'quests').at(-1) as QuestTracker).quests).toEqual([])
-  expect(quests.island(code).record('q0')?.status).toBe('done')
+  expect(quests.island(code, 0).record('q0')?.status).toBe('done')
 
   talkTo(room, messages, 0)
   expect((ofType(messages, 'npc-dialogue').at(-1) as NpcDialogue).options.some(option => option.kind === 'quest')).toBe(false)
@@ -93,7 +93,7 @@ test('the harbormaster offers a quest that is taken on, carried out, handed in f
 
 test('a returning player sees the quests under way in the welcome', () => {
   const quests = new QuestJournal()
-  quests.island(code).accept('q0')
+  quests.island(code, 0).accept('q0')
   const { welcome } = joined('collect', quests)
   expect(welcome.quests?.map(quest => quest.id)).toEqual(['q0'])
 })
@@ -110,4 +110,19 @@ test('a quest cannot be handed in before it is done, and free builders get no qu
   expect((ofType(free.messages, 'npc-dialogue').at(-1) as NpcDialogue).options).toEqual([{ kind: 'chat' }])
   free.room.command('a', { type: 'quest', npc: 0, quest: 'q0', action: 'accept' })
   expect(ofType(free.messages, 'npc-quest')).toEqual([])
+})
+
+test('an island reset forgets the quests of the old island, for players in the room and for those who come later', () => {
+  const { room, messages, quests } = joined()
+  talkTo(room, messages, 0)
+  room.command('a', { type: 'quest', npc: 0, quest: 'q0', action: 'accept' })
+  const absent = new QuestJournal()
+  absent.island(code, 0).accept('q0')
+  room.administer('a', { type: 'island-reset', seed: 'Kiesel~neu', biome: 'temperate', shape: 'oval', width: 256 }, () => {})
+  expect(room.revision).toBe(1)
+  const welcome = ofType(messages, 'welcome').at(-1)
+  expect(welcome).toMatchObject({ reset: true, quests: [] })
+  expect(quests.island(code, room.revision).record('q0')).toBeUndefined()
+  expect(quests.snapshot()).toEqual({})
+  expect(absent.island(code, room.revision).active).toEqual([])
 })

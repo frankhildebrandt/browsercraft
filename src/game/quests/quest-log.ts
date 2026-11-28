@@ -2,7 +2,9 @@
 export interface QuestRecord { readonly status: 'active' | 'done'; readonly marks: readonly number[] }
 
 type IslandSnapshot = Readonly<Record<string, QuestRecord>>
-export type QuestJournalSnapshot = Readonly<Record<string, IslandSnapshot>>
+/** The quests of one island, tied to the island revision they were made in; a reset raises the revision. */
+interface IslandEntry { readonly revision: number; readonly quests: IslandSnapshot }
+export type QuestJournalSnapshot = Readonly<Record<string, IslandEntry>>
 
 const MAX_QUESTS = 256
 
@@ -14,7 +16,7 @@ function readRecord(value: unknown): QuestRecord | undefined {
   return { status: value.status, marks: [...new Set(marks)] }
 }
 
-function readIsland(value: unknown): Map<string, QuestRecord> {
+function readQuests(value: unknown): Map<string, QuestRecord> {
   const records = new Map<string, QuestRecord>()
   if (!isRecord(value)) return records
   for (const [id, raw] of Object.entries(value).slice(0, MAX_QUESTS)) {
@@ -70,28 +72,38 @@ export class QuestLog {
 
 /** The quest logs of one account on every island it visited, saved with the account journal. */
 export class QuestJournal {
-  private readonly islands = new Map<string, QuestLog>()
+  private readonly islands = new Map<string, { revision: number; log: QuestLog; records: Map<string, QuestRecord> }>()
   private changes = 0
 
   constructor(raw?: unknown) {
     if (!isRecord(raw)) return
-    for (const [code, island] of Object.entries(raw)) this.islands.set(code, this.log(readIsland(island)))
+    for (const [code, entry] of Object.entries(raw)) {
+      if (!isRecord(entry) || !Number.isInteger(entry.revision) || (entry.revision as number) < 0) continue
+      this.open(code, entry.revision as number, readQuests(entry.quests))
+    }
   }
 
   get revision() { return this.changes }
 
-  /** The quest log of the island with room code `code`. */
-  island(code: string): QuestLog {
-    let log = this.islands.get(code)
-    if (!log) this.islands.set(code, log = this.log(new Map()))
-    return log
+  /**
+   * The quest log of the island with room code `code` at island revision `revision`. A log of an older revision
+   * belongs to the island before a reset, whose quests no longer exist; it is dropped and an empty log starts.
+   */
+  island(code: string, revision: number): QuestLog {
+    const entry = this.islands.get(code)
+    if (entry?.revision === revision) return entry.log
+    if (entry?.records.size) this.changes++
+    return this.open(code, revision, new Map())
   }
 
   snapshot(): QuestJournalSnapshot {
-    return Object.fromEntries([...this.islands].map(([code, log]) => [code, log.snapshot()]).filter(([, island]) => Object.keys(island).length))
+    return Object.fromEntries([...this.islands].filter(([, { records }]) => records.size)
+      .map(([code, { revision, log }]) => [code, { revision, quests: log.snapshot() }]))
   }
 
-  private log(records: Map<string, QuestRecord>) {
-    return new QuestLog(records, () => this.changes++)
+  private open(code: string, revision: number, records: Map<string, QuestRecord>) {
+    const log = new QuestLog(records, () => this.changes++)
+    this.islands.set(code, { revision, log, records })
+    return log
   }
 }
