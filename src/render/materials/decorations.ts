@@ -5,10 +5,12 @@ import { decorativeTile } from '../../world/tiles'
 import { expeditionFinishes } from './expedition-finishes'
 import { discoveryFinishes } from './discovery-finishes'
 import type { DecorationFace, DecorationFinish } from './expedition-finishes'
+import { citadelFinishes } from './citadel-finishes'
 import { crownFinishes } from './crown-finishes'
 import { steppeFinishes } from './steppe-finishes'
 import { necropolisFinishes } from './necropolis-finishes'
 import { floraFinishes } from './flora-finishes'
+import { hideFinishes } from './hide-finishes'
 import { ruralFinishes } from './rural-finishes'
 import { cells, field, fraction, hexColor, noise, shade, tint } from './pattern'
 import type { RGB, Sample } from './pattern'
@@ -32,12 +34,14 @@ function timber(u: number, v: number, id: number, color: RGB): RGB {
 const bookColors: readonly RGB[] = [[119, 51, 52], [43, 82, 91], [145, 108, 59], [81, 61, 99], [68, 100, 72]]
 const finishes: Record<DecorationPattern, DecorationFinish> = {
   ...expeditionFinishes,
+  ...citadelFinishes,
   ...discoveryFinishes,
   ...floraFinishes,
   ...necropolisFinishes,
   ...steppeFinishes,
   ...crownFinishes,
   ...ruralFinishes,
+  ...hideFinishes,
   brick: face => masonry(face, 3, false),
   ashlar: face => masonry(face, 2, true),
   tiles: ({ u, v, color }) => {
@@ -196,7 +200,11 @@ export function decorationSurfaces(): Record<number, Surface> {
         const grit = (noise(u, v, 66, id) - .5) * 14 + (noise(u, v, 7, id + 37) - .5) * 22
         return finishes[name]({ u, v, id, color: shade(base, grit), edge: Math.min(u, v, 1 - u, 1 - v) })
       })
-      if (light?.tintSurface) tile.emissionTint = tint(base, [255, 255, 255], .20)
+      if (name === 'rimePrism') tile.emissionTint = base
+      else if (name === 'graveBrine') tile.emissionTint = [104, 250, 35]
+      else if (name === 'amethystVault') tile.emissionTint = [116, 93, 170]
+      else if (name === 'mourningSilk' || name === 'skullStone' || name === 'moonIvory') tile.emissionTint = base
+      else if (light?.tintSurface) tile.emissionTint = tint(base, [255, 255, 255], .20)
       return tile
     }
     textures[decorativeTile(id)!] = surface(pattern)

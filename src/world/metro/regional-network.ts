@@ -62,7 +62,7 @@ export function planMetroNetwork(terrain: Terrain, seed: number): MetroNetwork {
   }
   const dryBounds = ([0, 1] as const).map(axis => [Math.min(...land.map(p => p[axis])), Math.max(...land.map(p => p[axis]))])
   const center = dryBounds.map(([a, b]) => Math.round((a + b) / 2)) as RailPoint
-  const landmarks = terrain.prefabs.filter(prefab => prefab.design.landmark)
+  const landmarks = terrain.surfacePrefabs.filter(prefab => prefab.design.landmark)
   const trails = wide ? trailStations(terrain) : []
   const positions = new Map<string, { point: RailPoint; trail: TrailStation; setback: number }[]>()
   const usedNames = new Set<string>()

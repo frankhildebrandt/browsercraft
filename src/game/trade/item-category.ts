@@ -22,7 +22,7 @@ const metals = new Set<number>(ingots.map(({ id }) => id))
 const oddities = new Set<number>([Block.Tnt])
 const crafted = new Set(recipes.map(({ result }) => result.id))
 /** Material catalog sections of blocks that people build walls, floors and roofs with. */
-const buildingGroups = new Set(['stairs', 'slab', 'window', 'fence', 'roof', 'gate', 'ladder', 'bridge', 'masonry', 'stone', 'wood'])
+const buildingGroups = new Set(['stairs', 'slab', 'quarter', 'window', 'fence', 'roof', 'gate', 'ladder', 'bridge', 'masonry', 'stone', 'wood'])
 const geologyCategories: Readonly<Record<GeologicalBlock['finish'], TradeCategory | undefined>> = {
   ore: 'ore', gem: 'gem', wood: 'wood', leaves: 'leaves', rock: 'rock', soil: 'soil', sand: 'soil', lava: undefined,
 }

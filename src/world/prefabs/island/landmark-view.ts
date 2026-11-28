@@ -4,7 +4,7 @@ import type { PrefabDesign } from './prefab-design'
 import type { PrefabPalette } from './prefab-builder'
 
 type LandmarkBase = Pick<IslandPrefab, 'x' | 'y' | 'z' | 'minX' | 'maxX' | 'minY' | 'topY' | 'minZ' | 'maxZ' | 'configuration' | 'bearing'> & {
-  design: Pick<PrefabDesign, 'id' | 'name' | 'landmark'>
+  design: Pick<PrefabDesign, 'id' | 'name' | 'landmark' | 'underground'>
   palette: Pick<PrefabPalette, 'stone'>
 }
 
@@ -15,8 +15,11 @@ export type LandmarkData = LandmarkBase & { volumes: Int32Array<ArrayBuffer> }
 export function surveyedLandmark({ volumes, ...view }: LandmarkData): LandmarkView {
   return {
     ...view,
-    contains: ([x, y, z]: Vec3) => x >= view.minX && x < view.maxX + 1 && z >= view.minZ && z < view.maxZ + 1 &&
-      y >= view.minY && y <= view.topY + 1,
+    contains([x, y, z]: Vec3) {
+      return x >= view.minX && x < view.maxX + 1 && z >= view.minZ && z < view.maxZ + 1 &&
+        y >= view.minY && y <= view.topY + 1 &&
+        (!view.design.underground || this.writtenBlock([Math.floor(x), Math.floor(y), Math.floor(z)]) !== undefined)
+    },
     writtenBlock: ([x, y, z]: Vec3) => {
       for (let i = volumes.length - 7; i >= 0; i -= 7) {
         if (x >= volumes[i] && x <= volumes[i + 3] && y >= volumes[i + 1] && y <= volumes[i + 4] &&

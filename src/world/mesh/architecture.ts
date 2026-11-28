@@ -13,17 +13,17 @@ const reverseTriangleUv = [UV[0], UV[1], UV[3]]
 function roofMesh(land: SurfaceBuffer, [x, y, z]: Vec3, cell: Vec3, direction: number, finish: number,
   read: BlockReader, slope: SlopeGeometry) {
   const [rx, rz] = architectureDirections[direction]
-  for (const { normal, vertices, shade, alternateUv } of slope.faces[direction]) {
+  for (const { normal, vertices, shade, alternateUv, uv } of slope.faces[direction]) {
     const [dx, dy, dz] = normal
     if (dy !== 1) {
       const neighbor = read(x + dx, y + dy, z + dz)
       if (hidesFace(neighbor, normal)) continue
-      if (dy === 0 && dx * rx + dz * rz === 0) {
+      if (slope.parallelSides && dy === 0 && dx * rx + dz * rz === 0) {
         const state = architectureStates.get(neighbor)
         if (state?.block.design.slope === slope && state.direction === direction) continue
       }
     }
-    land.face(cell, vertices, normal, faceTile(finish, dy), shade, alternateUv ? reverseTriangleUv : UV)
+    land.face(cell, vertices, normal, faceTile(finish, dy), shade, uv ?? (alternateUv ? reverseTriangleUv : UV))
   }
 }
 
@@ -66,9 +66,9 @@ export function architectureMesh(land: SurfaceBuffer, glass: SurfaceBuffer, cell
       const positive = normal[axis] > 0
       if ((box[Number(positive)][axis] === Number(positive) && hidesFace(read(x + dx, y + dy, z + dz), normal)) ||
           boxFaceCovered(box, boxes, axis, positive)) return
-      if (block.form === 'slab' && dy === 0) {
+      if ((block.form === 'slab' || block.form === 'quarter') && dy === 0) {
         const state = architectureStates.get(read(x + dx, y, z + dz))
-        if (state?.block.form === 'slab' && state.direction === direction) return
+        if (state?.block.form === block.form && state.direction === direction) return
       }
       return faceTile(block.finish, dy)
     })

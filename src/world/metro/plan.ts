@@ -65,7 +65,7 @@ export function option(terrain: Terrain, sites: readonly RailPoint[], axis: 0 | 
     if (wide && terrain.dock.reserves(frontX - 4, frontX + 4, frontZ - 4, frontZ + 4)) continue
     const height = trail ? trail[1] : dryEntrance(terrain, frontX + Number(dual && axis === 0), frontZ + Number(dual && axis === 1))
     const reach = dual ? 11 : 4
-    if (height === undefined || [...terrain.nearbyPrefabs(x, z, reach)].some(prefab =>
+    if (height === undefined || [...terrain.nearbySurfacePrefabs(x, z, reach)].some(prefab =>
       x + reach >= prefab.minX && x - reach <= prefab.maxX && z + reach >= prefab.minZ && z - reach <= prefab.maxZ)) continue
     if (trail && !openTrailPavilion(terrain, x, z, frontX, frontZ, axis, side, trail)) continue
     const shaft: Vec3 = [x + .5, height + 1, z + .5]
@@ -150,7 +150,7 @@ export function trackFor(terrain: Terrain, stations: readonly RailPoint[], axis:
 
 export function targets(terrain: Terrain, origin: RailPoint, seed: number): Site[] {
   const result: Site[] = []
-  for (const prefab of terrain.prefabs) {
+  for (const prefab of terrain.surfacePrefabs) {
     if (!prefab.design.landmark || terrain.surface(prefab.x, prefab.z) <= terrain.waterlineAt(prefab.x, prefab.z)) continue
     const away = Math.hypot(prefab.x - origin[0], prefab.z - origin[1])
     if (away < 55) continue

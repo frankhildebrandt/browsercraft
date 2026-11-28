@@ -13,7 +13,11 @@ import type { PrefabDesign, PrefabSite } from './prefab-design'
 import { IslandPrefab } from './island-prefab'
 import { prefabPalette } from './palette'
 import type { PrefabProfile } from './prefab-profile'
-import violetKranz, { useVioletCityHalf, violetCityAppears, violetCityAnchor, violetCityHalfFor } from './definitions/field/landmarks/violetter-kranz'
+import { violetCity, violetCityAppears, violetCityAnchor, violetCityHalfFor } from './definitions/field/landmarks/violetter-kranz'
+import { skyDeckHeight } from './parts/violet-city/sky-island'
+import { IndexedIslandPrefab } from '../indexed-island-prefab'
+import { bluffFloor } from './parts/totem-city/site'
+import totemstadt, { TOTEM_CITY_HALF, totemCityAppears } from './definitions/field/landmarks/totemstadt'
 import { planTown } from './urban-placement'
 
 interface PrefabTerrain {
@@ -76,8 +80,8 @@ export class IslandPrefabs {
     keepUnlinked = false): Generator<void, void> {
     if (this.placed.every(prefab => connected.has(prefab))) return
     const initial = this.placed
-    const missed = initial.filter(prefab => !connected.has(prefab))
-    const sites = initial.filter(prefab => connected.has(prefab))
+    const missed = initial.filter(prefab => !connected.has(prefab) && !prefab.design.fixedSite)
+    const sites = initial.filter(prefab => connected.has(prefab) || prefab.design.fixedSite)
     const relocated = new Map<IslandPrefab, IslandPrefab>()
     this.placed = sites
     this.columns.clear()
@@ -142,7 +146,7 @@ export class IslandPrefabs {
     const { design } = draft
     for (const distance of [16, 32, 64]) for (const [dx, dz] of [[1, 0], [0, 1], [-1, 0], [0, -1]]) {
       const x = draft.x + dx * distance, z = draft.z + dz * distance
-      const y = this.findBase(design, x, z)
+      const y = design === totemstadt ? bluffFloor(this.terrain, x, z) : this.findBase(design, x, z)
       if (y === undefined) continue
       const facing = design.profile.faceWater ? this.siteFacing(design, x, z) : draft.rotation
       if (facing === null) continue
@@ -171,6 +175,7 @@ export class IslandPrefabs {
     const dense = discoveryDensity === 'reich'
     const features = [...crossings, ...this.planCity(crossings)]
     this.planVioletCity(features)
+    this.planTotemCity(features)
     this.planRegional(features, discoveryDensity)
     if (sparse) return features.length ? features : this.plan(features, 1)
     const result = this.plan(features, undefined, dense)
@@ -182,7 +187,7 @@ export class IslandPrefabs {
   /** One circular mage city, on its own roll, so the ordinary prefab pools stay put. */
   private planVioletCity(placed: IslandPrefab[]) {
     if (!violetCityAppears(this.seed) || this.terrain.urban) return
-    if (placed.some(prefab => prefab.design.id === violetKranz.id)) return
+    if (placed.some(prefab => prefab.design.id === 'violet-ring-city')) return
     const { width, depth } = this.terrain
     const half = violetCityHalfFor(width, depth, this.seed)
     if (!half) return
@@ -191,8 +196,31 @@ export class IslandPrefabs {
       if (x - half < this.terrain.minX + 4 || x + half >= this.terrain.maxX - 4) continue
       const surface = this.terrain.surface(x, z)
       if (surface <= this.terrain.waterlineAt(x, z)) continue
-      useVioletCityHalf(half)
-      const prefab = this.make(violetKranz, x, surface + 6, z, 0, 0)
+      const design = violetCity(half)
+      const ground = (wx: number, wz: number) => this.terrain.surface(wx, wz)
+      const deck = skyDeckHeight(half, x, z, hashAt(x, 8951, z, this.seed), ground)
+      const prefab = new IndexedIslandPrefab(design, [x, deck, z], this.seed,
+        prefabPalette(this.terrain.biome, design, 0), ground, undefined, 0)
+      if (!this.fits(prefab, placed, true)) continue
+      placed.push(prefab)
+      return
+    }
+  }
+
+  /** A 100-by-100 hide camp. It stays south of the harbor and skips the violet city's roll. */
+  private planTotemCity(placed: IslandPrefab[]) {
+    if (violetCityAppears(this.seed) || !totemCityAppears(this.seed) || this.terrain.urban) return
+    if (placed.some(prefab => prefab.design.id === totemstadt.id)) return
+    const half = TOTEM_CITY_HALF
+    const { terrain } = this
+    const spacing = Math.max(16, Math.floor(terrain.width / 16))
+    for (const dz of [0, -1, -2, -3, 1, 2, 3]) for (const dx of [0, 2, -2, 3, -3, 4, -4]) {
+      const x = dx * spacing, z = -40 + dz * Math.max(16, Math.floor(terrain.depth / 16))
+      if (x - half < terrain.minX + 4 || x + half > terrain.maxX - 4 ||
+        z - half < terrain.minZ + 4 || z + half + 4 > terrain.maxZ) continue
+      const y = bluffFloor(terrain, x, z)
+      if (y === undefined) continue
+      const prefab = this.make(totemstadt, x, y, z, 0, 0)
       if (!this.fits(prefab, placed, true)) continue
       placed.push(prefab)
       return
