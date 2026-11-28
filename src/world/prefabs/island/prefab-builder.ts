@@ -1,3 +1,4 @@
+import { bedPartner } from '../../bed'
 import type { Vec3 } from '../../grid'
 import { Block } from '../../block-ids'
 import type { FoodPlant } from '../../../blocks/families/forage-block'
@@ -49,6 +50,15 @@ export class PrefabBuilder {
   }
 
   cell(x: number, y: number, z: number, block: number) { this.box(x, y, z, x, y, z, block) }
+
+  /** Place both halves in the rotated world frame. Facing runs south, west, north, east. */
+  bed(x: number, y: number, z: number, facing: number) {
+    const foot = this.world(x, y, z)
+    const block = Block.Bed + (facing + this.rotation) % 4
+    const head = bedPartner(foot, block)!
+    this.addBox(foot, foot, block)
+    this.addBox(head.cell, head.cell, head.block)
+  }
 
   /** Place a chest with initial contents in the current part's coordinates. */
   treasure(x: number, y: number, z: number, loot: PrefabChest['loot']) {

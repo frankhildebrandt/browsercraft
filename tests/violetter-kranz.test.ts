@@ -1,3 +1,5 @@
+import type { Vec3 } from '../src/world/grid'
+import { bedPartner } from '../src/world/bed'
 import { expect, test } from 'vitest'
 import { GENERATOR_VERSION } from '../src/world/grid'
 import { Block, Item } from '../src/world/block-ids'
@@ -140,4 +142,77 @@ test('the curtain has masonry at every bearing on both round and oval city rims'
     }
   }
   expect(checked.size).toBe(3)
+})
+
+test('ring homes have a two-block bed and a beam-mounted lantern', () => {
+  const city = build(3, 128)
+  const depth = Number(city.configuration.get('Nord-Süd-Spanne')) / 2
+  const end = Math.floor((128 - 6) / Math.SQRT2)
+  const total = 2 * end + 1
+  const count = Math.round(total / 17)
+  const left = -end + Math.floor(4 * total / count)
+  const right = -end + Math.floor(5 * total / count) - 1
+  const mid = Math.floor((left + right) / 2)
+  const furnishing = (x: number, y: number, inset: number) => {
+    const back = Math.floor((depth - 3) * Math.sqrt(1 - (x / 125) ** 2))
+    return city.writtenBlock(city.world(x, y, back - 11 + inset))
+  }
+  expect(furnishing(mid - 3, 1, 5)).toBe(Block.Bed)
+  expect(furnishing(mid - 3, 1, 6)).toBe(Block.Bed + 4)
+  expect(furnishing(mid + 4, 4, 6)).toBe(Block.HangingLantern)
+})
+
+test('every visible bed half in a rotated city has its matching neighbour', () => {
+  const design = violetCity(128)
+  const city = new IslandPrefab(design, [0, 80, 0], 3, prefabPalette('steppe', design, 3), () => 36, undefined, 1)
+  const { volumes } = city.landmarkData()
+  let halves = 0
+  for (let i = 0; i < volumes.length; i += 7) {
+    const cell: Vec3 = [volumes[i], volumes[i + 1], volumes[i + 2]]
+    const state = volumes[i + 6]
+    const partner = bedPartner(cell, state)
+    if (!partner || city.writtenBlock(cell) !== state) continue
+    expect(city.writtenBlock(partner.cell)).toBe(partner.block)
+    halves++
+  }
+  expect(halves).toBeGreaterThan(20)
+})
+
+test.each([128, 256, 512] as const)('the palace at radius %i has a throne, accessible arcade and set table', half => {
+  const palace = build(3, half)
+  const at = (x: number, y: number, z: number) => palace.writtenBlock(palace.world(x, y, z))
+  const radius = citadelHalf(half)
+  const arcade = Math.floor(radius * .42)
+  const table = Math.floor((arcade + radius) / 2)
+  expect(at(0, 4, 4 - radius)).toBe(Block.RoyalBrocade)
+  expect(at(0, 9, 3 - radius)).toBe(Block.LeyLight)
+  expect(at(arcade, 2, 7 - radius)).toBe(Block.Air)
+  expect(at(table + 1, 2, 9 - radius)).toBe(Block.PlaceSetting)
+  expect(at(table + 2, 4, 0)).toBe(Block.HangingLantern)
+})
+
+test('city ladders have backing along the entire climb and the landing spires house the watch', () => {
+  const city = build(3, 128)
+  const { volumes } = city.landmarkData()
+  const directions = [[0, 1], [-1, 0], [0, -1], [1, 0]]
+  let ladders = 0
+  for (let i = 0; i < volumes.length; i += 7) {
+    const direction = volumes[i + 6] - Block.OakLadder
+    if (direction < 0 || direction > 3) continue
+    const [dx, dz] = directions[direction]
+    const [x, low, z, , high] = volumes.subarray(i, i + 6)
+    for (let y = low; y <= high; y++) {
+      expect(city.writtenBlock([x, y, z])).toBe(Block.OakLadder + direction)
+      expect(city.writtenBlock([x + dx, y, z + dz])).toBeDefined()
+      expect(city.writtenBlock([x + dx, y, z + dz])).not.toBe(Block.Air)
+    }
+    ladders++
+  }
+  expect(ladders).toBeGreaterThan(0)
+  const landing = Number(city.configuration.get('TürZ'))
+  for (const x of [-13, 13]) {
+    expect(city.writtenBlock(city.world(x, 5, landing))).toBe(Block.HangingLantern)
+    expect(city.writtenBlock(city.world(x, 2, landing + 2))).toBe(Block.ChartPlinth)
+    for (let z = landing - 7; z <= landing; z++) expect(city.writtenBlock(city.world(x, 2, z))).toBe(Block.Air)
+  }
 })

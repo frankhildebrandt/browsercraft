@@ -159,6 +159,7 @@ export const Block = {
   GraveBrine: 16600, MortuarySilk: 16601, SkullKeystone: 16602, AmethystVault: 16603, MoonIvory: 16604,
   BlackfrostIron: 16605, Rimeglass: 16606, FrostBeacon: 16607, MageRoofTile: 16608, LeyLight: 16609,
   LeyRune: 16610, LitLeyRune: 16611, LeyGate: 16612,
+  Bed: 16616, PotionBottles: 16624, HangingLantern: 16625, PlaceSetting: 16626, RoyalBrocade: 16627,
   BirchBoards: 1031, LarchBoards: 2055, RedwoodBoards: 3079, MangroveBoards: 4103,
   AcaciaBoards: 5127, CedarBoards: 6151, MapleBoards: 7175, EbonyBoards: 8199,
 } as const

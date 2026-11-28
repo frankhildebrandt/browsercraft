@@ -14,8 +14,10 @@ export function arcaneWards(p: IslandPrefab, half: number, keep: number) {
     octagon(p, x, z, 13, 14, 10, Block.DockBrass)
     for (const s of [-1, 1]) {
       p.box(x + s * 9, 4, z - 2, x + s * 9, 9, z + 2, Block.VioletAbbeyWindow)
-      p.cell(x + s * 5, 1, z, Block.IvoryTile)
-      p.cell(x + s * 5, 2, z, Block.QuartzLantern)
+      p.box(x + s * 5, 5, z, x + s * 9, 5, z, Block.DockBrass)
+      p.cell(x + s * 5, 4, z, Block.HangingLantern)
+      p.box(x + s * 4, 1, z - 6, x + s * 2, 2, z - 6, observatory ? Block.Bookcase : Block.FreightCrate)
+      p.cell(x + s * 3, 3, z - 6, observatory ? Block.PotionBottles : Block.CeramicJug)
     }
     p.box(x - 3, 1, z + 8, x + 3, 7, z + 10, Block.Air)
     p.box(x - 2, 8, z + 8, x + 2, 9, z + 10, Block.Air)

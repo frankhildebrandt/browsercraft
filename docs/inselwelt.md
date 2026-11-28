@@ -269,3 +269,20 @@ Die Inselmusik liegt im privaten S3-Speicher. Der Spielserver liest die Titellis
 `.soundtrack/` ist der lokale Exportordner und bleibt außerhalb von Git und Container-Images. Setze lokal `WUERFELWILD_SOUNDTRACK_LOCAL_DIR=.soundtrack`, damit der Spielserver Kataloge und MP3s aus diesem Ordner streamt. Die sechs Slots gehören zur Morgendämmerung, Inselankunft, Rückkehr zum Startpunkt, zu Erfolgen, Wetterwechseln und zum Einbruch der Nacht. `npm run soundtrack:upload` veröffentlicht die Playlists in S3. Mit `npm run soundtrack:upload -- --biome alpen` lässt sich ein einzelnes Biom mit sechs fertigen Stücken übertragen. Das Kommando schreibt die Titelliste erst nach den sechs MP3s.
 
 Der Spielserver und der Upload nutzen `WUERFELWILD_SOUNDTRACK_S3_BUCKET`, standardmäßig `WUERFELWILD_S3_BUCKET`. `WUERFELWILD_SOUNDTRACK_S3_PREFIX` hat den Standardwert `wuerfelwild/soundtrack/v1`. Optional setzt `WUERFELWILD_SOUNDTRACK_S3_ENDPOINT` einen eigenen Endpoint. Ansonsten gelten Endpoint und Region der S3-Konfiguration für Spielstände. Der Spielserver braucht Lesezugriff auf das Musikpräfix, das Upload-Kommando zusätzlich Schreibzugriff. Vite reicht Musik-Anfragen an den Spielserver weiter. Ohne Bucket liefert der Spielserver leere Titellisten.
+
+### Wohnen und Handel im Violetten Kranz
+
+Im Häuserring wechseln sich Wohnstuben mit Betten unter einem Stoffbaldachin und kleine Läden mit Warentheken ab. Hängelaternen an Querbalken beleuchten Glaskolben auf der Theke, Bücherregale und farbige Fenster. Im Stadtinneren tragen die Speicher gestapelte Fracht, die Hallen Bücherregale und die Kapellen Bankreihen entlang eines freien Mittelgangs. Die Stadt meldet Lebensmittelhandel, Kuriositätenhandel und Gastwirtschaft für die NPC-Verteilung an.
+
+Das Bett entsteht an der Werkbank aus zwei Brettern und einem Block Leinwand. Ein Platzieren belegt zwei benachbarte Zellen in Blickrichtung. Wer eine Hälfte abbaut, nimmt das ganze Bett auf.
+
+Innenansichten aus dem Spielrenderer · [Wohnstube](szenenbilder/violetter-kranz/innen/wohnstube.png), [Ladentheke](szenenbilder/violetter-kranz/innen/laden.png), [Lesesaal](szenenbilder/violetter-kranz/innen/lesesaal.png) und [Gegenblick zur Laterne](szenenbilder/violetter-kranz/innen/ladenlicht.png).
+
+
+### Königspalast
+
+Vom Südportal führt der Weg durch die Schatzrotunde zum Königssaal. Auf zwei Marmorstufen steht der mit violettem Hofbrokat gepolsterte Thron. Durch die offenen Arkaden gelangt man im Westen zu den Lesepulten und im Osten zur Festtafel. Über den Zinngedecken, Brotlaiben und Krügen hängen Leuchter von den Querbalken.
+
+[Königssaal](szenenbilder/violetter-kranz/innen/koenigssaal.png) · [Thron](szenenbilder/violetter-kranz/innen/thron.png) · [Bankettsaal](szenenbilder/violetter-kranz/innen/bankettsaal.png) · [Lesesaal](szenenbilder/violetter-kranz/innen/lesesaal.png)
+
+In Häusern, Hallen und Speichern führt eine Leiter an der Rückwand durch die Zwischendecken. Stadttürme haben darüber Arbeitskammern mit Büchern, Fläschchen oder Kartenpult. Die ebenerdigen Magiertürme an Ring, Palast und Landung beherbergen Wachstuben mit Sitzbank, Vorratskiste und Hängelaterne. Die Spitzen auf den Dächern bilden den Dachschmuck.
