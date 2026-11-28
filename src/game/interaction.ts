@@ -13,6 +13,7 @@ import type { Hit } from '../world/raycast'
 import { bodyIntersects } from './player'
 import type { Session } from './session'
 import { stationFor } from './crafting'
+import { useLeyStone } from './interaction/ley-gate'
 import { BlockMining } from './interaction/block-mining'
 import { BlockPlacement } from './interaction/block-placement'
 import type { Placement } from './interaction/block-placement'
@@ -112,7 +113,11 @@ export class InteractionSystem {
     const { fire, selectedId, creative } = this.session
     const gate = toggledGate(hit.block)
     const replacement = blocks[hit.block]?.useReplacement ?? gate
-    if (!force && stationFor(hit.block) && !creative) this.feedback.useStation(hit.cell)
+    if (!force && blocks[hit.block]?.inspection === 'ley') {
+      if (!interact) return
+      this.usedFurniture = true
+      useLeyStone(this.session, hit.cell, this.feedback)
+    } else if (!force && stationFor(hit.block) && !creative) this.feedback.useStation(hit.cell)
     else if (!force && lightsCharge(selectedId, hit.block)) this.lightCharge(hit)
     else if (!force && blocks[hit.block]?.inspection === 'weather') {
       if (!interact) return

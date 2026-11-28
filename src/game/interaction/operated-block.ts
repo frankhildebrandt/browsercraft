@@ -6,6 +6,6 @@ import { stationFor } from '../crafting'
 /** Whether the use action operates `block` (station, chest, door, gate, instrument or switchable furniture). */
 export function operatesBlock(block: number) {
   const type = blocks[block]
-  return Boolean(stationFor(block) || isChest(block) || doorStates[block] || type?.inspection === 'weather' ||
+  return Boolean(stationFor(block) || isChest(block) || doorStates[block] || type?.inspection ||
     type?.useReplacement !== undefined || toggledGate(block) !== undefined)
 }

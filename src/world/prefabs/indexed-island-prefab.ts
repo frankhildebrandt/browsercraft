@@ -1,9 +1,9 @@
-import { chunkOf } from '../../grid'
-import { IslandPrefab } from '../island/island-prefab'
-import type { VoxelBrush } from '../voxel-brush'
-import { PrefabVolumeIndex } from '../volume-index'
+import { chunkOf } from '../grid'
+import { IslandPrefab } from './island/island-prefab'
+import type { VoxelBrush } from './voxel-brush'
+import { PrefabVolumeIndex } from './volume-index'
 
-export class SummitPrefab extends IslandPrefab {
+export class IndexedIslandPrefab extends IslandPrefab {
   private readonly index: PrefabVolumeIndex = new PrefabVolumeIndex(this)
 
   override columnTop(cx: number, cz: number) { return this.index.top(cx, cz) }

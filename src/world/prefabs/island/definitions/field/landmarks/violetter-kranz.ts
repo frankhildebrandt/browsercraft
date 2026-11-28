@@ -2,6 +2,13 @@ import { Block, Item } from '../../../../../block-ids'
 import { hashAt } from '../../../../../noise'
 import { definePrefab } from '../../../prefab-design'
 
+import { skyIsland } from '../../../parts/violet-city/sky-island'
+import { violetCitadel, landingTowers } from '../../../parts/violet-city/spires'
+import { inhabitedRing } from '../../../parts/violet-city/ring'
+import { leyShrine } from '../../../parts/violet-city/ley-gate'
+import { arcaneWards } from '../../../parts/violet-city/wards'
+import { promenade, fountain } from '../../../parts/violet-city/promenade'
+
 const towers = ['Niedrig', 'Hoch', 'Zwilling'] as const
 const walls = ['Violett', 'Marmor', 'Basalt'] as const
 const wards = ['Markt', 'Herberge', 'Bibliothek', 'Brunnen'] as const
@@ -10,7 +17,7 @@ const halves = [128, 256, 512] as const
 /** About one island in twenty-five attempts this city. The roll does not touch other placements. */
 export const VIOLET_CITY_CHANCE = 0.04
 export const VIOLET_CITY_TAG = 8801
-export const VIOLET_CITY_STAIR = 12
+const southRim = 9
 
 export type VioletCityHalf = typeof halves[number]
 
@@ -23,24 +30,19 @@ export function violetCityAppears(seed: number) {
  * 128 is a 256-block city, 256 is 512, 512 is 1024.
  */
 export function violetCityHalfFor(width: number, depth: number, seed: number): VioletCityHalf | undefined {
-  const room = Math.floor(depth / 2) + 21 - VIOLET_CITY_STAIR - 8
+  const room = Math.floor(depth / 2) + southRim - 8
   const cap = Math.min(Math.floor(room / 2), Math.floor((width - 16) / 2))
   const options = halves.filter(half => half <= cap)
   if (!options.length) return
   return options[Math.floor(hashAt(0, 8803, 0, seed) * options.length)]
 }
 
-/** South-gate center. The stair still ends at world z 20, clear of the harbor test. */
+/** Keep the southern rim clear of the harbor and the northern rim inside the island. */
 export function violetCityAnchor(half: number, depth: number): number {
-  const south = 21 - half - VIOLET_CITY_STAIR
+  const south = southRim - half
   const low = -Math.floor(depth / 2) + 8 + half
   return Math.max(south, low)
 }
-
-let chosenHalf: VioletCityHalf = 128
-
-/** Placement and tests choose the span before the city is drawn. */
-export function useVioletCityHalf(half: VioletCityHalf) { chosenHalf = half }
 
 export function wallBlock(name: typeof walls[number]) {
   if (name === 'Marmor') return Block.Marble
@@ -48,7 +50,7 @@ export function wallBlock(name: typeof walls[number]) {
   return Block.VioletTuff
 }
 
-export function citadelHalf(half: number) { return Math.max(18, Math.floor(half / 6)) }
+export function citadelHalf(half: number) { return Math.round(21 * Math.sqrt(half / 128)) }
 
 export function lotStep(half: number) {
   if (half >= 512) return 40
@@ -130,12 +132,11 @@ export function hallAt(half: number) {
   return { x: citadel + 12, z: -(citadel + depth + 16), width, depth, height }
 }
 
-export default definePrefab({
+export const violetCity = (half: VioletCityHalf) => definePrefab({
   id: 'violet-ring-city', name: 'Violetter Kranz', family: 'violet-city', site: 'field',
-  landmark: true, trimOffset: 0,
-  profile: { width: 128, length: 128, height: 64, groundProbeReach: 16, maxGroundRelief: 24, requiresAccess: true },
+  landmark: true, fixedSite: true, trimOffset: 0,
+  profile: { width: half, length: half, height: 64, groundProbeReach: 16, maxGroundRelief: 24 },
 }, p => {
-  const half = chosenHalf
   const tower = p.appearance('Turm', towers)
   const wallName = p.appearance('Mauer', walls)
   const ward = p.appearance('Viertel', wards)
@@ -146,116 +147,71 @@ export default definePrefab({
   const lot = sampleLot(half)
   const plaza = plazaAt(half)
   const hall = hallAt(half)
-  const gate = half - 3
-  p.box(-half, -4, -half, half - 1, -1, half - 1, Block.BasaltBricks)
-  p.box(-half, 0, -half, half - 1, 0, half - 1, Block.MarbleTiles)
-  p.box(-3, 0, -half + 2, 3, 0, gate, Block.MarbleTiles)
-  p.box(-half + 2, 0, -3, half - 2, 0, 3, Block.MarbleTiles)
+  const ratio = p.appearance('Stadtform', ['Rund', 'Leicht oval', 'Oval'])
+  const depth = Math.round(half * (ratio === 'Rund' ? 1 : ratio === 'Oval' ? .85 : .93))
+  const gate = depth - 32
+  p.describe('Grösse', half * 2)
+  p.describe('Nord-Süd-Spanne', depth * 2)
+  skyIsland(p, half, depth)
+  const ringHouses = inhabitedRing(p, half, depth, wall)
   const ring = Math.floor(half / 2)
-  p.box(-3, 0, ring - 2, half - 4, 0, ring + 2, Block.MarbleTiles)
-  p.box(-half, 1, -half, half - 1, 48, half - 1, Block.Air)
-  for (let i = 0; i < half * 6; i++) {
-    const turn = i / (half * 6) * Math.PI * 2
-    const x = Math.round(Math.cos(turn) * (half - 2))
-    const z = Math.round(Math.sin(turn) * (half - 2))
-    if (Math.abs(x) <= 4 || Math.abs(z) <= 4) continue
-    p.box(x, 1, z, x, 7, z, wall)
+  for (const side of [-1, 1]) {
+    p.box(side * 4, 0, 15 - depth, side * 4, 0, depth - 15, Block.BasinMosaic)
+    p.box(-half + 3, 0, side * 4, half - 3, 0, side * 4, Block.BasinMosaic)
   }
-  for (const column of streetSlots(half)) for (const row of streetSlots(half)) {
+  let buildings = 0
+  const slots = streetSlots(half)
+  for (const column of slots) for (const row of slots) {
     const size = Math.min(column.size, row.size)
     for (const sx of [1, -1]) for (const sz of [1, -1]) {
       const ox = sx > 0 ? column.at : -column.at - size
       const oz = sz > 0 ? row.at : -row.at - size
-      if (!insideDisc(ox, oz, size, half - 5)) continue
+      if (!insideEllipse(ox, oz, size, half - 19, depth - 19)) continue
       if (blocksRoad(ox, oz, size, ring)) continue
       if (overlaps(ox, oz, size, size, plaza.x - plaza.span, plaza.z - plaza.span, plaza.span * 2, plaza.span * 2)) continue
       if (overlaps(ox, oz, size, size, hall.x, hall.z, hall.width, hall.depth)) continue
-      placeDistrict(p, ox, oz, size, buildingKind(ox, oz, step))
+      const template = buildingKind(ox, oz, step)
+      const kind = (ox === lot.x && oz === lot.z) || p.roll(8960, ox, oz) < .28
+        ? template : buildingKinds[Math.floor(p.roll(8961, ox, oz) * buildingKinds.length)]
+      placeDistrict(p, ox, oz, size, kind)
+      buildings++
     }
   }
   placeHall(p, hall.x, hall.z, hall.width, hall.depth, hall.height, wall)
   placePlaza(p, plaza.x, plaza.z, plaza.span, wall)
-  const keep = Block.Marble
-  const roof = Block.BlueSlate
-  const needle = tower === 'Hoch' ? 72 : tower === 'Zwilling' ? 64 : 52
-  const keepTop = 22
-  p.box(-citadel, 1, -citadel, citadel, keepTop, citadel, keep)
-  p.box(1 - citadel, 1, 1 - citadel, citadel - 1, keepTop - 2, citadel - 1, Block.Air)
-  p.box(-3, 1, citadel, 3, 5, citadel, Block.Air)
-  for (const edge of [-citadel, citadel]) {
-    p.box(edge, 9, 6 - citadel, edge, 9, citadel - 6, Block.DockBrass)
-    p.box(6 - citadel, 9, edge, citadel - 6, 9, edge, Block.DockBrass)
-    p.box(edge, 11, 6 - citadel, edge, 15, citadel - 6, Block.VioletAbbeyWindow)
-    p.box(6 - citadel, 11, edge, citadel - 6, 15, edge, Block.VioletAbbeyWindow)
-    p.box(edge, keepTop, 4 - citadel, edge, keepTop, citadel - 4, roof)
-    p.box(4 - citadel, keepTop, edge, citadel - 4, keepTop, edge, roof)
-  }
-  p.box(5 - citadel, keepTop, 5 - citadel, citadel - 5, keepTop, citadel - 5, roof)
-  for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
-    const cx = sx * (citadel - 6)
-    const cz = sz * (citadel - 6)
-    p.box(cx - 3, 1, cz - 3, cx + 3, 36, cz + 3, keep)
-    p.box(cx - 2, 2, cz - 2, cx + 2, 33, cz + 2, Block.Air)
-    p.box(cx - 3, 14, cz - 3, cx + 3, 16, cz - 3, Block.VioletAbbeyWindow)
-    p.box(cx - 3, 24, cz - 3, cx + 3, 24, cz + 3, Block.DockBrass)
-    cone(p, cx, cz, 4, 37, roof)
-    p.cell(cx, 42, cz, Block.Amethyst)
-  }
-  p.box(-2, keepTop, -8, 2, needle, -8, keep)
-  for (let i = 0; i < 18; i++) {
-    const turn = i / 18 * Math.PI * 2
-    const x = Math.round(Math.cos(turn) * 8)
-    const z = Math.round(Math.sin(turn) * 8) - 8
-    p.box(x, needle - 14, z, x, needle - 14, z, Block.VioletAbbeyWindow)
-  }
-  p.box(-1, needle + 1, -8, 1, needle + 4, -8, roof)
-  p.cell(0, needle + 5, -8, Block.Amethyst)
-  curtain(p, half, wall)
+  violetCitadel(p, citadel, tower)
+  landingTowers(p, gate + 12)
   for (const x of [-6, 6]) {
     p.box(x, 1, gate, x, 16, gate, wall)
     p.cell(x, 8, gate, Block.VioletAbbeyWindow)
     p.cell(x, 17, gate, Block.DockBrass)
   }
-  p.box(-2, 1, citadel + 1, 2, 5, half - 1, Block.Air)
-  p.box(-2, 1, -half + 2, 2, 5, -citadel - 1, Block.Air)
-  p.box(-half + 4, 1, -2, -citadel - 1, 5, 2, Block.Air)
-  p.box(citadel + 1, 1, -2, half - 4, 5, 2, Block.Air)
-  p.box(-half + 4, 1, ring - 1, half - 4, 5, ring + 1, Block.Air)
-  p.box(-half + 4, 1, -ring - 1, half - 4, 5, -ring + 1, Block.Air)
   furnish(p, lot.x + 2, lot.z + 2, 'Markt', ward)
   furnish(p, -lot.x - 2, lot.z + 2, 'Herberge', ward)
   furnish(p, lot.x + 2, -lot.z - 2, 'Bibliothek', ward)
   furnish(p, -lot.x - 2, -lot.z - 2, 'Brunnen', ward)
   p.cell(1, 2, 4, Block.GlowMoss)
   if (sealed) p.cell(0, 1, gate, Block.OakGate + p.rotation % 2)
-  let tread = 0
-  for (let z = half - 1; z <= half - 1 + VIOLET_CITY_STAIR; z++) {
-    const ground = Math.min(p.ground(-1, z), p.ground(0, z), p.ground(1, z))
-    if (ground >= tread - 1) {
-      p.access(0, z)
-      p.access(1, z)
-      break
-    }
-    for (const x of [-1, 0, 1]) {
-      p.post(x, tread, z, wall)
-      p.cell(x, tread, z, Block.StoneStairs + (p.rotation + 2) % 4)
-      p.box(x, tread + 1, z, x, tread + 4, z, Block.Air)
-    }
-    tread -= 1
-  }
+  leyShrine(p)
   p.treasure(1, 1, 0, [
     { id: Item.Opal, count: half >= 256 ? 3 : 1 },
     { id: p.palette.food.item, count: 1 },
   ])
-  p.cell(1, 2, 0, Block.FreightCrate)
+  p.cell(2, 2, -1, Block.LeyLight)
+  p.cell(2, 1, -1, Block.ChartPlinth)
 
-  p.describe('Grösse', half * 2)
+  promenade(p, gate + 6, citadel, ward)
+  p.treasure(hall.x + 3, 1, hall.z + 4, [{ id: Item.Opal, count: 1 }])
+  fountain(p, plaza.x, plaza.z)
+  arcaneWards(p, half, citadel)
+  p.describe('Ringhäuser', ringHouses)
   p.describe('Hofbreite', half * 2)
-  p.describe('Hoflänge', half * 2)
+  p.describe('Hoflänge', depth * 2)
   p.describe('LaufY', 1)
   p.describe('ZielY', 1)
   p.describe('Steigung', 0)
-  p.describe('Räume', 5)
+  p.describe('Stadthäuser', buildings)
+  p.describe('Räume', buildings + ringHouses + 4)
   p.describe('TürX', 0)
   p.describe('TürY', 1)
   p.describe('TürZ', gate)
@@ -294,9 +250,8 @@ function painter(p: Draw, x: number, z: number, size: number, face: StreetFace):
   }
 }
 
-function insideDisc(x: number, z: number, size: number, radius: number) {
-  const limit = radius * radius
-  return [[x, z], [x + size, z], [x, z + size], [x + size, z + size]].every(([cx, cz]) => cx * cx + cz * cz <= limit)
+function insideEllipse(x: number, z: number, size: number, rx: number, rz: number) {
+  return [[x, z], [x + size, z], [x, z + size], [x + size, z + size]].every(([cx, cz]) => (cx / rx) ** 2 + (cz / rz) ** 2 <= 1)
 }
 
 function blocksRoad(x: number, z: number, size: number, ring: number) {
@@ -327,7 +282,7 @@ function placeDistrict(p: Draw, x: number, z: number, size: number, kind: Buildi
   shell(local, size, wallTop, stone)
   const mid = Math.floor(size / 2)
   local.box(mid - 1, 1, 0, mid + 1, 5, 0, Block.Air)
-  local.box(mid - 2, 6, -1, mid + 2, 6, 0, Block.BlueSlate)
+  local.box(mid - 2, 6, -1, mid + 2, 6, 0, Block.MageRoofTile)
   windows(local, size, wallTop)
   belts(local, size, wallTop)
   for (const level of [6, 12]) {
@@ -337,7 +292,7 @@ function placeDistrict(p: Draw, x: number, z: number, size: number, kind: Buildi
   }
   local.box(3, 7, -1, size - 3, 7, 0, Block.MarbleTiles)
   local.box(3, 8, -1, size - 3, 8, -1, Block.IronFence)
-  gable(local, 0, 0, size, size, wallTop + 1, Block.BlueSlate, rise)
+  gable(local, 0, 0, size, size, wallTop + 1, Block.MageRoofTile, rise)
   dormer(local, mid, wallTop)
   local.box(size - 4, wallTop, size - 4, size - 2, wallTop + rise + 4, size - 2, Block.Marble)
   local.box(size - 4, wallTop + rise + 5, size - 4, size - 2, wallTop + rise + 5, size - 2, Block.DockBrass)
@@ -365,7 +320,7 @@ function placeTower(p: Draw, size: number) {
   }
   p.box(3, 8, 0, 5, 10, 0, Block.VioletAbbeyWindow)
   const radius = Math.min(8, Math.floor((size - 2 * inset) / 2))
-  cone(p, mid, mid, radius, shaft + 1, Block.BlueSlate)
+  cone(p, mid, mid, radius, shaft + 1, Block.MageRoofTile)
   p.cell(mid, shaft + radius + 2, mid, Block.Amethyst)
   p.cell(mid, 1, inset + 2, Block.UpholsteredBench)
 }
@@ -380,8 +335,8 @@ function placeChapel(p: Draw, size: number) {
   belts(p, size, wallTop)
   p.box(2, 3, 0, 3, wallTop - 4, 0, Block.VioletAbbeyWindow)
   p.box(size - 3, 3, 0, size - 2, wallTop - 4, 0, Block.VioletAbbeyWindow)
-  gable(p, 0, 0, size, size, wallTop + 1, Block.BlueSlate, Math.min(10, Math.floor((size - 1) / 2)))
-  cone(p, mid, size - 4, 3, wallTop + 1, Block.BlueSlate)
+  gable(p, 0, 0, size, size, wallTop + 1, Block.MageRoofTile, Math.min(10, Math.floor((size - 1) / 2)))
+  cone(p, mid, size - 4, 3, wallTop + 1, Block.MageRoofTile)
   p.cell(mid, wallTop + 8, size - 4, Block.Amethyst)
   cornerTurret(p, size - 3, 2, wallTop)
   p.cell(mid, 1, 5, Block.UpholsteredBench)
@@ -428,7 +383,7 @@ function belts(p: Draw, size: number, wallTop: number) {
 function dormer(p: Draw, mid: number, wallTop: number) {
   p.box(mid - 1, wallTop + 2, 0, mid + 1, wallTop + 5, 1, Block.Marble)
   p.box(mid, wallTop + 3, 0, mid, wallTop + 4, 0, Block.VioletAbbeyWindow)
-  p.box(mid - 1, wallTop + 6, 0, mid + 1, wallTop + 6, 1, Block.BlueSlate)
+  p.box(mid - 1, wallTop + 6, 0, mid + 1, wallTop + 6, 1, Block.MageRoofTile)
 }
 
 function cornerTurret(p: Draw, x: number, z: number, wallTop: number) {
@@ -437,7 +392,7 @@ function cornerTurret(p: Draw, x: number, z: number, wallTop: number) {
   p.box(x - 1, 2, z - 1, x + 1, top - 2, z + 1, Block.Air)
   p.box(x - 2, 8, z - 2, x + 2, 10, z - 2, Block.VioletAbbeyWindow)
   p.box(x - 2, wallTop, z - 2, x + 2, wallTop, z + 2, Block.DockBrass)
-  cone(p, x, z, 3, top + 1, Block.BlueSlate)
+  cone(p, x, z, 3, top + 1, Block.MageRoofTile)
   p.cell(x, top + 5, z, Block.DockBrass)
 }
 
@@ -446,7 +401,7 @@ function placeHall(p: Draw, x: number, z: number, width: number, depth: number, 
   p.box(x + 1, 1, z + 1, x + width - 1, height - 1, z + depth - 1, Block.Air)
   const door = x + Math.floor(width / 2) - 1
   p.box(door, 1, z, door + 3, 6, z, Block.Air)
-  p.box(door - 1, 7, z - 1, door + 4, 7, z, Block.BlueSlate)
+  p.box(door - 1, 7, z - 1, door + 4, 7, z, Block.MageRoofTile)
   p.box(door, 9, z, door + 3, 12, z, Block.VioletAbbeyWindow)
   p.box(x + 2, height - 5, z, x + width - 2, height - 3, z, Block.VioletAbbeyWindow)
   p.box(x + width, height - 5, z + 6, x + width, height - 3, z + depth - 4, Block.VioletAbbeyWindow)
@@ -466,10 +421,10 @@ function placeHall(p: Draw, x: number, z: number, width: number, depth: number, 
     p.box(tx - 2, 1, tz - 2, tx + 2, height + 8, tz + 2, Block.Marble)
     p.box(tx - 1, 2, tz - 1, tx + 1, height + 6, tz + 1, Block.Air)
     p.box(tx - 2, 10, tz - 2, tx + 2, 12, tz - 2, Block.VioletAbbeyWindow)
-    cone(p, tx, tz, 3, height + 9, Block.BlueSlate)
+    cone(p, tx, tz, 3, height + 9, Block.MageRoofTile)
     p.cell(tx, height + 13, tz, Block.Amethyst)
   }
-  gable(p, x, z, width, depth, height + 1, Block.BlueSlate, Math.min(12, Math.floor(width / 3)))
+  gable(p, x, z, width, depth, height + 1, Block.MageRoofTile, Math.min(12, Math.floor(width / 3)))
   p.cell(door + 1, 1, z + 3, Block.UpholsteredBench)
 }
 
@@ -506,26 +461,11 @@ function placePlaza(p: { box: Box; cell: (x: number, y: number, z: number, block
       p.cell(cx, 9, cz, Block.DockBrass)
     }
   }
-  p.box(x - span + 1, 7, z - span + 1, x + span - 1, 7, z - span + 1, Block.BlueSlate)
-  p.box(x - span + 1, 7, z + span - 1, x + span - 1, 7, z + span - 1, Block.BlueSlate)
-  p.box(x - span + 1, 7, z - span + 1, x - span + 1, 7, z + span - 1, Block.BlueSlate)
-  p.box(x + span - 1, 7, z - span + 1, x + span - 1, 7, z + span - 1, Block.BlueSlate)
+  p.box(x - span + 1, 7, z - span + 1, x + span - 1, 7, z - span + 1, Block.MageRoofTile)
+  p.box(x - span + 1, 7, z + span - 1, x + span - 1, 7, z + span - 1, Block.MageRoofTile)
+  p.box(x - span + 1, 7, z - span + 1, x - span + 1, 7, z + span - 1, Block.MageRoofTile)
+  p.box(x + span - 1, 7, z - span + 1, x + span - 1, 7, z + span - 1, Block.MageRoofTile)
   p.cell(x, 6, z + span - 1, Block.PaperLantern)
-}
-
-/** Curtain walls with a gate gap and towers along the south front. */
-function curtain(p: { box: Box; cell: (x: number, y: number, z: number, block: number) => void }, half: number, wall: number) {
-  const face = half - 4
-  p.box(-half + 6, 1, face, -8, 8, face + 2, wall)
-  p.box(8, 1, face, half - 6, 8, face + 2, wall)
-  for (let x = -half + 6; x <= -8; x += 2) p.cell(x, 9, face + 1, wall)
-  for (let x = 8; x <= half - 6; x += 2) p.cell(x, 9, face + 1, wall)
-  for (const x of [-half + 28, -Math.floor(half / 2), Math.floor(half / 2), half - 28]) {
-    if (Math.abs(x) < 14) continue
-    p.box(x, 1, face - 1, x + 4, 20, face + 2, wall)
-    p.cell(x + 2, 21, face, Block.DockBrass)
-    p.box(x + 2, 1, face - 1, x + 2, 3, face - 1, Block.Air)
-  }
 }
 
 function furnish(p: { cell: (x: number, y: number, z: number, block: number) => void }, x: number, z: number,

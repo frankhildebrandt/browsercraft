@@ -16,6 +16,7 @@ import type {
 } from '../src/multiplayer/protocol'
 import { ROOM_SIZE } from '../src/multiplayer/protocol'
 import { blocks } from '../src/blocks/catalog'
+import { Block } from '../src/world/block-ids'
 import { GENERATOR_VERSION, SIZE, cellIndex, chunkOf, sameCell } from '../src/world/grid'
 import type { Vec3 } from '../src/world/grid'
 import { metroDoor, metroDoorOffset, metroDoorSide, metroObstacle, metroPathClear } from '../src/game/metro-collisions'
@@ -29,7 +30,7 @@ import { prepareIsland } from './prepare-island'
 import { islandName } from './island-name'
 import { inheritInventory, isCharacter } from './character-progress'
 import { accountKey, MAX_ISLAND_ADMINS } from './room-record'
-import { teleportLanding } from './player-teleport'
+import { teleportLanding } from '../src/game/teleport-landing'
 import { atmosphereEdit, creativeStatus, dockArrival } from '../src/world/island-admin'
 import type { IslandAdminCommand, IslandResetSettings } from '../src/world/island-admin'
 import { AchievementProgress } from '../src/game/achievements/journal'
@@ -262,6 +263,7 @@ export class Room {
         this.stop(this.members.get(view.id)!)
         send({ type: 'station', cell })
       },
+      leyTravel: gate => this.teleportNear(this.members.get(view.id)!, gate, true),
       useChest: cell => this.openChest(this.members.get(view.id)!, cell),
       ignite: cell => {
         const reason = session.island.explosives.prime(cell, view.id)
@@ -443,7 +445,7 @@ export class Room {
             `Die Adminrechte von ${target.view.name} wurden entzogen.`)
         } else {
           const [mover, anchor] = command.direction === 'go' ? [member, target] : [target, member]
-          if (!this.teleportPlayer(mover, anchor)) return reply(false, 'Beim Zielspieler ist kein sicherer Landeplatz frei.')
+          if (!this.teleportNear(mover, anchor.view.pose.position)) return reply(false, 'Beim Zielspieler ist kein sicherer Landeplatz frei.')
           reply(true, command.direction === 'go' ? `Zu ${target.view.name} teleportiert.` : `${target.view.name} wurde zu dir teleportiert.`)
         }
       } else {
@@ -483,11 +485,11 @@ export class Room {
     target.send({ type: 'admin-role', admin: enabled })
   }
 
-  private teleportPlayer(mover: Member, anchor: Member) {
-    const { position: center } = anchor.view.pose
+  private teleportNear(mover: Member, center: Vec3, leyGate = false) {
     if (!this.world.contains(Math.floor(center[0]), Math.floor(center[2]))) return false
     this.loadNear(center)
-    const occupied = [...this.members.values()].filter(member => member !== mover).map(member => member.view.pose.position)
+    if (leyGate && this.world.read(...center) !== Block.LeyGate) return false
+    const occupied = this.bodiesExcept(mover.view.id)
     const position = teleportLanding(this.world, center, occupied)
     if (!position) return false
     const pose = { ...mover.view.pose, position }

@@ -38,7 +38,7 @@ import { CROWN_RADIUS, treeKind } from './tree-crowns'
 import type { TreeAnchor, TreeKind } from './tree-crowns'
 import { chooseCitadelRidge, type CitadelRidge } from './prefabs/ice-citadel/ridge'
 import { citadelDesign } from './prefabs/ice-citadel/fortress'
-import { SummitPrefab } from './prefabs/ice-citadel/summit-prefab'
+import { IndexedIslandPrefab } from './prefabs/indexed-island-prefab'
 import { prefabPalette } from './prefabs/island/palette'
 import type { PrefabVolumeIndex } from './prefabs/volume-index'
 import { planBuriedCity } from './prefabs/undercity/placement'
@@ -283,7 +283,7 @@ export class Terrain {
       const ridge = this.citadelRidge
       if (ridge) {
         const design = citadelDesign(ridge)
-        sites.push(new SummitPrefab(design, [ridge.x, ridge.base, ridge.z], seed, prefabPalette(this.biome, design, 0),
+        sites.push(new IndexedIslandPrefab(design, [ridge.x, ridge.base, ridge.z], seed, prefabPalette(this.biome, design, 0),
           (x, z) => this.surface(x, z), undefined, ridge.rotation))
       }
       this.islandPrefabs = new IslandPrefabs(this, seed, undefined, sites)

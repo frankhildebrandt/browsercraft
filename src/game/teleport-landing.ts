@@ -1,7 +1,7 @@
-import { bodyBounds, bodyClear, bodyInLava } from '../src/game/player'
-import { HEIGHT, MIN_Y } from '../src/world/grid'
-import type { Vec3 } from '../src/world/grid'
-import type { World } from '../src/world/world'
+import { bodyBounds, bodyClear, bodyInLava } from './player'
+import { HEIGHT, MIN_Y } from '../world/grid'
+import type { Vec3 } from '../world/grid'
+import type { World } from '../world/world'
 
 const verticalOffsets = [0, 1, -1, 2, -2, 3, -3, 4, -4, 5, -5, 6, -6, -7, -8]
 const horizontalOffsets: [number, number][] = []
