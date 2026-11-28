@@ -20,7 +20,7 @@ export type DecorationPattern = 'brick' | 'ashlar' | 'tiles' | 'relief' | 'glaze
   'fronds' | 'lanternweed' | 'starwort' | 'moonbell' | 'veil' | 'glowMoss' | 'books' | 'canvas' | 'hay' | 'millFurrows' | 'breadCrust' |
   'lacedHide' | 'paintedHem' | 'carvedEye' | 'paintedCedar' | 'trailStones' |
   'sunCourse' | 'tideInlay' | 'stormRivets' | 'rimeveins' | 'rootBraid' | 'lens' | 'fjordKnot' | 'riftChisel' | 'sulfurVeins' | 'fossilFrond' |
-  'boneCarving' | 'witchlight' | 'runicInlay' | 'limestoneRib' | 'springMosaic' | 'wovenSteppe' | 'saltCrystal' | 'brokenCrown' | 'courtSetts' | 'brambleBadge' | 'wardLight' | 'weatherDial' | 'mosaicDust'
+  'moonIvory' | 'amethystVault' | 'graveBrine' | 'mourningSilk' | 'skullStone' | 'boneCarving' | 'witchlight' | 'runicInlay' | 'limestoneRib' | 'springMosaic' | 'wovenSteppe' | 'saltCrystal' | 'brokenCrown' | 'courtSetts' | 'brambleBadge' | 'wardLight' | 'weatherDial' | 'mosaicDust'
 
 interface DecorationOptions {
   category: DecorationCategory
@@ -50,7 +50,7 @@ interface DecorationOptions {
 }
 
 function decorationAudio(category: DecorationCategory, pattern: DecorationPattern) {
-  if (pattern === 'rug' || pattern === 'canvas' || pattern === 'lacedHide' || pattern === 'paintedHem' || pattern === 'hay') return blockAudioProfiles.cloth
+  if (pattern === 'mourningSilk' || pattern === 'rug' || pattern === 'canvas' || pattern === 'lacedHide' || pattern === 'paintedHem' || pattern === 'hay') return blockAudioProfiles.cloth
   if (category === 'metal' || pattern === 'metal' || pattern === 'stormRivets') return blockAudioProfiles.metal
   if (category === 'wood') return blockAudioProfiles.wood
 }

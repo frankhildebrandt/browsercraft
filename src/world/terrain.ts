@@ -25,7 +25,7 @@ import { islandDimensions, validIslandSize } from './island-size'
 import type { IslandWidth } from './island-size'
 import { islandOutline } from './island-outlines'
 import type { IslandOutline } from './island-outlines'
-import { MountainTrails } from './mountain-trails'
+import { type TrailFootprint, MountainTrails } from './mountain-trails'
 import { planMetro } from './metro/plan'
 import { planMetroNetwork } from './metro/regional-network'
 import { MetroWorks } from './metro/works'
@@ -36,6 +36,7 @@ import { planRivers } from './river-plan'
 import { RIVER_WATER } from './water-level'
 import { CROWN_RADIUS, treeKind } from './tree-crowns'
 import type { TreeAnchor, TreeKind } from './tree-crowns'
+import { planBuriedCity, type BuriedCity } from './prefabs/undercity/placement'
 import { PrefabColumn } from './prefabs/prefab-column'
 import { planBridges } from './prefabs/island/bridge-placement'
 import { IslandPrefabs } from './prefabs/island/placement'
@@ -77,6 +78,7 @@ export class Terrain {
   private trailsPrepared = false
   private dockLayout?: DockLayout
   private metroWorks?: MetroWorks
+  private buriedCity?: BuriedCity | null
 
   constructor(seed: string, readonly version = GENERATOR_VERSION, width?: IslandWidth, shape?: IslandOutline,
     readonly biomeOverride?: IslandBiome, depth = width) {
@@ -189,7 +191,7 @@ export class Terrain {
     yield* trails.extend(this.prefabPlan)
     this.trailsPrepared = true
   }
-  reservesTrail(prefab: IslandPrefab) {
+  reservesTrail(prefab: TrailFootprint) {
     return this.version >= CONNECTED_TRAILS_GENERATOR_VERSION && this.trailPlan.intersects(prefab)
   }
 
@@ -220,17 +222,37 @@ export class Terrain {
         this.reservesMountainAscent(x, z, reach) || this.lakes.some(lake => Math.hypot(x - lake.x, z - lake.z) < lake.reach + reach))
   }
 
+  private get undercity() {
+    if (this.buriedCity === undefined) this.buriedCity = planBuriedCity(this, this.seed) ?? null
+    return this.buriedCity
+  }
+
   get prefabs() {
+    const surface = this.surfacePrefabs
+    return this.undercity ? [...surface, this.undercity.prefab] : surface
+  }
+
+  get surfacePrefabs() {
     if (this.version >= CONNECTED_PREFABS_GENERATOR_VERSION) this.prepareTrails()
     return this.prefabPlan.features
   }
 
   prefabAt(position: Vec3) {
     if (this.version >= CONNECTED_PREFABS_GENERATOR_VERSION) this.prepareTrails()
-    return this.prefabPlan.featureAt(position)
+    const surface = this.prefabPlan.featureAt(position)
+    if (surface) return surface
+    const city = this.undercity?.prefab
+    return city?.contains(position) ? city : undefined
   }
 
   nearbyPrefabs(x: number, z: number, reach: number) {
+    const sites = this.nearbySurfacePrefabs(x, z, reach)
+    const city = this.undercity?.prefab
+    if (city && x + reach >= city.minX && x - reach <= city.maxX && z + reach >= city.minZ && z - reach <= city.maxZ) sites.add(city)
+    return sites
+  }
+
+  nearbySurfacePrefabs(x: number, z: number, reach: number) {
     this.prepareTrails()
     const found = new Set<IslandPrefab>()
     for (let cz = chunkOf(z - reach); cz <= chunkOf(z + reach); cz++) {
@@ -404,6 +426,7 @@ export class Terrain {
       return floor.get(index)!
     })
     this.metro?.stamp(brush, cx, cz)
+    this.undercity?.stamp(brush, cx, cz)
     return sections
   }
 
@@ -437,6 +460,11 @@ export class Terrain {
     for (const feature of features) {
       peak = Math.max(peak, feature.topY)
       limit = Math.max(limit, Math.ceil((feature.topY + 1) / SIZE) * SIZE)
+    }
+    const city = this.undercity?.prefab
+    if (city && Math.abs(startX - city.x) <= 32 && Math.abs(startZ - city.z) <= 32) {
+      peak = Math.max(peak, city.topY)
+      limit = Math.max(limit, Math.ceil((city.topY + 1) / SIZE) * SIZE)
     }
     const terrainHeight = Math.min(limit, Math.ceil((peak + 32) / SIZE) * SIZE)
     const cells = new Uint16Array(AREA * terrainHeight)
@@ -503,6 +531,9 @@ export class Terrain {
     if (metro?.has(cx, cz)) metro.stamp(new CaveBrush({
       data: cells, sections, oceanFloor: oceanFloor ?? undefined, geology: { ...this.geology, x: startX, z: startZ },
     }, cx, cz), cx, cz)
+    this.undercity?.stamp(new CaveBrush({
+      data: cells, sections, oceanFloor: oceanFloor ?? undefined, geology: { ...this.geology, x: startX, z: startZ },
+    }, cx, cz), cx, cz)
     if (oceanFloor) {
       for (let i = 0; i < AREA; i++) if (cells[i] !== Block.Water) oceanFloor[i] = 0
       if (!oceanFloor.some(height => height < 0)) oceanFloor = null
@@ -520,11 +551,13 @@ export class Terrain {
     this.prepareTrails()
     const inside = (x: number, z: number) => x >= Math.max(this.minX, minX) && x <= Math.min(this.maxX, maxX) &&
       z >= Math.max(this.minZ, minZ) && z <= Math.min(this.maxZ, maxZ)
+    const tomb = this.undercity?.prefab
     const profile = this.landscape?.profile
     const leaves = profile?.leaves ?? Block.Leaves
     const log = this.landscape?.expanded?.log ?? Block.Log
     const snow = this.biome === 'winterlande' || Boolean(this.landscape?.expanded?.frozen)
     const emit = (x: number, z: number, height: number, style: number, starter?: TreeKind) => {
+      if (tomb && Math.abs(x - tomb.x) <= 15 && Math.abs(z - tomb.z) <= 15) return
       if (this.trailPlan.reserveTree(x, z) || this.trailPlan.caves?.surface(x, z) !== undefined ||
         this.reservesDock(x - 2, x + 2, z - 2, z + 2)) return
       const y = this.surface(x, z)

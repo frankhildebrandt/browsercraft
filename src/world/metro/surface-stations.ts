@@ -73,7 +73,7 @@ function surfaceSite(terrain: Terrain, stop: MetroStop, end: number) {
   for (const box of [station, access]) {
     const [a, b, c, d] = box
     if (terrain.edgeDistance(a, b) < 2 || terrain.edgeDistance(c, d) < 2 || terrain.dock.reserves(a, c, b, d)) return
-    if ([...terrain.nearbyPrefabs((a + c) / 2, (b + d) / 2, Math.max(c - a, d - b) / 2 + 2)].some(prefab =>
+    if ([...terrain.nearbySurfacePrefabs((a + c) / 2, (b + d) / 2, Math.max(c - a, d - b) / 2 + 2)].some(prefab =>
       overlaps(box, [prefab.minX, prefab.minZ, prefab.maxX, prefab.maxZ], 1))) return
   }
   const safe = (along: number, across: number, clearance: number, joinsPath: boolean) => {

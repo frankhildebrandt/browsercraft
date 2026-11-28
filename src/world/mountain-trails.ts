@@ -41,7 +41,9 @@ interface MountainTrail {
   readonly name?: string
 }
 
-const inFootprint = ([x, , z]: Vec3, prefab: IslandPrefab) =>
+export type TrailFootprint = Pick<IslandPrefab, 'minX' | 'maxX' | 'minZ' | 'maxZ'>
+
+const inFootprint = ([x, , z]: Vec3, prefab: TrailFootprint) =>
   x >= prefab.minX && x <= prefab.maxX && z >= prefab.minZ && z <= prefab.maxZ
 
 /** Survey complete trails once per island and index the finished route by column. */
@@ -262,7 +264,7 @@ export class MountainTrails {
   signBlocks() { return this.signs.overview() }
   directions(at: Vec3) { return this.signs.atBlock(at) }
 
-  intersects(prefab: IslandPrefab) {
+  intersects(prefab: TrailFootprint) {
     if (this.features.some(feature =>
       prefab.minX <= feature.maxX && prefab.maxX >= feature.minX &&
       prefab.minZ <= feature.maxZ && prefab.maxZ >= feature.minZ)) return true

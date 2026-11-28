@@ -28,7 +28,7 @@ export function planDockAccess(terrain: Terrain, hub: MetroStop, stops: readonly
     if (existing === null || existing?.work) return
     if (existing) return existing.at[1]
     const height = terrain.surface(px, pz)
-    if (height < terrain.waterlineAt(px, pz) - 4 || [...terrain.nearbyPrefabs(px, pz, 2)].some(
+    if (height < terrain.waterlineAt(px, pz) - 4 || [...terrain.nearbySurfacePrefabs(px, pz, 2)].some(
       prefab => px >= prefab.minX - 1 && px <= prefab.maxX + 1 && pz >= prefab.minZ - 1 && pz <= prefab.maxZ + 1)) return
     return height
   }

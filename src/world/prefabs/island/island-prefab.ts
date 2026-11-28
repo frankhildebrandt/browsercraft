@@ -64,13 +64,13 @@ export class IslandPrefab extends PrefabBuilder implements VoxelPrefab {
   get bearing() { return bearings[this.rotation] }
 
   landmarkData(): LandmarkData {
-    const { design: { id, name, landmark }, palette: { stone }, x, y, z, minX, maxX, minY, topY, minZ, maxZ, bearing, configuration } = this
+    const { design: { id, name, landmark, underground }, palette: { stone }, x, y, z, minX, maxX, minY, topY, minZ, maxZ, bearing, configuration } = this
     const volumes = new Int32Array(this.boxes.length * 7)
     for (const [i, [a, b, block]] of this.boxes.entries()) {
       volumes.set([Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.min(a[2], b[2]),
         Math.max(a[0], b[0]), Math.max(a[1], b[1]), Math.max(a[2], b[2]), block], i * 7)
     }
-    return { design: { id, name, landmark }, palette: { stone }, x, y, z, minX, maxX, minY, topY, minZ, maxZ, bearing, configuration, volumes }
+    return { design: { id, name, landmark, underground }, palette: { stone }, x, y, z, minX, maxX, minY, topY, minZ, maxZ, bearing, configuration, volumes }
   }
 
   get chests(): readonly PrefabChest[] {
@@ -79,7 +79,8 @@ export class IslandPrefab extends PrefabBuilder implements VoxelPrefab {
 
   contains([x, y, z]: Vec3) {
     return x >= this.minX && x < this.maxX + 1 && z >= this.minZ && z < this.maxZ + 1 &&
-      y >= this.minY && y <= this.topY + 1
+      y >= this.minY && y <= this.topY + 1 &&
+      (!this.design.underground || this.writtenBlock([Math.floor(x), Math.floor(y), Math.floor(z)]) !== undefined)
   }
 
   /** Find the final material written by this prefab at a specific voxel. */
@@ -114,6 +115,7 @@ export class IslandPrefab extends PrefabBuilder implements VoxelPrefab {
     const width = this.maxX - this.minX + 1, depth = this.maxZ - this.minZ + 1
     const floors = new Int16Array(width * depth).fill(-32768)
     for (const [a, b, block] of this.boxes) {
+      if (this.design.underground && Math.max(a[1], b[1]) < 0) continue
       for (let z = Math.min(a[2], b[2]); z <= Math.max(a[2], b[2]); z++) {
         for (let x = Math.min(a[0], b[0]); x <= Math.max(a[0], b[0]); x++) {
           const address = (x - this.minX) + (z - this.minZ) * width

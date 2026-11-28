@@ -198,7 +198,10 @@ export function decorationSurfaces(): Record<number, Surface> {
         const grit = (noise(u, v, 66, id) - .5) * 14 + (noise(u, v, 7, id + 37) - .5) * 22
         return finishes[name]({ u, v, id, color: shade(base, grit), edge: Math.min(u, v, 1 - u, 1 - v) })
       })
-      if (light?.tintSurface) tile.emissionTint = tint(base, [255, 255, 255], .20)
+      if (name === 'graveBrine') tile.emissionTint = [104, 250, 35]
+      else if (name === 'amethystVault') tile.emissionTint = [116, 93, 170]
+      else if (name === 'mourningSilk' || name === 'skullStone' || name === 'moonIvory') tile.emissionTint = base
+      else if (light?.tintSurface) tile.emissionTint = tint(base, [255, 255, 255], .20)
       return tile
     }
     textures[decorativeTile(id)!] = surface(pattern)
