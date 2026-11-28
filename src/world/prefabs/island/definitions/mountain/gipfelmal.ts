@@ -2,6 +2,9 @@ import { Block } from '../../../../block-ids'
 import { definePrefab } from '../../prefab-design'
 
 export default definePrefab({
+  lore: { stories: [
+    'Beim Setzen des Gipfelmals ließen die Maurer einen flachen Stein lose. Darunter lag ihre Brotzeit. Als sie Jahre später nachsahen, hatte jemand frisches Brot dort hingelegt.',
+  ] },
   id: 'gipfelmal', name: 'Gipfelmal', family: 'summit-marker', site: 'mountain',
   profile: { width: 1, length: 0, height: 4, groundProbeReach: 1 }, trimOffset: 0,
 }, p => {

@@ -3,7 +3,11 @@ import { definePrefab } from '../../prefab-design'
 import { entranceSteps } from '../../parts/entrance-steps'
 import { slateGable } from '../../parts/slate-gable'
 
-export default definePrefab({ id: 'kronenfall-kapelle', name: 'Kapelle der stillen Ernte', site: 'field',
+export default definePrefab({
+  lore: { stories: [
+    'Hier dankte ein Bauer einst mit leeren Händen für seine Ernte. Er hatte alles an hungernde Nachbarn gegeben. Seitdem bringen die Leute zur Kapelle eine leere Schale mit.',
+  ] },
+  id: 'kronenfall-kapelle', name: 'Kapelle der stillen Ernte', site: 'field',
   family: 'crown-chapel', landmark: true, profile: { width: 6, length: 8, height: 12, groundProbeReach: 11 },
   trimOffset: 1 }, p => {
   const { width: w, length: l } = p

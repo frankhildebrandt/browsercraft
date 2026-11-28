@@ -36,6 +36,9 @@ export function pairRise(order: typeof orders[number], near: boolean): number {
 }
 
 export default definePrefab({
+  lore: { stories: [
+    'Unter dem Doppelbogen konnten zwei Verirrte einander sehen, aber nicht hören. Sie hoben abwechselnd ihren Stock. So fanden beide zum schmalen verbindenden Pfad.',
+  ] },
   id: 'rock-window-7', name: 'Doppelbogen am Grat', family: 'rock-window', site: 'mountain',
   profile: { width: 5, length: 8, height: 14, groundProbeReach: 10, maxGroundRelief: 10, minimumDryRise: 2, requiresAccess: true },
   trimOffset: 2,

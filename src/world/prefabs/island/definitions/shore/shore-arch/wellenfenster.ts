@@ -29,6 +29,9 @@ export function screenTop(wave: typeof waves[number]) {
 }
 
 export default definePrefab({
+  lore: { stories: [
+    'Durch das Wellenfenster sah ein Maler immer nur einen schmalen Streifen Meer. Nach einem Jahr hing in seiner Hütte ein ganzer Sturm aus hundert kleinen Streifen.',
+  ] },
   id: 'shore-arch-4', name: 'Wellenfenster', family: 'shore-arch', site: 'shore',
   profile: { width: 7, length: 4, height: 9, groundProbeReach: 8, maxGroundRelief: 6,
     waterBody: 'ocean', faceWater: 'coast', requiresAccess: true },

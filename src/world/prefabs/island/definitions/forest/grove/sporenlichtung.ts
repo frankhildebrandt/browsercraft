@@ -21,6 +21,9 @@ function furnishCache(p: {
 }
 
 export default definePrefab({
+  lore: { stories: [
+    'Die Lichtung färbte einer Reisenden die Stiefel golden. Ihre Familie folgte den bunten Abdrücken und brachte ihr den vergessenen Proviant nach.',
+  ] },
   id: 'grove-8', name: 'Sporenlichtung', family: 'grove', site: 'forest',
   profile: { width: 5, length: 5, height: 4, groundProbeReach: 8, maxGroundRelief: 5, minimumDryRise: 2, requiresAccess: true },
   trimOffset: 5,

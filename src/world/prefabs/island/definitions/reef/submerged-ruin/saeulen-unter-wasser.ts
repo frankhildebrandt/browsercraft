@@ -29,6 +29,9 @@ export function aisleStone(name: typeof stones[number]) {
 }
 
 export default definePrefab({
+  lore: { stories: [
+    'Bei Windstille ragten die Säulen früher noch aus dem Wasser. Eine Fährfrau merkte sich ihre Abstände mit Knoten im Seil. Ihr Enkel fand die versunkene Reihe mit demselben Seil wieder.',
+  ] },
   id: 'submerged-ruin-2', name: 'Säulen unter Wasser', family: 'submerged-ruin', site: 'reef',
   profile: { width: 4, length: 7, height: 7, groundProbeReach: 8, maxGroundRelief: 10, requiresAccess: true },
   trimOffset: 0,

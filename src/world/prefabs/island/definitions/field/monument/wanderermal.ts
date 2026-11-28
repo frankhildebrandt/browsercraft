@@ -6,6 +6,9 @@ import { approach } from '../../../parts/regional/fittings'
 const signs = ['Steinmann', 'Wegkreuz', 'Vermessungsstein'] as const
 
 export default definePrefab({
+  lore: { stories: [
+    'Beim Wanderermal ließ eine Frau ihre Ersatzsohlen für einen Fremden. Jahre später kehrte er zurück und setzte eine steinerne Bank daneben, damit sich der nächste Gast zum Flicken setzen konnte.',
+  ] },
   id: 'monument-2', name: 'Wanderermal', family: 'monument', site: 'field',
   profile: { width: 3, length: 3, height: 5, groundProbeReach: 5, maxGroundRelief: 4, requiresAccess: true },
   trimOffset: 1,

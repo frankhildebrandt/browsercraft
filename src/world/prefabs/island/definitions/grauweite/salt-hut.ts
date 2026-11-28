@@ -2,7 +2,12 @@ import { Block } from '../../../../block-ids'
 import { definePrefab } from '../../prefab-design'
 import { tent } from '../../parts/tent'
 
-export default definePrefab({ id: 'grauweite-salzhuette', name: 'Salzhütte auf Pfählen', site: 'shallows',
+export default definePrefab({
+  lore: { stories: [
+    'Das Salz kroch den Hüttenpfählen hinauf. Eine Köchin kratzte die weiße Linie täglich ab und merkte so als Erste, dass das Wasser höher stieg als im Jahr zuvor.',
+    'Bei Ebbe trafen sich hier die Muschelsammler. Wer die kleinste Muschel fand, durfte den nächsten Treffpunkt bestimmen.',
+  ] },
+  id: 'grauweite-salzhuette', name: 'Salzhütte auf Pfählen', site: 'shallows',
   family: 'steppe-salt-hut', landmark: true, profile: { width: 4, length: 6, height: 6, groundProbeReach: 8, waterBody: 'ocean' },
   trimOffset: 3 }, p => {
   const drying = p.appearance('Trockengestell', ['Quer', 'Längs'])

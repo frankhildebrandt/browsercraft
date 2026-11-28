@@ -26,6 +26,9 @@ export function remnantCells(length: number, rest: typeof rests[number], high: b
 }
 
 export default definePrefab({
+  lore: { stories: [
+    'Ein Kind fand im Mauerrest eine verborgene Nische voll Haselnüsse. Seine Mutter erkannte die Vorratskammer ihrer Kindheit. Sie legten frische Nüsse für den nächsten Gast hinein.',
+  ] },
   id: 'woodland-ruin-3', name: 'Mauerrest im Unterholz', family: 'woodland-ruin', site: 'forest',
   profile: { width: 5, length: 5, height: 5, groundProbeReach: 8, maxGroundRelief: 5, minimumDryRise: 2, requiresAccess: true },
   trimOffset: 2,

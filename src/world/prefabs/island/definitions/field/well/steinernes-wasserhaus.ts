@@ -22,6 +22,9 @@ function furnishCache(p: {
 }
 
 export default definePrefab({
+  lore: { stories: [
+    'Im Wasserhaus bewahrte eine Frau den einzigen Schlüssel auf. Als sie krank wurde, stellte sie allen einen Krug hin und ließ offen. Später rostete der Schlüssel unbenutzt am Haken.',
+  ] },
   id: 'well-4', name: 'Steinernes Wasserhaus', family: 'well', residents: ['villager'], site: 'field',
   profile: { width: 6, length: 6, height: 8, groundProbeReach: 10, maxGroundRelief: 6, minimumDryRise: 3, requiresAccess: true },
   trimOffset: 3,

@@ -9,7 +9,11 @@ const directions = { Südbogen: 0, Westbogen: 1, Ostbogen: 3 } as const
 const panes = { Blaugrün: Block.TealAbbeyWindow, Rauchviolett: Block.VioletAbbeyWindow, Klar: Block.ClearBasaltWindow }
 const uses: readonly ExhibitUse[] = ['charts', 'minerals', 'instruments', 'rest']
 
-export default definePrefab({ id: 'landmark-gipfelwarte', name: 'Gipfelwarte mit Himmelskuppel', site: 'mountain',
+export default definePrefab({
+  lore: { stories: [
+    'Die Himmelskuppel klemmte im ersten Frost. Der Wächter kroch hinaus und zeichnete die Sterne auf Schnee. Am Morgen kopierten die Kinder seine Karte, bevor die Sonne sie löschte.',
+  ] },
+  id: 'landmark-gipfelwarte', name: 'Gipfelwarte mit Himmelskuppel', site: 'mountain',
   family: 'mountain-landmark', landmark: true, trimOffset: 0,
   profile: { width: 11, length: 11, height: 14, groundProbeReach: 15, maxGroundRelief: 18, faceUphill: true } }, p => {
   const radius = p.appearance('Kuppelradius', [5, 6, 7])

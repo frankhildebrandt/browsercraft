@@ -21,6 +21,9 @@ function furnishCache(p: {
 }
 
 export default definePrefab({
+  lore: { stories: [
+    'Zwei Höfe teilten sich die Quelle und versperrten einander gern den Hahn. Die Kinder gruben eine offene Rinne dazwischen. Das Wasser kam bei beiden an, selbst wenn die Eltern stritten.',
+  ] },
   id: 'well-7', name: 'Quellhof', family: 'well', residents: ['villager'], site: 'field',
   profile: { width: 6, length: 6, height: 6, groundProbeReach: 10, maxGroundRelief: 6, minimumDryRise: 3, requiresAccess: true },
   trimOffset: 6,

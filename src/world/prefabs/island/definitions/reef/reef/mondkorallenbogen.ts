@@ -4,6 +4,9 @@ import { prefabProfiles } from '../../../prefab-profile'
 import { ellipse } from '../../../ellipse'
 
 export default definePrefab({
+  lore: { stories: [
+    'Der Mond schien so hell durch den Bogen, dass ein Steuermann ihn für die Hafeneinfahrt hielt. Eine Taucherin winkte ihn zurück. Seither lernte hier jeder Lotse auch die Unterwasserkarte.',
+  ] },
   id: 'reef-4', name: 'Mondkorallenbogen', family: 'reef', site: 'reef',
   profile: prefabProfiles.broad, trimOffset: 3,
 }, prefab => {

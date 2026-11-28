@@ -44,6 +44,7 @@ export class NpcChatter {
     const presentation = decodeAppearance(profile.avatar)?.features.presentation ?? 0
     return {
       npc: profile.id, role: profile.role, name: profile.name, title: npcTitle(profile.role, presentation), island: this.islandName,
+      biome: world.terrain.biome, placeLore: profile.placeLore,
       climate: outfitForBiome(world.terrain.biome), weather: weather.sample(moment.weatherTime, moment.time), time: moment.time,
       hungry: partner.hungry, player: partner.name, freeBuild: partner.freeBuild,
     }

@@ -133,7 +133,7 @@ test('the island journal hides station milestones that its metro network cannot 
 
 test('landmarks count from nearby clear sight, including a biome-specific named landmark only once', () => {
   const world = flat()
-  const design = definePrefab({ id: 'gipfelmal', name: 'Prüfmal', site: 'mountain', family: 'test',
+  const design = definePrefab({ lore: { stories: ['Eine Geschichte vom Prüfstand.'] }, id: 'gipfelmal', name: 'Prüfmal', site: 'mountain', family: 'test',
     trimOffset: 0, profile: { width: 1, length: 1, height: 4, groundProbeReach: 1 } },
   p => p.box(0, 0, 0, 0, 3, 0, Block.Granite))
   const site = new IslandPrefab(design, [10, 31, 8], 1, prefabPalette('alpen', design, 1), () => 31, undefined, 0)

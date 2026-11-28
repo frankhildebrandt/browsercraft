@@ -4,6 +4,9 @@ import { approach } from '../../../parts/regional/fittings'
 import { definePrefab } from '../../../prefab-design'
 
 export default definePrefab({
+  lore: { stories: [
+    'Wer durchkam, durfte eine Handvoll ernten und sollte einen Samen dalassen. Als der Gründer wiederkehrte, erkannte er kaum eine Pflanze und aß besser denn je.',
+  ] },
   id: 'garden-1', name: 'Wanderergärtchen', family: 'garden', residents: ['gardener'], site: 'field',
   profile: { width: 5, length: 4, height: 3, groundProbeReach: 7, maxGroundRelief: 4 }, trimOffset: 0,
 }, p => {

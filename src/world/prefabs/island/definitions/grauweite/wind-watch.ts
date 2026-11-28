@@ -6,6 +6,9 @@ import { landwardSteps } from '../../parts/signal-station/quarters'
 import { windDecks, windSurveyDeck } from '../../parts/wind-survey-deck'
 
 export default definePrefab({
+  lore: { stories: [
+    'Die Kalkwarte war nach jedem Staubsturm weiß wie der Grat selbst. Die Wächterin hing ihre rote Schürze hinaus. An diesem Fleck fand eine ganze Karawane ihre Richtung wieder.',
+  ] },
   id: 'grauweite-windwarte', name: 'Kalkgratwarte', site: 'mountain', family: 'steppe-watch', landmark: true,
   profile: { width: 5, length: 5, height: 14, groundProbeReach: 7, maxGroundRelief: 10,
     faceUphill: 'back', requiresAccess: true }, trimOffset: 2,

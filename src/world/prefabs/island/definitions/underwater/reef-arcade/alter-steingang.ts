@@ -20,6 +20,9 @@ export function passageStone(name: typeof stones[number]) {
 }
 
 export default definePrefab({
+  lore: { stories: [
+    'Im alten Steingang verlor eine Taucherin ihre Lampe. Sie fand hinaus, indem sie die glatte Seite der abgetretenen Stufen unter den Fingern behielt.',
+  ] },
   id: 'reef-arcade-3', name: 'Alter Steingang', family: 'reef-arcade', site: 'reef',
   profile: { width: 3, length: 6, height: 6, groundProbeReach: 8, maxGroundRelief: 10, requiresAccess: true },
   trimOffset: 0,

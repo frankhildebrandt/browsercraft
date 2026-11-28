@@ -22,6 +22,10 @@ function furnishCache(p: {
 }
 
 export default definePrefab({
+  lore: { stories: [
+    'Unter dem Brunnenfirst nisteten jedes Jahr Schwalben. Als sie eines Frühlings ausblieben, sah die Küferin nach und entdeckte das morsche Seil, ehe der erste volle Eimer fiel.',
+    'Früher hing ein kleiner Becher neben dem Eimer. Wer zu schwach zum Ziehen war, fand ihn vom letzten Besucher gefüllt.',
+  ] },
   id: 'well-8', name: 'Brunnen mit Giebel', family: 'well', residents: ['villager'], site: 'field',
   profile: { width: 5, length: 6, height: 8, groundProbeReach: 10, maxGroundRelief: 6, minimumDryRise: 8, requiresAccess: true },
   trimOffset: 7,

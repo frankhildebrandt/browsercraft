@@ -202,3 +202,5 @@ Bett, Flaschengruppe und Hängelaterne sind eigene Voxelmodelle mit prozeduralen
 Der Königspalast, sein Thron und das Zinngedeck mit Teller und Stielbecher sind eigene Entwürfe. Der violette Hofbrokat nutzt das vorhandene prozedurale Brokatmuster.
 
 Die Sitzgruppen, Schlafnischen und Arbeitsplätze der überarbeiteten Insel-Prefabs kombinieren vorhandene Browsercraft-Blöcke und NPC-Tätigkeiten. Die [Aufnahme der Lärchenjochhütte](prefab-toolkit.md#sitzgruppen-und-bewohnte-räume) stammt aus dem Spielrenderer.
+
+Die deutschsprachigen Biom-Bücher, NPC-Erzählungen, Questfragen und Ortschroniken wurden für Browsercraft anhand der vorhandenen Landschaften und Prefab-Entwürfe neu geschrieben. Die Biomtexte stehen unter [lore/biomes](../src/game/npcs/lore/biomes/), die Ortsgeschichten direkt in den [Prefab-Definitionen](../src/world/prefabs/). Die Episoden zu den nachgebauten Wahrzeichen erzählen vom fiktiven Inselnachbau.

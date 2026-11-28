@@ -2,7 +2,11 @@ import { Block } from '../../../../block-ids'
 import { definePrefab } from '../../prefab-design'
 import { prefabProfiles } from '../../prefab-profile'
 
-export default definePrefab({ id: 'summit-bridge', name: 'Hochbrücke', family: 'summit-bridge', site: 'mountain',
+export default definePrefab({
+  lore: { stories: [
+    'Die erste Hochbrücke hatte kein Geländer. Eine Seilerin knüpfte nachts eines aus ihrem ganzen Vorrat. Am Morgen lagen vor ihrer Tür Münzen von Leuten, die endlich aufrecht hinübergegangen waren.',
+  ] },
+  id: 'summit-bridge', name: 'Hochbrücke', family: 'summit-bridge', site: 'mountain',
   profile: prefabProfiles.grand, trimOffset: 3 }, bridge => {
   const { halfWidth: w, halfLength: l } = bridge.fit!
   const metal = bridge.appearance('railing', ['larch', 'iron']) === 'iron'

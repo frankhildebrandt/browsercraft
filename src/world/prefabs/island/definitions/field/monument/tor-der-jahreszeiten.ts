@@ -36,6 +36,9 @@ function furnishCache(p: {
 }
 
 export default definePrefab({
+  lore: { stories: [
+    'Vier Familien stritten, wem das Tor gehörte. Der Steinmetz versprach jeder den Monat, in dem ihr Schatten den Durchgang füllte. Nach einem Jahr wussten sie, dass man ihn teilen konnte.',
+  ] },
   id: 'monument-5', name: 'Tor der Jahreszeiten', family: 'monument', site: 'field',
   profile: { width: 5, length: 6, height: 6, groundProbeReach: 12, maxGroundRelief: 5, requiresAccess: true },
   trimOffset: 4,

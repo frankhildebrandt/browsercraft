@@ -10,6 +10,9 @@ function bayLine(bays: number, length: number) {
 }
 
 export default definePrefab({
+  lore: { stories: [
+    'Im Bogenhof wohnte eine Geigerin, die keine Bühne bezahlen konnte. Sie spielte in den kleinsten Bogen hinein. Am anderen Ende hörten die Marktleute jede Note.',
+  ] },
   id: 'court-6', name: 'Bogenhof', family: 'court', residents: ['villager'], site: 'field',
   profile: { width: 5, length: 6, height: 8, groundProbeReach: 8, maxGroundRelief: 6, requiresAccess: true },
   trimOffset: 5,

@@ -3,7 +3,11 @@ import { definePrefab } from '../../prefab-design'
 import { slateGable } from '../../parts/slate-gable'
 import { entranceSteps } from '../../parts/entrance-steps'
 
-export default definePrefab({ id: 'kronenfall-hof', name: 'Brachenhof', site: 'field',
+export default definePrefab({
+  lore: { stories: [
+    'Der Brachenhof stand so lange leer, dass der Hafer von selbst wiederkam. Eine Flüchtlingsfamilie nahm eine Handvoll und hinterließ einen Zettel. Im nächsten Herbst brachte sie einen Sack zurück.',
+  ] },
+  id: 'kronenfall-hof', name: 'Brachenhof', site: 'field',
   family: 'crown-farm', landmark: true, profile: { width: 8, length: 8, height: 9, groundProbeReach: 11 },
   trimOffset: 2 }, p => {
   const barn = p.appearance('Scheune', ['Strohlager', 'Leere Dreschhalle'])

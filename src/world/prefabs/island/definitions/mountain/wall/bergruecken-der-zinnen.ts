@@ -49,6 +49,9 @@ function furnishCache(p: {
 }
 
 export default definePrefab({
+  lore: { stories: [
+    'Der Maurer folgte dem Rücken so genau, dass die Mauer bergauf und bergab läuft. Ein Kind konnte hinter den Zinnen ungesehen Wasser zu den eingeschlossenen Wachen tragen.',
+  ] },
   id: 'wall-2', name: 'Bergrücken der Zinnen', family: 'wall', site: 'mountain',
   profile: { width: 7, length: 8, height: 14, groundProbeReach: 8, maxGroundRelief: 12, minimumDryRise: 2, requiresAccess: true },
   trimOffset: 4,

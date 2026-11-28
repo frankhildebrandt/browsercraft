@@ -16,6 +16,9 @@ const uses: readonly CliffRoom[] = ['samples', 'charts', 'rest', 'pottery']
 
 export default defineRegionalSite({
   id: 'tafelkrone-terrace', biome: 'tafelkrone', name: 'Terrassenlager der Rotkante', site: 'field',
+  lore: { stories: [
+    'Heute teilen wir beim Fest den ersten Löffel. Danach bekommt jeder seine eigene Schüssel. So lange muss der Frieden schon halten.',
+  ] },
   profile: { width: 11, length: 10, height: 8, groundProbeReach: 15, maxGroundRelief: 10, minimumDryRise: 7 },
   furnishing: Block.CeramicJug,
 }, (p, { accent }) => {

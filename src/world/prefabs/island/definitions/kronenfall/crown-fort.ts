@@ -27,7 +27,11 @@ function gateRoad(p: IslandPrefab, front: number) {
   }
 }
 
-export default definePrefab({ id: 'kronenfall-feste', name: 'Feste Dornkrone', site: 'field',
+export default definePrefab({
+  lore: { stories: [
+    'Der letzte Wächter der Dornkrone stellte seinen Helm zwischen die Dornen. Im Frühjahr zog dort ein Vogel seine Jungen groß. Keiner der Rückkehrer brachte es über sich, den Helm abzunehmen.',
+  ] },
+  id: 'kronenfall-feste', name: 'Feste Dornkrone', site: 'field',
   family: 'crown-fort', landmark: true, profile: { width: 16, length: 14, height: 15, groundProbeReach: 19, maxGroundRelief: 9 },
   trimOffset: 0 }, p => {
   const { width: w, length: l } = p

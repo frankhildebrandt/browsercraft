@@ -33,6 +33,9 @@ function furnishCache(p: {
 }
 
 export default definePrefab({
+  lore: { stories: [
+    'Mein Onkel verirrte sich im eigenen Beet und rief nach Hilfe. Eine Nachbarin fand ihn am Duft des Rosmarins. Als sie heirateten, ließ er die Wege genauso krumm.',
+  ] },
   id: 'garden-5', name: 'Verwildertes Beetlabyrinth', family: 'garden', residents: ['gardener'], site: 'field',
   profile: { width: 5, length: 8, height: 5, groundProbeReach: 12, maxGroundRelief: 6, requiresAccess: true },
   trimOffset: 4,

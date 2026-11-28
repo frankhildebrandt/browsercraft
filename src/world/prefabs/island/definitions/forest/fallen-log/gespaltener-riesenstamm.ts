@@ -21,6 +21,9 @@ function furnishCache(p: {
 }
 
 export default definePrefab({
+  lore: { stories: [
+    'Im Spalt saßen nach dem Sturm zwei trockene Eichhörnchen. Die Holzfäller nahmen nur den anderen Stamm mit und ließen den unfreiwilligen Stall stehen.',
+  ] },
   id: 'fallen-log-3', name: 'Gespaltener Riesenstamm', family: 'fallen-log', site: 'forest',
   profile: { width: 3, length: 7, height: 5, groundProbeReach: 8, maxGroundRelief: 10, requiresAccess: true },
   trimOffset: 2,

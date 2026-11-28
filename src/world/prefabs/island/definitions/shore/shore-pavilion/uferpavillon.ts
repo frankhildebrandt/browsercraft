@@ -3,6 +3,9 @@ import { prefabProfiles } from '../../../prefab-profile'
 import { shelter } from '../../../parts/shelter'
 
 export default definePrefab({
+  lore: { stories: [
+    'Der Pavillon war für Musik bestimmt. Beim ersten Konzert regnete es so laut aufs Dach, dass die Trommler ihre Stöcke hinlegten und den Regen ihr Stück beenden ließen.',
+  ] },
   id: 'shore-pavilion-8', name: 'Uferpavillon', family: 'shore-pavilion', site: 'shore',
   profile: prefabProfiles.grand, trimOffset: 7,
 }, prefab => {

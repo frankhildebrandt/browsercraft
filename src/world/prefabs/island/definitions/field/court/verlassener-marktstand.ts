@@ -5,6 +5,9 @@ import { fieldMarketStall, marketCanopies, marketGoods } from '../../../parts/fi
 import { approach } from '../../../parts/regional/fittings'
 
 export default definePrefab({
+  lore: { stories: [
+    'Der Händler war übers Meer verschwunden, doch jeden Morgen lag frisches Gemüse da. Seine Kunden hatten den Stand übernommen, damit er nach der Rückkehr noch ein Geschäft vorfand.',
+  ] },
   id: 'court-2', name: 'Verlassener Marktstand', family: 'court', residents: ['villager'], site: 'field',
   profile: { ...prefabProfiles.compact, height: 4, maxGroundRelief: 3, requiresAccess: true }, trimOffset: 1,
 }, p => {

@@ -33,6 +33,9 @@ export function onSkyRing(x: number, z: number, radius: number) {
 }
 
 export default definePrefab({
+  lore: { stories: [
+    'Im Himmelskreis fehlte bei der Einweihung der Nordstein. Ein Hirte rückte seinen Sitzblock an die richtige Stelle. Er hatte die Sterne von dort länger beobachtet als jeder Baumeister.',
+  ] },
   id: 'observatory-2', name: 'Himmelskreis', family: 'observatory', residents: ['stargazer'], site: 'mountain',
   profile: { width: 8, length: 10, height: 6, groundProbeReach: 8, maxGroundRelief: 9, faceUphill: 'back', requiresAccess: true },
   trimOffset: 0,

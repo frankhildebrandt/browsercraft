@@ -29,6 +29,9 @@ export function gateStations(span: number, count: typeof counts[number]): number
 }
 
 export default definePrefab({
+  lore: { stories: [
+    'Der erste Träger blieb mit seinem Korb im Tor stecken. Statt den Fels abzuschlagen, teilte er seine Last mit einem Jungen. Von da an zogen sie als Partner über den Pass.',
+  ] },
   id: 'rock-window-2', name: 'Schiefertor', family: 'rock-window', site: 'mountain',
   profile: { width: 5, length: 6, height: 8, groundProbeReach: 10, maxGroundRelief: 10, minimumDryRise: 2, requiresAccess: true },
   trimOffset: 1,

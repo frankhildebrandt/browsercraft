@@ -17,6 +17,9 @@ export function lanternBlock(name: typeof lights[number]) {
 }
 
 export default definePrefab({
+  lore: { stories: [
+    'An der Laternenhütte füllte jeder Gast den Docht für seinen Nachfolger auf. Im schwersten Winter kam wochenlang niemand. Die Sennerin ging trotzdem jeden Abend hinauf.',
+  ] },
   id: 'refuge-7', name: 'Laternenhütte', family: 'refuge', residents: ['warden'], site: 'mountain',
   profile: { width: 3, length: 3, height: 5, groundProbeReach: 6, maxGroundRelief: 9, faceUphill: 'back', requiresAccess: true },
   trimOffset: 0,

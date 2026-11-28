@@ -26,6 +26,9 @@ export function eyeAt(span: number): number {
 }
 
 export default definePrefab({
+  lore: { stories: [
+    'Durch das Felsenauge fiel am Erntemorgen Licht genau auf die Dorfwaage. Als das Dorf umzog, nahm es die Waage mit und ließ das Licht an seinem alten Platz.',
+  ] },
   id: 'rock-window-1', name: 'Felsenauge', family: 'rock-window', site: 'mountain',
   profile: { width: 5, length: 6, height: 10, groundProbeReach: 10, maxGroundRelief: 10, minimumDryRise: 2, requiresAccess: true },
   trimOffset: 0,

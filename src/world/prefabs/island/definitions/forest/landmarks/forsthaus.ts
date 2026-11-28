@@ -1,7 +1,11 @@
 import { Block } from '../../../../../block-ids'
 import { defineLandmark } from '../../../parts/building/landmark'
 
-export default defineLandmark({ id: 'landmark-forsthaus', residents: ['forester'], name: 'Großes Forsthaus', site: 'forest', family: 'forest-landmark',
+export default defineLandmark({
+  lore: { stories: [
+    'Im Forsthaus verzeichnete die Försterin auch Bäume, die sie stehen ließ. Nach ihrem Tod sah man auf der Karte, dass ihre ausgelassenen Stämme einen schattigen Weg zur Schule bildeten.',
+  ] },
+  id: 'landmark-forsthaus', residents: ['forester'], name: 'Großes Forsthaus', site: 'forest', family: 'forest-landmark',
   size: [7, 7], levels: 2, finish: 'wood', facades: ['Erker', 'Loggia'], roofs: ['Satteldach', 'Walmdach'],
   interior: ['Gasthaus', 'Wohnräume'] }, (p, { w, l, boards }) => {
   for (const x of [-w + 1, w - 1]) {

@@ -3,6 +3,9 @@ import { prefabProfiles } from '../../../prefab-profile'
 import { shelter } from '../../../parts/shelter'
 
 export default definePrefab({
+  lore: { stories: [
+    'In der Laube saß eine Stickerin mit zu wenig Licht zum Arbeiten. Die Fischer strichen ihr einen Tisch weiß. Seitdem konnte sie am Strand bis tief ins Abendrot nähen.',
+  ] },
   id: 'shore-pavilion-1', name: 'Strandlaube', family: 'shore-pavilion', site: 'shore',
   profile: prefabProfiles.compact, trimOffset: 0,
 }, prefab => {

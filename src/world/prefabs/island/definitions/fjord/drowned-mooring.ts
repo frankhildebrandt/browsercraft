@@ -1,7 +1,11 @@
 import { Block } from '../../../../block-ids'
 import { definePrefab } from '../../prefab-design'
 
-export default definePrefab({ id: 'fjord-drowned-mooring', name: 'Versunkener Kettenkai', site: 'reef', family: 'fjord-reef', landmark: true,
+export default definePrefab({
+  lore: { stories: [
+    'Die Hafenkette sank mit dem Kai. Die Fährfrau folgte ihrem Rasseln im Nebel und fand den geschützten Grund. Ihren Kindern brachte sie bei, zuerst zu lauschen und dann zu rudern.',
+  ] },
+  id: 'fjord-drowned-mooring', name: 'Versunkener Kettenkai', site: 'reef', family: 'fjord-reef', landmark: true,
   profile: { width: 4, length: 5, height: 4, groundProbeReach: 7 }, trimOffset: 0 }, p => {
   const state = p.appearance('Zustand', ['Abgerissen', 'Verschüttet'])
   p.foundation(4, 4, Block.FjordStonework)

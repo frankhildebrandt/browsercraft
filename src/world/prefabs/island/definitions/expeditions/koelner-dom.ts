@@ -41,6 +41,9 @@ function cathedralSpire(p: PrefabBuilder) {
 }
 
 export default definePrefab({
+  lore: { stories: [
+    'An unserem Nachbau des Kölner Doms arbeiteten zwei Brüder an je einem Turm. Ihre einzige gemeinsame Pause war der Abend, an dem ihre Gerüste zum ersten Mal auf gleicher Höhe standen.',
+  ] },
   id: 'koelner-dom', name: 'Kölner Dom', family: 'cathedral', site: 'field', landmark: true,
   profile: { width: 9, length: 15, height: 34, groundProbeReach: 16, requiresAccess: true }, trimOffset: 0,
 }, p => {

@@ -25,6 +25,9 @@ function furnishCache(p: {
 }
 
 export default definePrefab({
+  lore: { stories: [
+    'Dem roten Standbild ging im Frost ein Arm verloren. Statt ihn zu ersetzen, hängten die Kinder Mäntel über die Schultern. Im nächsten Winter blieb für jeden Bedürftigen einer hängen.',
+  ] },
   id: 'monument-3', name: 'Roter Torso', family: 'monument', site: 'field',
   profile: { width: 5, length: 7, height: 7, groundProbeReach: 12, maxGroundRelief: 5, requiresAccess: true },
   trimOffset: 2,

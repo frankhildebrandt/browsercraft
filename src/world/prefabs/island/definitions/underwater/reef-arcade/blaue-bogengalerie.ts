@@ -26,6 +26,9 @@ export function galleryGlass(name: typeof colors[number]) {
 }
 
 export default definePrefab({
+  lore: { stories: [
+    'Die blaue Galerie färbte das Gesicht der Taucher so fremd, dass ein Mädchen seinen Vater erst an seinem schiefen Lächeln erkannte. Es lächelte zurück und fasste wieder Mut.',
+  ] },
   id: 'reef-arcade-6', name: 'Blaue Bogengalerie', family: 'reef-arcade', site: 'reef',
   profile: { width: 4, length: 6, height: 6, groundProbeReach: 8, maxGroundRelief: 10, requiresAccess: true },
   trimOffset: 0,

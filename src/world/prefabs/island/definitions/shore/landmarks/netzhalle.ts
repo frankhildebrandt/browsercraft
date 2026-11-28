@@ -1,7 +1,11 @@
 import { Block } from '../../../../../block-ids'
 import { defineLandmark } from '../../../parts/building/landmark'
 
-export default defineLandmark({ id: 'landmark-netzhalle', name: 'Netzhalle mit Packhof', site: 'shore', family: 'shore-landmark',
+export default defineLandmark({
+  lore: { stories: [
+    'Der Netzmeister bestand auf einem hellen Faden im dunklen Tau. Als sein Sohn über Bord ging, konnte die Mannschaft genau diesem Faden unter Wasser folgen.',
+  ] },
+  id: 'landmark-netzhalle', name: 'Netzhalle mit Packhof', site: 'shore', family: 'shore-landmark',
   size: [7, 6], levels: 1, storey: 5, finish: 'wood', facades: ['Werkstatttore'], roofs: ['Sägezahn', 'Satteldach'],
   interior: ['Lager'] }, (p, { w, l }) => {
   for (const x of [-w + 1, w - 1]) {

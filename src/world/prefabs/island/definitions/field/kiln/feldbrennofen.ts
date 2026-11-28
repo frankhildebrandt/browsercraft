@@ -25,6 +25,9 @@ function furnishCache(p: {
 }
 
 export default definePrefab({
+  lore: { stories: [
+    'Der Feldofen war noch warm, als der Regen die Ernte einholte. Die Bauern trockneten darin ihr Saatkorn. Im Frühjahr bekam der Brenner das erste Brot.',
+  ] },
   id: 'kiln-1', name: 'Feldbrennofen', family: 'kiln', residents: ['potter'], site: 'field',
   profile: { width: 5, length: 7, height: 6, groundProbeReach: 12, maxGroundRelief: 5, requiresAccess: true },
   trimOffset: 4,

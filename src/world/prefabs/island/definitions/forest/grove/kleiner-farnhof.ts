@@ -21,6 +21,9 @@ function furnishCache(p: {
 }
 
 export default definePrefab({
+  lore: { stories: [
+    'Den Farnhof entdeckte eine Heilerin, als ihr Verbandkorb einen Hang hinabrollte. Er blieb zwischen weichen Wedeln stehen. Am Ende füllte sie ihn dort öfter als in ihrem Garten.',
+  ] },
   id: 'grove-3', name: 'Kleiner Farnhof', family: 'grove', site: 'forest',
   profile: { width: 5, length: 5, height: 4, groundProbeReach: 8, maxGroundRelief: 5, minimumDryRise: 2, requiresAccess: true },
   trimOffset: 5,

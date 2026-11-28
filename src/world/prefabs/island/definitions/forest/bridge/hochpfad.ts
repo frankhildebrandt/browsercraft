@@ -23,6 +23,9 @@ function furnishCache(p: {
 }
 
 export default definePrefab({
+  lore: { stories: [
+    'Der Hochpfad wurde einst für schwere Mehlsäcke gesperrt. Eine Müllerin verteilte ihren Sack auf zwanzig kleine Taschen. Am anderen Ufer hatte jedes Kind einen Laib verdient.',
+  ] },
   id: 'bridge-4', name: 'Hochpfad', family: 'bridge', site: 'forest',
   profile: { width: 5, length: 5, height: 7, groundProbeReach: 8, maxGroundRelief: 5, minimumDryRise: 2, requiresAccess: true },
   trimOffset: 3,

@@ -25,6 +25,9 @@ export function pillarStone(name: typeof stones[number]) {
 }
 
 export default definePrefab({
+  lore: { stories: [
+    'Zwischen den tiefen Pfeilern verhakte sich das Lotseil. Die Mannschaft wollte es kappen. Die Taucherin wickelte es von Hand ab und brachte einen Bericht über den längst vergessenen Bau mit.',
+  ] },
   id: 'reef-arcade-7', name: 'Pfeiler der Tiefsee', family: 'reef-arcade', site: 'reef',
   profile: { width: 4, length: 6, height: 9, groundProbeReach: 8, maxGroundRelief: 10, requiresAccess: true },
   trimOffset: 0,

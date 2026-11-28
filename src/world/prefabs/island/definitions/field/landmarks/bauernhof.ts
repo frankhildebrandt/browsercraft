@@ -1,7 +1,11 @@
 import { Block } from '../../../../../block-ids'
 import { defineLandmark } from '../../../parts/building/landmark'
 
-export default defineLandmark({ id: 'landmark-bauernhof', name: 'Bauernhof mit Küchengarten', site: 'field', family: 'farm-landmark', residents: ['farmer', 'farmer'],
+export default defineLandmark({
+  lore: { stories: [
+    'Als Hagel das Feld zerlegte, blieb im Küchengarten ein Beet unter dem Wäschekorb heil. Aus seinem Saatgut zog die Bäuerin im folgenden Jahr den ganzen Hof wieder groß.',
+  ] },
+  id: 'landmark-bauernhof', name: 'Bauernhof mit Küchengarten', site: 'field', family: 'farm-landmark', residents: ['farmer', 'farmer'],
   size: [6, 7], levels: 1, finish: 'wood', facades: ['Gesims', 'Erker'], roofs: ['Satteldach', 'Walmdach'],
   interior: ['Wohnräume', 'Gasthaus'] }, (p, { l, w }) => {
   const beds = p.appearance('Hofseite', ['Garten', 'Vorratshof'])

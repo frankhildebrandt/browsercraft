@@ -3,6 +3,9 @@ import { dryingShelter, firingOven, kilnYard } from '../../../parts/kiln-yard'
 import { definePrefab } from '../../../prefab-design'
 
 export default definePrefab({
+  lore: { stories: [
+    'Eine Töpferin drückte versehentlich ihren Daumen in den nassen Henkel. Der alte Fischer konnte den Krug damit endlich sicher greifen. Sie ließ die Mulde fortan in jedem Stück.',
+  ] },
   id: 'kiln-5', name: 'Töpferstätte', family: 'kiln', residents: ['potter'], site: 'field',
   profile: { width: 5, length: 5, height: 8, groundProbeReach: 7, requiresAccess: true }, trimOffset: 4,
 }, p => {

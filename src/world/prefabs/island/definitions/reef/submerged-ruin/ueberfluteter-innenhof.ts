@@ -20,6 +20,9 @@ export function courtStone(name: typeof stones[number]) {
 }
 
 export default definePrefab({
+  lore: { stories: [
+    'Im Hof lag noch das Spielbrett der letzten Bewohner. Der Ton war weggewaschen, doch im Kalk saßen die roten Spielsteine fest. Niemand hat die Partie zu Ende gesetzt.',
+  ] },
   id: 'submerged-ruin-7', name: 'Überfluteter Innenhof', family: 'submerged-ruin', site: 'reef',
   profile: { width: 6, length: 6, height: 5, groundProbeReach: 8, maxGroundRelief: 10, requiresAccess: true },
   trimOffset: 0,

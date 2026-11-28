@@ -24,6 +24,9 @@ export function basinFloor(name: typeof basins[number]) {
 }
 
 export default definePrefab({
+  lore: { stories: [
+    'Die weiße Kruste am Tor löste sich unter dem Regen. Ein Salzträger hatte darunter die Namen seiner Reisegefährten hinterlassen. Die Heimkehrer erkannten die Schrift.',
+  ] },
   id: 'shore-arch-1', name: 'Salztor', family: 'shore-arch', site: 'shore',
   profile: { width: 4, length: 5, height: 6, groundProbeReach: 8, maxGroundRelief: 6,
     waterBody: 'ocean', faceWater: 'coast', requiresAccess: true },

@@ -22,6 +22,9 @@ function furnishCache(p: {
 }
 
 export default definePrefab({
+  lore: { stories: [
+    'Mitten im Ring ging ein Kind schlafen, weil die Pilze so ordentlich Wache standen. Seine Mutter fand es im Morgentau. Einen Pilz ließ sie beim Abendessen eigens stehen.',
+  ] },
   id: 'grove-4', name: 'Pilzring', family: 'grove', site: 'forest',
   profile: { width: 5, length: 5, height: 4, groundProbeReach: 8, maxGroundRelief: 5, minimumDryRise: 2, requiresAccess: true },
   trimOffset: 5,

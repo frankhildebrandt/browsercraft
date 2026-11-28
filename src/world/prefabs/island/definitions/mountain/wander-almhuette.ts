@@ -3,6 +3,9 @@ import { definePrefab } from '../../prefab-design'
 import { shelter } from '../../parts/shelter'
 
 export default definePrefab({
+  lore: { stories: [
+    'In der Almhütte schliefen auf dem Rückweg mehr Menschen als beim Aufstieg. Der Wirt zählte eines Abends nach. Die Wanderer hatten alle unterwegs jemanden aufgelesen.',
+  ] },
   id: 'wander-almhuette', name: 'Almhütte am Wanderweg', family: 'refuge', site: 'mountain',
   profile: { width: 2, length: 2, height: 4, groundProbeReach: 3 }, trimOffset: 2,
 }, prefab => {

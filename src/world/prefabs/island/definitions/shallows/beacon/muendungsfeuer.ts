@@ -4,6 +4,9 @@ import { prefabProfiles } from '../../../prefab-profile'
 import { ellipse } from '../../../ellipse'
 
 export default definePrefab({
+  lore: { stories: [
+    'Im Mündungsfeuer verbrannte einst das letzte Ruder eines gestrandeten Boots. Sein Besitzer fand am Morgen drei neue am Strand. Niemand wollte das Geschenk zurücknehmen.',
+  ] },
   id: 'beacon-7', name: 'Mündungsfeuer', family: 'beacon', residents: ['warden'], site: 'shallows',
   profile: prefabProfiles.wide, trimOffset: 6,
 }, prefab => {

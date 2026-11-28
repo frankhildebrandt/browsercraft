@@ -25,6 +25,9 @@ function furnishCache(p: {
 }
 
 export default definePrefab({
+  lore: { stories: [
+    'Die Glasmacherin ließ eine Luftblase im Becher stehen. Im Gegenlicht sah ihr Kind darin den Ofen auf dem Kopf. Von da an bestellte das Dorf gerade diese Becher.',
+  ] },
   id: 'kiln-3', name: 'Glashütte', family: 'kiln', residents: ['potter'], site: 'field',
   profile: { width: 5, length: 7, height: 6, groundProbeReach: 12, maxGroundRelief: 5, requiresAccess: true },
   trimOffset: 2,

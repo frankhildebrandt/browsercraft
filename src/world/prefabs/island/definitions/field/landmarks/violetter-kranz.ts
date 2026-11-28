@@ -135,6 +135,9 @@ export function hallAt(half: number) {
 }
 
 export const violetCity = (half: VioletCityHalf) => definePrefab({
+  lore: { stories: [
+    'Die Kinder hielten den violetten Kranz für Schmuck einer Riesin. Als sie nach einem Sturm die losen Stücke ordneten, merkten sie, wie der Schatten den Wechsel der Jahreszeiten anzeigte.',
+  ] },
   id: 'violet-ring-city', name: 'Violetter Kranz', family: 'violet-city', site: 'field',
   residents: ['grocer', 'curio', 'innkeeper'],
   landmark: true, fixedSite: true, trimOffset: 0,

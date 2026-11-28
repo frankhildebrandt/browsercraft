@@ -83,3 +83,10 @@ test('in free building a trader explains that no trade is needed', () => {
   for (const line of lines.filter(line => line.topic === 'free-trade')) expect(line.text).toMatch(/frei/iu)
   expect(topics({ ...day, freeBuild: true }).some(line => line.topic === 'free-trade')).toBe(false)
 })
+
+test('residents can recall their own biome and workplace between other topics', () => {
+  const placeLore = ['Hier wartete die erste Lotsin.', 'Die zweite brachte ein Licht mit.']
+  const lines = topics({ ...day, biome: 'perlenlagune', placeLore }, 100)
+  expect(lines.find(line => line.topic === 'biome-lore')?.text).toContain('schiefe Perle')
+  expect(new Set(lines.filter(line => line.topic === 'place-lore').map(line => line.text))).toEqual(new Set(placeLore))
+})

@@ -12,6 +12,9 @@ export function portalPosts(): number[] {
 }
 
 export default definePrefab({
+  lore: { stories: [
+    'Der Efeu hing wie ein Vorhang über dem alten Eingang. Als ein Sturm ihn beiseiteschob, sahen die Wanderer die eingeritzten Namen der Leute, die das Portal überhaupt gebaut hatten.',
+  ] },
   id: 'woodland-ruin-6', name: 'Rankenportal', family: 'woodland-ruin', site: 'forest',
   profile: { width: 5, length: 5, height: 6, groundProbeReach: 8, maxGroundRelief: 5, minimumDryRise: 2, requiresAccess: true },
   trimOffset: 5,

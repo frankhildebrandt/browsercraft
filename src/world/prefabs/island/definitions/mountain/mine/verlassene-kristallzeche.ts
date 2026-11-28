@@ -5,6 +5,9 @@ import { aditGallery, aditMouth } from '../../../parts/crystal-mine/adit'
 import { landwardSteps } from '../../../parts/signal-station/quarters'
 
 export default definePrefab({
+  lore: { stories: [
+    'Aus der Kristallzeche nahm der letzte Steiger nur das Namensbrett mit. Die schönsten Kristalle ließ er an der Wand, damit seine Nachfolger den Ort noch mit eigenen Augen sehen konnten.',
+  ] },
   id: 'mine-8', name: 'Verlassene Kristallzeche', family: 'mine', residents: ['miner'], site: 'mountain',
   profile: { width: 7, length: 9, height: 8, groundProbeReach: 9, maxGroundRelief: 14,
     faceUphill: 'back', requiresAccess: true }, trimOffset: 7,

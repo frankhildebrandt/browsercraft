@@ -3,7 +3,11 @@ import { definePrefab } from '../../prefab-design'
 import { entranceSteps } from '../../parts/entrance-steps'
 import { lancet } from '../../parts/lancet'
 
-export default definePrefab({ id: 'nebelkrone-ossuary', name: 'Arkaden der Stille', site: 'field',
+export default definePrefab({
+  lore: { stories: [
+    'Unter den Arkaden redete der junge Wächter mit den Toten, damit er wach blieb. Eines Nachts antwortete ein Kind aus einer Nische. Er brachte es noch vor Tagesanbruch nach Hause.',
+  ] },
+  id: 'nebelkrone-ossuary', name: 'Arkaden der Stille', site: 'field',
   family: 'necropolis-ossuary', landmark: true, profile: { width: 9, length: 9, height: 15, groundProbeReach: 12 }, trimOffset: 0 }, p => {
   const { width: w, length: l } = p
   const bays = p.appearance('Arkaden', [2, 3])

@@ -1,7 +1,11 @@
 import { Block } from '../../../../../block-ids'
 import { defineLandmark } from '../../../parts/building/landmark'
 
-export default defineLandmark({ id: 'landmark-scheune', name: 'Scheune mit Heuboden', site: 'field', family: 'farm-landmark',
+export default defineLandmark({
+  lore: { stories: [
+    'Im harten Winter überließ der Bauer den Heuboden den Reisenden. Im Frühjahr fand er unter dem Stroh fünf Tassen, jede in einer anderen Töpfersprache signiert.',
+  ] },
+  id: 'landmark-scheune', name: 'Scheune mit Heuboden', site: 'field', family: 'farm-landmark',
   size: [7, 8], levels: 2, storey: 5, finish: 'wood', facades: ['Werkstatttore', 'Arkaden'],
   fixedLevels: true, roofs: ['Satteldach', 'Walmdach'], interior: ['Lager'] }, (p, { w, l, storey, floors }) => {
   const stalls = p.appearance('Scheunennutzung', ['Heulager', 'Ställe']) === 'Ställe'

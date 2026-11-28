@@ -21,6 +21,9 @@ function furnishCache(p: {
 }
 
 export default definePrefab({
+  lore: { stories: [
+    'Ein Klempner flickte das Leck mit dem Kupferstück aus seinem Sonntagsgürtel. Jahre später erkannte ihn sein Enkel am grünen Abdruck, als die Zisterne gereinigt wurde.',
+  ] },
   id: 'well-6', name: 'Kupferzisterne', family: 'well', residents: ['villager'], site: 'field',
   profile: { width: 6, length: 6, height: 8, groundProbeReach: 10, maxGroundRelief: 6, minimumDryRise: 4, requiresAccess: true },
   trimOffset: 5,

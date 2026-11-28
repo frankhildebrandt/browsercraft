@@ -20,6 +20,9 @@ export function quarryBlock(name: typeof stones[number]) {
 }
 
 export default definePrefab({
+  lore: { stories: [
+    'Im Steinbruchstollen hörten die Männer nachts Schritte. Als sie stillhielten, fanden sie das Echo einer lockeren Platte. Sie stützten die Decke ab und die Schritte hörten auf.',
+  ] },
   id: 'mine-4', name: 'Steinbruchstollen', family: 'mine', residents: ['miner'], site: 'mountain',
   profile: { width: 5, length: 8, height: 6, groundProbeReach: 8, maxGroundRelief: 9, faceUphill: 'back', requiresAccess: true },
   trimOffset: 0,

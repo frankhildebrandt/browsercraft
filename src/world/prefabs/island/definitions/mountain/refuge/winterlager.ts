@@ -4,6 +4,9 @@ import { refugeHearth, refugeShell } from '../../../parts/mountain-refuge'
 import { definePrefab } from '../../../prefab-design'
 
 export default definePrefab({
+  lore: { stories: [
+    'Ein Junge grub sein erstes Winterlager zu niedrig. Die Erwachsenen krochen trotzdem hinein. Am Morgen hatte der Sturm alle höheren Zelte abgetragen.',
+  ] },
   id: 'refuge-6', name: 'Winterlager', family: 'refuge', residents: ['warden'], site: 'mountain',
   profile: { width: 4, length: 4, height: 7, groundProbeReach: 7, maxGroundRelief: 10,
     faceUphill: 'back', requiresAccess: true }, trimOffset: 5,

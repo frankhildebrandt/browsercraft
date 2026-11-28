@@ -2,7 +2,11 @@ import { Block } from '../../../../../block-ids'
 import { definePrefab } from '../../../prefab-design'
 import { portico } from '../../../parts/building/landmark'
 
-export default definePrefab({ id: 'landmark-lagoon-court', name: 'Lagunenhof auf Pfählen', site: 'shallows', family: 'lagoon-landmark', landmark: true,
+export default definePrefab({
+  lore: { stories: [
+    'Die Familien rückten ihre Häuser auf Pfählen immer näher zusammen. In einer Regennacht gaben sie ein Neugeborenes von Veranda zu Veranda bis zur Hebamme weiter.',
+  ] },
+  id: 'landmark-lagoon-court', name: 'Lagunenhof auf Pfählen', site: 'shallows', family: 'lagoon-landmark', landmark: true,
   profile: { width: 7, length: 5, height: 5, groundProbeReach: 10 }, trimOffset: 2 }, p => {
   const { palette } = p
   const covers = p.appearance('Stegdach', ['Kreuzdach', 'Seitengalerien']) === 'Kreuzdach'

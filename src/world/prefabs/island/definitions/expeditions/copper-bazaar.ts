@@ -4,7 +4,13 @@ import { exchangeHall, marketArcade } from '../../parts/copper-bazaar/hall'
 import { marketStall, type StallUse } from '../../parts/copper-bazaar/stall'
 import { entranceSteps } from '../../parts/entrance-steps'
 
-export default definePrefab({ id: 'expedition-copper-bazaar', name: 'Bogenmarkt der Kupfergärten', site: 'field', family: 'expedition-market', residents: ['curio', 'grocer'],
+export default definePrefab({
+  lore: { stories: [
+    'Als das erste Kupfer ausblieb, hängten die Händler leere Schalen in die Bögen. Wer hindurchging, hörte am Klang, welcher Stand noch Kredit gab.',
+    'Der erste Händler wog hier mit zwei Kupferschalen. Seine Tochter schlug sie zum Marktschluss wie Becken zusammen.',
+    'Zur Ernte brachte früher jeder Hof einen Laib hierher. Wer sein Feld verloren hatte, nahm abends zwei mit.',
+  ] },
+  id: 'expedition-copper-bazaar', name: 'Bogenmarkt der Kupfergärten', site: 'field', family: 'expedition-market', residents: ['curio', 'grocer'],
   profile: { width: 11, length: 12, height: 13, groundProbeReach: 15, maxGroundRelief: 9 }, trimOffset: 5, landmark: true }, p => {
   const { width: w, length: l } = p
   const layout = p.appearance('Marktgrundriss', ['Spiegelhöfe', 'Versetzte Gassen', 'Einseitige Ladenzeile'])

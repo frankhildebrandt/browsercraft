@@ -21,6 +21,9 @@ function furnishCache(p: {
 }
 
 export default definePrefab({
+  lore: { stories: [
+    'Der Förster hielt den Stamm für wertlos. Seine Tochter legte nachts das Ohr daran und hörte tausend kleine Esser. Am Morgen erklärte sie ihm, warum der Tisch bereits vergeben war.',
+  ] },
   id: 'fallen-log-4', name: 'Käferholz', family: 'fallen-log', site: 'forest',
   profile: { width: 3, length: 7, height: 5, groundProbeReach: 8, maxGroundRelief: 10, requiresAccess: true },
   trimOffset: 3,

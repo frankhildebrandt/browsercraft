@@ -5,6 +5,9 @@ import { arch } from '../../../parts/arch'
 import { ellipse } from '../../../ellipse'
 
 export default definePrefab({
+  lore: { stories: [
+    'Der Wächter des Perlentors verlangte von jedem Gast eine Perle. Seine Tochter ließ Bedürftige für eine Muschelschale durch. Im alten Kassenkrug liegen beide noch durcheinander.',
+  ] },
   id: 'sunken-sanctuary-5', name: 'Tor der Perlen', family: 'sunken-sanctuary', site: 'reef',
   profile: prefabProfiles.deep, trimOffset: 4,
 }, prefab => {

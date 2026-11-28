@@ -4,6 +4,9 @@ import { prefabProfiles } from '../../../prefab-profile'
 import { ellipse } from '../../../ellipse'
 
 export default definePrefab({
+  lore: { stories: [
+    'Auf den Spanten erkannte eine Zimmerin ihre eigenen Beilspuren. Sie wusste, von welchem Schiff sie stammten, und schickte die Suche am richtigen Ufer entlang.',
+  ] },
   id: 'drift-5', name: 'Angespülte Spanten', family: 'drift', site: 'shore',
   profile: prefabProfiles.deep, trimOffset: 4,
 }, prefab => {

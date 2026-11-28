@@ -2,7 +2,12 @@ import { Block } from '../../../../block-ids'
 import { defineLandmark, roofBeacon } from '../../parts/building/landmark'
 import { reservoirBasement } from '../../parts/reservoir-basement'
 
-export default defineLandmark({ id: 'expedition-north-reservoir', name: 'Nordwerk-Speicher', site: 'mountain', family: 'expedition-reservoir',
+export default defineLandmark({
+  lore: { stories: [
+    'Der Speicherwart trug im langen Frost Getreide als Brennstoff aus. Bei der Inventur legte er den Schlüssel hin. Die Empfänger legten ihre im Frühjahr nachgezogenen Säcke daneben.',
+    'Hier ließen die Träger beim Aufstieg ein Stück Brot zurück. Auf dem Rückweg hatten sie dann selbst im Schneetreiben etwas zu essen.',
+  ] },
+  id: 'expedition-north-reservoir', name: 'Nordwerk-Speicher', site: 'mountain', family: 'expedition-reservoir',
   size: [6, 6], levels: 2, facades: ['Gesims', 'Werkstatttore'], roofs: ['Flachdach'], interior: ['Lesesaal', 'Werkstatt'] },
 (p, { storey, floors }) => {
   reservoirBasement(p)

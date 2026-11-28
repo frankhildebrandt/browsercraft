@@ -2,7 +2,12 @@ import { Block } from '../../../../block-ids'
 import { definePrefab } from '../../prefab-design'
 import { pearlBay, type PearlBayUse } from '../../parts/pearl-court/pearl-bay'
 
-export default definePrefab({ id: 'expedition-pearl-court', name: 'Versunkener Perlenhof', site: 'reef', family: 'expedition-reef',
+export default definePrefab({
+  lore: { stories: [
+    'Die Taucher fanden im Perlenhof einen durchlöcherten Becher. Ein alter Fischer erkannte darin das Sieb, mit dem seine Mutter noch die kleinsten Perlen vor dem Abfluss gerettet hatte.',
+    'Die ersten Taucher ließen hier ein Seil durchs Wasser laufen. Ein kurzer Ruck hieß „noch Luft“, zwei hießen „zieh mich heim“.',
+  ] },
+  id: 'expedition-pearl-court', name: 'Versunkener Perlenhof', site: 'reef', family: 'expedition-reef',
   profile: { width: 7, length: 7, height: 5, groundProbeReach: 9, maxGroundRelief: 10 }, trimOffset: 1, landmark: true }, p => {
   const { width: w, length: l } = p
   const depth = p.appearance('Beckenstufe', [1, 2])

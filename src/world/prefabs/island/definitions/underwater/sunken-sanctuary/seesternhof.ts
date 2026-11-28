@@ -5,6 +5,9 @@ import { arch } from '../../../parts/arch'
 import { ellipse } from '../../../ellipse'
 
 export default definePrefab({
+  lore: { stories: [
+    'Im Seesternhof hielt ein Kind die Tiere anfangs für lose Mosaiksteine. Als eines seine Hand umfasste, schwamm es ganz langsam heim und erzählte von einem Fußboden, der grüßen konnte.',
+  ] },
   id: 'sunken-sanctuary-7', name: 'Seesternhof', family: 'sunken-sanctuary', site: 'reef',
   profile: prefabProfiles.wide, trimOffset: 6,
 }, prefab => {

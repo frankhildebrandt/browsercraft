@@ -2,6 +2,9 @@ import { definePrefab } from '../../../prefab-design'
 import { prefabProfiles } from '../../../prefab-profile'
 
 export default definePrefab({
+  lore: { stories: [
+    'Von der Terrasse sah der Wächter eine ungewöhnlich dunkle Welle. Es war ein Floß aus den Trümmern eines Hauses. Die Familie darauf hörte seine Glocke rechtzeitig.',
+  ] },
   id: 'breakwater-7', name: 'Wachterrasse', family: 'breakwater', site: 'shore',
   profile: prefabProfiles.wide, trimOffset: 6,
 }, prefab => {

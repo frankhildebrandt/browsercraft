@@ -7,6 +7,9 @@ import { drownedPortico } from '../../../parts/drowned-portico'
 const vaults = ['Kassettendecke', 'Durchbrochen', 'Nur Bogenreste'] as const
 
 export default definePrefab({
+  lore: { stories: [
+    'In dem versunkenen Gang half eine eingeritzte Linie den blinden Bewohnern einst bis zur Haustür. Unter Wasser folgte ihr der erste Taucher auf demselben Weg wieder hinaus.',
+  ] },
   id: 'submerged-ruin-1', name: 'Versunkener Wandelgang', family: 'submerged-ruin', site: 'reef',
   profile: { ...prefabProfiles.deep, height: 4, maxGroundRelief: 8 }, trimOffset: 0,
 }, p => {

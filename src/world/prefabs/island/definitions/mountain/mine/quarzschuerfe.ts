@@ -24,6 +24,9 @@ export function propBlock(name: typeof props[number], stone: number, beam: numbe
 }
 
 export default definePrefab({
+  lore: { stories: [
+    'Im Quarz fing ein Sonnenstrahl das Auge der Schürferin. Sie folgte dem Licht statt der Ader und fand einen zweiten Ausgang. Der wurde später ihr wertvollster Fund.',
+  ] },
   id: 'mine-2', name: 'Quarzschürfe', family: 'mine', residents: ['miner'], site: 'mountain',
   profile: { width: 5, length: 8, height: 6, groundProbeReach: 8, maxGroundRelief: 9, faceUphill: 'back', requiresAccess: true },
   trimOffset: 0,

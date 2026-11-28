@@ -20,6 +20,9 @@ export function hallStone(name: typeof stones[number]) {
 }
 
 export default definePrefab({
+  lore: { stories: [
+    'Die Hallenströmung trug einem Taucher den verlorenen Meißel davon. Beim nächsten Wechsel legte sie ihn fast an dieselbe Stelle zurück. Er lernte an diesem Tag Geduld.',
+  ] },
   id: 'reef-arcade-8', name: 'Halle der Strömung', family: 'reef-arcade', site: 'reef',
   profile: { width: 4, length: 6, height: 6, groundProbeReach: 8, maxGroundRelief: 10, requiresAccess: true },
   trimOffset: 0,

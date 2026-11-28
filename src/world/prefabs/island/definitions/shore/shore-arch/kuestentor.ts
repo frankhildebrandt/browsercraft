@@ -20,6 +20,9 @@ export function gateStone(name: typeof stones[number]) {
 }
 
 export default definePrefab({
+  lore: { stories: [
+    'Beim Küstentor wurden früher die heimkehrenden Schiffe gezählt. Eine Frau führte neben jedem Strich fünf kleine Punkte. Sie zählte die Menschen, auf die es ihr ankam.',
+  ] },
   id: 'shore-arch-8', name: 'Küstentor', family: 'shore-arch', site: 'shore',
   profile: { width: 9, length: 5, height: 8, groundProbeReach: 8, maxGroundRelief: 6,
     waterBody: 'ocean', faceWater: 'coast', requiresAccess: true },

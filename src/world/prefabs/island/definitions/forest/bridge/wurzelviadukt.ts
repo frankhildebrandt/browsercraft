@@ -23,6 +23,9 @@ function furnishCache(p: {
 }
 
 export default definePrefab({
+  lore: { stories: [
+    'Eine Wurzel hob den alten Steg aus seinen Zapfen. Die Zimmerin folgte ihrer Krümmung mit dem neuen Bogen. Seither wächst der Baum mit, statt die Brücke auseinanderzudrücken.',
+  ] },
   id: 'bridge-7', name: 'Wurzelviadukt', family: 'bridge', site: 'forest',
   profile: { width: 5, length: 5, height: 6, groundProbeReach: 8, maxGroundRelief: 5, minimumDryRise: 2, requiresAccess: true },
   trimOffset: 6,

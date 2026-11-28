@@ -1,7 +1,11 @@
 import { Block } from '../../../../block-ids'
 import { defineLandmark, roofBeacon } from '../../parts/building/landmark'
 
-export default defineLandmark({ id: 'expedition-wind-station', name: 'Windmesser am Fels', site: 'mountain', family: 'expedition-wind-station',
+export default defineLandmark({
+  lore: { stories: [
+    'Die erste Messung misslang, weil das Gerät im Windschatten des Schreibers stand. Der Gehilfe vertauschte ihre Plätze. Seitdem steht sein Name unter der Windtafel.',
+  ] },
+  id: 'expedition-wind-station', name: 'Windmesser am Fels', site: 'mountain', family: 'expedition-wind-station',
   size: [4, 5], levels: 2, facades: ['Werkstatttore', 'Loggia'], roofs: ['Dachgarten'], interior: ['Lesesaal', 'Werkstatt'] },
 (p, { storey, floors }) => {
   roofBeacon(p, [2, storey * floors + 1, 0], Block.StormCopper)

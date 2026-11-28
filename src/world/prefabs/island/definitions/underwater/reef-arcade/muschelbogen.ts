@@ -18,6 +18,9 @@ export function shellStone(name: typeof stones[number]) {
 }
 
 export default definePrefab({
+  lore: { stories: [
+    'Aus dem Muschelbogen löste sich ein Stein und fiel auf eine Austernbank. Die Sammler hoben ihn gemeinsam weg. Unter ihm lagen die jüngsten Tiere unversehrt in ihren Schalen.',
+  ] },
   id: 'reef-arcade-2', name: 'Muschelbogen', family: 'reef-arcade', site: 'reef',
   profile: { width: 4, length: 5, height: 6, groundProbeReach: 8, maxGroundRelief: 10, requiresAccess: true },
   trimOffset: 0,

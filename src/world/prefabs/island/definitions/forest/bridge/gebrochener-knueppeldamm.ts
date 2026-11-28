@@ -24,6 +24,9 @@ function furnishCache(p: {
 }
 
 export default definePrefab({
+  lore: { stories: [
+    'Als der Damm brach, fingen sich die Knüppel in einer Weide. Die Fährfrau band sie dort zur ersten Notbrücke. Noch jahrelang nannten die Kinder diese Weide ihren Fährmann.',
+  ] },
   id: 'bridge-3', name: 'Gebrochener Knüppeldamm', family: 'bridge', site: 'forest',
   profile: { width: 5, length: 5, height: 4, groundProbeReach: 8, maxGroundRelief: 5, minimumDryRise: 2, requiresAccess: true },
   trimOffset: 2,

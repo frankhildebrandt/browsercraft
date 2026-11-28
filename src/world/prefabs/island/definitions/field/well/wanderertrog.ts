@@ -20,6 +20,9 @@ function furnishCache(p: {
 }
 
 export default definePrefab({
+  lore: { stories: [
+    'Ein durstiger Reisender setzte sich zum Pferd an den Trog. Im Wasser sah er einen Funken vom eigenen Packen spiegeln. Er löschte den Brand mit dem Wasser, das er dem Tier hatte lassen wollen.',
+  ] },
   id: 'well-2', name: 'Wanderertrog', family: 'well', residents: ['villager'], site: 'field',
   profile: { width: 6, length: 6, height: 6, groundProbeReach: 10, maxGroundRelief: 6, minimumDryRise: 3, requiresAccess: true },
   trimOffset: 1,

@@ -21,6 +21,9 @@ function furnishCache(p: {
 }
 
 export default definePrefab({
+  lore: { stories: [
+    'Die Wachen schlugen an jeder Zinne einmal gegen den Schild. Blieb ein Schlag aus, ging jemand nachsehen. So rettete ein verstummter Takt den ältesten Mann der Wache.',
+  ] },
   id: 'wall-1', name: 'Lange Zinnenmauer', family: 'wall', site: 'field',
   profile: { width: 5, length: 8, height: 8, groundProbeReach: 10, maxGroundRelief: 6, minimumDryRise: 3, requiresAccess: true },
   trimOffset: 4,

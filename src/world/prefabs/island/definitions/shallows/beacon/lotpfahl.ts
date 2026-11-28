@@ -11,6 +11,9 @@ export function poleHeight(name: typeof heights[number]) {
 }
 
 export default definePrefab({
+  lore: { stories: [
+    'Am Lotpfahl schnitten die Fischer Wasserstände ins Holz. Eine kurze Kerbe war von einem Kind. Erst im nächsten Trockenjahr merkten sie, dass es den niedrigsten Stand richtig gemessen hatte.',
+  ] },
   id: 'beacon-4', name: 'Lotpfahl', family: 'beacon', residents: ['warden'], site: 'shallows',
   profile: { width: 4, length: 6, height: 9, groundProbeReach: 8, maxGroundRelief: 4,
     waterBody: 'ocean', faceWater: true },

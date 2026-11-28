@@ -24,6 +24,9 @@ function furnishCache(p: {
 }
 
 export default definePrefab({
+  lore: { stories: [
+    'Eine der Laternen brannte immer etwas später. Ihr Wächter wartete jeden Abend auf das letzte Kind vom anderen Ufer, ehe er mit dem Anzünden begann.',
+  ] },
   id: 'bridge-6', name: 'Brücke mit Laternen', family: 'bridge', site: 'forest',
   profile: { width: 5, length: 5, height: 4, groundProbeReach: 8, maxGroundRelief: 5, minimumDryRise: 2, requiresAccess: true },
   trimOffset: 5,

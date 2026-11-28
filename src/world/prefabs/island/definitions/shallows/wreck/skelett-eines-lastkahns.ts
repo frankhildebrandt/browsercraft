@@ -3,6 +3,9 @@ import { definePrefab } from '../../../prefab-design'
 import { prefabProfiles } from '../../../prefab-profile'
 
 export default definePrefab({
+  lore: { stories: [
+    'Zwischen den Spanten des Lastkahns wuchs ein kleiner Fischschwarm auf. Der ehemalige Schiffer fuhr jeden Sonntag zum Wrack und sah nach seiner neuen Ladung.',
+  ] },
   id: 'wreck-4', name: 'Skelett eines Lastkahns', family: 'wreck', site: 'shallows',
   profile: prefabProfiles.broad, trimOffset: 3,
 }, prefab => {

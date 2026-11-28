@@ -4,6 +4,9 @@ import { prefabProfiles } from '../../../prefab-profile'
 import { ellipse } from '../../../ellipse'
 
 export default definePrefab({
+  lore: { stories: [
+    'Ein Färber wollte dem Purpurgarten seine schönste Farbe abkaufen. Die Führerin brachte nur eine Zeichnung zurück. Er hing sie auf und ließ die Korallen leben.',
+  ] },
   id: 'reef-2', name: 'Purpurgarten', family: 'reef', site: 'reef',
   profile: prefabProfiles.shallow, trimOffset: 1,
 }, prefab => {

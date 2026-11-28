@@ -3,6 +3,9 @@ import { definePrefab } from '../../../prefab-design'
 import { prefabProfiles } from '../../../prefab-profile'
 
 export default definePrefab({
+  lore: { stories: [
+    'Zwischen den nackten Pfählen zählte der letzte Hafenwart noch einmal die Liegeplätze ab. Seine Enkelin zeichnete mit. So blieb vom verschwundenen Hafen wenigstens ein Plan.',
+  ] },
   id: 'drowned-berth-1', name: 'Pfahlfeld', family: 'drowned-berth', site: 'reef',
   profile: prefabProfiles.compact, trimOffset: 0,
 }, prefab => {

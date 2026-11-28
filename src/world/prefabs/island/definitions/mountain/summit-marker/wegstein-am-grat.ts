@@ -21,6 +21,9 @@ export function waystoneCourse(span: number, ground: (z: number) => number): Way
 }
 
 export default definePrefab({
+  lore: { stories: [
+    'Der Wegstein war unter Schnee unsichtbar. Ein Mädchen band ihren Schal daran. Der Schal wies den Heimkehrern den Weg, und sie brachten ihr im Frühjahr Wolle für drei neue.',
+  ] },
   id: 'summit-marker-1', name: 'Wegstein am Grat', family: 'summit-marker', site: 'mountain',
   profile: { width: 5, length: 6, height: 10, groundProbeReach: 10, maxGroundRelief: 10, minimumDryRise: 2, requiresAccess: true },
   trimOffset: 0,

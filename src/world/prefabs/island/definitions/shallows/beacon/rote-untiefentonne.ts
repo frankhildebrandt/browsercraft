@@ -4,6 +4,9 @@ import { prefabProfiles } from '../../../prefab-profile'
 import { ellipse } from '../../../ellipse'
 
 export default definePrefab({
+  lore: { stories: [
+    'Die Tonne trug eine Glocke, die alle beim Namen kannten. Als sie verstummte, fuhr die Lotsin selbst hinaus. Ein Netz hielt den Klöppel fest und darunter hing noch ein Delfin.',
+  ] },
   id: 'beacon-2', name: 'Rote Untiefentonne', family: 'beacon', residents: ['warden'], site: 'shallows',
   profile: prefabProfiles.shallow, trimOffset: 1,
 }, prefab => {

@@ -37,6 +37,9 @@ export function veinItem(name: typeof veins[number]) {
 }
 
 export default definePrefab({
+  lore: { stories: [
+    'Vor diesem Eingang stand lange ein Paar ordentlich gebürsteter Stiefel. Der alte Bergmann kam jeden Sonntag zum Putzen, obwohl er längst über Tage arbeitete.',
+  ] },
   id: 'mine-1', name: 'Verlassener Stolleneingang', family: 'mine', residents: ['miner'], site: 'mountain',
   profile: { width: 5, length: 8, height: 6, groundProbeReach: 8, maxGroundRelief: 9, faceUphill: 'back', requiresAccess: true },
   trimOffset: 0,

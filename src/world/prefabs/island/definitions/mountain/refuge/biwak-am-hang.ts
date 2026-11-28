@@ -3,6 +3,10 @@ import { refugeShell } from '../../../parts/mountain-refuge'
 import { definePrefab } from '../../../prefab-design'
 
 export default definePrefab({
+  lore: { stories: [
+    'Ein Wanderer verlor im Biwak seinen Schlafsack. Er bekam von jedem Gast eine Lage Kleidung geliehen. Am Morgen musste er fünf Leute wecken, um sie wieder richtig zu verteilen.',
+    'Die erste Decke hier nähte man aus den Mänteln von sieben Wanderern. Mein Großvater erkannte seinen Ärmel noch Jahre später.',
+  ] },
   id: 'refuge-1', name: 'Biwak am Hang', family: 'refuge', residents: ['warden'], site: 'mountain',
   profile: { width: 3, length: 3, height: 5, groundProbeReach: 6, maxGroundRelief: 9,
     faceUphill: 'back', requiresAccess: true }, trimOffset: 0,

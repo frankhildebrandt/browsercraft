@@ -21,7 +21,12 @@ function steps(p: PrefabBuilder, { length }: { length: number }) {
   }
 }
 
-export default definePrefab({ id: 'fjord-boatstead', residents: ['fisher'], name: 'Teerholzwerft', site: 'shore', family: 'fjord-yard', landmark: true,
+export default definePrefab({
+  lore: { stories: [
+    'Der erste Bootsbauer wärmte sein Pech mit dem Feuer einer Fischerküche. Bis heute riecht hier der erste Fang des Jahres nach Teer und der erste neue Kiel nach Suppe.',
+    'Den Kiel des ersten Bootes zogen hier drei Familien gemeinsam an Land. Seither hat bei jedem Stapellauf jede Familie eine Hand am Tau.',
+  ] },
+  id: 'fjord-boatstead', residents: ['fisher'], name: 'Teerholzwerft', site: 'shore', family: 'fjord-yard', landmark: true,
   profile: { width: 7, length: 7, height: 8, groundProbeReach: 10, maxGroundRelief: 7, faceWater: true }, trimOffset: 0 }, p => {
   const state = p.appearance('Erhaltungszustand', ['In Betrieb', 'Salzverwittert', 'Ausgebessert'])
   const height = p.appearance('Hallenhöhe', [4, 5, 6])

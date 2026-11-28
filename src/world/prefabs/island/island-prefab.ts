@@ -67,13 +67,13 @@ export class IslandPrefab extends PrefabBuilder implements VoxelPrefab {
   get bearing() { return bearings[this.rotation] }
 
   landmarkData(): LandmarkData {
-    const { design: { id, name, landmark, underground }, palette: { stone }, x, y, z, minX, maxX, minY, topY, minZ, maxZ, bearing, configuration } = this
+    const { design: { id, name, lore, landmark, underground }, palette: { stone }, x, y, z, minX, maxX, minY, topY, minZ, maxZ, bearing, configuration } = this
     const volumes = new Int32Array(this.boxes.length * 7)
     for (const [i, [a, b, block]] of this.boxes.entries()) {
       volumes.set([Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.min(a[2], b[2]),
         Math.max(a[0], b[0]), Math.max(a[1], b[1]), Math.max(a[2], b[2]), block], i * 7)
     }
-    return { design: { id, name, landmark, underground }, palette: { stone }, x, y, z, minX, maxX, minY, topY, minZ, maxZ, bearing, configuration, volumes }
+    return { design: { id, name, lore, landmark, underground }, palette: { stone }, x, y, z, minX, maxX, minY, topY, minZ, maxZ, bearing, configuration, volumes }
   }
 
   get chests(): readonly PrefabChest[] {

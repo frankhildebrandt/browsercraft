@@ -21,6 +21,9 @@ function furnishCache(p: {
 }
 
 export default definePrefab({
+  lore: { stories: [
+    'Unter dem grünen Dach setzte der Dorfchor wegen eines Schauers die Probe fort. Der Klang gefiel selbst dem mürrischen Hirten. Er brachte zum nächsten Regen eine Bank mit.',
+  ] },
   id: 'grove-7', name: 'Grünes Dach', family: 'grove', site: 'forest',
   profile: { width: 5, length: 5, height: 4, groundProbeReach: 8, maxGroundRelief: 5, minimumDryRise: 2, requiresAccess: true },
   trimOffset: 5,

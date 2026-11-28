@@ -34,6 +34,9 @@ export function keystoneRise(kind: typeof kinds[number]): number {
 }
 
 export default definePrefab({
+  lore: { stories: [
+    'Der Windbogen summte so tief, dass die Schafe still wurden. Die Hirtin wartete den Ton ab, ehe sie weitertrieb. Kurz darauf schüttete ein Hagelsturm den Weg weiß.',
+  ] },
   id: 'rock-window-5', name: 'Windbogen', family: 'rock-window', site: 'mountain',
   profile: { width: 5, length: 6, height: 14, groundProbeReach: 10, maxGroundRelief: 10, minimumDryRise: 2, requiresAccess: true },
   trimOffset: 2,

@@ -2,7 +2,11 @@ import { defineLandmark, portico } from '../../../parts/building/landmark'
 import { hiddenArchive } from '../../../parts/library/hidden-archive'
 import { readingHall } from '../../../parts/library/reading-hall'
 
-export default defineLandmark({ id: 'urban-bibliothek', name: 'Stadtbibliothek', site: 'urban', family: 'town-civic',
+export default defineLandmark({
+  lore: { stories: [
+    'Die Bibliothekarin fand nach der großen Flut ihr ältestes Buch aufgequollen vor. Die Kinder kannten seine Geschichte vom Vorlesen. Jedes schrieb eine Seite aus dem Gedächtnis neu.',
+  ] },
+  id: 'urban-bibliothek', name: 'Stadtbibliothek', site: 'urban', family: 'town-civic',
   size: [7, 7], levels: 2, storey: 5, finish: 'brick', facades: ['Arkaden', 'Gesims'], roofs: ['Walmdach', 'Dachgarten'],
   interior: ['Lesesaal'] }, (p, plan) => {
   const opening = p.appearance('Lichtraumbreite', [5, 7])

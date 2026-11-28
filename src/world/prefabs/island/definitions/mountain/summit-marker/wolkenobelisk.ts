@@ -28,6 +28,9 @@ export function obeliskRise(tip: typeof tips[number]): number {
 }
 
 export default definePrefab({
+  lore: { stories: [
+    'Den Obelisken sah man manchmal über den Wolken, noch ehe man den Berg erahnte. Ein verirrter Pilot beschrieb später nur diesen Schatten. Danach konnten die Kartierer seine Route wiederfinden.',
+  ] },
   id: 'summit-marker-7', name: 'Wolkenobelisk', family: 'summit-marker', site: 'mountain',
   profile: { width: 5, length: 6, height: 14, groundProbeReach: 10, maxGroundRelief: 10, minimumDryRise: 2, requiresAccess: true },
   trimOffset: 6,

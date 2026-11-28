@@ -2,7 +2,11 @@ import { definePrefab } from '../../prefab-design'
 import { rootApproach, rootBridge } from '../../parts/root-bridge'
 import { rootPlatform, type CanopyRole } from '../../parts/root-platform'
 
-export default definePrefab({ id: 'expedition-root-perches', name: 'Wurzelsteigen', site: 'forest', family: 'expedition-perches',
+export default definePrefab({
+  lore: { stories: [
+    'Eine Trägerin stieg hier mit einem gebrochenen Korb auf. Oben fehlte das halbe Saatgut. Im Sommer bezeichnete eine Reihe heller Blüten ihren ganzen Weg.',
+  ] },
+  id: 'expedition-root-perches', name: 'Wurzelsteigen', site: 'forest', family: 'expedition-perches',
   profile: { width: 7, length: 8, height: 12, groundProbeReach: 14, maxGroundRelief: 8 }, trimOffset: 3, landmark: true }, p => {
   const count = p.appearance('Plattformen', [2, 3, 4])
   const first = p.appearance('Einstiegshöhe', [3, 4, 5])

@@ -4,7 +4,7 @@ import type { PrefabDesign } from './prefab-design'
 import type { PrefabPalette } from './prefab-builder'
 
 type LandmarkBase = Pick<IslandPrefab, 'x' | 'y' | 'z' | 'minX' | 'maxX' | 'minY' | 'topY' | 'minZ' | 'maxZ' | 'configuration' | 'bearing'> & {
-  design: Pick<PrefabDesign, 'id' | 'name' | 'landmark' | 'underground'>
+  design: Pick<PrefabDesign, 'id' | 'name' | 'lore' | 'landmark' | 'underground'>
   palette: Pick<PrefabPalette, 'stone'>
 }
 

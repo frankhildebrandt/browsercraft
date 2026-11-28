@@ -7,6 +7,9 @@ const sides = ['Rechts', 'Links'] as const
 const roofs = ['Bretter', 'Laub', 'Offen'] as const
 
 export default definePrefab({
+  lore: { stories: [
+    'Im tiefen Schnee führten nur Tierspuren zur Hütte. Eine Verirrte folgte ihnen und erreichte das Dach vor der Nacht. Am nächsten Tag füllte sie draußen Heu nach.',
+  ] },
   id: 'woodland-hut-6', name: 'Hütte am Wildwechsel', family: 'woodland-hut', residents: ['forester'], site: 'forest',
   profile: { width: 7, length: 6, height: 5, groundProbeReach: 8, maxGroundRelief: 6, minimumDryRise: 2, requiresAccess: true },
   trimOffset: 5,

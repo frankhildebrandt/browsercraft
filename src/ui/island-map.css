@@ -3,6 +3,8 @@
   display: grid;
   gap: .75rem;
 }
+#island-map-local-history summary { cursor: pointer; }
+#island-map-history-text { max-height: 24vh; overflow: auto; line-height: 1.5; }
 .island-map-tools {
   display: flex;
   flex-wrap: wrap;

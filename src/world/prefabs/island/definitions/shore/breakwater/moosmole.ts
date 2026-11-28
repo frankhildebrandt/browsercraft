@@ -2,6 +2,9 @@ import { definePrefab } from '../../../prefab-design'
 import { prefabProfiles } from '../../../prefab-profile'
 
 export default definePrefab({
+  lore: { stories: [
+    'Auf der Moosmole rutschte der Wächter einmal mitsamt seiner Pfeife aus. Er ließ das Moos an einem Ende wachsen und räumte am anderen einen sicheren Weg für alle Füße frei.',
+  ] },
   id: 'breakwater-3', name: 'Moosmole', family: 'breakwater', site: 'shore',
   profile: prefabProfiles.square, trimOffset: 2,
 }, prefab => {

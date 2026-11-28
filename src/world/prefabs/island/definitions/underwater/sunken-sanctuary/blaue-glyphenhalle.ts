@@ -5,6 +5,9 @@ import { arch } from '../../../parts/arch'
 import { ellipse } from '../../../ellipse'
 
 export default definePrefab({
+  lore: { stories: [
+    'Die blauen Zeichen galten als Gebet. Eine Töpferin sah darin die Kerben ihrer Messschale. Seitdem wissen wir, wie viel Wasser die Halle bei jeder Flut aufnahm.',
+  ] },
   id: 'sunken-sanctuary-3', name: 'Blaue Glyphenhalle', family: 'sunken-sanctuary', site: 'reef',
   profile: prefabProfiles.square, trimOffset: 2,
 }, prefab => {

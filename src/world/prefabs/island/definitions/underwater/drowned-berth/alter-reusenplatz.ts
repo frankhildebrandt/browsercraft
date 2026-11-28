@@ -3,6 +3,9 @@ import { definePrefab } from '../../../prefab-design'
 import { prefabProfiles } from '../../../prefab-profile'
 
 export default definePrefab({
+  lore: { stories: [
+    'Am alten Reusenplatz stellte ein Fischer die letzte Falle offen ab. Als er zurückkehrte, schwammen darin Jungfische im Schutz der Weidenruten. Er ließ sie offen.',
+  ] },
   id: 'drowned-berth-2', name: 'Alter Reusenplatz', family: 'drowned-berth', site: 'reef',
   profile: prefabProfiles.shallow, trimOffset: 1,
 }, prefab => {

@@ -3,7 +3,11 @@ import { arch } from '../../parts/arch'
 import { entranceSteps } from '../../parts/entrance-steps'
 import { definePrefab } from '../../prefab-design'
 
-export default definePrefab({ id: 'rift-slag-fort', name: 'Schlackenfeste', site: 'mountain', family: 'rift-fort', landmark: true,
+export default definePrefab({
+  lore: { stories: [
+    'Vor der Feste nahm ein Schmied den Heimkehrern die schweren Schlacken von den Sohlen. Eines Abends lag darin ein verlorener Siegelring. Sein Besitzer zahlte mit einem Paar neuer Stiefel.',
+  ] },
+  id: 'rift-slag-fort', name: 'Schlackenfeste', site: 'mountain', family: 'rift-fort', landmark: true,
   profile: { width: 10, length: 9, height: 12, groundProbeReach: 14 }, trimOffset: 0 }, p => {
   const { width: w, length: l } = p
   const high = p.appearance('Bastionen', [8, 10, 12])

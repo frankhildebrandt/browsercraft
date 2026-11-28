@@ -26,6 +26,9 @@ function furnishCache(p: {
 }
 
 export default definePrefab({
+  lore: { stories: [
+    'Auf dem Platz prüfte eine blinde Seglerin die Richtung mit einem nassen Finger. Die Maler drehten ihre Windrose nach ihrem Urteil. Bei der nächsten Sturmflut wies sie genau landwärts.',
+  ] },
   id: 'monument-8', name: 'Platz der Windrosen', family: 'monument', site: 'field',
   profile: { width: 6, length: 7, height: 7, groundProbeReach: 12, maxGroundRelief: 5, requiresAccess: true },
   trimOffset: 7,

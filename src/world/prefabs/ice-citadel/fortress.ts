@@ -28,6 +28,9 @@ function iceChapel(p: IslandPrefab, x: number, y: number, z: number, tall: numbe
 export function citadelDesign(ridge: CitadelRidge) {
   const { width, length, height, front, back } = ridge
   return definePrefab({
+    lore: { stories: [
+      'Als das Tor der Zitadelle zufror, trugen die Wachen Suppe über die Zinnen nach draußen. Das Seil schnitt so tief ins Eis, dass die Heimkehrer daran den verschütteten Eingang wiederfanden.',
+    ] },
     id: 'blackfrost-citadel', family: 'summit-citadel', name: 'Schwarzreif-Zitadelle', site: 'mountain',
     landmark: true, fixedSite: true, trimOffset: 0, profile: { width, length, height, groundProbeReach: 2 },
   }, p => {

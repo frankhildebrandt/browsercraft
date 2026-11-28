@@ -3,6 +3,9 @@ import { dryingShelter, firingOven, kilnYard } from '../../../parts/kiln-yard'
 import { definePrefab } from '../../../prefab-design'
 
 export default definePrefab({
+  lore: { stories: [
+    'Im linken Ofen rissen die Ziegel, rechts hielten sie. Die Lehrlinge tauschten ihre Plätze und entdeckten ein Loch im Zug. Den ersten heilen Satz teilten sie untereinander.',
+  ] },
   id: 'kiln-7', name: 'Doppelter Ziegelofen', family: 'kiln', residents: ['potter'], site: 'field',
   profile: { width: 6, length: 6, height: 8, groundProbeReach: 8, requiresAccess: true }, trimOffset: 6,
 }, p => {

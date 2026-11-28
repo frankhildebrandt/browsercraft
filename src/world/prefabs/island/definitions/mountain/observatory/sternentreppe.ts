@@ -28,6 +28,9 @@ export function starBlock(name: typeof marks[number]) {
 }
 
 export default definePrefab({
+  lore: { stories: [
+    'Jede Stufe hieß nach einem Stern, damit die Kinder im Dunkeln zählen konnten. Wer oben ankam, hatte den halben Nachthimmel aufsagen gelernt.',
+  ] },
   id: 'observatory-7', name: 'Sternentreppe', family: 'observatory', residents: ['stargazer'], site: 'mountain',
   profile: { width: 4, length: 10, height: 8, groundProbeReach: 8, maxGroundRelief: 9, faceUphill: 'back', requiresAccess: true },
   trimOffset: 0,

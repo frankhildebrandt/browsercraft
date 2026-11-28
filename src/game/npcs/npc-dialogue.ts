@@ -1,3 +1,4 @@
+import { biomeLore } from './lore/biomes'
 import { hashAt } from '../../world/noise'
 import { dialogueTopics, introductions } from './npc-lines'
 import type { DialogueContext } from './npc-lines'
@@ -14,8 +15,14 @@ function fill(template: string, context: DialogueContext) {
 
 /** Every line that fits `context` with the weight of its topic shared among the topic's lines. */
 function candidates(context: DialogueContext) {
-  return dialogueTopics.filter(topic => topic.when(context)).flatMap(topic =>
+  const options = dialogueTopics.filter(topic => topic.when(context)).flatMap(topic =>
     topic.lines.map(template => ({ topic: topic.id, text: fill(template, context), weight: topic.weight / topic.lines.length })))
+  const addLore = (topic: string, stories: readonly string[]) => {
+    for (const text of stories) options.push({ topic, text, weight: 3 / stories.length })
+  }
+  if (context.biome) addLore('biome-lore', biomeLore[context.biome].stories)
+  if (context.placeLore) addLore('place-lore', context.placeLore)
+  return options
 }
 
 /**

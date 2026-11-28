@@ -21,6 +21,9 @@ function furnishCache(p: {
 }
 
 export default definePrefab({
+  lore: { stories: [
+    'Das alte Laubdach tropfte nach jedem Schauer lange nach. Wer spät vom Feld kam, hörte daran schon von draußen, dass die Zisterne wieder voll war.',
+  ] },
   id: 'well-3', name: 'Zisterne mit Laubdach', family: 'well', residents: ['villager'], site: 'field',
   profile: { width: 7, length: 6, height: 7, groundProbeReach: 10, maxGroundRelief: 6, minimumDryRise: 3, requiresAccess: true },
   trimOffset: 2,

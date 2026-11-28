@@ -4,6 +4,9 @@ import { prefabProfiles } from '../../../prefab-profile'
 import { shelter } from '../../../parts/shelter'
 
 export default definePrefab({
+  lore: { stories: [
+    'Die Vogelwartin zählte jahrelang nur Flügelpaare. Als ein verletztes Tier den Sommer blieb, führte sie für den ersten Wintergast eine eigene Spalte ein.',
+  ] },
   id: 'stilt-house-7', name: 'Seevogelstation', family: 'stilt-house', residents: ['fisher'], site: 'shallows',
   profile: prefabProfiles.wide, trimOffset: 6,
 }, prefab => {

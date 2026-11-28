@@ -4,6 +4,9 @@ import { prefabProfiles } from '../../../prefab-profile'
 import { shelter } from '../../../parts/shelter'
 
 export default definePrefab({
+  lore: { stories: [
+    'Der Fährmann hielt hier früher auch ohne Gäste. Eines Abends hob sich doch eine Hand am Fenster. Die alte Bewohnerin hatte zum ersten Mal seit Jahren Lust ans andere Ufer.',
+  ] },
   id: 'stilt-house-3', name: 'Pfahlhaus am Fährwasser', family: 'stilt-house', residents: ['fisher'], site: 'shallows',
   profile: prefabProfiles.square, trimOffset: 2,
 }, prefab => {

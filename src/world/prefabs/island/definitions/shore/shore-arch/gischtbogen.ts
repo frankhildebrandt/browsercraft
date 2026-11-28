@@ -20,6 +20,9 @@ export function archMaterial(name: typeof stones[number]) {
 }
 
 export default definePrefab({
+  lore: { stories: [
+    'Die Gischt prallte im Bogen so fein auf, dass die Fischer hier ihr zähes Segeltuch weichten. Einmal hing versehentlich das Festkleid der Wirtin mit dabei. Es wurde erstaunlich weich.',
+  ] },
   id: 'shore-arch-3', name: 'Gischtbogen', family: 'shore-arch', site: 'shore',
   profile: { width: 5, length: 7, height: 6, groundProbeReach: 8, maxGroundRelief: 6,
     waterBody: 'ocean', faceWater: 'coast', requiresAccess: true },

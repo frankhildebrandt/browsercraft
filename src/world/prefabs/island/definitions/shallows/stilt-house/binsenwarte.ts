@@ -4,6 +4,10 @@ import { prefabProfiles } from '../../../prefab-profile'
 import { shelter } from '../../../parts/shelter'
 
 export default definePrefab({
+  lore: { stories: [
+    'In der Binsenwarte ließ eine Sammlerin die Halme durch ihre Finger gleiten. An kleinen Knicken erkannte sie die Strömung, noch ehe am Horizont eine Welle zu sehen war.',
+    'Beim Hochwasser kam die Hebamme im Boot durchs Fenster. Das Kind lernte später als Erstes rudern.',
+  ] },
   id: 'stilt-house-4', name: 'Binsenwarte', family: 'stilt-house', residents: ['fisher'], site: 'shallows',
   profile: prefabProfiles.broad, trimOffset: 3,
 }, prefab => {

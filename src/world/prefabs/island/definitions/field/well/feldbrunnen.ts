@@ -21,6 +21,9 @@ function furnishCache(p: {
 }
 
 export default definePrefab({
+  lore: { stories: [
+    'Der Feldbrunnen war für die Ochsen gedacht. In der Dürre teilten Knechte und Tiere denselben Eimer. Zum Dank trieben die Bauern ihre müden Gespanne fortan langsamer heim.',
+  ] },
   id: 'well-1', name: 'Feldbrunnen', family: 'well', residents: ['villager'], site: 'field',
   profile: { width: 7, length: 6, height: 8, groundProbeReach: 11, maxGroundRelief: 6, minimumDryRise: 8, requiresAccess: true },
   trimOffset: 0,

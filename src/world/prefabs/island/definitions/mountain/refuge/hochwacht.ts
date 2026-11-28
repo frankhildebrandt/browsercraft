@@ -23,6 +23,9 @@ export function signalBlock(name: typeof signals[number]) {
 }
 
 export default definePrefab({
+  lore: { stories: [
+    'Die Hochwacht meldete dreimal Rauch und dreimal fand man nur Nebel. Beim vierten Mal lief die Botin trotzdem los. Diesmal stand wirklich ein Dach in Flammen.',
+  ] },
   id: 'refuge-8', name: 'Hochwacht', family: 'refuge', residents: ['warden'], site: 'mountain',
   profile: { width: 3, length: 3, height: 5, groundProbeReach: 6, maxGroundRelief: 9, faceUphill: 'back', requiresAccess: true },
   trimOffset: 0,

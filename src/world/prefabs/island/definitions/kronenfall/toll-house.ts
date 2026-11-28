@@ -3,7 +3,11 @@ import { definePrefab } from '../../prefab-design'
 import { slateGable } from '../../parts/slate-gable'
 import { entranceSteps } from '../../parts/entrance-steps'
 
-export default definePrefab({ id: 'kronenfall-zollhaus', name: 'Uferzollhaus Grauwehr', site: 'shore',
+export default definePrefab({
+  lore: { stories: [
+    'Der Zöllner schrieb beim Rückzug jede Überfahrt als bezahlt an. Im Kassenbuch fehlen die Münzen. Dafür findet man dort die Namen von Familien, die sonst nirgends mehr verzeichnet sind.',
+  ] },
+  id: 'kronenfall-zollhaus', name: 'Uferzollhaus Grauwehr', site: 'shore',
   family: 'crown-toll', landmark: true, profile: { width: 5, length: 5, height: 8, groundProbeReach: 8, waterBody: 'ocean' },
   trimOffset: 4 }, p => {
   const trim = p.appearance('Fassade', ['Dornwappen', 'Kronenkalk']) === 'Dornwappen' ? Block.BrambleRelief : Block.CrownLimestone

@@ -4,6 +4,9 @@ import { definePrefab } from '../../../prefab-design'
 import { boardApproach } from '../../../parts/board-approach'
 
 export default definePrefab({
+  lore: { stories: [
+    'Die Frachtkisten waren nass und unbeschriftet. Die Bäckerin erkannte ihre am Geruch des Anis. Das ganze Dorf aß in diesem Winter gewürztes Brot.',
+  ] },
   id: 'drift-3', name: 'Verlassene Fracht', family: 'drift', site: 'shore',
   profile: { width: 3, length: 3, height: 4, groundProbeReach: 5, maxGroundRelief: 5,
     waterBody: 'ocean', faceWater: 'coast', requiresAccess: true }, trimOffset: 2,

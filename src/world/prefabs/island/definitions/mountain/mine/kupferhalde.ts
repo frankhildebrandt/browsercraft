@@ -22,6 +22,10 @@ export function heapBlock(vein: typeof veins[number], y: number, z: number) {
 }
 
 export default definePrefab({
+  lore: { stories: [
+    'Die Lehrlinge durften die grüne Halde nach Feierabend durchsuchen. Eine fand dort den verlorenen Hammer ihres Großvaters. Den Hammer behielt sie, das Kupfer ließ sie liegen.',
+    'Die Bergleute legten beim Einfahren je einen Kiesel in eine Schale. Erst wenn sie leer war, ging der Koch schlafen.',
+  ] },
   id: 'mine-5', name: 'Kupferhalde', family: 'mine', residents: ['miner'], site: 'mountain',
   profile: { width: 5, length: 8, height: 6, groundProbeReach: 8, maxGroundRelief: 9, faceUphill: 'back', requiresAccess: true },
   trimOffset: 0,

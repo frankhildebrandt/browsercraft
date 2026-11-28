@@ -2,7 +2,11 @@ import { Block } from '../../../../../block-ids'
 import { definePrefab } from '../../../prefab-design'
 import { roof } from '../../../parts/roof'
 
-export default definePrefab({ id: 'urban-gartenhof', residents: ['villager', 'gardener'], name: 'Städtischer Gartenhof', site: 'urban', family: 'town-space', landmark: true,
+export default definePrefab({
+  lore: { stories: [
+    'Im Gartenhof säte jedes Kind eine andere Blume für den abwesenden Hausmeister. Als er zurückkam, konnte er an der Größe der Pflanzen ablesen, wie lange jede Familie auf ihn gewartet hatte.',
+  ] },
+  id: 'urban-gartenhof', residents: ['villager', 'gardener'], name: 'Städtischer Gartenhof', site: 'urban', family: 'town-space', landmark: true,
   profile: { width: 7, length: 4, height: 4, groundProbeReach: 8 }, trimOffset: 2 }, p => {
   const bed = p.appearance('Beete', ['Kräutergarten', 'Lichtergarten']) === 'Kräutergarten' ? Block.BogFern : Block.Moonbell
   p.foundation(7, 4, Block.CutStone, -1)

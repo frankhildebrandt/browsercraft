@@ -33,6 +33,9 @@ export function passageReach(depth: typeof depths[number]): number {
 }
 
 export default definePrefab({
+  lore: { stories: [
+    'Am Steintor verschenkte die Führerin ihre letzte Kerze. Der Gast stellte sie ins Tor, und beide fanden im Schein zurück. Sie nannte das später ihre beste Handelsfahrt.',
+  ] },
   id: 'rock-window-8', name: 'Steintor im Hochland', family: 'rock-window', site: 'mountain',
   profile: { width: 5, length: 8, height: 10, groundProbeReach: 10, maxGroundRelief: 10, minimumDryRise: 2, requiresAccess: true },
   trimOffset: 1,

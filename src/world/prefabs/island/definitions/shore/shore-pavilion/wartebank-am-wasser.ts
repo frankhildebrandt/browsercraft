@@ -3,6 +3,9 @@ import { prefabProfiles } from '../../../prefab-profile'
 import { shelter } from '../../../parts/shelter'
 
 export default definePrefab({
+  lore: { stories: [
+    'Zwei Menschen warteten hier auf verschiedene Boote. Ihre Boote wurden längst abgewrackt, aber die beiden kamen bis ins hohe Alter immer wieder zur selben Stunde auf die Bank.',
+  ] },
   id: 'shore-pavilion-2', name: 'Wartebank am Wasser', family: 'shore-pavilion', site: 'shore',
   profile: prefabProfiles.shallow, trimOffset: 1,
 }, prefab => {

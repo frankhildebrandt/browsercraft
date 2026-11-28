@@ -3,6 +3,9 @@ import { hollowTimber } from '../../../parts/fallen-timber'
 import { definePrefab } from '../../../prefab-design'
 
 export default definePrefab({
+  lore: { stories: [
+    'Als die Buche fiel, kullerte ein alter Lederbeutel aus der Höhlung. Der frühere Waldläufer hatte dort Samen für ein neues Gehölz gesammelt. Seine Enkel säten sie noch am selben Tag.',
+  ] },
   id: 'fallen-log-5', name: 'Umgestürzte Hohlbuche', family: 'fallen-log', site: 'forest',
   profile: { width: 3, length: 7, height: 5, groundProbeReach: 8, maxGroundRelief: 10, requiresAccess: true }, trimOffset: 4,
 }, p => {

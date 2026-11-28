@@ -20,6 +20,9 @@ export function galleryStone(name: typeof stones[number]) {
 }
 
 export default definePrefab({
+  lore: { stories: [
+    'In der schmalen Brandungsgalerie konnte der Bote nur bei Ebbe laufen. Als seine Mutter krank war, übergaben ihm die Leute die Post schon am Eingang. So gewann er den ganzen Rückweg.',
+  ] },
   id: 'shore-arch-2', name: 'Kleine Brandungsgalerie', family: 'shore-arch', site: 'shore',
   profile: { width: 4, length: 4, height: 6, groundProbeReach: 8, maxGroundRelief: 6,
     waterBody: 'ocean', faceWater: 'coast', requiresAccess: true },

@@ -35,6 +35,9 @@ export function cairnHeights(order: typeof orders[number]): number[] {
 }
 
 export default definePrefab({
+  lore: { stories: [
+    'Drei verlorene Brüder errichteten je einen Steinmann und warteten. Als der Nebel hob, sah jeder die beiden anderen Haufen und wusste, dass alle heil oben waren.',
+  ] },
   id: 'summit-marker-3', name: 'Dreifacher Steinmann', family: 'summit-marker', site: 'mountain',
   profile: { width: 5, length: 6, height: 10, groundProbeReach: 10, maxGroundRelief: 10, minimumDryRise: 2, requiresAccess: true },
   trimOffset: 2,

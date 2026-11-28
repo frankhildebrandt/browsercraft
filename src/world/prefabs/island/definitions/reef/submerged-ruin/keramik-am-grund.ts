@@ -31,6 +31,9 @@ export function jarStands(name: typeof breaks[number], index: number) {
 }
 
 export default definePrefab({
+  lore: { stories: [
+    'Zwischen den Scherben lag ein Henkel mit dem Abdruck eines Kinderfingers. Der Taucher beließ den Fund am Grund und brachte dem Töpfer nur den Abdruck in Ton zurück.',
+  ] },
   id: 'submerged-ruin-6', name: 'Keramik am Grund', family: 'submerged-ruin', site: 'reef',
   profile: { width: 4, length: 7, height: 5, groundProbeReach: 8, maxGroundRelief: 10, requiresAccess: true },
   trimOffset: 0,

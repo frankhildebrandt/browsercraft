@@ -132,7 +132,7 @@ test('a trader too far away does not trade', () => {
 
 test('in free building a trader only talks and refuses to trade', () => {
   const { room, messages, store } = visitStore('free')
-  expect(dialogues(messages)[0].options).toEqual([{ kind: 'chat' }])
+  expect(dialogues(messages)[0].options).toEqual([{ kind: 'chat' }, expect.objectContaining({ kind: 'book', page: 0 })])
   expect(trades(messages)).toEqual([])
   room.command('a', { type: 'trade', npc: store.id, item: Block.Torch, side: 'buy', count: 1 })
   expect(trades(messages)).toEqual([])

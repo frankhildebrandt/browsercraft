@@ -10,6 +10,9 @@ const veins = ['Ader', 'Nest', 'Spiegel'] as const
 export function buryLength(name: typeof depths[number]) { return name === 'Mittel' ? 4 : 3 }
 
 export default definePrefab({
+  lore: { stories: [
+    'Auf der verschütteten Grube hörte ein Mädchen beim Springen einen hohlen Ton. Die Retter gruben genau dort. Der eingeschlossene Mann schenkte ihr später seinen winzigen Silberlöffel.',
+  ] },
   id: 'mine-7', name: 'Verschüttete Silbergrube', family: 'mine', residents: ['miner'], site: 'mountain',
   profile: { width: 5, length: 8, height: 6, groundProbeReach: 8, maxGroundRelief: 9, faceUphill: 'back', requiresAccess: true },
   trimOffset: 0,

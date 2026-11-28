@@ -3,7 +3,9 @@ import { definePrefab } from '../../../prefab-design'
 import { lanternTower } from '../../../parts/signal-station/lantern-tower'
 import { keepersQuarters, landwardSteps } from '../../../parts/signal-station/quarters'
 
-export default definePrefab({ id: 'landmark-lotsenhaus', residents: ['warden'], name: 'Lotsenhaus und Küstenfeuer', site: 'shore', family: 'shore-landmark',
+export default definePrefab({ id: 'landmark-lotsenhaus', lore: { stories: [
+  'Beim Küstenfeuer hielt einst eine Lotsin mit ihrem Spiegel das Licht in Gang, während unten die Lampe repariert wurde. Drei Boote fanden heim.',
+] }, residents: ['warden'], name: 'Lotsenhaus und Küstenfeuer', site: 'shore', family: 'shore-landmark',
   landmark: true, trimOffset: 0, profile: { width: 9, length: 7, height: 16, groundProbeReach: 11,
     faceWater: 'coast', waterBody: 'ocean' } }, p => {
   const tower = p.appearance('Turmachse', [-5, 5])

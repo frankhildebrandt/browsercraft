@@ -27,6 +27,9 @@ export function needleAt(span: number): number {
 }
 
 export default definePrefab({
+  lore: { stories: [
+    'Eine Kletterin spannte zwischen den Nadeln ihr rotes Tuch. Vom Tal sah ihr kleiner Bruder endlich, wie breit der Spalt wirklich war, den sie jeden Morgen überquerte.',
+  ] },
   id: 'rock-window-3', name: 'Felsnadelpaar', family: 'rock-window', site: 'mountain',
   profile: { width: 5, length: 6, height: 16, groundProbeReach: 10, maxGroundRelief: 10, minimumDryRise: 2, requiresAccess: true },
   trimOffset: 3,

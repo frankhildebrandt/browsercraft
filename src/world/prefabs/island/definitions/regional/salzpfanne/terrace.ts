@@ -6,6 +6,9 @@ import { saltShed, type SaltShedUse } from '../../../parts/saltern/shed'
 
 export default defineRegionalSite({
   id: 'salzpfanne-terrace', biome: 'salzpfanne', name: 'Salzsiederhof mit Trockenbeeten', site: 'field',
+  lore: { stories: [
+    'Das erste Fass zurückgewonnenes Salz ging an die Frau mit dem kleinsten Garten. Sie hatte im Regen am meisten verloren.',
+  ] },
   profile: { width: 11, length: 10, height: 8, groundProbeReach: 15, maxGroundRelief: 9, minimumDryRise: 4 },
   furnishing: Block.CeramicJug,
 }, (p, { accent }) => {

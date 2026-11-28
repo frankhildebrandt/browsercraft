@@ -26,6 +26,9 @@ export function mastDevice(name: typeof devices[number]) {
 }
 
 export default definePrefab({
+  lore: { stories: [
+    'Die Wetterfrau notierte einmal blauen Himmel, während es am Hafen schneite. Man hielt sie für eine Lügnerin. Beim Aufstieg durch die Wolke verstand der Bote beide Berichte.',
+  ] },
   id: 'observatory-8', name: 'Wetterwarte', family: 'observatory', residents: ['stargazer'], site: 'mountain',
   profile: { width: 5, length: 8, height: 10, groundProbeReach: 8, maxGroundRelief: 9, faceUphill: 'back', requiresAccess: true },
   trimOffset: 0,

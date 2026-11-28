@@ -21,6 +21,9 @@ function furnishCache(p: {
 }
 
 export default definePrefab({
+  lore: { stories: [
+    'Beim ersten Versuch nieste der Beobachter und verscheuchte den seltenen Vogel. Seine Tochter blieb still sitzen. Den Bericht unterschrieb später nur sie.',
+  ] },
   id: 'woodland-hut-2', name: 'Versteck für Vogelbeobachter', family: 'woodland-hut', residents: ['forester'], site: 'forest',
   profile: { width: 5, length: 5, height: 4, groundProbeReach: 8, maxGroundRelief: 5, minimumDryRise: 2, requiresAccess: true },
   trimOffset: 5,

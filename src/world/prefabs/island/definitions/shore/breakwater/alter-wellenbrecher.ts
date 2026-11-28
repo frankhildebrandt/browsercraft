@@ -2,6 +2,9 @@ import { definePrefab } from '../../../prefab-design'
 import { prefabProfiles } from '../../../prefab-profile'
 
 export default definePrefab({
+  lore: { stories: [
+    'Beim Setzen des alten Wellenbrechers verschluckte die Flut täglich den letzten Stein. Erst die kleinste Maurerin passte unter den Überhang und fand die Lücke im Fundament.',
+  ] },
   id: 'breakwater-4', name: 'Alter Wellenbrecher', family: 'breakwater', site: 'shore',
   profile: prefabProfiles.broad, trimOffset: 3,
 }, prefab => {

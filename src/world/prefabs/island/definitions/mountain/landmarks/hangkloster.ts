@@ -3,7 +3,11 @@ import { definePrefab } from '../../../prefab-design'
 import { cloisterApproach, cloisterHall } from '../../../parts/cloister/hall'
 import { rockCloister } from '../../../parts/cloister/rock-cells'
 
-export default definePrefab({ id: 'landmark-hangkloster', name: 'Hangkloster mit Felskammern', site: 'mountain',
+export default definePrefab({
+  lore: { stories: [
+    'Im Kloster blieb eine Felskammer selbst bei Hunger leer. Der Abt hatte versprochen, dass jeder Verirrte ein Bett finden würde. Den ersten Gast kannte er gut. Es war sein lange verschollener Bruder.',
+  ] },
+  id: 'landmark-hangkloster', name: 'Hangkloster mit Felskammern', site: 'mountain',
   family: 'mountain-landmark', landmark: true, trimOffset: 0,
   profile: { width: 8, length: 8, height: 8, groundProbeReach: 12 } }, p => {
   const depth = p.appearance('Felskammern-Tiefe', [4, 5, 6])

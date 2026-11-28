@@ -23,6 +23,9 @@ function furnishCache(p: {
 }
 
 export default definePrefab({
+  lore: { stories: [
+    'Die beiden Stelen stehen einen Schritt auseinander. Das ist die Breite des Handkarrens, auf dem die Schwestern ihre Mutter durch den Pass brachten. Bei der Einweihung schob sie ihn selbst hindurch.',
+  ] },
   id: 'monument-4', name: 'Zwillingsstele', family: 'monument', site: 'field',
   profile: { width: 5, length: 6, height: 8, groundProbeReach: 12, maxGroundRelief: 5, requiresAccess: true },
   trimOffset: 3,

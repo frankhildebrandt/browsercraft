@@ -4,6 +4,9 @@ import { prefabProfiles } from '../../../prefab-profile'
 import { ellipse } from '../../../ellipse'
 
 export default definePrefab({
+  lore: { stories: [
+    'Im Treibholzring entzündeten Reisende das erste gemeinsame Abendfeuer. Am Morgen ließen sie den Ring ganz. Erst die nächste Flut durfte den Platz wieder aufräumen.',
+  ] },
   id: 'drift-8', name: 'Treibholzring', family: 'drift', site: 'shore',
   profile: prefabProfiles.grand, trimOffset: 7,
 }, prefab => {

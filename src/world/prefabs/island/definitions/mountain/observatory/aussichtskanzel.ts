@@ -22,6 +22,10 @@ export function viewBlock(name: typeof views[number]) {
 }
 
 export default definePrefab({
+  lore: { stories: [
+    'Der Aufseher verlangte auf der Kanzel ein Schweigegeld für den schönsten Blick. Ein Mädchen malte die Aussicht von unten und hängte das Bild an sein Tor. Am nächsten Tag war die Kanzel frei.',
+    'Die erste Sternkarte zeichnete hier ein Kind. Ein Tintenklecks wurde zum Sternbild der dicken Henne. So heißt es bei uns heute noch.',
+  ] },
   id: 'observatory-4', name: 'Aussichtskanzel', family: 'observatory', residents: ['stargazer'], site: 'mountain',
   profile: { width: 5, length: 9, height: 5, groundProbeReach: 8, maxGroundRelief: 9, faceUphill: 'back', requiresAccess: true },
   trimOffset: 0,

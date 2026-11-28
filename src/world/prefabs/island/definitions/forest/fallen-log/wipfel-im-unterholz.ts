@@ -21,6 +21,9 @@ function furnishCache(p: {
 }
 
 export default definePrefab({
+  lore: { stories: [
+    'Im gefallenen Wipfel pflückte der kleinste Junge plötzlich die Zapfen, die sein Bruder nie erreicht hatte. Er legte die schönsten auf dessen Fensterbrett.',
+  ] },
   id: 'fallen-log-6', name: 'Wipfel im Unterholz', family: 'fallen-log', site: 'forest',
   profile: { width: 5, length: 5, height: 4, groundProbeReach: 8, maxGroundRelief: 5, minimumDryRise: 2, requiresAccess: true },
   trimOffset: 5,

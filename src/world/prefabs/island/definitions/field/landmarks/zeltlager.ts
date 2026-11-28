@@ -7,7 +7,11 @@ const pitches = {
   'Im Windschatten': [[-8, -5, 0], [0, -8, 0], [8, -5, 0], [8, 4, 1]],
 } as const
 
-export default definePrefab({ id: 'landmark-zeltlager', name: 'Zeltlager am Wanderweg', site: 'field', family: 'camp-landmark', landmark: true,
+export default definePrefab({
+  lore: { stories: [
+    'Eine Familie ließ hier ihr kleinstes Zelt für Nachkommende stehen. Ein Jahr später fand sie es ausgebessert und doppelt so groß vor. Fremde hatten jede Nacht etwas angenäht.',
+  ] },
+  id: 'landmark-zeltlager', name: 'Zeltlager am Wanderweg', site: 'field', family: 'camp-landmark', landmark: true,
   profile: { width: 11, length: 11, height: 5, groundProbeReach: 14 }, trimOffset: 3 }, p => {
   const camp = p.appearance('Lagerform', ['Um die Feuerstelle', 'Zu beiden Seiten des Wegs', 'Im Windschatten'])
   const count = p.appearance('Zelte', [2, 3, 4])
