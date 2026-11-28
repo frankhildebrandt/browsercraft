@@ -15,6 +15,7 @@ Der Mann des Auerochsenvolks ist der erste Prototyp und die Referenz für Verfah
 
 Referenzbilder des Prototyps:
 - [Konzept](../../tools/blender/textures/auerochse/konzept/turnaround.png)
+- [Spielansicht vor dem Umbau](../szenenbilder/auerochsen/vorher.png) und [nach dem Neubau](../szenenbilder/auerochsen/nachher.png)
 - [Übermalung](../../tools/blender/textures/auerochse/uebermalt/vorschau.png)
 
 Die Übersicht aller Tickets ist [#89](https://github.com/frankhildebrandt/browsercraft/issues/89). In dieser Anleitung stehen die Basistickets kurz als B1 bis B6:
@@ -62,7 +63,9 @@ Die Übersicht aller Tickets ist [#89](https://github.com/frankhildebrandt/brows
 
 ## 5. Verfahren
 
-Die Pipeline hat das Auerochsenvolk geprägt. Ticket B1 verallgemeinert sie zu einem Baukasten. Bis B1 gemergt ist, bleiben die `auerochse_*.py`-Skripte die Vorlage. Sobald ein Basisticket das Verfahren ändert, aktualisiert es diese Anleitung mit.
+Lege unter `tools/blender/` ein Modul `<figur>_spec.py` mit einer `SPEC` nach dem Muster von `auerochse_spec.py` an. Die Formfunktion liefert hochaufgelöste Teile und Spielhände. Die Werkstattszene exportiert `figureWorkshop(volksindex, präsentation)`.
+
+Rufe `npm run blender -- tools/blender/figur.py <schritt> <figur>` mit study, export, guides, check oder paint auf. Export erzeugt bereits Vorlagen. Ergänze weitere Kamerarichtungen in `views`. Übermale jede Ansicht nach [Auftragsvorlage](../../tools/blender/textures/uebermal-auftrag.md) und prüfe vor der Projektion mit check die Silhouetten.
 
 Alle Befehle laufen im Repository-Wurzelverzeichnis. Blender läuft ohne Oberfläche über `npm run blender -- <skript.py>`.
 
@@ -91,14 +94,14 @@ Alle Befehle laufen im Repository-Wurzelverzeichnis. Blender läuft ohne Oberfl�
 
 ### 5.3 Spielmesh, Karten und Vorlagen
 
-Das Exportskript (Muster: [auerochse_export.py](../../tools/blender/auerochse_export.py)) erledigt folgende Schritte:
+Das Exportskript (Muster: [figure_export.py](../../tools/blender/figure_export.py)) erledigt folgende Schritte:
 
 1. Es legt eine Voxelhülle über Körper, Fell und Kleidung und reduziert sie aufs Dreiecksbudget. Dünne Teile wie Hörner, Schwanz und Ohrspitzen dezimiert es getrennt, damit die Hülle sie nicht verschluckt.
 2. Es wickelt das Mesh ab. Gesicht und Hände bekommen mehr Texel.
 3. Es backt Normal Map, Verdeckung, Kavitäten, Materialzonen, Position und Richtung nach `.blender/<volk>/karten.npz`.
 4. Es bindet die Figur an das Spielskelett (`hero_rig.rig`). Teile, die nur einem Gelenk folgen sollen, etwa der Schwanz der Hüfte, setzt es mit `pin` fest.
 5. Es schreibt `public/characters/<figur>.glb` und `<figur>-normal.png`.
-6. Es rendert vier Farbvorlagen mit ihren Kameras (`auerochse_guides.py`): vorn, links, hinten und rechts, jeweils 1024 × 1536, orthografisch.
+6. Es rendert vier Farbvorlagen mit ihren Kameras (`figure_guides.py`): vorn, links, hinten und rechts, jeweils 1024 × 1536, orthografisch.
 
 ### 5.4 Übermalen
 
@@ -109,7 +112,7 @@ Das Exportskript (Muster: [auerochse_export.py](../../tools/blender/auerochse_ex
 
 ### 5.5 Projektion
 
-- Das Malskript (Muster: [auerochse_paint.py](../../tools/blender/auerochse_paint.py)) projiziert die Gemälde über die Kameras zurück auf die UV-Map.
+- Das Malskript (Muster: [figure_paint.py](../../tools/blender/figure_paint.py)) projiziert die Gemälde über die Kameras zurück auf die UV-Map.
 - Jedes Texel mischt die Ansichten, die es frontal sehen. Unsichtbare Stellen bekommen die Grundfarbe ihres Materials unter gemaltem Licht.
 - Kontrolliere Achseln, Innenseiten der Beine, Unterseite des Kinns und den Scheitel. Wenn dort Flecken bleiben, ergänze nach Absprache weitere Ansichten.
 
@@ -120,6 +123,8 @@ Das Exportskript (Muster: [auerochse_export.py](../../tools/blender/auerochse_ex
 - Lege eine Werkstattszene `scenes/<volk>.ts` nach dem Muster von [auerochsen.ts](../../scenes/auerochsen.ts) an. Rendern mit `npm run scene -- <volk> --view <ansicht> --out <ordner>`; außerhalb der Sandbox, eine Ansicht pro Aufruf.
 
 ## 6. Technische Verträge
+
+Die Reihenfolge der Farben in `FigureSpec.colours` bestimmt die Materialcodes ab null. Zwischen Export und Projektion muss sie übereinstimmen. `rig` bezeichnet die Gelenktabelle (eigene Abstände über `joints`), `pins` enthält Paare aus Gelenkname und räumlicher Bedingung.
 
 | Thema | Vertrag |
 | --- | --- |

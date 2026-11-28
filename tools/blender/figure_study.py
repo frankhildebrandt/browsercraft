@@ -1,18 +1,7 @@
-"""Clay study of the aurochs-folk man: sculpted body, fur, horns, hooves, clothing and hands.
-
-npm run blender -- tools/blender/auerochse_study.py
-
-Renders front, three-quarter, profile and back to .blender/auerochse/lehm.png, close-ups of head and chest to
-nah-vorne.png and nah-seite.png, and saves the scene next to them.
-"""
-
 from pathlib import Path
-import sys
 
 import bpy
 
-sys.path.insert(0, str(Path(__file__).parent))
-from auerochse_parts import sculpt
 from hero_body_study import render
 from hero_bust import clay
 
@@ -29,17 +18,13 @@ def close_up(output):
         bpy.ops.render.render(write_still=True)
 
 
-def main():
+def main(spec):
     bpy.ops.wm.read_factory_settings(use_empty=True)
-    output = Path.cwd() / '.blender' / 'auerochse'
+    output = Path.cwd() / '.blender' / spec.key
     output.mkdir(parents=True, exist_ok=True)
-    high, hands = sculpt()
+    high, hands = spec.sculpt()
     parts = [*high, *hands]
     clay(parts)
     bpy.ops.wm.save_as_mainfile(filepath=str(output / 'lehm.blend'))
     render(parts, output / 'lehm.png', spacing=1.15, height=.95)
     close_up(output)
-
-
-if __name__ == '__main__':
-    main()

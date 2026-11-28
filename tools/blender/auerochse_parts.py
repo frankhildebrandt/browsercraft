@@ -34,15 +34,3 @@ def sculpt():
     body = physique()
     parts = [body, *fur(body), *horns(), *eyes(), *(hooves(side) for side in (1, -1)), *garments(body)]
     return parts, hands('auerochse', bpy.data.materials.new('Haut'), HAND_SCALE)
-
-
-def smooth_copy(obj, levels=2):
-    """A subdivided copy of `obj`, used as the high-resolution version of a low mesh."""
-    high = obj.copy()
-    high.data = obj.data.copy()
-    bpy.context.collection.objects.link(high)
-    modifier = high.modifiers.new('Glatt', 'SUBSURF')
-    modifier.levels = levels
-    bpy.context.view_layer.objects.active = high
-    bpy.ops.object.modifier_apply(modifier=modifier.name)
-    return high
