@@ -1,0 +1,151 @@
+{
+  "ground": "island",
+  "seed": "sturmwerften:Stadtreise 2~reich",
+  "generator": 84,
+  "chunks": {
+    "x": [
+      4,
+      12
+    ],
+    "z": [
+      -11,
+      -3
+    ]
+  },
+  "width": 768,
+  "depth": 768,
+  "biome": "sturmwerften",
+  "shape": "oval",
+  "detailDistance": 6,
+  "parameters": {
+    "bau": "hamburger-rathaus"
+  },
+  "ticks": 0,
+  "columns": 81,
+  "measurements": {},
+  "differences": [],
+  "views": [
+    {
+      "name": "aussen",
+      "eye": [
+        103.5,
+        62,
+        -118.5
+      ],
+      "target": [
+        133.5,
+        59,
+        -99.5
+      ],
+      "time": 135,
+      "weather": "clear",
+      "graphics": {}
+    },
+    {
+      "name": "innen",
+      "eye": [
+        128.5,
+        49.8,
+        -85.5
+      ],
+      "target": [
+        137.3,
+        48,
+        -90.3
+      ],
+      "time": 135,
+      "weather": "clear",
+      "graphics": {
+        "environmentLighting": "on",
+        "shadowResolution": "off",
+        "exposure": 0.45,
+        "lightSources": "32"
+      }
+    }
+  ],
+  "backend": "WebKit",
+  "shots": [
+    {
+      "file": "aussen.png",
+      "submerged": false,
+      "triangles": 194060,
+      "calls": 184,
+      "geometries": 266,
+      "width": 1280,
+      "height": 800,
+      "textures": 16,
+      "programs": 16,
+      "shadows": false,
+      "reflection": false,
+      "mirror": {
+        "calls": 87,
+        "triangles": 87266
+      },
+      "shader": "pbr",
+      "rayShadows": false,
+      "imageLook": "filmic",
+      "antialiasing": false,
+      "textureResolution": 128,
+      "detailTextureResolution": 0,
+      "weatherQuality": "normal",
+      "weatherParticles": 423,
+      "post": "",
+      "renderTimes": {
+        "startup": 0,
+        "overview": 0,
+        "scene": 0,
+        "lod": 0,
+        "seams": 0,
+        "lights": 3,
+        "effects": 0,
+        "reflection": 0,
+        "draw": 1.0000000000009095,
+        "antialiasing": 0,
+        "post": 0
+      },
+      "surveyMs": 0,
+      "shaderWarmupMs": 0
+    },
+    {
+      "file": "innen.png",
+      "submerged": false,
+      "triangles": 188189,
+      "calls": 142,
+      "geometries": 284,
+      "width": 1280,
+      "height": 800,
+      "textures": 14,
+      "programs": 30,
+      "shadows": false,
+      "reflection": false,
+      "mirror": {
+        "calls": 87,
+        "triangles": 87266
+      },
+      "shader": "pbr",
+      "rayShadows": false,
+      "imageLook": "filmic",
+      "antialiasing": false,
+      "textureResolution": 128,
+      "detailTextureResolution": 0,
+      "weatherQuality": "normal",
+      "weatherParticles": 423,
+      "post": "",
+      "renderTimes": {
+        "startup": 0,
+        "overview": 0,
+        "scene": 0,
+        "lod": 0,
+        "seams": 0,
+        "lights": 3,
+        "effects": 0,
+        "reflection": 0,
+        "draw": 1.0000000000009095,
+        "antialiasing": 0,
+        "post": 0
+      },
+      "surveyMs": 0,
+      "shaderWarmupMs": 0
+    }
+  ]
+}
