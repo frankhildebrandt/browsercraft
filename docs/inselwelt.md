@@ -262,13 +262,33 @@ In Nebelkrone ziehen **Grabdunst** und **Moorböen** auf. **Irrlichter** schwebe
 
 ### Biommusik
 
-Die Inselmusik liegt im privaten S3-Speicher. Der Spielserver liest die Titelliste des aktuellen Bioms und reicht den ausgewählten MP3-Stream samt Byte-Ranges an den Browser weiter. Unter **Audio → Musik** lässt sich die Lautstärke separat einstellen. Im WatchYT-only-Modus gilt für Titellisten und Audiodateien dieselbe Anmeldung wie für das Spiel.
+In der Standardkonfiguration liegt die Inselmusik im privaten S3-Speicher. Der Spielserver liest die Titelliste des aktuellen Bioms und reicht den ausgewählten MP3-Stream samt Byte-Ranges an den Browser weiter. Unter **Audio → Musik** lässt sich die Lautstärke separat einstellen. Für diese Serverroute gilt im WatchYT-only-Modus dieselbe Anmeldung wie für das Spiel.
 
 `python3 -B tools/soundtrack/generate.py --cutoff <ISO-Zeit-mit-UTC-Offset>` erzeugt und prüft mit dem lokalen Music Generator und YuE2 3B BF16 sechs Instrumentalstücke pro Biom. Dafür müssen der Music-Generator-MCP und FFmpeg verfügbar sein. Der Lauf lässt sich im selben Ausgabeordner fortsetzen. Exportiere fertige Songs aus der App als `source/<Song-ID>.mp3` im Ausgabeordner. Der Lauf prüft diese MP3s und trägt sie in den Katalog ein. Für Ersatzkandidaten wähle die Slots mit wiederholtem `--slot` (etwa `--slot vulkan-03`) und einen separaten Ausgabeordner unter `.soundtrack/`. Höre den Ausklang vor der Übernahme in den Spielkatalog ab. Jeder Auftrag und jede exportierte MP3 sind auf höchstens 360 Sekunden begrenzt. Starte für einen befristeten Lauf zuerst `tools/soundtrack/stop.py` mit derselben Frist als unabhängigen Dienst. Er beendet wartende und laufende Browsercraft-Aufträge über den MCP.
 
 `.soundtrack/` ist der lokale Exportordner und bleibt außerhalb von Git und Container-Images. Setze lokal `WUERFELWILD_SOUNDTRACK_LOCAL_DIR=.soundtrack`, damit der Spielserver Kataloge und MP3s aus diesem Ordner streamt. Die sechs Slots gehören zur Morgendämmerung, Inselankunft, Rückkehr zum Startpunkt, zu Erfolgen, Wetterwechseln und zum Einbruch der Nacht. `npm run soundtrack:upload` veröffentlicht die Playlists in S3. Mit `npm run soundtrack:upload -- --biome alpen` lässt sich ein einzelnes Biom mit sechs fertigen Stücken übertragen. Das Kommando schreibt die Titelliste erst nach den sechs MP3s.
 
 Der Spielserver und der Upload nutzen `WUERFELWILD_SOUNDTRACK_S3_BUCKET`, standardmäßig `WUERFELWILD_S3_BUCKET`. `WUERFELWILD_SOUNDTRACK_S3_PREFIX` hat den Standardwert `wuerfelwild/soundtrack/v1`. Optional setzt `WUERFELWILD_SOUNDTRACK_S3_ENDPOINT` einen eigenen Endpoint. Ansonsten gelten Endpoint und Region der S3-Konfiguration für Spielstände. Der Spielserver braucht Lesezugriff auf das Musikpräfix, das Upload-Kommando zusätzlich Schreibzugriff. Vite reicht Musik-Anfragen an den Spielserver weiter. Ohne Bucket liefert der Spielserver leere Titellisten.
+
+#### Soundtrack aus GitHub Raw
+
+Der [Browsercraft Soundtrack](https://github.com/frankhildebrandt/browsercraft-soundtrack) enthält die ausgewählten MP3s, ihre Generierungsdaten und einen statischen Katalog pro Biom. Während das Repository privat ist, bleibt `VITE_SOUNDTRACK_BASE_URL` für Spiel-Builds ungesetzt. Der Client nutzt dann weiterhin `api/soundtrack/`.
+
+Sobald der ausgewählte Commit öffentlich lesbar ist, baust du den Client mit der gewünschten Soundtrack-Version:
+
+```sh
+VITE_SOUNDTRACK_BASE_URL=https://raw.githubusercontent.com/frankhildebrandt/browsercraft-soundtrack/157e3d2c1580a5424c633af6c06139b3cd0fb35a/ npm run build
+```
+
+Beim Docker-Build lässt sich dieselbe URL mit `--build-arg VITE_SOUNDTRACK_BASE_URL=…` setzen. Der Browser liest direkt `<biom>/catalog.json` und `<biom>/<track-id>.mp3`. Die URL ist Bestandteil des öffentlichen Client-Bundles und enthält ausschließlich die Basisadresse. Ein eigener statischer Host kann dieselbe Verzeichnisstruktur ausliefern. Bei einer anderen Origin müssen Katalog und MP3 den Spielursprung per CORS zulassen.
+
+Für eine neue Soundtrack-Version exportiere die aktuellen Biom-Kataloge in einen lokalen Checkout des Soundtrack-Repositorys:
+
+```sh
+python3 -B tools/soundtrack/export_repository.py ../browsercraft-soundtrack --source .soundtrack
+```
+
+Der Export liest die Music-Generator-Datenbank schreibgeschützt. `--database <pfad>` wählt eine andere Datenbank. Pro Biom werden die sechs im Katalog ausgewählten Dateien anhand ihrer Prüfsumme geprüft und ihre Generierungsdaten über die Song-ID zugeordnet. Prüfe den Diff im Soundtrack-Checkout vor dem Commit. Die Commit-ID im nächsten Client-Build bestimmt, wann neue Musik ins Spiel kommt.
 
 ## Bauteile für Insel-Prefabs
 

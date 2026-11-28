@@ -1,12 +1,14 @@
 # Funktionale Grundlage und Asset-Herkunft
 
-Für projekteigenen Code, Dokumentation und Spielinhalte gilt die [MIT-Lizenz](../LICENSE). Die README zeigt die [Szenenaufnahme des Küstentors](szenenbilder/kuestentor/0/tor.png).
+Für projekteigenen Code, Dokumentation und Spielinhalte in diesem Repository gilt die [MIT-Lizenz](../LICENSE). Die README zeigt die [Szenenaufnahme des Küstentors](szenenbilder/kuestentor/0/tor.png).
 
 Die funktionale Grundlage war die Browsercraft-Spezifikation in der Aufgabenstellung. Weltregeln, Generator, Voxel-Daten, Meshing, DDA, Physik, Inventar, Rezepte und Speicherformat wurden dafür im Repository implementiert. Als Referenz dienten die Schnittstellen der Browserplattform und der allgemeinen Renderbibliothek. Quellen für diese Schnittstellen sind die [Three.js-Referenz zum WebGLRenderer](https://threejs.org/docs/pages/WebGLRenderer), [MDN zu Pointer Lock](https://developer.mozilla.org/en-US/docs/Web/API/Pointer_Lock_API) und [MDN zum Abschluss von IndexedDB-Transaktionen](https://developer.mozilla.org/en-US/docs/Web/API/IDBTransaction/complete_event).
 
 Der Texturatlas enthält lokal erzeugte Materialflächen mit je 128 × 128 Pixeln. Gras, Blätter, Ackerfurchen, Gesteinsrisse und Holzfasern entstehen aus eigenen prozeduralen Mustern. Die 33 hinzukommenden Biommuster werden mit eigenen Farbpaletten, periodischem Rauschen und geometrischen Mustern erzeugt. Canvas setzt daraus die Farb-, Normalen-, Rauheits- und Emissionskarten sowie die Blocksymbole zusammen. Windbewegte Grashalme, Himmel, Wasser, Feuer und die Reflexionsprojektion verwenden eigene Shader. Die Oberfläche, das Würfelsymbol und die Startszene sind für Browsercraft gestaltet. Die Startszene nutzt den normalen Generator und Renderer.
 
 Das Sounddesign verwendet frei lizenzierte CC0-Aufnahmen und Effekte aus OpenGameArt und Freesound, darunter zwei Pakete von Kenney. Die Bearbeitungen für Browsercraft liegen als MP3 lokal vor. Web Audio mischt Schritte und Landungen nach Untergrund, dämpft das Wetter unter Dach und Wasser und spielt eigene Akzente für Aktionen und Erfolge. [Audioquellen und Lizenz](../public/licenses/AUDIO-CREDITS.txt)
+
+Die separat gespeicherte Biommusik wurde lokal mit YuE2-3B BF16 aus Textvorgaben für Instrumentierung, Landschaft und Spielsituation erzeugt. Für jeden ausgewählten Titel dokumentiert das Soundtrack-Repository Prompt, Seed, Modell- und Laufzeitrevisionen und den SHA-256 der Spielaufnahme. Die 336 ursprünglichen Aufträge sind als instrumental und ohne Referenzaufnahme erfasst. Die Aufnahmen werden im Umfang der eigenen Rechte unter CC BY 4.0 angeboten. Die Namensnennung lautet „Browsercraft Soundtrack“. [Soundtrack und Track-Metadaten](https://github.com/frankhildebrandt/browsercraft-soundtrack) · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) · [YuE2-Modellbedingungen](https://github.com/multimodal-art-projection/YuE/blob/cbb3b060725ddd95ac6e6237cfb709e153da5988/MODEL_LICENSE)
 
 Die sammelbaren Nahrungspflanzen verwenden eigene prozedurale Pixelmuster und Farben. Aus denselben Mustern entstehen ihre Inventarsymbole. [Pflanzenmuster](../src/render/materials/forage-surfaces.ts)
 

@@ -2,6 +2,12 @@
 
 Jeder abgeschlossene Entwicklungsschritt erhält hier einen datierten Eintrag, der die Änderung, ihren Anlass und die durchgeführte Prüfung festhält. Der neueste Eintrag steht oben. Frühere Arbeiten sind thematisch in der [Architektur](ARCHITECTURE.md) und der [Abnahme](VERIFICATION.md) dokumentiert.
 
+## 2026-11-28 · Biommusik für GitHub Raw vorbereitet
+
+Das zunächst private Soundtrack-Repository bündelt die 336 ausgewählten Aufnahmen aller 56 Biome, ihre Generierungsdaten und die Audiolizenz CC BY 4.0. Das Spiel kann beim Build auf einen festen Soundtrack-Commit eingestellt werden und lädt dann Katalog und MP3 direkt vom statischen Host. Für die private Phase nutzt die Standardkonfiguration weiter den Spielserver. Die Audioeinstellungen nennen Herkunft und Lizenz. [Konfiguration und Export](inselwelt.md#soundtrack-aus-github-raw)
+
+Alle 336 exportierten MP3s wurden gegen die Kataloge, Laufzeiten, Audioeigenschaften und SHA-256-Prüfsummen geprüft. Ein zweiter Export aus der Musikdatenbank war dateigleich. Der Produktionsbuild mit gepinnter Raw-Adresse, Typecheck und zwölf Vitest-Fälle für statische Kataloge, Serverstreaming und Audio bestanden.
+
 ## 2026-11-28 · Zurück zur Gesprächsauswahl nach Questannahme
 
 Nach bestätigter Annahme eines Auftrags öffnet sich die aktualisierte Gesprächsauswahl des Bewohners. Dadurch entfällt der zusätzliche Schritt über „Zurück“. Typecheck und sieben Vitest-Tests für Dialogeinträge und Aufträge bestanden.

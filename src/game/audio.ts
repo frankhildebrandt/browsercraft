@@ -99,7 +99,8 @@ export class Sound {
       try {
         const media = new Audio()
         this.context.createMediaElementSource(media).connect(output)
-        this.music = new BiomeSoundtrack(media, new URL('api/soundtrack/', document.baseURI))
+        this.music = new BiomeSoundtrack(media, new URL('api/soundtrack/', document.baseURI),
+          import.meta.env.VITE_SOUNDTRACK_BASE_URL?.trim())
       } catch { this.music = null }
     }
     this.music?.select(biome, cue)

@@ -21,4 +21,4 @@ npm run multiplayer
 
 ## Lizenz
 
-Der projekteigene Code und die eigenen Spielinhalte stehen unter der [MIT-Lizenz](LICENSE). Für Bibliotheken, Schrift und Tonaufnahmen gelten die [Drittlizenzen](public/THIRD-PARTY-LICENSES.txt) und [Audio-Credits](public/licenses/AUDIO-CREDITS.txt).
+Der projekteigene Code und die eigenen Spielinhalte in diesem Repository stehen unter der [MIT-Lizenz](LICENSE). Für Bibliotheken, Schrift und Tonaufnahmen gelten die [Drittlizenzen](public/THIRD-PARTY-LICENSES.txt) und [Audio-Credits](public/licenses/AUDIO-CREDITS.txt). Die separat gehostete Biommusik steht unter CC BY 4.0. [Browsercraft Soundtrack](https://github.com/frankhildebrandt/browsercraft-soundtrack) · [Streaming konfigurieren](docs/inselwelt.md#soundtrack-aus-github-raw)
