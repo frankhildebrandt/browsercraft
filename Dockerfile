@@ -3,6 +3,7 @@ WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci
 COPY . .
+ARG VITE_SOUNDTRACK_BASE_URL
 RUN npm run build && npm run build:server
 
 FROM rust:1.88-bookworm AS rust-build

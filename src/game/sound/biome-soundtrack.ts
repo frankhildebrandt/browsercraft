@@ -12,8 +12,11 @@ export class BiomeSoundtrack {
   private biome?: IslandBiome
   private loading?: AbortController
   private nextCueAt = 0
+  private readonly base: URL
 
-  constructor(private readonly media: HTMLAudioElement, private readonly base: URL) {
+  constructor(private readonly media: HTMLAudioElement, api: URL, private readonly staticBase?: string) {
+    this.base = staticBase ? new URL(staticBase.replace(/\/+$/, '') + '/', api) : api
+    if (staticBase) media.crossOrigin = 'anonymous'
     media.preload = 'none'
     media.loop = false
     media.addEventListener('ended', this.finish)
@@ -28,12 +31,14 @@ export class BiomeSoundtrack {
     }
     if (this.loading || this.media.hasAttribute('src') || performance.now() < this.nextCueAt) return
     const request = this.loading = new AbortController()
-    void fetch(new URL(biome, this.base), { signal: request.signal })
+    const catalog = this.staticBase ? `${biome}/catalog.json` : biome
+    void fetch(new URL(catalog, this.base), { signal: request.signal })
       .then(async response => {
         if (!response.ok) throw new Error('Soundtrack catalog unavailable')
-        return await response.json() as Catalog
+        const entries = await response.json()
+        return (this.staticBase ? entries : entries.tracks) as Catalog['tracks']
       })
-      .then(({ tracks }) => {
+      .then(tracks => {
         if (this.loading !== request) return
         const track = tracks.find(({ id }) => /^\d{2}-[a-f0-9]{16}$/.test(id) && id.startsWith(soundtrackSlots[cue] + '-'))
         if (!track) return this.finish()

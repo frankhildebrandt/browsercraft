@@ -1,6 +1,6 @@
 import { execFileSync } from 'node:child_process'
 import { packager } from '@electron/packager'
-import { cp, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
+import { cp, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { basename, dirname, join, resolve } from 'node:path'
 
@@ -13,6 +13,7 @@ if (!npm) throw new Error('Bitte über npm run desktop:mac, desktop:linux oder d
 const directory = await mkdtemp(join(tmpdir(), 'browsercraft-desktop-'))
 try {
   const { version, devDependencies } = JSON.parse(await readFile('package.json', 'utf8'))
+  await bundleSoundtrack(directory)
   await cp('desktop', directory, { recursive: true })
   await cp('assets/desktop-island.png', join(directory, 'island.png'))
   await cp('assets/desktop-island.svg', join(directory, 'island.svg'))
@@ -41,9 +42,27 @@ try {
     const folder = basename(path)
     await rm(archive, { force: true })
     if (windows && process.platform !== 'win32') execFileSync('zip', ['-qr', archive, folder], { cwd })
-    else execFileSync('tar', [windows ? '-acf' : '-czf', archive, folder], { cwd })
+    else execFileSync('tar', [windows ? '-acf' : '-czf', archive, folder], {
+      cwd, env: { ...process.env, COPYFILE_DISABLE: '1' },
+    })
     console.log(archive)
   }
 } finally {
   await rm(directory, { recursive: true, force: true })
+}
+
+/** Include exactly the committed soundtrack files, credits and license in each native package. */
+async function bundleSoundtrack(directory) {
+  const source = 'assets/soundtrack'
+  const revision = execFileSync('git', ['rev-parse', ':' + source], { encoding: 'utf8' }).trim()
+  const archive = join(directory, 'soundtrack.tar')
+  const target = join(directory, 'soundtrack')
+  try {
+    execFileSync('git', ['-C', source, 'archive', '--format=tar', '-o', archive, revision])
+  } catch (cause) {
+    throw new Error('Soundtrack für den Desktop-Build mit git submodule update --init -- assets/soundtrack laden.', { cause })
+  }
+  await mkdir(target)
+  execFileSync('tar', ['-xf', archive, '-C', target])
+  await rm(archive)
 }
