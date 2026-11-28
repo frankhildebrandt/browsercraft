@@ -1,5 +1,6 @@
 from collections.abc import Callable
 from dataclasses import dataclass, field
+from pathlib import Path
 
 
 @dataclass(frozen=True)
@@ -19,3 +20,9 @@ class FigureSpec:
     views: dict = field(default_factory=lambda: {
         'vorne': (0, -1, 0), 'links': (1, 0, 0), 'hinten': (0, 1, 0), 'rechts': (-1, 0, 0),
     })
+    painting_folder: str | None = None
+
+    @property
+    def paintings(self):
+        """Locate this presentation's checked-in paintovers."""
+        return Path(__file__).parent / 'textures' / (self.painting_folder or f'{self.key}/uebermalt')

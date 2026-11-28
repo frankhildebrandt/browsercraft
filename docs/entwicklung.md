@@ -2,6 +2,10 @@
 
 Jeder abgeschlossene Entwicklungsschritt erhält hier einen datierten Eintrag, der die Änderung, ihren Anlass und die durchgeführte Prüfung festhält. Der neueste Eintrag steht oben. Frühere Arbeiten sind thematisch in der [Architektur](ARCHITECTURE.md) und der [Abnahme](VERIFICATION.md) dokumentiert.
 
+## 2026-11-29 · Funkling-Kupferschmiedin
+
+Nach dem Merge des Figurenbaukastens für #62 die [Funkling-Frau](figuren/funkling-frau.md) entworfen und modelliert. Blender-Studie und Export durchgelaufen, GLB mit 10.628 Dreiecken und 15 Gelenken geprüft. Alle vier Übermalungen erreichen über 99,95 % Silhouetten-IoU. Typecheck und vier Figurtests bestanden.
+
 ## 2026-11-29 · Figurenbaukasten
 
 Für #51 verwenden Lehmstudie, Export, Farbvorlagen und Projektion dieselbe Figurbeschreibung. Die Auerochsen-Werkstatt dient weiteren Figuren als Szenenvorlage. Blender hat die Lehmstudie und ein bytegleiches GLB mit 11.062 Dreiecken erzeugt. Alle vier Übermalungen erreichen mindestens 99,9997 % Silhouetten-IoU. Typecheck und vier Figurtests bestanden. [Bildvergleich](figuren/ANLEITUNG.md)

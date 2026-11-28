@@ -93,7 +93,7 @@ def main(spec):
     study = Path.cwd() / '.blender' / spec.key
     output = Path.cwd() / 'public' / 'characters'
     maps = dict(np.load(study / 'karten.npz'))
-    paintings = Path(__file__).parent / 'textures' / spec.key / 'uebermalt'
+    paintings = spec.paintings
     colour = paint(maps, study / 'vorlagen', paintings, spec.colours)
     ones = np.ones(colour.shape[:2])
     write(np.dstack([np.clip(colour / 2, 0, 1), ones]), output / f'{spec.file}-schatten.png')
