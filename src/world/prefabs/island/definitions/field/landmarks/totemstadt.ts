@@ -22,7 +22,7 @@ export function totemCityAnchor() {
 
 export function hideBlock(name: typeof hides[number]) {
   if (name === 'Rot') return Block.FlemishBrick
-  if (name === 'Leder') return Block.HayBale
+  if (name === 'Leder') return Block.CanvasLinen
   return Block.CanvasOchre
 }
 
@@ -34,34 +34,25 @@ export default definePrefab({
 }, p => {
   const hide = hideBlock(p.appearance('Haut', hides))
   const painted = p.appearance('Pfähle', poles) === 'Bemalt'
-  const north = p.appearance('Nord', norths)
+  const tall = p.appearance('Nord', norths) === 'Langhaus'
   const sealed = p.appearance('Verschluss', ['Offen', 'Eichentor']) === 'Eichentor'
   const half = TOTEM_CITY_HALF
   const gate = half - 4
 
   p.box(1 - half, -3, 1 - half, half - 2, -1, gate, Block.Earth)
   p.box(1 - half, 0, 1 - half, half - 2, 0, gate, Block.RedClay)
-  p.box(-2, 0, 4 - half, 2, 0, gate, Block.Boards)
-  p.box(4 - half, 0, -2, half - 4, 0, 2, Block.Boards)
-  p.box(1 - half, 1, 1 - half, half - 2, 12, gate, Block.Air)
+  p.box(-1, 0, 4, 1, 0, gate, Block.Earth)
+  p.box(1 - half, 1, 1 - half, half - 2, 20, gate, Block.Air)
 
-  p.box(1 - half, 1, gate, -4, 3, gate, Block.Log)
-  p.box(4, 1, gate, half - 2, 3, gate, Block.Log)
-  p.box(1 - half, 1, 1 - half, half - 2, 3, 1 - half, Block.Log)
-  p.box(1 - half, 1, 2 - half, 1 - half, 3, gate - 1, Block.Log)
-  p.box(half - 2, 1, 2 - half, half - 2, 3, gate - 1, Block.Log)
-  p.box(half - 2, 1, -2, half - 2, 3, 2, Block.Air)
-  p.box(1 - half, 1, -2, 1 - half, 3, 2, Block.Air)
-
-  for (let x = -36; x <= 36; x += 12) for (let z = -36; z <= 36; z += 12) {
-    if (Math.abs(x) <= 8 || Math.abs(z) <= 8) continue
-    if (z < -20 && Math.abs(x) <= 16) continue
-    teepee(p, x, z, hide)
+  stockade(p, half, gate)
+  for (const [x, z, radius, height] of tents) cone(p, x, z, radius, height + (tall ? 2 : 0), hide)
+  for (const z of [8, 22, 36]) {
+    totem(p, -6, z, painted, 13)
+    totem(p, 6, z, painted, 11)
   }
-  for (const z of [-30, -14, 14, 30]) for (const x of [-8, 8]) totem(p, x, z, painted)
-  if (north === 'Langhaus') lodge(p, hide)
-  else spire(p)
-  p.cell(8, 3, 14, Block.GlowMoss)
+  lodge(p, hide)
+  spire(p)
+  p.cell(-6, 5, 8, Block.GlowMoss)
   p.box(0, 1, gate, 0, 2, gate, Block.Air)
   if (sealed) p.cell(0, 1, gate, Block.OakGate + p.rotation % 2)
   let tread = 0
@@ -100,9 +91,9 @@ export default definePrefab({
   p.describe('KistenX', 3)
   p.describe('KistenY', 1)
   p.describe('KistenZ', 4)
-  p.describe('MoosX', 8)
-  p.describe('MoosY', 3)
-  p.describe('MoosZ', 14)
+  p.describe('MoosX', -6)
+  p.describe('MoosY', 5)
+  p.describe('MoosZ', 8)
 })
 
 type Draw = {
@@ -110,36 +101,67 @@ type Draw = {
   cell: (x: number, y: number, z: number, block: number) => void
 }
 
-function teepee(p: Draw, x: number, z: number, skin: number) {
-  p.box(x - 2, 1, z - 2, x + 2, 1, z + 2, skin)
-  p.box(x - 1, 2, z - 1, x + 1, 2, z + 1, skin)
-  p.cell(x, 1, z + 2, Block.Air)
-  p.box(x, 3, z, x, 5, z, Block.Log)
-  p.cell(x, 6, z, skin)
+/** Tall hide cones. Each one sits beside the dirt path, never on it. */
+const tents: readonly (readonly [number, number, number, number])[] = [
+  [16, 30, 5, 11], [-16, 32, 4, 10], [20, 16, 6, 13], [-20, 14, 5, 12],
+  [18, 2, 4, 9], [-18, 0, 5, 11], [16, -12, 4, 10], [-17, -14, 6, 13],
+  [30, 24, 3, 8], [-30, 22, 3, 8], [32, 6, 4, 9], [-32, 4, 3, 8],
+  [26, -8, 3, 8], [-28, -6, 4, 9], [12, -24, 3, 7], [-12, -22, 3, 7],
+]
+
+function stockade(p: Draw, half: number, gate: number) {
+  for (let x = 1 - half; x <= half - 2; x += 2) {
+    if (Math.abs(x) <= 3) continue
+    const rise = 4 + (Math.abs(x) % 4 === 0 ? 2 : 0)
+    p.box(x, 1, gate, x, rise, gate, Block.Log)
+    p.box(x, 1, 1 - half, x, rise - 1, 1 - half, Block.Log)
+  }
+  for (let z = 2 - half; z <= gate - 2; z += 2) {
+    const rise = 4 + (Math.abs(z) % 4 === 0 ? 2 : 0)
+    p.box(1 - half, 1, z, 1 - half, rise, z, Block.Log)
+    p.box(half - 2, 1, z, half - 2, rise, z, Block.Log)
+  }
 }
 
-function totem(p: Draw, x: number, z: number, painted: boolean) {
-  p.box(x, 1, z, x, 6, z, Block.Log)
-  if (painted) {
-    p.cell(x, 2, z, Block.FlemishBrick)
-    p.cell(x, 4, z, Block.LimestoneAshlar)
+/** Hide shell with a log rib at each corner and a pole up the middle. */
+function cone(p: Draw, x: number, z: number, radius: number, height: number, skin: number, y0 = 1) {
+  for (let step = 0; step < height; step++) {
+    const y = y0 + step
+    const r = Math.max(0, Math.round(radius * (height - step) / height))
+    if (r === 0) {
+      p.cell(x, y, z, Block.Log)
+      continue
+    }
+    p.box(x - r, y, z - r, x + r, y, z + r, skin)
+    if (r > 1) p.box(x - r + 1, y, z - r + 1, x + r - 1, y, z + r - 1, Block.Air)
+    for (const [dx, dz] of [[-r, -r], [-r, r], [r, -r], [r, r], [0, 0]]) p.cell(x + dx, y, z + dz, Block.Log)
+    if (step < 2) p.cell(x, y, z + r, Block.Air)
   }
-  p.box(x - 1, 6, z, x + 1, 6, z, Block.Boards)
-  p.cell(x, 7, z, Block.RootTotem)
+}
+
+function totem(p: Draw, x: number, z: number, painted: boolean, height: number) {
+  p.box(x, 1, z, x, height, z, Block.Log)
+  if (painted) {
+    p.cell(x, 3, z, Block.FlemishBrick)
+    p.cell(x, 6, z, Block.LimestoneAshlar)
+    p.cell(x, 9, z, Block.HoneyClinker)
+  }
+  const wing = height - 1
+  p.box(x - 2, wing, z, x + 2, wing, z, Block.Boards)
+  p.box(x, wing, z - 1, x, wing, z + 1, Block.Boards)
+  p.cell(x, height + 1, z, Block.RootTotem)
 }
 
 function lodge(p: Draw, skin: number) {
-  p.box(-12, 1, -40, 12, 4, -24, Block.Log)
-  p.box(-11, 2, -39, 11, 3, -25, Block.Air)
-  p.box(-2, 1, -24, 2, 3, -24, Block.Air)
-  p.box(-12, 5, -40, 12, 5, -24, skin)
-  p.box(-6, 6, -36, 6, 6, -28, skin)
-  p.box(-2, 7, -34, 2, 7, -30, skin)
-  p.cell(0, 3, -32, Block.Campfire)
+  p.box(-8, 1, -40, 8, 3, -26, Block.Log)
+  p.box(-7, 1, -39, 7, 3, -27, Block.Air)
+  p.box(-2, 1, -26, 2, 3, -26, Block.Air)
+  cone(p, 0, -33, 8, 12, skin, 4)
+  p.cell(0, 2, -33, Block.Campfire)
 }
 
 function spire(p: Draw) {
-  p.box(-4, 1, -40, 4, 6, -32, Block.BasaltBricks)
-  p.box(-2, 7, -38, 2, 14, -34, Block.Amethyst)
-  p.cell(0, 15, -36, Block.Amethyst)
+  p.box(-6, 1, -48, 6, 8, -44, Block.BasaltBricks)
+  p.box(-3, 9, -47, 3, 18, -45, Block.Amethyst)
+  p.cell(0, 19, -46, Block.Amethyst)
 }

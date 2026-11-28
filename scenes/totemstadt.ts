@@ -53,7 +53,7 @@ export default defineScene(parameters => {
     const [wx, wy, wz] = p.world(x, y, z)
     return [wx + .5, wy, wz + .5]
   }
-  const eye = at(22, 14, 34)
+  const eye = at(0, 10, 43)
   return {
     island, detailDistance: 8, chunks: {
       x: chunkWindow(cx, terrain.minX, terrain.maxX), z: chunkWindow(cz, terrain.minZ, terrain.maxZ),
@@ -110,7 +110,7 @@ export default defineScene(parameters => {
       }
     },
     views: [
-      { name: 'stadt', eye, target: at(0, 6, 0), time: 40, weather: 'clear' },
+      { name: 'stadt', eye, target: at(0, 5, 8), time: 40, weather: 'clear' },
       { name: 'gasse', eye: at(8, 5, 30), target: at(0, 2, 8), time: 40, weather: 'clear' },
     ],
   }
