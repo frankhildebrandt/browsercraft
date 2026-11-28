@@ -14,6 +14,7 @@ import { IslandPrefab } from './island-prefab'
 import { prefabPalette } from './palette'
 import type { PrefabProfile } from './prefab-profile'
 import violetKranz, { useVioletCityHalf, violetCityAppears, violetCityAnchor, violetCityHalfFor } from './definitions/field/landmarks/violetter-kranz'
+import totemstadt, { TOTEM_CITY_HALF, totemCityAnchor, totemCityAppears } from './definitions/field/landmarks/totemstadt'
 import { planTown } from './urban-placement'
 
 interface PrefabTerrain {
@@ -171,6 +172,7 @@ export class IslandPrefabs {
     const dense = discoveryDensity === 'reich'
     const features = [...crossings, ...this.planCity(crossings)]
     this.planVioletCity(features)
+    this.planTotemCity(features)
     this.planRegional(features, discoveryDensity)
     if (sparse) return features.length ? features : this.plan(features, 1)
     const result = this.plan(features, undefined, dense)
@@ -193,6 +195,24 @@ export class IslandPrefabs {
       if (surface <= this.terrain.waterlineAt(x, z)) continue
       useVioletCityHalf(half)
       const prefab = this.make(violetKranz, x, surface + 6, z, 0, 0)
+      if (!this.fits(prefab, placed, true)) continue
+      placed.push(prefab)
+      return
+    }
+  }
+
+  /** A 100-by-100 hide camp. It stays south of the harbor and skips the violet city's roll. */
+  private planTotemCity(placed: IslandPrefab[]) {
+    if (violetCityAppears(this.seed) || !totemCityAppears(this.seed) || this.terrain.urban) return
+    if (placed.some(prefab => prefab.design.id === totemstadt.id)) return
+    const half = TOTEM_CITY_HALF
+    const { width } = this.terrain
+    const z = totemCityAnchor()
+    for (const x of [0, Math.floor(width / 5), -Math.floor(width / 5)]) {
+      if (x - half < this.terrain.minX + 4 || x + half >= this.terrain.maxX - 4) continue
+      const surface = this.terrain.surface(x, z)
+      if (surface <= this.terrain.waterlineAt(x, z)) continue
+      const prefab = this.make(totemstadt, x, surface + 6, z, 0, 0)
       if (!this.fits(prefab, placed, true)) continue
       placed.push(prefab)
       return
