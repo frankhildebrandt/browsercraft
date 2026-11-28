@@ -1,4 +1,4 @@
-# Blender für Würfelwild
+# Blender für Browsercraft
 
 Der Workflow verwendet [Blender 5.2 LTS](https://www.blender.org/download/LTS/). Der npm-Befehl findet Blender unter macOS in `~/Applications` oder `/Applications` und sucht zusätzlich im `PATH`. Setze `BLENDER_BIN` auf die ausführbare Datei, wenn Blender an einem anderen Ort installiert ist.
 

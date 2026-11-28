@@ -300,7 +300,7 @@ const fragment = `
 export function makeWater(atmosphere: ReturnType<typeof makeAtmosphere>, water: UnderwaterView, groundMist: GroundMist,
   lights: TerrainLighting, detail: DetailRange, fog: AerialFogUniforms) {
   return new ShaderMaterial({
-    name: 'Würfelwild water',
+    name: 'Browsercraft water',
     transparent: true, depthWrite: false, side: DoubleSide, forceSinglePass: true,
     uniforms: {
       ...atmosphere,

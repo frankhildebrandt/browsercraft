@@ -1,4 +1,4 @@
-"""Bake the eight game animation clips for each classic Würfelwild explorer."""
+"""Bake the eight game animation clips for each classic Browsercraft explorer."""
 
 from dataclasses import dataclass
 from math import cos, pi, sin, tau

@@ -1,6 +1,6 @@
 /**
  * Inline SVG of the Würfeltaler: a gold coin with a raised rim and an embossed cube in the three shades of the
- * Würfelwild crest. It scales with the font size of its container.
+ * Browsercraft crest. It scales with the font size of its container.
  */
 export const talerIcon = `<svg class="taler-icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false">
   <circle cx="8" cy="8" r="7.6" fill="#7b4f1b"/>

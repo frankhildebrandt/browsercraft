@@ -30,7 +30,7 @@ function start(command, args, env = process.env) {
 process.on('SIGINT', () => stop(130))
 process.on('SIGTERM', () => stop(143))
 
-start('server-rust/target/debug/wuerfelwild-server', [], { ...process.env, HOST: '127.0.0.1', PORT: port, WUERFELWILD_NODE: node })
+start('server-rust/target/debug/browsercraft-server', [], { ...process.env, HOST: '127.0.0.1', PORT: port, WUERFELWILD_NODE: node })
 for (let attempt = 0; attempt < 100 && !stopping; attempt++) {
   const ready = await fetch(`http://127.0.0.1:${port}/healthz`, { signal: AbortSignal.timeout(500) })
     .then(response => response.ok).catch(() => false)

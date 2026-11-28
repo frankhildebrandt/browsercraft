@@ -14,7 +14,7 @@ export const layout = `
     </header>
     <div class="home-content">
       <div class="world-setup">
-        <h1 tabindex="-1">Würfelwild<span>.</span></h1>
+        <h1 tabindex="-1">Browsercraft<span>.</span></h1>
         <p class="tagline">Streif durch Wälder, grabe dich in den Fels und bau, was du dir vorstellst.</p>
         <button type="button" data-achievements aria-keyshortcuts="F7">Erfolge</button>
       </div>
@@ -66,7 +66,7 @@ export const layout = `
     </div>
   </section>
   <section id="error" class="screen centered" aria-label="Fehler" hidden>
-    <div class="panel error-panel"><h2 tabindex="-1" id="error-title">Würfelwild wurde unterbrochen</h2><p id="error-detail"></p>
+    <div class="panel error-panel"><h2 tabindex="-1" id="error-title">Browsercraft wurde unterbrochen</h2><p id="error-detail"></p>
       <div class="actions"><button type="button" data-home>Zur Startansicht</button><button type="button" id="reload">Seite neu laden</button><button type="button" data-apply-update hidden>Client-Update anwenden</button></div>
       ${diagnosticsPanel}
     </div>

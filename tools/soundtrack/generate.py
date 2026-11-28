@@ -36,7 +36,7 @@ def arguments_for(biome, number, attempt, palette):
     arrangement = f'{instruments[lead]} carries the theme, {instruments[accompaniment]} accompanies'
     digest = hashlib.sha256(f'wuerfelwild-yue2-cues-v2:{biome}-{number:02d}:{attempt}'.encode()).digest()
     return {
-        'title': f'Würfelwild · {biome} {number:02d} · {subtitle} · Neufassung {attempt}',
+        'title': f'Browsercraft · {biome} {number:02d} · {subtitle} · Neufassung {attempt}',
         'style': (f'{mood.removesuffix(" ambient")}, {landscape}, {arrangement}, {scene}, '
                   'self-contained instrumental game cue, let the musical form determine the length, '
                   'resolve the final phrase before the time limit and let the instruments decay naturally, no vocals'),

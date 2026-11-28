@@ -1,8 +1,8 @@
-# Architekturbewertung für Würfelwild
+# Architekturbewertung für Browsercraft
 
 Stand 23. November 2026. Bewertet ist der lokale Arbeitsstand auf Basis von `ec66c01` einschließlich der noch offenen Änderungen.
 
-**Würfelwild hat eine tragfähige Basis für einen großen Inhaltskatalog. Vor der nächsten größeren Spielmechanik würde ich zwei Grenzen nachziehen.** Erstens braucht jede Änderung an der Welt eine eindeutige fachliche Bedeutung. Zweitens muss klar sein, was einmal pro Insel, einmal pro Spieler und nur zur Darstellung ausgeführt wird. An diesen Grenzen müssen Entwickler heute die meisten fremden Verantwortlichkeiten verstehen.
+**Browsercraft hat eine tragfähige Basis für einen großen Inhaltskatalog. Vor der nächsten größeren Spielmechanik würde ich zwei Grenzen nachziehen.** Erstens braucht jede Änderung an der Welt eine eindeutige fachliche Bedeutung. Zweitens muss klar sein, was einmal pro Insel, einmal pro Spieler und nur zur Darstellung ausgeführt wird. An diesen Grenzen müssen Entwickler heute die meisten fremden Verantwortlichkeiten verstehen.
 
 ## Was bereits gut erweiterbar ist
 
