@@ -37,7 +37,8 @@ export function violetTower(p: PrefabBuilder, { radius, height, rise }: { radius
 }
 
 export function violetStreetHouse(p: PrefabBuilder, options: { size: number; kind: BuildingKind; variant?: number }) {
-  violetBuilding(districtFrame(p), options)
+  violetBuilding({ ...districtFrame(p), ladder: Block.OakLadder + p.rotation,
+    rearBed: (x, y, z) => p.bed(x, y, z, 0) }, options)
 }
 
 export function violetHall(p: PrefabBuilder, { width, depth, height, wall = Block.VioletTuff }: {

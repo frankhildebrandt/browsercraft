@@ -23,8 +23,10 @@ export function violetWard(p: PrefabBuilder, { kind }: { kind: 'observatory' | '
   octagon(p, 0, 0, 13, 14, 10, Block.DockBrass)
   for (const s of [-1, 1]) {
     p.box(s * 9, 4, -2, s * 9, 9, 2, Block.VioletAbbeyWindow + (p.rotation + 1) % 2)
-    p.cell(s * 5, 1, 0, Block.IvoryTile)
-    p.cell(s * 5, 2, 0, Block.QuartzLantern)
+    p.box(s * 5, 5, 0, s * 9, 5, 0, Block.DockBrass)
+    p.cell(s * 5, 4, 0, Block.HangingLantern)
+    p.box(s * 4, 1, -6, s * 2, 2, -6, observatory ? Block.Bookcase : Block.FreightCrate)
+    p.cell(s * 3, 3, -6, observatory ? Block.PotionBottles : Block.CeramicJug)
   }
   p.box(-3, 1, 8, 3, 7, 10, Block.Air)
   p.box(-2, 8, 8, 2, 9, 10, Block.Air)

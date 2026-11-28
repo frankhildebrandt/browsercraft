@@ -1,5 +1,6 @@
 import { Block, Item } from '../../../../../block-ids'
 import { hashAt } from '../../../../../noise'
+import type { IslandPrefab } from '../../../island-prefab'
 import { definePrefab } from '../../../prefab-design'
 
 import { violetBuilding, buildingKinds, type BuildingKind } from '../../../parts/violet-city/district-buildings'
@@ -135,6 +136,7 @@ export function hallAt(half: number) {
 
 export const violetCity = (half: VioletCityHalf) => definePrefab({
   id: 'violet-ring-city', name: 'Violetter Kranz', family: 'violet-city', site: 'field',
+  residents: ['grocer', 'curio', 'innkeeper'],
   landmark: true, fixedSite: true, trimOffset: 0,
   profile: { width: half, length: half, height: 64, groundProbeReach: 16, maxGroundRelief: 24 },
 }, p => {
@@ -179,6 +181,12 @@ export const violetCity = (half: VioletCityHalf) => definePrefab({
     }
   }
   placeHall(p, hall.x, hall.z, hall.width, hall.depth, hall.height, wall)
+  const counter = hall.x + 3
+  const aisle = hall.z + Math.floor(hall.depth / 2)
+  p.workspot('stock', counter - 1, aisle, [counter, aisle], 1)
+  p.workspot('sweep', counter + 1, aisle, [counter, aisle], 1)
+  const desk = -Math.floor(citadel * .42) - 3
+  p.workspot('study', desk + 1, 9 - citadel, [desk, 9 - citadel], 1)
   placePlaza(p, plaza.x, plaza.z, plaza.span, wall)
   violetCitadel(p, citadel, tower)
   landingTowers(p, gate + 12)
@@ -224,9 +232,6 @@ export const violetCity = (half: VioletCityHalf) => definePrefab({
   p.describe('KistenZ', 0)
 })
 
-type Box = (x0: number, y0: number, z0: number, x1: number, y1: number, z1: number, block: number) => void
-type Draw = { box: Box; cell: (x: number, y: number, z: number, block: number) => void }
-
 function worldXZ(face: StreetFace, x: number, z: number, size: number, lx: number, lz: number): [number, number] {
   switch (face) {
     case 'north': return [x + lx, z + lz]
@@ -236,15 +241,21 @@ function worldXZ(face: StreetFace, x: number, z: number, size: number, lx: numbe
   }
 }
 
-function painter(p: Draw, x: number, z: number, size: number, face: StreetFace): Draw {
+function painter(p: IslandPrefab, x: number, z: number, size: number, face: StreetFace) {
   const map = (lx: number, lz: number) => worldXZ(face, x, z, size, lx, lz)
+  const facing = { north: 0, south: 2, west: 3, east: 1 }[face]
   return {
-    box(x0, y0, z0, x1, y1, z1, block) {
+    ladder: Block.OakLadder + (facing + p.rotation) % 4,
+    rearBed(lx: number, y: number, lz: number) {
+      const [bx, bz] = map(lx, lz)
+      p.bed(bx, y, bz, facing)
+    },
+    box(x0: number, y0: number, z0: number, x1: number, y1: number, z1: number, block: number) {
       const [ax, az] = map(x0, z0)
       const [bx, bz] = map(x1, z1)
       p.box(Math.min(ax, bx), y0, Math.min(az, bz), Math.max(ax, bx), y1, Math.max(az, bz), block)
     },
-    cell(lx, y, lz, block) {
+    cell(lx: number, y: number, lz: number, block: number) {
       const [wx, wz] = map(lx, lz)
       p.cell(wx, y, wz, block)
     },
@@ -270,5 +281,5 @@ function furnish(p: { cell: (x: number, y: number, z: number, block: number) => 
   if (name === 'Herberge') p.cell(x, 1, z, Block.WoodenSeat)
   if (name === 'Bibliothek') p.cell(x, 1, z, Block.Bookcase)
   if (name === 'Brunnen') p.cell(x, 0, z, Block.Water)
-  if (name === focus) p.cell(x, 2, z, Block.PaperLantern)
+  if (name === focus && name === 'Markt') p.cell(x, 2, z, Block.PotionBottles)
 }

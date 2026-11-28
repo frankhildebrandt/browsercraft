@@ -1,3 +1,4 @@
+import { palaceRooms } from './palace'
 import { Block } from '../../../../block-ids'
 import type { PrefabBuilder } from '../../prefab-builder'
 import { octagon, citadelMantle, mageRoof, readingCircle } from '../toolkit/violet-roofs'
@@ -20,6 +21,20 @@ export function mageSpire(p: PrefabBuilder, x: number, z: number, base: number, 
   octagon(p, x, z, crown - 2, crown - 1, r + 1, Block.DockBrass)
   octagon(p, x, z, crown, crown + 1, r + 2, Block.Marble)
   p.place(mageRoof, [x, crown + 2, z], { brim: r + 3, rise })
+  if (base === 1) watchRoom(p, x, z, r)
+}
+
+/** Ground-level spires open toward the city and shelter the watch. */
+function watchRoom(p: PrefabBuilder, x: number, z: number, r: number) {
+  octagon(p, x, z, 1, 5, r - 1, Block.Air)
+  const dx = Math.abs(x) >= Math.abs(z) ? -Math.sign(x) : 0
+  const dz = dx === 0 ? -Math.sign(z) : 0
+  p.box(x, 1, z, x + dx * (r + 2), 3, z + dz * (r + 2), Block.Air)
+  p.cell(x - dx * 2, 1, z - dz * 2, Block.OakParquet)
+  p.cell(x - dx * 2, 2, z - dz * 2, Block.ChartPlinth)
+  p.cell(x + dz * 2, 1, z - dx * 2, Block.UpholsteredBench)
+  p.cell(x - dz * 2, 1, z + dx * 2, Block.FreightCrate)
+  p.cell(x, 5, z, Block.HangingLantern)
 }
 
 export function violetCitadel(p: PrefabBuilder, radius: number, tower: string) {
@@ -34,11 +49,6 @@ export function violetCitadel(p: PrefabBuilder, radius: number, tower: string) {
         p.box(s * radius, y, offset - w, s * radius, y, offset + w, Block.VioletAbbeyWindow + (p.rotation + 1) % 2)
       }
     }
-    for (let x = 7; x < radius - 4; x += 6) {
-      p.box(s * x, 1, -flat, s * x + 1, 4, -flat, Block.Bookcase)
-      p.cell(s * x, 1, -flat + 4, Block.DiningTable)
-      p.cell(s * x, 1, -flat + 5, Block.WoodenSeat)
-    }
     for (const t of [-1, 1]) {
       const height = t > 0 ? 30 : 42
       mageSpire(p, s * (radius - 3), t * (radius - 3), 1, 4, height, 15)
@@ -48,14 +58,23 @@ export function violetCitadel(p: PrefabBuilder, radius: number, tower: string) {
   // A lit reading circle makes the treasury visible as soon as its doors come into view.
   p.place(readingCircle, [0, 0, 0], { radius: 8 })
   for (const side of [-1, 1]) for (const dz of [-5, 5]) {
-    p.box(side * 5, 1, dz, side * 5, 2, dz, Block.DockBrass)
-    p.cell(side * 5, 3, dz, Block.QuartzLantern)
+    p.box(side * 5, 7, dz, side * 5, eaves, dz, Block.IronFence)
+    p.cell(side * 5, 6, dz, Block.HangingLantern)
   }
   for (let k = 0; k < 24; k++) {
     const a = k * Math.PI / 12
     p.cell(Math.round(3 * Math.cos(a)), 8 + Math.round(Math.sin(a)), Math.round(3 * Math.sin(a)), Block.DockBrass)
   }
   p.cell(0, 8, 0, Block.LeyLight)
+  for (let x = -Math.floor(radius * .42) - 3; x > 4 - radius; x -= 4) {
+    p.box(x, 1, -flat, x + 1, 4, -flat, Block.Bookcase)
+    p.cell(x, 1, -flat + 4, Block.OakParquet)
+    p.cell(x, 2, -flat + 4, Block.PotionBottles)
+    p.box(x, 6, -radius, x, 6, -flat + 2, Block.CedarBoards)
+    p.cell(x, 5, -flat + 2, Block.HangingLantern)
+    p.cell(x, 1, -flat + 5, Block.WoodenSeat)
+  }
+  palaceRooms(p, radius)
   const twin = tower === 'Zwilling'
   const r = Math.max(6, Math.floor(radius * .34))
   const height = (tower === 'Hoch' ? 52 : twin ? 38 : 34) + Math.floor(radius / 2)

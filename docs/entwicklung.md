@@ -2,6 +2,10 @@
 
 Jeder abgeschlossene Entwicklungsschritt erhält hier einen datierten Eintrag, der die Änderung, ihren Anlass und die durchgeführte Prüfung festhält. Der neueste Eintrag steht oben. Frühere Arbeiten sind thematisch in der [Architektur](ARCHITECTURE.md) und der [Abnahme](VERIFICATION.md) dokumentiert.
 
+## 2026-11-28 · Zitadellen-Innenräume im Prefab-Toolkit zusammengeführt
+
+Die auf main ergänzten Betten, Geschossleitern, Wachräume und Palastmöbel verwenden jetzt die ausgegliederten Stadtbaupläne. Bei gedrehten und gespiegelten Straßenhäusern richten sich Bettkopf und Leiter nach der Rückwand. Geprüft mit `npm run typecheck` und 97 Vitest-Tests in 19 betroffenen Dateien.
+
 ## 2026-11-28 · Totemstadt, Violetter Kranz und einzelne Möbel im Toolkit
 
 Um weitere Bauten aus bestehenden Entwürfen zusammenzustellen, verwenden Totemstadt und Violetter Kranz jetzt separat platzierbare Lodge-, Dach- und Bodenbauteile. Der Katalog erschließt auch Stadtgebäude, Leybogen und Sternwarte. Zehn zusätzliche Wand- und zehn Bodenrezepte ergänzen die Musterauswahl. Für die Einrichtung stehen einzelne Sitzmöbel, Tische, Theken, Regale und Trennwände bereit. [Bauteile, Platzierungsbeispiele und drei Bildtafeln](prefab-stadtbauteile.md)
@@ -17,6 +21,36 @@ Für die Materialauswahl beim Prefabbau zeigt der [Bauteilkatalog](prefab-toolki
 Für weitere Inselgebäude gibt es kombinierbare Dachformen, Wandfelder mit Zuständen, gemusterte Böden sowie zusammenpassende Brücken und Treppen. Bauweisen aus fünf Ländern und Fantasy-Referenzen sind mit den Materialrezepten im [illustrierten Bauteilkatalog](prefab-toolkit.md) verknüpft. Für Dachkeile, diagonal geschnittene Turmecken, Rundfirste und transparente Oberlichter nutzt der Generator platzierbare Architekturblöcke. Wegbauernhof, Mosaikvilla, Kronenfestung und Fahlstrom-Mausoleum verwenden die Komponenten im Spiel.
 
 Geprüft mit `npm run typecheck` und 48 Vitest-Tests in elf betroffenen Dateien, darunter begehbare Wehrgänge, Mosaikinteraktion, Drehungen und die Übereinstimmung von Auswahl und Kollision am Rundfirst. Die beiden Bildtafeln zeigen 18 Dach- und 14 Wandbeispiele. Der alte Beispiel-Seed 11 der gemäßigten Mosaikvilla enthielt schon vor der Änderung keine Villa mehr. Seed 24 wurde im Generator gefunden und mit derselben Interaktionsprüfung bestätigt.
+
+## 2026-11-28 · Stadtweiter Rundgang durch den Violetten Kranz
+
+Bei der Prüfung der Gebäudetypen fehlten Aufstiege in mehrgeschossigen Häusern, eingerichtete Turmetagen und zugängliche Wachräume. Leitern an der Rückwand erschließen jetzt die Obergeschosse. Ebenerdige Magiertürme öffnen sich zur Stadt. Produktionsbuild mit Typecheck und 40 betroffene Vitest-Fälle bestanden, darunter Prüfungen für Leitern, Wachstuben, den Palast in allen drei Größen und den Leytorzugang.
+
+## 2026-11-28 · Königspalast der Violetten Zitadelle
+
+Auf Franks Wunsch erhielt die zentrale Zitadelle einen Königssaal mit erhöhtem Brokatthron und zwei durch Arkaden erreichbare Seitenflügel für Festtafel und Hofbibliothek. Typecheck und Vitest prüfen die Integration und die Raumaufteilung in allen drei Stadtgrößen. Vier Ansichten aus dem Spielrenderer dokumentieren den Palast.
+
+## 2026-11-28 · Betten, Hängelaternen und eingerichtete Werkstuben
+
+Frank wollte ein als Einheit baubares Bett und Innenräume mit erkennbarem Handwerk. Betten belegen zwei gekoppelte Weltzellen. Die Stadt erhielt Schlafnischen, gerahmte Bücherregale, Flaschengruppen und Leuchten an Balken und Wandarmen. Geprüft mit Typecheck, Vitest für Platzierung und Abbau über Chunkgrenzen sowie gedrehte Prefabs und gerenderten Innenansichten.
+
+## 2026-11-28 · Innenansichten der Zitadelle
+
+Für die Sichtprüfung der Einrichtung wurden drei Kameras im Häuserring gesetzt und mit dem Szenenrenderer in 960 × 540 Pixeln aufgenommen. Der Typecheck lief erfolgreich.
+
+## 2026-11-28 · Innenräume des Violetten Kranzes
+
+Auf Franks Wunsch erhielten Ringhäuser und Stadtgebäude beleuchtete Wohn-, Verkaufs- und Arbeitsräume. Schlaflager belegen zwei benachbarte Blöcke. Drei Bewohnerrollen und Arbeitsplätze ergänzen die Stadt. Geprüft mit Typecheck und den Vitest-Suiten für Stadt, Leytor und NPC-Zensus.
+
+## 2026-11-28 · Außen- und Innenansichten der drei Stadtreise-Bauwerke
+
+Frank wollte jedes der drei Prefabs von außen und innen sehen. Die Szene `stadtreise` rendert die Bauwerke auf den dokumentierten Inseln. Die Innenkameras zeigen den Ratssaal, das Mittelschiff mit Chor und den Plenarsaal. Zusätzliche Quarzlaternen beleuchten Rats- und Plenarsaal für die Aufnahme. Alle sechs PNGs wurden mit dem WebKit-Szenenrenderer in 1280 × 800 Pixeln erzeugt und auf Bildausschnitt und Sichtbarkeit geprüft. Typecheck und die sechs Fundorttests bestanden. Die Originalbilder sind in der [Inselwelt](inselwelt.md) verlinkt.
+
+## 2026-11-28 · Hamburger Rathaus, Kölner Dom und Reichstagsgebäude
+
+Auf Franks Wunsch nach größeren, regional passenden Bauwerken mit Innenleben erhält Generator 84 drei neue Fundorte. Das Rathaus in den Sturmwerften hat ein Ratsarchiv und einen Ratssaal. In Kronenfall führt der Mittelgang des Doms zwischen den Bankreihen zum Altar. Auf Urban-Inseln verbindet eine Treppe den Plenarsaal mit der Galerie in der Reichstagskuppel. Die [Inselwelt](inselwelt.md) enthält für jedes Bauwerk einen geprüften Seed samt Koordinaten.
+
+Die Spielphysik-Tests prüfen die Zugänge und Innenwege in allen vier Ausrichtungen. Drei weitere Tests führen die Spielfigur auf den dokumentierten Inseln über die Freitreppe bis ins Gebäude. Typecheck, Client-Build und Node-Server-Build waren erfolgreich. Von 56 betroffenen Vitest-Tests bestanden 52. Die vier Fehler zu regionalen Fundorten, Katalogumfang, Chunkgrenze und Atlasgröße traten auch auf dem unveränderten Ausgangsstand `c1576262` auf.
 
 ## 2026-11-28 · Questmarker über den NPC-Köpfen
 

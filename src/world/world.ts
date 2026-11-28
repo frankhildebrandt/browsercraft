@@ -1,3 +1,4 @@
+import { bedPartner } from './bed'
 import { isChest, blocks, isDockBlock, isTreeFoliage } from '../blocks/catalog'
 import { Block } from './block-ids'
 import type { DockLayout } from './dock'
@@ -405,6 +406,12 @@ export class World {
         return water !== null && this.commitBlockChanges([{ kind: 'lava', cell, block: cooledLava(block, waterStrength(voxel)) }], { water })
       }
     }
+    const partner = bedPartner(cell, block)
+    if (partner) {
+      if (block >= Block.Bed + 4) return false
+      return this.replaceBlockStates([{ cell, from: Block.Air, block }, { ...partner, from: Block.Air }])
+    }
+    if (bedPartner(cell, old) && block === Block.Air) return this.removeBed(cell, old, 'edit')
     if (old === block) return this.restoreLiquid(cell, block)
     const volume = mobileWaterStrength(voxel)
     const water = this.authoritative && volume && canFall(block) && !this.riverFeeds(x, y, z)
@@ -460,8 +467,19 @@ export class World {
 
   /** Remove the block at `cell` in an explosion or as a charge is lit; the dock, bedrock and filled chests stay. */
   blast(cell: Vec3): boolean {
+    const state = this.baseAt(...cell)
+    if (bedPartner(cell, state)) return this.authoritative && this.removeBed(cell, state, 'blast')
     return this.authoritative && this.editableCell(cell, Block.Air) &&
       this.commitBlockChanges([{ kind: 'blast', cell, block: Block.Air }])
+  }
+
+  private removeBed(cell: Vec3, state: number, kind: 'edit' | 'blast') {
+    const partner = bedPartner(cell, state)!
+    const other = this.baseAt(...partner.cell)
+    if (other === UNKNOWN) return false
+    const changes: BlockChange[] = [{ cell, kind, block: Block.Air }]
+    if (other === partner.block) changes.push({ cell: partner.cell, kind, block: Block.Air })
+    return this.commitBlockChanges(changes)
   }
 
   detachWallTorch(cell: Vec3): boolean {
@@ -501,6 +519,8 @@ export class World {
         }
       }
     }
+    const partner = bedPartner(from, block)
+    if (partner) return this.dropBed(from, to, block, partner, moved)
     const displaced = mobileWaterStrength(this.voxelAt(...to))
     const door = doorStates[block]
     const above: Vec3 = [from[0], from[1] + 1, from[2]]
@@ -518,6 +538,27 @@ export class World {
     })) return false
     moved?.(from, to)
     if (paired) moved?.(above, from)
+    return true
+  }
+
+  /** Move both halves together and displace the water below each into its vacated cell. */
+  private dropBed(from: Vec3, to: Vec3, block: number, partner: NonNullable<ReturnType<typeof bedPartner>>,
+    moved?: (from: Vec3, to: Vec3) => void) {
+    if (this.baseAt(...partner.cell) !== partner.block) return false
+    const landing: Vec3 = [partner.cell[0], to[1], partner.cell[2]]
+    const changes: BlockChange[] = []
+    const water: { cell: Vec3; level: number }[] = []
+    for (const [source, target, state] of [[from, to, block], [partner.cell, landing, partner.block]] as const) {
+      const ground = this.baseAt(...target)
+      if (ground !== Block.Air && !isWater(ground) && !isLeafLitter(ground)) return false
+      changes.push({ kind: 'gravity', cell: source, block: isLeafLitter(ground) ? ground : Block.Air },
+        { kind: 'gravity', cell: target, block: state })
+      const displaced = mobileWaterStrength(this.voxelAt(...target))
+      if (displaced) water.push({ cell: source, level: flowingWater(displaced) })
+    }
+    if (!this.commitBlockChanges(changes, { water })) return false
+    moved?.(from, to)
+    moved?.(partner.cell, landing)
     return true
   }
 

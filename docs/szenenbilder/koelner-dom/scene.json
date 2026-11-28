@@ -1,0 +1,151 @@
+{
+  "ground": "island",
+  "seed": "kronenfall:Stadtreise 1~reich",
+  "generator": 84,
+  "chunks": {
+    "x": [
+      -8,
+      0
+    ],
+    "z": [
+      -11,
+      -3
+    ]
+  },
+  "width": 768,
+  "depth": 768,
+  "biome": "kronenfall",
+  "shape": "oval",
+  "detailDistance": 6,
+  "parameters": {
+    "bau": "koelner-dom"
+  },
+  "ticks": 0,
+  "columns": 81,
+  "measurements": {},
+  "differences": [],
+  "views": [
+    {
+      "name": "aussen",
+      "eye": [
+        -95.5,
+        90,
+        -134.5
+      ],
+      "target": [
+        -60.5,
+        85,
+        -110.5
+      ],
+      "time": 135,
+      "weather": "clear",
+      "graphics": {}
+    },
+    {
+      "name": "innen",
+      "eye": [
+        -70,
+        73.1,
+        -111.3
+      ],
+      "target": [
+        -45.5,
+        75.1,
+        -110.5
+      ],
+      "time": 135,
+      "weather": "clear",
+      "graphics": {
+        "environmentLighting": "on",
+        "shadowResolution": "off",
+        "exposure": 0.45,
+        "lightSources": "32"
+      }
+    }
+  ],
+  "backend": "WebKit",
+  "shots": [
+    {
+      "file": "aussen.png",
+      "submerged": false,
+      "triangles": 130480,
+      "calls": 168,
+      "geometries": 253,
+      "width": 1280,
+      "height": 800,
+      "textures": 17,
+      "programs": 15,
+      "shadows": false,
+      "reflection": false,
+      "mirror": {
+        "calls": 57,
+        "triangles": 36734
+      },
+      "shader": "pbr",
+      "rayShadows": false,
+      "imageLook": "filmic",
+      "antialiasing": false,
+      "textureResolution": 128,
+      "detailTextureResolution": 0,
+      "weatherQuality": "normal",
+      "weatherParticles": 0,
+      "post": "",
+      "renderTimes": {
+        "startup": 0,
+        "overview": 0,
+        "scene": 0,
+        "lod": 0,
+        "seams": 0,
+        "lights": 10,
+        "effects": 0,
+        "reflection": 0,
+        "draw": 4,
+        "antialiasing": 0,
+        "post": 0
+      },
+      "surveyMs": 0,
+      "shaderWarmupMs": 0
+    },
+    {
+      "file": "innen.png",
+      "submerged": false,
+      "triangles": 86483,
+      "calls": 110,
+      "geometries": 253,
+      "width": 1280,
+      "height": 800,
+      "textures": 15,
+      "programs": 29,
+      "shadows": false,
+      "reflection": false,
+      "mirror": {
+        "calls": 57,
+        "triangles": 36734
+      },
+      "shader": "pbr",
+      "rayShadows": false,
+      "imageLook": "filmic",
+      "antialiasing": false,
+      "textureResolution": 128,
+      "detailTextureResolution": 0,
+      "weatherQuality": "normal",
+      "weatherParticles": 0,
+      "post": "",
+      "renderTimes": {
+        "startup": 0,
+        "overview": 0,
+        "scene": 0,
+        "lod": 0,
+        "seams": 0,
+        "lights": 10,
+        "effects": 0,
+        "reflection": 0,
+        "draw": 4,
+        "antialiasing": 0,
+        "post": 0
+      },
+      "surveyMs": 0,
+      "shaderWarmupMs": 0
+    }
+  ]
+}

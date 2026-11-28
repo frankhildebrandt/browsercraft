@@ -136,6 +136,16 @@ Browsercraft lädt Sounds in Leerlaufphasen vor und decodiert sie nach der erste
 
 Der Name eines größeren Fundorts erscheint beim Betreten im HUD. Mit **F3** siehst du zusätzlich die Fundortdichte, die Anzahl der Orte und die Konfiguration des aktuellen Bauwerks. Seed und Bauplatz beeinflussen Fassaden, Dachformen, Baustoffe, Innenräume und einzelne Bauteile. [Stadtviertel](../scenes/stadtviertel.ts) · [Ländliche Fundorte](../scenes/laendliche-fundorte.ts)
 
+Drei große Bauwerke haben eigene begehbare Innenräume. Das Hamburger Rathaus steht in den **Sturmwerften** mit dem Portal zur Wasserseite. In **Kronenfall** führen die Portale unter den Doppeltürmen des Kölner Doms ins Kirchenschiff. Auf **Urban**-Inseln führt im Reichstagsgebäude eine Treppe aus dem Plenarsaal auf die Dachterrasse. Unter der Glaskuppel blickst du von der Galerie zurück in den Saal.
+
+Mit **Oval**, **768 × 768 Blöcken** und dem angegebenen Seed findest du die Bauwerke an diesen Koordinaten. Die Beispiele sind mit Generator 84 geprüft.
+
+| Bauwerk | Seed | Position (X, Y, Z) | Szenenbilder |
+| --- | --- | --- | --- |
+| Hamburger Rathaus | `sturmwerften:Stadtreise 2~reich` | 134, 47, −100 | [Außenansicht](szenenbilder/hamburger-rathaus/aussen.png) · [Ratssaal](szenenbilder/hamburger-rathaus/innen.png) |
+| Kölner Dom | `kronenfall:Stadtreise 1~reich` | −58, 71, −111 | [Außenansicht](szenenbilder/koelner-dom/aussen.png) · [Mittelschiff](szenenbilder/koelner-dom/innen.png) |
+| Deutscher Bundestag im Reichstagsgebäude | `urban:Stadtreise 0~reich` | 150, 41, −28 | [Außenansicht](szenenbilder/deutscher-bundestag/aussen.png) · [Plenarsaal](szenenbilder/deutscher-bundestag/innen.png) |
+
 In der **Stadtbibliothek** führen Treppen zu Galerien über dem offenen Lesesaal. Breite, Holz, Fensterfarben und Pflegezustand ändern sich mit dem Seed. Ein Regal lässt sich drehen. Dahinter liegen bis zu drei Archivkammern und eine gefüllte Kiste. Das Beispiel nutzt **Quadrat**, **512 × 512 Blöcke** und `urban:Quartier 0~normal`. [Stadtbibliothek-Prüfszene](../scenes/stadtbibliothek.ts)
 
 Die **Karawanserei am Handelsweg** kann als ländlicher Fundort in mehreren Biomen entstehen. Hinter dem Tor liegt ein Brunnen-, Waren- oder Feuerhof mit zwei Raumflügeln. Der Seed wählt vier bis acht Kammern und verlegt Gaststube und Vorratslager. Reisende finden Gebrauchsgüter in der Gaststube und Handelsware hinter dem Lagertor.
@@ -263,3 +273,20 @@ Der Spielserver und der Upload nutzen `WUERFELWILD_SOUNDTRACK_S3_BUCKET`, standa
 ## Bauteile für Insel-Prefabs
 
 Dachprofile, Mauerfelder und Innenausbau lassen sich mit denselben lokalen Koordinaten wie Stege und Treppen platzieren. Materialschlüssel, Anschlussmaße und gerenderte Beispieltafeln stehen im [Prefab-Toolkit](prefab-toolkit.md).
+
+### Wohnen und Handel im Violetten Kranz
+
+Im Häuserring wechseln sich Wohnstuben mit Betten unter einem Stoffbaldachin und kleine Läden mit Warentheken ab. Hängelaternen an Querbalken beleuchten Glaskolben auf der Theke, Bücherregale und farbige Fenster. Im Stadtinneren tragen die Speicher gestapelte Fracht, die Hallen Bücherregale und die Kapellen Bankreihen entlang eines freien Mittelgangs. Die Stadt meldet Lebensmittelhandel, Kuriositätenhandel und Gastwirtschaft für die NPC-Verteilung an.
+
+Das Bett entsteht an der Werkbank aus zwei Brettern und einem Block Leinwand. Ein Platzieren belegt zwei benachbarte Zellen in Blickrichtung. Wer eine Hälfte abbaut, nimmt das ganze Bett auf.
+
+Innenansichten aus dem Spielrenderer · [Wohnstube](szenenbilder/violetter-kranz/innen/wohnstube.png), [Ladentheke](szenenbilder/violetter-kranz/innen/laden.png), [Lesesaal](szenenbilder/violetter-kranz/innen/lesesaal.png) und [Gegenblick zur Laterne](szenenbilder/violetter-kranz/innen/ladenlicht.png).
+
+
+### Königspalast
+
+Vom Südportal führt der Weg durch die Schatzrotunde zum Königssaal. Auf zwei Marmorstufen steht der mit violettem Hofbrokat gepolsterte Thron. Durch die offenen Arkaden gelangt man im Westen zu den Lesepulten und im Osten zur Festtafel. Über den Zinngedecken, Brotlaiben und Krügen hängen Leuchter von den Querbalken.
+
+[Königssaal](szenenbilder/violetter-kranz/innen/koenigssaal.png) · [Thron](szenenbilder/violetter-kranz/innen/thron.png) · [Bankettsaal](szenenbilder/violetter-kranz/innen/bankettsaal.png) · [Lesesaal](szenenbilder/violetter-kranz/innen/lesesaal.png)
+
+In Häusern, Hallen und Speichern führt eine Leiter an der Rückwand durch die Zwischendecken. Stadttürme haben darüber Arbeitskammern mit Büchern, Fläschchen oder Kartenpult. Die ebenerdigen Magiertürme an Ring, Palast und Landung beherbergen Wachstuben mit Sitzbank, Vorratskiste und Hängelaterne. Die Spitzen auf den Dächern bilden den Dachschmuck.

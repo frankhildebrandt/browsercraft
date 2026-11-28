@@ -1,5 +1,8 @@
 import type { BiomeId } from '../../../biomes'
 import type { PrefabDesign } from '../prefab-design'
+import townHall from './expeditions/hamburger-rathaus'
+import cathedral from './expeditions/koelner-dom'
+import parliament from './expeditions/deutscher-bundestag'
 import copperBazaar from './expeditions/copper-bazaar'
 import gloamGrove from './expeditions/gloam-grove'
 import northReservoir from './expeditions/north-reservoir'
@@ -42,11 +45,12 @@ import waysideShrine from './kronenfall/wayside-shrine'
 
 export const expeditionLandmarks: Readonly<Partial<Record<BiomeId, readonly PrefabDesign[]>>> = {
   hafermark: [wayfarerFarm], sporendelta: [sporeBoardwalk], reifgrat: [rimeSignal], flutgarten: [pearlCourt],
-  nebelterrassen: [terraceVilla], windnadeln: [windStation], kupferarkaden: [copperBazaar], sturmwerften: [stormBoatworks],
+  nebelterrassen: [terraceVilla], windnadeln: [windStation], kupferarkaden: [copperBazaar], sturmwerften: [stormBoatworks, townHall],
   daemmerhain: [gloamGrove], donnerweiden: [thunderRing], sonnengeoden: [sunlensGallery], wurzelwildnis: [rootPerches], nordwerk: [northReservoir],
+  urban: [parliament],
   windklamm: [windbreakHall, boatstead, windstoneTower, drownedMooring],
   rotbruch: [slagFort, greenKiln, fossilQuarry, splitNeedle],
   nebelkrone: [suspendedAbbey, ossuary, crypt, watch],
   grauweite: [ribCrossing, springGarden, windWatch, saltHut, waveCourt],
-  kronenfall: [crownFort, harvestChapel, fallowFarm, marketCistern, tollHouse, waysideShrine],
+  kronenfall: [crownFort, harvestChapel, fallowFarm, marketCistern, tollHouse, waysideShrine, cathedral],
 }

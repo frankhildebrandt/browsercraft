@@ -33,6 +33,13 @@ export function placeHall(p: Draw, x: number, z: number, width: number, depth: n
     p.cell(tx, height + 13, tz, Block.Amethyst)
   }
   gable(p, x, z, width, depth, height + 1, Block.MageRoofTile, Math.min(12, Math.floor(width / 3)))
+  for (const side of [x + 3, x + width - 3]) {
+    p.box(side, 1, z + 5, side, 1, z + depth - 5, Block.OakParquet)
+    p.box(side, 5, z + 5, side === x + 3 ? x : x + width, 5, z + 5, Block.DockBrass)
+    p.cell(side, 4, z + 5, Block.HangingLantern)
+    p.cell(side, 2, z + 5, Block.PotionBottles)
+    p.cell(side, 2, z + depth - 5, Block.FreightCrate)
+  }
   p.cell(door + 1, 1, z + 3, Block.UpholsteredBench)
 }
 
