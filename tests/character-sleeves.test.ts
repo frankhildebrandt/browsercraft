@@ -97,14 +97,14 @@ test('the molded leather cuff shares dyes and rounded leather panels across worl
   const wrist = model.getObjectByName('Unterarm_left')!.children.find(child => child instanceof Mesh)!
   const view = new HandModel()
   const avatar = encodeAppearance(appearance)
-  view.style(avatar, true)
+  view.style(avatar, 'grip')
   const ego = view.object.getObjectByName('Unterarm')!.children[0] as Mesh
   for (const part of [wrist, ego]) {
     for (const dye of [leather.primary, leather.secondary, leather.trim]) expect(hasSwatch(part, dyes[dye][1])).toBe(true)
     expect(part.geometry.attributes.position.count).toBeGreaterThan(1200)
   }
   expect(hasSwatch(ego, dyes[chest.primary][1])).toBe(true)
-  view.style(avatar, false)
+  view.style(avatar, 'rest')
   expect(view.object.getObjectByName('Unterarm')!.children[0]).toBe(ego)
   disposeCharacter(model)
 })

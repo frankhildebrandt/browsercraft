@@ -39,7 +39,7 @@ export async function renderOffscreen(page, timeout) {
     const executable = process.env.WUERFELWILD_CHROMIUM || 'chromium'
     const { stdout } = await run(executable, ['--headless', '--no-first-run', '--disable-background-networking',
       '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--user-data-dir=' + join(directory, 'profile'),
-      '--dump-dom', pathToFileURL(file).href], limitsFor(timeout))
+      '--allow-file-access-from-files', '--virtual-time-budget=30000', '--dump-dom', pathToFileURL(file).href], limitsFor(timeout))
     const json = stdout.match(/<script id="result" type="application\/json">([^<]+)<\/script>/)?.[1]
     if (!json) throw new Error('Chromium lieferte kein Szenenbild. Benötigt wird ein Headless-Browser mit WebGL2.')
     return { backend: 'Chromium', result: JSON.parse(json) }

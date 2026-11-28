@@ -4,13 +4,21 @@ import { shade } from './pixel-mesh'
 
 export const handWristY = -.124
 
+/** Finger posture: open at rest, wrapped around a shaft, or loosely curled. */
+export type HandPose = 'rest' | 'grip' | 'relaxed'
+
+const skinPoses = { rest: handMeshes.skin, grip: handMeshes.skinGrip, relaxed: handMeshes.skinRelaxed }
+const glovePoses = { rest: handMeshes.leather, grip: handMeshes.leatherGrip, relaxed: handMeshes.leatherRelaxed }
+
+export const handTemplate = (pose: HandPose) => skinPoses[pose]
+
 export function armSwatches(skin: number) {
   return [shade(skin, .73), skin, shade(skin, 1.11), shade(skin, 1.22)]
 }
 
-export function wearGripGlove(fit: ArmorFit, gripping = false) {
+export function wearGripGlove(fit: ArmorFit, pose: HandPose = 'rest') {
   const swatches = [shade(fit.primary, .61), fit.primary, shade(fit.primary, 1.15), shade(fit.secondary, .57), fit.trim]
-  fit.sculpt(gripping ? handMeshes.leatherGrip : handMeshes.leather, swatches, true)
+  fit.sculpt(glovePoses[pose], swatches, true, 'leather')
   fit.sculpt(handMeshes.gloveTrim, swatches)
   fit.inlay([0, .158, .262, .32], .156)
 }

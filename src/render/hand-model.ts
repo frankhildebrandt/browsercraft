@@ -1,4 +1,4 @@
-import { Group, Mesh } from 'three'
+import { Group, Mesh, Vector3 } from 'three'
 import { decodeAppearance, isClassicAvatar } from '../characters/appearance'
 import type { Appearance, Avatar, ClassicAvatar } from '../characters/appearance'
 import { baseClothingColors } from '../characters/base-clothing'
@@ -6,6 +6,7 @@ import { bodyGearPiece } from '../characters/body-gear-catalog'
 import { dyes, folk, skinColors } from '../characters/catalog'
 import { emptyGear } from '../characters/wardrobe'
 import { gearPart, handSurface } from './characters/gear-mesh'
+import type { HandPose } from './characters/hand-surfaces'
 import { PixelMesh, shade } from './characters/pixel-mesh'
 import { wearViewSleeve } from './characters/tailored-sleeve'
 
@@ -15,30 +16,48 @@ const colors = {
   mira: [0xdfa784, 0x788f54, 0xb8c676],
 } satisfies Record<ClassicAvatar, [number, number, number]>
 
+const up = new Vector3(0, 1, 0)
+
 const taroGlove = { piece: bodyGearPiece('hands', 'gripGlove'), primary: 6, secondary: 5, trim: 9, pattern: 0 }
 
+/** Wrist placement per pose; the grip keeps a held shaft inside the curled fingers. */
+const wrists = {
+  grip: { position: [-.104, -.051, .096], hand: 1.37, forearm: [.02, 0, 2.21] },
+  relaxed: { position: [0, 0, 0], hand: 0, forearm: [0, 0, 0] },
+  rest: { position: [.022, -.020, .006], hand: 2.88, forearm: [.02, 0, 3.03] },
+} as const satisfies Record<HandPose, { position: readonly number[]; hand: number; forearm: readonly number[] }>
+
+/** First-person forearm and hand of the player's own figure, joined at the wrist. */
 export class HandModel {
   readonly object = new Group()
   private readonly forearm = new Group()
   private readonly hand = new Group()
+  private readonly skin = new Group()
   private avatar?: Avatar
-  private gripping?: boolean
+  private pose?: HandPose
 
   constructor(private readonly side: 'left' | 'right' = 'right') {
     this.forearm.name = 'Unterarm'
-    this.hand.name = 'Hand'
+    this.hand.name = 'Handhaltung'
+    this.skin.name = 'Hand'
+    this.hand.add(this.skin)
     this.object.add(this.forearm, this.hand)
-    this.style('runa', false)
+    this.object.scale.setScalar(1.65)
+    this.style('runa', 'rest')
   }
 
-  style(avatar: Avatar, gripping: boolean) {
-    if (avatar === this.avatar && gripping === this.gripping) return
+  get mirror() { return this.side === 'left' ? -1 : 1 }
+
+  /** The posed hand frame; objects added here follow the fingers and survive restyling. */
+  get palm() { return this.hand }
+
+  style(avatar: Avatar, pose: HandPose) {
+    if (avatar === this.avatar && pose === this.pose) return
     const appearance = decodeAppearance(avatar)
     const palette = isClassicAvatar(avatar) ? colors[avatar] : appearance && this.customColors(appearance)
     if (!palette) return
     const [skin, sleeve, trim] = palette
     const anatomy = appearance ? folk[appearance.features.folk].anatomy : 'human'
-    const side = this.side === 'left' ? -1 : 1
     const wristSlot = `${this.side}Wrist` as const
     const handSlot = `${this.side}Hand` as const
     if (avatar !== this.avatar) {
@@ -51,16 +70,19 @@ export class HandModel {
 
     const hand = new PixelMesh()
     const glove = appearance?.gear[handSlot] ?? (avatar === 'taro' ? taroGlove : emptyGear())
-    handSurface(hand, handSlot, glove, skin, 1, anatomy, gripping)
-    this.replace(this.hand, hand)
-
-    // Keep the shaft inside the curled fingers while the sleeve follows the wrist.
-    this.object.position.set(side * (gripping ? -.104 : .022), gripping ? -.051 : -.020, gripping ? .096 : .006)
-    this.object.scale.setScalar(1.65)
-    this.forearm.rotation.set(.02, 0, side * (gripping ? 2.21 : 3.03))
-    this.hand.rotation.set(0, 0, side * (gripping ? 1.37 : 2.88))
+    handSurface(hand, handSlot, glove, skin, 1, anatomy, pose)
+    this.replace(this.skin, hand)
+    const { position: [x, y, z], hand: bend, forearm: [ax, ay, az] } = wrists[pose]
+    this.object.position.set(this.mirror * x, y, z)
+    this.hand.rotation.set(0, 0, this.mirror * bend)
+    this.forearm.rotation.set(ax, this.mirror * ay, this.mirror * az)
     this.avatar = avatar
-    this.gripping = gripping
+    this.pose = pose
+  }
+
+  /** Point the sleeve from the wrist toward the elbow, as a direction in the parent's frame. */
+  aimForearm(direction: Vector3) {
+    this.forearm.quaternion.setFromUnitVectors(up, direction.clone().normalize())
   }
 
   private customColors(appearance: Appearance) {

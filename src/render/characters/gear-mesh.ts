@@ -10,8 +10,8 @@ import { shade } from './pixel-mesh'
 import { pixelPattern } from './gear-pattern'
 import { ArmorFit, isArmor } from './armor-fit'
 import { headArmor } from './armor-head'
-import { handMeshes } from './hand-mesh-data'
-import { armSwatches, wearGripGlove } from './hand-surfaces'
+import { armSwatches, handTemplate, wearGripGlove } from './hand-surfaces'
+import type { HandPose } from './hand-surfaces'
 import { footArmor, handArmor, legArmor, wristArmor } from './armor-limbs'
 import { backArmor, waistArmor } from './armor-torso'
 import { folkChest, folkFitting } from './folk-armor'
@@ -19,6 +19,9 @@ import { folkArmorStyles } from './folk-armor-styles'
 import { fitHeadwear } from './headwear-models'
 import { wearGearVariant } from './gear-variants'
 import { wearShoulders } from './shoulder-wear'
+import { isSoftPiece, wearCuff, wearGloveCuff } from './fitted-wear'
+import { wearBelt, wearShortSleeve, wearTunic } from './fitted-torso'
+import { wearSoftHeadwear } from './fitted-headwear'
 
 const cuts = [
   [1, .89, 1], [1, .94, 1.025], [1.09, .98, 1.08], [1.12, 1, 1.16], [1.15, 1.08, 1.23], [1.04, .77, 1.01],
@@ -48,10 +51,10 @@ function gearPanel(mesh: PixelMesh, gear: Gear, position: Vec3, dimensions: Vec3
   const [width, height, depth] = cuts[gear.piece - 1]
   const w = w0 * width, h = h0 * height, d = d0 * depth
   const color = dyes[gear.primary][1]
-  mesh.box(x, y, z, w, h, d, color)
+  mesh.box(x, y, z, w, h, d, color, 'cloth')
   edge(mesh, gear, position, [w, h, d])
-  pixelPattern(mesh, gear, [x, y, z + direction * (d / 2 + .001)], w, h, direction)
-  if (direction === 1) pixelPattern(mesh, gear, [x, y, z - d / 2 - .001], w, h, -1)
+  pixelPattern(mesh, gear, [x, y, z + direction * (d / 2 + .001)], w, h, direction, 'cloth')
+  if (direction === 1) pixelPattern(mesh, gear, [x, y, z - d / 2 - .001], w, h, -1, 'cloth')
 }
 
 const guards = {
@@ -70,6 +73,12 @@ export function gearPart(mesh: PixelMesh, slot: Exclude<GearSlot, 'head'>, gear:
   const mirror = gearMirror(slot)
   if (category === 'shoulders') return wearShoulders(mesh, gear, position, dimensions, style, mirror)
   if (wearGearVariant(mesh, category, gear, position, dimensions, mirror, direction, style.finish)) return
+  if (isSoftPiece(gear)) {
+    if (category === 'wrists') return wearCuff(mesh, gear, position, dimensions)
+    if (category === 'chest') return wearTunic(mesh, gear, position, dimensions)
+    if (category === 'waist') return wearBelt(mesh, gear, position, dimensions)
+    if (category === 'hands') return wearGloveCuff(mesh, gear, position, dimensions)
+  }
   if (!isArmor(gear)) return gearPanel(mesh, gear, position, dimensions, direction)
   const fit = new ArmorFit(mesh, gear, position, dimensions, { facing: direction, finish: style.finish })
   if (category === 'chest') return folkChest(fit, folk, style)
@@ -79,24 +88,24 @@ export function gearPart(mesh: PixelMesh, slot: Exclude<GearSlot, 'head'>, gear:
 }
 
 /** Fit a hand to the same wrist frame in the character rig and the viewmodel. */
-export function handSurface(mesh: PixelMesh, slot: Extract<GearSlot, 'leftHand' | 'rightHand'>, gear: Gear, skin: number, size: number, folk: FolkId, gripping = false) {
+export function handSurface(mesh: PixelMesh, slot: Extract<GearSlot, 'leftHand' | 'rightHand'>, gear: Gear, skin: number, size: number, folk: FolkId, pose: HandPose = 'rest') {
   const side = gearMirror(slot)
   if (bodyGearVariant('hands', gear.piece)?.id === 'gripGlove') {
     const fit = new ArmorFit(mesh, gear, [0, -.053, .012 * size], [.164 * size, .105, .186 * size], { mirror: side, finish: 'matte' })
-    wearGripGlove(fit, gripping)
+    wearGripGlove(fit, pose)
     return
   }
   const covered = gear.piece === 2 || gear.piece === 5
-  mesh.sculpt(gripping ? handMeshes.skinGrip : handMeshes.skin, [0, 0, 0], [side * size, 1, size],
-    armSwatches(covered ? dyes[gear.primary][1] : skin), 'matte', true)
+  mesh.sculpt(handTemplate(pose), [0, 0, 0], [side * size, 1, size],
+    armSwatches(covered ? dyes[gear.primary][1] : skin), covered ? 'leather' : 'skin', true)
   gearPart(mesh, slot, gear, [0, -.044, .003 * size], [.128 * size, .079, .110 * size], folk)
 }
 
+/** Short sleeves of the chest piece; palm-fibre tops (piece 6) are cut almost sleeveless. */
 export function sleeveGear(mesh: PixelMesh, gear: Gear, size: number) {
   const variant = bodyGearVariant('chest', gear.piece)
   if (variant?.id === 'huntingVest') return
-  if (isArmor(gear) || variant) mesh.box(0, -.111, 0, .164 * size, .224, .179 * size, shade(dyes[gear.primary][1], .56))
-  else gearPanel(mesh, gear, [0, -.105, 0], [.17 * size, gear.piece === 6 ? .097 : .145, .187 * size])
+  wearShortSleeve(mesh, gear, size, gear.piece === 6 ? .06 : isArmor(gear) || variant ? .2 : .15)
 }
 
 const headwear = [
@@ -108,6 +117,7 @@ export function headGear(head: HeadShape, gear: Gear) {
   if (!gear.piece) return
   if (fitHeadwear(head, gear)) return
   if (isArmor(gear)) return headArmor(head, gear)
+  if (isSoftPiece(gear)) return wearSoftHeadwear(head, gear)
   const { mesh, width: w, height: h, depth: d, anatomy } = head
   const y = h * (anatomy === 'spore' ? 1.3 : .987)
   const [width, height, depth] = headwear[gear.piece - 1]

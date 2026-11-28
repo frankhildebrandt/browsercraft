@@ -1,7 +1,7 @@
 """Sculpt the hand, leather work glove and pin-fastened forearm lames in rig space."""
 
 from math import cos, pi, sin
-from mathutils import Vector
+from mathutils import Matrix, Vector
 
 from footwear_meshes import cord
 from wardrobe_meshes import Garment
@@ -52,7 +52,22 @@ DIGITS = [
 ]
 
 
-def finger_profile(digit, gripping, padding):
+# Relaxed curl at the knuckle, middle and end joint, increasing toward the little finger.
+RELAXED_CURL = [(.16, .30, .12), (.22, .36, .15), (.28, .42, .18), (.34, .48, .2)]
+
+
+def curl(path, joints):
+    """Bend a digit path toward the palm (-z) around the given joint indices."""
+    points = [Vector(point[:3]) for point in path]
+    for index, angle in joints:
+        pivot = points[index].copy()
+        rotation = Matrix.Rotation(angle, 3, 'X')
+        for k in range(index + 1, len(points)):
+            points[k] = pivot + rotation @ (points[k] - pivot)
+    return [(*point, *row[3:]) for point, row in zip(points, path, strict=True)]
+
+
+def finger_profile(digit, gripping, padding, relaxed=None):
     x, y, z, radius, length, splay = digit
     if gripping:
         # The four digits fold around a shaft running across the palm at y=-.065, z=-.058.
@@ -69,11 +84,15 @@ def finger_profile(digit, gripping, padding):
             (.30, -.28, -.065, .88, .83), (.54, -.49, -.140, .93, .88),
             (.77, -.68, -.228, .75, .73), (.9, -.84, -.328, .73, .69),
             (1, -.94, -.405, .64, .63), (1, -1, -.445, .24, .25)]
-    return [(x + splay * spread, y + length * dy, z + length * dz, radius * w + padding, radius * d + padding)
-            for spread, dy, dz, w, d in path]
+    profile = [(x + splay * spread, y + length * dy, z + length * dz, radius * w + padding, radius * d + padding)
+               for spread, dy, dz, w, d in path]
+    if relaxed:
+        knuckle, middle, end = relaxed
+        profile = curl(profile, [(1, knuckle), (3, middle), (5, end)])
+    return profile
 
 
-def hand(leather=False, gripping=False):
+def hand(leather=False, gripping=False, relaxed=False):
     mesh = Garment()
     padding = .0026 if leather else 0
     palm = [
@@ -96,11 +115,16 @@ def hand(leather=False, gripping=False):
                     return 3
                 return 2
             return 0 if j in (5, 6) else 1
-        loft(mesh, finger_profile(digit, gripping, padding), 8, digit_color)
+        pose = RELAXED_CURL[DIGITS.index(digit)] if relaxed else None
+        loft(mesh, finger_profile(digit, gripping, padding, pose), 8, digit_color)
 
     if gripping:
         thumb = [(-.028, -.020, -.004), (-.052, -.025, -.022), (-.068, -.036, -.043),
                  (-.075, -.053, -.069), (-.067, -.074, -.089), (-.051, -.084, -.092)]
+    elif relaxed:
+        # The thumb rests against the side of the curled index finger.
+        thumb = [(-.028, -.020, -.004), (-.052, -.028, -.016), (-.069, -.045, -.027),
+                 (-.075, -.065, -.037), (-.074, -.084, -.050), (-.070, -.095, -.054)]
     else:
         thumb = [(-.028, -.020, -.004), (-.052, -.029, -.013), (-.070, -.048, -.022),
                  (-.078, -.069, -.030), (-.083, -.089, -.045), (-.083, -.101, -.049)]

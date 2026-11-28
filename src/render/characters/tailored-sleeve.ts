@@ -32,7 +32,7 @@ export function attachLongSleeve(arm: Bone, forearm: Bone, chest: Gear, wrist: G
   const trim = chest.piece ? dyes[chest.trim][1] : shade(shirt, 1.29).getHex()
   const colors = clothColors(primary, seam, trim)
   const template = wrist.piece ? underCuff(sleeveMeshes.sleeve, y => MathUtils.smoothstep(-y, .251, .289)) : sleeveMeshes.sleeve
-  mesh.sculpt(template, [0, 0, 0], [size * side, 1, size], colors, 'matte', true)
+  mesh.sculpt(template, [0, 0, 0], [size * side, 1, size], colors, 'cloth', true)
   if (chest.piece) {
     const fit = new ArmorFit(mesh, chest, [0, 0, 0], [size, 1, size], { mirror: side, finish: 'matte' })
     fit.sculpt(sleeveMeshes.sleeveTab, colors, true)
@@ -59,7 +59,7 @@ export function attachLongSleeve(arm: Bone, forearm: Bone, chest: Gear, wrist: G
 export function wearViewSleeve(mesh: PixelMesh, primary: number, trim: number, wrist: Gear, chest?: Gear) {
   const seam = chest?.piece ? dyes[chest.secondary][1] : shade(primary, .78).getHex()
   const template = wrist.piece ? underCuff(sleeveMeshes.viewSleeve, y => 1 - MathUtils.smoothstep(y, .087, .151)) : sleeveMeshes.viewSleeve
-  mesh.sculpt(template, [0, 0, 0], [-1, 1, 1], clothColors(primary, seam, trim), 'matte', true)
+  mesh.sculpt(template, [0, 0, 0], [-1, 1, 1], clothColors(primary, seam, trim), 'cloth', true)
 }
 
 export function wearBuckleCuff(fit: ArmorFit) {

@@ -41,7 +41,7 @@ export function graveEars({ mesh, width, height, depth, traits, skin, coverEars 
 export function fitGraveHair(head: HeadShape, cheek: number, crown: number) {
   const { mesh, width, height, depth, hair } = head
   const { template } = fittedSkull([width, height, depth], { chin: 1, jaw: 1, cheek, crown }, folkMeshes.graveHair)
-  mesh.sculpt(template, [0, 0, 0], [1, 1, 1], [shade(hair, .76), hair], 'matte', true, true)
+  mesh.sculpt(template, [0, 0, 0], [1, 1, 1], [shade(hair, .76), hair], 'hair', true, true)
 }
 
 const scar: readonly (readonly FacePoint[])[] = [
