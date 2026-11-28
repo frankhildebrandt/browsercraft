@@ -2,6 +2,16 @@
 
 Jeder abgeschlossene Entwicklungsschritt erhält hier einen datierten Eintrag, der die Änderung, ihren Anlass und die durchgeführte Prüfung festhält. Der neueste Eintrag steht oben. Frühere Arbeiten sind thematisch in der [Architektur](ARCHITECTURE.md) und der [Abnahme](VERIFICATION.md) dokumentiert.
 
+## 2026-11-28 · Außen- und Innenansichten der drei Stadtreise-Bauwerke
+
+Frank wollte jedes der drei Prefabs von außen und innen sehen. Die Szene `stadtreise` rendert die Bauwerke auf den dokumentierten Inseln. Die Innenkameras zeigen den Ratssaal, das Mittelschiff mit Chor und den Plenarsaal. Zusätzliche Quarzlaternen beleuchten Rats- und Plenarsaal für die Aufnahme. Alle sechs PNGs wurden mit dem WebKit-Szenenrenderer in 1280 × 800 Pixeln erzeugt und auf Bildausschnitt und Sichtbarkeit geprüft. Typecheck und die sechs Fundorttests bestanden. Die Originalbilder sind in der [Inselwelt](inselwelt.md) verlinkt.
+
+## 2026-11-28 · Hamburger Rathaus, Kölner Dom und Reichstagsgebäude
+
+Auf Franks Wunsch nach größeren, regional passenden Bauwerken mit Innenleben erhält Generator 84 drei neue Fundorte. Das Rathaus in den Sturmwerften hat ein Ratsarchiv und einen Ratssaal. In Kronenfall führt der Mittelgang des Doms zwischen den Bankreihen zum Altar. Auf Urban-Inseln verbindet eine Treppe den Plenarsaal mit der Galerie in der Reichstagskuppel. Die [Inselwelt](inselwelt.md) enthält für jedes Bauwerk einen geprüften Seed samt Koordinaten.
+
+Die Spielphysik-Tests prüfen die Zugänge und Innenwege in allen vier Ausrichtungen. Drei weitere Tests führen die Spielfigur auf den dokumentierten Inseln über die Freitreppe bis ins Gebäude. Typecheck, Client-Build und Node-Server-Build waren erfolgreich. Von 56 betroffenen Vitest-Tests bestanden 52. Die vier Fehler zu regionalen Fundorten, Katalogumfang, Chunkgrenze und Atlasgröße traten auch auf dem unveränderten Ausgangsstand `c1576262` auf.
+
 ## 2026-11-28 · Questmarker über den NPC-Köpfen
 
 **Änderung:** Über NPCs mit Aufträgen steht ein gelbes **!** (neu), ein gelbes **?** (abgabebereit) oder ein graues **?** (unterwegs). Der Server meldet mit Begrüßung und Tracker, welche NPCs Aufträge anbieten. Ob ein laufender Auftrag abgabebereit ist, leitet der Browser aus Tracker und Rucksack ab, so wechselt der Marker sofort beim Einsammeln der Waren.

@@ -136,6 +136,16 @@ Browsercraft lädt Sounds in Leerlaufphasen vor und decodiert sie nach der erste
 
 Der Name eines größeren Fundorts erscheint beim Betreten im HUD. Mit **F3** siehst du zusätzlich die Fundortdichte, die Anzahl der Orte und die Konfiguration des aktuellen Bauwerks. Seed und Bauplatz beeinflussen Fassaden, Dachformen, Baustoffe, Innenräume und einzelne Bauteile. [Stadtviertel](../scenes/stadtviertel.ts) · [Ländliche Fundorte](../scenes/laendliche-fundorte.ts)
 
+Drei große Bauwerke haben eigene begehbare Innenräume. Das Hamburger Rathaus steht in den **Sturmwerften** mit dem Portal zur Wasserseite. In **Kronenfall** führen die Portale unter den Doppeltürmen des Kölner Doms ins Kirchenschiff. Auf **Urban**-Inseln führt im Reichstagsgebäude eine Treppe aus dem Plenarsaal auf die Dachterrasse. Unter der Glaskuppel blickst du von der Galerie zurück in den Saal.
+
+Mit **Oval**, **768 × 768 Blöcken** und dem angegebenen Seed findest du die Bauwerke an diesen Koordinaten. Die Beispiele sind mit Generator 84 geprüft.
+
+| Bauwerk | Seed | Position (X, Y, Z) | Szenenbilder |
+| --- | --- | --- | --- |
+| Hamburger Rathaus | `sturmwerften:Stadtreise 2~reich` | 134, 47, −100 | [Außenansicht](szenenbilder/hamburger-rathaus/aussen.png) · [Ratssaal](szenenbilder/hamburger-rathaus/innen.png) |
+| Kölner Dom | `kronenfall:Stadtreise 1~reich` | −58, 71, −111 | [Außenansicht](szenenbilder/koelner-dom/aussen.png) · [Mittelschiff](szenenbilder/koelner-dom/innen.png) |
+| Deutscher Bundestag im Reichstagsgebäude | `urban:Stadtreise 0~reich` | 150, 41, −28 | [Außenansicht](szenenbilder/deutscher-bundestag/aussen.png) · [Plenarsaal](szenenbilder/deutscher-bundestag/innen.png) |
+
 In der **Stadtbibliothek** führen Treppen zu Galerien über dem offenen Lesesaal. Breite, Holz, Fensterfarben und Pflegezustand ändern sich mit dem Seed. Ein Regal lässt sich drehen. Dahinter liegen bis zu drei Archivkammern und eine gefüllte Kiste. Das Beispiel nutzt **Quadrat**, **512 × 512 Blöcke** und `urban:Quartier 0~normal`. [Stadtbibliothek-Prüfszene](../scenes/stadtbibliothek.ts)
 
 Die **Karawanserei am Handelsweg** kann als ländlicher Fundort in mehreren Biomen entstehen. Hinter dem Tor liegt ein Brunnen-, Waren- oder Feuerhof mit zwei Raumflügeln. Der Seed wählt vier bis acht Kammern und verlegt Gaststube und Vorratslager. Reisende finden Gebrauchsgüter in der Gaststube und Handelsware hinter dem Lagertor.
