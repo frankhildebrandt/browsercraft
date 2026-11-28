@@ -86,4 +86,4 @@ WebKit rundet Zeitstempel auf eine Millisekunde. Der Mittelwert ist deshalb die 
 
 ## Assets mit Blender erstellen
 
-Mit `npm run blender -- tools/blender/smoke.py` erzeugst du eine editierbare Szene, ein GLB-Modell, eine Holztextur und ein Vorschaubild. Die [Blender-Anleitung](../tools/blender/README.md) beschreibt den lokalen Workflow für weitere Assets.
+Mit `npm run blender -- tools/blender/smoke.py` erzeugst du eine editierbare Szene, ein GLB-Modell, eine Holztextur und ein Vorschaubild. Die [Blender-Anleitung](../tools/blender/README.md) beschreibt den lokalen Workflow für weitere Assets. Für Heldenfiguren gilt die [Figurenanleitung](figuren/ANLEITUNG.md).
