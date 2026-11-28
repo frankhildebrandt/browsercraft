@@ -8,6 +8,22 @@ Das zunächst private Soundtrack-Repository bündelt die 336 ausgewählten Aufna
 
 Alle 336 exportierten MP3s wurden gegen die Kataloge, Laufzeiten, Audioeigenschaften und SHA-256-Prüfsummen geprüft. Ein zweiter Export aus der Musikdatenbank war dateigleich. Der Produktionsbuild mit gepinnter Raw-Adresse, Typecheck und zwölf Vitest-Fälle für statische Kataloge, Serverstreaming und Audio bestanden.
 
+## 2026-11-28 · Eigenständige Linux- und Windows-Pakete
+
+Der Desktop-Build erzeugt für Linux x64 ein TAR.GZ und für Windows x64 ein ZIP mit ausführbarer Datei, Chromium, Node-Laufzeit, Inselserver und Spielinhalten. Beide Pakete verwenden das Insel-Icon und denselben Launcher wie die Mac-App. Ein plattformspezifischer CI-Test entpackt das jeweilige Archiv außerhalb des Checkouts, leert den Programmsuchpfad und ruft Spielseite und Protokollversion über den gestarteten Inselserver ab.
+
+Linux- und Windows-Archiv auf dem Mac gebaut und die ausführbaren Dateien als ELF x86-64 bzw. PE32+ x86-64 identifiziert. Der Typecheck und zehn Vitest-Fälle für Client, statischen Server und WatchYT bestanden.
+
+## 2026-11-28 · Spielmenü, App-Icon und LAN-Beitritt
+
+Das macOS-Spielmenü zeigt den herbstlichen Bergrücken, die Spielschrift und ein eigenes Insel-Icon für Finder und Dock. Privates Spiel, LAN-Freigabe und gefundene Server öffnen jeweils ein separates Spielfenster. Für gemeinsame Inseln veröffentlicht der Host seinen Dienst über Bonjour. Der Launcher sucht automatisch nach Freigaben und die Lobby merkt sich Gastnamen je Serveradresse.
+
+Am Apple-Silicon-Bundle wurden Menübild, eingebettetes Icon und Signatur geprüft. Mit temporärem Spielstand, eigenem Port und unabhängigem Bonjour-Prozess auf einem Mac wurden lokaler Inselbeitritt, gemerkter Name, Erreichbarkeit über die LAN-Adresse, Beitritt aus der Serverliste und Rückkehr zum privaten Server geprüft. Typecheck und zehn Vitest-Fälle für Online-Client, Server und WatchYT bestanden. [Menüansicht und Bedienung](betrieb.md#desktop-app)
+
+## 2026-11-28 · Eigenständige macOS-App
+
+Für den lokalen Spielstart per Doppelklick bündelt die Mac-App Chromium, WebGL2-Client und Spielsimulation. Der Launcher öffnet wahlweise die lokale Inselwelt oder einen Netzwerkserver per Spieladresse oder Einladungslink. Das Apple-Silicon-Bundle wurde gebaut und seine lokale Signatur geprüft. Im fertigen Paket wurde eine Insel mit WebGL2 betreten und anschließend über ihren Einladungslink im Netzwerkmodus auf demselben Mac erneut besucht. Typecheck und drei Vitest-Fälle für Online-Client und statischen Server bestanden.
+
 ## 2026-11-28 · Zurück zur Gesprächsauswahl nach Questannahme
 
 Nach bestätigter Annahme eines Auftrags öffnet sich die aktualisierte Gesprächsauswahl des Bewohners. Dadurch entfällt der zusätzliche Schritt über „Zurück“. Typecheck und sieben Vitest-Tests für Dialogeinträge und Aufträge bestanden.

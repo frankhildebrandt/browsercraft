@@ -419,6 +419,7 @@ async function stop() {
     if (!deadline.aborted) await syncSaves(deadline)
   }
 }
+if (process.send) process.once('disconnect', stop)
 process.on('SIGINT', stop)
 process.on('SIGTERM', stop)
 const ready = () => {
@@ -431,6 +432,7 @@ if (realm && ipcDirectory) {
   http.listen(join(ipcDirectory, 'http.sock'), ready)
 } else {
   http.listen(port, host, () => {
+    process.send?.('ready')
     console.log(`Browsercraft Mehrspieler läuft auf http://${host}:${port}/`)
     ready()
   })
