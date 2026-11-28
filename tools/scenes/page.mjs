@@ -27,7 +27,7 @@ export async function scenePage(scenePath, parameters, options, runner = capture
       rolldownOptions: { input: entry, output: { format: 'iife', name: 'WuerfelwildScene', codeSplitting: false } } },
   })
   const code = [bundle].flat().flatMap(part => part.output).find(file => file.type === 'chunk' && file.isEntry).code
-  return `<!doctype html><meta charset="utf-8"><title>Würfelwild Szene</title><body>
+  return `<!doctype html><meta charset="utf-8"><title>Browsercraft Szene</title><body>
 <script id="result" type="application/json"></script>
 <script>
 const errors = [];

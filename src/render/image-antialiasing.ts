@@ -10,7 +10,7 @@ export class ImageAntialiasing {
   }
   private readonly camera = new OrthographicCamera(-1, 1, 1, -1, 0, 2)
   readonly quad = new Mesh(new PlaneGeometry(2, 2), new ShaderMaterial({
-    name: 'Würfelwild FXAA',
+    name: 'Browsercraft FXAA',
     uniforms: this.uniforms,
     vertexShader: FXAAShader.vertexShader,
     fragmentShader: FXAAShader.fragmentShader,

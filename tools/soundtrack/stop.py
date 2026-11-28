@@ -1,4 +1,4 @@
-"""Cancel only active Würfelwild songs once the session's cutoff approaches."""
+"""Cancel only active Browsercraft songs once the session's cutoff approaches."""
 import argparse
 from datetime import datetime
 import subprocess
@@ -21,9 +21,9 @@ def main():
         try:
             with MusicMCP(DEFAULT_APP, DEFAULT_CONNECTION) as mcp:
                 queue = mcp.call('get_context', {'sections': ['queue']})['queue']
-                jobs = [job for job in queue['jobs'] if job.get('title', '').startswith('Würfelwild · ')]
+                jobs = [job for job in queue['jobs'] if job.get('title', '').startswith('Browsercraft · ')]
                 if not jobs and time.time() >= args.cutoff.timestamp():
-                    print('Würfelwild queue cleared', flush=True)
+                    print('Browsercraft queue cleared', flush=True)
                     if args.launch_label:
                         subprocess.run(['/bin/launchctl', 'remove', args.launch_label], check=True)
                     return

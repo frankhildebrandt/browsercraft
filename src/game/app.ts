@@ -453,7 +453,7 @@ export class App {
       if (this.active !== active || this.updates.available !== release || !this.canApplyUpdate(automatic)) return
       if (online && !online.canReload) throw new Error('Das Update wartet, bis dein Charakterschlüssel gespeichert werden kann.')
 
-      this.ui.loading('Würfelwild wird aktualisiert', 'Der Spielstand wird für den neuen Client vorbereitet.')
+      this.ui.loading('Browsercraft wird aktualisiert', 'Der Spielstand wird für den neuen Client vorbereitet.')
       this.playState.moveTo('loading')
       frozen = true
       if (active) {

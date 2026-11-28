@@ -1,6 +1,8 @@
-# Würfelwild
+# Browsercraft
 
 Eine Voxel-Sandbox für den Desktopbrowser. Erkunde generierte Inseln, baue mit Blöcken und reise allein oder mit anderen von Küste zu Küste.
+
+![Küstentor in Browsercraft](docs/szenenbilder/kuestentor/0/tor.png)
 
 ## Lokal starten
 
@@ -16,3 +18,7 @@ npm run multiplayer
 ## Dokumentation
 
 [Spielhandbuch](docs/spielhandbuch.md) · [Inselwelt](docs/inselwelt.md) · [Entwicklungsprotokoll](docs/entwicklung.md) · [Alle Dokumente und Beispielbilder](docs/README.md)
+
+## Lizenz
+
+Der projekteigene Code und die eigenen Spielinhalte stehen unter der [MIT-Lizenz](LICENSE). Für Bibliotheken, Schrift und Tonaufnahmen gelten die [Drittlizenzen](public/THIRD-PARTY-LICENSES.txt) und [Audio-Credits](public/licenses/AUDIO-CREDITS.txt).

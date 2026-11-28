@@ -40,30 +40,30 @@ Für Änderungen am Spielserver baust du zuerst mit `npm run build:server` und s
 
 ## WatchYT und Deployment
 
-Würfelwild kann direkt als eigenständige Anwendung oder in WatchYT gespielt werden. WatchYT stellt die eingebettete und die eigenständige Kontoansicht unter `/wuerfelwild/` bereit. Beide verwenden denselben Server, dieselbe Discord-ID aus der WatchYT-Anmeldung und damit denselben Survival-Rucksack. Die zuletzt benutzte Insel und Figur stehen nach der Anmeldung wieder zur Auswahl. Vorhandene Gastcharaktere behalten ihre eigene Identität.
+Browsercraft kann direkt als eigenständige Anwendung oder in WatchYT gespielt werden. WatchYT stellt die eingebettete und die eigenständige Kontoansicht unter `/wuerfelwild/` bereit. Beide verwenden denselben Server, dieselbe Discord-ID aus der WatchYT-Anmeldung und damit denselben Survival-Rucksack. Die zuletzt benutzte Insel und Figur stehen nach der Anmeldung wieder zur Auswahl. Vorhandene Gastcharaktere behalten ihre eigene Identität.
 
-Der Würfelwild-Dienst läuft standardmäßig auf Port 4180. Rust nimmt die Verbindungen an und startet den Node-Spielprozess. Für einen gemeinsamen lokalen Start gelten diese Einstellungen.
+Der Browsercraft-Dienst läuft standardmäßig auf Port 4180. Rust nimmt die Verbindungen an und startet den Node-Spielprozess. Für einen gemeinsamen lokalen Start gelten diese Einstellungen.
 
 | Dienst | Einstellung |
 | --- | --- |
-| Würfelwild | `WATCHYT_URL=http://127.0.0.1:3000` |
+| Browsercraft | `WATCHYT_URL=http://127.0.0.1:3000` |
 | WatchYT | `WUERFELWILD_UPSTREAM=http://127.0.0.1:4180` |
 
 Im Hosting verwendest du für beide Variablen die intern erreichbaren Origins. Der WatchYT-Proxy muss HTTP und WebSocket-Upgrades weiterleiten. Er entfernt `/wuerfelwild` aus dem Pfad und reicht die öffentliche Origin und die WatchYT-Sitzung an den Game-Dienst weiter. Das Frontend des Spiels bleibt am WatchYT-Origin. Der Game-Dienst braucht keine Discord-Zugangsdaten und kein WatchYT-Sitzungsgeheimnis.
 
 Der WatchYT-iframe verwendet `/wuerfelwild/?embed=watchyt`. Seine Sandbox erlaubt Skripte, dieselbe Origin, Formulare, Pointer Lock und die durch einen Nutzerklick ausgelöste Navigation des Hauptfensters zum Login.
 
-Im iframe verbindet Würfelwild ein bestätigtes WatchYT-Profil automatisch mit seiner zuletzt besuchten Insel. Der Server speichert die Position und Blickrichtung der Figur beim Autosave und beim Trennen der Verbindung. Nach dem Neuladen kehrt der Charakter dorthin zurück. Ohne freien gespeicherten Standort erscheint er am Startpunkt der Insel. Ist keine letzte Insel bekannt, führt ein Neuladen zur vorhandenen Startinsel am Kartenursprung. Beim ersten Besuch und nach einem fehlgeschlagenen Beitritt bleibt die Mehrspielerlobby verfügbar. Einladungen mit `?room=RAUMCODE` und die eigenständige Ansicht verwenden weiterhin den manuellen Beitritt.
+Im iframe verbindet Browsercraft ein bestätigtes WatchYT-Profil automatisch mit seiner zuletzt besuchten Insel. Der Server speichert die Position und Blickrichtung der Figur beim Autosave und beim Trennen der Verbindung. Nach dem Neuladen kehrt der Charakter dorthin zurück. Ohne freien gespeicherten Standort erscheint er am Startpunkt der Insel. Ist keine letzte Insel bekannt, führt ein Neuladen zur vorhandenen Startinsel am Kartenursprung. Beim ersten Besuch und nach einem fehlgeschlagenen Beitritt bleibt die Mehrspielerlobby verfügbar. Einladungen mit `?room=RAUMCODE` und die eigenständige Ansicht verwenden weiterhin den manuellen Beitritt.
 
 ```sh
 docker build -t wuerfelwild .
 docker run --rm -p 127.0.0.1:4180:4180 -v wuerfelwild-data:/data wuerfelwild
 ```
 
-Für einen eingebetteten Container setze zusätzlich `WATCHYT_URL` auf die über das gemeinsame Netz erreichbare WatchYT-Origin. Binde `/data` dauerhaft ein und sichere es zusammen mit den Welten. Betreibe eine schreibende Würfelwild-Instanz pro Datenverzeichnis. Für den Healthcheck steht `GET /healthz` bereit.
+Für einen eingebetteten Container setze zusätzlich `WATCHYT_URL` auf die über das gemeinsame Netz erreichbare WatchYT-Origin. Binde `/data` dauerhaft ein und sichere es zusammen mit den Welten. Betreibe eine schreibende Browsercraft-Instanz pro Datenverzeichnis. Für den Healthcheck steht `GET /healthz` bereit.
 
 ## Privater Betrieb hinter WatchYT
 
 Setze in Produktion `WUERFELWILD_WATCHYT_ONLY=1`. Der Dienst benötigt dann `WATCHYT_URL` und liefert Spielseite, Inhalte und WebSocket nur mit einer bestätigten Discord-Sitzung von WatchYT aus. Ein Browser ohne Sitzung wird beim Öffnen der Spielseite zur WatchYT-Anmeldung geführt. `/healthz` bleibt für den internen Healthcheck offen.
 
-Laufen beide Dienste auf demselben Host, binde Würfelwild mit `HOST=127.0.0.1` und setze in WatchYT `WUERFELWILD_UPSTREAM=http://127.0.0.1:4180`. Bei getrennten Containern laufen beide im selben privaten Netzwerk. Verwende für `WUERFELWILD_UPSTREAM` den internen Game-Dienstnamen und veröffentliche keinen Game-Port. Die öffentliche URL ist ausschließlich `/wuerfelwild/` auf der vorhandenen WatchYT-Origin. Nutze für den finalen Funktionstest ein gültiges WatchYT-Konto und prüfe zusätzlich den Zugriff ohne Sitzung sowie die externe Unerreichbarkeit des Game-Ports.
+Laufen beide Dienste auf demselben Host, binde Browsercraft mit `HOST=127.0.0.1` und setze in WatchYT `WUERFELWILD_UPSTREAM=http://127.0.0.1:4180`. Bei getrennten Containern laufen beide im selben privaten Netzwerk. Verwende für `WUERFELWILD_UPSTREAM` den internen Game-Dienstnamen und veröffentliche keinen Game-Port. Die öffentliche URL ist ausschließlich `/wuerfelwild/` auf der vorhandenen WatchYT-Origin. Nutze für den finalen Funktionstest ein gültiges WatchYT-Konto und prüfe zusätzlich den Zugriff ohne Sitzung sowie die externe Unerreichbarkeit des Game-Ports.

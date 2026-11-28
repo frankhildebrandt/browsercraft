@@ -1,4 +1,4 @@
-"""Create the handheld tools and transparent inventory icons for Würfelwild."""
+"""Create the handheld tools and transparent inventory icons for Browsercraft."""
 
 import math
 from pathlib import Path

@@ -79,7 +79,7 @@ test('network diagnostics probe supported game sockets and stop probing when clo
     client.close()
     vi.advanceTimersByTime(8000)
     expect(socket.send).toHaveBeenCalledTimes(3)
-    const name = 'Würfelwild 🏔️ 站'
+    const name = 'Browsercraft 🏔️ 站'
     expect(utf8Length(name)).toBe(new TextEncoder().encode(name).length)
   } finally {
     vi.useRealTimers()

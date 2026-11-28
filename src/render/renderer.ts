@@ -204,7 +204,7 @@ export class Renderer {
 
   constructor(readonly canvas: HTMLCanvasElement, buildOverview?: BuildOverview, staggerStartup = false) {
     const context = canvas.getContext('webgl2', { alpha: false, antialias: false, powerPreference: 'high-performance' })
-    if (!context) throw new Error('WebGL2 ist hier nicht verfügbar. Würfelwild benötigt einen Desktopbrowser mit aktivierter Hardwarebeschleunigung.')
+    if (!context) throw new Error('WebGL2 ist hier nicht verfügbar. Browsercraft benötigt einen Desktopbrowser mit aktivierter Hardwarebeschleunigung.')
     this.gl = new WebGLRenderer({ canvas, context, antialias: false })
     skipDarkPointLights()
     this.terrainLighting.uniforms.terrainPointWeights.value = this.fire.slots.weights

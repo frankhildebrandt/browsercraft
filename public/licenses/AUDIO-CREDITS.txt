@@ -1,9 +1,9 @@
-Würfelwild — Quellen der Audioaufnahmen und Soundeffekte
+Browsercraft — Quellen der Audioaufnahmen und Soundeffekte
 
 Alle unten genannten Originale sind unter CC0 1.0 veröffentlicht.
 https://creativecommons.org/publicdomain/zero/1.0/
 
-Die mitgelieferten MP3-Dateien sind bearbeitete Ausschnitte. Für Würfelwild wurden sie
+Die mitgelieferten MP3-Dateien sind bearbeitete Ausschnitte. Für Browsercraft wurden sie
 zugeschnitten, im Pegel angepasst, in Mono oder Stereo neu kodiert und bei Bedarf an
 den Schleifengrenzen überblendet. Die Originaldateien liegen unter den Quellenlinks.
 

@@ -11,7 +11,7 @@ export function s3SaveObjects(env: NodeJS.ProcessEnv): SaveObjects | undefined {
     return
   }
   const prefix = (env.WUERFELWILD_S3_PREFIX ?? 'wuerfelwild/v1').trim().replace(/\/+$/, '')
-  if (!/^[\w-]+(?:\/[\w-]+)*$/.test(prefix)) throw new Error('Ungültiges S3-Präfix für Würfelwild.')
+  if (!/^[\w-]+(?:\/[\w-]+)*$/.test(prefix)) throw new Error('Ungültiges S3-Präfix für Browsercraft.')
   const root = prefix + '/'
   const client = new S3Client({
     region: env.AWS_REGION || 'us-east-1',

@@ -1,4 +1,4 @@
-"""Sculpt two original, animal-inspired Würfelwild heads in game joint space."""
+"""Sculpt two original, animal-inspired Browsercraft heads in game joint space."""
 
 from math import cos, pi, sin
 

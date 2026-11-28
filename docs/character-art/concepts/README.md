@@ -1,4 +1,4 @@
-# Würfelwild-Kopfkonzepte
+# Browsercraft-Kopfkonzepte
 
 Diese 16 mit ImageGen erstellten Stilstudien liefern Formideen für die Modellierung in Blender. Jede Tafel zeigt Front, Dreiviertel und Profil. Beim Auerochsenvolk vergleicht sie zusätzlich zwei Kopfvarianten. Die Farbwahl zeigt je eine mögliche Ausprägung im Charaktereditor.
 

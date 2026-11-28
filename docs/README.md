@@ -1,4 +1,4 @@
-# Dokumentation zu Würfelwild
+# Dokumentation zu Browsercraft
 
 ## Spielen und Betreiben
 

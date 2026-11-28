@@ -1,6 +1,6 @@
 # Spielhandbuch
 
-Beim Öffnen zeigt Würfelwild einen Pixelart-Ladescreen. Die Startansicht wechselt etwa alle 15 Sekunden zu einer neuen zufälligen Vorschauinsel. Die Kamera blickt vom Land, von der Küste oder vom Meer aus auf geladene Detail-Chunks. Tageszeit, Wetter und Himmelsereignisse variieren. Die nächste Ansicht wird im Hintergrund vorbereitet.
+Beim Öffnen zeigt Browsercraft einen Pixelart-Ladescreen. Die Startansicht wechselt etwa alle 15 Sekunden zu einer neuen zufälligen Vorschauinsel. Die Kamera blickt vom Land, von der Küste oder vom Meer aus auf geladene Detail-Chunks. Tageszeit, Wetter und Himmelsereignisse variieren. Die nächste Ansicht wird im Hintergrund vorbereitet.
 
 ## Spielmodi
 

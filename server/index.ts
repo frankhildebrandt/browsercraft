@@ -122,7 +122,7 @@ function requireWatchYTLogin(url: URL, response: ServerResponse) {
     response.writeHead(401, {
       'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store',
       'Content-Security-Policy': "default-src 'none'; frame-ancestors 'self'",
-    }).end(`<!doctype html><html lang="de"><meta charset="utf-8"><title>Würfelwild</title><a href="${WATCHYT_LOGIN}" target="_top">Mit WatchYT anmelden</a></html>`)
+    }).end(`<!doctype html><html lang="de"><meta charset="utf-8"><title>Browsercraft</title><a href="${WATCHYT_LOGIN}" target="_top">Mit WatchYT anmelden</a></html>`)
     return
   }
   response.writeHead(401, { 'Cache-Control': 'no-store' }).end()
@@ -431,7 +431,7 @@ if (realm && ipcDirectory) {
   http.listen(join(ipcDirectory, 'http.sock'), ready)
 } else {
   http.listen(port, host, () => {
-    console.log(`Würfelwild Mehrspieler läuft auf http://${host}:${port}/`)
+    console.log(`Browsercraft Mehrspieler läuft auf http://${host}:${port}/`)
     ready()
   })
 }

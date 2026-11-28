@@ -17,9 +17,9 @@ COPY package.json package-lock.json ./
 RUN npm ci --omit=dev && npm cache clean --force && install -d -o node -g node /data
 COPY --from=build /app/dist ./dist
 COPY --from=build /app/dist-server ./dist-server
-COPY --from=rust-build /app/server-rust/target/release/wuerfelwild-server /usr/local/bin/wuerfelwild-server
+COPY --from=rust-build /app/server-rust/target/release/browsercraft-server /usr/local/bin/browsercraft-server
 USER node
 VOLUME ["/data"]
 EXPOSE 4180
 HEALTHCHECK --interval=20s --timeout=3s --start-period=5s CMD ["node", "-e", "fetch('http://127.0.0.1:'+process.env.PORT+'/healthz').then(r=>{if(!r.ok)process.exitCode=1}).catch(()=>{process.exitCode=1})"]
-CMD ["wuerfelwild-server"]
+CMD ["browsercraft-server"]

@@ -264,7 +264,7 @@ const SKY_RENDER_ORDER = 100
 
 export function makeSky(atmosphere: Atmosphere, water: UnderwaterView, groundMist: GroundMist, clouds: CloudSunlight) {
   const material = new ShaderMaterial({
-    name: 'Würfelwild atmosphere',
+    name: 'Browsercraft atmosphere',
     vertexShader: `
       varying vec3 vDirection;
       void main() {
