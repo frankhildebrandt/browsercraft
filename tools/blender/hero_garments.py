@@ -18,7 +18,7 @@ JOINTS = RIGS[0]
 ARM_X = JOINTS['Arm'][0]
 
 
-def _material(name):
+def material(name):
     return bpy.data.materials.get(name) or bpy.data.materials.new(name)
 
 
@@ -26,7 +26,7 @@ def _is_arm(c):
     return abs(c.x) > ARM_X - .07 and c.z < 1.2
 
 
-def _lathe(name, rings, wave=0.0, waves=0):
+def lathe(name, rings, wave=0.0, waves=0):
     """A tube through elliptical rings (z, half width, half depth, forward shift), with a wavy lower edge."""
     bm = bmesh.new()
     sides = 48
@@ -52,11 +52,11 @@ def _lathe(name, rings, wave=0.0, waves=0):
 
 def tunic(body):
     """Fitted over chest and shoulders, short sleeves flaring at the cuff, a skirt flaring to mid thigh."""
-    cloth = _material('Tunika')
+    cloth = material('Tunika')
     upper = shell(body, 'Tunika oben', cloth,
                   lambda c: .9 < c.z < 1.37 and not (c.z > 1.32 and abs(c.x) < .085) and (not _is_arm(c) or c.z > 1.1),
                   lambda co: .01 + (max(0, 1.15 - co.z) * .25 if abs(co.x) > ARM_X - .07 else 0), .01)
-    skirt = _lathe('Rock', [(.97, .175, .135, 0), (.88, .21, .16, .004), (.78, .235, .18, .01), (.68, .255, .19, .014)],
+    skirt = lathe('Rock', [(.97, .175, .135, 0), (.88, .21, .16, .004), (.78, .235, .18, .01), (.68, .255, .19, .014)],
                    .012, 7)
     collar = Blob('Kragen', .003)
     for k in range(24):
@@ -66,7 +66,7 @@ def tunic(body):
 
 
 def belt(body):
-    leather = _material('Leder')
+    leather = material('Leder')
     band = shell(body, 'Guertelband', leather, lambda c: .925 < c.z < .985 and not _is_arm(c), lambda co: .03, .012)
     front = min(v.co.y for v in band.data.vertices if abs(v.co.x) < .02)
     buckle = rounded_box((0, front - .006, .955), (.034, .009, .03), .006, 'Schnalle')
@@ -74,14 +74,14 @@ def belt(body):
 
 
 def bracers(body):
-    leather = _material('Leder')
+    leather = material('Leder')
     return shell(body, 'Armschienen', leather, lambda c: _is_arm(c) and .955 < c.z < 1.04,
                  lambda co: .012 + max(0, co.z - 1.0) * .25, .008)
 
 
 def trousers(body):
     """Loose over the thighs and tucked into the boots."""
-    cloth = _material('Hose')
+    cloth = material('Hose')
     return shell(body, 'Hose', cloth, lambda c: .36 < c.z < .8 and not _is_arm(c) and abs(c.x) < .26,
                  lambda co: .01 + .01 * exp(-((co.z - .6) / .1) ** 2), .008)
 

@@ -7,12 +7,15 @@ motion clips and the stride solver drive the new bodies without changes.
 
 import bpy
 
-# Runtime joint positions (x, height) per presentation: 0 = man, 1 = woman. Mirrored joints use x > 0.
+# Runtime joint positions (x, height) per figure: 0 = Wegmensch man, 1 = woman, 'auerochse'. Mirrored joints use x > 0.
 RIGS = {
     0: {'Kopf': (0, 1.392), 'Oberkoerper': (0, .975), 'Arm': (.3236, 1.278), 'Unterarm': (.3236, 1.048),
         'Hand': (.3236, .924), 'Bein': (.1036, .828), 'Stiefel': (.1036, .437), 'Fuss': (.1036, .105)},
     1: {'Kopf': (0, 1.392), 'Oberkoerper': (0, .975), 'Arm': (.2568, 1.278), 'Unterarm': (.2568, 1.048),
         'Hand': (.2568, .924), 'Bein': (.1187, .828), 'Stiefel': (.1187, .437), 'Fuss': (.1187, .105)},
+    # The aurochs folk: the same heights with broader shoulders and hips.
+    'auerochse': {'Kopf': (0, 1.392), 'Oberkoerper': (0, .975), 'Arm': (.37, 1.278), 'Unterarm': (.37, 1.048),
+                  'Hand': (.37, .924), 'Bein': (.125, .828), 'Stiefel': (.125, .437), 'Fuss': (.125, .105)},
 }
 
 # Body graph: name, parent, (x, forward, z), (half width, half depth). -Y faces forward.

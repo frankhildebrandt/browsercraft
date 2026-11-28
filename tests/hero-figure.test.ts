@@ -2,14 +2,29 @@ import { expect, test } from 'vitest'
 import { changeFolk, defaultAppearance } from '../src/characters/appearance'
 import { baseClothingColors } from '../src/characters/base-clothing'
 import { dyes, hairColors, skinColors } from '../src/characters/catalog'
-import { heroColors, heroHairParts, isHeroAppearance } from '../src/render/characters/hero-figure'
+import { heroColors, heroFigureName, heroHairParts, isHeroAppearance } from '../src/render/characters/hero-figure'
 
-test('only Wegmenschen use the painted hero figures', () => {
+test('Wegmenschen and aurochs-folk men use the painted hero figures', () => {
   const appearance = defaultAppearance()
   changeFolk(appearance, 0)
   expect(isHeroAppearance(appearance)).toBe(true)
   changeFolk(appearance, 4)
   expect(isHeroAppearance(appearance)).toBe(false)
+  changeFolk(appearance, 5)
+  appearance.features.presentation = 0
+  expect(isHeroAppearance(appearance)).toBe(true)
+  appearance.features.presentation = 1
+  expect(isHeroAppearance(appearance)).toBe(false)
+})
+
+test('each hero appearance loads the figure of its folk and presentation', () => {
+  const appearance = defaultAppearance()
+  changeFolk(appearance, 0)
+  appearance.features.presentation = 1
+  expect(heroFigureName(appearance)).toBe('wegmensch-1')
+  changeFolk(appearance, 5)
+  appearance.features.presentation = 0
+  expect(heroFigureName(appearance)).toBe('auerochse-0')
 })
 
 test('the hero figure takes skin, hair, tunic and trouser colors from the editor', () => {

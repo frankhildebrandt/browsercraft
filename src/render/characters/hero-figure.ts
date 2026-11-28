@@ -8,10 +8,18 @@ import { mediaUrl } from '../../update/version'
 import { loadModel } from '../models'
 import { armElbowY, chestPivotHeight, hipsHeight, lowerLegLength, upperLegLength } from './rig-dimensions'
 import { handWristY } from './hand-surfaces'
-import { attachSculptedHead, isSculpted } from './sculpted-head'
+import { attachSculptedHead } from './sculpted-head'
 
-/** Joint x offsets of the baked figures, matching tools/blender/hero_body.py. */
-const rigs = [{ arm: .3236, leg: .1036 }, { arm: .2568, leg: .1187 }] as const
+/**
+ * The baked figures: joint x offsets (tools/blender/hero_body.py RIGS) and their detail map, a normal map for
+ * sculpted figures or the hairstyles' shade atlas for painted ones.
+ */
+const figures = {
+  'wegmensch-0': { rig: { arm: .3236, leg: .1036 }, detail: 'normal', sculptedHead: true },
+  'wegmensch-1': { rig: { arm: .2568, leg: .1187 }, detail: 'haar', sculptedHead: false },
+  'auerochse-0': { rig: { arm: .37, leg: .125 }, detail: 'normal', sculptedHead: false },
+} as const
+type FigureName = keyof typeof figures
 const HEAD_HEIGHT = 1.392
 const ARM_HEIGHT = 1.278
 
@@ -21,10 +29,17 @@ interface Asset { body: Part; hair: Map<string, Part>; shade: Texture; regions: 
 // Hairstyle and beard meshes are named like `Haar_3` or `Bart_4`; Blender may append a number.
 const hairPart = /^(Haar|Bart)_(\d)/
 
-const assets = new Map<number, Promise<Asset>>()
+const assets = new Map<FigureName, Promise<Asset>>()
 
-/** The painted, continuous Wegmensch figures replace the modular body for this folk. */
-export const isHeroAppearance = (appearance: Appearance) => folk[appearance.features.folk].anatomy === 'human'
+/** The painted figure for an appearance: both Wegmenschen, and so far only men of the aurochs folk. */
+export function heroFigureName({ features }: Appearance): FigureName | undefined {
+  const anatomy = folk[features.folk].anatomy
+  if (anatomy === 'human') return features.presentation === 0 ? 'wegmensch-0' : 'wegmensch-1'
+  if (anatomy === 'ox' && features.presentation === 0) return 'auerochse-0'
+}
+
+/** The painted, continuous figures replace the modular body where one exists. */
+export const isHeroAppearance = (appearance: Appearance) => heroFigureName(appearance) !== undefined
 
 function texture(url: string) {
   return new TextureLoader().loadAsync(url).then(map => {
@@ -34,15 +49,12 @@ function texture(url: string) {
   })
 }
 
-/** Sculpted figures carry a normal map; painted ones a shade atlas for their hairstyles instead. */
-const detailMap = (presentation: number) => isSculpted(presentation) ? 'normal' : 'haar'
-
-function asset(presentation: number) {
-  let pending = assets.get(presentation)
+function asset(figure: FigureName) {
+  let pending = assets.get(figure)
   if (!pending) {
-    const name = `characters/wegmensch-${presentation}`
+    const name = `characters/${figure}`
     pending = Promise.all([loadModel(mediaUrl(`${name}.glb`)), texture(mediaUrl(`${name}-schatten.png`)),
-      texture(mediaUrl(`${name}-bereiche.png`)), texture(mediaUrl(`${name}-${detailMap(presentation)}.png`))])
+      texture(mediaUrl(`${name}-bereiche.png`)), texture(mediaUrl(`${name}-${figures[figure].detail}.png`))])
       .then(([gltf, shade, regions, detail]) => {
         let body: Part | undefined
         const hair = new Map<string, Part>()
@@ -57,7 +69,7 @@ function asset(presentation: number) {
         if (!body) throw new Error(`${name}.glb enthält keinen Körper.`)
         return { body, hair, shade, regions, detail }
       })
-    assets.set(presentation, pending)
+    assets.set(figure, pending)
   }
   return pending
 }
@@ -71,8 +83,8 @@ function bone(parent: Bone | Group, name: string, x: number, y: number) {
 }
 
 /** Joints with the names and rest positions of character-model.ts, so the motion clips apply unchanged. */
-function joints(root: Group, presentation: number) {
-  const { arm, leg } = rigs[presentation]
+function joints(root: Group, figure: FigureName) {
+  const { arm, leg } = figures[figure].rig
   const body = bone(root, 'Koerper', 0, 0)
   const upper = bone(body, 'Oberkoerper', 0, chestPivotHeight)
   bone(upper, 'Kopf', 0, HEAD_HEIGHT - chestPivotHeight)
@@ -100,8 +112,9 @@ export function heroColors({ features, gear, ...appearance }: Appearance) {
 /** Stubble is painted on every man's face and shows with any beard choice; women never show it. */
 const showsStubble = ({ features }: Appearance) => features.presentation === 0 && features.beard > 0
 
-function heroMaterial({ shade, regions, detail }: Asset, presentation: number, colors: readonly number[], stubble: boolean) {
-  const material = new MeshStandardMaterial({ map: shade, roughness: .86, normalMap: isSculpted(presentation) ? detail : null })
+function heroMaterial({ shade, regions, detail }: Asset, figure: FigureName, colors: readonly number[], stubble: boolean) {
+  const normalMap = figures[figure].detail === 'normal' ? detail : null
+  const material = new MeshStandardMaterial({ map: shade, roughness: .86, normalMap })
   const tints = colors.map(hex => new Color(hex))
   material.onBeforeCompile = shader => {
     shader.uniforms.regionMap = { value: regions }
@@ -146,17 +159,19 @@ function attach(root: Group, joints: Bone, { geometry, boneNames }: Part, materi
 
 /** Load and bind one painted figure for the appearance; resolves to a root group like characterModel. */
 export async function heroFigure(appearance: Appearance) {
-  const presentation = appearance.features.presentation
-  const source = await asset(presentation)
+  const figure = heroFigureName(appearance)
+  if (!figure) throw new Error('Für dieses Erscheinungsbild gibt es keine Heldenfigur.')
+  const source = await asset(figure)
   const root = new Group()
   root.scale.setScalar(characterBuild(appearance.features).scale)
-  const body = joints(root, presentation)
+  const body = joints(root, figure)
   const colors = heroColors(appearance)
-  attach(root, body, source.body, heroMaterial(source, presentation, colors, showsStubble(appearance)), 'Heldenfigur')
-  if (isSculpted(presentation)) {
+  attach(root, body, source.body, heroMaterial(source, figure, colors, showsStubble(appearance)), 'Heldenfigur')
+  if (figures[figure].sculptedHead) {
     await attachSculptedHead(appearance, body.getObjectByName('Kopf')!)
     return root
   }
+  if (figures[figure].detail !== 'haar') return root
   const hair = new MeshStandardMaterial({ map: source.detail, roughness: .62,
     color: new Color(colors[1]).multiplyScalar(2) })
   for (const name of heroHairParts(appearance)) {

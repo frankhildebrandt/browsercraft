@@ -5,11 +5,6 @@ import { eyeColors, hairColors, skinColors } from '../../characters/catalog'
 import { mediaUrl } from '../../update/version'
 import { loadModel } from '../models'
 
-/**
- * Presentations sculpted in Blender: the body by tools/blender/hero_body_export.py, the head, hairstyles and
- * beards by tools/blender/hero_head_export.py.
- */
-const SCULPTED = new Set([0])
 /** The sculpt's chin sits this far below the head joint, as in tools/blender/hero_body_study.py. */
 const CHIN_DROP = .035
 /** The head is drawn this much smaller than sculpted, for heroic proportions (hero_body_study.py). */
@@ -28,8 +23,6 @@ interface HeadAsset {
 // Hairstyle and beard meshes are named like `Haar_3` or `Bart_4`; Blender may append a number.
 const partName = /^(Haar|Bart)_(\d)/
 const assets = new Map<number, Promise<HeadAsset>>()
-
-export const isSculpted = (presentation: number) => SCULPTED.has(presentation)
 
 function texture(url: string) {
   return new TextureLoader().loadAsync(url).then(map => {

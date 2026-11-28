@@ -37,18 +37,20 @@ PARENTS = {'Oberkoerper': 'Koerper', 'Kopf': 'Oberkoerper', 'Arm': 'Oberkoerper'
            'Bein': 'Koerper', 'Stiefel': 'Bein', 'Fuss': 'Stiefel'}
 
 
+def _distance(point, start, end):
+    nearest, t = intersect_point_line(point, Vector(start), Vector(end))
+    return (point - Vector(start).lerp(Vector(end), max(0, min(1, t)))).length
+
+
 def weights(point, bones, hair):
     """Up to three normalized bone weights for one vertex."""
     if hair:
         upper = max(0, min(1, (1.4 - point.z) / .12))
         return {'Kopf': 1 - upper, 'Oberkoerper': upper} if upper else {'Kopf': 1}
-    scores = {}
-    for name, start, end in bones:
-        nearest, t = intersect_point_line(point, Vector(start), Vector(end))
-        t = max(0, min(1, t))
-        nearest = Vector(start).lerp(Vector(end), t)
-        distance = (point - nearest).length
-        scores[name] = exp(-(distance / .055) ** 2)
+    distances = {name: _distance(point, start, end) for name, start, end in bones}
+    # Measured from the nearest bone, so far-off parts like horns or a tail keep weights; the ratios are unchanged.
+    closest = min(distances.values())
+    scores = {name: exp(-(distance ** 2 - closest ** 2) / .055 ** 2) for name, distance in distances.items()}
     best = sorted(scores.items(), key=lambda item: -item[1])[:3]
     total = sum(score for _, score in best) or 1
     return {name: score / total for name, score in best if score / total > .02}

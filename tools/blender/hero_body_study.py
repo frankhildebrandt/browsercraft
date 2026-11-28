@@ -48,7 +48,8 @@ def figure():
     return [body, *garments(body), *hands(0, bpy.data.materials.new('Haut'), HAND_SCALE), *head()]
 
 
-def render(objects, output):
+def render(objects, output, spacing=.95, height=.85):
+    """Front, three-quarter, profile and back of the figure side by side, orthographic."""
     collection = bpy.data.collections.new('Figur')
     for obj in objects:
         for user in obj.users_collection:
@@ -59,16 +60,16 @@ def render(objects, output):
         instance = bpy.data.objects.new(f'Ansicht {index}', None)
         instance.instance_type = 'COLLECTION'
         instance.instance_collection = collection
-        instance.location.x = (index - 1.5) * .95
+        instance.location.x = (index - 1.5) * spacing
         instance.rotation_euler.z = radians(angle)
         scene.collection.objects.link(instance)
     scene.world = bpy.data.worlds.new('Studio')
     scene.world.color = (.035, .035, .04)
-    bpy.ops.object.camera_add(location=(0, -9, .85))
+    bpy.ops.object.camera_add(location=(0, -9, height))
     scene.camera = bpy.context.object
-    aim(scene.camera, (0, 0, .85))
+    aim(scene.camera, (0, 0, height))
     scene.camera.data.type = 'ORTHO'
-    scene.camera.data.ortho_scale = 4
+    scene.camera.data.ortho_scale = 4 * spacing / .95
     for location, energy, size in [((-3, -5, 4), 900, 3), ((4, -2, 1.5), 250, 4), ((0, 5, 3), 500, 3)]:
         bpy.ops.object.light_add(type='AREA', location=location)
         lamp = bpy.context.object
