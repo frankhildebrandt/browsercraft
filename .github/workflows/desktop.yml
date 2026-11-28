@@ -3,8 +3,6 @@ on:
   pull_request:
     paths:
       - 'desktop/**'
-      - 'assets/soundtrack'
-      - '.gitmodules'
       - 'vite.config.ts'
       - 'tools/*desktop.mjs'
       - 'package*.json'
@@ -34,16 +32,12 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - name: Resolve pinned soundtrack revision
-        id: soundtrack
-        shell: bash
-        run: echo "revision=$(git rev-parse HEAD:assets/soundtrack)" >> "$GITHUB_OUTPUT"
       - name: Check out soundtrack for offline playback
         uses: actions/checkout@v4
         with:
           repository: frankhildebrandt/browsercraft-soundtrack
-          ref: ${{ steps.soundtrack.outputs.revision }}
-          path: assets/soundtrack
+          ref: 157e3d2c1580a5424c633af6c06139b3cd0fb35a
+          path: .soundtrack
           ssh-key: ${{ secrets.SOUNDTRACK_READ_KEY }}
           persist-credentials: false
       - uses: actions/setup-node@v4
@@ -52,6 +46,8 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run desktop:${{ matrix.target }}
+        env:
+          SOUNDTRACK_CHECKOUT: ${{ github.workspace }}/.soundtrack
       - name: Start packaged simulation without Node on PATH
         shell: bash
         env:
