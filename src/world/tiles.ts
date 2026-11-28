@@ -48,6 +48,7 @@ class BlockFaceAtlas {
         this.set(block.id + state, decorativeTile(block.id)!, decorativeTile(block.id, true))
       }
     }
+    for (let facing = 0; facing < 4; facing++) this.copyFinish(Block.Bed + 4 + facing, Block.CanvasLinen)
     doorStates.forEach((state, id) => {
       if (!state) return
       if (state.kind.finish === undefined) this.set(id, doorTile(state.kind.index, state.upper))

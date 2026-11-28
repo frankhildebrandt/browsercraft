@@ -43,7 +43,50 @@ export function inhabitedRing(p: IslandPrefab, rx: number, rz: number, wall: num
             strip(front, front, 7, 9, Block.AmberAbbeyWindow)
             strip(back, back, 10, 12, Block.VioletAbbeyWindow)
           }
-          if (q === left + 3) strip(back - 3, back - 2, 1, 2, Block.Bookcase)
+          const home = i % 2 === 0
+          const offset = q - mid
+          strip(front + 1, back - 1, 0, 0, home ? Block.OakParquet : Block.EbonyParquet)
+          strip(back - 1, back - 1, 1, 2, Block.CedarBoards)
+          strip(back - 1, back - 1, 5, 5, Block.DockBrass)
+          if (Math.abs(offset) <= 1) strip(front + 2, front + 7, 1, 1, home ? Block.RedCarpet : Block.BlueCarpet)
+          if (Math.abs(offset) === 4) {
+            strip(front, back, 6, 6, Block.CedarBoards)
+            strip(front + 6, front + 6, 5, 5, Block.IronFence)
+            strip(front + 6, front + 6, 4, 4, Block.HangingLantern)
+          }
+          if (Math.abs(offset) <= 1) {
+            strip(back - 1, back, 3, 6, offset === 0 ? Block.VioletAbbeyWindow : Block.AmberAbbeyWindow)
+            strip(back - 2, back - 2, 2, 2, Block.CedarBoards)
+          }
+          if (Math.abs(offset) >= 2 && Math.abs(offset) <= 5) {
+            const frame = Math.abs(offset) === 2 || Math.abs(offset) === 5
+            strip(back - 2, back - 2, 1, 3, frame ? Block.CedarBoards : Block.Bookcase)
+            strip(back - 2, back - 2, 4, 4, Block.CedarBoards)
+            if (offset % 3 === 0) strip(back - 2, back - 2, 5, 5, Block.CeramicJug)
+          }
+          if (home && offset >= -5 && offset <= -2) {
+            strip(front + 8, front + 8, 2, 4, Block.VioletAbbeyWindow)
+            strip(front + 6, front + 8, 5, 5, Block.CanvasOchre)
+            if (offset === -5 || offset === -2) strip(front + 8, front + 8, 1, 5, Block.CedarBoards)
+            if (offset === -5) {
+              strip(front + 6, front + 6, 1, 1, Block.BirchParquet)
+              strip(front + 6, front + 6, 2, 2, Block.CeramicJug)
+            }
+          }
+          if (offset === 3 || offset === 4) {
+            strip(front + 4, front + 4, 1, 1, Block.OakParquet)
+            strip(front + 4, front + 4, 2, 2, offset === 3 ? Block.PotionBottles : Block.CeramicJug)
+            if (home) strip(front + 3, front + 3, 1, 1, Block.WickerStool)
+          }
+          if (home && offset === -3) {
+            const foot = s * (front + 5)
+            p.bed(face % 2 ? foot : q, 1, face % 2 ? q : foot, [0, 3, 2, 1][face])
+          }
+          if (!home && offset >= -5 && offset <= -2) {
+            strip(front + 5, front + 5, 1, 1, Block.CedarBoards)
+            if (offset !== -4) strip(front + 5, front + 5, 2, 2, offset === -5 ? Block.CeramicJug : Block.PotionBottles)
+            if (offset === -5) strip(front + 6, front + 7, 1, 1, Block.CedarBoards)
+          }
         }
         for (let k = 0; k <= 6; k++) {
           const tile = k === 0 || k === 6 ? Block.DockBrass : Block.MageRoofTile

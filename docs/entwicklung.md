@@ -2,6 +2,26 @@
 
 Jeder abgeschlossene Entwicklungsschritt erhält hier einen datierten Eintrag, der die Änderung, ihren Anlass und die durchgeführte Prüfung festhält. Der neueste Eintrag steht oben. Frühere Arbeiten sind thematisch in der [Architektur](ARCHITECTURE.md) und der [Abnahme](VERIFICATION.md) dokumentiert.
 
+## 2026-11-28 · Stadtweiter Rundgang durch den Violetten Kranz
+
+Bei der Prüfung der Gebäudetypen fehlten Aufstiege in mehrgeschossigen Häusern, eingerichtete Turmetagen und zugängliche Wachräume. Leitern an der Rückwand erschließen jetzt die Obergeschosse. Ebenerdige Magiertürme öffnen sich zur Stadt. Produktionsbuild mit Typecheck und 40 betroffene Vitest-Fälle bestanden, darunter Prüfungen für Leitern, Wachstuben, den Palast in allen drei Größen und den Leytorzugang.
+
+## 2026-11-28 · Königspalast der Violetten Zitadelle
+
+Auf Franks Wunsch erhielt die zentrale Zitadelle einen Königssaal mit erhöhtem Brokatthron und zwei durch Arkaden erreichbare Seitenflügel für Festtafel und Hofbibliothek. Typecheck und Vitest prüfen die Integration und die Raumaufteilung in allen drei Stadtgrößen. Vier Ansichten aus dem Spielrenderer dokumentieren den Palast.
+
+## 2026-11-28 · Betten, Hängelaternen und eingerichtete Werkstuben
+
+Frank wollte ein als Einheit baubares Bett und Innenräume mit erkennbarem Handwerk. Betten belegen zwei gekoppelte Weltzellen. Die Stadt erhielt Schlafnischen, gerahmte Bücherregale, Flaschengruppen und Leuchten an Balken und Wandarmen. Geprüft mit Typecheck, Vitest für Platzierung und Abbau über Chunkgrenzen sowie gedrehte Prefabs und gerenderten Innenansichten.
+
+## 2026-11-28 · Innenansichten der Zitadelle
+
+Für die Sichtprüfung der Einrichtung wurden drei Kameras im Häuserring gesetzt und mit dem Szenenrenderer in 960 × 540 Pixeln aufgenommen. Der Typecheck lief erfolgreich.
+
+## 2026-11-28 · Innenräume des Violetten Kranzes
+
+Auf Franks Wunsch erhielten Ringhäuser und Stadtgebäude beleuchtete Wohn-, Verkaufs- und Arbeitsräume. Schlaflager belegen zwei benachbarte Blöcke. Drei Bewohnerrollen und Arbeitsplätze ergänzen die Stadt. Geprüft mit Typecheck und den Vitest-Suiten für Stadt, Leytor und NPC-Zensus.
+
 ## 2026-11-28 · Questmarker über den NPC-Köpfen
 
 **Änderung:** Über NPCs mit Aufträgen steht ein gelbes **!** (neu), ein gelbes **?** (abgabebereit) oder ein graues **?** (unterwegs). Der Server meldet mit Begrüßung und Tracker, welche NPCs Aufträge anbieten. Ob ein laufender Auftrag abgabebereit ist, leitet der Browser aus Tracker und Rucksack ab, so wechselt der Marker sofort beim Einsammeln der Waren.

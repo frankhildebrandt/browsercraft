@@ -1,5 +1,6 @@
 import { blocks, isCreativeMaterial, isTorch } from '../../blocks/catalog'
 import { architecturePlacement, architectureStates, joinedSlab } from '../../world/architecture-blocks'
+import { bedPartner } from '../../world/bed'
 import { Block } from '../../world/block-ids'
 import { blockShapes, fenceExtensionBlocked, ladderSupported } from '../../world/collision-shape'
 import { doorFacing, doorId, doorStates } from '../../world/construction'
@@ -43,7 +44,9 @@ export class BlockPlacement {
     const available = creative ? isCreativeMaterial(selectedId) : blocks[selectedId]?.build && inventory.slots[selected]
     if (!available) return 'Wähle einen verfügbaren Baublock.'
     const door = doorStates[selectedId]
-    const reason = this.placeCellReason(cell, block, Boolean(door) || saplings.has(block), replaces)
+    const reason = this.placeCellReason(cell, block, selectedId === Block.Bed || Boolean(door) || saplings.has(block), replaces)
+    const partner = bedPartner(cell, block)
+    if (!reason && partner) return this.placeCellReason(partner.cell, partner.block, true)
     if (reason || !door) return reason
     return this.placeCellReason(aboveDoor(cell), block, true) ? 'Für die Tür müssen zwei Zellen übereinander frei und trocken sein.' : ''
   }

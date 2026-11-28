@@ -1,5 +1,6 @@
 import { Block, Item } from '../../../../../block-ids'
 import { hashAt } from '../../../../../noise'
+import type { IslandPrefab } from '../../../island-prefab'
 import { definePrefab } from '../../../prefab-design'
 
 import { skyIsland } from '../../../parts/violet-city/sky-island'
@@ -134,6 +135,7 @@ export function hallAt(half: number) {
 
 export const violetCity = (half: VioletCityHalf) => definePrefab({
   id: 'violet-ring-city', name: 'Violetter Kranz', family: 'violet-city', site: 'field',
+  residents: ['grocer', 'curio', 'innkeeper'],
   landmark: true, fixedSite: true, trimOffset: 0,
   profile: { width: half, length: half, height: 64, groundProbeReach: 16, maxGroundRelief: 24 },
 }, p => {
@@ -178,6 +180,12 @@ export const violetCity = (half: VioletCityHalf) => definePrefab({
     }
   }
   placeHall(p, hall.x, hall.z, hall.width, hall.depth, hall.height, wall)
+  const counter = hall.x + 3
+  const aisle = hall.z + Math.floor(hall.depth / 2)
+  p.workspot('stock', counter - 1, aisle, [counter, aisle], 1)
+  p.workspot('sweep', counter + 1, aisle, [counter, aisle], 1)
+  const desk = -Math.floor(citadel * .42) - 3
+  p.workspot('study', desk + 1, 9 - citadel, [desk, 9 - citadel], 1)
   placePlaza(p, plaza.x, plaza.z, plaza.span, wall)
   violetCitadel(p, citadel, tower)
   landingTowers(p, gate + 12)
@@ -263,12 +271,14 @@ function overlaps(x: number, z: number, width: number, depth: number, ox: number
   return x < ox + ow && x + width > ox && z < oz + od && z + depth > oz
 }
 
-function placeDistrict(p: Draw, x: number, z: number, size: number, kind: BuildingKind) {
+function placeDistrict(p: IslandPrefab, x: number, z: number, size: number, kind: BuildingKind) {
   const face = faceOf(x, z, size)
   const local = painter(p, x, z, size, face)
   const variant = Math.abs(x * 3 + z * 5) % 3
+  const backFacing = { north: 0, south: 2, west: 3, east: 1 }[face]
+  const ladder = Block.OakLadder + (backFacing + p.rotation) % 4
   if (kind === 'Turm') {
-    placeTower(local, size)
+    placeTower(local, size, ladder)
     return
   }
   if (kind === 'Kapelle') {
@@ -288,7 +298,8 @@ function placeDistrict(p: Draw, x: number, z: number, size: number, kind: Buildi
   for (const level of [6, 12]) {
     if (level >= wallTop) continue
     local.box(1, level, 1, size - 1, level, size - 1, Block.MarbleTiles)
-    local.box(size - 5, level, size - 5, size - 2, level, size - 2, Block.Air)
+    local.box(mid, level - 5, size, mid, level + 1, size, Block.CedarBoards)
+    local.box(mid, level - 5, size - 1, mid, level + 1, size - 1, ladder)
   }
   local.box(3, 7, -1, size - 3, 7, 0, Block.MarbleTiles)
   local.box(3, 8, -1, size - 3, 8, -1, Block.IronFence)
@@ -298,13 +309,32 @@ function placeDistrict(p: Draw, x: number, z: number, size: number, kind: Buildi
   local.box(size - 4, wallTop + rise + 5, size - 4, size - 2, wallTop + rise + 5, size - 2, Block.DockBrass)
   if (kind !== 'Speicher' || variant !== 2) cornerTurret(local, size - 3, 2, wallTop)
   if (kind === 'Halle') cornerTurret(local, 2, 2, wallTop)
+  for (let y = 1; y < wallTop; y += 6) {
+    for (const side of [2, size - 2]) {
+      const wall = side === 2 ? 0 : size
+      local.box(Math.min(side, wall), y + 4, mid, Math.max(side, wall), y + 4, mid, Block.DockBrass)
+      local.cell(side, y + 3, mid, Block.HangingLantern)
+      local.box(side, y, mid + 2, side, y + 2, mid + 4, Block.Bookcase)
+      local.cell(side, y + 3, mid + 3, Block.PotionBottles)
+    }
+    if (kind === 'Haus') {
+      const [bx, bz] = worldXZ(face, x, z, size, 3, size - 4)
+      p.bed(bx, y, bz, backFacing)
+      local.cell(5, y, size - 3, Block.Bookcase)
+    } else if (kind === 'Speicher') {
+      local.box(2, y, size - 5, 4, y + 1, size - 3, Block.FreightCrate)
+    } else {
+      local.box(3, y, mid + 2, mid, y, mid + 2, Block.OakParquet)
+      local.box(3, y, size - 3, mid, y + 1, size - 3, Block.Bookcase)
+    }
+  }
   local.cell(mid, 1, 4, Block.UpholsteredBench)
   local.cell(mid + 2, 1, 4, Block.DiningTable)
   local.cell(mid - 3, 4, 0, Block.QuartzLantern)
   local.cell(mid + 3, 4, 0, Block.QuartzLantern)
 }
 
-function placeTower(p: Draw, size: number) {
+function placeTower(p: Draw, size: number, ladder: number) {
   const shaft = size >= 30 ? 34 : size >= 22 ? 30 : 26
   const inset = Math.max(2, Math.floor(size / 6))
   shell(p, size, 12, Block.Marble)
@@ -318,11 +348,26 @@ function placeTower(p: Draw, size: number) {
     p.box(inset, y, inset, size - inset, y, inset, Block.VioletAbbeyWindow)
     p.box(inset, y + 4, inset, size - inset, y + 4, size - inset, Block.DockBrass)
   }
+  const rear = size - inset
+  for (const floor of [14, 20, 26]) {
+    if (floor >= shaft) continue
+    p.box(inset + 1, floor + 1, mid, inset + 1, floor + 2, mid + 1, Block.Bookcase)
+    p.cell(mid, floor + 1, mid, floor === 20 ? Block.ChartPlinth : Block.OakParquet)
+    p.cell(mid, floor + 2, mid, floor === 20 ? Block.AmethystVault : Block.PotionBottles)
+    p.box(mid, floor + 4, inset, mid, floor + 4, inset + 2, Block.CedarBoards)
+    p.cell(mid, floor + 3, inset + 2, Block.HangingLantern)
+  }
+  // Keep the shaft continuous through every brass landing.
+  p.box(mid, 2, rear - 1, mid, (shaft > 26 ? 26 : 20) + 1, rear - 1, ladder)
   p.box(3, 8, 0, 5, 10, 0, Block.VioletAbbeyWindow)
   const radius = Math.min(8, Math.floor((size - 2 * inset) / 2))
   cone(p, mid, mid, radius, shaft + 1, Block.MageRoofTile)
   p.cell(mid, shaft + radius + 2, mid, Block.Amethyst)
-  p.cell(mid, 1, inset + 2, Block.UpholsteredBench)
+  p.cell(mid, 2, mid, Block.ChartPlinth)
+  p.box(mid, 6, inset, mid, 6, mid, Block.CedarBoards)
+  p.cell(mid, 5, mid, Block.HangingLantern)
+  p.cell(mid, 3, mid, Block.PotionBottles)
+  p.cell(mid + 2, 2, mid, Block.Bookcase)
 }
 
 function placeChapel(p: Draw, size: number) {
@@ -339,7 +384,12 @@ function placeChapel(p: Draw, size: number) {
   cone(p, mid, size - 4, 3, wallTop + 1, Block.MageRoofTile)
   p.cell(mid, wallTop + 8, size - 4, Block.Amethyst)
   cornerTurret(p, size - 3, 2, wallTop)
-  p.cell(mid, 1, 5, Block.UpholsteredBench)
+  for (const x of [mid - 4, mid + 4]) {
+    for (let z = 6; z < size - 4; z += 4) p.box(x - 1, 1, z, x + 1, 1, z, Block.UpholsteredBench)
+    p.box(x, 5, size - 3, x, 5, size, Block.DockBrass)
+    p.cell(x, 4, size - 3, Block.HangingLantern)
+    p.cell(x, 1, size - 3, Block.ChartPlinth)
+  }
 }
 
 function shell(p: Draw, size: number, wallTop: number, stone: number) {
@@ -425,6 +475,13 @@ function placeHall(p: Draw, x: number, z: number, width: number, depth: number, 
     p.cell(tx, height + 13, tz, Block.Amethyst)
   }
   gable(p, x, z, width, depth, height + 1, Block.MageRoofTile, Math.min(12, Math.floor(width / 3)))
+  for (const side of [x + 3, x + width - 3]) {
+    p.box(side, 1, z + 5, side, 1, z + depth - 5, Block.OakParquet)
+    p.box(side, 5, z + 5, side === x + 3 ? x : x + width, 5, z + 5, Block.DockBrass)
+    p.cell(side, 4, z + 5, Block.HangingLantern)
+    p.cell(side, 2, z + 5, Block.PotionBottles)
+    p.cell(side, 2, z + depth - 5, Block.FreightCrate)
+  }
   p.cell(door + 1, 1, z + 3, Block.UpholsteredBench)
 }
 
@@ -474,5 +531,5 @@ function furnish(p: { cell: (x: number, y: number, z: number, block: number) => 
   if (name === 'Herberge') p.cell(x, 1, z, Block.WoodenSeat)
   if (name === 'Bibliothek') p.cell(x, 1, z, Block.Bookcase)
   if (name === 'Brunnen') p.cell(x, 0, z, Block.Water)
-  if (name === focus) p.cell(x, 2, z, Block.PaperLantern)
+  if (name === focus && name === 'Markt') p.cell(x, 2, z, Block.PotionBottles)
 }
