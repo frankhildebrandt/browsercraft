@@ -40,7 +40,7 @@ export default definePrefab({ id: 'expedition-wayfarer-farm', residents: ['farme
   for (const [i, [bank, z]] of roomLots.slice(0, rooms).entries()) {
     const x = bank * (w - 2)
     p.box(x, 0, z, bank * 2, 0, z, Block.GardenPaving)
-    p.place(farmAnnex, [x, 0, z], { use: uses[i], surface: timberCap ? Block.ClayRoofTile : Block.SlateAshlar,
+    p.place(farmAnnex, [x, 0, z], { use: uses[i], covering: timberCap ? 'tile' : 'slate',
       worn, grain: 4 + Math.floor(p.roll(816, x, z) * 5) }, bank > 0 ? 1 : 3)
   }
   for (const bank of [-1, 1]) {

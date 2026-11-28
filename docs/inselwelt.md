@@ -28,7 +28,7 @@ Die **Reifgrat-Signalwacht** hat bis zu vier Messgeschosse und mehrere Schutzhü
 
 Im **Lichterhain des Dämmerhains** führt der Sporenweiser zur Saatkammer. Benutze ihn, um den leuchtenden Spuren an den Wurzelwegen zu folgen. Je nach Seed findest du zwei bis vier überdachte Lichtungen. Saatkammer und Pilzlaube haben gefüllte Truhen. Das Beispiel nutzt **Oval**, **1.024 × 1.024 Blöcke** und `daemmerhain:Expedition 0~reich`. [Lichterhain-Prüfszene](../scenes/lichterhain.ts)
 
-Die **Villa mit Mosaikhof** kann in verschiedenen Biomen stehen. In ihrem Säulenhof zeigt ein Bodenbild je nach Seed einen Reiher, einen Fisch oder ein Sonnenrad. Benutze einzelne Staubplatten, um die Farbe darunter freizulegen. Speisesaal und Archiv enthalten Fundtruhen. Die Beispiele `temperate:Mosaikhof 11~reich` und `mediterran:Mosaikhof 2~reich` nutzen **Oval** und **1.024 × 1.024 Blöcke**. [Mosaikvilla-Prüfszene](../scenes/mosaikvilla.ts)
+Die **Villa mit Mosaikhof** kann in verschiedenen Biomen stehen. In ihrem Säulenhof zeigt ein Bodenbild je nach Seed einen Reiher, einen Fisch oder ein Sonnenrad. Benutze einzelne Staubplatten, um die Farbe darunter freizulegen. Speisesaal und Archiv enthalten Fundtruhen. Die Beispiele `temperate:Mosaikhof 24~reich` und `mediterran:Mosaikhof 2~reich` nutzen **Oval** und **1.024 × 1.024 Blöcke**. [Mosaikvilla-Prüfszene](../scenes/mosaikvilla.ts)
 
 Der **Salzsiederhof** hat vier bis sechs abgesenkte Becken und zwei unabhängige Zuläufe. Öffne einen Soleverteiler, um nur die zugehörige Rinne zu füllen. Vorrats- und Filterhütte haben gefüllte Truhen. Das Beispiel nutzt **Oval**, **1.024 × 1.024 Blöcke** und `salzpfanne:Salzsieder 0~reich`. [Salzsiederhof-Prüfszene](../scenes/salzsiederhof.ts)
 
@@ -269,6 +269,10 @@ Die Inselmusik liegt im privaten S3-Speicher. Der Spielserver liest die Titellis
 `.soundtrack/` ist der lokale Exportordner und bleibt außerhalb von Git und Container-Images. Setze lokal `WUERFELWILD_SOUNDTRACK_LOCAL_DIR=.soundtrack`, damit der Spielserver Kataloge und MP3s aus diesem Ordner streamt. Die sechs Slots gehören zur Morgendämmerung, Inselankunft, Rückkehr zum Startpunkt, zu Erfolgen, Wetterwechseln und zum Einbruch der Nacht. `npm run soundtrack:upload` veröffentlicht die Playlists in S3. Mit `npm run soundtrack:upload -- --biome alpen` lässt sich ein einzelnes Biom mit sechs fertigen Stücken übertragen. Das Kommando schreibt die Titelliste erst nach den sechs MP3s.
 
 Der Spielserver und der Upload nutzen `WUERFELWILD_SOUNDTRACK_S3_BUCKET`, standardmäßig `WUERFELWILD_S3_BUCKET`. `WUERFELWILD_SOUNDTRACK_S3_PREFIX` hat den Standardwert `wuerfelwild/soundtrack/v1`. Optional setzt `WUERFELWILD_SOUNDTRACK_S3_ENDPOINT` einen eigenen Endpoint. Ansonsten gelten Endpoint und Region der S3-Konfiguration für Spielstände. Der Spielserver braucht Lesezugriff auf das Musikpräfix, das Upload-Kommando zusätzlich Schreibzugriff. Vite reicht Musik-Anfragen an den Spielserver weiter. Ohne Bucket liefert der Spielserver leere Titellisten.
+
+## Bauteile für Insel-Prefabs
+
+Dachprofile, Mauerfelder und Innenausbau lassen sich mit denselben lokalen Koordinaten wie Stege und Treppen platzieren. Materialschlüssel, Anschlussmaße und gerenderte Beispieltafeln stehen im [Prefab-Toolkit](prefab-toolkit.md).
 
 ### Wohnen und Handel im Violetten Kranz
 

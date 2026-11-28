@@ -1,6 +1,7 @@
 import { Block } from '../../../../block-ids'
 import type { Vec3 } from '../../../../grid'
 import { WATERLINE } from '../../../../ocean'
+import type { PrefabBuilder } from '../../prefab-builder'
 import type { IslandPrefab } from '../../island-prefab'
 
 export function leyGateLayout(p: IslandPrefab) {
@@ -52,13 +53,18 @@ export function leyShrine(p: IslandPrefab) {
   const terrace = landing[2] - p.z
   p.box(-4, 0, terrace - 3, 4, 0, terrace + 3, Block.BasinMosaic)
   for (const [cx, cy, cz] of [[x, y, z + 4], [0, 0, terrace]]) {
-    for (const s of [-1, 1]) {
-      p.box(cx + s * 3, cy + 1, cz, cx + s * 3, cy + 3, cz, Block.Marble)
-      p.cell(cx + s * 2, cy + 4, cz, Block.DockBrass)
-      p.cell(cx + s * 3, cy + 3, cz + 1, Block.QuartzLantern)
-    }
-    p.box(cx - 1, cy + 5, cz, cx + 1, cy + 5, cz, Block.MoonIvory)
-    p.cell(cx, cy + 6, cz, Block.LeyLight)
+    p.place(leyArch, [cx, cy + 1, cz], undefined)
     p.cell(cx, cy + 1, cz, Block.LeyGate)
   }
+}
+
+/** Build the standalone portal frame. The city shrine supplies the linked gate stone. */
+export function leyArch(p: PrefabBuilder) {
+  for (const side of [-1, 1]) {
+    p.box(side * 3, 0, 0, side * 3, 2, 0, Block.Marble)
+    p.cell(side * 2, 3, 0, Block.DockBrass)
+    p.cell(side * 3, 2, 1, Block.QuartzLantern)
+  }
+  p.box(-1, 4, 0, 1, 4, 0, Block.MoonIvory)
+  p.cell(0, 5, 0, Block.LeyLight)
 }

@@ -113,7 +113,7 @@ test('large land and water discoveries appear across several biomes', () => {
   }
   const sites = ['field', 'forest', 'mountain', 'shore', 'shallows', 'reef'] as const
   const rural = sites.flatMap(site => islandPrefabCatalog.landmarksFor(site))
-  expect(found).toEqual(new Set(rural.map(design => design.id)))
+  expect(found).toEqual(new Set([...rural.map(design => design.id), 'totem-city', 'violet-ring-city']))
 })
 
 test('the caravanserai has a walkable gate and open court with seed-varied wings in different biomes', () => {

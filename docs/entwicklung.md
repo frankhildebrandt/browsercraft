@@ -2,6 +2,26 @@
 
 Jeder abgeschlossene Entwicklungsschritt erhält hier einen datierten Eintrag, der die Änderung, ihren Anlass und die durchgeführte Prüfung festhält. Der neueste Eintrag steht oben. Frühere Arbeiten sind thematisch in der [Architektur](ARCHITECTURE.md) und der [Abnahme](VERIFICATION.md) dokumentiert.
 
+## 2026-11-28 · Zitadellen-Innenräume im Prefab-Toolkit zusammengeführt
+
+Die auf main ergänzten Betten, Geschossleitern, Wachräume und Palastmöbel verwenden jetzt die ausgegliederten Stadtbaupläne. Bei gedrehten und gespiegelten Straßenhäusern richten sich Bettkopf und Leiter nach der Rückwand. Geprüft mit `npm run typecheck` und 97 Vitest-Tests in 19 betroffenen Dateien.
+
+## 2026-11-28 · Totemstadt, Violetter Kranz und einzelne Möbel im Toolkit
+
+Um weitere Bauten aus bestehenden Entwürfen zusammenzustellen, verwenden Totemstadt und Violetter Kranz jetzt separat platzierbare Lodge-, Dach- und Bodenbauteile. Der Katalog erschließt auch Stadtgebäude, Leybogen und Sternwarte. Zehn zusätzliche Wand- und zehn Bodenrezepte ergänzen die Musterauswahl. Für die Einrichtung stehen einzelne Sitzmöbel, Tische, Theken, Regale und Trennwände bereit. [Bauteile, Platzierungsbeispiele und drei Bildtafeln](prefab-stadtbauteile.md)
+
+Geprüft mit `npm run typecheck` und 44 Tests in acht betroffenen Dateien, darunter alle vier Drehungen der Lodgeteile und Möbelanordnung, begehbare Stadtgebäude und das Leytor. Eine bereits am Ausgangsstand veraltete Katalogerwartung berücksichtigt jetzt auch die beiden generierten Stadtlandmarken. Alle 44 Ansichten aus den Spielmeshes wurden gerendert und die drei PNG-Dateien sowie die Dokumentationsverweise geprüft.
+
+## 2026-11-28 · Bildtafeln für Bodenbeläge, Treppen und Brücken
+
+Für die Materialauswahl beim Prefabbau zeigt der [Bauteilkatalog](prefab-toolkit.md) jetzt alle zwölf Bodenrezepte in drei Verlegemustern sowie sieben Treppen und sieben Brücken. Die 50 Ansichten wurden aus den Spielmeshes und Spieltexturen gerendert. Geprüft wurden der Renderlauf, die neun Toolkit-Tests, die Bildausschnitte und die lokalen Bildverweise.
+
+## 2026-11-28 · Prefab-Toolkit für Dächer, Wände und Wege
+
+Für weitere Inselgebäude gibt es kombinierbare Dachformen, Wandfelder mit Zuständen, gemusterte Böden sowie zusammenpassende Brücken und Treppen. Bauweisen aus fünf Ländern und Fantasy-Referenzen sind mit den Materialrezepten im [illustrierten Bauteilkatalog](prefab-toolkit.md) verknüpft. Für Dachkeile, diagonal geschnittene Turmecken, Rundfirste und transparente Oberlichter nutzt der Generator platzierbare Architekturblöcke. Wegbauernhof, Mosaikvilla, Kronenfestung und Fahlstrom-Mausoleum verwenden die Komponenten im Spiel.
+
+Geprüft mit `npm run typecheck` und 48 Vitest-Tests in elf betroffenen Dateien, darunter begehbare Wehrgänge, Mosaikinteraktion, Drehungen und die Übereinstimmung von Auswahl und Kollision am Rundfirst. Die beiden Bildtafeln zeigen 18 Dach- und 14 Wandbeispiele. Der alte Beispiel-Seed 11 der gemäßigten Mosaikvilla enthielt schon vor der Änderung keine Villa mehr. Seed 24 wurde im Generator gefunden und mit derselben Interaktionsprüfung bestätigt.
+
 ## 2026-11-28 · Stadtweiter Rundgang durch den Violetten Kranz
 
 Bei der Prüfung der Gebäudetypen fehlten Aufstiege in mehrgeschossigen Häusern, eingerichtete Turmetagen und zugängliche Wachräume. Leitern an der Rückwand erschließen jetzt die Obergeschosse. Ebenerdige Magiertürme öffnen sich zur Stadt. Produktionsbuild mit Typecheck und 40 betroffene Vitest-Fälle bestanden, darunter Prüfungen für Leitern, Wachstuben, den Palast in allen drei Größen und den Leytorzugang.

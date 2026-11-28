@@ -1,8 +1,8 @@
 import { Block } from '../../../../block-ids'
-import type { IslandPrefab } from '../../island-prefab'
+import type { PrefabBuilder } from '../../prefab-builder'
 
 /** Open arcades lead from the central audience chamber into the two palace wings. */
-export function palaceRooms(p: IslandPrefab, radius: number) {
+export function palaceRooms(p: PrefabBuilder, radius: number) {
   const wing = Math.floor(radius * .42)
   for (const side of [-1, 1]) {
     const x = side * wing
@@ -19,7 +19,7 @@ export function palaceRooms(p: IslandPrefab, radius: number) {
   banquetHall(p, radius, wing)
 }
 
-function throneRoom(p: IslandPrefab, radius: number) {
+function throneRoom(p: PrefabBuilder, radius: number) {
   const back = 3 - radius
   p.box(-5, 1, back - 1, 5, 1, back + 5, Block.Marble)
   p.box(-4, 2, back - 1, 4, 2, back + 4, Block.MoonIvory)
@@ -44,7 +44,7 @@ function throneRoom(p: IslandPrefab, radius: number) {
   p.box(-4, 10, back, 4, 10, back, Block.GoldFiligree)
 }
 
-function banquetHall(p: IslandPrefab, radius: number, wing: number) {
+function banquetHall(p: PrefabBuilder, radius: number, wing: number) {
   const x = Math.floor((radius + wing) / 2)
   const reach = radius - 9
   p.box(wing + 1, 0, -reach - 1, radius - 1, 0, reach + 1, Block.OakParquet)

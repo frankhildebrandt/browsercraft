@@ -12,7 +12,7 @@ import { prefabPalette } from '../src/world/prefabs/island/palette'
 import { World } from '../src/world/world'
 
 const center = ([x, y, z]: Vec3): Vec3 => [x + .5, y, z + .5]
-const islandSites = [['temperate', 11], ['mediterran', 2]] as const
+const islandSites = [['temperate', 24], ['mediterran', 2]] as const
 
 test('the world villa varies its roof, wings and mosaic without covering the courtyard walkway', () => {
   const variants = Array.from({ length: 40 }, (_, i) => new IslandPrefab(villa, [40, 62, 30],

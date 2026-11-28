@@ -1,46 +1,31 @@
 import { palaceRooms } from './palace'
 import { Block } from '../../../../block-ids'
-import type { IslandPrefab } from '../../island-prefab'
+import type { PrefabBuilder } from '../../prefab-builder'
+import { octagon, citadelMantle, mageRoof, readingCircle } from '../toolkit/violet-roofs'
 
-/** Draw an octagonal course with square faces wide enough for lancet windows. */
-export function octagon(p: IslandPrefab, x: number, z: number, low: number, high: number, r: number, block: number) {
-  const cut = Math.round(r * .56)
-  p.box(x - r, low, z - r + cut, x + r, high, z + r - cut, block)
-  for (let k = 1; k <= cut; k++) for (const s of [-1, 1]) {
-    const edge = z + s * (r - cut + k)
-    p.box(x - r + k, low, edge, x + r - k, high, edge, block)
-  }
-}
-
-export function mageSpire(p: IslandPrefab, x: number, z: number, base: number, r: number, height: number, rise: number) {
+export function mageSpire(p: PrefabBuilder, x: number, z: number, base: number, r: number, height: number, rise: number) {
   const crown = base + height
   octagon(p, x, z, base, crown, r, Block.Marble)
   octagon(p, x, z, base + 1, base + 2, r + 1, Block.DockBrass)
   for (const s of [-1, 1]) {
     for (const offset of [-2, 2]) {
-      p.box(x + s * r, crown - 10, z + offset, x + s * r, crown - 3, z + offset, Block.VioletAbbeyWindow)
-      p.box(x + offset, crown - 10, z + s * r, x + offset, crown - 3, z + s * r, Block.VioletAbbeyWindow)
+      p.box(x + s * r, crown - 10, z + offset, x + s * r, crown - 3, z + offset, Block.VioletAbbeyWindow + (p.rotation + 1) % 2)
+      p.box(x + offset, crown - 10, z + s * r, x + offset, crown - 3, z + s * r, Block.VioletAbbeyWindow + p.rotation % 2)
     }
   }
   octagon(p, x, z, base + Math.floor(height * .43), base + Math.floor(height * .43) + 1, r, Block.VioletTuff)
   for (const s of [-1, 1]) {
-    p.box(x + s * r, base + 5, z, x + s * r, crown - 11, z, Block.AmberAbbeyWindow)
-    p.box(x, base + 5, z + s * r, x, crown - 11, z + s * r, Block.AmberAbbeyWindow)
+    p.box(x + s * r, base + 5, z, x + s * r, crown - 11, z, Block.AmberAbbeyWindow + (p.rotation + 1) % 2)
+    p.box(x, base + 5, z + s * r, x, crown - 11, z + s * r, Block.AmberAbbeyWindow + p.rotation % 2)
   }
   octagon(p, x, z, crown - 2, crown - 1, r + 1, Block.DockBrass)
   octagon(p, x, z, crown, crown + 1, r + 2, Block.Marble)
-  const brim = r + 3
-  for (let k = 0; k < rise; k++) {
-    const width = Math.ceil(brim * (1 - k / rise) ** 1.65)
-    octagon(p, x, z, crown + 2 + k, crown + 2 + k, width, k === 0 ? Block.DockBrass : Block.MageRoofTile)
-  }
-  p.box(x, crown + 2 + rise, z, x, crown + 5 + rise, z, Block.DockBrass)
-  p.cell(x, crown + 6 + rise, z, Block.LeyLight)
+  p.place(mageRoof, [x, crown + 2, z], { brim: r + 3, rise })
   if (base === 1) watchRoom(p, x, z, r)
 }
 
 /** Ground-level spires open toward the city and shelter the watch. */
-function watchRoom(p: IslandPrefab, x: number, z: number, r: number) {
+function watchRoom(p: PrefabBuilder, x: number, z: number, r: number) {
   octagon(p, x, z, 1, 5, r - 1, Block.Air)
   const dx = Math.abs(x) >= Math.abs(z) ? -Math.sign(x) : 0
   const dz = dx === 0 ? -Math.sign(z) : 0
@@ -52,7 +37,7 @@ function watchRoom(p: IslandPrefab, x: number, z: number, r: number) {
   p.cell(x, 5, z, Block.HangingLantern)
 }
 
-export function violetCitadel(p: IslandPrefab, radius: number, tower: string) {
+export function violetCitadel(p: PrefabBuilder, radius: number, tower: string) {
   const eaves = 15, flat = radius - 5
   p.box(-radius, 1, -radius, radius, eaves, radius, Block.Travertine)
   p.box(1 - radius, 1, 1 - radius, radius - 1, eaves - 1, radius - 1, Block.Air)
@@ -60,8 +45,8 @@ export function violetCitadel(p: IslandPrefab, radius: number, tower: string) {
     for (let offset = -flat + 4; offset <= flat - 3; offset += 7) {
       for (let y = 4; y <= 11; y++) {
         const w = y > 9 ? 0 : 1
-        p.box(offset - w, y, s * radius, offset + w, y, s * radius, Block.VioletAbbeyWindow)
-        p.box(s * radius, y, offset - w, s * radius, y, offset + w, Block.VioletAbbeyWindow)
+        p.box(offset - w, y, s * radius, offset + w, y, s * radius, Block.VioletAbbeyWindow + p.rotation % 2)
+        p.box(s * radius, y, offset - w, s * radius, y, offset + w, Block.VioletAbbeyWindow + (p.rotation + 1) % 2)
       }
     }
     for (const t of [-1, 1]) {
@@ -69,11 +54,9 @@ export function violetCitadel(p: IslandPrefab, radius: number, tower: string) {
       mageSpire(p, s * (radius - 3), t * (radius - 3), 1, 4, height, 15)
     }
   }
-  for (let k = 0; k < 9; k++)
-    p.box(-radius + k, eaves + k, -radius + k, radius - k, eaves + k, radius - k, k === 0 ? Block.DockBrass : Block.MageRoofTile)
+  p.place(citadelMantle, [0, eaves, 0], { radius })
   // A lit reading circle makes the treasury visible as soon as its doors come into view.
-  octagon(p, 0, 0, 0, 0, 8, Block.BasinMosaic)
-  octagon(p, 0, 0, 0, 0, 6, Block.IvoryTile)
+  p.place(readingCircle, [0, 0, 0], { radius: 8 })
   for (const side of [-1, 1]) for (const dz of [-5, 5]) {
     p.box(side * 5, 7, dz, side * 5, eaves, dz, Block.IronFence)
     p.cell(side * 5, 6, dz, Block.HangingLantern)
@@ -108,6 +91,6 @@ export function violetCitadel(p: IslandPrefab, radius: number, tower: string) {
   }
 }
 
-export function landingTowers(p: IslandPrefab, half: number) {
+export function landingTowers(p: PrefabBuilder, half: number) {
   for (const s of [-1, 1]) mageSpire(p, s * 13, half - 12, 1, 5, 22, 16)
 }

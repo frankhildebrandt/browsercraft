@@ -1,32 +1,32 @@
 import { Block, Item } from '../../../../block-ids'
 import type { PrefabBuilder } from '../../prefab-builder'
-import { masonryWall } from '../masonry-wall'
-import { roof } from '../roof'
+import { floorPanel, houseRoof, wallPanel } from '../toolkit'
 
 export type FarmRoom = 'granary' | 'bakehouse' | 'tools' | 'rest'
 interface Annex {
   use: FarmRoom
-  surface: number
+  covering: 'tile' | 'slate'
   worn: boolean
   grain: number
 }
 
 /** Place a furnished farm room with an open entrance toward the courtyard. */
-export function farmAnnex(p: PrefabBuilder, { use, surface, worn, grain }: Annex) {
-  const { wood, beam } = p.palette
-  const floor = use === 'rest' ? wood : Block.CutStone
-  const wall = { halfSpan: 2, height: 3, stone: Block.PlasterMolding, plinth: Block.LimestoneAshlar, cornice: beam }
-  p.box(-2, 0, -2, 2, 0, 2, floor)
+export function farmAnnex(p: PrefabBuilder, { use, covering, worn, grain }: Annex) {
+  const { beam } = p.palette
+  const wall = { halfSpan: 2, height: 3, finish: 'fachwerk', pattern: 'braced',
+    condition: worn ? 'patched' : 'kept' } as const
+  p.place(floorPanel, [-2, 0, -2], { width: 5, length: 5, finish: use === 'rest' ? 'farmhouse' : 'workshop' })
   p.box(-2, 1, -2, 2, 3, 2, Block.Air)
   for (const side of [-1, 1]) {
-    p.place(masonryWall, [0, 1, side * 2], wall)
-    p.place(masonryWall, [side * 2, 1, 0], wall, 1)
+    p.place(wallPanel, [0, 1, side * 2], wall)
+    p.place(wallPanel, [side * 2, 1, 0], wall, 1)
     for (const z of [-2, 2]) p.box(side * 2, 1, z, side * 2, 3, z, beam)
     p.cell(side * 2, 2, 0, Block.OakWindow + (p.rotation + 1) % 2)
   }
   if (worn) p.cell(1, 1, -2, Block.MossedAshlar)
   p.box(0, 1, 2, 0, 2, 2, Block.Air)
-  p.place(roof, [0, 4, 0], { halfWidth: 2, halfLength: 2, slope: use === 'granary' ? .85 : .65, surface })
+  p.place(houseRoof, [0, 4, 0], { halfWidth: 2, halfLength: 2, slope: use === 'granary' ? .85 : .65,
+    covering: use === 'granary' ? 'thatch' : covering, form: 'gable' })
   p.cell(-1, 1, -1, Block.WoodPaneling)
   p.cell(-1, 2, -1, Block.CopperLantern)
   switch (use) {

@@ -1,15 +1,15 @@
 import { Block, Item } from '../../../../block-ids'
 import type { IslandPrefab } from '../../island-prefab'
 
-function market(p: IslandPrefab, x: number, z: number, library: boolean) {
+import { marketCanopy } from '../toolkit/violet-roofs'
+import type { PrefabBuilder } from '../../prefab-builder'
+
+export function market(p: PrefabBuilder, x: number, z: number, library: boolean) {
   for (const dx of [-4, 4]) for (const dz of [-3, 3]) {
     p.box(x + dx, 1, z + dz, x + dx, 5, z + dz, Block.BirchLog)
     p.cell(x + dx, 4, z + dz + 1, Block.PaperLantern)
   }
-  for (let dx = -5; dx <= 5; dx++) {
-    const y = 7 - Math.floor(Math.abs(dx) / 2)
-    p.box(x + dx, y, z - 4, x + dx, y, z + 4, dx % 3 === 0 ? Block.CanvasOchre : Block.MageRoofTile)
-  }
+  p.place(marketCanopy, [x, 7, z], { halfWidth: 5, halfLength: 4 })
   p.box(x - 3, 1, z - 2, x + 3, 1, z - 2, Block.OakParquet)
   for (const dx of [-2, 2]) p.cell(x + dx, 2, z - 2, library ? Block.Bookcase : Block.FreightCrate)
 }
@@ -34,7 +34,7 @@ export function promenade(p: IslandPrefab, half: number, keep: number, focus: st
   p.treasure(side * 14, 1, first + 1, [{ id: Item.Duskberries, count: 4 }])
 }
 
-export function fountain(p: IslandPrefab, x: number, z: number) {
+export function fountain(p: PrefabBuilder, x: number, z: number) {
   for (const r of [4, 3]) {
     const y = r === 4 ? 0 : 1
     p.box(x - r, y, z - 2, x + r, y, z + 2, Block.BasinMosaic)

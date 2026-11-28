@@ -10,7 +10,7 @@ const isCovered = (id: number) => id >= Block.CoveredMosaic && id < Block.Covere
 export default defineScene(parameters => {
   const cleaned = parameters.choice('mosaik', 'frei', ['frei', 'verstaubt']) === 'frei'
   const biome = parameters.choice('biom', 'temperate', ['temperate', 'mediterran'])
-  const seed = parameters.integer('seed', biome === 'temperate' ? 11 : 2, 0, 64)
+  const seed = parameters.integer('seed', biome === 'temperate' ? 24 : 2, 0, 64)
   const island = { seed: `${biome}:Mosaikhof ${seed}~reich`, biome, width: 1024, shape: 'oval' } as const
   const terrain = new Terrain(island.seed, undefined, island.width, island.shape, island.biome)
   const p = terrain.prefabs.find(prefab => prefab.design.id === 'landmark-mosaikvilla')

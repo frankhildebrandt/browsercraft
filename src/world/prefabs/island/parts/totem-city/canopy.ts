@@ -1,12 +1,12 @@
 import { Block } from '../../../../block-ids'
 import type { PrefabBuilder } from '../../prefab-builder'
 
-export const hidePanels = [
-  { skin: Block.RussetHide, slope: Block.RussetHideRoof, toe: Block.RussetHideToe, heel: Block.RussetHideHeel },
-  { skin: Block.TealHide, slope: Block.TealHideRoof, toe: Block.TealHideToe, heel: Block.TealHideHeel },
-  { skin: Block.Rawhide, slope: Block.RawhideRoof, toe: Block.RawhideToe, heel: Block.RawhideHeel },
-] as const
-export type HidePanel = typeof hidePanels[number]
+export const lodgeSkins = {
+  russet: { skin: Block.RussetHide, slope: Block.RussetHideRoof, toe: Block.RussetHideToe, heel: Block.RussetHideHeel },
+  teal: { skin: Block.TealHide, slope: Block.TealHideRoof, toe: Block.TealHideToe, heel: Block.TealHideHeel },
+  natural: { skin: Block.Rawhide, slope: Block.RawhideRoof, toe: Block.RawhideToe, heel: Block.RawhideHeel },
+} as const
+type HidePanel = typeof lodgeSkins[keyof typeof lodgeSkins]
 
 const corners = [[-.5, -.5], [.5, -.5], [.5, .5], [-.5, .5]] as const
 
@@ -31,12 +31,12 @@ export function canopyPanel(p: PrefabBuilder, x: number, z: number, radius: numb
   const heights = corners.map(([dx, dz]) => {
     const side = Math.max(0, Math.abs(x + dx) - .5)
     const end = Math.max(0, Math.abs(z + dz) - ridge - .5)
-    return 5 + radius - roofRadius(side, end, Math.round(radius * .5))
+    return 1 + radius - roofRadius(side, end, Math.round(radius * .5))
   })
   const low = Math.min(...heights), high = Math.max(...heights)
   const neck = smokeFlap && Math.hypot(x, z) < 2.5 ? 2 : 0
   p.box(x, low - 1, z, x, low - 1 + neck, z, panel.skin)
-  if (ring === radius) p.cell(x, 4, z, Block.HideFringe)
+  if (ring === radius) p.cell(x, 0, z, Block.HideFringe)
   if (neck) p.cell(x, low, z, Block.HideFringe)
   for (let y = low; y < high; y++) p.cell(x, y + neck, z, join(panel, heights, y, p.rotation))
 }

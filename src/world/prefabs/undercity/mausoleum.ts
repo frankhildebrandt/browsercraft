@@ -1,5 +1,6 @@
 import { Block } from '../../block-ids'
 import type { IslandPrefab } from '../island/island-prefab'
+import { ossuaryRoof } from '../island/parts/toolkit'
 import { arch, pendant } from './vault'
 
 /** Opposing flights share full-width landings, from the tomb threshold down to the canals. */
@@ -27,11 +28,7 @@ export function mausoleum(p: IslandPrefab, flights: number) {
     p.box(x, 1, z, x, 10, z, Block.ArcadePier)
     p.cell(x, 11, z, Block.MemorialFinial)
   }
-  for (let x = -8; x <= 8; x++) {
-    const y = 9 + 8 - Math.abs(x)
-    p.box(x, 9, -9, x, y, 10, Block.CryptMasonry)
-    p.box(x, y, -9, x, y, 10, x === 0 ? Block.GraveShale : Block.SlateRoof + (p.rotation + (x < 0 ? 3 : 1)) % 4)
-  }
+  p.place(ossuaryRoof, [0, 9, 0], { halfWidth: 8, halfLength: 10 })
   p.box(-3, 1, 8, 3, 6, 10, Block.Air)
   arch(p, 9, 4, 4)
   // A stone pediment, side tombs and grave markers make the descent visible from the approach.
