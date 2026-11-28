@@ -18,7 +18,7 @@ Alle drei Pakete enthalten die im Submodul festgeschriebenen 56 Biom-Kataloge mi
 
 Die GitHub-Actions-Paketierung liest den festgeschriebenen Soundtrack-Commit in einem separaten Checkout. Für das private Repository ist das Actions-Secret `SOUNDTRACK_READ_KEY` im Browsercraft-Repository vorgesehen. Es enthält den privaten Teil eines SSH-Deploy-Keys mit reinem Lesezugriff auf `frankhildebrandt/browsercraft-soundtrack`. Der Checkout verwendet den Schlüssel ausschließlich beim Build.
 
-**Lokal spielen** startet die gebündelte Node-Spielsimulation auf `127.0.0.1:41681`. Gib in der Lobby einen Spielernamen ein und wähle **Beitreten**. Die Lobby merkt sich den zuletzt verwendeten Gastnamen für den nächsten Beitritt. Beim Beenden der App speichert die Simulation die geladenen Inseln.
+**Lokal spielen** startet die gebündelte Node-Spielsimulation auf `127.0.0.1:41681`. Gib in der Lobby einen Spielernamen ein und wähle **Beitreten**. Die Lobby merkt sich den zuletzt verwendeten Gastnamen für den nächsten Beitritt. Mit demselben Spielernamen setzt du auf der zuletzt besuchten Insel an deiner gespeicherten Position fort. Inventar im Sammelmodus und Erfolge gehören weiterhin zu deinem Charakter. Das gilt auch für lokal per LAN freigegebene Inseln.
 
 **Im LAN hosten** gibt dieselben Inseln auf allen IPv4-Netzwerkschnittstellen frei. Andere Browsercraft-Apps im selben LAN zeigen den Rechner unter **Im LAN beitreten** an. Ein Klick öffnet die Lobby. macOS benötigt dafür Zugriff auf das lokale Netzwerk. Die Erkennung verwendet Bonjour (`_browsercraft._tcp`, UDP 5353). Der Spielverkehr läuft über TCP 41681. Bei Bedarf lässt sich der Port beim Start mit `WUERFELWILD_DESKTOP_PORT` ändern.
 

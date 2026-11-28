@@ -2,6 +2,10 @@
 
 Jeder abgeschlossene Entwicklungsschritt erhält hier einen datierten Eintrag, der die Änderung, ihren Anlass und die durchgeführte Prüfung festhält. Der neueste Eintrag steht oben. Frühere Arbeiten sind thematisch in der [Architektur](ARCHITECTURE.md) und der [Abnahme](VERIFICATION.md) dokumentiert.
 
+## 2026-11-28 · Lokalen Charakter weiterspielen
+
+Der Desktop-Inselserver speichert auch für Gastcharaktere die letzte Insel, Figur und Position. Zuvor führte der nächste lokale Beitritt zur Startinsel und verwendete den regulären Spawn. Typecheck und 19 Tests für Charakterfortschritt, Online-Client und Mehrspieler bestanden.
+
 ## 2026-11-28 · Soundtrack in den nativen Apps
 
 Für Offline-Spiel und LAN-Freigabe enthalten macOS-App, Linux-TAR.GZ und Windows-ZIP den Soundtrack aus dem festgeschriebenen Git-Submodul einschließlich Track-Metadaten, Credits und Lizenz. Der lokale Spielserver liefert die MP3s aus dem Paket. Der Desktop-Build verwendet dafür die Musikroute des Servers auch dann, wenn für den Web-Build eine Raw-Adresse gesetzt ist. [Pakete bauen und Musikquelle](betrieb.md#desktop-app)

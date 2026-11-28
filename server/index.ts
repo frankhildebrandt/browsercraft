@@ -194,7 +194,8 @@ function connectGame(socket: GameConnection, cookie: string | undefined, verifie
   const joinLimit = setTimeout(() => { if (!room) socket.close(1008, 'Raumwahl fehlt') }, 8000)
   let room: Room | undefined
   let account: string | undefined
-  let watchytPlayer = false
+  let persistentProfile = false
+  let authenticated = false
   let joining = false
   let travelling = false
   let lastExploration = 0
@@ -207,7 +208,7 @@ function connectGame(socket: GameConnection, cookie: string | undefined, verifie
   socket.onClose(() => {
     clearTimeout(joinLimit)
     connections.delete(socket)
-    if (room?.leave(id) && !stopping && (watchytPlayer || room.mode === 'collect' || !room.size) && !persist(room, true) && account) {
+    if (room?.leave(id) && !stopping && (persistentProfile || room.mode === 'collect' || !room.size) && !persist(room, true) && account) {
       pendingSaves.set(account, room)
     }
     if (account) activeCharacters.delete(account)
@@ -223,7 +224,7 @@ function connectGame(socket: GameConnection, cookie: string | undefined, verifie
     if (message.type === 'appearance') {
       if (!room || !account) return
       try {
-        if (watchytPlayer) store.rememberProfile(account, { avatar: message.avatar, code: room.code })
+        if (persistentProfile) store.rememberProfile(account, { avatar: message.avatar, code: room.code })
         room.setAppearance(id, message.avatar)
         send({ type: 'appearance', avatar: message.avatar })
       } catch (error) {
@@ -261,14 +262,14 @@ function connectGame(socket: GameConnection, cookie: string | undefined, verifie
         if (source.revision !== revision) throw new Error('Die Ausgangsinsel wurde während der Überfahrt zurückgesetzt.')
         const profile = source.departure(id)
         if (!persist(source, true)) throw new Error('Die Ausgangsinsel konnte nicht gespeichert werden.')
-        const legacyKey = !watchytPlayer && message.type === 'sail' ? message.legacyKey : undefined
-        const welcome = target.join(id, profile, send, account, { dock: true, rememberPosition: watchytPlayer, admin: isAdmin(account),
+        const legacyKey = !authenticated && message.type === 'sail' ? message.legacyKey : undefined
+        const welcome = target.join(id, profile, send, account, { dock: true, rememberPosition: persistentProfile, admin: isAdmin(account),
           progress: characterArrival(target, account, legacyKey), achievementGlobal: store.achievementProgress(account),
           wallet: store.wallet(account), quests: store.quests(account) })
         room = target
         source.leave(id)
         if (!source.size) rooms.delete(source.code)
-        if (watchytPlayer) rememberCharacter(account, profile.avatar, target.code)
+        if (persistentProfile) rememberCharacter(account, profile.avatar, target.code)
         send(welcome)
       } catch (error) {
         send({ type: 'sail-refused', message: error instanceof Error ? error.message : 'Die Überfahrt war nicht möglich.' })
@@ -318,10 +319,12 @@ function connectGame(socket: GameConnection, cookie: string | undefined, verifie
         socket.close(1000)
         return
       }
-      const savedProfile = identity ? store.profile(character) : undefined
-      const connect = identity
+      authenticated = Boolean(identity)
+      persistentProfile = authenticated || process.env.WUERFELWILD_DESKTOP === '1'
+      const savedProfile = persistentProfile ? store.profile(character) : undefined
+      const connect = persistentProfile
         ? followSavedIsland(message, code => network.has(code), savedProfile, network.startCode) : message
-      const avatar = message.type === 'join' && message.resume ? savedProfile?.avatar ?? connect.avatar : connect.avatar
+      const avatar = (message.type === 'enter' || (message.type === 'join' && message.resume)) ? savedProfile?.avatar ?? connect.avatar : connect.avatar
       requested = getRoom(connect, character, savedProfile?.code)
       account = character
       activeCharacters.add(character)
@@ -333,13 +336,12 @@ function connectGame(socket: GameConnection, cookie: string | undefined, verifie
         resume: connect.type === 'join' ? connect.resume : undefined,
         islandRevision: connect.type === 'join' ? connect.islandRevision : undefined,
         admin: isAdmin(character, Boolean(identity)),
-        rememberPosition: Boolean(identity),
+        rememberPosition: persistentProfile,
         progress: characterArrival(requested, character, legacyKey),
         achievementGlobal: store.achievementProgress(character),
         wallet: store.wallet(character), quests: store.quests(character),
       })
-      watchytPlayer = Boolean(identity)
-      if (watchytPlayer) rememberCharacter(character, avatar, requested.code)
+      if (persistentProfile) rememberCharacter(character, avatar, requested.code)
       room = requested
       send(welcome)
     } catch (error) {
@@ -354,7 +356,7 @@ function connectGame(socket: GameConnection, cookie: string | undefined, verifie
 
 function rememberCharacter(account: string, avatar: Avatar, code: string) {
   try { store.rememberProfile(account, { avatar, code }) }
-  catch { console.error('WatchYT-Charakterprofil konnte nicht gespeichert werden.') }
+  catch { console.error('Charakterprofil konnte nicht gespeichert werden.') }
 }
 
 function persist(room: Room, force: boolean) {
