@@ -290,3 +290,7 @@ Vom Südportal führt der Weg durch die Schatzrotunde zum Königssaal. Auf zwei 
 [Königssaal](szenenbilder/violetter-kranz/innen/koenigssaal.png) · [Thron](szenenbilder/violetter-kranz/innen/thron.png) · [Bankettsaal](szenenbilder/violetter-kranz/innen/bankettsaal.png) · [Lesesaal](szenenbilder/violetter-kranz/innen/lesesaal.png)
 
 In Häusern, Hallen und Speichern führt eine Leiter an der Rückwand durch die Zwischendecken. Stadttürme haben darüber Arbeitskammern mit Büchern, Fläschchen oder Kartenpult. Die ebenerdigen Magiertürme an Ring, Palast und Landung beherbergen Wachstuben mit Sitzbank, Vorratskiste und Hängelaterne. Die Spitzen auf den Dächern bilden den Dachschmuck.
+
+## Totemstadt
+
+Bei der Standortwahl der Totemstadt bleibt die zentrale Startlichtung von 21 × 21 Blöcken frei. Das gilt auch für die Zugangsbrücke und für Ersatzstandorte beim Anschluss an das Wegenetz.
