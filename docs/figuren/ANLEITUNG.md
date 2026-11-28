@@ -1,6 +1,6 @@
 # Figuren-Neuaufbau: Anleitung für Agents
 
-Diese Anleitung gilt für alle Tickets mit dem Label `figuren`. Lies sie vollständig, bevor du anfängst. Dein Ticket beschreibt, *was* du baust. Hier steht, *wie* das in Würfelwild geht und woran wir ein gutes Ergebnis erkennen.
+Diese Anleitung gilt für alle Tickets mit dem Label `figuren`. Lies sie vollständig, bevor du anfängst. Dein Ticket beschreibt, *was* du baust. Hier steht, *wie* das in Browsercraft geht und woran wir ein gutes Ergebnis erkennen.
 
 ## 1. Ziel
 

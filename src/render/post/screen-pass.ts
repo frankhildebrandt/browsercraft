@@ -26,7 +26,7 @@ export const screenNoiseShader = /* glsl */ `
 export function screenMaterial(name: string, fragmentShader: string, uniforms: Record<string, IUniform>,
   options: Partial<Pick<ShaderMaterial, 'blending' | 'transparent' | 'defines'>> = {}) {
   return new ShaderMaterial({
-    name: `Würfelwild ${name}`, uniforms, vertexShader, fragmentShader,
+    name: `Browsercraft ${name}`, uniforms, vertexShader, fragmentShader,
     depthTest: false, depthWrite: false, toneMapped: false, ...options,
   })
 }

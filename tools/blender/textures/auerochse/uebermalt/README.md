@@ -1,6 +1,6 @@
 # Auerochsenvolk – übermalte Projektionsansichten
 
-Die Figur ist ein eigenständiger Entwurf für Würfelwild. Es wurden keine Screenshots anderer Spiele verwendet. Die vier RGB-PNGs messen jeweils 1024 × 1536 Pixel. `vorschau.png` zeigt vorn, links, hinten und rechts in dieser Reihenfolge, mit je 256 × 384 Pixeln pro Ansicht.
+Die Figur ist ein eigenständiger Entwurf für Browsercraft. Es wurden keine Screenshots anderer Spiele verwendet. Die vier RGB-PNGs messen jeweils 1024 × 1536 Pixel. `vorschau.png` zeigt vorn, links, hinten und rechts in dieser Reihenfolge, mit je 256 × 384 Pixeln pro Ansicht.
 
 ## Vorlagen
 

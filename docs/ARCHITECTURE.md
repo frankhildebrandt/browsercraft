@@ -269,7 +269,7 @@ Bei `embed=watchyt` nutzt die Lobby das bestätigte Profil für den automatische
 
 Die Inseldatei speichert Position und Blickrichtung je WatchYT-Charakter zusammen mit den Weltänderungen. Die Serververbindung ordnet Positionen dem bestätigten Konto zu. Der Server lädt die Zielchunks und prüft vor der Rückkehr den Körperraum. Eine Bootsfahrt verwendet den Anleger als neuen Standort.
 
-Im privaten Produktionsmodus `WUERFELWILD_WATCHYT_ONLY=1` prüft Würfelwild die Discord-Sitzung für Spielinhalte und vor dem WebSocket-Upgrade. Die verifizierte Identität bleibt an die jeweilige Verbindung gebunden. Hash-Dateien nutzen den privaten Browser-Cache. WatchYT ist der öffentliche Zugang. Der Game-Dienst bindet an Loopback oder läuft in einem privaten Containernetz ohne veröffentlichten Port.
+Im privaten Produktionsmodus `WUERFELWILD_WATCHYT_ONLY=1` prüft Browsercraft die Discord-Sitzung für Spielinhalte und vor dem WebSocket-Upgrade. Die verifizierte Identität bleibt an die jeweilige Verbindung gebunden. Hash-Dateien nutzen den privaten Browser-Cache. WatchYT ist der öffentliche Zugang. Der Game-Dienst bindet an Loopback oder läuft in einem privaten Containernetz ohne veröffentlichten Port.
 
 ## Abbau und fallende Baumkronen
 

@@ -48,7 +48,7 @@ class CloudBox {
     const { cloudDrift, skyOrigin, worldSunDirection, solarWarmth, solarCloudLight, daylight, stormFlash, weatherMist, ash, mistColor } = air
     this.uniforms.cloudStreet.value = street
     this.mesh = new Mesh(box, new ShaderMaterial({
-      name: 'Würfelwild volumetric clouds', side: BackSide, transparent: true, depthWrite: false,
+      name: 'Browsercraft volumetric clouds', side: BackSide, transparent: true, depthWrite: false,
       uniforms: { ...this.uniforms, cloudSteps: steps, cloudDrift, skyOrigin, worldSunDirection, solarWarmth, solarCloudLight,
         daylight, stormFlash, weatherMist, ash, mistColor },
       vertexShader: cloudVolumeVertex, fragmentShader: cloudVolumeFragment,

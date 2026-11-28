@@ -188,7 +188,7 @@ GitOps-Revision `1f17def` veröffentlichte Client `e165f8cf-05ea-4dd6-98dc-74ef7
 
 ## WatchYT-Anbindung
 
-Der Würfelwild-Server wurde mit dem WatchYT-Proxy aus dem Integrations-Worktree auf getrennten lokalen Ports geprüft. Verwendet wurden lokal signierte Testsitzungen. Sowohl der HTTP-Aufruf `/wuerfelwild/api/account?v=1` als auch ein WebSocket-Beitritt mit Query-Parameter erreichten den Game-Dienst. Eine ungültige Sitzung erhielt keinen Kontofortschritt. Ein bestätigtes Konto stellte Bretter aus seinem gespeicherten Survival-Inventar her.
+Der Browsercraft-Server wurde mit dem WatchYT-Proxy aus dem Integrations-Worktree auf getrennten lokalen Ports geprüft. Verwendet wurden lokal signierte Testsitzungen. Sowohl der HTTP-Aufruf `/wuerfelwild/api/account?v=1` als auch ein WebSocket-Beitritt mit Query-Parameter erreichten den Game-Dienst. Eine ungültige Sitzung erhielt keinen Kontofortschritt. Ein bestätigtes Konto stellte Bretter aus seinem gespeicherten Survival-Inventar her.
 
 Der gemeinsame Abnahmelauf im WatchYT-Worktree prüfte denselben Charakter nach Neustart des Game-Dienstes im iframe und im separat geöffneten Spiel. Ein zweites Konto erhielt getrennten Fortschritt. Der Spiel-Einstieg blieb bei einem Raumzugang per Gastlink ausgeblendet.
 
@@ -196,7 +196,7 @@ In Edge wurde der Beitritt zusätzlich über das eingebettete Formular mit `allo
 
 Der eigenständige Node-Build läuft lokal auf Port 4180. Ein weiterer Integrationslauf mit `WUERFELWILD_WATCHYT_ONLY=1` prüfte die Login-Weiterleitung, die Sperre für anonyme Spielinhalte und WebSockets sowie die Ablehnung ungültiger Sitzungen. Ein lokal signiertes Discord-Testkonto trat per WebSocket bei und behielt seinen Charakterfortschritt. Beim Ausfall von WatchYT blieb der Zugang gesperrt.
 
-Auf dem k3s-Produktionscluster meldete Argo CD nach dem Rollout `Synced` und `Healthy`. Würfelwild nutzt einen internen ClusterIP-Dienst und einen beschreibbaren, dauerhaften Datenträger. Die [öffentliche Spielseite über WatchYT](https://watchyt.hildebrandt.io/wuerfelwild/) leitet ohne Sitzung zur Anmeldung weiter. Der iframe bietet einen Login-Link im Hauptfenster an. Anonyme Inhaltsanfragen und WebSocket-Verbindungen erhalten HTTP 401. Ein externer Zugriff auf den Game-Port 4180 erreichte keinen HTTP-Dienst.
+Auf dem k3s-Produktionscluster meldete Argo CD nach dem Rollout `Synced` und `Healthy`. Browsercraft nutzt einen internen ClusterIP-Dienst und einen beschreibbaren, dauerhaften Datenträger. Die [öffentliche Spielseite über WatchYT](https://watchyt.hildebrandt.io/wuerfelwild/) leitet ohne Sitzung zur Anmeldung weiter. Der iframe bietet einen Login-Link im Hauptfenster an. Anonyme Inhaltsanfragen und WebSocket-Verbindungen erhalten HTTP 401. Ein externer Zugriff auf den Game-Port 4180 erreichte keinen HTTP-Dienst.
 
 Die Produktions-NetworkPolicy für den WatchYT-Sitzungsdienst ist seit GitOps-Revision `3acc83f` aktiv. Die WatchYT-Seite hat eine echte Discord-Anmeldung und eine produktive WebSocket-Verbindung im iframe bestätigt.
 
@@ -222,7 +222,7 @@ Der Produktionsbuild wurde unter Node.js 24.22.3 gegen einen lokalen S3rver 3.7.
 
 Für Protokoll 8 wurde der Test mit einer Insel ohne bisherige Kartenposition wiederholt. Der Server ergänzte deren Position bei der Übernahme. Ein weiterer Prozess stellte die neue Survival-Insel samt identischer Kartenposition aus S3 wieder her.
 
-Im k3s-Cluster richtete der RustFS-Operator den privaten Bucket und ein eigenes Dienstkonto ein. Vor dem Rollout wurde das lokale Würfelwild-Datenverzeichnis gesichert. Der Würfelwild-Pod startete mit konfiguriertem Bucket nach erfolgreichem S3-Listenzugriff. Argo CD meldete `Synced` und `Healthy`. Beim damaligen S3-Rollout stand die WatchYT-Netzwerkfreigabe noch aus.
+Im k3s-Cluster richtete der RustFS-Operator den privaten Bucket und ein eigenes Dienstkonto ein. Vor dem Rollout wurde das lokale Browsercraft-Datenverzeichnis gesichert. Der Browsercraft-Pod startete mit konfiguriertem Bucket nach erfolgreichem S3-Listenzugriff. Argo CD meldete `Synced` und `Healthy`. Beim damaligen S3-Rollout stand die WatchYT-Netzwerkfreigabe noch aus.
 
 ## Lichtreichweite
 

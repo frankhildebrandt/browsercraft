@@ -68,7 +68,7 @@ export class GameDiagnostics {
     const log = this.entries.map(({ at, type, text, count }) =>
       `+${(at / 1000).toFixed(2)} s | ${type} | ${text}${count > 1 ? ` (${count}×)` : ''}`)
     const peak = this.peakGap || this.peakCpu ? [`Spitzen im Tab: Abstand ${Math.round(this.peakGap)} ms · Frame-CPU ${Math.round(this.peakCpu)} ms`] : []
-    return ['Würfelwild · Diagnose', context, ...peak, ...(log.length ? log : ['Bisher keine langsamen Frames oder Fehler erfasst.'])].join('\n')
+    return ['Browsercraft · Diagnose', context, ...peak, ...(log.length ? log : ['Bisher keine langsamen Frames oder Fehler erfasst.'])].join('\n')
   }
 
   private add(type: string, text: string, duration: number, now = performance.now(), group = type) {

@@ -1,5 +1,5 @@
 {
-  "name": "wuerfelwild",
+  "name": "browsercraft",
   "version": "1.0.0",
   "private": true,
   "type": "module",
@@ -14,7 +14,7 @@
     "build:server": "vite build --ssr server/index.ts --outDir dist-server --target node22",
     "build:rust": "cargo build --locked --manifest-path server-rust/Cargo.toml",
     "soundtrack:upload": "node --experimental-strip-types tools/soundtrack/upload.mjs",
-    "multiplayer": "npm run build && npm run build:server && npm run build:rust -- --release && server-rust/target/release/wuerfelwild-server",
+    "multiplayer": "npm run build && npm run build:server && npm run build:rust -- --release && server-rust/target/release/browsercraft-server",
     "typecheck": "npm run check:core && tsc --noEmit",
     "check:core": "node --experimental-strip-types tools/check-core.ts",
     "test": "vitest run",

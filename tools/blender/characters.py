@@ -1,4 +1,4 @@
-"""Model, animate and export original explorers for Würfelwild."""
+"""Model, animate and export original explorers for Browsercraft."""
 
 import sys
 from pathlib import Path

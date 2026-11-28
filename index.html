@@ -7,22 +7,22 @@
     <meta name="description" content="Eine begehbare, veränderbare Voxel-Landschaft für den Desktopbrowser.">
     <link rel="icon" href="./favicon.png" type="image/png">
     <link rel="stylesheet" href="/src/ui/boot.css">
-    <title>Würfelwild</title>
+    <title>Browsercraft</title>
   </head>
   <body>
     <canvas id="world" aria-label="Dreidimensionale Spielwelt" tabindex="-1"></canvas>
     <main id="interface" inert></main>
     <section id="boot" class="boot-screen" aria-label="Spielstart">
       <div class="boot-card">
-        <h1>Würfelwild<span>.</span></h1>
+        <h1>Browsercraft<span>.</span></h1>
         <div class="boot-island" aria-hidden="true"></div>
         <div class="boot-progress" aria-hidden="true"></div>
-        <p role="status">Würfelwild lädt …</p>
+        <p role="status">Browsercraft lädt …</p>
       </div>
     </section>
     <noscript>
       <style>#boot, #interface { display: none }</style>
-      <div class="boot-screen"><p class="boot-card">Aktiviere JavaScript, um Würfelwild zu spielen.</p></div>
+      <div class="boot-screen"><p class="boot-card">Aktiviere JavaScript, um Browsercraft zu spielen.</p></div>
     </noscript>
     <script type="module" src="/src/main.ts"></script>
   </body>

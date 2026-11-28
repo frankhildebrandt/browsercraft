@@ -68,7 +68,7 @@ async fn main() -> io::Result<()> {
         let _ = shutdown_http.wait_for(|stopping| *stopping).await;
     });
     let mut server = tokio::spawn(async move { server.await });
-    println!("Würfelwild Rust-Server läuft auf http://{address}/");
+    println!("Browsercraft Rust-Server läuft auf http://{address}/");
     tokio::select! {
         signal = &mut shutdown_signal => {
             let _ = stop.send(true);
