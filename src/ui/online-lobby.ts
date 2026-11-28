@@ -4,6 +4,13 @@ import { PROTOCOL, ROOM_SIZE, validCode } from '../multiplayer/protocol'
 import type { AccountInfo, Connect } from '../multiplayer/protocol'
 import { by } from './elements'
 
+const playerNameKey = 'wuerfelwild.player-name'
+
+function savedPlayerName() {
+  try { return localStorage.getItem(playerNameKey) ?? '' }
+  catch { return '' }
+}
+
 export function embeddedIslandJoin(info: AccountInfo, embedded: boolean, invited: boolean, reloaded = false): Connect | undefined {
   const { profile } = info
   if (!embedded || invited || !info.enabled || info.unavailable || !profile) return
@@ -49,6 +56,7 @@ export class OnlineLobby {
   }
 
   constructor(connect: (profile: Connect) => void, avatar: Avatar, retry: () => void) {
+    this.player.value = savedPlayerName()
     this.localAvatar = avatar
     this.setAvatar(avatar, false)
     this.retry.addEventListener('click', retry)
@@ -59,6 +67,9 @@ export class OnlineLobby {
       if (!name) {
         this.status.textContent = 'Gib deinen Spielernamen ein.'
         return
+      }
+      if (!this.account) {
+        try { localStorage.setItem(playerNameKey, name) } catch { /* Play without persistent storage. */ }
       }
       const profile = { name, avatar: this.avatar, account: this.account }
       if (validCode(this.invite)) connect({ type: 'join', ...profile, code: this.invite })
@@ -87,7 +98,7 @@ export class OnlineLobby {
       this.player.value = profile.name
       if (!previousAccount && validAvatar(profile.avatar)) this.setAvatar(profile.avatar)
     } else if (previousAccount) {
-      this.player.value = ''
+      this.player.value = savedPlayerName()
       this.accountAvatar = undefined
       this.setAvatar(this.localAvatar, false)
     }

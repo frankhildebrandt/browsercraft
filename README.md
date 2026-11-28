@@ -4,6 +4,10 @@ Eine Voxel-Sandbox für den Desktopbrowser. Erkunde generierte Inseln, baue mit 
 
 ![Küstentor in Browsercraft](docs/szenenbilder/kuestentor/0/tor.png)
 
+## Desktop-App
+
+Entpacke das Paket für dein System und öffne **Browsercraft.app** auf macOS, **Browsercraft.exe** auf Windows oder **Browsercraft** auf Linux. Der Launcher bietet privates Spiel, LAN-Freigabe und Beitritt zu einem Server. Alle drei Ausgaben bringen Node.js, Chromium und die lokale Spielsimulation mit. [Pakete bauen und Spielstände finden](docs/betrieb.md#desktop-app)
+
 ## Lokal starten
 
 Vorausgesetzt sind Node.js 24 LTS, npm und Rust ab 1.88 auf macOS oder Linux. Die ebenfalls unterstützten Node-Versionen stehen in `package.json`. Der Browser-Client funktioniert weiterhin plattformübergreifend.

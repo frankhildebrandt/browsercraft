@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src file:; img-src file:; font-src file:; form-action 'none'">
+  <link rel="stylesheet" href="./launcher.css">
+  <title>Browsercraft · Spielmenü</title>
+</head>
+<body>
+  <main>
+    <header class="brand">
+      <img src="./island.svg" width="80" height="80" alt="">
+      <h1>Browsercraft<span>.</span></h1>
+    </header>
+    <nav aria-label="Spielmodus">
+      <a class="mode solo" href="?local">
+        <span class="glyph" aria-hidden="true">▸</span>
+        <span><strong>Lokal spielen</strong><small>Deine Insel auf diesem Gerät</small></span>
+      </a>
+      <a class="mode host" href="?shared">
+        <span class="glyph" aria-hidden="true">⚑</span>
+        <span><strong>Im LAN hosten</strong><small>Deine Insel mit anderen teilen</small></span>
+      </a>
+    </nav>
+    <p id="sharing" hidden>Dein Server ist freigegeben. „Lokal spielen“ trennt die Mitspieler und beendet die Freigabe.</p>
+    <section aria-labelledby="join">
+      <h2 id="join">Im LAN beitreten</h2>
+      <p id="lan-status" role="status">Suche nach freigegebenen Servern …</p>
+      <ul id="lan-list"></ul>
+      <details>
+        <summary>Serveradresse eingeben</summary>
+        <form>
+          <label for="server">Spieladresse oder Einladungslink</label>
+          <div class="address">
+            <input id="server" type="url" pattern="https?://.+" placeholder="http://192.168.1.20:41681/" required>
+            <button>Verbinden</button>
+          </div>
+        </form>
+      </details>
+    </section>
+  </main>
+</body>
+</html>
