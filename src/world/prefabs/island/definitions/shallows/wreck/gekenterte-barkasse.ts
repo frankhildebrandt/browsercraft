@@ -3,6 +3,9 @@ import { definePrefab } from '../../../prefab-design'
 import { prefabProfiles } from '../../../prefab-profile'
 
 export default definePrefab({
+  lore: { stories: [
+    'Unter der gekenterten Barkasse blieb eine Luftblase. Die Feuerwehr hörte jemanden gegen den Rumpf klopfen. Gerettet wurde der Schiffskoch samt seiner angebrannten Pfanne.',
+  ] },
   id: 'wreck-5', name: 'Gekenterte Barkasse', family: 'wreck', site: 'shallows',
   profile: prefabProfiles.deep, trimOffset: 4,
 }, prefab => {

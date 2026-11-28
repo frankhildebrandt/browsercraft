@@ -4,6 +4,9 @@ import { prefabProfiles } from '../../../prefab-profile'
 import { shelter } from '../../../parts/shelter'
 
 export default definePrefab({
+  lore: { stories: [
+    'In der Kolonie teilte man die Fänge nach Pfählen auf. Als ein Haus einstürzte, blieb sein Anteil am Nachbarpfahl hängen, bis die Familie ihr Dach wiederhatte.',
+  ] },
   id: 'stilt-house-8', residents: ['fisher', 'fisher'], name: 'Fischerkolonie', family: 'stilt-house', site: 'shallows',
   profile: prefabProfiles.grand, trimOffset: 7,
 }, prefab => {

@@ -31,6 +31,9 @@ export function postRows(name: typeof posts[number], door: number) {
 }
 
 export default definePrefab({
+  lore: { stories: [
+    'Die Frau am Seilpfosten kannte das Gewicht jedes Förderkorbs am Handgelenk. Einmal zog sie ohne Signal. Ein erschöpfter Bergmann war in den leeren Korb geklettert und eingeschlafen.',
+  ] },
   id: 'mine-3', name: 'Mundloch mit Seilpfosten', family: 'mine', residents: ['miner'], site: 'mountain',
   profile: { width: 5, length: 8, height: 6, groundProbeReach: 8, maxGroundRelief: 9, faceUphill: 'back', requiresAccess: true },
   trimOffset: 0,

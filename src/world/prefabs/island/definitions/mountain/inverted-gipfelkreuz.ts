@@ -33,6 +33,9 @@ const styles: readonly SummitStyle[] = [
 const styleOf = (prefab: IslandPrefab) => styles[Math.floor(prefab.roll(4201) * styles.length)]
 
 export default definePrefab({
+  lore: { stories: [
+    'Ein Schieferstück diente der Wache als Tafel. Im Schneesturm schrieb sie die Heimwege darauf und gab jedem Wanderer ein Stück mit. Das Dach bekam im Sommer neue Platten.',
+  ] },
   id: 'umgekehrtes-gipfelkreuz', name: 'Umgekehrtes Gipfelkreuz', family: 'summit-marker', site: 'mountain',
   profile: { width: 3, length: 2, height: 6, groundProbeReach: 3 }, trimOffset: 0,
 }, prefab => {

@@ -4,6 +4,9 @@ import { prefabProfiles } from '../../../prefab-profile'
 import { ellipse } from '../../../ellipse'
 
 export default definePrefab({
+  lore: { stories: [
+    'Die Steinboje hielt man nach der Flut für verrückt. Doch die Vermesserin fand ihren alten Anker unberührt. Der Strand hatte sich verschoben, und die Karten mussten neu gezeichnet werden.',
+  ] },
   id: 'beacon-1', name: 'Steinboje', family: 'beacon', residents: ['warden'], site: 'shallows',
   profile: prefabProfiles.compact, trimOffset: 0,
 }, prefab => {

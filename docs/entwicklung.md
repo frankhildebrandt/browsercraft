@@ -151,3 +151,15 @@ Der Wegmensch-Mann hat einen modellierten, heroisch proportionierten Körper mit
 ## 2026-11-28 · Dokumentation und Szenenbilder geordnet
 
 Die Projekt-README führt jetzt vom lokalen Start ins [Dokumentationsverzeichnis](README.md). Spielanleitung, Inselwelt, Serverbetrieb und Entwicklungswerkzeuge haben eigene Seiten. Die bisherigen Szenenbilder liegen nach Schauplatz und Variante zusammen mit den vorhandenen Aufnahmeparametern. Doppelt abgelegte Aufnahmen wurden vor dem Zusammenführen byteweise verglichen.
+
+## 2026-11-28 · Überlieferungen in NPC-Gesprächen
+
+Auf Franks Wunsch erzählen Inselbewohner zwischen ihren Alltagsthemen Geschichten zu allen 56 Inselbiomen und zu ihrem Arbeitsplatz. Die Gebäudezuordnung bleibt auch innerhalb eines Stadtviertels erhalten. Geprüft mit Typecheck sowie den 27 Dialog- und Zensustests.
+
+## 2026-11-28 · Lore zum Weiterschreiben aufgeteilt
+
+Damit weitere NPC-Erzählungen direkt neben den vorhandenen ergänzt werden können, liegen die Biomtexte in fünf Landschaftsgruppen und die Ortstexte in Dateien für Einzelorte, Gebäudefamilien und Standorte. Jeder Eintrag nimmt mehrere Texte auf. Typecheck und alle 27 Dialog- und Zensustests bestanden, einschließlich der Auswahl mehrerer Geschichten am selben Ort.
+
+## 2026-11-28 · Biomchroniken, Ortsgeschichten und Questfolgen
+
+Frank wollte zusammenhängende Geschichten in Büchern, NPC-Gesprächen und an konkreten Schauplätzen weiterschreiben. Jedes der 56 Biome hat eine eigene Datei mit Erzählung, Buch und zwei verknüpften Aufträgen. 418 Prefab-Definitionen tragen ihre Ortsgeschichte im Design. Bewohner verleihen das Biombuch im Dialog, die Inselkarte öffnet die Ortschronik am besuchten Bauwerk. Der Hafenmeister vergibt jede Stufe abhängig von den erzeugten Fundorten und dem persönlichen Questjournal. Geprüft mit Typecheck und 165 Vitest-Tests, darunter Buchnavigation, Prefab-Katalog, Inselvermessung, gesperrte Folgeaufträge und wiederhergestellter Fortschritt.

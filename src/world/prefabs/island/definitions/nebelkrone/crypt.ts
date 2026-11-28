@@ -4,6 +4,9 @@ import { cryptChamber, cryptGallery } from '../../parts/crypt/chambers'
 import { cryptDescent } from '../../parts/crypt/descent'
 
 export default definePrefab({
+  lore: { stories: [
+    'Beim Sinken der Gruft rettete die Totengräberin die Namensplatten zuerst. Ihre eigene Truhe ließ sie unten. Im Dorf bekam sie in jeder Küche eine Schublade.',
+  ] },
   id: 'nebelkrone-crypt', name: 'Versunkene Gruft', site: 'field', family: 'necropolis-crypt', landmark: true,
   profile: { width: 7, length: 10, height: 12, groundProbeReach: 14, minimumDryRise: 12, requiresAccess: true }, trimOffset: 3,
 }, p => {

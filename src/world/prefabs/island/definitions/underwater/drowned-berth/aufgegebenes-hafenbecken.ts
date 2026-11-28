@@ -3,6 +3,9 @@ import { definePrefab } from '../../../prefab-design'
 import { prefabProfiles } from '../../../prefab-profile'
 
 export default definePrefab({
+  lore: { stories: [
+    'Im aufgegebenen Becken baute eine Bootsmacherin ihr erstes Modell. Es sank nicht und fand trotz der gebrochenen Mole den Ausgang. Ihr erstes großes Boot nahm denselben Weg.',
+  ] },
   id: 'drowned-berth-8', name: 'Aufgegebenes Hafenbecken', family: 'drowned-berth', site: 'reef',
   profile: prefabProfiles.grand, trimOffset: 7,
 }, prefab => {

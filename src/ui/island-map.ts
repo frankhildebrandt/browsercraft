@@ -83,6 +83,14 @@ export class IslandMap {
     const { world, player } = session
     const { terrain } = world
     const [x, y, z] = player.pose.position.map(Math.floor)
+    const site = world.prefabAt(player.pose.position)?.design
+    const history = by<HTMLDetailsElement>('island-map-local-history')
+    history.open = false
+    history.hidden = !site
+    if (site) {
+      by('island-map-history-title').textContent = `Ortschronik lesen · ${site.name}`
+      by('island-map-history-text').replaceChildren(...site.lore.stories.map(story => el('p', '', story)))
+    }
     by('island-map-title').textContent = session.name
     by('island-map-detail').textContent = `${biomeName(terrain.biome)} · X ${x} · Y ${y} · Z ${z}`
     this.fit()

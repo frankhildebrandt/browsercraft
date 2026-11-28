@@ -10,6 +10,9 @@ const roles: readonly DuneWorkshopRole[] = ['loom', 'dye', 'repair', 'rest']
 
 export default defineRegionalSite({
   id: 'gipsduenen-camp', biome: 'gipsduenen', name: 'Weiße Leinwandstation', site: 'field',
+  lore: { stories: [
+    'Der eine Führer sang schneller, weil er durstig war. Das Wasser blieb trotzdem gleich weit weg.',
+  ] },
   profile: { width: 12, length: 13, height: 9, groundProbeReach: 15, maxGroundRelief: 19, minimumDryRise: 5, faceUphill: true },
   furnishing: Block.CeramicJug,
 }, (p, { accent }) => {

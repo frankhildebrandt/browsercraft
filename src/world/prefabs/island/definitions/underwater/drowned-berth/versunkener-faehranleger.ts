@@ -3,6 +3,9 @@ import { definePrefab } from '../../../prefab-design'
 import { prefabProfiles } from '../../../prefab-profile'
 
 export default definePrefab({
+  lore: { stories: [
+    'Der Fähranleger sank so langsam, dass der Fährmann jeden Sommer nur eine Stufe höher festmachte. Am Ende band er sein Boot am Dachfirst fest und holte die alten Fahrgäste noch einmal ab.',
+  ] },
   id: 'drowned-berth-3', name: 'Versunkener Fähranleger', family: 'drowned-berth', site: 'reef',
   profile: prefabProfiles.square, trimOffset: 2,
 }, prefab => {

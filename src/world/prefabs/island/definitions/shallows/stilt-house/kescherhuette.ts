@@ -4,6 +4,9 @@ import { prefabProfiles } from '../../../prefab-profile'
 import { shelter } from '../../../parts/shelter'
 
 export default definePrefab({
+  lore: { stories: [
+    'Der erste Kescher dieser Hütte war aus einer alten Gardine gemacht. Er riss beim größten Fang. Der Fisch entkam, doch die viel feineren Maschen retteten die übrige Brut.',
+  ] },
   id: 'stilt-house-1', name: 'Kescherhütte', family: 'stilt-house', residents: ['fisher'], site: 'shallows',
   profile: prefabProfiles.compact, trimOffset: 0,
 }, prefab => {

@@ -29,6 +29,9 @@ export function columnStone(name: typeof stones[number]) {
 }
 
 export default definePrefab({
+  lore: { stories: [
+    'Die Säulen werfen am längsten Tag einen einzigen langen Schatten. Dort vergrub ein Mädchen ihren Kinderschatz. Sechzig Jahre später fand sie ihn ohne einen Spatenstich zu viel.',
+  ] },
   id: 'shore-arch-6', name: 'Säulen am Ufer', family: 'shore-arch', site: 'shore',
   profile: { width: 6, length: 4, height: 9, groundProbeReach: 8, maxGroundRelief: 6,
     waterBody: 'ocean', faceWater: 'coast', requiresAccess: true },

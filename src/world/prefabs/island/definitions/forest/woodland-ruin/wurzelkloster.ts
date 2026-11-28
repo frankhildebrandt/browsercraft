@@ -4,6 +4,9 @@ import { monasteryRoom } from '../../../parts/root-monastery/rooms'
 import { definePrefab } from '../../../prefab-design'
 
 export default definePrefab({
+  lore: { stories: [
+    'Die Mönche sollen den stärksten Pfeiler aus Dank stehen gelassen haben. Bei den Grabungen fanden wir dort nur Wurzeln. Vielleicht waren die Wurzeln genau der Pfeiler, den sie meinten.',
+  ] },
   id: 'woodland-ruin-4', name: 'Wurzelkloster', family: 'woodland-ruin', site: 'forest',
   profile: { width: 12, length: 13, height: 10, groundProbeReach: 13, maxGroundRelief: 8, requiresAccess: true }, trimOffset: 3,
 }, p => {

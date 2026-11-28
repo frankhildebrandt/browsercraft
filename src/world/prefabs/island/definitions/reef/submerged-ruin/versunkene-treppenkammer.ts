@@ -30,6 +30,9 @@ export function stepMark(name: typeof marks[number]) {
 }
 
 export default definePrefab({
+  lore: { stories: [
+    'Die unterste Treppe war so ausgetreten, dass der Führer an einen zweiten Raum glaubte. Er tastete sich seitlich vor und fand die Tür, die der Sand längst verschlossen hatte.',
+  ] },
   id: 'submerged-ruin-8', name: 'Versunkene Treppenkammer', family: 'submerged-ruin', site: 'reef',
   profile: { width: 4, length: 7, height: 7, groundProbeReach: 8, maxGroundRelief: 10, requiresAccess: true },
   trimOffset: 0,

@@ -20,6 +20,9 @@ export function springStone(name: typeof stones[number]) {
 }
 
 export default definePrefab({
+  lore: { stories: [
+    'Das Wasser in der Quellarkade schmeckte selbst mitten im Salzwasser süß. Ein erschöpfter Taucher kam damit heim und führte später die ganze dürstende Mannschaft zur Küstenquelle.',
+  ] },
   id: 'reef-arcade-5', name: 'Quellarkade', family: 'reef-arcade', site: 'reef',
   profile: { width: 4, length: 6, height: 6, groundProbeReach: 8, maxGroundRelief: 10, requiresAccess: true },
   trimOffset: 0,

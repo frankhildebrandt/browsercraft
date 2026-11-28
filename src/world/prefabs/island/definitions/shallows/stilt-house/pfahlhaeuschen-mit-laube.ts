@@ -4,6 +4,9 @@ import { prefabProfiles } from '../../../prefab-profile'
 import { shelter } from '../../../parts/shelter'
 
 export default definePrefab({
+  lore: { stories: [
+    'In der Laube saßen zwei Fischer, die kein Wort derselben Sprache kannten. Bei Sonnenuntergang hatten sie ein Netz geflickt und kannten beide dasselbe Wort für morgen.',
+  ] },
   id: 'stilt-house-6', name: 'Pfahlhäuschen mit Laube', family: 'stilt-house', residents: ['fisher'], site: 'shallows',
   profile: prefabProfiles.roomy, trimOffset: 5,
 }, prefab => {

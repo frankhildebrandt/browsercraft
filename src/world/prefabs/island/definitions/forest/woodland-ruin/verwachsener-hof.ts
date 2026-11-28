@@ -21,6 +21,9 @@ export function courtBeds(length: number, bed: typeof beds[number]): { x: number
 }
 
 export default definePrefab({
+  lore: { stories: [
+    'In den verwachsenen Hof brachte eine Hirtin ihr krankes Schaf. Die Mauern hielten den Wind fern. Im Frühjahr weideten dort zwei Lämmer zwischen den lose gewordenen Steinen.',
+  ] },
   id: 'woodland-ruin-7', name: 'Verwachsener Hof', family: 'woodland-ruin', site: 'forest',
   profile: { width: 5, length: 6, height: 5, groundProbeReach: 8, maxGroundRelief: 5, minimumDryRise: 2, requiresAccess: true },
   trimOffset: 6,

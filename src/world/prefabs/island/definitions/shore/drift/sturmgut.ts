@@ -4,6 +4,9 @@ import { prefabProfiles } from '../../../prefab-profile'
 import { ellipse } from '../../../ellipse'
 
 export default definePrefab({
+  lore: { stories: [
+    'Aus dem Sturmgut suchte der Wirt nur den hässlichsten Balken aus. Er hatte einmal zu seinem Kinderzimmer gehört und wurde nun die Schwelle seiner neuen Haustür.',
+  ] },
   id: 'drift-4', name: 'Sturmgut', family: 'drift', site: 'shore',
   profile: prefabProfiles.broad, trimOffset: 3,
 }, prefab => {

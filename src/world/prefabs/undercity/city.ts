@@ -10,6 +10,9 @@ const spans = [128, 136, 144] as const
 const chapelCounts = [2, 3, 4] as const
 
 export const undercity = definePrefab({
+  lore: { stories: [
+    'Im tiefsten Gang fand der Nachtwächter eine umgedrehte Grabplatte. Auf der Rückseite hatten die Steinmetze die Namen ihrer Kinder eingeritzt. Er ließ sie so liegen, damit auch die Lebenden dort einen Platz behielten.',
+  ] },
   id: 'ossuary-undercity', name: 'Nekropole am Fahlstrom', family: 'undercity', site: 'field',
   landmark: true, underground: true, trimOffset: 0, profile: { width: 144, length: 144, height: 18, groundProbeReach: 8 },
 }, p => {

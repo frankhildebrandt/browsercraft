@@ -98,3 +98,7 @@ In den 19 regionalen Hütten teilen sich Werkbank oder Vorratskisten, Bett und E
 ![Bett unter dem Fenster und Werkbank an der Rückwand der Lärchenjochhütte](szenenbilder/prefab-toolkit/laerchenjochhuette.png)
 
 Die Ansicht lässt sich mit `npm run scene -- biom-fundorte --set biom=alpen --set bau=regional-alpen-refuge --set seed=0 --view wohnraum` erzeugen.
+
+## Ortsgeschichte
+
+Jedes Design enthält unter `lore.stories` die Erzählungen zu genau diesem Ort. Schreibe einen kurzen, eigenständig verständlichen Text pro Listeneintrag. Auch unbewohnte Bauwerke zeigen ihre Geschichte in der Ortschronik auf der Inselkarte. Soll das Bauwerk ein Schauplatz einer Questreihe sein, trage seine Design-ID in das [Questverzeichnis des Bioms](inselwelt.md#eine-biomgeschichte-weiterschreiben) ein.

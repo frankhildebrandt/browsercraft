@@ -12,7 +12,7 @@ import { Typewriter } from './typewriter'
 const MAX_HOTKEYS = 9
 
 const marks: Readonly<Record<DialogueEntry['mark'], string>> = {
-  'quest-available': '!', 'quest-active': '?', 'quest-ready': '?', 'quest-done': '✓', trade: '⚖', chat: '…', accept: '✓',
+  'quest-available': '!', 'quest-active': '?', 'quest-ready': '?', 'quest-done': '✓', book: '▤', trade: '⚖', chat: '…', accept: '✓',
   complete: '✓', back: '←', abandon: '✕', bye: '↩',
 }
 

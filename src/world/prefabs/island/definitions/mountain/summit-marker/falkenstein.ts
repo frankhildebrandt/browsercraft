@@ -21,6 +21,9 @@ export function perchCourse(span: number, ground: (z: number) => number): PerchS
 }
 
 export default definePrefab({
+  lore: { stories: [
+    'Am Falkenstein verlor ein Jäger seinen Handschuh. Im Frühjahr sah er ihn im Nest wieder, weich unter den Küken. Er bestellte sich beim Schneider nur einen neuen.',
+  ] },
   id: 'summit-marker-2', name: 'Falkenstein', family: 'summit-marker', site: 'mountain',
   profile: { width: 5, length: 6, height: 10, groundProbeReach: 10, maxGroundRelief: 10, minimumDryRise: 2, requiresAccess: true },
   trimOffset: 1,

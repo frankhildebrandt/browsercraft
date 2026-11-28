@@ -21,6 +21,9 @@ export function columnCourse(span: number, ground: (z: number) => number): Colum
 }
 
 export default definePrefab({
+  lore: { stories: [
+    'Bei der Sturmsäule ließ die Botin ihren Rucksack liegen, um schneller Hilfe zu holen. Wochen später fand sie darin ein neues Vogelnest. Die Briefe waren trocken geblieben.',
+  ] },
   id: 'summit-marker-4', name: 'Sturmsäule', family: 'summit-marker', site: 'mountain',
   profile: { width: 5, length: 6, height: 16, groundProbeReach: 10, maxGroundRelief: 10, minimumDryRise: 2, requiresAccess: true },
   trimOffset: 3,

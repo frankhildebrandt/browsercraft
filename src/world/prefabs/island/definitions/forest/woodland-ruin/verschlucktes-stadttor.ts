@@ -6,6 +6,9 @@ import { approach } from '../../../parts/regional/fittings'
 import { roadsideWing } from '../../../parts/roadside-wing'
 
 export default definePrefab({
+  lore: { stories: [
+    'Erst als eine Wurzel den Torbogen anhob, passte ein Karren wieder hindurch. Der Fuhrmann zahlte seinen ersten Zoll mit einer Handvoll Erde für den Baum.',
+  ] },
   id: 'woodland-ruin-8', name: 'Verschlucktes Stadttor', family: 'woodland-ruin', site: 'forest',
   profile: { width: 6, length: 5, height: 8, groundProbeReach: 7, maxGroundRelief: 6, requiresAccess: true },
   trimOffset: 7,

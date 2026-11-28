@@ -11,6 +11,7 @@ export interface QuestReward { readonly taler: number; readonly items: readonly 
 
 /** A task an NPC of an island hands out, generated from the island seed and its residents. */
 export interface QuestDefinition {
+  readonly after?: string
   /** Stable id within the island, also the key of the quest's progress. */
   readonly id: string
   /** The NPC who gives the quest and takes it back. */

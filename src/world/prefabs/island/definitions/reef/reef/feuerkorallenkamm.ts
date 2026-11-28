@@ -4,6 +4,9 @@ import { prefabProfiles } from '../../../prefab-profile'
 import { ellipse } from '../../../ellipse'
 
 export default definePrefab({
+  lore: { stories: [
+    'Ein Fischer nannte den roten Kamm nach dem Brand, bei dem er sein Haus verlor. Jahre später zeigte er seinen Enkeln dort die neuen Triebe. Der Name klang nun anders.',
+  ] },
   id: 'reef-7', name: 'Feuerkorallenkamm', family: 'reef', site: 'reef',
   profile: prefabProfiles.wide, trimOffset: 6,
 }, prefab => {

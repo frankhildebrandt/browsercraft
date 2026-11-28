@@ -30,6 +30,9 @@ export function onRing(x: number, z: number, radius: number) {
 }
 
 export default definePrefab({
+  lore: { stories: [
+    'Der alte Schleifer verlor langsam das Augenlicht. Durch das schmale Visier sah er noch den hellen Saum der Sonne. Seine letzten Messungen diktiert hat er seiner Enkelin.',
+  ] },
   id: 'observatory-1', name: 'Sonnenvisier', family: 'observatory', residents: ['stargazer'], site: 'mountain',
   profile: { width: 6, length: 9, height: 6, groundProbeReach: 8, maxGroundRelief: 9, faceUphill: 'back', requiresAccess: true },
   trimOffset: 0,

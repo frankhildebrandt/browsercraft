@@ -4,6 +4,9 @@ import { approach } from '../../../parts/regional/fittings'
 import { definePrefab } from '../../../prefab-design'
 
 export default definePrefab({
+  lore: { stories: [
+    'Ein Bäcker lieh sich hier ein Kraut für die Suppe und vergaß seinen Namen. Am Geschmack erkannte die Gärtnerin noch Jahre später, aus welchem Beet es stammte.',
+  ] },
   id: 'garden-4', name: 'Kräuterterrasse', family: 'garden', residents: ['gardener'], site: 'field',
   profile: { width: 5, length: 4, height: 4, groundProbeReach: 7, maxGroundRelief: 5, faceUphill: 'back' }, trimOffset: 3,
 }, p => {

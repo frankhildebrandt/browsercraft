@@ -27,6 +27,10 @@ function clockTower(p: PrefabBuilder) {
 }
 
 export default definePrefab({
+  lore: { stories: [
+    'Für das Abbild des Hamburger Rathauses fehlte uns ein Maß für den Turm. Die Zeichnerin verglich die Schatten auf zwei alten Ansichten. Der Turm wuchs, und sie bekam endlich einen eigenen Zeichentisch.',
+    'Hier warteten die Familien auf die Boote. Meine Mutter konnte ihren Vater schon am ungleichen Schlag seiner Ruder erkennen.',
+  ] },
   id: 'hamburger-rathaus', name: 'Hamburger Rathaus', family: 'town-hall', site: 'shore', landmark: true,
   profile: { width: 15, length: 7, height: 30, groundProbeReach: 16, faceWater: true, requiresAccess: true }, trimOffset: 0,
 }, p => {

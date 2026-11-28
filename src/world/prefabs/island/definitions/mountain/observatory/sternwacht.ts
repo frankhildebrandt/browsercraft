@@ -16,6 +16,9 @@ export function watchGlass(name: typeof glasses[number]) {
 }
 
 export default definePrefab({
+  lore: { stories: [
+    'In einer wolkigen Nacht verzeichnete die Sternwacht keinen einzigen Stern. Der Wächter malte stattdessen die Lichter der Häuser auf. Das Blatt gilt als unsere älteste Dorfkarte.',
+  ] },
   id: 'observatory-3', name: 'Sternwacht', family: 'observatory', residents: ['stargazer'], site: 'mountain',
   profile: { width: 5, length: 8, height: 7, groundProbeReach: 8, maxGroundRelief: 9, faceUphill: 'back', requiresAccess: true },
   trimOffset: 0,

@@ -3,6 +3,9 @@ import { definePrefab } from '../../../prefab-design'
 import { prefabProfiles } from '../../../prefab-profile'
 
 export default definePrefab({
+  lore: { stories: [
+    'Der Kutter saß hoch im Sand, als sein Kapitän die Mannschaft auszahlte. Keiner ging. Bei der nächsten Springflut schoben sie das Schiff gemeinsam wieder frei.',
+  ] },
   id: 'wreck-1', name: 'Gestrandeter Kutter', family: 'wreck', site: 'shallows',
   profile: prefabProfiles.compact, trimOffset: 0,
 }, prefab => {

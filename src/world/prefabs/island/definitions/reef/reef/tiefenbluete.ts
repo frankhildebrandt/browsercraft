@@ -4,6 +4,9 @@ import { prefabProfiles } from '../../../prefab-profile'
 import { ellipse } from '../../../ellipse'
 
 export default definePrefab({
+  lore: { stories: [
+    'Als das Boot keine Beute heimbrachte, beschrieb das jüngste Besatzungsmitglied die Tiefenblüte so genau, dass die Mannschaft wieder hinausfuhr. Diesmal nahmen sie Zeichentafeln mit.',
+  ] },
   id: 'reef-8', name: 'Tiefenblüte', family: 'reef', site: 'reef',
   profile: prefabProfiles.grand, trimOffset: 7,
 }, prefab => {

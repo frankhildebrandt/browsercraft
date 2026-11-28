@@ -3,7 +3,11 @@ import { definePrefab } from '../../prefab-design'
 import { rootApproach } from '../../parts/root-bridge'
 import { sporeWing, type SporeRoom } from '../../parts/spore-wing'
 
-export default definePrefab({ id: 'expedition-spore-boardwalk', name: 'Sporenpfahlwerk', site: 'field', family: 'expedition-boardwalk',
+export default definePrefab({
+  lore: { stories: [
+    'Die Zimmerleute flochten ein Band um jeden fertigen Pfahl. Nach der ersten Flut blieben nur die violetten Bänder trocken. Genau so hoch liegt heute der Laufsteg.',
+  ] },
+  id: 'expedition-spore-boardwalk', name: 'Sporenpfahlwerk', site: 'field', family: 'expedition-boardwalk',
   profile: { width: 8, length: 8, height: 8, groundProbeReach: 12, maxGroundRelief: 7 }, trimOffset: 2, landmark: true }, p => {
   const deck = p.appearance('Steghöhe', [2, 3, 4])
   const count = p.appearance('Gartenflügel', [2, 3, 4])

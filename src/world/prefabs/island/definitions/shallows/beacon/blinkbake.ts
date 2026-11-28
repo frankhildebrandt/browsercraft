@@ -18,6 +18,10 @@ export function beaconHeight(name: typeof heights[number]) {
 }
 
 export default definePrefab({
+  lore: { stories: [
+    'Die Blinkbake bekam ihren Takt von der Küsterin, die beim Drehen leise sang. Als sie krank lag, sang am Strand das halbe Dorf mit, damit ihr Ersatz das Tempo hielt.',
+    'In der längsten Sturmnacht ging hier das Brennholz aus. Am Morgen fehlten im Dorf sechs Stühle, und das Feuer brannte noch.',
+  ] },
   id: 'beacon-6', name: 'Blinkbake', family: 'beacon', residents: ['warden'], site: 'shallows',
   profile: { width: 5, length: 6, height: 7, groundProbeReach: 8, maxGroundRelief: 4,
     waterBody: 'ocean', faceWater: true },

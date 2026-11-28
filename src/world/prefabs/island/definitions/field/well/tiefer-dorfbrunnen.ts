@@ -10,6 +10,9 @@ const covers = ['Offenes Schöpfjoch', 'Giebelhaube', 'Brunnenlaube'] as const
 type Cover = typeof covers[number]
 
 export default definePrefab({
+  lore: { stories: [
+    'Als der Dorfbrunnen trocken schien, ließ der Küfer seine kleinste Glocke hinab. Sie kam nass herauf. Ein längeres Seil genügte, und niemand musste das Dorf verlassen.',
+  ] },
   id: 'well-5', name: 'Tiefer Dorfbrunnen', family: 'well', residents: ['villager'], site: 'field',
   profile: { width: 4, length: 4, height: 7, groundProbeReach: 7, maxGroundRelief: 6, minimumDryRise: 11,
     requiresAccess: true }, trimOffset: 4,

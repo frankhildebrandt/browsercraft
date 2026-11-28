@@ -4,6 +4,9 @@ import { prefabProfiles } from '../../../prefab-profile'
 import { ellipse } from '../../../ellipse'
 
 export default definePrefab({
+  lore: { stories: [
+    'Zwei Schwestern hüteten je eines der Feuer. Bei Nebel zündete jede erst an, wenn sie die andere rufen hörte. Einmal blieb der Ruf aus und gerade das rettete ein Leben.',
+  ] },
   id: 'beacon-5', name: 'Zwillingsfeuer', family: 'beacon', residents: ['warden'], site: 'shallows',
   profile: prefabProfiles.deep, trimOffset: 4,
 }, prefab => {

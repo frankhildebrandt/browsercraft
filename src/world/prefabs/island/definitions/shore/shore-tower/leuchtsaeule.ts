@@ -3,6 +3,9 @@ import { definePrefab } from '../../../prefab-design'
 import { prefabProfiles } from '../../../prefab-profile'
 
 export default definePrefab({
+  lore: { stories: [
+    'Auf der Leuchtsäule löste eine Möwe die lose Blende. Das Licht wanderte über den Strand und fiel auf einen Gestrandeten. Die Helfer nahmen zuerst die Leiter und später die Möwe in ihr Wappen auf.',
+  ] },
   id: 'shore-tower-2', name: 'Leuchtsäule', family: 'shore-tower', residents: ['warden'], site: 'shore',
   profile: prefabProfiles.shallow, trimOffset: 1,
 }, prefab => {

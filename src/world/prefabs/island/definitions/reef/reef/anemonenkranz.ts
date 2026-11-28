@@ -4,6 +4,9 @@ import { prefabProfiles } from '../../../prefab-profile'
 import { ellipse } from '../../../ellipse'
 
 export default definePrefab({
+  lore: { stories: [
+    'Die Taucherin ließ den Ring ihrer Mutter in den Anemonen fallen. Als sie wiederkam, sah sie ein Gelege darin. Den Ring holte sie erst nach dem Schlüpfen zurück.',
+  ] },
   id: 'reef-5', name: 'Anemonenkranz', family: 'reef', site: 'reef',
   profile: prefabProfiles.deep, trimOffset: 4,
 }, prefab => {

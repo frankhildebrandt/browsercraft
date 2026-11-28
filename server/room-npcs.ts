@@ -1,4 +1,5 @@
 import type { IslandSimulation } from '../src/game/island-simulation'
+import { biomeLore } from '../src/game/npcs/lore/biomes'
 import { planNpcs } from '../src/game/npcs/npc-census'
 import type { NpcProfile } from '../src/game/npcs/npc-census'
 import { settleNpc } from '../src/game/npcs/npc-home'
@@ -7,7 +8,7 @@ import { npcSettlements } from '../src/game/npcs/npc-sites'
 import type { NpcWalker } from '../src/game/npcs/npc-walker'
 import { npcPose } from '../src/game/npcs/npc-wire'
 import type { NpcCard, NpcPose } from '../src/game/npcs/npc-wire'
-import { planQuests, questPlaces } from '../src/game/quests/quest-board'
+import { lorePlaces, planQuests, questPlaces } from '../src/game/quests/quest-board'
 import type { DialogueOption, NpcAsk, QuestCommand, ServerMessage, Trade } from '../src/multiplayer/protocol'
 import type { Vec3 } from '../src/world/grid'
 import { DAY_LENGTH } from '../src/world/night-sky'
@@ -101,7 +102,7 @@ export class RoomNpcs {
   private planDesk() {
     const { world } = this.island
     const profiles = this.residents.map(({ profile }) => profile)
-    const quests = planQuests(world.seed, world.terrain.biome, profiles, questPlaces(world.terrain))
+    const quests = planQuests(world.seed, world.terrain.biome, profiles, questPlaces(world.terrain), lorePlaces(world.terrain))
     return new QuestDesk(quests, npc => profiles[npc]?.name ?? 'jemandem')
   }
 
@@ -192,9 +193,22 @@ export class RoomNpcs {
   }
 
   /** Answer a player in a dialogue who asks the NPC for more small talk or for its stall. */
-  ask(listener: NpcListener, { npc, topic }: NpcAsk) {
+  ask(listener: NpcListener, request: NpcAsk) {
+    const { npc, topic } = request
     const resident = this.approach(listener, npc)
     if (!resident) return
+    if (topic === 'book') {
+      const { title, pages } = biomeLore[this.island.world.terrain.biome].book
+      const page = pages[request.page]
+      if (page === undefined) return
+      this.listen(resident, listener)
+      const options: DialogueOption[] = []
+      if (request.page > 0) options.push({ kind: 'book', title: 'Zurückblättern', page: request.page - 1 })
+      if (request.page + 1 < pages.length) options.unshift({ kind: 'book', title: 'Weiterblättern', page: request.page + 1 })
+      options.push(CHAT)
+      listener.send({ type: 'npc-dialogue', npc, text: `${title} · ${request.page + 1}/${pages.length}\n\n${page}`, options })
+      return
+    }
     if (topic === 'chat') return this.converse(resident, listener, this.line(resident, listener))
     const stall = this.market.stall(resident.profile)
     if (!stall) return listener.send({ type: 'notice', message: `${resident.profile.name} handelt nicht.` })
@@ -243,7 +257,8 @@ export class RoomNpcs {
     const quests = listener.quester ? this.quests.options(profile.id, listener.quester) : []
     const trade = listener.customer && this.market.stall(profile) ? [TRADE] : []
     this.listen(resident, listener)
-    listener.send({ type: 'npc-dialogue', npc: profile.id, text, options: [...quests, ...trade, CHAT] })
+    listener.send({ type: 'npc-dialogue', npc: profile.id, text, options: [...quests, ...trade, CHAT,
+      { kind: 'book', title: `„${biomeLore[this.island.world.terrain.biome].book.title}“ lesen`, page: 0 }] })
   }
 
   /** Send the NPCs within `reach` of a blast at `center` straight home, startled, without harming them. */

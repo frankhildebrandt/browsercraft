@@ -37,6 +37,9 @@ function furnishNiche(p: { cell: (x: number, y: number, z: number, block: number
 }
 
 export default definePrefab({
+  lore: { stories: [
+    'Eine Näherin spannte im Hof ein Tuch über den Kinderwagen. Nachbarn brachten Stoffreste, bis der ganze Hof im Schatten lag. Mittags aßen alle darunter.',
+  ] },
   id: 'court-1', name: 'Schattiger Innenhof', family: 'court', residents: ['villager'], site: 'field',
   profile: { width: 7, length: 10, height: 8, groundProbeReach: 14, maxGroundRelief: 6, requiresAccess: true },
   trimOffset: 4,

@@ -11,7 +11,7 @@ export type DialoguePage =
 export interface DialogueSpeaker { readonly name: string; readonly title: string; readonly icon: NpcIcon }
 
 /** Small marker drawn in front of a choice, like the quest marks above quest givers. */
-export type EntryMark = `quest-${QuestState}` | 'trade' | 'chat' | 'accept' | 'complete' | 'back' | 'abandon' | 'bye'
+export type EntryMark = `quest-${QuestState}` | 'book' | 'trade' | 'chat' | 'accept' | 'complete' | 'back' | 'abandon' | 'bye'
 
 /** What choosing an entry does: send a command to the server, or end the dialogue. */
 export type EntryAction = { readonly send: Command } | { readonly close: true }
@@ -27,6 +27,7 @@ export interface DialogueEntry {
 const farewell: DialogueEntry = { label: 'Auf Wiedersehen', mark: 'bye', action: { close: true } }
 
 function talkEntry(npc: number, option: DialogueOption): DialogueEntry {
+  if (option.kind === 'book') return { label: option.title, mark: 'book', action: { send: { type: 'npc-ask', npc, topic: 'book', page: option.page } } }
   if (option.kind === 'trade') return { label: 'Zeig mir deine Waren.', mark: 'trade', action: { send: { type: 'npc-ask', npc, topic: 'trade' } } }
   if (option.kind === 'chat') return { label: 'Erzähl mir mehr.', mark: 'chat', action: { send: { type: 'npc-ask', npc, topic: 'chat' } } }
   const suffix = option.state === 'ready' ? ' (abschließen)' : option.state === 'active' ? ' (unterwegs)' : ''

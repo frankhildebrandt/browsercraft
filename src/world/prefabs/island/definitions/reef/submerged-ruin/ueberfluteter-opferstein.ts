@@ -33,6 +33,9 @@ export function altarGift(name: typeof gifts[number]) {
 }
 
 export default definePrefab({
+  lore: { stories: [
+    'Die Taucher erwarteten am Opferstein kostbaren Schmuck. Sie fanden ausgebesserte Löffel und stumpfe Messer. Offenbar gaben die Leute her, was ihnen wirklich gedient hatte.',
+  ] },
   id: 'submerged-ruin-3', name: 'Überfluteter Opferstein', family: 'submerged-ruin', site: 'reef',
   profile: { width: 6, length: 6, height: 5, groundProbeReach: 8, maxGroundRelief: 10, requiresAccess: true },
   trimOffset: 0,

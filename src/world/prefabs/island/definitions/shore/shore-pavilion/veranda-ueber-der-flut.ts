@@ -3,6 +3,9 @@ import { prefabProfiles } from '../../../prefab-profile'
 import { shelter } from '../../../parts/shelter'
 
 export default definePrefab({
+  lore: { stories: [
+    'Von der Veranda ließ ein Kind seinen Papierkahn hinab. Eine Woche später kam er mit einem roten Faden zurück. Die Nachbarin gegenüber hatte den kleinen Hafen entdeckt.',
+  ] },
   id: 'shore-pavilion-7', name: 'Veranda über der Flut', family: 'shore-pavilion', site: 'shore',
   profile: prefabProfiles.wide, trimOffset: 6,
 }, prefab => {

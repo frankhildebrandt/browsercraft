@@ -34,6 +34,9 @@ export function windowStations(span: number, count: typeof counts[number]): numb
 }
 
 export default definePrefab({
+  lore: { stories: [
+    'Am Kalkfenster waren die Ränder geschwärzt. Hier kochte eine Familie früher ihren Kaffee und schaute dabei hinüber zum verlorenen Hof. Ihr Enkel fand den Platz am Ruß wieder.',
+  ] },
   id: 'rock-window-4', name: 'Kalkfenster', family: 'rock-window', site: 'mountain',
   profile: { width: 5, length: 6, height: 12, groundProbeReach: 10, maxGroundRelief: 10, minimumDryRise: 2, requiresAccess: true },
   trimOffset: 1,

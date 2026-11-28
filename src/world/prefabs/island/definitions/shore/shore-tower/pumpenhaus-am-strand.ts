@@ -6,6 +6,9 @@ import { landwardSteps } from '../../../parts/signal-station/quarters'
 import { slateGable } from '../../../parts/slate-gable'
 
 export default definePrefab({
+  lore: { stories: [
+    'Im Pumpenhaus hörte ein Lehrling einen Schlag zwischen den Kolbenhüben. Ein Stein klemmte im Einlass. Nach der Reparatur konnte er die Maschine allein an ihrem Rhythmus warten.',
+  ] },
   id: 'shore-tower-1', name: 'Pumpenhaus am Strand', family: 'shore-tower', residents: ['warden'], site: 'shore',
   profile: { width: 3, length: 2, height: 4, groundProbeReach: 7, maxGroundRelief: 6,
     waterBody: 'ocean', faceWater: 'coast', requiresAccess: true }, trimOffset: 0,

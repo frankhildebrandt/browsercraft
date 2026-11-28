@@ -3,6 +3,9 @@ import { definePrefab } from '../../../prefab-design'
 import { prefabProfiles } from '../../../prefab-profile'
 
 export default definePrefab({
+  lore: { stories: [
+    'Zwischen den Zinnen stand das Licht auch bei schwerstem Wind ruhig. Der Baumeister hatte die Lücken nach der Breite seiner ausgebreiteten Mantelärmel bemessen.',
+  ] },
   id: 'shore-tower-6', name: 'Zinnenleuchte', family: 'shore-tower', residents: ['warden'], site: 'shore',
   profile: prefabProfiles.roomy, trimOffset: 5,
 }, prefab => {

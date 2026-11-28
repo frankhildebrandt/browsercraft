@@ -9,6 +9,9 @@ const banks = {
 } as const
 
 export default definePrefab({
+  lore: { stories: [
+    'Eine Sammlerin gab ihre kleinste Perle für einen Platz im Boot her. Als die anderen übers Riff tauchten, blieb sie bei den Leinen und zog beim Sturm alle wieder an Bord.',
+  ] },
   id: 'reef-3', name: 'Perlenriff', family: 'reef', site: 'reef',
   profile: { width: 9, length: 8, height: 3, groundProbeReach: 9 }, trimOffset: 2,
 }, p => {

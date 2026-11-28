@@ -4,6 +4,9 @@ import { definePrefab } from '../../../prefab-design'
 import { boardApproach } from '../../../parts/board-approach'
 
 export default definePrefab({
+  lore: { stories: [
+    'Vom Floß blieben drei quer verbundene Stämme. Sein Erbauer machte daraus eine Bank und setzte sich jeden Abend darauf, bis der vermisste zweite Fahrer neben ihm Platz nahm.',
+  ] },
   id: 'drift-7', name: 'Zerbrochenes Floß', family: 'drift', site: 'shore',
   profile: { width: 3, length: 4, height: 4, groundProbeReach: 6, maxGroundRelief: 5,
     waterBody: 'ocean', faceWater: 'coast', requiresAccess: true }, trimOffset: 6,

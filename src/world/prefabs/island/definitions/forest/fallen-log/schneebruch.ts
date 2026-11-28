@@ -22,6 +22,9 @@ function furnishCache(p: {
 }
 
 export default definePrefab({
+  lore: { stories: [
+    'Unter dem Schneebruch fand ein Wanderer einen grünen Zweig mitten im Weiß. Er grub weiter und holte seinen untergestellten Schlitten heil hervor.',
+  ] },
   id: 'fallen-log-7', name: 'Schneebruch', family: 'fallen-log', site: 'forest',
   profile: { width: 5, length: 5, height: 6, groundProbeReach: 8, maxGroundRelief: 5, minimumDryRise: 2, requiresAccess: true },
   trimOffset: 6,

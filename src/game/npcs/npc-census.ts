@@ -9,12 +9,13 @@ import { npcName } from './npc-names'
 import type { NpcRole } from './npc-roles'
 
 /** A place one NPC lives at: its role, the rough spot its home stand is searched around and where it works. */
-export interface NpcSite { readonly role: NpcRole; readonly at: Vec3; readonly workspots: readonly PrefabWorkspot[] }
+export interface NpcSite { readonly placeLore?: readonly string[]; readonly role: NpcRole; readonly at: Vec3; readonly workspots: readonly PrefabWorkspot[] }
 /** A place with people: its sites share a budget of NPCs. */
-export interface NpcSettlement { readonly name: string; readonly budget: number; readonly sites: readonly NpcSite[] }
+export interface NpcSettlement { readonly placeLore?: readonly string[]; readonly name: string; readonly budget: number; readonly sites: readonly NpcSite[] }
 
 /** Generated identity of one NPC; `anchor` is the rough spot its home stand is searched around. */
 export interface NpcProfile {
+  readonly placeLore?: readonly string[]
   readonly id: number
   readonly name: string
   readonly role: NpcRole
@@ -50,12 +51,13 @@ function sequence(seed: number, id: number) {
 export function planNpcs(seed: string, biome: IslandBiome, settlements: readonly NpcSettlement[]): NpcProfile[] {
   const islandSeed = seedHash(`${seed}:npcs`)
   const taken = new Set<string>()
-  return settlements.flatMap(settlement => varied(settlement.sites).slice(0, settlement.budget)).slice(0, MAX_NPCS)
-    .map(({ role, at, workspots }, id) => {
+  return settlements.flatMap(settlement => varied(settlement.sites).slice(0, settlement.budget)
+    .map(site => ({ ...site, placeLore: site.placeLore ?? settlement.placeLore }))).slice(0, MAX_NPCS)
+    .map(({ role, at, workspots, placeLore }, id) => {
       const random = sequence(islandSeed, id)
       const avatar = npcAvatar(role, biome, random)
       const name = npcName(random(), decodeAppearance(avatar)!.features.presentation, taken)
       taken.add(name)
-      return { id, name, role, avatar, anchor: at, workspots }
+      return { id, name, role, avatar, placeLore, anchor: at, workspots }
     })
 }

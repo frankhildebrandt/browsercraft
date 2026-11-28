@@ -3,7 +3,11 @@ import { definePrefab } from '../../prefab-design'
 import { entranceSteps } from '../../parts/entrance-steps'
 import { lancet } from '../../parts/lancet'
 
-export default definePrefab({ id: 'nebelkrone-watch', name: 'Irrlichtwarte', site: 'field',
+export default definePrefab({
+  lore: { stories: [
+    'An der Irrlichtwarte stellte die Wächterin ihr Licht immer neben ein zweites. Wanderer wussten so, welches Paar sie heimführte und welches einsame Licht sie stehen lassen mussten.',
+  ] },
+  id: 'nebelkrone-watch', name: 'Irrlichtwarte', site: 'field',
   family: 'necropolis-watch', landmark: true, profile: { width: 5, length: 5, height: 15, groundProbeReach: 6, maxGroundRelief: 10 }, trimOffset: 2 }, p => {
   const height = p.appearance('Höhe', [10, 13, 16])
   p.foundation(4, 4, Block.GraveShale, -1)

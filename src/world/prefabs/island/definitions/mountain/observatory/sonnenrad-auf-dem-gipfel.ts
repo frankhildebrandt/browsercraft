@@ -39,6 +39,9 @@ export function onWheelRim(x: number, z: number, radius: number) {
 }
 
 export default definePrefab({
+  lore: { stories: [
+    'Als der Zeiger des Sonnenrads zerbrach, stellte ein Lehrling sich auf seinen Platz. An seinem Schatten konnten die Sennen den ganzen Nachmittag die Zeit ablesen.',
+  ] },
   id: 'observatory-6', name: 'Sonnenrad auf dem Gipfel', family: 'observatory', residents: ['stargazer'], site: 'mountain',
   profile: { width: 6, length: 9, height: 5, groundProbeReach: 8, maxGroundRelief: 9, faceUphill: 'back', requiresAccess: true },
   trimOffset: 0,

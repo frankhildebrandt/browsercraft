@@ -25,6 +25,9 @@ function furnishCache(p: {
 }
 
 export default definePrefab({
+  lore: { stories: [
+    'Unser stiller Wächter trug einst eine Glocke. Nachts nahm ihn ein Junge beim Wort und schlief zu seinen Füßen. Am Morgen gab ihm der wirkliche Wächter eine Decke.',
+  ] },
   id: 'monument-6', name: 'Stille Wache', family: 'monument', site: 'field',
   profile: { width: 5, length: 7, height: 6, groundProbeReach: 12, maxGroundRelief: 5, requiresAccess: true },
   trimOffset: 5,

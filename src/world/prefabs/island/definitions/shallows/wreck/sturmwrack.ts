@@ -3,6 +3,9 @@ import { definePrefab } from '../../../prefab-design'
 import { prefabProfiles } from '../../../prefab-profile'
 
 export default definePrefab({
+  lore: { stories: [
+    'Aus dem Sturmwrack bargen die Leute nasses Segeltuch. Sie nähten daraus ein Dach fürs Bootshaus. Bei schlechtem Wetter schlief endlich auch das Rettungsboot trocken.',
+  ] },
   id: 'wreck-6', name: 'Sturmwrack', family: 'wreck', site: 'shallows',
   profile: prefabProfiles.roomy, trimOffset: 5,
 }, prefab => {

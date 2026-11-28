@@ -6,6 +6,9 @@ import { approach } from '../../../parts/regional/fittings'
 type Lintel = 'Ganz' | 'Gestuft' | 'Gebrochen'
 
 export default definePrefab({
+  lore: { stories: [
+    'Eine Bäuerin säte erst, wenn Licht durch das Tor auf ihre Schwelle fiel. Beim Umbau verschob man den Stein. Ihre leere Saatfurche überzeugte den Rat, ihn zurückzustellen.',
+  ] },
   id: 'monument-1', name: 'Sonnentor', family: 'monument', site: 'field',
   profile: { width: 5, length: 4, height: 6, groundProbeReach: 7, maxGroundRelief: 5, requiresAccess: true },
   trimOffset: 0,

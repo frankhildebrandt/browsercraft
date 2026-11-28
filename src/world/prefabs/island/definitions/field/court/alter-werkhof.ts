@@ -10,6 +10,10 @@ const trades = ['Schmiede', 'Zimmerei', 'Steinhauerei'] as const
 type Trade = typeof trades[number]
 
 export default definePrefab({
+  lore: { stories: [
+    'Die Werkleute hinterließen ihren jüngsten Hammer hier als Pfand für den nächsten Auftrag. Nach dem Sturm brachte ein Kind ihn zurück. Es brauchte jemanden, der sein Dach wieder aufrichtete.',
+    'Hier wurde einst ein Streit um einen Apfelbaum verhandelt. Am Ende teilten sich beide Nachbarn den Kuchen.',
+  ] },
   id: 'court-3', name: 'Alter Werkhof', family: 'court', residents: ['villager'], site: 'field',
   profile: { ...prefabProfiles.roomy, width: 5, length: 4, groundProbeReach: 7, maxGroundRelief: 5, requiresAccess: true },
   trimOffset: 2,

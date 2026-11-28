@@ -25,6 +25,10 @@ export const islandMapLayout = `
         <div id="island-map-metro-lines" role="group" aria-label="U-Bahn-Linien"></div>
         <p class="muted" id="island-map-metro-info" role="status" hidden></p>
       </div>
+      <details id="island-map-local-history" hidden>
+        <summary id="island-map-history-title"></summary>
+        <div id="island-map-history-text"></div>
+      </details>
       <footer class="island-map-tools">
         <ul class="island-map-legend" aria-label="Kartenlegende">
           <li data-marker="player">Du</li><li data-marker="peer" id="island-map-peer-key" hidden>Mitspieler</li>

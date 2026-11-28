@@ -3,6 +3,9 @@ import { fallenTrunk, rootPlate } from '../../../parts/fallen-timber'
 import { definePrefab } from '../../../prefab-design'
 
 export default definePrefab({
+  lore: { stories: [
+    'Unter dem Moos tastete ein Mädchen Buchstaben. Ihr Großvater hatte sie als junger Mann in den stehenden Baum geritzt. Jetzt konnte sie sie lesen, ohne auf seine Schultern zu steigen.',
+  ] },
   id: 'fallen-log-2', name: 'Bemooster Windwurf', family: 'fallen-log', site: 'forest',
   profile: { width: 3, length: 5, height: 5, groundProbeReach: 8, maxGroundRelief: 10 }, trimOffset: 1,
 }, p => {

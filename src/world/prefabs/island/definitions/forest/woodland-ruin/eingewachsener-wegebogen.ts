@@ -14,6 +14,9 @@ export function archSites(length: number, bow: typeof bows[number]): number[] {
 }
 
 export default definePrefab({
+  lore: { stories: [
+    'Durch den Bogen wuchsen zwei junge Stämme. Der letzte Maurer band sie als Geländer zusammen. So konnten selbst nach dem Einsturz noch Menschen denselben Weg benutzen.',
+  ] },
   id: 'woodland-ruin-1', name: 'Eingewachsener Wegebogen', family: 'woodland-ruin', site: 'forest',
   profile: { width: 5, length: 5, height: 6, groundProbeReach: 8, maxGroundRelief: 5, minimumDryRise: 2, requiresAccess: true },
   trimOffset: 0,

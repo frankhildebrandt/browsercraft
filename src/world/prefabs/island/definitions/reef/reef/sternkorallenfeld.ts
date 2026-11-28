@@ -4,6 +4,9 @@ import { prefabProfiles } from '../../../prefab-profile'
 import { ellipse } from '../../../ellipse'
 
 export default definePrefab({
+  lore: { stories: [
+    'Die Taucher zählten im Sternkorallenfeld früher ihre Atemzüge. Einer blieb bei einem geknickten Arm des größten Sterns hängen. Seitdem führt der sichere Kurs außen herum.',
+  ] },
   id: 'reef-6', name: 'Sternkorallenfeld', family: 'reef', site: 'reef',
   profile: prefabProfiles.roomy, trimOffset: 5,
 }, prefab => {

@@ -4,7 +4,12 @@ import { arch } from '../../parts/arch'
 import { entranceSteps } from '../../parts/entrance-steps'
 import { grovePavilion, type GroveUse } from '../../parts/gloam-grove/pavilion'
 
-export default definePrefab({ id: 'expedition-gloam-grove', name: 'Lichterhain', site: 'forest', family: 'expedition-grove',
+export default definePrefab({
+  lore: { stories: [
+    'Eine Witwe trug Abend für Abend ein Licht zwischen die Stämme. Erst nach ihrem Tod merkten wir, wie viele Leute ihr heimlich ein Stück des Heimwegs gefolgt waren.',
+    'Hier trafen sich früher die Waldläufer nach ihrer Runde. Wer zuerst ankam, stellte schon einmal Wasser für die anderen auf.',
+  ] },
+  id: 'expedition-gloam-grove', name: 'Lichterhain', site: 'forest', family: 'expedition-grove',
   profile: { width: 8, length: 8, height: 7, groundProbeReach: 11, maxGroundRelief: 9 }, trimOffset: 1, landmark: true }, p => {
   const { width: w, length: l } = p
   const rooms = p.appearance('Hainräume', [2, 3, 4])

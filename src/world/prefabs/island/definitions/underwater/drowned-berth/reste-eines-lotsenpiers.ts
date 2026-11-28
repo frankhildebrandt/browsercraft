@@ -3,6 +3,9 @@ import { definePrefab } from '../../../prefab-design'
 import { prefabProfiles } from '../../../prefab-profile'
 
 export default definePrefab({
+  lore: { stories: [
+    'Am Lotsenpier fehlte die äußerste Sprosse. Ein pensionierter Lotse tauchte hinunter und ersetzte sie, obwohl längst kein Schiff mehr anlegte. Den nächsten Taucher wollte er nicht hängen lassen.',
+  ] },
   id: 'drowned-berth-7', name: 'Reste eines Lotsenpiers', family: 'drowned-berth', site: 'reef',
   profile: prefabProfiles.wide, trimOffset: 6,
 }, prefab => {

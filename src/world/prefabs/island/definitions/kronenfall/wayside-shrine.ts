@@ -1,7 +1,11 @@
 import { Block } from '../../../../block-ids'
 import { definePrefab } from '../../prefab-design'
 
-export default definePrefab({ id: 'kronenfall-wegschrein', name: 'Verwilderter Wegschrein', site: 'field',
+export default definePrefab({
+  lore: { stories: [
+    'Das Dach des Schreins brach ein, doch unter den Ranken brannte abends noch Licht. Ein verirrter Junge hatte sich dort eingerichtet, damit andere Verirrte ihn finden konnten.',
+  ] },
+  id: 'kronenfall-wegschrein', name: 'Verwilderter Wegschrein', site: 'field',
   family: 'crown-shrine', landmark: true, profile: { width: 3, length: 3, height: 5, groundProbeReach: 5, maxGroundRelief: 10 },
   trimOffset: 5 }, p => {
   const relic = p.appearance('Mitte', ['Dornwappen', 'Alte Wachtlaterne'])

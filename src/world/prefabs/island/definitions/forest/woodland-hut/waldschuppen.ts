@@ -6,6 +6,9 @@ import { definePrefab } from '../../../prefab-design'
 const arrangements = { 'Offener Holzstand': 'open', Windfang: 'screened', Lagerschuppen: 'enclosed' } as const
 
 export default definePrefab({
+  lore: { stories: [
+    'Im Waldschuppen hing eine stumpfe Axt für Gäste. Ein fremder Gast schliff sie, statt zu hacken. Als er im nächsten Sturm zurückkam, wartete schon ein trockener Stapel auf ihn.',
+  ] },
   id: 'woodland-hut-1', name: 'Waldschuppen', family: 'woodland-hut', residents: ['forester'], site: 'forest',
   profile: { width: 4, length: 4, height: 5, groundProbeReach: 7, maxGroundRelief: 6 }, trimOffset: 0,
 }, p => {

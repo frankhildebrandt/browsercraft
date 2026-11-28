@@ -7,6 +7,9 @@ import { slateGable } from '../../../parts/slate-gable'
 import { definePrefab } from '../../../prefab-design'
 
 export default definePrefab({
+  lore: { stories: [
+    'Das Dach der Waldkapelle brach über der letzten Bank ein. Der Küster rückte sie unter den freien Himmel. Von da an kam der erste Besucher stets zum Sonnenaufgang.',
+  ] },
   id: 'woodland-ruin-5', name: 'Waldkapelle', family: 'woodland-ruin', site: 'forest',
   profile: { width: 3, length: 5, height: 7, groundProbeReach: 7, requiresAccess: true }, trimOffset: 4,
 }, p => {

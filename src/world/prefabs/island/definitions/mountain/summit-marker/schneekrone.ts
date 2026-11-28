@@ -37,6 +37,9 @@ export function crownCells(form: typeof forms[number]): { x: number, z: number, 
 }
 
 export default definePrefab({
+  lore: { stories: [
+    'Die Schneekrone glitzerte einst bis in die Schlafkammer eines kranken Kindes. Als der Schnee schmolz, legte der Vater einen hellen Stein an die Stelle. Das Leuchten blieb.',
+  ] },
   id: 'summit-marker-6', name: 'Schneekrone', family: 'summit-marker', site: 'mountain',
   profile: { width: 5, length: 6, height: 10, groundProbeReach: 10, maxGroundRelief: 10, minimumDryRise: 2, requiresAccess: true },
   trimOffset: 5,

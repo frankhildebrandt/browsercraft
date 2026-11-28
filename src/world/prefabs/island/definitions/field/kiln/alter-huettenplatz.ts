@@ -25,6 +25,10 @@ function furnishCache(p: {
 }
 
 export default definePrefab({
+  lore: { stories: [
+    'Im verlassenen Hüttenplatz fanden zwei Kinder eine unbenutzte Gussform. Statt Metall gossen sie Wachs hinein. So erfuhr das Dorf, wie der verschwundene Glockenknopf ausgesehen hatte.',
+    'Den ersten Krug aus jedem Brand bekam hier die Wasserträgerin. Sie wusste vor allen anderen, ob der Ton dicht hielt.',
+  ] },
   id: 'kiln-8', name: 'Alter Hüttenplatz', family: 'kiln', residents: ['potter'], site: 'field',
   profile: { width: 5, length: 7, height: 6, groundProbeReach: 12, maxGroundRelief: 5, requiresAccess: true },
   trimOffset: 4,

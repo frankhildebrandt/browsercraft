@@ -8,6 +8,9 @@ const basins = ['Langbecken', 'Apsisbecken', 'Doppelbecken'] as const
 const mosaics = ['Wellenband', 'Muschelrosette', 'Schachbrett'] as const
 
 export default definePrefab({
+  lore: { stories: [
+    'Auf der tiefsten Bank des versunkenen Bades fand ein Taucher einen steinernen Spielwürfel. Er war an einer Seite abgeschliffen. Hier hatte einst jemand selbst beim Baden geschummelt.',
+  ] },
   id: 'sunken-sanctuary-4', name: 'Versunkenes Badehaus', family: 'sunken-sanctuary', site: 'reef',
   profile: { ...prefabProfiles.grand, height: 5, maxGroundRelief: 4 }, trimOffset: 3,
 }, p => {

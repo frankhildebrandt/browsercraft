@@ -36,6 +36,9 @@ function bund(p: { cell: (x: number, y: number, z: number, block: number) => voi
 }
 
 export default definePrefab({
+  lore: { stories: [
+    'Als der Lehm riss, stopften die Kinder die Spalten mit trockenem Gras. Nach dem Regen hielten ausgerechnet ihre Beete am längsten das Wasser.',
+  ] },
   id: 'garden-6', name: 'Lehmterrassen', family: 'garden', residents: ['gardener'], site: 'field',
   profile: { width: 5, length: 7, height: 5, groundProbeReach: 12, maxGroundRelief: 6, requiresAccess: true },
   trimOffset: 4,

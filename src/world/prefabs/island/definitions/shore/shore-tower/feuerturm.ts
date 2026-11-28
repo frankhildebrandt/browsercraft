@@ -3,6 +3,10 @@ import { definePrefab } from '../../../prefab-design'
 import { coastalLookout } from '../../../parts/coastal-lookout'
 
 export default definePrefab({
+  lore: { stories: [
+    'Der Feuerwart führte über jeden verbrannten Scheit Buch. Nur ein Eintrag lautet Wiegenholz. In der Sturmnacht hatte ihm seine Tochter die längst zu kleine Wiege gebracht.',
+    'Der Wächter hängte früher sein rotes Hemd hinaus, sobald das Postboot in Sicht kam. Dann lief das halbe Dorf ans Ufer.',
+  ] },
   id: 'shore-tower-7', name: 'Feuerturm', family: 'shore-tower', residents: ['warden'], site: 'shore',
   profile: { width: 4, length: 4, height: 15, groundProbeReach: 6, maxGroundRelief: 5,
     faceWater: 'coast', waterBody: 'ocean', requiresAccess: true }, trimOffset: 6,

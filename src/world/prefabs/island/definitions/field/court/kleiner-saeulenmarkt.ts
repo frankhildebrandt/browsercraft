@@ -8,6 +8,9 @@ type StallSite = readonly [x: number, z: number, turn: 0 | 1 | 3]
 const layouts = ['Längsgasse', 'Hufeisen', 'Inselstände'] as const
 
 export default definePrefab({
+  lore: { stories: [
+    'Der kleinste Stand hatte keine Markise. Die Säulen warfen aber den besten Schatten. Bald mieteten die Kaufleute ihn stundenweise und die kleine Händlerin kaufte sich ihr Dach.',
+  ] },
   id: 'court-4', name: 'Kleiner Säulenmarkt', family: 'court', residents: ['villager'], site: 'field',
   profile: { ...prefabProfiles.grand, width: 6, length: 5, maxGroundRelief: 4, requiresAccess: true }, trimOffset: 3,
 }, p => {

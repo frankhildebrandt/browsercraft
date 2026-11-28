@@ -6,6 +6,9 @@ import { definePrefab } from '../../../prefab-design'
 const bends = { 'Gerader Steg': 0, Westbogen: -1, Ostbogen: 1 } as const
 
 export default definePrefab({
+  lore: { stories: [
+    'Unter den Farnen verschwand früher der ganze Bach. Erst als ein Kind mit nassen Schuhen zur Schule kam, sah die Lehrerin nach. Die Eltern bauten den Steg am selben Abend.',
+  ] },
   id: 'bridge-2', name: 'Steg über die Farne', family: 'bridge', site: 'forest',
   profile: { width: 5, length: 5, height: 3, groundProbeReach: 8, maxGroundRelief: 5, minimumDryRise: 2 }, trimOffset: 1,
 }, p => {

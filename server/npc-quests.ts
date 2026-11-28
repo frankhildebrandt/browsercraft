@@ -29,9 +29,13 @@ export class QuestDesk {
     this.byId = new Map(quests.map(quest => [quest.id, quest]))
   }
 
+  private unlocked(quest: QuestDefinition, quester: NpcQuester) {
+    return !quest.after || quester.log.record(quest.after)?.status === 'done'
+  }
+
   /** The quests of NPC `npc` the player has not completed yet, as dialogue options. */
   options(npc: number, quester: NpcQuester): DialogueOption[] {
-    return this.quests.filter(quest => quest.giver === npc).flatMap(quest => {
+    return this.quests.filter(quest => quest.giver === npc && this.unlocked(quest, quester)).flatMap(quest => {
       const state = questState(quest, quester.log.record(quest.id), quester.inventory)
       return state === 'done' ? [] : [{ kind: 'quest' as const, quest: quest.id, title: quest.title, state }]
     })
@@ -63,7 +67,7 @@ export class QuestDesk {
   /** Carry out a player's quest command at the giver `npc`; the answers to send, empty for unknown quests. */
   act({ npc, quest: id, action }: QuestCommand, quester: NpcQuester): ServerMessage[] {
     const quest = this.byId.get(id)
-    if (!quest || quest.giver !== npc) return []
+    if (!quest || quest.giver !== npc || !this.unlocked(quest, quester)) return []
     if (action === 'accept' && !quester.log.accept(quest.id)) return []
     if (action === 'abandon' && !quester.log.abandon(quest.id)) return []
     if (action === 'complete') {
@@ -76,7 +80,7 @@ export class QuestDesk {
 
   /** The quests the player has under way, for the quest tracker, and the givers of quests the player has not taken on. */
   tracker(quester: NpcQuester): QuestTracker {
-    const offers = [...new Set(this.quests.filter(quest => !quester.log.record(quest.id)).map(quest => quest.giver))]
+    const offers = [...new Set(this.quests.filter(quest => this.unlocked(quest, quester) && !quester.log.record(quest.id)).map(quest => quest.giver))]
     return { type: 'quests', quests: this.underway(quester).map(quest => this.view(quest, quester)), offers }
   }
 

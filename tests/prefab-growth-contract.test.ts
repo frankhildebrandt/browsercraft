@@ -8,7 +8,7 @@ import { definePrefab } from '../src/world/prefabs/island/prefab-design'
 
 test('an extra garden uses its own dimensions and terrain probe reach when registered', () => {
   const profile = { width: 8, length: 3, height: 2, groundProbeReach: 12 }
-  const design = definePrefab({
+  const design = definePrefab({ lore: { stories: ['Eine Geschichte vom Prüfstand.'] },
     id: 'garden-9', name: 'Test garden', family: 'garden', site: 'field', profile, trimOffset: 0,
   }, prefab => {
     const { width, length, height } = prefab

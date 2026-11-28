@@ -22,6 +22,9 @@ function furnishCache(p: {
 }
 
 export default definePrefab({
+  lore: { stories: [
+    'Die letzte Planke zwischen den Kronen legten zwei Schwestern von verschiedenen Seiten auf. Sie konnten sich nicht sehen, aber jede hörte die andere bis drei zählen.',
+  ] },
   id: 'bridge-8', name: 'Kronensteg', family: 'bridge', site: 'forest',
   profile: { width: 5, length: 5, height: 8, groundProbeReach: 8, maxGroundRelief: 5, minimumDryRise: 2, requiresAccess: true },
   trimOffset: 7,

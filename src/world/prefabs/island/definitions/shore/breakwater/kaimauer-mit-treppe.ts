@@ -4,6 +4,9 @@ import { joinLanding, landingCourse, landwardJoin, tidalFrontage } from '../../.
 import { definePrefab } from '../../../prefab-design'
 
 export default definePrefab({
+  lore: { stories: [
+    'Die Treppe entstand, weil die Fährfrau ihren alten Vater bei Ebbe nicht mehr an Bord heben konnte. Beim ersten Versuch stieg er allein hinunter und half ihr beim Ablegen.',
+  ] },
   id: 'breakwater-8', name: 'Kaimauer mit Treppe', family: 'breakwater', site: 'shore',
   profile: { width: 6, length: 5, height: 5, groundProbeReach: 6, maxGroundRelief: 12,
     waterBody: 'ocean', faceWater: 'coast', requiresAccess: true }, trimOffset: 7,

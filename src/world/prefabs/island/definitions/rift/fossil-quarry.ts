@@ -3,7 +3,11 @@ import { definePrefab } from '../../prefab-design'
 import { surveyAdit } from '../../parts/quarry/adit'
 import { quarryTerraces } from '../../parts/quarry/terraces'
 
-export default definePrefab({ id: 'rift-fossil-quarry', name: 'Rippenfeld', site: 'field', family: 'rift-quarry', landmark: true,
+export default definePrefab({
+  lore: { stories: [
+    'Im Rippenfeld hing ein altes Tragjoch zwischen zwei Knochen. Die erste Expedition hatte hier ihre Lasten abgelegt, um den Kranken eine schattige Bahre zu bauen.',
+  ] },
+  id: 'rift-fossil-quarry', name: 'Rippenfeld', site: 'field', family: 'rift-quarry', landmark: true,
   profile: { width: 7, length: 10, height: 6, groundProbeReach: 15, minimumDryRise: 9, maxGroundRelief: 8 }, trimOffset: 2 }, p => {
   const depth = p.appearance('Grabungstiefe', [4, 5, 6])
   const axis = p.appearance('Stollenachse', [-2, 0, 2])

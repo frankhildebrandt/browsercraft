@@ -33,6 +33,9 @@ function placeStone(p: { cell: (x: number, y: number, z: number, block: number) 
 }
 
 export default definePrefab({
+  lore: { stories: [
+    'Der Steingarten war einst ein viel zu steiniger Acker. Die Pächterin drehte jeden Brocken auf die warme Seite und zog zwischen ihnen die ersten frühen Kräuter.',
+  ] },
   id: 'garden-3', name: 'Steingarten', family: 'garden', residents: ['gardener'], site: 'field',
   profile: { width: 5, length: 7, height: 6, groundProbeReach: 12, maxGroundRelief: 6, requiresAccess: true },
   trimOffset: 4,

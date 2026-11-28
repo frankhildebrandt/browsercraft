@@ -4,6 +4,9 @@ import { woodlandPlanks } from '../../../parts/woodland-planks'
 import { definePrefab } from '../../../prefab-design'
 
 export default definePrefab({
+  lore: { stories: [
+    'Das Waldbrückchen war nur so breit wie ein Kinderkarren. Darauf schob eine Kräuterfrau einmal den verwundeten Förster heim. Er verbreiterte es später um genau eine helfende Hand.',
+  ] },
   id: 'bridge-5', name: 'Waldbrückchen', family: 'bridge', site: 'forest',
   profile: { width: 5, length: 5, height: 3, groundProbeReach: 8, maxGroundRelief: 5, minimumDryRise: 2 }, trimOffset: 4,
 }, p => {

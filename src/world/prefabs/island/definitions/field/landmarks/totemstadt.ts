@@ -20,6 +20,9 @@ export function totemCityAppears(seed: number) {
 }
 
 export default definePrefab({
+  lore: { stories: [
+    'Als Regen das alte Versammlungshaus nahm, trug jedes Viertel einen geschnitzten Pfosten zum Hügel. Um diese Pfosten wuchs das nächste Dorf, mit Platz für alle vier Feuer.',
+  ] },
   id: 'totem-city', name: 'Totemstadt', family: 'totem-city', site: 'field',
   landmark: true, trimOffset: 0,
   profile: { width: TOTEM_CITY_HALF, length: TOTEM_CITY_HALF, height: 24, groundProbeReach: 8,

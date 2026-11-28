@@ -11,6 +11,9 @@ const screens = ['Offen', 'Links', 'Rechts'] as const
 export function shelterHalf(span: number) { return (span - 1) / 2 }
 
 export default definePrefab({
+  lore: { stories: [
+    'Ein loses Schieferstück pfiff vor jedem Nordwind. Der Dachdecker wollte es befestigen. Die Hirten baten ihn, den zuverlässigsten Wetterboten des Hangs an seinem Platz zu lassen.',
+  ] },
   id: 'refuge-2', name: 'Schieferunterstand', family: 'refuge', residents: ['warden'], site: 'mountain',
   profile: { width: 3, length: 3, height: 5, groundProbeReach: 6, maxGroundRelief: 9, faceUphill: 'back', requiresAccess: true },
   trimOffset: 0,

@@ -26,6 +26,9 @@ function furnishCache(p: {
 }
 
 export default definePrefab({
+  lore: { stories: [
+    'Drei Wanderer wiesen am Kreuz in verschiedene Richtungen. Erst als sie ihre Schuhe verglichen, merkten sie, dass jeder von einem anderen Hafen hergekommen war. Sie ergänzten die Wegnamen.',
+  ] },
   id: 'monument-7', name: 'Dreiflügeliges Wegekreuz', family: 'monument', site: 'field',
   profile: { width: 6, length: 7, height: 7, groundProbeReach: 12, maxGroundRelief: 5, requiresAccess: true },
   trimOffset: 6,

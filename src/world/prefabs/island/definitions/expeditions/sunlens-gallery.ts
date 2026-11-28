@@ -6,7 +6,11 @@ import { slateGable } from '../../parts/slate-gable'
 import { lightNiche, type NicheUse } from '../../parts/sunlens/light-niche'
 import { sunlensVault } from '../../parts/sunlens/vault'
 
-export default definePrefab({ id: 'expedition-sunlens-gallery', name: 'Sonnenlinsengalerie', site: 'mountain', family: 'expedition-gallery',
+export default definePrefab({
+  lore: { stories: [
+    'Der Schleifer fing das Licht mit einer gesprungenen Linse ein. Auf der Wand erschienen zwei Sonnen. Seine Tochter übernahm die Vorführung und verdiente das Geld für eine neue Linse.',
+  ] },
+  id: 'expedition-sunlens-gallery', name: 'Sonnenlinsengalerie', site: 'mountain', family: 'expedition-gallery',
   profile: { width: 7, length: 8, height: 9, groundProbeReach: 11, maxGroundRelief: 10 }, trimOffset: 0, landmark: true }, p => {
   const { width: w, length: l, height: h } = p
   const arches = p.appearance('Lichtschächte', [2, 3, 4])

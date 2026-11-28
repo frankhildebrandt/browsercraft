@@ -3,6 +3,9 @@ import { definePrefab } from '../../../prefab-design'
 import { prefabProfiles } from '../../../prefab-profile'
 
 export default definePrefab({
+  lore: { stories: [
+    'Das Fischfeuer roch einst nach dem Öl des ganzen Fangs. Als die Männer ohne Fische heimkehrten, spendete die Köchin ihr letztes Fett. Ein Boot fehlte noch.',
+  ] },
   id: 'shore-tower-4', name: 'Fischfeuer', family: 'shore-tower', residents: ['warden'], site: 'shore',
   profile: prefabProfiles.broad, trimOffset: 3,
 }, prefab => {

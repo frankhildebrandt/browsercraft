@@ -5,7 +5,11 @@ import { gardenPavilion, type GardenUse } from '../../parts/spring-garden/pavili
 import { gardenPlantings } from '../../parts/spring-garden/plantings'
 import { gardenWatercourse } from '../../parts/spring-garden/watercourse'
 
-export default definePrefab({ id: 'grauweite-quellgarten', name: 'Quellgarten', site: 'shore',
+export default definePrefab({
+  lore: { stories: [
+    'Im Quellgarten wuchsen die süßesten Blätter neben der bittersten Quelle. Ein Hirtenkind entdeckte die zweite, klare Wasserader, als es einem durstigen Käfer folgte.',
+  ] },
+  id: 'grauweite-quellgarten', name: 'Quellgarten', site: 'shore',
   family: 'steppe-oasis', landmark: true, profile: { width: 7, length: 6, height: 7, groundProbeReach: 8,
     maxGroundRelief: 8, waterBody: 'freshwater' }, trimOffset: 1 }, p => {
   const { width: w, length: l } = p

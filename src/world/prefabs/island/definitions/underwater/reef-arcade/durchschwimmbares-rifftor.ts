@@ -24,6 +24,9 @@ export function reefCrown(name: typeof crowns[number]) {
 }
 
 export default definePrefab({
+  lore: { stories: [
+    'Der erste Schwimmer band ein rotes Band ans Tor. Es flatterte beim Gezeitenwechsel zur sicheren Seite. Die späteren Taucher brauchten seine Warnung deshalb nie zu hören.',
+  ] },
   id: 'reef-arcade-1', name: 'Durchschwimmbares Rifftor', family: 'reef-arcade', site: 'reef',
   profile: { width: 4, length: 5, height: 6, groundProbeReach: 8, maxGroundRelief: 10, requiresAccess: true },
   trimOffset: 0,

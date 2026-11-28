@@ -62,7 +62,7 @@ test('talking needs a known NPC within reach and opens a dialogue with a greetin
   room.command('a', { type: 'talk', npc: 0 })
   const lines = messages.filter(message => message.type === 'npc-dialogue')
   expect(lines).toHaveLength(1)
-  expect(lines[0]).toMatchObject({ npc: 0, text: expect.stringContaining(updates(messages)[0].enter![0].name), options: [{ kind: 'chat' }] })
+  expect(lines[0]).toMatchObject({ npc: 0, text: expect.stringContaining(updates(messages)[0].enter![0].name), options: [{ kind: 'chat' }, expect.objectContaining({ kind: 'book', page: 0 })] })
   room.command('a', { type: 'npc-ask', npc: 0, topic: 'chat' })
   expect(messages.filter(message => message.type === 'npc-dialogue')).toHaveLength(2)
 })

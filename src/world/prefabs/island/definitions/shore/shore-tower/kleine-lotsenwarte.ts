@@ -3,6 +3,9 @@ import { definePrefab } from '../../../prefab-design'
 import { coastalLookout } from '../../../parts/coastal-lookout'
 
 export default definePrefab({
+  lore: { stories: [
+    'Die kleinste Lotsenwarte war für einen Mann bemessen. Als nachts zwei Signale zugleich kamen, stand die zweite Lotsin auf der Schwelle. Der neue Anbau heißt bis heute ihr halber Schritt.',
+  ] },
   id: 'shore-tower-5', name: 'Kleine Lotsenwarte', family: 'shore-tower', residents: ['warden'], site: 'shore',
   profile: { width: 3, length: 4, height: 8, groundProbeReach: 6, maxGroundRelief: 5,
     faceWater: 'coast', waterBody: 'ocean', requiresAccess: true }, trimOffset: 4,

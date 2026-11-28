@@ -2,6 +2,9 @@ import { definePrefab } from '../../../prefab-design'
 import { prefabProfiles } from '../../../prefab-profile'
 
 export default definePrefab({
+  lore: { stories: [
+    'Nach dem Einsturz fanden die Maurer in der Mauer einen hohlen Krug. Darin lag der Lohnzettel ihres Großvaters. Sie legten beim Wiederaufbau ihren eigenen dazu.',
+  ] },
   id: 'breakwater-6', name: 'Verstürzte Gezeitenmauer', family: 'breakwater', site: 'shore',
   profile: prefabProfiles.roomy, trimOffset: 5,
 }, prefab => {

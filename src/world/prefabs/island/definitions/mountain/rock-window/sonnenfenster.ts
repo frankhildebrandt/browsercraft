@@ -26,6 +26,9 @@ export function sunAt(span: number): number {
 }
 
 export default definePrefab({
+  lore: { stories: [
+    'Ein Maler wartete drei Wochen auf das Licht im Sonnenfenster. Als es kam, lieh er seinen Platz einer alten Frau. Das Bild malte er später aus ihrer Beschreibung.',
+  ] },
   id: 'rock-window-6', name: 'Sonnenfenster', family: 'rock-window', site: 'mountain',
   profile: { width: 5, length: 6, height: 12, groundProbeReach: 10, maxGroundRelief: 10, minimumDryRise: 2, requiresAccess: true },
   trimOffset: 1,

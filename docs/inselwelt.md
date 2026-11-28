@@ -314,3 +314,15 @@ In Häusern, Hallen und Speichern führt eine Leiter an der Rückwand durch die 
 ## Totemstadt
 
 Bei der Standortwahl der Totemstadt bleibt die zentrale Startlichtung von 21 × 21 Blöcken frei. Das gilt auch für die Zugangsbrücke und für Ersatzstandorte beim Anschluss an das Wegenetz.
+
+## Geschichten der Inselbewohner
+
+Jedes der 56 Inselbiome hat eine eigene Geschichte. Im Gespräch hören Spieler die mündliche Überlieferung und können das Buch des Bioms aufschlagen. In der Perlenlagune geht es um Adas schiefe Perle, einen verschwundenen Beleg und die Frage, wem der Hof der Perlfischer gehört. Die Menschen an den Schauplätzen erinnern sich an Details, die im Buch fehlen. Auch an verlassenen Orten lässt sich die Ortschronik über die Inselkarte lesen.
+
+### Eine Biomgeschichte weiterschreiben
+
+In [perlenlagune.ts](../src/game/npcs/lore/biomes/perlenlagune.ts) stehen unter `stories` die NPC-Erzählungen, unter `book` der Titel und die einzelnen Buchseiten und unter `quests` die möglichen Aufträge. Die anderen Biome folgen im selben Verzeichnis dem gleichen Aufbau. Eine weitere Buchseite oder NPC-Erzählung wird als zusätzlicher Text in die jeweilige Liste eingetragen.
+
+Jeder Auftrag hat eine feste, innerhalb der Insel eindeutige Journal-ID. Für neue Loreaufträge sind `q100` bis `q999` vorgesehen. Die ID bleibt bei Textänderungen erhalten. `prefab` verweist auf die vollständige Design-ID, `question` ist die Frage des Hafenmeisters. Bei regionalen Fundorten gehört der Präfix `regional-` zur Design-ID. Ein Folgeauftrag steht nach seinem Vorgänger und nennt dessen ID in `after`. Auf der generierten Insel müssen die benötigten Orte vorhanden sein. Der nächste Auftrag erscheint für jeden Spieler erst nach der Abgabe seines Vorgängers.
+
+Das [Perlfischerhaus mit Ausguck](../src/world/prefabs/island/definitions/regional/perlenlagune/waterfront.ts) zeigt, wo die Ortsüberlieferung steht. `lore.stories` gehört zum Prefab selbst. Die Karte zeigt diese Texte vor Ort, und Bewohner des Gebäudes können sie im Gespräch erzählen.

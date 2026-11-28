@@ -7,6 +7,9 @@ import { landwardSteps } from '../../parts/signal-station/quarters'
 const forms = ['Offene Spalte', 'Klemmblock', 'Versetzte Flanke'] as const
 
 export default definePrefab({
+  lore: { stories: [
+    'Als die Brandnadel barst, hielt eine Botin den Spalt für unpassierbar. Im Morgenlicht sah sie auf beiden Seiten die gleiche Ader. An ihrem schwachen Ende führte ein alter Abstieg hinab.',
+  ] },
   id: 'rift-split-needle', name: 'Gespaltene Brandnadel', site: 'mountain', family: 'rift-needle', landmark: true,
   profile: { width: 7, length: 6, height: 16, groundProbeReach: 9, maxGroundRelief: 12,
     faceUphill: 'back', requiresAccess: true }, trimOffset: 3,

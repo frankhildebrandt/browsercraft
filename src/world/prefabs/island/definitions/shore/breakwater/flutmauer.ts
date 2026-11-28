@@ -2,6 +2,9 @@ import { definePrefab } from '../../../prefab-design'
 import { prefabProfiles } from '../../../prefab-profile'
 
 export default definePrefab({
+  lore: { stories: [
+    'An der Flutmauer malte ein Vater einen Strich für die Größe seiner Tochter. Nach der Sturmflut lag die Wasserlinie höher. Sie erinnerte ihn später beim Neubau an beide Maße.',
+  ] },
   id: 'breakwater-5', name: 'Flutmauer', family: 'breakwater', site: 'shore',
   profile: prefabProfiles.deep, trimOffset: 4,
 }, prefab => {

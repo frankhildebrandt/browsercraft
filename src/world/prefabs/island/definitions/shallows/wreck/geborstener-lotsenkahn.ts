@@ -3,6 +3,9 @@ import { definePrefab } from '../../../prefab-design'
 import { prefabProfiles } from '../../../prefab-profile'
 
 export default definePrefab({
+  lore: { stories: [
+    'Im Lotsenkahn fand ein Fischer die Karte seines eigenen Hafens. Ein nasser Daumen hatte die gefährlichste Untiefe verwischt. Er zeichnete sie sofort auf alle Karten im Dorf neu ein.',
+  ] },
   id: 'wreck-7', name: 'Geborstener Lotsenkahn', family: 'wreck', site: 'shallows',
   profile: prefabProfiles.wide, trimOffset: 6,
 }, prefab => {

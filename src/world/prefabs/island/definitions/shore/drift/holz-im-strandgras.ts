@@ -4,6 +4,9 @@ import { prefabProfiles } from '../../../prefab-profile'
 import { ellipse } from '../../../ellipse'
 
 export default definePrefab({
+  lore: { stories: [
+    'Das Strandgras hielt einen glatten Riemen fest. Ein Junge nahm ihn zum Rudern und gab ihn zurück, als sein alter Besitzer ihm die eingeritzten Längenmaße zeigen konnte.',
+  ] },
   id: 'drift-6', name: 'Holz im Strandgras', family: 'drift', site: 'shore',
   profile: prefabProfiles.roomy, trimOffset: 5,
 }, prefab => {

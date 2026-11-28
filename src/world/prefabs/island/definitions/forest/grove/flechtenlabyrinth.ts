@@ -21,6 +21,9 @@ function furnishCache(p: {
 }
 
 export default definePrefab({
+  lore: { stories: [
+    'Im Flechtenlabyrinth verlor ein Lehrer seine Klasse. Die Kinder blieben sitzen und sangen ihr Pausenlied. Danach ging der Lehrer bei jedem Ausflug in der Mitte.',
+  ] },
   id: 'grove-6', name: 'Flechtenlabyrinth', family: 'grove', site: 'forest',
   profile: { width: 5, length: 5, height: 4, groundProbeReach: 8, maxGroundRelief: 5, minimumDryRise: 2, requiresAccess: true },
   trimOffset: 5,

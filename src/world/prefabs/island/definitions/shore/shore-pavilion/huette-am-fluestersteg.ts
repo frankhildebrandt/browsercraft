@@ -24,6 +24,9 @@ export function shingleQuarter(name: typeof roofs[number]) {
 }
 
 export default definePrefab({
+  lore: { stories: [
+    'Im Wind klangen die losen Bretter des Stegs wie geflüsterte Namen. Ein Mädchen lernte jede Stimme kennen und konnte bald im Dunkeln sagen, welche Planke repariert werden musste.',
+  ] },
   id: 'shore-pavilion-9', name: 'Hütte am Flüstersteg', family: 'shore-pavilion', site: 'shore',
   profile: { width: 6, length: 7, height: 8, groundProbeReach: 8, maxGroundRelief: 6,
     waterBody: 'ocean', faceWater: 'coast', requiresAccess: true },

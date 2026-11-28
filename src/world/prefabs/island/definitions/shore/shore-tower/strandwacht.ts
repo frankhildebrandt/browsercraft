@@ -3,6 +3,9 @@ import { definePrefab } from '../../../prefab-design'
 import { prefabProfiles } from '../../../prefab-profile'
 
 export default definePrefab({
+  lore: { stories: [
+    'Die Strandwacht zog zuerst nur leere Netze aus der Brandung. Ein Junge prüfte trotzdem jeden Knoten. Eines Tages fand er daran die Leine eines gekenterten Beiboots.',
+  ] },
   id: 'shore-tower-3', name: 'Strandwacht', family: 'shore-tower', residents: ['warden'], site: 'shore',
   profile: prefabProfiles.square, trimOffset: 2,
 }, prefab => {

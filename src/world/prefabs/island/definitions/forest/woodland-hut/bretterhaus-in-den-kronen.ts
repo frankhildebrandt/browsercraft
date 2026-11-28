@@ -21,6 +21,9 @@ export function crownCourse(rise: number, ground: (z: number) => number): CrownS
 }
 
 export default definePrefab({
+  lore: { stories: [
+    'Das Bretterhaus schwankte im Wind. Der Zimmermann wollte es versteifen, bis er merkte, dass die nachgiebigen Verbindungen den letzten Sturm besser überstanden hatten als sein Schuppen.',
+  ] },
   id: 'woodland-hut-7', name: 'Bretterhaus in den Kronen', family: 'woodland-hut', residents: ['forester'], site: 'forest',
   profile: { width: 5, length: 6, height: 12, groundProbeReach: 8, maxGroundRelief: 8, minimumDryRise: 2, requiresAccess: true },
   trimOffset: 6,

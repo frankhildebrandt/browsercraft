@@ -34,6 +34,9 @@ function plenary(p: PrefabBuilder) {
 }
 
 export default definePrefab({
+  lore: { stories: [
+    'Unsere Modellbauerin legte den Grundriss des Reichstagsgebäudes auf den Dorfplatz. Die Kinder bestanden darauf, zuerst den Eingang zu bauen, damit die Leute zu ihrer eigenen Versammlung hineinkamen.',
+  ] },
   id: 'deutscher-bundestag', name: 'Deutscher Bundestag (Reichstagsgebäude)', family: 'parliament', site: 'field', landmark: true,
   profile: { width: 15, length: 11, height: 16, groundProbeReach: 17, requiresAccess: true }, trimOffset: 0,
 }, p => {

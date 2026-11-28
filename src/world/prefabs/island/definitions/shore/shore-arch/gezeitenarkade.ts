@@ -20,6 +20,9 @@ export function arcadeStone(name: typeof stones[number]) {
 }
 
 export default definePrefab({
+  lore: { stories: [
+    'Unter den Gezeitenbögen trug die Strömung jedes Jahr eine Muschel weiter hinauf. Ein alter Lehrer zeichnete ihre Plätze auf. Sein Heft wurde zur ersten Fluttafel des Dorfs.',
+  ] },
   id: 'shore-arch-7', name: 'Gezeitenarkade', family: 'shore-arch', site: 'shore',
   profile: { width: 7, length: 6, height: 6, groundProbeReach: 8, maxGroundRelief: 6,
     waterBody: 'ocean', faceWater: 'coast', requiresAccess: true },

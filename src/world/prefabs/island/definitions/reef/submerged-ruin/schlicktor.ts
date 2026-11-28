@@ -13,6 +13,9 @@ export function siltStone(name: typeof stones[number]) {
 }
 
 export default definePrefab({
+  lore: { stories: [
+    'Am Schlicktor musste man früher den Schlamm vom Schlagbaum kratzen. Als das Tor versank, half gerade diese saubere Stelle einem Taucher, die Inschrift zu entziffern.',
+  ] },
   id: 'submerged-ruin-4', name: 'Schlicktor', family: 'submerged-ruin', site: 'reef',
   profile: { width: 4, length: 5, height: 6, groundProbeReach: 8, maxGroundRelief: 10, requiresAccess: true },
   trimOffset: 0,

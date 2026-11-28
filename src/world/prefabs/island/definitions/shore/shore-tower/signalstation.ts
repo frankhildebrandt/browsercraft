@@ -3,6 +3,9 @@ import { definePrefab } from '../../../prefab-design'
 import { prefabProfiles } from '../../../prefab-profile'
 
 export default definePrefab({
+  lore: { stories: [
+    'Die Signalfrau hisste versehentlich zwei widersprüchliche Flaggen. Der Lotse kam persönlich nachsehen und fand sie fiebernd am Mast. Von da an galt das Flaggenpaar als Hilferuf.',
+  ] },
   id: 'shore-tower-8', name: 'Signalstation', family: 'shore-tower', residents: ['warden'], site: 'shore',
   profile: prefabProfiles.grand, trimOffset: 7,
 }, prefab => {

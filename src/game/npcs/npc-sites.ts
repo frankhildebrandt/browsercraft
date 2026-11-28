@@ -1,3 +1,4 @@
+import { dockLore } from './lore/dock'
 import type { Vec3 } from '../../world/grid'
 import type { IslandPrefab } from '../../world/prefabs/island/island-prefab'
 import type { Terrain } from '../../world/terrain'
@@ -33,7 +34,7 @@ function residentSites(prefab: IslandPrefab): NpcSite[] {
   const [x, y, z] = prefabAnchor(prefab)
   return (prefab.design.residents ?? []).map((role, index) => {
     const at: Vec3 = [x + index * 2, y, z + index]
-    return { role, at, workspots: roleSpots(prefab, role, at) }
+    return { role, at, placeLore: prefab.design.lore.stories, workspots: roleSpots(prefab, role, at) }
   })
 }
 
@@ -44,7 +45,7 @@ function residentSites(prefab: IslandPrefab): NpcSite[] {
 function dockSettlement({ dock }: Terrain): NpcSettlement {
   const [x, y, z] = dock.position
   const harbor: Vec3 = [x + 1.5, y, z - 7], pier: Vec3 = [x - 2, y, z - 6], stall: Vec3 = [x - 2.5, y, z - 11]
-  return { name: 'Bootssteg', budget: 3, sites: [
+  return { name: 'Bootssteg', budget: 3, placeLore: dockLore, sites: [
     { role: 'harbormaster', at: harbor, workspots: [{ chore: 'watch', at: harbor, toward: [x + 1.5, y + 1, z + 12] }] },
     { role: 'fisher', at: pier, workspots: [{ chore: 'fish', at: pier, toward: [x - 8, y, z - 6] }] },
     { role: 'merchant', at: stall, workspots: [{ chore: 'stock', at: stall, toward: [x - 5, y + 1, z - 11] }] },

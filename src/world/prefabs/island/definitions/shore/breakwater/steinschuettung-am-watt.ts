@@ -4,6 +4,9 @@ import { joinLanding, landwardJoin, tidalFrontage } from '../../../parts/stone-l
 import { definePrefab } from '../../../prefab-design'
 
 export default definePrefab({
+  lore: { stories: [
+    'Kinder trugen beim Bau die kleinen Steine, die Erwachsene liegen ließen. Als die erste Welle kam, hielten gerade diese Steine die großen an ihrem Platz.',
+  ] },
   id: 'breakwater-1', name: 'Steinschüttung am Watt', family: 'breakwater', site: 'shore',
   profile: { width: 5, length: 3, height: 3, groundProbeReach: 6, maxGroundRelief: 12,
     waterBody: 'ocean', faceWater: 'coast', requiresAccess: true }, trimOffset: 0,

@@ -17,6 +17,9 @@ export function bastionStone(name: typeof stones[number]) {
 }
 
 export default definePrefab({
+  lore: { stories: [
+    'In der Bastion hielt eine Wache mit einem Kochlöffel den Takt gegen die Kälte. Die Vermissten folgten dem Klopfen zurück auf den Grat. Der Löffel blieb im Wachbuch verzeichnet.',
+  ] },
   id: 'refuge-5', name: 'Gratbastion', family: 'refuge', residents: ['warden'], site: 'mountain',
   profile: { width: 3, length: 3, height: 5, groundProbeReach: 6, maxGroundRelief: 9, faceUphill: 'back', requiresAccess: true },
   trimOffset: 0,

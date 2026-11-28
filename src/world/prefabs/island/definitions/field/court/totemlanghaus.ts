@@ -16,6 +16,9 @@ export function hallShingle(name: typeof roofs[number], quarter: boolean) {
 }
 
 export default definePrefab({
+  lore: { stories: [
+    'Im Langhaus schnitzte jede Familie eine Kerbe für ein gerettetes Wintertier. Als die Pfosten voll waren, wurde erstmals auch der Name des Hirten eingeritzt.',
+  ] },
   id: 'court-9', name: 'Totemlanghaus', family: 'court', residents: ['villager'], site: 'field',
   profile: { width: 8, length: 8, height: 9, groundProbeReach: 8, maxGroundRelief: 6, requiresAccess: true },
   trimOffset: 0,

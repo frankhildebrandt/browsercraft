@@ -10,6 +10,9 @@ const uses: readonly PavilionUse[] = ['reading', 'pottery', 'listen', 'view']
 
 export default defineRegionalSite({
   id: 'mondseen-waterfront', biome: 'mondseen', name: 'Klanghof am Mondsee', site: 'shore',
+  lore: { stories: [
+    'In das Ruder waren Rechenaufgaben gekratzt. Daran wusste ihr alter Lehrer sofort, wem es gehörte.',
+  ] },
   profile: { width: 9, length: 9, height: 8, groundProbeReach: 13, maxGroundRelief: 12, waterBody: 'freshwater' },
   furnishing: Block.Bookcase,
 }, (p, { accent }) => {

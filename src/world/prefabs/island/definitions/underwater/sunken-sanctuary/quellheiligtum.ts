@@ -5,6 +5,9 @@ import { arch } from '../../../parts/arch'
 import { ellipse } from '../../../ellipse'
 
 export default definePrefab({
+  lore: { stories: [
+    'Zum Quellheiligtum brachte man einst leere Krüge. Die älteste Inschrift verspricht keinerlei Wunder. Sie bittet nur darum, den nächsten Krug ebenfalls voll werden zu lassen.',
+  ] },
   id: 'sunken-sanctuary-1', name: 'Quellheiligtum', family: 'sunken-sanctuary', site: 'reef',
   profile: prefabProfiles.compact, trimOffset: 0,
 }, prefab => {

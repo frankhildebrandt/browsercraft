@@ -28,6 +28,9 @@ export function guardianHeights(watch: typeof watches[number]): { left: number, 
 }
 
 export default definePrefab({
+  lore: { stories: [
+    'Der Gratwächter versperrte früher einem Schlitten den Weg. Die Träger rückten ihn zur Seite. Beim nächsten Sturm merkten sie, dass genau dort der sichere Grat endete, und stellten ihn zurück.',
+  ] },
   id: 'summit-marker-8', name: 'Gratwächter', family: 'summit-marker', site: 'mountain',
   profile: { width: 5, length: 6, height: 10, groundProbeReach: 10, maxGroundRelief: 10, minimumDryRise: 2, requiresAccess: true },
   trimOffset: 7,

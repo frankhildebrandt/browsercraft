@@ -3,6 +3,9 @@ import { dryingRack, pierCanopy, workingPier } from '../../../parts/working-pier
 import { definePrefab } from '../../../prefab-design'
 
 export default definePrefab({
+  lore: { stories: [
+    'Zwischen den trocknenden Netzen lernte ein Mädchen Knoten im Halbdunkel unterscheiden. Jahre später löste sie bei Nacht die verklemmte Schleppleine eines ganzen Fangs.',
+  ] },
   id: 'stilt-house-5', name: 'Netztrocknerei', family: 'stilt-house', residents: ['fisher'], site: 'shallows',
   profile: { width: 4, length: 4, height: 6, groundProbeReach: 7, faceWater: true }, trimOffset: 4,
 }, p => {

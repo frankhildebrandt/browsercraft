@@ -29,6 +29,9 @@ export function kelpCrown(name: typeof crowns[number]) {
 }
 
 export default definePrefab({
+  lore: { stories: [
+    'Am Tor des Tangwalds verlor der Kartierer seine Kreide. Statt Markierungen zu zeichnen, flocht er lockere Zöpfe in den Tang. Die nächste Flut löste alle Spuren wieder auf.',
+  ] },
   id: 'reef-arcade-4', name: 'Tor am Tangwald', family: 'reef-arcade', site: 'reef',
   profile: { width: 5, length: 6, height: 6, groundProbeReach: 8, maxGroundRelief: 10, requiresAccess: true },
   trimOffset: 0,

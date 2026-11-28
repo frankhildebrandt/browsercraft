@@ -1,3 +1,5 @@
+import { biomeLore } from '../npcs/lore/biomes'
+import { loreQuests } from './lore-quests'
 import type { IslandBiome } from '../../world/biomes'
 import { hashAt, seedHash } from '../../world/noise'
 import type { Terrain } from '../../world/terrain'
@@ -28,14 +30,24 @@ export function questPlaces(terrain: Terrain): QuestPlace[] {
     .map(({ design, x, y, z }) => ({ name: design.name, at: [x + .5, y, z + .5] }))
 }
 
+export function lorePlaces(terrain: Terrain): QuestPlace[] {
+  const required = new Set(biomeLore[terrain.biome].quests.map(entry => entry.prefab))
+  return terrain.prefabs.filter(({ design }) => required.has(design.id)).map(prefab => {
+    const { design, x, y, z } = prefab
+    return { name: design.name, prefab: design.id, stories: design.lore.stories,
+      at: prefab.accessPoints[0]?.at ?? [x + .5, y, z + .5] }
+  })
+}
+
 /**
- * The quests of an island: at most one per resident, drawn from the island seed. A resident's role decides whether it
+ * Resident errands are drawn from the island seed, with additional lore quests at placed sites. A resident's role decides whether it
  * asks for goods, sends players to a sight or asks them to pass on a word; it falls back to the next kind when the
  * island offers nothing for the first.
  */
-export function planQuests(seed: string, biome: IslandBiome, residents: readonly NpcProfile[], places: readonly QuestPlace[]): QuestDefinition[] {
+export function planQuests(seed: string, biome: IslandBiome, residents: readonly NpcProfile[], places: readonly QuestPlace[],
+  storyPlaces: readonly QuestPlace[] = places): QuestDefinition[] {
   const islandSeed = seedHash(`${seed}:quests`)
-  return residents.flatMap(giver => {
+  const regular = residents.flatMap<QuestDefinition>(giver => {
     let draws = 0
     const draw = () => hashAt(draws++, giver.id, 6151, islandSeed)
     if (giver.role !== 'harbormaster' && draw() >= QUEST_SHARE) return []
@@ -46,4 +58,6 @@ export function planQuests(seed: string, biome: IslandBiome, residents: readonly
     }
     return []
   })
+  const chronicler = residents.find(resident => resident.role === 'harbormaster')
+  return chronicler ? [...regular, ...loreQuests(biomeLore[biome], storyPlaces, chronicler.id)] : regular
 }

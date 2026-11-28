@@ -4,6 +4,9 @@ import { prefabProfiles } from '../../../prefab-profile'
 import { ellipse } from '../../../ellipse'
 
 export default definePrefab({
+  lore: { stories: [
+    'Die grüne Marke trieb nach dem Sturm vor ein anderes Riff. Eine Schülerin erkannte den falschen Schatten und warnte die Boote, ehe sie jemand wieder verankern konnte.',
+  ] },
   id: 'beacon-8', name: 'Grüne Fahrwassermarke', family: 'beacon', residents: ['warden'], site: 'shallows',
   profile: prefabProfiles.grand, trimOffset: 7,
 }, prefab => {

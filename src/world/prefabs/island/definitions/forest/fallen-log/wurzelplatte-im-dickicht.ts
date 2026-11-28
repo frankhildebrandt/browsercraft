@@ -21,6 +21,9 @@ function furnishCache(p: {
 }
 
 export default definePrefab({
+  lore: { stories: [
+    'An der aufgerichteten Erde sah eine Sammlerin zum ersten Mal, wie tief ihre Lieblingskräuter wurzelten. Von da an nahm sie beim Pflücken immer nur die Blätter.',
+  ] },
   id: 'fallen-log-1', name: 'Wurzelplatte im Dickicht', family: 'fallen-log', site: 'forest',
   profile: { width: 7, length: 5, height: 6, groundProbeReach: 8, maxGroundRelief: 5, minimumDryRise: 2, requiresAccess: true },
   trimOffset: 5,

@@ -3,6 +3,9 @@ import { definePrefab } from '../../../prefab-design'
 import { prefabProfiles } from '../../../prefab-profile'
 
 export default definePrefab({
+  lore: { stories: [
+    'Am Tiefenrand maß eine Schülerin mit ihrem Schürzenband. Es reichte nicht bis zum Grund. Die Erwachsenen verbanden ihre Leinen und machten aus dem Versuch die erste verlässliche Tiefenmessung.',
+  ] },
   id: 'drowned-berth-5', name: 'Steg am Tiefenrand', family: 'drowned-berth', site: 'reef',
   profile: prefabProfiles.deep, trimOffset: 4,
 }, prefab => {

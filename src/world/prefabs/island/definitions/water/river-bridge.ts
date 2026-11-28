@@ -2,7 +2,11 @@ import { Block } from '../../../../block-ids'
 import { definePrefab } from '../../prefab-design'
 import { prefabProfiles } from '../../prefab-profile'
 
-export default definePrefab({ id: 'river-bridge', name: 'Flussbrücke', family: 'river-bridge', site: 'shore',
+export default definePrefab({
+  lore: { stories: [
+    'Der erste Fährmann verlor mit der Brücke seine Arbeit. Die Zimmerleute gaben ihm den Schlüssel zum Geräteschuppen. Niemand kannte die Stellen besser, an denen die Strömung an den Pfeilern nagte.',
+  ] },
+  id: 'river-bridge', name: 'Flussbrücke', family: 'river-bridge', site: 'shore',
   profile: prefabProfiles.roomy, trimOffset: 2 }, bridge => {
   const { halfWidth: w, halfLength: l } = bridge.fit!
   const stone = bridge.appearance('deck', ['timber', 'stone']) === 'stone'

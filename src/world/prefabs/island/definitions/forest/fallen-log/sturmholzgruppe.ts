@@ -22,6 +22,9 @@ function furnishCache(p: {
 }
 
 export default definePrefab({
+  lore: { stories: [
+    'Drei Stämme fielen gegen denselben Fels. Eine Familie schlüpfte dazwischen und wartete den Rest des Sturms im Trockenen ab. Erst im Frühling baute sie wieder ein richtiges Dach.',
+  ] },
   id: 'fallen-log-8', name: 'Sturmholzgruppe', family: 'fallen-log', site: 'forest',
   profile: { width: 5, length: 5, height: 4, groundProbeReach: 8, maxGroundRelief: 5, minimumDryRise: 2, requiresAccess: true },
   trimOffset: 7,

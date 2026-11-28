@@ -3,6 +3,9 @@ import { definePrefab } from '../../../prefab-design'
 import { prefabProfiles } from '../../../prefab-profile'
 
 export default definePrefab({
+  lore: { stories: [
+    'Die Glocke des Küstenseglers war beim Sinken stumm geblieben. Ein Taucher brachte ihren Klöppel ans Licht. Am Jahrestag schlägt er damit nur einmal gegen den Stein am Ufer.',
+  ] },
   id: 'wreck-3', name: 'Versunkener Küstensegler', family: 'wreck', site: 'shallows',
   profile: prefabProfiles.square, trimOffset: 2,
 }, prefab => {

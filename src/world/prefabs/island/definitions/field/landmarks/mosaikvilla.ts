@@ -5,7 +5,11 @@ import { mosaicFloor } from '../../../parts/mosaic-villa/mosaic-floor'
 import { villaPeristyle } from '../../../parts/mosaic-villa/peristyle'
 import { villaWing, type VillaUse } from '../../../parts/mosaic-villa/wing'
 
-export default definePrefab({ id: 'landmark-mosaikvilla', name: 'Villa mit Mosaikhof', site: 'field', family: 'field-landmark',
+export default definePrefab({
+  lore: { stories: [
+    'Im Mosaik fehlt ein heller Stein. Die Bauherrin gab ihn dem Kind des Setzers mit, damit es der kranken Mutter zu Hause die Farbe des fertigen Hofs zeigen konnte.',
+  ] },
+  id: 'landmark-mosaikvilla', name: 'Villa mit Mosaikhof', site: 'field', family: 'field-landmark',
   profile: { width: 11, length: 11, height: 9, groundProbeReach: 15, maxGroundRelief: 8 }, trimOffset: 0, landmark: true }, p => {
   const { width: w, length: l } = p
   const layout = p.appearance('Villaform', ['Paarflügel', 'Versetzte Galerie', 'Winkelhof'])

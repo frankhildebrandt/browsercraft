@@ -4,6 +4,9 @@ import { prefabProfiles } from '../../../prefab-profile'
 import { ellipse } from '../../../ellipse'
 
 export default definePrefab({
+  lore: { stories: [
+    'Das Flutdepot legte eine Sammlerin für magere Winter an. Nach ihrem Tod fand das Dorf für jeden Balken einen Namen im Verzeichnis. Es waren die Namen derer, die ihn brauchen würden.',
+  ] },
   id: 'drift-2', name: 'Flutdepot', family: 'drift', site: 'shore',
   profile: prefabProfiles.shallow, trimOffset: 1,
 }, prefab => {

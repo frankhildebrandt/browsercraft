@@ -3,6 +3,9 @@ import { definePrefab } from '../../../prefab-design'
 import { prefabProfiles } from '../../../prefab-profile'
 
 export default definePrefab({
+  lore: { stories: [
+    'Die Schaluppe brach an der Naht in zwei Hälften. Die Matrosen banden sie nebeneinander und erreichten wie auf einem Floß den Strand. Nur der alte Name blieb zweigeteilt.',
+  ] },
   id: 'wreck-2', name: 'Geborstene Schaluppe', family: 'wreck', site: 'shallows',
   profile: prefabProfiles.shallow, trimOffset: 1,
 }, prefab => {

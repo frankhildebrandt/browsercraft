@@ -4,6 +4,9 @@ import { prefabProfiles } from '../../../prefab-profile'
 import { ellipse } from '../../../ellipse'
 
 export default definePrefab({
+  lore: { stories: [
+    'Der Kartierer wollte die Fächer zählen, doch jeder schräge Blick ergab eine andere Zahl. Seine Tochter zeichnete ihre Schatten. Darauf ließ sich jede Koralle einzeln erkennen.',
+  ] },
   id: 'reef-1', name: 'Fächerkorallenbank', family: 'reef', site: 'reef',
   profile: prefabProfiles.compact, trimOffset: 0,
 }, prefab => {

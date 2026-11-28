@@ -5,6 +5,9 @@ import { arch } from '../../../parts/arch'
 import { ellipse } from '../../../ellipse'
 
 export default definePrefab({
+  lore: { stories: [
+    'Am Mondaltar lag eine flache Schale nach jeder Flut andersherum. Eine Taucherin drehte sie nie zurück. So konnte sie beim nächsten Besuch die Stärke der Strömung erkennen.',
+  ] },
   id: 'sunken-sanctuary-2', name: 'Mondaltar', family: 'sunken-sanctuary', site: 'reef',
   profile: prefabProfiles.shallow, trimOffset: 1,
 }, prefab => {

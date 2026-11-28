@@ -13,6 +13,8 @@ export type DialogueWeather = Conditions & { label: string; rainbow: number }
 
 /** What an NPC knows when a player talks to it. */
 export interface DialogueContext {
+  readonly biome?: import('../../world/biomes').IslandBiome
+  readonly placeLore?: readonly string[]
   readonly npc: number
   readonly role: NpcRole
   readonly name: string

@@ -1,7 +1,11 @@
 import { Block } from '../../../../block-ids'
 import { definePrefab } from '../../prefab-design'
 
-export default definePrefab({ id: 'rift-green-kiln', name: 'Grünbrandöfen', site: 'field', family: 'rift-kilns', landmark: true,
+export default definePrefab({
+  lore: { stories: [
+    'Die Ofenmeisterin erkannte an der grünen Flamme eine verunreinigte Ladung. Sie ließ alles abkühlen. Aus der vermeintlich verdorbenen Glasur entstand das Grün, nach dem später jeder fragte.',
+  ] },
+  id: 'rift-green-kiln', name: 'Grünbrandöfen', site: 'field', family: 'rift-kilns', landmark: true,
   profile: { width: 6, length: 5, height: 7, groundProbeReach: 8 }, trimOffset: 1 }, p => {
   const count = p.appearance('Brennstellen', [2, 3])
   p.foundation(5, 4, Block.ScarRock)

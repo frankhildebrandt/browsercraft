@@ -21,6 +21,10 @@ export function watchCourse(rise: number, ground: (z: number) => number): WatchS
 }
 
 export default definePrefab({
+  lore: { stories: [
+    'Die erste Baumwartin zog ihre Notizen am Faden hinauf. Ihre Kinder schickten zwischen den Meldungen kleine Zeichnungen mit. Eine davon wurde die erste Karte vom Waldbrand.',
+    'Die Holzleute ließen beim Fortgehen immer trockenes Reisig zurück. Wer im Regen ankam, sollte das erste Feuer geschenkt bekommen.',
+  ] },
   id: 'woodland-hut-3', name: 'Baumwarte', family: 'woodland-hut', residents: ['forester'], site: 'forest',
   profile: { width: 5, length: 6, height: 12, groundProbeReach: 8, maxGroundRelief: 8, minimumDryRise: 2, requiresAccess: true },
   trimOffset: 3,

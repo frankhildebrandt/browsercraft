@@ -1,7 +1,11 @@
 import { Block } from '../../../../../block-ids'
 import { definePrefab } from '../../../prefab-design'
 
-export default definePrefab({ id: 'urban-brunnenplatz', name: 'Brunnenplatz', site: 'urban', family: 'town-space', landmark: true, residents: ['villager'],
+export default definePrefab({
+  lore: { stories: [
+    'Am Brunnenplatz traf sich morgens ein schweigsames Paar beim Wasserholen. Als der Brunnen gesperrt wurde, kamen beide mit leeren Eimern wieder. Da redeten sie endlich miteinander.',
+  ] },
+  id: 'urban-brunnenplatz', name: 'Brunnenplatz', site: 'urban', family: 'town-space', landmark: true, residents: ['villager'],
   profile: { width: 7, length: 4, height: 4, groundProbeReach: 8 }, trimOffset: 1 }, p => {
   const paving = p.appearance('Pflaster', ['Kalkstein', 'Schiefer']) === 'Kalkstein' ? Block.LimestoneAshlar : Block.SlateAshlar
   const low = paving === Block.LimestoneAshlar ? Block.LimestoneHalf : Block.SlateAshlarHalf

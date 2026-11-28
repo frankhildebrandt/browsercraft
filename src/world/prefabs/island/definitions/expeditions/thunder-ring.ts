@@ -4,7 +4,11 @@ import { entranceSteps } from '../../parts/entrance-steps'
 import { windMonoliths } from '../../parts/thunder-ring/monoliths'
 import { weatherVault } from '../../parts/thunder-ring/weather-vault'
 
-export default definePrefab({ id: 'expedition-thunder-ring', name: 'Windring', site: 'field', family: 'expedition-stone-ring',
+export default definePrefab({
+  lore: { stories: [
+    'Eine Hirtin band ihre verlorene Glocke an den Ring. Als der Wind drehte, antwortete vom Gegenhang ihre entlaufene Ziege. Sie ließ die Glocke hängen.',
+  ] },
+  id: 'expedition-thunder-ring', name: 'Windring', site: 'field', family: 'expedition-stone-ring',
   profile: { width: 10, length: 10, height: 7, groundProbeReach: 13, maxGroundRelief: 9, minimumDryRise: 8 }, trimOffset: 4, landmark: true }, p => {
   const { length: l } = p
   const count = p.appearance('Setzung', [8, 10, 12])

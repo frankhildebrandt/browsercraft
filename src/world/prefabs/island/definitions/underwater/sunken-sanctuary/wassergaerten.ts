@@ -27,6 +27,9 @@ export function bedPlant(name: typeof plants[number]) {
 }
 
 export default definePrefab({
+  lore: { stories: [
+    'In den Wassergärten schlief das Saatgut in einem verschlossenen Tongefäß. Der erste Taucher öffnete es an Land. Von hundert Körnern keimte eines, und das genügte für das nächste Jahr.',
+  ] },
   id: 'sunken-sanctuary-6', name: 'Wassergärten', family: 'sunken-sanctuary', site: 'reef',
   profile: { width: 4, length: 6, height: 4, groundProbeReach: 8, maxGroundRelief: 10, requiresAccess: true },
   trimOffset: 0,

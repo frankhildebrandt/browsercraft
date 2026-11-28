@@ -30,6 +30,9 @@ export function onCrescent(x: number, z: number, radius: number) {
 }
 
 export default definePrefab({
+  lore: { stories: [
+    'Die Mondwartin schickte ihre Tabellen mit der letzten Fähre hinab. Einmal blieb die Fähre aus. Die Kinder im Tal sahen ihr Licht und ruderten selbst hinauf.',
+  ] },
   id: 'observatory-5', name: 'Mondwarte', family: 'observatory', residents: ['stargazer'], site: 'mountain',
   profile: { width: 6, length: 9, height: 6, groundProbeReach: 8, maxGroundRelief: 9, faceUphill: 'back', requiresAccess: true },
   trimOffset: 0,

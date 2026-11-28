@@ -17,6 +17,9 @@ export function tideHeight(name: typeof heights[number]) {
 }
 
 export default definePrefab({
+  lore: { stories: [
+    'Beim Höchstwasser ging der Laternenhüter bis zur Brust ins Meer. Die Lampe hob er auf eine Stange. Das letzte Boot erkannte das Zeichen an seinen zitternden Händen.',
+  ] },
   id: 'beacon-3', name: 'Flutlaterne', family: 'beacon', residents: ['warden'], site: 'shallows',
   profile: { width: 5, length: 6, height: 8, groundProbeReach: 8, maxGroundRelief: 4,
     waterBody: 'ocean', faceWater: true },

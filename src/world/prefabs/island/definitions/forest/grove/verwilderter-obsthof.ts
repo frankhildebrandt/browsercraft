@@ -23,6 +23,9 @@ function furnishCache(p: {
 }
 
 export default definePrefab({
+  lore: { stories: [
+    'Im verwilderten Hof sah eine alte Frau zum ersten Mal den Baum wieder, den sie zur Hochzeit gesetzt hatte. Im nächsten Herbst pflückten hier vier Generationen dieselben sauren Äpfel.',
+  ] },
   id: 'grove-5', name: 'Verwilderter Obsthof', family: 'grove', site: 'forest',
   profile: { width: 5, length: 5, height: 4, groundProbeReach: 8, maxGroundRelief: 5, minimumDryRise: 2, requiresAccess: true },
   trimOffset: 5,

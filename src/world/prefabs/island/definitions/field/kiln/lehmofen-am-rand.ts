@@ -25,6 +25,9 @@ function furnishCache(p: {
 }
 
 export default definePrefab({
+  lore: { stories: [
+    'Der Lehrling setzte seine erste Schale zu dicht ans Feuer. Sie verformte sich zur Seite. Seine Mutter nahm sie mit und benutzte sie dreißig Jahre als Gießkanne.',
+  ] },
   id: 'kiln-2', name: 'Lehmofen am Rand', family: 'kiln', residents: ['potter'], site: 'field',
   profile: { width: 5, length: 7, height: 6, groundProbeReach: 12, maxGroundRelief: 5, requiresAccess: true },
   trimOffset: 1,

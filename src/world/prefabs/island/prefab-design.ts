@@ -5,7 +5,10 @@ import type { NpcRole } from '../../../game/npcs/npc-roles'
 export type PrefabSite = 'field' | 'forest' | 'mountain' | 'shore' | 'shallows' | 'reef' | 'urban'
 type PrefabShape = (prefab: IslandPrefab) => void
 
+export interface PrefabLore { readonly stories: readonly string[] }
+
 export interface PrefabDesign {
+  readonly lore: PrefabLore
   /** Stable identifier used to seed the generated shape. */
   readonly id: string
   readonly name: string

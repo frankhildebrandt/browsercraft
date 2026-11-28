@@ -5,6 +5,9 @@ import { terraceSteps } from '../../../parts/terrace-steps'
 import { approach } from '../../../parts/regional/fittings'
 
 export default definePrefab({
+  lore: { stories: [
+    'Die Efeutreppe verschwand jeden Sommer ein wenig mehr. Eine alte Frau zog an der letzten sichtbaren Ranke und fand den unteren Absatz wieder, auf dem sie ihren Mann zuerst geküsst hatte.',
+  ] },
   id: 'woodland-ruin-2', name: 'Efeutreppe', family: 'woodland-ruin', site: 'forest',
   profile: { width: 4, length: 5, height: 6, groundProbeReach: 7, maxGroundRelief: 6,
     faceUphill: 'back', requiresAccess: true }, trimOffset: 1,

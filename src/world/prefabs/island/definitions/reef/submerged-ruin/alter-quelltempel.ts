@@ -20,6 +20,9 @@ export function templeStone(name: typeof stones[number]) {
 }
 
 export default definePrefab({
+  lore: { stories: [
+    'Im Quelltempel sank eine Schale immer gegen die Strömung. Die Forscherin tauchte hinterher und fand den kleinen kalten Zulauf. Das Süßwasser fließt heute noch.',
+  ] },
   id: 'submerged-ruin-5', name: 'Alter Quelltempel', family: 'submerged-ruin', site: 'reef',
   profile: { width: 4, length: 6, height: 6, groundProbeReach: 8, maxGroundRelief: 10, requiresAccess: true },
   trimOffset: 0,

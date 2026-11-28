@@ -110,7 +110,7 @@ test('a quest cannot be handed in before it is done, and free builders get no qu
 
   const free = joined('free')
   talkTo(free.room, free.messages, 0)
-  expect((ofType(free.messages, 'npc-dialogue').at(-1) as NpcDialogue).options).toEqual([{ kind: 'chat' }])
+  expect((ofType(free.messages, 'npc-dialogue').at(-1) as NpcDialogue).options).toEqual([{ kind: 'chat' }, expect.objectContaining({ kind: 'book', page: 0 })])
   free.room.command('a', { type: 'quest', npc: 0, quest: 'q0', action: 'accept' })
   expect(ofType(free.messages, 'npc-quest')).toEqual([])
 })
@@ -128,4 +128,21 @@ test('an island reset forgets the quests of the old island, for players in the r
   expect(quests.island(code, room.revision).record('q0')).toBeUndefined()
   expect(quests.snapshot()).toEqual({})
   expect(absent.island(code, room.revision).active).toEqual([])
+})
+
+test('an NPC lends the biome book in free building and answers only for existing pages', () => {
+  const { room, messages } = joined('free')
+  talkTo(room, messages, 0)
+  const read = (page: number) => room.command('a', { type: 'npc-ask', topic: 'book', npc: 0, page })
+  read(0)
+  const first = ofType(messages, 'npc-dialogue').at(-1)!
+  expect(first.text).toContain('1/2')
+  expect(first.options).toContainEqual({ kind: 'book', page: 1, title: 'Weiterblättern' })
+  read(1)
+  const last = ofType(messages, 'npc-dialogue').at(-1)!
+  expect(last.text).toContain('2/2')
+  expect(last.options).toContainEqual({ kind: 'book', page: 0, title: 'Zurückblättern' })
+  read(2)
+  expect(ofType(messages, 'npc-dialogue').at(-1)).toBe(last)
+  expect(readClientMessage(JSON.stringify({ type: 'npc-ask', topic: 'book', npc: 0, page: -1 }))).toBeNull()
 })

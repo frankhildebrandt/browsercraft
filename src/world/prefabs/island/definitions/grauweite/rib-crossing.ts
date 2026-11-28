@@ -17,7 +17,11 @@ function fossilRib(p: PrefabBuilder, { span, height }: { span: number; height: n
   }
 }
 
-export default definePrefab({ id: 'grauweite-ripprast', name: 'Rippenrast', site: 'field',
+export default definePrefab({
+  lore: { stories: [
+    'Die Rippen gaben dem Lager gerade genug Schatten für die Kranken. Ein Händler wollte eine als Andenken mitnehmen. Die Genesenen kauften sie ihm mit ihrem ersten Wochenlohn wieder ab.',
+  ] },
+  id: 'grauweite-ripprast', name: 'Rippenrast', site: 'field',
   family: 'steppe-fossil', landmark: true, profile: { width: 9, length: 11, height: 13, groundProbeReach: 13, maxGroundRelief: 9 }, trimOffset: 0 }, p => {
   const ribs = p.appearance('Rippenbögen', [3, 4, 5])
   const span = p.appearance('Spannweite', [6, 7, 8])

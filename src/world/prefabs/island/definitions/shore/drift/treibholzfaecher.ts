@@ -4,6 +4,9 @@ import { prefabProfiles } from '../../../prefab-profile'
 import { ellipse } from '../../../ellipse'
 
 export default definePrefab({
+  lore: { stories: [
+    'Das Treibholz lag wie ein offener Fächer am Strand. Die Lotsin las an seinem Winkel ab, wo der Außenstrom umgeschlagen war. Schon am selben Tag änderte sie ihre Einfahrt.',
+  ] },
   id: 'drift-1', name: 'Treibholzfächer', family: 'drift', site: 'shore',
   profile: prefabProfiles.compact, trimOffset: 0,
 }, prefab => {

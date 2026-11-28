@@ -11,6 +11,9 @@ export function campCloth(name: typeof cloths[number]) {
 }
 
 export default definePrefab({
+  lore: { stories: [
+    'Auf dieser Wiese verlor ein Wanderer seinen Ring. Die übrigen ließen ihre Zelte stehen und suchten mit ihm bis zum Tau. Da hing der Ring an einem nassen Grashalm.',
+  ] },
   id: 'court-10', name: 'Wiesenlager', family: 'court', residents: ['villager'], site: 'field',
   profile: { width: 8, length: 8, height: 6, groundProbeReach: 8, maxGroundRelief: 5, requiresAccess: true },
   trimOffset: 0,

@@ -8,6 +8,9 @@ import { slateGable } from '../../../parts/slate-gable'
 
 export default defineRegionalSite({
   id: 'basaltwueste-kiln', biome: 'basaltwueste', name: 'Glaswerk der Basaltwüste', site: 'field',
+  lore: { stories: [
+    'Die Kanten passen noch aufeinander. Mein Bruder hat einen Kohleabrieb von der anderen Hälfte mitgebracht.',
+  ] },
   profile: { width: 9, length: 9, height: 14, groundProbeReach: 12, maxGroundRelief: 9 }, furnishing: Block.FreightCrate,
 }, (p, { accent }) => {
   const { width: w, length: l } = p

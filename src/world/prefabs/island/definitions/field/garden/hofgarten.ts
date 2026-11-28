@@ -28,6 +28,10 @@ function furnishCache(p: {
 }
 
 export default definePrefab({
+  lore: { stories: [
+    'Unsere Großmutter mischte versehentlich Bohnen und Blumensamen. Der Hof roch wunderbar, und zum ersten Mal kamen genug Bienen für eine zweite Ernte.',
+    'Früher brachten Brautpaare hier je eine Handvoll Samen aus ihren Elternhäusern zusammen. Kein Beet sah aus wie das nächste.',
+  ] },
   id: 'garden-7', name: 'Hofgarten', family: 'garden', residents: ['gardener'], site: 'field',
   profile: { width: 7, length: 9, height: 7, groundProbeReach: 12, maxGroundRelief: 5, requiresAccess: true },
   trimOffset: 6,

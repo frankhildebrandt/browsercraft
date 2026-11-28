@@ -23,6 +23,9 @@ export function passageXs(width: typeof widths[number]) {
 }
 
 export default definePrefab({
+  lore: { stories: [
+    'An der Klippenpforte drehte der Wind eine verlorene Mütze zurück. Der Besitzer lief hinterher und sah die frisch gebrochene Kante gerade noch rechtzeitig.',
+  ] },
   id: 'shore-arch-5', name: 'Klippenpforte', family: 'shore-arch', site: 'shore',
   profile: { width: 5, length: 5, height: 10, groundProbeReach: 8, maxGroundRelief: 6,
     waterBody: 'ocean', faceWater: 'coast', requiresAccess: true },

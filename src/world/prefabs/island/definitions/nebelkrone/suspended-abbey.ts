@@ -28,7 +28,11 @@ function stairway(p: IslandPrefab, landing: number, deck: number) {
   }
 }
 
-export default definePrefab({ id: 'nebelkrone-abbey', name: 'Schwebende Abtei', site: 'field',
+export default definePrefab({
+  lore: { stories: [
+    'Zur Abtei stieg einst Brot in einem Korb hinauf. Als unten Hunger ausbrach, kam der Korb zum ersten Mal voller zurück. Die Mönche hatten ihren Wintervorrat geteilt.',
+  ] },
+  id: 'nebelkrone-abbey', name: 'Schwebende Abtei', site: 'field',
   family: 'necropolis-abbey', landmark: true, profile: { width: 13, length: 12, height: 45, groundProbeReach: 19, maxGroundRelief: 8 }, trimOffset: 1 }, p => {
   const plan = planAbbey(p)
   const spires = p.appearance('Turmform', ['Doppelnadeln', 'Kronenzinnen', 'Gestaffelte Spitzen'])

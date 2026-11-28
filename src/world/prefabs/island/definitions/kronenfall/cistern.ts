@@ -1,7 +1,11 @@
 import { Block } from '../../../../block-ids'
 import { definePrefab } from '../../prefab-design'
 
-export default definePrefab({ id: 'kronenfall-zisterne', name: 'Zisterne am alten Markt', site: 'field',
+export default definePrefab({
+  lore: { stories: [
+    'Die Zisternenhüterin am Markt ließ in der Belagerung jeden einen Becher schöpfen. Als die Soldaten ihren Namen wissen wollten, antwortete der ganze Platz mit demselben Namen.',
+  ] },
+  id: 'kronenfall-zisterne', name: 'Zisterne am alten Markt', site: 'field',
   family: 'crown-cistern', landmark: true, profile: { width: 7, length: 7, height: 7, groundProbeReach: 13, minimumDryRise: 12 },
   trimOffset: 3 }, p => {
   const depth = p.appearance('Kellertiefe', [6, 7, 8])

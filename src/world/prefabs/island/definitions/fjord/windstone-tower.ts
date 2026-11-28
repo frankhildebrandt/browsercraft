@@ -1,7 +1,11 @@
 import { Block } from '../../../../block-ids'
 import { definePrefab } from '../../prefab-design'
 
-export default definePrefab({ id: 'fjord-windstone-tower', name: 'Windsteinwarte', site: 'mountain', family: 'fjord-beacon', landmark: true,
+export default definePrefab({
+  lore: { stories: [
+    'Die erste Windhüterin richtete die Warte nach ihren trocknenden Tüchern aus. Der Baumeister lachte, bis der nächste Orkan von genau der Seite kam, die sie frei gelassen hatte.',
+  ] },
+  id: 'fjord-windstone-tower', name: 'Windsteinwarte', site: 'mountain', family: 'fjord-beacon', landmark: true,
   profile: { width: 4, length: 4, height: 9, groundProbeReach: 6 }, trimOffset: 2 }, p => {
   const height = p.appearance('Turmhöhe', [7, 9, 11])
   const cap = p.appearance('Brüstung', ['Flechtband', 'Offene Wacht'])

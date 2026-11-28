@@ -2,7 +2,11 @@ import { Block } from '../../../../block-ids'
 import { entranceSteps } from '../../parts/entrance-steps'
 import { defineLandmark } from '../../parts/building/landmark'
 
-export default defineLandmark({ id: 'fjord-windbreak-hall', name: 'Windwehr mit Hocheingang', site: 'mountain', family: 'fjord-hall',
+export default defineLandmark({
+  lore: { stories: [
+    'Als die Sturmflut stieg, hing die Leiter zum Hocheingang noch innen. Ein Segelmacher warf ein Tau übers Dach. Von da an blieb immer ein Ende bis zum Boden lose.',
+  ] },
+  id: 'fjord-windbreak-hall', name: 'Windwehr mit Hocheingang', site: 'mountain', family: 'fjord-hall',
   size: [8, 7], levels: 2, storey: 5, facades: ['Gesims', 'Loggia'], roofs: ['Walmdach', 'Satteldach'],
   interior: ['Lesesaal', 'Lager'], trim: Block.TarredTimber, roofTiles: [Block.SlateRoof, Block.LarchRoof] }, (p, { w, l }) => {
   const watch = p.appearance('Vorwerke', ['Zwei Türme', 'Seewarte'])

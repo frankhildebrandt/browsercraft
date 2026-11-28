@@ -2,7 +2,9 @@ import { Block } from '../../../block-ids'
 import { definePrefab } from '../prefab-design'
 import { prefabProfiles } from '../prefab-profile'
 
-export default definePrefab({ id: 'rift-bridge', name: 'Glutbrücke', family: 'rift-crossing', site: 'mountain', landmark: true,
+export default definePrefab({ id: 'rift-bridge', lore: { stories: [
+  'Beim Bau der Glutbrücke trafen sich die Maurer von beiden Seiten in der Mitte. Den letzten Stein setzten sie gemeinsam.',
+] }, name: 'Glutbrücke', family: 'rift-crossing', site: 'mountain', landmark: true,
   profile: prefabProfiles.grand, trimOffset: 1 }, p => {
   const { halfLength: l, halfWidth: w } = p.fit!
   const rail = p.appearance('Geländer', ['Eisen', 'Schlacke']) === 'Eisen' ? Block.IronFence : Block.StoneFence

@@ -13,7 +13,11 @@ function colonnade(p: IslandPrefab, z: number, span: number) {
   }
 }
 
-export default definePrefab({ id: 'landmark-reef-gallery', name: 'Versunkene Arkadengalerie', site: 'reef', family: 'reef-landmark', landmark: true,
+export default definePrefab({
+  lore: { stories: [
+    'Im Wandelgang liegt eine umgekippte Säule quer zur Strömung. Dort ruhten die ersten Taucher, bis ihr Atem ruhig genug für den Rückweg war. Einer ritzte das Wort Bank hinein.',
+  ] },
+  id: 'landmark-reef-gallery', name: 'Versunkene Arkadengalerie', site: 'reef', family: 'reef-landmark', landmark: true,
   profile: { width: 7, length: 7, height: 6, groundProbeReach: 10 }, trimOffset: 3 }, p => {
   const layout = p.appearance('Galerie', ['Prozessionsgang', 'Kreuzgalerie', 'Säulenhof'])
   const rooms = p.appearance('Seitenkammern', [1, 2, 3])

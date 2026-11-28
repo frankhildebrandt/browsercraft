@@ -4,7 +4,11 @@ import { entranceSteps } from '../../parts/entrance-steps'
 import { grainMill } from '../../parts/wayfarer-farm/mill'
 import { farmAnnex, farmRows, type FarmRoom } from '../../parts/wayfarer-farm/yard'
 
-export default definePrefab({ id: 'expedition-wayfarer-farm', residents: ['farmer', 'farmer'], name: 'Wegbauernhof mit Kornmühle', site: 'field',
+export default definePrefab({
+  lore: { stories: [
+    'Als der Müller erkrankte, brachten die Bauern ihr Korn schon geschrotet. Am ersten Tag nach seiner Genesung mahlte er für alle, bis seine Tochter ihn vom Rad wegholte.',
+  ] },
+  id: 'expedition-wayfarer-farm', residents: ['farmer', 'farmer'], name: 'Wegbauernhof mit Kornmühle', site: 'field',
   family: 'expedition-farm', landmark: true, trimOffset: 0,
   profile: { width: 10, length: 10, height: 22, groundProbeReach: 13, maxGroundRelief: 8 } }, p => {
   const floors = p.appearance('Mühlengeschosse', [2, 3, 4])

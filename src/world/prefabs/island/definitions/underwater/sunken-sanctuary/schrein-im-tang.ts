@@ -5,6 +5,9 @@ import { arch } from '../../../parts/arch'
 import { ellipse } from '../../../ellipse'
 
 export default definePrefab({
+  lore: { stories: [
+    'Der Tang hatte das Gesicht am Schrein völlig verdeckt. Als der Taucher ihn anhob, löste sich ein winziger Krebs aus der Nische. Er ließ das grüne Tuch für dessen Heimkehr wieder fallen.',
+  ] },
   id: 'sunken-sanctuary-8', name: 'Schrein im Tang', family: 'sunken-sanctuary', site: 'reef',
   profile: prefabProfiles.grand, trimOffset: 7,
 }, prefab => {

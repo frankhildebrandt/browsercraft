@@ -7,6 +7,7 @@ import type { RegionalMaterials } from './fittings'
 
 type RegionalShape = (prefab: IslandPrefab, materials: RegionalMaterials) => void
 interface RegionalDesign {
+  lore: PrefabDesign['lore']
   id: string
   biome: IslandBiome
   name: string
@@ -17,8 +18,8 @@ interface RegionalDesign {
   roof?: number
 }
 
-export function defineRegionalSite({ id, biome, name, site, profile, residents, furnishing, roof }: RegionalDesign, shape: RegionalShape) {
-  return definePrefab({ id: `regional-${id}`, name, family: 'regional', site, profile, residents, landmark: true, trimOffset: 0 },
+export function defineRegionalSite({ lore, id, biome, name, site, profile, residents, furnishing, roof }: RegionalDesign, shape: RegionalShape) {
+  return definePrefab({ lore, id: `regional-${id}`, name, family: 'regional', site, profile, residents, landmark: true, trimOffset: 0 },
     p => {
       shape(p, { accent: regionalBlockIds[biome], furnishing, roof })
       p.describe('Grundriss', `${p.maxX - p.minX + 1} × ${p.maxZ - p.minZ + 1} Blöcke`)

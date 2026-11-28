@@ -3,6 +3,9 @@ import { definePrefab } from '../../../prefab-design'
 import { prefabProfiles } from '../../../prefab-profile'
 
 export default definePrefab({
+  lore: { stories: [
+    'Die Holzreste lagen seit Jahren im Salz und hielten noch zusammen. Ein Schreiner nahm nur einen Splitter mit. An ihm erkannte er das Verfahren, das seine Meisterin ihm nie aufgeschrieben hatte.',
+  ] },
   id: 'drowned-berth-4', name: 'Holzreste am Salzgrund', family: 'drowned-berth', site: 'reef',
   profile: prefabProfiles.broad, trimOffset: 3,
 }, prefab => {

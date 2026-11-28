@@ -6,6 +6,9 @@ import { woodlandWorkShelter } from '../../../parts/woodland-work-shelter'
 import { definePrefab } from '../../../prefab-design'
 
 export default definePrefab({
+  lore: { stories: [
+    'Der Köhler markierte an der Decke jeden rauchfreien Abend. Als sein Lehrling den Abzug verbesserte, ging ihm in einem einzigen Winter der Platz zum Zählen aus.',
+  ] },
   id: 'woodland-hut-4', name: 'Köhlerunterstand', family: 'woodland-hut', residents: ['forester'], site: 'forest',
   profile: { width: 6, length: 5, height: 5, groundProbeReach: 8, maxGroundRelief: 6 }, trimOffset: 3,
 }, p => {

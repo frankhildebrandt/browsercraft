@@ -4,7 +4,11 @@ import { entranceSteps } from '../../parts/entrance-steps'
 import { rimeQuarters, type RimeUse } from '../../parts/rime-signal/quarters'
 import { weatherTower } from '../../parts/rime-signal/tower'
 
-export default definePrefab({ id: 'expedition-rime-signal', name: 'Reifgrat-Signalwacht', site: 'mountain', family: 'expedition-signal',
+export default definePrefab({
+  lore: { stories: [
+    'Auf der Signalwacht hielt eine Lehrtochter das Tuch mit bloßen Händen, als die Leine riss. Ihre Finger heilten. Das Schiff unten im Schneetreiben lief mit allen Leuten ein.',
+  ] },
+  id: 'expedition-rime-signal', name: 'Reifgrat-Signalwacht', site: 'mountain', family: 'expedition-signal',
   profile: { width: 9, length: 8, height: 22, groundProbeReach: 13, maxGroundRelief: 12 }, trimOffset: 2, landmark: true }, p => {
   const { length: l, width: w } = p
   const layout = p.appearance('Wartenplan', ['Mittelturm', 'Westwarte', 'Ostwarte'])

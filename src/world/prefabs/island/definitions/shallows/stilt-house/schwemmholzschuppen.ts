@@ -3,6 +3,9 @@ import { pierCanopy, workingPier } from '../../../parts/working-pier'
 import { definePrefab } from '../../../prefab-design'
 
 export default definePrefab({
+  lore: { stories: [
+    'Aus jedem Stück Schwemmholz baute die Besitzerin einen anderen Hocker. Nach der Sturmflut erkannte ein Nachbar auf seiner Sitzfläche die eingeritzten Initialen seiner Haustür.',
+  ] },
   id: 'stilt-house-2', name: 'Schwemmholzschuppen', family: 'stilt-house', residents: ['fisher'], site: 'shallows',
   profile: { width: 4, length: 4, height: 7, groundProbeReach: 7, faceWater: true }, trimOffset: 1,
 }, p => {

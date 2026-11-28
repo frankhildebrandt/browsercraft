@@ -3,6 +3,9 @@ import { prefabProfiles } from '../../../prefab-profile'
 import { shelter } from '../../../parts/shelter'
 
 export default definePrefab({
+  lore: { stories: [
+    'Als der Fischer erkrankte, legten die Kunden Münzen auf seinen leeren Stand. Der erste Fang nach der Genesung ging in kleinen Päckchen an ihre Türen.',
+  ] },
   id: 'shore-pavilion-6', name: 'Leerer Fischstand', family: 'shore-pavilion', site: 'shore',
   profile: prefabProfiles.roomy, trimOffset: 5,
 }, prefab => {

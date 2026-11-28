@@ -9,6 +9,12 @@ Beim Öffnen zeigt Browsercraft einen Pixelart-Ladescreen. Die Startansicht wech
 
 Modus und Seed gehören zur Welt. Ein leerer Seed erzeugt beim Anlegen einen Zufallsseed. **Morgenbucht** ist der Seed der Startvorschau. Die Einführung reagiert auf ausgeführte Aktionen und lässt sich in der Pause ausblenden.
 
+## Bücher und Ortschroniken
+
+Sprich einen Bewohner an und wähle den Buchtitel, um die Geschichte der Insel seitenweise zu lesen. „Erzähl mir mehr.“ mischt Erinnerungen der Bewohner unter die Alltagsthemen. Wenn du an einem Bauwerk oder Fundort stehst, öffne mit **M** oder **F6** die Inselkarte und klappe **Ortschronik lesen** auf.
+
+Im Sammelmodus gibt der Hafenmeister Aufträge zu den Schauplätzen des Buchs. Suche den genannten Ort auf und berichte am Hafen. Liegt auch der nächste Schauplatz auf deiner Insel, kannst du nach der Abgabe die Untersuchung fortsetzen.
+
 ## Steuerung
 
 | Eingabe | Aktion |

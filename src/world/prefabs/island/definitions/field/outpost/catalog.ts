@@ -109,6 +109,9 @@ function placeOutpost(spec: OutpostSpec, p: IslandPrefab) {
 }
 
 export const outposts = specs.map(spec => definePrefab({
+  lore: { stories: [
+    'Jede Heimkehrerin legte hier einen Stein ab. Einmal fehlte einer. Die Familie kehrte auf den Pfad zurück und fand die Vermisste mit verstauchtem Fuß unterhalb der Kuppe.',
+  ] },
   id: spec.id, name: spec.name, family: 'outpost', site: spec.site ?? 'field',
   profile: { width: 5, length: 5, height: 6, groundProbeReach: 8, maxGroundRelief: spec.site === 'mountain' ? 12 : 6, minimumDryRise: 2, requiresAccess: true },
   trimOffset: 2,

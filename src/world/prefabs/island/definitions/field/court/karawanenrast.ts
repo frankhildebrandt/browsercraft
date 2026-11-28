@@ -39,6 +39,9 @@ function dividers(rooms: readonly number[]) {
 }
 
 export default definePrefab({
+  lore: { stories: [
+    'Ein Treiber verlor hier den letzten Wasserschlauch. Drei Gäste teilten ihre Reste mit ihm. Zur nächsten Rast kam er mit einem Schlauch zurück, der vier Becher fasste.',
+  ] },
   id: 'court-7', name: 'Karawanenrast', family: 'court', residents: ['villager'], site: 'field',
   profile: { width: 8, length: 8, height: 9, groundProbeReach: 14, maxGroundRelief: 6, requiresAccess: true },
   trimOffset: 7,

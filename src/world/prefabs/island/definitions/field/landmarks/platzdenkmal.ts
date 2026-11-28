@@ -2,7 +2,11 @@ import { Block } from '../../../../../block-ids'
 import { definePrefab } from '../../../prefab-design'
 import { arch } from '../../../parts/arch'
 
-export default definePrefab({ id: 'landmark-platzdenkmal', name: 'Denkmal der Inselpioniere', site: 'field', family: 'memorial-landmark', landmark: true,
+export default definePrefab({
+  lore: { stories: [
+    'Auf der ersten Tafel standen nur die Kapitäne. Eine Wäscherin stellte wortlos ihre zerrissenen Hände daneben. Der Steinmetz drehte die Tafel um und begann von vorn.',
+  ] },
+  id: 'landmark-platzdenkmal', name: 'Denkmal der Inselpioniere', site: 'field', family: 'memorial-landmark', landmark: true,
   profile: { width: 7, length: 8, height: 10, groundProbeReach: 10 }, trimOffset: 3 }, p => {
   const figure = p.appearance('Denkmalform', ['Wächterfigur', 'Gedenkbogen', 'Säule'])
   const stone = p.appearance('Bildhauerstein', ['Kalkstein', 'Schiefer']) === 'Kalkstein' ? Block.LimestoneAshlar : Block.SlateAshlar

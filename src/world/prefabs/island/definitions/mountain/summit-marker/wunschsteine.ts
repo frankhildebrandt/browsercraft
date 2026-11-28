@@ -30,6 +30,9 @@ export function wishSites(span: number, count: number): number[] {
 }
 
 export default definePrefab({
+  lore: { stories: [
+    'Eine Witwe legte ihren Wunschstein neben den eines Fremden. Beide rollten den Hang hinab und blieben am selben Busch liegen. Die beiden Suchenden stiegen gemeinsam wieder auf.',
+  ] },
   id: 'summit-marker-5', name: 'Wunschsteine', family: 'summit-marker', site: 'mountain',
   profile: { width: 5, length: 6, height: 8, groundProbeReach: 10, maxGroundRelief: 10, minimumDryRise: 2, requiresAccess: true },
   trimOffset: 4,

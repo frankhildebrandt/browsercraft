@@ -7,6 +7,9 @@ const wings = ['Rechts', 'Links', 'Beide'] as const
 const roofs = ['Bretter', 'Laub', 'Offen'] as const
 
 export default definePrefab({
+  lore: { stories: [
+    'Die Forststation führte Listen über verlorene Werkzeuge. Als ein Winter hart wurde, standen darunter plötzlich auch vermisste Nachbarn. Alle Namen konnten im Frühjahr wieder gestrichen werden.',
+  ] },
   id: 'woodland-hut-5', name: 'Forststation', family: 'woodland-hut', residents: ['forester'], site: 'forest',
   profile: { width: 7, length: 6, height: 5, groundProbeReach: 8, maxGroundRelief: 6, minimumDryRise: 2, requiresAccess: true },
   trimOffset: 4,

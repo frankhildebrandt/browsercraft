@@ -25,6 +25,9 @@ function furnishCache(p: {
 }
 
 export default definePrefab({
+  lore: { stories: [
+    'Den frisch gebrannten Kalk trug man einst bis ans andere Ufer, um das Haus einer Witwe zu weißen. Als ihr Dach wieder leuchtete, diente es der Fähre als letzte Wegmarke.',
+  ] },
   id: 'kiln-4', name: 'Kalkofen', family: 'kiln', residents: ['potter'], site: 'field',
   profile: { width: 5, length: 7, height: 6, groundProbeReach: 12, maxGroundRelief: 5, requiresAccess: true },
   trimOffset: 3,

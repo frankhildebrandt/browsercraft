@@ -21,6 +21,9 @@ function furnishCache(p: {
 }
 
 export default definePrefab({
+  lore: { stories: [
+    'Ein Hirt legte sein Ohr an die hohlen Wurzeln und hörte den Bach. Er grub daneben und fand Wasser, lange bevor seine durstige Herde den Waldweg erreichte.',
+  ] },
   id: 'grove-2', name: 'Wurzelhain', family: 'grove', site: 'forest',
   profile: { width: 5, length: 5, height: 4, groundProbeReach: 8, maxGroundRelief: 5, minimumDryRise: 2, requiresAccess: true },
   trimOffset: 5,

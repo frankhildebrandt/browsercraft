@@ -3,6 +3,9 @@ import { definePrefab } from '../../../prefab-design'
 import { prefabProfiles } from '../../../prefab-profile'
 
 export default definePrefab({
+  lore: { stories: [
+    'Der abgesackte Fischsteg verschwand zuerst an der Spitze. Die Fische kamen dennoch jeden Morgen dorthin. An ihrem Kreisen erkannten die Ruderer das verdeckte Holz.',
+  ] },
   id: 'drowned-berth-6', name: 'Abgesackter Fischsteg', family: 'drowned-berth', site: 'reef',
   profile: prefabProfiles.roomy, trimOffset: 5,
 }, prefab => {

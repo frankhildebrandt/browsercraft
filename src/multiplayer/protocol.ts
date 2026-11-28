@@ -76,7 +76,7 @@ export type Command =
 /** Speak to the NPC the player aims at; the server checks the distance and answers with an `npc-dialogue`. */
 export type Talk = { type: 'talk'; npc: number }
 /** Ask the NPC of a dialogue for more small talk or for its stall; answered with an `npc-dialogue` or an `npc-trade`. */
-export type NpcAsk = { type: 'npc-ask'; npc: number; topic: 'chat' | 'trade' }
+export type NpcAsk = { type: 'npc-ask'; npc: number } & ({ topic: 'chat' | 'trade' } | { topic: 'book'; page: number })
 export type QuestAction = 'view' | 'accept' | 'complete' | 'abandon'
 /** Look at, take on, hand in or give up the quest `quest` of the NPC `npc`; answered with an `npc-quest` or `npc-dialogue`. */
 export type QuestCommand = { type: 'quest'; npc: number; quest: string; action: QuestAction }
@@ -194,7 +194,7 @@ export type ServerMessage = Welcome | AppearanceChange |
 export type NpcTrade = { type: 'npc-trade'; npc: number; taler: number; open?: true; deal?: TradeDeal } & TradeOffers
 
 /** A choice in an NPC dialogue: one of its quests in the state the player is in, its stall or more small talk. */
-export type DialogueOption = { kind: 'quest'; quest: string; title: string; state: QuestState } | { kind: 'trade' } | { kind: 'chat' }
+export type DialogueOption = { kind: 'book'; title: string; page: number } | { kind: 'quest'; quest: string; title: string; state: QuestState } | { kind: 'trade' } | { kind: 'chat' }
 /** What the NPC `npc` says to the player who talks to it, with the choices the player has. */
 export type NpcDialogue = { type: 'npc-dialogue'; npc: number; text: string; options: DialogueOption[] }
 /** The quest `quest` as the NPC `npc` presents it to the player. */
@@ -276,7 +276,7 @@ export function readClientMessage(raw: string): ClientMessage | null {
   if (message.type === 'metro-board') return integer(message.stop, 0, 255) ? message : null
   if (message.type === 'metro-exit') return message
   if (message.type === 'talk') return integer(message.npc, 0, MAX_NPCS - 1) ? message : null
-  if (message.type === 'npc-ask') return integer(message.npc, 0, MAX_NPCS - 1) && (message.topic === 'chat' || message.topic === 'trade') ? message : null
+  if (message.type === 'npc-ask') return integer(message.npc, 0, MAX_NPCS - 1) && (message.topic === 'chat' || message.topic === 'trade' || message.topic === 'book' && integer(message.page, 0, 65535)) ? message : null
   if (message.type === 'quest') return integer(message.npc, 0, MAX_NPCS - 1) && typeof message.quest === 'string' &&
     /^q\d{1,3}$/.test(message.quest) && QUEST_ACTIONS.includes(message.action) ? message : null
   if (message.type === 'trade') return integer(message.npc, 0, MAX_NPCS - 1) && integer(message.item, 1, 0xffff) &&
