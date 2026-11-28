@@ -53,14 +53,15 @@ try {
 
 /** Include exactly the committed soundtrack files, credits and license in each native package. */
 async function bundleSoundtrack(directory) {
-  const source = 'assets/soundtrack'
-  const revision = execFileSync('git', ['rev-parse', ':' + source], { encoding: 'utf8' }).trim()
+  const source = process.env.SOUNDTRACK_CHECKOUT
+  if (!source) throw new Error('SOUNDTRACK_CHECKOUT muss auf den lokalen Soundtrack-Checkout zeigen.')
   const archive = join(directory, 'soundtrack.tar')
   const target = join(directory, 'soundtrack')
   try {
-    execFileSync('git', ['-C', source, 'archive', '--format=tar', '-o', archive, revision])
+    execFileSync('git', ['-C', source, 'cat-file', '-e', 'HEAD:alpen/catalog.json'])
+    execFileSync('git', ['-C', source, 'archive', '--format=tar', '-o', archive, 'HEAD'])
   } catch (cause) {
-    throw new Error('Soundtrack für den Desktop-Build mit git submodule update --init -- assets/soundtrack laden.', { cause })
+    throw new Error('SOUNDTRACK_CHECKOUT muss einen lesbaren Soundtrack-Checkout enthalten.', { cause })
   }
   await mkdir(target)
   execFileSync('tar', ['-xf', archive, '-C', target])
