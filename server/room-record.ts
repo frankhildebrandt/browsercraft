@@ -1,5 +1,6 @@
 import { INVENTORY_SIZE, validSlot, validSlots } from '../src/game/inventory'
 import { MAX_HEALTH, validOffshore } from '../src/game/offshore'
+import { MAX_SATIATION, validSatiation } from '../src/game/food/satiation'
 import { validCode, validIslandName, validPose } from '../src/multiplayer/protocol'
 import type { RoomRecord, StoredPlayer } from '../src/multiplayer/protocol'
 import { validIslandBiome } from '../src/world/biomes'
@@ -29,6 +30,7 @@ const validTime = (time: number) => Number.isFinite(time) && time >= 0 && time <
 function validPlayers(players: unknown) {
   return object(players) && Object.entries(players).every(([key, player]) =>
     accountKey(key) && object(player) && validSlots(player.inventory) && validOffshore(player.offshore) &&
+    (player.satiation === undefined || validSatiation(player.satiation)) &&
     (player.revision === undefined || validCheckpoint(player.revision)))
 }
 
@@ -68,6 +70,7 @@ function recoverPlayers(players: unknown): RoomRecord['players'] {
     recovered[key] = {
       inventory: Array.from({ length: INVENTORY_SIZE }, (_, i) => validSlot(slots[i]) ? slots[i] : null),
       offshore: validOffshore(player.offshore) ? player.offshore : { health: MAX_HEALTH, exposure: 0 },
+      satiation: validSatiation(player.satiation) ? player.satiation : MAX_SATIATION,
       revision: validCheckpoint(player.revision) ? player.revision : undefined,
     }
   }
@@ -95,11 +98,28 @@ export function resetRoom(room: RoomRecord, recover: boolean): RoomRecord {
   }
 }
 
-/** Validate the island identity independently of the data that can be rebuilt. */
-export function decodeRoom(code: string, body: string,
-  cached?: { verified: boolean; chestChecks: GeneratedChestChecks }): { record: RoomRecord; recovered: boolean } {
+/**
+ * Drop chest inventories that no longer belong to a chest, e.g. after a prefab redesign moved a generated chest, so
+ * the island keeps its block edits and players. Returns undefined when there is nothing to drop.
+ */
+function withoutStrayChests(room: RoomRecord, checks?: GeneratedChestChecks): RoomRecord | undefined {
+  const { chests, seed, generator, width, depth } = room
+  if (!Array.isArray(chests) || !validSavedSize(width, depth, generator)) return
+  const size = islandDimensions(seed, generator, width, depth)
+  const kept = chests.filter(chest => validSavedChests({ ...room, chests: [chest] }, size, checks))
+  return kept.length === chests.length ? undefined : { ...room, chests: kept }
+}
+
+/**
+ * Validate the island identity independently of the data that can be rebuilt. A save whose only fault is a stray
+ * chest inventory loads without it (`repaired`); any other fault regenerates the island (`recovered`).
+ */
+export function decodeRoom(code: string, body: string, cached?: { verified: boolean; chestChecks: GeneratedChestChecks }):
+  { record: RoomRecord; recovered: boolean; repaired?: boolean } {
   const saved = JSON.parse(body) as RoomRecord & { format: number }
   if (!saved || !validIdentity(code, saved)) throw new Error('Der Raumspielstand ist beschädigt oder inkompatibel.')
-  return cached?.verified || validState(saved, cached?.chestChecks)
-    ? { record: saved, recovered: false } : { record: resetRoom(saved, true), recovered: true }
+  if (cached?.verified || validState(saved, cached?.chestChecks)) return { record: saved, recovered: false }
+  const repaired = withoutStrayChests(saved, cached?.chestChecks)
+  if (repaired && validState(repaired, cached?.chestChecks)) return { record: repaired, recovered: false, repaired: true }
+  return { record: resetRoom(saved, true), recovered: true }
 }

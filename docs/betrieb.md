@@ -1,0 +1,69 @@
+# Serverbetrieb
+
+## Mehrspieler
+
+```sh
+npm run multiplayer
+```
+
+Wähle auf der Startseite einen Spielernamen und eine Figur und klicke **Beitreten**. Gäste betreten die gemeinsame Startinsel. WatchYT-Spieler kehren auf ihre zuletzt besuchte Insel zurück, sofern sie noch existiert. Beim ersten Beitritt auf einem leeren Server wird eine Survival-Startinsel angelegt. Für Mitspieler im LAN starte mit `HOST=0.0.0.0 npm run multiplayer` und teile die LAN-Adresse mit Port 4180. Bestehende Einladungslinks führen direkt zur Zielinsel. [Lokale Spielseite](http://127.0.0.1:4180/)
+
+Neu angelegte oder entdeckte Inseln erhalten automatisch einen freien Kurznamen wie **Falkenbucht** oder **Schattenhain**. Bei vergebenen Wunschnamen vergibt der Server einen eindeutigen Zusatz wie **Falkenbucht · K7M4**. Die Zusätze unterstützen einen 128-Bit-Namensraum und wachsen bei Überschneidungen. Der Name wird im Inselspielstand gespeichert. Bei bereits bestehenden doppelten Namen behält eine Insel den bisherigen Namen. Die anderen erhalten je einen Zusatz.
+
+Bis zu acht Personen teilen eine Raumwelt. Im Survival sammelt jede Person für ihr eigenes Inventar und kann gemeinsame Werkbänke benutzen. Nur die Person, deren Abbau zuerst abgeschlossen ist, erhält den Rohstoff. Beim Setzen wird ein Block verbraucht. Das offene Meer kostet wie im Einzelspieler Leben. Nach dem Ertrinken behältst du dein Inventar. Mitspieler sehen deine Figur und deinen Spielernamen.
+
+Blöcke, Feuer und Tageszeit gehören dem Raum. **Esc** pausiert die eigene Steuerung und setzt sie wieder fort. Die Raumwelt läuft weiter, solange jemand verbunden ist. Der Server speichert Welten und Survival-Rucksäcke in `.multiplayer/`. Beim Wiederbeitritt mit demselben Browserprofil und Spielernamen erhältst du deinen Rucksack zurück. `PORT` und `WUERFELWILD_DATA` können Serverport und Speicherordner ändern.
+
+### Mehrspielerwelten in S3 sichern
+
+Ohne S3-Konfiguration arbeitet der Server mit seinem lokalen Speicherverzeichnis. Mit `WUERFELWILD_S3_BUCKET` sichert er Mehrspielerwelten, Survival-Inventare und WatchYT-Charakterprofile zusätzlich in einem privaten S3-Bucket. Bestehende lokale Spielstände werden dabei übernommen. Mit einem leeren Datenverzeichnis stellt der Server die gesicherten Inseln aus dem Bucket wieder her.
+
+| Einstellung | Bedeutung |
+| --- | --- |
+| `WUERFELWILD_S3_BUCKET` | Name des privaten Buckets |
+| `WUERFELWILD_S3_ENDPOINT` | Eigener Endpoint für kompatible Dienste wie RustFS. Ohne Angabe nutzt das SDK AWS S3. |
+| `WUERFELWILD_S3_PREFIX` | Pfad im Bucket. Standard ist `wuerfelwild/v1`. |
+| `AWS_REGION` | Standard ist `us-east-1`. |
+| `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, optional `AWS_SESSION_TOKEN` | Zugangsdaten aus der Umgebung oder einer vom AWS SDK unterstützten Identität |
+
+Der Server benötigt Zugriff zum Auflisten, Lesen und Schreiben der eigenen Objekte. Betreibe pro Kombination aus Bucket und Präfix eine schreibende Instanz mit dauerhaftem lokalem Datenverzeichnis. Bei einem Ausfall während des Spiels bleiben neue Stände lokal unter `.s3-pending/` erhalten und werden bei der nächsten Sicherungsrunde erneut übertragen. Beim Start mit konfiguriertem S3 prüft der Server den Bucket, bevor er Beitritte annimmt. Wenn zwei unterschiedliche bestehende Kopien denselben Schlüssel verwenden, bricht er den Start ab und bewahrt beide.
+
+## Updates während des Spielens
+
+```sh
+npm run update:client
+```
+
+Der Befehl baut und veröffentlicht den Browser-Client bei laufendem Server. Offene Tabs laden die neue Version im Hintergrund und übernehmen sie automatisch, sobald der aktuelle Stand sicher gespeichert und der Mehrspieler-Server kompatibel ist. Laufende Überfahrten und das Bearbeiten von Textfeldern verzögern den Wechsel. Danach öffnet sich dieselbe Welt oder Insel. Die Maussteuerung wird über **Fortsetzen** wieder aktiviert.
+
+Für Änderungen am Spielserver baust du zuerst mit `npm run build:server` und startest den Prozess kontrolliert neu. Der Server speichert vor dem Beenden die Inseln. Verbundene Browser bleiben in der Welt und verbinden sich automatisch erneut. Bei unterbrochener Verbindung pausiert das Spiel, bis der Browser wieder mit der Insel verbunden ist.
+
+## WatchYT und Deployment
+
+Würfelwild kann direkt als eigenständige Anwendung oder in WatchYT gespielt werden. WatchYT stellt die eingebettete und die eigenständige Kontoansicht unter `/wuerfelwild/` bereit. Beide verwenden denselben Server, dieselbe Discord-ID aus der WatchYT-Anmeldung und damit denselben Survival-Rucksack. Die zuletzt benutzte Insel und Figur stehen nach der Anmeldung wieder zur Auswahl. Vorhandene Gastcharaktere behalten ihre eigene Identität.
+
+Der Würfelwild-Dienst läuft standardmäßig auf Port 4180. Rust nimmt die Verbindungen an und startet den Node-Spielprozess. Für einen gemeinsamen lokalen Start gelten diese Einstellungen.
+
+| Dienst | Einstellung |
+| --- | --- |
+| Würfelwild | `WATCHYT_URL=http://127.0.0.1:3000` |
+| WatchYT | `WUERFELWILD_UPSTREAM=http://127.0.0.1:4180` |
+
+Im Hosting verwendest du für beide Variablen die intern erreichbaren Origins. Der WatchYT-Proxy muss HTTP und WebSocket-Upgrades weiterleiten. Er entfernt `/wuerfelwild` aus dem Pfad und reicht die öffentliche Origin und die WatchYT-Sitzung an den Game-Dienst weiter. Das Frontend des Spiels bleibt am WatchYT-Origin. Der Game-Dienst braucht keine Discord-Zugangsdaten und kein WatchYT-Sitzungsgeheimnis.
+
+Der WatchYT-iframe verwendet `/wuerfelwild/?embed=watchyt`. Seine Sandbox erlaubt Skripte, dieselbe Origin, Formulare, Pointer Lock und die durch einen Nutzerklick ausgelöste Navigation des Hauptfensters zum Login.
+
+Im iframe verbindet Würfelwild ein bestätigtes WatchYT-Profil automatisch mit seiner zuletzt besuchten Insel. Der Server speichert die Position und Blickrichtung der Figur beim Autosave und beim Trennen der Verbindung. Nach dem Neuladen kehrt der Charakter dorthin zurück. Ohne freien gespeicherten Standort erscheint er am Startpunkt der Insel. Ist keine letzte Insel bekannt, führt ein Neuladen zur vorhandenen Startinsel am Kartenursprung. Beim ersten Besuch und nach einem fehlgeschlagenen Beitritt bleibt die Mehrspielerlobby verfügbar. Einladungen mit `?room=RAUMCODE` und die eigenständige Ansicht verwenden weiterhin den manuellen Beitritt.
+
+```sh
+docker build -t wuerfelwild .
+docker run --rm -p 127.0.0.1:4180:4180 -v wuerfelwild-data:/data wuerfelwild
+```
+
+Für einen eingebetteten Container setze zusätzlich `WATCHYT_URL` auf die über das gemeinsame Netz erreichbare WatchYT-Origin. Binde `/data` dauerhaft ein und sichere es zusammen mit den Welten. Betreibe eine schreibende Würfelwild-Instanz pro Datenverzeichnis. Für den Healthcheck steht `GET /healthz` bereit.
+
+## Privater Betrieb hinter WatchYT
+
+Setze in Produktion `WUERFELWILD_WATCHYT_ONLY=1`. Der Dienst benötigt dann `WATCHYT_URL` und liefert Spielseite, Inhalte und WebSocket nur mit einer bestätigten Discord-Sitzung von WatchYT aus. Ein Browser ohne Sitzung wird beim Öffnen der Spielseite zur WatchYT-Anmeldung geführt. `/healthz` bleibt für den internen Healthcheck offen.
+
+Laufen beide Dienste auf demselben Host, binde Würfelwild mit `HOST=127.0.0.1` und setze in WatchYT `WUERFELWILD_UPSTREAM=http://127.0.0.1:4180`. Bei getrennten Containern laufen beide im selben privaten Netzwerk. Verwende für `WUERFELWILD_UPSTREAM` den internen Game-Dienstnamen und veröffentliche keinen Game-Port. Die öffentliche URL ist ausschließlich `/wuerfelwild/` auf der vorhandenen WatchYT-Origin. Nutze für den finalen Funktionstest ein gültiges WatchYT-Konto und prüfe zusätzlich den Zugriff ohne Sitzung sowie die externe Unerreichbarkeit des Game-Ports.

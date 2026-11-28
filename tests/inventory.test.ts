@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { Inventory, STACK_LIMIT } from '../src/game/inventory'
+import { INVENTORY_SIZE, Inventory, STACK_LIMIT } from '../src/game/inventory'
 import { craftStatus, recipes } from '../src/game/crafting'
 import { Block, Item } from '../src/world/blocks'
 
@@ -15,7 +15,7 @@ test('inventory merges up to the limit and swaps different items', () => {
 })
 
 test('crafting uses freed slots and fails atomically when the output has no room', () => {
-  const inventory = new Inventory(Array.from({ length: 24 }, (_, index) =>
+  const inventory = new Inventory(Array.from({ length: INVENTORY_SIZE }, (_, index) =>
     index === 0 ? { id: Block.Log, count: 2 } : { id: Block.Stone, count: STACK_LIMIT }))
   const recipe = recipes[0]
   const before = inventory.snapshot()
@@ -88,4 +88,14 @@ test('a campfire can be crafted by hand and its firestarter needs a workbench', 
   expect(inventory.exchange(firestarter.ingredients, firestarter.result)).toBe(true)
   expect(inventory.count(Block.Campfire)).toBe(1)
   expect(inventory.count(Item.Firestarter)).toBe(1)
+})
+
+test('removing items takes them from every stack or leaves the inventory untouched', () => {
+  const inventory = new Inventory()
+  inventory.add(Block.Stone, 60)
+  expect(inventory.remove(Block.Stone, 70)).toBe(false)
+  expect(inventory.count(Block.Stone)).toBe(60)
+  expect(inventory.remove(Block.Stone, 55)).toBe(true)
+  expect(inventory.count(Block.Stone)).toBe(5)
+  expect(inventory.slots.filter(Boolean)).toHaveLength(1)
 })

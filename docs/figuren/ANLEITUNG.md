@@ -32,7 +32,7 @@ Die Übersicht aller Tickets ist [#89](https://github.com/frankhildebrandt/brows
 
 1. **Pflichtlektüre:**
    - [AGENTS.md](../../AGENTS.md)
-   - [CLEAN_ROOM.md](../../CLEAN_ROOM.md)
+   - [CLEAN_ROOM.md](../CLEAN_ROOM.md)
    - der Abschnitt zu den Heldenfiguren und zum Auerochsenvolk in [tools/blender/README.md](../../tools/blender/README.md)
    - [hero-figure.ts](../../src/render/characters/hero-figure.ts)
 2. **Abhängigkeiten:** Prüfe, ob die Tickets aus dem Abschnitt „Abhängigkeiten“ deines Tickets geschlossen sind. Wenn nicht, arbeite nicht auf Vorrat, sondern kommentiere im Ticket.

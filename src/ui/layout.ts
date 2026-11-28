@@ -4,6 +4,7 @@ import { islandMapLayout } from './island-map-layout'
 import { achievementLayout } from './achievement-layout'
 import { diagnosticsPanel } from './diagnostics'
 import { controls, pauseSettingsLayout } from './pause-settings-layout'
+import { talerChip } from './taler-icon'
 
 export const layout = `
   <section id="home" class="screen home" aria-label="Startansicht">
@@ -58,7 +59,7 @@ export const layout = `
     <div class="panel inventory-panel">
       <header class="panel-head">
         <div><p id="inventory-context" class="eyebrow"></p><h2 id="inventory-title" tabindex="-1"></h2></div>
-        <div class="actions"><button type="button" id="close-inventory">Schließen</button><button type="button" id="continue-inventory" class="primary" data-resume="lock">Weiterspielen</button></div>
+        <div class="actions">${talerChip('inventory-taler', 'inventory-taler')}<button type="button" id="close-inventory">Schließen</button><button type="button" id="continue-inventory" class="primary" data-resume="lock">Weiterspielen</button></div>
       </header>
       <p id="inventory-network" class="room-note" role="status" hidden></p>
       <div id="inventory-content"></div>
@@ -108,7 +109,7 @@ export const layout = `
     </div>
   </section>
   <section id="hud" aria-label="Spielanzeigen" hidden>
-    <div class="hud-top"><div class="hud-world-group"><span class="world-chip"><i class="crest" aria-hidden="true"></i><span id="hud-world"></span></span><span id="hud-weather" class="world-chip" title="Wetter"></span><span id="hud-flight" class="world-chip" title="Gleitschirm · Höhe, Geschwindigkeit über Grund, Steigrate und Wind relativ zur Blickrichtung" hidden></span></div><span id="hud-room" class="world-chip" hidden></span></div>
+    <div class="hud-top"><div class="hud-world-group"><span class="world-chip"><i class="crest" aria-hidden="true"></i><span id="hud-world"></span></span><span id="hud-weather" class="world-chip" title="Wetter"></span><span id="hud-flight" class="world-chip" title="Gleitschirm · Höhe, Geschwindigkeit über Grund, Steigrate und Wind relativ zur Blickrichtung" hidden></span></div><div class="hud-side">${talerChip('hud-taler', 'world-chip')}<span id="hud-room" class="world-chip" hidden></span></div></div>
     <div id="dock-guide" class="world-chip" hidden><span id="dock-arrow" aria-hidden="true">↑</span><span id="dock-label"></span></div>
     <div id="hud-activity" role="status"><span id="hud-network" class="world-chip" hidden></span><span id="hud-update" class="world-chip" hidden>Client-Update bereit</span></div>
     <div id="offshore-warning" hidden>
@@ -124,6 +125,7 @@ export const layout = `
     <div id="target-tag" hidden><strong id="target-name"></strong><span id="target-extra"></span><progress id="mine-progress" max="1" value="0" aria-label="Abbaufortschritt" hidden></progress></div>
     <div id="tutorial-card" class="tutorial-card" hidden><span id="tutorial-counter" class="eyebrow"></span><strong id="tutorial-title"></strong><span id="tutorial-body"></span></div>
     <div class="hud-bottom">
+      <div id="satiation-meter" hidden><span>Sättigung</span><progress id="satiation-bar" max="100" value="100" aria-label="Sättigung"></progress><span id="satiation-value"></span></div>
       <div id="selection-name"></div>
       <div id="hotbar" class="slots hotbar"></div>
       <div id="play-hint"></div>

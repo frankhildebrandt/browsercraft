@@ -3,14 +3,14 @@ import { GENERATOR_VERSION } from '../src/world/grid'
 import { Block, Item } from '../src/world/block-ids'
 import { islandLayoutSeed } from '../src/world/expedition-density'
 import { seedHash } from '../src/world/noise'
-import city, { citadelHalf, facadeGlassAt, hallAt, plazaAt, sampleLot, useVioletCityHalf, violetCityAppears, violetCityHalfFor, wallBlock, type VioletCityHalf } from '../src/world/prefabs/island/definitions/field/landmarks/violetter-kranz'
+import { citadelHalf, facadeGlassAt, hallAt, plazaAt, sampleLot, violetCity, violetCityAppears, violetCityHalfFor, wallBlock, type VioletCityHalf } from '../src/world/prefabs/island/definitions/field/landmarks/violetter-kranz'
 import { IslandPrefab } from '../src/world/prefabs/island/island-prefab'
 import { prefabPalette } from '../src/world/prefabs/island/palette'
 
 function build(seed: number, half: VioletCityHalf) {
-  useVioletCityHalf(half)
+  const city = violetCity(half)
   return new IslandPrefab(city, [4, 70, 8], seedHash(`Violetter Kranz ${seed}`),
-    prefabPalette('steppe', city, seed), () => 70, undefined, 0)
+    prefabPalette('steppe', city, seed), () => 36, undefined, 0)
 }
 
 test('the violet ring city keeps a street open across at least 256 blocks', () => {
@@ -32,22 +32,27 @@ test('the violet ring city keeps a street open across at least 256 blocks', () =
     expect(at(127, 0, 0)).toBe(Block.MarbleTiles)
     for (let z = 2; z <= gate; z += 8) {
       if (z === gate && p.configuration.get('Verschluss') === 'Eichentor') continue
-      expect(at(0, 1, z)).toBe(Block.Air)
-      expect(at(0, 2, z)).toBe(Block.Air)
+      expect(at(0, 1, z) ?? Block.Air).toBe(Block.Air)
+      expect(at(0, 2, z) ?? Block.Air).toBe(Block.Air)
     }
-    expect(at(0, 1, citadel + 2)).toBe(Block.Air)
+    expect(at(0, 1, citadel + 2) ?? Block.Air).toBe(Block.Air)
     const plaza = plazaAt(128)
     const hall = hallAt(128)
-    expect(at(plaza.x, 1, plaza.z)).toBe(Block.Air)
-    expect(at(plaza.x, 0, plaza.z)).toBe(Block.Water)
+    expect(at(plaza.x, 7, plaza.z)).toBe(Block.Amethyst)
+    expect(at(plaza.x + 1, 1, plaza.z)).toBe(Block.Water)
     expect(at(plaza.x + 6, 2, plaza.z)).toBe(Block.Air)
     expect(at(hall.x, 8, hall.z)).toBe(wallBlock(String(p.configuration.get('Mauer')) as 'Violett' | 'Marmor' | 'Basalt'))
     expect(at(hall.x + 2, 3, hall.z + 2)).toBe(Block.Air)
     const stone = wallBlock(String(p.configuration.get('Mauer')) as 'Violett' | 'Marmor' | 'Basalt')
-    expect(at(-40, 7, 125)).toBe(stone)
-    expect(at(-100, 18, 124)).toBe(stone)
-    expect(at(-98, 21, 124)).toBe(Block.DockBrass)
-    expect(p.accessPoints.length).toBeGreaterThan(0)
+    expect(at(0, -2, 0)).toBe(Block.VioletTuff)
+    expect(at(120, 0, 120)).toBeUndefined()
+    expect(at(0, -52, 0)).toBeUndefined()
+    expect(at(-126, 2, 8)).toBe(stone)
+    expect(p.topY - p.y).toBeGreaterThan(74)
+    expect(p.chests).toHaveLength(5)
+    expect(p.accessPoints).toHaveLength(0)
+    expect(p.configuration.get('Ringhäuser')).toBeGreaterThan(30)
+    expect(at(0, -1, Number(p.configuration.get('Nord-Süd-Spanne')) / 2 + 2)).toBeUndefined()
     expect(p.chests[0].loot).toContainEqual(expect.objectContaining({ id: Item.Opal }))
     const lot = sampleLot(128)
     const [gx, gz] = facadeGlassAt(lot.x, lot.z, lot.size)
@@ -57,9 +62,9 @@ test('the violet ring city keeps a street open across at least 256 blocks', () =
     expect(at(gx, 3, gz)).toBe(Block.VioletAbbeyWindow)
     const cx = lot.x + Math.floor(lot.size / 2)
     const cz = lot.z + Math.floor(lot.size / 2)
-    let slate = false
-    for (let y = 12; y <= 40; y++) if (at(cx, y, cz) === Block.BlueSlate) slate = true
-    expect(slate).toBe(true)
+    let glazed = false
+    for (let y = 12; y <= 40; y++) if (at(cx, y, cz) === Block.MageRoofTile) glazed = true
+    expect(glazed).toBe(true)
   }
   expect(towers.size).toBe(3)
   expect(walls.size).toBe(3)
@@ -77,20 +82,20 @@ test('larger islands can raise the violet city to 512 and 1024 blocks', () => {
     expect(p.configuration.get('Grösse')).toBe(half * 2)
     expect(at(-half, 0, 0)).toBe(Block.MarbleTiles)
     expect(at(half - 1, 0, 0)).toBe(Block.MarbleTiles)
-    expect(at(0, 1, citadelHalf(half) + 4)).toBe(Block.Air)
+    expect(at(0, 1, citadelHalf(half) + 4) ?? Block.Air).toBe(Block.Air)
     expect(at(hall.x, 8, hall.z)).toBe(wall)
     expect(at(hall.x + hall.width, 8, hall.z + 4)).toBe(wall)
-    expect(at(plaza.x, 0, plaza.z)).toBe(Block.Water)
-    expect(at(plaza.x, 3, plaza.z)).toBe(Block.Air)
+    expect(at(plaza.x + 1, 1, plaza.z)).toBe(Block.Water)
+    expect(at(plaza.x, 3, plaza.z)).toBe(Block.Marble)
     const lot = sampleLot(half)
     const [gx, gz] = facadeGlassAt(lot.x, lot.z, lot.size)
     expect(at(lot.x, 11, lot.z)).toBe(Block.Marble)
     expect(at(gx, 9, gz)).toBe(Block.VioletAbbeyWindow)
     const cx = lot.x + Math.floor(lot.size / 2)
     const cz = lot.z + Math.floor(lot.size / 2)
-    let slate = false
-    for (let y = 16; y <= 48; y++) if (at(cx, y, cz) === Block.BlueSlate) slate = true
-    expect(slate).toBe(true)
+    let glazed = false
+    for (let y = 16; y <= 48; y++) if (at(cx, y, cz) === Block.MageRoofTile) glazed = true
+    expect(glazed).toBe(true)
   }
 })
 
@@ -115,4 +120,24 @@ test('the city span follows the island and stays rare', () => {
   }
   expect(hits).toBeGreaterThan(8)
   expect(hits).toBeLessThan(40)
+})
+
+test('the curtain has masonry at every bearing on both round and oval city rims', () => {
+  const checked = new Set<number>()
+  for (let seed = 0; seed < 24 && checked.size < 3; seed++) {
+    const city = build(seed, 128)
+    const depth = Number(city.configuration.get('Nord-Süd-Spanne')) / 2
+    if (checked.has(depth)) continue
+    checked.add(depth)
+    for (let bearing = 0; bearing < 360; bearing++) {
+      const angle = bearing * Math.PI / 180
+      const closed = [1, 2, 3, 4].some(inset => {
+        const x = Math.round((128 - inset) * Math.cos(angle)), z = Math.round((depth - inset) * Math.sin(angle))
+        const stone = city.writtenBlock(city.world(x, 3, z))
+        return stone !== undefined && stone !== Block.Air
+      })
+      expect(closed, `Wall gap at ${bearing}° on the ${depth * 2}-block axis`).toBe(true)
+    }
+  }
+  expect(checked.size).toBe(3)
 })

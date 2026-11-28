@@ -458,6 +458,12 @@ export class World {
       this.commitBlockChanges([{ kind: 'pickup', cell: [x, y, z], block: Block.Air }])
   }
 
+  /** Remove the block at `cell` in an explosion or as a charge is lit; the dock, bedrock and filled chests stay. */
+  blast(cell: Vec3): boolean {
+    return this.authoritative && this.editableCell(cell, Block.Air) &&
+      this.commitBlockChanges([{ kind: 'blast', cell, block: Block.Air }])
+  }
+
   detachWallTorch(cell: Vec3): boolean {
     const block = this.baseAt(...cell)
     return wallTorchDirection(block) !== undefined &&

@@ -1,6 +1,8 @@
+import { showsEquipment } from './equipment-visibility'
 import type { ActiveIsland } from '../game/active-island'
 import type { Sound } from '../game/audio'
 import { cameraClear, FollowCamera } from '../game/follow-camera'
+import { CameraShake } from '../game/camera-shake'
 import type { FrameStats } from '../game/fps'
 import type { IslandMoment } from '../game/island-clock'
 import type { Pose } from '../game/player'
@@ -33,12 +35,17 @@ interface ViewFrame {
   playing: boolean
   blend: number
   reducedMotion: boolean
+  /** A photo capture: the world without hands, tools or block markers. */
+  photo?: boolean
   frames?: FrameSample
+  /** Progress of the current bite while the player eats, for the hand animation. */
+  bite?: number
 }
 
 /** Present an active island from the player's camera, using the authoritative session state. */
 export class IslandView {
   private readonly follow = new FollowCamera()
+  private readonly tremble = new CameraShake()
   private strikes = 0
   motion: Motion = 'Idle'
   private fireRefresh = 0
@@ -56,6 +63,8 @@ export class IslandView {
     this.cloudRefresh = 0
   }
   invalidateLights() { this.fireRefresh = 0 }
+  /** Shake the camera after a blast with the largest offset `amount` in blocks. */
+  shake(amount: number) { this.tremble.kick(amount) }
   swing(animation: number) { if (this.renderer.swingHeldItem(animation)) this.strikes++ }
 
   playerCamera({ player, world }: Session, elapsed: number, blend = 1, cabin = false): Pose & { third: boolean; avatarPose: Pose } {
@@ -89,6 +98,12 @@ export class IslandView {
     }, world.id)
   }
 
+  /** The camera position moved by the current blast tremble, unless the player prefers reduced motion. */
+  private shaken(position: Vec3, elapsed: number, reducedMotion: boolean): Vec3 {
+    const offset = this.tremble.offset(elapsed)
+    return reducedMotion ? position : [position[0] + offset[0], position[1] + offset[1], position[2] + offset[2]]
+  }
+
   private shore(world: World, [x, y, z]: Vec3) {
     const elevation = Math.abs(y - WATERLINE)
     if (elevation > 18) return 0
@@ -101,7 +116,8 @@ export class IslandView {
     const { session, interaction, online } = active
     const { player, world } = session
     const { elapsed, animation, playing } = frame
-    const { position, yaw, pitch, third, avatarPose } = this.playerCamera(session, elapsed, frame.blend, !!active.ride)
+    const { position: steady, yaw, pitch, third, avatarPose } = this.playerCamera(session, elapsed, frame.blend, !!active.ride)
+    const position = this.shaken(steady, elapsed, frame.reducedMotion)
     const submerged = world.submerged(...position)
     if (submerged) {
       this.renderer.clouds.clearStreets()
@@ -121,8 +137,8 @@ export class IslandView {
       this.weatherSound(weather, session, player.eye, animation)
     }
     else if (!online) weather.flash = 0
-    const equipment = !third && playing && !active.ride ? () => this.renderer.renderHeldItem(session.selectedId, avatar, animation,
-      elapsed, frame.reducedMotion ? 0 : player.walkingSpeed, offhandTorch) : undefined
+    const equipment = showsEquipment({ third, playing, riding: !!active.ride, photo: !!frame.photo }) ? () => this.renderer.renderHeldItem(session.selectedId, avatar, animation,
+      elapsed, frame.reducedMotion ? 0 : player.walkingSpeed, offhandTorch, frame.bite) : undefined
     this.renderer.render(position, yaw, pitch, environment.time, animation, submerged, elapsed, weather, world, environment,
       third ? player.eye : position, equipment, offhandTorch === undefined ? undefined : avatarPose)
     if (playing && (third || interaction.hit)) {

@@ -1,10 +1,18 @@
 import type { IslandBiome } from '../../world/biomes'
-import { achievementById, achievements, metrics, type Achievement, type Metric, type Scope } from './catalog'
+import { BlockLedger, readKinds } from './block-ledger'
+import { isBlockKind, kindGroup } from './block-kinds'
+import {
+  achievementById, achievements, counters, isBlockMetric, type Achievement, type BlockMetric, type Counter, type Scope,
+} from './catalog'
 
 export interface AchievementData {
-  totals: Partial<Record<Metric, number>>
+  totals: Partial<Record<Counter, number>>
   seen: string[]
   earned: Record<string, number>
+  /** Distinct block kinds the player has seen, ascending. */
+  blocksSeen: number[]
+  /** Distinct block kinds the player has mined in collect mode, ascending. */
+  blocksMined: number[]
 }
 export interface MetroAchievements { stations: number; surface: boolean }
 export interface AchievementView {
@@ -21,10 +29,10 @@ const catalog = { global: achievements.filter(item => item.scope === 'global'), 
 const record = (value: unknown): value is Record<string, unknown> => value !== null && typeof value === 'object' && !Array.isArray(value)
 
 export function readAchievements(raw: unknown): AchievementData {
-  if (!record(raw)) return { totals: {}, seen: [], earned: {} }
+  if (!record(raw)) return { totals: {}, seen: [], earned: {}, blocksSeen: [], blocksMined: [] }
   const totals: AchievementData['totals'] = {}
   const earned: AchievementData['earned'] = {}
-  if (record(raw.totals)) for (const key of metrics) {
+  if (record(raw.totals)) for (const key of counters) {
     const value = raw.totals[key]
     if (typeof value === 'number' && Number.isFinite(value) && value >= 0) totals[key] = Math.min(value, COUNTER_LIMIT)
   }
@@ -33,10 +41,16 @@ export function readAchievements(raw: unknown): AchievementData {
   }
   const seen = Array.isArray(raw.seen) ? [...new Set(raw.seen.slice(0, MAX_SEEN)
     .filter((value): value is string => typeof value === 'string' && value.length > 0 && value.length <= 200))] : []
-  return { totals, seen, earned }
+  return { totals, seen, earned, blocksSeen: readKinds(raw.blocksSeen), blocksMined: readKinds(raw.blocksMined) }
+}
+
+/** Count the recorded kinds of a block goal, restricted to its catalog section when it has one. */
+function blockValue(kinds: readonly number[], group?: string) {
+  return group === undefined ? kinds.length : kinds.filter(kind => kindGroup(kind) === group).length
 }
 
 export function achievementValue(data: AchievementData, entry: Achievement) {
+  if (isBlockMetric(entry.metric)) return blockValue(data[entry.metric], entry.group)
   if (entry.site) return Number(data.seen.includes(`site:${entry.biome}:${entry.site}`))
   return entry.biome ? data.seen.filter(key => key.startsWith(`site:${entry.biome}:`)).length : data.totals[entry.metric] ?? 0
 }
@@ -52,6 +66,7 @@ export class AchievementProgress {
   private readonly data: AchievementData
   private readonly seen: Set<string>
   private readonly byBiome = new Map<string, number>()
+  private readonly blocks: Record<BlockMetric, BlockLedger>
   private changed = false
   revision = 0
 
@@ -59,16 +74,17 @@ export class AchievementProgress {
     this.data = readAchievements(raw)
     this.seen = new Set(this.data.seen)
     for (const key of this.seen) this.index(key)
+    this.blocks = { blocksSeen: new BlockLedger(this.data.blocksSeen), blocksMined: new BlockLedger(this.data.blocksMined) }
   }
 
-  add(metric: Metric, amount: number) {
+  add(metric: Counter, amount: number) {
     if (amount <= 0 || !Number.isFinite(amount)) return
     this.max(metric, (this.data.totals[metric] ?? 0) + amount)
   }
 
-  value(metric: Metric) { return this.data.totals[metric] ?? 0 }
+  value(metric: Counter) { return this.data.totals[metric] ?? 0 }
 
-  max(metric: Metric, amount: number) {
+  max(metric: Counter, amount: number) {
     if (!Number.isFinite(amount)) return
     const bounded = Math.min(amount, COUNTER_LIMIT)
     if (bounded <= (this.data.totals[metric] ?? 0)) return
@@ -85,6 +101,14 @@ export class AchievementProgress {
     this.add(metric, 1)
   }
 
+  /** Record a seen or mined block kind and report whether it was new. */
+  recordBlock(metric: BlockMetric, kind: number) {
+    if (!isBlockKind(kind) || !this.blocks[metric].add(kind)) return false
+    this.changed = true
+    this.revision++
+    return true
+  }
+
   private index(key: string) {
     if (!key.startsWith('site:')) return
     const biome = key.split(':', 3)[1]
@@ -97,17 +121,21 @@ export class AchievementProgress {
     const unlocked: Unlock[] = []
     for (const entry of catalog[scope]) {
       if (this.data.earned[entry.id] || !achievementAvailable(entry, biome, summitHeight, metro)) continue
-      const value = entry.site ? Number(this.seen.has(`site:${entry.biome}:${entry.site}`))
-        : entry.biome ? this.byBiome.get(entry.biome) : this.data.totals[entry.metric]
-      if ((value ?? 0) < entry.goal) continue
+      if (this.valueOf(entry) < entry.goal) continue
       this.data.earned[entry.id] = now
       unlocked.push({ id: entry.id, at: now })
     }
     return unlocked
   }
 
+  private valueOf(entry: Achievement) {
+    if (isBlockMetric(entry.metric)) return this.blocks[entry.metric].size(entry.group)
+    if (entry.site) return Number(this.seen.has(`site:${entry.biome}:${entry.site}`))
+    return (entry.biome ? this.byBiome.get(entry.biome) : this.data.totals[entry.metric]) ?? 0
+  }
+
   snapshot(): AchievementData {
-    const { totals, seen, earned } = this.data
-    return { totals: { ...totals }, seen: [...seen], earned: { ...earned } }
+    const { totals, seen, earned, blocksSeen, blocksMined } = this.data
+    return { totals: { ...totals }, seen: [...seen], earned: { ...earned }, blocksSeen: [...blocksSeen], blocksMined: [...blocksMined] }
   }
 }

@@ -13,6 +13,10 @@ export interface PrefabDesign {
   readonly profile: PrefabProfile
   /** Starting offset in the biome's trim cycle. */
   readonly trimOffset: number
+  /** Underground landmarks claim only excavated volumes and expose only their surface entrance in the overview. */
+  readonly underground?: true
+  /** Keep a terrain-integrated landmark at its authored site even without a link to the trail network. */
+  readonly fixedSite?: true
   readonly landmark?: true
   readonly shape: PrefabShape
 }

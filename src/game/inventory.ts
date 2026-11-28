@@ -2,19 +2,27 @@ import { Block } from '../world/block-ids'
 import { itemInfo } from '../items/catalog'
 
 export const HOTBAR_SIZE = 8
-export const INVENTORY_SIZE = 24
+export const INVENTORY_SIZE = 200
 export const STACK_LIMIT = 50
 export interface Stack { id: number; count: number }
 export type Slots = Array<Stack | null>
 
 const copySlots = (slots: Slots): Slots => slots.map(stack => stack ? { ...stack } : null)
 
+/** Copy slots and pad them with empty slots up to `capacity`, so smaller saved layouts keep every stack in place. */
+function fitSlots(slots: Slots, capacity: number): Slots {
+  const copy = copySlots(slots)
+  while (copy.length < capacity) copy.push(null)
+  return copy
+}
+
 export function stackLimit(id: number): number {
   return itemInfo(id)?.tool ? 1 : STACK_LIMIT
 }
 
-export function validSlots(value: unknown): value is Slots {
-  return Array.isArray(value) && value.length === INVENTORY_SIZE && Array.from(value).every(validSlot)
+/** Accept stored slots of at most `capacity` entries; shorter layouts from older saves are padded when loaded. */
+export function validSlots(value: unknown, capacity = INVENTORY_SIZE): value is Slots {
+  return Array.isArray(value) && value.length <= capacity && Array.from(value).every(validSlot)
 }
 
 export function validSlot(value: unknown): value is Stack | null {
@@ -55,15 +63,16 @@ function takeFrom(slots: Slots, { id, count }: Stack): boolean {
   return count === 0
 }
 
+/** Slot container for backpacks and chests; loaded slots are padded to the container's capacity. */
 export class Inventory {
   slots: Slots
 
-  constructor(slots: Slots = Array<null>(INVENTORY_SIZE).fill(null)) {
-    this.slots = copySlots(slots)
+  constructor(slots: Slots = [], private readonly capacity = INVENTORY_SIZE) {
+    this.slots = fitSlots(slots, capacity)
   }
 
   snapshot(): Slots { return copySlots(this.slots) }
-  restore(slots: Slots) { this.slots = copySlots(slots) }
+  restore(slots: Slots) { this.slots = fitSlots(slots, this.capacity) }
 
   count(id: number): number {
     return this.slots.reduce((sum, stack) => sum + (stack?.id === id ? stack.count : 0), 0)
@@ -71,6 +80,14 @@ export class Inventory {
 
   add(id: number, count: number): boolean {
     return this.exchange([], { id, count })
+  }
+
+  /** Take `count` of item `id` from wherever it lies, all or nothing. */
+  remove(id: number, count: number): boolean {
+    const slots = this.snapshot()
+    if (!takeFrom(slots, { id, count })) return false
+    this.slots = slots
+    return true
   }
 
   consume(slot: number, id: number): boolean {

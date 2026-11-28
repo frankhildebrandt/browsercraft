@@ -1,5 +1,6 @@
 import { expect, test } from 'vitest'
 import { routeFrames } from '../tools/bench/route'
+import { parseProfile } from '../tools/bench/profile-spec'
 import { compareRuns, PhaseTotals, summarize } from '../tools/bench/stats'
 import type { SceneView } from '../tools/scenes/scene'
 
@@ -46,4 +47,13 @@ test('phase totals report the mean CPU time per frame of each renderer phase', (
   phases.add({ scene: 1, reflection: 3 })
   phases.add({ scene: 2, reflection: 0 })
   expect(phases.means()).toEqual({ scene: 1.5, reflection: 1.5 })
+})
+
+test('a benchmark profile may override single settings of a graphics profile', () => {
+  expect(parseProfile('cinema')).toEqual({ name: 'cinema', graphics: { quality: 'cinema' } })
+  expect(parseProfile('cinema+bloom=off+shadowResolution=2048')).toEqual({ name: 'cinema+bloom=off+shadowResolution=2048',
+    graphics: { quality: 'cinema', bloom: 'off', shadowResolution: '2048' } })
+  expect(() => parseProfile('kino')).toThrow(/erlaubt/)
+  expect(() => parseProfile('cinema+bloom=riesig')).toThrow(/keine gültige/)
+  expect(() => parseProfile('cinema+farbe=rot')).toThrow(/keine gültige/)
 })

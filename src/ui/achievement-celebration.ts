@@ -1,6 +1,9 @@
 import type { Achievement } from '../game/achievements/catalog'
+import { achievementReward } from '../game/wallet/rewards'
+import { formatTalerChange } from '../game/wallet/taler-format'
 import { medal } from './achievement-medal'
 import { el } from './elements'
+import { talerIcon } from './taler-icon'
 
 function sparks(tier: Achievement['tier']) {
   const burst = el('span', 'achievement-burst')
@@ -18,6 +21,14 @@ function sparks(tier: Achievement['tier']) {
   return burst
 }
 
+/** The "+35 Taler" line of an achievement that pays a reward. */
+function reward(taler: number) {
+  const line = el('small', 'achievement-reward')
+  line.innerHTML = talerIcon
+  line.append(formatTalerChange(taler))
+  return line
+}
+
 export function celebration(entry: Achievement) {
   const card = el('div', `achievement-celebration unlock-tier-${entry.tier}`)
   const graphic = medal(entry)
@@ -27,6 +38,8 @@ export function celebration(entry: Achievement) {
   const scope = entry.scope === 'island' ? 'Inselerfolg' : 'Weltweiter Erfolg'
   detail.append(el('small', 'eyebrow', 'Erfolg freigeschaltet'), el('strong', '', entry.title),
     el('small', 'achievement-scope', `${scope} · ${['Bronze', 'Silber', 'Gold'][entry.tier - 1]}`))
+  const taler = achievementReward(entry)
+  if (taler) detail.append(reward(taler))
   card.append(emblem, detail)
   return card
 }

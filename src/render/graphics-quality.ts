@@ -6,10 +6,10 @@ export const graphicsProfiles = {
   normal: { label: 'Realistisch', scale: 1, width: 1920, height: 1080, shadowSize: 1536, reflectionWidth: 768, lights: 8, lightSpread: 'caves' },
   ultra: { label: 'Ultra', scale: 1.4, width: 2560, height: 1440, shadowSize: 2048, reflectionWidth: 1280, lights: 8, lightSpread: 'caves' },
   cinema: {
-    label: 'Kino · übertrieben', scale: 2, width: 3840, height: 2160, shadowSize: 4096, reflectionWidth: 1920, lights: 16, lightSpread: 'far',
+    label: 'Kino · übertrieben', scale: 2, width: 3840, height: 2160, shadowSize: 4096, reflectionWidth: 1920, lights: 64, lightSpread: 'far',
   },
   insane: {
-    label: 'Wahnsinn · nur starke GPUs', scale: 3, width: 5760, height: 3240, shadowSize: 8192, reflectionWidth: 2560, lights: 32,
+    label: 'Wahnsinn · nur starke GPUs', scale: 3, width: 5760, height: 3240, shadowSize: 8192, reflectionWidth: 2560, lights: 128,
     lightSpread: 'wide',
   },
 } as const
@@ -36,8 +36,10 @@ export const shadowSoftnesses = {
   soft: { label: 'Weich', radius: 2 }, wide: { label: 'Sehr weich', radius: 4 },
 } as const
 /** How many light sources light surfaces directly as point lights, nearest and spread over areas first. */
-export const lightSourceCounts = { auto: 'Profil', '4': '4', '8': '8', '16': '16', '32': '32' } as const
-export const lightSourceSteps = ['auto', '4', '8', '16', '32'] as const
+export const lightSourceCounts = {
+  auto: 'Profil', '4': '4', '8': '8', '16': '16', '32': '32', '64': '64', '128': '128',
+} as const
+export const lightSourceSteps = ['auto', '4', '8', '16', '32', '64', '128'] as const
 /**
  * How far light spreads block by block through the light field: only in caves and rooms, or also in the open,
  * where it lights the surroundings of every lamp beyond the point light budget. Width is horizontal, in blocks.

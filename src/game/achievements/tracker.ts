@@ -6,7 +6,9 @@ import type { PlayerController } from '../player'
 import type { FlightAir } from '../glider'
 import { ladderContact } from '../ladder'
 import { findClimb } from '../ledge'
-import type { Metric } from './catalog'
+import { blockKind } from './block-kinds'
+import { BlockSight } from './block-sight'
+import type { Counter } from './catalog'
 import { canDiscover, canSeeCave } from './discovery'
 import { GlideProgress } from './glide-progress'
 import { AchievementProgress, type AchievementView, type MetroAchievements, type Unlock } from './journal'
@@ -26,10 +28,12 @@ export class AchievementTracker {
   private readonly biome
   private readonly glide = new GlideProgress()
   private metroStatus?: MetroAchievements
+  private readonly sight: BlockSight
 
   constructor(private readonly world: World, readonly global: AchievementProgress, readonly island: AchievementProgress,
     private readonly update: (view: AchievementView, unlocked: Unlock[]) => void) {
     this.biome = world.terrain.biome
+    this.sight = new BlockSight(world.read, id => this.saw(id))
   }
 
   private get summitHeight() { return Math.max(this.island.value('summit'), surveyedSummit(this.world.terrain)) }
@@ -46,10 +50,29 @@ export class AchievementTracker {
     return { global: this.global.snapshot(), island: this.island.snapshot(), biome: this.biome, summitHeight: this.summitHeight, metro: this.metro }
   }
 
-  add(metric: Metric, amount = 1) {
+  add(metric: Counter, amount = 1) {
     if (!Number.isFinite(amount) || amount <= 0) return
     this.global.add(metric, amount)
     this.island.add(metric, amount)
+  }
+
+  /** Raise a record such as the longest chain reaction to `amount` in both journals if it beats the old one. */
+  best(metric: Counter, amount: number) {
+    this.global.max(metric, amount)
+    this.island.max(metric, amount)
+  }
+
+  /** Count the kind of a voxel as seen in the player's global journal. */
+  saw(id: number) {
+    const kind = blockKind(id)
+    if (kind !== undefined) this.global.recordBlock('blocksSeen', kind)
+  }
+
+  /** Count a mined voxel as seen and, for survival mining, as a mined kind. */
+  mined(id: number, survival: boolean) {
+    this.saw(id)
+    const kind = blockKind(id)
+    if (survival && kind !== undefined) this.global.recordBlock('blocksMined', kind)
   }
 
   rebase() {
@@ -91,6 +114,7 @@ export class AchievementTracker {
       if (airAt) this.advancePublication(dt)
       return
     }
+    this.sight.step(player.pose, dt)
     const moved = flight ? undefined : observed ? this.observedMovement(at, player.pose.yaw, dt, supported, swimming) : player.travel
     this.before = at
     if (moved) for (const [metric, amount] of Object.entries(moved)) this.add(metric as keyof Movement, amount)

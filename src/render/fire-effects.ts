@@ -1,17 +1,23 @@
 import { BufferAttribute, BufferGeometry, DynamicDrawUsage, PointLight, Points, ShaderMaterial } from 'three'
 import type { PerspectiveCamera, Vector3 } from 'three'
 import type { FireSource } from '../game/fire'
-import type { LightEmission } from '../blocks/light'
 import { hashAt } from '../world/noise'
 import type { BlockReader, Vec3 } from '../world/grid'
+import { LightSlots, litRank } from './light-slots'
 import { LightVisibility } from './light-visibility'
-import { daylightDimming, isFlame, lightPosition, pickLocalLights } from './local-lights'
+import { LIGHT_CAPACITY, daylightDimming, isFlame, lightPosition, pickLocalLights } from './local-lights'
 import { aerialFogShader, makeFogUniforms } from './aerial-fog'
+import { FLARE_COLOR, FLARE_POWER, FLARE_REACH, flareLevel } from './blast-flare'
 
 const VISIBLE_PARTICLE_SOURCES = 36
 const FIRE_DETAIL_DISTANCE = 34
-/** Point lights allocated up front; the graphics settings decide how many of them light surfaces. */
-const LIGHT_CAPACITY = 32
+
+/** Point-light slots shown for a light budget: always the full budget, so the shader variant never changes. */
+const lightSlots = (lightLimit: number) => Math.max(0, Math.min(LIGHT_CAPACITY, lightLimit))
+
+/** A light source in the point-light budget, with a stable key and its own flicker phase. */
+type Lamp = FireSource & { key: string; location: Vec3; phase: number }
+const lampKey = ({ cell, kind }: FireSource) => `${cell.join(',')}:${kind}`
 const PARTICLES_PER_FIRE = 17
 const MAX_PARTICLES = VISIBLE_PARTICLE_SOURCES * PARTICLES_PER_FIRE
 
@@ -28,7 +34,11 @@ export class FireEffects {
   private spreadLights = true
   private occluders?: BlockReader
   readonly lights = Array.from({ length: LIGHT_CAPACITY }, () => new PointLight(0xffffff, 0, 0, 1.45))
-  private readonly activeLights: LightEmission[] = []
+  /** Point-light slots with their lamps and fades; `weights` lets the terrain shader hand over to the light field. */
+  readonly slots = new LightSlots<Lamp>(LIGHT_CAPACITY)
+  private lastAnimation?: number
+  private flash?: { location: Vec3; start?: number }
+  private laidOut = false
   readonly object = new Points(this.geometry, new ShaderMaterial({
     transparent: true,
     depthWrite: false,
@@ -149,6 +159,22 @@ export class FireEffects {
     this.layoutDirty = true
   }
 
+  /**
+   * Show `lightLimit` point-light slots from now on, lit or not. three.js compiles one shader variant per point-light
+   * count, so a fixed count compiles once with the graphics settings instead of stalling whenever lamps come and go.
+   * Unlit slots cost almost nothing, since the shaders skip lights without contribution.
+   */
+  reserve(lightLimit: number) {
+    const slots = lightSlots(lightLimit)
+    for (const [index, light] of this.lights.entries()) light.visible = index < slots
+    this.layoutDirty = true
+  }
+
+  /** Flash the light of a blast at `location`; it briefly borrows the last point-light slot of the budget. */
+  flare(location: Vec3) {
+    this.flash = { location }
+  }
+
   update(sources: readonly FireSource[]) {
     this.sources = sources
     this.layoutDirty = true
@@ -164,7 +190,7 @@ export class FireEffects {
     return strength
   }
 
-  private layout(camera: PerspectiveCamera, focus: Vec3, fogFar: number, lightLimit: number) {
+  private layout(camera: PerspectiveCamera, focus: Vec3, fogFar: number, lightLimit: number, snap: boolean) {
     // Budget lights by distance from the player. Screen clipping belongs to the GPU.
     const tangent = Math.tan(camera.fov * Math.PI / 360)
     const horizon = Math.min(fogFar, camera.far) * Math.hypot(1, tangent, tangent * camera.aspect)
@@ -205,40 +231,71 @@ export class FireEffects {
     this.geometry.setDrawRange(0, cursor)
     this.positions.needsUpdate = this.shapes.needsUpdate = this.moteColors.needsUpdate = cursor > 0
     this.object.visible = cursor > 0
-    const selected = pickLocalLights(candidates.filter(source => source.lightsTerrain), Math.min(LIGHT_CAPACITY, lightLimit),
+    const lamps = candidates.filter(source => source.lightsTerrain)
+      .map(source => ({ ...source, key: lampKey(source), phase: hashAt(...source.cell, 347) * Math.PI * 2 }))
+      .map(lamp => ({ lamp, rank: litRank(this.slots, lamp.key, lamp.distance) }))
+      .sort((a, b) => a.rank - b.rank).map(({ lamp }) => lamp)
+    const selected = pickLocalLights(lamps, Math.min(LIGHT_CAPACITY, lightLimit),
       ({ cell, location, light }) => !visibility || visibility.illuminates(cell, location, light.reach), this.spreadLights)
-    const slots = Math.ceil(selected.length / 4) * 4
-    this.activeLights.length = selected.length
-    for (const [index, light] of this.lights.entries()) {
-      const source = selected[index]
-      light.visible = index < slots
-      if (source) {
-        const { light: profile, location } = source
-        this.activeLights[index] = profile
-        light.position.set(...location)
-        light.distance = profile.reach
-        light.color.setHex(profile.color)
-      } else {
-        light.intensity = 0
-        light.distance = 0
-      }
-    }
+    const slots = lightSlots(lightLimit)
+    this.slots.assign(selected, slots, snap)
+    for (const [index, light] of this.lights.entries()) light.visible = index < slots
   }
 
   /** Lay out flames and point lights and animate their flicker; `daylight` (0–1) dims the lamps against the sun. */
   animate(now: number, pixelScale: number, camera: PerspectiveCamera, fogFar: number,
     lightLimit: number, occluders?: BlockReader, focus: Vec3 = camera.position.toArray(), wind = 0, daylight = 0) {
+    const elapsed = this.lastAnimation === undefined ? 0 : Math.max(0, now - this.lastAnimation)
+    this.lastAnimation = now
     if (this.layoutDirty || this.lightLimit !== lightLimit || this.occluders !== occluders) {
+      // A new budget, like the very first layout, takes effect at once; lamps coming and going within one fade.
+      const snap = this.lightLimit !== lightLimit || !this.laidOut
       this.layoutDirty = false
+      this.laidOut = true
       this.lightLimit = lightLimit
       this.occluders = occluders
-      this.layout(camera, focus, fogFar, lightLimit)
+      this.layout(camera, focus, fogFar, lightLimit, snap)
     }
+    this.slots.fade(elapsed)
     this.clock.value = now
     this.pixelScale.value = pixelScale
-    for (const [index, profile] of this.activeLights.entries()) {
-      const flicker = profile.flicker ? 1 + Math.sin(now * 14 + index) * .16 + Math.sin(now * 7.3) * .11 : 1
-      this.lights[index].intensity = profile.power * flicker * (1 + wind * (profile.windGain ?? 0)) * daylightDimming(daylight)
+    for (const [index, light] of this.lights.entries()) this.shine(light, this.slots.at(index), now, wind, daylight)
+    this.shineFlare(now)
+  }
+
+  /** Override the last visible light slot with the fading flash of a blast, handing its terrain weight to it. */
+  private shineFlare(now: number) {
+    const flash = this.flash
+    if (!flash) return
+    flash.start ??= now
+    const level = flareLevel(now - flash.start)
+    if (!level) {
+      this.flash = undefined
+      return
     }
+    let index = this.lights.length - 1
+    while (index >= 0 && !this.lights[index].visible) index--
+    if (index < 0) return
+    const light = this.lights[index]
+    light.position.set(...flash.location)
+    light.color.setHex(FLARE_COLOR)
+    light.distance = FLARE_REACH
+    light.intensity = FLARE_POWER * level
+    this.slots.weights[index] = 1
+  }
+
+  /** Place, color and flicker one point light for its lamp, scaled by the lamp's fade; a dark slot lights nothing. */
+  private shine(light: PointLight, slot: { source: Lamp; weight: number } | undefined, now: number, wind: number,
+    daylight: number) {
+    if (!slot) {
+      light.intensity = light.distance = 0
+      return
+    }
+    const { source: { light: profile, location, phase }, weight } = slot
+    light.position.set(...location)
+    light.distance = profile.reach
+    light.color.setHex(profile.color)
+    const flicker = profile.flicker ? 1 + Math.sin(now * 14 + phase) * .16 + Math.sin(now * 7.3 + phase) * .11 : 1
+    light.intensity = profile.power * flicker * (1 + wind * (profile.windGain ?? 0)) * daylightDimming(daylight) * weight
   }
 }

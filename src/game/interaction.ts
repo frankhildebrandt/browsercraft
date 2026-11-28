@@ -13,10 +13,12 @@ import type { Hit } from '../world/raycast'
 import { bodyIntersects } from './player'
 import type { Session } from './session'
 import { stationFor } from './crafting'
+import { useLeyStone } from './interaction/ley-gate'
 import { BlockMining } from './interaction/block-mining'
 import { BlockPlacement } from './interaction/block-placement'
 import type { Placement } from './interaction/block-placement'
 import type { InteractionFeedback } from './interaction/feedback'
+import { lightsCharge } from './tnt/igniter'
 
 interface Actions { mine: boolean; place: boolean; force: boolean; interact?: boolean }
 
@@ -59,7 +61,7 @@ export class InteractionSystem {
     const targetWater = this.session.creative && this.session.selectedId === Block.Water
     this.hit = raycast(player.eye, player.direction, (x, y, z) =>
       world.inBounds(x, y, z) ? world.voxelAt(x, y, z) : Block.Air, REACH, targetWater)
-    const plan = this.hit && this.building.plan(this.hit)
+    const plan = this.hit && !lightsCharge(this.session.selectedId, this.hit.block) ? this.building.plan(this.hit) : null
     this.placement = this.hit && plan ? this.actionReason(this.hit, plan) : ''
     this.preview = plan && itemInfo(this.session.selectedId)?.block !== undefined
       ? { cell: plan.cell, block: plan.block, allowed: !this.placement } : undefined
@@ -111,7 +113,12 @@ export class InteractionSystem {
     const { fire, selectedId, creative } = this.session
     const gate = toggledGate(hit.block)
     const replacement = blocks[hit.block]?.useReplacement ?? gate
-    if (!force && stationFor(hit.block) && !creative) this.feedback.useStation(hit.cell)
+    if (!force && blocks[hit.block]?.inspection === 'ley') {
+      if (!interact) return
+      this.usedFurniture = true
+      useLeyStone(this.session, hit.cell, this.feedback)
+    } else if (!force && stationFor(hit.block) && !creative) this.feedback.useStation(hit.cell)
+    else if (!force && lightsCharge(selectedId, hit.block)) this.lightCharge(hit)
     else if (!force && blocks[hit.block]?.inspection === 'weather') {
       if (!interact) return
       this.usedFurniture = true
@@ -139,6 +146,13 @@ export class InteractionSystem {
       else this.feedback.notice('Benutze den Feueranzünder, um das Lagerfeuer zu entzünden.')
     } else if (itemInfo(selectedId)?.tool?.kind === 'hoe') this.till(hit)
     else this.place(hit)
+  }
+
+  private lightCharge(hit: Hit) {
+    const reason = this.feedback.ignite?.(hit.cell) ?? this.session.island.explosives.prime(hit.cell)
+    if (reason) return this.feedback.notice(reason)
+    this.stopMining()
+    this.aim()
   }
 
   private readWeather() {

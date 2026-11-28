@@ -1,5 +1,6 @@
 import { expect, test } from 'vitest'
 import { Inventory } from '../src/game/inventory'
+import { chestInventory } from '../src/game/chest-storage'
 import { Session } from '../src/game/session'
 import { InteractionSystem } from '../src/game/interaction'
 import { bodyClear } from '../src/game/player'
@@ -54,7 +55,7 @@ test('a falling chest retains its contents and restores them with the world', ()
   const load = (realm: Session) => realm.world.acceptData(0, 0, realm.world.request(0, 0).revision, realm.world.terrain.generate(0, 0))
   load(session)
   expect(session.world.set(...chest, Block.Chest)).toBe(true)
-  const contents = new Inventory()
+  const contents = chestInventory()
   contents.add(Block.Stone, 12)
   expect(session.world.chests.write(chest, contents)).toBe(true)
   expect(session.world.set(...chest, Block.Air)).toBe(false)

@@ -283,8 +283,8 @@ test('Alpen stops connect to existing paths, neighboring tracks share a platform
 }, 120000)
 
 test('an overland corridor adds a stop served in both directions with a walk-in platform', () => {
-  const legacy = new Terrain('Stadt~reich', METRO_TRAINS_GENERATOR_VERSION, 7680, 'oval', 'urban').metro!.network
-  const terrain = new Terrain('Stadt~reich', GENERATOR_VERSION, 7680, 'oval', 'urban')
+  const legacy = new Terrain('Altstadt~reich', METRO_TRAINS_GENERATOR_VERSION, 7680, 'oval', 'urban').metro!.network
+  const terrain = new Terrain('Altstadt~reich', GENERATOR_VERSION, 7680, 'oval', 'urban')
   const { lines, stops } = terrain.metro!.network
   const stop = stops.find(stop => stop.surface)!
   expect(legacy.stops.some(stop => stop.surface)).toBe(false)

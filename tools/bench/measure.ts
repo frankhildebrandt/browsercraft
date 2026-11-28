@@ -1,7 +1,7 @@
-import type { GraphicsSettings } from '../../src/render/graphics-quality'
 import { advanceDaylight } from '../../src/world/night-sky'
 import type { BuiltScene, SceneView } from '../scenes/scene'
 import { DEFAULT_TIME, SceneStage } from '../scenes/stage'
+import { parseProfile } from './profile-spec'
 import { routeFrames } from './route'
 import type { RouteFrame } from './route'
 import { PhaseTotals, summarize } from './stats'
@@ -10,7 +10,8 @@ export interface BenchOptions {
   width: number
   height: number
   frames: number
-  profiles: readonly GraphicsSettings['quality'][]
+  /** Profile specs such as `cinema` or `cinema+bloom=off`; see `parseProfile`. */
+  profiles: readonly string[]
 }
 
 /** Simulated display rate: shadow and mirror cadences see the clock of a 60 Hz game. */
@@ -54,10 +55,10 @@ function warmUp(stage: SceneStage, route: readonly RouteFrame[], clock: FrameClo
 }
 
 /** Fly the scene's views as one route per graphics profile and report frame time percentiles. */
-function measureProfile(stage: SceneStage, scene: BuiltScene, quality: GraphicsSettings['quality'], frames: number) {
-  const views = scene.views.map(view => ({ ...view, graphics: { ...view.graphics, quality } }))
+function measureProfile(stage: SceneStage, scene: BuiltScene, spec: string, frames: number, clock: FrameClock) {
+  const { name, graphics } = parseProfile(spec)
+  const views = scene.views.map(view => ({ ...view, graphics: { ...view.graphics, ...graphics } }))
   const route = routeFrames(views, frames)
-  const clock = new FrameClock(stage)
   const gl = stage.canvas.getContext('webgl2')!
   const pixel = new Uint8Array(4)
   // Reading one pixel waits for the GPU: after the warm-up it drains the queue, per frame it closes the sample.
@@ -88,7 +89,7 @@ function measureProfile(stage: SceneStage, scene: BuiltScene, quality: GraphicsS
   }
   const { width, height } = stage.renderer.stats
   const seconds = frames * FRAME_SECONDS
-  return { profile: quality, width, height, frame: summarize(total), cpu: summarize(cpu),
+  return { profile: name, width, height, frame: summarize(total), cpu: summarize(cpu),
     calls: Math.round(calls / frames), triangles: Math.round(triangles / frames),
     mirror: { calls: Math.round(mirrorCalls / Math.max(1, reflections)), triangles: Math.round(mirrorTriangles / Math.max(1, reflections)) },
     shadowsPerSecond: Math.round(shadows / seconds * 10) / 10, reflectionsPerSecond: Math.round(reflections / seconds * 10) / 10,
@@ -101,6 +102,8 @@ export function measure(scene: BuiltScene, options: BenchOptions) {
   const gl = stage.canvas.getContext('webgl2')!
   const debug = gl.getExtension('WEBGL_debug_renderer_info')
   const gpu = debug ? gl.getParameter(debug.UNMASKED_RENDERER_WEBGL) as string : gl.getParameter(gl.RENDERER) as string
-  const profiles = options.profiles.map(quality => measureProfile(stage, scene, quality, options.frames))
+  // One clock for all profiles: a fresh one would run time backwards and skip the shadow and mirror cadences.
+  const clock = new FrameClock(stage)
+  const profiles = options.profiles.map(spec => measureProfile(stage, scene, spec, options.frames, clock))
   return { report: scene.report, gpu, frames: options.frames, profiles }
 }

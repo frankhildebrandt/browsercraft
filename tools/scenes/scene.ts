@@ -6,6 +6,7 @@ import type { EffectId } from '../../src/world/island-effects'
 import type { LodQuality } from '../../src/world/lod-quality'
 import type { GraphicsSettings } from '../../src/render/graphics-quality'
 import type { Avatar, Motion } from '../../src/multiplayer/protocol'
+import type { NpcFigure } from '../../src/game/npcs/npc-roster'
 import { SceneParameters } from './parameters'
 import { SceneWorld } from './scene-world'
 import type { SceneArea, SceneIsland } from './scene-world'
@@ -44,9 +45,17 @@ export interface SceneView {
   heroFigures?: boolean
   /** Seconds the figures' motion clips advance with each drawn frame, to show a pose mid-stride. */
   motionStep?: number
+  /** Progress of a bite from 0 to 1 when the held food is being eaten. */
+  bite?: number
 }
 
 type Measurements = Record<string, number | string | boolean>
+
+/** A burning charge drawn in a scene `remaining` seconds before it goes off. */
+export interface SceneCharge { cell: Vec3; remaining: number }
+
+/** NPC figures standing in a scene, and lines some of them say in speech bubbles. */
+export interface SceneNpcs { figures: NpcFigure[]; speech?: { npc: number; text: string }[] }
 
 export interface SceneRecipe {
   chunks: SceneArea
@@ -56,13 +65,17 @@ export interface SceneRecipe {
   views: SceneView[]
   expected?: Measurements
   build?(scene: SceneWorld): Measurements | void
+  /** NPCs to draw, placed once the scene world is built. */
+  npcs?(scene: SceneWorld): SceneNpcs
+  /** Burning charges to draw, placed once the scene world is built. */
+  charges?(scene: SceneWorld): SceneCharge[]
 }
 
 /** Compile the same authored scene for a logic check or for a set of rendered views. */
 export function defineScene(recipe: (parameters: SceneParameters) => SceneRecipe) {
   return (inputs: Record<string, string> = {}) => {
     const parameters = new SceneParameters(inputs)
-    const { chunks, island, lod, detailDistance = 4, views, build, expected = {} } = recipe(parameters)
+    const { chunks, island, lod, detailDistance = 4, views, build, npcs, charges, expected = {} } = recipe(parameters)
     const names = new Set<string>()
     for (const { name, eye, target } of views) {
       if (!/^[a-z0-9][a-z0-9_-]*$/i.test(name) || names.has(name)) throw new Error(`Ungültiger oder doppelter Ansichtsname „${name}“.`)
@@ -72,6 +85,8 @@ export function defineScene(recipe: (parameters: SceneParameters) => SceneRecipe
     if (!views.length) throw new Error('Die Szene benötigt mindestens eine Kameraansicht.')
     const scene = new SceneWorld(chunks, island)
     const measurements = build?.(scene) ?? {}
+    const people = npcs?.(scene)
+    const burning = charges?.(scene) ?? []
     parameters.check()
     const differences = Object.entries(expected)
       .filter(([name, value]) => measurements[name] !== value)
@@ -82,7 +97,7 @@ export function defineScene(recipe: (parameters: SceneParameters) => SceneRecipe
       ...(island && { width: world.width, depth: world.depth, biome: world.terrain.biome, shape: world.terrain.shape, lod, detailDistance }),
       parameters: parameters.values, ticks: scene.ticks, columns: world.columns.size, measurements, differences, views,
     }
-    return { scene, views, report, lod, detailDistance }
+    return { scene, views, report, lod, detailDistance, npcs: people, charges: burning }
   }
 }
 

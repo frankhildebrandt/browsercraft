@@ -35,7 +35,7 @@ export function finishMetroRoutes(terrain: Terrain, lines: MetroLine[], stops: M
       const [fx, fz] = stop.axis === 0 ? [ex + 1, ez] : [ex, ez + 1]
       if (terrain.edgeDistance(ex, ez) < 7 || terrain.surface(fx, fz) + 1 !== y ||
         y <= terrain.waterlineAt(fx, fz) + 2 || terrain.reservesDock(ex - 7, ex + 7, ez - 7, ez + 7)) continue
-      if ([...terrain.nearbyPrefabs(ex, ez, 8)].some(prefab => prefab.maxX >= ex - 6 && prefab.minX <= ex + 6 &&
+      if ([...terrain.nearbySurfacePrefabs(ex, ez, 8)].some(prefab => prefab.maxX >= ex - 6 && prefab.minX <= ex + 6 &&
         prefab.maxZ >= ez - 6 && prefab.minZ <= ez + 6)) continue
       // Keep the long passage in a dry strip between the two nearby tracks.
       if (stops.some(other => other !== stop && Math.hypot(ex - other.entrance[0], ez - other.entrance[2]) < 30)) continue

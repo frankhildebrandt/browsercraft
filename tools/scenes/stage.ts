@@ -49,6 +49,8 @@ export class SceneStage {
       this.renderer.setIsland(world)
     }
     this.weather = new IslandWeather(world.seed, world.terrain.biome)
+    this.renderer.setNpcs(built.npcs?.figures ?? [])
+    for (const { npc, text } of built.npcs?.speech ?? []) this.renderer.npcSay(npc, text)
   }
 
   /** Apply the island preview, metro, graphics profile and mesh stage a view asks for. */
@@ -102,9 +104,12 @@ export class SceneStage {
     renderer.useHeroFigures(view.heroFigures ?? false)
     renderer.setPeers((view.figures ?? []).map(({ position, yaw, motion = 'Idle', ...figure }, index) =>
       ({ ...figure, id: `figur-${index}`, name: '', pose: { position, yaw, pitch: 0 }, motion, strike: 0 })))
+    this.renderer.charges.clear()
+    this.built.charges.forEach(({ cell, remaining }, id) => this.renderer.charges.add({ id, cell, detonateAt: clock + remaining }))
     const hand = view.hand
+    const settle = view.bite === undefined ? 0 : 1
     const equipment = hand === undefined && view.offhandTorch === undefined ? undefined
-      : () => renderer.renderHeldItem(hand ?? Block.Air, view.avatar ?? 'runa', clock, 0, 0, view.offhandTorch)
+      : () => renderer.renderHeldItem(hand ?? Block.Air, view.avatar ?? 'runa', clock, settle, 0, view.offhandTorch, view.bite)
     renderer.render(eye, yaw, pitch, time, clock, submerged, view.motionStep ?? 0, conditions, scene.world, undefined, eye, equipment)
     return submerged
   }

@@ -19,11 +19,30 @@ import type { RowingPose } from './rowing-pose'
 import { GliderView } from './glider-view'
 import type { HandTorchModels } from './hand-torch-model'
 
-export type AvatarFrame = Pick<Peer, 'avatar' | 'pose' | 'strike' | 'glide' | 'offhandTorch'> & { motion: Motion | 'Row'; rowing?: RowingPose }
+export type AvatarFrame = Pick<Peer, 'avatar' | 'pose' | 'strike' | 'glide' | 'offhandTorch'> & {
+  motion: Motion | 'Row'
+  rowing?: RowingPose
+  /** Playback speed of the motion clip, for figures that move slower than a player. */
+  pace?: number
+}
+/** A figure the avatars follow: a remote player or anything else drawn with a character rig. */
+export type AvatarPeer = Pick<Peer, 'id' | 'name' | 'avatar' | 'pose' | 'motion' | 'strike' | 'ride' | 'glide' | 'offhandTorch'> &
+  Pick<AvatarFrame, 'pace'>
+
+/** How a set of avatars labels and culls its figures; remote players use the defaults. */
+export interface AvatarOptions {
+  /** Build the name tag of the figure `id`. */
+  nameplate?: (id: string, name: string) => Sprite
+  /** Whether the name tag of the figure `id` shows at the squared distance from the eye. */
+  showLabel?: (id: string, distanceSquared: number) => boolean
+  /** Figures farther from the eye than this are hidden and not animated. */
+  hideBeyond?: number
+}
 
 const classicBlinkOffsets: Record<ClassicAvatar, number> = { runa: 0, taro: .096, mira: .168 }
 
 interface Puppet {
+  id?: string
   node: Group
   avatar: Avatar
   label?: Sprite
@@ -41,6 +60,7 @@ interface Puppet {
   clips?: Map<string, AnimationAction>
   current?: AnimationAction
   rowing?: RowingPose
+  pace?: number
   hands?: ReturnType<typeof rowingHands>
   glider?: GliderView
   torchGrip?: Group
@@ -79,7 +99,13 @@ export class Avatars {
   private readonly gripRotation = new Quaternion()
   private heroFigures = false
 
-  constructor(private readonly torches?: HandTorchModels) {}
+  constructor(private readonly torches?: HandTorchModels, private readonly options: AvatarOptions = {}) {}
+
+  /** The scene node of the figure `id` and the height of its name tag, for attaching speech bubbles. */
+  anchor(id: string): { node: Group; top: number } | undefined {
+    const puppet = this.puppets.get(id)
+    return puppet && { node: puppet.node, top: puppet.label?.position.y ?? 1.97 }
+  }
 
   /** Switch Wegmenschen between the modular figures and the painted hero figures; puppets are rebuilt. */
   useHeroFigures(enabled: boolean) {
@@ -120,7 +146,7 @@ export class Avatars {
     this.move(puppet, frame)
   }
 
-  sync(peers: readonly Peer[]) {
+  sync(peers: readonly AvatarPeer[]) {
     const current = new Set(peers.map(peer => peer.id))
     for (const [id, puppet] of this.puppets) {
       if (current.has(id)) continue
@@ -132,7 +158,7 @@ export class Avatars {
       if (!puppet || puppet.avatar !== peer.avatar) {
         const old = puppet
         if (old) this.remove(old)
-        puppet = this.create(peer, peer.name)
+        puppet = this.create(peer, peer.name, peer.id)
         if (old) {
           puppet.node.position.copy(old.node.position)
           puppet.node.rotation.copy(old.node.rotation)
@@ -156,11 +182,16 @@ export class Avatars {
       const angle = puppet.yaw - puppet.node.rotation.y
       puppet.node.rotation.y += Math.atan2(Math.sin(angle), Math.cos(angle)) * weight
       const distance = puppet.node.position.distanceToSquared(eye)
-      if (puppet.label) puppet.label.visible = distance < 35 ** 2 && distance > .55
-      this.animate(puppet, dt)
+      if (puppet.label) puppet.label.visible = this.labelShown(puppet, distance)
+      if (this.options.hideBeyond !== undefined) puppet.node.visible = distance < this.options.hideBeyond ** 2
+      if (puppet.node.visible) this.animate(puppet, dt)
     }
     if (this.local?.node.visible) this.animate(this.local, dt)
     this.cockpit?.update(dt)
+  }
+
+  private labelShown({ id = '' }: Puppet, distanceSquared: number) {
+    return this.options.showLabel?.(id, distanceSquared) ?? (distanceSquared < 35 ** 2 && distanceSquared > .55)
   }
 
   private remove(puppet: Puppet) {
@@ -177,6 +208,7 @@ export class Avatars {
   private move(puppet: Puppet, frame: AvatarFrame) {
     puppet.motion = frame.motion
     puppet.rowing = frame.rowing
+    puppet.pace = frame.pace
     if (frame.glide && !puppet.glider) {
       puppet.glider = new GliderView()
       puppet.node.add(puppet.glider.object)
@@ -205,7 +237,7 @@ export class Avatars {
     if (next && puppet.rowing) {
       next.setEffectiveTimeScale(0)
       next.time = ((puppet.rowing.phase + .25) % 1) * next.getClip().duration
-    }
+    } else if (next && puppet.pace !== undefined) next.setEffectiveTimeScale(puppet.pace)
     puppet.mixer?.update(dt)
     puppet.cape?.(dt)
     puppet.blink?.advance(dt)
@@ -215,15 +247,15 @@ export class Avatars {
     if (grip?.visible && grip.parent) grip.quaternion.copy(grip.parent.getWorldQuaternion(this.gripRotation)).invert()
   }
 
-  private create(frame: AvatarFrame, name?: string) {
+  private create(frame: AvatarFrame, name?: string, id?: string) {
     const node = new Group()
     node.position.set(...frame.pose.position)
     node.rotation.y = (frame.glide?.yaw ?? frame.pose.yaw) + Math.PI
-    const label = name ? nameplate(name) : undefined
+    const label = name ? this.options.nameplate?.(id ?? '', name) ?? nameplate(name) : undefined
     if (label) node.add(label)
     this.object.add(node)
     const puppet: Puppet = {
-      node, label, avatar: frame.avatar, target: node.position.clone(), yaw: node.rotation.y, motion: frame.motion, strike: frame.strike, work: 0,
+      id, node, label, avatar: frame.avatar, target: node.position.clone(), yaw: node.rotation.y, motion: frame.motion, strike: frame.strike, work: 0,
       torchId: frame.offhandTorch,
     }
     const appearance = decodeAppearance(frame.avatar)

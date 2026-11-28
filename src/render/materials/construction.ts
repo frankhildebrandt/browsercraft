@@ -3,6 +3,7 @@ import { Tile, doorTile } from '../../world/tiles'
 import { field, fraction, hexColor, noise, shade } from './pattern'
 import type { RGB, Sample } from './pattern'
 import { paint } from './surface'
+import { tntCap, tntSide } from './tnt'
 import type { Surface } from './surface'
 
 function wood(base: RGB, u: number, v: number) {
@@ -41,6 +42,9 @@ export function constructionSurfaces(): Record<number, Surface> {
   return {
     [Tile.ChestSide]: paint((u, v) => chest(u, v, false)),
     [Tile.ChestTop]: paint((u, v) => chest(u, v, true)),
+    [Tile.TntSide]: paint(tntSide),
+    [Tile.TntTop]: paint((u, v) => tntCap(u, v, true)),
+    [Tile.TntBottom]: paint((u, v) => tntCap(u, v, false)),
     ...Object.fromEntries(doorKinds.flatMap(kind => {
       if (kind.finish !== undefined) return []
       const base = hexColor(kind.color)

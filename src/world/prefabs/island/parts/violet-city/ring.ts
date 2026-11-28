@@ -1,0 +1,65 @@
+import { Block } from '../../../../block-ids'
+import type { IslandPrefab } from '../../island-prefab'
+import { mageSpire } from './spires'
+
+const extent = (rx: number, rz: number, z: number) =>
+  Math.abs(z) >= rz ? 0 : Math.floor(rx * Math.sqrt(1 - (z / rz) ** 2))
+
+/** A continuous elliptical curtain backs four curved rows of inward-facing inhabited houses. */
+export function inhabitedRing(p: IslandPrefab, rx: number, rz: number, wall: number) {
+  for (let z = 1 - rz; z < rz; z++) {
+    const outer = extent(rx - 1, rz, z), inner = extent(rx - 4, rz - 3, z)
+    for (const s of [-1, 1]) {
+      p.box(s * inner, 1, z, s * outer, 8, z, wall)
+      p.box(s * inner, 6, z, s * outer, 6, z, Block.DockBrass)
+      p.box(s * inner, 9, z, s * outer, 9, z, Block.IvoryTile)
+    }
+  }
+  let houses = 0
+  for (let face = 0; face < 4; face++) {
+    const across = face % 2 ? rz : rx, outward = face % 2 ? rx : rz
+    const s = face < 2 ? 1 : -1
+    const end = Math.floor((across - 6) / Math.SQRT2)
+    const total = 2 * end + 1, count = Math.max(5, Math.round(total / 17))
+    for (let i = 0; i < count; i++) {
+      const left = -end + Math.floor(i * total / count)
+      const right = -end + Math.floor((i + 1) * total / count) - 1
+      const mid = Math.floor((left + right) / 2)
+      const eaves = 11 + Math.floor(p.roll(8990 + face, i) * 7)
+      const stone = p.roll(8994 + face, i) < .5 ? Block.Travertine : Block.Marble
+      for (let q = left; q <= right; q++) {
+        const back = extent(outward - 3, across - 3, q)
+        const front = back - 11
+        const strip = (a: number, b: number, y: number, top: number, id: number) => {
+          if (face % 2) p.box(s * a, y, q, s * b, top, q, id)
+          else p.box(q, y, s * a, q, top, s * b, id)
+        }
+        const partyWall = q === left || q === right
+        strip(front, partyWall ? back : front, 1, eaves, stone)
+        strip(back, back, 7, eaves, stone)
+        if (!partyWall) {
+          if (Math.abs(q - mid) <= 1) strip(front, front, 1, 4, Block.Air)
+          if ((q - left) % 5 < 2) {
+            strip(front, front, 7, 9, Block.AmberAbbeyWindow)
+            strip(back, back, 10, 12, Block.VioletAbbeyWindow)
+          }
+          if (q === left + 3) strip(back - 3, back - 2, 1, 2, Block.Bookcase)
+        }
+        for (let k = 0; k <= 6; k++) {
+          const tile = k === 0 || k === 6 ? Block.DockBrass : Block.MageRoofTile
+          strip(front - 1 + k, front - 1 + k, eaves + k, eaves + k, tile)
+          strip(back + 1 - k, back + 1 - k, eaves + k, eaves + k, tile)
+        }
+      }
+      if (i % 3 === 1) {
+        const at = extent(outward - 8, across - 8, mid)
+        const x = face % 2 ? s * at : mid, z = face % 2 ? mid : s * at
+        mageSpire(p, x, z, eaves, 3, 13 + Math.floor(p.roll(8998, x, z) * 12), 12)
+      }
+      houses++
+    }
+  }
+  for (const sx of [-1, 1]) for (const sz of [-1, 1])
+    mageSpire(p, sx * Math.floor((rx - 9) / Math.SQRT2), sz * Math.floor((rz - 9) / Math.SQRT2), 1, 5, 29, 17)
+  return houses
+}

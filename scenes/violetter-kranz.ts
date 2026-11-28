@@ -4,15 +4,16 @@ import { SIMULATION_STEP } from '../src/game/island-simulation'
 import { bodyClear, type PlayerController } from '../src/game/player'
 import { Session } from '../src/game/session'
 import { architectureStates } from '../src/world/architecture-blocks'
-import { Item } from '../src/world/block-ids'
+import { Block, Item } from '../src/world/block-ids'
 import { chunkOf, type Vec3 } from '../src/world/grid'
 import { Terrain } from '../src/world/terrain'
+import { leyGateLayout } from '../src/world/prefabs/island/parts/violet-city/ley-gate'
 import { sampleLot } from '../src/world/prefabs/island/definitions/field/landmarks/violetter-kranz'
 import { defineScene } from '../tools/scenes/scene'
 
 const examples = [
   ['steppe', 2],
-  ['steppe', 24],
+  ['steppe', 143],
 ] as const
 
 /** Walk the ring street into the citadel and stop at the chest. */
@@ -51,21 +52,15 @@ export default defineScene(parameters => {
     const [wx, wy, wz] = p.world(x, y, z)
     return [wx + .5, wy, wz + .5]
   }
-  const [{ at: [ax, , az] }] = p.accessPoints
-  let fromZ = doorZ + 1
-  for (let z = doorZ; z <= doorZ + 20; z++) for (const x of [-1, 0, 1]) {
-    const [wx, , wz] = p.world(x, 0, z)
-    if (wx === ax && wz === az) fromZ = z
-  }
-  const eye = at(Math.round(doorZ * .45), standY + 70, Math.round(doorZ * .72))
-  eye[1] = Math.max(eye[1], terrain.surface(Math.floor(eye[0]), Math.floor(eye[2])) + 40)
+  const { shrine, landing, runes } = leyGateLayout(p)
+  const depth = Number(p.configuration.get('Nord-Süd-Spanne')) / 2
   const half = Number(p.configuration.get('Grösse')) / 2
   const lot = sampleLot(half)
   return {
     island, detailDistance: 20,
-    chunks: { x: [chunkOf(p.minX), chunkOf(p.maxX)], z: [chunkOf(p.minZ), chunkOf(p.maxZ)] },
+    chunks: { x: [Math.max(chunkOf(terrain.minX), chunkOf(p.minX) - 3), Math.min(chunkOf(terrain.maxX), chunkOf(p.maxX) + 3)], z: [Math.max(chunkOf(terrain.minZ), chunkOf(p.minZ) - 3), Math.min(chunkOf(terrain.maxZ), chunkOf(p.maxZ) + 3)] },
     expected: {
-      zugang: true, tor: true, torGeoeffnet: sealed, fund: true, leuchtmoos: true, rueckweg: true,
+      gesperrt: true, fehlfolge: true, runen: true, zugang: true, tor: true, torGeoeffnet: sealed, fund: true, leuchtmoos: true, rueckweg: true,
     },
     build(scene) {
       const { world, simulation } = scene
@@ -90,44 +85,52 @@ export default defineScene(parameters => {
         action.step({ mine: false, place: true, force: false, interact: true }, .25, site.chests[0].at)
         return Boolean(session.chestView?.slots.some(stack => stack?.id === Item.Opal))
       }
-      const [{ at: [x, ground, z] }] = p.accessPoints
-      const entrance: Vec3 = [x + .5, ground + 1, z + .5]
-      const route: Vec3[] = []
-      function go(cell: Vec3) {
-        const ok = walkTo(player, cell)
-        if (ok) route.push(cell)
-        return ok
+      function activate(cell: Vec3) {
+        aim(cell, .62)
+        action.step({ mine: false, place: true, force: false, interact: true }, .25, cell)
       }
-      player.teleport({ position: [...entrance], yaw: 0, pitch: 0 })
-      let arrived = bodyClear(entrance, world.read)
-      let opened = false
-      const stepY = (z: number) => {
-        if (z < doorZ + 2) return 1
-        const stair = doorZ + 3 - z
-        const ground = Math.min(p.ground(-1, z), p.ground(0, z), p.ground(1, z)) + 1
-        return Math.max(stair, ground)
+      const start: Vec3 = [shrine[0] + .5, shrine[1], shrine[2] + 2.5]
+      player.teleport({ position: start, yaw: 0, pitch: 0 })
+      activate(shrine)
+      const locked = player.pose.position[1] === shrine[1]
+      function touchRune(index: number) {
+        const rune = runes[index], y = shrine[1], corridor = shrine[2] - .6
+        const x = rune[0] + .5, front = rune[2] + 1.9
+        // The southern edge is clear of all three plinths.
+        if (!walkTo(player, [player.pose.position[0], y, corridor]) ||
+            !walkTo(player, [x, y, corridor]) || !walkTo(player, [x, y, front])) return false
+        activate(rune)
+        return walkTo(player, [x, y, corridor])
       }
-      for (let step = fromZ; step >= standZ && arrived; step--) {
-        if (sealed && step === doorZ) opened = openGate(0, 1, doorZ)
-        arrived = go(at(0, stepY(step), step))
-      }
-      if (arrived) arrived = go(at(standX, standY, standZ))
-      const found = arrived && takeChest()
-      let back = arrived
-      for (let index = route.length - 2; index >= 0 && back; index--) back = walkTo(player, route[index])
-      back &&= walkTo(player, entrance)
+      // Start beside the keystone so the first walk goes past the side of it.
+      let solved = walkTo(player, [shrine[0] + 2.5, shrine[1], start[2]]) && touchRune(0) && touchRune(2)
+      const reset = solved && runes.every(cell => world.read(...cell) === Block.LeyRune)
+      for (const i of [0, 1, 2]) solved &&= touchRune(i)
+      solved &&= runes.every(cell => world.read(...cell) === Block.LitLeyRune)
+      if (solved && walkTo(player, [shrine[0] + 1.5, shrine[1], shrine[2] - .6])) activate(shrine)
+      const arrived = Math.abs(player.pose.position[1] - landing[1]) < 1 && bodyClear(player.pose.position, world.read)
+      const beforeGate = arrived && walkTo(player, at(0, 1, doorZ + 2))
+      const opened = beforeGate && sealed && openGate(0, 1, doorZ)
+      const entered = beforeGate && walkTo(player, at(standX, standY, standZ))
+      const found = entered && takeChest()
+      session.closeChest()
+      if (found && walkTo(player, at(0, 1, depth - 25))) activate(landing)
+      const back = Math.abs(player.pose.position[1] - shrine[1]) < 1 && bodyClear(player.pose.position, world.read)
       const moss = world.read(...p.world(1, 2, 4))
       return {
-        zugang: route.length > 2, tor: arrived, torGeoeffnet: opened, fund: found,
+        gesperrt: locked, fehlfolge: reset, runen: solved, zugang: arrived, tor: entered, torGeoeffnet: opened, fund: found,
         leuchtmoos: Boolean(blocks[moss]?.light?.particles), rueckweg: back,
         varianten: Array.from(p.configuration, ([key, value]) => `${key} ${value}`).join(' · '),
       }
     },
     views: [
-      { name: 'kranz', eye, target: at(0, standY + 8, 0), time: 150, weather: 'clear' },
+      { name: 'kranz', eye: at(half * .95, 56, half * 1.40), target: at(0, 23, -3), time: 170, weather: 'clear' },
+      { name: 'runenhain', eye: [shrine[0] + 8, shrine[1] + 4, shrine[2] + 9],
+        target: [shrine[0], shrine[1] + 1, shrine[2] - 2], time: 169, weather: 'clear' },
+      { name: 'markt', eye: at(3, 5, 76), target: at(0, 19, 0), time: 166, weather: 'clear' },
       { name: 'haeuser', eye: at(lot.x - 14, 20, lot.z + lot.size + 18),
         target: at(lot.x + 8, 11, lot.z + 5), time: 150, weather: 'clear' },
-      { name: 'fund', eye: at(standX, standY + 1.6, standZ + 1),
+      { name: 'fund', eye: at(-6, 4, 8),
         target: at(chestX, chestY + .6, chestZ), time: 168, weather: 'clear' },
     ],
   }

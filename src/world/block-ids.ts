@@ -22,7 +22,7 @@ export const Block = {
   BirchLog: 207, LarchLog: 208, RedwoodLog: 209, MangroveLog: 210, AcaciaLog: 211, CedarLog: 212,
   MapleLog: 213, EbonyLog: 214, BirchLeaves: 215, AutumnLeaves: 216, MangroveLeaves: 217,
   AcaciaLeaves: 218, CedarLeaves: 219, MapleLeaves: 220, RedwoodLeaves: 221, EbonyLeaves: 222,
-  Furnace: 223,
+  Furnace: 223, Tnt: 224,
   Chest: 256, CutStone: 257, MarbleTiles: 258, BasaltBricks: 259, SandstoneCarving: 260,
   GlazedTerracotta: 261, SlateMosaic: 262, CopperPanel: 263, QuartzPillar: 264,
   DockSandstone: 300, DockGranite: 301, DockRedwood: 302, DockBasalt: 303,
@@ -145,6 +145,20 @@ export const Block = {
   // The crypt lantern has an unlit and a lit state.
   CryptLantern: 16514, LitCryptLantern: 16515,
   SulfurVent: 16516, MetroRailX: 16517, MetroRailZ: 16518, MetroCeilingLight: 16519,
+  // Layered courses reserve three states for a half and four bands for a quarter.
+  DockCourseHalf: 16520, DockCourseQuarter: 16523,
+  CedarShingleHalf: 16527, CedarShingleQuarter: 16530,
+  SlateShingleHalf: 16534, SlateShingleQuarter: 16537,
+  CopperShingleHalf: 16541, CopperShingleQuarter: 16544,
+  TimberCourseHalf: 16548, TimberCourseQuarter: 16551,
+  Rawhide: 16556, RussetHide: 16557, TealHide: 16558, HideFringe: 16559, TotemEye: 16560, BluffTrail: 16561, PaintedCedar: 16562,
+  // Hide roof panels reserve four orientations per pigment.
+  RawhideRoof: 16564, RussetHideRoof: 16568, TealHideRoof: 16572,
+  RussetHideToe: 16576, RussetHideHeel: 16580, TealHideToe: 16584, TealHideHeel: 16588,
+  RawhideToe: 16592, RawhideHeel: 16596,
+  GraveBrine: 16600, MortuarySilk: 16601, SkullKeystone: 16602, AmethystVault: 16603, MoonIvory: 16604,
+  BlackfrostIron: 16605, Rimeglass: 16606, FrostBeacon: 16607, MageRoofTile: 16608, LeyLight: 16609,
+  LeyRune: 16610, LitLeyRune: 16611, LeyGate: 16612,
   BirchBoards: 1031, LarchBoards: 2055, RedwoodBoards: 3079, MangroveBoards: 4103,
   AcaciaBoards: 5127, CedarBoards: 6151, MapleBoards: 7175, EbonyBoards: 8199,
 } as const

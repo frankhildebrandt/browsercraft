@@ -37,6 +37,12 @@ export function architecturePlacement(id: number, facing: number, site?: Placeme
     const vertical = site?.face[1] ?? 0
     return block.id + (vertical < 0 || (!vertical && (site?.height ?? 0) >= .5) ? Slab.Upper : Slab.Lower)
   }
+  if (block.form === 'quarter') {
+    const vertical = site?.face[1] ?? 0
+    if (vertical > 0) return block.id
+    if (vertical < 0) return block.id + 3
+    return block.id + Math.min(3, Math.floor((site?.height ?? 0) * 4))
+  }
   return block.id + (block.form === 'stairs' || block.form === 'roof' ? facing : block.form === 'window' ? facing % 2 : 0)
 }
 

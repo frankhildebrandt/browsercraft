@@ -12,6 +12,7 @@ import { MistFloor } from './mist-floor'
 import { rainSplash } from './rain-splash'
 import { densestWeather } from './weather-quality'
 import type { WeatherProfile } from './weather-quality'
+import { wonderStrength } from '../world/weather-patterns'
 
 export const PRECIPITATION_GRID = 40
 const HALF = PRECIPITATION_GRID / 2
@@ -263,7 +264,7 @@ export class Precipitation {
     const volumetric = groundMist && profile.volumeSteps > 0
     const active = outsideWater && Math.max(weather.rain, weather.snow, weather.ash) > .015
     const x = Math.floor(eye.x) - HALF, z = Math.floor(eye.z) - HALF
-    if (world && !submerged && (active || volcanic || ambientAmount > .015 || Math.max(weather.wetness, weather.snowCover) > .015 || groundMist) &&
+    if (world && !submerged && (active || wonderStrength(weather) > .015 || volcanic || ambientAmount > .015 || Math.max(weather.wetness, weather.snowCover) > .015 || groundMist) &&
       (world !== this.previousWorld || volcanic !== this.scanningLava || groundMist !== this.scanningMist ||
         fireflies !== this.scanningFireflies || volumetric !== this.scanningVolume || localTime - this.refreshed > .25 ||
         Math.abs(x - this.origin.x) > 2 || Math.abs(z - this.origin.y) > 2)) {

@@ -66,8 +66,22 @@ test('light sources reach farther and keep the point-light budget in both qualit
 
   fire.animate(2, 540, camera, 74, 16)
   expect(fire.lights.filter(light => light.intensity > 0)).toHaveLength(12)
-  expect(fire.lights.filter(light => light.visible)).toHaveLength(12)
+  expect(fire.lights.filter(light => light.visible)).toHaveLength(16)
   expect(fire.lights.filter(light => light.visible && light.intensity === 0).every(light => light.distance === 0)).toBe(true)
+})
+
+test('the scene always shows the full point-light budget, so lamps coming and going never change the shader', () => {
+  const camera = new PerspectiveCamera(69, 16 / 9, .055, 174)
+  camera.updateMatrixWorld()
+  const fire = new FireEffects()
+  fire.reserve(16)
+  expect(fire.lights.filter(light => light.visible)).toHaveLength(16)
+  for (const count of [0, 1, 5, 14]) {
+    fire.update(Array.from({ length: count }, (_, i): FireSource => ({ cell: [i * 3 - 14, 0, -20], kind: 'torch', light: torchLight })))
+    fire.animate(count, 540, camera, 74, 16)
+    expect(fire.lights.filter(light => light.visible)).toHaveLength(16)
+    expect(fire.lights.filter(light => light.intensity > 0)).toHaveLength(count)
+  }
 })
 
 test('an active tide prism draws drifting particles while a steady lamp draws none', () => {
@@ -121,6 +135,9 @@ test('with the light field lighting the open, the point lights go to the nearest
   const cluster: FireSource[] = [0, 1, 2, 3, 4].map(x => ({ cell: [x, 1, 1], kind: 'torch', light: torchLight }))
   const farther: FireSource = { cell: [14, 1, 1], kind: 'campfire', light: campfireLight }
   expect(pickLocalLights([...cluster, farther], 4, () => true, false)).toEqual(cluster.slice(0, 4))
+  let checked = 0
+  pickLocalLights([...cluster, farther], 2, () => ++checked > 0, false)
+  expect(checked).toBe(2)
 })
 
 test.each(['offen', 'zu'])('a hidden torch lights a connected cave but not a sealed room (%s)', opening => {

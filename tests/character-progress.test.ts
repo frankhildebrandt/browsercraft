@@ -9,6 +9,7 @@ import { RoomStore } from '../server/room-store'
 import type { CharacterProgress, Input, PlayerProgress, RoomRecord } from '../src/multiplayer/protocol'
 import { Block, Item } from '../src/world/blocks'
 import { GENERATOR_VERSION } from '../src/world/grid'
+import { INVENTORY_SIZE } from '../src/game/inventory'
 
 const owner = 'a'.repeat(64)
 const legacyKey = 'b'.repeat(64)
@@ -17,7 +18,7 @@ const record: RoomRecord = {
   code: 'Z234567', seed: 'Kiesel', mode: 'collect', generator: GENERATOR_VERSION, time: 78, deltas: [], fires: [],
 }
 const log: PlayerProgress = {
-  inventory: [{ id: Block.Log, count: 1 }, ...Array(23).fill(null)], offshore: { health: 100, exposure: 0 },
+  inventory: [{ id: Block.Log, count: 1 }, ...Array(INVENTORY_SIZE - 1).fill(null)], offshore: { health: 100, exposure: 0 },
 }
 
 test('the newest backpack follows the character and survives old island saves and a server restart', () => {
@@ -59,12 +60,12 @@ test('the newest backpack follows the character and survives old island saves an
 
 test('merging an old island inventory preserves both saves on overflow or a failed write', () => {
   const room = new Room({ ...record, players: { [legacyKey]: log } })
-  const full: CharacterProgress = { ...log, inventory: Array.from({ length: 24 }, () => ({ id: Item.WoodPick, count: 1 })), revision: 5 }
+  const full: CharacterProgress = { ...log, inventory: Array.from({ length: INVENTORY_SIZE }, () => ({ id: Item.WoodPick, count: 1 })), revision: 5 }
   expect(room.claimLegacy(owner, full, legacyKey, () => { throw new Error('No free space') }))
     .toEqual({ current: full, legacyPending: true })
   expect(room.snapshot().players).toEqual({ [legacyKey]: log })
 
-  const current: CharacterProgress = { inventory: Array(24).fill(null), offshore: { health: 100, exposure: 0 }, revision: 5 }
+  const current: CharacterProgress = { inventory: Array(INVENTORY_SIZE).fill(null), offshore: { health: 100, exposure: 0 }, revision: 5 }
   expect(() => room.claimLegacy(owner, current, legacyKey, () => false)).toThrow(/gespeichert/)
   expect(room.snapshot().players).toEqual({ [legacyKey]: log })
   expect(room.claimLegacy(owner, current, legacyKey, () => true).current).toMatchObject({ revision: 6, inventory: log.inventory })
