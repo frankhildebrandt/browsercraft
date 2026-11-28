@@ -5,5 +5,5 @@ import { refuge } from '../../../parts/regional/shelter'
 export default defineRegionalSite({
   id: 'zedernhochland-refuge', biome: 'zedernhochland', name: 'Zedernpasshaus', site: 'mountain',
   profile: { width: 5, length: 4, height: 5, groundProbeReach: 7, maxGroundRelief: 12 },
-  furnishing: Block.Bookcase, roof: Block.BlueSlate,
+  residents: ['villager'], furnishing: Block.Bookcase, roof: Block.BlueSlate,
 }, refuge)

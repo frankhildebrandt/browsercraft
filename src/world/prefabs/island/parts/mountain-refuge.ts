@@ -25,6 +25,8 @@ export function refugeShell(p: IslandPrefab, { halfWidth: w, halfLength: l, tile
   p.place(slateGable, [0, 0, 0], { width: w + 1, length: l + 1, eaves: 4, wall: wood, underlay: wall, tile, flatCourse })
   if (repaired) p.cell(-w, 2, 1, timber ? Block.Boards : Block.SlateAshlar)
   p.cell(w - 1, 1, l + 1, Block.CopperLantern)
+  p.post(-1, 0, l + 2, stone)
+  p.workspot('watch', -1, l + 2, [-1, l + 5], 1)
   approach(p, l + 2)
 }
 

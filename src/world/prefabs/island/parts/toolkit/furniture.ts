@@ -14,6 +14,13 @@ export function table(p: PrefabBuilder, { kind, length = 1 }: { kind: keyof type
   p.box(0, 0, 0, length - 1, 0, 0, tops[kind])
 }
 
+/** Place a dining table with a chair at its right end and optionally one opposite. */
+export function diningSet(p: PrefabBuilder, { finish, paired }: { finish: keyof typeof seats; paired?: boolean }) {
+  table(p, { kind: 'dining' })
+  p.place(seat, [1, 0, 0], { finish })
+  if (paired) p.place(seat, [-1, 0, 0], { finish })
+}
+
 /** Run a counter along X. Leave its top clear unless the caller selects an object. */
 export function counter(p: PrefabBuilder, { length, finish, object }: {
   length: number; finish: keyof typeof counters; object?: keyof typeof objects

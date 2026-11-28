@@ -72,10 +72,9 @@ test('the winter lodge has a paired exterior door, a protected hearth and variab
   }
 })
 
-test('naturally placed refuges have an authored landing at the foot of the entrance', () => {
-  const sites = [0, 4, 8].flatMap(index =>
-    new Terrain(`frostfjord:Bergschutzhütte ${index}~reich`, undefined, 768, 'oval', 'frostfjord').prefabs)
-    .filter(site => site.design === bivouac || site.design === winter)
-  expect(sites.length).toBeGreaterThan(0)
-  expect(sites.every(site => site.accessPoints.length > 0)).toBe(true)
+test.each([[bivouac, 28], [winter, 6]] as const)('$0.name has a landing at its generated entrance', (design, index) => {
+  const terrain = new Terrain(`frostfjord:Bergschutzhütte ${index}~reich`, undefined, 768, 'oval', 'frostfjord')
+  const site = terrain.prefabs.find(prefab => prefab.design === design)
+  expect(site).toBeDefined()
+  expect(site!.accessPoints.length).toBeGreaterThan(0)
 })

@@ -5,5 +5,5 @@ import { refuge } from '../../../parts/regional/shelter'
 export default defineRegionalSite({
   id: 'daemmerhain-refuge', biome: 'daemmerhain', name: 'Waldhaus der Sporenkundler', site: 'forest',
   profile: { width: 4, length: 4, height: 4, groundProbeReach: 6 },
-  furnishing: Block.VeilMushroom, roof: Block.EbonyBoards,
+  residents: ['villager'], furnishing: Block.VeilMushroom, roof: Block.EbonyBoards,
 }, refuge)

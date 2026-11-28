@@ -9,8 +9,8 @@ import { Terrain } from '../src/world/terrain'
 import { defineScene } from '../tools/scenes/scene'
 
 const examples = {
-  biwak: [['frostfjord', 15], ['frostfjord', 32]],
-  winterlager: [['frostfjord', 4], ['winterlande', 29], ['alpen', 0]],
+  biwak: [['frostfjord', 28], ['frostfjord', 37]],
+  winterlager: [['frostfjord', 6], ['winterlande', 37], ['alpen', 17]],
 } as const
 
 export default defineScene(parameters => {

@@ -5,5 +5,5 @@ import { kiln } from '../../../parts/regional/court'
 export default defineRegionalSite({
   id: 'rotbruch-kiln', biome: 'rotbruch', name: 'Schlackenschmelze am Bruch', site: 'field',
   profile: { width: 5, length: 4, height: 6, groundProbeReach: 7 },
-  furnishing: Block.FreightCrate, roof: Block.SlagBrick,
+  residents: ['miner'], furnishing: Block.FreightCrate, roof: Block.SlagBrick,
 }, kiln)

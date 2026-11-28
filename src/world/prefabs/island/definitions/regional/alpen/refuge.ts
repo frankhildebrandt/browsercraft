@@ -5,5 +5,5 @@ import { refuge } from '../../../parts/regional/shelter'
 export default defineRegionalSite({
   id: 'alpen-refuge', biome: 'alpen', name: 'Lärchenjochhütte', site: 'mountain',
   profile: { width: 5, length: 4, height: 5, groundProbeReach: 7, maxGroundRelief: 12 },
-  furnishing: Block.FreightCrate, roof: Block.SlateAshlar,
+  residents: ['villager'], furnishing: Block.FreightCrate, roof: Block.SlateAshlar,
 }, refuge)

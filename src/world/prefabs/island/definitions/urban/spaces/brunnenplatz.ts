@@ -13,6 +13,7 @@ export default definePrefab({ id: 'urban-brunnenplatz', name: 'Brunnenplatz', si
   p.box(0, 0, 0, 0, 2, 0, Block.MarbleFrieze)
   p.cell(0, 3, 0, Block.CopperLantern)
   for (const x of [-6, 6]) {
+    p.workspot('water', x, 2, [x, 3], 1)
     p.box(x, 1, -1, x, 1, 1, Block.UpholsteredBench)
     for (const z of [-3, 3]) {
       p.cell(x, 1, z, Block.StonePlanter)

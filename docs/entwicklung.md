@@ -2,6 +2,18 @@
 
 Jeder abgeschlossene Entwicklungsschritt erhält hier einen datierten Eintrag, der die Änderung, ihren Anlass und die durchgeführte Prüfung festhält. Der neueste Eintrag steht oben. Frühere Arbeiten sind thematisch in der [Architektur](ARCHITECTURE.md) und der [Abnahme](VERIFICATION.md) dokumentiert.
 
+## 2026-11-28 · Katalogprüfung, Hüttenfundorte und Atlasgrenze
+
+Die Katalogprüfung erfasst die einzeln erzeugten Außenposten und berücksichtigt die eigene Platzierung von Totemstadt und Violettem Kranz. Der Chunkgrenzentest prüft die Hütte am Wildwechsel auf der Insel `Lichtung 16` in beiden Erzeugungsreihenfolgen. Biwak und Winterlager haben jetzt jeweils einen eigenen Fundorttest und aktuelle Szenen-Seeds. Zwölf Pixel Rand je Texturfeld verkleinern den Atlas bei voller Materialauflösung von 4160 auf 3952 Pixel Kantenlänge.
+
+Produktionsbuild mit Typecheck, 109 Vitest-Fälle in 17 Suiten und alle fünf Varianten der Berghütten-Prüfszene bestanden. Bei der zusätzlichen Geologieprüfung schlug die Erwartung für freien Kopfraum im Mammutwald fehl. Derselbe Fehler trat auf dem unveränderten Toolkit-Stand auf.
+
+## 2026-11-28 · Einrichtung und Bewohner älterer Insel-Prefabs
+
+Auf Franks Wunsch wurden alle 456 Katalogentwürfe mit Seed 19 auf ebenem Grund erzeugt und ihre Grundrissschnitte, Silhouetten, Bewohnerrollen und Arbeitspunkte gesichtet. 136 Entwürfe deklarieren jetzt Bewohner (zuvor 104). Bei diesem Seed setzen 59 mindestens einen eigenen Arbeitspunkt (zuvor 15). Die tatsächliche Besetzung bestimmt das Inselbudget. Schlafplätze ergänzen Wohn- und Gastgeschosse, regionale Hütten und das Gästezimmer der Terrassenherberge. Tischgruppen und die Trennwand der Werft verwenden den Baukasten. Die [Innenansicht der Lärchenjochhütte](prefab-toolkit.md#sitzgruppen-und-bewohnte-räume) dokumentiert die Sichtprüfung im Spielrenderer.
+
+Typecheck erfolgreich. Von 87 betroffenen Vitest-Fällen bestanden 83, einschließlich der neuen Prüfungen für Bettpaare und NPC-Standplätze in allen vier Drehungen. Vier Fehler waren auf dem unveränderten Toolkit-Stand `f0003e86` reproduzierbar. Sie betreffen die erwartete Kataloggröße, einen Fundort an der Chunkgrenze, die Atlasgröße und die Bergschutzhütten in den Test-Seeds.
+
 ## 2026-11-28 · Zitadellen-Innenräume im Prefab-Toolkit zusammengeführt
 
 Die auf main ergänzten Betten, Geschossleitern, Wachräume und Palastmöbel verwenden jetzt die ausgegliederten Stadtbaupläne. Bei gedrehten und gespiegelten Straßenhäusern richten sich Bettkopf und Leiter nach der Rückwand. Geprüft mit `npm run typecheck` und 97 Vitest-Tests in 19 betroffenen Dateien.

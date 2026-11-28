@@ -1,3 +1,4 @@
+import { diningSet } from '../toolkit/furniture'
 import { Block } from '../../../../block-ids'
 import type { PrefabBuilder, PrefabChest } from '../../prefab-builder'
 import { masonryWall } from '../masonry-wall'
@@ -24,8 +25,7 @@ export function keepersQuarters(p: PrefabBuilder, { rooms, weathered, tile, loot
     p.cell(2, 1, 0, Block.StoneGate + p.rotation % 2)
   }
   p.box(-3, 1, 1, -3, 2, 2, Block.Bookcase)
-  p.cell(2, 1, 2, Block.DiningTable)
-  p.cell(3, 1, 2, Block.WickerStool)
+  p.place(diningSet, [2, 1, 2], { finish: 'wicker' })
   p.cell(-3, 1, -2, Block.Bench)
   p.cell(-2, 1, -3, Block.Furnace)
   p.cell(-2, 2, -3, Block.CopperLantern)

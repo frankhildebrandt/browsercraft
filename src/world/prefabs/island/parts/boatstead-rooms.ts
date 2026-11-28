@@ -1,4 +1,5 @@
 import { Block, Item } from '../../../block-ids'
+import { partition } from './toolkit/furniture'
 import type { IslandPrefab } from '../island-prefab'
 
 export function boatsteadRooms(p: IslandPrefab, { height, store, heated }: { height: number; store: number; heated: boolean }) {
@@ -8,8 +9,9 @@ export function boatsteadRooms(p: IslandPrefab, { height, store, heated }: { hei
     const inner = side * 2, outer = side * (w - 1)
     const door = side * 4
     p.box(inner, 1, -l + 1, inner, height - 1, end, Block.LarchLog)
-    p.box(inner, 1, end, outer, height - 1, end, Block.TarredTimber)
-    p.box(door, 1, end, door, 3, end, Block.Air)
+    const start = Math.min(inner, outer)
+    p.place(partition, [start, 1, end], { width: w - 2, height: height - 1, finish: Block.TarredTimber,
+      passage: { start: door - start, width: 1, height: 3 } })
     p.cell(door - side, height - 1, end, Block.KnotworkStone)
     p.cell(outer, 1, -l + 1, Block.FjordBeacon)
     if (side === store) {

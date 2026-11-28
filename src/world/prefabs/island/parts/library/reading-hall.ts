@@ -1,3 +1,4 @@
+import { diningSet } from '../toolkit/furniture'
 import { Block } from '../../../../block-ids'
 import type { IslandPrefab } from '../../island-prefab'
 import { abbeyLancets } from '../abbey/glazing'
@@ -34,7 +35,6 @@ export function readingHall(p: IslandPrefab, { w, l, floors, storey }: BuildingP
     if (!faded || z % 3 !== 0) p.cell(0, 1, z, Block.BlueCarpet)
   }
   for (const z of [0, last]) {
-    p.cell(1, 1, z, Block.DiningTable)
-    p.cell(2, 1, z, Block.WickerStool)
+    p.place(diningSet, [1, 1, z], { finish: 'wicker' })
   }
 }
