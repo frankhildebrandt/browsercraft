@@ -1,0 +1,3 @@
+[submodule "assets/soundtrack"]
+	path = assets/soundtrack
+	url = ../browsercraft-soundtrack.git

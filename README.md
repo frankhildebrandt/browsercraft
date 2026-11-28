@@ -6,7 +6,7 @@ Eine Voxel-Sandbox für den Desktopbrowser. Erkunde generierte Inseln, baue mit 
 
 ## Desktop-App
 
-Entpacke das Paket für dein System und öffne **Browsercraft.app** auf macOS, **Browsercraft.exe** auf Windows oder **Browsercraft** auf Linux. Der Launcher bietet privates Spiel, LAN-Freigabe und Beitritt zu einem Server. Alle drei Ausgaben bringen Node.js, Chromium und die lokale Spielsimulation mit. [Pakete bauen und Spielstände finden](docs/betrieb.md#desktop-app)
+Entpacke das Paket für dein System und öffne **Browsercraft.app** auf macOS, **Browsercraft.exe** auf Windows oder **Browsercraft** auf Linux. Der Launcher bietet privates Spiel, LAN-Freigabe und Beitritt zu einem Server. Alle drei Ausgaben bringen Node.js, Chromium, die lokale Spielsimulation und die 336 Musikstücke für das Offline-Spiel mit. [Pakete bauen und Spielstände finden](docs/betrieb.md#desktop-app)
 
 ## Lokal starten
 
