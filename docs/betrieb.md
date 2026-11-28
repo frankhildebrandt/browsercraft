@@ -14,7 +14,7 @@ Alle Pakete enthalten Chromium, die Node.js-Laufzeit von Electron, den Client un
 
 Zum **Bauen** zuerst `npm ci` ausführen. Die Pakete landen unter `artifacts/desktop/`. Für Linux das gesamte TAR.GZ-Archiv entpacken, für Windows das gesamte ZIP-Archiv. Der Ordner neben der ausführbaren Datei enthält Laufzeit und Spielinhalte. Der macOS-Build benötigt für die lokale Signatur einen Mac.
 
-**Lokal spielen** startet die gebündelte Node-Spielsimulation auf `127.0.0.1:41681`. Gib in der Lobby einen Spielernamen ein und wähle **Beitreten**. Die Lobby merkt sich den zuletzt verwendeten Gastnamen für den nächsten Beitritt. Beim Beenden der App speichert die Simulation die geladenen Inseln.
+**Lokal spielen** startet die gebündelte Node-Spielsimulation auf `127.0.0.1:41681`. Gib in der Lobby einen Spielernamen ein und wähle **Beitreten**. Die Lobby merkt sich den zuletzt verwendeten Gastnamen für den nächsten Beitritt. Mit demselben Spielernamen setzt du auf der zuletzt besuchten Insel an deiner gespeicherten Position fort. Inventar im Sammelmodus und Erfolge gehören weiterhin zu deinem Charakter. Das gilt auch für lokal per LAN freigegebene Inseln.
 
 **Im LAN hosten** gibt dieselben Inseln auf allen IPv4-Netzwerkschnittstellen frei. Andere Browsercraft-Apps im selben LAN zeigen den Rechner unter **Im LAN beitreten** an. Ein Klick öffnet die Lobby. macOS benötigt dafür Zugriff auf das lokale Netzwerk. Die Erkennung verwendet Bonjour (`_browsercraft._tcp`, UDP 5353). Der Spielverkehr läuft über TCP 41681. Bei Bedarf lässt sich der Port beim Start mit `WUERFELWILD_DESKTOP_PORT` ändern.
 

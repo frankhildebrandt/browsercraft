@@ -2,6 +2,10 @@
 
 Jeder abgeschlossene Entwicklungsschritt erhält hier einen datierten Eintrag, der die Änderung, ihren Anlass und die durchgeführte Prüfung festhält. Der neueste Eintrag steht oben. Frühere Arbeiten sind thematisch in der [Architektur](ARCHITECTURE.md) und der [Abnahme](VERIFICATION.md) dokumentiert.
 
+## 2026-11-28 · Lokalen Charakter weiterspielen
+
+Der Desktop-Inselserver speichert auch für Gastcharaktere die letzte Insel, Figur und Position. Zuvor führte der nächste lokale Beitritt zur Startinsel und verwendete den regulären Spawn. Typecheck und 19 Tests für Charakterfortschritt, Online-Client und Mehrspieler bestanden.
+
 ## 2026-11-28 · Lesbare Beschriftungen vor Wolken
 
 Wolken verdeckten Teile der Figurenbeschriftungen. Sichtbare Pixel von Namensschildern, Sprechblasen und Questmarkierungen schreiben jetzt ihre Szenentiefe. Typecheck und 29 Avatar- und Dialogtests bestanden.
