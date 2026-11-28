@@ -50,6 +50,13 @@ export class DialogueFlow {
     const screen = this.host.screen()
     const opening = screen === 'playing' && message.type === 'npc-dialogue'
     if (!figure || (!opening && (screen !== 'dialogue' || this.page?.npc !== message.npc))) return
+    const previous = this.page
+    if (message.type === 'npc-quest' && previous?.kind === 'quest' &&
+        previous.quest.id === message.quest.id && previous.quest.state === 'available' &&
+        (message.quest.state === 'active' || message.quest.state === 'ready')) {
+      this.host.send({ type: 'npc-ask', npc: message.npc, topic: 'chat' })
+      return
+    }
     this.page = message.type === 'npc-dialogue'
       ? { kind: 'talk', npc: message.npc, text: message.text, options: message.options }
       : { kind: 'quest', npc: message.npc, quest: message.quest }

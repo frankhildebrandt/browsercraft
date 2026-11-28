@@ -2,6 +2,10 @@
 
 Jeder abgeschlossene Entwicklungsschritt erhält hier einen datierten Eintrag, der die Änderung, ihren Anlass und die durchgeführte Prüfung festhält. Der neueste Eintrag steht oben. Frühere Arbeiten sind thematisch in der [Architektur](ARCHITECTURE.md) und der [Abnahme](VERIFICATION.md) dokumentiert.
 
+## 2026-11-28 · Zurück zur Gesprächsauswahl nach Questannahme
+
+Nach bestätigter Annahme eines Auftrags öffnet sich die aktualisierte Gesprächsauswahl des Bewohners. Dadurch entfällt der zusätzliche Schritt über „Zurück“. Typecheck und sieben Vitest-Tests für Dialogeinträge und Aufträge bestanden.
+
 ## 2026-11-28 · Persönliche Grafikoptionen im einfachen Menü
 
 Für den direkten Zugriff stehen Detail-Sichtweite und die übrigen profilunabhängigen Grafikoptionen im einfachen Grafikdialog. Typecheck und 21 Tests zu Grafikstufen und Effekten bestanden.
