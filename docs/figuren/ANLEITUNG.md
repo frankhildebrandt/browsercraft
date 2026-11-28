@@ -17,6 +17,17 @@ Referenzbilder des Prototyps:
 - [Konzept](../../tools/blender/textures/auerochse/konzept/turnaround.png)
 - [Übermalung](../../tools/blender/textures/auerochse/uebermalt/vorschau.png)
 
+Die Übersicht aller Tickets ist #89. In dieser Anleitung stehen die Basistickets kurz als B1 bis B6:
+
+| Kürzel | Ticket | Thema |
+| --- | --- | --- |
+| B1 | #51 | Baukasten aus der Auerochsen-Pipeline |
+| B2 | #52 | Tönbare Bemalung und Texturbudget |
+| B3 | #53 | Anpassbares Äußeres: Merkmalsvertrag und Editorvorschau |
+| B4 | #54 | Kleidung und Rüstung |
+| B5 | #55 | Bewegungen |
+| B6 | #56 | Heldenfiguren werden Standard |
+
 ## 2. Bevor du anfängst
 
 1. **Pflichtlektüre:**
