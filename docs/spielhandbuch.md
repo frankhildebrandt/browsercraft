@@ -71,7 +71,7 @@ Auf jeder Insel leben bis zu 64 Bewohner am Bootssteg, in den Städten und an H�
 
 Sprich einen Bewohner mit **Rechtsklick** an. Das Gespräch erscheint unten im Bild, und der Blick wendet sich der Person zu. Wähle eine Antwort mit **1–9** oder per Klick, **Leertaste** zeigt den Text sofort ganz und nimmt dann die markierte Antwort, **Esc** beendet das Gespräch. Händler bieten im Sammelmodus ihren Stand an.
 
-Im Sammelmodus vergeben Bewohner **Aufträge**. Über ihren Köpfen und vor den Antworten im Gespräch zeigt ein gelbes **!** einen neuen Auftrag, ein graues **?** einen laufenden und ein gelbes **?** einen, den du abschließen kannst. Bring Waren, besuche ein Wahrzeichen oder richte einem anderen Bewohner Grüße aus. Laufende Aufträge siehst du rechts im Bild. Beim Abschließen erhältst du Taler und manchmal Gegenstände. Dein Fortschritt bleibt je Insel gespeichert. Wird die Insel neu erzeugt, beginnen auch ihre Aufträge von vorn.
+Im Sammelmodus vergeben Bewohner **Aufträge**. Über ihren Köpfen und vor den Antworten im Gespräch zeigt ein gelbes **!** einen neuen Auftrag, ein graues **?** einen laufenden und ein gelbes **?** einen, den du abschließen kannst. Bring Waren, besuche ein Wahrzeichen oder richte einem anderen Bewohner Grüße aus. Sobald du einen Auftrag annimmst, siehst du wieder die Gesprächsauswahl des Bewohners. Laufende Aufträge siehst du rechts im Bild. Beim Abschließen erhältst du Taler und manchmal Gegenstände. Dein Fortschritt bleibt je Insel gespeichert. Wird die Insel neu erzeugt, beginnen auch ihre Aufträge von vorn.
 
 ## Werkzeuge
 

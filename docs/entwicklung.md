@@ -2,6 +2,10 @@
 
 Jeder abgeschlossene Entwicklungsschritt erhält hier einen datierten Eintrag, der die Änderung, ihren Anlass und die durchgeführte Prüfung festhält. Der neueste Eintrag steht oben. Frühere Arbeiten sind thematisch in der [Architektur](ARCHITECTURE.md) und der [Abnahme](VERIFICATION.md) dokumentiert.
 
+## 2026-11-28 · Zurück zur Gesprächsauswahl nach Questannahme
+
+Nach bestätigter Annahme eines Auftrags öffnet sich die aktualisierte Gesprächsauswahl des Bewohners. Dadurch entfällt der zusätzliche Schritt über „Zurück“. Typecheck und sieben Vitest-Tests für Dialogeinträge und Aufträge bestanden.
+
 ## 2026-11-28 · Freie Startlichtung im Mammutwald
 
 Auf der Insel `mammutwald:Revier` lag die Brücke der Totemstadt zwei Blöcke über dem Startboden. Die Standortprüfung hält jetzt den gesamten Bau einschließlich Brücke aus der Startlichtung heraus, auch bei der Suche nach einem Anschluss an das Wegenetz. Auf demselben Seed entsteht die Stadt nun bei X 0 und Z −104. Der bestehende Geologietest prüft Kopfraum und Startressourcen. Ein neuer Platzierungstest prüft zusätzlich, dass die Stadt erhalten bleibt und die Lichtung frei lässt. Produktionsbuild mit Typecheck und 191 Tests in 19 Vitest-Suiten bestanden.
