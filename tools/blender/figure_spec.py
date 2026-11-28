@@ -19,3 +19,5 @@ class FigureSpec:
     views: dict = field(default_factory=lambda: {
         'vorne': (0, -1, 0), 'links': (1, 0, 0), 'hinten': (0, 1, 0), 'rechts': (-1, 0, 0),
     })
+    regions: dict[str, int] = field(default_factory=dict)
+    fixed: Callable | None = None

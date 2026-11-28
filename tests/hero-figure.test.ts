@@ -2,6 +2,9 @@ import { expect, test } from 'vitest'
 import { changeFolk, defaultAppearance } from '../src/characters/appearance'
 import { baseClothingColors } from '../src/characters/base-clothing'
 import { dyes, hairColors, skinColors } from '../src/characters/catalog'
+import { statSync } from 'node:fs'
+import { heroPaintRatios } from '../src/render/characters/hero-material'
+import { sculptedHeadColors } from '../src/render/characters/sculpted-head'
 import { heroColors, heroFigureName, heroHairParts, isHeroAppearance } from '../src/render/characters/hero-figure'
 
 test('Wegmenschen and aurochs-folk men use the painted hero figures', () => {
@@ -47,4 +50,30 @@ test('the hero figure wears the chosen hairstyle and, for men, a modelled beard'
   expect(heroHairParts(appearance)).toEqual([])
   Object.assign(appearance.features, { presentation: 1, hair: 5, beard: 4 })
   expect(heroHairParts(appearance)).toEqual(['Haar_5'])
+})
+
+test('aurochs paint uses relative editor colors and keeps the default painting', () => {
+  const appearance = defaultAppearance()
+  changeFolk(appearance, 5)
+  expect(heroPaintRatios(appearance).map(color => color.toArray())).toEqual(Array(4).fill([1, 1, 1]))
+  Object.assign(appearance.features, { skin: 17, hairColor: 8 })
+  appearance.baseClothing.trousers = 2
+  const [fur, mane, shirt, skirt] = heroPaintRatios(appearance)
+  expect(fur.b).toBeGreaterThan(fur.r)
+  expect(mane.r).toBeGreaterThan(1)
+  expect(shirt.r).toBe(1)
+  expect(skirt.toArray()).not.toEqual([1, 1, 1])
+})
+
+test('sculpted brows and beard follow separate editor swatches', () => {
+  const appearance = defaultAppearance()
+  Object.assign(appearance.features, { hairColor: 0, beardColor: 8 })
+  const [, brows, , beard] = sculptedHeadColors(appearance)
+  expect([brows, beard]).toEqual([hairColors[0][1], hairColors[8][1]])
+})
+
+test('the unequipped aurochs fits in a two-megabyte download', () => {
+  const files = ['.glb', '-normal.webp', '-bereiche.png', '-schatten.webp']
+  const bytes = files.map(suffix => statSync(new URL('../public/characters/auerochse-0' + suffix, import.meta.url)).size)
+  expect(bytes.reduce((sum, size) => sum + size, 0)).toBeLessThanOrEqual(2_000_000)
 })

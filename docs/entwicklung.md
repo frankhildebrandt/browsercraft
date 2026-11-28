@@ -2,6 +2,10 @@
 
 Jeder abgeschlossene Entwicklungsschritt erhält hier einen datierten Eintrag, der die Änderung, ihren Anlass und die durchgeführte Prüfung festhält. Der neueste Eintrag steht oben. Frühere Arbeiten sind thematisch in der [Architektur](ARCHITECTURE.md) und der [Abnahme](VERIFICATION.md) dokumentiert.
 
+## 2026-11-29 · Tönbare Figurenbemalung
+
+Für #52 folgen Fell, Mähne, Schärpe und Rock des Auerochsen den Editorfarben. Bart und Stoppeln des Wegmenschen verwenden die Bartfarbe. Die Blender-Projektion erzeugt kompakte Texturen und schützt feste Details. Typecheck, sieben Figurtests, Bake, Größenprüfung und WebKit-Aufnahme mit vier Fellfarben bestanden. Im Gesamtlauf traten auch Fehler in anderen Bereichen auf. 20 davon ließen sich auf dem unveränderten Ausgangscommit reproduzieren. [Verfahren, Messwerte und Bildvergleich](figuren/ANLEITUNG.md#tönung-und-budget-beim-auerochsen)
+
 ## 2026-11-29 · Figurenbaukasten
 
 Für #51 verwenden Lehmstudie, Export, Farbvorlagen und Projektion dieselbe Figurbeschreibung. Die Auerochsen-Werkstatt dient weiteren Figuren als Szenenvorlage. Blender hat die Lehmstudie und ein bytegleiches GLB mit 11.062 Dreiecken erzeugt. Alle vier Übermalungen erreichen mindestens 99,9997 % Silhouetten-IoU. Typecheck und vier Figurtests bestanden. [Bildvergleich](figuren/ANLEITUNG.md)

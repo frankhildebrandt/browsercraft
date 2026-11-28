@@ -9,16 +9,18 @@ import { FLAT_FLOOR_Y } from './scene-world'
 const y = FLAT_FLOOR_Y + 1
 
 /** A figure of the given folk without equipment, as the editor creates him. */
-function avatar(folkIndex: number, presentation: number): Avatar {
+function avatar(folkIndex: number, presentation: number, skin?: number, hairColor?: number): Avatar {
   const appearance = defaultAppearance()
   changeFolk(appearance, folkIndex)
+  if (skin !== undefined) appearance.features.skin = skin
+  if (hairColor !== undefined) appearance.features.hairColor = hairColor
   appearance.features.presentation = presentation
   for (const slot of gearSlots) appearance.gear[slot] = emptyGear()
   return encodeAppearance(appearance)
 }
 
 /** The selected figure in the game renderer, beside a Wegmensch for scale, from all sides. */
-export const figureWorkshop = (folk: number, presentation: number) => defineScene(parameters => {
+export const figureWorkshop = (folk: number, presentation: number, swatches: readonly [number, number][] = []) => defineScene(parameters => {
   const motion = parameters.choice('bewegung', 'Idle', ['Idle', 'Walk', 'Run']) as SceneFigure['motion']
   const figures: SceneFigure[] = [
     { avatar: avatar(folk, presentation), position: [-.7, y, 0], yaw: 0, motion },
@@ -33,6 +35,11 @@ export const figureWorkshop = (folk: number, presentation: number) => defineScen
     },
     views: [
       front,
+      ...(swatches.length ? [{ ...front, name: 'fellfarben', eye: [0, y + 1.2, -4], target: [0, y + 1, 0],
+        figures: swatches.map(([skin, mane], i) => ({
+          avatar: avatar(folk, presentation, skin, mane), position: [((swatches.length - 1) / 2 - i) * 1.05, y, 0], yaw: 0, motion,
+        })),
+      } satisfies SceneView] : []),
       { ...front, name: 'dreiviertel', eye: [-3.2, y + 1.7, -3], target: [-.5, y + 1.05, 0] },
       { ...front, name: 'nah', eye: [-1.2, y + 1.9, -1.5], target: [-.7, y + 1.65, 0] },
       { ...front, name: 'hinten', eye: [-.5, y + 1.5, 4], target: [-.2, y + 1, 0] },

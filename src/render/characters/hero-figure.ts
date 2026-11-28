@@ -1,23 +1,25 @@
-import { Bone, Color, Group, Mesh, MeshStandardMaterial, NoColorSpace, Skeleton, SkinnedMesh, TextureLoader } from 'three'
+import { Bone, Color, Group, Mesh, MeshStandardMaterial, NoColorSpace, Skeleton, SRGBColorSpace, SkinnedMesh, TextureLoader } from 'three'
 import type { BufferGeometry, Texture } from 'three'
 import type { Appearance } from '../../characters/appearance'
-import { baseClothingColors } from '../../characters/base-clothing'
+import { heroColors, heroMaterial } from './hero-material'
 import { characterBuild } from './character-build'
-import { dyes, folk, hairColors, skinColors } from '../../characters/catalog'
+import { folk } from '../../characters/catalog'
 import { mediaUrl } from '../../update/version'
 import { loadModel } from '../models'
 import { armElbowY, chestPivotHeight, hipsHeight, lowerLegLength, upperLegLength } from './rig-dimensions'
 import { handWristY } from './hand-surfaces'
 import { attachSculptedHead } from './sculpted-head'
 
+export { heroColors } from './hero-material'
+
 /**
  * The baked figures: joint x offsets (tools/blender/hero_body.py RIGS) and their detail map, a normal map for
  * sculpted figures or the hairstyles' shade atlas for painted ones.
  */
 const figures = {
-  'wegmensch-0': { rig: { arm: .3236, leg: .1036 }, detail: 'normal', sculptedHead: true },
-  'wegmensch-1': { rig: { arm: .2568, leg: .1187 }, detail: 'haar', sculptedHead: false },
-  'auerochse-0': { rig: { arm: .37, leg: .125 }, detail: 'normal', sculptedHead: false },
+  'wegmensch-0': { palette: 'absolute', format: 'png', rig: { arm: .3236, leg: .1036 }, detail: 'normal', sculptedHead: true },
+  'wegmensch-1': { palette: 'absolute', format: 'png', rig: { arm: .2568, leg: .1187 }, detail: 'haar', sculptedHead: false },
+  'auerochse-0': { palette: 'relative', format: 'webp', rig: { arm: .37, leg: .125 }, detail: 'normal', sculptedHead: false },
 } as const
 type FigureName = keyof typeof figures
 const HEAD_HEIGHT = 1.392
@@ -41,9 +43,9 @@ export function heroFigureName({ features }: Appearance): FigureName | undefined
 /** The painted, continuous figures replace the modular body where one exists. */
 export const isHeroAppearance = (appearance: Appearance) => heroFigureName(appearance) !== undefined
 
-function texture(url: string) {
+function texture(url: string, srgb = false) {
   return new TextureLoader().loadAsync(url).then(map => {
-    map.colorSpace = NoColorSpace
+    map.colorSpace = srgb ? SRGBColorSpace : NoColorSpace
     map.flipY = false
     return map
   })
@@ -53,8 +55,13 @@ function asset(figure: FigureName) {
   let pending = assets.get(figure)
   if (!pending) {
     const name = `characters/${figure}`
-    pending = Promise.all([loadModel(mediaUrl(`${name}.glb`)), texture(mediaUrl(`${name}-schatten.png`)),
-      texture(mediaUrl(`${name}-bereiche.png`)), texture(mediaUrl(`${name}-${figures[figure].detail}.png`))])
+    const { format, palette, detail } = figures[figure]
+    pending = Promise.all([
+      loadModel(mediaUrl(`${name}.glb`)),
+      texture(mediaUrl(`${name}-schatten.${format}`), palette === 'relative'),
+      texture(mediaUrl(`${name}-bereiche.png`)),
+      texture(mediaUrl(`${name}-${detail}.${format}`)),
+    ])
       .then(([gltf, shade, regions, detail]) => {
         let body: Part | undefined
         const hair = new Map<string, Part>()
@@ -100,42 +107,8 @@ function joints(root: Group, figure: FigureName) {
   return body
 }
 
-/** Editor colors for the four tintable regions: skin, hair, tunic and trousers. */
-export function heroColors({ features, gear, ...appearance }: Appearance) {
-  const { shirt, trousers } = baseClothingColors(appearance)
-  return [
-    skinColors[features.skin][1], hairColors[features.hairColor][1],
-    gear.chest.piece ? dyes[gear.chest.primary][1] : shirt, gear.leftLeg.piece ? dyes[gear.leftLeg.primary][1] : trousers,
-  ] as const
-}
-
 /** Stubble is painted on every man's face and shows with any beard choice; women never show it. */
 const showsStubble = ({ features }: Appearance) => features.presentation === 0 && features.beard > 0
-
-function heroMaterial({ shade, regions, detail }: Asset, figure: FigureName, colors: readonly number[], stubble: boolean) {
-  const normalMap = figures[figure].detail === 'normal' ? detail : null
-  const material = new MeshStandardMaterial({ map: shade, roughness: .86, normalMap })
-  const tints = colors.map(hex => new Color(hex))
-  material.onBeforeCompile = shader => {
-    shader.uniforms.regionMap = { value: regions }
-    shader.uniforms.regionColors = { value: tints }
-    shader.uniforms.stubble = { value: stubble ? .75 : 0 }
-    shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', '#include <common>\nuniform sampler2D regionMap;\nuniform vec3 regionColors[4];\nuniform float stubble;')
-      .replace('#include <map_fragment>', `
-        vec4 shade = texture2D(map, vMapUv);
-        vec4 region = texture2D(regionMap, vMapUv);
-        // Alpha stores 1 - weight so that it never hides color data from a premultiplying image decoder.
-        vec4 weights = vec4(region.rgb, 1.0 - region.a);
-        vec3 tint = weights.r * regionColors[0] + weights.g * regionColors[1] + weights.b * regionColors[2] + weights.a * regionColors[3];
-        tint += max(0.0, 1.0 - dot(weights, vec4(1.0)));
-        tint = mix(tint, regionColors[1] * 0.6, (1.0 - shade.a) * 2.0 * stubble);
-        diffuseColor.rgb *= tint * shade.rgb * 2.0;
-      `)
-  }
-  material.customProgramCacheKey = () => 'hero-figure'
-  return material
-}
 
 /** Names of the hairstyle and beard meshes the appearance shows; the man's model alone carries beards. */
 export function heroHairParts({ features }: Appearance) {
@@ -165,13 +138,15 @@ export async function heroFigure(appearance: Appearance) {
   const root = new Group()
   root.scale.setScalar(characterBuild(appearance.features).scale)
   const body = joints(root, figure)
-  const colors = heroColors(appearance)
-  attach(root, body, source.body, heroMaterial(source, figure, colors, showsStubble(appearance)), 'Heldenfigur')
+  const { detail, palette } = figures[figure]
+  const material = heroMaterial(source, detail === 'normal', palette === 'relative', appearance, showsStubble(appearance))
+  attach(root, body, source.body, material, 'Heldenfigur')
   if (figures[figure].sculptedHead) {
     await attachSculptedHead(appearance, body.getObjectByName('Kopf')!)
     return root
   }
   if (figures[figure].detail !== 'haar') return root
+  const colors = heroColors(appearance)
   const hair = new MeshStandardMaterial({ map: source.detail, roughness: .62,
     color: new Color(colors[1]).multiplyScalar(2) })
   for (const name of heroHairParts(appearance)) {
