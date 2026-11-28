@@ -23,7 +23,9 @@ from hero_bust import EYE, sculpt_head
 from hero_bust_bake import blush, eye_colour, zone
 from hero_bust_hair import SKULL_CENTER, brows
 from hero_hairstyles import BEARDS, HAIRSTYLES, beard, hairstyle
-from sculpt_bake import bake, cavity, constant, emission, image, join, pixels, reduce, save, tint_colour, unwrap, vertex_tint
+from hero_paint_layer import painterly, soft_light
+from sculpt_bake import (bake_maps, cavity, constant, join, only, pixels, reduce, tint_colour, unwrap, vertex_tint,
+                         write)
 from sculpt_clumps import Surface
 from sculpt_forms import fuse
 
@@ -32,10 +34,7 @@ HEAD_TRIANGLES = 5000
 
 
 def light(maps):
-    """Painted light from occlusion and cavities: creases dark, ridges light."""
-    occlusion = .35 + .7 * maps['ao'][..., 0]
-    crease = .55 + .9 * maps['kavitaet'][..., 0]
-    return occlusion * crease
+    return soft_light(maps['ao'][..., 0], maps['kavitaet'][..., 0])
 
 
 def stubble(co):
@@ -55,28 +54,6 @@ def head_parts():
     styles = [hairstyle(head, surface, style) for style in HAIRSTYLES]
     beards = [beard(surface, kind) for kind in BEARDS]
     return head, eyes, brow, styles, beards
-
-
-def only(visible):
-    """Render only `visible`, so ambient occlusion is not darkened by hairstyles worn one at a time."""
-    for obj in bpy.context.scene.objects:
-        if obj.type == 'MESH':
-            obj.hide_render = obj not in visible
-
-
-def bake_maps(high, low, setups, size, clear=True):
-    """Bake each named map from `high` onto `low`; `setups` maps a name to (kind, emission builder or None)."""
-    only([*high, low])
-    bpy.context.scene.render.bake.use_clear = clear
-    maps = {}
-    for name, (kind, setup) in setups.items():
-        if setup:
-            for obj in high:
-                emission(obj, setup(obj))
-        picture = bpy.data.images.get(name) or image(name, size)
-        bake(high, low, kind, picture, samples=48 if kind == 'AO' else 8)
-        maps[name] = picture
-    return maps
 
 
 def head_maps(head, eyes, brow, output):
@@ -102,10 +79,10 @@ def head_maps(head, eyes, brow, output):
     # The iris is the only saturated colour on the eye; white and pupil are grey.
     iris = np.clip((eye[..., 0] - eye[..., 1]) / .12, 0, 1)
     own = eye[..., :3]
-    lit = light(maps)[..., None]
+    lit = light(maps)
     colour = (skin[..., None] * maps['toenung'][..., :3] + hair[..., None]
               + (eyes_zone * iris)[..., None] + (eyes_zone * (1 - iris))[..., None] * own)
-    shade = np.dstack([np.clip(lit * colour / 2, 0, 1), np.ones(skin.shape)])
+    shade = np.dstack([np.clip(painterly(lit) * colour / 2, 0, 1), np.ones(skin.shape)])
     regions = np.dstack([skin, hair, eyes_zone * iris, 1 - stubble_map[..., 0] * skin / 2])
     write(shade, output / 'wegmensch-0-kopf-schatten.png')
     write(regions, output / 'wegmensch-0-kopf-bereiche.png')
@@ -136,18 +113,10 @@ def hair_maps(meshes, output):
         bake_maps([high], low, setups, SIZE, clear=index == 0)
     maps = {name: pixels(bpy.data.images[name]) for name in setups}
     lit = light({'ao': maps['haar-ao'], 'kavitaet': maps['haar-kavitaet']})
-    write(np.dstack([np.repeat(np.clip(lit / 2, 0, 1)[..., None], 3, axis=2), np.ones(lit.shape)]),
+    write(np.dstack([np.clip(painterly(lit) / 2, 0, 1), np.ones(lit.shape)]),
           output / 'wegmensch-0-frisuren-schatten.png')
     write(maps['haar-normal'], output / 'wegmensch-0-frisuren-normal.png')
     return lows
-
-
-def write(array, path):
-    size = array.shape[0]
-    picture = bpy.data.images.new(path.stem, size, size, alpha=True)
-    picture.colorspace_settings.name = 'Non-Color'
-    picture.pixels = np.flipud(array).astype(np.float32).ravel()
-    save(picture, path)
 
 
 def export(objects, path):

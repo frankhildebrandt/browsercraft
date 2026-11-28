@@ -20,10 +20,10 @@ def _finish(obj, material):
     return obj
 
 
-def hands(presentation, material):
+def hands(presentation, material, scale=None):
     """Large, loosely curled hands at both wrists with the thumbs forward and the palms toward the body."""
     x, height = RIGS[presentation]['Hand']
-    scale = HAND_SCALE[presentation]
+    scale = scale or HAND_SCALE[presentation]
     objects = []
     for side in (1, -1):
         mold = hand(relaxed=True)

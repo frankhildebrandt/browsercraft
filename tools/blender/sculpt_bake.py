@@ -125,6 +125,21 @@ def tint_colour(nodes, _links):
     return node.outputs['Color']
 
 
+def position(nodes, _links):
+    """The sculpt's object-space position, for painting by place after the bake."""
+    return nodes.new('ShaderNodeNewGeometry').outputs['Position']
+
+
+def direction(nodes, links):
+    """The sculpt's object-space normal, mapped from -1..1 to 0..1."""
+    geometry = nodes.new('ShaderNodeNewGeometry')
+    remap = nodes.new('ShaderNodeVectorMath')
+    remap.operation = 'MULTIPLY_ADD'
+    links.new(geometry.outputs['Normal'], remap.inputs[0])
+    remap.inputs[1].default_value = remap.inputs[2].default_value = (.5, .5, .5)
+    return remap.outputs[0]
+
+
 def cavity(nodes, links):
     """Creases dark, flat surfaces mid grey, ridges light, from the sculpt's pointiness."""
     geometry = nodes.new('ShaderNodeNewGeometry')
@@ -163,3 +178,47 @@ def save(picture, path):
     picture.filepath_raw = str(path)
     picture.file_format = 'PNG'
     picture.save()
+
+
+def only(visible):
+    """Render only `visible`, so ambient occlusion is not darkened by hairstyles worn one at a time."""
+    for obj in bpy.context.scene.objects:
+        if obj.type == 'MESH':
+            obj.hide_render = obj not in visible
+
+
+def bake_maps(high, low, setups, size, clear=True, **reach):
+    """Bake each named map from `high` onto `low`; `setups` maps a name to (kind, emission builder or None).
+
+    `reach` may set the cage `extrusion` and the ray `distance` for low meshes far from their sculpt.
+    """
+    only([*high, low])
+    bpy.context.scene.render.bake.use_clear = clear
+    maps = {}
+    for name, (kind, setup) in setups.items():
+        if setup:
+            for obj in high:
+                emission(obj, setup(obj))
+        picture = bpy.data.images.get(name) or image(name, size)
+        bake(high, low, kind, picture, samples=48 if kind == 'AO' else 8, **reach)
+        maps[name] = picture
+    return maps
+
+
+def write(array, path):
+    size = array.shape[0]
+    picture = bpy.data.images.new(path.stem, size, size, alpha=True)
+    picture.colorspace_settings.name = 'Non-Color'
+    picture.pixels = np.flipud(array).astype(np.float32).ravel()
+    save(picture, path)
+
+
+def load(path, channels=1):
+    """A PNG as a float array (rows top to bottom) with its first `channels` channels; greyscale is in red."""
+    picture = bpy.data.images.load(str(path))
+    picture.colorspace_settings.name = 'Non-Color'
+    width, height = picture.size
+    array = np.flipud(np.array(picture.pixels[:], np.float32).reshape(height, width, 4))
+    if channels == 1:
+        return array[..., 0].copy()
+    return np.dstack([array[..., 0], array[..., 3]])

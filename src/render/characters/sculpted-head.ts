@@ -5,10 +5,15 @@ import { eyeColors, hairColors, skinColors } from '../../characters/catalog'
 import { mediaUrl } from '../../update/version'
 import { loadModel } from '../models'
 
-/** Presentations whose head, hairstyles and beards come from the sculpt (tools/blender/hero_head_export.py). */
+/**
+ * Presentations sculpted in Blender: the body by tools/blender/hero_body_export.py, the head, hairstyles and
+ * beards by tools/blender/hero_head_export.py.
+ */
 const SCULPTED = new Set([0])
-/** The sculpt's chin sits this far below the head joint, as in tools/blender/hero_figures.py. */
+/** The sculpt's chin sits this far below the head joint, as in tools/blender/hero_body_study.py. */
 const CHIN_DROP = .035
+/** The head is drawn this much smaller than sculpted, for heroic proportions (hero_body_study.py). */
+const HEAD_SCALE = .95
 
 interface HeadAsset {
   head: BufferGeometry
@@ -24,7 +29,7 @@ interface HeadAsset {
 const partName = /^(Haar|Bart)_(\d)/
 const assets = new Map<number, Promise<HeadAsset>>()
 
-export const hasSculptedHead = (presentation: number) => SCULPTED.has(presentation)
+export const isSculpted = (presentation: number) => SCULPTED.has(presentation)
 
 function texture(url: string) {
   return new TextureLoader().loadAsync(url).then(map => {
@@ -82,7 +87,7 @@ function headMaterial({ shade, regions, normal }: HeadAsset, colors: readonly nu
   material.onBeforeCompile = shader => {
     shader.uniforms.regionMap = { value: regions }
     shader.uniforms.regionColors = { value: tints }
-    shader.uniforms.stubble = { value: stubble ? .7 : 0 }
+    shader.uniforms.stubble = { value: stubble ? .4 : 0 }
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', '#include <common>\nuniform sampler2D regionMap;\nuniform vec3 regionColors[3];\nuniform float stubble;')
       .replace('#include <map_fragment>', `
@@ -113,6 +118,7 @@ export async function attachSculptedHead(appearance: Appearance, joint: Object3D
     const mesh = new Mesh(geometry, material)
     mesh.name = name
     mesh.position.y = -CHIN_DROP
+    mesh.scale.setScalar(HEAD_SCALE)
     joint.add(mesh)
   }
   add(asset.head, headMaterial(asset, colors, showsStubble(appearance)), 'Modellierter Kopf')

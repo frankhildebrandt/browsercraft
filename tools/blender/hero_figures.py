@@ -1,11 +1,11 @@
-"""Build, bake and export the heroic Wegmensch figures.
+"""Build, bake and export the painted heroic Wegmensch woman.
 
 npm run blender -- tools/blender/hero_figures.py [--preview]
 
-Writes public/characters/wegmensch-{0,1}.glb (the skinned body plus every hairstyle `Haar_n` and, for the
-man, every beard `Bart_n`, all with the game rig's joint names) and the textures wegmensch-{0,1}-schatten.png,
--bereiche.png and -haar.png next to them. With --preview it also renders a study with the default editor
-colors to .blender/hero/vorschau.png.
+Writes public/characters/wegmensch-1.glb (the skinned body plus every hairstyle `Haar_n`, all with the game
+rig's joint names) and the textures wegmensch-1-schatten.png, -bereiche.png and -haar.png next to them.
+With --preview it also renders a study with the default editor colors to .blender/hero/vorschau.png.
+The man is sculpted instead: tools/blender/hero_body_export.py and hero_head_export.py.
 """
 
 from math import radians
@@ -29,9 +29,8 @@ LIFT = -.035
 # The head is seen up close in the game; it gets this many times the texel density of the body.
 HEAD_TEXEL_SCALE = 3
 REGIONS = ('skin', 'hair', 'primary', 'secondary', 'leather')
+PRESENTATIONS = (1,)
 # Default editor colors used only for the preview render.
-# Presentations whose head, hair and beards come from the sculpt (hero_head_export.py) instead of this body.
-SCULPTED_HEADS = {0}
 PREVIEW = {'skin': (.79, .56, .4), 'hair': (.44, .25, .22), 'primary': (.27, .52, .45), 'secondary': (.42, .35, .3)}
 
 
@@ -46,12 +45,8 @@ def figure(presentation):
     bpy.context.view_layer.objects.active = face
     face.select_set(True)
     bpy.ops.object.transform_apply(location=True)
-    sculpted = presentation in SCULPTED_HEADS
-    styles = {} if sculpted else hairstyles(face, materials['hair'], presentation == 0)
-    parts = [torso, *([] if sculpted else [face]), *hands(presentation, materials['skin']),
-             *clothes(torso, presentation, materials)]
-    if sculpted:
-        bpy.data.objects.remove(face)
+    styles = hairstyles(face, materials['hair'], presentation == 0)
+    parts = [torso, face, *hands(presentation, materials['skin']), *clothes(torso, presentation, materials)]
     bpy.ops.object.select_all(action='DESELECT')
     for part in parts:
         part.select_set(True)
@@ -229,7 +224,7 @@ def main():
     study = project / '.blender' / 'hero'
     study.mkdir(parents=True, exist_ok=True)
     figures, armatures, hair = [], [], []
-    for presentation in (0, 1):
+    for presentation in PRESENTATIONS:
         obj, materials, styles = figure(presentation)
         width, height, _ = HEADS[presentation]['size']
         base = RIGS[presentation]['Kopf'][1] + LIFT
@@ -253,14 +248,14 @@ def main():
         hair.append(styles)
     bpy.ops.wm.save_as_mainfile(filepath=str(study / 'wegmenschen.blend'))
     if '--preview' in args:
-        for styles, shown in zip(hair, (('Haar_2', 'Bart_4'), ('Haar_5',))):
+        for styles in hair:
             for style in styles:
-                style.hide_render = style.name.split('.')[0] not in shown
+                style.hide_render = style.name.split('.')[0] != 'Haar_5'
         preview(armatures, study / 'vorschau.png')
         return
-    for presentation, (obj, armature) in enumerate(zip(figures, armatures)):
+    for presentation, obj, armature, styles in zip(PRESENTATIONS, figures, armatures, hair):
         bpy.ops.object.select_all(action='DESELECT')
-        for part in (obj, armature, *hair[presentation]):
+        for part in (obj, armature, *styles):
             part.select_set(True)
         bpy.ops.export_scene.gltf(filepath=str(characters / f'wegmensch-{presentation}.glb'), use_selection=True,
                                   export_format='GLB', export_image_format='NONE', export_animations=False,

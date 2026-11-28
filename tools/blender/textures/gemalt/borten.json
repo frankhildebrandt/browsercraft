@@ -1,0 +1,46 @@
+{
+  "width": 1024,
+  "height": 1024,
+  "strips": [
+    {
+      "name": "Einfacher Saum",
+      "startRow": 0,
+      "endRowInclusive": 127
+    },
+    {
+      "name": "Doppelnaht",
+      "startRow": 128,
+      "endRowInclusive": 255
+    },
+    {
+      "name": "Flechtkordel",
+      "startRow": 256,
+      "endRowInclusive": 383
+    },
+    {
+      "name": "Gewebte Musterborte",
+      "startRow": 384,
+      "endRowInclusive": 511
+    },
+    {
+      "name": "Genähter Lederriemen",
+      "startRow": 512,
+      "endRowInclusive": 639
+    },
+    {
+      "name": "Gerollter Bündchenrand",
+      "startRow": 640,
+      "endRowInclusive": 767
+    },
+    {
+      "name": "Fellborte",
+      "startRow": 768,
+      "endRowInclusive": 895
+    },
+    {
+      "name": "Genietetes Lederband",
+      "startRow": 896,
+      "endRowInclusive": 1023
+    }
+  ]
+}

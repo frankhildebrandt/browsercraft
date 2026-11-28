@@ -8,7 +8,7 @@ import { mediaUrl } from '../../update/version'
 import { loadModel } from '../models'
 import { armElbowY, chestPivotHeight, hipsHeight, lowerLegLength, upperLegLength } from './rig-dimensions'
 import { handWristY } from './hand-surfaces'
-import { attachSculptedHead, hasSculptedHead } from './sculpted-head'
+import { attachSculptedHead, isSculpted } from './sculpted-head'
 
 /** Joint x offsets of the baked figures, matching tools/blender/hero_body.py. */
 const rigs = [{ arm: .3236, leg: .1036 }, { arm: .2568, leg: .1187 }] as const
@@ -16,7 +16,7 @@ const HEAD_HEIGHT = 1.392
 const ARM_HEIGHT = 1.278
 
 interface Part { geometry: BufferGeometry; boneNames: string[] }
-interface Asset { body: Part; hair: Map<string, Part>; shade: Texture; regions: Texture; hairShade?: Texture }
+interface Asset { body: Part; hair: Map<string, Part>; shade: Texture; regions: Texture; detail: Texture }
 
 // Hairstyle and beard meshes are named like `Haar_3` or `Bart_4`; Blender may append a number.
 const hairPart = /^(Haar|Bart)_(\d)/
@@ -34,27 +34,29 @@ function texture(url: string) {
   })
 }
 
+/** Sculpted figures carry a normal map; painted ones a shade atlas for their hairstyles instead. */
+const detailMap = (presentation: number) => isSculpted(presentation) ? 'normal' : 'haar'
+
 function asset(presentation: number) {
   let pending = assets.get(presentation)
   if (!pending) {
     const name = `characters/wegmensch-${presentation}`
-    // Figures with a sculpted head carry their hair in the head asset instead.
-    const hairShade = hasSculptedHead(presentation) ? Promise.resolve(undefined) : texture(mediaUrl(`${name}-haar.png`))
     pending = Promise.all([loadModel(mediaUrl(`${name}.glb`)), texture(mediaUrl(`${name}-schatten.png`)),
-      texture(mediaUrl(`${name}-bereiche.png`)), hairShade]).then(([gltf, shade, regions, hairShade]) => {
-      let body: Part | undefined
-      const hair = new Map<string, Part>()
-      gltf.scene.updateMatrixWorld(true)
-      gltf.scene.traverse(object => {
-        if (!(object instanceof SkinnedMesh)) return
-        const part = { geometry: object.geometry.clone().applyMatrix4(object.matrixWorld), boneNames: object.skeleton.bones.map(bone => bone.name) }
-        const match = hairPart.exec(object.name)
-        if (match) hair.set(`${match[1]}_${match[2]}`, part)
-        else body ??= part
+      texture(mediaUrl(`${name}-bereiche.png`)), texture(mediaUrl(`${name}-${detailMap(presentation)}.png`))])
+      .then(([gltf, shade, regions, detail]) => {
+        let body: Part | undefined
+        const hair = new Map<string, Part>()
+        gltf.scene.updateMatrixWorld(true)
+        gltf.scene.traverse(object => {
+          if (!(object instanceof SkinnedMesh)) return
+          const part = { geometry: object.geometry.clone().applyMatrix4(object.matrixWorld), boneNames: object.skeleton.bones.map(bone => bone.name) }
+          const match = hairPart.exec(object.name)
+          if (match) hair.set(`${match[1]}_${match[2]}`, part)
+          else body ??= part
+        })
+        if (!body) throw new Error(`${name}.glb enthält keinen Körper.`)
+        return { body, hair, shade, regions, detail }
       })
-      if (!body) throw new Error(`${name}.glb enthält keinen Körper.`)
-      return { body, hair, shade, regions, hairShade }
-    })
     assets.set(presentation, pending)
   }
   return pending
@@ -98,8 +100,8 @@ export function heroColors({ features, gear, ...appearance }: Appearance) {
 /** Stubble is painted on every man's face and shows with any beard choice; women never show it. */
 const showsStubble = ({ features }: Appearance) => features.presentation === 0 && features.beard > 0
 
-function heroMaterial({ shade, regions }: Asset, colors: readonly number[], stubble: boolean) {
-  const material = new MeshStandardMaterial({ map: shade, roughness: .86 })
+function heroMaterial({ shade, regions, detail }: Asset, presentation: number, colors: readonly number[], stubble: boolean) {
+  const material = new MeshStandardMaterial({ map: shade, roughness: .86, normalMap: isSculpted(presentation) ? detail : null })
   const tints = colors.map(hex => new Color(hex))
   material.onBeforeCompile = shader => {
     shader.uniforms.regionMap = { value: regions }
@@ -150,12 +152,12 @@ export async function heroFigure(appearance: Appearance) {
   root.scale.setScalar(characterBuild(appearance.features).scale)
   const body = joints(root, presentation)
   const colors = heroColors(appearance)
-  attach(root, body, source.body, heroMaterial(source, colors, showsStubble(appearance)), 'Heldenfigur')
-  if (hasSculptedHead(presentation)) {
+  attach(root, body, source.body, heroMaterial(source, presentation, colors, showsStubble(appearance)), 'Heldenfigur')
+  if (isSculpted(presentation)) {
     await attachSculptedHead(appearance, body.getObjectByName('Kopf')!)
     return root
   }
-  const hair = new MeshStandardMaterial({ map: source.hairShade, roughness: .62,
+  const hair = new MeshStandardMaterial({ map: source.detail, roughness: .62,
     color: new Color(colors[1]).multiplyScalar(2) })
   for (const name of heroHairParts(appearance)) {
     const part = source.hair.get(name)

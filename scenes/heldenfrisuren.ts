@@ -23,13 +23,15 @@ function wegmensch(presentation: number, hair: number, beard: number, index: num
 export default defineScene(parameters => {
   const presentation = parameters.choice('figur', 'mann', ['mann', 'frau']) === 'mann' ? 0 : 1
   const turn = Number(parameters.choice('drehung', '0', ['0', '90', '180'])) * Math.PI / 180
-  const spacing = .62
+  const spacing = .9
+  // Views were framed for a spacing of .62; `at` keeps them on the same figures.
+  const at = (x: number) => x * spacing / .62
   const figures: SceneFigure[] = Array.from({ length: 9 }, (_, hair) => ({
     avatar: wegmensch(presentation, hair, presentation ? 0 : [0, 1, 2, 3, 4, 5, 1, 4, 2][hair], hair),
     position: [(hair - 4) * spacing, y, 0], yaw: turn,
   }))
   const head = y + 1.55
-  const row: SceneView = { name: 'frisuren', eye: [0, head + .1, -4.2], target: [0, head - .05, 0], figures, heroFigures: true }
+  const row: SceneView = { name: 'frisuren', eye: [0, head + .1, -5.8], target: [0, head - .05, 0], figures, heroFigures: true }
   return {
     chunks: { x: [-1, 0], z: [-1, 0] },
     build(scene) {
@@ -37,11 +39,11 @@ export default defineScene(parameters => {
     },
     views: [
       row,
-      { ...row, name: 'links', eye: [-1.9, head + .05, -1.5], target: [-1.6, head - .02, 0] },
-      { ...row, name: 'mitte', eye: [.2, head + .05, -1.5], target: [.3, head - .02, 0] },
-      { ...row, name: 'gesicht', eye: [-.95, head + .02, -.75], target: [-1.24, head - .02, 0] },
-      { ...row, name: 'gesicht-abend', time: 330, eye: [.32, head + .02, -.7], target: [.6, head - .02, 0] },
-      { ...row, name: 'rechts', eye: [1.9, head + .05, -1.5], target: [1.6, head - .02, 0] },
+      { ...row, name: 'links', eye: [at(-1.9), head + .05, -1.5], target: [at(-1.6), head - .02, 0] },
+      { ...row, name: 'mitte', eye: [at(.2), head + .05, -1.5], target: [at(.3), head - .02, 0] },
+      { ...row, name: 'gesicht', eye: [at(-.95), head + .02, -.75], target: [at(-1.24), head - .02, 0] },
+      { ...row, name: 'gesicht-abend', time: 330, eye: [at(.32), head + .02, -.7], target: [at(.6), head - .02, 0] },
+      { ...row, name: 'rechts', eye: [at(1.9), head + .05, -1.5], target: [at(1.6), head - .02, 0] },
     ],
   }
 })
