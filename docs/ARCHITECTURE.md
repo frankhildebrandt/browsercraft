@@ -192,6 +192,8 @@ Der atmosphärische Nebel folgt dem räumlichen Abstand zur Kamera. Detailgeomet
 
 Atmosphäre, Wasser und Gras verwenden die gleichen Wind- und Wetterwerte. Niederschlag und Umgebungseffekte verwenden instanzierte Geometrien mit begrenzter Partikelzahl. Eine kleine Höhenkarte aus geladenen Voxelspalten schneidet die Partikel an Dächern, Baumkronen und Gelände ab. Web Audio verwendet zwei leise gefilterte Rauschschleifen und einen kurzlebigen Donnerkanal. Der reduzierte Grafikmodus rendert weniger Partikel. [Niederschlag](../src/render/precipitation.ts) · [Wetterton](../src/game/weather-audio.ts)
 
+Sprechblasen, Namensschilder und Questmarkierungen schreiben für sichtbare Pixel in den Tiefenpuffer, damit die Wolkendarstellung ihre Entfernung berücksichtigt. Transparente Ränder werden per Alphatest verworfen.
+
 Seit Protokoll 18 sendet jede Insel zusätzlich zu Tageszeit und Wetterzeit auch die seit der Speicherung zurückgelegte Windbewegung. Der Server integriert den Wind und speichert den Stand gemeinsam mit der Insel. Clients verwenden diese Werte für Sonne, Wolken, Niederschlag, Windbewegung und Blitzereignisse. Zwischen Servermeldungen laufen die Effekte bis zu 100 Millisekunden auf Basis des letzten Stands weiter. Bei einem erneuten Beitritt übernimmt der Client den neu bestätigten Stand. [Inseluhr](../src/game/island-clock.ts) · [Raumsimulation](../server/room.ts)
 
 ## Inselreisen

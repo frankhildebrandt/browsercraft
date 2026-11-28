@@ -17,7 +17,7 @@ const ICON_SCALE = 1.25
 function canvasSprite(canvas: HTMLCanvasElement, scale: number) {
   const texture = new CanvasTexture(canvas)
   texture.colorSpace = SRGBColorSpace
-  const sprite = new Sprite(new SpriteMaterial({ map: texture, transparent: true, depthWrite: false, toneMapped: false }))
+  const sprite = new Sprite(new SpriteMaterial({ map: texture, transparent: true, alphaTest: 0.01, depthWrite: true, toneMapped: false }))
   sprite.center.set(.5, 0)
   sprite.scale.set(canvas.width * scale, canvas.height * scale, 1)
   return sprite
