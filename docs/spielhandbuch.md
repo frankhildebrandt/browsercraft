@@ -124,6 +124,8 @@ Je nach Biom und Seed wachsen Eichen, stufige Fichten, schmale Pappeln, breitkro
 
 ## Grafik und Wasser
 
+Unter **Grafik** kannst du Detail-Sichtweite, LOD-Qualität, Renderauflösung, Bildlook, Belichtung, Weißabgleich, Sättigung, Kontrast, Fotoauflösung und Leistungsanzeige direkt einstellen. Die gewählte Grafikstufe bleibt dabei erhalten.
+
 Im Pausenmenü unter **Grafikqualität** ist **Realistisch** vorausgewählt. Dieser Modus nutzt dynamische Sonnenschatten, Materialrelief und Landschaftsspiegelungen im Wasser. **Reduziert** senkt die Renderauflösung und verwendet einfachere Beleuchtung und Himmelsspiegelungen.
 
 Die **Detail-Sichtweite** regelt den räumlichen Radius um die Kamera von 32 bis 256 Metern in Schritten von 16 Metern. Der Ausgangswert beträgt 64 Meter. Sobald die Fernansicht verfügbar ist, zeichnet das Spiel Detailblöcke nur in Chunkabschnitten, die diese Kugel berühren. Die natürliche Oberfläche und Bäume gehen in einem bis zu 64 Meter breiten Bereich in die Fernansicht über. Beim Blick aus großer Höhe übernimmt die Ferndarstellung auch direkt unter der Kamera. Die **LOD-Qualität** reicht von **Sparsam** bis **Panorama**. Ab **Hoch** zeigen entfernte Spielerbauten auch Blocktexturen. Das Geländeraster reicht auf klassischen Inseln bis zu einem Block in **Panorama**. Regionale Inseln verwenden abhängig von Qualität und Ausdehnung ein gröberes Raster und eine begrenzte Anzahl entfernter Baumkronen. Die Einstellung lässt sich während des Spiels ändern und wird im Browser gespeichert.

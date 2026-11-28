@@ -6,6 +6,10 @@ Jeder abgeschlossene Entwicklungsschritt erhält hier einen datierten Eintrag, d
 
 Nach bestätigter Annahme eines Auftrags öffnet sich die aktualisierte Gesprächsauswahl des Bewohners. Dadurch entfällt der zusätzliche Schritt über „Zurück“. Typecheck und sieben Vitest-Tests für Dialogeinträge und Aufträge bestanden.
 
+## 2026-11-28 · Persönliche Grafikoptionen im einfachen Menü
+
+Für den direkten Zugriff stehen Detail-Sichtweite und die übrigen profilunabhängigen Grafikoptionen im einfachen Grafikdialog. Typecheck und 21 Tests zu Grafikstufen und Effekten bestanden.
+
 ## 2026-11-28 · Freie Startlichtung im Mammutwald
 
 Auf der Insel `mammutwald:Revier` lag die Brücke der Totemstadt zwei Blöcke über dem Startboden. Die Standortprüfung hält jetzt den gesamten Bau einschließlich Brücke aus der Startlichtung heraus, auch bei der Suche nach einem Anschluss an das Wegenetz. Auf demselben Seed entsteht die Stadt nun bei X 0 und Z −104. Der bestehende Geologietest prüft Kopfraum und Startressourcen. Ein neuer Platzierungstest prüft zusätzlich, dass die Stadt erhalten bleibt und die Lichtung frei lässt. Produktionsbuild mit Typecheck und 191 Tests in 19 Vitest-Suiten bestanden.
