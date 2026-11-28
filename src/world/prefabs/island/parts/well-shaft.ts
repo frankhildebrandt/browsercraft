@@ -14,4 +14,5 @@ export function wellShaft(p: PrefabBuilder, { width, depth, stone, rim, rounded 
     if (Math.max(Math.abs(x), Math.abs(z)) === outer && !(corner && rounded)) p.cell(x, 1, z, rim)
   }
   p.box(0, 1 - depth, -inner, 0, 1, -inner, Block.OakLadder + (p.rotation + 2) % 4)
+  p.workspot('water', 0, outer + 1, [0, 0], 1)
 }

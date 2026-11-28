@@ -1,11 +1,14 @@
 import type { OutfitId } from '../../characters/outfits'
 import { TRADER_ROLES } from '../trade/trader-roles'
+import type { NpcChore } from './npc-chores'
 
-export const NPC_ROLES = ['harbormaster', 'fisher', 'villager', 'innkeeper', 'baker', 'farmer', ...TRADER_ROLES] as const
+export const NPC_ROLES = ['harbormaster', 'fisher', 'villager', 'innkeeper', 'baker', 'farmer', 'potter', 'gardener', 'forester',
+  'miner', 'warden', 'stargazer', ...TRADER_ROLES] as const
 export type NpcRole = typeof NPC_ROLES[number]
 
 /** Icon drawn beside an NPC's name tag. */
-export type NpcIcon = 'anchor' | 'fish' | 'house' | 'mug' | 'bread' | 'wheat' | 'sack' | 'basket' | 'brick' | 'gem'
+export type NpcIcon = 'anchor' | 'fish' | 'house' | 'mug' | 'bread' | 'wheat' | 'sack' | 'basket' | 'brick' | 'gem' | 'pot' |
+  'sprout' | 'pine' | 'pick' | 'lantern' | 'star'
 
 interface NpcRoleInfo {
   /** German job title for a woman and for a man. */
@@ -13,6 +16,8 @@ interface NpcRoleInfo {
   readonly icon: NpcIcon
   /** How many columns around its home the NPC strolls. */
   readonly radius: number
+  /** Work the role does at the work spots of its prefab, in order of preference when a spot asks for none of them. */
+  readonly chores: readonly [NpcChore, ...NpcChore[]]
   /** Work clothes the role wears instead of the island's everyday outfit. */
   readonly outfit?: OutfitId
   /** Whether the role keeps the headwear of its outfit. */
@@ -20,16 +25,22 @@ interface NpcRoleInfo {
 }
 
 export const npcRoles: Readonly<Record<NpcRole, NpcRoleInfo>> = {
-  harbormaster: { titles: ['Hafenmeisterin', 'Hafenmeister'], icon: 'anchor', radius: 3, outfit: 'harbor', headwear: true },
-  fisher: { titles: ['Fischerin', 'Fischer'], icon: 'fish', radius: 3, outfit: 'coast', headwear: true },
-  villager: { titles: ['Inselbewohnerin', 'Inselbewohner'], icon: 'house', radius: 10 },
-  innkeeper: { titles: ['Wirtin', 'Wirt'], icon: 'mug', radius: 4 },
-  baker: { titles: ['Bäckerin', 'Bäcker'], icon: 'bread', radius: 4 },
-  farmer: { titles: ['Bäuerin', 'Bauer'], icon: 'wheat', radius: 8, outfit: 'trail' },
-  merchant: { titles: ['Krämerin', 'Krämer'], icon: 'sack', radius: 2 },
-  grocer: { titles: ['Marktbäuerin', 'Marktbauer'], icon: 'basket', radius: 3, outfit: 'trail' },
-  builder: { titles: ['Baustoffhändlerin', 'Baustoffhändler'], icon: 'brick', radius: 3 },
-  curio: { titles: ['Kuriositätenhändlerin', 'Kuriositätenhändler'], icon: 'gem', radius: 3 },
+  harbormaster: { titles: ['Hafenmeisterin', 'Hafenmeister'], icon: 'anchor', radius: 3, chores: ['watch', 'stock'], outfit: 'harbor', headwear: true },
+  fisher: { titles: ['Fischerin', 'Fischer'], icon: 'fish', radius: 3, chores: ['fish', 'hammer'], outfit: 'coast', headwear: true },
+  villager: { titles: ['Inselbewohnerin', 'Inselbewohner'], icon: 'house', radius: 10, chores: ['sweep', 'water', 'harvest'] },
+  innkeeper: { titles: ['Wirtin', 'Wirt'], icon: 'mug', radius: 4, chores: ['sweep', 'stock'] },
+  baker: { titles: ['Bäckerin', 'Bäcker'], icon: 'bread', radius: 4, chores: ['stoke', 'stock'] },
+  farmer: { titles: ['Bäuerin', 'Bauer'], icon: 'wheat', radius: 8, chores: ['harvest', 'water', 'hammer'], outfit: 'trail' },
+  potter: { titles: ['Töpferin', 'Töpfer'], icon: 'pot', radius: 5, chores: ['stoke', 'stock', 'hammer'], outfit: 'forge' },
+  gardener: { titles: ['Gärtnerin', 'Gärtner'], icon: 'sprout', radius: 6, chores: ['harvest', 'water'], outfit: 'trail' },
+  forester: { titles: ['Försterin', 'Förster'], icon: 'pine', radius: 7, chores: ['chop', 'watch'], outfit: 'forest', headwear: true },
+  miner: { titles: ['Bergfrau', 'Bergmann'], icon: 'pick', radius: 5, chores: ['mine', 'stock'], outfit: 'forge', headwear: true },
+  warden: { titles: ['Wächterin', 'Wächter'], icon: 'lantern', radius: 5, chores: ['watch', 'sweep'], outfit: 'city', headwear: true },
+  stargazer: { titles: ['Sterndeuterin', 'Sterndeuter'], icon: 'star', radius: 4, chores: ['study', 'watch'] },
+  merchant: { titles: ['Krämerin', 'Krämer'], icon: 'sack', radius: 2, chores: ['stock', 'sweep'] },
+  grocer: { titles: ['Marktbäuerin', 'Marktbauer'], icon: 'basket', radius: 3, chores: ['stock', 'harvest'], outfit: 'trail' },
+  builder: { titles: ['Baustoffhändlerin', 'Baustoffhändler'], icon: 'brick', radius: 3, chores: ['stock', 'hammer'] },
+  curio: { titles: ['Kuriositätenhändlerin', 'Kuriositätenhändler'], icon: 'gem', radius: 3, chores: ['stock', 'study'] },
 }
 
 export const isNpcRole = (value: unknown): value is NpcRole => NPC_ROLES.includes(value as NpcRole)

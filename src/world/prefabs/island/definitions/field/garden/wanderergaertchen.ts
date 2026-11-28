@@ -4,7 +4,7 @@ import { approach } from '../../../parts/regional/fittings'
 import { definePrefab } from '../../../prefab-design'
 
 export default definePrefab({
-  id: 'garden-1', name: 'Wanderergärtchen', family: 'garden', site: 'field',
+  id: 'garden-1', name: 'Wanderergärtchen', family: 'garden', residents: ['gardener'], site: 'field',
   profile: { width: 5, length: 4, height: 3, groundProbeReach: 7, maxGroundRelief: 4 }, trimOffset: 0,
 }, p => {
   const w = (p.appearance('Beetbreite', [7, 9]) - 1) / 2

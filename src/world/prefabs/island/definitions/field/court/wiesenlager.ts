@@ -11,7 +11,7 @@ export function campCloth(name: typeof cloths[number]) {
 }
 
 export default definePrefab({
-  id: 'court-10', name: 'Wiesenlager', family: 'court', site: 'field',
+  id: 'court-10', name: 'Wiesenlager', family: 'court', residents: ['villager'], site: 'field',
   profile: { width: 8, length: 8, height: 6, groundProbeReach: 8, maxGroundRelief: 5, requiresAccess: true },
   trimOffset: 0,
 }, p => {

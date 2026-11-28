@@ -10,7 +10,7 @@ function bayLine(bays: number, length: number) {
 }
 
 export default definePrefab({
-  id: 'court-6', name: 'Bogenhof', family: 'court', site: 'field',
+  id: 'court-6', name: 'Bogenhof', family: 'court', residents: ['villager'], site: 'field',
   profile: { width: 5, length: 6, height: 8, groundProbeReach: 8, maxGroundRelief: 6, requiresAccess: true },
   trimOffset: 5,
 }, p => {

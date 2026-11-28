@@ -25,6 +25,7 @@ export function woodlandWorkShelter(p: PrefabBuilder, { width: w, length: l, roo
     p.box(-1, 1, l, 1, 2, l, Block.Air)
   }
   for (const x of [-w, w]) for (const z of [-l, l]) p.box(x, 1, z, x, gabled || z < 0 ? 4 : 5, z, beam)
+  p.workspot('chop', 0, 0, [0, -l], 1)
   if (gabled) {
     p.place(roof, [0, 4, 0], { halfWidth: w, halfLength: l, slope: .52, surface: roofTile, gable: wood })
   } else {

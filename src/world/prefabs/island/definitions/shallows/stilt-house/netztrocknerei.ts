@@ -3,7 +3,7 @@ import { dryingRack, pierCanopy, workingPier } from '../../../parts/working-pier
 import { definePrefab } from '../../../prefab-design'
 
 export default definePrefab({
-  id: 'stilt-house-5', name: 'Netztrocknerei', family: 'stilt-house', site: 'shallows',
+  id: 'stilt-house-5', name: 'Netztrocknerei', family: 'stilt-house', residents: ['fisher'], site: 'shallows',
   profile: { width: 4, length: 4, height: 6, groundProbeReach: 7, faceWater: true }, trimOffset: 4,
 }, p => {
   const w = (p.appearance('Breite', [7, 9]) - 1) / 2

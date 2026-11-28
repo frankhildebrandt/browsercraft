@@ -1,10 +1,10 @@
 import { Block } from '../../../../block-ids'
-import { definePrefab, type PrefabSite } from '../../prefab-design'
+import { definePrefab, type PrefabDesign, type PrefabSite } from '../../prefab-design'
 import type { IslandPrefab } from '../../island-prefab'
 import { building } from './building'
 import type { BuildingOptions, BuildingPlan } from './plan'
 
-interface LandmarkOptions extends BuildingOptions {
+interface LandmarkOptions extends BuildingOptions, Pick<PrefabDesign, 'residents'> {
   id: string
   name: string
   family: string
@@ -13,8 +13,8 @@ interface LandmarkOptions extends BuildingOptions {
 }
 
 export function defineLandmark(options: LandmarkOptions, decorate?: (p: IslandPrefab, plan: BuildingPlan) => void) {
-  const { id, name, family, site, size: [width, length], levels, storey = 4 } = options
-  return definePrefab({ id, name, family, site, landmark: true, trimOffset: 0,
+  const { id, name, family, site, residents, size: [width, length], levels, storey = 4 } = options
+  return definePrefab({ id, name, family, site, landmark: true, trimOffset: 0, ...(residents && { residents }),
     profile: { width, length, height: levels * storey, groundProbeReach: Math.max(width, length) + 4 } }, p => {
     const plan = building(p, options)
     decorate?.(p, plan)

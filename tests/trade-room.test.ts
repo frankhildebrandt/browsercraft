@@ -1,11 +1,12 @@
 import { expect, test } from 'vitest'
 import { Room } from '../server/room'
+import { MAX_NPCS } from '../src/game/npcs/npc-census'
 import { AchievementProgress } from '../src/game/achievements/journal'
 import { Inventory } from '../src/game/inventory'
 import { buyPrice, sellPrice } from '../src/game/trade/pricing'
 import { Wallet } from '../src/game/wallet/wallet'
 import { readClientMessage } from '../src/multiplayer/protocol'
-import type { Input, NpcTrade, NpcUpdate, RoomRecord, ServerMessage } from '../src/multiplayer/protocol'
+import type { Input, NpcDialogue, NpcTrade, NpcUpdate, RoomRecord, ServerMessage } from '../src/multiplayer/protocol'
 import type { NpcCard, NpcPose } from '../src/game/npcs/npc-wire'
 import { Block } from '../src/world/block-ids'
 import { GENERATOR_VERSION } from '../src/world/grid'
@@ -46,20 +47,23 @@ function walkTo(room: Room, position: Vec3) {
   room.tick(.05)
 }
 
-/** Walk up to the dock's general store and talk to it. */
+/** Walk up to the dock's general store, talk to it and ask for its wares. */
 function visitStore(mode: 'collect' | 'free' = 'collect', taler = 200) {
   const visit = joined(mode, taler)
   const store = merchant(visit.messages)
   const [, x, y, z] = lastPose(visit.messages, store.id)
   walkTo(visit.room, [x + 1.2, y, z])
   visit.room.command('a', { type: 'talk', npc: store.id })
+  visit.room.command('a', { type: 'npc-ask', npc: store.id, topic: 'trade' })
   return { ...visit, store }
 }
+
+const dialogues = (messages: readonly ServerMessage[]) => messages.filter((message): message is NpcDialogue => message.type === 'npc-dialogue')
 
 test('the trade command names an NPC, an item, a side and a count of one stack at most', () => {
   const trade = { type: 'trade', npc: 2, item: Block.Torch, side: 'buy', count: 5 }
   expect(readClientMessage(JSON.stringify(trade))).toEqual(trade)
-  for (const change of [{ npc: 14 }, { item: 0 }, { item: 70000 }, { side: 'steal' }, { count: 0 }, { count: 51 }, { count: 2.5 }, { count: '3' }]) {
+  for (const change of [{ npc: MAX_NPCS }, { item: 0 }, { item: 70000 }, { side: 'steal' }, { count: 0 }, { count: 51 }, { count: 2.5 }, { count: '3' }]) {
     expect(readClientMessage(JSON.stringify({ ...trade, ...change })), JSON.stringify(change)).toBeNull()
   }
 })
@@ -69,9 +73,11 @@ test('every island has a general store at the dock', () => {
   expect(merchant(messages)).toBeDefined()
 })
 
-test('talking to a trader in collect mode greets and opens its stall with wares, prices and the balance', () => {
+test('a trader in collect mode greets with its stall among the choices and opens it on request', () => {
   const { messages, store } = visitStore()
-  expect(messages.some(message => message.type === 'npc-line' && message.npc === store.id)).toBe(true)
+  const [greeting] = dialogues(messages)
+  expect(greeting).toMatchObject({ npc: store.id, text: expect.stringContaining(store.name) })
+  expect(greeting.options).toContainEqual({ kind: 'trade' })
   const [open] = trades(messages)
   expect(open).toMatchObject({ npc: store.id, open: true, taler: 200 })
   expect(open.buy.length).toBeGreaterThanOrEqual(8)
@@ -126,7 +132,8 @@ test('a trader too far away does not trade', () => {
 
 test('in free building a trader only talks and refuses to trade', () => {
   const { room, messages, store } = visitStore('free')
-  expect(messages.some(message => message.type === 'npc-line')).toBe(true)
+  expect(dialogues(messages)[0].options).toEqual([{ kind: 'chat' }])
+  expect(trades(messages)).toEqual([])
   room.command('a', { type: 'trade', npc: store.id, item: Block.Torch, side: 'buy', count: 1 })
   expect(trades(messages)).toEqual([])
   expect(messages.at(-1)).toMatchObject({ type: 'notice', message: expect.stringMatching(/Freibau/) })

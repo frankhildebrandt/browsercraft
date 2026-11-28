@@ -6,7 +6,7 @@ import { woodlandWorkShelter } from '../../../parts/woodland-work-shelter'
 import { definePrefab } from '../../../prefab-design'
 
 export default definePrefab({
-  id: 'woodland-hut-4', name: 'Köhlerunterstand', family: 'woodland-hut', site: 'forest',
+  id: 'woodland-hut-4', name: 'Köhlerunterstand', family: 'woodland-hut', residents: ['forester'], site: 'forest',
   profile: { width: 6, length: 5, height: 5, groundProbeReach: 8, maxGroundRelief: 6 }, trimOffset: 3,
 }, p => {
   const side = p.appearance('Unterstandseite', ['West', 'Ost']) === 'West' ? -1 : 1

@@ -39,7 +39,7 @@ function dividers(rooms: readonly number[]) {
 }
 
 export default definePrefab({
-  id: 'court-7', name: 'Karawanenrast', family: 'court', site: 'field',
+  id: 'court-7', name: 'Karawanenrast', family: 'court', residents: ['villager'], site: 'field',
   profile: { width: 8, length: 8, height: 9, groundProbeReach: 14, maxGroundRelief: 6, requiresAccess: true },
   trimOffset: 7,
 }, p => {

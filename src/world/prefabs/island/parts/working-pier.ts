@@ -17,6 +17,7 @@ export function workingPier(p: IslandPrefab, w: number, l: number, weathered: bo
   for (const px of [x, x + 1]) p.post(px, 0, end, beam)
   if (weathered) p.cell(x + 1, 0, Math.floor((l + end + 1) / 2), Block.TarredTimber)
   p.lantern(x + 1, 1, end)
+  p.workspot('fish', x, end, [x, end + 3], 1)
   const lowest = Math.max(-3, p.ground(x, end + 1) + 1)
   if (lowest <= 0) p.box(x, lowest, end + 1, x, 0, end + 1, Block.OakLadder + (p.rotation + 2) % 4)
 }

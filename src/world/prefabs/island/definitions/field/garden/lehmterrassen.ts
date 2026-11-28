@@ -36,7 +36,7 @@ function bund(p: { cell: (x: number, y: number, z: number, block: number) => voi
 }
 
 export default definePrefab({
-  id: 'garden-6', name: 'Lehmterrassen', family: 'garden', site: 'field',
+  id: 'garden-6', name: 'Lehmterrassen', family: 'garden', residents: ['gardener'], site: 'field',
   profile: { width: 5, length: 7, height: 5, groundProbeReach: 12, maxGroundRelief: 6, requiresAccess: true },
   trimOffset: 4,
 }, p => {

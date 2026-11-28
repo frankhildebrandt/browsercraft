@@ -21,7 +21,7 @@ export function watchCourse(rise: number, ground: (z: number) => number): WatchS
 }
 
 export default definePrefab({
-  id: 'woodland-hut-3', name: 'Baumwarte', family: 'woodland-hut', site: 'forest',
+  id: 'woodland-hut-3', name: 'Baumwarte', family: 'woodland-hut', residents: ['forester'], site: 'forest',
   profile: { width: 5, length: 6, height: 12, groundProbeReach: 8, maxGroundRelief: 8, minimumDryRise: 2, requiresAccess: true },
   trimOffset: 3,
 }, p => {

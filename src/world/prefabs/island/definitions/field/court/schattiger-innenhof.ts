@@ -37,7 +37,7 @@ function furnishNiche(p: { cell: (x: number, y: number, z: number, block: number
 }
 
 export default definePrefab({
-  id: 'court-1', name: 'Schattiger Innenhof', family: 'court', site: 'field',
+  id: 'court-1', name: 'Schattiger Innenhof', family: 'court', residents: ['villager'], site: 'field',
   profile: { width: 7, length: 10, height: 8, groundProbeReach: 14, maxGroundRelief: 6, requiresAccess: true },
   trimOffset: 4,
 }, p => {

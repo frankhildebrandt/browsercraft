@@ -11,7 +11,7 @@ export function poleHeight(name: typeof heights[number]) {
 }
 
 export default definePrefab({
-  id: 'beacon-4', name: 'Lotpfahl', family: 'beacon', site: 'shallows',
+  id: 'beacon-4', name: 'Lotpfahl', family: 'beacon', residents: ['warden'], site: 'shallows',
   profile: { width: 4, length: 6, height: 9, groundProbeReach: 8, maxGroundRelief: 4,
     waterBody: 'ocean', faceWater: true },
   trimOffset: 0,

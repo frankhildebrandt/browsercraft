@@ -21,7 +21,7 @@ function steps(p: PrefabBuilder, { length }: { length: number }) {
   }
 }
 
-export default definePrefab({ id: 'fjord-boatstead', name: 'Teerholzwerft', site: 'shore', family: 'fjord-yard', landmark: true,
+export default definePrefab({ id: 'fjord-boatstead', residents: ['fisher'], name: 'Teerholzwerft', site: 'shore', family: 'fjord-yard', landmark: true,
   profile: { width: 7, length: 7, height: 8, groundProbeReach: 10, maxGroundRelief: 7, faceWater: true }, trimOffset: 0 }, p => {
   const state = p.appearance('Erhaltungszustand', ['In Betrieb', 'Salzverwittert', 'Ausgebessert'])
   const height = p.appearance('Hallenhöhe', [4, 5, 6])

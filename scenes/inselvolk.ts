@@ -1,7 +1,7 @@
 import { planNpcs } from '../src/game/npcs/npc-census'
-import type { NpcSettlement, NpcSiteKind } from '../src/game/npcs/npc-census'
+import type { NpcSettlement } from '../src/game/npcs/npc-census'
 import { NpcConversation } from '../src/game/npcs/npc-dialogue'
-import { npcTitle } from '../src/game/npcs/npc-roles'
+import { NPC_ROLES, npcRoles, npcTitle } from '../src/game/npcs/npc-roles'
 import type { NpcFigure } from '../src/game/npcs/npc-roster'
 import { decodeAppearance } from '../src/characters/appearance'
 import { patterns } from '../src/world/weather-patterns'
@@ -11,17 +11,24 @@ import { defineScene } from '../tools/scenes/scene'
 import { FLAT_FLOOR_Y } from '../tools/scenes/scene-world'
 
 const y = FLAT_FLOOR_Y + 1
-const kinds: NpcSiteKind[] = ['harbor', 'pier', 'stall', 'square', 'market', 'market', 'bazaar', 'inn', 'bakery', 'farm']
-const village: NpcSettlement = { name: 'Werkstatt', budget: kinds.length, sites: kinds.map((kind, index) => ({ kind, at: [index, y, 0] })) }
+const village: NpcSettlement = { name: 'Werkstatt', budget: NPC_ROLES.length,
+  sites: NPC_ROLES.map((role, index) => ({ role, at: [index, y, 0], workspots: [] })) }
+const ROW = 8
 
-/** One NPC of every role in a row, one of them walking and the general store talking, seen up close and further away. */
+/**
+ * One NPC of every role in two rows, each busy with its first chore except one walking, and the general store talking,
+ * seen up close and further away.
+ */
 export default defineScene(parameters => {
   const seed = `Inselvolk ${parameters.integer('seed', 1, 0, 9999)}`
   const npcs = planNpcs(seed, 'temperate', [village])
-  const figures: NpcFigure[] = npcs.map((npc, index) => ({
-    ...npc, strike: 0, motion: index === 4 ? 'Walk' : 'Idle',
-    pose: { position: [(index - 4.5) * 1.3, y, index % 2 * -.6] as Vec3, yaw: Math.PI - (index - 4.5) * .1, pitch: 0 },
-  }))
+  const figures: NpcFigure[] = npcs.map((npc, index) => {
+    const column = index % ROW - (ROW - 1) / 2
+    return {
+      ...npc, strike: 0, motion: index === 4 ? 'Walk' : 'Idle', ...(index !== 4 && { chore: npcRoles[npc.role].chores[0] }),
+      pose: { position: [column * 1.3, y, Math.floor(index / ROW) * -2.4 + index % 2 * -.6] as Vec3, yaw: Math.PI - column * .1, pitch: 0 },
+    }
+  })
   const speaker = npcs.find(npc => npc.role === 'merchant')!
   const presentation = decodeAppearance(speaker.avatar)!.features.presentation
   const line = new NpcConversation(1).next({ npc: speaker.id, role: speaker.role, name: speaker.name, island: 'Kiesel',

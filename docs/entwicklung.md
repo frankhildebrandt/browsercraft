@@ -2,6 +2,14 @@
 
 Jeder abgeschlossene Entwicklungsschritt erhält hier einen datierten Eintrag, der die Änderung, ihren Anlass und die durchgeführte Prüfung festhält. Der neueste Eintrag steht oben. Frühere Arbeiten sind thematisch in der [Architektur](ARCHITECTURE.md) und der [Abnahme](VERIFICATION.md) dokumentiert.
 
+## 2026-11-28 · Arbeitende Inselbewohner, Prefab-Bewohner, Dialoge und Aufträge
+
+**Änderung:** Prefab-Entwürfe definieren ihre Bewohner über `residents`, Bauteile melden Arbeitsplätze über `p.workspot(...)`. Sechs neue Rollen (Töpfer, Gärtner, Förster, Bergleute, Wächter, Sterndeuter) mit Symbolen und Dialogzeilen, elf Tätigkeiten mit Arbeitsbewegung im Client, bis zu 64 NPCs je Insel. Gespräche öffnen eine Dialogansicht nach dem Vorbild von DialogueUI mit Kameraschwenk, Schreibmaschinentext, nummerierten Antworten und Tastatursteuerung. Eine Questgrundlage plant je Insel Liefer-, Erkundungs- und Botengänge, prüft sie serverseitig, speichert den Fortschritt im Account-Journal und zeigt laufende Aufträge im Tracker. Protokoll 82.
+
+**Anlass:** Frank wünschte sich NPCs, die an Prefabs etwas tun, eine Möglichkeit, NPCs wie Händler in Prefabs zu definieren, und die Grundlagen eines Questsystems mit einer Dialog-UI im Stil des WoW-Addons DialogueUI. Rückfragen geklärt: Fortschritt dauerhaft je Charakter, bis ~64 NPCs, sanfte Kamera, ein gemeinsamer PR.
+
+**Prüfung:** `npm run typecheck`, `npm run build`, `npm run build:server`. Neue und angepasste Tests für Zensus und Prefab-Bewohner, Arbeitsplätze am Brennofen, Arbeitsschichten im Walker, Wire-Format, Questplanung, Questlog, Fortschritt und Abgabe, Journal-Persistenz, den vollständigen Questablauf im Raum, Dialogeinträge, Dialogkamera, Schreibmaschine und Spielzustand. Die gesamte Suite hat 34 rote Tests; alle waren auf `main` (410dc94c) schon rot (dort 36), kein neuer Fehler. Die Dialogansicht wurde nicht im Browser abgenommen.
+
 ## 2026-11-28 · Dokumentation und Szenenbilder geordnet
 
 Die Projekt-README führt jetzt vom lokalen Start ins [Dokumentationsverzeichnis](README.md). Spielanleitung, Inselwelt, Serverbetrieb und Entwicklungswerkzeuge haben eigene Seiten. Die bisherigen Szenenbilder liegen nach Schauplatz und Variante zusammen mit den vorhandenen Aufnahmeparametern. Doppelt abgelegte Aufnahmen wurden vor dem Zusammenführen byteweise verglichen.

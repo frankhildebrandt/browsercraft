@@ -29,8 +29,12 @@ import { TalerDisplay } from './taler-display'
 import type { GraphicsSettings } from '../render/graphics-quality'
 import type { TradeSide } from '../game/trade/trade-deal'
 import type { TradeVisit } from '../game/trade/trade-visit'
+import type { DialogueEntry } from '../game/dialogue/dialogue-entries'
+import { DialoguePanel } from './dialogue-panel'
+import { QuestTracker } from './quest-tracker'
 
-export type State = 'home' | 'loading' | 'playing' | 'inventory' | 'pause' | 'admin' | 'error' | 'harbor' | 'island-map' | 'sailing' | 'character-editor' | 'achievements'
+export type State = 'home' | 'loading' | 'playing' | 'inventory' | 'pause' | 'admin' | 'error' | 'harbor' | 'island-map' | 'sailing' |
+  'character-editor' | 'achievements' | 'dialogue'
 
 export type CharacterTarget = 'lobby' | 'game'
 
@@ -69,10 +73,12 @@ interface Actions {
   sort(): void
   chest(command: ChestCommand): void
   trade(side: TradeSide, item: number, count: number): void
+  dialogueChoose(entry: DialogueEntry): void
   diagnostics(): string
 }
 
-const views = ['home', 'loading', 'inventory', 'pause', 'admin', 'error', 'harbor', 'island-map', 'sailing', 'character-editor', 'achievements', 'hud'] as const
+const views = ['home', 'loading', 'inventory', 'pause', 'admin', 'error', 'harbor', 'island-map', 'sailing', 'character-editor', 'achievements',
+  'dialogue', 'hud'] as const
 
 export class UI {
   readonly character: CharacterEditor
@@ -82,6 +88,8 @@ export class UI {
   readonly islandMap: IslandMap
   readonly admin: IslandAdminView
   readonly taler = new TalerDisplay()
+  readonly dialogue: DialoguePanel
+  readonly quests: QuestTracker
   private readonly inventory: InventoryView
   private readonly screens: Record<(typeof views)[number], HTMLElement>
   private readonly dom = new ElementCache()
@@ -94,6 +102,8 @@ export class UI {
     connectDiagnostics(root, actions.diagnostics)
     this.settings = new PauseSettings(this.dom, actions)
     this.hud = new GameHud(this.dom, icon)
+    this.dialogue = new DialoguePanel(icon, actions.dialogueChoose)
+    this.quests = new QuestTracker()
     this.lobby = new OnlineLobby(actions.connect, avatar, actions.retryConnection)
     this.character = new CharacterEditor(actions.characterClose, actions.characterApply)
     this.achievements = new AchievementBook(actions.achievementsClose, actions.achievementChime)

@@ -30,7 +30,7 @@ export function onCrescent(x: number, z: number, radius: number) {
 }
 
 export default definePrefab({
-  id: 'observatory-5', name: 'Mondwarte', family: 'observatory', site: 'mountain',
+  id: 'observatory-5', name: 'Mondwarte', family: 'observatory', residents: ['stargazer'], site: 'mountain',
   profile: { width: 6, length: 9, height: 6, groundProbeReach: 8, maxGroundRelief: 9, faceUphill: 'back', requiresAccess: true },
   trimOffset: 0,
 }, p => {

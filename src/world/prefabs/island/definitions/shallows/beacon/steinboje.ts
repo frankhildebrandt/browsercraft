@@ -4,7 +4,7 @@ import { prefabProfiles } from '../../../prefab-profile'
 import { ellipse } from '../../../ellipse'
 
 export default definePrefab({
-  id: 'beacon-1', name: 'Steinboje', family: 'beacon', site: 'shallows',
+  id: 'beacon-1', name: 'Steinboje', family: 'beacon', residents: ['warden'], site: 'shallows',
   profile: prefabProfiles.compact, trimOffset: 0,
 }, prefab => {
   const w = Math.max(1, Math.floor(prefab.width / 2))

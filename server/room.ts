@@ -38,6 +38,8 @@ import { AchievementTracker } from '../src/game/achievements/tracker'
 import { ADMIN_TALER_GRANT, rewardFor } from '../src/game/wallet/rewards'
 import { Wallet } from '../src/game/wallet/wallet'
 import { MemberWallet } from './member-wallet'
+import type { QuestJournal, QuestLog } from '../src/game/quests/quest-log'
+import type { NpcQuester } from './npc-quests'
 import { MemberMeal } from './member-meal'
 import { SATED_NOTICE } from '../src/game/food/meal'
 import { HUNGRY } from '../src/game/food/satiation'
@@ -61,6 +63,8 @@ interface Member {
   boardedAt?: number
   account?: string
   wallet: MemberWallet
+  /** The member's quests on this island; absent while building freely. */
+  quests?: QuestLog
   meal: MemberMeal
   /** Server-wide admin rights from the environment, unlike island ownership. */
   serverAdmin: boolean
@@ -86,6 +90,7 @@ interface Arrival {
   progress?: () => ArrivalProgress
   achievementGlobal?: AchievementProgress
   wallet?: Wallet
+  quests?: QuestJournal
 }
 
 export class Room {
@@ -218,7 +223,8 @@ export class Room {
     if (account && accountKey(account)) view.canReceiveAdmin = true
     if (options.admin || (account !== undefined && account === this.owner)) view.adminRole = 'fixed'
     else if (account && this.administrators.has(account)) view.adminRole = 'delegated'
-    const member = { view, send, session, account, wallet, meal: new MemberMeal(), serverAdmin: options.admin === true, positionKey,
+    const quests = this.mode === 'collect' && account ? options.quests?.island(this.code) : undefined
+    const member = { view, send, session, account, wallet, quests, meal: new MemberMeal(), serverAdmin: options.admin === true, positionKey,
       revision: saved?.revision ?? 0, movementRevision: 0, menu: Boolean(atDock || resume || savedPose), holdTime: 0,
       progress: 0, progressTarget: null, progressSlot: 0 } satisfies Omit<Member, 'interaction'>
     const joined: Member = { ...member, interaction: this.interaction(member) }
@@ -288,8 +294,15 @@ export class Room {
       biome: this.world.terrain.biomeOverride, metro: this.world.terrain.metro?.network,
       ...this.island.environment, deltas: Array.from(this.world.snapshot()),
       fires: this.fire.snapshot(), primed: this.island.explosives.burning, player: this.mode === 'collect' ? member.session.character.snapshot() : undefined,
-      legacyPending, achievements: member.session.achievementTracker?.view,
+      legacyPending, achievements: member.session.achievementTracker?.view, quests: this.questTracker(member),
       taler: member.wallet.balance, ...(member.serverAdmin && { serverAdmin: true }) }
+  }
+
+  /** The quests a member has under way, for the tracker of the welcome; absent while building freely. */
+  private questTracker(member: Member) {
+    const quester = this.quester(member)
+    const tracker = quester && this.npcs.tracker(quester)
+    return tracker?.type === 'quests' ? tracker.quests : undefined
   }
 
   /** Commit legacy removal with the replacement checkpoint so a retry cannot duplicate the items. */
@@ -380,6 +393,10 @@ export class Room {
       if (member.menu && !session.creative) this.sortBackpack(member)
     } else if (command.type === 'talk') {
       if (!member.menu && !member.view.ride) this.npcs.talk(this.visitor(member), command.npc)
+    } else if (command.type === 'npc-ask') {
+      if (!member.view.ride) this.npcs.ask(this.visitor(member), command)
+    } else if (command.type === 'quest') {
+      if (!member.view.ride) this.npcs.quest(this.visitor(member), command)
     } else if (command.type === 'trade') {
       if (!member.view.ride) this.npcs.trade(this.visitor(member), command)
     } else if (member.menu && !session.creative && !session.chest) {
@@ -623,9 +640,17 @@ export class Room {
   }
 
   /** How the NPCs perceive a member passing by; only survival characters can be hungry. */
-  private listener({ view, send, session }: Member): NpcListener {
-    return { id: view.id, name: view.name, position: view.pose.position, send,
+  private listener(member: Member): NpcListener {
+    const { view, send, session } = member
+    return { id: view.id, name: view.name, position: view.pose.position, send, quester: this.quester(member),
       hungry: !session.creative && session.character.satiation.value < HUNGRY }
+  }
+
+  /** The questing side of a member with a saved character in collect mode; free builders get no quests. */
+  private quester(member: Member): NpcQuester | undefined {
+    const { quests, session, wallet } = member
+    if (!quests || session.creative) return
+    return { log: quests, inventory: session.inventory, purse: wallet, changed: () => this.syncPlayer(member) }
   }
 
   /** How the NPCs perceive a member who talks or trades with them. */

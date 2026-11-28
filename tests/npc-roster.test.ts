@@ -39,3 +39,10 @@ test('aiming picks the nearest NPC on the line of sight within reach and in fron
   expect(aimNpc(eye, [0, 1, 0], figures, 6)).toBeUndefined()
   expect(aimNpc(eye, ahead, [at(4, [0, 10, -6])], 6)).toBeUndefined()
 })
+
+test('a working NPC reaches the client with its chore, a walking one without', () => {
+  const roster = new NpcRoster()
+  roster.apply({ enter: [card(1), card(2)], poses: [npcPose(1, [0, 0, 0], 0, 'Idle', 'hammer'), npcPose(2, [1, 0, 0], 0, 'Walk', 'hammer')] })
+  expect(roster.figures.map(({ motion, chore }) => [motion, chore])).toEqual([['Idle', 'hammer'], ['Walk', undefined]])
+  expect(npcPose(3, [0, 0, 0], 0, 'Idle')[5]).toBe(0)
+})

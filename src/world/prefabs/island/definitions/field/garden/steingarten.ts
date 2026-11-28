@@ -33,7 +33,7 @@ function placeStone(p: { cell: (x: number, y: number, z: number, block: number) 
 }
 
 export default definePrefab({
-  id: 'garden-3', name: 'Steingarten', family: 'garden', site: 'field',
+  id: 'garden-3', name: 'Steingarten', family: 'garden', residents: ['gardener'], site: 'field',
   profile: { width: 5, length: 7, height: 6, groundProbeReach: 12, maxGroundRelief: 6, requiresAccess: true },
   trimOffset: 4,
 }, p => {

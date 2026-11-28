@@ -1,6 +1,7 @@
 import type { Vec3 } from '../../grid'
 import { Block } from '../../block-ids'
 import type { FoodPlant } from '../../../blocks/families/forage-block'
+import type { NpcChore, PrefabWorkspot } from '../../../game/npcs/npc-chores'
 
 export interface PrefabPalette {
   stone: number
@@ -27,12 +28,13 @@ export class PrefabBuilder {
   constructor(private readonly origin: Vec3, readonly rotation: number, readonly palette: PrefabPalette,
     protected readonly surface: TerrainHeight, private readonly addBox: AddBox,
     private readonly addAccess?: (access: PrefabAccess) => void,
-    private readonly addChest?: (chest: PrefabChest) => void) {}
+    private readonly addChest?: (chest: PrefabChest) => void,
+    private readonly addWorkspot?: (spot: PrefabWorkspot) => void) {}
 
   /** Compose a part in this frame with an offset and an optional clockwise quarter turn. */
   place<Options>(part: PrefabPart<Options>, at: Vec3, options: Options, turn: QuarterTurn = 0) {
     const frame = new PrefabBuilder(this.world(...at), (this.rotation + turn) % 4, this.palette, this.surface,
-      this.addBox, this.addAccess, this.addChest)
+      this.addBox, this.addAccess, this.addChest, this.addWorkspot)
     part(frame, options)
   }
 
@@ -68,6 +70,16 @@ export class PrefabBuilder {
     const at = this.world(x, this.ground(x, z), z)
     const [nx, , nz] = this.world(x, 0, z + 1)
     this.addAccess?.({ at, outward: [nx - at[0], nz - at[2]] })
+  }
+
+  /**
+   * Register a spot where a resident does `chore`, standing on the local column (`x`, `z`) and working towards the
+   * local point (`tx`, `tz`). `y` is the local feet height and defaults to just above the terrain.
+   */
+  workspot(chore: NpcChore, x: number, z: number, [tx, tz]: readonly [number, number], y = this.ground(x, z) + 1) {
+    const [wx, wy, wz] = this.world(x, y, z)
+    const [fx, , fz] = this.world(tx, y, tz)
+    this.addWorkspot?.({ chore, at: [wx + .5, wy, wz + .5], toward: [fx + .5, wy + 1, fz + .5] })
   }
 
   /** Extend a local post to the terrain underneath it. */

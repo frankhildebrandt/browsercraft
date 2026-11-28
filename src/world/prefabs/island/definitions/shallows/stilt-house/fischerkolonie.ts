@@ -4,7 +4,7 @@ import { prefabProfiles } from '../../../prefab-profile'
 import { shelter } from '../../../parts/shelter'
 
 export default definePrefab({
-  id: 'stilt-house-8', name: 'Fischerkolonie', family: 'stilt-house', site: 'shallows',
+  id: 'stilt-house-8', residents: ['fisher', 'fisher'], name: 'Fischerkolonie', family: 'stilt-house', site: 'shallows',
   profile: prefabProfiles.grand, trimOffset: 7,
 }, prefab => {
   const { width: w, length: l, height: h } = prefab

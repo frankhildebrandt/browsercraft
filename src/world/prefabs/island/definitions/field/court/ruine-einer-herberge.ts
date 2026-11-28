@@ -13,7 +13,7 @@ type RoomUse = 'Stube' | 'Kammer' | 'Vorrat'
 type Room = readonly [use: RoomUse, x: number, z: number, turn: 0 | 1 | 3, width: number]
 
 export default definePrefab({
-  id: 'court-5', name: 'Ruine einer Herberge', family: 'court', site: 'field',
+  id: 'court-5', name: 'Ruine einer Herberge', family: 'court', residents: ['villager'], site: 'field',
   profile: { ...prefabProfiles.grand, width: 7, length: 6, groundProbeReach: 8, maxGroundRelief: 5, requiresAccess: true },
   trimOffset: 4,
 }, p => {

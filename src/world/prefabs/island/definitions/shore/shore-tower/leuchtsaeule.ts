@@ -3,7 +3,7 @@ import { definePrefab } from '../../../prefab-design'
 import { prefabProfiles } from '../../../prefab-profile'
 
 export default definePrefab({
-  id: 'shore-tower-2', name: 'Leuchtsäule', family: 'shore-tower', site: 'shore',
+  id: 'shore-tower-2', name: 'Leuchtsäule', family: 'shore-tower', residents: ['warden'], site: 'shore',
   profile: prefabProfiles.shallow, trimOffset: 1,
 }, prefab => {
   const w = 2, h = prefab.height + 3

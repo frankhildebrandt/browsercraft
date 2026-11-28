@@ -10,7 +10,7 @@ const covers = ['Offenes Schöpfjoch', 'Giebelhaube', 'Brunnenlaube'] as const
 type Cover = typeof covers[number]
 
 export default definePrefab({
-  id: 'well-5', name: 'Tiefer Dorfbrunnen', family: 'well', site: 'field',
+  id: 'well-5', name: 'Tiefer Dorfbrunnen', family: 'well', residents: ['villager'], site: 'field',
   profile: { width: 4, length: 4, height: 7, groundProbeReach: 7, maxGroundRelief: 6, minimumDryRise: 11,
     requiresAccess: true }, trimOffset: 4,
 }, p => {

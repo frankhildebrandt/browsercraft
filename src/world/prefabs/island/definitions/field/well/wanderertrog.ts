@@ -20,7 +20,7 @@ function furnishCache(p: {
 }
 
 export default definePrefab({
-  id: 'well-2', name: 'Wanderertrog', family: 'well', site: 'field',
+  id: 'well-2', name: 'Wanderertrog', family: 'well', residents: ['villager'], site: 'field',
   profile: { width: 6, length: 6, height: 6, groundProbeReach: 10, maxGroundRelief: 6, minimumDryRise: 3, requiresAccess: true },
   trimOffset: 1,
 }, p => {

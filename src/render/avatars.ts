@@ -206,6 +206,16 @@ export class Avatars {
     }
     if (puppet.strike === frame.strike) return
     puppet.strike = frame.strike
+    this.swing(puppet)
+  }
+
+  /** Play one work swing of the figure `id`, for figures whose swings are not counted by the server. */
+  strike(id: string) {
+    const puppet = this.puppets.get(id)
+    if (puppet) this.swing(puppet)
+  }
+
+  private swing(puppet: Puppet) {
     puppet.work = .43
     if (puppet.clips?.get('Work') === puppet.current) puppet.current?.reset().play()
   }

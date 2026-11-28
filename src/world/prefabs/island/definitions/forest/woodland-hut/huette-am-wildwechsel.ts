@@ -7,7 +7,7 @@ const sides = ['Rechts', 'Links'] as const
 const roofs = ['Bretter', 'Laub', 'Offen'] as const
 
 export default definePrefab({
-  id: 'woodland-hut-6', name: 'Hütte am Wildwechsel', family: 'woodland-hut', site: 'forest',
+  id: 'woodland-hut-6', name: 'Hütte am Wildwechsel', family: 'woodland-hut', residents: ['forester'], site: 'forest',
   profile: { width: 7, length: 6, height: 5, groundProbeReach: 8, maxGroundRelief: 6, minimumDryRise: 2, requiresAccess: true },
   trimOffset: 5,
 }, p => {

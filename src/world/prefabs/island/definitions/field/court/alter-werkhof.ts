@@ -10,7 +10,7 @@ const trades = ['Schmiede', 'Zimmerei', 'Steinhauerei'] as const
 type Trade = typeof trades[number]
 
 export default definePrefab({
-  id: 'court-3', name: 'Alter Werkhof', family: 'court', site: 'field',
+  id: 'court-3', name: 'Alter Werkhof', family: 'court', residents: ['villager'], site: 'field',
   profile: { ...prefabProfiles.roomy, width: 5, length: 4, groundProbeReach: 7, maxGroundRelief: 5, requiresAccess: true },
   trimOffset: 2,
 }, p => {

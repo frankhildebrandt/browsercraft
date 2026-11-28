@@ -8,7 +8,7 @@ type StallSite = readonly [x: number, z: number, turn: 0 | 1 | 3]
 const layouts = ['Längsgasse', 'Hufeisen', 'Inselstände'] as const
 
 export default definePrefab({
-  id: 'court-4', name: 'Kleiner Säulenmarkt', family: 'court', site: 'field',
+  id: 'court-4', name: 'Kleiner Säulenmarkt', family: 'court', residents: ['villager'], site: 'field',
   profile: { ...prefabProfiles.grand, width: 6, length: 5, maxGroundRelief: 4, requiresAccess: true }, trimOffset: 3,
 }, p => {
   const w = p.width, l = p.length

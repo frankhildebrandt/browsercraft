@@ -26,7 +26,7 @@ export function mastDevice(name: typeof devices[number]) {
 }
 
 export default definePrefab({
-  id: 'observatory-8', name: 'Wetterwarte', family: 'observatory', site: 'mountain',
+  id: 'observatory-8', name: 'Wetterwarte', family: 'observatory', residents: ['stargazer'], site: 'mountain',
   profile: { width: 5, length: 8, height: 10, groundProbeReach: 8, maxGroundRelief: 9, faceUphill: 'back', requiresAccess: true },
   trimOffset: 0,
 }, p => {

@@ -25,7 +25,7 @@ function furnishCache(p: {
 }
 
 export default definePrefab({
-  id: 'kiln-2', name: 'Lehmofen am Rand', family: 'kiln', site: 'field',
+  id: 'kiln-2', name: 'Lehmofen am Rand', family: 'kiln', residents: ['potter'], site: 'field',
   profile: { width: 5, length: 7, height: 6, groundProbeReach: 12, maxGroundRelief: 5, requiresAccess: true },
   trimOffset: 1,
 }, p => {

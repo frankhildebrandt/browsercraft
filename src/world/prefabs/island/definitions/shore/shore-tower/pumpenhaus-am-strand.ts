@@ -6,7 +6,7 @@ import { landwardSteps } from '../../../parts/signal-station/quarters'
 import { slateGable } from '../../../parts/slate-gable'
 
 export default definePrefab({
-  id: 'shore-tower-1', name: 'Pumpenhaus am Strand', family: 'shore-tower', site: 'shore',
+  id: 'shore-tower-1', name: 'Pumpenhaus am Strand', family: 'shore-tower', residents: ['warden'], site: 'shore',
   profile: { width: 3, length: 2, height: 4, groundProbeReach: 7, maxGroundRelief: 6,
     waterBody: 'ocean', faceWater: 'coast', requiresAccess: true }, trimOffset: 0,
 }, p => {

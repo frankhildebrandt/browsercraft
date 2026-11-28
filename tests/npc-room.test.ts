@@ -1,5 +1,6 @@
 import { expect, test } from 'vitest'
 import { Room } from '../server/room'
+import { MAX_NPCS } from '../src/game/npcs/npc-census'
 import { readClientMessage } from '../src/multiplayer/protocol'
 import type { Input, NpcUpdate, RoomRecord, ServerMessage } from '../src/multiplayer/protocol'
 import type { NpcPose } from '../src/game/npcs/npc-wire'
@@ -32,7 +33,7 @@ function walkTo(room: Room, position: Vec3) {
 
 test('the talk command names a known NPC by a small integer id', () => {
   expect(readClientMessage(JSON.stringify({ type: 'talk', npc: 3 }))).toEqual({ type: 'talk', npc: 3 })
-  for (const npc of [-1, 14, 1.5, '2', undefined]) expect(readClientMessage(JSON.stringify({ type: 'talk', npc }))).toBeNull()
+  for (const npc of [-1, MAX_NPCS, 1.5, '2', undefined]) expect(readClientMessage(JSON.stringify({ type: 'talk', npc }))).toBeNull()
 })
 
 test('a player arriving at the dock meets the harbormaster and a fisher there', () => {
@@ -50,18 +51,20 @@ test('NPCs of an island are the same in every room of it', () => {
   expect(cards()).toEqual(cards())
 })
 
-test('talking needs a known NPC within reach and is answered with a line of dialogue', () => {
+test('talking needs a known NPC within reach and opens a dialogue with a greeting', () => {
   const { room, messages } = joined()
   const [, x, y, z] = lastPose(messages, 0)
   room.command('a', { type: 'talk', npc: 0 })
-  expect(messages.some(message => message.type === 'npc-line')).toBe(false)
+  expect(messages.some(message => message.type === 'npc-dialogue')).toBe(false)
   expect(messages.at(-1)).toMatchObject({ type: 'notice' })
-  room.command('a', { type: 'talk', npc: 13 })
+  room.command('a', { type: 'talk', npc: MAX_NPCS - 1 })
   walkTo(room, [x + 1.2, y, z])
   room.command('a', { type: 'talk', npc: 0 })
-  const lines = messages.filter(message => message.type === 'npc-line')
+  const lines = messages.filter(message => message.type === 'npc-dialogue')
   expect(lines).toHaveLength(1)
-  expect(lines[0]).toMatchObject({ npc: 0, text: expect.stringContaining(updates(messages)[0].enter![0].name) })
+  expect(lines[0]).toMatchObject({ npc: 0, text: expect.stringContaining(updates(messages)[0].enter![0].name), options: [{ kind: 'chat' }] })
+  room.command('a', { type: 'npc-ask', npc: 0, topic: 'chat' })
+  expect(messages.filter(message => message.type === 'npc-dialogue')).toHaveLength(2)
 })
 
 test('an NPC turns to face a player who talks to it', () => {

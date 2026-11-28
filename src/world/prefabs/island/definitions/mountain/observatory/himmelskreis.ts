@@ -33,7 +33,7 @@ export function onSkyRing(x: number, z: number, radius: number) {
 }
 
 export default definePrefab({
-  id: 'observatory-2', name: 'Himmelskreis', family: 'observatory', site: 'mountain',
+  id: 'observatory-2', name: 'Himmelskreis', family: 'observatory', residents: ['stargazer'], site: 'mountain',
   profile: { width: 8, length: 10, height: 6, groundProbeReach: 8, maxGroundRelief: 9, faceUphill: 'back', requiresAccess: true },
   trimOffset: 0,
 }, p => {

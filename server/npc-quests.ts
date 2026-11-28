@@ -1,0 +1,102 @@
+import type { Inventory } from '../src/game/inventory'
+import type { QuestLog } from '../src/game/quests/quest-log'
+import { handOver, questState, questView } from '../src/game/quests/quest-progress'
+import type { QuestDefinition } from '../src/game/quests/quest-types'
+import type { DialogueOption, QuestCommand, ServerMessage } from '../src/multiplayer/protocol'
+import type { Vec3 } from '../src/world/grid'
+
+/** A player who can take on quests: collect mode with a saved character. `changed` runs after goods or rewards moved. */
+export interface NpcQuester {
+  readonly log: QuestLog
+  readonly inventory: Inventory
+  readonly purse: { credit(amount: number): boolean }
+  changed(): void
+}
+
+const NOT_READY = 'Dieser Auftrag ist noch nicht erledigt.'
+
+const reached = (position: Vec3, at: Vec3, radius: number) =>
+  Math.hypot(position[0] - at[0], position[2] - at[2]) <= radius && Math.abs(position[1] - at[1]) <= radius * 2
+
+/**
+ * The quests of an island's NPCs as players meet them: which quests an NPC offers, taking them on, reaching their
+ * places and errands, handing them in for the reward and the quest tracker of every player.
+ */
+export class QuestDesk {
+  private readonly byId: ReadonlyMap<string, QuestDefinition>
+
+  constructor(private readonly quests: readonly QuestDefinition[], private readonly giverName: (npc: number) => string) {
+    this.byId = new Map(quests.map(quest => [quest.id, quest]))
+  }
+
+  /** The quests of NPC `npc` the player has not completed yet, as dialogue options. */
+  options(npc: number, quester: NpcQuester): DialogueOption[] {
+    return this.quests.filter(quest => quest.giver === npc).flatMap(quest => {
+      const state = questState(quest, quester.log.record(quest.id), quester.inventory)
+      return state === 'done' ? [] : [{ kind: 'quest' as const, quest: quest.id, title: quest.title, state }]
+    })
+  }
+
+  /** Pass on the words of the player's errands to NPC `npc`; the NPC's answer to the first one, if any. */
+  deliverErrands(npc: number, quester: NpcQuester): string | undefined {
+    let answer: string | undefined
+    for (const quest of this.underway(quester)) {
+      quest.objectives.forEach((objective, index) => {
+        if (objective.kind === 'errand' && objective.npc === npc && quester.log.mark(quest.id, index)) answer ??= quest.message
+      })
+    }
+    return answer
+  }
+
+  /** Note the quest places the player at `position` has reached; a notice per reached place and the new tracker. */
+  explore(position: Vec3, quester: NpcQuester): ServerMessage[] {
+    const notices: ServerMessage[] = []
+    for (const quest of this.underway(quester)) {
+      quest.objectives.forEach((objective, index) => {
+        if (objective.kind !== 'visit' || !reached(position, objective.at, objective.radius) || !quester.log.mark(quest.id, index)) return
+        notices.push({ type: 'notice', message: `${objective.place} erreicht. Kehre zu ${this.giverName(quest.giver)} zurück.` })
+      })
+    }
+    return notices.length ? [...notices, this.tracker(quester)] : []
+  }
+
+  /** Carry out a player's quest command at the giver `npc`; the answers to send, empty for unknown quests. */
+  act({ npc, quest: id, action }: QuestCommand, quester: NpcQuester): ServerMessage[] {
+    const quest = this.byId.get(id)
+    if (!quest || quest.giver !== npc) return []
+    if (action === 'accept' && !quester.log.accept(quest.id)) return []
+    if (action === 'abandon' && !quester.log.abandon(quest.id)) return []
+    if (action === 'complete') {
+      const refusal = this.complete(quest, quester)
+      if (refusal) return [{ type: 'notice', message: refusal }, this.present(quest, quester)]
+    }
+    const answer = this.present(quest, quester)
+    return action === 'view' ? [answer] : [answer, this.tracker(quester)]
+  }
+
+  /** The quests the player has under way, for the quest tracker. */
+  tracker(quester: NpcQuester): ServerMessage {
+    return { type: 'quests', quests: this.underway(quester).map(quest => this.view(quest, quester)) }
+  }
+
+  private complete(quest: QuestDefinition, quester: NpcQuester) {
+    if (questState(quest, quester.log.record(quest.id), quester.inventory) !== 'ready') return NOT_READY
+    const refusal = handOver(quest, quester.inventory)
+    if (refusal) return refusal
+    quester.purse.credit(quest.reward.taler)
+    quester.log.complete(quest.id)
+    quester.changed()
+  }
+
+  private present(quest: QuestDefinition, quester: NpcQuester): ServerMessage {
+    return { type: 'npc-quest', npc: quest.giver, quest: this.view(quest, quester) }
+  }
+
+  private view(quest: QuestDefinition, quester: NpcQuester) {
+    return questView(quest, this.giverName(quest.giver), quester.log.record(quest.id), quester.inventory)
+  }
+
+  private underway(quester: NpcQuester) {
+    return quester.log.active.flatMap(id => this.byId.get(id) ?? [])
+  }
+}

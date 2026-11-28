@@ -22,7 +22,7 @@ function furnishCache(p: {
 }
 
 export default definePrefab({
-  id: 'well-8', name: 'Brunnen mit Giebel', family: 'well', site: 'field',
+  id: 'well-8', name: 'Brunnen mit Giebel', family: 'well', residents: ['villager'], site: 'field',
   profile: { width: 5, length: 6, height: 8, groundProbeReach: 10, maxGroundRelief: 6, minimumDryRise: 8, requiresAccess: true },
   trimOffset: 7,
 }, p => {

@@ -3,7 +3,7 @@ import { pierCanopy, workingPier } from '../../../parts/working-pier'
 import { definePrefab } from '../../../prefab-design'
 
 export default definePrefab({
-  id: 'stilt-house-2', name: 'Schwemmholzschuppen', family: 'stilt-house', site: 'shallows',
+  id: 'stilt-house-2', name: 'Schwemmholzschuppen', family: 'stilt-house', residents: ['fisher'], site: 'shallows',
   profile: { width: 4, length: 4, height: 7, groundProbeReach: 7, faceWater: true }, trimOffset: 1,
 }, p => {
   const w = (p.appearance('Breite', [7, 9]) - 1) / 2

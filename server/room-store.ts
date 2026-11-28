@@ -118,6 +118,9 @@ export class RoomStore {
   /** The Taler wallet of an account, shared by every room the account visits. */
   wallet(account: string) { return this.journal(account).wallet }
 
+  /** The quest logs of an account on every island it visits. */
+  quests(account: string) { return this.journal(account).quests }
+
   private journal(account: string) {
     if (!accountKey(account)) throw new Error('Ungültiges Erfolgsjournal.')
     const current = this.journals.get(account)

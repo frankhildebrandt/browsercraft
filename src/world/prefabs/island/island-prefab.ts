@@ -5,6 +5,7 @@ import type { VoxelBrush, VoxelPrefab } from '../voxel-brush'
 import type { PrefabDesign } from './prefab-design'
 import type { LandmarkData } from './landmark-view'
 import { PrefabBuilder, type PrefabAccess, type PrefabChest, type PrefabPalette, type TerrainHeight } from './prefab-builder'
+import type { PrefabWorkspot } from '../../../game/npcs/npc-chores'
 
 type Box = readonly [from: Vec3, to: Vec3, block: number]
 export interface PrefabFit { rotation: 0 | 1; halfLength: number; halfWidth: number }
@@ -21,6 +22,8 @@ export class IslandPrefab extends PrefabBuilder implements VoxelPrefab {
   private readonly boxes: Box[] = []
   readonly accessPoints: PrefabAccess[] = []
   private readonly treasureChests: PrefabChest[] = []
+  /** Where the residents of this prefab work, in world coordinates. */
+  readonly workspots: PrefabWorkspot[] = []
   private readonly settings = new Map<string, string | number>()
   minX: number
   maxX: number
@@ -34,7 +37,7 @@ export class IslandPrefab extends PrefabBuilder implements VoxelPrefab {
     const designSeed = seed ^ seedHash(design.id)
     const rotation = fit?.rotation ?? facing ?? Math.floor(hashAt(at[0], at[1] + 1, at[2], designSeed) * 4)
     super(at, rotation, palette, surface, (from, to, block) => this.add(from, to, block),
-      point => this.accessPoints.push(point), chest => this.treasureChests.push(chest))
+      point => this.accessPoints.push(point), chest => this.treasureChests.push(chest), spot => this.workspots.push(spot))
     this.seed = designSeed
     this.x = at[0]
     this.y = at[1]

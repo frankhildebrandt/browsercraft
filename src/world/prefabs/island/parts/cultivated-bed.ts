@@ -21,4 +21,5 @@ export function cultivatedBed(p: PrefabBuilder, { width, depth, worn }: {
   for (let z = 0; z < depth; z++) for (let x = 0; x < width; x++) {
     if (!worn || (x + 2 * z) % 3 !== 2) p.cell(x, 1, z, p.palette.food.block)
   }
+  p.workspot('harvest', Math.floor(width / 2), -1, [Math.floor(width / 2), 0], 1)
 }

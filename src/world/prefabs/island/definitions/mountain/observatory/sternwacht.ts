@@ -16,7 +16,7 @@ export function watchGlass(name: typeof glasses[number]) {
 }
 
 export default definePrefab({
-  id: 'observatory-3', name: 'Sternwacht', family: 'observatory', site: 'mountain',
+  id: 'observatory-3', name: 'Sternwacht', family: 'observatory', residents: ['stargazer'], site: 'mountain',
   profile: { width: 5, length: 8, height: 7, groundProbeReach: 8, maxGroundRelief: 9, faceUphill: 'back', requiresAccess: true },
   trimOffset: 0,
 }, p => {

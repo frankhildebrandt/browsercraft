@@ -6,7 +6,7 @@ const corners = [{ x: 1, z: 1 }, { x: -1, z: 1 }, { x: 1, z: -1 }, { x: -1, z: -
 const uses = ['Lager', 'Rast', 'Wache', 'Brunnennische'] as const
 
 export default definePrefab({
-  id: 'court-8', name: 'Hof der vier Tore', family: 'court', site: 'field',
+  id: 'court-8', name: 'Hof der vier Tore', family: 'court', residents: ['villager'], site: 'field',
   profile: { width: 7, length: 7, height: 8, groundProbeReach: 10, maxGroundRelief: 6, requiresAccess: true },
   trimOffset: 7,
 }, p => {

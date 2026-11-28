@@ -1,23 +1,17 @@
 import type { Vec3 } from '../../world/grid'
 import type { IslandPrefab } from '../../world/prefabs/island/island-prefab'
 import type { Terrain } from '../../world/terrain'
-import type { NpcSettlement, NpcSite, NpcSiteKind } from './npc-census'
+import type { PrefabWorkspot } from './npc-chores'
+import type { NpcSettlement, NpcSite } from './npc-census'
+import { npcRoles } from './npc-roles'
+import type { NpcRole } from './npc-roles'
 
 const CAPITAL = 'Hauptort'
-const MAX_OUTLYING = 3
+const CAPITAL_BUDGET = 10
+const DISTRICT_BUDGET = 6
 const DOOR_DISTANCE = 2
 
-/** Prefabs people live or work at, by design id. */
-const prefabSites: Readonly<Record<string, NpcSiteKind>> = {
-  'urban-brunnenplatz': 'square', 'urban-gartenhof': 'square', 'urban-markthalle': 'market', 'urban-gasthaus': 'inn',
-  'urban-giebelbaeckerei': 'bakery', 'expedition-copper-bazaar': 'bazaar', 'expedition-terrace-villa': 'inn',
-  'expedition-wayfarer-farm': 'farm', 'landmark-bauernhof': 'farm', 'stilt-house-8': 'pier', 'fjord-boatstead': 'pier',
-  'expedition-storm-boatworks': 'pier',
-}
-
-function siteKind({ design }: IslandPrefab): NpcSiteKind | undefined {
-  return prefabSites[design.id] ?? (design.site === 'urban' && design.family === 'town-housing' ? 'street' : undefined)
-}
+interface Inhabited { readonly prefab: IslandPrefab; readonly sites: readonly NpcSite[] }
 
 /** Where an NPC of a prefab waits: a little in front of its first door, or in the middle of an open place. */
 function prefabAnchor(prefab: IslandPrefab): Vec3 {
@@ -27,38 +21,57 @@ function prefabAnchor(prefab: IslandPrefab): Vec3 {
   return [x + door.outward[0] * DOOR_DISTANCE + .5, y + 1, z + door.outward[1] * DOOR_DISTANCE + .5]
 }
 
+/** Work spots of the prefab the role works at; without one the NPC tends its first chore at its anchor facing the prefab. */
+function roleSpots(prefab: IslandPrefab, role: NpcRole, anchor: Vec3): PrefabWorkspot[] {
+  const { chores } = npcRoles[role]
+  const spots = prefab.workspots.filter(spot => chores.includes(spot.chore))
+  return spots.length ? spots : [{ chore: chores[0], at: anchor, toward: [prefab.x + .5, anchor[1] + 1, prefab.z + .5] }]
+}
+
+/** One site per resident of a prefab; housemates wait side by side. */
+function residentSites(prefab: IslandPrefab): NpcSite[] {
+  const [x, y, z] = prefabAnchor(prefab)
+  return (prefab.design.residents ?? []).map((role, index) => {
+    const at: Vec3 = [x + index * 2, y, z + index]
+    return { role, at, workspots: roleSpots(prefab, role, at) }
+  })
+}
+
 /**
- * The harbormaster's post beside the landing, the fisher's spot further out and the general store at the foot of the
- * dock, all clear of arriving players.
+ * The harbormaster's post on the landing looking out to sea, the fisher's spot further out at the rail and the general
+ * store at the foot of the dock, all clear of arriving players.
  */
 function dockSettlement({ dock }: Terrain): NpcSettlement {
   const [x, y, z] = dock.position
-  return { name: 'Bootssteg', budget: 3, sites: [{ kind: 'harbor', at: [x + 1.5, y, z - 7] }, { kind: 'pier', at: [x - 2, y, z - 6] },
-    { kind: 'stall', at: [x - 2.5, y, z - 11] }] }
+  const harbor: Vec3 = [x + 1.5, y, z - 7], pier: Vec3 = [x - 2, y, z - 6], stall: Vec3 = [x - 2.5, y, z - 11]
+  return { name: 'Bootssteg', budget: 3, sites: [
+    { role: 'harbormaster', at: harbor, workspots: [{ chore: 'watch', at: harbor, toward: [x + 1.5, y + 1, z + 12] }] },
+    { role: 'fisher', at: pier, workspots: [{ chore: 'fish', at: pier, toward: [x - 8, y, z - 6] }] },
+    { role: 'merchant', at: stall, workspots: [{ chore: 'stock', at: stall, toward: [x - 5, y + 1, z - 11] }] },
+  ] }
 }
 
-/** Town districts with their sites; the capital is the busiest. */
-function townSettlements(terrain: Terrain, sites: readonly [IslandPrefab, NpcSite][]): NpcSettlement[] {
+/** Town districts with the residents of their prefabs; the capital is the busiest. */
+function townSettlements(terrain: Terrain, inhabited: readonly Inhabited[]): NpcSettlement[] {
   return (terrain.urban?.districts ?? []).map(district => ({
-    name: district.title, budget: district.title === CAPITAL ? 3 : 2,
-    sites: sites.filter(([prefab]) => district.contains(prefab.x, prefab.z)).map(([, site]) => site),
+    name: district.title, budget: district.title === CAPITAL ? CAPITAL_BUDGET : DISTRICT_BUDGET,
+    sites: inhabited.filter(({ prefab }) => district.contains(prefab.x, prefab.z)).flatMap(({ sites }) => sites),
   })).filter(settlement => settlement.sites.length)
 }
 
-/** Farms, markets and inns outside towns, closest to the dock first; each is a settlement of its own. */
-function outlyingSettlements(terrain: Terrain, sites: readonly [IslandPrefab, NpcSite][]): NpcSettlement[] {
+/** Inhabited prefabs outside towns, closest to the dock first; each is a settlement of its own. */
+function outlyingSettlements(terrain: Terrain, inhabited: readonly Inhabited[]): NpcSettlement[] {
   const [dx, , dz] = terrain.dock.position
-  return sites.filter(([prefab]) => !terrain.urban?.districtAt(prefab.x, prefab.z))
-    .sort(([a], [b]) => Math.hypot(a.x - dx, a.z - dz) - Math.hypot(b.x - dx, b.z - dz))
-    .slice(0, MAX_OUTLYING)
-    .map(([prefab, site]) => ({ name: prefab.design.name, budget: site.kind === 'market' || site.kind === 'bazaar' ? 2 : 1, sites: [site] }))
+  return inhabited.filter(({ prefab }) => !terrain.urban?.districtAt(prefab.x, prefab.z))
+    .sort(({ prefab: a }, { prefab: b }) => Math.hypot(a.x - dx, a.z - dz) - Math.hypot(b.x - dx, b.z - dz))
+    .map(({ prefab, sites }) => ({ name: prefab.design.name, budget: sites.length, sites }))
 }
 
 /** Every settlement of a generated island, starting with the dock that every island has. */
 export function npcSettlements(terrain: Terrain): NpcSettlement[] {
-  const sites = terrain.prefabs.flatMap(prefab => {
-    const kind = siteKind(prefab)
-    return kind ? [[prefab, { kind, at: prefabAnchor(prefab) }] as [IslandPrefab, NpcSite]] : []
+  const inhabited = terrain.prefabs.flatMap(prefab => {
+    const sites = residentSites(prefab)
+    return sites.length ? [{ prefab, sites }] : []
   })
-  return [dockSettlement(terrain), ...townSettlements(terrain, sites), ...outlyingSettlements(terrain, sites)]
+  return [dockSettlement(terrain), ...townSettlements(terrain, inhabited), ...outlyingSettlements(terrain, inhabited)]
 }

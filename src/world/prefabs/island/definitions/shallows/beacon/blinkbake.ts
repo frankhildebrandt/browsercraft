@@ -18,7 +18,7 @@ export function beaconHeight(name: typeof heights[number]) {
 }
 
 export default definePrefab({
-  id: 'beacon-6', name: 'Blinkbake', family: 'beacon', site: 'shallows',
+  id: 'beacon-6', name: 'Blinkbake', family: 'beacon', residents: ['warden'], site: 'shallows',
   profile: { width: 5, length: 6, height: 7, groundProbeReach: 8, maxGroundRelief: 4,
     waterBody: 'ocean', faceWater: true },
   trimOffset: 0,

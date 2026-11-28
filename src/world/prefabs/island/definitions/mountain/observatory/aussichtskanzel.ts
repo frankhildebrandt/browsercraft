@@ -22,7 +22,7 @@ export function viewBlock(name: typeof views[number]) {
 }
 
 export default definePrefab({
-  id: 'observatory-4', name: 'Aussichtskanzel', family: 'observatory', site: 'mountain',
+  id: 'observatory-4', name: 'Aussichtskanzel', family: 'observatory', residents: ['stargazer'], site: 'mountain',
   profile: { width: 5, length: 9, height: 5, groundProbeReach: 8, maxGroundRelief: 9, faceUphill: 'back', requiresAccess: true },
   trimOffset: 0,
 }, p => {

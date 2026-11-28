@@ -1,5 +1,6 @@
 import type { IslandPrefab } from './island-prefab'
 import type { PrefabProfile } from './prefab-profile'
+import type { NpcRole } from '../../../game/npcs/npc-roles'
 
 export type PrefabSite = 'field' | 'forest' | 'mountain' | 'shore' | 'shallows' | 'reef' | 'urban'
 type PrefabShape = (prefab: IslandPrefab) => void
@@ -18,6 +19,8 @@ export interface PrefabDesign {
   /** Keep a terrain-integrated landmark at its authored site even without a link to the trail network. */
   readonly fixedSite?: true
   readonly landmark?: true
+  /** People living and working here, one NPC per entry; traders among them open a stall. */
+  readonly residents?: readonly NpcRole[]
   readonly shape: PrefabShape
 }
 

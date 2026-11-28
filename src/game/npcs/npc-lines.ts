@@ -4,6 +4,9 @@ import { patterns } from '../../world/weather-patterns'
 import type { Conditions } from '../../world/weather-patterns'
 import { TRADER_ROLES } from '../trade/trader-roles'
 import type { NpcRole } from './npc-roles'
+import { roleTopics } from './npc-role-lines'
+
+export { introductions } from './npc-role-lines'
 
 /** Weather an NPC can see and talk about. */
 export type DialogueWeather = Conditions & { label: string; rainbow: number }
@@ -43,19 +46,6 @@ export const startledLines: readonly string[] = [
   'Was war das für ein Knall?!', 'Mir klingeln noch die Ohren! Hast du das auch gehört?',
   'Da hat doch jemand mit Sprengstoff hantiert! Pass bloß auf dich auf.',
 ]
-
-export const introductions: Readonly<Record<NpcRole, string>> = {
-  harbormaster: 'Willkommen auf {island}! Ich bin {name}, {title}. Wer hier anlegt, meldet sich bei mir – das hast du hiermit erledigt.',
-  fisher: 'Na, {player}, auch Lust auf frischen Fang? Ich bin {name}, {title} auf {island}.',
-  villager: 'Hallo {player}! Ich bin {name} und wohne schon ewig auf {island}.',
-  innkeeper: 'Herein, herein! Ich bin {name}, {title} hier. Auf {island} geht keiner hungrig ins Bett.',
-  baker: 'Riechst du das? Frisches Brot! Ich bin {name}, {title} von {island}.',
-  farmer: 'Grüß dich, {player}. {name} mein Name, {title} auf {island}.',
-  merchant: 'Hereinspaziert, {player}! Ich bin {name}, {title} von {island}. Fackeln, Werkzeug und Proviant – sieh dich ruhig um.',
-  grocer: 'Frisch vom Feld und aus dem Wald! Ich bin {name}, {title} auf {island}. Früchte, Nüsse und Saatgut, alles da.',
-  builder: 'Du baust etwas? Dann bist du bei mir richtig. {name}, {title} – Stein, Bretter und Ziegel von {island}.',
-  curio: 'Ah, ein Kenner! Ich bin {name}, {title}. Was ich anbiete, findest du auf {island} sonst nirgends.',
-}
 
 /** Trader roles, who talk shop with players in collect mode and wave trade away in free building. */
 const traderRoles = new Set<NpcRole>(TRADER_ROLES)
@@ -146,61 +136,6 @@ const timeTopics: readonly DialogueTopic[] = [
     'Nachts sieht man die Sterne über {island} besonders gut.',
     'Gute Nacht, {player}. Pass auf, wo du hintrittst.',
   ] },
-]
-
-const role = (id: NpcRole, lines: readonly string[]): DialogueTopic => ({ id, weight: 3, when: context => context.role === id, lines })
-
-const roleTopics: readonly DialogueTopic[] = [
-  role('harbormaster', [
-    'Der Bootssteg ist das Herz jeder Insel. Von hier aus segelst du überallhin.',
-    'Mit der Seekarte am Anleger findest du neue Inseln. Ich trage jede Ankunft ins Logbuch ein.',
-    'Ein Boot braucht keinen Hafen, aber jeder Hafen braucht ein gutes Boot.',
-  ]),
-  role('fisher', [
-    'Die Fische beißen am besten, wenn es leicht regnet.',
-    'Gestern hatte ich einen Fang so lang wie mein Arm. Ehrlich!',
-    'Wer geduldig ist, dem gibt das Meer alles. Na ja, fast alles.',
-  ]),
-  role('villager', [
-    'Hier kennt jeder jeden. Und jeder weiß, wer wieder Blöcke vor fremden Türen abgebaut hat.',
-    'Ich liebe die Gassen hier. Jede Ecke erzählt eine Geschichte.',
-    'Wenn du etwas baust, bau es schön. Wir müssen es ja alle ansehen.',
-  ]),
-  role('innkeeper', [
-    'Mein Eintopf ist auf drei Inseln berühmt. Auf zweien davon berüchtigt.',
-    'Wer hier einkehrt, erzählt Geschichten. Die besten sind meistens erfunden.',
-    'Ein warmes Feuer, ein voller Teller – mehr braucht man nicht.',
-  ]),
-  role('baker', [
-    'Der Ofen brennt seit Sonnenaufgang. Ohne Brot läuft hier gar nichts.',
-    'Das Geheimnis guten Brotes? Zeit. Und ein bisschen Inselsalz.',
-    'Krümel auf dem Boden? Die gehören den Spatzen.',
-  ]),
-  role('farmer', [
-    'Mit einer Hacke machst du aus Wiesenboden ein Beet. So fängt alles an.',
-    'Die Erde hier ist gut. Man muss ihr nur zuhören.',
-    'Vor dem Regen säen, nach dem Regen ernten – so einfach und doch so schwer.',
-  ]),
-  role('merchant', [
-    'Ohne Fackel in die Höhle? Bei mir bekommst du welche für einen Taler.',
-    'Eine gute Axt spart dir den halben Tag. Schau dir mein Werkzeug an.',
-    'Erz und Barren kaufe ich gern. Bring mir, was du in den Stollen findest.',
-  ]),
-  role('grocer', [
-    'Iss bunt, sagt meine Mutter. Bei mir gibt es Früchte von vielen Inseln.',
-    'Saatgut für deinen Garten? Aus einem einzigen Samen wird ein ganzer Baum.',
-    'Hast du Nüsse oder Pilze gesammelt? Die kaufe ich dir gern ab.',
-  ]),
-  role('builder', [
-    'Gutes Mauerwerk beginnt mit gutem Stein. Und den habe ich.',
-    'Glas, Ziegel, Bretter – was deinem Haus noch fehlt, bekommst du hier.',
-    'Übrige Bausteine nehme ich zurück, wenn du dich verplant hast. Billiger, versteht sich.',
-  ]),
-  role('curio', [
-    'Dieses Stück stammt von einer Insel, die kaum jemand je gesehen hat.',
-    'Edelsteine, Muscheln, seltsame Ornamente – ich sammle alles, was glitzert.',
-    'Bringst du mir etwas Seltenes, zahle ich gut. Mehr oder weniger gut.',
-  ]),
 ]
 
 const freeTradeTopic: DialogueTopic = { id: 'free-trade', weight: 8, when: ({ role, freeBuild }) => freeBuild && traderRoles.has(role), lines: [

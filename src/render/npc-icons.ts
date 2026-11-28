@@ -132,6 +132,82 @@ const icons: Readonly<Record<NpcIcon, Draw>> = {
     context.lineTo(4, -12)
     context.stroke()
   },
+  pot: context => {
+    context.beginPath()
+    context.moveTo(-6, -13)
+    context.lineTo(6, -13)
+    context.moveTo(-4, -13)
+    context.quadraticCurveTo(-4, -7, -10, -2)
+    context.quadraticCurveTo(-16, 8, -7, 13)
+    context.lineTo(7, 13)
+    context.quadraticCurveTo(16, 8, 10, -2)
+    context.quadraticCurveTo(4, -7, 4, -13)
+    context.moveTo(-11, 3)
+    context.lineTo(11, 3)
+    context.stroke()
+  },
+  sprout: context => {
+    context.beginPath()
+    context.moveTo(0, 14)
+    context.lineTo(0, -4)
+    context.moveTo(0, -2)
+    context.quadraticCurveTo(-14, -4, -12, -14)
+    context.quadraticCurveTo(-2, -12, 0, -2)
+    context.moveTo(0, 2)
+    context.quadraticCurveTo(13, 0, 12, -9)
+    context.quadraticCurveTo(3, -8, 0, 2)
+    context.moveTo(-10, 14)
+    context.lineTo(10, 14)
+    context.stroke()
+  },
+  pine: context => {
+    context.beginPath()
+    context.moveTo(0, -15)
+    context.lineTo(-8, -4)
+    context.lineTo(-4, -4)
+    context.lineTo(-12, 6)
+    context.lineTo(12, 6)
+    context.lineTo(4, -4)
+    context.lineTo(8, -4)
+    context.closePath()
+    context.moveTo(0, 6)
+    context.lineTo(0, 15)
+    context.stroke()
+  },
+  pick: context => {
+    context.beginPath()
+    context.moveTo(-14, -6)
+    context.quadraticCurveTo(0, -18, 14, -6)
+    context.moveTo(0, -12)
+    context.lineTo(0, 15)
+    context.stroke()
+  },
+  lantern: context => {
+    context.beginPath()
+    context.arc(0, -13, 3, 0, Math.PI * 2)
+    context.moveTo(-8, -9)
+    context.lineTo(8, -9)
+    context.moveTo(-7, -9)
+    context.lineTo(-7, 9)
+    context.lineTo(7, 9)
+    context.lineTo(7, -9)
+    context.moveTo(-10, 13)
+    context.lineTo(10, 13)
+    context.stroke()
+    context.beginPath()
+    context.ellipse(0, 1, 3, 5, 0, 0, Math.PI * 2)
+    context.fill()
+  },
+  star: context => {
+    context.beginPath()
+    for (let point = 0; point < 10; point++) {
+      const angle = -Math.PI / 2 + point * Math.PI / 5
+      const radius = point % 2 ? 6 : 15
+      context.lineTo(Math.cos(angle) * radius, Math.sin(angle) * radius)
+    }
+    context.closePath()
+    context.stroke()
+  },
 }
 
 /** Draw the line icon of a role in `ink`, centred on the origin of `context` within a 40 × 40 box. */

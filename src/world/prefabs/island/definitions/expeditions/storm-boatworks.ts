@@ -1,7 +1,7 @@
 import { Block } from '../../../../block-ids'
 import { defineLandmark } from '../../parts/building/landmark'
 
-export default defineLandmark({ id: 'expedition-storm-boatworks', name: 'Sturmwerft mit Bootsschuppen', site: 'shore', family: 'expedition-boatworks',
+export default defineLandmark({ id: 'expedition-storm-boatworks', residents: ['fisher', 'builder'], name: 'Sturmwerft mit Bootsschuppen', site: 'shore', family: 'expedition-boatworks',
   size: [6, 6], levels: 1, facades: ['Werkstatttore', 'Arkaden'], roofs: ['Sägezahn', 'Satteldach'], interior: ['Werkstatt', 'Lager'] }, p => {
   for (const side of [-1, 1]) {
     p.post(side * 2, 0, p.length + 3, Block.StormCopper)
