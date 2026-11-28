@@ -13,6 +13,8 @@ final class CaptureHost: NSObject, WKScriptMessageHandler, WKNavigationDelegate 
     override init() {
         let config = WKWebViewConfiguration()
         config.websiteDataStore = .nonPersistent()
+        // Scenes read textures and models from the project's public folder.
+        config.preferences.setValue(true, forKey: "allowFileAccessFromFileURLs")
         view = WKWebView(frame: NSRect(x: 0, y: 0, width: 960, height: 540), configuration: config)
         super.init()
         config.userContentController.add(self, name: "scene")
@@ -40,5 +42,5 @@ let app = NSApplication.shared
 app.setActivationPolicy(.prohibited)
 let file = URL(fileURLWithPath: CommandLine.arguments[1])
 let host = CaptureHost()
-host.view.loadFileURL(file, allowingReadAccessTo: file)
+host.view.loadFileURL(file, allowingReadAccessTo: URL(fileURLWithPath: "/"))
 app.run()

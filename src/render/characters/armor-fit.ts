@@ -52,7 +52,8 @@ export class ArmorFit {
     this.heavy = placement.heavy ?? gear.piece === 4
     this.side = placement.mirror ?? 1
     this.facing = placement.facing ?? 1
-    this.finish = placement.finish ?? 'metal'
+    // Matte gear is woven or sewn; plain matte is reserved for unworked surfaces like horn or eyes.
+    this.finish = placement.finish === 'matte' ? 'cloth' : placement.finish ?? 'metal'
   }
 
   plate(outline: Outline, [x, y, w, h]: ArmorFace, [back, bevel, front]: Vec3, color: PixelColor, inset = .73) {
@@ -69,9 +70,9 @@ export class ArmorFit {
     this.mesh.box(...this.point(x, y, z), sx * w, sy * h, sz * d, color, metal ? this.finish : 'matte')
   }
 
-  sculpt(template: MeshTemplate, swatches: readonly PixelColor[], smooth = false) {
+  sculpt(template: MeshTemplate, swatches: readonly PixelColor[], smooth = false, finish = this.finish) {
     const [w, h, d] = this.size
-    this.mesh.sculpt(template, this.origin, [w * this.side, h, d * this.facing], swatches, this.finish, smooth)
+    this.mesh.sculpt(template, this.origin, [w * this.side, h, d * this.facing], swatches, finish, smooth)
   }
 
   inlay([x, y, w, h]: ArmorFace, z: number) {

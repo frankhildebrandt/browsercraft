@@ -6,7 +6,9 @@ import { hairMeshes } from './hair-mesh-data'
 import { PixelMesh, shade } from './pixel-mesh'
 import type { MeshTemplate } from './pixel-mesh'
 
-const shallowCaps = new Set<HeadwearKind>(['linen', 'brim', 'reed'])
+const shallowCaps = new Set<HeadwearKind>(['linen', 'brim'])
+// Open headwear such as the reed wreath leaves the whole hairstyle visible.
+const openHeadwear = new Set<HeadwearKind>(['reed'])
 const crownTraits = new Set<Anatomy>(['ox', 'satyr', 'star', 'lynx', 'scale'])
 
 export function isSculptedHair(style: number) {
@@ -14,8 +16,9 @@ export function isSculptedHair(style: number) {
 }
 
 /** Fit the crown to the skull and tuck long hair into neck guards and hoods. */
-export function fitSculptedHair(head: HeadShape, cover: HeadwearKind | undefined, crown: number, cheek: number) {
+export function fitSculptedHair(head: HeadShape, headwear: HeadwearKind | undefined, crown: number, cheek: number) {
   const { hairStyle, anatomy, hair, paint, width, height, depth } = head
+  const cover = headwear && !openHeadwear.has(headwear) ? headwear : undefined
   if (!isSculptedHair(hairStyle) || anatomy === 'spore') return
   if (cover && !shallowCaps.has(cover)) return
   const braids = hairStyle === sculptedHairStyles.braids
@@ -26,7 +29,7 @@ export function fitSculptedHair(head: HeadShape, cover: HeadwearKind | undefined
       if (i % 3 === 0) return point * spread * MathUtils.lerp(cheek, crown, MathUtils.smoothstep(template.points[i + 1], .68, .91))
       return loweredCrown && i % 3 === 1 ? point - MathUtils.smoothstep(point, .76, 1.03) * .032 : point
     })
-    mesh.sculpt({ ...template, points }, [0, 0, 0], [width, height, depth], palette, 'matte', true)
+    mesh.sculpt({ ...template, points }, [0, 0, 0], [width, height, depth], palette, 'hair', true)
   }
   const crest = hairStyle === sculptedHairStyles.crest
   sculpt(crest ? hairMeshes.crestScalp : hairMeshes.partedScalp, 1, !!cover)

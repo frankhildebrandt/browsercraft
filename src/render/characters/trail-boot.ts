@@ -13,8 +13,8 @@ export function wearTrailBoot(shin: PixelMesh, foot: PixelMesh, gear: Gear, size
   const primary = dyes[gear.primary][1], secondary = dyes[gear.secondary][1], trim = dyes[gear.trim][1]
   const swatches = [primary, shade(primary, .81), shade(primary, .57), secondary, trim, shade(trim, .56), 0x302c33]
   const fit: Vec3 = [mirror * size, 1, size]
-  shin.sculpt(trailBootMeshes.shaft, [0, 0, 0], fit, swatches)
-  foot.sculpt(trailBootMeshes.foot, [0, 0, .039 * (1 - size)], fit, swatches)
+  shin.sculpt(trailBootMeshes.shaft, [0, 0, 0], fit, swatches, 'leather')
+  foot.sculpt(trailBootMeshes.foot, [0, 0, .039 * (1 - size)], fit, swatches, 'leather')
   pixelPattern(shin, gear, [0, -.21, .105 * size], .087 * size, .080, 1, 'matte', false)
   return true
 }

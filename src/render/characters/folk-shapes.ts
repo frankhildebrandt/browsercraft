@@ -55,7 +55,7 @@ function wayfarerEars({ mesh, width, height, depth, skin, traits, coverEars }: H
   if (coverEars) return
   for (const side of [-1, 1]) {
     mesh.sculpt(portraitMeshes.wayfarerEar, [side * width * .452, height * .426, -depth * .026],
-      [side * .087 * traits, height * .285, .086], portraitSkin(skin), 'matte', true)
+      [side * .087 * traits, height * .285, .086], portraitSkin(skin), 'skin', true)
   }
 }
 
@@ -69,7 +69,7 @@ function sculptedEars(head: HeadShape) {
   for (const side of [-1, 1]) {
     mesh.sculpt(form, [side * width * (broad ? .445 : .429), height * (broad ? .522 : .693), depth * (broad ? -.08 : -.107)],
       [side * (broad ? .145 : .129) * traits, height * (broad ? .415 : .325) * traits, broad ? .157 : .132],
-      palette, 'matte', true, true)
+      palette, 'skin', true, true)
   }
 }
 
@@ -78,7 +78,7 @@ function elfEars({ mesh, width, height, depth, skin, traits, elf, coverEars }: H
   const palette = [shade(skin, .94), skin, shade(skin, 1.06), shade(skin, .87), shade(skin, .69)]
   for (const side of [-1, 1]) {
     mesh.sculpt(folkMeshes.elfEar, [side * width * .414, height * elf.earY, depth * elf.earZ],
-      [side * .171 * traits, height * .344 * traits, .110], palette, 'matte', true, true)
+      [side * .171 * traits, height * .344 * traits, .110], palette, 'skin', true, true)
   }
 }
 
@@ -88,7 +88,7 @@ function tuskedEars({ mesh, width, height, depth, skin, traits, tusked, coverEar
   const [span, rise, cup] = tusked.earSize
   for (const side of [-1, 1]) {
     mesh.sculpt(folkMeshes[tusked.ear], [side * width * .431, height * tusked.earY, depth * .10],
-      [side * span * traits, height * rise * traits, cup], palette, 'matte', true, true)
+      [side * span * traits, height * rise * traits, cup], palette, 'skin', true, true)
   }
 }
 
@@ -98,7 +98,7 @@ function compactEars({ mesh, width, height, depth, skin, traits, compact, coverE
   const [span, rise, cup] = compact.earSize
   for (const side of [-1, 1]) {
     mesh.sculpt(folkMeshes[compact.ear], [side * width * .421, height * compact.earY, depth * compact.earZ],
-      [side * span * traits, height * rise * (.59 + .41 * traits), cup], palette, 'matte', true, true)
+      [side * span * traits, height * rise * (.59 + .41 * traits), cup], palette, 'skin', true, true)
   }
 }
 

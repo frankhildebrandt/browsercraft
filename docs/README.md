@@ -14,6 +14,7 @@
 - [Architektur](ARCHITECTURE.md) und [Anleitung für neue Blöcke](ARCHITECTURE.md#einen-block-ergänzen)
 - [Architekturbewertung](ARCHITECTURE_REVIEW.md) mit Befunden und vorgeschlagenen Modulgrenzen
 - [Abnahme](VERIFICATION.md) mit bisherigen Prüfergebnissen
+- [Figurenanleitung](figuren/ANLEITUNG.md) für handgemalte Heldenfiguren aller Völker
 - [Asset-Herkunft](CLEAN_ROOM.md) und [Lizenzhinweise](../public/THIRD-PARTY-LICENSES.txt)
 
 ## Bildsammlungen

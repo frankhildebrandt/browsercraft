@@ -1,16 +1,56 @@
-import { DirectionalLight, Group, HemisphereLight, Mesh, MeshStandardMaterial, PerspectiveCamera, Scene } from 'three'
+import { DirectionalLight, Group, HemisphereLight, Matrix4, Mesh, MeshStandardMaterial, PerspectiveCamera, PointLight, Quaternion, Scene, Vector3 } from 'three'
+import type { Object3D } from 'three'
 import type { WebGLRenderer } from 'three'
 import { loadModel } from './models'
 import { toolAsset } from './tool-assets'
 import { metalToolById } from '../world/metalworking'
 import type { Avatar } from '../multiplayer/protocol'
 import { HandModel } from './hand-model'
+import { TORCH_FLAME_HEIGHT } from './hand-torch-model'
 import type { HandTorchModels } from './hand-torch-model'
+import { HeldBlocks } from './held-block'
+import type { BlockTextureAtlas } from './block-texture-atlas'
 import { woodBase, woodVariantOf } from '../world/wood-species'
 import { foodByItem } from '../world/foods'
 import { foodModel } from './food-model'
 
 const SWING_SECONDS = .32
+const basis = new Matrix4()
+const axes = [new Vector3(), new Vector3(), new Vector3()] as const
+// The free right hand points ahead and a little up and inward, its palm turned to the left.
+const relaxedFingers = new Vector3(-.5, .22, -.85)
+const relaxedPalm = new Vector3(-.75, -.55, -.35)
+const yAxis = new Vector3(0, 1, 0)
+// The torch fist is turned around the shaft so the knuckles lead and the back of the hand faces out.
+const TORCH_HAND_TURN = -1.3
+const torchKnuckles = new Vector3(-Math.cos(TORCH_HAND_TURN) * .98, -.2, Math.sin(TORCH_HAND_TURN) * .98)
+// In view space the left forearm rises from the lower left corner into the scene and the shaft stands across it.
+const torchReach = new Vector3(.45, .16, -.88)
+const torchForearm = new Vector3(-.55, -.62, .56)
+
+/** Rotation whose +y axis points along `up` and whose -z axis leans toward `ahead`. */
+function frame(up: Vector3, ahead: Vector3) {
+  const [x, y, z] = axes
+  y.copy(up).normalize()
+  z.copy(ahead).negate().addScaledVector(y, ahead.dot(y)).normalize()
+  x.crossVectors(y, z)
+  return new Quaternion().setFromRotationMatrix(basis.makeBasis(x, y, z))
+}
+
+/** Orient a hand frame so its fingers (-y) point along `fingers` and its palm (-z) faces `palm`. */
+export function orientHand(target: Object3D, fingers: Vector3, palm: Vector3) {
+  target.quaternion.copy(frame(fingers.clone().negate(), palm))
+}
+
+/** Stand the torch across the reaching fist: the shaft stays perpendicular to the knuckle direction. */
+function torchPose() {
+  const reach = torchReach.clone().normalize()
+  const shaft = yAxis.clone().addScaledVector(reach, -reach.y).normalize()
+  const world = frame(shaft, reach)
+  const local = frame(yAxis, torchKnuckles).invert()
+  return world.multiply(local)
+}
+const torchRest = torchPose()
 /** Chews per bite, matching the munch sounds of one eaten item. */
 const CHEWS = 4
 
@@ -35,6 +75,10 @@ export class HeldItem {
   private readonly offhand = new Group()
   private readonly torch = new Group()
   private readonly leftHand = new HandModel('left')
+  private readonly torchHand = new Group()
+  private readonly carried = new Group()
+  private readonly blocks: HeldBlocks
+  private readonly torchLight = new PointLight(0xff9a4a, 0, 4, 1.2)
   private torchId?: number
   private readonly fill = new HemisphereLight(0xfff2db, 0x879daf)
   private readonly key = new DirectionalLight(0xfff3dd)
@@ -44,10 +88,22 @@ export class HeldItem {
   private gaitWeight = 0
   private eatWeight = 0
 
-  constructor(private readonly torches: HandTorchModels) {
+  constructor(private readonly torches: HandTorchModels, atlas: BlockTextureAtlas) {
+    this.blocks = new HeldBlocks(atlas)
     this.key.position.set(-2, 4, 3)
     this.grip.add(this.tool, this.hand.object)
-    this.offhand.add(this.torch, this.leftHand.object)
+    this.hand.palm.add(this.carried)
+    this.carried.position.set(.004, -.098, -.096)
+    this.carried.rotation.set(.12, .5, .06)
+    this.carried.scale.setScalar(.13)
+    this.torch.add(this.torchLight)
+    this.torchLight.position.y = TORCH_FLAME_HEIGHT + .08
+    // Turn the fist around the shaft so the knuckles face ahead and the wrist sits toward the body.
+    this.torchHand.rotation.y = TORCH_HAND_TURN
+    this.torchHand.add(this.leftHand.object)
+    this.offhand.add(this.torch, this.torchHand)
+    const forearm = torchForearm.clone().applyQuaternion(torchRest.clone().invert()).applyAxisAngle(yAxis, -TORCH_HAND_TURN)
+    this.leftHand.aimForearm(forearm)
     this.scene.add(this.grip, this.offhand, this.key, this.fill)
   }
 
@@ -70,7 +126,8 @@ export class HeldItem {
       this.tool.clear()
       if (model) this.tool.add(model)
     }
-    this.hand.style(avatar, Boolean(model))
+    this.hand.style(avatar, model ? 'grip' : 'relaxed')
+    this.holdBlock(model ? undefined : id)
     if (this.camera.aspect !== aspect) {
       this.camera.aspect = aspect
       this.camera.updateProjectionMatrix()
@@ -88,18 +145,30 @@ export class HeldItem {
       this.torchId = offhandTorch
     }
     if (this.offhand.visible) {
-      this.leftHand.style(avatar, true)
+      this.leftHand.style(avatar, 'grip')
       this.offhand.scale.setScalar(scale)
-      this.offhand.position.set(-aspect * .32 - sway * .014, -.405 + Math.sin(now * 3) * .009 - rise * .010, -1.18)
-      this.offhand.rotation.set(-.19, .31, -.20 - sway * .026)
+      this.offhand.position.set(-aspect * .28 - sway * .014, -.31 + Math.sin(now * 3 + 1) * .008 - rise * .010, -1.3)
+      // Lean the torch forward and slightly inward, as if carried ahead of the body.
+      this.offhand.quaternion.copy(torchRest)
+      this.offhand.rotateZ(-sway * .03)
+      this.torchLight.intensity = (1.6 - daylight * 1.1) * (.92 + Math.sin(now * 13) * .05 + Math.sin(now * 7.3) * .05)
     }
     this.eatWeight += ((bite === undefined ? 0 : 1) - this.eatWeight) * -Math.expm1(-elapsed * 12)
     const eat = this.eatWeight * eatingLift(bite ?? 0)
     this.tool.scale.setScalar(1 - (bite ?? 0) * .3 * this.eatWeight)
     this.grip.scale.setScalar(scale)
-    this.grip.position.set(aspect * (.33 - eat * .25) - swing * aspect * .19 + sway * .014,
-      -.325 + Math.sin(now * 3) * .009 + swing * .10 + rise * .012 + eat * .17, -1.10 - swing * .37 + eat * .42)
-    this.grip.rotation.set(-.24 - swing * .77 + eat * .55, -.31 + swing * .34 + eat * .62, .26 + swing * .59 + sway * .026 + eat * .35)
+    if (model) {
+      this.grip.position.set(aspect * (.33 - eat * .25) - swing * aspect * .19 + sway * .014,
+        -.325 + Math.sin(now * 3) * .009 + swing * .10 + rise * .012 + eat * .17, -1.10 - swing * .37 + eat * .42)
+      this.grip.rotation.set(-.24 - swing * .77 + eat * .55, -.31 + swing * .34 + eat * .62, .26 + swing * .59 + sway * .026 + eat * .35)
+    } else {
+      // The free hand rests low on the right with the fingers loosely curled toward the view.
+      this.grip.position.set(aspect * .22 - swing * aspect * .12 + sway * .014,
+        -.32 + Math.sin(now * 3) * .009 + swing * .12 + rise * .012, -1.08 - swing * .3)
+      orientHand(this.grip, relaxedFingers, relaxedPalm)
+      this.grip.rotateX(-swing * .55)
+      this.grip.rotateZ(sway * .026)
+    }
     this.fill.intensity = (.66 + daylight * .69) * exposure
     this.key.intensity = (.56 + daylight * 1.74) * exposure
     this.fill.color.setHex(underwater ? 0xa9dce2 : 0xfff2db)
@@ -116,6 +185,13 @@ export class HeldItem {
       gl.autoClear = autoClear
       gl.info.autoReset = autoReset
     }
+  }
+
+  private holdBlock(id?: number) {
+    const block = id === undefined ? undefined : this.blocks.create(id)
+    if (this.carried.children[0] === block) return
+    this.carried.clear()
+    if (block) this.carried.add(block)
   }
 
   private model(id: number) {

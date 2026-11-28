@@ -5,10 +5,20 @@ import type { SkyPreset } from '../../src/world/night-sky'
 import type { EffectId } from '../../src/world/island-effects'
 import type { LodQuality } from '../../src/world/lod-quality'
 import type { GraphicsSettings } from '../../src/render/graphics-quality'
+import type { Avatar, Motion } from '../../src/multiplayer/protocol'
 import type { NpcFigure } from '../../src/game/npcs/npc-roster'
 import { SceneParameters } from './parameters'
 import { SceneWorld } from './scene-world'
 import type { SceneArea, SceneIsland } from './scene-world'
+
+/** A character placed in the scene like another player. */
+export interface SceneFigure {
+  avatar: Avatar
+  position: Vec3
+  yaw: number
+  motion?: Motion
+  offhandTorch?: number
+}
 
 export interface SceneView {
   name: string
@@ -25,6 +35,16 @@ export interface SceneView {
   graphics?: Partial<GraphicsSettings>
   /** Block or item held in the first-person hand, drawn like in the game. */
   hand?: number
+  /** Character whose arms are drawn in the first-person view; defaults to Runa. */
+  avatar?: Avatar
+  /** Torch carried in the first-person off hand. */
+  offhandTorch?: number
+  /** Characters standing in the scene for this view. */
+  figures?: SceneFigure[]
+  /** Draw Wegmenschen as the painted hero figures. */
+  heroFigures?: boolean
+  /** Seconds the figures' motion clips advance with each drawn frame, to show a pose mid-stride. */
+  motionStep?: number
   /** Progress of a bite from 0 to 1 when the held food is being eaten. */
   bite?: number
 }

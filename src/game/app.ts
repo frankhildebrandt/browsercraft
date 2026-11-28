@@ -159,6 +159,8 @@ export class App {
 
   constructor(canvas: HTMLCanvasElement, root: HTMLElement, private onFirstPaint?: () => void) {
     this.renderer = new Renderer(canvas, undefined, true)
+    // Preview of the painted Wegmensch figures until they replace the modular ones: ?heldenfiguren
+    this.renderer.useHeroFigures(new URLSearchParams(location.search).has('heldenfiguren'))
     this.blockEffects = new BlockEffects(this.renderer, this.audio)
     this.renderer.setLodQuality(this.prefs.lodQuality)
     this.ui = new UI(root, this.renderer.icon, {

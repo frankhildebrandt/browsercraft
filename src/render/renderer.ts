@@ -216,8 +216,8 @@ export class Renderer {
     const atlas = makeAtlas()
     this.blockSurfaceDetail = new BlockSurfaceDetail(staggerStartup)
     this.blockTextures = new BlockTextureAtlas(atlas)
-    const torches = new HandTorchModels(this.blockTextures)
-    this.heldItem = new HeldItem(torches)
+    const torches = new HandTorchModels()
+    this.heldItem = new HeldItem(torches, this.blockTextures)
     this.avatars = new Avatars(torches)
     const map = this.blockTextures.color
     this.charges = new PrimedCharges(map)
@@ -630,6 +630,9 @@ export class Renderer {
     }
     this.terrainLighting.carried.set(positions, animation)
   }
+
+  /** Show Wegmenschen as the painted hero figures instead of the modular figures. */
+  useHeroFigures(enabled: boolean) { this.avatars.useHeroFigures(enabled) }
 
   setLocalAvatar(frame?: AvatarFrame, firstPerson = false) {
     this.avatars.setLocal(frame, firstPerson)
