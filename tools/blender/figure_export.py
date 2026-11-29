@@ -65,6 +65,17 @@ def bake_figure(high, low, spec):
     return {name: pixels(picture) for name, picture in baked.items()}
 
 
+def add_shapes(low, keys):
+    """Store each brush as a relative Blender shape key on the final UV-mapped topology."""
+    if not keys:
+        return
+    basis = low.shape_key_add(name='Basis')
+    for name, offset in keys.items():
+        target = low.shape_key_add(name=name)
+        for point, original in zip(target.data, basis.data):
+            point.co = original.co + offset(original.co.copy())
+
+
 def export(low, armature, path):
     bpy.ops.object.select_all(action='DESELECT')
     for obj in (low, armature):
@@ -86,6 +97,7 @@ def main(spec):
     np.savez_compressed(study / 'karten.npz', **maps)
     if not spec.regions:
         write(maps['normal'], output / f'{spec.file}-normal.png')
+    add_shapes(low, spec.shape_keys)
     armature = bind(low, spec)
     bpy.ops.wm.save_as_mainfile(filepath=str(study / 'export.blend'))
     export(low, armature, output / f'{spec.file}.glb')

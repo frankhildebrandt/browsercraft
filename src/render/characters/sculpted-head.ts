@@ -1,3 +1,6 @@
+import { applyHeroMorphs, prepareHeroMorphs } from './hero-morphs'
+import { heroHairParts } from './hero-parts'
+import { addFacePaint } from './hero-face-paint'
 import { Color, Mesh, MeshStandardMaterial, NoColorSpace, TextureLoader, Vector2 } from 'three'
 import type { BufferGeometry, Object3D, Texture } from 'three'
 import type { Appearance } from '../../characters/appearance'
@@ -48,22 +51,17 @@ function headAsset(presentation: number) {
         if (!(object instanceof Mesh)) return
         const geometry = object.geometry.clone().applyMatrix4(object.matrixWorld)
         const match = partName.exec(object.name)
+        prepareHeroMorphs(geometry, false, !!match)
         if (match) parts.set(`${match[1]}_${match[2]}`, geometry)
         else if (object.name.startsWith('Kopf')) head = geometry
       })
       if (!head) throw new Error(`${name}-kopf.glb enthält keinen Kopf.`)
       return { head, parts, shade, regions, normal, hairShade, hairNormal } as HeadAsset
     })
+    pending = pending.catch(error => { assets.delete(presentation); throw error })
     assets.set(presentation, pending)
   }
   return pending
-}
-
-/** Hairstyle and beard meshes the appearance shows: the editor's hairstyle and, from the moustache on, a beard. */
-export function sculptedHeadParts({ features }: Appearance) {
-  const parts = features.hair ? [`Haar_${features.hair}`] : []
-  if (features.beard >= 2) parts.push(`Bart_${features.beard}`)
-  return parts
 }
 
 /** Editor colours for skin, brows, iris and beard (including stubble). */
@@ -109,13 +107,16 @@ export async function attachSculptedHead(appearance: Appearance, joint: Object3D
   const colors = sculptedHeadColors(appearance)
   const add = (geometry: BufferGeometry, material: MeshStandardMaterial, name: string) => {
     const mesh = new Mesh(geometry, material)
+    applyHeroMorphs(mesh, appearance.features, false)
     mesh.name = name
     mesh.position.y = -CHIN_DROP
     mesh.scale.setScalar(HEAD_SCALE)
     joint.add(mesh)
   }
-  add(asset.head, headMaterial(asset, colors, showsStubble(appearance)), 'Modellierter Kopf')
-  for (const name of sculptedHeadParts(appearance)) {
+  const material = headMaterial(asset, colors, showsStubble(appearance))
+  addFacePaint(material, appearance, false)
+  add(asset.head, material, 'Modellierter Kopf')
+  for (const name of heroHairParts(appearance)) {
     const geometry = asset.parts.get(name)
     if (geometry) add(geometry, hairMaterial(asset, name.startsWith('Bart_') ? colors[3] : colors[1]), name)
   }

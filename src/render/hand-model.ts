@@ -8,6 +8,7 @@ import { emptyGear } from '../characters/wardrobe'
 import { gearPart, handSurface } from './characters/gear-mesh'
 import type { HandPose } from './characters/hand-surfaces'
 import { PixelMesh, shade } from './characters/pixel-mesh'
+import { heroViewHand, isHeroAppearance } from './characters/hero-figure'
 import { wearViewSleeve } from './characters/tailored-sleeve'
 
 const colors = {
@@ -33,6 +34,7 @@ export class HandModel {
   private readonly forearm = new Group()
   private readonly hand = new Group()
   private readonly skin = new Group()
+  private painted?: Awaited<ReturnType<typeof heroViewHand>>
   private avatar?: Avatar
   private pose?: HandPose
 
@@ -71,7 +73,19 @@ export class HandModel {
     const hand = new PixelMesh()
     const glove = appearance?.gear[handSlot] ?? (avatar === 'taro' ? taroGlove : emptyGear())
     handSurface(hand, handSlot, glove, skin, 1, anatomy, pose)
+    this.painted?.removeFromParent()
+    this.painted?.material.dispose()
+    this.painted = undefined
     this.replace(this.skin, hand)
+    if (appearance && !glove.piece && isHeroAppearance(appearance)) {
+      const fallback = this.skin.children[0]
+      void heroViewHand(appearance, this.side === 'right' ? -1 : 1, pose).then(mesh => {
+        if (fallback.parent !== this.skin) return mesh.material.dispose()
+        fallback.visible = false
+        this.painted = mesh
+        this.skin.add(mesh)
+      }).catch(error => console.warn('Gemalte Hand konnte nicht geladen werden.', error))
+    }
     const { position: [x, y, z], hand: bend, forearm: [ax, ay, az] } = wrists[pose]
     this.object.position.set(this.mirror * x, y, z)
     this.hand.rotation.set(0, 0, this.mirror * bend)

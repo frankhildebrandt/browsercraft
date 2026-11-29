@@ -8,6 +8,7 @@ import { characterBounds, characterModel, disposeCharacter } from './character-m
 import { characterMotionClip } from './character-motion'
 import type { CharacterMotion } from './character-motion'
 import { blinkOffset, followBlink } from './eye-blink'
+import { disposeHeroFigure, heroFigure, isHeroAppearance } from './hero-figure'
 import { chestPivotHeight, lowerLegLength } from './rig-dimensions'
 
 const gearFocus = {
@@ -31,6 +32,8 @@ export class CharacterPreview {
   private readonly scene = new Scene()
   private readonly camera = new OrthographicCamera()
   private readonly gl: WebGLRenderer
+  private revision = 0
+  private painted = false
   private model?: Group
   private appearance?: Appearance
   private mixer?: AnimationMixer
@@ -56,10 +59,26 @@ export class CharacterPreview {
     this.camera.far = 12
   }
 
-  show(appearance: Appearance) {
+  async show(appearance: Appearance) {
     this.clear()
+    const revision = this.revision
+    let model: Group
+    if (isHeroAppearance(appearance)) {
+      try {
+        model = await heroFigure(structuredClone(appearance))
+        if (this.revision !== revision) {
+          disposeHeroFigure(model)
+          return false
+        }
+        this.painted = true
+      } catch (error) {
+        if (this.revision !== revision) return false
+        console.warn('Heldenvorschau konnte nicht geladen werden.', error)
+        model = characterModel(appearance)
+      }
+    } else model = characterModel(appearance)
     this.appearance = appearance
-    this.model = characterModel(appearance)
+    this.model = model
     this.cape = followCape(this.model)
     this.blink = followBlink(this.model, blinkOffset(appearance.features))
     const bounds = characterBounds(this.model)
@@ -70,7 +89,9 @@ export class CharacterPreview {
     const anatomy = folk[appearance.features.folk].anatomy
     this.hornSpan = anatomy === 'star' || anatomy === 'satyr'
       ? characterBounds(this.model.getObjectByName('Kopf')!).getSize(new Vector3()) : undefined
+    if (this.painted && anatomy === 'ox') this.hornSpan = new Vector3(size.x, 0, size.z)
     this.scene.add(this.model)
+    return true
   }
 
   setMotion(motion?: CharacterMotion) {
@@ -118,10 +139,13 @@ export class CharacterPreview {
   }
 
   clear() {
+    this.revision++
     if (!this.model) return
     this.setMotion()
     this.scene.remove(this.model)
-    disposeCharacter(this.model)
+    if (this.painted) disposeHeroFigure(this.model)
+    else disposeCharacter(this.model)
+    this.painted = false
     this.model = undefined
     this.appearance = undefined
     this.mixer = undefined

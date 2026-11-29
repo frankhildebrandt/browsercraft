@@ -291,7 +291,7 @@ export class CharacterEditor {
     this.gearControls.forEach(control => control.update())
   }
 
-  private renderPreview() {
+  private async renderPreview() {
     if (this.previewFailed) return
     try {
       this.preview ??= new CharacterPreview(this.canvas)
@@ -301,7 +301,7 @@ export class CharacterEditor {
         for (const slot of gearSlots) gear[slot] = emptyGear()
         appearance = { ...appearance, gear }
       }
-      this.preview.show(appearance)
+      if (!await this.preview.show(appearance)) return
       this.updateMotion()
       this.draw()
     } catch {

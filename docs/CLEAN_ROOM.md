@@ -206,3 +206,7 @@ Die Sitzgruppen, Schlafnischen und Arbeitsplätze der überarbeiteten Insel-Pref
 Die deutschsprachigen Biom-Bücher, NPC-Erzählungen, Questfragen und Ortschroniken wurden für Browsercraft anhand der vorhandenen Landschaften und Prefab-Entwürfe neu geschrieben. Die Biomtexte stehen unter [lore/biomes](../src/game/npcs/lore/biomes/), die Ortsgeschichten direkt in den [Prefab-Definitionen](../src/world/prefabs/). Die Episoden zu den nachgebauten Wahrzeichen erzählen vom fiktiven Inselnachbau.
 
 Die tönbare Auerochsen-Bemalung und die Bereichsgewichte stammen aus den vorhandenen [vier Übermalungen](../tools/blender/textures/auerochse/uebermalt/README.md) und den Materialzonen des Browsercraft-Sculpts. Der [Farbvergleich](szenenbilder/auerochsen/fellfarben.png) zeigt den eigenen Spielrenderer.
+
+### Figurenvarianten und Ich-Hände (#53)
+
+Die Gesichtsmorphs, Horn- und Mähnenformen und sieben Markierungsmotive sind prozedurale Eigenentwürfe auf den projekteigenen Skulpturen von Wegmensch und Auerochse. Die Ich-Hände übernehmen die UV-Koordinaten der exportierten Spielmesh-Hände und verwenden die vorhandenen Griffposen aus der Blender-Handform. Beide Variantenmatrizen zeigen Aufnahmen aus Browsercraft mit denselben vier Charaktercodes je Volk. [Zu den Varianten](figuren/ANLEITUNG.md#7-anpassbares-äußeres)
