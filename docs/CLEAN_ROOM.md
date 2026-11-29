@@ -205,4 +205,14 @@ Die Sitzgruppen, Schlafnischen und Arbeitsplätze der überarbeiteten Insel-Pref
 
 Die deutschsprachigen Biom-Bücher, NPC-Erzählungen, Questfragen und Ortschroniken wurden für Browsercraft anhand der vorhandenen Landschaften und Prefab-Entwürfe neu geschrieben. Die Biomtexte stehen unter [lore/biomes](../src/game/npcs/lore/biomes/), die Ortsgeschichten direkt in den [Prefab-Definitionen](../src/world/prefabs/). Die Episoden zu den nachgebauten Wahrzeichen erzählen vom fiktiven Inselnachbau.
 
+Die tönbare Auerochsen-Bemalung und die Bereichsgewichte stammen aus den vorhandenen [vier Übermalungen](../tools/blender/textures/auerochse/uebermalt/README.md) und den Materialzonen des Browsercraft-Sculpts. Der [Farbvergleich](szenenbilder/auerochsen/fellfarben.png) zeigt den eigenen Spielrenderer.
+
+### Figurenvarianten und Ich-Hände (#53)
+
+Die Gesichtsmorphs, Horn- und Mähnenformen und sieben Markierungsmotive sind prozedurale Eigenentwürfe auf den projekteigenen Skulpturen von Wegmensch und Auerochse. Die Ich-Hände übernehmen die UV-Koordinaten der exportierten Spielmesh-Hände und verwenden die vorhandenen Griffposen aus der Blender-Handform. Beide Variantenmatrizen zeigen Aufnahmen aus Browsercraft mit denselben vier Charaktercodes je Volk. [Zu den Varianten](figuren/ANLEITUNG.md#7-anpassbares-äußeres)
+
+### Funkling-Kupferschmiedin (#62)
+
 Die Funkling-Kupferschmiedin ist ein eigener Entwurf nach historischer Werkstattkleidung. Kupferverschlüsse und Funkenstickerei greifen ihr Handwerk auf. Das Konzeptblatt entstand mit OpenAI ImageGen aus einem eigenen Textauftrag. Das Blender-Modell verwendet den vorhandenen Funkling-Schädel, die Ohrmuschel und die Handform des Projekts. Kleidung und Haarknoten sind für diese Figur modelliert. [Konzept und Bildauftrag](../tools/blender/textures/funkling/konzept-1/README.md)
+
+Die Übermalungen verwenden ausschließlich dieses Konzept und die eigenen Renderings als Bildvorlage. Haarschöpfe, Kinnflaum, Ohrrelief und Gesichtsformen sind aus den projekteigenen Formen abgeleitet. [Übermalung und Prüfbilder](figuren/funkling-frau.md)

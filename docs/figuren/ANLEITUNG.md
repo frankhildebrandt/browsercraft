@@ -100,7 +100,7 @@ Das Exportskript (Muster: [figure_export.py](../../tools/blender/figure_export.p
 2. Es wickelt das Mesh ab. Gesicht und Hände bekommen mehr Texel.
 3. Es backt Normal Map, Verdeckung, Kavitäten, Materialzonen, Position und Richtung nach `.blender/<volk>/karten.npz`.
 4. Es bindet die Figur an das Spielskelett (`hero_rig.rig`). Teile, die nur einem Gelenk folgen sollen, etwa der Schwanz der Hüfte, setzt es mit `pin` fest.
-5. Es schreibt `public/characters/<figur>.glb` und `<figur>-normal.png`.
+5. Es schreibt `public/characters/<figur>.glb` und speichert die Normalen für den Malschritt in der Kartendatei.
 6. Es rendert vier Farbvorlagen mit ihren Kameras (`figure_guides.py`): vorn, links, hinten und rechts, jeweils 1024 × 1536, orthografisch.
 
 ### 5.4 Übermalen
@@ -132,19 +132,75 @@ Die Reihenfolge der Farben in `FigureSpec.colours` bestimmt die Materialcodes ab
 | Gelenke | Die Höhen sind für alle Figuren gleich, damit die Bewegungsclips passen: Kopf 1,392, Oberkörper 0,975, Arm 1,278, Unterarm 1,048, Hand 0,924, Bein 0,828, Knie/Stiefel 0,437, Fuß 0,105. Nur die x-Abstände von Arm und Bein sind pro Figur frei. |
 | Größe | Modelliert wird im Grundmaß. Die Laufzeit skaliert mit `folk.scale` und der Größenwahl des Editors (`characterBuild`). Kleine Völker sind kleiner skaliert, ihre eigenen Proportionen wie ein großer Kopf oder kurze Beine gehören ins Modell. |
 | Dreiecke | Körper mit Kopf höchstens 12.000. Austauschbare Teile wie Frisuren oder Hörner je höchstens 2.500. |
-| Texturen | 2048² für den Körper. Formate und Kompression legt B2 fest, bis dahin PNG. |
-| Dateinamen | `public/characters/<volk>-<0\|1>.glb` und `-schatten.png`, `-bereiche.png`, `-normal.png`. 0 = Mann, 1 = Frau. Volksnamen ohne Umlaute und klein, etwa `auerochse`, `basaltzwerg`, `lichthain-elf`. |
-| Schattentextur | RGB ist die Farbe in linearem Licht mit halbem Wert (Shader: `× 2`). A ist 1 minus Stoppelanteil; Figuren ohne Stoppeln setzen 1. |
-| Bereichstextur | R Haut/Fell, G Haar, B Oberteil, A 1 minus Hose/Rock. Die Laufzeit tönt damit nach den Editorfarben; Details regelt B2. |
+| Texturen | In 2048² backen. Für die übermalte Figur die Bemalung als sRGB-WebP (1536², Qualität 86), die Normalen als Daten-WebP (1024², Qualität 90) und die Bereichsgewichte als verlustfreies RGBA-PNG (1024²) ausgeben. Ziel einschließlich GLB höchstens 2 MB. |
+| Dateinamen | `public/characters/<volk>-<0\|1>.glb` und `-schatten.webp`, `-bereiche.png`, `-normal.webp` (Wegmenschen verwenden PNG). 0 = Mann, 1 = Frau. Volksnamen ohne Umlaute und klein, etwa `auerochse`, `basaltzwerg`, `lichthain-elf`. |
+| Schattentextur | Bei übermalten Figuren enthält RGB das Gemälde in sRGB. Bei Wegmenschen enthält RGB die lineare Schattierung mit halbem Wert (Shader `× 2`). A ist 1 minus Stoppelanteil; Figuren ohne Stoppeln setzen 1. |
+| Bereichstextur | R Haut/Fell, G Haar, B Oberteil, A 1 minus Hose/Rock. Materialnamen in `FigureSpec.regions` einem Kanal 0–3 zuweisen. Unzugewiesene Materialien bleiben fest. `fixed(material, position)` schützt gemalte Details innerhalb einer Zone mit Gewicht 0–1. |
 | Code | Kleine Dateien, eine Aufgabe pro Modul, Funktionskopf-Kommentare auf Englisch, Bezeichner und Texte im Spiel auf Deutsch, wie im Repository üblich. Inline-Kommentare nur, wenn eine eigene Funktion es nicht klarer macht. |
+
+### Tönung und Budget beim Auerochsen
+
+Fell, Mähne, Schärpe und Rock beziehen ihre Farben aus Haut, Haar und den beiden Grundkleidungsfeldern. Für jeden Kanal vergleicht der Shader die Auswahl mit der linearen Standardfarbe des Volks bzw. Kleidungsstücks. Gleiche Farben ergeben den Faktor 1. Bei stärkerem Farbwechsel begrenzt eine weiche Kurve die Aufhellung. Die neue Farbe übernimmt die gemalte Helligkeitsstruktur. Hörner, Leder, Wickel, Rocksaum und Schnauzenspitze behalten ihre Bemalung.
+
+Das nackte Modell mit allen drei Texturen belegt 1.537.066 Byte. Die Texturen benötigen dekodiert 17 MiB als RGBA8 bzw. rund 22,7 MiB mit Mipmaps. WebKit lud und dekodierte die drei lokalen Dateien parallel in 25 ms im Median (sieben Aufrufe, 22–120 ms, ohne Netzwerk und GPU-Upload). WebP nutzt den vorhandenen Browserdecoder. Gegenüber den verkleinerten unkomprimierten Vorlagen meldet cwebp 38,61 dB PSNR für die Bemalung und 31,61 dB für die Normalen. Die geringere Normalenauflösung kostet feines Relief.
+
+Die Werkstattansicht `fellfarben` zeigt von links Rindenbraun, Ebenholz, Frostblau und Knochenweiß. Die mittleren Figuren tragen schneeweiße und tiefschwarze Mähnen. [Vergleich im Spielrenderer](../szenenbilder/auerochsen/fellfarben.png)
 
 ## 7. Anpassbares Äußeres
 
-Welche Editormerkmale die Figur abbilden muss und wie sie technisch umgesetzt werden, legt B3 fest. Jedes Volksticket liefert die volksspezifischen Teile, zum Beispiel Frisuren, Hörner, Bärte, Mähnen und Kopfformen, nach diesem Vertrag. Bis B3 gemergt ist, gilt:
+Dieser Vertrag gilt für beide Präsentationen aller Volkstickets. Die Zahlen sind Mindestzahlen einschließlich der neutralen Wahl. Reihenfolge und Bedeutung der gespeicherten Indizes folgen [catalog.ts](../../src/characters/catalog.ts).
 
-- **Farben:** Haut/Fell und Haar müssen nach den Editorfarben tönbar sein. Siehe B2.
-- **Austauschbare Teile:** Frisur und Bart sind eigene Meshes mit den Namen `Haar_<n>` und `Bart_<n>`, gebunden an das Kopfgelenk. Muster: die Frisuren des Wegmensch-Manns in [hero_head_export.py](../../tools/blender/hero_head_export.py).
-- **Kein stilles Weglassen:** Wenn ein Merkmal für ein Volk keinen Sinn ergibt, etwa eine Frisur für Felsgeborene, beschreibe die Entsprechung im PR, zum Beispiel Kristallkämme statt Haar.
+| Editorfeld | Varianten | Umsetzung |
+| --- | ---: | --- |
+| presentation | 2 | Eigenes GLB mit passendem Skelett je Präsentation |
+| body | 8 | Breiten- und Tiefenfaktoren von `characterBuild` relativ zur ausgewogenen Statur auf das gemeinsame Figuren-Rig anwenden |
+| height | 5 | Gesamten Körper mit Größenwahl und Volksmaßstab skalieren |
+| head | 6 | Schädelbreite und Kieferform gemeinsam morphen |
+| hair | 9 | Gebundenes Teil `Haar_<Index>` auswählen, 0 ist die Grundform. Bei angewachsener Mähne Höhe und Breite morphen |
+| beard | 6 | Grundform, Stoppelmaske und vier Meshes `Bart_2` bis `Bart_5`. Bei Hornträgern sechs Silhouetten aus Spannweite und Krümmung |
+| eyes | 9 | Lidöffnung und Neigung morphen. Der Lidschlag erhält ein eigenes Gewicht und läuft unabhängig vom Bewegungsclip |
+| brows | 6 | Brauenwulst formen, mit der Augenmimik kombinieren |
+| nose | 5 | Breite und Höhe bzw. Vorsprung der Nasenspitze morphen |
+| mouth | 8 | Breite, Mundwinkel und asymmetrische Hebung für Mimik morphen |
+| markings | 8 | Unbemalt oder eines von sieben Maskenmotiven auf dem Gesicht. Die Maske verwendet Koordinaten der Ruhepose und folgt der Animation |
+| traits | 3 | Relief der prägenden Gesichtszüge von dezent bis markant |
+| skin | 24 | Haut-, Fell- oder Schalenbereich nach §6 tönen |
+| hairColor, beardColor | je 16 | Haar/Mähne und Bart/Horn getrennt tönen |
+| iris | 12 | Irisbereich mit der Augenpalette tönen |
+| paint | 32 | Markierungsmaske mit dem gewählten Färbemittel einfärben |
+
+### Entsprechungen der Völker
+
+Die Kopfwahl steuert jeweils Schädel oder Schale, die Nasen- und Mundwahl die Form von Nase und Lippen bzw. Schnauze und Maul. Die rechte Spalte benennt das zusätzliche Relief für `traits`. Farben folgen der gewählten Entsprechung.
+
+| Volk | Frisur | Bart | Relief |
+| --- | --- | --- | --- |
+| Wegmenschen | Kopfhaar | Bart | Nasenrücken und Brauen |
+| Karruk | Kopfhaar | Kinnhaar | Hauer und Unterkiefer |
+| Funklinge | Haarschopf | Kinnflaum | Ohren |
+| Basaltzwerge | Kopfhaar | Barttracht | Kinn |
+| Lichthain-Elfen | Kopfhaar | Kinnschmuck | Ohrspitzen |
+| Auerochsenvolk | Mähnenform | Hornform | Nasenrücken und Brauenwulst |
+| Grabwache | Scheitelplatten | Kinnplatten | Augenhöhlen |
+| Sterngeweihte | Stirnhörner | Kinnzapfen | Hornstufen |
+| Moorhauer | Haarkamm | Kinnhaar | Hauer |
+| Stollenwichtel | Kopfschopf | Backenhaar | Schnauzenrücken |
+| Dorngänger | Kopfhaar | Kinnfell | Hornbogen |
+| Korallenleute | Flossenkamm | Kinnflossen | Kiemen |
+| Glutschuppen | Stachelkamm | Kehlschuppen | Schnauzenplatten |
+| Pilzhütler | Schirmkrone | Lamellensaum | Schirmstufen |
+| Felsgeborene | Kristallkamm | Kinnkristalle | Schläfenfacetten |
+| Dämmerluchse | Ohrpinsel und Scheitelfell | Backenfell | Wangen |
+
+### Export und Abnahme
+
+Die Wegmenschen-Frisuren und -Bärte entstehen in [hero_head_export.py](../../tools/blender/hero_head_export.py). Körpergebundene Wechselteile verwenden dieselben Gelenknamen und Ruhekoordinaten wie der Körper. Teile am modellierten Kopf verwenden dessen lokale Koordinaten. Für beide Referenzmänner erzeugt der Import relative Morph Targets aus den Landmarken der vorhandenen Skulpturen. Die Laufzeit teilt die Geometrie und setzt die Gewichte pro Figur. So kommen keine zusätzlichen Texturen oder Formdaten zum Download hinzu.
+
+Eine neue Figurbeschreibung kann in `FigureSpec.shape_keys` eigene Formen liefern. Jeder Eintrag ordnet einem Namen aus [hero-morphs.ts](../../src/render/characters/hero-morphs.ts) eine Funktion zu, die für eine Ruheposition einen Verschiebungsvektor in lokalen Blender-Koordinaten liefert. Der Export legt die Keys nach der UV-Abwicklung auf dem fertigen Mesh an. `blink` bezeichnet vollständig geschlossene Lider. Materialmasken für Markierungen und Augen auf den Ruhekoordinaten des jeweiligen Gesichts platzieren.
+
+Die Vorschau lädt die verfügbare Heldenfigur. Die unbehandschuhte Ich-Hand übernimmt UVs und Bemalung der Figur und die Griffpose aus der gemeinsamen Handform. Im Spiel aktiviert bis B6 weiterhin `?heldenfiguren` die Außenansicht. Zur Abnahme dieselben Charaktercodes in Vorschau und Spiel vergleichen, einschließlich zweier gleichzeitig sichtbarer Figuren mit verschiedenen Gewichten.
+
+[Variantenmatrix im Editor](../szenenbilder/figurenvarianten/editor.png) · [Variantenmatrix im Spiel](../szenenbilder/figurenvarianten/spiel.png)
 
 ## 8. Kleidung und Rüstung
 
@@ -183,8 +239,8 @@ Ein Volksticket ist fertig, wenn:
 1. **Konzept:** Konzept und Übermalung liegen mit README im Repository. Der `CLEAN_ROOM.md`-Absatz ist geschrieben.
 2. **Skripte:** Studie, Export und Projektion laufen ohne Fehler durch. Die Laufzeiten stehen in [tools/blender/README.md](../../tools/blender/README.md).
 3. **Budgets:** Die Budgets aus Abschnitt 6 sind eingehalten. Die Dreieckszahl steht im PR.
-4. **Spiel:** Die Figur erscheint mit `?heldenfiguren` im Spiel, im Editor-Vorschaubild erst, sobald B3 die Vorschau umgestellt hat.
-5. **Anpassung:** Alle Merkmale aus B3 wirken, sofern B3 gemergt ist.
+4. **Spiel:** Die Figur erscheint mit `?heldenfiguren` im Spiel, sowie in der Editorvorschau.
+5. **Anpassung:** Alle Merkmale aus Abschnitt 7 wirken.
 6. **Kleidung:** Grundkleidung ist bemalt und tönbar. Rüstung passt, sofern B4 gemergt ist.
 7. **Prüfungen:** `npx tsc --noEmit -p .` und `npx vitest run tests/hero-figure.test.ts` sind grün, und die Tests zur Figurwahl sind ergänzt.
 8. **Bilder im PR:**

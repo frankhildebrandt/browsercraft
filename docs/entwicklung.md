@@ -2,6 +2,18 @@
 
 Jeder abgeschlossene Entwicklungsschritt erhält hier einen datierten Eintrag, der die Änderung, ihren Anlass und die durchgeführte Prüfung festhält. Der neueste Eintrag steht oben. Frühere Arbeiten sind thematisch in der [Architektur](ARCHITECTURE.md) und der [Abnahme](VERIFICATION.md) dokumentiert.
 
+## 2026-11-29 · Funkling-Frau im Spiel und im Editor
+
+Nach #52 und #53 die vier Ansichten auf das Spielmesh projiziert, Tönung, neun Haarschöpfe, Kinnflaum, Gesichtsformen und Ohrrelief eingebunden. Die Hände separat an das Handgelenk gebunden und die Schürze an Hüfte und Beine gewichtet. Blender-Export, Konturprüfung, Typecheck, 40 Figuren-, Bewegungs- und Werkstatttests sowie Abnahmebilder im WebKit-Renderer geprüft. Das Figurenpaket belegt 1.537.874 Byte. [Varianten, Größenvergleich und Bewegungen](figuren/funkling-frau.md#spiel-und-editor)
+
+## 2026-11-29 · Anpassbare Heldenfiguren
+
+Für #53 bildet die Figurenanleitung alle Editorfelder und ihre Entsprechungen für 16 Völker ab. Wegmensch und Auerochse erhalten individuelle Gesichtsformen, Bemalung und Lidschlag, der Auerochse zusätzlich Mähnen- und Hornformen. Der Editor lädt die verfügbare Heldenfigur. Die Ich-Hände verwenden deren gemalte UV-Flächen. Typecheck, Figurtests, Shape-Key-Export und Reimport in Blender sowie WebKit-Aufnahmen von Editor, Spiel und Ich-Hand geprüft. Im vollständigen Vitest-Lauf schlugen 28 Tests fehl. 25 Fehler traten auch auf dem unveränderten Ausgangscommit auf, die drei weiteren Zeitüberschreitungen bestanden im gezielten Wiederholungslauf. [Vertrag und Variantenmatrizen](figuren/ANLEITUNG.md#7-anpassbares-äußeres)
+
+## 2026-11-29 · Tönbare Figurenbemalung
+
+Für #52 folgen Fell, Mähne, Schärpe und Rock des Auerochsen den Editorfarben. Bart und Stoppeln des Wegmenschen verwenden die Bartfarbe. Die Blender-Projektion erzeugt kompakte Texturen und schützt feste Details. Typecheck, sieben Figurtests, Bake, Größenprüfung und WebKit-Aufnahme mit vier Fellfarben bestanden. Im Gesamtlauf traten auch Fehler in anderen Bereichen auf. 20 davon ließen sich auf dem unveränderten Ausgangscommit reproduzieren. [Verfahren, Messwerte und Bildvergleich](figuren/ANLEITUNG.md#tönung-und-budget-beim-auerochsen)
+
 ## 2026-11-29 · Funkling-Kupferschmiedin
 
 Nach dem Merge des Figurenbaukastens für #62 die [Funkling-Frau](figuren/funkling-frau.md) entworfen und modelliert. Blender-Studie und Export durchgelaufen, GLB mit 10.628 Dreiecken und 15 Gelenken geprüft. Alle vier Übermalungen erreichen über 99,95 % Silhouetten-IoU. Typecheck und vier Figurtests bestanden.

@@ -103,7 +103,8 @@ export class SceneStage {
     }
     renderer.useHeroFigures(view.heroFigures ?? false)
     renderer.setPeers((view.figures ?? []).map(({ position, yaw, motion = 'Idle', ...figure }, index) =>
-      ({ ...figure, id: `figur-${index}`, name: '', pose: { position, yaw, pitch: 0 }, motion, strike: 0 })))
+      ({ ...figure, id: `figur-${index}`, name: '', pose: { position, yaw, pitch: 0 },
+        motion: motion === 'Work' ? 'Idle' : motion, strike: motion === 'Work' ? Math.round(clock * 1000) : 0 })))
     this.renderer.charges.clear()
     this.built.charges.forEach(({ cell, remaining }, id) => this.renderer.charges.add({ id, cell, detonateAt: clock + remaining }))
     const hand = view.hand

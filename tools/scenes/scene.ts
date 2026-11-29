@@ -16,7 +16,7 @@ export interface SceneFigure {
   avatar: Avatar
   position: Vec3
   yaw: number
-  motion?: Motion
+  motion?: Motion | 'Work'
   offhandTorch?: number
 }
 

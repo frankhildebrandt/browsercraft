@@ -1,3 +1,5 @@
+import numpy as np
+
 from auerochse_parts import THIN, material_of, sculpt
 from figure_spec import FigureSpec
 
@@ -15,8 +17,17 @@ def detailed(c):
     return face or hand
 
 
+def fixed(material, position):
+    """Preserve the painted muzzle, nose ring and lower skirt border."""
+    y, z = position[..., 1], position[..., 2]
+    if material == 'fell':
+        return np.clip((-.245 - y) / .06, 0, 1) * (z > 1.3)
+    return (material == 'rock') & (z < .59)
+
+
 SPEC = FigureSpec(
     name='Auerochse 0', key='auerochse', file='auerochse-0', rig='auerochse',
     sculpt=sculpt, colours=COLOURS, material=material_of, detailed=detailed, thin=THIN,
+    regions={'fell': 0, 'maehne': 1, 'schaerpe': 2, 'rock': 3}, fixed=fixed,
     pins=(('Koerper', lambda co: co.y > .2 and co.z < .95 and abs(co.x) < .07),),
 )

@@ -7,6 +7,7 @@ import numpy as np
 
 from hero_paint_layer import bilinear, soft_light
 from sculpt_bake import write
+from figure_textures import pack, regions
 
 
 # How far behind the nearest surface a texel may lie and still count as seen, in metres.
@@ -96,5 +97,16 @@ def main(spec):
     paintings = spec.paintings
     colour = paint(maps, study / 'vorlagen', paintings, spec.colours)
     ones = np.ones(colour.shape[:2])
-    write(np.dstack([np.clip(colour / 2, 0, 1), ones]), output / f'{spec.file}-schatten.png')
-    write(np.dstack([0 * ones, 0 * ones, 0 * ones, ones]), output / f'{spec.file}-bereiche.png')
+    shade = np.dstack([np.clip(colour / 2, 0, 1), ones])
+    if spec.regions:
+        rgb = np.clip(colour, 0, 1)
+        shade[..., :3] = np.where(rgb <= .0031308, rgb * 12.92, 1.055 * rgb ** (1 / 2.4) - .055)
+        pack(shade, output / f'{spec.file}-schatten.webp', study, 1536, 86)
+        pack(maps['normal'], output / f'{spec.file}-normal.webp', study, 1024, 90)
+    else:
+        write(shade, output / f'{spec.file}-schatten.png')
+    mask = regions(maps, spec)
+    if spec.regions:
+        h, w = mask.shape[:2]
+        mask = mask.reshape(h // 2, 2, w // 2, 2, 4).mean(axis=(1, 3))
+    write(mask, output / f'{spec.file}-bereiche.png')
