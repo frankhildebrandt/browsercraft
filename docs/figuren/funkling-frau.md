@@ -8,6 +8,14 @@ Die Kupferschmiedin hat einen breiten Kopf mit seitlich abstehenden Ohrmuscheln.
 
 ![Übermalung der vier Projektionsansichten](../../tools/blender/textures/funkling/uebermalt-1/vorschau.png)
 
+## Gesicht
+
+Die Lehmprofile zeigen von links nach rechts den ersten Entwurf, die Zwischenstudie mit längerem Nasenrücken und die endgültige kürzere Nase. In der letzten Fassung staffeln sich Brauen, Augenhöhle, Wange und Kinn in der Tiefe. Ober- und Unterlippe gehen in die zusammenhängende Gesichtsfläche über. Im unskalierten Spielmesh liegt die Nasenspitze in Blickrichtung rund 2,5 cm vor dem Wangenknochen. In der Zwischenstudie waren es 6,4 cm.
+
+![Drei Modellstände in identischer Profilansicht](../szenenbilder/funkling-frau/gesichtsprofil-vergleich.png)
+
+![Bemaltes Gesicht von vorn, schräg und im Profil](../szenenbilder/funkling-frau/gesicht.png)
+
 ## Spiel und Editor
 
 Im Editor und im Spiel mit `?heldenfiguren` verwendet die weibliche Präsentation der Funklinge das gebundene Modell. Die Werkstatt ist mit `npm run scene -- funklinge --view gruppe` aufrufbar. Haut, Haar, Weste und Hose folgen den Editorfarben. Kupferverschlüsse und Lederschürze behalten ihre Materialfarben. Die Schürzenhälften folgen Hüfte und Oberschenkel. Die Handform ist separat an das jeweilige Handgelenk gebunden.
@@ -24,7 +32,7 @@ Die neun Frisurwahlen teilen sich den Haaransatz. Für die kahle Variante folgt 
 
 ## Abnahme
 
-Der Körper hat 9.803 Dreiecke, jede Kopfhaut- oder Frisurvariante 825 und die vier Kinnflaumteile jeweils 160 bis 560. Das GLB und die drei Laufzeittexturen belegen zusammen 1.537.874 Byte. Die vier Projektionsansichten erreichen zwischen 99,9598 und 99,9781 % Silhouetten-IoU. [Messwerte und Bildauftrag](../../tools/blender/textures/funkling/uebermalt-1/README.md)
+Der Körper hat 10.423 Dreiecke, jede Kopfhaut- oder Frisurvariante 905 und die vier Kinnflaumteile jeweils 160 bis 560. Das GLB und die drei Laufzeittexturen belegen zusammen 1.592.159 Byte. Die vier Projektionsansichten erreichen zwischen 99,9125 und 99,9740 % Silhouetten-IoU. [Messwerte und Bildauftrag](../../tools/blender/textures/funkling/uebermalt-1/README.md)
 
 Auf 20 m zeichnet sich der breite Kopf mit seitlich abstehenden Ohren ab. Bei 960 × 540 Pixeln misst die Kontur rund 12 × 29 Pixel. Der Schattenriss entstand durch Differenz zweier Spielbilder mit derselben Kamera und Wetterzeit, einmal mit und einmal ohne Figur. Der Ausschnitt ist vierfach vergrößert. [Spielbild aus 20 m](../szenenbilder/funkling-frau/distanz.png) · [Schattenriss](../szenenbilder/funkling-frau/silhouette.png)
 

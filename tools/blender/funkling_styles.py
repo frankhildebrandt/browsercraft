@@ -47,7 +47,7 @@ def hairstyle(point, index):
     return Vector((x, y, z + height * crown + length * back))
 
 
-def chin_fluff(index):
+def chin_fluff(index, cranium):
     """Short down, a parted moustache, a point, a full fringe and paired twists."""
     counts = (2, 3, 7, 4)
     count = counts[index - 2]
@@ -56,7 +56,7 @@ def chin_fluff(index):
         t = (2 * k + 1) / count - 1
         x = t * (.066 if index == 4 else .050)
         z = 1.475 if index == 2 else 1.405 + .018 * t * t
-        y = -.159 if index == 2 else -.122 + .022 * t * t
+        y = cranium.ray_cast((x, -1, z), (0, 1, 0))[0].y - .002
         length = (.011, .045, .034, .055)[index - 2]
         end = x * (2 if index == 2 else .45 if index == 3 else .95)
         path = [Vector((x, y, z)), Vector(((x + end) / 2, y - .009, z - length * .4)),
@@ -99,4 +99,4 @@ def parts(body, high):
             v.co = v.co.lerp(target, blend * blend * (3 - 2 * blend))
         caps.append(obj)
     subset(body, indices, False, body.name)
-    return [*caps, *(chin_fluff(i) for i in range(2, 6))]
+    return [*caps, *(chin_fluff(i, cranium) for i in range(2, 6))]

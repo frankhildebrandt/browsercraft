@@ -8,7 +8,11 @@ export default figureWorkshop(2, 1, [], front => {
   const subject = { avatar: workshopAvatar(2, 1), position: [0, y, 0] as [number, number, number], yaw: 0 }
   const distance = { ...front, figures: [subject], weatherTime: 120,
     eye: [0, y + .85, -20] as [number, number, number], target: [0, y + .85, 0] as [number, number, number] }
+  const head = { ...front, figures: [subject], target: [0, y + 1.32, 0] as [number, number, number] }
   return [
+    { ...head, name: 'gesicht-vorne', eye: [0, y + 1.34, -.48] },
+    { ...head, name: 'gesicht-schraeg', eye: [-.31, y + 1.34, -.38] },
+    { ...head, name: 'gesicht-profil', eye: [-.48, y + 1.34, 0] },
     { ...distance, name: 'distanz' },
     { ...distance, name: 'distanz-leer', figures: [] },
     { ...front, name: 'merkmale', eye: [0, y + 1.4, -2.05], target: [0, y + 1.18, 0],

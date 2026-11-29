@@ -1,6 +1,7 @@
 """Funkling copperworker in the shared figure workshop."""
 from figure_spec import FigureSpec
 from funkling_binding import bind_workwear
+from funkling_face import projection_weight
 from funkling_head import head
 from funkling_styles import parts
 from funkling_workwear import workwear
@@ -36,6 +37,7 @@ def surface(obj):
 
 
 SPEC = FigureSpec(name='Funkling 1', key=RIG, file=RIG, rig=RIG, joints=JOINTS, sculpt=sculpt,
+                  projection_weight=projection_weight, triangles=9700,
                   variants=parts, separate_hands=True, refine_weights=bind_workwear, regions={'Haut': 0, 'Haar': 1, 'Weste': 2, 'Hose': 3},
                   painting_folder='funkling/uebermalt-1', colours=COLOURS, material=surface, thin=('Ohr',),
                   detailed=lambda c: c.z > 1.39 or (abs(c.x) > .23 and .68 < c.z < .94))

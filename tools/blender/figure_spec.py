@@ -27,6 +27,7 @@ class FigureSpec:
     separate_hands: bool = False
     refine_weights: Callable | None = None
     variants: Callable | None = None
+    projection_weight: Callable | None = None
     painting_folder: str | None = None
 
     @property

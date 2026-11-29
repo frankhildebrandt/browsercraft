@@ -9,6 +9,8 @@ export function addFacePaint(material: MeshStandardMaterial, { features }: Appea
   const compile = material.onBeforeCompile.bind(material)
   const reference = new Color(hairColors[folk[features.folk].hair][1])
   const horn = new Color(hairColors[features.beardColor][1])
+  const browColor = new Color(hairColors[features.hairColor][1])
+  const browGain = new Color(browColor.r / reference.r, browColor.g / reference.g, browColor.b / reference.b)
   const hornGain = new Color(horn.r / reference.r, horn.g / reference.g, horn.b / reference.b)
   const key = material.customProgramCacheKey()
   material.customProgramCacheKey = () => key + '-gesicht'
@@ -17,14 +19,14 @@ export function addFacePaint(material: MeshStandardMaterial, { features }: Appea
     Object.assign(shader.uniforms, {
       marking: { value: features.markings }, ink: { value: new Color(dyes[features.paint][1]) },
       bovine: { value: anatomy === 'ox' }, copperworker: { value: funkling }, chinFuzz: { value: funkling && features.beard === 1 }, iris: { value: new Color(eyeColors[features.iris][1]) },
-      hornTint: { value: hornGain }, chinTint: { value: horn },
+      hornTint: { value: hornGain }, chinTint: { value: horn }, browTint: { value: browGain },
     })
     shader.vertexShader = 'varying vec3 facePoint;\n' + shader.vertexShader.replace('#include <begin_vertex>',
       '#include <begin_vertex>\nfacePoint = position;')
     shader.fragmentShader = `
       varying vec3 facePoint;
       uniform int marking;
-      uniform vec3 ink, iris, hornTint, chinTint;
+      uniform vec3 ink, iris, hornTint, chinTint, browTint;
       uniform bool bovine, copperworker, chinFuzz;
 
       float pigment(vec2 p) {
@@ -50,6 +52,10 @@ export function addFacePaint(material: MeshStandardMaterial, { features }: Appea
       float mask = pigment(p) * front;
       diffuseColor.rgb = mix(diffuseColor.rgb, ink * (.45 + .65 * shade.r), mask * .86 * (bovine ? 1.0 : region.r));
       if (copperworker) {
+        float browX = (abs(facePoint.x) - .069) / .044;
+        float browY = (facePoint.y - 1.605 + .009 * browX * browX) / .009;
+        float browMask = (1.0 - smoothstep(.63, 1.05, length(vec2(browX, browY)))) * front;
+        diffuseColor.rgb = mix(diffuseColor.rgb, shade.rgb * browTint, browMask);
         if (chinFuzz) {
           vec2 chin = (q.xy - vec2(0.0, .039)) / vec2(.059, .031);
           float stipple = smoothstep(.64, .92, fract(sin(dot(floor(q.xy * 680.0), vec2(23.7, 51.3))) * 4375.5));
@@ -57,8 +63,11 @@ export function addFacePaint(material: MeshStandardMaterial, { features }: Appea
           diffuseColor.rgb = mix(diffuseColor.rgb, chinTint, fuzz * (.10 + stipple * .26));
         }
         float pupil = length((vec2(abs(q.x), q.y) - vec2(.038, .158)) * vec2(1.7, 1.0));
-        float eye = (1.0 - smoothstep(.006, .010, pupil)) * front;
-        diffuseColor.rgb = mix(diffuseColor.rgb, iris * (.4 + shade.r), eye * .85);
+        float ring = smoothstep(.002, .0055, pupil) * (1.0 - smoothstep(.007, .011, pupil));
+        vec3 luminance = vec3(.2126, .7152, .0722);
+        float value = dot(diffuseColor.rgb, luminance);
+        vec3 tintedIris = iris * value / max(.015, dot(iris, luminance));
+        diffuseColor.rgb = mix(diffuseColor.rgb, tintedIris, ring * front * .82);
       }
       if (bovine) {
         float eye = 1.0 - smoothstep(.017, .025, distance(vec3(abs(q.x), q.yz), vec3(.112, 1.58, .19)));

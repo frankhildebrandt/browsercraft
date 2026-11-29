@@ -2,6 +2,10 @@
 
 Jeder abgeschlossene Entwicklungsschritt erhält hier einen datierten Eintrag, der die Änderung, ihren Anlass und die durchgeführte Prüfung festhält. Der neueste Eintrag steht oben. Frühere Arbeiten sind thematisch in der [Architektur](ARCHITECTURE.md) und der [Abnahme](VERIFICATION.md) dokumentiert.
 
+## 2026-11-29 · Gesicht der Funkling-Frau
+
+Auf Franks Rückmeldung Augenhöhlen, Brauenbogen, Wangenknochen, Lippen und Kinn direkt im Schädel modelliert und die Nase nach dem ersten Profilvergleich gekürzt. Die vier Kopfansichten neu bemalt, auf die endgültigen Konturen ausgerichtet und projiziert. Blender-Studie und Spielporträts aus drei Blickwinkeln geprüft. Der Vorsprung der Nasenspitze gegenüber der Wange sank im Grundmaß von 6,4 auf 2,5 cm. Alle vier Silhouetten-IoUs liegen über 99,9 %. Typecheck und 40 betroffene Tests bestanden. [Profilvergleich und Spielporträts](figuren/funkling-frau.md#gesicht)
+
 ## 2026-11-29 · Funkling-Frau im Spiel und im Editor
 
 Nach #52 und #53 die vier Ansichten auf das Spielmesh projiziert, Tönung, neun Haarschöpfe, Kinnflaum, Gesichtsformen und Ohrrelief eingebunden. Die Hände separat an das Handgelenk gebunden und die Schürze an Hüfte und Beine gewichtet. Blender-Export, Konturprüfung, Typecheck, 40 Figuren-, Bewegungs- und Werkstatttests sowie Abnahmebilder im WebKit-Renderer geprüft. Das Figurenpaket belegt 1.537.874 Byte. [Varianten, Größenvergleich und Bewegungen](figuren/funkling-frau.md#spiel-und-editor)
