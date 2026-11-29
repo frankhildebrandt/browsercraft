@@ -9,7 +9,7 @@ from figure_paint import image
 
 def main(spec):
     guides = Path.cwd() / '.blender' / spec.key / 'vorlagen'
-    paintings = Path(__file__).parent / 'textures' / spec.key / 'uebermalt'
+    paintings = spec.paintings
     for view in json.loads((guides / 'ansichten.json').read_text())['views']:
         expected = image(guides / f'{view}.png')[..., 3] > 0
         rgb = image(paintings / f'{view}.png')[..., :3]

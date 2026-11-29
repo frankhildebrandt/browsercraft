@@ -51,7 +51,7 @@ function headAsset(presentation: number) {
         if (!(object instanceof Mesh)) return
         const geometry = object.geometry.clone().applyMatrix4(object.matrixWorld)
         const match = partName.exec(object.name)
-        prepareHeroMorphs(geometry, false, !!match)
+        prepareHeroMorphs(geometry, 'human', !!match)
         if (match) parts.set(`${match[1]}_${match[2]}`, geometry)
         else if (object.name.startsWith('Kopf')) head = geometry
       })
@@ -114,7 +114,7 @@ export async function attachSculptedHead(appearance: Appearance, joint: Object3D
     joint.add(mesh)
   }
   const material = headMaterial(asset, colors, showsStubble(appearance))
-  addFacePaint(material, appearance, false)
+  addFacePaint(material, appearance, 'human')
   add(asset.head, material, 'Modellierter Kopf')
   for (const name of heroHairParts(appearance)) {
     const geometry = asset.parts.get(name)

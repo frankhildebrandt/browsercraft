@@ -1,5 +1,6 @@
 from collections.abc import Callable
 from dataclasses import dataclass, field
+from pathlib import Path
 
 
 @dataclass(frozen=True)
@@ -22,3 +23,14 @@ class FigureSpec:
     regions: dict[str, int] = field(default_factory=dict)
     fixed: Callable | None = None
     shape_keys: dict[str, Callable] = field(default_factory=dict)
+
+    separate_hands: bool = False
+    refine_weights: Callable | None = None
+    variants: Callable | None = None
+    projection_weight: Callable | None = None
+    painting_folder: str | None = None
+
+    @property
+    def paintings(self):
+        """Locate this presentation's checked-in paintovers."""
+        return Path(__file__).parent / 'textures' / (self.painting_folder or f'{self.key}/uebermalt')

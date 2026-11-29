@@ -3,7 +3,7 @@ import type { BufferGeometry, Texture } from 'three'
 import type { Appearance } from '../../characters/appearance'
 import { heroColors, heroMaterial } from './hero-material'
 import { characterBuild } from './character-build'
-import { folk } from '../../characters/catalog'
+import { folk, hairColors } from '../../characters/catalog'
 import { mediaUrl } from '../../update/version'
 import { loadModel } from '../models'
 import { armElbowY, chestPivotHeight, hipsHeight, lowerLegLength, upperLegLength } from './rig-dimensions'
@@ -24,6 +24,7 @@ export { heroColors } from './hero-material'
 const figures = {
   'wegmensch-0': { palette: 'absolute', format: 'png', handScale: 1.45, rig: { arm: .3236, leg: .1036 }, detail: 'normal', sculptedHead: true },
   'wegmensch-1': { palette: 'absolute', format: 'png', handScale: 1.12, rig: { arm: .2568, leg: .1187 }, detail: 'haar', sculptedHead: false },
+  'funkling-1': { palette: 'relative', format: 'webp', handScale: 1.55, rig: { arm: .285, leg: .1187 }, detail: 'normal', sculptedHead: false },
   'auerochse-0': { palette: 'relative', format: 'webp', handScale: 1.9, rig: { arm: .37, leg: .125 }, detail: 'normal', sculptedHead: false },
 } as const
 type FigureName = keyof typeof figures
@@ -38,10 +39,11 @@ const hairPart = /^(Haar|Bart)_(\d)/
 
 const assets = new Map<FigureName, Promise<Asset>>()
 
-/** The painted figure for an appearance: both Wegmenschen, and so far only men of the aurochs folk. */
+/** Select the painted asset for a supported folk and presentation. */
 export function heroFigureName({ features }: Appearance): FigureName | undefined {
   const anatomy = folk[features.folk].anatomy
   if (anatomy === 'human') return features.presentation === 0 ? 'wegmensch-0' : 'wegmensch-1'
+  if (anatomy === 'gnome' && features.presentation === 1) return 'funkling-1'
   if (anatomy === 'ox' && features.presentation === 0) return 'auerochse-0'
 }
 
@@ -82,7 +84,11 @@ function asset(figure: FigureName) {
           else body ??= part
         })
         if (!body) throw new Error(`${name}.glb enthält keinen Körper.`)
-        if (figure === 'auerochse-0' && !body.geometry.morphAttributes.position?.length) prepareHeroMorphs(body.geometry, true)
+        if (figure === 'auerochse-0' && !body.geometry.morphAttributes.position?.length) prepareHeroMorphs(body.geometry, 'ox')
+        if (figure === 'funkling-1') {
+          prepareHeroMorphs(body.geometry, 'gnome')
+          for (const part of hair.values()) prepareHeroMorphs(part.geometry, 'gnome', true)
+        }
         return { body, hair, shade, regions, detail }
       })
     pending = pending.catch(error => { assets.delete(figure); throw error })
@@ -147,8 +153,8 @@ export async function heroFigure(appearance: Appearance) {
   const { detail, palette } = figures[figure]
   const material = heroMaterial(source, detail === 'normal', palette === 'relative', appearance, showsStubble(appearance))
   const mesh = attach(root, body, source.body, material, 'Heldenfigur')
-  if (figure === 'auerochse-0') {
-    addFacePaint(material, appearance, true)
+  if (figure === 'auerochse-0' || figure === 'funkling-1') {
+    addFacePaint(material, appearance, figure === 'auerochse-0' ? 'ox' : 'gnome')
   }
   applyHeroMorphs(mesh, appearance.features, figure === 'auerochse-0')
   if (figures[figure].sculptedHead) {
@@ -165,6 +171,12 @@ export async function heroFigure(appearance: Appearance) {
   for (const name of heroHairParts(appearance)) {
     const part = source.hair.get(name)
     if (!part) continue
+    if (figure === 'funkling-1') {
+      const tint = name === 'Haar_0' ? new Color(colors[0]).multiplyScalar(.58) : name.startsWith('Bart_') ? hairColors[appearance.features.beardColor][1] : undefined
+      const surface = tint !== undefined ? new MeshStandardMaterial({ color: tint, roughness: .88 }) : heroMaterial(source, true, true, appearance, false)
+      applyHeroMorphs(attach(root, body, part, surface, name), appearance.features, false)
+      continue
+    }
     const surface = detail === 'haar' ? new MeshStandardMaterial({ map: source.detail, roughness: .62,
       color: new Color(colors[1]).multiplyScalar(2) }) : material
     attach(root, body, part, surface, name)

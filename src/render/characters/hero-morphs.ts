@@ -59,12 +59,18 @@ function deltas(x: number, y: number, z: number, ox: boolean): Record<keyof Retu
 }
 
 /** Build shared relative targets once during GLB import; individual meshes own only their weights. */
-export function prepareHeroMorphs(geometry: BufferGeometry, ox: boolean, accessory = false) {
+export function prepareHeroMorphs(geometry: BufferGeometry, anatomy: 'human' | 'ox' | 'gnome', accessory = false) {
+  const ox = anatomy === 'ox', funkling = anatomy === 'gnome'
   const positions = geometry.getAttribute('position')
   const buffers = new Map<string, Float32Array>()
   for (let i = 0; i < positions.count; i++) {
-    if (ox && positions.getY(i) < 1.2) continue
-    const offsets = deltas(positions.getX(i), positions.getY(i), positions.getZ(i), ox)
+    const x = positions.getX(i), y = positions.getY(i), z = positions.getZ(i)
+    if ((ox && y < 1.2) || (funkling && y < 1.37)) continue
+    const offsets = funkling ? deltas(x / 1.85, (y - 1.381) / 1.2, z / 1.65, false) : deltas(x, y, z, ox)
+    if (funkling) {
+      const ear = MathUtils.smoothstep(Math.abs(x), .145, .25) * bell((y - 1.56) / .09)
+      offsets.relief = [Math.sign(x) * .034 * ear, .023 * ear, .013 * ear]
+    }
     for (const [name, delta] of Object.entries(offsets)) {
       if (accessory && name !== 'skull' && name !== 'jaw') continue
       if (delta.every(value => Math.abs(value) < .00001)) continue

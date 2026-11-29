@@ -210,3 +210,9 @@ Die tönbare Auerochsen-Bemalung und die Bereichsgewichte stammen aus den vorhan
 ### Figurenvarianten und Ich-Hände (#53)
 
 Die Gesichtsmorphs, Horn- und Mähnenformen und sieben Markierungsmotive sind prozedurale Eigenentwürfe auf den projekteigenen Skulpturen von Wegmensch und Auerochse. Die Ich-Hände übernehmen die UV-Koordinaten der exportierten Spielmesh-Hände und verwenden die vorhandenen Griffposen aus der Blender-Handform. Beide Variantenmatrizen zeigen Aufnahmen aus Browsercraft mit denselben vier Charaktercodes je Volk. [Zu den Varianten](figuren/ANLEITUNG.md#7-anpassbares-äußeres)
+
+### Funkling-Kupferschmiedin (#62)
+
+Die Funkling-Kupferschmiedin ist ein eigener Entwurf nach historischer Werkstattkleidung. Kupferverschlüsse und Funkenstickerei greifen ihr Handwerk auf. Das Konzeptblatt entstand mit OpenAI ImageGen aus einem eigenen Textauftrag. Das Blender-Modell verwendet den vorhandenen Funkling-Schädel, die Ohrmuschel und die Handform des Projekts. Kleidung und Haarknoten sind für diese Figur modelliert. [Konzept und Bildauftrag](../tools/blender/textures/funkling/konzept-1/README.md)
+
+Die Übermalungen verwenden ausschließlich dieses Konzept und die eigenen Renderings als Bildvorlage. Haarschöpfe, Kinnflaum, Ohrrelief und Gesichtsformen sind aus den projekteigenen Formen abgeleitet. Die überarbeitete Augenpartie, Wangen, Lippen, Nase und Kinn wurden auf dem unterteilten Funkling-Schädel modelliert. Für die neue Gesichtsbemalung dienten eigene Blender-Ansichten und das ursprüngliche Konzeptblatt als Vorlagen. [Übermalung und Prüfbilder](figuren/funkling-frau.md)

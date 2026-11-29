@@ -72,8 +72,26 @@ test('sculpted brows and beard follow separate editor swatches', () => {
   expect([brows, beard]).toEqual([hairColors[0][1], hairColors[8][1]])
 })
 
-test('the unequipped aurochs fits in a two-megabyte download', () => {
+test.each(['auerochse-0', 'funkling-1'])('%s fits in a two-megabyte download', figure => {
   const files = ['.glb', '-normal.webp', '-bereiche.png', '-schatten.webp']
-  const bytes = files.map(suffix => statSync(new URL('../public/characters/auerochse-0' + suffix, import.meta.url)).size)
+  const bytes = files.map(suffix => statSync(new URL('../public/characters/' + figure + suffix, import.meta.url)).size)
   expect(bytes.reduce((sum, size) => sum + size, 0)).toBeLessThanOrEqual(2_000_000)
+})
+
+test('only the female Funkling selects the copperworker assets', () => {
+  const appearance = defaultAppearance()
+  changeFolk(appearance, 2)
+  appearance.features.presentation = 0
+  expect(heroFigureName(appearance)).toBeUndefined()
+  appearance.features.presentation = 1
+  expect(heroFigureName(appearance)).toBe('funkling-1')
+})
+
+test('the copperworker binds the bare scalp, selected forelock and modelled chin fluff', () => {
+  const appearance = defaultAppearance()
+  changeFolk(appearance, 2)
+  Object.assign(appearance.features, { presentation: 1, hair: 0, beard: 1 })
+  expect(heroHairParts(appearance)).toEqual(['Haar_0'])
+  Object.assign(appearance.features, { hair: 8, beard: 5 })
+  expect(heroHairParts(appearance)).toEqual(['Haar_8', 'Bart_5'])
 })

@@ -21,7 +21,7 @@ test('human hair and beard meshes need no mane or horn deformation', () => {
 test('a blink animates both eye vertices without resetting the selected facial shapes', () => {
   const geometry = new BufferGeometry()
   geometry.setAttribute('position', new Float32BufferAttribute([-.036, .17, .10, .036, .17, .10], 3))
-  prepareHeroMorphs(geometry, false)
+  prepareHeroMorphs(geometry, 'human')
   const head = new Mesh(geometry)
   head.name = 'Modellierter Kopf'
   const other = new Mesh(geometry)
@@ -36,4 +36,16 @@ test('a blink animates both eye vertices without resetting the selected facial s
   expect(other.morphTargetInfluences!.every(weight => weight === 0)).toBe(true)
   blink.reset()
   expect(head.morphTargetInfluences).toEqual(before)
+})
+
+test('Funkling relief moves the ear tips independently of the clothes and eyes', () => {
+  const geometry = new BufferGeometry()
+  geometry.setAttribute('position', new Float32BufferAttribute([.25, 1.56, 0, .25, 1.05, 0, .07, 1.58, .15], 3))
+  prepareHeroMorphs(geometry, 'gnome')
+  const targets = geometry.morphAttributes.position!
+  const relief = targets.find(attribute => attribute.name === 'relief')!
+  expect(relief.getX(0)).toBeGreaterThan(.03)
+  expect(relief.getX(1)).toBe(0)
+  expect(relief.getX(2)).toBe(0)
+  expect(targets.some(attribute => attribute.name === 'blink')).toBe(true)
 })

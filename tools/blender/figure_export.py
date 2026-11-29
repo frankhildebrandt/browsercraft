@@ -2,6 +2,7 @@ from pathlib import Path
 import bpy
 import numpy as np
 
+from hero_rig import bind as bind_part, segments
 from figure_binding import bind
 from figure_guides import render_guides
 from sculpt_bake import bake_maps, cavity, constant, direction, join, pixels, position, reduce, unwrap, write
@@ -76,9 +77,9 @@ def add_shapes(low, keys):
             point.co = original.co + offset(original.co.copy())
 
 
-def export(low, armature, path):
+def export(low, armature, path, variants):
     bpy.ops.object.select_all(action='DESELECT')
-    for obj in (low, armature):
+    for obj in (low, armature, *variants):
         obj.select_set(True)
     bpy.ops.export_scene.gltf(filepath=str(path), use_selection=True, export_format='GLB', export_image_format='NONE',
                               export_materials='NONE', export_tangents=True, export_animations=False,
@@ -92,16 +93,21 @@ def main(spec):
     study.mkdir(parents=True, exist_ok=True)
     parts, low_hands = spec.sculpt()
     high = [*parts, *(smooth_copy(hand) for hand in low_hands)]
-    low = game_mesh(high, low_hands, spec)
+    low = game_mesh(parts if spec.separate_hands else high, low_hands, spec)
     maps = bake_figure(high, low, spec)
     np.savez_compressed(study / 'karten.npz', **maps)
     if not spec.regions:
         write(maps['normal'], output / f'{spec.file}-normal.png')
+    variants = spec.variants(low, high) if spec.variants else []
     add_shapes(low, spec.shape_keys)
     armature = bind(low, spec)
+    if spec.refine_weights:
+        spec.refine_weights(low, high, spec)
+    for obj in variants:
+        bind_part(obj, armature, segments(spec.rig), beard=True)
     bpy.ops.wm.save_as_mainfile(filepath=str(study / 'export.blend'))
-    export(low, armature, output / f'{spec.file}.glb')
+    export(low, armature, output / f'{spec.file}.glb', variants)
     print('DREIECKE', spec.name, sum(len(p.vertices) - 2 for p in low.data.polygons))
-    for obj in (low, armature):
+    for obj in (low, armature, *variants):
         obj.hide_render = True
     render_guides(high, study / 'vorlagen', spec)
