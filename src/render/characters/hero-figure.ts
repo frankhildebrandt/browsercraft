@@ -7,9 +7,14 @@ import { folk } from '../../characters/catalog'
 import { mediaUrl } from '../../update/version'
 import { loadModel } from '../models'
 import { armElbowY, chestPivotHeight, hipsHeight, lowerLegLength, upperLegLength } from './rig-dimensions'
-import { handWristY } from './hand-surfaces'
+import { handWristY, type HandPose } from './hand-surfaces'
 import { attachSculptedHead } from './sculpted-head'
+import { applyHeroMorphs, prepareHeroMorphs } from './hero-morphs'
+import { posedHeroHand } from './hero-hand'
+import { addFacePaint } from './hero-face-paint'
+import { heroHairParts } from './hero-parts'
 
+export { heroHairParts } from './hero-parts'
 export { heroColors } from './hero-material'
 
 /**
@@ -17,9 +22,9 @@ export { heroColors } from './hero-material'
  * sculpted figures or the hairstyles' shade atlas for painted ones.
  */
 const figures = {
-  'wegmensch-0': { palette: 'absolute', format: 'png', rig: { arm: .3236, leg: .1036 }, detail: 'normal', sculptedHead: true },
-  'wegmensch-1': { palette: 'absolute', format: 'png', rig: { arm: .2568, leg: .1187 }, detail: 'haar', sculptedHead: false },
-  'auerochse-0': { palette: 'relative', format: 'webp', rig: { arm: .37, leg: .125 }, detail: 'normal', sculptedHead: false },
+  'wegmensch-0': { palette: 'absolute', format: 'png', handScale: 1.45, rig: { arm: .3236, leg: .1036 }, detail: 'normal', sculptedHead: true },
+  'wegmensch-1': { palette: 'absolute', format: 'png', handScale: 1.12, rig: { arm: .2568, leg: .1187 }, detail: 'haar', sculptedHead: false },
+  'auerochse-0': { palette: 'relative', format: 'webp', handScale: 1.9, rig: { arm: .37, leg: .125 }, detail: 'normal', sculptedHead: false },
 } as const
 type FigureName = keyof typeof figures
 const HEAD_HEIGHT = 1.392
@@ -69,13 +74,18 @@ function asset(figure: FigureName) {
         gltf.scene.traverse(object => {
           if (!(object instanceof SkinnedMesh)) return
           const part = { geometry: object.geometry.clone().applyMatrix4(object.matrixWorld), boneNames: object.skeleton.bones.map(bone => bone.name) }
+          for (const [name, index] of Object.entries(object.morphTargetDictionary ?? {})) {
+            part.geometry.morphAttributes.position[index].name = name
+          }
           const match = hairPart.exec(object.name)
           if (match) hair.set(`${match[1]}_${match[2]}`, part)
           else body ??= part
         })
         if (!body) throw new Error(`${name}.glb enthält keinen Körper.`)
+        if (figure === 'auerochse-0' && !body.geometry.morphAttributes.position?.length) prepareHeroMorphs(body.geometry, true)
         return { body, hair, shade, regions, detail }
       })
+    pending = pending.catch(error => { assets.delete(figure); throw error })
     assets.set(figure, pending)
   }
   return pending
@@ -110,13 +120,6 @@ function joints(root: Group, figure: FigureName) {
 /** Stubble is painted on every man's face and shows with any beard choice; women never show it. */
 const showsStubble = ({ features }: Appearance) => features.presentation === 0 && features.beard > 0
 
-/** Names of the hairstyle and beard meshes the appearance shows; the man's model alone carries beards. */
-export function heroHairParts({ features }: Appearance) {
-  const parts = features.hair ? [`Haar_${features.hair}`] : []
-  if (features.presentation === 0 && features.beard >= 2) parts.push(`Bart_${features.beard}`)
-  return parts
-}
-
 function attach(root: Group, joints: Bone, { geometry, boneNames }: Part, material: MeshStandardMaterial, name: string) {
   const mesh = new SkinnedMesh(geometry, material)
   mesh.name = name
@@ -128,6 +131,7 @@ function attach(root: Group, joints: Bone, { geometry, boneNames }: Part, materi
     if (!(joint instanceof Bone)) throw new Error(`Gelenk ${bone} fehlt in der Heldenfigur.`)
     return joint
   })))
+  return mesh
 }
 
 /** Load and bind one painted figure for the appearance; resolves to a root group like characterModel. */
@@ -136,24 +140,53 @@ export async function heroFigure(appearance: Appearance) {
   if (!figure) throw new Error('Für dieses Erscheinungsbild gibt es keine Heldenfigur.')
   const source = await asset(figure)
   const root = new Group()
-  root.scale.setScalar(characterBuild(appearance.features).scale)
+  const build = characterBuild(appearance.features)
+  const neutral = characterBuild({ ...appearance.features, body: 2 })
+  root.scale.set(build.scale * build.chest / neutral.chest, build.scale, build.scale * build.chestDepth / neutral.chestDepth)
   const body = joints(root, figure)
   const { detail, palette } = figures[figure]
   const material = heroMaterial(source, detail === 'normal', palette === 'relative', appearance, showsStubble(appearance))
-  attach(root, body, source.body, material, 'Heldenfigur')
+  const mesh = attach(root, body, source.body, material, 'Heldenfigur')
+  if (figure === 'auerochse-0') {
+    addFacePaint(material, appearance, true)
+  }
+  applyHeroMorphs(mesh, appearance.features, figure === 'auerochse-0')
   if (figures[figure].sculptedHead) {
-    await attachSculptedHead(appearance, body.getObjectByName('Kopf')!)
+    try {
+      await attachSculptedHead(appearance, body.getObjectByName('Kopf')!)
+    } catch (error) {
+      disposeHeroFigure(root)
+      throw error
+    }
     return root
   }
-  if (figures[figure].detail !== 'haar') return root
+  if (!source.hair.size) return root
   const colors = heroColors(appearance)
-  const hair = new MeshStandardMaterial({ map: source.detail, roughness: .62,
-    color: new Color(colors[1]).multiplyScalar(2) })
   for (const name of heroHairParts(appearance)) {
     const part = source.hair.get(name)
-    if (part) attach(root, body, part, hair, name)
+    if (!part) continue
+    const surface = detail === 'haar' ? new MeshStandardMaterial({ map: source.detail, roughness: .62,
+      color: new Color(colors[1]).multiplyScalar(2) }) : material
+    attach(root, body, part, surface, name)
   }
   return root
+}
+
+const hands = new Map<string, BufferGeometry>()
+
+/** Pose the hand from the painted body atlas around the first-person wrist. */
+export async function heroViewHand(appearance: Appearance, mirror: number, pose: HandPose) {
+  const figure = heroFigureName(appearance)!
+  const source = await asset(figure)
+  const key = [figure, mirror, pose].join('/')
+  let geometry = hands.get(key)
+  if (!geometry) {
+    const { rig, handScale } = figures[figure]
+    geometry = posedHeroHand(source.body.geometry, rig.arm, handScale, mirror, pose)
+    hands.set(key, geometry)
+  }
+  const material = heroMaterial(source, figures[figure].detail === 'normal', figures[figure].palette === 'relative', appearance, false)
+  return new Mesh(geometry, material)
 }
 
 /** Release what belongs to one figure; geometry and textures stay shared between figures. */

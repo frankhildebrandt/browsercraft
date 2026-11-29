@@ -21,3 +21,4 @@ class FigureSpec:
     })
     regions: dict[str, int] = field(default_factory=dict)
     fixed: Callable | None = None
+    shape_keys: dict[str, Callable] = field(default_factory=dict)

@@ -148,11 +148,59 @@ Die Werkstattansicht `fellfarben` zeigt von links Rindenbraun, Ebenholz, Frostbl
 
 ## 7. Anpassbares Äußeres
 
-Welche Editormerkmale die Figur abbilden muss und wie sie technisch umgesetzt werden, legt B3 fest. Jedes Volksticket liefert die volksspezifischen Teile, zum Beispiel Frisuren, Hörner, Bärte, Mähnen und Kopfformen, nach diesem Vertrag. Bis B3 gemergt ist, gilt:
+Dieser Vertrag gilt für beide Präsentationen aller Volkstickets. Die Zahlen sind Mindestzahlen einschließlich der neutralen Wahl. Reihenfolge und Bedeutung der gespeicherten Indizes folgen [catalog.ts](../../src/characters/catalog.ts).
 
-- **Farben:** Haut/Fell und Haar müssen nach den Editorfarben tönbar sein. Siehe B2.
-- **Austauschbare Teile:** Frisur und Bart sind eigene Meshes mit den Namen `Haar_<n>` und `Bart_<n>`, gebunden an das Kopfgelenk. Muster: die Frisuren des Wegmensch-Manns in [hero_head_export.py](../../tools/blender/hero_head_export.py).
-- **Kein stilles Weglassen:** Wenn ein Merkmal für ein Volk keinen Sinn ergibt, etwa eine Frisur für Felsgeborene, beschreibe die Entsprechung im PR, zum Beispiel Kristallkämme statt Haar.
+| Editorfeld | Varianten | Umsetzung |
+| --- | ---: | --- |
+| presentation | 2 | Eigenes GLB mit passendem Skelett je Präsentation |
+| body | 8 | Breiten- und Tiefenfaktoren von `characterBuild` relativ zur ausgewogenen Statur auf das gemeinsame Figuren-Rig anwenden |
+| height | 5 | Gesamten Körper mit Größenwahl und Volksmaßstab skalieren |
+| head | 6 | Schädelbreite und Kieferform gemeinsam morphen |
+| hair | 9 | Gebundenes Teil `Haar_<Index>` auswählen, 0 ist die Grundform. Bei angewachsener Mähne Höhe und Breite morphen |
+| beard | 6 | Grundform, Stoppelmaske und vier Meshes `Bart_2` bis `Bart_5`. Bei Hornträgern sechs Silhouetten aus Spannweite und Krümmung |
+| eyes | 9 | Lidöffnung und Neigung morphen. Der Lidschlag erhält ein eigenes Gewicht und läuft unabhängig vom Bewegungsclip |
+| brows | 6 | Brauenwulst formen, mit der Augenmimik kombinieren |
+| nose | 5 | Breite und Höhe bzw. Vorsprung der Nasenspitze morphen |
+| mouth | 8 | Breite, Mundwinkel und asymmetrische Hebung für Mimik morphen |
+| markings | 8 | Unbemalt oder eines von sieben Maskenmotiven auf dem Gesicht. Die Maske verwendet Koordinaten der Ruhepose und folgt der Animation |
+| traits | 3 | Relief der prägenden Gesichtszüge von dezent bis markant |
+| skin | 24 | Haut-, Fell- oder Schalenbereich nach §6 tönen |
+| hairColor, beardColor | je 16 | Haar/Mähne und Bart/Horn getrennt tönen |
+| iris | 12 | Irisbereich mit der Augenpalette tönen |
+| paint | 32 | Markierungsmaske mit dem gewählten Färbemittel einfärben |
+
+### Entsprechungen der Völker
+
+Die Kopfwahl steuert jeweils Schädel oder Schale, die Nasen- und Mundwahl die Form von Nase und Lippen bzw. Schnauze und Maul. Die rechte Spalte benennt das zusätzliche Relief für `traits`. Farben folgen der gewählten Entsprechung.
+
+| Volk | Frisur | Bart | Relief |
+| --- | --- | --- | --- |
+| Wegmenschen | Kopfhaar | Bart | Nasenrücken und Brauen |
+| Karruk | Kopfhaar | Kinnhaar | Hauer und Unterkiefer |
+| Funklinge | Haarschopf | Kinnflaum | Ohren |
+| Basaltzwerge | Kopfhaar | Barttracht | Kinn |
+| Lichthain-Elfen | Kopfhaar | Kinnschmuck | Ohrspitzen |
+| Auerochsenvolk | Mähnenform | Hornform | Nasenrücken und Brauenwulst |
+| Grabwache | Scheitelplatten | Kinnplatten | Augenhöhlen |
+| Sterngeweihte | Stirnhörner | Kinnzapfen | Hornstufen |
+| Moorhauer | Haarkamm | Kinnhaar | Hauer |
+| Stollenwichtel | Kopfschopf | Backenhaar | Schnauzenrücken |
+| Dorngänger | Kopfhaar | Kinnfell | Hornbogen |
+| Korallenleute | Flossenkamm | Kinnflossen | Kiemen |
+| Glutschuppen | Stachelkamm | Kehlschuppen | Schnauzenplatten |
+| Pilzhütler | Schirmkrone | Lamellensaum | Schirmstufen |
+| Felsgeborene | Kristallkamm | Kinnkristalle | Schläfenfacetten |
+| Dämmerluchse | Ohrpinsel und Scheitelfell | Backenfell | Wangen |
+
+### Export und Abnahme
+
+Die Wegmenschen-Frisuren und -Bärte entstehen in [hero_head_export.py](../../tools/blender/hero_head_export.py). Körpergebundene Wechselteile verwenden dieselben Gelenknamen und Ruhekoordinaten wie der Körper. Teile am modellierten Kopf verwenden dessen lokale Koordinaten. Für beide Referenzmänner erzeugt der Import relative Morph Targets aus den Landmarken der vorhandenen Skulpturen. Die Laufzeit teilt die Geometrie und setzt die Gewichte pro Figur. So kommen keine zusätzlichen Texturen oder Formdaten zum Download hinzu.
+
+Eine neue Figurbeschreibung kann in `FigureSpec.shape_keys` eigene Formen liefern. Jeder Eintrag ordnet einem Namen aus [hero-morphs.ts](../../src/render/characters/hero-morphs.ts) eine Funktion zu, die für eine Ruheposition einen Verschiebungsvektor in lokalen Blender-Koordinaten liefert. Der Export legt die Keys nach der UV-Abwicklung auf dem fertigen Mesh an. `blink` bezeichnet vollständig geschlossene Lider. Materialmasken für Markierungen und Augen auf den Ruhekoordinaten des jeweiligen Gesichts platzieren.
+
+Die Vorschau lädt die verfügbare Heldenfigur. Die unbehandschuhte Ich-Hand übernimmt UVs und Bemalung der Figur und die Griffpose aus der gemeinsamen Handform. Im Spiel aktiviert bis B6 weiterhin `?heldenfiguren` die Außenansicht. Zur Abnahme dieselben Charaktercodes in Vorschau und Spiel vergleichen, einschließlich zweier gleichzeitig sichtbarer Figuren mit verschiedenen Gewichten.
+
+[Variantenmatrix im Editor](../szenenbilder/figurenvarianten/editor.png) · [Variantenmatrix im Spiel](../szenenbilder/figurenvarianten/spiel.png)
 
 ## 8. Kleidung und Rüstung
 
@@ -191,8 +239,8 @@ Ein Volksticket ist fertig, wenn:
 1. **Konzept:** Konzept und Übermalung liegen mit README im Repository. Der `CLEAN_ROOM.md`-Absatz ist geschrieben.
 2. **Skripte:** Studie, Export und Projektion laufen ohne Fehler durch. Die Laufzeiten stehen in [tools/blender/README.md](../../tools/blender/README.md).
 3. **Budgets:** Die Budgets aus Abschnitt 6 sind eingehalten. Die Dreieckszahl steht im PR.
-4. **Spiel:** Die Figur erscheint mit `?heldenfiguren` im Spiel, im Editor-Vorschaubild erst, sobald B3 die Vorschau umgestellt hat.
-5. **Anpassung:** Alle Merkmale aus B3 wirken, sofern B3 gemergt ist.
+4. **Spiel:** Die Figur erscheint mit `?heldenfiguren` im Spiel, sowie in der Editorvorschau.
+5. **Anpassung:** Alle Merkmale aus Abschnitt 7 wirken.
 6. **Kleidung:** Grundkleidung ist bemalt und tönbar. Rüstung passt, sofern B4 gemergt ist.
 7. **Prüfungen:** `npx tsc --noEmit -p .` und `npx vitest run tests/hero-figure.test.ts` sind grün, und die Tests zur Figurwahl sind ergänzt.
 8. **Bilder im PR:**
