@@ -217,6 +217,12 @@ Die deutschsprachigen Biom-Bücher, NPC-Erzählungen, Questfragen und Ortschroni
 
 Die tönbare Auerochsen-Bemalung und die Bereichsgewichte stammen aus den vorhandenen [vier Übermalungen](../tools/blender/textures/auerochse/uebermalt-0/README.md) und den Materialzonen des Browsercraft-Sculpts. Der [Farbvergleich](szenenbilder/auerochsen/fellfarben.png) zeigt den eigenen Spielrenderer.
 
+### Nachtfalterhaus der Dochtzählerin
+
+Jørn Utzon und sein Team leiteten die Dachschalen des Sydney Opera House aus Abschnitten einer Kugel ab. Gemeinsam verwendbare Rippen ermöglichten unterschiedliche Schalen. Daraus stammt der Entwurfsgedanke, mit wenigen wiederkehrenden Querschnitten mehrere unterschiedliche Dachflächen zu bauen. Für Browsercraft laufen die Vorderflügel nach vorn aus, die kürzeren Hinterflügel schwingen zurück. Die Randkurven, Augenflecken und Fühler sind eigens für den Dämmerhain gezeichnet. [Sydney Opera House · The spherical solution](https://www.sydneyoperahouse.com/our-story/the-spherical-solution)
+
+Die Anleitung zu *Animal Crossing: Wild World* zeigt den Insektensaal als eigenen, besuchbaren Ausstellungsraum im Museum. Für Browsercraft entstand daraus eine private Beobachtungsstube mit Futterpflanzen und hängenden Kokons. Eddas Geschichte, das Dochtzugmodell, die Lichtaugen und ihr verbundenes Vorratsfach sind eigene Spielinhalte. Die Seidenhüllen bestehen aus eigenen einfachen Volumen mit dem vorhandenen Flechtmuster. Alle fünf Aufnahmen zeigen das erzeugte Haus im Browsercraft-Renderer. [Nintendo-Spielanleitung, gedruckte S. 26–27](https://www.nintendo.com/eu/media/downloads/games_8/emanuals/nintendo_ds_21/Manual_NintendoDS_AnimalCrossingWildWorld_EN.pdf#page=14) · [Bauplan](../src/world/prefabs/island/definitions/expeditions/moth-house.ts) · [Spielaufnahmen](inselwelt.md#nachtfalterhaus-der-dochtzählerin)
+
 ### Polarlicht-Weberei
 
 Das Weberhaus in Kilbarchan von 1723 vereinte Wohnung und Werkstatt. Im Garten wuchsen Färbepflanzen. In Ennas Halle teilen sich Webstuhl, Arbeitstische und Vorräte einen Raum. Im Winterklima stehen die Färbegefäße im geschützten Erker. [National Trust for Scotland, Weaver’s Cottage](https://www.nts.org.uk/visit/places/weavers-cottage/highlights/the-cottage) · [Der Färbergarten](https://www.nts.org.uk/stories/why-we-love-weavers-cottage)

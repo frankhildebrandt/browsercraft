@@ -2,6 +2,14 @@
 
 Jeder abgeschlossene Entwicklungsschritt erhält hier einen datierten Eintrag, der die Änderung, ihren Anlass und die durchgeführte Prüfung festhält. Der neueste Eintrag steht oben. Frühere Arbeiten sind thematisch in der [Architektur](ARCHITECTURE.md) und der [Abnahme](VERIFICATION.md) dokumentiert.
 
+## 2026-12-01 · Nachtfalterhaus der Dochtzählerin
+
+Der Dämmerhain hat mit Eddas Nachtfalterhaus eine bewohnte Werkstatt für die Beobachtung der Waldfalter bekommen. Vier gemusterte Dachflügel und zwei gekämmte Fühler markieren den Eingang. Über der Pflanzenbank hängen Seidenkokons. Ein Messingzug bringt die beiden Augen des Wandbilds zum Leuchten und öffnet Eddas Lampenvorrat.
+
+Auf zwei natürlich generierten ovalen Inseln mit 768 × 768 Blöcken hat die Spielerfigur die Treppe vom Wanderweg genommen, das Fach geöffnet, beide Laternen entnommen, die Mechanik erneut bedient und den Rückweg bewältigt. Beide Inseln enthalten auch den Lichterhain, den Dämmerhof der Nachtblüten und das Waldhaus der Sporenkundler. Nach der ersten Bildprüfung wurden die Augenflecken im Dach verbreitert und die Eingangskamera so versetzt, dass die Fühlerspitzen im Bild liegen. Fünf Spielaufnahmen dokumentieren die beiden Dachformen, die Stube und beide Zustände des Fachs.
+
+Nach dem Abgleich mit der Polarlicht-Weberei sucht das Nachtfalterhaus freien Baugrund erst nach den bisherigen Fundorten. Auf der dokumentierten Insel `daemmerhain:Expedition 0~reich` behalten alle drei Leitbauten ihre ursprünglichen Koordinaten und Ausrichtungen. Typecheck und Client-Produktionsbuild bestanden. Von 40 Tests in sieben betroffenen Vitest-Dateien bestanden 39. Die Abweichung beim „Windmesser am Fels“ (Block 264 statt 590) wurde auf dem Ausgangscommit `a8c2ba50` reproduziert. [Seeds und Bilder](inselwelt.md#nachtfalterhaus-der-dochtzählerin) · [Quellen](CLEAN_ROOM.md#nachtfalterhaus-der-dochtzählerin)
+
 ## 2026-12-01 · Haus der wandernden Stunde in den Sonnengeoden
 
 Für die Sonnengeoden eine begehbare Sonnenuhr mit zwei Messquadranten und einem bewohnten Lohnarchiv gebaut. Der Worldseed bestimmt Treppenhöhe, Spannweite und Lage des Sonnenfachs. Die Stundentafel zeigt bei freier Sicht die Inselzeit an. Der Hafenmeister gibt den Besuchsauftrag „Silas Lohnbuch“ auf Inseln mit diesem Bauwerk aus. Den dreibreiten Sandsteinzugang teilen sich Eishaus und Stundenhof. [Beide Testinseln und fünf Spielaufnahmen](inselwelt.md#haus-der-wandernden-stunde)

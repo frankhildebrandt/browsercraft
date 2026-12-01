@@ -56,7 +56,7 @@ In der **Terrassenherberge** führen Treppen durch zwei bis vier gestaffelte Hö
 
 Die **Reifgrat-Signalwacht** hat bis zu vier Messgeschosse und mehrere Schutzhütten. Oben in der verglasten Galerie zeigt das Wetterglas beim Benutzen das aktuelle Wetter, die Windstärke und den nächsten Wetterabschnitt. Vorratsraum und Messgalerie enthalten gefüllte Truhen. Das Beispiel nutzt **Oval**, **1.024 × 1.024 Blöcke** und `reifgrat:Expedition 5~reich`. [Reifgrat-Prüfszene](../scenes/reifgratwarte.ts)
 
-Im **Lichterhain des Dämmerhains** führt der Sporenweiser zur Saatkammer. Benutze ihn, um den leuchtenden Spuren an den Wurzelwegen zu folgen. Je nach Seed findest du zwei bis vier überdachte Lichtungen. Saatkammer und Pilzlaube haben gefüllte Truhen. Das Beispiel nutzt **Oval**, **1.024 × 1.024 Blöcke** und `daemmerhain:Expedition 0~reich`. [Lichterhain-Prüfszene](../scenes/lichterhain.ts)
+Im **Lichterhain des Dämmerhains** führt der Sporenweiser zur Saatkammer. Benutze ihn, um den leuchtenden Spuren an den Wurzelwegen zu folgen. Je nach Seed findest du zwei bis vier überdachte Lichtungen. Saatkammer und Pilzlaube haben gefüllte Truhen. Das Beispiel nutzt **Oval**, **1.024 × 1.024 Blöcke** und `daemmerhain:Expedition 0~reich`. [Lichterhain-Prüfszene](../scenes/lichterhain.ts) · [Nachtfalterhaus im selben Biom](#nachtfalterhaus-der-dochtzählerin)
 
 Die **Villa mit Mosaikhof** kann in verschiedenen Biomen stehen. In ihrem Säulenhof zeigt ein Bodenbild je nach Seed einen Reiher, einen Fisch oder ein Sonnenrad. Benutze einzelne Staubplatten, um die Farbe darunter freizulegen. Speisesaal und Archiv enthalten Fundtruhen. Die Beispiele `temperate:Mosaikhof 24~reich` und `mediterran:Mosaikhof 2~reich` nutzen **Oval** und **1.024 × 1.024 Blöcke**. [Mosaikvilla-Prüfszene](../scenes/mosaikvilla.ts)
 
@@ -295,6 +295,31 @@ Der Seed wählt zusätzlich zwischen 15 Inselformen. Darunter sind T, L, O mit L
 Ein gemeinsamer Meeresboden verbindet die Teilinseln eines Archipels. Auch Lagunen und die Gewässer zwischen Doppelinseln haben eine flachere Bank. Zur offenen See hin sinkt der Boden bis zum Grundgestein ab.
 
 Im Sammelmodus hältst du beim Anvisieren einer Nahrungspflanze kurz die linke Maustaste gedrückt. Im Ziehmodus verwendest du dazu **J**. Die Ernte landet direkt im Rucksack und reist mit der Figur. Bei vollem Rucksack bleibt die Pflanze stehen. Auf älteren gemäßigten Inseln wachsen Brombeeren.
+
+#### Nachtfalterhaus der Dochtzählerin
+
+Zwei gekämmte Fühler ragen über der Tür aus den Baumkronen. Im Dämmerhain erzählte man sich, dass Edda hier zwei Dochte hinter einem Laken brennen ließ. Die dunklen Falter auf dem Stoff und die beiden hellen Augen dazwischen wiesen den Köhlern bei Nebel den Heimweg. Heute stehen ihr Bett und die Werkbank mit Ölfläschchen noch unter dem gläsernen Dachfirst. Am Fenster hängen Seidenkokons über Mondkelchen und Pilzen.
+
+Folge vom Bootssteg dem ausgeschilderten Weg. In der Stube findest du zwischen den dunklen Augen des Wandbilds einen Messinggriff. **Benutze den Dochtzug**. Beide Augen leuchten auf und die Holzklappe unter dem Griff gibt eine Truhe mit zwei Kupferlaternen und drei Leuchtfeigen frei. Ein zweiter Zug schließt das Fach. Bereits entnommene Vorräte bleiben in deinem Rucksack.
+
+Beide Testinseln haben die Form **Oval** und messen **768 × 768 Blöcke**. Die Spannweite ist der Abstand über beide Vorderflügel einschließlich ihrer Randblöcke. Der Anstieg wird vom Flügelansatz bis zur Spitze gemessen.
+
+| Seed | Hausmitte (X, Y, Z) | Spannweite | Anstieg | Kammzähne je Fühler |
+| --- | --- | ---: | ---: | ---: |
+| `daemmerhain:Dochtwache 0~reich` | 203, 42, −120 | 35 Blöcke | 5 Blöcke | 2 |
+| `daemmerhain:Dochtwache 9~reich` | −77, 40, −39 | 29 Blöcke | 9 Blöcke | 3 |
+
+| Breite Flügel über dem Hain · Seed 0 | Steiles Flügelpaar über dem Eingang · Seed 9 |
+| --- | --- |
+| ![Vier gefleckte Flügel und der gläserne Dachfirst zwischen den Kronen](szenenbilder/nachtfalterhaus/fluegel.webp) | ![Hohe Dachschalen und zwei Messingfühler über der Eingangstreppe](szenenbilder/nachtfalterhaus/portal.webp) |
+
+![Die Stube mit Werkbank, Büchern, Seidenkokons am Fenster und geöffneter Lampentruhe](szenenbilder/nachtfalterhaus/stube.webp)
+
+| Eddas geschlossenes Fach · Seed 9 | Der Dochtzug hat die Augen entzündet · Seed 0 |
+| --- | --- |
+| ![Dunkle Augenflecken und die runde Marke der Holzklappe](szenenbilder/nachtfalterhaus/fach-zu.webp) | ![Zwei helle Augen über der freigelegten Truhe](szenenbilder/nachtfalterhaus/fach-offen.webp) |
+
+Die Aufnahmen entstehen mit `npm run scene -- nachtfalterhaus --set seed=0 --size 1280x720` und `npm run scene -- nachtfalterhaus --set seed=9 --set fach=zu --size 1280x720`. [Prüfszene](../scenes/nachtfalterhaus.ts) · [Entwurf und Quellen](CLEAN_ROOM.md#nachtfalterhaus-der-dochtzählerin)
 
 #### Polarlicht-Weberei in den Winterlanden
 
