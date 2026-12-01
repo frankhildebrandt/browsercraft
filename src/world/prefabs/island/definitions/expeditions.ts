@@ -4,6 +4,7 @@ import townHall from './expeditions/hamburger-rathaus'
 import cathedral from './expeditions/koelner-dom'
 import parliament from './expeditions/deutscher-bundestag'
 import copperBazaar from './expeditions/copper-bazaar'
+import crownPost from './expeditions/crown-post'
 import duneIcehouse from './expeditions/dune-icehouse'
 import gloamGrove from './expeditions/gloam-grove'
 import mothHouse from './expeditions/moth-house'
@@ -50,6 +51,7 @@ import tollHouse from './kronenfall/toll-house'
 import waysideShrine from './kronenfall/wayside-shrine'
 
 export const expeditionLandmarks: Readonly<Partial<Record<BiomeId, readonly PrefabDesign[]>>> = {
+  mammutwald: [crownPost],
   winterlande: [auroraWeavery],
   hafermark: [wayfarerFarm], sporendelta: [sporeBoardwalk], reifgrat: [rimeSignal], flutgarten: [pearlCourt],
   nebelterrassen: [terraceVilla], windnadeln: [windStation], kupferarkaden: [copperBazaar],

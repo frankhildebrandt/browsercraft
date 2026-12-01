@@ -130,6 +130,7 @@ export const Block = {
   // The bell has eight sections around the bore in each of four bearings.
   OrganBell: 11368,
   HourDial: 11480,
+  FerryLetter: 11600, ArrivedFerryLetter: 11601, ScrollCase: 11602,
   // The three bridge cables reserve 104 oriented slope states each.
   HempBridgeCable: 16000, IronBridgeCable: 16112, CopperBridgeCable: 16224,
   HempBridgeHanger: 16336, IronBridgeHanger: 16337, CopperBridgeHanger: 16338,
