@@ -2,6 +2,10 @@
 
 Jeder abgeschlossene Entwicklungsschritt erhält hier einen datierten Eintrag, der die Änderung, ihren Anlass und die durchgeführte Prüfung festhält. Der neueste Eintrag steht oben. Frühere Arbeiten sind thematisch in der [Architektur](ARCHITECTURE.md) und der [Abnahme](VERIFICATION.md) dokumentiert.
 
+## 2026-12-01 · Eishaus-Branch mit `main` abgeglichen
+
+Für PR #117 die Saatwerft aus `main` per Merge übernommen. Eishaus und Saatwerft sind in ihren jeweiligen Biomen registriert. Die Inselwelt-Dokumentation enthält beide Bauwerke samt Spielaufnahmen. Typecheck und Produktionsbuilds für Browser-Client, Node-Spielsimulation und Rust-Server bestanden. Von 42 Vitest-Tests bestanden 40, darunter die Tests für Eishaus, Reiflinse und Saatwerft. Die beiden Fehler beim Windmesser am Fels und bei der Waldhütte an einer negativen Chunkgrenze traten mit denselben Werten auf beiden Merge-Eltern auf. [Inselwelt](inselwelt.md)
+
 ## 2026-12-01 · Mit der Seilbahn auf den Gipfel
 
 Auf Franks Wunsch erschließt Generator 87 geeignete Gipfel in neun Berg- und Hochlandbiomen. Je nach Insel entstehen bis zu drei Strecken mit getrennten Tal- und Bergstationen. Das Seil überspannt Täler mit Durchhang und läuft über seitlich gegründete Stützen. Eine gelbe Gondel mit getönten Scheiben und eine rote Pendelbahnkabine mit Fachwerkaufhängung greifen Franks Fotoreferenzen auf. Die Kabinen bleiben waagerecht, während sich das Laufwerk an das Seil anpasst. Stationsschilder nennen den Gipfel. Auf der Inselkarte sind beide Endpunkte markiert. [Spielaufnahmen und Beispielinseln](inselwelt.md#mit-der-seilbahn-auf-den-gipfel)
@@ -23,6 +27,10 @@ Für #57 die bisher prozedural bemalte Grundkleidung des Wegmenschen ersetzt. De
 ## 2026-12-01 · Auerochsen-Frau als Feldvermesserin
 
 Für #68 eine eigene Figur mit hohen Leierhörnern, kurzer Mähne, überlappender Wollweste und geschlitztem Wickelrock modelliert und in Editor und Spiel eingebunden. Beim ersten Anfärben der Weste wurden helle Manschettenpixel an der Taille sichtbar. Die Projektion prüft bei dieser Figur das Material der sichtbaren Oberfläche. Dunkle Flecken am Westensaum ließen sich auf überlappende UV-Flächen zurückführen. Nach dem Neupacken sank ihre Zahl von 298 auf null. Lehmstudie, vier bemalte Ansichten, GLB-Export und Bewegungen geprüft. In der 20-m-Aufnahme misst die Feldvermesserin 19 × 39 Pixel, der Auerochsen-Mann bei gleicher Kamera 22 × 37 Pixel. Typecheck und 169 Vitest-Tests bestanden. [Figur, Spielaufnahmen und Messwerte](figuren/auerochse-frau.md)
+
+## 2026-12-01 · Eishaus der vier Krüge
+
+Für die Wüste einen bewohnten Eisspeicher mit Gefrierhof und begehbarer Kammer entworfen. Eine Reiflinse lässt vier gefüllte Formen gleichzeitig zu abbaubarem Eis erstarren. Der erste Laufversuch blieb an einer vollen Blockkante hängen. Die Sandsteintreppe beginnt jetzt im Hofbelag und trifft am Fuß das Dünenniveau. Auf zwei generierten Inseln Hinweg, Keller, Rückweg und Truheninhalt geprüft. Die vier Ansichten zeigen beide Kuppelhöhen und beide Zustände der Linse. Typecheck, Bedienung im Sammelmodus, Rezept, Blockregistrierung und Atlas geprüft. [Testseeds und Spielansichten](inselwelt.md) · [Prüfszene](../scenes/eishaus.ts)
 
 ## 2026-12-01 · Auerochsen-Mann als Volksreferenz
 

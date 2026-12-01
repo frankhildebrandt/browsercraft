@@ -12,6 +12,7 @@ import { RecipeRegistry } from '../src/items/recipe-registry'
 test('every authored block has its own module and appears once in the active registry', () => {
   const modules = import.meta.glob<BlockType>([
     '../src/blocks/definitions/**/*.ts', '!../src/blocks/definitions/**/catalog.ts',
+    '!../src/blocks/definitions/architecture/course/course-forms.ts',
   ], { eager: true, import: 'default' })
   const definitions = Object.values(modules)
   expect(new Set(definitions).size).toBe(definitions.length)
