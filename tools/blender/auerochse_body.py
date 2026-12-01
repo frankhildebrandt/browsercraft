@@ -22,9 +22,11 @@ FETLOCK = (-.035, .075)
 
 
 def torso():
+    """Keep the flanks below the broad chest clear of the wrapped forearms in the rest pose."""
     blob = Blob('Rumpf', .005)
     blob.ellipsoid((0, .005, 1.15), (.27, .16, .16))
-    blob.ellipsoid((0, .1, 1.35), (.22, .13, .12), 3)
+    blob.ellipsoid((0, .052, 1.35), (.205, .103, .125), 3)
+    blob.capsule((0, .055, 1.36), (0, .073, 1.19), .095)
     blob.capsule((0, .02, 1.25), (0, -.1, 1.43), .11)
     # A broad upper chest that runs into the shoulders: separate or low pectorals read as a bust.
     blob.box((0, -.075, 1.245), (.23, .06, .07), 2, .9)
@@ -32,9 +34,14 @@ def torso():
     blob.ellipsoid((0, .01, .88), (.2, .135, .1))
     for side in (1, -1):
         blob.capsule((side * .05, .05, 1.37), (side * .3, .02, 1.29), .07, 3)
-        blob.ellipsoid((side * .19, .04, 1.12), (.1, .09, .14), 3)
+        blob.ellipsoid((side * .17, .04, 1.12), (.092, .09, .14), 3)
         blob.ellipsoid((side * .08, .07, .87), (.1, .085, .095), 3)
-    return blob.mesh()
+    obj = blob.mesh()
+    for vertex in obj.data.vertices:
+        z = vertex.co.z
+        waist = max(0, min(1, (z - .94) / .06, (1.24 - z) / .1))
+        vertex.co.x *= 1 - .13 * waist * waist * (3 - 2 * waist)
+    return obj
 
 
 def arm(side):

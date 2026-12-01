@@ -2,6 +2,10 @@
 
 Jeder abgeschlossene Entwicklungsschritt erhält hier einen datierten Eintrag, der die Änderung, ihren Anlass und die durchgeführte Prüfung festhält. Der neueste Eintrag steht oben. Frühere Arbeiten sind thematisch in der [Architektur](ARCHITECTURE.md) und der [Abnahme](VERIFICATION.md) dokumentiert.
 
+## 2026-12-01 · Auerochsen-Mann als Volksreferenz
+
+Für #67 den Widerrist neu geformt, den Mähnensaum flach auslaufen lassen und das Fell im Spiellicht auf Rindenbraun abgestimmt. Ein Lauftest am bisherigen GLB zeigte, dass der Armschwung den Wickelrock um 13 cm mitzog. Körperbindung, Gürtelform und Fesselbüschel sind überarbeitet. Bei getrennten Hufen bleibt das Fell am jeweiligen Bein, bei einer Kopfdrehung folgen Hörner und Schnauze dem Schädel. Geprüft mit Blender-Studie, Export, Konturvergleich, Projektion, Typecheck und 160 Vitest-Tests. [Profilvergleich, Editor und Spielaufnahmen](figuren/auerochse-mann.md)
+
 ## 2026-12-01 · Chunkaufbau unter schwebenden Bauwerken und kompakter Violetter Kranz
 
 Unter dem Kranz fehlten Geländeabschnitte, weil die Sortierung der Chunk-Arbeit das geschlossene Deck als Geländeoberfläche einstufen konnte. Der erste Mesh-Durchgang berücksichtigt den Boden unter Überhängen. Vollständig leere Abschnitte werden übersprungen. Für die Fernansicht überträgt der Worker zusammenhängende Baublöcke gleichen Materials als Bereiche pro Kachel. Der Renderthread übernimmt die Bereiche direkt und entpackt jeweils die für einen Fernmesh-Auftrag benötigte Kachel samt Rand. Bei unveränderter Umgebung und Spielerzelle entfallen die wiederholten Sichtprüfungen für lokale Lampen.
