@@ -66,6 +66,9 @@ export class IslandPrefab extends PrefabBuilder implements VoxelPrefab {
   get configuration(): ReadonlyMap<string, string | number> { return this.settings }
   get bearing() { return bearings[this.rotation] }
 
+  /** Original draw commands, shared with the chunk index without expanding or copying geometry. */
+  get volumes(): readonly Box[] { return this.boxes }
+
   landmarkData(): LandmarkData {
     const { design: { id, name, lore, landmark, underground }, palette: { stone }, x, y, z, minX, maxX, minY, topY, minZ, maxZ, bearing, configuration } = this
     const volumes = new Int32Array(this.boxes.length * 7)

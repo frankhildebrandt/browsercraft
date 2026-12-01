@@ -12,11 +12,12 @@ export class PrefabVolumeIndex {
   private readonly columns = new Map<string, Column>()
 
   constructor(readonly prefab: IslandPrefab) {
-    const { volumes } = prefab.landmarkData()
-    for (let i = 0; i < volumes.length; i += 7) {
-      const [x, y, z, ex, ey, ez, id] = volumes.subarray(i, i + 7)
-      const box: Volume = [[x, y, z], [ex, ey, ez], id]
-      for (let cz = chunkOf(z); cz <= chunkOf(ez); cz++) for (let cx = chunkOf(x); cx <= chunkOf(ex); cx++) {
+    for (const box of prefab.volumes) {
+      const [a, b] = box
+      const x = chunkOf(Math.min(a[0], b[0])), ex = chunkOf(Math.max(a[0], b[0]))
+      const z = chunkOf(Math.min(a[2], b[2])), ez = chunkOf(Math.max(a[2], b[2]))
+      const y = Math.min(a[1], b[1]), ey = Math.max(a[1], b[1])
+      for (let cz = z; cz <= ez; cz++) for (let cx = x; cx <= ex; cx++) {
         const key = columnKey(cx, cz)
         const column = this.columns.get(key)
         if (column) {

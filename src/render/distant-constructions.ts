@@ -3,7 +3,7 @@ import type { MeshLambertMaterial } from 'three'
 import type { ConstructionMesh } from '../world/construction-overview'
 import type { ConstructionReply, ConstructionRequest } from '../world/construction-overview.worker'
 import { CONSTRUCTION_TILE, ConstructionTiles } from '../world/construction-tiles'
-import { SIZE } from '../world/grid'
+import { SIZE, cellCoordinates } from '../world/grid'
 import type { Vec3 } from '../world/grid'
 import type { World } from '../world/world'
 import type { AlpineRockPalette } from './alpine-rock-palette'
@@ -73,8 +73,17 @@ export class DistantConstructions {
   }
 
   reload() {
-    this.tiles = new ConstructionTiles()
-    for (const [index, block] of this.world?.constructionBlocks() ?? []) this.tiles.set(index, block)
+    const world = this.world
+    const layout = world?.generatedPrefabBlocks()
+    this.tiles = new ConstructionTiles(layout)
+    if (world) {
+      for (const [index, id] of world.dock.constructionBlocks()) {
+        if (layout?.get(index) === undefined) this.tiles.set(index, id)
+      }
+      for (const [index, id] of world.blockEdits()) {
+        if (world.dock.voxel(...cellCoordinates(index)) === undefined) this.tiles.set(index, id)
+      }
+    }
     for (const key of this.dirty.keys()) {
       if (!this.tiles.get(key)) this.dirty.delete(key)
     }

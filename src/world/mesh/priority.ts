@@ -14,10 +14,12 @@ function exteriorFloor(data: MeshColumn, neighbors: NeighborData) {
   const scan = (source: MeshColumn, start: number, stride: number, count: number) => {
     const dense = source instanceof Uint16Array ? source : source.data
     for (let i = 0; i < count && floor > WATERLINE; i++) {
-      let y = dense.length / AREA - 1
       const cell = start + i * stride
-      while (y > WATERLINE && dense[cell + y * AREA] === Block.Air) y--
-      floor = Math.min(floor, Math.max(WATERLINE, y))
+      // The first air above ground can be underneath a bridge or a floating city.
+      const limit = Math.min(floor + 1, dense.length / AREA)
+      let y = WATERLINE + 1
+      while (y < limit && dense[cell + y * AREA] !== Block.Air) y++
+      floor = Math.min(floor, y - 1)
     }
   }
   scan(data, 0, 1, AREA)

@@ -153,6 +153,7 @@ export class Renderer {
   private peers: readonly Peer[] = []
   private readonly projected = new Vector3()
   private readonly campfires = new CampfireModels()
+  private lightSourceState?: { world: World; fire: Fires; voxels: number; flames: number }
   private readonly fire = new FireEffects(this.terrainFog.uniforms)
   private readonly distantLights = new DistantLights(this.terrainFog.uniforms)
   private readonly reflection = new WaterReflection()
@@ -580,13 +581,19 @@ export class Renderer {
   }
 
   updateFireSources(world: World, fire: Fires) {
-    const sources = fire.sources()
-    this.fire.update(sources)
-    this.terrainLighting.setSources(world, sources)
+    const previous = this.lightSourceState
+    if (previous?.world !== world || previous.fire !== fire || previous.voxels !== world.voxelRevision ||
+      previous.flames !== fire.lightRevision) {
+      const sources = fire.sources()
+      this.fire.update(sources)
+      this.terrainLighting.setSources(world, sources)
+      this.lightSourceState = { world, fire, voxels: world.voxelRevision, flames: fire.lightRevision }
+    } else this.fire.refreshView()
     this.distantLights.update(world, fire)
   }
 
   clearFireSources() {
+    this.lightSourceState = undefined
     this.fire.update([])
     this.terrainLighting.setSources()
     this.distantLights.clear()

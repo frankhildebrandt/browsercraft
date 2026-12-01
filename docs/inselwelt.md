@@ -296,7 +296,9 @@ Dachprofile, Mauerfelder und Innenausbau lassen sich mit denselben lokalen Koord
 
 ### Wohnen und Handel im Violetten Kranz
 
-Im Häuserring wechseln sich Wohnstuben mit Betten unter einem Stoffbaldachin und kleine Läden mit Warentheken ab. Hängelaternen an Querbalken beleuchten Glaskolben auf der Theke, Bücherregale und farbige Fenster. Im Stadtinneren tragen die Speicher gestapelte Fracht, die Hallen Bücherregale und die Kapellen Bankreihen entlang eines freien Mittelgangs. Die Stadt meldet Lebensmittelhandel, Kuriositätenhandel und Gastwirtschaft für die NPC-Verteilung an.
+Der Violette Kranz hat je nach Inselgröße einen Ost-West-Durchmesser von **128, 256 oder 512 Blöcken**. Auf dem kleinen Deck liegen Markthalle, Brunnenhof, Sternwarte und Tresor um einen niedrigen Palast. In den größeren Städten bestimmt der Seed die Lage und Breite der Grundstücke. Die Häuser halten Abstand zum Torweg, zu den Nachbarn und zu den öffentlichen Plätzen. Zwischen den Häusergruppen am Rand gelangt man an die Ringmauer. [Gesamtansicht des kompakten Kranzes](szenenbilder/violetter-kranz/0/kranz.png)
+
+Eine Wohnstube hat ein Bett unter dem Baldachin, der Laden eine Warentheke. In der Backstube stehen Ofen, Vorratskisten und ein Arbeitstisch mit Brot. Die Kartenstube hat Sitzplatz und Kartenpult. Freistehende Wohnhäuser haben unten eine Küche und oben Schlafplätze. In den runden Türmen verbindet eine Leiter die Lese- und Kartengeschosse. Die Stadt meldet Lebensmittelhandel, Kuriositätenhandel und Gastwirtschaft für die NPC-Verteilung an. [Backstube am Mauerring](szenenbilder/violetter-kranz/innen/backstube.png)
 
 Das Bett entsteht an der Werkbank aus zwei Brettern und einem Block Leinwand. Ein Platzieren belegt zwei benachbarte Zellen in Blickrichtung. Wer eine Hälfte abbaut, nimmt das ganze Bett auf.
 

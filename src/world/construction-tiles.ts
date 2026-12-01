@@ -3,16 +3,15 @@ import { cellCoordinates } from './grid'
 import type { Vec3 } from './grid'
 import { isLava } from './lava-level'
 
-export const CONSTRUCTION_TILE = 32
+import { constructionBlock, constructionCells, tileCoord, CONSTRUCTION_TILE } from './construction-layout'
+import type { ConstructionLayout, ConstructionRuns } from './construction-layout'
+export { tileCoord, CONSTRUCTION_TILE } from './construction-layout'
 
 export interface ConstructionTile {
   coord: Vec3
+  base?: ConstructionRuns
   cells: Map<number, number>
 }
-
-export const tileCoord = (cell: Vec3): Vec3 => [
-  Math.floor(cell[0] / CONSTRUCTION_TILE), Math.floor(cell[1] / CONSTRUCTION_TILE), Math.floor(cell[2] / CONSTRUCTION_TILE),
-]
 
 function structural(id?: number) {
   if (id === undefined) return false
@@ -23,6 +22,12 @@ function structural(id?: number) {
 export class ConstructionTiles {
   private readonly tiles = new Map<string, ConstructionTile>()
 
+  constructor(layout?: ConstructionLayout) {
+    for (const base of layout?.data ?? []) {
+      this.tiles.set(base.coord.join(','), { coord: base.coord, base, cells: new Map() })
+    }
+  }
+
   get(key: string) { return this.tiles.get(key) }
   keys() { return this.tiles.keys() }
 
@@ -32,13 +37,16 @@ export class ConstructionTiles {
     const key = coord.join(',')
     let tile = this.tiles.get(key)
     const id = structural(block) ? block : undefined
-    if (tile?.cells.get(index) === id) return []
-    if (id === undefined) {
+    const generated = tile?.base && constructionBlock(tile.base, cell)
+    const baseId = structural(generated) ? generated : undefined
+    const before = tile?.cells.get(index) ?? baseId
+    if ((before || undefined) === id) return []
+    if (id === baseId) {
       tile!.cells.delete(index)
-      if (!tile!.cells.size) this.tiles.delete(key)
+      if (!tile!.base && !tile!.cells.size) this.tiles.delete(key)
     } else {
       if (!tile) this.tiles.set(key, tile = { coord, cells: new Map() })
-      tile.cells.set(index, id)
+      tile.cells.set(index, id ?? 0)
     }
 
     const dirty = [key]
@@ -56,7 +64,15 @@ export class ConstructionTiles {
   /** Include one neighboring cell along each edge for face culling and connected parts. */
   payload(tile: ConstructionTile): Float64Array<ArrayBuffer> {
     const values: number[] = []
-    for (const [index, block] of tile.cells) values.push(index, block)
+    const collect = (source: ConstructionTile, axis?: number, edge?: number) => {
+      if (source.base) for (const [index, id] of constructionCells(source.base, structural, axis, edge)) {
+        if (!source.cells.has(index)) values.push(index, id)
+      }
+      for (const [index, id] of source.cells) {
+        if (id && (axis === undefined || cellCoordinates(index)[axis] === edge)) values.push(index, id)
+      }
+    }
+    collect(tile)
     for (const axis of [0, 1, 2]) {
       for (const offset of [-1, 1]) {
         const coord: Vec3 = [...tile.coord]
@@ -64,9 +80,7 @@ export class ConstructionTiles {
         const neighbor = this.tiles.get(coord.join(','))
         if (!neighbor) continue
         const edge = tile.coord[axis] * CONSTRUCTION_TILE + (offset < 0 ? -1 : CONSTRUCTION_TILE)
-        for (const [index, block] of neighbor.cells) {
-          if (cellCoordinates(index)[axis] === edge) values.push(index, block)
-        }
+        collect(neighbor, axis, edge)
       }
     }
     return new Float64Array(values)

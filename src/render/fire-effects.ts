@@ -29,6 +29,9 @@ export class FireEffects {
   private readonly clock = { value: 0 }
   private readonly pixelScale = { value: 540 }
   private sources: readonly FireSource[] = []
+  private viewRefresh = false
+  private lastCenter: Vec3 = [NaN, NaN, NaN]
+  private horizon = 0
   private layoutDirty = true
   private lightLimit = 8
   private spreadLights = true
@@ -180,6 +183,9 @@ export class FireEffects {
     this.layoutDirty = true
   }
 
+  /** Recheck a moving camera at the normal light refresh cadence. */
+  refreshView() { this.viewRefresh = true }
+
   illuminationAt(eye: Vector3) {
     let strength = 0
     for (const light of this.lights) {
@@ -190,10 +196,8 @@ export class FireEffects {
     return strength
   }
 
-  private layout(camera: PerspectiveCamera, focus: Vec3, fogFar: number, lightLimit: number, snap: boolean) {
+  private layout(focus: Vec3, horizon: number, lightLimit: number, snap: boolean) {
     // Budget lights by distance from the player. Screen clipping belongs to the GPU.
-    const tangent = Math.tan(camera.fov * Math.PI / 360)
-    const horizon = Math.min(fogFar, camera.far) * Math.hypot(1, tangent, tangent * camera.aspect)
     const visibility = this.occluders && new LightVisibility(this.occluders, focus)
     const [x, y, z] = visibility?.center ?? focus
     const candidates = []
@@ -247,14 +251,24 @@ export class FireEffects {
     lightLimit: number, occluders?: BlockReader, focus: Vec3 = camera.position.toArray(), wind = 0, daylight = 0) {
     const elapsed = this.lastAnimation === undefined ? 0 : Math.max(0, now - this.lastAnimation)
     this.lastAnimation = now
-    if (this.layoutDirty || this.lightLimit !== lightLimit || this.occluders !== occluders) {
-      // A new budget, like the very first layout, takes effect at once; lamps coming and going within one fade.
-      const snap = this.lightLimit !== lightLimit || !this.laidOut
-      this.layoutDirty = false
-      this.laidOut = true
-      this.lightLimit = lightLimit
-      this.occluders = occluders
-      this.layout(camera, focus, fogFar, lightLimit, snap)
+    const changed = this.layoutDirty || this.lightLimit !== lightLimit || this.occluders !== occluders
+    if (changed || this.viewRefresh) {
+      const tangent = Math.tan(camera.fov * Math.PI / 360)
+      const horizon = Math.min(fogFar, camera.far) * Math.hypot(1, tangent, tangent * camera.aspect)
+      const center = occluders ? focus.map(Math.floor) as Vec3 : focus
+      const moved = center.some((value, axis) => value !== this.lastCenter[axis])
+      if (changed || moved || horizon !== this.horizon) {
+        this.lastCenter = [...center]
+        this.horizon = horizon
+        // A new budget, like the very first layout, takes effect at once; lamps coming and going within one fade.
+        const snap = this.lightLimit !== lightLimit || !this.laidOut
+        this.layoutDirty = false
+        this.laidOut = true
+        this.lightLimit = lightLimit
+        this.occluders = occluders
+        this.layout(focus, horizon, lightLimit, snap)
+      }
+      this.viewRefresh = false
     }
     this.slots.fade(elapsed)
     this.clock.value = now

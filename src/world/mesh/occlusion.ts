@@ -25,6 +25,11 @@ export function boundaryFaces(x: number, y: number, z: number) {
 
 /** A solid section can only contribute geometry on its exposed outer sides. */
 export function solidSectionFaces(surface: Uint16Array, offset: number, base: number, read: BlockReader, dense = true) {
+  if (surface[offset] === 0) {
+    // Tall columns can contain whole sections of sky below their first roof.
+    for (let i = offset + 1; i < offset + SIZE * AREA; i++) if (surface[i]) return undefined
+    return 0
+  }
   for (let index = offset; index < offset + SIZE * AREA; index++) {
     if (!OCCLUDES[surface[index]]) return undefined
   }

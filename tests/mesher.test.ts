@@ -33,6 +33,19 @@ test('initial and deferred passes preserve the full mesh and prioritize deep cav
   expect(split).toEqual(complete)
 })
 
+test('ground below a continuous floating deck is included on the first pass, even from its roof', () => {
+  const ground = 39, deck = 147
+  const column = new Uint16Array((deck + 1) * AREA)
+  column.fill(Block.Stone, 0, (ground + 1) * AREA)
+  column.fill(Block.Marble, (deck - 3) * AREA)
+  const { surface } = meshLayers(column, [column, column, column, column], deck + 2)
+  expect(surface).toContain(Math.floor(ground / SIZE))
+  expect(surface).toContain(Math.floor(deck / SIZE))
+  const groundMesh = meshColumn(column, [column, column, column, column], 0, 0, undefined, surface)
+    .find(section => section.y === Math.floor(ground / SIZE) * SIZE)
+  expect(groundMesh?.land?.indices.length).toBeGreaterThan(0)
+})
+
 test('a neighbor hides the shared seam face and unloading restores it', () => {
   const here = new Uint16Array(AREA * HEIGHT)
   const east = here.slice()

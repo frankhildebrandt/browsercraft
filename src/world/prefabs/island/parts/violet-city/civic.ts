@@ -25,14 +25,12 @@ export function placeHall(p: Draw, x: number, z: number, width: number, depth: n
     p.box(x + i, 1, z + 3, x + i, height - 6, z + 3, Block.Marble)
     p.box(x + i, 1, z + depth - 3, x + i, height - 6, z + depth - 3, Block.Marble)
   }
-  for (const [tx, tz] of [[x + 6, z + 6], [x + width - 6, z + 6], [x + 6, z + depth - 6], [x + width - 6, z + depth - 6]]) {
-    p.box(tx - 2, 1, tz - 2, tx + 2, height + 8, tz + 2, Block.Marble)
-    p.box(tx - 1, 2, tz - 1, tx + 1, height + 6, tz + 1, Block.Air)
-    p.box(tx - 2, 10, tz - 2, tx + 2, 12, tz - 2, Block.VioletAbbeyWindow)
-    cone(p, tx, tz, 3, height + 9, Block.MageRoofTile)
-    p.cell(tx, height + 13, tz, Block.Amethyst)
-  }
   gable(p, x, z, width, depth, height + 1, Block.MageRoofTile, Math.min(12, Math.floor(width / 3)))
+  // A single ridge lantern leaves the market floor and its aisles open.
+  const lanternX = x + Math.floor(width / 2), lanternZ = z + Math.floor(depth * .67)
+  const ridge = height + Math.min(12, Math.floor(width / 3), Math.floor((depth - 1) / 2))
+  p.box(lanternX - 2, ridge + 1, lanternZ - 2, lanternX + 2, ridge + 4, lanternZ + 2, Block.AmberAbbeyWindow)
+  cone(p, lanternX, lanternZ, 3, ridge + 5, Block.MageRoofTile)
   for (const side of [x + 3, x + width - 3]) {
     p.box(side, 1, z + 5, side, 1, z + depth - 5, Block.OakParquet)
     p.box(side, 5, z + 5, side === x + 3 ? x : x + width, 5, z + 5, Block.DockBrass)
