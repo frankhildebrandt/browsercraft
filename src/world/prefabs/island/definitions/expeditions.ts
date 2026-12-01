@@ -17,6 +17,7 @@ import stormBoatworks from './expeditions/storm-boatworks'
 import sunlensGallery from './expeditions/sunlens-gallery'
 import terraceVilla from './expeditions/terrace-villa'
 import thunderRing from './expeditions/thunder-ring'
+import waveOrgan from './expeditions/wave-organ'
 import wayfarerFarm from './expeditions/wayfarer-farm'
 import windStation from './expeditions/wind-station'
 import windbreakHall from './fjord/windbreak-hall'
@@ -49,7 +50,8 @@ import waysideShrine from './kronenfall/wayside-shrine'
 export const expeditionLandmarks: Readonly<Partial<Record<BiomeId, readonly PrefabDesign[]>>> = {
   winterlande: [auroraWeavery],
   hafermark: [wayfarerFarm], sporendelta: [sporeBoardwalk], reifgrat: [rimeSignal], flutgarten: [pearlCourt],
-  nebelterrassen: [terraceVilla], windnadeln: [windStation], kupferarkaden: [copperBazaar], sturmwerften: [stormBoatworks, townHall],
+  nebelterrassen: [terraceVilla], windnadeln: [windStation], kupferarkaden: [copperBazaar],
+  sturmwerften: [stormBoatworks, townHall, waveOrgan],
   daemmerhain: [gloamGrove], donnerweiden: [thunderRing], sonnengeoden: [sunlensGallery], wurzelwildnis: [rootPerches], nordwerk: [northReservoir],
   mangroven: [seedShipyard],
   urban: [parliament],

@@ -202,7 +202,7 @@ export class InteractionSystem {
     this.stopMining()
     this.aim()
     const tone = blocks[next]?.useTone
-    if (tone !== undefined) this.feedback.resonated?.(hit.cell, tone)
+    if (tone !== undefined) this.feedback.resonated?.(hit.cell, tone.frequency)
     const gate = architectureStates.get(next)
     if (gate?.block.form === 'gate') this.feedback.barrierChanged?.(hit.cell, next, gate.open === true)
   }

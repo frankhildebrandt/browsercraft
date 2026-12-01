@@ -39,7 +39,7 @@ export class ResonanceSeal extends DecorativeBlock {
     const silent = Math.floor(offset / 8) as ResonancePitch
     const facing = offset % 4, open = offset % 8 >= 4
     return this.secondaryState(offset, { useReplacement: open ? undefined : resonanceSealId(silent, facing, true),
-      useLinks: open ? undefined : chord(silent, facing), useTone: open ? 523.25 : undefined,
+      useLinks: open ? undefined : chord(silent, facing), useTone: open ? { frequency: 523.25, voice: 'bowl' } : undefined,
       light: open ? { kind: 'glow', color: 0xa4e6d3, reach: 9, power: 8, height: .83,
         distant: { color: [.54, 1, .86], core: [1.1, 2.4, 1.92] } } : undefined })
   }

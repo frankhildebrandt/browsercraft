@@ -36,7 +36,7 @@ export interface DecorationOptions {
   recipeStation?: CraftStation
   useReplacement?: number
   useLinks?: readonly BlockUseLink[]
-  useTone?: number
+  useTone?: BlockType['useTone']
   useBlockedNotice?: string
   inspection?: BlockType['inspection']
   plantingSurface?: number

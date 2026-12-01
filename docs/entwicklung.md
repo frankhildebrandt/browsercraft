@@ -2,6 +2,12 @@
 
 Jeder abgeschlossene Entwicklungsschritt erhält hier einen datierten Eintrag, der die Änderung, ihren Anlass und die durchgeführte Prüfung festhält. Der neueste Eintrag steht oben. Frühere Arbeiten sind thematisch in der [Architektur](ARCHITECTURE.md) und der [Abnahme](VERIFICATION.md) dokumentiert.
 
+## 2026-12-01 · Spielbare Wellenorgel in den Sturmwerften
+
+Die Wellenorgel am Schiefen Atem gibt der Hafenwache einen hörbaren Ruf für heimkehrende Boote. Drei Tasten spielen synthetische Pfeifentöne. Der Seed bestimmt Anzahl, Biegerichtung und Ausladung der Dachpfeifen. Ein Holzsteg verbindet die Halle mit dem Ufer. Im Inneren stehen Hörbänke, Koje, Werktisch und die Truhe der Wache.
+
+Auf den beiden ovalen 768er-Inseln „Schiefer Atem 3“ und „Schiefer Atem 5“ ging die Testfigur vom Landsteg zum Spieltisch und zurück. Sie spielte den Ruf über die normale Interaktion. Auf Insel 3 entstanden außerdem Bootsschuppen, Hamburger Rathaus, Ankerwacht und Außenpier. Beide Szenenprüfungen und der Typecheck bestanden. Vier Ingame-Bilder wurden visuell geprüft. Von 107 Vitest-Prüfungen bestanden 98, darunter alle fünf Orgeltests. Die neun Abweichungen ließen sich auf unverändertem `main` bei `3e8af460` reproduzieren (Windmesser am Fels und acht Papierlaternenvarianten). [Testinseln und Bildsammlung](inselwelt.md#wellenorgel-am-schiefen-atem)
+
 ## 2026-12-01 · Eishaus-Branch mit `main` abgeglichen
 
 Für PR #117 die Saatwerft aus `main` per Merge übernommen. Eishaus und Saatwerft sind in ihren jeweiligen Biomen registriert. Die Inselwelt-Dokumentation enthält beide Bauwerke samt Spielaufnahmen. Typecheck und Produktionsbuilds für Browser-Client, Node-Spielsimulation und Rust-Server bestanden. Von 42 Vitest-Tests bestanden 40, darunter die Tests für Eishaus, Reiflinse und Saatwerft. Die beiden Fehler beim Windmesser am Fels und bei der Waldhütte an einer negativen Chunkgrenze traten mit denselben Werten auf beiden Merge-Eltern auf. [Inselwelt](inselwelt.md)
