@@ -28,7 +28,7 @@ Klicke auf das Meer, um einen Kurs in Grad zu wählen. Die Karte zeichnet ab der
 
 Der Seed bestimmt Landfläche, Küstenform und den Bootssteg. Jede Insel hat einen Hafen mit eigener Plattformform und wechselnden Materialien. Am Zugang stehen Rundbögen, Giebeltore, Tore mit Doppelbalken, Arkaden oder Wachtürme. Manche Anleger tragen Möwen oder Laternenfiguren auf Sockeln. Der Anlegebereich und die Fahrrinne sind vor Bebauung geschützt. Die Durchgänge lassen Platz über den Spielfiguren, und am Spawn bleibt der Deckbereich nach oben frei.
 
-Der Generator wählt aus 398 Entwürfen für Bauwerke und natürliche Fundorte. Er kann eine Insel unberührt lassen, einen einzelnen Fundort platzieren, mehrere Fundorte verstreuen oder weite Teile erschließen. Auf einer unberührten Insel bleibt der Bootssteg als Zugang erhalten. Starte am Steg eine Expedition oder wähle beim Zurücksetzen in der **Inselverwaltung** die gewünschte **Fundortdichte**. Die Seed-Endungen `~wild`, `~vereinzelt`, `~normal` und `~reich` funktionieren auch beim direkten Erstellen einer Welt. [Prefab-Verzeichnis](../src/world/prefabs/island/definitions)
+Der Generator wählt aus über 450 Entwürfen für Bauwerke und natürliche Fundorte. Er kann eine Insel unberührt lassen, einen einzelnen Fundort platzieren, mehrere Fundorte verstreuen oder weite Teile erschließen. Auf einer unberührten Insel bleibt der Bootssteg als Zugang erhalten. Starte am Steg eine Expedition oder wähle beim Zurücksetzen in der **Inselverwaltung** die gewünschte **Fundortdichte**. Die Seed-Endungen `~wild`, `~vereinzelt`, `~normal` und `~reich` funktionieren auch beim direkten Erstellen einer Welt. [Prefab-Verzeichnis](../src/world/prefabs/island/definitions)
 
 In den Flutgärten kannst du zu Perlenhöfen tauchen. Auf Windnadeln und im Nordwerk führen Ausflüge zu Wetterwarten und Speichern. Im Dämmerhain wachsen Glutsporlinge zwischen alten Pfaden, in der Wurzelwildnis führen Holzstufen zu erhöhten Plattformen. Die 13 neuen Biome bringen regionale Nahrung, Materialien und Bauweisen mit. Sonnenlinsen, Perlennester und Kobaltfahnen lassen sich von Hand bergen. Aus den Funden entstehen an der Werkbank neue Linsen, Flutmosaik und Sturmkupferblech. [Expeditionsszene](../scenes/expeditionsfund.ts)
 
@@ -47,6 +47,23 @@ Die **Reifgrat-Signalwacht** hat bis zu vier Messgeschosse und mehrere Schutzhü
 Im **Lichterhain des Dämmerhains** führt der Sporenweiser zur Saatkammer. Benutze ihn, um den leuchtenden Spuren an den Wurzelwegen zu folgen. Je nach Seed findest du zwei bis vier überdachte Lichtungen. Saatkammer und Pilzlaube haben gefüllte Truhen. Das Beispiel nutzt **Oval**, **1.024 × 1.024 Blöcke** und `daemmerhain:Expedition 0~reich`. [Lichterhain-Prüfszene](../scenes/lichterhain.ts)
 
 Die **Villa mit Mosaikhof** kann in verschiedenen Biomen stehen. In ihrem Säulenhof zeigt ein Bodenbild je nach Seed einen Reiher, einen Fisch oder ein Sonnenrad. Benutze einzelne Staubplatten, um die Farbe darunter freizulegen. Speisesaal und Archiv enthalten Fundtruhen. Die Beispiele `temperate:Mosaikhof 24~reich` und `mediterran:Mosaikhof 2~reich` nutzen **Oval** und **1.024 × 1.024 Blöcke**. [Mosaikvilla-Prüfszene](../scenes/mosaikvilla.ts)
+
+Im **Eishaus der vier Krüge** in der Wüste weist eine kupferne Mondsichel zur Eiskammer. Die Wirtin oder der Wirt schläft in der offenen Loggia gegenüber der Schattenmauer. Dazwischen liegen zwei bis vier flache Gefrierbecken. Unter dem gefliesten Spitzbogen führt eine Treppe zur Reiflinse. Die Bewohner erzählen, wem die vier Schwestern das erste Eis brachten.
+
+Benutze die Reiflinse, wenn die vier flachen Formen um ihren Sockel gefüllt sind. Das entstandene Eis kannst du mit der Spitzhacke ernten. Entspanne die Linse und bestücke sie für die nächste Ernte. Spitzhacke und vier Ersatzformen liegen in der Truhe hinter der Linse. Aus zwei Terrakotta und einem Keramikkrug entstehen an der Werkbank vier weitere Formen.
+
+Beide Testinseln haben die Form **Oval** und messen **768 × 768 Blöcke**. Vom Bootssteg ist das Eishaus ausgeschildert. Die Koordinaten nennen den Mittelpunkt in der Reihenfolge X, Y, Z. [Prüfszene für Außenansicht, Schattenhof und Eiskammer](../scenes/eishaus.ts)
+
+| Seed | Mittelpunkt | Bauform |
+|---|---|---|
+| `wueste:Vier Krüge 7~reich` | −57, 47, −88 | Flache Kuppel, vier Becken und Schattenmauer links |
+| `wueste:Vier Krüge 21~reich` | 95, 48, 189 | Spitze Kuppel, zwei Becken und Schattenmauer rechts |
+
+| Hof mit vier Becken | Hof mit zwei Becken |
+|---|---|
+| ![Flache Kuppel und langer Schattenhof unter der Mondsichel](szenenbilder/eishaus/vier-becken.webp) | ![Hohe Kuppel über zwei Becken, daneben die gestreifte Markise der Loggia](szenenbilder/eishaus/zwei-becken.webp) |
+| **Gefüllte Formen vor der Ernte** | **Eis an der aktiven Linse** |
+| ![Vier wassergefüllte Keramikformen rund um den Messingsockel](szenenbilder/eishaus/eisformen.webp) | ![Vier Eisblöcke um die leuchtende Reiflinse im Keller](szenenbilder/eishaus/eisernte.webp) |
 
 Der **Salzsiederhof** hat vier bis sechs abgesenkte Becken und zwei unabhängige Zuläufe. Öffne einen Soleverteiler, um nur die zugehörige Rinne zu füllen. Vorrats- und Filterhütte haben gefüllte Truhen. Das Beispiel nutzt **Oval**, **1.024 × 1.024 Blöcke** und `salzpfanne:Salzsieder 0~reich`. [Salzsiederhof-Prüfszene](../scenes/salzsiederhof.ts)
 
