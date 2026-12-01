@@ -31,6 +31,8 @@ class FigureSpec:
     painting_folder: str | None = None
     material_guides: bool = False
     unique_uvs: bool = False
+    mounted_parts: Callable = tuple
+    mask_compression: int | None = None
 
     @property
     def paintings(self):

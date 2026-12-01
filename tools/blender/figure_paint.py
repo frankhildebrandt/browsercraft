@@ -115,4 +115,4 @@ def main(spec):
     if spec.regions:
         h, w = mask.shape[:2]
         mask = mask.reshape(h // 2, 2, w // 2, 2, 4).mean(axis=(1, 3))
-    write(mask, output / f'{spec.file}-bereiche.png')
+    write(mask, output / f'{spec.file}-bereiche.png', compression=spec.mask_compression)

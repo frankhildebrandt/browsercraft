@@ -23,6 +23,8 @@ test('Wegmenschen and aurochs folk use the painted hero figures', () => {
 test('each hero appearance loads the figure of its folk and presentation', () => {
   const appearance = defaultAppearance()
   changeFolk(appearance, 0)
+  appearance.features.presentation = 0
+  expect(heroFigureName(appearance)).toBe('wegmensch-0')
   appearance.features.presentation = 1
   expect(heroFigureName(appearance)).toBe('wegmensch-1')
   changeFolk(appearance, 5)

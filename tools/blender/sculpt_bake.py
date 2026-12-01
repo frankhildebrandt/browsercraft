@@ -227,12 +227,22 @@ def bake_maps(high, low, setups, size, clear=True, **reach):
     return maps
 
 
-def write(array, path):
+def write(array, path, *, compression=None):
+    """Write an RGBA data image, optionally selecting lossless PNG compression for delivery."""
     size = array.shape[0]
     picture = bpy.data.images.new(path.stem, size, size, alpha=True)
     picture.colorspace_settings.name = 'Non-Color'
     picture.pixels = np.flipud(array).astype(np.float32).ravel()
-    save(picture, path)
+    if compression is None:
+        save(picture, path)
+        return
+    settings = bpy.data.scenes.new('Daten-PNG')
+    try:
+        settings.view_settings.view_transform = 'Raw'
+        settings.render.image_settings.compression = compression
+        picture.save_render(str(path), scene=settings)
+    finally:
+        bpy.data.scenes.remove(settings)
 
 
 def load(path, channels=1):

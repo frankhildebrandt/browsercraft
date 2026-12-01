@@ -3,7 +3,7 @@
 npm run blender -- tools/blender/hero_body_study.py
 
 Renders front, three-quarter, profile and back to .blender/koerper/lehm.png and saves the scene next to it.
-Needs public/characters/wegmensch-0-kopf.glb (tools/blender/hero_head_export.py).
+Needs the head, selected hairstyle and beard exported by hero_head_export.py.
 """
 
 from math import radians
@@ -15,9 +15,6 @@ import bpy
 sys.path.insert(0, str(Path(__file__).parent))
 from hero_body import RIGS
 from hero_bust import clay
-from hero_garments import garments
-from hero_parts import hands
-from hero_physique import physique
 from wardrobe import aim
 
 HAND_SCALE = 1.45
@@ -27,14 +24,17 @@ CHIN_DROP = .035
 SHOWN = ('Kopf', 'Haar_2', 'Bart_2')
 
 
-def head():
+def head(parts=SHOWN):
     """Import the baked game head with one hairstyle and beard and place it on the neck."""
     before = set(bpy.data.objects)
-    bpy.ops.import_scene.gltf(filepath=str(Path.cwd() / 'public' / 'characters' / 'wegmensch-0-kopf.glb'))
+    folder = Path.cwd() / 'public' / 'characters'
+    for part in parts:
+        key = part.lower().replace('_', '-')
+        bpy.ops.import_scene.gltf(filepath=str(folder / f'wegmensch-0-{key}.glb'))
     imported = [obj for obj in bpy.data.objects if obj not in before]
     shown = []
     for obj in imported:
-        if obj.type == 'MESH' and obj.name.split('.')[0] in SHOWN:
+        if obj.type == 'MESH' and obj.name.split('.')[0] in parts:
             obj.scale = (HEAD_SCALE,) * 3
             obj.location = (0, 0, RIGS[0]['Kopf'][1] - CHIN_DROP)
             shown.append(obj)
@@ -44,8 +44,9 @@ def head():
 
 
 def figure():
-    body = physique()
-    return [body, *garments(body), *hands(0, bpy.data.materials.new('Haut'), HAND_SCALE), *head()]
+    from wegmensch_spec import SPEC
+    body, arms = SPEC.sculpt()
+    return [*body, *arms, *SPEC.mounted_parts()]
 
 
 def render(objects, output, spacing=.95, height=.85):

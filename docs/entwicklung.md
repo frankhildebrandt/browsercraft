@@ -2,6 +2,10 @@
 
 Jeder abgeschlossene Entwicklungsschritt erhält hier einen datierten Eintrag, der die Änderung, ihren Anlass und die durchgeführte Prüfung festhält. Der neueste Eintrag steht oben. Frühere Arbeiten sind thematisch in der [Architektur](ARCHITECTURE.md) und der [Abnahme](VERIFICATION.md) dokumentiert.
 
+## 2026-12-01 · Wegmensch-Kartenbote mit übermalter Kleidung
+
+Für #57 die bisher prozedural bemalte Grundkleidung des Wegmenschen ersetzt. Der Kartenbote trägt eine Leinentunika, eine seitliche Gürteltasche und Wickelgamaschen. Der vorhandene Kopf behält seine Mimik, acht Frisuren und vier Bärte. Das Spiel lädt nur die gewählten Teile. Im ersten Spielbild fehlten trotz vollständiger Lehmstudie die Unterarme. Die fertigen Unterarme schließen mit neun Querschnitten direkt am äußeren Ring der projekteigenen Handform an. Die Prüfung kontrolliert Unterarmquerschnitte am ausgelieferten GLB sowie Bewegungen, beide Ich-Hände und die maximale übertragene Dateigröße. Typecheck und 161 Vitest-Tests bestanden. Die größte Kombination lädt 1.732.769 Byte. [Konzept, Spielbilder und Messwerte](figuren/wegmensch-mann.md)
+
 ## 2026-12-01 · Auerochsen-Frau als Feldvermesserin
 
 Für #68 eine eigene Figur mit hohen Leierhörnern, kurzer Mähne, überlappender Wollweste und geschlitztem Wickelrock modelliert und in Editor und Spiel eingebunden. Beim ersten Anfärben der Weste wurden helle Manschettenpixel an der Taille sichtbar. Die Projektion prüft bei dieser Figur das Material der sichtbaren Oberfläche. Dunkle Flecken am Westensaum ließen sich auf überlappende UV-Flächen zurückführen. Nach dem Neupacken sank ihre Zahl von 298 auf null. Lehmstudie, vier bemalte Ansichten, GLB-Export und Bewegungen geprüft. In der 20-m-Aufnahme misst die Feldvermesserin 19 × 39 Pixel, der Auerochsen-Mann bei gleicher Kamera 22 × 37 Pixel. Typecheck und 169 Vitest-Tests bestanden. [Figur, Spielaufnahmen und Messwerte](figuren/auerochse-frau.md)

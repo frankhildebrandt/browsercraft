@@ -60,11 +60,15 @@ Mit `npm run blender -- tools/blender/tools.py` erzeugst du die sechs Werkzeugmo
 
 `npm run blender -- tools/blender/hero_bust_bake.py` legt ein Spielmesh mit etwa 13.000 Dreiecken über die Büste und backt [Normal Map, Ambient Occlusion, Kavitäten, Farbzonen, Augenfarbe und Hauttönung](sculpt_bake.py) nach `.blender/bust/`. Die Farbvorschau landet in `.blender/bust/farbe.png`.
 
-`npm run blender -- tools/blender/hero_head_export.py` backt den modellierten Wegmensch-Kopf mit Hals, Brauen und Augen sowie alle acht [Frisuren und vier Bärte](hero_hairstyles.py) für das Spiel nach `public/characters/wegmensch-0-kopf.glb` mit Normal-, Schatten- und Bereichskarten. Das Spiel setzt den Kopf an das Kopfgelenk der Heldenfigur und färbt Haut, Haar, Brauen und Iris nach dem Editor.
+`npm run blender -- tools/blender/hero_head_export.py` backt den modellierten Wegmensch-Kopf mit Hals, Brauen und Augen nach `public/characters/wegmensch-0-kopf.glb`. Die [acht Frisuren und vier Bärte](hero_hairstyles.py) liegen einzeln in `wegmensch-0-haar-<index>.glb` und `wegmensch-0-bart-<index>.glb`. Sie teilen sich einen Texturatlas. Das Spiel setzt die gewählten Teile an das Kopfgelenk und färbt Haut, Haar, Brauen und Iris nach der Auswahl im Editor.
 
-`npm run blender -- tools/blender/hero_body_study.py` modelliert den heroischen Körper des Wegmensch-Manns als Lehmstudie: [Körpermassen](hero_physique.py) mit breiter Brust, schmalerer Taille, kräftigen Unterarmen und großen Händen, dazu die [Kleidungssilhouetten](hero_garments.py) Tunika mit ausgestellten Ärmeln und Rock, Rollkragen, Gürtel mit Schnalle, Armschienen, Hose und Stiefel mit Stulpe. Der gebackene Kopf sitzt etwas verkleinert darauf. Das Skript rendert `.blender/koerper/lehm.png`.
+### Wegmensch-Kartenbote
 
-`npm run blender -- tools/blender/hero_body_export.py` legt ein Spielmesh mit etwa 9.500 Dreiecken über Körper, Kleidung und Hände und backt Normalen, Verdeckung, Kavitäten, Farbzonen, Position und Richtung. Daraus [malt](hero_body_paint.py) es die Textur: [weiches gemaltes Licht mit kühlen Schatten und warmen Lichtern](hero_paint_layer.py), dazu die [gemalten Texturen](textures/gemalt/README.md) für Leinen, Wolle, Leder und Fell, Borten am Rocksaum, an Ärmeln und Kragen, Schnürung, Gürtelriemen mit Schnalle, genietete Armschienen und Fellstulpen. Es schreibt `public/characters/wegmensch-0.glb` mit Gelenken sowie `wegmensch-0-{schatten,bereiche,normal}.png`.
+`npm run blender -- tools/blender/figur.py study wegmensch` erzeugt die Lehmstudie und zwei Nahansichten. Für die Studie und die vier Malvorlagen sitzt der modellierte Wechselkopf mit Seitenscheitel und Vollbart auf dem Hals. Im Spiel werden Kopf, ausgewählte Frisur und Bart am Kopfgelenk befestigt. [Kartenbote, Modell und Spielaufnahmen](../../docs/figuren/wegmensch-mann.md)
+
+`export wegmensch` schreibt den gebundenen Körper, die Backkarten und die Vorlagen. Nach der Übermalung prüft `check wegmensch` die vier Umrisse. `paint wegmensch` projiziert die Bemalung auf den Körper und schreibt Farbtextur, Normalmap und Bereichsmaske. Der bisherige Einstieg `npm run blender -- tools/blender/hero_body_export.py` führt Export, Konturprüfung und Projektion gemeinsam aus. Die Lehmstudie dauerte auf diesem Mac 18,4 s, der Export mit vier Materialmasken 51,0 s sowie die Konturprüfung 2,1 s. Die Projektion dauerte 8,5 s, der separate vollständige Kopfexport 72,4 s.
+
+### Auerochsen-Mann
 
 ### Auerochsen-Mann
 
