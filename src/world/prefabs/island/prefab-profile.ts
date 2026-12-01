@@ -5,6 +5,8 @@ export interface PrefabProfile {
   readonly waterBody?: 'freshwater' | 'ocean'
   readonly faceWater?: true | 'coast'
   readonly faceUphill?: true | 'back'
+  /** Clear depth across the footprint of a shallow-water building with rooms below the surface. */
+  readonly minimumWaterDepth?: number
   readonly minimumDryRise?: number
   readonly requiresAccess?: true
   readonly height: number

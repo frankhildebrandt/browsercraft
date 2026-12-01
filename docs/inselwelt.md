@@ -392,6 +392,41 @@ Auf beiden Beispielinseln wählst du **Oval**, **768 × 768 Blöcke** und **Vers
 
 Die Aufnahmen lassen sich mit `npm run scene -- polarlicht-weberei --set fahrt=0 --size 1200x750` und `--set fahrt=2` wiederholen. [Prüfszene](../scenes/polarlicht-weberei.ts) · [Gestaltungsquellen](CLEAN_ROOM.md#polarlicht-weberei)
 
+#### Rochenhaus am offenen Knoten
+
+Vor der Kelpküste liegt ein kupferner Rochen mit ausgebreiteten Flossen. Unter seinem aufgebogenen Schwanz reicht eine Treppe ins Wasser. Schwimm zwischen den beiden Pfählen an Bord und geh durch den offenen Kupferkranz in die Wachstube. Hier hat die Hafenwache zwischen Koje und Kartenpult ihr Fernrohr aufgestellt. Die mittlere Treppe führt fünf Blöcke unter den Meeresspiegel. Von der Bank in der trockenen Galerie siehst du durch die Scheiben auf Tang, Fächerkorallen und das gestreifte Lot der Boje.
+
+| Seeseite mit Boje | Einstieg am Heck |
+| --- | --- |
+| ![Blick vom Meer auf die hochgezogenen Kupferflossen, den offenen Bug und die vorgelagerte Boje](szenenbilder/rochenhaus/bug.webp) | ![Über die Wassertreppe gelangt man durch den offenen Kranz in die Wachstube](szenenbilder/rochenhaus/anleger.webp) |
+
+Der unterbrochene Kranz erinnert an Miras Rettung im Tangbogen. Nach dem Besuch der Küstenpfahlwacht führt das dritte Kapitel von »Der offene Knoten« ins Rochenhaus. Mit **Rechtsklick** oder **K** setzt du an der **Haspel vor dem Galeriefenster** die rot-weiße Marke. Geh die Treppe hoch, durch die seitliche Tür zum Bug und über die niedrige Stufe ins Wasser. Schwimm zur Boje und zieh dort an der **Antwortklampe**. Das Bakenfeuer bestätigt den Zug. Zurück in der Galerie ist das Fach am Fuß der Treppe offen. In seiner Truhe liegen drei Rollen Rettungstau und eine Seebake. Ein weiterer Dreh an der Haspel holt die Marke ein und schließt das Fach.
+
+Beide Fundorte entstehen mit Generator **88**, der Form **Oval**, einer Größe von **512 × 512 Blöcken** und der Dichte **Verstreute Fundorte**. Die Koordinaten bezeichnen den Mittelpunkt an der Wasserlinie. Die Galerie liegt auf beiden Inseln auf Gehhöhe Y 26, die Wachstube auf Y 33.
+
+| Natürlicher Seed | Mittelpunkt (X, Y, Z) | Blick durchs Bugfenster | Bauform |
+| --- | --- | --- | --- |
+| `kelpkueste:Miras Lot 1~normal` | 188, 31, 75 | Osten | Gleitflug mit flachen Spitzen, 33 Blöcke Spannweite und drei Fensterbuchten |
+| `kelpkueste:Miras Lot 7~normal` | −204, 31, 15 | Westen | Wendeschlag mit hochgezogenen Spitzen, 45 Blöcke Spannweite und fünf Fensterbuchten |
+
+| Gleitflug über dem Wasser | Wendeschlag vor der Küste |
+| --- | --- |
+| ![Schmale, flach ausschwingende Flossen hinter dem Anlegesteg auf Lot 1](szenenbilder/rochenhaus/gleitflug.webp) | ![Weit gespannte Flossen mit aufgebogenen Spitzen auf Lot 7](szenenbilder/rochenhaus/wendeschlag.webp) |
+
+| Wachstube auf Deck | Haspel vor den Bugfenstern |
+| --- | --- |
+| ![Kartenpult, Koje und vergitterter Treppenabgang in der Wachstube](szenenbilder/rochenhaus/wachstube.webp) | ![Haspel und Probentisch vor den verglasten Buchten der trockenen Galerie](szenenbilder/rochenhaus/haspel.webp) |
+
+| Vom Trockenen ins Tangbeet | Von der Seeseite ans Glas |
+| --- | --- |
+| ![Durch das Bugfenster sind Lotgewicht und Korallen im Meer zu sehen](szenenbilder/rochenhaus/tangfenster.webp) | ![Die Fenstergalerie bei einem Tauchgang durch den Tang](szenenbilder/rochenhaus/tauchgang.webp) |
+
+| Haspel betätigt | Zug auf der Boje erwidert |
+| --- | --- |
+| ![Rot-weißer Signalball über der Antwortklampe](szenenbilder/rochenhaus/signalball.webp) | ![Leuchtende Seebake und niedergelegtes Tau nach dem Rücksignal](szenenbilder/rochenhaus/bakensignal.webp) |
+
+Die beiden Bildserien lassen sich mit `npm run scene -- rochenhaus --set lot=1 --set signal=gesetzt --size 1200x720` und `npm run scene -- rochenhaus --set lot=7 --set signal=erwidert --size 1200x720` wiederholen. [Prüfszene](../scenes/rochenhaus.ts) · [Spielertest](../tests/ray-house.test.ts) · [Gestaltungsquellen](CLEAN_ROOM.md#rochenhaus-am-offenen-knoten)
+
 #### Spiegelzisterne unter der Karstrose
 
 Im Marmorkarst wächst eine steinerne Rose aus vier Füßen über dem Lichtschacht. Der ausgeschilderte Weg führt zwischen den Laternen zu einer fünf Blöcke breiten Marmortreppe. Zwölf Stufen tiefer liegt Merets Brunnenstube. Als der Quellgarten trocken blieb, öffnete sie hier den Zulauf. Das Wasser erreichte alle drei Silberaugen. Noch am selben Abend fand das Dorf die verstopfte Leitung.

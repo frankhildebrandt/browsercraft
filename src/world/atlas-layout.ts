@@ -39,7 +39,8 @@ const treeTiles = decorTops.end + otherWoods.length * WOOD_TILES
 
 export const TILE_RESOLUTION = 128
 export const ATLAS_TILES = Math.ceil(Math.sqrt(treeTiles + 6))
-export const TILE_GUTTER = 12
+// Eight texels leave one padded texel at the third mip level and fit 27 rows within 4096.
+export const TILE_GUTTER = 8
 export const TILE_STRIDE = TILE_RESOLUTION + TILE_GUTTER * 2
 export const ATLAS_SIZE = TILE_STRIDE * ATLAS_TILES
 
