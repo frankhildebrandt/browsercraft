@@ -2,6 +2,16 @@
 
 Jeder abgeschlossene Entwicklungsschritt erhält hier einen datierten Eintrag, der die Änderung, ihren Anlass und die durchgeführte Prüfung festhält. Der neueste Eintrag steht oben. Frühere Arbeiten sind thematisch in der [Architektur](ARCHITECTURE.md) und der [Abnahme](VERIFICATION.md) dokumentiert.
 
+## 2026-12-01 · Ruhigere U-Bahn-Fahrten durch hügeliges Gelände
+
+Zwischen zwei gleich hohen Bahnsteigen summierten sich auf einer 256 Meter langen Teststrecke 50 Meter Anstieg und Gefälle. Generator 88 richtet die Gleise an den festen Anschlüssen aus und verteilt nötige Höhenwechsel über die freie Strecke. Über Senken tragen höhere Viadukte das Gleis, Bergrücken kann die Bahn auf gleicher Höhe durchfahren. Auch zwischen hoch gelegenen Tunnelbahnhöfen entfällt der Umweg in die Tiefe, wenn die Felsdecke ausreicht. [Streckenführung der Inselbahn](inselwelt.md#mit-der-bahn-durch-die-insel)
+
+Für den Vergleich mit Generator 87 wurde auf allen Hin- und Rückgleisen in Ein-Meter-Schritten die Summe der Anstiege und Gefälle gemessen. Auf dem Kreidebruch-Archipel `Bergbogen~wild` sank sie von 142 auf 85 Höhenmeter pro Gleiskilometer, auf dem Alpenarchipel `GB3Z4US~reich` von 179 auf 63. Dort hat eine Talquerung 23 Meter lichte Höhe. Der Voxeltest prüft beide Pfeiler vom Boden bis zum Gleis und den Fußweg unter der Brücke mit der Spielerfigur.
+
+Typecheck und 81 Tests aus 16 Vitest-Suiten bestanden, darunter Bahnsteiganschlüsse, Kreuzungen, Felsüberdeckung und Meeresquerungen. Der abschließende Lauf nutzte ein Zeitlimit von 20 Sekunden pro Test. Der Inselverwaltungstest zur Vergabe und Rücknahme von Rechten brauchte für beide Generatorversionen im Einzellauf rund 6,5 Sekunden.
+
+Beim Abgleich von PR #123 mit `main` wurden die Protokolleinträge zur U-Bahn und zu den drei neuen Fundorten zusammengeführt. Auf dem gemeinsamen Stand bestanden Typecheck, Produktionsbuilds für Browser und Spielsimulation sowie 93 Tests aus 20 Vitest-Suiten, darunter auch die Prüfungen für Nachtfalterhaus, Sonnenuhr und Wellenorgel.
+
 ## 2026-12-01 · Klang von Wellenorgel und Nachtfalterhaus
 
 Beim Zusammenführen der drei neuen Fundorte erwartete die Wellenorgel ein Klangobjekt, während Eddas Dochtzug seine Tonhöhe in Hertz angibt. Die Blockdefinition behält die Frequenz in Hertz und kann eine eigene Klangfarbe wählen. Die Orgeltasten wählen den Pfeifenklang. Dochtzug, Resonanzschalen und Siegel verwenden ihren bisherigen Klang. Im gemeinsamen Prüfstand mit allen drei Prefabs bestanden Typecheck, Client- und Simulationsbuild, 40 Vitest-Prüfungen und sechs natürliche Testszenen. [Wellenorgel](inselwelt.md#wellenorgel-am-schiefen-atem)
