@@ -20,9 +20,9 @@ export type DecorationPattern = 'brick' | 'ashlar' | 'tiles' | 'relief' | 'glaze
   'fronds' | 'lanternweed' | 'starwort' | 'moonbell' | 'veil' | 'glowMoss' | 'books' | 'canvas' | 'hay' | 'millFurrows' | 'breadCrust' |
   'lacedHide' | 'paintedHem' | 'carvedEye' | 'paintedCedar' | 'trailStones' |
   'sunCourse' | 'tideInlay' | 'stormRivets' | 'rimeveins' | 'rootBraid' | 'lens' | 'fjordKnot' | 'riftChisel' | 'sulfurVeins' | 'fossilFrond' |
-  'rimePrism' | 'blackfrostPlate' | 'moonIvory' | 'amethystVault' | 'graveBrine' | 'mourningSilk' | 'skullStone' | 'boneCarving' | 'witchlight' | 'runicInlay' | 'limestoneRib' | 'springMosaic' | 'wovenSteppe' | 'saltCrystal' | 'brokenCrown' | 'courtSetts' | 'brambleBadge' | 'wardLight' | 'weatherDial' | 'mosaicDust'
+  'rimePrism' | 'blackfrostPlate' | 'moonIvory' | 'amethystVault' | 'graveBrine' | 'mourningSilk' | 'skullStone' | 'boneCarving' | 'witchlight' | 'runicInlay' | 'limestoneRib' | 'springMosaic' | 'auroraWeave' | 'wovenSteppe' | 'saltCrystal' | 'brokenCrown' | 'courtSetts' | 'brambleBadge' | 'wardLight' | 'weatherDial' | 'mosaicDust'
 
-interface DecorationOptions {
+export interface DecorationOptions {
   category: DecorationCategory
   pattern: DecorationPattern
   top?: DecorationPattern

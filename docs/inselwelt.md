@@ -246,6 +246,27 @@ Ein gemeinsamer Meeresboden verbindet die Teilinseln eines Archipels. Auch Lagun
 
 Im Sammelmodus hältst du beim Anvisieren einer Nahrungspflanze kurz die linke Maustaste gedrückt. Im Ziehmodus verwendest du dazu **J**. Die Ernte landet direkt im Rucksack und reist mit der Figur. Bei vollem Rucksack bleibt die Pflanze stehen. Auf älteren gemäßigten Inseln wachsen Brombeeren.
 
+#### Polarlicht-Weberei in den Winterlanden
+
+Über dem Schieferdach hängt zwischen zwei hölzernen Nadelöhren ein breites Leitband. Einst trennte die Weberin Enna den hellen Saum vom Tuch ihrer Mutter und knüpfte ihn im Schneesturm an die Wegstangen. Am letzten Streifen fand sie morgens einen fremden Handschuh. Ihre Geschichte steht in der Ortschronik.
+
+Die Stufen an der Veranda führen zum Gewichtswebstuhl. Öffne links neben seinem Fuß die Materialtruhe. Benutze im Sammelmodus die hängenden Webgewichte unter dem angefangenen Tuch. Aus zwei **Hellen Zelttüchern** und einem **Kristall** webst du zwei **Polarlicht-Leitbänder**. Der Vorrat reicht für vier Bänder. Du kannst sie mitnehmen und zur Wegmarkierung aufstellen. Die türkisfarbene Borte leuchtet im Dunkeln.
+
+Auf beiden Beispielinseln wählst du **Oval**, **768 × 768 Blöcke** und **Verstreute Fundorte**. Der Seed bestimmt Hallenbreite, höhere Nadel, gegenüberliegenden Färbererker und Zahl der losen Bandenden.
+
+| Seed | Standort (X, Y, Z) | Blick vom Eingang |
+| --- | --- | --- |
+| `winterlande:Ennas Saum 0~normal` | −71, 41, −113 | 25 Blöcke breite Halle, hohe Nadel rechts, zwei lose Enden |
+| `winterlande:Ennas Saum 2~normal` | 67, 48, 127 | 21 Blöcke breite Halle, hohe Nadel links, drei lose Enden |
+
+![Leitband über der schmaleren Halle unter dem Polarlicht, Fahrt 2](szenenbilder/polarlicht-weberei/2/nadeldach.png)
+
+![Färbererker und Eingang der breiteren Halle im Tageslicht, Fahrt 0](szenenbilder/polarlicht-weberei/0/faerbererker.png)
+
+![Gewichtswebstuhl mit fertiger Borte, gespannten Fäden und Materialtruhe am linken Fuß, Fahrt 0](szenenbilder/polarlicht-weberei/0/webstube.png)
+
+Die Aufnahmen lassen sich mit `npm run scene -- polarlicht-weberei --set fahrt=0 --size 1200x750` und `--set fahrt=2` wiederholen. [Prüfszene](../scenes/polarlicht-weberei.ts) · [Gestaltungsquellen](CLEAN_ROOM.md#polarlicht-weberei)
+
 ### Bergbau, Holz und Lava
 
 Alle 30 Biome enthalten dieselben 17 mineralischen Rohstoffe. Die Adern liegen in unterschiedlichen Tiefen. Eisen, Kupfer, Zinn und Kohle findest du vergleichsweise nah an der Oberfläche. Diamant, Titan und Saphir liegen in der Tiefe unter Y = −118. Einzelne Biome haben reichere Vorkommen bestimmter Rohstoffe. Mit der Holzspitzhacke kannst du mit Eisen und Kupfer beginnen. Titan, Gold und Edelsteine erfordern eine Steinspitzhacke. Diamant-, Rubin-, Saphir-, Smaragd-, Opal- und Granatadern geben einzelne Edelsteine fürs Inventar.

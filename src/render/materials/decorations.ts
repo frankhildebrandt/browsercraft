@@ -200,7 +200,8 @@ export function decorationSurfaces(): Record<number, Surface> {
         const grit = (noise(u, v, 66, id) - .5) * 14 + (noise(u, v, 7, id + 37) - .5) * 22
         return finishes[name]({ u, v, id, color: shade(base, grit), edge: Math.min(u, v, 1 - u, 1 - v) })
       })
-      if (name === 'rimePrism') tile.emissionTint = base
+      if (name === 'auroraWeave') tile.emissionTint = [98, 238, 202]
+      else if (name === 'rimePrism') tile.emissionTint = base
       else if (name === 'graveBrine') tile.emissionTint = [104, 250, 35]
       else if (name === 'amethystVault') tile.emissionTint = [116, 93, 170]
       else if (name === 'mourningSilk' || name === 'skullStone' || name === 'moonIvory') tile.emissionTint = base

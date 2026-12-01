@@ -1,0 +1,113 @@
+{
+  "ground": "island",
+  "seed": "winterlande:Ennas Saum 2~normal",
+  "generator": 86,
+  "chunks": {
+    "x": [
+      1,
+      7
+    ],
+    "z": [
+      4,
+      10
+    ]
+  },
+  "width": 768,
+  "depth": 768,
+  "biome": "winterlande",
+  "shape": "oval",
+  "detailDistance": 5,
+  "parameters": {
+    "fahrt": "2"
+  },
+  "ticks": 0,
+  "columns": 49,
+  "measurements": {
+    "webstuhl": true,
+    "materialtruhe": true,
+    "eingang": true,
+    "hallenbreite": 21,
+    "loseEnden": 3,
+    "nadel": "Links",
+    "standort": "67, 48, 127"
+  },
+  "differences": [],
+  "views": [
+    {
+      "name": "nadeldach",
+      "eye": [
+        90.5,
+        62,
+        148.5
+      ],
+      "target": [
+        67.5,
+        58.1,
+        127.5
+      ],
+      "time": 286,
+      "weatherTime": 7684,
+      "sky": "aurora",
+      "weather": "clear"
+    },
+    {
+      "name": "webstube",
+      "eye": [
+        71.2,
+        51.1,
+        124.8
+      ],
+      "target": [
+        64.5,
+        50.85,
+        127.95
+      ],
+      "time": 130,
+      "weather": "clear"
+    }
+  ],
+  "backend": "WebKit",
+  "shots": [
+    {
+      "file": "nadeldach.png",
+      "submerged": false,
+      "triangles": 121210,
+      "calls": 116,
+      "geometries": 183,
+      "width": 1200,
+      "height": 750,
+      "textures": 15,
+      "programs": 14,
+      "shadows": false,
+      "reflection": false,
+      "mirror": {
+        "calls": 73,
+        "triangles": 89908
+      },
+      "shader": "pbr",
+      "rayShadows": false,
+      "imageLook": "filmic",
+      "antialiasing": false,
+      "textureResolution": 128,
+      "detailTextureResolution": 0,
+      "weatherQuality": "normal",
+      "weatherParticles": 0,
+      "post": "",
+      "renderTimes": {
+        "startup": 0,
+        "overview": 0,
+        "scene": 0,
+        "lod": 0,
+        "seams": 0,
+        "lights": 0,
+        "effects": 0,
+        "reflection": 1,
+        "draw": 0,
+        "antialiasing": 0,
+        "post": 0
+      },
+      "surveyMs": 0,
+      "shaderWarmupMs": 0
+    }
+  ]
+}
