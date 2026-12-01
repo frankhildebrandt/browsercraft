@@ -13,6 +13,7 @@ import type { Hit } from '../world/raycast'
 import { bodyIntersects } from './player'
 import type { Session } from './session'
 import { stationFor } from './crafting'
+import { readHourDial } from './interaction/hour-dial'
 import { useLeyStone } from './interaction/ley-gate'
 import { BlockMining } from './interaction/block-mining'
 import { BlockPlacement } from './interaction/block-placement'
@@ -113,16 +114,18 @@ export class InteractionSystem {
     const { fire, selectedId, creative } = this.session
     const gate = toggledGate(hit.block)
     const replacement = blocks[hit.block]?.useReplacement ?? gate
-    if (!force && blocks[hit.block]?.inspection === 'ley') {
+    const inspection = blocks[hit.block]?.inspection
+    if (!force && inspection === 'ley') {
       if (!interact) return
       this.usedFurniture = true
       useLeyStone(this.session, hit.cell, this.feedback)
     } else if (!force && stationFor(hit.block) && !creative) this.feedback.useStation(hit.cell)
     else if (!force && lightsCharge(selectedId, hit.block)) this.lightCharge(hit)
-    else if (!force && blocks[hit.block]?.inspection === 'weather') {
+    else if (!force && (inspection === 'weather' || inspection === 'sundial')) {
       if (!interact) return
       this.usedFurniture = true
-      this.readWeather()
+      if (inspection === 'sundial') this.feedback.notice(readHourDial(this.session, hit.cell))
+      else this.readWeather()
     } else if (itemInfo(selectedId)?.tool?.kind === 'firestarter') {
       if (force && isCampfire(hit.block)) {
         if (fire.extinguish(hit.cell)) this.feedback.fireChanged(hit.cell, false)

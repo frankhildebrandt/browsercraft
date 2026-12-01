@@ -129,6 +129,7 @@ export const Block = {
   OrganBassKey: 11360, OrganThirdKey: 11362, OrganFifthKey: 11364, OrganFlue: 11366,
   // The bell has eight sections around the bore in each of four bearings.
   OrganBell: 11368,
+  HourDial: 11480,
   // The three bridge cables reserve 104 oriented slope states each.
   HempBridgeCable: 16000, IronBridgeCable: 16112, CopperBridgeCable: 16224,
   HempBridgeHanger: 16336, IronBridgeHanger: 16337, CopperBridgeHanger: 16338,
@@ -185,6 +186,8 @@ export const Block = {
   ArcaneRidge: 16800,
   ArcanePitch: 16804,
   CanvasRidge: 16808, MarbleRoofPitch: 16812, MarbleRidge: 16816, SlateHipToe: 16820, RoofSkylight: 16824,
+  // The moth-house wick pull has two wall axes in each shutter state.
+  MothWickPull: 16848, SilkCocoons: 16852,
   Bed: 16616, PotionBottles: 16624, HangingLantern: 16625, PlaceSetting: 16626, RoyalBrocade: 16627,
   BirchBoards: 1031, LarchBoards: 2055, RedwoodBoards: 3079, MangroveBoards: 4103,
   AcaciaBoards: 5127, CedarBoards: 6151, MapleBoards: 7175, EbonyBoards: 8199,

@@ -56,7 +56,7 @@ In der **Terrassenherberge** führen Treppen durch zwei bis vier gestaffelte Hö
 
 Die **Reifgrat-Signalwacht** hat bis zu vier Messgeschosse und mehrere Schutzhütten. Oben in der verglasten Galerie zeigt das Wetterglas beim Benutzen das aktuelle Wetter, die Windstärke und den nächsten Wetterabschnitt. Vorratsraum und Messgalerie enthalten gefüllte Truhen. Das Beispiel nutzt **Oval**, **1.024 × 1.024 Blöcke** und `reifgrat:Expedition 5~reich`. [Reifgrat-Prüfszene](../scenes/reifgratwarte.ts)
 
-Im **Lichterhain des Dämmerhains** führt der Sporenweiser zur Saatkammer. Benutze ihn, um den leuchtenden Spuren an den Wurzelwegen zu folgen. Je nach Seed findest du zwei bis vier überdachte Lichtungen. Saatkammer und Pilzlaube haben gefüllte Truhen. Das Beispiel nutzt **Oval**, **1.024 × 1.024 Blöcke** und `daemmerhain:Expedition 0~reich`. [Lichterhain-Prüfszene](../scenes/lichterhain.ts)
+Im **Lichterhain des Dämmerhains** führt der Sporenweiser zur Saatkammer. Benutze ihn, um den leuchtenden Spuren an den Wurzelwegen zu folgen. Je nach Seed findest du zwei bis vier überdachte Lichtungen. Saatkammer und Pilzlaube haben gefüllte Truhen. Das Beispiel nutzt **Oval**, **1.024 × 1.024 Blöcke** und `daemmerhain:Expedition 0~reich`. [Lichterhain-Prüfszene](../scenes/lichterhain.ts) · [Nachtfalterhaus im selben Biom](#nachtfalterhaus-der-dochtzählerin)
 
 Die **Villa mit Mosaikhof** kann in verschiedenen Biomen stehen. In ihrem Säulenhof zeigt ein Bodenbild je nach Seed einen Reiher, einen Fisch oder ein Sonnenrad. Benutze einzelne Staubplatten, um die Farbe darunter freizulegen. Speisesaal und Archiv enthalten Fundtruhen. Die Beispiele `temperate:Mosaikhof 24~reich` und `mediterran:Mosaikhof 2~reich` nutzen **Oval** und **1.024 × 1.024 Blöcke**. [Mosaikvilla-Prüfszene](../scenes/mosaikvilla.ts)
 
@@ -114,6 +114,27 @@ Das **Wurzelkloster** gruppiert drei bis fünf Räume um einen Kreuzgang. Größ
 Die **Waldkapelle** ist ein kleiner Rastplatz am Wanderweg. Der Seed bestimmt Chor oder Vorhalle, Fensterfarbe und Dachzustand. Die Weggabe steht offen oder liegt in einer Nische, die man durch Benutzen des leuchtenden Dornsiegels freilegt. Beispiele auf einer ovalen Insel mit **768 × 768 Blöcken** sind `wurzelwildnis:Waldkapelle 14~reich` und `temperate:Waldkapelle 18~reich`. [Waldkapellen-Prüfszene](../scenes/waldkapelle.ts)
 
 In den **Sonnengeoden** stehen zwei bis vier Kristallkammern mit farbigen Fenstern entlang der Sonnenlinsengalerie. Aktivierst du das Sonnenlichtschloss über dem hinteren Durchgang, öffnet sich die Schatzkammer. Darin liegen Sonnenprismen, Leuchtkristalle und ein weiteres Schloss. Das Beispiel nutzt **Oval**, **1.024 × 1.024 Blöcke** und `sonnengeoden:Expedition 0~reich`. [Sonnenlinsengalerie-Prüfszene](../scenes/sonnenlinsengalerie.ts)
+
+#### Haus der wandernden Stunde
+
+Zwischen zwei gebogenen Messflügeln steigt eine Sandsteintreppe zu einer kupfernen Sonne hinauf. Auf dem Absatz kannst du die **Stundentafel** mit Rechtsklick oder **K** ablesen. Sie zeigt die örtliche Inselzeit. Nachts, bei dichtem Nebel oder starker Bewölkung verschwinden die Stundenstriche im Schatten. Die Tafel lässt sich mitnehmen und auf einem freien Platz wieder aufstellen.
+
+Unter der Treppe liegen Schreibstube, Bett und Lohnarchiv. Hier hat Sila die Schichten der Geodenschleifer nachgetragen, wenn Staub die Sonne verdeckte. Wer sich vom Hafenmeister auf die Suche nach **Silas Lohnbuch** schicken lässt, bekommt nach dem Besuch am Steg 15 Würfeltaler. Die Sterndeuter am Kartenpult kennen Silas Geschichte. Ihr Hinweis führt zu einem drehbaren Regal und den zurückgelegten Sonnenprismen.
+
+Beide Testinseln haben die Form **Oval** und messen **768 × 768 Blöcke**. Der Wanderweg vom Steg ist ausgeschildert. Die Messflügel reichen je nach Seed zehn oder dreizehn Blöcke von der Treppenachse nach außen. [Prüfszene](../scenes/wanderstunde.ts)
+
+| Testseed | Mittelpunkt X, Y, Z | Meridiantreppe | Ausladung je Flügel |
+|---|---|---|---|
+| `sonnengeoden:Wanderstunde 0~reich` | −53, 65, −80 | 12 Stufen | 13 Blöcke |
+| `sonnengeoden:Wanderstunde 7~reich` | 100, 55, 11 | 16 Stufen | 10 Blöcke |
+
+| Breite Quadranten über dem violetten Gestein | Hohe Treppe mit vergoldetem Peilring |
+|---|---|
+| ![Die beiden kupfergedeckten Skalen flankieren die zwölfstufige Treppe](szenenbilder/wanderstunde/breite-quadranten.webp) | ![Über dem Hof führt die schmale Treppe bis zum Peilring](szenenbilder/wanderstunde/hohe-treppe.webp) |
+| **Schreibstube mit Kartenpult und Schlafplatz** | **Offenes Sonnenfach im Lohnarchiv** |
+| ![Sterndeuterin Wiebke am Kartenpult unter dem Sonnenmosaik](szenenbilder/wanderstunde/schreibstube.webp) | ![Das offene Regal gibt den Weg zur Reserve frei](szenenbilder/wanderstunde/offenes-sonnenfach.webp) |
+
+![Die kupferne Stundentafel mit Schattenstift auf dem oberen Absatz](szenenbilder/wanderstunde/stundentafel.webp)
 
 Im **Sporendelta** steht das Sporenpfahlwerk auf erhöhten Stegen. Je nach Seed verzweigt sich der Hauptsteg oder führt in Schleifen um zwei bis vier überdachte Flügel. Im Pilzarchiv steht eine Kiste mit Taukappen und einer Sporenlaterne. Die Laterne streut violette Lichtpartikel und lässt sich an der Werkbank herstellen. [Expeditionsszene](../scenes/expeditionsfund.ts)
 
@@ -274,6 +295,31 @@ Der Seed wählt zusätzlich zwischen 15 Inselformen. Darunter sind T, L, O mit L
 Ein gemeinsamer Meeresboden verbindet die Teilinseln eines Archipels. Auch Lagunen und die Gewässer zwischen Doppelinseln haben eine flachere Bank. Zur offenen See hin sinkt der Boden bis zum Grundgestein ab.
 
 Im Sammelmodus hältst du beim Anvisieren einer Nahrungspflanze kurz die linke Maustaste gedrückt. Im Ziehmodus verwendest du dazu **J**. Die Ernte landet direkt im Rucksack und reist mit der Figur. Bei vollem Rucksack bleibt die Pflanze stehen. Auf älteren gemäßigten Inseln wachsen Brombeeren.
+
+#### Nachtfalterhaus der Dochtzählerin
+
+Zwei gekämmte Fühler ragen über der Tür aus den Baumkronen. Im Dämmerhain erzählte man sich, dass Edda hier zwei Dochte hinter einem Laken brennen ließ. Die dunklen Falter auf dem Stoff und die beiden hellen Augen dazwischen wiesen den Köhlern bei Nebel den Heimweg. Heute stehen ihr Bett und die Werkbank mit Ölfläschchen noch unter dem gläsernen Dachfirst. Am Fenster hängen Seidenkokons über Mondkelchen und Pilzen.
+
+Folge vom Bootssteg dem ausgeschilderten Weg. In der Stube findest du zwischen den dunklen Augen des Wandbilds einen Messinggriff. **Benutze den Dochtzug**. Beide Augen leuchten auf und die Holzklappe unter dem Griff gibt eine Truhe mit zwei Kupferlaternen und drei Leuchtfeigen frei. Ein zweiter Zug schließt das Fach. Bereits entnommene Vorräte bleiben in deinem Rucksack.
+
+Beide Testinseln haben die Form **Oval** und messen **768 × 768 Blöcke**. Die Spannweite ist der Abstand über beide Vorderflügel einschließlich ihrer Randblöcke. Der Anstieg wird vom Flügelansatz bis zur Spitze gemessen.
+
+| Seed | Hausmitte (X, Y, Z) | Spannweite | Anstieg | Kammzähne je Fühler |
+| --- | --- | ---: | ---: | ---: |
+| `daemmerhain:Dochtwache 0~reich` | 203, 42, −120 | 35 Blöcke | 5 Blöcke | 2 |
+| `daemmerhain:Dochtwache 9~reich` | −77, 40, −39 | 29 Blöcke | 9 Blöcke | 3 |
+
+| Breite Flügel über dem Hain · Seed 0 | Steiles Flügelpaar über dem Eingang · Seed 9 |
+| --- | --- |
+| ![Vier gefleckte Flügel und der gläserne Dachfirst zwischen den Kronen](szenenbilder/nachtfalterhaus/fluegel.webp) | ![Hohe Dachschalen und zwei Messingfühler über der Eingangstreppe](szenenbilder/nachtfalterhaus/portal.webp) |
+
+![Die Stube mit Werkbank, Büchern, Seidenkokons am Fenster und geöffneter Lampentruhe](szenenbilder/nachtfalterhaus/stube.webp)
+
+| Eddas geschlossenes Fach · Seed 9 | Der Dochtzug hat die Augen entzündet · Seed 0 |
+| --- | --- |
+| ![Dunkle Augenflecken und die runde Marke der Holzklappe](szenenbilder/nachtfalterhaus/fach-zu.webp) | ![Zwei helle Augen über der freigelegten Truhe](szenenbilder/nachtfalterhaus/fach-offen.webp) |
+
+Die Aufnahmen entstehen mit `npm run scene -- nachtfalterhaus --set seed=0 --size 1280x720` und `npm run scene -- nachtfalterhaus --set seed=9 --set fach=zu --size 1280x720`. [Prüfszene](../scenes/nachtfalterhaus.ts) · [Entwurf und Quellen](CLEAN_ROOM.md#nachtfalterhaus-der-dochtzählerin)
 
 #### Polarlicht-Weberei in den Winterlanden
 

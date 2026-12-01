@@ -51,7 +51,7 @@ export class BlockType {
   readonly useTone?: number
   readonly toneVoice?: InstrumentVoice
   readonly useBlockedNotice?: string
-  readonly inspection?: 'weather' | 'ley'
+  readonly inspection?: 'weather' | 'ley' | 'sundial'
   readonly textures?: FaceTextures
   readonly box?: Box
   readonly parts?: readonly Box[]
