@@ -1,4 +1,6 @@
-import type { Vec3 } from '../grid'
+import { METRO_COVERAGE_GENERATOR_VERSION, type Vec3 } from '../grid'
+import { minimumRide } from './corridor-sites'
+import { railMode } from './open-rail-mode'
 import type { Terrain } from '../terrain'
 import { lookoutName } from '../trail-lookout'
 import type { MetroLine, MetroStop, RailPoint } from './network'
@@ -31,6 +33,7 @@ function overlandStop(terrain: Terrain, lines: MetroLine[], stops: MetroStop[], 
       if (a[across] === v && b[across] === v && u > Math.min(a[axis], b[axis]) && u < Math.max(a[axis], b[axis])) return n
     }
   }
+  const gap = terrain.version >= METRO_COVERAGE_GENERATOR_VERSION ? minimumRide(Math.max(terrain.width, terrain.depth)) : 0
   const baseName = lookoutName(terrain.biome)
   const name = stops.some(stop => stop.name === baseName) ? `${baseName} U${line.id + 1}` : baseName
   for (const delta of [0, -24, 24, -48, 48, -72, 72, -96, 96]) {
@@ -49,6 +52,7 @@ function overlandStop(terrain: Terrain, lines: MetroLine[], stops: MetroStop[], 
         id: stops.length, line: line.id, name, hub: false, wide: true, axis, side, style: line.style,
         rail: at(v, line.height), oppositeRail: at(v + offset, line.height), platform, shaft: [...platform], entrance: [...platform],
       }
+      if (stops.some(other => Math.hypot(other.rail[0] - stop.rail[0], other.rail[2] - stop.rail[2]) < gap)) continue
       if (!trySurfaceStation(terrain, lines, stops, stop, true)) continue
       insertStop(line, point(v + offset), back, stop.id, true)
       insertStop(line, point(v), out, stop.id)
@@ -59,9 +63,14 @@ function overlandStop(terrain: Terrain, lines: MetroLine[], stops: MetroStop[], 
 }
 
 /** Reuse existing stops at grade and fill one suitable gap on each overland corridor. */
-export function planSurfaceStations(terrain: Terrain, lines: MetroLine[], stops: MetroStop[]) {
-  for (const stop of stops) trySurfaceStation(terrain, lines, stops, stop)
+export function planSurfaceStations(terrain: Terrain, lines: MetroLine[], stops: MetroStop[], seed: number) {
+  const mode = (id: number) => terrain.version >= METRO_COVERAGE_GENERATOR_VERSION ? railMode(seed, id) : 'mixed'
+  for (const stop of stops) {
+    const exposure = mode(stop.line)
+    if (exposure !== 'underground') trySurfaceStation(terrain, lines, stops, stop, undefined, exposure === 'overground')
+  }
   for (const line of lines) {
+    if (mode(line.id) === 'underground') continue
     if (!line.surfaceStations?.length) overlandStop(terrain, lines, stops, line)
   }
 }

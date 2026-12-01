@@ -3,7 +3,7 @@ import { CaveBrush } from './caves/cave-brush'
 import type { ColumnVoxels } from './column-voxels'
 import { ALPINE_HORNS_GENERATOR_VERSION, ALPINE_RANGES_GENERATOR_VERSION, AREA, BIOME_TRAILS_GENERATOR_VERSION,
   CAVE_GENERATOR_VERSION, CITADEL_GENERATOR_VERSION, CONNECTED_PREFABS_GENERATOR_VERSION, CONNECTED_TRAILS_GENERATOR_VERSION, GENERATOR_VERSION, METRO_GENERATOR_VERSION, METRO_NETWORK_GENERATOR_VERSION, METRO_STATIONS_GENERATOR_VERSION, SIZE,
-  TRAIL_NETWORK_GENERATOR_VERSION,
+  METRO_COVERAGE_GENERATOR_VERSION, TRAIL_NETWORK_GENERATOR_VERSION,
   VARIED_TRAILS_GENERATOR_VERSION, chunkOf, columnIndex, islandMin, playableGenerator } from './grid'
 import { alpineRange } from './alpine-ranges'
 import type { Vec3 } from './grid'
@@ -215,10 +215,11 @@ export class Terrain {
 
   dockTrailAt(x: number, z: number) { return this.trailPlan.dockAccessAt(x, z) }
 
-  get metro() {
+  get metro(): MetroWorks | undefined {
     if (this.version < METRO_GENERATOR_VERSION) return
     return this.metroWorks ??= new MetroWorks(this.version >= METRO_NETWORK_GENERATOR_VERSION
-      ? planMetroNetwork(this, this.seed) : planMetro(this, this.seed, this.version >= METRO_STATIONS_GENERATOR_VERSION))
+      ? planMetroNetwork(this, this.seed) : planMetro(this, this.seed, this.version >= METRO_STATIONS_GENERATOR_VERSION),
+      this.version >= METRO_COVERAGE_GENERATOR_VERSION ? this : undefined)
   }
 
   get lakes() {
@@ -363,10 +364,15 @@ export class Terrain {
   /** Store one seabed height per horizontal cell instead of allocating deep water voxels. */
   underwaterFloors(cx: number, cz: number, surface: Uint16Array) {
     let floors: Int16Array<ArrayBuffer> | undefined
+    const hasRail = this.version >= METRO_COVERAGE_GENERATOR_VERSION && this.metro?.has(cx, cz)
     for (let index = 0; index < AREA; index++) {
-      if (surface[index] !== Block.Water) continue
-      const floor = this.seaFloor(cx * SIZE + index % SIZE, cz * SIZE + Math.floor(index / SIZE))
-      if (floor < 0) (floors ??= new Int16Array(AREA))[index] = floor
+      const waterAtZero = surface[index] === Block.Water
+      if (!waterAtZero && !hasRail) continue
+      const x = cx * SIZE + index % SIZE, z = cz * SIZE + Math.floor(index / SIZE)
+      const floor = this.seaFloor(x, z)
+      if (floor < 0 && (waterAtZero || this.surface(x, z) < 0)) {
+        (floors ??= new Int16Array(AREA))[index] = floor
+      }
     }
     return floors
   }
@@ -486,6 +492,12 @@ export class Terrain {
       limit = Math.max(limit, Math.ceil((city.topY + 1) / SIZE) * SIZE)
     }
     if (this.citadelRidge) limit = Math.max(limit, Math.ceil((peak + 1) / SIZE) * SIZE)
+    const metro = this.metro
+    if (this.version >= METRO_COVERAGE_GENERATOR_VERSION && metro) {
+      const railTop = metro.topY(cx, cz)
+      peak = Math.max(peak, railTop)
+      limit = Math.max(limit, Math.ceil((railTop + 1) / SIZE) * SIZE)
+    }
     const terrainHeight = Math.min(limit, Math.ceil((peak + 32) / SIZE) * SIZE)
     const cells = new Uint16Array(AREA * terrainHeight)
     const food = foodForBiome.get(this.biome)!
@@ -536,7 +548,6 @@ export class Terrain {
       }
     }
     const column = new PrefabColumn(cells, cx, cz)
-    const metro = this.metro
     this.placeTrees(column, metro)
     for (const index of plants) if (cells[index] === Block.Air) cells[index] = food.block
     for (const [index, block] of landFlora) if (cells[index] === Block.Air) cells[index] = block
@@ -550,12 +561,14 @@ export class Terrain {
     for (const feature of features) column.place(feature)
     if (metro?.has(cx, cz)) metro.stamp(new CaveBrush({
       data: cells, sections, oceanFloor: oceanFloor ?? undefined, geology: { ...this.geology, x: startX, z: startZ },
-    }, cx, cz), cx, cz)
+    }, cx, cz), cx, cz, this.version >= METRO_COVERAGE_GENERATOR_VERSION
+      ? (x, z) => heights[columnIndex(x - startX, 0, z - startZ)] : undefined)
     this.undercity?.stamp(new CaveBrush({
       data: cells, sections, oceanFloor: oceanFloor ?? undefined, geology: { ...this.geology, x: startX, z: startZ },
     }, cx, cz), cx, cz)
     if (oceanFloor) {
-      for (let i = 0; i < AREA; i++) if (cells[i] !== Block.Water) oceanFloor[i] = 0
+      const hasRail = this.version >= METRO_COVERAGE_GENERATOR_VERSION && metro?.has(cx, cz)
+      for (let i = 0; i < AREA; i++) if (cells[i] !== Block.Water && !(hasRail && heights[i] < 0)) oceanFloor[i] = 0
       if (!oceanFloor.some(height => height < 0)) oceanFloor = null
     }
     return { data: cells, oceanFloor, sections }

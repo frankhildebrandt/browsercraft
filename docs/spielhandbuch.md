@@ -45,6 +45,10 @@ Ab Generator 69 liegen Halte bevorzugt an begehbaren Wegen und Ausflugszielen. D
 
 Generator 70 ergänzt Dreiwagenzüge mit Türen an jedem Wagen, durchgehende Schienenkurven und fest montierte Deckenleuchten. Tunnelschilder zeigen Linie, nächsten Halt und Entfernung. Unter hohen Bergen können Rampen die Bahnsteige näher an die Oberfläche bringen. Beim Umsehen bleibt der Blick am fahrenden Wagen ausgerichtet.
 
+Auf Inseln mit Generator 86 bringen dich die Linien auch in Gegenden abseits der Wanderwege. Manche Züge fahren vollständig im Freien oder im Tunnel. Andere wechseln auf derselben Fahrt zwischen Tunnel, offenem Einschnitt und Viadukt. Unter den erhöhten Gleisen kannst du zwischen den Pfeilern hindurchgehen. Im Archipel kannst du vom Zug aus das Meer zwischen zwei Inseln sehen. Liegt ein Bergrücken auf dem Weg zum nächsten Halt, kann die Bahn ihn in einem geraden Tunnel durchqueren.
+
+Zum Umsteigen zeigen die farbigen Liniennummern auf dem Wagenmonitor, welche Anschlüsse dich an den nächsten Halten erwarten. Dieselben Nummern findest du am Eingang und an den Bahnsteigen. Bei **Direkt gegenüber** kannst du aussteigen und über denselben Bahnsteig zur anderen Linie gehen. Bei versetzten Gleisen führen Treppen und ausgeschilderte Verbindungsgänge zum Anschluss. Nahe beieinanderliegende Bahnsteige können einen gemeinsamen Straßeneingang haben. [Beispiele aus dem Spiel](inselwelt.md#mit-der-bahn-durch-die-insel)
+
 Wähle **Mit Ziehen spielen**, wenn der Browser die Mausfreigabe einschränkt oder du lieber mit gedrückter linker Maustaste schaust. **J** baut ab, **K** platziert oder benutzt den anvisierten Block, **Strg + K** baut an dessen Oberfläche.
 
 In Browsern mit Keyboard Lock hält **Vollbild mit Mausfang** die Maus auch im Pausenmenü gefangen. Drücke kurz **Esc** zum Pausieren oder Fortsetzen. **Tab** und **Enter** bedienen das Menü, auch die Schaltfläche **Maus freigeben**. Gibt der Browser die Maus frei, versucht **Esc**, sie erneut zu fangen. Falls der Browser dazu eine neue Eingabe verlangt, fängt **Enter** oder ein Klick auf **Fortsetzen** die Maus wieder.
