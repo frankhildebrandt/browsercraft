@@ -18,6 +18,7 @@ Referenzbilder des Prototyps:
 - [Spielansicht des Prototyps](../szenenbilder/auerochsen/nachher.png)
 - [Übermalung](../../tools/blender/textures/auerochse/uebermalt-0/vorschau.png)
 - [Auerochsen-Mann als Volksreferenz mit Lehmstudie und Spielansichten](auerochse-mann.md)
+- [Auerochsen-Frau mit Wickelweste und schmalen Leierhörnern](auerochse-frau.md)
 
 Die Übersicht aller Tickets ist [#89](https://github.com/frankhildebrandt/browsercraft/issues/89). In dieser Anleitung stehen die Basistickets kurz als B1 bis B6:
 

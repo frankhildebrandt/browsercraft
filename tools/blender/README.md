@@ -76,6 +76,12 @@ Der Auerochsen-Mann entsteht nach dem [Konzeptblatt](textures/auerochse/konzept-
 
 Mit Blender 5.2.4 LTS auf diesem Mac dauerte `study` 30 s, `export` einschließlich Backen und vier Farbvorlagen 78 s und `paint` 8 s. `npm run blender -- tools/blender/figur.py check auerochse` vergleicht die Kontur jeder Übermalung mit ihrer Vorlage. Die [Figurenbindung](auerochse_binding.py) weist Hörner und Schnauze dem Kopf zu, bindet die Hände am Handgelenk und verteilt das Gewicht des Rocksaums auf beide Oberschenkel. [Lehmstudie und Spielansichten](../../docs/figuren/auerochse-mann.md)
 
+### Auerochsen-Frau
+
+Die Feldvermesserin verwendet die [Figurbeschreibung `auerochse_1`](auerochse_1_spec.py). Eigene Formmodule erzeugen die schmalere Schulterpartie, Hornkurve, Weste und den seitlich geschlitzten Rock. Beide Auerochsen verwenden gemeinsame Hufe, Hände und Regeln für die Gelenkbindung. Der Export setzt ihre Armgelenke jeweils 35 cm und ihre Beingelenke 12,5 cm neben die Körpermitte.
+
+Mit `npm run blender -- tools/blender/figur.py study auerochse_1` entstehen die Lehmstudie und die beiden Nahansichten. Auf diesem Mac dauerte das 44 s. `export auerochse_1` schrieb GLB, Backkarten und vier Farbvorlagen in 80 s. `check auerochse_1` prüft die Silhouetten der Gemälde, `paint auerochse_1` erzeugte die drei Spieltexturen in 8,1 s. Mit `material_guides=True` legt der Vorlagenlauf zusätzlich für jede Kamera ein Materialbild an. Damit verwirft die Projektion beispielsweise Pixel einer Manschette vor der dahinterliegenden Weste. Die Option `unique_uvs=True` trennt überlappende UV-Flächen vor dem Backen und packt die betroffenen Inseln neu. [Werkstatt, Spielbilder und Messwerte](../../docs/figuren/auerochse-frau.md)
+
 ### Funkling-Frau
 
 Für die [Kupferschmiedin](../../docs/figuren/funkling-frau.md) verwendet die Werkstatt die Figurbeschreibung `funkling_1`. Der Aufruf `npm run blender -- tools/blender/figur.py study funkling_1` rendert die Lehmstudie und zwei Nahansichten in rund 9 Sekunden. Mit `export funkling_1` entstehen in rund einer Minute das gebundene GLB mit Wechselteilen, die Backdaten und vier Farbvorlagen. Mit `check funkling_1` lassen sich die vier [Übermalungen](textures/funkling/uebermalt-1/README.md) gegen die Alpha-Konturen prüfen.

@@ -6,6 +6,7 @@ import numpy as np
 
 
 from hero_paint_layer import bilinear, soft_light
+from figure_material_guides import matching_material
 from sculpt_bake import write
 from figure_textures import pack, regions
 
@@ -58,12 +59,14 @@ def visible(x, y, depth, width, height):
     return (depth <= nearest[row, column] + DEPTH_TOLERANCE), row, column
 
 
-def view_colour(position, normal, name, camera, data, guides, paintings, projection_weight=None):
+def view_colour(position, normal, name, camera, data, guides, paintings, projection_weight=None, codes=None):
     """Colour and weight of every texel from one painting."""
     width, height = data['width'], data['height']
     x, y, depth = project(position, camera, width, height, data['span'])
     seen, row, column = visible(x, y, depth, width, height)
     inside = erode(image(guides / f'{name}.png')[..., 3] > .5, 3)[row, column]
+    if codes is not None:
+        seen &= matching_material(image(guides / f'{name}-material.png'), row, column, codes)
     facing = np.clip(-(normal @ np.array(camera['forward'])), 0, 1) ** 4
     if projection_weight:
         facing = projection_weight(name, position, facing)
@@ -79,14 +82,15 @@ def fallback(maps, colours):
     return base * soft_light(maps['ao'][..., 0], maps['kavitaet'][..., 0])[..., None]
 
 
-def paint(maps, guides, paintings, colours, projection_weight=None):
+def paint(maps, guides, paintings, colours, projection_weight=None, material_guides=False):
     """Blend all paintings into one texture; returns colour in linear light (H×W×3)."""
     position, normal = maps['position'][..., :3], maps['richtung'][..., :3] * 2 - 1
     data = json.loads((guides / 'ansichten.json').read_text())
     total = fallback(maps, colours) * FALLBACK
+    codes = np.rint(maps['zonen'][..., 0] * 16).astype(np.int16) if material_guides else None
     weight = np.full(position.shape[:2], FALLBACK, np.float32)
     for name, camera in data['views'].items():
-        colour, seen = view_colour(position, normal, name, camera, data, guides, paintings, projection_weight)
+        colour, seen = view_colour(position, normal, name, camera, data, guides, paintings, projection_weight, codes)
         total += colour * seen[..., None]
         weight += seen
     return total / weight[..., None]
@@ -97,7 +101,7 @@ def main(spec):
     output = Path.cwd() / 'public' / 'characters'
     maps = dict(np.load(study / 'karten.npz'))
     paintings = spec.paintings
-    colour = paint(maps, study / 'vorlagen', paintings, spec.colours, spec.projection_weight)
+    colour = paint(maps, study / 'vorlagen', paintings, spec.colours, spec.projection_weight, spec.material_guides)
     ones = np.ones(colour.shape[:2])
     shade = np.dstack([np.clip(colour / 2, 0, 1), ones])
     if spec.regions:

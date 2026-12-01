@@ -29,6 +29,8 @@ class FigureSpec:
     variants: Callable | None = None
     projection_weight: Callable | None = None
     painting_folder: str | None = None
+    material_guides: bool = False
+    unique_uvs: bool = False
 
     @property
     def paintings(self):

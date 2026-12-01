@@ -1,18 +1,34 @@
 import { readFile } from 'node:fs/promises'
 import { AnimationMixer, Matrix4, SkinnedMesh, Texture, TextureLoader, Vector3 } from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
-import { expect, test, vi } from 'vitest'
+import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { changeFolk, defaultAppearance } from '../src/characters/appearance'
 import { characterMotionClip } from '../src/render/characters/character-motion'
-import { disposeHeroFigure, heroFigure } from '../src/render/characters/hero-figure'
+import { handTemplate } from '../src/render/characters/hand-surfaces'
+import { disposeHeroFigure, heroFigure, heroViewHand } from '../src/render/characters/hero-figure'
 
-async function loadAurochs() {
-  const file = await readFile(new URL('../public/characters/auerochse-0.glb', import.meta.url))
+const presentations = [0, 1] as const
+
+async function loadFigure(path: string) {
+  const file = await readFile(new URL(`../public/${path}`, import.meta.url))
   return new GLTFLoader().parseAsync(Uint8Array.from(file).buffer, '')
 }
 
-test('both aurochs horns and the projecting muzzle follow a turning head through an arm swing', async () => {
-  const { scene } = await loadAurochs()
+beforeEach(() => {
+  vi.spyOn(GLTFLoader.prototype, 'loadAsync').mockImplementation(loadFigure)
+  vi.spyOn(TextureLoader.prototype, 'loadAsync').mockImplementation(async () => new Texture())
+})
+afterEach(() => vi.restoreAllMocks())
+
+function aurochsAppearance(presentation: number) {
+  const appearance = defaultAppearance('taro')
+  changeFolk(appearance, 5)
+  Object.assign(appearance.features, { presentation, hair: 5, beard: 4 })
+  return appearance
+}
+
+test.each(presentations)('both horns and the muzzle of auerochse-%i follow a turning head through an arm swing', async presentation => {
+  const { scene } = await loadFigure(`characters/auerochse-${presentation}.glb`)
   scene.updateMatrixWorld(true)
   const body = scene.getObjectByProperty('type', 'SkinnedMesh') as SkinnedMesh
   const head = body.skeleton.getBoneByName('Kopf')!
@@ -39,15 +55,9 @@ test('both aurochs horns and the projecting muzzle follow a turning head through
   expect(maxDeviation).toBeLessThan(.001)
 })
 
-async function runningAurochs() {
-  const appearance = defaultAppearance('taro')
-  changeFolk(appearance, 5)
-  const model = vi.spyOn(GLTFLoader.prototype, 'loadAsync').mockImplementation(loadAurochs)
-  const texture = vi.spyOn(TextureLoader.prototype, 'loadAsync').mockResolvedValue(new Texture())
-  const root = await heroFigure(appearance).finally(() => {
-    model.mockRestore()
-    texture.mockRestore()
-  })
+async function runningAurochs(presentation: number) {
+  const appearance = aurochsAppearance(presentation)
+  const root = await heroFigure(appearance)
   const body = root.getObjectByName('Heldenfigur') as SkinnedMesh
   const mixer = new AnimationMixer(root)
   const run = characterMotionClip(appearance, 'Run')
@@ -61,13 +71,15 @@ async function runningAurochs() {
   return { root, body, dispose }
 }
 
-test.each([
+const swings = [
   { surface: 'wrap skirt', swing: 'arm', joints: /^(Arm|Unterarm|Hand)_/,
     sample: (x: number, y: number) => x < .245 && y > .62 && y < .91 },
   { surface: 'wrists and cuffs', swing: 'leg', joints: /^(Bein|Stiefel|Fuss)_/,
     sample: (x: number, y: number) => (x > .33 && y > .865 && y < .945) || (x > .26 && y > .97 && y < 1.04) },
-])('the aurochs $swing swing leaves the $surface in place during a run', async ({ joints, sample }) => {
-  const { root, body, dispose } = await runningAurochs()
+].flatMap(swing => presentations.map(presentation => ({ ...swing, presentation })))
+
+test.each(swings)('$swing swing leaves the $surface of auerochse-$presentation in place', async ({ joints, sample, presentation }) => {
+  const { root, body, dispose } = await runningAurochs(presentation)
   const surface = new Map<number, Vector3>()
   const p = body.geometry.getAttribute('position')
   for (let i = 0; i < p.count; i++) {
@@ -84,8 +96,8 @@ test.each([
   expect(Math.max(...errors)).toBeLessThan(.001)
 })
 
-test('each aurochs fetlock triangle follows one leg when the hooves separate', async () => {
-  const { scene } = await loadAurochs()
+test.each(presentations)('each fetlock triangle of auerochse-%i follows one leg when the hooves separate', async presentation => {
+  const { scene } = await loadFigure(`characters/auerochse-${presentation}.glb`)
   const body = scene.getObjectByProperty('type', 'SkinnedMesh') as SkinnedMesh
   const { position, skinIndex, skinWeight } = body.geometry.attributes
   const indices = body.geometry.getIndex()!
@@ -104,4 +116,25 @@ test('each aurochs fetlock triangle follows one leg when the hooves separate', a
   }
   expect(Math.min(counts.left, counts.right)).toBeGreaterThan(0)
   expect(bridges).toBe(0)
+})
+
+test.each(presentations)('auerochse-%i shows the chosen mane and horns on the running model', async presentation => {
+  const { body, dispose } = await runningAurochs(presentation)
+  const shapes = body.morphTargetDictionary!
+  const weights = body.morphTargetInfluences!
+  expect(weights[shapes.hornSpan]).toBeGreaterThan(0)
+  expect(weights[shapes.maneWidth]).toBe(1)
+  expect(shapes.blink).toBeDefined()
+  dispose()
+})
+
+test.each(presentations)('auerochse-%i uses both painted hands in first person', async presentation => {
+  const appearance = aurochsAppearance(presentation)
+  const corners = handTemplate('grip').triangles.length * 3 / 4
+  for (const side of [-1, 1]) {
+    const hand = await heroViewHand(appearance, side, 'grip')
+    expect(hand.geometry.getAttribute('position').count).toBe(corners)
+    expect(hand.geometry.getAttribute('uv').count).toBe(corners)
+    hand.material.dispose()
+  }
 })
