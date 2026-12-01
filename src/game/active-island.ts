@@ -1,4 +1,5 @@
-import type { MetroNetwork, MetroRide } from '../world/metro/network'
+import type { TransitRide } from '../world/cableway/service'
+import type { MetroNetwork } from '../world/metro/network'
 import type { MetroFrame } from '../world/metro/timetable'
 import type { OnlineClient } from '../multiplayer/client'
 import type { ChunkManager } from '../world/chunk-manager'
@@ -16,7 +17,7 @@ export interface IslandStart {
 }
 
 export interface ActiveIsland extends IslandStart {
-  ride?: MetroRide
+  ride?: TransitRide
   wagonView?: Pick<MetroFrame, 'yaw' | 'pitch'>
   session: Session
   chunks: ChunkManager

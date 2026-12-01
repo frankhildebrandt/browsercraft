@@ -44,6 +44,7 @@ import type { FireSource } from '../game/fire'
 export { validPackedDelta } from './voxel-delta'
 const emitsLight = (id: number) => Boolean(blocks[id]?.light)
 const noConstructions = new ConstructionLayout()
+const noCableways = [] as const
 const revealRiver = (block: number, original: number | undefined) =>
   original === RIVER_WATER && (block === Block.Air || block === Block.Water) ? RIVER_WATER : block
 
@@ -189,10 +190,12 @@ export class World {
   generatedConstructionAt(index: number) { return this.generatedPrefabBlocks().get(index) }
 
   get needsSurvey() { return !this.survey }
+  get cableways() { return this.surveyPending ? noCableways : this.terrain.cableways }
   expectSurvey() { this.surveyPending = this.needsSurvey }
   cancelSurvey() { this.surveyPending = false }
 
   installSurvey(data: IslandSurveyData) {
+    this.terrain.installCableways(data.cableways)
     this.survey = new IslandSurvey(data)
     this.cancelSurvey()
     this.prefabBlocks = this.prefabLights = undefined

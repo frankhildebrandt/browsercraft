@@ -7,9 +7,11 @@ import { trailKey } from './graded-trail'
 import { PALM_REACH } from './palm-shape'
 import { surveyedLandmark, type LandmarkData } from './prefabs/island/landmark-view'
 import type { Terrain } from './terrain'
+import type { CablewayRoute } from './cableway/route'
 import type { TrailDirection } from './trail-signs'
 
 export interface IslandSurveyData {
+  cableways: readonly CablewayRoute[]
   constructions: ConstructionRuns[]
   paths: Int32Array<ArrayBuffer>
   cuts: Int32Array<ArrayBuffer>
@@ -27,6 +29,7 @@ export function generatedConstructions(terrain: Terrain) {
     yield* terrain.trailRailBlocks()
     yield* terrain.trailSignBlocks()
     yield* terrain.trailWorkBlocks()
+    yield* terrain.cablewayBlocks()
   }
   return packConstructions(cells())
 }
@@ -40,7 +43,7 @@ export function surveyIsland(terrain: Terrain): IslandSurveyData {
     if (directions) signs.push([cellIndex(...cell), directions])
   }
   return {
-    constructions, signs, entrances: terrain.caveEntrances, chests: initialPrefabChests(terrain),
+    constructions, signs, cableways: terrain.cableways, entrances: terrain.caveEntrances, chests: initialPrefabChests(terrain),
     paths: Int32Array.from(Array.from(terrain.surveyedPaths()).flat()),
     cuts: Int32Array.from(Array.from(terrain.surveyedCuts()).flat()),
     landmarks: terrain.prefabs.map(prefab => prefab.landmarkData()),

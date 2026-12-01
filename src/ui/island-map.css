@@ -122,6 +122,7 @@
 .island-map-legend [data-marker='dock'] { --marker: #9af4db; }
 .island-map-legend [data-marker='lake'] { --marker: #3787b5; }
 .island-map-legend [data-marker='trail'] { --marker: #ffbc78; }
+.island-map-legend [data-marker='cableway'] { --marker: #ffc740; }
 .island-map-legend [data-marker='sign'] { --marker: #f2deb3; }
 
 @media (max-width: 560px) {

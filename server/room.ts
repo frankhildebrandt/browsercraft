@@ -19,10 +19,13 @@ import { blocks } from '../src/blocks/catalog'
 import { Block } from '../src/world/block-ids'
 import { GENERATOR_VERSION, SIZE, cellIndex, chunkOf, sameCell } from '../src/world/grid'
 import type { Vec3 } from '../src/world/grid'
-import { metroDoor, metroDoorOffset, metroDoorSide, metroObstacle, metroPathClear } from '../src/game/metro-collisions'
+import { transitObstacle } from '../src/game/transit-obstacle'
+import { metroDoor, metroDoorOffset, metroDoorSide, metroPathClear } from '../src/game/metro-collisions'
+import { cablewayBoarding } from './cableway-boarding'
+import { cablewaySeat, isCablewayRide, type CablewayAction, type TransitRide } from '../src/world/cableway/service'
 import { sharedMetroDoor } from '../src/world/metro/shared-platform'
 import { atMetroAccess } from '../src/world/metro/network'
-import type { MetroAction, MetroRide } from '../src/world/metro/network'
+import type { MetroAction } from '../src/world/metro/network'
 import { metroWagons } from '../src/world/metro/network'
 import { METRO_SEATS, metroSeat, metroTimetable } from '../src/world/metro/timetable'
 import { World } from '../src/world/world'
@@ -353,7 +356,7 @@ export class Room {
       member.held = input.held && input.mine ? input : undefined
       member.holdTime = .18
     } else if (!session.assign(0, input.item)) return
-    if (metroObstacle(this.world.terrain.metro?.network, member.view.pose.position, this.island.moment.weatherTime)?.(input.pose.position)) return
+    if (transitObstacle(this.world.terrain.metro?.network, this.world.cableways, member.view.pose.position, this.island.moment.weatherTime)?.(input.pose.position)) return
     const pending = member.input
     member.view.pose = input.pose
     member.view.motion = input.motion
@@ -379,6 +382,7 @@ export class Room {
     if (!member) return
     const { session } = member
     if (command.type === 'metro-lift' || command.type === 'metro-board' || command.type === 'metro-exit') this.metroCommand(member, command)
+    else if (command.type === 'cableway-board' || command.type === 'cableway-exit') this.cablewayCommand(member, command)
     else if (command.type === 'stop') this.stop(member)
     else if (command.type === 'resume') {
       member.menu = false
@@ -600,7 +604,7 @@ export class Room {
     let weather: WeatherFrame | undefined
     const { moment } = this.island
     for (const member of this.members.values()) {
-      if (this.stepMetro(member, dt)) continue
+      if (this.stepRide(member, dt)) continue
       if (!member.menu) {
         const gliding = Boolean(member.view.glide)
         if (gliding) airAt ??= position => this.island.flightAir.sample(position, moment,
@@ -696,7 +700,7 @@ export class Room {
     const notice = (message: string) => member.send({ type: 'notice', message })
     if (command.type === 'metro-exit') {
       const { ride } = member.view
-      if (!ride) return
+      if (!ride || isCablewayRide(ride)) return
       const frame = metroTimetable(network.lines[ride.line]).frame(ride.car, time, ride.wagon)
       if (frame.stop === undefined) return notice('Aussteigen ist an der nächsten Haltestelle möglich.')
       const stop = network.stops[frame.stop]
@@ -707,10 +711,10 @@ export class Room {
         this.loadNear(doorway)
         for (const along of [0, .85, -.85]) {
           const landing = metroDoor(frame, stop, across, along)
-          if (this.clearMetroLanding(member, landing) &&
+          if (this.clearTransitLanding(member, landing) &&
             metroPathClear(this.world.read, metroSeat(frame, ride), metroDoor(frame, stop, 0), doorway, landing)) {
             const boardedAt = member.boardedAt
-            this.moveByMetro(member, landing, stop.name)
+            this.moveByTransit(member, landing, stop.name)
             member.session.achievementTracker?.metroStop(stop, this.islandRevision, boardedAt !== undefined && boardedAt !== stop.id)
             return
           }
@@ -725,7 +729,7 @@ export class Room {
       if (stop.oppositeRail || !atMetroAccess(position, command.exit ? stop.platform : stop.entrance, 2.3)) return
       const target = command.exit ? stop.entrance : stop.platform
       this.loadNear(target)
-      if (this.clearMetroLanding(member, target)) this.moveByMetro(member, target, stop.name)
+      if (this.clearTransitLanding(member, target)) this.moveByTransit(member, target, stop.name)
       else notice('Der Zugang ist versperrt.')
       return
     }
@@ -737,7 +741,7 @@ export class Room {
       const across = metroDoorOffset(position, stop, frame.returning, frame.position)
       if (across === undefined) continue
       const occupied = new Set([...this.members.values()].flatMap(({ view: { ride } }) =>
-        ride?.line === stop.line && ride.car === car && (ride.wagon ?? 0) === wagon ? [ride.seat] : []))
+        ride && !isCablewayRide(ride) && ride.line === stop.line && ride.car === car && (ride.wagon ?? 0) === wagon ? [ride.seat] : []))
       const seat = Array.from({ length: METRO_SEATS }, (_, i) => i).find(i => !occupied.has(i))
       if (seat === undefined) return notice('Dieser Wagen ist voll.')
       const ride = { car, seat, line: stop.line, ...(wagon && { wagon }) }
@@ -746,7 +750,7 @@ export class Room {
       if (!metroPathClear(this.world.read, position, metroDoor(frame, stop, across), metroDoor(frame, stop, 0), destination)) {
         return notice('Der Einstieg ist versperrt.')
       }
-      this.moveByMetro(member, destination, `U${stop.line + 1} · Eingestiegen`, ride)
+      this.moveByTransit(member, destination, `U${stop.line + 1} · Eingestiegen`, ride)
       member.boardedAt = stop.id
       member.session.achievementTracker?.metroStop(stop, this.islandRevision)
       return
@@ -754,20 +758,41 @@ export class Room {
     notice('Zum Einsteigen an die offene Tür gehen.')
   }
 
-  private stepMetro(member: Member, dt: number) {
+  private cablewayCommand(member: Member, command: CablewayAction) {
+    if (member.menu) return
+    const { ride } = member.view
+    const id = command.type === 'cableway-board' ? command.line : isCablewayRide(ride) ? ride.line : undefined
+    if (id === undefined) return
+    const route = this.world.cableways.find(route => route.id === id)
+    if (!route) return
+    this.loadNear(member.view.pose.position)
+    const move = cablewayBoarding({ route, command, peer: member.view, time: this.island.moment.weatherTime,
+      peers: Array.from(this.members.values(), entry => entry.view), read: this.world.read,
+      clearLanding: position => this.clearTransitLanding(member, position) })
+    if (typeof move === 'string') member.send({ type: 'notice', message: move })
+    else if (move) this.moveByTransit(member, move.position, move.label, move.ride)
+  }
+
+  private stepRide(member: Member, dt: number) {
     const { ride } = member.view
     if (!ride) return false
-    const line = this.world.terrain.metro!.network.lines[ride.line]
-    const frame = metroTimetable(line).frame(ride.car, this.island.moment.weatherTime, ride.wagon)
-    const position = metroSeat(frame, ride)
-    const [x, y, z] = member.view.pose.position
-    member.session.achievementTracker?.metroTravel(Math.hypot(position[0] - x, position[1] - y, position[2] - z), dt)
+    const time = this.island.moment.weatherTime
+    let position: Vec3
+    if (isCablewayRide(ride)) {
+      const route = this.world.cableways.find(route => route.id === ride.line)!
+      position = cablewaySeat(route, time, ride.seat)
+    } else {
+      const line = this.world.terrain.metro!.network.lines[ride.line]
+      position = metroSeat(metroTimetable(line).frame(ride.car, time, ride.wagon), ride)
+      const [x, y, z] = member.view.pose.position
+      member.session.achievementTracker?.metroTravel(Math.hypot(position[0] - x, position[1] - y, position[2] - z), dt)
+    }
     member.view.pose = { ...member.view.pose, position }
     member.session.player.pose = member.view.pose
     return true
   }
 
-  private clearMetroLanding(member: Member, position: Vec3) {
+  private clearTransitLanding(member: Member, position: Vec3) {
     const [x, y, z] = position
     return bodyClear(position, this.world.read) && !bodyClear([x, y - .025, z], this.world.read) &&
       !bodyInLava(position, this.world.read) && !this.world.submerged(...position) &&
@@ -778,15 +803,18 @@ export class Room {
       })
   }
 
-  private moveByMetro(member: Member, position: Vec3, label: string, ride?: MetroRide) {
+  private moveByTransit(member: Member, position: Vec3, label: string, ride?: TransitRide) {
     const pose = { ...member.view.pose, position }
     this.clearActions(member)
+    const wasCableway = isCablewayRide(member.view.ride)
     member.view.ride = ride
     if (!ride) member.boardedAt = undefined
     member.session.player.teleport(pose)
     member.view.pose = pose
     if (!ride) this.rememberPosition(member)
-    member.send({ type: 'metro-move', pose, movementRevision: ++member.movementRevision, label, ride })
+    const move = { pose, movementRevision: ++member.movementRevision, label }
+    if (isCablewayRide(ride) || (!ride && wasCableway)) member.send({ ...move, type: 'cableway-move', ride })
+    else member.send({ ...move, type: 'metro-move', ride })
   }
 
   snapshot(): RoomRecord {

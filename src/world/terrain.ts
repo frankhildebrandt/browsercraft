@@ -1,9 +1,12 @@
 import { Block } from './block-ids'
+import { planCableways } from './cableway/plan'
+import type { CablewayRoute } from './cableway/route'
+import { CablewayWorks } from './cableway/works'
 import { CaveBrush } from './caves/cave-brush'
 import type { ColumnVoxels } from './column-voxels'
 import { ALPINE_HORNS_GENERATOR_VERSION, ALPINE_RANGES_GENERATOR_VERSION, AREA, BIOME_TRAILS_GENERATOR_VERSION,
   CAVE_GENERATOR_VERSION, CITADEL_GENERATOR_VERSION, CONNECTED_PREFABS_GENERATOR_VERSION, CONNECTED_TRAILS_GENERATOR_VERSION, GENERATOR_VERSION, METRO_GENERATOR_VERSION, METRO_NETWORK_GENERATOR_VERSION, METRO_STATIONS_GENERATOR_VERSION, SIZE,
-  METRO_COVERAGE_GENERATOR_VERSION, TRAIL_NETWORK_GENERATOR_VERSION,
+  CABLEWAY_GENERATOR_VERSION, METRO_COVERAGE_GENERATOR_VERSION, TRAIL_NETWORK_GENERATOR_VERSION,
   VARIED_TRAILS_GENERATOR_VERSION, chunkOf, columnIndex, islandMin, playableGenerator } from './grid'
 import { alpineRange } from './alpine-ranges'
 import type { Vec3 } from './grid'
@@ -83,6 +86,8 @@ export class Terrain {
   private trailsPrepared = false
   private dockLayout?: DockLayout
   private metroWorks?: MetroWorks
+  private cableRoutes?: readonly CablewayRoute[]
+  private cableWorks?: CablewayWorks
   private buriedCity?: PrefabVolumeIndex | null
   private readonly citadelRidge?: CitadelRidge
 
@@ -212,6 +217,23 @@ export class Terrain {
   }
 
   get metroIslets() { return this.outline.islets() }
+
+  get cableways(): readonly CablewayRoute[] {
+    return this.cableRoutes ??= this.version >= CABLEWAY_GENERATOR_VERSION ? planCableways(this) : []
+  }
+
+  installCableways(routes: readonly CablewayRoute[]) {
+    this.cableRoutes ??= routes
+  }
+
+  *cablewayBlocks() {
+    const works = this.cablewayWorks
+    if (works) yield* works.overview()
+  }
+
+  private get cablewayWorks() {
+    if (this.cableways.length) return this.cableWorks ??= new CablewayWorks(this.cableways, (x, z) => this.surface(x, z))
+  }
 
   dockTrailAt(x: number, z: number) { return this.trailPlan.dockAccessAt(x, z) }
 
@@ -493,6 +515,12 @@ export class Terrain {
     }
     if (this.citadelRidge) limit = Math.max(limit, Math.ceil((peak + 1) / SIZE) * SIZE)
     const metro = this.metro
+    const cableway = this.cablewayWorks
+    if (cableway) {
+      const top = cableway.topY(cx, cz)
+      peak = Math.max(peak, top)
+      limit = Math.max(limit, Math.ceil((top + 1) / SIZE) * SIZE)
+    }
     if (this.version >= METRO_COVERAGE_GENERATOR_VERSION && metro) {
       const railTop = metro.topY(cx, cz)
       peak = Math.max(peak, railTop)
@@ -559,6 +587,7 @@ export class Terrain {
     }
     this.trailPlan.stamp(column, cx, cz)
     for (const feature of features) column.place(feature)
+    cableway?.stamp(column, cx, cz)
     if (metro?.has(cx, cz)) metro.stamp(new CaveBrush({
       data: cells, sections, oceanFloor: oceanFloor ?? undefined, geology: { ...this.geology, x: startX, z: startZ },
     }, cx, cz), cx, cz, this.version >= METRO_COVERAGE_GENERATOR_VERSION
@@ -591,7 +620,7 @@ export class Terrain {
     const snow = this.biome === 'winterlande' || Boolean(this.landscape?.expanded?.frozen)
     const emit = (x: number, z: number, height: number, style: number, starter?: TreeKind) => {
       if (tomb && Math.abs(x - tomb.x) <= 15 && Math.abs(z - tomb.z) <= 15) return
-      if (this.trailPlan.reserveTree(x, z) || this.trailPlan.caves?.surface(x, z) !== undefined ||
+      if (this.cablewayWorks?.reservesTree(x, z) || this.trailPlan.reserveTree(x, z) || this.trailPlan.caves?.surface(x, z) !== undefined ||
         this.reservesDock(x - 2, x + 2, z - 2, z + 2)) return
       const y = this.surface(x, z)
       if (y < this.waterlineAt(x, z)) return

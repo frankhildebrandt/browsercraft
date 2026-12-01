@@ -34,6 +34,7 @@ export const islandMapLayout = `
           <li data-marker="player">Du</li><li data-marker="peer" id="island-map-peer-key" hidden>Mitspieler</li>
           <li data-marker="dock">Bootssteg</li><li data-marker="lake">Bergsee</li>
           <li data-marker="trail" id="island-map-trail-key" hidden>Wanderweg</li>
+          <li data-marker="cableway" id="island-map-cableway-key" hidden>Seilbahn · ▲ Bergstation</li>
           <li data-marker="sign" id="island-map-sign-key" hidden>Wegweiser</li>
         </ul>
         <p class="muted" id="island-map-help">Ziehen oder Pfeiltasten zum Verschieben · Mausrad oder +/− zum Zoomen</p>
