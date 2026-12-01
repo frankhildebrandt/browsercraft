@@ -5,7 +5,7 @@ import { bodyGearVariant } from '../../characters/body-gear-catalog'
 import type { Motion } from '../../multiplayer/protocol'
 import { flyPose, glidePose, jumpPose, rowPose, workPose } from './action-poses'
 import { characterBuild } from './character-build'
-import { capeGoal, capeTargetName, wearsShortCape } from './cape-motion'
+import { capeGoal, capeTargetName, wearsMovingCape } from './cape-motion'
 import type { MotionPose } from './motion-pose'
 import { neutralPose, sideNames } from './motion-pose'
 import type { MotionProfile } from './motion-profiles'
@@ -95,7 +95,7 @@ const cache = new Map<string, AnimationClip>()
 export function characterMotionClip({ features, gear }: Appearance, motion: CharacterMotion) {
   const anatomy = folk[features.folk].anatomy
   const stride = motion === 'Walk' || motion === 'Run'
-  const cape = wearsShortCape(gear.back)
+  const cape = wearsMovingCape(gear.back)
   const apron = isApron(bodyGearVariant('waist', gear.waist.piece)?.id)
   const key = `${anatomy}/${features.presentation}/${motion}/${stride ? features.body : ''}/${cape}/${apron}`
   const cached = cache.get(key)

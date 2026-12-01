@@ -17,7 +17,7 @@ export function isTailoredBack(cut: string | undefined): cut is TailoredBack {
 
 /** Fit the exterior and its harness in torso space, with room for the selected chest piece. */
 export function fitTailoredBack(cut: TailoredBack, gear: Gear, chest: Gear, width: number, depth: number,
-  shoulders: readonly [right: boolean, left: boolean]) {
+  shoulders: readonly [right: boolean, left: boolean], straps = true) {
   const mesh = new PixelMesh()
   const dimensions: Vec3 = [width, .480, depth]
   const fit = new ArmorFit(mesh, gear, [0, 1.168, -.006], dimensions, { facing: -1, finish: 'matte' })
@@ -25,7 +25,7 @@ export function fitTailoredBack(cut: TailoredBack, gear: Gear, chest: Gear, widt
   const plate = chestCut === 'scaleCuirass' || chest.piece === 3 || chest.piece === 4
   const front = plate ? .115 : chestCut === 'wrapCoat' ? .042 : 0
   const rear = chestCut === 'scaleCuirass' ? .405 : plate ? .26 : 0
-  wearTailoredBack(fit, cut, { front, rear, shoulders })
+  wearTailoredBack(fit, cut, { front, rear, shoulders, straps })
   const textile = mesh.mesh()
   textile.name = cut === 'shortCape' ? capeMeshName : 'Flechtrucksack'
   if (cut === 'shortCape') addHemFlex(textile, width)
@@ -36,9 +36,10 @@ interface BackFit {
   front?: number
   rear?: number
   shoulders?: readonly [right: boolean, left: boolean]
+  straps?: boolean
 }
 
-export function wearTailoredBack(fit: ArmorFit, cut: TailoredBack, { front = 0, rear = 0, shoulders = [false, false] }: BackFit = {}) {
+export function wearTailoredBack(fit: ArmorFit, cut: TailoredBack, { front = 0, rear = 0, shoulders = [false, false], straps = true }: BackFit = {}) {
   const cloth = cut === 'shortCape'
   const swatches = [shade(fit.primary, cloth ? .74 : .56), fit.primary, shade(fit.primary, cloth ? 1.14 : 1.24), fit.secondary, fit.trim]
   if (cloth) {
@@ -48,7 +49,7 @@ export function wearTailoredBack(fit: ArmorFit, cut: TailoredBack, { front = 0, 
   } else {
     const padding = rear * .55
     fit.sculpt(shiftPack(backMeshes.wovenPack, padding), swatches)
-    fit.sculpt(fitFastening(backMeshes.packStraps, front, () => padding), swatches)
+    if (straps) fit.sculpt(fitFastening(backMeshes.packStraps, front, () => padding), swatches)
     fit.inlay([0, -.028, .123, .095], 1.319 + padding)
   }
 }

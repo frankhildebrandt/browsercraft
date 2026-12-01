@@ -2,17 +2,15 @@ import { Color, MeshStandardMaterial } from 'three'
 import type { Texture } from 'three'
 import type { Appearance } from '../../characters/appearance'
 import { baseClothingColors } from '../../characters/base-clothing'
-import { dyes, folk, hairColors, skinColors } from '../../characters/catalog'
+import { folk, hairColors, skinColors } from '../../characters/catalog'
 
 interface FigureTextures { shade: Texture; regions: Texture; detail: Texture }
 
 /** Editor colors for the four tintable regions: skin, hair, tunic and trousers. */
-export function heroColors({ features, gear, ...appearance }: Appearance) {
+export function heroColors(appearance: Appearance) {
+  const { features } = appearance
   const { shirt, trousers } = baseClothingColors(appearance)
-  return [
-    skinColors[features.skin][1], hairColors[features.hairColor][1],
-    gear.chest.piece ? dyes[gear.chest.primary][1] : shirt, gear.leftLeg.piece ? dyes[gear.leftLeg.primary][1] : trousers,
-  ] as const
+  return [skinColors[features.skin][1], hairColors[features.hairColor][1], shirt, trousers] as const
 }
 
 /** Linear editor-to-paint ratios for fur, mane, sash and skirt. */
@@ -48,8 +46,7 @@ const paintedTint = `
 export function heroMaterial({ shade, regions, detail }: FigureTextures, appearance: Appearance) {
   const material = new MeshStandardMaterial({ map: shade, roughness: .86, normalMap: detail })
   const colors = heroColors(appearance)
-  const garments = baseClothingColors(appearance)
-  const selected = [colors[0], colors[1], garments.shirt, garments.trousers].map(hex => new Color(hex))
+  const selected = colors.map(hex => new Color(hex))
   const tints = heroPaintRatios(appearance)
   material.onBeforeCompile = shader => {
     shader.uniforms.regionMap = { value: regions }

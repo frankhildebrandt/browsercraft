@@ -13,6 +13,10 @@ import { applyHeroMorphs, prepareHeroMorphs } from './hero-morphs'
 import { posedHeroHand } from './hero-hand'
 import { addFacePaint } from './hero-face-paint'
 import { heroHairParts } from './hero-parts'
+import { gearSlots } from '../../characters/wardrobe'
+import { HeroGearRig, disposeHeroGear, ownHeroGear } from './hero-gear-rig'
+import { attachHeroBodyGear } from './hero-gear-body'
+import { attachHeroAccessories, fitHeroViewHand } from './hero-gear-accessories'
 
 export { heroHairParts } from './hero-parts'
 export { heroColors } from './hero-material'
@@ -149,16 +153,22 @@ export async function heroFigure(appearance: Appearance) {
   const mesh = attach(root, body, source.body, material, 'Heldenfigur')
   if (anatomy === 'ox' || anatomy === 'gnome') addFacePaint(material, appearance, anatomy)
   applyHeroMorphs(mesh, appearance.features, anatomy === 'ox')
-  if (figures[figure].sculptedHead) {
-    try {
-      await attachSculptedHead(appearance, body.getObjectByName('Kopf')!)
-    } catch (error) {
-      disposeHeroFigure(root)
-      throw error
+  try {
+    if (figures[figure].sculptedHead) await attachSculptedHead(appearance, body.getObjectByName('Kopf')!)
+    else if (source.hair.size) attachFigureHair(figure, source, root, body, material, appearance)
+    if (gearSlots.some(slot => appearance.gear[slot].piece)) {
+      const rig = new HeroGearRig(appearance, mesh, body)
+      attachHeroBodyGear(rig)
+      attachHeroAccessories(rig)
     }
-    return root
+  } catch (error) {
+    disposeHeroFigure(root)
+    throw error
   }
-  if (!source.hair.size) return root
+  return root
+}
+
+function attachFigureHair(figure: FigureName, source: Asset, root: Group, body: Bone, material: MeshStandardMaterial, appearance: Appearance) {
   const colors = heroColors(appearance)
   for (const name of heroHairParts(appearance)) {
     const part = source.hair.get(name)
@@ -171,7 +181,6 @@ export async function heroFigure(appearance: Appearance) {
     }
     attach(root, body, part, material, name)
   }
-  return root
 }
 
 const hands = new Map<string, BufferGeometry>()
@@ -188,16 +197,19 @@ export async function heroViewHand(appearance: Appearance, mirror: number, pose:
     hands.set(key, geometry)
   }
   const material = heroMaterial(source, appearance)
-  return new Mesh(geometry, material)
+  const hand = new Mesh(geometry, material)
+  fitHeroViewHand(hand, appearance, mirror)
+  for (const piece of hand.children) ownHeroGear(piece)
+  return hand
 }
 
 /** Release what belongs to one figure; geometry and textures stay shared between figures. */
-export function disposeHeroFigure(root: Group) {
+export function disposeHeroFigure(root: Group | Mesh) {
   const materials = new Set<MeshStandardMaterial>()
   root.traverse(object => {
     if (!(object instanceof Mesh)) return
     if (object instanceof SkinnedMesh) object.skeleton.dispose()
-    if (object.material instanceof MeshStandardMaterial) materials.add(object.material)
+    if (!disposeHeroGear(object) && object.material instanceof MeshStandardMaterial) materials.add(object.material)
   })
   for (const material of materials) material.dispose()
 }

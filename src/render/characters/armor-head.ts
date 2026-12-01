@@ -1,12 +1,12 @@
 import { ArmorFit, plateShape } from './armor-fit'
 import type { Gear } from '../../characters/wardrobe'
-import type { HeadShape } from './folk-shapes'
+import type { HeadwearFit } from './tailored-headwear'
 import { folkArmorStyles } from './folk-armor-styles'
 import { strikePlates } from './folk-plate'
 import { shade } from './pixel-mesh'
 
 /** Keep the face open between the brow plate and the cheek guards. */
-export function headArmor(head: HeadShape, gear: Gear) {
+export function headArmor(head: HeadwearFit, gear: Gear) {
   const { mesh, width, height, depth, anatomy } = head
   const y = height * (anatomy === 'spore' ? 1.31 : .91)
   const style = folkArmorStyles[anatomy]
