@@ -1,0 +1,19 @@
+# Wegmensch · Fährfrau
+
+![Fährfrau mit tiefem Haarknoten, gelber Weste und rechts getragener Seilspule von vorn, im Profil und von hinten](turnaround.png)
+
+Die Fährfrau trägt aufgerollte Leinenärmel, ein ockerfarbenes Wollwams und eine kurze, vorne und hinten geteilte Arbeitsschürze über der Hose. Die Seilspule rechts am Gürtel und die grau-grünen Wickelgamaschen gehören zu ihrer Arbeit am Wasser. Die schmale doppelte Webkante findet sich auch beim [Kartenboten](../konzept-0/README.md).
+
+OpenAI ImageGen erhielt dessen projekteigene Tafel als Referenz für Maßstab und Malweise. Auf dem ersten Blatt wechselte die Spule in der Rückenansicht die Körperseite. Der zweite Auftrag korrigierte die Position. Die endgültige Tafel zeigt die Spule von vorn links im Bild und von hinten rechts.
+
+## Erster Bildauftrag
+
+```text
+Character model sheet in landscape format for a hand-painted historical-fantasy game. The attached sheet is our own human route courier. Keep the same general human scale, painterly material treatment and neutral warm background, and design an entirely new FEMALE adult river ferry operator from his home region. She is in her early forties, steady and capable, with a broad face tapering into a rounded chin, ordinary rounded human ears, a straight nose, warm hazel eyes, softly raised cheeks, faint smile lines, dark chestnut hair smoothed back into a compact LOW twisted bun, five clearly articulated fingers, strong forearms, medium height and a balanced natural stance. Three precisely aligned full body views: straight front, true left-facing profile, straight back. Relaxed mild A-pose with both hands empty, fingers just clear of clothing. Add one larger close three-quarter head, one true profile head, and six plain unlabeled textile/leather/wood color swatches at the right. Her own practical ferry clothing: fitted short sleeveless golden-ochre wool waistcoat with a simple V and three small flat wooden buttons over a natural flax linen blouse with sleeves pushed up below the elbows; slate-petrol loose work trousers, short divided madder-red work apron, visible break in the apron for a long step, a narrow dark belt with ONE compact wooden line-winding spool on the wearer's anatomical RIGHT hip. Low sturdy dark leather boots and sage-gray calf wraps. Narrow double-line flax weaving along vest and apron hems, a quiet family resemblance to the courier's communal weaving. All three views show the same exact garment layers, simple cut and fastening, same bun and same position of the spool. Strong clear shapes for an animated game, moderately heroic but believable proportions, softly brushed diffuse overhead light, restrained wool, linen and worn leather texturing. Hands suitable for pulling a rope. No prop in hands, no cloak, no crest, no lettering or labels, no copies of the reference man's features or outfit. Leave clear margins around every head and boot, no intersecting panels.
+```
+
+## Korrektur der Rückenansicht
+
+```text
+Make one localized correction to this original fantasy ferry operator turnaround sheet. On the REAR-facing full body figure only (the third full-length figure from the left), the wooden spool is hanging on the image LEFT. Cleanly remove the whole spool and its hanging strap on that side, and paint the same spool hanging from the belt on the IMAGE RIGHT of the rear figure, just beside her right hand on her right hip, peeking out beside the right edge of her apron. This ensures physical anatomical consistency: front view spool on the image left; true side view with no spool on the near side; back view spool on the image right. Preserve the three figures' exact silhouettes, identities, clothing, waistcoat, divided apron, sleeve folds, palette, composition, canvas extent, swatches and both head studies. Do not mirror the front view. No new elements, labels or writing.
+```

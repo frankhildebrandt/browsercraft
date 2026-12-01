@@ -1,5 +1,6 @@
 import { DefaultLoadingManager } from 'three'
 import type { BuiltScene } from './scene'
+import { editorView } from './editor-view'
 import { SceneStage } from './stage'
 
 export interface CaptureOptions { width: number; height: number; view?: string }
@@ -27,17 +28,26 @@ export async function capture(built: BuiltScene, options: CaptureOptions) {
   if (options.view && !views.some(v => v.name === options.view)) {
     throw new Error(`Unbekannte Ansicht „${options.view}“. Verfügbar sind ${views.map(v => v.name).join(', ')}.`)
   }
-  const stage = new SceneStage(built, options.width, options.height)
+  let stage: SceneStage | undefined
   const images = []
   for (const [index, view] of views.entries()) {
     if (options.view && view.name !== options.view) continue
+    if (view.editor) {
+      const png = await editorView(view, options.width, options.height)
+      images.push({ name: view.name, width: options.width, height: options.height, editor: true, png: png.slice(png.indexOf(',') + 1) })
+      continue
+    }
+    stage ??= new SceneStage(built, options.width, options.height)
     stage.prepare(view)
     const clock = stage.clock(view, index)
+    if (view.poseTime !== undefined) stage.renderer.setPeers([])
+    const warmup = view.poseTime === undefined ? view : { ...view, motionStep: 0 }
+    const posed = view.poseTime === undefined ? view : { ...view, motionStep: view.poseTime / 2 }
     let submerged = false
-    stage.draw(view, view.eye, view.target, clock - .25)
+    stage.draw(warmup, view.eye, view.target, clock - .25)
     await settle()
     // Populate the shadow map before the mirror pass samples it.
-    for (const frame of [clock - .125, clock]) submerged = stage.draw(view, view.eye, view.target, frame)
+    for (const frame of [clock - .125, clock]) submerged = stage.draw(posed, view.eye, view.target, frame)
     const png = stage.canvas.toDataURL('image/png')
     if (!png.startsWith('data:image/png;base64,')) throw new Error('Die WebGL-Aufnahme konnte nicht exportiert werden.')
     images.push({ name: view.name, submerged, ...stage.renderer.stats, png: png.slice(png.indexOf(',') + 1) })

@@ -135,8 +135,8 @@ Die Reihenfolge der Farben in `FigureSpec.colours` bestimmt die Materialcodes ab
 | Größe | Modelliert wird im Grundmaß. Die Laufzeit skaliert mit `folk.scale` und der Größenwahl des Editors (`characterBuild`). Kleine Völker sind kleiner skaliert, ihre eigenen Proportionen wie ein großer Kopf oder kurze Beine gehören ins Modell. |
 | Dreiecke | Körper mit Kopf höchstens 12.000. Austauschbare Teile wie Frisuren oder Hörner je höchstens 2.500. |
 | Texturen | In 2048² backen. Für die übermalte Figur die Bemalung als sRGB-WebP (1536², Qualität 86), die Normalen als Daten-WebP (1024², Qualität 90) und die Bereichsgewichte als verlustfreies RGBA-PNG (1024²) ausgeben. Ziel einschließlich GLB höchstens 2 MB. |
-| Dateinamen | `public/characters/<volk>-<0\|1>.glb` und `-schatten.webp`, `-bereiche.png`, `-normal.webp` (Wegmenschen verwenden PNG). 0 = Mann, 1 = Frau. Volksnamen ohne Umlaute und klein, etwa `auerochse`, `basaltzwerg`, `lichthain-elf`. |
-| Schattentextur | Bei übermalten Figuren enthält RGB das Gemälde in sRGB. Bei Wegmenschen enthält RGB die lineare Schattierung mit halbem Wert (Shader `× 2`). A ist 1 minus Stoppelanteil; Figuren ohne Stoppeln setzen 1. |
+| Dateinamen | `public/characters/<volk>-<0\|1>.glb` und `-schatten.webp`, `-bereiche.png`, `-normal.webp`. 0 = Mann, 1 = Frau. Volksnamen ohne Umlaute und klein, etwa `auerochse`, `basaltzwerg`, `lichthain-elf`. |
+| Schattentextur | Bei übermalten Körpern enthält RGB das Gemälde in sRGB. Die separaten Wegmenschen-Kopfmaterialien speichern die lineare Schattierung mit halbem Wert (Shader `× 2`). Die projizierten Körpertexturen sind deckend. Beim separaten Wegmenschenkopf liegt die Stoppelmaske im Alphakanal der Bereichskarte als 1 minus halbem Stoppelanteil. |
 | Bereichstextur | R Haut/Fell, G Haar, B Oberteil, A 1 minus Hose/Rock. Materialnamen in `FigureSpec.regions` einem Kanal 0–3 zuweisen. Unzugewiesene Materialien bleiben fest. `fixed(material, position)` schützt gemalte Details innerhalb einer Zone mit Gewicht 0–1. |
 | Code | Kleine Dateien, eine Aufgabe pro Modul, Funktionskopf-Kommentare auf Englisch, Bezeichner und Texte im Spiel auf Deutsch, wie im Repository üblich. Inline-Kommentare nur, wenn eine eigene Funktion es nicht klarer macht. |
 
@@ -198,19 +198,29 @@ Die Kopfwahl steuert jeweils Schädel oder Schale, die Nasen- und Mundwahl die F
 
 Die Wegmenschen-Frisuren und -Bärte entstehen in [hero_head_export.py](../../tools/blender/hero_head_export.py). Körpergebundene Wechselteile verwenden dieselben Gelenknamen und Ruhekoordinaten wie der Körper. Teile am modellierten Kopf verwenden dessen lokale Koordinaten. Für beide Referenzmänner erzeugt der Import relative Morph Targets aus den Landmarken der vorhandenen Skulpturen. Die Laufzeit teilt die Geometrie und setzt die Gewichte pro Figur. So kommen keine zusätzlichen Texturen oder Formdaten zum Download hinzu.
 
+Die Werkstatt zeigt bei beiden Wegmenschen den gewählten Wechselkopf auf dem übermalten Körper. Die Ansichten `hauttoene` und `kleidung` verwenden dieselbe Kamera und dasselbe Licht. [Kartenbote](wegmensch-mann.md) · [Fährfrau](wegmensch-frau.md)
+
 Eine neue Figurbeschreibung kann in `FigureSpec.shape_keys` eigene Formen liefern. Jeder Eintrag ordnet einem Namen aus [hero-morphs.ts](../../src/render/characters/hero-morphs.ts) eine Funktion zu, die für eine Ruheposition einen Verschiebungsvektor in lokalen Blender-Koordinaten liefert. Der Export legt die Keys nach der UV-Abwicklung auf dem fertigen Mesh an. `blink` bezeichnet vollständig geschlossene Lider. Materialmasken für Markierungen und Augen auf den Ruhekoordinaten des jeweiligen Gesichts platzieren.
 
-Die Vorschau lädt die verfügbare Heldenfigur. Die unbehandschuhte Ich-Hand übernimmt UVs und Bemalung der Figur und die Griffpose aus der gemeinsamen Handform. Im Spiel aktiviert bis B6 weiterhin `?heldenfiguren` die Außenansicht. Zur Abnahme dieselben Charaktercodes in Vorschau und Spiel vergleichen, einschließlich zweier gleichzeitig sichtbarer Figuren mit verschiedenen Gewichten.
+Die Vorschau lädt die verfügbare Heldenfigur. Die Ich-Hand übernimmt UVs und Bemalung der Figur und die Griffpose aus der gemeinsamen Handform. Ein gewählter Handschuh folgt den Fingern dieser Pose. Im Spiel aktiviert bis B6 weiterhin `?heldenfiguren` die Außenansicht. Zur Abnahme dieselben Charaktercodes in Vorschau und Spiel vergleichen, einschließlich zweier gleichzeitig sichtbarer Figuren mit verschiedenen Gewichten.
 
 [Variantenmatrix im Editor](../szenenbilder/figurenvarianten/editor.png) · [Variantenmatrix im Spiel](../szenenbilder/figurenvarianten/spiel.png)
 
 ## 8. Kleidung und Rüstung
 
-Die Grundkleidung (Hemd und Hose, Farben aus dem Editor) gehört zu jeder Figur und wird mitgemalt. Rüstungsteile für die Slots aus [wardrobe.ts](../../src/characters/wardrobe.ts) baut das System aus B4. Volkstickets prüfen nur, dass alle Kategorien auf ihrer Figur passen, und melden Ausnahmen. Typische Ausnahmen:
+Hemd und Hose sind Teil der Bemalung. Ihre Farben kommen aus `baseClothing`. Jeder Eintrag in `appearance.gear` wählt einen Schnitt sowie Grundfarbe, Musterfarbe, Besatz und Muster. `piece: 0` lässt den Platz frei. Der Charaktercode speichert beide Körperseiten getrennt. Bei einer Figur mit Blick nach +Z entspricht +X ihrer linken Seite. [Garderobenkatalog](../../src/characters/wardrobe.ts)
 
-- Helme bei Hörnern oder Ohren
-- Stiefel bei Hufen oder Pfoten
-- Umhänge bei Schwänzen oder Rückenstacheln
+Die Anprobe misst das geladene Spielmesh in Metern, in der Ruhehaltung und mit den gewählten Gesichtsformen. Für jede Messung zählen nur Vertices, die überwiegend zu den angeforderten Gelenken gehören. Abstandsprofil, enge Bänder und Plattendetails folgen diesen Maßen. Aus dem vorhandenen Schnitt entsteht die Ausrüstung im Client. Sie teilt sich Material und Oberflächenstruktur mit der Garderobe. Änderungen an Größe und Körperbau skalieren Körper und Ausrüstung gemeinsam. Der Avatar und die Editorvorschau verwenden dieselbe Anprobe. [Passform am Spielmesh](../../src/render/characters/hero-gear-rig.ts)
+
+| Körperstelle | Vertrag für neue Figuren |
+| --- | --- |
+| Kopf | Den Helm auf Stirn und Hinterkopf setzen. Augen, Schnauze und Hauer brauchen freie Sicht. Für Hörner und große Ohren Öffnungen an den tatsächlichen Ansätzen vorsehen. Bei einer Schirmkrone bleibt der Saum sichtbar, ein Stirnband oder geteiltes Kopfstück folgt der Unterseite der Krone. Unter einer geschlossenen Haube die bedeckten Haare zurücknehmen. Bart und freie Nackenmähne behalten ihre Form. |
+| Oberkörper und Taille | Der Brustrand folgt Schlüsselbein und Achsel. Nur das vom geschlossenen Bruststück bedeckte Hemd im Farbkanal für Grundkleidung ausblenden. Ärmel und Saum behalten ihre eigene Farbe. Die Schürze sitzt an der Hüfte und gibt dem vorschwingenden Bein Platz. |
+| Arme und Hände | Schulter, Unterarm und Hand erhalten getrennte Teile und folgen dem jeweiligen Gelenk. Handschuhe über die vorhandene Fingerform legen. Zehenartige Pfotenfinger, Vierfinger- und Grabhände behalten auch beim Greifen ihre Silhouette. Die Ich-Hand verwendet dieselbe Slotwahl. |
+| Beine und Füße | Schalen für Oberschenkel, Knie, Schienbein und Fuß dürfen das benachbarte Gelenk beim Beugen freigeben. Geteilte Hufe und Pfoten brauchen eine offene Spitze. Die Weite eines einzelnen Beins am Bein messen, beim Auerochsen den zentralen Rock ausklammern. |
+| Rücken | Tasche und Schild liegen am oberen Rücken an. Bei Schwänzen den Mantelsaum an der Wurzel teilen oder anheben. Taschen enden über dem Ansatz. Rückenstacheln benötigen einen freien Mittelstreifen, zusätzliche Flossen genügend Platz für ihren Ausschlag. |
+
+Zur Abnahme beide Seiten einzeln belegen und dieselben Charaktercodes im Editor und im Spiel prüfen. Je Platz zwei unterschiedliche Schnitte mit drei erkennbaren Farben und zwei Mustern zeigen. Vorder-, Rück- und Profilansichten in Ruhe mit Gehen und Laufen vergleichen. Bei einem neuen Volk gehören dessen besondere Körperstellen zusätzlich als Nahaufnahme ins Volksticket. [Werkstatt, Bildmatrix und einzelne Ausrüstungsplätze](heldenausruestung.md)
 
 ## 9. Bewegung
 

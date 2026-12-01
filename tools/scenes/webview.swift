@@ -13,6 +13,8 @@ final class CaptureHost: NSObject, WKScriptMessageHandler, WKNavigationDelegate 
     override init() {
         let config = WKWebViewConfiguration()
         config.websiteDataStore = .nonPersistent()
+        // A detached view must keep executing between cameras in a long scene capture.
+        if #available(macOS 14.0, *) { config.preferences.inactiveSchedulingPolicy = .none }
         // Scenes read textures and models from the project's public folder.
         config.preferences.setValue(true, forKey: "allowFileAccessFromFileURLs")
         view = WKWebView(frame: NSRect(x: 0, y: 0, width: 960, height: 540), configuration: config)

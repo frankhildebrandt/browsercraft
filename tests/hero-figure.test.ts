@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest'
 import { changeFolk, defaultAppearance } from '../src/characters/appearance'
 import { baseClothingColors } from '../src/characters/base-clothing'
-import { dyes, hairColors, skinColors } from '../src/characters/catalog'
+import { hairColors, skinColors } from '../src/characters/catalog'
 import { statSync } from 'node:fs'
 import { heroPaintRatios } from '../src/render/characters/hero-material'
 import { sculptedHeadColors } from '../src/render/characters/sculpted-head'
@@ -23,6 +23,8 @@ test('Wegmenschen and aurochs folk use the painted hero figures', () => {
 test('each hero appearance loads the figure of its folk and presentation', () => {
   const appearance = defaultAppearance()
   changeFolk(appearance, 0)
+  appearance.features.presentation = 0
+  expect(heroFigureName(appearance)).toBe('wegmensch-0')
   appearance.features.presentation = 1
   expect(heroFigureName(appearance)).toBe('wegmensch-1')
   changeFolk(appearance, 5)
@@ -32,18 +34,19 @@ test('each hero appearance loads the figure of its folk and presentation', () =>
   expect(heroFigureName(appearance)).toBe('auerochse-1')
 })
 
-test('the hero figure takes skin, hair, tunic and trouser colors from the editor', () => {
+test('equipment dyes leave the visible base shirt and trousers in their editor colours', () => {
   const appearance = defaultAppearance()
   changeFolk(appearance, 0)
   Object.assign(appearance.features, { skin: 5, hairColor: 3 })
   appearance.gear.chest = { piece: 1, pattern: 0, primary: 12, secondary: 0, trim: 0 }
-  appearance.gear.leftLeg = { piece: 0, pattern: 0, primary: 0, secondary: 0, trim: 0 }
+  appearance.baseClothing = { shirt: 4, trousers: 6 }
+  appearance.gear.leftLeg = { piece: 3, pattern: 0, primary: 0, secondary: 0, trim: 0 }
   const [skin, hair, tunic, trousers] = heroColors(appearance)
-  expect([skin, hair, tunic]).toEqual([skinColors[5][1], hairColors[3][1], dyes[12][1]])
+  expect([skin, hair, tunic]).toEqual([skinColors[5][1], hairColors[3][1], baseClothingColors(appearance).shirt])
   expect(trousers).toBe(baseClothingColors(appearance).trousers)
 })
 
-test('the hero figure wears the chosen hairstyle and, for men, a modelled beard', () => {
+test('both Wegmensch presentations wear the chosen hairstyle and modelled beard', () => {
   const appearance = defaultAppearance()
   changeFolk(appearance, 0)
   Object.assign(appearance.features, { presentation: 0, hair: 3, beard: 4 })
@@ -51,7 +54,7 @@ test('the hero figure wears the chosen hairstyle and, for men, a modelled beard'
   Object.assign(appearance.features, { hair: 0, beard: 1 })
   expect(heroHairParts(appearance)).toEqual([])
   Object.assign(appearance.features, { presentation: 1, hair: 5, beard: 4 })
-  expect(heroHairParts(appearance)).toEqual(['Haar_5'])
+  expect(heroHairParts(appearance)).toEqual(['Haar_5', 'Bart_4'])
 })
 
 test('aurochs paint uses relative editor colors and keeps the default painting', () => {

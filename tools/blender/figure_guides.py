@@ -58,6 +58,7 @@ def render_guides(objects, folder, spec):
     """Render one guide per view into `folder` and write the cameras to ansichten.json."""
     folder.mkdir(parents=True, exist_ok=True)
     colour(objects, spec)
+    objects = [*objects, *spec.mounted_parts()]
     scene = bpy.context.scene
     studio(scene)
     cameras = {}

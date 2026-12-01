@@ -152,4 +152,11 @@ export class CharacterPreview {
     this.cape = undefined
     this.blink = undefined
   }
+
+  /** Release the temporary WebGL context once a workshop has copied its final view. */
+  dispose() {
+    this.clear()
+    this.gl.dispose()
+    this.gl.forceContextLoss()
+  }
 }

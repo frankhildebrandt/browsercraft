@@ -59,7 +59,7 @@ export function wearCuff(mesh: PixelMesh, gear: Gear, [x, y, z]: Vec3, [w, h, d]
     mesh.sculpt(loft(hemmedTube(h, radius, t => fur ? 1.04 + t * .16 : 1 + t * .05), 12, 1), [x, y, z], [1, 1, 1],
       swatches, finish, true)
   }
-  pixelPattern(mesh, gear, [x, y, z + d * .5 + .006], w * .3, h * .6, 1, finish, false)
+  pixelPattern(mesh, gear, [x, y, z + d * .5 + .006], w * .3, h * .6, 1, finish)
 }
 
 /** The soft glove's cuff closes around the wrist; the glove body is the dyed hand itself. */

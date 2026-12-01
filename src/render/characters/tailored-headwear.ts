@@ -7,6 +7,11 @@ import { headwearMeshes, raisedVisorAngle, visorHinge } from './headwear-mesh-da
 import { shade } from './pixel-mesh'
 import type { MeshTemplate } from './pixel-mesh'
 
+/** Only anatomical landmarks and dimensions are needed to dress either head renderer. */
+export type HeadwearFit = Pick<HeadShape, 'mesh' | 'width' | 'height' | 'depth' | 'anatomy' | 'ox'>
+  & { fittedOpenings?: boolean; muzzle?: Pick<NonNullable<HeadShape['muzzle']>, 'width' | 'front'> }
+  & { [K in 'human' | 'elf' | 'tusked' | 'compact' | 'coastal' | 'beast']?: { eyeY: number } }
+
 const tallTraits = new Set<Anatomy>(['ox', 'satyr', 'star', 'lynx'])
 const sideEars = new Set<Anatomy>(['elf', 'gnome', 'troll', 'kobold', 'reef', 'spore'])
 export const hoodHasSideOpenings = (anatomy: Anatomy) => sideEars.has(anatomy)
@@ -16,7 +21,7 @@ export function isTailoredHeadwear(kind: HeadwearKind | undefined) {
 }
 
 /** Fit cloth and plate around the head while leaving the eye line at its rig height. */
-export function fitTailoredHeadwear(head: HeadShape, gear: Gear, kind: HeadwearKind) {
+export function fitTailoredHeadwear(head: HeadwearFit, gear: Gear, kind: HeadwearKind) {
   if (!isTailoredHeadwear(kind)) return false
   const { mesh, width, height, depth, anatomy, ox } = head
   const horned = tallTraits.has(anatomy)
@@ -27,13 +32,13 @@ export function fitTailoredHeadwear(head: HeadShape, gear: Gear, kind: HeadwearK
   const fit = new ArmorFit(mesh, gear, [0, 0, 0], [width * capWidth, height, depth], { finish: cloth ? 'matte' : 'metal' })
   const palette = [shade(fit.primary, .49), fit.primary, shade(fit.primary, 1.22), fit.secondary, fit.trim]
   if (cloth) {
-    const hood = ox?.broad ? headwearMeshes.hoodBuffalo
+    const hood = head.fittedOpenings ? headwearMeshes.hood : ox?.broad ? headwearMeshes.hoodBuffalo
       : horned ? headwearMeshes.hoodHorns : hoodHasSideOpenings(anatomy) ? headwearMeshes.hoodEars : headwearMeshes.hood
     fit.sculpt(ox ? widenOxHood(hood) : jawRoom ? widenJaw(hood, jawRoom) : hood, palette, true)
     fit.sculpt(headwearMeshes.neckWrap, palette)
     fit.inlay([0, .910, .246, .056], .632)
   } else {
-    const crown = ox?.broad ? headwearMeshes.crownBuffalo
+    const crown = head.fittedOpenings ? headwearMeshes.crown : ox?.broad ? headwearMeshes.crownBuffalo
       : horned || anatomy === 'kobold' ? headwearMeshes.crownHorns : headwearMeshes.crown
     fit.sculpt(ox ? clearOxBrow(crown, ox.broad) : crown, palette)
     const fittings = headwearMeshes.fittings

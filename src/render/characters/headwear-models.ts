@@ -5,7 +5,7 @@ import { ArmorFit, plateShape } from './armor-fit'
 import { folkArmorStyles } from './folk-armor-styles'
 import { strikePlates } from './folk-plate'
 import type { ArmorStyle } from './folk-plate'
-import type { HeadShape } from './folk-shapes'
+import type { HeadwearFit } from './tailored-headwear'
 import { shade } from './pixel-mesh'
 import { fitTailoredHeadwear } from './tailored-headwear'
 
@@ -66,7 +66,7 @@ const designs: Partial<Record<HeadwearKind, (fit: ArmorFit, style: ArmorStyle) =
 }
 
 /** Use the selected cut and its three dyes, with the folk's fittings fitted to the head. */
-export function fitHeadwear(head: HeadShape, gear: Gear) {
+export function fitHeadwear(head: HeadwearFit, gear: Gear) {
   const item = headwearCatalog[gear.piece - 1]
   if (!item) return false
   if (fitTailoredHeadwear(head, gear, item.kind)) return true

@@ -273,6 +273,7 @@ export class Avatars {
       void heroFigure(appearance).then(model => {
         if (node.parent !== this.object) return disposeHeroFigure(model)
         puppet.heroModel = model
+        puppet.cape = followCape(model)
         puppet.blink = followBlink(model, blinkOffset(appearance.features))
         if (label) label.position.y = characterBounds(model).max.y + .17
         node.add(model)
