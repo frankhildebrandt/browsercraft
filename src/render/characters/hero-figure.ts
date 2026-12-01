@@ -17,16 +17,13 @@ import { heroHairParts } from './hero-parts'
 export { heroHairParts } from './hero-parts'
 export { heroColors } from './hero-material'
 
-/**
- * The baked figures: joint x offsets (tools/blender/hero_body.py RIGS) and their detail map, a normal map for
- * sculpted figures or the hairstyles' shade atlas for painted ones.
- */
+/** Bind painted bodies at the joint offsets and hand scales used by their Blender exports. */
 const figures = {
-  'wegmensch-0': { palette: 'relative', format: 'webp', handScale: 1.45, rig: { arm: .3236, leg: .1036 }, detail: 'normal', sculptedHead: true },
-  'wegmensch-1': { palette: 'absolute', format: 'png', handScale: 1.12, rig: { arm: .2568, leg: .1187 }, detail: 'haar', sculptedHead: false },
-  'funkling-1': { palette: 'relative', format: 'webp', handScale: 1.55, rig: { arm: .285, leg: .1187 }, detail: 'normal', sculptedHead: false },
-  'auerochse-0': { palette: 'relative', format: 'webp', handScale: 1.9, rig: { arm: .37, leg: .125 }, detail: 'normal', sculptedHead: false },
-  'auerochse-1': { palette: 'relative', format: 'webp', handScale: 1.65, rig: { arm: .35, leg: .125 }, detail: 'normal', sculptedHead: false },
+  'wegmensch-0': { handScale: 1.45, rig: { arm: .3236, leg: .1036 }, sculptedHead: true },
+  'wegmensch-1': { handScale: 1.12, rig: { arm: .2568, leg: .1187 }, sculptedHead: true },
+  'funkling-1': { handScale: 1.55, rig: { arm: .285, leg: .1187 }, sculptedHead: false },
+  'auerochse-0': { handScale: 1.9, rig: { arm: .37, leg: .125 }, sculptedHead: false },
+  'auerochse-1': { handScale: 1.65, rig: { arm: .35, leg: .125 }, sculptedHead: false },
 } as const
 type FigureName = keyof typeof figures
 const HEAD_HEIGHT = 1.392
@@ -63,12 +60,11 @@ function asset(figure: FigureName, anatomy: FolkId) {
   let pending = assets.get(figure)
   if (!pending) {
     const name = `characters/${figure}`
-    const { format, palette, detail } = figures[figure]
     pending = Promise.all([
       loadModel(mediaUrl(`${name}.glb`)),
-      texture(mediaUrl(`${name}-schatten.${format}`), palette === 'relative'),
+      texture(mediaUrl(`${name}-schatten.webp`), true),
       texture(mediaUrl(`${name}-bereiche.png`)),
-      texture(mediaUrl(`${name}-${detail}.${format}`)),
+      texture(mediaUrl(`${name}-normal.webp`)),
     ])
       .then(([gltf, shade, regions, detail]) => {
         let body: Part | undefined
@@ -124,9 +120,6 @@ function joints(root: Group, figure: FigureName) {
   return body
 }
 
-/** Stubble is painted on every man's face and shows with any beard choice; women never show it. */
-const showsStubble = ({ features }: Appearance) => features.presentation === 0 && features.beard > 0
-
 function attach(root: Group, joints: Bone, { geometry, boneNames }: Part, material: MeshStandardMaterial, name: string) {
   const mesh = new SkinnedMesh(geometry, material)
   mesh.name = name
@@ -152,8 +145,7 @@ export async function heroFigure(appearance: Appearance) {
   const neutral = characterBuild({ ...appearance.features, body: 2 })
   root.scale.set(build.scale * build.chest / neutral.chest, build.scale, build.scale * build.chestDepth / neutral.chestDepth)
   const body = joints(root, figure)
-  const { detail, palette } = figures[figure]
-  const material = heroMaterial(source, detail === 'normal', palette === 'relative', appearance, showsStubble(appearance))
+  const material = heroMaterial(source, appearance)
   const mesh = attach(root, body, source.body, material, 'Heldenfigur')
   if (anatomy === 'ox' || anatomy === 'gnome') addFacePaint(material, appearance, anatomy)
   applyHeroMorphs(mesh, appearance.features, anatomy === 'ox')
@@ -173,13 +165,11 @@ export async function heroFigure(appearance: Appearance) {
     if (!part) continue
     if (figure === 'funkling-1') {
       const tint = name === 'Haar_0' ? new Color(colors[0]).multiplyScalar(.58) : name.startsWith('Bart_') ? hairColors[appearance.features.beardColor][1] : undefined
-      const surface = tint !== undefined ? new MeshStandardMaterial({ color: tint, roughness: .88 }) : heroMaterial(source, true, true, appearance, false)
+      const surface = tint !== undefined ? new MeshStandardMaterial({ color: tint, roughness: .88 }) : heroMaterial(source, appearance)
       applyHeroMorphs(attach(root, body, part, surface, name), appearance.features, false)
       continue
     }
-    const surface = detail === 'haar' ? new MeshStandardMaterial({ map: source.detail, roughness: .62,
-      color: new Color(colors[1]).multiplyScalar(2) }) : material
-    attach(root, body, part, surface, name)
+    attach(root, body, part, material, name)
   }
   return root
 }
@@ -197,7 +187,7 @@ export async function heroViewHand(appearance: Appearance, mirror: number, pose:
     geometry = posedHeroHand(source.body.geometry, rig.arm, handScale, mirror, pose)
     hands.set(key, geometry)
   }
-  const material = heroMaterial(source, figures[figure].detail === 'normal', figures[figure].palette === 'relative', appearance, false)
+  const material = heroMaterial(source, appearance)
   return new Mesh(geometry, material)
 }
 
