@@ -139,6 +139,7 @@ export class GameHud {
       else if (isLava(hit.block)) detail = !free ? 'Verbrennungsgefahr' : control === 'lock' ? 'Links entfernen' : 'J zum Entfernen'
       else if (!Number.isFinite(block.hardness)) detail = block.dock ? 'Unzerstörbar' : 'Fest'
       else if (!free && block.station) detail = control === 'lock' ? 'Rechtsklick zum Benutzen' : 'K zum Benutzen'
+      else if (block.inspection === 'sundial') detail = `${use} zum Ablesen der Inselzeit`
       else if (itemInfo(session.selectedId)?.tool?.kind === 'firestarter') {
         detail = isCampfire(hit.block) && burning ? `Strg + ${use} zum Löschen` : interaction.placement || `${use} zum Entzünden`
       }

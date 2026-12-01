@@ -2,20 +2,6 @@ import { Block as B } from '../../../../block-ids'
 import type { PrefabBuilder } from '../../prefab-builder'
 import { counter } from '../toolkit'
 
-/** Set the first tread into the terrace and stop where the middle lane meets the dune. */
-export function icehouseApproach(p: PrefabBuilder, front: number) {
-  for (let drop = 0; drop <= 8; drop++) {
-    const z = front + drop
-    if (p.ground(0, z) >= -drop) {
-      if (p.ground(0, z) === -drop) p.access(0, z)
-      return
-    }
-    for (const x of [-1, 0, 1]) p.post(x, -drop - 1, z, B.SandstoneAshlar)
-    p.box(-1, -drop, z, 1, -drop, z, B.SandstoneAshlarStairs + (p.rotation + 2) % 4)
-    p.box(-1, 1 - drop, z, 1, 3 - drop, z, B.Air)
-  }
-}
-
 /** Narrow reflecting pools share a buttressed shade wall and an open-sided keeper's loggia. */
 export function freezingYard(p: PrefabBuilder, { side, basins, front, door }: {
   side: number; basins: number; front: number; door: number

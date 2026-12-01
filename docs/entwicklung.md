@@ -10,6 +10,32 @@ Für den Vergleich mit Generator 87 wurde auf allen Hin- und Rückgleisen in Ein
 
 Typecheck und 81 Tests aus 16 Vitest-Suiten bestanden, darunter Bahnsteiganschlüsse, Kreuzungen, Felsüberdeckung und Meeresquerungen. Der abschließende Lauf nutzte ein Zeitlimit von 20 Sekunden pro Test. Der Inselverwaltungstest zur Vergabe und Rücknahme von Rechten brauchte für beide Generatorversionen im Einzellauf rund 6,5 Sekunden.
 
+Beim Abgleich von PR #123 mit `main` wurden die Protokolleinträge zur U-Bahn und zu den drei neuen Fundorten zusammengeführt. Auf dem gemeinsamen Stand bestanden Typecheck, Produktionsbuilds für Browser und Spielsimulation sowie 93 Tests aus 20 Vitest-Suiten, darunter auch die Prüfungen für Nachtfalterhaus, Sonnenuhr und Wellenorgel.
+
+## 2026-12-01 · Klang von Wellenorgel und Nachtfalterhaus
+
+Beim Zusammenführen der drei neuen Fundorte erwartete die Wellenorgel ein Klangobjekt, während Eddas Dochtzug seine Tonhöhe in Hertz angibt. Die Blockdefinition behält die Frequenz in Hertz und kann eine eigene Klangfarbe wählen. Die Orgeltasten wählen den Pfeifenklang. Dochtzug, Resonanzschalen und Siegel verwenden ihren bisherigen Klang. Im gemeinsamen Prüfstand mit allen drei Prefabs bestanden Typecheck, Client- und Simulationsbuild, 40 Vitest-Prüfungen und sechs natürliche Testszenen. [Wellenorgel](inselwelt.md#wellenorgel-am-schiefen-atem)
+
+## 2026-12-01 · Spielbare Wellenorgel in den Sturmwerften
+
+Die Wellenorgel am Schiefen Atem gibt der Hafenwache einen hörbaren Ruf für heimkehrende Boote. Drei Tasten spielen synthetische Pfeifentöne. Der Seed bestimmt Anzahl, Biegerichtung und Ausladung der Dachpfeifen. Ein Holzsteg verbindet die Halle mit dem Ufer. Im Inneren stehen Hörbänke, Koje, Werktisch und die Truhe der Wache.
+
+Auf den beiden ovalen 768er-Inseln „Schiefer Atem 3“ und „Schiefer Atem 5“ ging die Testfigur vom Landsteg zum Spieltisch und zurück. Sie spielte den Ruf über die normale Interaktion. Auf Insel 3 entstanden außerdem Bootsschuppen, Hamburger Rathaus, Ankerwacht und Außenpier. Beide Szenenprüfungen und der Typecheck bestanden. Vier Ingame-Bilder wurden visuell geprüft. Von 107 Vitest-Prüfungen bestanden 98, darunter alle fünf Orgeltests. Die neun Abweichungen ließen sich auf unverändertem `main` bei `3e8af460` reproduzieren (Windmesser am Fels und acht Papierlaternenvarianten). [Testinseln und Bildsammlung](inselwelt.md#wellenorgel-am-schiefen-atem)
+
+## 2026-12-01 · Nachtfalterhaus der Dochtzählerin
+
+Der Dämmerhain hat mit Eddas Nachtfalterhaus eine bewohnte Werkstatt für die Beobachtung der Waldfalter bekommen. Vier gemusterte Dachflügel und zwei gekämmte Fühler markieren den Eingang. Über der Pflanzenbank hängen Seidenkokons. Ein Messingzug bringt die beiden Augen des Wandbilds zum Leuchten und öffnet Eddas Lampenvorrat.
+
+Auf zwei natürlich generierten ovalen Inseln mit 768 × 768 Blöcken hat die Spielerfigur die Treppe vom Wanderweg genommen, das Fach geöffnet, beide Laternen entnommen, die Mechanik erneut bedient und den Rückweg bewältigt. Beide Inseln enthalten auch den Lichterhain, den Dämmerhof der Nachtblüten und das Waldhaus der Sporenkundler. Nach der ersten Bildprüfung wurden die Augenflecken im Dach verbreitert und die Eingangskamera so versetzt, dass die Fühlerspitzen im Bild liegen. Fünf Spielaufnahmen dokumentieren die beiden Dachformen, die Stube und beide Zustände des Fachs.
+
+Nach dem Abgleich mit der Polarlicht-Weberei sucht das Nachtfalterhaus freien Baugrund erst nach den bisherigen Fundorten. Auf der dokumentierten Insel `daemmerhain:Expedition 0~reich` behalten alle drei Leitbauten ihre ursprünglichen Koordinaten und Ausrichtungen. Typecheck und Client-Produktionsbuild bestanden. Von 40 Tests in sieben betroffenen Vitest-Dateien bestanden 39. Die Abweichung beim „Windmesser am Fels“ (Block 264 statt 590) wurde auf dem Ausgangscommit `a8c2ba50` reproduziert. [Seeds und Bilder](inselwelt.md#nachtfalterhaus-der-dochtzählerin) · [Quellen](CLEAN_ROOM.md#nachtfalterhaus-der-dochtzählerin)
+
+## 2026-12-01 · Haus der wandernden Stunde in den Sonnengeoden
+
+Für die Sonnengeoden eine begehbare Sonnenuhr mit zwei Messquadranten und einem bewohnten Lohnarchiv gebaut. Der Worldseed bestimmt Treppenhöhe, Spannweite und Lage des Sonnenfachs. Die Stundentafel zeigt bei freier Sicht die Inselzeit an. Der Hafenmeister gibt den Besuchsauftrag „Silas Lohnbuch“ auf Inseln mit diesem Bauwerk aus. Den dreibreiten Sandsteinzugang teilen sich Eishaus und Stundenhof. [Beide Testinseln und fünf Spielaufnahmen](inselwelt.md#haus-der-wandernden-stunde)
+
+Die erste Begehung deckte am oberen Absatz eine überschriebene Treppenstufe auf. Nach der Korrektur erreichte die Spielfigur auf beiden Testinseln die Tafel ohne Sprung, las die Mittagsstunde ab und gelangte durch das drehbare Regal an die Lohntruhe. Typecheck, Bedienungs-, Quest-, Eishaus- und Galerietests sowie beide Prüfszenen bestanden. Ein breiterer Testlauf zeigte die beiden bereits am Ausgangscommit reproduzierbaren Abweichungen beim Windmesser am Fels und bei der Mammutwald-Hütte an der negativen Chunkgrenze. [Prüfszene](../scenes/wanderstunde.ts)
+
 ## 2026-12-01 · Eishaus-Branch mit `main` abgeglichen
 
 Für PR #117 die Saatwerft aus `main` per Merge übernommen. Eishaus und Saatwerft sind in ihren jeweiligen Biomen registriert. Die Inselwelt-Dokumentation enthält beide Bauwerke samt Spielaufnahmen. Typecheck und Produktionsbuilds für Browser-Client, Node-Spielsimulation und Rust-Server bestanden. Von 42 Vitest-Tests bestanden 40, darunter die Tests für Eishaus, Reiflinse und Saatwerft. Die beiden Fehler beim Windmesser am Fels und bei der Waldhütte an einer negativen Chunkgrenze traten mit denselben Werten auf beiden Merge-Eltern auf. [Inselwelt](inselwelt.md)

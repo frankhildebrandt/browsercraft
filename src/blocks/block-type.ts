@@ -9,12 +9,13 @@ import type { Vec3 } from '../world/grid'
 import { blockAudioProfiles, type BlockAudio } from './block-audio'
 
 export type CraftStation = 'bench' | 'furnace' | 'mill' | 'market' | 'loom'
+export type InstrumentVoice = 'bowl' | 'pipe'
 export interface BlockUseLink { readonly offset: Vec3; readonly from: number; readonly to: number }
 
 type BlockProperties = Partial<Pick<BlockType,
   'drop' | 'dropCount' | 'build' | 'creative' | 'solid' | 'target' | 'occludes' | 'tier' |
   'preferredTool' | 'burnTicks' | 'light' | 'litLight' | 'tree' | 'dock' | 'falls' | 'floats' | 'skyTransmission' | 'transmitsLocalLight' |
-  'creativeRemoval' | 'use' | 'useReplacement' | 'useLinks' | 'useTone' | 'useBlockedNotice' |
+  'creativeRemoval' | 'use' | 'useReplacement' | 'useLinks' | 'useTone' | 'toneVoice' | 'useBlockedNotice' |
   'inspection' | 'textures' | 'grass' | 'tilled' | 'aquatic' | 'plantingSurface' |
   'rootsOnPlanter' | 'audio'>>
 export type BlockOptions = BlockProperties & BlockGeometry
@@ -48,8 +49,9 @@ export class BlockType {
   readonly useReplacement?: number
   readonly useLinks?: readonly BlockUseLink[]
   readonly useTone?: number
+  readonly toneVoice?: InstrumentVoice
   readonly useBlockedNotice?: string
-  readonly inspection?: 'weather' | 'ley'
+  readonly inspection?: 'weather' | 'ley' | 'sundial'
   readonly textures?: FaceTextures
   readonly box?: Box
   readonly parts?: readonly Box[]
@@ -90,6 +92,7 @@ export class BlockType {
     this.useReplacement = options.useReplacement
     this.useLinks = options.useLinks
     this.useTone = options.useTone
+    this.toneVoice = options.toneVoice
     this.useBlockedNotice = options.useBlockedNotice
     this.inspection = options.inspection
     this.textures = options.textures
