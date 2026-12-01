@@ -1,3 +1,4 @@
+import type { CablewayAction, CablewayRide, TransitRide } from '../world/cableway/service'
 import type { MetroAction, MetroNetwork, MetroRide } from '../world/metro/network'
 import { validAvatar } from '../characters/appearance'
 import type { Avatar } from '../characters/appearance'
@@ -72,7 +73,7 @@ export type ChestCommand = { type: 'chest-move'; from: number; to: number } |
 export type Command =
   { type: 'stop' | 'resume' | 'return' | 'chest-close' | 'sort' } |
   { type: 'move'; from: number; to: number } |
-  { type: 'craft'; recipe: number; amount: number } | ChestCommand | MetroAction | Talk | NpcAsk | QuestCommand | Trade
+  { type: 'craft'; recipe: number; amount: number } | ChestCommand | MetroAction | CablewayAction | Talk | NpcAsk | QuestCommand | Trade
 /** Speak to the NPC the player aims at; the server checks the distance and answers with an `npc-dialogue`. */
 export type Talk = { type: 'talk'; npc: number }
 /** Ask the NPC of a dialogue for more small talk or for its stall; answered with an `npc-dialogue` or an `npc-trade`. */
@@ -93,7 +94,7 @@ export interface Peer extends Profile {
   id: string
   pose: Pose
   motion: Motion
-  ride?: MetroRide
+  ride?: TransitRide
   glide?: GliderPose
   offhandTorch?: number
   strike: number
@@ -163,6 +164,7 @@ export type ServerMessage = Welcome | AppearanceChange |
   { type: 'admin-result'; success: boolean; message: string; creative?: boolean } |
   { type: 'admin-role'; admin: boolean } |
   { type: 'teleport'; pose: Pose; movementRevision: number } |
+  { type: 'cableway-move'; pose: Pose; movementRevision: number; ride?: CablewayRide; label: string } |
   { type: 'metro-move'; pose: Pose; movementRevision: number; ride?: MetroRide; label: string } |
   ({ type: 'state'; time: number; weatherTime: number; windTravel: WindTravel; peers: Peer[] } &
     Pick<RoomRecord, 'weatherOverride' | 'skyOverride' | 'effectOverride'>) |
@@ -274,7 +276,9 @@ export function readClientMessage(raw: string): ClientMessage | null {
     message.type === 'sort') return message
   if (message.type === 'metro-lift') return integer(message.stop, 0, 255) && typeof message.exit === 'boolean' ? message : null
   if (message.type === 'metro-board') return integer(message.stop, 0, 255) ? message : null
-  if (message.type === 'metro-exit') return message
+  if (message.type === 'cableway-board') return integer(message.line, 0, 255) &&
+    (message.station === 'valley' || message.station === 'mountain') ? message : null
+  if (message.type === 'metro-exit' || message.type === 'cableway-exit') return message
   if (message.type === 'talk') return integer(message.npc, 0, MAX_NPCS - 1) ? message : null
   if (message.type === 'npc-ask') return integer(message.npc, 0, MAX_NPCS - 1) && (message.topic === 'chat' || message.topic === 'trade' || message.topic === 'book' && integer(message.page, 0, 65535)) ? message : null
   if (message.type === 'quest') return integer(message.npc, 0, MAX_NPCS - 1) && typeof message.quest === 'string' &&

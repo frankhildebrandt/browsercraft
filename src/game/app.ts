@@ -1,4 +1,7 @@
-import { metroObstacle, nearMetroDoor } from './metro-collisions'
+import { cablewayEntrance, cablewayHint } from './cableway-travel'
+import { cablewaySeat, isCablewayRide } from '../world/cableway/service'
+import { transitObstacle } from './transit-obstacle'
+import { nearMetroDoor } from './metro-collisions'
 import { turnWithWagon } from './metro-view'
 import { atMetroAccess } from '../world/metro/network'
 import { metroSeat, metroTimetable } from '../world/metro/timetable'
@@ -204,7 +207,7 @@ export class App {
     this.input = new InputManager(canvas, {
       look: (dx, dy) => this.active?.session.player.look(dx, dy, this.prefs.sensitivity / 100),
       select: (index, relative) => this.select(index, relative),
-      inventory: () => this.openInventory(), harbor: () => void this.openHarbor(), metro: () => this.openMetro(),
+      inventory: () => this.openInventory(), harbor: () => void this.openHarbor(), metro: () => this.useTransit(),
       fly: () => this.toggleFly(), glide: () => this.toggleGlider(),
       torch: () => this.toggleTorch(),
       creative: () => this.toggleCreative(),
@@ -645,8 +648,8 @@ export class App {
         this.closeAdmin()
       }
       this.ui.feedback(message.admin ? 'Du hast jetzt Adminrechte auf dieser Insel.' : 'Deine Adminrechte für diese Insel wurden entzogen.')
-    } else if (message.type === 'teleport' || message.type === 'metro-move') {
-      active.ride = message.type === 'metro-move' ? message.ride : undefined
+    } else if (message.type === 'teleport' || message.type === 'metro-move' || message.type === 'cableway-move') {
+      active.ride = message.type === 'teleport' ? undefined : message.ride
       active.wagonView = undefined
       this.view.resetCamera()
       session.player.teleport(message.pose)
@@ -659,7 +662,7 @@ export class App {
       if (this.state === 'inventory') this.ui.updateInventory(session)
       if (this.state === 'island-map') this.ui.islandMap.show(session, active.metro)
       this.updateHud()
-      this.ui.feedback(message.type === 'metro-move' ? message.label : 'Teleportiert.')
+      this.ui.feedback(message.type === 'teleport' ? 'Teleportiert.' : message.label)
     } else if (message.type === 'state') {
       this.syncClock(active, message)
       this.ui.room(message.peers.length, session.mode)
@@ -908,14 +911,20 @@ export class App {
     if (this.state === 'dialogue') this.playState.resume(this.control)
   }
 
-  private openMetro() {
+  private useTransit() {
     const active = this.active
-    if (this.state !== 'playing' || !active?.metro || !active.online.connected) return
+    if (this.state !== 'playing' || !active?.online.connected) return
     if (active.ride) {
-      active.online.command({ type: 'metro-exit' })
+      active.online.command({ type: isCablewayRide(active.ride) ? 'cableway-exit' : 'metro-exit' })
       return
     }
     const position = active.session.player.pose.position
+    const entrance = cablewayEntrance(active.session.world.cableways, position)
+    if (entrance) {
+      active.online.command({ type: 'cableway-board', line: entrance.route.id, station: entrance.station })
+      return
+    }
+    if (!active.metro) return
     const stop = active.metro.stops.find(stop => nearMetroDoor(position, stop, false, active.metro!.lines[stop.line]) ||
       stop.oppositeRail && nearMetroDoor(position, stop, true, active.metro!.lines[stop.line]))
     if (stop) {
@@ -927,15 +936,20 @@ export class App {
     if (legacy) active.online.command({ type: 'metro-lift', stop: legacy.id, exit: atMetroAccess(position, legacy.platform, 2.3) })
   }
 
-  private metroHint(active: ActiveIsland) {
+  private transitHint(active: ActiveIsland) {
     const { metro, ride, session } = active
-    if (!metro) return
     const time = islandMoment(active, performance.now()).weatherTime
+    const position = session.player.pose.position
+    if (isCablewayRide(ride)) return cablewayHint(session.world.cableways, position, time, ride)
+    if (!ride) {
+      const hint = cablewayHint(session.world.cableways, position, time)
+      if (hint) return hint
+    }
+    if (!metro) return
     if (ride) {
       const table = metroTimetable(metro.lines[ride.line])
       return table.frame(ride.car, time).stop === undefined ? 'Aussteigen am nächsten Halt' : 'R · Aussteigen'
     }
-    const position = session.player.pose.position
     for (const stop of metro.stops) {
       const line = metro.lines[stop.line]
       if (nearMetroDoor(position, stop, false, line) || stop.oppositeRail && nearMetroDoor(position, stop, true, line)) {
@@ -1409,8 +1423,8 @@ export class App {
   private updateHud(weather?: string) {
     if (this.state !== 'playing' || !this.active) return
     const { session, interaction, metro, ride } = this.active
-    this.ui.hud.render(session, interaction, this.control, this.prefs.tutorial, this.playState.needsPointer, this.metroHint(this.active))
-    if (ride && metro) {
+    this.ui.hud.render(session, interaction, this.control, this.prefs.tutorial, this.playState.needsPointer, this.transitHint(this.active))
+    if (ride && !isCablewayRide(ride) && metro) {
       const time = islandMoment(this.active, performance.now()).weatherTime
       const { previous, atStation, upcoming } = metroTimetable(metro.lines[ride.line]).journey(ride.car, time)
       this.ui.hud.metroJourney({ line: ride.line, from: metro.stops[previous].name, atStation,
@@ -1466,7 +1480,13 @@ export class App {
     const scene = islandMoment(active, now)
     const { ride, metro } = active
     let ahead: Vec3 | undefined
-    if (ride && metro) {
+    if (isCablewayRide(ride)) {
+      const route = session.world.cableways.find(route => route.id === ride.line)
+      if (route) {
+        player.teleport({ ...player.pose, position: cablewaySeat(route, scene.weatherTime, ride.seat) })
+        ahead = cablewaySeat(route, scene.weatherTime + 1.2, ride.seat)
+      }
+    } else if (ride && metro) {
       const timetable = metroTimetable(metro.lines[ride.line])
       const frame = timetable.frame(ride.car, scene.weatherTime, ride.wagon)
       ahead = timetable.frame(ride.car, scene.weatherTime + 1.2, ride.wagon).position
@@ -1576,7 +1596,7 @@ export class App {
     movement.fast &&= session.canSprint
     const { player } = session
     const air = player.gliding ? session.island.flightAir.sample(player.pose.position, scene, weather) : undefined
-    const moved = player.step(movement, dt, metroObstacle(active.metro, player.pose.position, scene.weatherTime), air)
+    const moved = player.step(movement, dt, transitObstacle(active.metro, session.world.cableways, player.pose.position, scene.weatherTime), air)
     this.audio.move(player, session.world, movement.fast)
     this.view.motion = player.flying ? 'Fly' : player.swimming ? 'Swim' : !player.grounded ? 'Jump'
       : moved > .005 ? movement.fast ? 'Run' : 'Walk' : 'Idle'
