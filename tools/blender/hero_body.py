@@ -16,6 +16,8 @@ RIGS = {
     # The aurochs folk: the same heights with broader shoulders and hips.
     'auerochse': {'Kopf': (0, 1.392), 'Oberkoerper': (0, .975), 'Arm': (.37, 1.278), 'Unterarm': (.37, 1.048),
                   'Hand': (.37, .924), 'Bein': (.125, .828), 'Stiefel': (.125, .437), 'Fuss': (.125, .105)},
+    'auerochse-1': {'Kopf': (0, 1.392), 'Oberkoerper': (0, .975), 'Arm': (.35, 1.278), 'Unterarm': (.35, 1.048),
+                    'Hand': (.35, .924), 'Bein': (.125, .828), 'Stiefel': (.125, .437), 'Fuss': (.125, .105)},
 }
 
 # Body graph: name, parent, (x, forward, z), (half width, half depth). -Y faces forward.

@@ -9,6 +9,7 @@ import { MetroSigns } from './metro-signs'
 import { MetroCurves } from './metro-curves'
 import { MetroMonitor } from './metro-monitor'
 import { sharedMetroDoor } from '../world/metro/shared-platform'
+import { openAir } from '../world/metro/grades'
 
 const paint = ['#b86d42', '#8a342f', '#376878', '#a0a371']
 const stripe = ['#eac995', '#e7c788', '#b9e5d7', '#e0cda6']
@@ -143,12 +144,10 @@ export class MetroTrains {
         const id = `${trainId}:${wagonIndex}`
         let train = this.wagons.get(id)
         const frame = timetable.frame(car, time, wagonIndex)
-        if (Math.abs(frame.position[1] - y) > 12) {
-          if (train) train.group.visible = false
-          continue
-        }
         const distance = (x - frame.position[0]) ** 2 + (z - frame.position[2]) ** 2
-        if (distance >= 110 ** 2) {
+        const dy = frame.position[1] - y
+        if (distance + dy ** 2 >= 110 ** 2 ||
+          Math.abs(dy) > 12 && !openAir(line, frame.position[0] - .5, frame.position[2] - .5)) {
           if (train) train.group.visible = false
           continue
         }
