@@ -2,7 +2,7 @@
 
 Für projekteigenen Code, Dokumentation und Spielinhalte in diesem Repository gilt die [MIT-Lizenz](../LICENSE). Die README zeigt die [Szenenaufnahme des Küstentors](szenenbilder/kuestentor/0/tor.png).
 
-Die U-Bahn-Viadukte, Seebrücken, Hangfundamente, gemeinsamen Mittelbahnsteige und Umstiegsschilder wurden für Browsercraft mit den vorhandenen Baumaterialien und Linienfarben gestaltet. Die Beispielbilder stammen aus dem Spielrenderer und zeigen generierte Inseln. [Bildsammlung zur Inselbahn](inselwelt.md#mit-der-bahn-durch-die-insel)
+Die U-Bahn-Viadukte, Seebrücken, Hangfundamente, gemeinsamen Mittelbahnsteige und Umstiegsschilder wurden für Browsercraft mit den vorhandenen Baumaterialien und Linienfarben gestaltet. Die Höhenprofile der Trassen berechnet der projekteigene Generator aus den Inselhöhen, Bahnsteigen und Kreuzungen. Die Beispielbilder stammen aus dem Spielrenderer und zeigen generierte Inseln. [Bildsammlung zur Inselbahn](inselwelt.md#mit-der-bahn-durch-die-insel)
 
 Die Seilbahnmodelle und Stationsbauten sind Eigenentwürfe für Browsercraft. Drei von Frank bereitgestellte Fotos dienten als Formreferenz für die verglasten Kabinen, ihre Aufhängungen und die offene Einfahrt der Bergstation. Die Modelle verwenden projekteigene Geometrie, Farben und Baumaterialien.
 

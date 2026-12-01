@@ -6,7 +6,9 @@ Eine eigenständige Voxel-Sandbox für den Desktopbrowser. Erkunde eine generier
 
 Ab Generator 86 sucht die U-Bahn neben Wanderwegen und Ausflugszielen auch trockenes Land für Halte in bisher unerschlossenen Inselteilen. Der Mindestabstand zwischen aufeinanderfolgenden Stationen richtet sich nach der Inselgröße. Er beträgt auf einer 512er-Insel 128 Meter, auf einer 1.536er-Insel 140 Meter und auf einer 10.000er-Insel 357 Meter. Zwischen zwei Halten fährt der Zug mindestens acht Sekunden.
 
-Gelände, Stationsebenen und Kreuzungen bestimmen, wo der Zug ans Tageslicht kommt. Eine Fahrt kann vom Tunnel in einen offenen Einschnitt und weiter auf ein Viadukt führen. Das Gleis eines Viadukts liegt an geeigneten Stellen etwa fünf bis zehn Meter über Grund. Zwischen den Pfeilern kannst du unter der Bahn hindurchgehen. Es gibt auch reine Tunnel- und Freiluftstrecken. Auf der ovalen 512er-Stadtinsel mit Seed `Auengleis10~wild` fährt die U1 vom Bootssteg bis Nordufer vollständig oberirdisch. [Prüfszene für die Viaduktfahrt](../scenes/ubahn-viadukt.ts)
+Ab Generator 88 gibt die Höhe der Bahnsteige, Kreuzungen und Meeresquerungen den Verlauf der Gleise vor. Auf freier Strecke berücksichtigt die Planung das Gelände bis zu 160 Meter in jeder Fahrtrichtung. So kann der Zug eine Senke auf einem hohen Viadukt überspannen und auf ähnlicher Höhe in den Gegenhang einfahren. Wo die festen Anschlüsse es zulassen, strebt die Bahn höchstens einen Meter Höhenänderung auf 24 Meter Fahrt an. Zwischen den Pfeilern kannst du unter der Bahn hindurchgehen.
+
+Es gibt auch reine Tunnel- und Freiluftstrecken. Unter einem Berg können zwei hoch gelegene Tunnelbahnhöfe direkt miteinander verbunden sein, wenn genug Fels über dem Zug bleibt. Auf der ovalen 512er-Stadtinsel mit Seed `Auengleis10~wild` fährt die U1 vom Bootssteg bis Nordufer vollständig oberirdisch. [Prüfszene für die Viaduktfahrt](../scenes/ubahn-viadukt.ts)
 
 ![Ein Dreiwagenzug auf dem Viadukt über begehbarem Gelände](szenenbilder/ubahn-viadukt/viaduktfahrt.webp)
 
@@ -365,7 +367,7 @@ Geh am Messbecken vorbei zum grünen Vorratstank. **Rechts auf dem Sockel sitzt 
 | --- | --- |
 | ![Drei silberne Einlagen im Boden des trockenen Messbeckens](szenenbilder/spiegelzisterne/silberaugen-trocken.webp) | ![Unter dem geöffneten Zulauf steht Wasser über den türkis leuchtenden Messmarken](szenenbilder/spiegelzisterne/silberaugen-geflutet.webp) |
 
-Beide Inseln verwenden Generator 87 und die Fundortdichte **Dicht erschlossen**. Auf beiden entstehen auch Gratforum und Quellgarten. Die Aufnahmen lassen sich mit `npm run scene -- spiegelzisterne --set seed=6 --size 1200x750` wiederholen. Die hohe Rose erscheint mit `--set seed=119`, das trockene Becken mit `--set zulauf=zu`. [Pegelkrüge und Probenbank](szenenbilder/spiegelzisterne/pegelkruege.webp) · [Prüfszene](../scenes/spiegelzisterne.ts) · [Gestaltungsquellen](CLEAN_ROOM.md#spiegelzisterne-unter-der-karstrose)
+Beide Inseln wurden mit Generator 87 und 88 und der Fundortdichte **Dicht erschlossen** geprüft. Die Bilder zeigen Generator 88. Auf beiden Inseln entstehen auch Gratforum und Quellgarten. Die Aufnahmen lassen sich mit `npm run scene -- spiegelzisterne --set seed=6 --size 1200x750` wiederholen. Die hohe Rose erscheint mit `--set seed=119`, das trockene Becken mit `--set zulauf=zu`. [Pegelkrüge und Probenbank](szenenbilder/spiegelzisterne/pegelkruege.webp) · [Prüfszene](../scenes/spiegelzisterne.ts) · [Gestaltungsquellen](CLEAN_ROOM.md#spiegelzisterne-unter-der-karstrose)
 
 #### Wellenorgel am Schiefen Atem
 

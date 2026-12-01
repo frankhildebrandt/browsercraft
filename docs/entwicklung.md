@@ -8,7 +8,17 @@ Der Marmorkarst hat einen begehbaren Stufenbrunnen bekommen. Über dem Lichtscha
 
 Bei der ersten Begehung verdeckte die Einfassung den Ventilgriff von der Seite. Zwei Aussparungen halten ihn jetzt vom trockenen Gang aus erreichbar. Nach der ersten Bildprüfung bekamen die drei Messmarken und der Wandspiegel gemeinsam schaltbare Einlagen. Auf „Merets Probe 6“ und „Merets Probe 119“ lief die Figur vom ausgeschilderten Weg ins Gewölbe, kippte den Spiegel, öffnete den Zulauf und brachte alle drei Krüge aus der Truhe zurück. Die Wassersimulation erreichte auf beiden Inseln alle drei Marken. Die Standorte und Ausrichtungen der bisherigen Leitbauten wurden auf diesen Inseln und auf „Himmelskuppel 0“ und „Himmelskuppel 5“ mit der Ausgangsversion verglichen. [Spielertest](../tests/mirror-cistern.test.ts)
 
-Typecheck, Clientbuild, Build der Node-Spielsimulation und alle neun Zisternentests bestanden. In 15 betroffenen Vitest-Dateien bestanden 117 von 128 Tests. Alle elf Abweichungen ließen sich auf dem unveränderten Ausgangscommit reproduzieren. Acht betreffen die Papierlaternen der Holzarten, je eine die Polarlicht-Weberei in der Fundortliste, den Windmesser am Fels und die Hütte an der negativen Chunkgrenze. [Prüfszene](../scenes/spiegelzisterne.ts)
+Typecheck, Clientbuild, Build der Node-Spielsimulation und alle neun Zisternentests bestanden. Der Abgleich mit dem zwischenzeitlich veröffentlichten Generator 88 erhielt auf beiden Inseln Lage, Bauform und Wasserprobe. Die sieben Ansichten wurden damit erneut gerendert. Auf diesem Stand bestanden in 18 betroffenen Vitest-Dateien 127 von 138 Tests. Alle elf Abweichungen ließen sich auf dem unveränderten Ausgangscommit reproduzieren. Acht betreffen die Papierlaternen der Holzarten, je eine die Polarlicht-Weberei in der Fundortliste, den Windmesser am Fels und die Hütte an der negativen Chunkgrenze. [Prüfszene](../scenes/spiegelzisterne.ts)
+
+## 2026-12-01 · Ruhigere U-Bahn-Fahrten durch hügeliges Gelände
+
+Zwischen zwei gleich hohen Bahnsteigen summierten sich auf einer 256 Meter langen Teststrecke 50 Meter Anstieg und Gefälle. Generator 88 richtet die Gleise an den festen Anschlüssen aus und verteilt nötige Höhenwechsel über die freie Strecke. Über Senken tragen höhere Viadukte das Gleis, Bergrücken kann die Bahn auf gleicher Höhe durchfahren. Auch zwischen hoch gelegenen Tunnelbahnhöfen entfällt der Umweg in die Tiefe, wenn die Felsdecke ausreicht. [Streckenführung der Inselbahn](inselwelt.md#mit-der-bahn-durch-die-insel)
+
+Für den Vergleich mit Generator 87 wurde auf allen Hin- und Rückgleisen in Ein-Meter-Schritten die Summe der Anstiege und Gefälle gemessen. Auf dem Kreidebruch-Archipel `Bergbogen~wild` sank sie von 142 auf 85 Höhenmeter pro Gleiskilometer, auf dem Alpenarchipel `GB3Z4US~reich` von 179 auf 63. Dort hat eine Talquerung 23 Meter lichte Höhe. Der Voxeltest prüft beide Pfeiler vom Boden bis zum Gleis und den Fußweg unter der Brücke mit der Spielerfigur.
+
+Typecheck und 81 Tests aus 16 Vitest-Suiten bestanden, darunter Bahnsteiganschlüsse, Kreuzungen, Felsüberdeckung und Meeresquerungen. Der abschließende Lauf nutzte ein Zeitlimit von 20 Sekunden pro Test. Der Inselverwaltungstest zur Vergabe und Rücknahme von Rechten brauchte für beide Generatorversionen im Einzellauf rund 6,5 Sekunden.
+
+Beim Abgleich von PR #123 mit `main` wurden die Protokolleinträge zur U-Bahn und zu den drei neuen Fundorten zusammengeführt. Auf dem gemeinsamen Stand bestanden Typecheck, Produktionsbuilds für Browser und Spielsimulation sowie 93 Tests aus 20 Vitest-Suiten, darunter auch die Prüfungen für Nachtfalterhaus, Sonnenuhr und Wellenorgel.
 
 ## 2026-12-01 · Klang von Wellenorgel und Nachtfalterhaus
 
