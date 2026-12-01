@@ -69,7 +69,8 @@ function wagonContains(frame: MetroFrame, halfLength: number, [x, y, z]: Vec3) {
 export function metroObstacle(network: MetroNetwork | undefined, origin: Vec3, time: number) {
   const nearby: { frame: MetroFrame; length: number }[] = []
   for (const line of network?.lines ?? []) {
-    if (!line.crossings && !line.surface && !line.mountain && Math.abs(origin[1] - line.height) > 7) continue
+    if (!line.crossings && !line.surface && !line.mountain && !line.transferRises && !line.profile && !line.surfaceStations &&
+      Math.abs(origin[1] - line.height) > 7) continue
     const table = metroTimetable(line)
     const length = WAGON_LENGTHS[line.style] + .1
     for (let car = 0; car < table.cars; car++) for (const wagon of metroWagons(line)) {

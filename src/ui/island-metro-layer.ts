@@ -2,13 +2,13 @@ import type { MetroNetwork, MetroStop } from '../world/metro/network'
 import type { ChartPoint } from '../world/sea-chart'
 import type { ChartViewport } from './chart-viewport'
 import { button, by } from './elements'
+import { metroLineColors, metroTransferLines } from './metro-wayfinding'
 
-const COLORS = ['#77e5ff', '#ffa4ce', '#c0b1ff']
 const INK = '#10232e'
 const PIN_RADIUS = 11
 const PIN_OFFSETS: ChartPoint[] = [[0, 0], [24, 0], [-24, 0], [0, -24], [0, 24], [24, -24], [-24, -24], [24, 24], [-24, 24]]
 
-interface Marker { stop: MetroStop; pin: HTMLButtonElement }
+interface Marker { stop: MetroStop; platforms: MetroStop[]; pin: HTMLButtonElement }
 interface Box { left: number; top: number; right: number; bottom: number }
 
 function inView({ left, top, right, bottom }: Box, view: ChartViewport) {
@@ -38,23 +38,28 @@ export class IslandMetroLayer {
     this.legend.replaceChildren(...network.lines.map(line => {
       const name = `U${line.id + 1} ${line.name}`
       const entry = button(name, () => this.selectLine(line.id), 'chart-marker island-map-metro-line')
-      entry.style.setProperty('--line-color', COLORS[line.id])
+      entry.style.setProperty('--line-color', metroLineColors[line.id])
       entry.setAttribute('aria-pressed', 'false')
       return entry
     }))
-    const stops = [...network.stops].sort((a, b) => Number(b.hub) - Number(a.hub) || a.line - b.line)
+    const stops = network.stops.filter(stop => stop.sharedEntrance === undefined)
+      .sort((a, b) => Number(b.hub) - Number(a.hub) || a.line - b.line)
     this.markers = stops.map(stop => {
       const line = network.lines[stop.line]
-      const pin = button(`U${stop.line + 1}`, () => this.selectStation(stop), 'chart-marker island-map-metro-station')
+      const platforms = [stop, ...network.stops.filter(other => other.sharedEntrance === stop.id)]
+      const label = platforms.length > 1 ? '⇄' : `U${stop.line + 1}`
+      const pin = button(label, () => this.selectStation(stop, platforms), 'chart-marker island-map-metro-station')
       pin.dataset.mapStation = ''
       pin.classList.toggle('metro-transfer', !!stop.transfer)
       pin.classList.toggle('metro-surface', !!stop.surface)
-      pin.style.setProperty('--line-color', COLORS[stop.line])
-      pin.title = `${stop.name} · ${line.name}${stop.surface ? ' · Oberirdisch' : ''}`
-      pin.setAttribute('aria-label', `${stop.surface ? 'Oberirdischer Halt' : 'U-Bahn-Zugang'} ${stop.name}, Linie ${stop.line + 1} ${line.name}`)
+      pin.style.setProperty('--line-color', metroLineColors[stop.line])
+      const transfers = metroTransferLines(stop, network.stops).map(id => `U${id + 1}`)
+      const connections = transfers.length ? ` · Umstieg ${transfers.join(', ')}` : ''
+      pin.title = `${stop.name} · U${line.id + 1} ${line.name}${stop.surface ? ' · Oberirdisch' : ''}${connections}`
+      pin.setAttribute('aria-label', `${stop.surface ? 'Oberirdischer Halt' : 'U-Bahn-Zugang'} ${pin.title}`)
       pin.setAttribute('aria-pressed', 'false')
       pin.hidden = true
-      return { stop, pin }
+      return { stop, platforms, pin }
     })
     this.pins.replaceChildren(...this.markers.map(({ pin }) => pin))
   }
@@ -86,7 +91,7 @@ export class IslandMetroLayer {
       context.strokeStyle = INK
       context.stroke()
       context.lineWidth = 4
-      context.strokeStyle = COLORS[id]
+      context.strokeStyle = metroLineColors[id]
       context.stroke()
     }
     this.drawStations(context, view)
@@ -96,8 +101,9 @@ export class IslandMetroLayer {
   private drawStations(context: CanvasRenderingContext2D, view: ChartViewport) {
     const boxes: Box[] = []
     const labels: { stop: MetroStop; x: number; y: number }[] = []
-    const ordered = [...this.markers].sort((a, b) => this.opacity(b.stop.line) - this.opacity(a.stop.line))
-    for (const { stop, pin } of ordered) {
+    const ordered = [...this.markers].sort((a, b) => this.markerOpacity(b) - this.markerOpacity(a))
+    for (const marker of ordered) {
+      const { stop, platforms, pin } = marker
       const [x, , z] = stop.entrance
       const at = view.project([x, z])
       pin.hidden = !inView({ left: at[0], top: at[1], right: at[0], bottom: at[1] }, view)
@@ -105,19 +111,21 @@ export class IslandMetroLayer {
       const [left, top] = this.placePin(at, view, boxes)
       pin.style.left = `${left}px`
       pin.style.top = `${top}px`
-      context.globalAlpha = this.opacity(stop.line)
-      const rail = view.project([stop.rail[0], stop.rail[2]])
-      context.beginPath()
-      context.moveTo(...rail)
-      context.lineTo(...at)
-      context.lineTo(left, top)
-      context.lineWidth = 4
-      context.strokeStyle = INK
-      context.stroke()
-      context.lineWidth = 1.5
-      context.strokeStyle = COLORS[stop.line]
-      context.stroke()
-      if (this.opacity(stop.line) === 1) labels.push({ stop, x: left, y: top })
+      for (const platform of platforms) {
+        context.globalAlpha = this.opacity(platform.line)
+        const rail = view.project([platform.rail[0], platform.rail[2]])
+        context.beginPath()
+        context.moveTo(...rail)
+        context.lineTo(...at)
+        context.lineTo(left, top)
+        context.lineWidth = 4
+        context.strokeStyle = INK
+        context.stroke()
+        context.lineWidth = 1.5
+        context.strokeStyle = metroLineColors[platform.line]
+        context.stroke()
+      }
+      if (this.markerOpacity(marker) === 1) labels.push({ stop, x: left, y: top })
     }
 
     context.globalAlpha = 1
@@ -159,15 +167,19 @@ export class IslandMetroLayer {
 
   private opacity(line: number) { return this.focused === undefined || this.focused === line ? 1 : .35 }
 
+  private markerOpacity(marker: Marker) {
+    return this.focused === undefined || marker.platforms.some(platform => platform.line === this.focused) ? 1 : .35
+  }
+
   private selectLine(line: number) {
     this.focused = this.focused === line ? undefined : line
     this.selected = undefined
     this.updateSelection()
   }
 
-  private selectStation(stop: MetroStop) {
+  private selectStation(stop: MetroStop, platforms: MetroStop[]) {
     this.selected = this.selected === stop.id ? undefined : stop.id
-    if (this.selected !== undefined) this.focused = stop.line
+    if (this.selected !== undefined && !platforms.some(platform => platform.line === this.focused)) this.focused = stop.line
     this.updateSelection()
   }
 
@@ -177,16 +189,19 @@ export class IslandMetroLayer {
     for (const [i, entry] of Array.from(this.legend.children).entries()) {
       entry.setAttribute('aria-pressed', String(network.lines[i].id === this.focused))
     }
-    for (const { stop, pin } of this.markers) {
+    for (const marker of this.markers) {
+      const { stop, pin } = marker
       pin.setAttribute('aria-pressed', String(stop.id === this.selected))
-      pin.toggleAttribute('data-dimmed', this.opacity(stop.line) !== 1)
+      pin.toggleAttribute('data-dimmed', this.markerOpacity(marker) !== 1)
     }
-    const stop = this.markers.find(entry => entry.stop.id === this.selected)?.stop
+    const marker = this.markers.find(entry => entry.stop.id === this.selected)
     const line = network.lines.find(entry => entry.id === this.focused)
     this.info.hidden = !line
-    if (line && stop) {
+    if (line && marker) {
+      const stop = marker.stop
       const [x, , z] = stop.entrance
-      const transfers = stop.transfer ? network.stops.filter(other => other.transfer && other.interchange === stop.interchange && other.line !== stop.line).map(other => `U${other.line + 1}`) : []
+      const platform = marker.platforms.find(other => other.line === this.focused) ?? stop
+      const transfers = metroTransferLines(platform, network.stops).map(id => `U${id + 1}`)
       this.info.textContent = `${stop.name} · ${stop.surface ? 'Oberirdisch · ' : ''}Zugang bei X ${Math.floor(x)}, Z ${Math.floor(z)}${transfers.length ? ` · Umstieg ${transfers.join(', ')}` : ''}`
     } else if (line) {
       this.info.textContent = line.stops.filter(stop => !stop.returning).map(({ id }) => network.stops[id].name)
