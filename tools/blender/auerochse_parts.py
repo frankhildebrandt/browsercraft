@@ -29,8 +29,17 @@ def material_of(obj):
     return MATERIALS[base_name(obj)]
 
 
+def player_hands(rig, scale):
+    """Keep the original hand vertices identifiable after joining them with the UV-mapped hull."""
+    low_hands = hands(rig, bpy.data.materials.new('Haut'), scale)
+    for hand in low_hands:
+        group = hand.vertex_groups.new(name='Handform')
+        group.add(list(range(len(hand.data.vertices))), 1, 'REPLACE')
+    return low_hands
+
+
 def sculpt():
     """The high-resolution parts without hands, and the low-resolution hands."""
     body = physique()
     parts = [body, *fur(body), *horns(), *eyes(), *(hooves(side) for side in (1, -1)), *garments(body)]
-    return parts, hands('auerochse', bpy.data.materials.new('Haut'), HAND_SCALE)
+    return parts, player_hands('auerochse', HAND_SCALE)

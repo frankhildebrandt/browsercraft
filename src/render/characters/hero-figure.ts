@@ -3,7 +3,7 @@ import type { BufferGeometry, Texture } from 'three'
 import type { Appearance } from '../../characters/appearance'
 import { heroColors, heroMaterial } from './hero-material'
 import { characterBuild } from './character-build'
-import { folk, hairColors } from '../../characters/catalog'
+import { folk, hairColors, type FolkId } from '../../characters/catalog'
 import { mediaUrl } from '../../update/version'
 import { loadModel } from '../models'
 import { armElbowY, chestPivotHeight, hipsHeight, lowerLegLength, upperLegLength } from './rig-dimensions'
@@ -23,6 +23,7 @@ const figures = {
   'wegmensch-1': { handScale: 1.12, rig: { arm: .2568, leg: .1187 }, sculptedHead: true },
   'funkling-1': { handScale: 1.55, rig: { arm: .285, leg: .1187 }, sculptedHead: false },
   'auerochse-0': { handScale: 1.9, rig: { arm: .37, leg: .125 }, sculptedHead: false },
+  'auerochse-1': { handScale: 1.65, rig: { arm: .35, leg: .125 }, sculptedHead: false },
 } as const
 type FigureName = keyof typeof figures
 const HEAD_HEIGHT = 1.392
@@ -41,7 +42,7 @@ export function heroFigureName({ features }: Appearance): FigureName | undefined
   const anatomy = folk[features.folk].anatomy
   if (anatomy === 'human') return features.presentation === 0 ? 'wegmensch-0' : 'wegmensch-1'
   if (anatomy === 'gnome' && features.presentation === 1) return 'funkling-1'
-  if (anatomy === 'ox' && features.presentation === 0) return 'auerochse-0'
+  if (anatomy === 'ox') return features.presentation === 0 ? 'auerochse-0' : 'auerochse-1'
 }
 
 /** The painted, continuous figures replace the modular body where one exists. */
@@ -55,7 +56,7 @@ function texture(url: string, srgb = false) {
   })
 }
 
-function asset(figure: FigureName) {
+function asset(figure: FigureName, anatomy: FolkId) {
   let pending = assets.get(figure)
   if (!pending) {
     const name = `characters/${figure}`
@@ -80,7 +81,7 @@ function asset(figure: FigureName) {
           else body ??= part
         })
         if (!body) throw new Error(`${name}.glb enthält keinen Körper.`)
-        if (figure === 'auerochse-0' && !body.geometry.morphAttributes.position?.length) prepareHeroMorphs(body.geometry, 'ox')
+        if (anatomy === 'ox' && !body.geometry.morphAttributes.position?.length) prepareHeroMorphs(body.geometry, 'ox')
         if (figure === 'funkling-1') {
           prepareHeroMorphs(body.geometry, 'gnome')
           for (const part of hair.values()) prepareHeroMorphs(part.geometry, 'gnome', true)
@@ -137,7 +138,8 @@ function attach(root: Group, joints: Bone, { geometry, boneNames }: Part, materi
 export async function heroFigure(appearance: Appearance) {
   const figure = heroFigureName(appearance)
   if (!figure) throw new Error('Für dieses Erscheinungsbild gibt es keine Heldenfigur.')
-  const source = await asset(figure)
+  const { anatomy } = folk[appearance.features.folk]
+  const source = await asset(figure, anatomy)
   const root = new Group()
   const build = characterBuild(appearance.features)
   const neutral = characterBuild({ ...appearance.features, body: 2 })
@@ -145,10 +147,8 @@ export async function heroFigure(appearance: Appearance) {
   const body = joints(root, figure)
   const material = heroMaterial(source, appearance)
   const mesh = attach(root, body, source.body, material, 'Heldenfigur')
-  if (figure === 'auerochse-0' || figure === 'funkling-1') {
-    addFacePaint(material, appearance, figure === 'auerochse-0' ? 'ox' : 'gnome')
-  }
-  applyHeroMorphs(mesh, appearance.features, figure === 'auerochse-0')
+  if (anatomy === 'ox' || anatomy === 'gnome') addFacePaint(material, appearance, anatomy)
+  applyHeroMorphs(mesh, appearance.features, anatomy === 'ox')
   if (figures[figure].sculptedHead) {
     try {
       await attachSculptedHead(appearance, body.getObjectByName('Kopf')!)
@@ -179,7 +179,7 @@ const hands = new Map<string, BufferGeometry>()
 /** Pose the hand from the painted body atlas around the first-person wrist. */
 export async function heroViewHand(appearance: Appearance, mirror: number, pose: HandPose) {
   const figure = heroFigureName(appearance)!
-  const source = await asset(figure)
+  const source = await asset(figure, folk[appearance.features.folk].anatomy)
   const key = [figure, mirror, pose].join('/')
   let geometry = hands.get(key)
   if (!geometry) {

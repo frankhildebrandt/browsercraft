@@ -1,15 +1,6 @@
-import type { Vec3 } from '../world/grid'
+import type { MetroSignSpec } from './metro-station-signs'
 import { openAir, railHeight } from '../world/metro/grades'
 import type { MetroNetwork } from '../world/metro/network'
-
-export interface MetroSignSpec {
-  position: Vec3
-  line: number
-  title: string
-  subtitle: string
-  yaw: number
-  ceiling?: number
-}
 
 /** Place wayfinding on the tunnel wall between station halls, in track travel order. */
 export function tunnelSigns({ lines, stops }: MetroNetwork): MetroSignSpec[] {

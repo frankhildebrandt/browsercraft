@@ -2,15 +2,31 @@
 
 Die Figur ist ein eigenständiger Entwurf für Browsercraft. Es wurden keine Screenshots anderer Spiele verwendet. Die vier RGB-PNGs messen jeweils 1024 × 1536 Pixel. `vorschau.png` zeigt vorn, links, hinten und rechts in dieser Reihenfolge, mit je 256 × 384 Pixeln pro Ansicht.
 
-## Vorlagen
+## Schulter und Fellfarbe vom 1. Dezember 2026
 
-Für jede Ansicht diente das gleichnamige RGBA-Rendering aus `.blender/auerochse/vorlagen/` als erstes Bild. Ich habe dessen Originalgröße beibehalten und es vor dem ImageGen-Aufruf auf vollflächiges `#9a9a9a` gesetzt. Für alle vier Aufrufe folgten in derselben Reihenfolge die drei Stilreferenzen aus `tools/blender/textures/auerochse/konzept/`:
+Für den neu geformten Widerrist entstand mit OpenAI ImageGen eine zweite Übermalung. Eingabe 1 war eine Tafel mit Ausschnitten der vier neuen Blender-Farbvorlagen. Eingabe 2 zeigte dieselben Ausschnitte der vier eigenen Prototypgemälde. Jeder Ausschnitt begann bei Pixel (128, 225) und maß 768 × 512 Pixel. Auf der Tafel standen vorn und links oben, hinten und rechts unten. Das Werkzeug gab keine Modellversion an.
+
+```text
+Use case: precise surface paintover for orthographic UV projection of an original game character. Image 1 is the exact cropped 2×2 modeling guide and edit target. Image 2 is the previous artist's painting and supplies brush language, identity, garments and details. Paint directly over IMAGE 1 on a 1536 by 1024 canvas split into identical 768 by 512 crops (front, left profile, back, right profile). Preserve every silhouette, crop, shoulder position, roll of the rust-red woven sash, eye, ear and snout position from image 1. Do not zoom out, recenter the subject or introduce panel dividers. Change the hide to muted bark brown with cool taupe undertones, the compact mane to dark neutral umber with narrow buff tips. Paint thick and short flowing fur following the slope from the nape into the shoulder blades, a narrow pale dorsal stripe emerging through the dark mane and small tapered tufts at the hem. Keep the rust braid continuous as in the new sculpt; parts exposed in the new back view are woven fabric. The original upper-body garment, ivory horn, pale fur around the muzzle, dark anatomical nostrils, expression, original soft top light and handmade brushed character are retained. The background around the four subjects remains perfectly flat uniform RGB 154,154,154. No text or border.
+```
+
+In jeder Ansicht wurden die Außenkanten der neuen Schulterbemalung zeilenweise an die Skulptur angepasst. Die Mähne und die darunter freigelegte Schärpe stammen aus dieser Übermalung. An der Brust geht sie weich in das ursprüngliche Gemälde über. Materialmasken aus Blender begrenzen die kühlere Rindenbraun-Abstimmung auf Fell und Mähne. Nasenspiegel, Hörner, Knochenknebel, Leinen und Rockborte behalten ihre eigenen Materialfarben. An den neuen Konturen von Bart, Hufen und Gürtel reicht die jeweils benachbarte Malfarbe bis zur geglätteten Renderkante.
+
+Der Vergleich der finalen RGB-Pixel mit dem Alpha-Kanal der vier neuen Vorlagen ergab folgende Silhouetten-IoU.
+
+| Vorn | Links | Hinten | Rechts |
+| ---: | ---: | ---: | ---: |
+| 99,9966 % | 99,9914 % | 99,9951 % | 99,9922 % |
+
+## Prototypvorlagen
+
+Für jede Ansicht diente das gleichnamige RGBA-Rendering aus `.blender/auerochse/vorlagen/` als erstes Bild. Ich habe dessen Originalgröße beibehalten und es vor dem ImageGen-Aufruf auf vollflächiges `#9a9a9a` gesetzt. Für alle vier Aufrufe folgten in derselben Reihenfolge die drei Stilreferenzen aus `tools/blender/textures/auerochse/konzept-0/`:
 
 1. `turnaround.png` für Figur, Kleidung und Malstil
 2. `kopf.png` für Gesicht, Mähne und Hörner
 3. `farbtafel.png` für Materialfarben und Oberflächen
 
-## Ausrichtung und Prüfung
+## Ausrichtung und Prüfung des Prototyps
 
 Ich habe die Figur in den ImageGen-Ergebnissen anhand von Farbigkeit und Helligkeit gegenüber dem grauen Hintergrund segmentiert. Danach habe ich die Konturen anhand benachbarter Kantenpunkte und deren Normalen lokal registriert. Der Versatz nimmt zur Bildmitte der Figur hin mit dem Abstand zur Kontur ab. Im rechten Profil habe ich zusätzlich das gemalte Auge lokal um ungefähr sieben Pixel nach links auf das Blender-Auge ausgerichtet. Über kleine Lücken am Rand habe ich Farbe von innen fortgesetzt. Der RGB-Export verwendet den Original-Alpha-Kanal des Renderings einschließlich seiner Kantenglättung auf `#9a9a9a`.
 

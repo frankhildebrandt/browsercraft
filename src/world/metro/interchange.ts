@@ -1,8 +1,21 @@
 import { Block } from '../block-ids'
 import type { VoxelBrush } from '../prefabs/voxel-brush'
-import type { RailPoint } from './network'
+import type { MetroCrossing, MetroStop, RailPoint } from './network'
 
 const directions: RailPoint[] = [[1, 0], [0, 1], [-1, 0], [0, -1]]
+
+/** Reserve the concourse, both stair towers and the furthest detour around either tower. */
+export function transferAreas(stops: readonly MetroStop[]) {
+  const groups = new Map<number, MetroCrossing>()
+  for (const stop of stops) if (stop.transfer) {
+    const [x, , z] = stop.shaft, key = stop.interchange ?? -1
+    const reach = stop.sharedPlatform ? 55 : 36
+    const area = groups.get(key) ?? [Infinity, Infinity, -Infinity, -Infinity]
+    groups.set(key, [Math.min(area[0], x - reach), Math.min(area[1], z - reach),
+      Math.max(area[2], x + reach), Math.max(area[3], z + reach)])
+  }
+  return [...groups.values()]
+}
 
 /** Route a pedestrian passage between stair landings without opening other flights. */
 export function transferPaths(ports: readonly RailPoint[], stairCells: readonly RailPoint[]) {

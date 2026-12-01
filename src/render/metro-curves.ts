@@ -1,7 +1,7 @@
 import { BoxGeometry, Group, Mesh, MeshStandardMaterial, Quaternion, Vector3 } from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import type { Vec3 } from '../world/grid'
-import { railHeight } from '../world/metro/grades'
+import { openAir, railHeight } from '../world/metro/grades'
 import type { MetroLine, MetroNetwork } from '../world/metro/network'
 import { metroTurnRadius, pointOnTurn, railTurn, type RailTurn } from '../world/metro/rail-turn'
 
@@ -64,7 +64,8 @@ export class MetroCurves {
     for (const curve of this.curves) {
       const [cx, cz] = curve.turn.pivot
       const distance = (x - cx) ** 2 + (z - cz) ** 2
-      const nearby = distance < 85 ** 2 && Math.abs(y - curve.height) < 18
+      const dy = y - curve.height
+      const nearby = distance + dy ** 2 < 85 ** 2 && (Math.abs(dy) < 18 || openAir(curve.line, cx, cz))
       if (nearby && !curve.mesh) this.object.add(curve.mesh = curveMesh(curve))
       else if (!nearby && curve.mesh && distance > 110 ** 2) {
         this.object.remove(curve.mesh)

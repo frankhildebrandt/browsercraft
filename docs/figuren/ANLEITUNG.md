@@ -14,9 +14,11 @@ Alle 16 Völker bekommen in beiden Geschlechtern neue, handgemalte Figuren:
 Der Mann des Auerochsenvolks ist der erste Prototyp und die Referenz für Verfahren und Qualität. Bisher erscheinen die neuen Figuren nur mit `?heldenfiguren` in der Adresse. Wenn alle Völker fertig sind, ersetzen sie die alten Baukastenfiguren.
 
 Referenzbilder des Prototyps:
-- [Konzept](../../tools/blender/textures/auerochse/konzept/turnaround.png)
-- [Spielansicht vor dem Umbau](../szenenbilder/auerochsen/vorher.png) und [nach dem Neubau](../szenenbilder/auerochsen/nachher.png)
-- [Übermalung](../../tools/blender/textures/auerochse/uebermalt/vorschau.png)
+- [Konzept](../../tools/blender/textures/auerochse/konzept-0/turnaround.png)
+- [Spielansicht des Prototyps](../szenenbilder/auerochsen/nachher.png)
+- [Übermalung](../../tools/blender/textures/auerochse/uebermalt-0/vorschau.png)
+- [Auerochsen-Mann als Volksreferenz mit Lehmstudie und Spielansichten](auerochse-mann.md)
+- [Auerochsen-Frau mit Wickelweste und schmalen Leierhörnern](auerochse-frau.md)
 
 Die Übersicht aller Tickets ist [#89](https://github.com/frankhildebrandt/browsercraft/issues/89). In dieser Anleitung stehen die Basistickets kurz als B1 bis B6:
 
@@ -105,7 +107,7 @@ Das Exportskript (Muster: [figure_export.py](../../tools/blender/figure_export.p
 
 ### 5.4 Übermalen
 
-- Ein Bildmodell übermalt die vier Vorlagen im Stil des Konzepts. Vorlage für den Auftrag ist [uebermalt/README.md](../../tools/blender/textures/auerochse/uebermalt/README.md).
+- Ein Bildmodell übermalt die vier Vorlagen im Stil des Konzepts. Vorlage für den Auftrag ist [uebermalt/README.md](../../tools/blender/textures/auerochse/uebermalt-0/README.md).
 - Kontur und Pose dürfen sich nicht verschieben. Prüfe pro Ansicht den IoU gegen die Alphamaske der Vorlage. Er muss über 99 % liegen, sonst ausrichten oder neu malen.
 - Licht nur weich von oben, ohne Seitenlicht und ohne Schlagschatten. Alle vier Ansichten brauchen gleiche Helligkeit und gleiche Farben.
 - Ablage: `tools/blender/textures/<volk>/uebermalt/{vorne,links,hinten,rechts,vorschau}.png` mit README.
@@ -142,7 +144,7 @@ Die Reihenfolge der Farben in `FigureSpec.colours` bestimmt die Materialcodes ab
 
 Fell, Mähne, Schärpe und Rock beziehen ihre Farben aus Haut, Haar und den beiden Grundkleidungsfeldern. Für jeden Kanal vergleicht der Shader die Auswahl mit der linearen Standardfarbe des Volks bzw. Kleidungsstücks. Gleiche Farben ergeben den Faktor 1. Bei stärkerem Farbwechsel begrenzt eine weiche Kurve die Aufhellung. Die neue Farbe übernimmt die gemalte Helligkeitsstruktur. Hörner, Leder, Wickel, Rocksaum und Schnauzenspitze behalten ihre Bemalung.
 
-Das nackte Modell mit allen drei Texturen belegt 1.537.066 Byte. Die Texturen benötigen dekodiert 17 MiB als RGBA8 bzw. rund 22,7 MiB mit Mipmaps. WebKit lud und dekodierte die drei lokalen Dateien parallel in 25 ms im Median (sieben Aufrufe, 22–120 ms, ohne Netzwerk und GPU-Upload). WebP nutzt den vorhandenen Browserdecoder. Gegenüber den verkleinerten unkomprimierten Vorlagen meldet cwebp 38,61 dB PSNR für die Bemalung und 31,61 dB für die Normalen. Die geringere Normalenauflösung kostet feines Relief.
+Beim Prototyp aus #52 belegten Modell und drei Texturen zusammen 1.537.066 Byte. Die Werte der überarbeiteten Figur stehen bei der [Volksreferenz](auerochse-mann.md). Die Texturen benötigen dekodiert 17 MiB als RGBA8 bzw. rund 22,7 MiB mit Mipmaps. WebKit lud und dekodierte die drei lokalen Dateien parallel in 25 ms im Median (sieben Aufrufe, 22–120 ms, ohne Netzwerk und GPU-Upload). WebP nutzt den vorhandenen Browserdecoder. Gegenüber den verkleinerten unkomprimierten Vorlagen meldet cwebp 38,61 dB PSNR für die Bemalung und 31,61 dB für die Normalen. Die geringere Normalenauflösung kostet feines Relief.
 
 Die Werkstattansicht `fellfarben` zeigt von links Rindenbraun, Ebenholz, Frostblau und Knochenweiß. Die mittleren Figuren tragen schneeweiße und tiefschwarze Mähnen. [Vergleich im Spielrenderer](../szenenbilder/auerochsen/fellfarben.png)
 

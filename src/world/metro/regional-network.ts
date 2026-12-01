@@ -1,16 +1,26 @@
 import type { Terrain } from '../terrain'
 import { hashAt } from '../noise'
 import type { Vec3 } from '../grid'
-import { METRO_SURFACE_STOPS_GENERATOR_VERSION, METRO_WAYPOINT_GENERATOR_VERSION } from '../grid'
+import { METRO_COVERAGE_GENERATOR_VERSION, METRO_SURFACE_STOPS_GENERATOR_VERSION, METRO_WAYPOINT_GENERATOR_VERSION } from '../grid'
 import { planDockAccess } from './dock-access'
 import { setCrossingGrades } from './grades'
 import { WIDE_METRO_TRACKS, type MetroLine, type MetroNetwork, type MetroStop, type RailPoint } from './network'
-import { option, planMetro, siteOptions, targets, trackFor } from './plan'
+import { dockStation, option, planMetro, siteOptions, targets, trackFor } from './plan'
 import { ringTracks } from './ring'
+import { ringLayouts } from './ring-layouts'
+import { hasRockRoof, ridgeCorridors, type RidgeCorridor } from './ridge-corridor'
 import { finishMetroRoutes } from './surface-route'
 import { stationUnderTrail, trailStations, type TrailStation } from './trail-stations'
 import { raiseMountainPlatforms } from './mountain-platforms'
 import { planSurfaceStations } from './overland-stops'
+import { countrysideSites, minimumRide } from './corridor-sites'
+import { consolidateMetroEntrances } from './station-access'
+import { railMode } from './open-rail-mode'
+import { planOpenRail } from './open-rail'
+import { raiseShallowStations } from './shallow-stations'
+import { raiseTransferStations } from './raised-transfers'
+import { planViaductStations } from './viaduct-stations'
+import { surfacePlatforms } from './surface-site'
 
 function connectDock(terrain: Terrain, network: MetroNetwork) {
   const hubs = network.stops.filter(stop => stop.hub)
@@ -19,7 +29,7 @@ function connectDock(terrain: Terrain, network: MetroNetwork) {
   for (const hub of hubs) {
     const [x, y, z] = hub.entrance.map(Math.floor)
     const trail = terrain.dockTrailAt(x + (hub.axis === 0 ? 2 : 0), z + (hub.axis === 1 ? 2 : 0))
-    if (!hub.trail && trail && !trail.work && trail.stair === undefined && Math.abs(trail.at[1] + 1 - y) <= 3) {
+    if (!hub.trail && !hub.surface && trail && !trail.work && trail.stair === undefined && Math.abs(trail.at[1] + 1 - y) <= 3) {
       hub.entrance[1] = hub.shaft[1] = trail.at[1] + 1
     }
     const access = planDockAccess(terrain, hub, network.stops)
@@ -49,7 +59,9 @@ export function planMetroNetwork(terrain: Terrain, seed: number): MetroNetwork {
   const surfaceStops = terrain.version >= METRO_SURFACE_STOPS_GENERATOR_VERSION
   const separation = wide ? WIDE_METRO_TRACKS : 10
   const span = Math.max(terrain.width, terrain.depth)
-  const spacing = Math.max(wide ? 90 : 62, Math.round(span / (wide ? 21 : 33)))
+  const distributed = terrain.version >= METRO_COVERAGE_GENERATOR_VERSION
+  const rideGap = minimumRide(span)
+  const spacing = distributed ? Math.max(Math.round(rideGap * 1.55), Math.round(span / 15)) : Math.max(wide ? 90 : 62, Math.round(span / (wide ? 21 : 33)))
   const [dockX, , dockZ] = terrain.dock.trailHead
   const dock: RailPoint = [dockX, dockZ - 18]
   const islets = terrain.metroIslets.filter(([x, z]) => terrain.surface(Math.round(x), Math.round(z)) > terrain.waterlineAt(Math.round(x), Math.round(z)))
@@ -68,8 +80,8 @@ export function planMetroNetwork(terrain: Terrain, seed: number): MetroNetwork {
   const usedNames = new Set<string>()
   let groups = 0
 
-  function find(points: readonly RailPoint[], axis: Axis, side: Side, separation = spacing * .72): Site | undefined {
-    const site = option(terrain, points, axis, side, stops, lines, true, separation, wide)
+  function find(points: Iterable<RailPoint>, axis: Axis, side: Side, separation = distributed ? rideGap : spacing * .72, interchange?: MetroStop): Site | undefined {
+    const site = option(terrain, points, axis, side, stops, lines, true, separation, wide, undefined, interchange)
     if (site) return { ...site, axis, side }
   }
 
@@ -103,7 +115,7 @@ export function planMetroNetwork(terrain: Terrain, seed: number): MetroNetwork {
     if (sites.length < 2) return []
     const { axis, side } = sites[0]
     if (!custom) sites.sort((a, b) => a.point[axis] - b.point[axis])
-    const layout: Layout = custom ?? trackFor(terrain, sites.map(site => site.point), axis, side, true, wide)
+    const layout: Layout = custom ?? trackFor(terrain, sites.map(site => site.point), axis, side, true, wide, distributed && kind === 'islands')
     const id = lines.length, height = 12
     const style = Math.floor(hashAt(dockX, 213 + id, dockZ, seed) * 4)
     const namesInUse = new Set(usedNames)
@@ -125,7 +137,7 @@ export function planMetroNetwork(terrain: Terrain, seed: number): MetroNetwork {
       stops: layout.reverse.stops.map(visit => ({ ...visit, id: stations[visit.id].id })) }
     const line: MetroLine = { id, style, height, kind, name: names[kind], track: layout.points, stops: [...visits, ...inbound], reverse,
       ...(wide && { threeWagons: true as const }) }
-    setCrossingGrades(line, lines, stations, !!parallel)
+    setCrossingGrades(line, lines, stations, !!parallel, distributed)
     if (parallel) {
       const peer = parallel.peer
       const match = stations.find(stop => distance(pointAt(stop), parallel.point) === 0)!
@@ -140,13 +152,13 @@ export function planMetroNetwork(terrain: Terrain, seed: number): MetroNetwork {
   }
 
   function trailSite(along: number, alignment: number, axis: Axis, side: Side, sites: readonly Site[], search: number, exact = false,
-    gap = Math.max(80, spacing * .58)) {
+    gap = distributed ? rideGap : Math.max(80, spacing * .58)) {
     const key = `${axis},${side}`
     let points = positions.get(key)
     if (!points) positions.set(key, points = trails.flatMap(trail => [0, 4, 8, 12].map(setback =>
       ({ point: stationUnderTrail(trail, axis, side, setback), trail, setback }))))
     const candidates = points.filter(({ point }) => (exact ? point[1 - axis] === alignment : Math.abs(point[1 - axis] - alignment) <= search)
-      && Math.abs(point[axis] - along) <= spacing * .8 && sites.every(other =>
+      && Math.abs(point[axis] - along) <= spacing * (distributed ? .45 : .8) && sites.every(other =>
         Math.abs(other.point[axis] - point[axis]) > gap && distance(other.point, point) > gap))
     const score = ({ point, trail }: typeof candidates[number]) => Math.abs(point[axis] - along) +
       Math.abs(point[1 - axis] - alignment) * .65 - (trail.name && !usedNames.has(trail.name) ? spacing * .18 : 0)
@@ -161,8 +173,18 @@ export function planMetroNetwork(terrain: Terrain, seed: number): MetroNetwork {
     }
   }
 
-  function findHub(axis: Axis, side: Side) {
-    const normal = find(siteOptions(dock, 88), axis, side, 20)
+  function wantsSurface() {
+    return distributed && railMode(seed, lines.length) === 'overground'
+  }
+
+  function findHub(axis: Axis, side: Side): Site | undefined {
+    const starts = siteOptions(dock, 88)
+    if (wantsSurface()) {
+      const open = dockStation(terrain, surfacePlatforms(terrain, starts, axis, side), axis, side, stops, lines)
+      if (open) return open
+    }
+    const normal = distributed ? dockStation(terrain, starts, axis, side, stops, lines)
+      : find(siteOptions(dock, 88), axis, side, 20)
     if (!wide) return normal
     const [x, y, z] = terrain.dock.trailHead
     const connected = new Set([...terrain.accessRoutes.map(route => route.path), ...terrain.hikingTrails.map(route => route.dockApproach)]
@@ -174,7 +196,26 @@ export function planMetroNetwork(terrain: Terrain, seed: number): MetroNetwork {
       const placed = option(terrain, [point], axis, side, stops, lines, true, 20, true, trail.at)
       if (placed) return { ...placed, axis, side, trail, setback }
     }
-    return find(siteOptions([dock[0], dock[1] - 7], 88), axis, side, 20) ?? normal
+    return distributed ? normal ?? find(starts, axis, side, 20) : find(siteOptions([dock[0], dock[1] - 7], 88), axis, side, 20) ?? normal
+  }
+
+  function finish(network: MetroNetwork) {
+    const connected = connectDock(terrain, network)
+    if (!distributed) return connected
+    if (!connected.dockPath) {
+      const harbor = connected.stops.find(stop => stop.hub)
+      if (harbor) for (const stop of connected.stops) {
+        if (stop !== harbor && (harbor.interchange === undefined || stop.interchange !== harbor.interchange)) continue
+        stop.name = 'Hafenhöhe'
+        stop.hub = false
+      }
+    }
+    consolidateMetroEntrances(connected)
+    raiseTransferStations(terrain, connected.lines, connected.stops, seed)
+    raiseShallowStations(terrain, connected.lines, connected.stops, seed)
+    planViaductStations(terrain, connected.lines, connected.stops, seed, connected.dockPath)
+    planOpenRail(terrain, connected.lines, connected.stops, seed)
+    return connected
   }
 
   function connect(a: MetroStop, b: MetroStop) {
@@ -187,12 +228,19 @@ export function planMetroNetwork(terrain: Terrain, seed: number): MetroNetwork {
   function linear(kind: 'north-south' | 'east-west' | 'islands', anchor: Site, alignment: number, range: number[], interchange?: MetroStop) {
     const { axis, side } = anchor
     const sites = [anchor]
-    const intervals = Math.max(1, Math.ceil((range[1] - range[0]) / spacing))
-    for (let i = 0; i <= intervals; i++) {
-      const along = Math.round(range[0] + (range[1] - range[0]) * i / intervals)
+    const preferOpen = wantsSurface()
+    const slotsCount = Math.max(1, (distributed ? Math.round : Math.ceil)((range[1] - range[0]) / spacing))
+    const order = Array.from({ length: slotsCount + 1 }, (_, i) => i)
+    if (distributed) order.unshift(order.pop()!)
+    for (const i of order) {
+      const along = Math.round(range[0] + (range[1] - range[0]) * i / slotsCount)
       const slots = [0, -18, 18, -40, 40, -80, 80].map(delta => xy(axis, along + delta, alignment))
         .filter(point => sites.every(site => Math.abs(site.point[axis] - point[axis]) > Math.max(38, spacing * .69)))
-      const picked = wide ? trailSite(along, alignment, axis, side, sites, Math.max(105, spacing * 2.7)) : find(slots, axis, side)
+      const trail = wide && trailSite(along, alignment, axis, side, sites, distributed ? spacing * .8 : Math.max(105, spacing * 2.7))
+      const country = distributed && (preferOpen || !trail) ?
+        countrysideSites(terrain, land, axis, along, alignment, spacing, sample, sites.map(site => site.point), rideGap) : []
+      const open = preferOpen && find(surfacePlatforms(terrain, country, axis, side), axis, side)
+      const picked = open || trail || (distributed ? find(country, axis, side) : !wide && find(slots, axis, side))
       if (picked) sites.push(picked)
     }
     const stations = add(sites, kind)
@@ -222,7 +270,7 @@ export function planMetroNetwork(terrain: Terrain, seed: number): MetroNetwork {
         const points = [...priorities].sort((a, b) => Math.abs(b.at[axis * 2] - start.point[axis]) - Math.abs(a.at[axis * 2] - start.point[axis]))
         for (const trail of points.filter((_, i) => i % 6 === 0).slice(0, 18)) {
           const point = stationUnderTrail(trail, axis, side)
-          const stop = trailSite(point[axis], point[1 - axis], axis, side, [start], 130, false, 58)
+          const stop = trailSite(point[axis], point[1 - axis], axis, side, [start], 130, false, distributed ? rideGap : 58)
           if (stop) {
             start.hub = true
             add([start, stop], axis === 1 ? 'north-south' : 'east-west')
@@ -232,7 +280,7 @@ export function planMetroNetwork(terrain: Terrain, seed: number): MetroNetwork {
         if (!lines.length) for (const landmark of targets(terrain, dock, seed).filter(target => target.name !== 'Inland').slice(0, 8)) {
           if (Math.abs(landmark.point[axis] - start.point[axis]) < 95) continue
           const stop = find(siteOptions(landmark.point, 42), axis, side)
-          if (!stop || Math.abs(stop.point[axis] - start.point[axis]) < 80) continue
+          if (!stop || Math.abs(stop.point[axis] - start.point[axis]) < (distributed ? rideGap : 80)) continue
           start.hub = true
           add([start, stop], axis === 1 ? 'north-south' : 'east-west')
           break
@@ -253,21 +301,22 @@ export function planMetroNetwork(terrain: Terrain, seed: number): MetroNetwork {
       usedNames.add(stop.name)
       stop.enclosedStairs = true
     }
-    if (surfaceStops) planSurfaceStations(terrain, fallback.lines, fallback.stops)
-    return connectDock(terrain, fallback)
+    if (surfaceStops) planSurfaceStations(terrain, fallback.lines, fallback.stops, seed)
+    return finish(fallback)
   }
 
-  if (span >= 1200) {
+  if (span >= (distributed ? 768 : 1200)) {
     const north = [...stops].filter(stop => !stop.hub).sort((a, b) => Math.abs(a.rail[2] - center[1]) - Math.abs(b.rail[2] - center[1]))
     for (const crossing of north) {
       const [x, z] = pointAt(crossing)
-      const start = find([40, -40, 58, -58, 79, -79].map(delta => [x + delta, z]), 0, 1, 23)
+      const start = find([40, -40, 58, -58, 79, -79].map(delta => [x + delta, z]), 0, 1, 23, crossing)
       if (start && linear('east-west', start, z, dryBounds[0], crossing).length) break
     }
   }
 
   if (islets.length > 1 && span >= 1150) {
     const remote = islets.filter(island => island !== home).sort((a, b) => distance(a, dock) - distance(b, dock))
+    const ridges = new Map<string, RidgeCorridor[]>()
     function islandBranch(start: Site) {
       const { axis, side } = start
       const sites = [start]
@@ -275,9 +324,28 @@ export function planMetroNetwork(terrain: Terrain, seed: number): MetroNetwork {
         const center: RailPoint = [Math.round(pos[0]), Math.round(pos[1])]
         const sampled = wide && trailSite(center[axis], center[1 - axis], axis, side, sites, spacing * .85)
         const picked = sampled || find(siteOptions(center, 88), axis, side)
-        if (picked && sites.every(existing => Math.abs(existing.point[axis] - picked.point[axis]) >= (wide ? 80 : 38))) sites.push(picked)
+        if (picked && sites.every(existing => Math.abs(existing.point[axis] - picked.point[axis]) >= (distributed ? rideGap : wide ? 80 : 38))) sites.push(picked)
       }
-      return sites
+      if (!distributed || sites.length < 2) return { sites }
+      for (const [i, stop] of sites.entries()) {
+        if (stop === start) continue
+        const island = remote.reduce((a, b) => distance(a, stop.point) < distance(b, stop.point) ? a : b)
+        const key = `${island.join(',')}/${axis}/${side}`
+        let prospects = ridges.get(key)
+        if (!prospects) {
+          prospects = ridgeCorridors(terrain, island, islets, axis, side * separation, rideGap)
+          ridges.set(key, prospects)
+        }
+        for (const ridge of prospects) {
+          const outside = sites.filter((_, n) => n !== i)
+          if (outside.some(({ point }) => point[axis] > ridge.near[axis] - rideGap && point[axis] < ridge.far[axis] + rideGap)) continue
+          const near = find([ridge.near], axis, side), far = find([ridge.far], axis, side)
+          if (!near || !far || !hasRockRoof(terrain, ridge, axis, side * separation)) continue
+          const keepTrail = stop.trail && (stop.point[axis] <= ridge.near[axis] - rideGap || stop.point[axis] >= ridge.far[axis] + rideGap)
+          return { sites: [...(keepTrail ? sites : outside), near, far], tunnel: ridge.tunnel }
+        }
+      }
+      return { sites }
     }
     let linked = false
     if (wide) for (const peer of [...stops].sort((a, b) => distance(pointAt(a), remote[0]) - distance(pointAt(b), remote[0]))) {
@@ -285,71 +353,79 @@ export function planMetroNetwork(terrain: Terrain, seed: number): MetroNetwork {
       const { axis, side } = peer
       const point = pointAt(peer)
       point[1 - axis] += side * (separation + 10)
-      const start = find([point], axis, side, 24)
+      const start = find([point], axis, side, 24, peer)
       if (!start) continue
-      const stations = add(islandBranch(start), 'islands', undefined, { peer, point })
+      const branch = islandBranch(start)
+      const stations = add(branch.sites, 'islands', undefined, { peer, point })
+      if (stations.length && branch.tunnel) lines[stations[0].line].ridgeTunnel = branch.tunnel
       const match = stations.find(stop => stop.sharedPlatform)
       if (match) { connect(peer, match); linked = true; break }
     }
     if (!linked) for (const previous of [...stops].sort((a, b) => distance(pointAt(a), remote[0]) - distance(pointAt(b), remote[0]))) {
       const anchor = pointAt(previous)
       const axis: Axis = Math.abs(remote[0][0] - anchor[0]) > Math.abs(remote[0][1] - anchor[1]) ? 0 : 1
-      const start = find(siteOptions(anchor, 88), axis, 1, 25)
+      const start = find(siteOptions(anchor, 88), axis, 1, 25, previous)
       if (!start) continue
-      const archipelago = add(islandBranch(start), 'islands')
+      const branch = islandBranch(start)
+      const archipelago = add(branch.sites, 'islands')
+      if (archipelago.length && branch.tunnel) lines[archipelago[0].line].ridgeTunnel = branch.tunnel
       const change = archipelago.find(stop => distance(pointAt(stop), start.point) < 2)
       if (change) { connect(previous, change); break }
     }
   } else if (span >= 2250) {
     const east = stops.filter(stop => lines[stop.line].kind === 'east-west')
-    const radius = dryBounds.map(([a, b]) => (b - a) * .29)
-    const north = Math.round(center[1] - radius[1]), south = Math.round(center[1] + radius[1])
-    const rim = east.filter(stop => Math.abs(stop.rail[0] - center[0]) > radius[0] * .72)
-      .sort((a, b) => Math.abs(Math.abs(a.rail[0] - center[0]) - radius[0]) - Math.abs(Math.abs(b.rail[0] - center[0]) - radius[0]))[0]
-    const west = rim && rim.rail[0] < center[0] ? Math.floor(rim.rail[0]) : Math.round(center[0] - radius[0])
-    const right = rim && rim.rail[0] > center[0] ? Math.floor(rim.rail[0]) : Math.round(center[0] + radius[0])
-    const corners: RailPoint[] = [[west, north], [right, north], [right, south], [west, south]]
-    const sites: Site[] = []
-    let transferSite: Site | undefined
-    for (let edge = 0; edge < 4; edge++) {
-      const from = corners[edge], to = corners[(edge + 1) % 4]
-      const axis = (edge % 2) as Axis
-      const side = (edge === 0 || edge === 3 ? 1 : -1) as Side
-      const lateral = from[1 - axis]
-      const dir = Math.sign(to[axis] - from[axis]), length = Math.abs(to[axis] - from[axis])
-      const count = Math.max(1, Math.floor(length / spacing))
-      const onRim = rim && axis === 1 && Math.floor(rim.rail[0]) === lateral
-      if (onRim) {
-        const along = Math.floor(rim.rail[2])
-        const choices = [40, -40, 65, -65, 90, -90].map(delta => xy(axis, along + delta, lateral))
-          .filter(point => (point[axis] - from[axis]) * dir > 26 && (to[axis] - point[axis]) * dir > 26)
-        transferSite = find(choices, axis, side, 23)
-        if (transferSite) sites.push(transferSite)
+    const allowParallel = distributed && hashAt(dockX, 378, dockZ, seed) < .6
+    for (const { corners, interchange: rim, parallel } of ringLayouts(east, center, dryBounds, separation, spacing, allowParallel)) {
+      let transferSite = parallel && find([parallel], rim.axis, rim.side, 24, rim)
+      if (parallel && !transferSite) continue
+      const sites: Site[] = transferSite ? [transferSite] : []
+      for (let edge = 0; edge < 4; edge++) {
+        const from = corners[edge], to = corners[(edge + 1) % 4]
+        const axis = (edge % 2) as Axis
+        const side = (edge === 0 || edge === 3 ? 1 : -1) as Side
+        const lateral = from[1 - axis]
+        const dir = Math.sign(to[axis] - from[axis]), length = Math.abs(to[axis] - from[axis])
+        const count = Math.max(1, Math.floor(length / spacing))
+        const ringGap = (point: RailPoint) => {
+          const inbound = xy(axis, point[axis], point[1 - axis] + side * separation)
+          return sites.every(site => distance(site.point, point) >= rideGap && distance(inbound,
+            xy(site.axis, site.point[site.axis], site.point[1 - site.axis] + site.side * separation)) >= rideGap)
+        }
+        const onRim = !parallel && axis === 1 && Math.floor(rim.rail[0]) === lateral
+        if (onRim) {
+          const along = Math.floor(rim.rail[2])
+          const choices = [40, -40, 65, -65, 90, -90].map(delta => xy(axis, along + delta, lateral))
+            .filter(point => (point[axis] - from[axis]) * dir > 26 && (to[axis] - point[axis]) * dir > 26 &&
+              (!distributed || ringGap(point)))
+          transferSite = find(choices, axis, side, 23, rim)
+          if (transferSite) sites.push(transferSite)
+        }
+        for (let i = 0; i < count; i++) {
+          const along = Math.round(from[axis] + dir * length * (i + .5) / count)
+          const options = [0, -24, 24, -55, 55].map(delta => xy(axis, along + delta, lateral))
+            .filter(point => (point[axis] - from[axis]) * dir > 26 && (to[axis] - point[axis]) * dir > 26 &&
+              (distributed ? ringGap(point) : sites.every(site => distance(site.point, point) > spacing * .69)))
+          const trail = wide && trailSite(along, lateral, axis, side, sites, 0, true)
+          const site = trail || ((!wide || distributed) && find(options, axis, side))
+          if (site && ((site.point[axis] - from[axis]) * dir < 26 || (to[axis] - site.point[axis]) * dir < 26)) continue
+          if (site && (!distributed || ringGap(site.point))) sites.push(site)
+        }
       }
-      for (let i = 0; i < count; i++) {
-        const along = Math.round(from[axis] + dir * length * (i + .5) / count)
-        const options = [0, -24, 24, -55, 55].map(delta => xy(axis, along + delta, lateral))
-          .filter(point => (point[axis] - from[axis]) * dir > 26 && (to[axis] - point[axis]) * dir > 26 &&
-            sites.every(site => distance(site.point, point) > spacing * .69))
-        const site = wide ? trailSite(along, lateral, axis, side, sites, 0, true) : find(options, axis, side)
-        if (site && ((site.point[axis] - from[axis]) * dir < 26 || (to[axis] - site.point[axis]) * dir < 26)) continue
-        if (site) sites.push(site)
+      const ring = ringTracks(corners, sites, separation)
+      if (ring && transferSite) {
+        const stations = add(ring.sites, 'ring', ring, parallel && { peer: rim, point: parallel })
+        const change = stations.find(stop => distance(pointAt(stop), transferSite!.point) < 2)
+        if (change) { connect(rim, change); break }
       }
-    }
-    const ring = ringTracks(corners, sites, separation)
-    if (ring && transferSite && rim) {
-      const stations = add(ring.sites, 'ring', ring)
-      const change = stations.find(stop => distance(pointAt(stop), transferSite!.point) < 2)
-      if (change) connect(rim, change)
     }
   }
   if (surfaceStops) {
-    finishMetroRoutes(terrain, lines, stops)
-    planSurfaceStations(terrain, lines, stops)
-    raiseMountainPlatforms(terrain, lines, stops)
+    finishMetroRoutes(terrain, lines, stops, seed)
+    planSurfaceStations(terrain, lines, stops, seed)
+    raiseMountainPlatforms(terrain, lines, stops, seed)
   } else {
-    if (wide) raiseMountainPlatforms(terrain, lines, stops)
-    finishMetroRoutes(terrain, lines, stops)
+    if (wide) raiseMountainPlatforms(terrain, lines, stops, seed)
+    finishMetroRoutes(terrain, lines, stops, seed)
   }
-  return connectDock(terrain, { lines, stops })
+  return finish({ lines, stops })
 }
