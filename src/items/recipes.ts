@@ -21,6 +21,9 @@ const decorationRecipes = ({ id, output, ingredients, recipeStation }: typeof de
   ingredients ? [recipe(id, output, ingredients, recipeStation)] : []
 const architectureRecipe = (block: typeof architectureBlocks[number]) => recipe(block.id, block.output, block.ingredients, 'bench')
 
+// Append loom patterns after the existing wire slots, including the latest unpinned recipes.
+const furnishings = decorativeBlocks.flatMap(decorationRecipes)
+
 const materialRecipes = [
   recipe(Block.Boards, 3, [[Block.Log, 1]]),
   recipe(Item.Rod, 2, [[Block.Boards, 1]]),
@@ -42,7 +45,7 @@ const materialRecipes = [
   ...metalTools.map(({ id, ingot, bars }) => recipe(id, 1, [[ingot, bars], [Item.Rod, 2]], 'bench')),
   recipe(Block.Chest, 1, [[Block.Boards, 6]], 'bench'),
   ...doorKinds.map(kind => recipe(kind.id, 2, [[kind.timber.boards, 4]], 'bench')),
-  ...decorativeBlocks.flatMap(decorationRecipes),
+  ...furnishings.filter(entry => entry.station !== 'loom'),
   ...[Block.Sand, Block.DuneSand, Block.RedSand, Block.WhiteSand, Block.CoralSand].map(sand =>
     recipe(Item.Glass, 3, [[sand, 3], [Block.Coal, 1]], 'furnace')),
   ...architectureBlocks.map(architectureRecipe),
@@ -65,4 +68,5 @@ export const recipes = new RecipeRegistry([...materialRecipes, ...woodVariants,
   recipe(Block.Brick, 3, [[Block.RedClay, 3], [Block.Coal, 1]], 'furnace'),
   recipe(Block.Terracotta, 4, [[Block.RedClay, 4], [Block.Coal, 1]], 'furnace'),
   recipe(Block.Tnt, 1, [[Block.Sulfur, 2], [Block.Coal, 2], [Block.Sand, 2]], 'bench'),
+  ...furnishings.filter(entry => entry.station === 'loom'),
 ], publishedRecipeSlots).entries

@@ -182,6 +182,9 @@ export class IslandPrefabs {
     const result = this.plan(features, undefined, dense)
     this.planUnderwater(result, dense)
     if (!nativeLandmarks.has(biome)) this.planLandmarks(result, dense)
+    for (const design of this.catalog.regionalFor(biome)) {
+      if (design.infill) this.placeRegional(design, result, 1)
+    }
     return result
   }
 
@@ -231,7 +234,7 @@ export class IslandPrefabs {
   /** Give an expedition biome a characteristic site before spending the generic placement budget. */
   private planRegional(placed: IslandPrefab[], density: ExpeditionDensity) {
     const { biome } = this.terrain
-    const authored = this.catalog.regionalFor(biome)
+    const authored = this.catalog.regionalFor(biome).filter(design => !design.infill)
     const signatures = this.catalog.signaturesFor(biome)
     const alternatives = hashAt(0, 3001, 0, this.seed) < .5 ? signatures : [...signatures].reverse()
     const existingBudget = Math.min(2, authored.length)

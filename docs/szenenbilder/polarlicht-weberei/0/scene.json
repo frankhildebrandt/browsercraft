@@ -1,0 +1,152 @@
+{
+  "ground": "island",
+  "seed": "winterlande:Ennas Saum 0~normal",
+  "generator": 87,
+  "chunks": {
+    "x": [
+      -8,
+      -2
+    ],
+    "z": [
+      -11,
+      -5
+    ]
+  },
+  "width": 768,
+  "depth": 768,
+  "biome": "winterlande",
+  "shape": "oval",
+  "detailDistance": 5,
+  "parameters": {
+    "fahrt": "0"
+  },
+  "ticks": 0,
+  "columns": 49,
+  "measurements": {
+    "webstuhl": true,
+    "materialtruhe": true,
+    "eingang": true,
+    "hallenbreite": 25,
+    "loseEnden": 2,
+    "nadel": "Rechts",
+    "standort": "-71, 41, -113"
+  },
+  "differences": [],
+  "views": [
+    {
+      "name": "faerbererker",
+      "eye": [
+        -91.5,
+        53,
+        -130.5
+      ],
+      "target": [
+        -70.5,
+        47,
+        -112.5
+      ],
+      "time": 194,
+      "weather": "clear"
+    },
+    {
+      "name": "webstube",
+      "eye": [
+        -74.2,
+        44.1,
+        -109.8
+      ],
+      "target": [
+        -67.5,
+        43.85,
+        -112.95
+      ],
+      "time": 130,
+      "weather": "clear"
+    }
+  ],
+  "backend": "WebKit",
+  "shots": [
+    {
+      "file": "faerbererker.png",
+      "submerged": false,
+      "triangles": 109863,
+      "calls": 104,
+      "geometries": 164,
+      "width": 1200,
+      "height": 750,
+      "textures": 17,
+      "programs": 16,
+      "shadows": false,
+      "reflection": false,
+      "mirror": {
+        "calls": 54,
+        "triangles": 63450
+      },
+      "shader": "pbr",
+      "rayShadows": false,
+      "imageLook": "filmic",
+      "antialiasing": false,
+      "textureResolution": 128,
+      "detailTextureResolution": 0,
+      "weatherQuality": "normal",
+      "weatherParticles": 0,
+      "post": "",
+      "renderTimes": {
+        "startup": 0,
+        "overview": 0,
+        "scene": 0,
+        "lod": 0,
+        "seams": 0,
+        "lights": 0,
+        "effects": 0,
+        "reflection": 1,
+        "draw": 1,
+        "antialiasing": 0,
+        "post": 0
+      },
+      "surveyMs": 0,
+      "shaderWarmupMs": 0
+    },
+    {
+      "file": "webstube.png",
+      "submerged": false,
+      "triangles": 88941,
+      "calls": 86,
+      "geometries": 168,
+      "width": 1200,
+      "height": 750,
+      "textures": 17,
+      "programs": 16,
+      "shadows": false,
+      "reflection": true,
+      "mirror": {
+        "calls": 54,
+        "triangles": 63450
+      },
+      "shader": "pbr",
+      "rayShadows": false,
+      "imageLook": "filmic",
+      "antialiasing": false,
+      "textureResolution": 128,
+      "detailTextureResolution": 0,
+      "weatherQuality": "normal",
+      "weatherParticles": 0,
+      "post": "",
+      "renderTimes": {
+        "startup": 0,
+        "overview": 0,
+        "scene": 0,
+        "lod": 0,
+        "seams": 0,
+        "lights": 0,
+        "effects": 0,
+        "reflection": 1,
+        "draw": 1,
+        "antialiasing": 0,
+        "post": 0
+      },
+      "surveyMs": 0,
+      "shaderWarmupMs": 0
+    }
+  ]
+}

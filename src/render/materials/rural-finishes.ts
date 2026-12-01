@@ -2,6 +2,21 @@ import type { DecorationFinish } from './expedition-finishes'
 import { cells, noise, shade, tint } from './pattern'
 
 export const ruralFinishes = {
+  auroraWeave: ({ u, v, color }) => {
+    const yarn = Math.sin(u * 64 * Math.PI) * Math.cos(v * 64 * Math.PI)
+    const step = Math.abs(Math.floor(u * 16) + .5 - 8) / 16
+    const stripe = v - step * .72
+    const mint = stripe > .19 && stripe < .36
+    const violet = stripe > .39 && stripe < .48
+    const diamond = Math.abs(Math.abs(u - .5) + Math.abs(v - .70) - .12) < .024
+    const stitch = Math.floor(u * 32) % 4 < 2 && Math.abs(v - .09) < .014
+    const hem = Math.abs(v - .035) < .013 || Math.abs(v - .965) < .013
+    let dye = color
+    if (mint) dye = [117, 244, 205]
+    else if (violet) dye = [187, 139, 218]
+    else if (hem || stitch || diamond) dye = [239, 191, 107]
+    return { color: shade(dye, yarn * 19), height: .49 + yarn * .13, roughness: .93, emission: mint ? .52 : 0 }
+  },
   trailStones: ({ u, v, id, color }) => {
     const stone = cells(u, v, 6, id)
     const side = stone.boundary - (stone.id < .24 ? .26 : .09)

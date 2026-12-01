@@ -180,6 +180,12 @@ Auf Franks Wunsch erhielt die zentrale Zitadelle einen Königssaal mit erhöhtem
 
 Frank wollte ein als Einheit baubares Bett und Innenräume mit erkennbarem Handwerk. Betten belegen zwei gekoppelte Weltzellen. Die Stadt erhielt Schlafnischen, gerahmte Bücherregale, Flaschengruppen und Leuchten an Balken und Wandarmen. Geprüft mit Typecheck, Vitest für Platzierung und Abbau über Chunkgrenzen sowie gedrehte Prefabs und gerenderten Innenansichten.
 
+### 2026-12-01 · Polarlicht-Weberei der Winterlande
+
+Frank wünschte sich eine aus der Ferne erkennbare, begehbare Weberei. Ihre Nadelmasten tragen ein durchhängendes Leitband. In der Halle hängen die Webgewichte unter Ennas angefangener Borte. Der Fundort erhält erst nach der bisherigen Inselplanung einen freien Platz. Hallenbreite, Seite der hohen Nadel, Färbererker und Fransen wechseln mit dem Seed.
+
+Der Typecheck und die fünf neuen Vitest-Fälle bestanden. Beide dokumentierten Inseln wurden regulär mit Generator 87 erzeugt. Die Spielfigur erreichte den Webstuhl ohne Sprung, holte den Vorrat aus der Truhe, webte vier Leitbänder und stellte eines davon auf. Drei WebKit-Aufnahmen zeigen Nachtansicht, Färbererker und Webstube. Im erweiterten Testlauf bestanden 103 von 105 Fällen. Die beiden Fehler beim Windmesser am Fels und an der negativen Chunkgrenze der Waldhütte ließen sich auf dem unveränderten Stand `a8c2ba50` reproduzieren. [Seeds und Bilder](inselwelt.md#polarlicht-weberei-in-den-winterlanden)
+
 ## 2026-11-28 · Innenansichten der Zitadelle
 
 Für die Sichtprüfung der Einrichtung wurden drei Kameras im Häuserring gesetzt und mit dem Szenenrenderer in 960 × 540 Pixeln aufgenommen. Der Typecheck lief erfolgreich.

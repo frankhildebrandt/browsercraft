@@ -21,6 +21,8 @@ export interface PrefabDesign {
   readonly underground?: true
   /** Keep a terrain-integrated landmark at its authored site even without a link to the trail network. */
   readonly fixedSite?: true
+  /** Search remaining ground after the island’s established discoveries have their sites. */
+  readonly infill?: true
   readonly landmark?: true
   /** People living and working here, one NPC per entry; traders among them open a stall. */
   readonly residents?: readonly NpcRole[]

@@ -215,6 +215,14 @@ Die deutschsprachigen Biom-Bücher, NPC-Erzählungen, Questfragen und Ortschroni
 
 Die tönbare Auerochsen-Bemalung und die Bereichsgewichte stammen aus den vorhandenen [vier Übermalungen](../tools/blender/textures/auerochse/uebermalt-0/README.md) und den Materialzonen des Browsercraft-Sculpts. Der [Farbvergleich](szenenbilder/auerochsen/fellfarben.png) zeigt den eigenen Spielrenderer.
 
+### Polarlicht-Weberei
+
+Das Weberhaus in Kilbarchan von 1723 vereinte Wohnung und Werkstatt. Im Garten wuchsen Färbepflanzen. In Ennas Halle teilen sich Webstuhl, Arbeitstische und Vorräte einen Raum. Im Winterklima stehen die Färbegefäße im geschützten Erker. [National Trust for Scotland, Weaver’s Cottage](https://www.nts.org.uk/visit/places/weavers-cottage/highlights/the-cottage) · [Der Färbergarten](https://www.nts.org.uk/stories/why-we-love-weavers-cottage)
+
+Das dänische Nationalmuseum dokumentiert seinen rekonstruierten Gewichtswebstuhl in *Fibres, Tools & Textiles*, Kapitel 4, Abbildung 4.1. Die Kette hängt am oberen Baum. Gewichte spannen die einzelnen Fadenbündel unterhalb der Querstange. Diese Arbeitsweise bestimmt die Geometrie in Browsercraft. Über der bedienbaren Gewichtsreihe sieht man das bereits gewebte Tuch. Die Silhouette des Hauses wiederholt den aufgehängten Stoff im großen Maßstab zwischen zwei beleuchteten Nadelöhren. [Nationalmuseet, Rekonstruktion und Webversuche](https://natmus.dk/fileadmin/user_upload/Editor/natmus/oldtiden/Fashioning_the_Viking_Age/Fibres__Tools_and_Textiles_-_high_resolution.pdf#page=13)
+
+Im Schäferhaus eines Minecraft-Dorfs findet man einen Webstuhl. Mojang beschreibt, wie man daran ein Banner mustert und mitnimmt. Für Browsercraft entstand daraus ein eigenes Werkstück für verschneite Wege. Die Weberin lässt Zelttuch und Kristalle in der Materialtruhe. Das mit ihnen gewebte Leitband erhält seine Borte aus berechneten Webstufen, Rauten und Saumstichen. Dach, Färbererker, Webgewichte, Rezept und Ennas Ortsgeschichte sind eigene Entwürfe. Die drei Bilder stammen aus zwei generierten Browsercraft-Inseln im Spielrenderer. [Mojang, *Block of the Week: Loom*](https://www.minecraft.net/en-us/article/block-week--loom) · [Szenenbilder und Seeds](inselwelt.md#polarlicht-weberei-in-den-winterlanden)
+
 ### Saatwerft am Keimkahn
 
 Der US National Park Service beschreibt die seitlich abstützenden Wurzeln der Roten Mangrove. Ihre spitz zulaufenden Keimlinge keimen noch am Baum und treiben nach dem Herabfallen mit der Tide weiter. Daraus entstanden die gespreizten Stützen der Werft und der seitlich gezogene Kranbaum. An seinen Ästen tragen geflochtene Körbe ein Licht mit zugespitztem Fuß. [Big Cypress National Preserve · Red Mangrove](https://www.nps.gov/bicy/learn/nature/red-mangrove.htm)
