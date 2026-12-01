@@ -21,11 +21,12 @@ export function workshopAvatar(folkIndex: number, presentation: number, skin?: n
 
 /** The selected figure in the game renderer, beside a Wegmensch for scale, from all sides. */
 export const figureWorkshop = (folk: number, presentation: number, swatches: readonly [number, number][] = [],
-  extraViews?: (front: SceneView) => SceneView[], portraitHeight = 1.65) => defineScene(parameters => {
+  extraViews?: (front: SceneView) => SceneView[], portraitHeight = 1.65,
+  avatar: Avatar = workshopAvatar(folk, presentation)) => defineScene(parameters => {
   const motion = parameters.choice('bewegung', 'Idle', ['Idle', 'Walk', 'Run', 'Jump', 'Swim', 'Work']) as SceneFigure['motion']
   const figures: SceneFigure[] = [
-    { avatar: workshopAvatar(folk, presentation), position: [-.7, y, 0], yaw: 0, motion },
-    { avatar: workshopAvatar(folk, presentation), position: [.6, y, 0], yaw: Math.PI / 2, motion },
+    { avatar, position: [-.7, y, 0], yaw: 0, motion },
+    { avatar, position: [.6, y, 0], yaw: Math.PI / 2, motion },
     { avatar: workshopAvatar(0, 0), position: [1.7, y, 0], yaw: 0, motion },
   ]
   const front: SceneView = { name: 'vorne', eye: [.3, y + 1.4, -3.6], target: [.3, y + 1, 0], figures, heroFigures: true, motionStep: .2 }

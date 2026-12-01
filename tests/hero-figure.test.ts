@@ -7,7 +7,7 @@ import { heroPaintRatios } from '../src/render/characters/hero-material'
 import { sculptedHeadColors } from '../src/render/characters/sculpted-head'
 import { heroColors, heroFigureName, heroHairParts, isHeroAppearance } from '../src/render/characters/hero-figure'
 
-test('Wegmenschen and aurochs-folk men use the painted hero figures', () => {
+test('Wegmenschen and aurochs folk use the painted hero figures', () => {
   const appearance = defaultAppearance()
   changeFolk(appearance, 0)
   expect(isHeroAppearance(appearance)).toBe(true)
@@ -17,7 +17,7 @@ test('Wegmenschen and aurochs-folk men use the painted hero figures', () => {
   appearance.features.presentation = 0
   expect(isHeroAppearance(appearance)).toBe(true)
   appearance.features.presentation = 1
-  expect(isHeroAppearance(appearance)).toBe(false)
+  expect(isHeroAppearance(appearance)).toBe(true)
 })
 
 test('each hero appearance loads the figure of its folk and presentation', () => {
@@ -30,6 +30,8 @@ test('each hero appearance loads the figure of its folk and presentation', () =>
   changeFolk(appearance, 5)
   appearance.features.presentation = 0
   expect(heroFigureName(appearance)).toBe('auerochse-0')
+  appearance.features.presentation = 1
+  expect(heroFigureName(appearance)).toBe('auerochse-1')
 })
 
 test('equipment dyes leave the visible base shirt and trousers in their editor colours', () => {
@@ -44,7 +46,7 @@ test('equipment dyes leave the visible base shirt and trousers in their editor c
   expect(trousers).toBe(baseClothingColors(appearance).trousers)
 })
 
-test('the hero figure wears the chosen hairstyle and, for men, a modelled beard', () => {
+test('both Wegmensch presentations wear the chosen hairstyle and modelled beard', () => {
   const appearance = defaultAppearance()
   changeFolk(appearance, 0)
   Object.assign(appearance.features, { presentation: 0, hair: 3, beard: 4 })
@@ -52,7 +54,7 @@ test('the hero figure wears the chosen hairstyle and, for men, a modelled beard'
   Object.assign(appearance.features, { hair: 0, beard: 1 })
   expect(heroHairParts(appearance)).toEqual([])
   Object.assign(appearance.features, { presentation: 1, hair: 5, beard: 4 })
-  expect(heroHairParts(appearance)).toEqual(['Haar_5'])
+  expect(heroHairParts(appearance)).toEqual(['Haar_5', 'Bart_4'])
 })
 
 test('aurochs paint uses relative editor colors and keeps the default painting', () => {
@@ -75,7 +77,7 @@ test('sculpted brows and beard follow separate editor swatches', () => {
   expect([brows, beard]).toEqual([hairColors[0][1], hairColors[8][1]])
 })
 
-test.each(['auerochse-0', 'funkling-1'])('%s fits in a two-megabyte download', figure => {
+test.each(['auerochse-0', 'auerochse-1', 'funkling-1'])('%s fits in a two-megabyte download', figure => {
   const files = ['.glb', '-normal.webp', '-bereiche.png', '-schatten.webp']
   const bytes = files.map(suffix => statSync(new URL('../public/characters/' + figure + suffix, import.meta.url)).size)
   expect(bytes.reduce((sum, size) => sum + size, 0)).toBeLessThanOrEqual(2_000_000)

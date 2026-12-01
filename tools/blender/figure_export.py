@@ -4,6 +4,7 @@ import numpy as np
 
 from hero_rig import bind as bind_part, segments
 from figure_binding import bind
+from figure_bake_layers import mark_bake_layer, separate_bake_layer, unshifted_position
 from figure_guides import render_guides
 from sculpt_bake import bake_maps, cavity, constant, direction, join, pixels, position, reduce, unwrap, write
 
@@ -45,7 +46,9 @@ def game_mesh(high, low_hands, spec):
     hull = join(copies([obj for obj in high if obj.name.split('.')[0] not in spec.thin]), 'Huelle')
     low = reduce(hull, spec.name, .007, spec.triangles)
     bpy.data.objects.remove(hull)
-    thin = [decimated(obj, .15) for obj in copies([obj for obj in high if obj.name.split('.')[0] in spec.thin])]
+    thin = [decimated(obj, spec.thin_ratio) for obj in copies([obj for obj in high if obj.name.split('.')[0] in spec.thin])]
+    for obj in thin:
+        mark_bake_layer(obj, spec.bake_apart)
     for hand in low_hands:
         hand.data.materials.clear()
     low = join([low, *thin, *low_hands], spec.name)
@@ -58,11 +61,14 @@ def game_mesh(high, low_hands, spec):
 
 def bake_figure(high, low, spec):
     codes = {name: index for index, name in enumerate(spec.colours)}
-    setups = {
-        'normal': ('NORMAL', None), 'ao': ('AO', None), 'kavitaet': ('EMIT', lambda o: cavity),
-        'zonen': ('EMIT', lambda obj: constant((codes[spec.material(obj)] / 16, 0, 0))), 'position': ('EMIT', lambda o: position), 'richtung': ('EMIT', lambda o: direction),
-    }
-    baked = bake_maps(high, low, setups, SIZE, extrusion=.02, distance=.06)
+    with separate_bake_layer(high, low, spec.bake_apart) as moved:
+        setups = {
+            'normal': ('NORMAL', None), 'ao': ('AO', None), 'kavitaet': ('EMIT', lambda o: cavity),
+            'zonen': ('EMIT', lambda obj: constant((codes[spec.material(obj)] / 16, 0, 0))),
+            'position': ('EMIT', lambda obj: unshifted_position if obj in moved else position),
+            'richtung': ('EMIT', lambda o: direction),
+        }
+        baked = bake_maps(high, low, setups, SIZE, extrusion=.02, distance=.06)
     return {name: pixels(picture) for name, picture in baked.items()}
 
 

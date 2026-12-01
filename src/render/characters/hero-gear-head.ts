@@ -1,8 +1,9 @@
-import { Box3, Mesh, MeshStandardMaterial, Vector3 } from 'three'
+import { Box3, Mesh, Vector3 } from 'three'
 import { headwearCatalog } from '../../characters/headwear-catalog'
 import { headGear } from './gear-mesh'
 import type { HeroGearRig } from './hero-gear-rig'
 import { aurochsHornOpening } from './hero-gear-horns'
+import { tuckHelmetMane } from './hero-gear-mane'
 import { openHelmet } from './hero-gear-openings'
 import type { HelmetOpening } from './hero-gear-openings'
 import { oxProfile } from './ox-profile'
@@ -38,27 +39,13 @@ function skull(rig: HeroGearRig) {
   const height = top - headJointY
   const openings: HelmetOpening[] = []
   if (ox) {
-    openings.push(aurochsHornOpening(rig.body, headJointY))
+    const horn = aurochsHornOpening(rig.body, headJointY)
+    if (horn) openings.push(horn)
     openings.push({ y: 1.579 - headJointY, z: .060, height: .040, depth: .029, fromX: .118 })
   } else if (['gnome', 'elf', 'lynx', 'kobold'].includes(rig.anatomy)) {
     openings.push({ y: height * .53, z: mid.z - size.z * .13, height: height * .12, depth: size.z * .17, fromX: size.x * .34 })
   }
   return { width: size.x * 1.02, depth: size.z, height, y: 0, z: mid.z, openings }
-}
-
-/** Hide only fur which lies under the cap, preserving the selected mane down the back and the horn roots. */
-function tuckForelock(rig: HeroGearRig) {
-  const material = rig.body.material
-  if (!(material instanceof MeshStandardMaterial)) return
-  const compile = material.onBeforeCompile.bind(material), key = material.customProgramCacheKey()
-  material.customProgramCacheKey = () => key + '-covered-forelock'
-  material.onBeforeCompile = (shader, renderer) => {
-    compile(shader, renderer)
-    shader.fragmentShader = shader.fragmentShader.replace('#include <alphatest_fragment>', `
-      #include <alphatest_fragment>
-      if (weights.g > .48 && facePoint.y > 1.644 && abs(facePoint.x) < .143 && facePoint.z > .02) discard;
-    `)
-  }
 }
 
 /** Dress the head joint, keeping independently selected facial hair and the neck mane. */
@@ -73,12 +60,12 @@ export function attachHeroHelmet(rig: HeroGearRig) {
     head.ox = oxProfile(rig.appearance.features.head)
     const muzzle = rig.bounds(['Kopf'], 1.42, 1.52, x => Math.abs(x) < width * .40)
     if (muzzle) head.muzzle = { front: muzzle.max.z - fit.z, width: width * .76 }
-    if (cut !== 'reed') tuckForelock(rig)
   } else if (rig.anatomy === 'human') head.human = { eyeY: .58 }
   if (cut === 'crest') crestedHelmet(head, gear)
   else headGear(head, gear)
   const part = mesh.mesh()
   part.geometry.translate(0, fit.y, fit.z)
+  if (rig.anatomy === 'ox' && cut !== 'reed') tuckHelmetMane(rig.body.material, part.geometry, fit.z, depth, width, headJointY)
   if (fit.openings.length) part.geometry = openHelmet(part.geometry, fit.openings)
   if (cut !== 'reed') rig.body.parent?.traverse(object => {
     if (/^Haar_\d+$/.test(object.name)) object.visible = false

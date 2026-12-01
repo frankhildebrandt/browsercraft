@@ -73,3 +73,10 @@ test('back, side, walk and run each keep both character codes, with fixed second
     Math.PI / 2, -Math.PI / 2, Math.PI / 2, -Math.PI / 2,
   ])
 })
+
+test('the same fit comparison can be captured with the ferrywoman and aurochs surveyor', () => {
+  const pair = workshop({ gestalt: 'frau', satz: 'platte' }).views[0].figures!.map(figure => decodeAppearance(figure.avatar)!)
+  expect(pair.map(({ features }) => [features.folk, features.presentation])).toEqual([[0, 1], [5, 1]])
+  expect(pair[0].features.hair).toBe(6)
+  expect(pair[0].gear).toEqual(pair[1].gear)
+})

@@ -1,5 +1,6 @@
 import type { Vec3 } from '../../world/grid'
 import type { MetroLine, MetroNetwork, MetroRise, RailPoint } from '../../world/metro/network'
+import { railHeight } from '../../world/metro/grades'
 import type { World } from '../../world/world'
 
 /** An inclusive box of cells. */
@@ -31,6 +32,18 @@ function railHeights(line: MetroLine, [ax, az]: RailPoint, [bx, bz]: RailPoint) 
 
 /** One box per straight track section of a line, both directions included. */
 function trackBoxes(line: MetroLine): CellBox[] {
+  if (line.profile) return line.profile.flatMap(({ from, to, heights }) => {
+    const points = heights.map((_, i): Vec3 => {
+      const t = i / (heights.length - 1)
+      const x = from[0] + (to[0] - from[0]) * t, z = from[1] + (to[1] - from[1]) * t
+      return [x, railHeight(line, x, z), z]
+    })
+    return points.slice(1).map(([x, y, z], i): CellBox => {
+      const [px, py, pz] = points[i]
+      return [[Math.min(x, px) - TRACK_MARGIN, Math.min(y, py) - BELOW_RAIL, Math.min(z, pz) - TRACK_MARGIN],
+        [Math.max(x, px) + TRACK_MARGIN, Math.max(y, py) + ABOVE_RAIL, Math.max(z, pz) + TRACK_MARGIN]]
+    })
+  })
   return [line.track, line.reverse?.track ?? []].flatMap(track => track.slice(1).map((end, index): CellBox => {
     const start = track[index]
     const heights = railHeights(line, start, end)

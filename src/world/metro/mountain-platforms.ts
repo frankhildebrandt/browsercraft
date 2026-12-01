@@ -1,6 +1,8 @@
 import type { Terrain } from '../terrain'
+import { METRO_COVERAGE_GENERATOR_VERSION } from '../grid'
 import { distanceTo, METRO_RAMP_RUN } from './grades'
 import type { MetroCrossing, MetroLine, MetroStop, RailPoint } from './network'
+import { railMode } from './open-rail-mode'
 
 const cover = 12
 const platformRadius = 21
@@ -12,9 +14,10 @@ function closestPoint(from: RailPoint, to: RailPoint, x: number, z: number): Rai
 }
 
 /** Raise highland platforms where their approaches can stay below dry rock at a usable grade. */
-export function raiseMountainPlatforms(terrain: Terrain, lines: MetroLine[], stops: readonly MetroStop[]) {
+export function raiseMountainPlatforms(terrain: Terrain, lines: MetroLine[], stops: readonly MetroStop[], seed: number) {
   for (const stop of stops) {
-    if (stop.hub || stop.transfer || stop.surface || !stop.oppositeRail) continue
+    if (stop.hub || stop.transfer || stop.surface || !stop.oppositeRail ||
+      (terrain.version >= METRO_COVERAGE_GENERATOR_VERSION && (stop.straightStairs || railMode(seed, stop.line) !== 'underground'))) continue
     const line = lines[stop.line], [x, y, z] = stop.rail, [rx, , rz] = stop.oppositeRail
     if (stop.entrance[1] - y < 38) continue
     const area: MetroCrossing = [Math.min(x, rx) - platformRadius, Math.min(z, rz) - platformRadius,

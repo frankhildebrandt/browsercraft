@@ -14,9 +14,11 @@ Alle 16 Völker bekommen in beiden Geschlechtern neue, handgemalte Figuren:
 Der Mann des Auerochsenvolks ist der erste Prototyp und die Referenz für Verfahren und Qualität. Bisher erscheinen die neuen Figuren nur mit `?heldenfiguren` in der Adresse. Wenn alle Völker fertig sind, ersetzen sie die alten Baukastenfiguren.
 
 Referenzbilder des Prototyps:
-- [Konzept](../../tools/blender/textures/auerochse/konzept/turnaround.png)
-- [Spielansicht vor dem Umbau](../szenenbilder/auerochsen/vorher.png) und [nach dem Neubau](../szenenbilder/auerochsen/nachher.png)
-- [Übermalung](../../tools/blender/textures/auerochse/uebermalt/vorschau.png)
+- [Konzept](../../tools/blender/textures/auerochse/konzept-0/turnaround.png)
+- [Spielansicht des Prototyps](../szenenbilder/auerochsen/nachher.png)
+- [Übermalung](../../tools/blender/textures/auerochse/uebermalt-0/vorschau.png)
+- [Auerochsen-Mann als Volksreferenz mit Lehmstudie und Spielansichten](auerochse-mann.md)
+- [Auerochsen-Frau mit Wickelweste und schmalen Leierhörnern](auerochse-frau.md)
 
 Die Übersicht aller Tickets ist [#89](https://github.com/frankhildebrandt/browsercraft/issues/89). In dieser Anleitung stehen die Basistickets kurz als B1 bis B6:
 
@@ -105,7 +107,7 @@ Das Exportskript (Muster: [figure_export.py](../../tools/blender/figure_export.p
 
 ### 5.4 Übermalen
 
-- Ein Bildmodell übermalt die vier Vorlagen im Stil des Konzepts. Vorlage für den Auftrag ist [uebermalt/README.md](../../tools/blender/textures/auerochse/uebermalt/README.md).
+- Ein Bildmodell übermalt die vier Vorlagen im Stil des Konzepts. Vorlage für den Auftrag ist [uebermalt/README.md](../../tools/blender/textures/auerochse/uebermalt-0/README.md).
 - Kontur und Pose dürfen sich nicht verschieben. Prüfe pro Ansicht den IoU gegen die Alphamaske der Vorlage. Er muss über 99 % liegen, sonst ausrichten oder neu malen.
 - Licht nur weich von oben, ohne Seitenlicht und ohne Schlagschatten. Alle vier Ansichten brauchen gleiche Helligkeit und gleiche Farben.
 - Ablage: `tools/blender/textures/<volk>/uebermalt/{vorne,links,hinten,rechts,vorschau}.png` mit README.
@@ -133,8 +135,8 @@ Die Reihenfolge der Farben in `FigureSpec.colours` bestimmt die Materialcodes ab
 | Größe | Modelliert wird im Grundmaß. Die Laufzeit skaliert mit `folk.scale` und der Größenwahl des Editors (`characterBuild`). Kleine Völker sind kleiner skaliert, ihre eigenen Proportionen wie ein großer Kopf oder kurze Beine gehören ins Modell. |
 | Dreiecke | Körper mit Kopf höchstens 12.000. Austauschbare Teile wie Frisuren oder Hörner je höchstens 2.500. |
 | Texturen | In 2048² backen. Für die übermalte Figur die Bemalung als sRGB-WebP (1536², Qualität 86), die Normalen als Daten-WebP (1024², Qualität 90) und die Bereichsgewichte als verlustfreies RGBA-PNG (1024²) ausgeben. Ziel einschließlich GLB höchstens 2 MB. |
-| Dateinamen | `public/characters/<volk>-<0\|1>.glb` und `-schatten.webp`, `-bereiche.png`, `-normal.webp`. Die bisherige Wegmensch-Frau verwendet PNG. 0 = Mann, 1 = Frau. Volksnamen ohne Umlaute und klein, etwa `auerochse`, `basaltzwerg`, `lichthain-elf`. |
-| Schattentextur | Bei übermalten Körpern enthält RGB das Gemälde in sRGB. Die bisherige Wegmensch-Frau und die separaten Wegmenschen-Kopfmaterialien speichern die lineare Schattierung mit halbem Wert (Shader `× 2`). Beim Körper trägt A den Wert 1 minus Stoppelanteil, bei Figuren ohne Stoppeln den Wert 1. Der separate Wegmenschenkopf speichert seine Stoppelmaske in der Bereichskarte. |
+| Dateinamen | `public/characters/<volk>-<0\|1>.glb` und `-schatten.webp`, `-bereiche.png`, `-normal.webp`. 0 = Mann, 1 = Frau. Volksnamen ohne Umlaute und klein, etwa `auerochse`, `basaltzwerg`, `lichthain-elf`. |
+| Schattentextur | Bei übermalten Körpern enthält RGB das Gemälde in sRGB. Die separaten Wegmenschen-Kopfmaterialien speichern die lineare Schattierung mit halbem Wert (Shader `× 2`). Die projizierten Körpertexturen sind deckend. Beim separaten Wegmenschenkopf liegt die Stoppelmaske im Alphakanal der Bereichskarte als 1 minus halbem Stoppelanteil. |
 | Bereichstextur | R Haut/Fell, G Haar, B Oberteil, A 1 minus Hose/Rock. Materialnamen in `FigureSpec.regions` einem Kanal 0–3 zuweisen. Unzugewiesene Materialien bleiben fest. `fixed(material, position)` schützt gemalte Details innerhalb einer Zone mit Gewicht 0–1. |
 | Code | Kleine Dateien, eine Aufgabe pro Modul, Funktionskopf-Kommentare auf Englisch, Bezeichner und Texte im Spiel auf Deutsch, wie im Repository üblich. Inline-Kommentare nur, wenn eine eigene Funktion es nicht klarer macht. |
 
@@ -142,7 +144,7 @@ Die Reihenfolge der Farben in `FigureSpec.colours` bestimmt die Materialcodes ab
 
 Fell, Mähne, Schärpe und Rock beziehen ihre Farben aus Haut, Haar und den beiden Grundkleidungsfeldern. Für jeden Kanal vergleicht der Shader die Auswahl mit der linearen Standardfarbe des Volks bzw. Kleidungsstücks. Gleiche Farben ergeben den Faktor 1. Bei stärkerem Farbwechsel begrenzt eine weiche Kurve die Aufhellung. Die neue Farbe übernimmt die gemalte Helligkeitsstruktur. Hörner, Leder, Wickel, Rocksaum und Schnauzenspitze behalten ihre Bemalung.
 
-Das nackte Modell mit allen drei Texturen belegt 1.537.066 Byte. Die Texturen benötigen dekodiert 17 MiB als RGBA8 bzw. rund 22,7 MiB mit Mipmaps. WebKit lud und dekodierte die drei lokalen Dateien parallel in 25 ms im Median (sieben Aufrufe, 22–120 ms, ohne Netzwerk und GPU-Upload). WebP nutzt den vorhandenen Browserdecoder. Gegenüber den verkleinerten unkomprimierten Vorlagen meldet cwebp 38,61 dB PSNR für die Bemalung und 31,61 dB für die Normalen. Die geringere Normalenauflösung kostet feines Relief.
+Beim Prototyp aus #52 belegten Modell und drei Texturen zusammen 1.537.066 Byte. Die Werte der überarbeiteten Figur stehen bei der [Volksreferenz](auerochse-mann.md). Die Texturen benötigen dekodiert 17 MiB als RGBA8 bzw. rund 22,7 MiB mit Mipmaps. WebKit lud und dekodierte die drei lokalen Dateien parallel in 25 ms im Median (sieben Aufrufe, 22–120 ms, ohne Netzwerk und GPU-Upload). WebP nutzt den vorhandenen Browserdecoder. Gegenüber den verkleinerten unkomprimierten Vorlagen meldet cwebp 38,61 dB PSNR für die Bemalung und 31,61 dB für die Normalen. Die geringere Normalenauflösung kostet feines Relief.
 
 Die Werkstattansicht `fellfarben` zeigt von links Rindenbraun, Ebenholz, Frostblau und Knochenweiß. Die mittleren Figuren tragen schneeweiße und tiefschwarze Mähnen. [Vergleich im Spielrenderer](../szenenbilder/auerochsen/fellfarben.png)
 
@@ -196,11 +198,11 @@ Die Kopfwahl steuert jeweils Schädel oder Schale, die Nasen- und Mundwahl die F
 
 Die Wegmenschen-Frisuren und -Bärte entstehen in [hero_head_export.py](../../tools/blender/hero_head_export.py). Körpergebundene Wechselteile verwenden dieselben Gelenknamen und Ruhekoordinaten wie der Körper. Teile am modellierten Kopf verwenden dessen lokale Koordinaten. Für beide Referenzmänner erzeugt der Import relative Morph Targets aus den Landmarken der vorhandenen Skulpturen. Die Laufzeit teilt die Geometrie und setzt die Gewichte pro Figur. So kommen keine zusätzlichen Texturen oder Formdaten zum Download hinzu.
 
-Der [Kartenbote](wegmensch-mann.md) zeigt diesen Wechselkopf auf einem übermalten Körper. Die Werkstatt vergleicht seine Grundkleidung und Hauttöne mit denselben Gelenken und Lichtbedingungen.
+Die Werkstatt zeigt bei beiden Wegmenschen den gewählten Wechselkopf auf dem übermalten Körper. Die Ansichten `hauttoene` und `kleidung` verwenden dieselbe Kamera und dasselbe Licht. [Kartenbote](wegmensch-mann.md) · [Fährfrau](wegmensch-frau.md)
 
 Eine neue Figurbeschreibung kann in `FigureSpec.shape_keys` eigene Formen liefern. Jeder Eintrag ordnet einem Namen aus [hero-morphs.ts](../../src/render/characters/hero-morphs.ts) eine Funktion zu, die für eine Ruheposition einen Verschiebungsvektor in lokalen Blender-Koordinaten liefert. Der Export legt die Keys nach der UV-Abwicklung auf dem fertigen Mesh an. `blink` bezeichnet vollständig geschlossene Lider. Materialmasken für Markierungen und Augen auf den Ruhekoordinaten des jeweiligen Gesichts platzieren.
 
-Die Vorschau lädt die verfügbare Heldenfigur. Die unbehandschuhte Ich-Hand übernimmt UVs und Bemalung der Figur und die Griffpose aus der gemeinsamen Handform. Im Spiel aktiviert bis B6 weiterhin `?heldenfiguren` die Außenansicht. Zur Abnahme dieselben Charaktercodes in Vorschau und Spiel vergleichen, einschließlich zweier gleichzeitig sichtbarer Figuren mit verschiedenen Gewichten.
+Die Vorschau lädt die verfügbare Heldenfigur. Die Ich-Hand übernimmt UVs und Bemalung der Figur und die Griffpose aus der gemeinsamen Handform. Ein gewählter Handschuh folgt den Fingern dieser Pose. Im Spiel aktiviert bis B6 weiterhin `?heldenfiguren` die Außenansicht. Zur Abnahme dieselben Charaktercodes in Vorschau und Spiel vergleichen, einschließlich zweier gleichzeitig sichtbarer Figuren mit verschiedenen Gewichten.
 
 [Variantenmatrix im Editor](../szenenbilder/figurenvarianten/editor.png) · [Variantenmatrix im Spiel](../szenenbilder/figurenvarianten/spiel.png)
 

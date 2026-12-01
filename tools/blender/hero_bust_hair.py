@@ -103,7 +103,7 @@ def hair(surface):
     return parts
 
 
-def scalp(head, surface, offset=.004):
+def scalp(head, surface, offset=.004, boundary=hairline, thickness=0):
     """A shell over the skull inside the hairline, so no skin shows between the clumps."""
     bm = bmesh.new()
     bm.from_mesh(head.data)
@@ -114,7 +114,7 @@ def scalp(head, surface, offset=.004):
         direction = (face.calc_center_median() - centre).normalized()
         phi = Vector((0, 0, 1)).angle(direction)
         theta = Vector((0, -1)).angle_signed(Vector((direction.x, direction.y))) if direction.xy.length > 1e-6 else 0
-        if phi > hairline(theta) + .05:
+        if phi > boundary(theta) + .05:
             doomed.append(face)
     bmesh.ops.delete(bm, geom=doomed, context='FACES')
     for vertex in bm.verts:
@@ -122,7 +122,7 @@ def scalp(head, surface, offset=.004):
         phi = Vector((0, 0, 1)).angle(direction)
         theta = Vector((0, -1)).angle_signed(Vector((direction.x, direction.y))) if direction.xy.length > 1e-6 else 0
         # The shell thins out toward the hairline so its edge does not show as a step.
-        edge = min(1.0, max(0.0, (hairline(theta) + .05 - phi) / .15))
+        edge = min(1.0, max(0.0, (boundary(theta) + .05 - phi) / .15))
         vertex.co += vertex.normal * offset * edge
     mesh = bpy.data.meshes.new('Kopfhaut')
     bm.to_mesh(mesh)
@@ -131,6 +131,11 @@ def scalp(head, surface, offset=.004):
     bpy.context.collection.objects.link(obj)
     for polygon in mesh.polygons:
         polygon.use_smooth = True
+    if thickness:
+        bpy.context.view_layer.objects.active = obj
+        solid = obj.modifiers.new('Geschlossene Kopfhaube', 'SOLIDIFY')
+        solid.thickness, solid.offset = thickness, -1
+        bpy.ops.object.modifier_apply(modifier=solid.name)
     return obj
 
 

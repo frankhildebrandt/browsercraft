@@ -12,9 +12,10 @@ const ground = FLAT_FLOOR_Y + 1
 export default defineScene(parameters => {
   const set = parameters.choice('satz', 'reise', equipmentSets)
   const slot = parameters.choice('platz', 'alle', ['alle', ...gearSlots] as const)
+  const female = parameters.choice('gestalt', 'mann', ['mann', 'frau'] as const) === 'frau'
   const figures: SceneFigure[] = [0, 5].map((folk, index) => {
-    const appearance = decodeAppearance(workshopAvatar(folk, 0))!
-    if (folk === 0) Object.assign(appearance.features, { hair: 2, beard: 4, markings: 0, iris: 1 })
+    const appearance = decodeAppearance(workshopAvatar(folk, female ? 1 : 0))!
+    if (folk === 0) Object.assign(appearance.features, { hair: female ? 6 : 2, beard: female ? 0 : 4, markings: 0, iris: 1 })
     equipSamples(appearance, set, slot === 'alle' ? gearSlots : [slot])
     return { avatar: encodeAppearance(appearance), position: [(0.5 - index) * 1.52, ground, 0], yaw: 0 }
   })

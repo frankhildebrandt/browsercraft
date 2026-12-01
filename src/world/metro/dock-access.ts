@@ -6,15 +6,18 @@ import type { VoxelBrush } from '../prefabs/voxel-brush'
 import type { Terrain } from '../terrain'
 import { searchTrail } from '../trail-route-search'
 import { gradeDockAccess } from './dock-grade'
-import type { MetroDockCell, MetroStop } from './network'
+import { SURFACE_PLATFORM_END, type MetroDockCell, type MetroStop } from './network'
+
+type DockEntrance = Pick<MetroStop, 'axis' | 'entrance' | 'trailApproach' | 'trail'> & Partial<Pick<MetroStop, 'rail' | 'surface'>>
 
 /** Join the dock's landward end to the open front of the station pavilion. */
-export function planDockAccess(terrain: Terrain, hub: MetroStop, stops: readonly MetroStop[]) {
+export function planDockAccess(terrain: Terrain, hub: DockEntrance, stops: readonly MetroStop[]) {
   const { entrance, axis } = hub
   const [x, y, z] = terrain.dock.trailHead
   const start: Vec3 = [x, y, z - 1]
   const [ex, ey, ez] = entrance.map(Math.floor)
-  const approach = 2 + (hub.trailApproach ?? 0)
+  const stationEnd = hub.surface && hub.rail ? entrance[axis * 2] - hub.rail[axis * 2] : 0
+  const approach = stationEnd ? (hub.trail ? 0 : Math.sign(stationEnd)) : 2 + (hub.trailApproach ?? 0)
   const end: Vec3 = [ex + (axis === 0 ? approach : 0), ey - 1, ez + (axis === 1 ? approach : 0)]
   if (Math.hypot(x - end[0], z - end[2]) > 120) return
   const native = (px: number, pz: number) => {
@@ -22,7 +25,8 @@ export function planDockAccess(terrain: Terrain, hub: MetroStop, stops: readonly
     if (px === end[0] && pz === end[2]) return end[1]
     const along = axis === 0 ? px - ex : pz - ez
     const across = axis === 0 ? pz - ez : px - ex
-    if (pz >= z || terrain.edgeDistance(px, pz) < 2 || (Math.abs(across) <= 6 && along >= -16 && along < 2) ||
+    if (stationEnd && Math.abs(along + stationEnd) <= SURFACE_PLATFORM_END + 2 && Math.abs(across) <= 14) return
+    if (pz >= z || terrain.edgeDistance(px, pz) < 2 || (!stationEnd && Math.abs(across) <= 6 && along >= -16 && along < 2) ||
       stops.some(other => other !== hub && Math.abs(px - other.entrance[0]) <= 9 && Math.abs(pz - other.entrance[2]) <= 9)) return
     const existing = terrain.dockTrailAt(px, pz)
     if (existing === null || existing?.work) return

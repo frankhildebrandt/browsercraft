@@ -54,7 +54,7 @@ Mit `npm run blender -- tools/blender/tools.py` erzeugst du die sechs Werkzeugmo
 
 `npm run blender -- tools/blender/folk.py --render --wayfarer-lynx-study` montiert den schmalen Wegmenschen und den Dämmerluchs in 45° und im Profil. Die Spielvorlagen des Wegmenschen werden mit `portrait.py`, die Lider mit `eyes.py` und die klassischen Entdecker mit `characters.py` exportiert. [Kopfformen](face_meshes.py) · [Seitenscheitel und Ohrmuschel](wayfarer_meshes.py) · [Luchs](beast_meshes.py)
 
-`npm run blender -- tools/blender/hero_figures.py` baut die bemalte Wegmensch-Frau aus [Körper](hero_body.py), [Kopf](hero_head.py), [Händen, Kleidung und Haaren](hero_parts.py). Cycles backt Licht, Kanten, die [gemalten Gesichtszüge](hero_paint.py) und Haarsträhnen in `public/characters/wegmensch-1-schatten.png`. Die Farbbereiche für Haut, Haar, Tunika und Hose landen in `wegmensch-1-bereiche.png` ([Backen](hero_bake.py)). Das Skript exportiert die Figur mit [Gelenken](hero_rig.py), die wie die Gelenke des Spiels heißen, als `wegmensch-1.glb`. Mit `--preview` rendert es zusätzlich `.blender/hero/vorschau.png`. Im Spiel erscheinen die Figuren mit `?heldenfiguren` in der Adresse, in der Werkstatt mit `npm run scene -- heldenfiguren`.
+Die Werkstatt baut die beiden Wegmenschen als getrennte Heldenfiguren. Für die Vollkörperstudien setzt sie jeweils den eigenen Kopf mit den gewählten Haarteilen auf das Rig. Das Spiel lädt Körper und Kopf mit ihren getrennten Atlanten.
 
 `npm run blender -- tools/blender/hero_bust.py` modelliert die Lehm-Büste eines Wegmenschen per Skript: Ausgangsform ist der Wegmensch-Kopf, darauf folgen Pinselstriche für Brauenwulst, Nase, Kiefer, Lider und Falten ([Werkzeuge](sculpt_forms.py)). Brauen, Schnurrbart, Koteletten und Frisur bestehen aus [Haarbüscheln](sculpt_clumps.py) mit Strähnenrillen ([Entwurf](hero_bust_hair.py)). Alter und Grimmigkeit stellt `Character(age, scowl)` ein. Das Skript rendert `.blender/bust/lehm.png`.
 
@@ -68,13 +68,29 @@ Mit `npm run blender -- tools/blender/tools.py` erzeugst du die sechs Werkzeugmo
 
 `export wegmensch` schreibt den gebundenen Körper, die Backkarten und die Vorlagen. Nach der Übermalung prüft `check wegmensch` die vier Umrisse. `paint wegmensch` projiziert die Bemalung auf den Körper und schreibt Farbtextur, Normalmap und Bereichsmaske. Der bisherige Einstieg `npm run blender -- tools/blender/hero_body_export.py` führt Export, Konturprüfung und Projektion gemeinsam aus. Die Lehmstudie dauerte auf diesem Mac 18,4 s, der Export mit vier Materialmasken 51,0 s sowie die Konturprüfung 2,1 s. Die Projektion dauerte 8,5 s, der separate vollständige Kopfexport 72,4 s.
 
+### Wegmensch-Fährfrau
+
+`npm run blender -- tools/blender/hero_head_export.py --frau` erzeugt den weiblichen Kopf und seine Wahlteile. `npm run blender -- tools/blender/figur.py study wegmensch_1` rendert die Lehmstudie und die beiden Nahansichten. In den orthografischen Vorlagen trägt die Fährfrau ihren tiefen Dutt. `export wegmensch_1` erzeugt Spielkörper, Backkarten und Malvorlagen. `check wegmensch_1` vergleicht die Umrisse der vier Gemälde mit den Kameraansichten. `paint wegmensch_1` schreibt die projizierte Körperbemalung, die Normalmap und die Bereichsmaske. Der bestehende Aufruf mit `hero_figures.py` führt Export, Konturprüfung und Projektion gemeinsam aus. Mit `--preview` rendert er zusätzlich zwei Ansichten des zusammengesetzten Modells. [Fährfrau, Modell und Spielaufnahmen](../../docs/figuren/wegmensch-frau.md)
+
+Auf diesem Mac dauerte die Lehmstudie mit den beiden Nahansichten 18,6 s. Der vollständige Lauf mit `hero_figures.py --preview` benötigte 83,4 s einschließlich vier Malvorlagen, Projektion und zwei Modellansichten. Separat benötigten `check` 3,5 s und `paint` 9,8 s. Eine zweite Projektion erzeugte dieselben drei Körpertexturen bytegenau.
+
 ### Auerochsen-Mann
 
-Der Mann des Auerochsenvolks entsteht in drei Schritten nach einem [Konzeptblatt](textures/auerochse/konzept/README.md): Die Anleitung für den Neuaufbau aller Völker steht in [docs/figuren/ANLEITUNG.md](../../docs/figuren/ANLEITUNG.md).
+### Auerochsen-Mann
+
+Der Auerochsen-Mann entsteht nach dem [Konzeptblatt](textures/auerochse/konzept-0/README.md) mit der [Figurenwerkstatt](../../docs/figuren/ANLEITUNG.md).
 
 1. `npm run blender -- tools/blender/figur.py study auerochse` modelliert ihn als Lehmstudie. Dazu gehören [Körper, Kopf, Hörner und Hufe](auerochse_body.py), [Fell](auerochse_fur.py) als Pelzschicht mit zottigem Saum sowie [Wickelrock, Gürtel, Schärpe und Armwickel](auerochse_garments.py). Das Skript rendert `.blender/auerochse/lehm.png` und Nahansichten.
 2. `npm run blender -- tools/blender/figur.py export auerochse` reduziert die Figur auf ein Spielmesh mit etwa 11.000 Dreiecken. Es backt die Karten nach `.blender/auerochse/karten.npz`, schreibt `public/characters/auerochse-0.glb` mit Gelenken und rendert vier [Farbvorlagen](figure_guides.py) mit ihren Kameras nach `.blender/auerochse/vorlagen/`.
-3. Ein Bildmodell malt die Vorlagen [über](textures/auerochse/uebermalt/README.md). `npm run blender -- tools/blender/figur.py paint auerochse` projiziert die Gemälde dann über die Kameras zurück auf die Textur: Jedes Texel mischt die Ansichten, die es frontal sehen. Der Malschritt benötigt `cwebp` aus libwebp und schreibt `-schatten.webp`, `-normal.webp` und `-bereiche.png`. In der Werkstatt zeigt `npm run scene -- auerochsen` die Figur.
+3. Ein Bildmodell malt die Vorlagen [über](textures/auerochse/uebermalt-0/README.md). `npm run blender -- tools/blender/figur.py paint auerochse` projiziert die Gemälde dann über die Kameras zurück auf die Textur: Jedes Texel mischt die Ansichten, die es frontal sehen. Der Malschritt benötigt `cwebp` aus libwebp und schreibt `-schatten.webp`, `-normal.webp` und `-bereiche.png`. In der Werkstatt zeigt `npm run scene -- auerochsen` die Figur.
+
+Mit Blender 5.2.4 LTS auf diesem Mac dauerte `study` 30 s, `export` einschließlich Backen und vier Farbvorlagen 78 s und `paint` 8 s. `npm run blender -- tools/blender/figur.py check auerochse` vergleicht die Kontur jeder Übermalung mit ihrer Vorlage. Die [Figurenbindung](auerochse_binding.py) weist Hörner und Schnauze dem Kopf zu, bindet die Hände am Handgelenk und verteilt das Gewicht des Rocksaums auf beide Oberschenkel. [Lehmstudie und Spielansichten](../../docs/figuren/auerochse-mann.md)
+
+### Auerochsen-Frau
+
+Die Feldvermesserin verwendet die [Figurbeschreibung `auerochse_1`](auerochse_1_spec.py). Eigene Formmodule erzeugen die schmalere Schulterpartie, Hornkurve, Weste und den seitlich geschlitzten Rock. Beide Auerochsen verwenden gemeinsame Hufe, Hände und Regeln für die Gelenkbindung. Der Export setzt ihre Armgelenke jeweils 35 cm und ihre Beingelenke 12,5 cm neben die Körpermitte.
+
+Mit `npm run blender -- tools/blender/figur.py study auerochse_1` entstehen die Lehmstudie und die beiden Nahansichten. Auf diesem Mac dauerte das 44 s. `export auerochse_1` schrieb GLB, Backkarten und vier Farbvorlagen in 80 s. `check auerochse_1` prüft die Silhouetten der Gemälde, `paint auerochse_1` erzeugte die drei Spieltexturen in 8,1 s. Mit `material_guides=True` legt der Vorlagenlauf zusätzlich für jede Kamera ein Materialbild an. Damit verwirft die Projektion beispielsweise Pixel einer Manschette vor der dahinterliegenden Weste. Die Option `unique_uvs=True` trennt überlappende UV-Flächen vor dem Backen und packt die betroffenen Inseln neu. [Werkstatt, Spielbilder und Messwerte](../../docs/figuren/auerochse-frau.md)
 
 ### Funkling-Frau
 

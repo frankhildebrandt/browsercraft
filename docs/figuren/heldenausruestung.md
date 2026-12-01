@@ -20,12 +20,24 @@ Der Editor und der Spielrenderer laden denselben Charaktercode. Der Reisesatz ve
 
 ![Beide Handgelenke, Hände, Beine und Füße als einzeln angelegte Teile](../szenenbilder/heldenausruestung/auswahl-unten.webp)
 
+## Fährfrau und Feldvermesserin
+
+Die Fährfrau trägt dieselben Schnitte auf ihrer schmaleren Schulter und über der geteilten Arbeitsschürze. Bei der Feldvermesserin folgt der Kammhelm ihren Hornwurzeln. Am Hinterkopf verdecken Hut und Helm die Mähne bis zur Unterkante. Die sichtbare Nackenmähne schließt direkt dort an. Im Rückenvergleich der Feldvermesserin verschwanden damit sowohl der Felldurchstoß in der Kalotte als auch die Lücke unter dem Helmrand.
+
+![Fährfrau und Feldvermesserin mit Reise- und Plattensatz und der Passform am Hinterkopf](../szenenbilder/heldenausruestung/frauen.webp)
+
 ## Werkstatt
 
 ```sh
 npm run scene -- heldenausruestung --set satz=reise
 npm run scene -- heldenausruestung --set satz=platte --view laufen
+npm run scene -- heldenausruestung --set gestalt=frau --set satz=platte --view hinten
 npm run scene -- heldenausruestung --set satz=platte --set platz=leftShoulder --view editor
 ```
 
-`satz=ohne` zeigt dieselben Figuren mit ihrer Grundkleidung. Für die Vergleichstafel wurden die Figuren bei 1.440 × 900 Pixeln mit fester Kamera und Beleuchtung aufgenommen. Vor der Anprobe war das Spielbild mit allen 14 belegten Plätzen pixelgleich mit dem ungerüsteten Kontrollbild. Die beiden neuen Ausrüstungssätze verändern in der Frontaufnahme 86.666 und 100.235 Pixel. Gehen ist bei 0,26 Sekunden, Laufen bei 0,16 Sekunden festgehalten. Die Referenzbilder verwenden den Auerochsen aus #110 und den Kartenboten aus #112.
+`satz=ohne` zeigt dasselbe Paar in Grundkleidung. Für den Vergleich wurde vor und nach der Anpassung bei 1.440 × 900 Pixeln mit fester Kamera und Beleuchtung aufgenommen. Auf dem Integrationsstand `c492aa0f` ergaben alle 14 belegten Plätze dieselben Pixel wie die ungerüstete Kontrollaufnahme. Die folgenden Werte zählen Pixel mit geänderter Farbe in der Frontansicht. Die Bewegungsmatrix zeigt Gehen bei 0,26 Sekunden und Laufen bei 0,16 Sekunden.
+
+| Referenzpaar | Reiseausrüstung | Plattenrüstung |
+| --- | ---: | ---: |
+| Kartenbote und Auerochsen-Mann | 86.781 | 100.372 |
+| Fährfrau und Feldvermesserin | 77.732 | 87.474 |

@@ -7,11 +7,12 @@ import { metroTurnRadius, pointOnTurn, railTurn, type RailTurn } from './rail-tu
 const DWELL = 5
 const MAX_SPEED = 72
 const ACCELERATION = 30
+const MIN_RIDE_SECONDS = 8
 const HEADWAY = 23
 export const METRO_SEATS = 6
 
 export interface MetroFrame { position: Vec3; yaw: number; pitch?: number; stop?: number; returning?: true }
-interface Visit { id: number; phase: number; offset: number; length: number; travel: number; ramp: number; speed: number; returning?: true }
+interface Visit { id: number; phase: number; offset: number; length: number; travel: number; ramp: number; speed: number; acceleration: number; returning?: true }
 const wrap = (value: number, limit: number) => ((value % limit) + limit) % limit
 
 /** Position and door state are pure functions of the island clock. */
@@ -34,10 +35,12 @@ export class MetroTimetable {
     let phase = 0
     this.visits = stops.map(({ id, point, returning }, i) => {
       const offset = this.distances[point], length = (this.distances[stops[i + 1]?.point] ?? total) - offset
-      const speed = Math.min(MAX_SPEED, Math.sqrt(length * ACCELERATION))
-      const ramp = speed / ACCELERATION
+      // On short legs use a gentler triangular speed profile. The run takes at least eight seconds.
+      const acceleration = Math.min(ACCELERATION, 4 * length / MIN_RIDE_SECONDS ** 2)
+      const speed = Math.min(MAX_SPEED, Math.sqrt(length * acceleration))
+      const ramp = speed / acceleration
       const travel = length / speed + ramp
-      const visit = { id, offset, length, phase, ramp, travel, speed, returning }
+      const visit = { id, offset, length, phase, ramp, travel, speed, acceleration, returning }
       phase += DWELL + travel
       return visit
     })
@@ -53,11 +56,11 @@ export class MetroTimetable {
     const next = this.visits.findIndex(entry => entry.phase > phase)
     const visit = this.visits[next === -1 ? this.visits.length - 1 : next - 1]
     const t = phase - visit.phase - DWELL
-    const { speed, ramp, length, travel } = visit
+    const { speed, ramp, length, travel, acceleration } = visit
     let distance = visit.offset
     if (t > 0) {
-      if (t < ramp) distance += ACCELERATION * t ** 2 / 2
-      else if (t > travel - ramp) distance += length - ACCELERATION * (travel - t) ** 2 / 2
+      if (t < ramp) distance += acceleration * t ** 2 / 2
+      else if (t > travel - ramp) distance += length - acceleration * (travel - t) ** 2 / 2
       else distance += speed * (t - ramp / 2)
     }
     distance += wagon * metroWagonGap(this.line.style)

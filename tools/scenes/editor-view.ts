@@ -25,6 +25,6 @@ export async function editorView(view: SceneView, width: number, height: number)
       const w = tile.width * scale, h = tile.height * scale
       context.drawImage(tile, cell * index + (cell - w) / 2, (height - h) / 2, w, h)
     }
-  } finally { preview.clear() }
+  } finally { preview.dispose() }
   return canvas.toDataURL('image/png')
 }

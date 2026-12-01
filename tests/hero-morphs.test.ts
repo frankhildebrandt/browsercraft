@@ -18,6 +18,36 @@ test('human hair and beard meshes need no mane or horn deformation', () => {
   expect(heroMorphWeights(f, false)).toEqual(heroMorphWeights({ ...f, hair: 7, beard: 5 }, false))
 })
 
+test('changing the aurochs mane leaves the ears and horns in place', () => {
+  const geometry = new BufferGeometry()
+  geometry.setAttribute('position', new Float32BufferAttribute([
+    .198, 1.62, .078, .221, 1.712, .097, .06, 1.45, -.18,
+  ], 3))
+  prepareHeroMorphs(geometry, 'ox')
+  const mane = geometry.morphAttributes.position!.filter(attribute => attribute.name.startsWith('mane'))
+  expect(mane).toHaveLength(2)
+  for (const shape of mane) {
+    for (const coord of [0, 1, 2]) {
+      expect(shape.getComponent(0, coord)).toBe(0)
+      expect(shape.getComponent(1, coord)).toBe(0)
+    }
+    expect(Math.abs(shape.getX(2)) + Math.abs(shape.getY(2))).toBeGreaterThan(.01)
+  }
+})
+
+test('changing the aurochs head shape widens the muzzle without swelling the withers', () => {
+  const geometry = new BufferGeometry()
+  geometry.setAttribute('position', new Float32BufferAttribute([
+    .10, 1.46, .28, .086, 1.445, -.221,
+  ], 3))
+  prepareHeroMorphs(geometry, 'ox')
+  for (const name of ['skull', 'jaw']) {
+    const shape = geometry.morphAttributes.position!.find(attribute => attribute.name === name)!
+    expect(shape.getX(0)).toBeGreaterThan(.005)
+    expect(shape.getX(1)).toBe(0)
+  }
+})
+
 test('a blink animates both eye vertices without resetting the selected facial shapes', () => {
   const geometry = new BufferGeometry()
   geometry.setAttribute('position', new Float32BufferAttribute([-.036, .17, .10, .036, .17, .10], 3))

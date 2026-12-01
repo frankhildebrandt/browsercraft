@@ -5,7 +5,7 @@ import { unequippedHero, usePaintedHeroAssets } from './painted-hero-fixture'
 
 usePaintedHeroAssets()
 
-test.each([[0, 0], [5, 0], [0, 1], [2, 1]])('each catalogue cut fits figure %i/%i and remains distinct at identical dyes', async (folk, presentation) => {
+test.each([[0, 0], [5, 0], [0, 1], [5, 1], [2, 1]])('each catalogue cut fits figure %i/%i and remains distinct at identical dyes', async (folk, presentation) => {
   const appearance = unequippedHero(folk, presentation)
   const cuts = new Map(gearSlots.map(slot => [slot, new Map<string, number>()]))
   const longest = Math.max(...gearSlots.map(slot => wardrobe[slot].pieces.length))

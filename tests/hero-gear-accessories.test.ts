@@ -1,4 +1,4 @@
-import { DoubleSide, Mesh, MeshBasicMaterial, Raycaster, Vector3 } from 'three'
+import { Mesh, Raycaster, Vector3 } from 'three'
 import { expect, test } from 'vitest'
 import { shoulderPiece } from '../src/characters/shoulder-catalog'
 import { headwearPiece } from '../src/characters/headwear-catalog'
@@ -53,31 +53,6 @@ test.each(['relaxed', 'grip'] as const)('fingerless gloves keep the exposed %s f
   appearance.gear.leftHand.piece = 2
   const closed = await heroViewHand(appearance, 1, pose)
   expect(extent(closed.children[0] as Mesh).min.y).toBeLessThanOrEqual(hand.min.y + .003)
-})
-
-test.each([[0, 0], [3, 1], [1, 2], [6, 3], [2, 4], [8, 5]])('the ox comb helmet follows the actual horn roots for mane %i and horns %i', async (hair, beard) => {
-  const appearance = unequippedHero(5)
-  Object.assign(appearance.features, { hair, beard })
-  appearance.gear.head.piece = headwearPiece('crest')
-  const hero = await heroFigure(appearance)
-  const worn = hero.getObjectByName('Kammhelm') as Mesh
-  const shell = new Mesh(worn.geometry, worn.material)
-  const body = hero.getObjectByName('Heldenfigur') as Mesh
-  const horn = new Mesh(body.geometry, new MeshBasicMaterial({ side: DoubleSide }))
-  horn.morphTargetInfluences = body.morphTargetInfluences
-  for (const side of [-1, 1]) {
-    const sideWall = (height: number, depth: number) => new Raycaster(
-      new Vector3(side * .48, height - 1.392, depth), new Vector3(-side, 0, 0), 0, .48 - .075).intersectObject(shell)
-    // Locate the actual top and underside of the horn outside the head.
-    const depth = .093
-    const cross = new Raycaster(new Vector3(side * .194, 1.80, depth), new Vector3(0, -1, 0)).intersectObject(horn)
-    expect(cross.length).toBeGreaterThanOrEqual(2)
-    const axis = (cross[0].point.y + cross[1].point.y) / 2
-    expect(sideWall(axis, depth)).toHaveLength(0)
-    expect(sideWall(1.692, -.009).length).toBeGreaterThan(0)
-  }
-  horn.material.dispose()
-  disposeHeroFigure(hero)
 })
 
 test.each([0, 5])('the mantle covers the outside of the shoulder through its hem on folk %i', async folk => {

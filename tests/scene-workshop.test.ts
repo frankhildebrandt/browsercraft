@@ -1,6 +1,8 @@
 import { expect, test } from 'vitest'
 import { StoneArch } from '../scenes/prefabs/stone-arch'
 import torbogen from '../scenes/torbogen'
+import ferrywoman from '../scenes/wegmensch-frau'
+import { decodeAppearance } from '../src/characters/appearance'
 import { Block } from '../src/world/block-ids'
 import { AREA, SIZE, columnIndex } from '../src/world/grid'
 import { PrefabColumn } from '../src/world/prefabs/prefab-column'
@@ -8,6 +10,15 @@ import { defineScene } from '../tools/scenes/scene'
 import { FLAT_FLOOR_Y, SceneWorld } from '../tools/scenes/scene-world'
 
 const ground = FLAT_FLOOR_Y + 1
+
+test('the ferrywoman wears her low bun in the workshop front, profile and portrait views', () => {
+  const { views } = ferrywoman({ bewegung: 'Walk' })
+  for (const name of ['vorne', 'dreiviertel', 'nah', 'hinten', 'profil', 'kopf']) {
+    const figure = views.find(view => view.name === name)!.figures![0]
+    expect(decodeAppearance(figure.avatar)!.features).toMatchObject({ folk: 0, presentation: 1, hair: 6, beard: 0 })
+    expect(figure.motion).toBe('Walk')
+  }
+})
 
 test('a parametrized prefab stamps the same voxels into generated chunks and the editable workshop', () => {
   const span = 11
