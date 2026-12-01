@@ -19,7 +19,12 @@ export function armSwatches(skin: number) {
 export function wearGripGlove(fit: ArmorFit, pose: HandPose = 'rest') {
   const swatches = [shade(fit.primary, .61), fit.primary, shade(fit.primary, 1.15), shade(fit.secondary, .57), fit.trim]
   fit.sculpt(glovePoses[pose], swatches, true, 'leather')
-  fit.sculpt(handMeshes.gloveTrim, swatches)
+  wearGripGloveTrim(fit)
+}
+
+/** The climbing glove's reinforced cuff and woven mark also fit a sculpted, posed hand. */
+export function wearGripGloveTrim(fit: ArmorFit) {
+  fit.sculpt(handMeshes.gloveTrim, [shade(fit.primary, .61), fit.primary, shade(fit.primary, 1.15), shade(fit.secondary, .57), fit.trim])
   fit.inlay([0, .158, .262, .32], .156)
 }
 

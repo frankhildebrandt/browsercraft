@@ -2,6 +2,10 @@
 
 Jeder abgeschlossene Entwicklungsschritt erhält hier einen datierten Eintrag, der die Änderung, ihren Anlass und die durchgeführte Prüfung festhält. Der neueste Eintrag steht oben. Frühere Arbeiten sind thematisch in der [Architektur](ARCHITECTURE.md) und der [Abnahme](VERIFICATION.md) dokumentiert.
 
+## 2026-12-01 · Garderobe an die bemalten Heldenfiguren angepasst
+
+Für #54 passen sich alle 14 Ausrüstungsplätze an die geladenen Figuren an. Zuvor sah ein voll gerüsteter Held im Spiel genauso aus wie in Grundkleidung. Die Anprobe misst Körper, Schädel und Gliedmaßen, lässt Hornansätze und Hufspitzen frei und bindet Knieplatten, Schuhe und Handschuhe an ihre jeweiligen Gelenke. Brustteile legen sich um den Rumpf; die Riemen von Rucksack und Schild folgen seiner gerüsteten Oberfläche. Beim Gehen und Laufen bewegen sich Mantel und Schürze mit. Geprüft mit Typecheck, Vitest, echten GLBs und fünf Bildtafeln. Zwei Schnitte je Slot sind auf beiden Referenzmännern einzeln und zusammen im Spiel und im Editor abgebildet. [Garderobe und Passform](figuren/heldenausruestung.md)
+
 ## 2026-12-01 · Wegmensch-Kartenbote mit übermalter Kleidung
 
 Für #57 die bisher prozedural bemalte Grundkleidung des Wegmenschen ersetzt. Der Kartenbote trägt eine Leinentunika, eine seitliche Gürteltasche und Wickelgamaschen. Der vorhandene Kopf behält seine Mimik, acht Frisuren und vier Bärte. Das Spiel lädt nur die gewählten Teile. Im ersten Spielbild fehlten trotz vollständiger Lehmstudie die Unterarme. Die fertigen Unterarme schließen mit neun Querschnitten direkt am äußeren Ring der projekteigenen Handform an. Die Prüfung kontrolliert Unterarmquerschnitte am ausgelieferten GLB sowie Bewegungen, beide Ich-Hände und die maximale übertragene Dateigröße. Typecheck und 161 Vitest-Tests bestanden. Die größte Kombination lädt 1.732.769 Byte. [Konzept, Spielbilder und Messwerte](figuren/wegmensch-mann.md)

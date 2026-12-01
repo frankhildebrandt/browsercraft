@@ -36,7 +36,7 @@ function capRings([w, h, d]: Vec3, flare: number, drop: number, span: number): R
 export function wearSoftShoulder(mesh: PixelMesh, gear: Gear, kind: ShoulderKind, [x, y, z]: Vec3, dimensions: Vec3) {
   const finish = finishes[kind] ?? 'cloth'
   const primary = dyes[gear.primary][1], secondary = dyes[gear.secondary][1], trim = dyes[gear.trim][1]
-  const swatches = [shade(primary, .62), primary, shade(primary, 1.12), secondary, kind === 'fur' ? trim : shade(primary, .74)]
+  const swatches = [shade(primary, .62), primary, shade(primary, 1.12), secondary, trim]
   const [w, h, d] = dimensions
   // The mantle is a wide throw that bells over the upper arm; the brooch only pins a narrow cloth.
   const long = kind === 'mantle' ? 1.1 : kind === 'drape' ? .95 : .6

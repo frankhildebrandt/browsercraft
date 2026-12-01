@@ -206,11 +206,19 @@ Die Vorschau lädt die verfügbare Heldenfigur. Die unbehandschuhte Ich-Hand üb
 
 ## 8. Kleidung und Rüstung
 
-Die Grundkleidung (Hemd und Hose, Farben aus dem Editor) gehört zu jeder Figur und wird mitgemalt. Rüstungsteile für die Slots aus [wardrobe.ts](../../src/characters/wardrobe.ts) baut das System aus B4. Volkstickets prüfen nur, dass alle Kategorien auf ihrer Figur passen, und melden Ausnahmen. Typische Ausnahmen:
+Hemd und Hose sind Teil der Bemalung. Ihre Farben kommen aus `baseClothing`. Jeder Eintrag in `appearance.gear` wählt einen Schnitt sowie Grundfarbe, Musterfarbe, Besatz und Muster. `piece: 0` lässt den Platz frei. Der Charaktercode speichert beide Körperseiten getrennt. Bei einer Figur mit Blick nach +Z entspricht +X ihrer linken Seite. [Garderobenkatalog](../../src/characters/wardrobe.ts)
 
-- Helme bei Hörnern oder Ohren
-- Stiefel bei Hufen oder Pfoten
-- Umhänge bei Schwänzen oder Rückenstacheln
+Die Anprobe misst das geladene Spielmesh in Metern, in der Ruhehaltung und mit den gewählten Gesichtsformen. Für jede Messung zählen nur Vertices, die überwiegend zu den angeforderten Gelenken gehören. Abstandsprofil, enge Bänder und Plattendetails folgen diesen Maßen. Aus dem vorhandenen Schnitt entsteht die Ausrüstung im Client. Sie teilt sich Material und Oberflächenstruktur mit der Garderobe. Änderungen an Größe und Körperbau skalieren Körper und Ausrüstung gemeinsam. Der Avatar und die Editorvorschau verwenden dieselbe Anprobe. [Passform am Spielmesh](../../src/render/characters/hero-gear-rig.ts)
+
+| Körperstelle | Vertrag für neue Figuren |
+| --- | --- |
+| Kopf | Den Helm auf Stirn und Hinterkopf setzen. Augen, Schnauze und Hauer brauchen freie Sicht. Für Hörner und große Ohren Öffnungen an den tatsächlichen Ansätzen vorsehen. Bei einer Schirmkrone bleibt der Saum sichtbar, ein Stirnband oder geteiltes Kopfstück folgt der Unterseite der Krone. Unter einer geschlossenen Haube die bedeckten Haare zurücknehmen. Bart und freie Nackenmähne behalten ihre Form. |
+| Oberkörper und Taille | Der Brustrand folgt Schlüsselbein und Achsel. Nur das vom geschlossenen Bruststück bedeckte Hemd im Farbkanal für Grundkleidung ausblenden. Ärmel und Saum behalten ihre eigene Farbe. Die Schürze sitzt an der Hüfte und gibt dem vorschwingenden Bein Platz. |
+| Arme und Hände | Schulter, Unterarm und Hand erhalten getrennte Teile und folgen dem jeweiligen Gelenk. Handschuhe über die vorhandene Fingerform legen. Zehenartige Pfotenfinger, Vierfinger- und Grabhände behalten auch beim Greifen ihre Silhouette. Die Ich-Hand verwendet dieselbe Slotwahl. |
+| Beine und Füße | Schalen für Oberschenkel, Knie, Schienbein und Fuß dürfen das benachbarte Gelenk beim Beugen freigeben. Geteilte Hufe und Pfoten brauchen eine offene Spitze. Die Weite eines einzelnen Beins am Bein messen, beim Auerochsen den zentralen Rock ausklammern. |
+| Rücken | Tasche und Schild liegen am oberen Rücken an. Bei Schwänzen den Mantelsaum an der Wurzel teilen oder anheben. Taschen enden über dem Ansatz. Rückenstacheln benötigen einen freien Mittelstreifen, zusätzliche Flossen genügend Platz für ihren Ausschlag. |
+
+Zur Abnahme beide Seiten einzeln belegen und dieselben Charaktercodes im Editor und im Spiel prüfen. Je Platz zwei unterschiedliche Schnitte mit drei erkennbaren Farben und zwei Mustern zeigen. Vorder-, Rück- und Profilansichten in Ruhe mit Gehen und Laufen vergleichen. Bei einem neuen Volk gehören dessen besondere Körperstellen zusätzlich als Nahaufnahme ins Volksticket. [Werkstatt, Bildmatrix und einzelne Ausrüstungsplätze](heldenausruestung.md)
 
 ## 9. Bewegung
 

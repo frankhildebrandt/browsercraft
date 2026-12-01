@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest'
 import { changeFolk, defaultAppearance } from '../src/characters/appearance'
 import { baseClothingColors } from '../src/characters/base-clothing'
-import { dyes, hairColors, skinColors } from '../src/characters/catalog'
+import { hairColors, skinColors } from '../src/characters/catalog'
 import { statSync } from 'node:fs'
 import { heroPaintRatios } from '../src/render/characters/hero-material'
 import { sculptedHeadColors } from '../src/render/characters/sculpted-head'
@@ -32,14 +32,15 @@ test('each hero appearance loads the figure of its folk and presentation', () =>
   expect(heroFigureName(appearance)).toBe('auerochse-0')
 })
 
-test('the hero figure takes skin, hair, tunic and trouser colors from the editor', () => {
+test('equipment dyes leave the visible base shirt and trousers in their editor colours', () => {
   const appearance = defaultAppearance()
   changeFolk(appearance, 0)
   Object.assign(appearance.features, { skin: 5, hairColor: 3 })
   appearance.gear.chest = { piece: 1, pattern: 0, primary: 12, secondary: 0, trim: 0 }
-  appearance.gear.leftLeg = { piece: 0, pattern: 0, primary: 0, secondary: 0, trim: 0 }
+  appearance.baseClothing = { shirt: 4, trousers: 6 }
+  appearance.gear.leftLeg = { piece: 3, pattern: 0, primary: 0, secondary: 0, trim: 0 }
   const [skin, hair, tunic, trousers] = heroColors(appearance)
-  expect([skin, hair, tunic]).toEqual([skinColors[5][1], hairColors[3][1], dyes[12][1]])
+  expect([skin, hair, tunic]).toEqual([skinColors[5][1], hairColors[3][1], baseClothingColors(appearance).shirt])
   expect(trousers).toBe(baseClothingColors(appearance).trousers)
 })
 

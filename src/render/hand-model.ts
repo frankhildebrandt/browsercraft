@@ -8,7 +8,7 @@ import { emptyGear } from '../characters/wardrobe'
 import { gearPart, handSurface } from './characters/gear-mesh'
 import type { HandPose } from './characters/hand-surfaces'
 import { PixelMesh, shade } from './characters/pixel-mesh'
-import { heroViewHand, isHeroAppearance } from './characters/hero-figure'
+import { disposeHeroFigure, heroViewHand, isHeroAppearance } from './characters/hero-figure'
 import { wearViewSleeve } from './characters/tailored-sleeve'
 
 const colors = {
@@ -73,14 +73,16 @@ export class HandModel {
     const hand = new PixelMesh()
     const glove = appearance?.gear[handSlot] ?? (avatar === 'taro' ? taroGlove : emptyGear())
     handSurface(hand, handSlot, glove, skin, 1, anatomy, pose)
-    this.painted?.removeFromParent()
-    this.painted?.material.dispose()
-    this.painted = undefined
+    if (this.painted) {
+      this.painted.removeFromParent()
+      disposeHeroFigure(this.painted)
+      this.painted = undefined
+    }
     this.replace(this.skin, hand)
-    if (appearance && !glove.piece && isHeroAppearance(appearance)) {
+    if (appearance && isHeroAppearance(appearance)) {
       const fallback = this.skin.children[0]
       void heroViewHand(appearance, this.side === 'right' ? -1 : 1, pose).then(mesh => {
-        if (fallback.parent !== this.skin) return mesh.material.dispose()
+        if (fallback.parent !== this.skin) return disposeHeroFigure(mesh)
         fallback.visible = false
         this.painted = mesh
         this.skin.add(mesh)

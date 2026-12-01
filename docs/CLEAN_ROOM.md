@@ -209,6 +209,10 @@ Die deutschsprachigen Biom-Bücher, NPC-Erzählungen, Questfragen und Ortschroni
 
 Die tönbare Auerochsen-Bemalung und die Bereichsgewichte stammen aus den vorhandenen [vier Übermalungen](../tools/blender/textures/auerochse/uebermalt/README.md) und den Materialzonen des Browsercraft-Sculpts. Der [Farbvergleich](szenenbilder/auerochsen/fellfarben.png) zeigt den eigenen Spielrenderer.
 
+### Ausrüstung auf den Heldenfiguren (#54)
+
+Helme, Taschen, Schürzen, Platten und textile Schnitte stammen aus dem eigenen Garderobenkatalog. Die Anprobe verwendet die projekteigenen Blender-Vorlagen, Nahtmuster, Farbfelder und generierten Strukturkarten. Querschnitte, Helmöffnungen und Handschuhoberflächen werden aus den Browsercraft-Spielmeshes abgeleitet. Die Vergleichsbilder zeigen den Spielrenderer und die Charaktervorschau des Editors. [Schnitte und Aufnahmen](figuren/heldenausruestung.md)
+
 ### Wegmensch-Kartenbote (#57)
 
 Historische Leinentuniken, Wollhosen, Wickelgamaschen und einfache Gürteltaschen gaben die Arbeitskleidung des Kartenboten vor. Die dreiseitige Figurentafel, zwei Kopfstudien und sechs Materialproben entstanden mit OpenAI ImageGen aus einem eigenen Textentwurf. Die Spielskulptur orientiert sich an den Gelenkmaßen des Wegmenschen und verwendet die projekteigenen Handformen sowie den modellierten Kopf mit seinen Frisuren und Bärten. Jede der vier Übermalungen basiert auf der zugehörigen Blender-Kamera und der neuen Figurentafel. Die Kopf- und Haaratlanten stammen aus derselben eigenen Kopfskulptur. [Vier Übermalungen, Ausrichtung und Bildaufträge](../tools/blender/textures/wegmensch/uebermalt-0/README.md) · [Tafel und Bildauftrag](../tools/blender/textures/wegmensch/konzept-0/README.md)
