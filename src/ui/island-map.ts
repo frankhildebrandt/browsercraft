@@ -11,6 +11,7 @@ import { ChartViewport } from './chart-viewport'
 import { by, el } from './elements'
 import { IslandTrailLayer } from './island-trail-layer'
 import { IslandMetroLayer } from './island-metro-layer'
+import { drawCableways } from './island-cableway-layer'
 
 export class IslandMap {
   private readonly map = by('island-map-viewport')
@@ -216,6 +217,9 @@ export class IslandMap {
     context.imageSmoothingEnabled = false
     context.drawImage(this.raster, left, top, terrain.width * view.scale, terrain.depth * view.scale)
     this.trails.draw(context, view)
+    const cableways = session.world.cableways
+    by('island-map-cableway-key').hidden = !cableways.length
+    drawCableways(context, view, cableways)
     this.metro.draw(context, view)
 
     const [dockX, , dockZ] = session.world.dock.position

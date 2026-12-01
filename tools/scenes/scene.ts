@@ -27,6 +27,7 @@ export interface SceneView {
   time?: number
   weatherTime?: number
   metro?: true
+  cableways?: true
   weather?: PatternId | null
   sky?: SkyPreset
   effect?: EffectId

@@ -1,4 +1,7 @@
 import { MetroTrains } from './metro-trains'
+import { CablewayRenderer } from './cableways'
+import type { CablewayRoute } from '../world/cableway/route'
+import { cablewaySeat, isCablewayRide } from '../world/cableway/service'
 import type { MetroNetwork } from '../world/metro/network'
 import {
   ACESFilmicToneMapping, AgXToneMapping, Box3, BufferAttribute, BufferGeometry, Color, Fog,
@@ -112,6 +115,9 @@ export class Renderer {
   private shaderWarmupMs = 0
   private readonly columnCorner = new Vector3()
   private readonly metro = new MetroTrains()
+  private readonly cableCars = new CablewayRenderer()
+  private cableRoutes?: readonly CablewayRoute[]
+  private cablewayWorld?: World
   private readonly detail = new DetailRange()
   private readonly alpineRock: AlpineRockPalette
   private readonly distantTerrain: DistantTerrain
@@ -283,7 +289,8 @@ export class Renderer {
     this.scene.add(this.sky, this.terrain, this.distantTerrain.object, this.ocean.object, sun, sun.target, ambient,
       ...this.selection.lines, ...this.placement.lines, ...this.cracks.meshes, this.particles.object, this.fire.object, this.clouds.object,
       this.distantLights.object, ...this.fire.lights,
-      this.avatars.object, this.npcs.object, this.charges.object, this.boat.object, this.metro.object, ...this.precipitation.meshes, ...this.wonders.meshes)
+      this.avatars.object, this.npcs.object, this.charges.object, this.boat.object, this.metro.object, this.cableCars.object,
+      ...this.precipitation.meshes, ...this.wonders.meshes)
   }
 
   /**
@@ -651,9 +658,14 @@ export class Renderer {
 
   setMetro(network?: MetroNetwork) { this.metro.setNetwork(network) }
 
+  setCablewaySource(world?: World) {
+    this.cablewayWorld = world
+  }
+
   setIsland(world?: World, previewRadius?: number) {
     this.clouds.clearStreets()
     this.setMetro()
+    this.setCablewaySource(world)
     const changed = this.previewRadius !== previewRadius
     this.previewRadius = previewRadius
     if (changed) {
@@ -903,7 +915,18 @@ export class Renderer {
       else this.avatars.setLocal({ avatar, pose: this.boat.riderPose, motion: 'Row', strike: 0, rowing: this.boat.rowing })
     }
     this.metro.update(effectsTime, eye, !this.voyage)
-    this.avatars.update(elapsed, this.camera.position, this.metro.passengerPosition(effectsTime))
+    const routes = this.cablewayWorld?.cableways
+    if (routes !== this.cableRoutes) {
+      this.cableRoutes = routes
+      this.cableCars.setLines(routes)
+    }
+    this.cableCars.update(effectsTime, !this.voyage)
+    const metroPassenger = this.metro.passengerPosition(effectsTime)
+    this.avatars.update(elapsed, this.camera.position, ride => {
+      if (!isCablewayRide(ride)) return metroPassenger(ride)
+      const route = this.cableRoutes?.[ride.line]
+      if (route) return cablewaySeat(route, effectsTime, ride.seat)
+    })
     this.npcs.update(elapsed, this.camera.position)
     this.charges.update(effectsTime, animation)
     const pixelScale = this.canvas.height * this.camera.projectionMatrix.elements[5] * .5

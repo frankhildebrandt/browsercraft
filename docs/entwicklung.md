@@ -2,6 +2,12 @@
 
 Jeder abgeschlossene Entwicklungsschritt erhält hier einen datierten Eintrag, der die Änderung, ihren Anlass und die durchgeführte Prüfung festhält. Der neueste Eintrag steht oben. Frühere Arbeiten sind thematisch in der [Architektur](ARCHITECTURE.md) und der [Abnahme](VERIFICATION.md) dokumentiert.
 
+## 2026-12-01 · Mit der Seilbahn auf den Gipfel
+
+Auf Franks Wunsch erschließt Generator 87 geeignete Gipfel in neun Berg- und Hochlandbiomen. Je nach Insel entstehen bis zu drei Strecken mit getrennten Tal- und Bergstationen. Das Seil überspannt Täler mit Durchhang und läuft über seitlich gegründete Stützen. Eine gelbe Gondel mit getönten Scheiben und eine rote Pendelbahnkabine mit Fachwerkaufhängung greifen Franks Fotoreferenzen auf. Die Kabinen bleiben waagerecht, während sich das Laufwerk an das Seil anpasst. Stationsschilder nennen den Gipfel. Auf der Inselkarte sind beide Endpunkte markiert. [Spielaufnahmen und Beispielinseln](inselwelt.md#mit-der-seilbahn-auf-den-gipfel)
+
+Auf 16 generierten Strecken des Seeds `Bergfahrt~reich` (1.536 × 1.536, neun Biome) wurden beide Stationszugänge mit der Spielerfigur bergauf und bergab sowie alle vier Sitzpositionen im Abstand von 0,2 Fahrsekunden geprüft. Die Prüfung deckte zunächst unpassierbare Treppenknicke und zu niedrige Querträger auf. Mit ebenen Podesten und mehr Freiraum unter den Mastköpfen bestanden alle 64 Fußwege und die Kabinenfahrten. Ein Mehrspielertest prüfte den gemeinsamen Aufstieg zweier Spieler, zwei freie Ausstiegsplätze am Berg und die Rückfahrt. Typecheck, Produktionsbuild und 137 Tests aus 25 Vitest-Suiten bestanden.
+
 ## 2026-12-01 · Inselbahn über Land, Meer und durch den Berg
 
 Auf Franks Beispielinsel drängten sich kurze Fahrten und mehrere Zugänge im selben Inselteil. Am Hang ragten einzelne Treppenläufe aus dem Fels. Generator 86 verteilt Stationen auch auf trockenem Land abseits bestehender Wege und bemisst die Mindestfahrstrecke nach der Inselgröße. Auf der Tafelkrone-Testinsel `Rosenholm~wild` (1.536 × 1.536) stieg die Zahl der mit einem Eingang in 200 Metern Luftlinie versorgten Landpunkte im selben Prüfraster von 101 auf 323 von insgesamt 433. Zwei Linien bedienen neun verschiedene Stationen. Der kleinste Abstand zwischen aufeinanderfolgenden Halten liegt auf dieser Insel bei 168 Metern.

@@ -156,7 +156,7 @@ export class OnlineClient {
       }
       if (message.type === 'appearance' && validAvatar(message.avatar)) this.appearance = message.avatar
       if (message.type === 'admin-role') this.canAdmin = message.admin
-      if (message.type === 'teleport' || message.type === 'metro-move') {
+      if (message.type === 'teleport' || message.type === 'metro-move' || message.type === 'cableway-move') {
         if (message.type === 'teleport' || !message.ride) this.latestPose = message.pose
         this.movementRevision = message.movementRevision
         this.pending = undefined

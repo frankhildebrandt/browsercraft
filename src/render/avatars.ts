@@ -1,5 +1,5 @@
 import type { Vec3 } from '../world/grid'
-import type { MetroRide } from '../world/metro/network'
+import type { TransitRide } from '../world/cableway/service'
 import { AnimationMixer, CanvasTexture, Group, LoopOnce, Quaternion, Sprite, SpriteMaterial, SRGBColorSpace, Vector3 } from 'three'
 import type { AnimationAction } from 'three'
 import type { GLTF } from 'three/addons/loaders/GLTFLoader.js'
@@ -46,7 +46,7 @@ interface Puppet {
   node: Group
   avatar: Avatar
   label?: Sprite
-  ride?: MetroRide
+  ride?: TransitRide
   target: Vector3
   yaw: number
   motion: AvatarFrame['motion']
@@ -172,7 +172,7 @@ export class Avatars {
     }
   }
 
-  update(dt: number, eye: Vector3, ridePosition?: (ride: MetroRide) => Vec3 | undefined) {
+  update(dt: number, eye: Vector3, ridePosition?: (ride: TransitRide) => Vec3 | undefined) {
     const weight = 1 - Math.exp(-dt * 19)
     for (const puppet of this.puppets.values()) {
       const rider = puppet.ride && ridePosition?.(puppet.ride)
