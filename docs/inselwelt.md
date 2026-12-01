@@ -2,6 +2,24 @@
 
 Eine eigenständige Voxel-Sandbox für den Desktopbrowser. Erkunde eine generierte Insel, trage Gelände ab und baue mit echten, kollidierbaren Blöcken. Im Adminmenü stehen 26 quadratische und rechteckige Inselmaße bis 10.000 × 10.000 Blöcke zur Auswahl. Die Maße geben zuerst die Ost-West- und dann die Nord-Süd-Ausdehnung an. Neue und entdeckte Inseln können per Seed eines der 20 regionalen Formate erhalten. Die Bauhöhe reicht von Y=−300 bis Y=1023. Strände gehen in einen Meeresboden über, der auf offener See bis zum Grundgestein bei Y=−300 abfällt. Mit **Q** tauchst du ab. Innerhalb der Baufläche kannst du auf dem Meeresboden bauen.
 
+## Mit der Bahn durch die Insel
+
+Ab Generator 86 sucht die U-Bahn neben Wanderwegen und Ausflugszielen auch trockenes Land für Halte in bisher unerschlossenen Inselteilen. Der Mindestabstand zwischen aufeinanderfolgenden Stationen richtet sich nach der Inselgröße. Er beträgt auf einer 512er-Insel 128 Meter, auf einer 1.536er-Insel 140 Meter und auf einer 10.000er-Insel 357 Meter. Zwischen zwei Halten fährt der Zug mindestens acht Sekunden.
+
+Gelände, Stationsebenen und Kreuzungen bestimmen, wo der Zug ans Tageslicht kommt. Eine Fahrt kann vom Tunnel in einen offenen Einschnitt und weiter auf ein Viadukt führen. Das Gleis eines Viadukts liegt an geeigneten Stellen etwa fünf bis zehn Meter über Grund. Zwischen den Pfeilern kannst du unter der Bahn hindurchgehen. Es gibt auch reine Tunnel- und Freiluftstrecken. Auf der ovalen 512er-Stadtinsel mit Seed `Auengleis10~wild` fährt die U1 vom Bootssteg bis Nordufer vollständig oberirdisch. [Prüfszene für die Viaduktfahrt](../scenes/ubahn-viadukt.ts)
+
+![Ein Dreiwagenzug auf dem Viadukt über begehbarem Gelände](szenenbilder/ubahn-viadukt/viaduktfahrt.webp)
+
+Auf dem Kreidebruch-Archipel `Bergbogen~wild` (3.072 × 3.072) fährt die U3 von Westwarte Richtung Nordkap über 331 Meter offenes Wasser. Zwischen Nordkap und Osthöhe liegen die beiden oberirdischen Bahnsteige 336 Meter auseinander. Die Gleise führen gerade durch einen 240 Meter langen Felskern und kommen vor der nächsten Station wieder ans Tageslicht. [Prüfszene für die Meerenge](../scenes/ubahn-meerenge.ts)
+
+![Ein Zug der U3 fährt auf Pfeilern über die Meerenge zwischen den Kreidefelsen](szenenbilder/ubahn-meerenge/meerenge.webp)
+
+Eigenständige Eingänge liegen mindestens 64 Meter auseinander. Rücken die Bahnsteige eines Umstiegs näher zusammen, können sie sich einen Straßenzugang teilen. Am Hang reicht das Mauerwerk unter freiliegenden Treppen bis zum Gelände. An der Steinbockwarte im Alpenarchipel teilen sich U2 und U3 einen Eingang. Aus dem passenden Zug steigt man auf den gemeinsamen Bahnsteig und erreicht das Anschlussgleis direkt gegenüber. Weitere Bahnsteige und der Ausgang sind über eine Treppe mit dem Verbindungsgang erreichbar. [Prüfszene für den Umstieg](../scenes/ubahn-umstieg.ts)
+
+| Zugang von der Straße | Gemeinsamer Bahnsteig | Fahrplan im Wagen |
+| --- | --- | --- |
+| ![Liniennummern über dem gemeinsamen Eingang](szenenbilder/ubahn-umstieg/eingang.webp) | ![Anschluss direkt gegenüber auf dem Mittelbahnsteig](szenenbilder/ubahn-umstieg/bahnsteig.webp) | ![Wagenmonitor mit Anschlusslinien für die kommenden Halte](szenenbilder/ubahn-umstieg/wagenmonitor.webp) |
+
 ## Zwischen Inseln reisen
 
 Jede Insel hat einen unzerstörbaren Bootssteg an der Südküste. Im Einzel- und Mehrspieler zeigt der Richtungspfeil zum Anleger. Drücke dort **T**, um die Weltkarte zu öffnen. Verschiebe die Karte durch Ziehen oder mit den Pfeiltasten und zoome mit dem Mausrad oder **+/−**. **Gesamtes Netz** zeigt die bereits entdeckten Inseln und ihre Verbindungen. **Aktuelle Insel** bringt dich zurück zum Anleger. Jede bekannte Insel innerhalb des äußeren Kreises von 660 Metern ist direkt per Klick oder über **Ablegen** in der Liste erreichbar. Weiter entfernte Ziele erreichst du über Zwischenstopps.

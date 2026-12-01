@@ -1,9 +1,9 @@
 import { CanvasTexture, Group, Mesh, MeshBasicMaterial, PlaneGeometry, SRGBColorSpace } from 'three'
+import { drawMetroTransfers, metroLineColors, metroTransferLines } from '../ui/metro-wayfinding'
 import type { MetroStop } from '../world/metro/network'
 import type { MetroTimetable } from '../world/metro/timetable'
 
 const screen = new PlaneGeometry(1.76, .88)
-const accents = ['#77e5ff', '#ffa4ce', '#c0b1ff']
 
 /** Share the live timetable texture between both screens of every wagon in a train. */
 export class MetroMonitor {
@@ -39,7 +39,12 @@ export class MetroMonitor {
     if (signature === this.signature) return
     this.signature = signature
     const ctx = this.context
-    const accent = accents[this.line] ?? '#addfd4'
+    const accent = metroLineColors[this.line] ?? '#addfd4'
+    const station = (id: number, x: number, y: number, prefix = '') => {
+      const stop = stops[id]
+      const badges = drawMetroTransfers(ctx, metroTransferLines(stop, stops), 480, y - 2, 'Umstieg', 'right')
+      ctx.fillText(prefix + stop.name, x, y, 480 - x - badges)
+    }
     ctx.fillStyle = '#101e21'
     ctx.fillRect(0, 0, 512, 256)
     ctx.fillStyle = accent
@@ -53,7 +58,7 @@ export class MetroMonitor {
     ctx.fillText(atStation ? 'AKTUELL' : 'ZULETZT', 96, 29)
     ctx.fillStyle = '#eef7f4'
     ctx.font = 'bold 26px system-ui'
-    ctx.fillText(stops[previous].name, 96, 56, 395)
+    station(previous, 96, 56)
 
     ctx.fillStyle = '#233436'
     ctx.fillRect(20, 70, 472, 70)
@@ -62,11 +67,11 @@ export class MetroMonitor {
     ctx.fillText('NÄCHSTER HALT', 32, 95)
     ctx.fillStyle = '#fff5da'
     ctx.font = 'bold 31px system-ui'
-    if (upcoming.length) ctx.fillText(stops[upcoming[0]].name, 32, 128, 448)
+    if (upcoming.length) station(upcoming[0], 32, 128)
 
     ctx.font = '600 23px system-ui'
     ctx.fillStyle = '#b7d7db'
-    upcoming.slice(1).forEach((id, index) => ctx.fillText(`›  ${stops[id].name}`, 32, 168 + index * 32, 448))
+    upcoming.slice(1).forEach((id, index) => station(id, 32, 168 + index * 32, '›  '))
     this.texture.needsUpdate = true
   }
 

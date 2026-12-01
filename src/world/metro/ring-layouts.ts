@@ -1,0 +1,36 @@
+import type { MetroStop, RailPoint } from './network'
+
+interface RingLayout {
+  corners: RailPoint[]
+  interchange: MetroStop
+  parallel?: RailPoint
+}
+
+function rectangle(west: number, north: number, east: number, south: number): RailPoint[] {
+  return [[west, north], [east, north], [east, south], [west, south]]
+}
+
+/** Try a shared straight edge before the conventional crossing with the east-west line. */
+export function* ringLayouts(eastWest: readonly MetroStop[], center: RailPoint, bounds: number[][],
+  tracksApart: number, spacing: number, allowParallel: boolean): Generator<RingLayout> {
+  const [rx, rz] = bounds.map(([min, max]) => (max - min) * .29)
+  const [cx, cz] = center
+  if (allowParallel) {
+    const regular = eastWest.filter(stop => !stop.transfer && stop.rail[1] === 12)
+      .sort((a, b) => Math.abs(a.rail[0] - cx) - Math.abs(b.rail[0] - cx))
+    for (const stop of regular) {
+      const px = Math.floor(stop.rail[0]), pz = Math.floor(stop.rail[2]) + stop.side * (tracksApart + 10)
+      const west = Math.round(Math.max(bounds[0][0], Math.min(cx - rx, px - spacing)))
+      const east = Math.round(Math.min(bounds[0][1], Math.max(cx + rx, px + spacing)))
+      const end = Math.round(pz + (bounds[1][stop.side === 1 ? 1 : 0] - pz) * .74)
+      if (Math.abs(end - pz) < spacing || Math.min(px - west, east - px) < 70) continue
+      yield { corners: rectangle(west, Math.min(end, pz), east, Math.max(end, pz)), interchange: stop, parallel: [px, pz] }
+    }
+  }
+  const rim = eastWest.filter(stop => Math.abs(stop.rail[0] - cx) > rx * .72)
+    .sort((a, b) => Math.abs(Math.abs(a.rail[0] - cx) - rx) - Math.abs(Math.abs(b.rail[0] - cx) - rx))[0]
+  if (!rim) return
+  const west = rim.rail[0] < cx ? Math.floor(rim.rail[0]) : Math.round(cx - rx)
+  const east = rim.rail[0] > cx ? Math.floor(rim.rail[0]) : Math.round(cx + rx)
+  yield { corners: rectangle(west, Math.round(cz - rz), east, Math.round(cz + rz)), interchange: rim }
+}

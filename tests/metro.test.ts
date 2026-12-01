@@ -3,13 +3,14 @@ import { Room } from '../server/room'
 import { AchievementProgress } from '../src/game/achievements/journal'
 import { metroDoor, metroDoorOffset, metroObstacle, metroPathClear } from '../src/game/metro-collisions'
 import { blocks } from '../src/blocks/catalog'
-import { bodyClear, PlayerController } from '../src/game/player'
+import { bodyClear } from '../src/game/player'
+import { terrainReader, walkStairs, walk, walkable } from './metro-walk'
 import { turnWithWagon } from '../src/game/metro-view'
 import type { Input, ServerMessage } from '../src/multiplayer/protocol'
 import { Block } from '../src/world/block-ids'
-import { columnVoxel } from '../src/world/column-voxels'
 import { canFall } from '../src/world/block-gravity'
-import { GENERATOR_VERSION, METRO_GENERATOR_VERSION, METRO_NETWORK_GENERATOR_VERSION, METRO_TRAINS_GENERATOR_VERSION, chunkOf, localOf } from '../src/world/grid'
+import { GENERATOR_VERSION, METRO_GENERATOR_VERSION, METRO_NETWORK_GENERATOR_VERSION, METRO_SURFACE_STOPS_GENERATOR_VERSION,
+  METRO_TRAINS_GENERATOR_VERSION } from '../src/world/grid'
 import type { Vec3 } from '../src/world/grid'
 import { metroStairs, metroTransferLevel, stairCell } from '../src/world/metro/stairs'
 import { metroWagonGap, metroWagons, type MetroStop } from '../src/world/metro/network'
@@ -19,60 +20,6 @@ import { metroTurnRadius, pointOnTurn, railTurn } from '../src/world/metro/rail-
 import { Terrain } from '../src/world/terrain'
 
 const terrainFor = () => new Terrain('suedsee:Kiesel', GENERATOR_VERSION, 256, 'wild')
-
-function terrainReader(terrain: Terrain) {
-  const columns = new Map<string, ReturnType<Terrain['generateColumn']>>()
-  return (x: number, y: number, z: number) => {
-    const dock = terrain.dock.voxel(x, y, z)
-    if (dock !== undefined) return dock
-    const cx = chunkOf(x), cz = chunkOf(z), key = `${cx},${cz}`
-    let column = columns.get(key)
-    if (!column) columns.set(key, column = terrain.generateColumn(cx, cz))
-    return columnVoxel({ ...column, oceanFloor: column.oceanFloor ?? undefined }, localOf(x), y, localOf(z))
-  }
-}
-
-/** Drive the same player movement as the game from tread to tread, including switchback turns. */
-function walkStairs(read: ReturnType<typeof terrainReader>, stop: MetroStop, up: boolean) {
-  const { rows, bottom } = metroStairs(stop)
-  const way: Vec3[] = [stop.entrance]
-  const flights = stop.straightStairs ? [...rows].reverse() : rows.filter(({ u }) => u >= -4 && u <= 5)
-  let lane = (flights[0].low + flights[0].high) / 2
-  const append = (u: number, y: number, v: number) => {
-    const [x, , z] = stairCell(stop, u, y, v)
-    way.push([x + .5, y, z + .5])
-  }
-  const landing = stop.straightStairs ? flights[0].u + 2 : 6
-  append(landing, stop.entrance[1], 2)
-  append(landing, stop.entrance[1], lane)
-  append(landing - 1, stop.entrance[1], lane)
-  for (const [index, row] of flights.entries()) {
-    append(row.u, row.y + 1, lane)
-    const next = flights[index + 1]
-    if (!next) continue
-    const nextLane = (next.low + next.high) / 2
-    if (row.high - row.low > 2) {
-      append(row.u, row.y + 1, nextLane)
-      lane = nextLane
-    }
-  }
-  if (stop.straightStairs) append(5, bottom[1], 0)
-  if (up) way.reverse()
-  expect(Math.abs(walk(read, way)[1] - (up ? stop.entrance : bottom)[1])).toBeLessThan(.2)
-}
-
-function walk(read: ReturnType<typeof terrainReader>, way: Vec3[]) {
-  const player = new PlayerController({ position: [...way[0]], yaw: 0, pitch: 0 }, read)
-  for (const [x, , z] of way.slice(1)) {
-    let remaining = 25 + Math.ceil(Math.hypot(x - player.pose.position[0], z - player.pose.position[2]) * 15)
-    while (Math.hypot(x - player.pose.position[0], z - player.pose.position[2]) > .11 && remaining-- > 0) {
-      player.pose.yaw = Math.atan2(player.pose.position[0] - x, player.pose.position[2] - z)
-      player.step({ forward: 1, strafe: 0, fast: false, jump: false, descend: false }, 1 / 60)
-    }
-    expect(remaining, `route at ${x}, ${z}, player ${player.pose.position.join(', ')}`).toBeGreaterThan(0)
-  }
-  return player.pose.position
-}
 
 test('seeded lines serve each stop on two tracks and both stairs directions are walkable', () => {
   const terrain = terrainFor()
@@ -108,24 +55,6 @@ test('seeded lines serve each stop on two tracks and both stairs directions are 
   }
   expect(new Terrain('suedsee:Kiesel', METRO_GENERATOR_VERSION, 256, 'wild').metro!.network.stops.every(stop => !stop.oppositeRail)).toBe(true)
 })
-
-function walkable(read: ReturnType<typeof terrainReader>, origin: [number, number], y: number) {
-  const queue: [number, number][] = [origin]
-  const visited = new Set([origin.join(',')])
-  for (let i = 0; i < queue.length && i < 10000; i++) {
-    const [x, z] = queue[i]
-    for (const [dx, dz] of [[1, 0], [0, 1], [-1, 0], [0, -1]]) {
-      const next: [number, number] = [x + dx, z + dz]
-      const [nx, nz] = next, key = next.join(',')
-      if (visited.has(key) || read(nx, y, nz) !== Block.Air ||
-        !bodyClear([nx + .5, y, nz + .5], read) ||
-        bodyClear([nx + .5, y - .025, nz + .5], read)) continue
-      visited.add(key)
-      queue.push(next)
-    }
-  }
-  return visited
-}
 
 test('equal-level corridors descend only for crossings and the interchange is walkable', () => {
   const terrain = new Terrain('urban:Kiesel', METRO_NETWORK_GENERATOR_VERSION, 5120, 'wild', 'urban', 3072)
@@ -221,14 +150,16 @@ test('Alpen stops connect to existing paths, neighboring tracks share a platform
     previous: firstStop, atStation: true, upcoming: service.stops.slice(1, 5).map(visit => visit.id),
   })
   expect(stops.length).toBeLessThan(28)
-  expect(trailStops.length).toBeGreaterThan(stops.length * .65)
+  expect(trailStops.length).toBeGreaterThan(0)
+  expect(stops.some(stop => !stop.trail && !stop.transfer && !stop.hub)).toBe(true)
   expect(lines.some(line => line.mountain?.length)).toBe(true)
   for (const stop of stops) {
     expect(railHeight(lines[stop.line], stop.rail[0] - .5, stop.rail[2] - .5)).toBe(stop.rail[1])
   }
   const read = terrainReader(terrain)
   for (const stop of trailStops) {
-    const [x, y, z] = stairCell(stop, 11 + (stop.trailApproach ?? 0), stop.entrance[1], 2)
+    const [x, y, z] = stop.surface ? stop.entrance.map(Math.floor) :
+      stairCell(stop, 11 + (stop.trailApproach ?? 0), stop.entrance[1], 2)
     const entry = terrain.dockTrailAt(x, z)
     expect(entry?.at[1]).toBe(y - 1)
     expect(entry?.stair).toBeUndefined()
@@ -283,8 +214,8 @@ test('Alpen stops connect to existing paths, neighboring tracks share a platform
 }, 120000)
 
 test('an overland corridor adds a stop served in both directions with a walk-in platform', () => {
-  const legacy = new Terrain('Altstadt~reich', METRO_TRAINS_GENERATOR_VERSION, 7680, 'oval', 'urban').metro!.network
-  const terrain = new Terrain('Altstadt~reich', GENERATOR_VERSION, 7680, 'oval', 'urban')
+  const legacy = new Terrain('Stadt~reich', METRO_TRAINS_GENERATOR_VERSION, 7680, 'oval', 'urban').metro!.network
+  const terrain = new Terrain('Stadt~reich', METRO_SURFACE_STOPS_GENERATOR_VERSION, 7680, 'oval', 'urban')
   const { lines, stops } = terrain.metro!.network
   const stop = stops.find(stop => stop.surface)!
   expect(legacy.stops.some(stop => stop.surface)).toBe(false)
@@ -293,6 +224,12 @@ test('an overland corridor adds a stop served in both directions with a walk-in 
   const line = lines[stop.line], timetable = metroTimetable(line)
   const visits = line.stops.filter(visit => visit.id === stop.id)
   expect(visits.map(visit => Boolean(visit.returning))).toEqual([false, true])
+  const neighbors = visits.map(visit => {
+    const index = line.stops.indexOf(visit)
+    return [line.stops[index - 1].id, line.stops[index + 1].id]
+  })
+  expect(neighbors[0]).toEqual([neighbors[1][1], neighbors[1][0]])
+  expect(new Set(neighbors[0]).size).toBe(2)
   const read = terrainReader(terrain)
   let after = 0
   for (const rail of [stop.rail, stop.oppositeRail!]) {
@@ -316,7 +253,7 @@ test('an overland corridor adds a stop served in both directions with a walk-in 
 }, 120000)
 
 test('a surface stop can reuse the level of an existing trail', () => {
-  const terrain = new Terrain('GB3Z4US~reich', GENERATOR_VERSION, 10000, 'archipelago', 'sonnengeoden')
+  const terrain = new Terrain('GB3Z4US~reich', METRO_SURFACE_STOPS_GENERATOR_VERSION, 10000, 'archipelago', 'sonnengeoden')
   const { stops } = terrain.metro!.network
   const stop = stops.find(stop => stop.surface && stop.trail)!
   const [x, y, z] = stop.entrance.map(Math.floor)
@@ -342,7 +279,7 @@ test('three cars stop together and curved rail heads replace the protruding stra
   const [x, z] = turn.pivot
   expect(pointOnTurn(turn, .5)).not.toEqual([x + .5, z + .5])
   const read = terrainReader(terrain)
-  expect(read(x, line.height, z)).toBe(Block.Air)
+  expect(read(x, Math.round(railHeight(line, x, z)), z)).toBe(Block.Air)
 })
 
 test('the passenger display follows the timetable through a turnaround', () => {

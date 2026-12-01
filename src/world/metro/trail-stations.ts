@@ -8,6 +8,11 @@ export interface TrailStation {
   trail: string
 }
 
+export function metroWalkingRoutes(terrain: Terrain) {
+  return [...terrain.accessRoutes.map(route => route.path),
+    ...terrain.hikingTrails.flatMap(trail => [trail.ascent, trail.hutApproach, trail.dockApproach ?? []])]
+}
+
 /** Sample flat parts of built paths, retaining their actual floor elevations. */
 export function trailStations(terrain: Terrain) {
   const sites = new Map<string, TrailStation>()

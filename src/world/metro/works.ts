@@ -9,7 +9,10 @@ import { stampInterchange, transferPaths } from './interchange'
 import { gradedSegments, railHeight } from './grades'
 import { metroTurnRadius, railTurn } from './rail-turn'
 import { stampDockAccess, stampDockSign } from './dock-access'
-import { railAtSharedPlatform, stampSharedPlatform } from './shared-platform'
+import { stampStairFoundation } from './stair-foundation'
+import { stampViaductPier } from './viaduct'
+import type { Terrain } from '../terrain'
+import { railAtSharedPlatform, sharedPlatformAccess, stampSharedPlatform } from './shared-platform'
 import { stampSurfaceStation, surfaceAccessEnd, surfaceStationRoom } from './surface-station-works'
 
 const walls: readonly number[] = [Block.GraniteAshlar, Block.FlemishBrick, Block.SlateAshlar, Block.MarbleTiles]
@@ -19,19 +22,29 @@ const lamps = [Block.QuartzLantern, Block.CopperLantern, Block.Glow, Block.Paper
 interface Track { from: RailPoint; to: RailPoint; y: number; style: number; line: number; raisedRails: boolean; graded: boolean;
   axis: 0 | 1; exposed: boolean; modernLighting: boolean }
 interface Passage { point: RailPoint; level: number }
-interface Works { tracks: Track[]; stops: MetroStop[]; passages: Passage[]; shared: [MetroStop, MetroStop][]; dockPath: MetroDockCell[];
+type SharedAccess = ReturnType<typeof sharedPlatformAccess>
+interface Works { tracks: Track[]; stops: MetroStop[]; passages: Passage[]; shared: [MetroStop, MetroStop][]; islandStairs: SharedAccess[]; dockPath: MetroDockCell[];
   curveCells: Vec3[]; dockSign?: MetroStop }
 
 const tunnelCeiling = (style: number) => style === 1 ? 6 : 5
 const stationCeiling = (style: number) => style === 3 ? 8 : 6
 
-function tunnel(brush: VoxelBrush, { from: [x, z], to: [nx, nz], y, style, exposed }: Track, shell: boolean) {
+function tunnel(brush: VoxelBrush, { from: [x, z], to: [nx, nz], y, style, exposed }: Track, shell: boolean,
+  ground?: (x: number, z: number) => number) {
   const width = (style === 2 ? 4 : 3) + Number(shell)
   if (exposed) {
     if (shell) brush.fill([Math.min(x, nx) - 2, y - 2, Math.min(z, nz) - 2],
       [Math.max(x, nx) + 2, y - 1, Math.max(z, nz) + 2], walls[style])
-    else brush.fill([Math.min(x, nx) - 2, y, Math.min(z, nz) - 2],
-      [Math.max(x, nx) + 2, y + 6, Math.max(z, nz) + 2], Block.Air)
+    else {
+      brush.fill([Math.min(x, nx) - 2, y, Math.min(z, nz) - 2],
+        [Math.max(x, nx) + 2, y + 6, Math.max(z, nz) + 2], Block.Air)
+      if (ground) for (let px = Math.max(brush.minX, Math.min(x, nx) - 2); px <= Math.min(brush.maxX, Math.max(x, nx) + 2); px++) {
+        for (let pz = Math.max(brush.minZ, Math.min(z, nz) - 2); pz <= Math.min(brush.maxZ, Math.max(z, nz) + 2); pz++) {
+          const top = ground(px, pz) + 2
+          if (top > y + 6) brush.fill([px, y + 7, pz], [px, top, pz], Block.Air)
+        }
+      }
+    }
     return
   }
   const height = tunnelCeiling(style) - 1
@@ -39,7 +52,8 @@ function tunnel(brush: VoxelBrush, { from: [x, z], to: [nx, nz], y, style, expos
     [Math.max(x, nx) + width, y + height + Number(shell), Math.max(z, nz) + width], shell ? walls[style] : Block.Air)
 }
 
-function rails(brush: VoxelBrush, { from: [x, z], to: [nx, nz], y, style, raisedRails, graded, axis, exposed, modernLighting }: Track) {
+function rails(brush: VoxelBrush, { from: [x, z], to: [nx, nz], y, style, raisedRails, graded, axis, exposed, modernLighting }: Track,
+  terrain?: Terrain) {
   const alongX = axis === 0
   const floor = y - 1
   const start = alongX ? Math.min(x, nx) : Math.min(z, nz)
@@ -52,10 +66,15 @@ function rails(brush: VoxelBrush, { from: [x, z], to: [nx, nz], y, style, raised
     brush.fill(point(start, 0, y), point(end, 0, y), alongX ? Block.MetroRailX : Block.MetroRailZ)
     if (exposed) for (const edge of [-2, 2]) {
       brush.fill(point(start, edge, y), point(end, edge, y), Block.IronFence)
-      for (let along = low; along <= high; along++) {
+      if (!terrain) for (let along = low; along <= high; along++) {
         if (along % 8 === 0) brush.fill(point(along, edge, y - 40), point(along, edge, y - 2), walls[style],
           existing => existing === Block.Air || existing === Block.Water)
       }
+    }
+    if (exposed && terrain) {
+      const pierStart = Math.max(start, (alongX ? brush.minX : brush.minZ) - 2)
+      const pierEnd = Math.min(end, (alongX ? brush.maxX : brush.maxZ) + 2)
+      for (let u = Math.ceil(pierStart / 16) * 16; u <= pierEnd; u += 16) stampViaductPier(brush, terrain, point(u, 0, y), axis, walls[style])
     }
   } else for (const side of [-1, 1]) brush.fill(point(start, side, floor), point(end, side, floor), Block.TinPlate)
   for (let along = low; along <= high; along++) {
@@ -174,9 +193,9 @@ export class MetroWorks {
   private readonly stairs = new Map<number, ReturnType<typeof metroStairs>>()
   private readonly surfaceStops: MetroStop[]
 
-  constructor(readonly network: MetroNetwork) {
+  constructor(readonly network: MetroNetwork, private readonly terrain?: Terrain) {
     this.surfaceStops = network.stops.filter(stop => stop.surface)
-    const raisedRails = network.stops.some(stop => stop.enclosedStairs)
+    const raisedRails = network.stops.some(stop => stop.enclosedStairs || stop.surface)
     const modernLighting = network.stops.some(stop => stop.wide)
     for (const line of network.lines) for (const track of [line.track, line.reverse?.track ?? []]) {
       for (let i = 1; i < track.length; i++) {
@@ -184,13 +203,19 @@ export class MetroWorks {
         const axis = from[0] === to[0] ? 1 : 0
         for (const part of gradedSegments(line, from, to)) {
           const segment: Track = { ...part, axis, line: line.id, style: line.style, raisedRails, modernLighting,
-            graded: !!line.crossings || !!line.surface || !!line.mountain || !!line.surfaceStations }
+            graded: !!line.crossings || !!line.surface || !!line.mountain || !!line.surfaceStations || !!line.transferRises || !!line.profile }
           this.index(part.from, part.to, 5, cell => cell.tracks.push(segment))
         }
       }
       if (line.threeWagons) this.indexCurves(line, track)
     }
     const portGroups = new Map<number, { points: RailPoint[]; level: number }>()
+    const addPort = (stop: MetroStop, port: RailPoint) => {
+      const group = stop.interchange ?? -1
+      let entry = portGroups.get(group)
+      if (!entry) portGroups.set(group, entry = { points: [], level: metroTransferLevel(stop) })
+      entry.points.push(port)
+    }
     const shared = new Map<number, MetroStop>()
     const reserved: RailPoint[] = []
     for (const stop of network.stops) {
@@ -199,7 +224,7 @@ export class MetroWorks {
       if (stop.surface) {
         const end = surfaceAccessEnd(stop)
         const [sx, , sz] = surfaceStationCell(stop, end, 0, WIDE_METRO_TRACKS / 2)
-        this.index([sx, sz], [sx, sz], 3, cell => {
+        this.index([x, z], [sx, sz], 3, cell => {
           if (!cell.stops.includes(stop)) cell.stops.push(stop)
         })
         continue
@@ -211,6 +236,12 @@ export class MetroWorks {
           const [px, , pz] = railAtSharedPlatform(peer)
           const [sx, , sz] = railAtSharedPlatform(stop)
           this.index([px, pz], [sx, sz], 11, cell => cell.shared.push([peer, stop]))
+          if (peer.sharedEntrance !== undefined || stop.sharedEntrance !== undefined) {
+            const access = sharedPlatformAccess(peer, stop)
+            addPort(stop, access.port)
+            reserved.push(...access.reserved)
+            this.index(access.reserved[0], access.port, 2, cell => cell.islandStairs.push(access))
+          }
         } else shared.set(stop.interchange, stop)
       }
       const access = metroStairs(stop)
@@ -220,12 +251,7 @@ export class MetroWorks {
       if (stop.straightStairs || stop.trailApproach) this.index([x, z], [sx, sz], 10, cell => {
         if (!cell.stops.includes(stop)) cell.stops.push(stop)
       })
-      const group = stop.interchange ?? -1
-      if (access.port) {
-        let entry = portGroups.get(group)
-        if (!entry) portGroups.set(group, entry = { points: [], level: metroTransferLevel(stop) })
-        entry.points.push(access.port)
-      }
+      if (access.port) addPort(stop, access.port)
       for (let u = stop.enclosedStairs ? -7 : -5; u <= extra; u++) for (let v = -2; v <= 6; v++) {
         const [sx, , sz] = stairCell(stop, u, 0, v)
         reserved.push([sx, sz])
@@ -247,8 +273,23 @@ export class MetroWorks {
 
   has(cx: number, cz: number) { return this.columns.has(columnKey(cx, cz)) }
 
+  topY(cx: number, cz: number) {
+    const works = this.columns.get(columnKey(cx, cz))
+    if (!works) return 0
+    return Math.max(0, ...works.tracks.map(track => track.y + 8),
+      ...works.stops.map(stop => Math.max(stop.entrance[1] + 5, stop.platform[1] + 6)))
+  }
+
   /** Leave room for tree crowns along exposed platforms and their pedestrian access. */
   reservesSurfaceTree(x: number, z: number, reach: number) {
+    if (this.terrain) {
+      const gap = reach + 3
+      for (let cz = chunkOf(z - gap); cz <= chunkOf(z + gap); cz++) for (let cx = chunkOf(x - gap); cx <= chunkOf(x + gap); cx++) {
+        if (this.columns.get(columnKey(cx, cz))?.tracks.some(({ exposed, from, to }) => exposed &&
+          x >= Math.min(from[0], to[0]) - gap && x <= Math.max(from[0], to[0]) + gap &&
+          z >= Math.min(from[1], to[1]) - gap && z <= Math.max(from[1], to[1]) + gap)) return true
+      }
+    }
     return this.surfaceStops.some(stop => {
       const dx = x - Math.floor(stop.rail[0]), dz = z - Math.floor(stop.rail[2])
       const u = stop.axis === 0 ? dx : dz
@@ -260,20 +301,22 @@ export class MetroWorks {
     })
   }
 
-  stamp(brush: VoxelBrush, cx: number, cz: number) {
+  stamp(brush: VoxelBrush, cx: number, cz: number, ground?: (x: number, z: number) => number) {
     const works = this.columns.get(columnKey(cx, cz))
     if (!works) return
+    if (ground) for (const stop of works.stops) stampStairFoundation(brush, stop, walls[stop.style], ground)
     for (const line of this.network.lines) {
       const tracks = works.tracks.filter(track => track.line === line.id)
       const stops = works.stops.filter(stop => stop.line === line.id)
       for (const track of tracks) tunnel(brush, track, true)
       for (const stop of stops) room(brush, stop, true)
-      for (const track of tracks) tunnel(brush, track, false)
+      for (const track of tracks) tunnel(brush, track, false, ground)
       for (const stop of stops) room(brush, stop, false)
-      for (const track of tracks) rails(brush, track)
+      for (const track of tracks) rails(brush, track, this.terrain)
       for (const stop of stops) platform(brush, stop)
     }
     for (const [a, b] of works.shared) stampSharedPlatform(brush, a, b)
+    for (const access of works.islandStairs) access.stamp(brush)
     for (const point of works.curveCells) brush.write(...point, Block.Air,
       existing => existing === Block.MetroRailX || existing === Block.MetroRailZ)
     for (const stop of works.stops) {
@@ -290,6 +333,7 @@ export class MetroWorks {
       for (const stop of works.stops) {
         if (stop.transfer) openTransferPort(brush, stop, this.stairs.get(stop.id)!.rows)
       }
+      for (const access of works.islandStairs) access.headroom(brush)
     }
     stampDockAccess(brush, works.dockPath)
     if (works.dockSign) stampDockSign(brush, works.dockSign.dockAccess!, works.dockSign.dockPosts!)
@@ -314,7 +358,7 @@ export class MetroWorks {
       for (let x = chunkOf(Math.min(a[0], b[0]) - margin); x <= chunkOf(Math.max(a[0], b[0]) + margin); x++) {
         const key = columnKey(x, z)
         let cell = this.columns.get(key)
-        if (!cell) this.columns.set(key, cell = { tracks: [], stops: [], passages: [], shared: [], dockPath: [], curveCells: [] })
+        if (!cell) this.columns.set(key, cell = { tracks: [], stops: [], passages: [], shared: [], islandStairs: [], dockPath: [], curveCells: [] })
         write(cell)
       }
     }
