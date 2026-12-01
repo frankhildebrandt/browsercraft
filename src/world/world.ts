@@ -1,3 +1,4 @@
+import { ConstructionLayout } from './construction-layout'
 import { bedPartner } from './bed'
 import { isChest, blocks, isDockBlock, isTreeFoliage } from '../blocks/catalog'
 import { Block } from './block-ids'
@@ -42,7 +43,7 @@ import type { FireSource } from '../game/fire'
 
 export { validPackedDelta } from './voxel-delta'
 const emitsLight = (id: number) => Boolean(blocks[id]?.light)
-const noConstructions: ReadonlyMap<number, number> = new Map()
+const noConstructions = new ConstructionLayout()
 const revealRiver = (block: number, original: number | undefined) =>
   original === RIVER_WATER && (block === Block.Air || block === Block.Water) ? RIVER_WATER : block
 
@@ -87,7 +88,7 @@ export class World {
   readonly chests: ChestStorage
   private changes = new Map<string, Map<number, Delta>>()
   private readonly placedLights = new Map<number, number>()
-  private prefabBlocks?: Map<number, number>
+  private prefabBlocks?: ConstructionLayout
   private survey?: IslandSurvey
   private surveyPending = false
   private prefabLights?: Map<number, number>
@@ -119,6 +120,7 @@ export class World {
   get depth() { return this.terrain.depth }
   get min() { return this.terrain.minX }
   get max() { return this.terrain.maxX }
+  get voxelRevision() { return this.revision }
   get lightRevision() { return this.lightChanges }
 
   contains(x: number, z: number) { return insideIsland(x, z, this.width, this.depth) }
@@ -219,7 +221,7 @@ export class World {
     return this.surveyPending ? this.terrain.sampleSurveyedSurface(x, z) : this.terrain.sampleSurface(x, z)
   }
 
-  private generatedPrefabBlocks() {
+  generatedPrefabBlocks() {
     if (this.survey) return this.survey.constructions
     if (this.surveyPending) return noConstructions
     return this.prefabBlocks ??= generatedConstructions(this.terrain)
@@ -327,8 +329,8 @@ export class World {
     }
     if (!this.prefabLights && !this.surveyPending) {
       this.prefabLights = new Map()
-      for (const [index, id] of this.generatedPrefabBlocks()) {
-        if (emitsLight(id)) this.prefabLights.set(index, id)
+      for (const [index, id] of this.generatedPrefabBlocks().cells(emitsLight)) {
+        this.prefabLights.set(index, id)
       }
     }
     for (const [index, id] of this.prefabLights ?? []) {
@@ -701,6 +703,7 @@ export class World {
       for (const [cy, cells] of column.sections) this.lava.columnLoaded(cx, cz, cells, cy * SIZE)
       this.gravity.columnLoaded(cx, cz, surface)
     }
+    this.revision++ // The first loaded column can have no neighbors to invalidate.
     this.invalidateNeighbors(cx, cz)
     return true
   }
@@ -754,7 +757,10 @@ export class World {
     const hadData = Boolean(this.columns.get(key)?.data)
     this.columns.delete(key)
     if (this.lastColumn?.x === cx && this.lastColumn.z === cz) this.lastColumn = undefined
-    if (hadData) this.invalidateNeighbors(cx, cz)
+    if (hadData) {
+      this.revision++
+      this.invalidateNeighbors(cx, cz)
+    }
   }
 
   snapshot(): VoxelDeltas {

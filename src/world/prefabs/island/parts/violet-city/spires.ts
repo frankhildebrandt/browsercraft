@@ -50,8 +50,9 @@ export function violetCitadel(p: PrefabBuilder, radius: number, tower: string) {
       }
     }
     for (const t of [-1, 1]) {
-      const height = t > 0 ? 30 : 42
-      mageSpire(p, s * (radius - 3), t * (radius - 3), 1, 4, height, 15)
+      if (radius <= 15 && s !== t) continue
+      const height = radius <= 15 ? (t > 0 ? 17 : 24) : (t > 0 ? 30 : 42)
+      mageSpire(p, s * (radius - 3), t * (radius - 3), 1, 4, height, radius <= 15 ? 9 : 15)
     }
   }
   p.place(citadelMantle, [0, eaves, 0], { radius })
@@ -77,9 +78,11 @@ export function violetCitadel(p: PrefabBuilder, radius: number, tower: string) {
   palaceRooms(p, radius)
   const twin = tower === 'Zwilling'
   const r = Math.max(6, Math.floor(radius * .34))
-  const height = (tower === 'Hoch' ? 52 : twin ? 38 : 34) + Math.floor(radius / 2)
-  if (twin) for (const side of [-1, 1]) mageSpire(p, side * (r + 3), -4, eaves + 8, r, height, 24)
-  else mageSpire(p, 0, -4, eaves + 8, r + 2, height, 27)
+  const compact = radius <= 15
+  const height = compact ? (tower === 'Hoch' ? 25 : 18) :
+    (tower === 'Hoch' ? 52 : twin ? 38 : 34) + Math.floor(radius / 2)
+  if (twin) for (const side of [-1, 1]) mageSpire(p, side * (r + 3), -4, eaves + 8, r, height, compact ? 12 : 24)
+  else mageSpire(p, 0, -4, eaves + 8, r + 2, height, compact ? 14 : 27)
   for (let y = 1; y <= 11; y++) {
     const w = y < 7 ? 5 : 11 - y
     p.box(-w, y, radius, w, y, radius, Block.Air)

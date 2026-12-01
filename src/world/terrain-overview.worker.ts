@@ -46,7 +46,7 @@ scope.onmessage = ({ data: { seed, generator, width, depth, shape, biome, palett
     const started = performance.now()
     const data = surveyIsland(terrain)
     scope.postMessage({ survey: data, surveyMs: performance.now() - started, final: false } satisfies OverviewReply,
-      [data.constructions.buffer, data.paths.buffer, data.cuts.buffer, ...data.landmarks.map(site => site.volumes.buffer)])
+      [...data.constructions.map(tile => tile.runs.buffer), data.paths.buffer, data.cuts.buffer, ...data.landmarks.map(site => site.volumes.buffer)])
   }
   const span = Math.max(width, depth)
   const regional = span > LEGACY_ISLAND_WIDTH

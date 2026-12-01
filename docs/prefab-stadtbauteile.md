@@ -26,9 +26,9 @@ Der Dachschlüssel `skin` wählt Naturhaut, Rötel oder Petrol. `accent` setzt e
 | Traditionelle Dachkurse | `violetGable`, `violetPyramid` | Zeichenfunktionen mit expliziten Koordinaten für Straßengiebel und quadratische Turmspitzen. |
 | Gebäude | `violetStreetHouse`, `violetHall`, `violetTower`, `violetKeep` | Für das Straßenhaus stehen Haus, Halle, Turm, Kapelle und Speicher zur Wahl. Haus und Festhalle beginnen an ihrer kleinsten X/Z-Ecke. Magierturm und Zitadelle stehen mittig. |
 | Stadtplatz und Sondergebäude | `violetPlaza`, `violetWard` | Mittige Platzanlage, Sternwarte oder Tresor mit Inventar. `kind` ist beim Sondergebäude `observatory` oder `vault`. |
-| Stadtanlage | Schwebefundament, bewohnter Mauerring, Landetürme, Promenade, Marktstand, Brunnen, Arkane Viertel und Leyschrein | Der [Stadt-Einstieg](../src/world/prefabs/island/parts/toolkit/violet-city.ts) bündelt die Generatoren mit ihren ursprünglichen Gelände- und Seedparametern. `violetCity(128)` liefert die vollständige Stadtdefinition für die kleinste Stadtgröße. |
+| Stadtanlage | Schwebefundament, bewohnter Mauerring, Landetürme, Promenade, Marktstand, Brunnen, Arkane Viertel und Leyschrein | Der [Stadt-Einstieg](../src/world/prefabs/island/parts/toolkit/violet-city.ts) bündelt die Generatoren für die Platzierung auf der Insel. `violetCity(64)` liefert die vollständige Stadtdefinition für die kleinste Stadtgröße. |
 
-Bei der Zitadelle steuern `radius` und `tower` die Größe und die Turmvariante. Für das Originalmaß der kleinen Stadt eignet sich etwa `{ radius: 21, tower: 'Zwilling' }`. Die fünf Straßenhaustypen verwenden quadratische Grundstücke ab Größe 16. Der einzeln gesetzte Leybogen ist ein Architekturelement. Für tatsächliche Reisen zwischen Insel und Stadt verwendet der Generator den Leyschrein mit Runen, Torstein und Zielpunkt.
+Bei der Zitadelle steuern `radius` und `tower` die Größe und die Turmvariante. Für die kompakte Stadt eignet sich etwa `{ radius: 15, tower: 'Zwilling' }`. Die fünf Straßenhaustypen verwenden quadratische Grundstücke ab Größe 14. Der einzeln gesetzte Leybogen ist ein Architekturelement. Für tatsächliche Reisen zwischen Insel und Stadt verwendet der Generator den Leyschrein mit Runen, Torstein und Zielpunkt.
 
 ## Zusätzliche Wand- und Bodenvarianten
 

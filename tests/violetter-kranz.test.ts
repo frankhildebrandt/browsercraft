@@ -1,3 +1,5 @@
+import { districtLots, hallAt, plazaAt } from '../src/world/prefabs/island/parts/violet-city/district-plan'
+import { ringHomes } from '../src/world/prefabs/island/parts/violet-city/ring'
 import type { Vec3 } from '../src/world/grid'
 import { bedPartner } from '../src/world/bed'
 import { expect, test } from 'vitest'
@@ -5,7 +7,7 @@ import { GENERATOR_VERSION } from '../src/world/grid'
 import { Block, Item } from '../src/world/block-ids'
 import { islandLayoutSeed } from '../src/world/expedition-density'
 import { seedHash } from '../src/world/noise'
-import { citadelHalf, facadeGlassAt, hallAt, plazaAt, sampleLot, violetCity, violetCityAppears, violetCityHalfFor, wallBlock, type VioletCityHalf } from '../src/world/prefabs/island/definitions/field/landmarks/violetter-kranz'
+import { citadelHalf, violetCity, violetCityAppears, violetCityHalfFor, wallBlock, type VioletCityHalf } from '../src/world/prefabs/island/definitions/field/landmarks/violetter-kranz'
 import { IslandPrefab } from '../src/world/prefabs/island/island-prefab'
 import { prefabPalette } from '../src/world/prefabs/island/palette'
 
@@ -15,31 +17,31 @@ function build(seed: number, half: VioletCityHalf) {
     prefabPalette('steppe', city, seed), () => 36, undefined, 0)
 }
 
-test('the violet ring city keeps a street open across at least 256 blocks', () => {
+test('the violet ring city keeps a street open from the compact landing to its treasury', () => {
   const towers = new Set<string | number | undefined>()
   const walls = new Set<string | number | undefined>()
   const wards = new Set<string | number | undefined>()
   const seals = new Set<string | number | undefined>()
   for (let seed = 0; seed < 24; seed++) {
-    const p = build(seed, 128)
+    const p = build(seed, 64)
     const at = (x: number, y: number, z: number) => p.writtenBlock(p.world(x, y, z))
     const gate = Number(p.configuration.get('TürZ'))
-    const citadel = citadelHalf(128)
+    const citadel = citadelHalf(64)
     towers.add(p.configuration.get('Turm'))
     walls.add(p.configuration.get('Mauer'))
     wards.add(p.configuration.get('Viertel'))
     seals.add(p.configuration.get('Verschluss'))
-    expect(p.configuration.get('Grösse')).toBe(256)
-    expect(at(-128, 0, 0)).toBe(Block.MarbleTiles)
-    expect(at(127, 0, 0)).toBe(Block.MarbleTiles)
+    expect(p.configuration.get('Grösse')).toBe(128)
+    expect(at(-64, 0, 0)).toBe(Block.MarbleTiles)
+    expect(at(63, 0, 0)).toBe(Block.MarbleTiles)
     for (let z = 2; z <= gate; z += 8) {
       if (z === gate && p.configuration.get('Verschluss') === 'Eichentor') continue
       expect(at(0, 1, z) ?? Block.Air).toBe(Block.Air)
       expect(at(0, 2, z) ?? Block.Air).toBe(Block.Air)
     }
     expect(at(0, 1, citadel + 2) ?? Block.Air).toBe(Block.Air)
-    const plaza = plazaAt(128)
-    const hall = hallAt(128)
+    const plaza = plazaAt(64)
+    const hall = hallAt(64)
     expect(at(plaza.x, 7, plaza.z)).toBe(Block.Amethyst)
     expect(at(plaza.x + 1, 1, plaza.z)).toBe(Block.Water)
     expect(at(plaza.x + 6, 2, plaza.z)).toBe(Block.Air)
@@ -49,24 +51,14 @@ test('the violet ring city keeps a street open across at least 256 blocks', () =
     expect(at(0, -2, 0)).toBe(Block.VioletTuff)
     expect(at(120, 0, 120)).toBeUndefined()
     expect(at(0, -52, 0)).toBeUndefined()
-    expect(at(-126, 2, 8)).toBe(stone)
-    expect(p.topY - p.y).toBeGreaterThan(74)
+    expect(at(-62, 2, 4)).toBe(stone)
+    expect(p.topY - p.y).toBeGreaterThan(50)
+    expect(p.topY - p.y).toBeLessThan(75)
     expect(p.chests).toHaveLength(5)
     expect(p.accessPoints).toHaveLength(0)
-    expect(p.configuration.get('Ringhäuser')).toBeGreaterThan(30)
+    expect(p.configuration.get('Ringhäuser')).toBeGreaterThanOrEqual(10)
     expect(at(0, -1, Number(p.configuration.get('Nord-Süd-Spanne')) / 2 + 2)).toBeUndefined()
     expect(p.chests[0].loot).toContainEqual(expect.objectContaining({ id: Item.Opal }))
-    const lot = sampleLot(128)
-    const [gx, gz] = facadeGlassAt(lot.x, lot.z, lot.size)
-    expect(at(lot.x, 11, lot.z)).toBe(Block.Marble)
-    expect(at(lot.x + 1, 3, lot.z + 1)).toBe(Block.Air)
-    expect(at(gx, 8, gz)).toBe(Block.VioletAbbeyWindow)
-    expect(at(gx, 3, gz)).toBe(Block.VioletAbbeyWindow)
-    const cx = lot.x + Math.floor(lot.size / 2)
-    const cz = lot.z + Math.floor(lot.size / 2)
-    let glazed = false
-    for (let y = 12; y <= 40; y++) if (at(cx, y, cz) === Block.MageRoofTile) glazed = true
-    expect(glazed).toBe(true)
   }
   expect(towers.size).toBe(3)
   expect(walls.size).toBe(3)
@@ -74,8 +66,8 @@ test('the violet ring city keeps a street open across at least 256 blocks', () =
   expect(seals.size).toBe(2)
 })
 
-test('larger islands can raise the violet city to 512 and 1024 blocks', () => {
-  for (const half of [256, 512] as const) {
+test('larger islands host 256- and 512-block cities with irregular, accessible plots', () => {
+  for (const half of [128, 256] as const) {
     const p = build(3, half)
     const at = (x: number, y: number, z: number) => p.writtenBlock(p.world(x, y, z))
     const hall = hallAt(half)
@@ -89,21 +81,26 @@ test('larger islands can raise the violet city to 512 and 1024 blocks', () => {
     expect(at(hall.x + hall.width, 8, hall.z + 4)).toBe(wall)
     expect(at(plaza.x + 1, 1, plaza.z)).toBe(Block.Water)
     expect(at(plaza.x, 3, plaza.z)).toBe(Block.Marble)
-    const lot = sampleLot(half)
-    const [gx, gz] = facadeGlassAt(lot.x, lot.z, lot.size)
-    expect(at(lot.x, 11, lot.z)).toBe(Block.Marble)
-    expect(at(gx, 9, gz)).toBe(Block.VioletAbbeyWindow)
-    const cx = lot.x + Math.floor(lot.size / 2)
-    const cz = lot.z + Math.floor(lot.size / 2)
-    let glazed = false
-    for (let y = 16; y <= 48; y++) if (at(cx, y, cz) === Block.MageRoofTile) glazed = true
-    expect(glazed).toBe(true)
+    const depth = Number(p.configuration.get('Nord-Süd-Spanne')) / 2
+    const lots = districtLots(p, half, depth, citadelHalf(half))
+    expect(lots.length).toBeGreaterThan(4)
+    expect(lots.some(a => lots.every(b => b.x !== -a.x - a.size || b.z !== a.z))).toBe(true)
+    for (const { x, z, size, turn, kind } of lots) {
+      const mid = Math.floor(size / 2)
+      const dx = x + [mid, size, size - mid, 0][turn], dz = z + [0, mid, size, size - mid][turn]
+      expect(at(dx, 1, dz) ?? Block.Air).toBe(Block.Air)
+      expect(at(dx, 2, dz) ?? Block.Air).toBe(Block.Air)
+      if (kind === 'Turm') {
+        expect(at(x, 3, z) ?? Block.Air).toBe(Block.Air)
+        expect(at(x + mid, 6, z + mid)).toBe(Block.MarbleTiles)
+      }
+    }
   }
 })
 
 test('the city span follows the island and stays rare', () => {
   expect(violetCityHalfFor(256, 256, 1)).toBeUndefined()
-  expect(violetCityHalfFor(512, 512, 1)).toBe(128)
+  expect(violetCityHalfFor(512, 512, 1)).toBe(64)
   const onAThousand = new Set<number>()
   const onTwoThousand = new Set<number>()
   for (let seed = 0; seed < 30; seed++) {
@@ -112,9 +109,9 @@ test('the city span follows the island and stays rare', () => {
     if (medium) onAThousand.add(medium)
     if (large) onTwoThousand.add(large)
   }
-  expect(onAThousand.has(256)).toBe(true)
-  expect(onTwoThousand.has(512)).toBe(true)
-  expect([...onAThousand].every(half => half <= 256)).toBe(true)
+  expect(onAThousand.has(128)).toBe(true)
+  expect(onTwoThousand.has(256)).toBe(true)
+  expect([...onAThousand].every(half => half <= 128)).toBe(true)
   let hits = 0
   for (let n = 0; n < 500; n++) {
     const layout = islandLayoutSeed(`steppe:Violetter Kranz ${n}~reich`, GENERATOR_VERSION)
@@ -144,22 +141,26 @@ test('the curtain has masonry at every bearing on both round and oval city rims'
   expect(checked.size).toBe(3)
 })
 
-test('ring homes have a two-block bed and a beam-mounted lantern', () => {
+test('ring doors lead to a home, shop, bakery or chart room with usable fittings', () => {
   const city = build(3, 128)
   const depth = Number(city.configuration.get('Nord-Süd-Spanne')) / 2
-  const end = Math.floor((128 - 6) / Math.SQRT2)
-  const total = 2 * end + 1
-  const count = Math.round(total / 17)
-  const left = -end + Math.floor(4 * total / count)
-  const right = -end + Math.floor(5 * total / count) - 1
-  const mid = Math.floor((left + right) / 2)
-  const furnishing = (x: number, y: number, inset: number) => {
-    const back = Math.floor((depth - 3) * Math.sqrt(1 - (x / 125) ** 2))
-    return city.writtenBlock(city.world(x, y, back - 11 + inset))
+  const homes = ringHomes(city, 128, 0)
+  expect(new Set(homes.map(h => h.use)).size).toBe(4)
+  for (const { mid, use } of homes) {
+    const at = (offset: number, y: number, inset: number) => {
+      const x = mid + offset
+      const back = Math.floor((depth - 3) * Math.sqrt(1 - (x / 125) ** 2))
+      return city.writtenBlock(city.world(x, y, back - 11 + inset))
+    }
+    expect(at(0, 2, 0)).toBe(Block.Air)
+    expect(at(4, 4, 6)).toBe(Block.HangingLantern)
+    if (use === 'Wohnstube') {
+      expect(at(-3, 1, 5)).toBe(Block.Bed)
+      expect(at(-3, 1, 6)).toBe(Block.Bed + 4)
+    } else if (use === 'Laden') expect(at(-3, 2, 5)).toBe(Block.PotionBottles)
+    else if (use === 'Backstube') expect(at(3, 2, 5)).toBe(Block.WindgrainLoaf)
+    else expect(at(-3, 1, 5)).toBe(Block.ChartPlinth)
   }
-  expect(furnishing(mid - 3, 1, 5)).toBe(Block.Bed)
-  expect(furnishing(mid - 3, 1, 6)).toBe(Block.Bed + 4)
-  expect(furnishing(mid + 4, 4, 6)).toBe(Block.HangingLantern)
 })
 
 test('every visible bed half in a rotated city has its matching neighbour', () => {
@@ -175,10 +176,10 @@ test('every visible bed half in a rotated city has its matching neighbour', () =
     expect(city.writtenBlock(partner.cell)).toBe(partner.block)
     halves++
   }
-  expect(halves).toBeGreaterThan(20)
+  expect(halves).toBeGreaterThan(8)
 })
 
-test.each([128, 256, 512] as const)('the palace at radius %i has a throne, accessible arcade and set table', half => {
+test.each([64, 128, 256] as const)('the palace at radius %i has a throne, accessible arcade and set table', half => {
   const palace = build(3, half)
   const at = (x: number, y: number, z: number) => palace.writtenBlock(palace.world(x, y, z))
   const radius = citadelHalf(half)

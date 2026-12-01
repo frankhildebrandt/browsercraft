@@ -2,6 +2,16 @@
 
 Jeder abgeschlossene Entwicklungsschritt erhält hier einen datierten Eintrag, der die Änderung, ihren Anlass und die durchgeführte Prüfung festhält. Der neueste Eintrag steht oben. Frühere Arbeiten sind thematisch in der [Architektur](ARCHITECTURE.md) und der [Abnahme](VERIFICATION.md) dokumentiert.
 
+## 2026-12-01 · Chunkaufbau unter schwebenden Bauwerken und kompakter Violetter Kranz
+
+Unter dem Kranz fehlten Geländeabschnitte, weil die Sortierung der Chunk-Arbeit das geschlossene Deck als Geländeoberfläche einstufen konnte. Der erste Mesh-Durchgang berücksichtigt den Boden unter Überhängen. Vollständig leere Abschnitte werden übersprungen. Für die Fernansicht überträgt der Worker zusammenhängende Baublöcke gleichen Materials als Bereiche pro Kachel. Der Renderthread übernimmt die Bereiche direkt und entpackt jeweils die für einen Fernmesh-Auftrag benötigte Kachel samt Rand. Bei unveränderter Umgebung und Spielerzelle entfallen die wiederholten Sichtprüfungen für lokale Lampen.
+
+Generator 85 halbiert die drei Ringdurchmesser auf 128, 256 und 512 Blöcke. Der kleinste Ring erhält einen eigenen Grundriss und niedrigere Türme. Größere Städte verteilen unterschiedlich breite Grundstücke nach Seed und halten Wege zu Markthalle, Brunnen, Palast und Leytor frei. Am Mauerring liegen jetzt auch Back- und Kartenstuben. Runde Türme haben begehbare Geschosse. [Stadtansicht und Backstube](inselwelt.md#wohnen-und-handel-im-violetten-kranz)
+
+Gemessen auf der 512er-Insel `steppe:Violetter Kranz 2~reich`. Die übertragenen Blockdaten für die Fernansicht der Bauten gingen von 19.797.472 auf 226.050 Byte zurück, die Übernahme des Inselplans im lokalen Node-Messlauf von rund 105 auf 0,4 ms. System-WebKit auf Apple-GPU, feste Kamera unter der Stadt, 49 vorgeladene Chunkspalten, 240 Bilder je Profil. Im Normalprofil bei 960 × 540 sank die mittlere Bildzeit von 2,7 auf 1,8 ms und das 95. Perzentil von 11 auf 2 ms. Im reduzierten Profil sank der Mittelwert von 2,8 auf 1,6 ms, bei einem einzelnen Ausreißer von 62 ms. Reproduzierbar mit `npm run bench -- violetter-kranz --set bereich=unterseite --profile reduced,normal --size 960x540 --frames 240`.
+
+Typecheck und 134 betroffene Vitest-Tests bestanden. Der Test mit 240 Inselplanungen überschritt auf diesem Mac auch auf dem Ausgangsstand sein Standardlimit von fünf Sekunden. Der abschließende Lauf nutzte `--testTimeout=20000`. Beide Stadtszenen bestanden den Weg vom Runenhain zur Truhe und zurück. Stadtansicht und Backstube wurden im Spielrenderer geprüft.
+
 ## 2026-11-29 · Gesicht der Funkling-Frau
 
 Auf Franks Rückmeldung Augenhöhlen, Brauenbogen, Wangenknochen, Lippen und Kinn direkt im Schädel modelliert und die Nase nach dem ersten Profilvergleich gekürzt. Die vier Kopfansichten neu bemalt, auf die endgültigen Konturen ausgerichtet und projiziert. Blender-Studie und Spielporträts aus drei Blickwinkeln geprüft. Der Vorsprung der Nasenspitze gegenüber der Wange sank im Grundmaß von 6,4 auf 2,5 cm. Alle vier Silhouetten-IoUs liegen über 99,9 %. Typecheck und 40 betroffene Tests bestanden. [Profilvergleich und Spielporträts](figuren/funkling-frau.md#gesicht)

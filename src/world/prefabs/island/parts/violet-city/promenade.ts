@@ -14,7 +14,12 @@ export function market(p: PrefabBuilder, x: number, z: number, library: boolean)
   for (const dx of [-2, 2]) p.cell(x + dx, 2, z - 2, library ? Block.Bookcase : Block.FreightCrate)
 }
 
-export function promenade(p: IslandPrefab, half: number, keep: number, focus: string) {
+export function promenade(p: IslandPrefab, half: number, keep: number, focus: string, compact = false) {
+  if (compact) {
+    market(p, 29, 13, focus === 'Bibliothek')
+    p.treasure(29, 1, 14, [{ id: Item.Duskberries, count: 4 }])
+    return
+  }
   const side = p.appearance('Marktseite', [-1, 1])
   const first = keep + 15
   const stop = half - 24

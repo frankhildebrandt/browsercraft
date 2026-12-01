@@ -8,7 +8,8 @@ import { Block, Item } from '../src/world/block-ids'
 import { chunkOf, type Vec3 } from '../src/world/grid'
 import { Terrain } from '../src/world/terrain'
 import { leyGateLayout } from '../src/world/prefabs/island/parts/violet-city/ley-gate'
-import { sampleLot } from '../src/world/prefabs/island/definitions/field/landmarks/violetter-kranz'
+import { districtLots } from '../src/world/prefabs/island/parts/violet-city/district-plan'
+import { citadelHalf } from '../src/world/prefabs/island/definitions/field/landmarks/violetter-kranz'
 import { defineScene } from '../tools/scenes/scene'
 
 const examples = [
@@ -40,6 +41,13 @@ export default defineScene(parameters => {
   const p = terrain.prefabs.find(site => site.design.id === 'violet-ring-city')
   if (!p) throw new Error('Der violette Kranz fehlt auf dieser Insel.')
   const site = p
+  if (parameters.choice('bereich', 'stadt', ['stadt', 'unterseite']) === 'unterseite') {
+    const x = p.x + 3, z = p.z + 7, y = terrain.surface(x, z)
+    const cx = chunkOf(x), cz = chunkOf(z)
+    return { island, detailDistance: 4, chunks: { x: [cx - 3, cx + 3], z: [cz - 3, cz + 3] },
+      views: [{ name: 'unterseite', eye: [x + .5, y + 2.6, z + .5], target: [x + 4, y + 13, z - 24],
+        time: 170, weather: 'clear', meshStage: 'surface' }] }
+  }
   const doorZ = Number(p.configuration.get('TürZ'))
   const standX = Number(p.configuration.get('StandX'))
   const standY = Number(p.configuration.get('StandY'))
@@ -55,7 +63,7 @@ export default defineScene(parameters => {
   const { shrine, landing, runes } = leyGateLayout(p)
   const depth = Number(p.configuration.get('Nord-Süd-Spanne')) / 2
   const half = Number(p.configuration.get('Grösse')) / 2
-  const lot = sampleLot(half)
+  const lot = districtLots(p, half, depth, citadelHalf(half))[0]
   return {
     island, detailDistance: 20,
     chunks: { x: [Math.max(chunkOf(terrain.minX), chunkOf(p.minX) - 3), Math.min(chunkOf(terrain.maxX), chunkOf(p.maxX) + 3)], z: [Math.max(chunkOf(terrain.minZ), chunkOf(p.minZ) - 3), Math.min(chunkOf(terrain.maxZ), chunkOf(p.maxZ) + 3)] },
@@ -124,10 +132,10 @@ export default defineScene(parameters => {
       }
     },
     views: [
-      { name: 'kranz', eye: at(half * .95, 56, half * 1.40), target: at(0, 23, -3), time: 170, weather: 'clear' },
+      { name: 'kranz', eye: at(half * 1.45, 99, half * 1.65), target: at(0, 12, -3), time: 170, weather: 'clear' },
       { name: 'runenhain', eye: [shrine[0] + 8, shrine[1] + 4, shrine[2] + 9],
         target: [shrine[0], shrine[1] + 1, shrine[2] - 2], time: 169, weather: 'clear' },
-      { name: 'markt', eye: at(3, 5, 76), target: at(0, 19, 0), time: 166, weather: 'clear' },
+      { name: 'markt', eye: at(3, 5, doorZ - 2), target: at(0, 19, 0), time: 166, weather: 'clear' },
       { name: 'haeuser', eye: at(lot.x - 14, 20, lot.z + lot.size + 18),
         target: at(lot.x + 8, 11, lot.z + 5), time: 150, weather: 'clear' },
       { name: 'fund', eye: at(-6, 4, 8),

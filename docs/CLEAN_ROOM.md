@@ -197,6 +197,8 @@ Die regionalen Dach- und Wandrezepte beruhen auf Bauwerksbeschreibungen des Frei
 
 Die Lodgeschalen und die Architektur des Violetten Kranzes wurden aus den eigenen Totemstadt- und Stadtbauplänen ausgegliedert. Weitere Paletten kombinieren vorhandene Werkstoffe des Wurzelklosters, der Eisfestung, der Fjordhallen und von Rotbruch. Möbel verwenden die vorhandenen Browsercraft-Blöcke. Die drei Tafeln mit 44 Ansichten zeigen Spielmeshes und Spieltexturen. [Stadtbauteile und Einrichtung](prefab-stadtbauteile.md)
 
+Der kompakte Stadtgrundriss, die seedabhängigen Grundstücke, der Rundturm und die Einrichtung von Back- und Kartenstube sind eigene prozedurale Entwürfe. Sie verwenden vorhandene Browsercraft-Blöcke und Spieltexturen. Gesamtansicht und Backstube wurden mit dem Szenenrenderer aus der generierten Welt aufgenommen. [Violetter Kranz](inselwelt.md#wohnen-und-handel-im-violetten-kranz)
+
 Bett, Flaschengruppe und Hängelaterne sind eigene Voxelmodelle mit prozeduralen Browsercraft-Oberflächen. Als Bildreferenzen für die Einrichtung dienten die Werkbänke, Auslagen und Wandregale in Dalarans Handwerksviertel. Die Szenenbilder stammen aus dem Browsercraft-Renderer. [Dalaraner Handwerksläden im Bildvergleich](https://pandafeifei.blogspot.com/2016/03/live-dalaran-vs-alpha-dalaran.html) · [Schreibstube](https://wow.zamimg.com/uploads/screenshots/normal/560572-.jpg)
 
 Der Königspalast, sein Thron und das Zinngedeck mit Teller und Stielbecher sind eigene Entwürfe. Der violette Hofbrokat nutzt das vorhandene prozedurale Brokatmuster.

@@ -228,3 +228,25 @@ test('lamps shine from the middle of their glass, not from their lid', () => {
   }
   expect([...world.loadedLightBlocks()].every(({ light }) => light.color === glowLight.color && light.power === glowLight.power)).toBe(true)
 })
+
+test('a stationary light refresh reuses visibility until the eye moves or voxel geometry changes', () => {
+  const effects = new FireEffects(), camera = new PerspectiveCamera(69, 1, .055, 174)
+  let reads = 0
+  const read = () => { reads++; return Block.Air }
+  const sources: FireSource[] = [{ cell: [0, 1, -8], kind: 'torch', light: torchLight }]
+  const draw = (x: number) => effects.animate(1, 540, camera, 74, 4, read, [x, 1, 0])
+  effects.update(sources)
+  draw(.2)
+  expect(reads).toBeGreaterThan(0)
+  reads = 0
+  effects.refreshView()
+  draw(.8)
+  expect(reads).toBe(0)
+  effects.refreshView()
+  draw(1.1)
+  expect(reads).toBeGreaterThan(0)
+  reads = 0
+  effects.update(sources)
+  draw(1.1)
+  expect(reads).toBeGreaterThan(0)
+})

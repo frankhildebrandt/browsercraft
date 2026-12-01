@@ -1,15 +1,16 @@
 import { Block, Item } from '../../../../block-ids'
 import type { PrefabBuilder } from '../../prefab-builder'
 import type { IslandPrefab } from '../../island-prefab'
+import { wardAt } from './district-plan'
 import { mageSpire } from './spires'
 import { octagon, observatoryRoof } from '../toolkit/violet-roofs'
 
 /** The observatory and warded vault face the cross avenue from opposite ends of the city. */
-export function arcaneWards(p: IslandPrefab, half: number, keep: number) {
+export function arcaneWards(p: IslandPrefab, half: number) {
   const east = p.appearance('Sternwarte', ['Osten', 'Westen']) === 'Osten' ? 1 : -1
   for (const sign of [-1, 1]) {
     const observatory = sign === east
-    const x = sign * Math.floor(half * .68), z = -Math.min(20, keep - 7)
+    const { x, z } = wardAt(half, sign)
     p.place(violetWard, [x, 0, z], { kind: observatory ? 'observatory' : 'vault' })
   }
 }

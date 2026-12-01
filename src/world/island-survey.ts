@@ -1,3 +1,4 @@
+import { ConstructionLayout, packConstructions, type ConstructionRuns } from './construction-layout'
 import { initialPrefabChests } from '../game/prefab-chests'
 import type { ChestRecord } from '../game/chest-storage'
 import type { CaveEntrance } from './caves/cave-mouth'
@@ -9,7 +10,7 @@ import type { Terrain } from './terrain'
 import type { TrailDirection } from './trail-signs'
 
 export interface IslandSurveyData {
-  constructions: Float64Array<ArrayBuffer>
+  constructions: ConstructionRuns[]
   paths: Int32Array<ArrayBuffer>
   cuts: Int32Array<ArrayBuffer>
   landmarks: LandmarkData[]
@@ -20,25 +21,19 @@ export interface IslandSurveyData {
 
 export function generatedConstructions(terrain: Terrain) {
   terrain.prepareTrails()
-  const result = new Map<number, number>()
-  for (const prefab of terrain.prefabs) {
-    for (const [cell, block] of prefab.overview()) result.set(cellIndex(...cell), block)
+  function* cells() {
+    for (const prefab of terrain.prefabs) yield* prefab.overview()
+    yield* terrain.trailLanternBlocks()
+    yield* terrain.trailRailBlocks()
+    yield* terrain.trailSignBlocks()
+    yield* terrain.trailWorkBlocks()
   }
-  for (const fixtures of [terrain.trailLanternBlocks(), terrain.trailRailBlocks(), terrain.trailSignBlocks(), terrain.trailWorkBlocks()]) {
-    for (const [cell, block] of fixtures) result.set(cellIndex(...cell), block)
-  }
-  return result
+  return packConstructions(cells())
 }
 
 /** Export the generated information needed on the render thread. */
 export function surveyIsland(terrain: Terrain): IslandSurveyData {
-  const blocks = generatedConstructions(terrain)
-  const constructions = new Float64Array(blocks.size * 2)
-  let offset = 0
-  for (const [cell, id] of blocks) {
-    constructions[offset++] = cell
-    constructions[offset++] = id
-  }
+  const constructions = generatedConstructions(terrain).data
   const signs: IslandSurveyData['signs'] = []
   for (const [cell] of terrain.trailSignBlocks()) {
     const directions = terrain.trailDirections(cell)
@@ -52,7 +47,7 @@ export function surveyIsland(terrain: Terrain): IslandSurveyData {
   }
 }
 
-function pairs(values: Float64Array | Int32Array) {
+function pairs(values: Int32Array) {
   const result = new Map<number, number>()
   for (let i = 0; i < values.length; i += 2) result.set(values[i], values[i + 1])
   return result
@@ -68,7 +63,7 @@ export class IslandSurvey {
   private readonly paths = new Map<number, [number, number]>()
 
   constructor(data: IslandSurveyData) {
-    this.constructions = pairs(data.constructions)
+    this.constructions = new ConstructionLayout(data.constructions)
     this.cuts = pairs(data.cuts)
     this.landmarks = data.landmarks.map(surveyedLandmark)
     this.entrances = data.entrances

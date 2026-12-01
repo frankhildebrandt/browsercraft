@@ -48,12 +48,20 @@ export function violetBuilding(local: Draw & { ladder: number; rearBed(x: number
       const wall = side === 2 ? 0 : size
       local.box(Math.min(side, wall), y + 4, mid, Math.max(side, wall), y + 4, mid, Block.DockBrass)
       local.cell(side, y + 3, mid, Block.HangingLantern)
-      local.box(side, y, mid + 2, side, y + 2, mid + 4, Block.Bookcase)
-      local.cell(side, y + 3, mid + 3, Block.PotionBottles)
+      if (kind === 'Halle') {
+        local.box(side, y, mid + 2, side, y + 2, mid + 4, Block.Bookcase)
+        local.cell(side, y + 3, mid + 3, Block.CeramicJug)
+      }
     }
     if (kind === 'Haus') {
-      local.rearBed(3, y, size - 4)
-      local.cell(5, y, size - 3, Block.Bookcase)
+      if (y === 1) {
+        local.cell(2, y, size - 3, Block.Furnace)
+        local.box(3, y, size - 3, 5, y, size - 3, Block.CedarBoards)
+        local.cell(4, y + 1, size - 3, Block.WindgrainLoaf)
+      } else {
+        local.rearBed(3, y, size - 4)
+        local.cell(5, y, size - 3, Block.Bookcase)
+      }
     } else if (kind === 'Speicher') {
       local.box(2, y, size - 5, 4, y + 1, size - 3, Block.FreightCrate)
     } else {
@@ -61,46 +69,44 @@ export function violetBuilding(local: Draw & { ladder: number; rearBed(x: number
       local.box(3, y, size - 3, mid, y + 1, size - 3, Block.Bookcase)
     }
   }
-  local.cell(mid, 1, 4, Block.UpholsteredBench)
-  local.cell(mid + 2, 1, 4, Block.DiningTable)
+  if (kind === 'Haus') {
+    local.cell(mid - 3, 1, 5, Block.WoodenSeat)
+    local.cell(mid - 3, 1, 6, Block.DiningTable)
+  }
   local.cell(mid - 3, 4, 0, Block.QuartzLantern)
   local.cell(mid + 3, 4, 0, Block.QuartzLantern)
 }
 
 function placeTower(p: Draw, size: number, ladder: number) {
-  const shaft = size >= 30 ? 34 : size >= 22 ? 30 : 26
-  const inset = Math.max(2, Math.floor(size / 6))
-  shell(p, size, 12, Block.Marble)
-  p.box(inset, 1, inset, size - inset, shaft, size - inset, Block.Marble)
-  p.box(inset + 1, 2, inset + 1, size - inset - 1, shaft - 1, size - inset - 1, Block.Air)
-  const mid = Math.floor(size / 2)
-  p.box(mid - 1, 1, 0, mid + 1, 5, inset, Block.Air)
-  windows(p, size, 12)
-  for (const y of [10, 16, 22]) {
-    if (y >= shaft - 2) continue
-    p.box(inset, y, inset, size - inset, y, inset, Block.VioletAbbeyWindow)
-    p.box(inset, y + 4, inset, size - inset, y + 4, size - inset, Block.DockBrass)
+  const r = Math.floor(size / 2), mid = r
+  const top = size >= 22 ? 25 : 19
+  const reach = (radius: number, dz: number) => Math.floor(Math.sqrt(radius ** 2 - dz ** 2))
+  for (let dz = -r; dz <= r; dz++) {
+    const w = reach(r, dz), z = mid + dz
+    p.box(mid - w, 1, z, mid + w, top, z, Block.Marble)
+    if (Math.abs(dz) < r) {
+      const inner = reach(r - 1, dz)
+      p.box(mid - inner, 1, z, mid + inner, top - 1, z, Block.Air)
+      for (let floor = 6; floor < top; floor += 6)
+        p.box(mid - inner, floor, z, mid + inner, floor, z, Block.MarbleTiles)
+    }
+    for (let k = 0; k <= r - Math.abs(dz); k++) {
+      const w = reach(r - k, dz)
+      p.box(mid - w, top + k, z, mid + w, top + k, z, k ? Block.MageRoofTile : Block.DockBrass)
+    }
   }
-  const rear = size - inset
-  for (const floor of [14, 20, 26]) {
-    if (floor >= shaft) continue
-    p.box(inset + 1, floor + 1, mid, inset + 1, floor + 2, mid + 1, Block.Bookcase)
-    p.cell(mid, floor + 1, mid, floor === 20 ? Block.ChartPlinth : Block.OakParquet)
-    p.cell(mid, floor + 2, mid, floor === 20 ? Block.AmethystVault : Block.PotionBottles)
-    p.box(mid, floor + 4, inset, mid, floor + 4, inset + 2, Block.CedarBoards)
-    p.cell(mid, floor + 3, inset + 2, Block.HangingLantern)
+  for (let y = 1; y < top; y += 6) {
+    p.box(mid - 1, y + 2, 1, mid + 1, y + 3, 1, Block.VioletAbbeyWindow)
+    p.box(mid - 3, y, mid, mid - 3, y + 1, mid + 1, Block.Bookcase)
+    p.cell(mid + 2, y, mid, Block.ChartPlinth)
+    p.cell(mid + 2, y + 1, mid, y === 1 ? Block.PotionBottles : Block.AmethystVault)
+    p.box(mid, y + 4, 2 * r, mid, y + 4, 2 * r - 3, Block.CedarBoards)
+    p.cell(mid, y + 3, 2 * r - 3, Block.HangingLantern)
   }
-  // Keep the shaft continuous through every brass landing.
-  p.box(mid, 2, rear - 1, mid, (shaft > 26 ? 26 : 20) + 1, rear - 1, ladder)
-  p.box(3, 8, 0, 5, 10, 0, Block.VioletAbbeyWindow)
-  const radius = Math.min(8, Math.floor((size - 2 * inset) / 2))
-  cone(p, mid, mid, radius, shaft + 1, Block.MageRoofTile)
-  p.cell(mid, shaft + radius + 2, mid, Block.Amethyst)
-  p.cell(mid, 2, mid, Block.ChartPlinth)
-  p.box(mid, 6, inset, mid, 6, mid, Block.CedarBoards)
-  p.cell(mid, 5, mid, Block.HangingLantern)
-  p.cell(mid, 3, mid, Block.PotionBottles)
-  p.cell(mid + 2, 2, mid, Block.Bookcase)
+  p.box(mid - 1, 1, 0, mid + 1, 4, 2, Block.Air)
+  p.box(mid, 1, 2 * r, mid, top - 1, 2 * r, Block.CedarBoards)
+  p.box(mid, 1, 2 * r - 1, mid, top - 1, 2 * r - 1, ladder)
+  p.cell(mid, top + r + 1, mid, Block.Amethyst)
 }
 
 function placeChapel(p: Draw, size: number) {
