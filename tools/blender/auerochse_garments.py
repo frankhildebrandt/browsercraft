@@ -19,10 +19,12 @@ def skirt():
     return cloth
 
 
-def girdle(body):
+def girdle():
+    """Keep the fitted girdle inside the open space between the forearm wraps."""
     leather = material('Leder')
-    belt = shell(body, 'Guertel', leather, lambda c: .935 < c.z < 1.035 and abs(c.x) < ARM_X - .09,
-                 lambda co: .032, .014)
+    belt = lathe('Guertel', [(1.029, .233, .19, -.006), (1.019, .236, .198, -.006),
+                             (.949, .24, .198, -.006), (.938, .24, .19, -.006)])
+    belt.data.materials.append(leather)
     blob = Blob('Knebel', .003)
     for x in (-.075, 0, .075):
         blob.capsule((x - .022, -.205, .985), (x + .022, -.205, .985), .014)
@@ -39,7 +41,11 @@ def _off_sash(c):
 
 
 def sash(body):
-    on_torso = lambda c: abs(c.x) < ARM_X - .08 and .95 < c.z < 1.42
+    """Tuck the lower end behind the girdle and carry the top over the shoulder."""
+    def on_torso(c):
+        half_width = .212 + .078 * max(0, min(1, (c.z - 1) / .14))
+        return abs(c.x) < half_width and .95 < c.z < 1.42
+
     band = shell(body, 'Schaerpe', material('Schaerpe'), lambda c: on_torso(c) and _off_sash(c) < .055,
                  lambda co: .016, .01)
     return fuse([band], 'Schaerpe', voxel=.003, smooth=6)
@@ -54,4 +60,4 @@ def wraps(body):
 
 
 def garments(body):
-    return [skirt(), *girdle(body), sash(body), wraps(body)]
+    return [skirt(), *girdle(), sash(body), wraps(body)]

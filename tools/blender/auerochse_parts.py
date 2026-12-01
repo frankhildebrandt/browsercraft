@@ -33,4 +33,8 @@ def sculpt():
     """The high-resolution parts without hands, and the low-resolution hands."""
     body = physique()
     parts = [body, *fur(body), *horns(), *eyes(), *(hooves(side) for side in (1, -1)), *garments(body)]
-    return parts, hands('auerochse', bpy.data.materials.new('Haut'), HAND_SCALE)
+    low_hands = hands('auerochse', bpy.data.materials.new('Haut'), HAND_SCALE)
+    for hand in low_hands:
+        group = hand.vertex_groups.new(name='Handform')
+        group.add(list(range(len(hand.data.vertices))), 1, 'REPLACE')
+    return parts, low_hands

@@ -66,11 +66,15 @@ Mit `npm run blender -- tools/blender/tools.py` erzeugst du die sechs Werkzeugmo
 
 `npm run blender -- tools/blender/hero_body_export.py` legt ein Spielmesh mit etwa 9.500 Dreiecken über Körper, Kleidung und Hände und backt Normalen, Verdeckung, Kavitäten, Farbzonen, Position und Richtung. Daraus [malt](hero_body_paint.py) es die Textur: [weiches gemaltes Licht mit kühlen Schatten und warmen Lichtern](hero_paint_layer.py), dazu die [gemalten Texturen](textures/gemalt/README.md) für Leinen, Wolle, Leder und Fell, Borten am Rocksaum, an Ärmeln und Kragen, Schnürung, Gürtelriemen mit Schnalle, genietete Armschienen und Fellstulpen. Es schreibt `public/characters/wegmensch-0.glb` mit Gelenken sowie `wegmensch-0-{schatten,bereiche,normal}.png`.
 
-Der Mann des Auerochsenvolks entsteht in drei Schritten nach einem [Konzeptblatt](textures/auerochse/konzept/README.md): Die Anleitung für den Neuaufbau aller Völker steht in [docs/figuren/ANLEITUNG.md](../../docs/figuren/ANLEITUNG.md).
+### Auerochsen-Mann
+
+Der Auerochsen-Mann entsteht nach dem [Konzeptblatt](textures/auerochse/konzept-0/README.md) mit der [Figurenwerkstatt](../../docs/figuren/ANLEITUNG.md).
 
 1. `npm run blender -- tools/blender/figur.py study auerochse` modelliert ihn als Lehmstudie. Dazu gehören [Körper, Kopf, Hörner und Hufe](auerochse_body.py), [Fell](auerochse_fur.py) als Pelzschicht mit zottigem Saum sowie [Wickelrock, Gürtel, Schärpe und Armwickel](auerochse_garments.py). Das Skript rendert `.blender/auerochse/lehm.png` und Nahansichten.
 2. `npm run blender -- tools/blender/figur.py export auerochse` reduziert die Figur auf ein Spielmesh mit etwa 11.000 Dreiecken. Es backt die Karten nach `.blender/auerochse/karten.npz`, schreibt `public/characters/auerochse-0.glb` mit Gelenken und rendert vier [Farbvorlagen](figure_guides.py) mit ihren Kameras nach `.blender/auerochse/vorlagen/`.
-3. Ein Bildmodell malt die Vorlagen [über](textures/auerochse/uebermalt/README.md). `npm run blender -- tools/blender/figur.py paint auerochse` projiziert die Gemälde dann über die Kameras zurück auf die Textur: Jedes Texel mischt die Ansichten, die es frontal sehen. Der Malschritt benötigt `cwebp` aus libwebp und schreibt `-schatten.webp`, `-normal.webp` und `-bereiche.png`. In der Werkstatt zeigt `npm run scene -- auerochsen` die Figur.
+3. Ein Bildmodell malt die Vorlagen [über](textures/auerochse/uebermalt-0/README.md). `npm run blender -- tools/blender/figur.py paint auerochse` projiziert die Gemälde dann über die Kameras zurück auf die Textur: Jedes Texel mischt die Ansichten, die es frontal sehen. Der Malschritt benötigt `cwebp` aus libwebp und schreibt `-schatten.webp`, `-normal.webp` und `-bereiche.png`. In der Werkstatt zeigt `npm run scene -- auerochsen` die Figur.
+
+Mit Blender 5.2.4 LTS auf diesem Mac dauerte `study` 30 s, `export` einschließlich Backen und vier Farbvorlagen 78 s und `paint` 8 s. `npm run blender -- tools/blender/figur.py check auerochse` vergleicht die Kontur jeder Übermalung mit ihrer Vorlage. Die [Figurenbindung](auerochse_binding.py) weist Hörner und Schnauze dem Kopf zu, bindet die Hände am Handgelenk und verteilt das Gewicht des Rocksaums auf beide Oberschenkel. [Lehmstudie und Spielansichten](../../docs/figuren/auerochse-mann.md)
 
 ### Funkling-Frau
 

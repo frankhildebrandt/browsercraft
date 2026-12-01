@@ -191,7 +191,7 @@ Die gemalten Wegmenschen entstehen vollständig in den Blender-Skripten des Repo
 
 Der Wegmensch-Mann ist in eigenen Blender-Skripten modelliert und bemalt: [Körper](../tools/blender/hero_physique.py), [Kleidung](../tools/blender/hero_garments.py), [Malschicht](../tools/blender/hero_body_paint.py). Die Graustufen-Texturen für Leinen, Wolle, Leder, Fell, Borten, Schnalle und Schnürung hat ein Bildgenerator nach eigenen Textbeschreibungen erzeugt. Die Prompts verlangen ausdrücklich eigene, allgemeine Motive ohne Vorlagen aus bestehenden Spielen. Prompts und Nachbearbeitung stehen in [textures/gemalt/README.md](../tools/blender/textures/gemalt/README.md). Screenshots anderer Spiele dienten nur als Stilreferenz und wurden weder kopiert noch an den Generator gegeben.
 
-Der Mann des Auerochsenvolks ist ein eigener Entwurf. Anatomische Vorlagen waren der ausgestorbene Auerochse, Hochlandrinder und Bisons: Maulring, Aalstrich, Mähne, nach vorn geschwungene Hörner und gespaltene Hufe. Ein Bildgenerator hat das Konzeptblatt nach eigenen Textbeschreibungen gemalt. Die Beschreibungen schließen Anlehnungen an bestehende Spiele, Völker und Marken ausdrücklich aus. Später hat derselbe Generator die eigenen Blender-Renderings des Modells übermalt. Prompts und Prüfungen stehen in [Konzept](../tools/blender/textures/auerochse/konzept/README.md) und [Übermalung](../tools/blender/textures/auerochse/uebermalt/README.md). Screenshots eines Spiels mit einem Rindervolk dienten nur als Stilreferenz für Proportion und Malweise. Sie wurden weder nachgebaut noch an den Generator gegeben. [Modell](../tools/blender/auerochse_body.py) · [Projektion](../tools/blender/figure_paint.py)
+Der Mann des Auerochsenvolks ist ein eigener Entwurf. Anatomische Vorlagen waren der ausgestorbene Auerochse, Hochlandrinder und Bisons: Maulring, Aalstrich, Mähne, nach vorn geschwungene Hörner und gespaltene Hufe. Ein Bildgenerator hat das Konzeptblatt nach eigenen Textbeschreibungen gemalt. Die Beschreibungen schließen Anlehnungen an bestehende Spiele, Völker und Marken ausdrücklich aus. Später hat derselbe Generator die eigenen Blender-Renderings des Modells übermalt. Prompts und Prüfungen stehen in [Konzept](../tools/blender/textures/auerochse/konzept-0/README.md) und [Übermalung](../tools/blender/textures/auerochse/uebermalt-0/README.md). Screenshots eines Spiels mit einem Rindervolk dienten nur als Stilreferenz für Proportion und Malweise. Sie wurden weder nachgebaut noch an den Generator gegeben. [Modell](../tools/blender/auerochse_body.py) · [Projektion](../tools/blender/figure_paint.py)
 
 ## Regionaler und fantastischer Hochbau
 
@@ -209,11 +209,15 @@ Die Sitzgruppen, Schlafnischen und Arbeitsplätze der überarbeiteten Insel-Pref
 
 Die deutschsprachigen Biom-Bücher, NPC-Erzählungen, Questfragen und Ortschroniken wurden für Browsercraft anhand der vorhandenen Landschaften und Prefab-Entwürfe neu geschrieben. Die Biomtexte stehen unter [lore/biomes](../src/game/npcs/lore/biomes/), die Ortsgeschichten direkt in den [Prefab-Definitionen](../src/world/prefabs/). Die Episoden zu den nachgebauten Wahrzeichen erzählen vom fiktiven Inselnachbau.
 
-Die tönbare Auerochsen-Bemalung und die Bereichsgewichte stammen aus den vorhandenen [vier Übermalungen](../tools/blender/textures/auerochse/uebermalt/README.md) und den Materialzonen des Browsercraft-Sculpts. Der [Farbvergleich](szenenbilder/auerochsen/fellfarben.png) zeigt den eigenen Spielrenderer.
+Die tönbare Auerochsen-Bemalung und die Bereichsgewichte stammen aus den vorhandenen [vier Übermalungen](../tools/blender/textures/auerochse/uebermalt-0/README.md) und den Materialzonen des Browsercraft-Sculpts. Der [Farbvergleich](szenenbilder/auerochsen/fellfarben.png) zeigt den eigenen Spielrenderer.
 
 ### Figurenvarianten und Ich-Hände (#53)
 
 Die Gesichtsmorphs, Horn- und Mähnenformen und sieben Markierungsmotive sind prozedurale Eigenentwürfe auf den projekteigenen Skulpturen von Wegmensch und Auerochse. Die Ich-Hände übernehmen die UV-Koordinaten der exportierten Spielmesh-Hände und verwenden die vorhandenen Griffposen aus der Blender-Handform. Beide Variantenmatrizen zeigen Aufnahmen aus Browsercraft mit denselben vier Charaktercodes je Volk. [Zu den Varianten](figuren/ANLEITUNG.md#7-anpassbares-äußeres)
+
+### Auerochsen-Mann (#67)
+
+Widerrist und Mähnensaum wurden am projekteigenen Blender-Modell neu geformt. Für die Schulterpartie übermalte ImageGen Ansichten des geänderten Blender-Modells anhand der bisherigen projekteigenen Bemalung. Die übrigen Fellflächen wurden an das Braun der eigenen Farbtafel angeglichen. Der [Bildauftrag und die Schritte zur Ausrichtung](../tools/blender/textures/auerochse/uebermalt-0/README.md) stehen bei den vier Projektionsbildern. Die Lehmstudien stammen aus Blender, die Spielbilder aus der Browsercraft-Werkstatt. [Volksreferenz und Bildvergleich](figuren/auerochse-mann.md)
 
 ### Funkling-Kupferschmiedin (#62)
 

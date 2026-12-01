@@ -2,6 +2,10 @@
 
 Jeder abgeschlossene Entwicklungsschritt erhält hier einen datierten Eintrag, der die Änderung, ihren Anlass und die durchgeführte Prüfung festhält. Der neueste Eintrag steht oben. Frühere Arbeiten sind thematisch in der [Architektur](ARCHITECTURE.md) und der [Abnahme](VERIFICATION.md) dokumentiert.
 
+## 2026-12-01 · Auerochsen-Mann als Volksreferenz
+
+Für #67 den Widerrist neu geformt, den Mähnensaum flach auslaufen lassen und das Fell im Spiellicht auf Rindenbraun abgestimmt. Ein Lauftest am bisherigen GLB zeigte, dass der Armschwung den Wickelrock um 13 cm mitzog. Körperbindung, Gürtelform und Fesselbüschel sind überarbeitet. Bei getrennten Hufen bleibt das Fell am jeweiligen Bein, bei einer Kopfdrehung folgen Hörner und Schnauze dem Schädel. Geprüft mit Blender-Studie, Export, Konturvergleich, Projektion, Typecheck und 160 Vitest-Tests. [Profilvergleich, Editor und Spielaufnahmen](figuren/auerochse-mann.md)
+
 ## 2026-12-01 · Inselbahn über Land, Meer und durch den Berg
 
 Auf Franks Beispielinsel drängten sich kurze Fahrten und mehrere Zugänge im selben Inselteil. Am Hang ragten einzelne Treppenläufe aus dem Fels. Generator 86 verteilt Stationen auch auf trockenem Land abseits bestehender Wege und bemisst die Mindestfahrstrecke nach der Inselgröße. Auf der Tafelkrone-Testinsel `Rosenholm~wild` (1.536 × 1.536) stieg die Zahl der mit einem Eingang in 200 Metern Luftlinie versorgten Landpunkte im selben Prüfraster von 101 auf 323 von insgesamt 433. Zwei Linien bedienen neun verschiedene Stationen. Der kleinste Abstand zwischen aufeinanderfolgenden Halten liegt auf dieser Insel bei 168 Metern.
