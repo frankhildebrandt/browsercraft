@@ -6,6 +6,7 @@ import parliament from './expeditions/deutscher-bundestag'
 import copperBazaar from './expeditions/copper-bazaar'
 import duneIcehouse from './expeditions/dune-icehouse'
 import gloamGrove from './expeditions/gloam-grove'
+import mothHouse from './expeditions/moth-house'
 import northReservoir from './expeditions/north-reservoir'
 import pearlCourt from './expeditions/pearl-court'
 import rimeSignal from './expeditions/rime-signal'
@@ -48,7 +49,7 @@ import waysideShrine from './kronenfall/wayside-shrine'
 export const expeditionLandmarks: Readonly<Partial<Record<BiomeId, readonly PrefabDesign[]>>> = {
   hafermark: [wayfarerFarm], sporendelta: [sporeBoardwalk], reifgrat: [rimeSignal], flutgarten: [pearlCourt],
   nebelterrassen: [terraceVilla], windnadeln: [windStation], kupferarkaden: [copperBazaar], sturmwerften: [stormBoatworks, townHall],
-  daemmerhain: [gloamGrove], donnerweiden: [thunderRing], sonnengeoden: [sunlensGallery], wurzelwildnis: [rootPerches], nordwerk: [northReservoir],
+  daemmerhain: [gloamGrove, mothHouse], donnerweiden: [thunderRing], sonnengeoden: [sunlensGallery], wurzelwildnis: [rootPerches], nordwerk: [northReservoir],
   mangroven: [seedShipyard],
   urban: [parliament],
   wueste: [duneIcehouse],

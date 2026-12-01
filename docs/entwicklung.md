@@ -2,6 +2,14 @@
 
 Jeder abgeschlossene Entwicklungsschritt erhält hier einen datierten Eintrag, der die Änderung, ihren Anlass und die durchgeführte Prüfung festhält. Der neueste Eintrag steht oben. Frühere Arbeiten sind thematisch in der [Architektur](ARCHITECTURE.md) und der [Abnahme](VERIFICATION.md) dokumentiert.
 
+## 2026-12-01 · Nachtfalterhaus der Dochtzählerin
+
+Der Dämmerhain hat mit Eddas Nachtfalterhaus eine bewohnte Werkstatt für die Beobachtung der Waldfalter bekommen. Vier gemusterte Dachflügel und zwei gekämmte Fühler markieren den Eingang. Über der Pflanzenbank hängen Seidenkokons. Ein Messingzug bringt die beiden Augen des Wandbilds zum Leuchten und öffnet Eddas Lampenvorrat.
+
+Auf zwei natürlich generierten ovalen Inseln mit 768 × 768 Blöcken hat die Spielerfigur die Treppe vom Wanderweg genommen, das Fach geöffnet, beide Laternen entnommen, die Mechanik erneut bedient und den Rückweg bewältigt. Beide Inseln enthalten auch den Lichterhain, den Dämmerhof der Nachtblüten und das Waldhaus der Sporenkundler. Nach der ersten Bildprüfung wurden die Augenflecken im Dach verbreitert und die Eingangskamera so versetzt, dass die Fühlerspitzen im Bild liegen. Fünf Spielaufnahmen dokumentieren die beiden Dachformen, die Stube und beide Zustände des Fachs.
+
+Typecheck und Client-Produktionsbuild bestanden. Von 35 Tests in sechs betroffenen Vitest-Dateien bestanden 34. Die Abweichung beim „Windmesser am Fels“ (Block 264 statt 590) wurde auf dem Ausgangscommit `a8c2ba50` reproduziert. [Seeds und Bilder](inselwelt.md#nachtfalterhaus-der-dochtzählerin) · [Quellen](CLEAN_ROOM.md#nachtfalterhaus-der-dochtzählerin)
+
 ## 2026-12-01 · Eishaus-Branch mit `main` abgeglichen
 
 Für PR #117 die Saatwerft aus `main` per Merge übernommen. Eishaus und Saatwerft sind in ihren jeweiligen Biomen registriert. Die Inselwelt-Dokumentation enthält beide Bauwerke samt Spielaufnahmen. Typecheck und Produktionsbuilds für Browser-Client, Node-Spielsimulation und Rust-Server bestanden. Von 42 Vitest-Tests bestanden 40, darunter die Tests für Eishaus, Reiflinse und Saatwerft. Die beiden Fehler beim Windmesser am Fels und bei der Waldhütte an einer negativen Chunkgrenze traten mit denselben Werten auf beiden Merge-Eltern auf. [Inselwelt](inselwelt.md)
