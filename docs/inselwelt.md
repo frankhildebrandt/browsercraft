@@ -115,6 +115,27 @@ Die **Waldkapelle** ist ein kleiner Rastplatz am Wanderweg. Der Seed bestimmt Ch
 
 In den **Sonnengeoden** stehen zwei bis vier Kristallkammern mit farbigen Fenstern entlang der Sonnenlinsengalerie. Aktivierst du das Sonnenlichtschloss über dem hinteren Durchgang, öffnet sich die Schatzkammer. Darin liegen Sonnenprismen, Leuchtkristalle und ein weiteres Schloss. Das Beispiel nutzt **Oval**, **1.024 × 1.024 Blöcke** und `sonnengeoden:Expedition 0~reich`. [Sonnenlinsengalerie-Prüfszene](../scenes/sonnenlinsengalerie.ts)
 
+#### Haus der wandernden Stunde
+
+Zwischen zwei gebogenen Messflügeln steigt eine Sandsteintreppe zu einer kupfernen Sonne hinauf. Auf dem Absatz kannst du die **Stundentafel** mit Rechtsklick oder **K** ablesen. Sie zeigt die örtliche Inselzeit. Nachts, bei dichtem Nebel oder starker Bewölkung verschwinden die Stundenstriche im Schatten. Die Tafel lässt sich mitnehmen und auf einem freien Platz wieder aufstellen.
+
+Unter der Treppe liegen Schreibstube, Bett und Lohnarchiv. Hier hat Sila die Schichten der Geodenschleifer nachgetragen, wenn Staub die Sonne verdeckte. Wer sich vom Hafenmeister auf die Suche nach **Silas Lohnbuch** schicken lässt, bekommt nach dem Besuch am Steg 15 Würfeltaler. Die Sterndeuter am Kartenpult kennen Silas Geschichte. Ihr Hinweis führt zu einem drehbaren Regal und den zurückgelegten Sonnenprismen.
+
+Beide Testinseln haben die Form **Oval** und messen **768 × 768 Blöcke**. Der Wanderweg vom Steg ist ausgeschildert. Die Messflügel reichen je nach Seed zehn oder dreizehn Blöcke von der Treppenachse nach außen. [Prüfszene](../scenes/wanderstunde.ts)
+
+| Testseed | Mittelpunkt X, Y, Z | Meridiantreppe | Ausladung je Flügel |
+|---|---|---|---|
+| `sonnengeoden:Wanderstunde 0~reich` | −53, 65, −80 | 12 Stufen | 13 Blöcke |
+| `sonnengeoden:Wanderstunde 7~reich` | 100, 55, 11 | 16 Stufen | 10 Blöcke |
+
+| Breite Quadranten über dem violetten Gestein | Hohe Treppe mit vergoldetem Peilring |
+|---|---|
+| ![Die beiden kupfergedeckten Skalen flankieren die zwölfstufige Treppe](szenenbilder/wanderstunde/breite-quadranten.webp) | ![Über dem Hof führt die schmale Treppe bis zum Peilring](szenenbilder/wanderstunde/hohe-treppe.webp) |
+| **Schreibstube mit Kartenpult und Schlafplatz** | **Offenes Sonnenfach im Lohnarchiv** |
+| ![Sterndeuterin Wiebke am Kartenpult unter dem Sonnenmosaik](szenenbilder/wanderstunde/schreibstube.webp) | ![Das offene Regal gibt den Weg zur Reserve frei](szenenbilder/wanderstunde/offenes-sonnenfach.webp) |
+
+![Die kupferne Stundentafel mit Schattenstift auf dem oberen Absatz](szenenbilder/wanderstunde/stundentafel.webp)
+
 Im **Sporendelta** steht das Sporenpfahlwerk auf erhöhten Stegen. Je nach Seed verzweigt sich der Hauptsteg oder führt in Schleifen um zwei bis vier überdachte Flügel. Im Pilzarchiv steht eine Kiste mit Taukappen und einer Sporenlaterne. Die Laterne streut violette Lichtpartikel und lässt sich an der Werkbank herstellen. [Expeditionsszene](../scenes/expeditionsfund.ts)
 
 Auf den **Donnerweiden** variiert der Windring zwischen Ellipse, Doppelring und offener Sichel. Unter den Steinen liegen zwei bis vier Wetterkammern. Die Windsammler über und unter der Erde leuchten bei stärkerem Wind heller. Hinter dem Steintor findest du Sturmnieten und einen Windsammler zum eigenen Bauen. Das Beispiel nutzt **Oval**, **1.024 × 1.024 Blöcke** und `donnerweiden:Expedition 1~reich`. [Windring-Prüfszene](../scenes/windring.ts)

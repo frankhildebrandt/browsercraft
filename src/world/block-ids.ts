@@ -125,6 +125,7 @@ export const Block = {
   // Resonance seals pair three chords with four bearings and two states.
   ResonanceSeal: 11294,
   RimeLens: 11342, LitRimeLens: 11343, FilledIceMold: 11344,
+  HourDial: 11480,
   // The three bridge cables reserve 104 oriented slope states each.
   HempBridgeCable: 16000, IronBridgeCable: 16112, CopperBridgeCable: 16224,
   HempBridgeHanger: 16336, IronBridgeHanger: 16337, CopperBridgeHanger: 16338,

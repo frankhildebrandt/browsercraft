@@ -1,7 +1,8 @@
 import { definePrefab } from '../../prefab-design'
+import { sandstoneApproach } from '../../parts/entrance-steps'
 import { iceCellar } from '../../parts/dune-icehouse/cellar'
 import { icePortal, iceVault } from '../../parts/dune-icehouse/vault'
-import { freezingYard, icehouseApproach } from '../../parts/dune-icehouse/yard'
+import { freezingYard } from '../../parts/dune-icehouse/yard'
 
 export default definePrefab({
   id: 'dune-icehouse', name: 'Eishaus der vier Krüge', family: 'icehouse', site: 'field', landmark: true,
@@ -22,5 +23,5 @@ export default definePrefab({
   p.place(icePortal, [0, 0, door], undefined)
   iceCellar(p, { door })
   freezingYard(p, { side, basins, door, front })
-  icehouseApproach(p, front)
+  sandstoneApproach(p, front)
 })

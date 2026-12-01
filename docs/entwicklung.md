@@ -2,6 +2,12 @@
 
 Jeder abgeschlossene Entwicklungsschritt erhält hier einen datierten Eintrag, der die Änderung, ihren Anlass und die durchgeführte Prüfung festhält. Der neueste Eintrag steht oben. Frühere Arbeiten sind thematisch in der [Architektur](ARCHITECTURE.md) und der [Abnahme](VERIFICATION.md) dokumentiert.
 
+## 2026-12-01 · Haus der wandernden Stunde in den Sonnengeoden
+
+Für die Sonnengeoden eine begehbare Sonnenuhr mit zwei Messquadranten und einem bewohnten Lohnarchiv gebaut. Der Worldseed bestimmt Treppenhöhe, Spannweite und Lage des Sonnenfachs. Die Stundentafel zeigt bei freier Sicht die Inselzeit an. Der Hafenmeister gibt den Besuchsauftrag „Silas Lohnbuch“ auf Inseln mit diesem Bauwerk aus. Den dreibreiten Sandsteinzugang teilen sich Eishaus und Stundenhof. [Beide Testinseln und fünf Spielaufnahmen](inselwelt.md#haus-der-wandernden-stunde)
+
+Die erste Begehung deckte am oberen Absatz eine überschriebene Treppenstufe auf. Nach der Korrektur erreichte die Spielfigur auf beiden Testinseln die Tafel ohne Sprung, las die Mittagsstunde ab und gelangte durch das drehbare Regal an die Lohntruhe. Typecheck, Bedienungs-, Quest-, Eishaus- und Galerietests sowie beide Prüfszenen bestanden. Ein breiterer Testlauf zeigte die beiden bereits am Ausgangscommit reproduzierbaren Abweichungen beim Windmesser am Fels und bei der Mammutwald-Hütte an der negativen Chunkgrenze. [Prüfszene](../scenes/wanderstunde.ts)
+
 ## 2026-12-01 · Eishaus-Branch mit `main` abgeglichen
 
 Für PR #117 die Saatwerft aus `main` per Merge übernommen. Eishaus und Saatwerft sind in ihren jeweiligen Biomen registriert. Die Inselwelt-Dokumentation enthält beide Bauwerke samt Spielaufnahmen. Typecheck und Produktionsbuilds für Browser-Client, Node-Spielsimulation und Rust-Server bestanden. Von 42 Vitest-Tests bestanden 40, darunter die Tests für Eishaus, Reiflinse und Saatwerft. Die beiden Fehler beim Windmesser am Fels und bei der Waldhütte an einer negativen Chunkgrenze traten mit denselben Werten auf beiden Merge-Eltern auf. [Inselwelt](inselwelt.md)

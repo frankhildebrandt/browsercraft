@@ -2,22 +2,46 @@ import { expect, test } from 'vitest'
 import { QuestDesk } from '../server/npc-quests'
 import { Inventory } from '../src/game/inventory'
 import { biomeLore } from '../src/game/npcs/lore/biomes'
+import { planNpcs } from '../src/game/npcs/npc-census'
+import { npcSettlements } from '../src/game/npcs/npc-sites'
 import { loreQuests } from '../src/game/quests/lore-quests'
+import { lorePlaces, planQuests, questPlaces } from '../src/game/quests/quest-board'
 import type { QuestPlace } from '../src/game/quests/quest-context'
 import { QuestJournal } from '../src/game/quests/quest-log'
 import { islandPrefabCatalog } from '../src/world/prefabs/island/catalog'
 import { validIslandBiome } from '../src/world/biomes'
+import { Terrain } from '../src/world/terrain'
 
 test('every book points to authored, placed-by-generator landmarks in its own biome', () => {
   for (const [biome, history] of Object.entries(biomeLore)) {
     if (!validIslandBiome(biome)) throw new Error(biome)
-    const sites = islandPrefabCatalog.signaturesFor(biome)
+    const sites = [...islandPrefabCatalog.signaturesFor(biome), ...islandPrefabCatalog.regionalFor(biome)]
     expect(history.book.pages.length).toBeGreaterThan(1)
     expect(new Set(history.quests.map(entry => entry.id)).size).toBe(history.quests.length)
     for (const entry of history.quests) {
       expect(sites.find(design => design.id === entry.prefab)?.lore.stories[0], entry.prefab).toBeTruthy()
     }
   }
+})
+
+test.each(['reich', 'vereinzelt'])('the harbormaster offers Sila’s visit only with a real house on the %s island', density => {
+  const seed = `sonnengeoden:Wanderstunde 0~${density}`
+  const terrain = new Terrain(seed, undefined, 768, 'oval')
+  const residents = planNpcs(seed, terrain.biome, npcSettlements(terrain))
+  const quests = planQuests(seed, terrain.biome, residents, questPlaces(terrain), lorePlaces(terrain))
+  const house = terrain.prefabs.find(site => site.design.id === 'shadow-dial')
+  const visit = quests.find(quest => quest.id === 'q102')
+  if (density === 'vereinzelt') {
+    expect(house).toBeUndefined()
+    expect(visit).toBeUndefined()
+    return
+  }
+  expect(house?.configuration.has('Zugang')).toBe(true)
+  expect(visit).toMatchObject({
+    giver: residents.find(npc => npc.role === 'harbormaster')!.id,
+    objectives: [{ kind: 'visit', at: house!.accessPoints[0].at, place: house!.design.name }],
+    thanks: house!.design.lore.stories[0],
+  })
 })
 
 test('a chapter requires its actual site, and the next chapter requires both sites and a hand-in by that player', () => {
