@@ -30,6 +30,12 @@ Im Netz wechseln sich offene Einschnitte, Viadukte und Tunnel je nach Gelände a
 
 Typecheck, Produktionsbuild und 124 Tests aus 22 betroffenen Vitest-Suiten bestanden. Die Spielerbewegung prüft Zugänge, das Umsteigen zwischen zwei Türen und den Fußweg unter dem Viadukt. Die Seebrückentests prüfen beide Fahrtrichtungen auf der Meerenge, die Pfeilerfundamente über Chunkgrenzen hinweg und das Tiefenprofil nach dem Laden. In einer Stichprobe mit 36 Inseln hielten die geprüften Eingänge den Mindestabstand ein. Die Gleise aller 52 geprüften Viadukthalte lagen auf Bahnsteighöhe. Die Spielszenen zu Umstieg, Viadukt und Meerenge bestanden ihre Prüfungen.
 
+## 2026-12-01 · Saatwerft im Mangrovenwasser
+
+Die Mangroven haben mit der Saatwerft einen bewohnten Ort für die Aufzucht von Bäumen am Wasser bekommen. Das neue Prefab verbindet Saatstube, Wassertreppe und einen bepflanzbaren Kahn. Liegeplatz, Keimwiegen und Dachspitze wechseln mit dem Seed. Die Weltplanung nutzt den vorhandenen regionalen Expeditionspool.
+
+Auf den normal erschlossenen Inseln Wiegenfahrt und Wurzelpost den Weg vom Wasser zur Saattruhe und weiter zum Kahn mit der Spielersteuerung geprüft. In beiden Fällen wuchs der entnommene Keim an Bord zu Mangrovenholz. Der ältere Fundfahrt-Seed behielt Anleger und Gezeitenschwelle an ihren bisherigen Koordinaten. Typecheck und die vier Saatwerft-Tests bestanden. Im erweiterten Testlauf traten fünf auf dem Ausgangsstand reproduzierte Fehler auf, beim Windmesser, an einer Waldhütte und in drei Startgebieten. Drei WebKit-Aufnahmen zeigen Außenbau, Saatstube und den ausgewachsenen Baum. [Testinseln und Bildsammlung](inselwelt.md#saatwerft-am-keimkahn)
+
 ## 2026-12-01 · Chunkaufbau unter schwebenden Bauwerken und kompakter Violetter Kranz
 
 Unter dem Kranz fehlten Geländeabschnitte, weil die Sortierung der Chunk-Arbeit das geschlossene Deck als Geländeoberfläche einstufen konnte. Der erste Mesh-Durchgang berücksichtigt den Boden unter Überhängen. Vollständig leere Abschnitte werden übersprungen. Für die Fernansicht überträgt der Worker zusammenhängende Baublöcke gleichen Materials als Bereiche pro Kachel. Der Renderthread übernimmt die Bereiche direkt und entpackt jeweils die für einen Fernmesh-Auftrag benötigte Kachel samt Rand. Bei unveränderter Umgebung und Spielerzelle entfallen die wiederholten Sichtprüfungen für lokale Lampen.
