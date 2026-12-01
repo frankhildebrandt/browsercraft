@@ -2,6 +2,14 @@
 
 Jeder abgeschlossene Entwicklungsschritt erhält hier einen datierten Eintrag, der die Änderung, ihren Anlass und die durchgeführte Prüfung festhält. Der neueste Eintrag steht oben. Frühere Arbeiten sind thematisch in der [Architektur](ARCHITECTURE.md) und der [Abnahme](VERIFICATION.md) dokumentiert.
 
+## 2026-12-01 · Ruhigere U-Bahn-Fahrten durch hügeliges Gelände
+
+Zwischen zwei gleich hohen Bahnsteigen summierten sich auf einer 256 Meter langen Teststrecke 50 Meter Anstieg und Gefälle. Generator 88 richtet die Gleise an den festen Anschlüssen aus und verteilt nötige Höhenwechsel über die freie Strecke. Über Senken tragen höhere Viadukte das Gleis, Bergrücken kann die Bahn auf gleicher Höhe durchfahren. Auch zwischen hoch gelegenen Tunnelbahnhöfen entfällt der Umweg in die Tiefe, wenn die Felsdecke ausreicht. [Streckenführung der Inselbahn](inselwelt.md#mit-der-bahn-durch-die-insel)
+
+Für den Vergleich mit Generator 87 wurde auf allen Hin- und Rückgleisen in Ein-Meter-Schritten die Summe der Anstiege und Gefälle gemessen. Auf dem Kreidebruch-Archipel `Bergbogen~wild` sank sie von 142 auf 85 Höhenmeter pro Gleiskilometer, auf dem Alpenarchipel `GB3Z4US~reich` von 179 auf 63. Dort hat eine Talquerung 23 Meter lichte Höhe. Der Voxeltest prüft beide Pfeiler vom Boden bis zum Gleis und den Fußweg unter der Brücke mit der Spielerfigur.
+
+Typecheck und 81 Tests aus 16 Vitest-Suiten bestanden, darunter Bahnsteiganschlüsse, Kreuzungen, Felsüberdeckung und Meeresquerungen. Der abschließende Lauf nutzte ein Zeitlimit von 20 Sekunden pro Test. Der Inselverwaltungstest zur Vergabe und Rücknahme von Rechten brauchte für beide Generatorversionen im Einzellauf rund 6,5 Sekunden.
+
 ## 2026-12-01 · Eishaus-Branch mit `main` abgeglichen
 
 Für PR #117 die Saatwerft aus `main` per Merge übernommen. Eishaus und Saatwerft sind in ihren jeweiligen Biomen registriert. Die Inselwelt-Dokumentation enthält beide Bauwerke samt Spielaufnahmen. Typecheck und Produktionsbuilds für Browser-Client, Node-Spielsimulation und Rust-Server bestanden. Von 42 Vitest-Tests bestanden 40, darunter die Tests für Eishaus, Reiflinse und Saatwerft. Die beiden Fehler beim Windmesser am Fels und bei der Waldhütte an einer negativen Chunkgrenze traten mit denselben Werten auf beiden Merge-Eltern auf. [Inselwelt](inselwelt.md)

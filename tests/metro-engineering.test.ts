@@ -1,4 +1,5 @@
 import { expect, test } from 'vitest'
+import { isSolid } from '../src/blocks/catalog'
 import { Block } from '../src/world/block-ids'
 import { AREA, GENERATOR_VERSION, chunkOf, columnIndex, localOf, type Vec3 } from '../src/world/grid'
 import { openAir, railHeight } from '../src/world/metro/grades'
@@ -67,26 +68,32 @@ test('a hillside stair tower has a continuous outer wall from the slope to the s
   walkStairs(read, stop, true)
 })
 
-test('an entirely outdoor train uses a supported bridge with a pedestrian crossing below the tracks', () => {
+test('the city island keeps its entire service in daylight', () => {
   const terrain = new Terrain('Auengleis10~wild', GENERATOR_VERSION, 512, 'oval', 'urban')
   const [line] = terrain.metro!.network.lines
   const { total, outdoors } = ridingDistances(line)
   expect(outdoors).toBe(total)
-  const read = terrainReader(terrain), z = 8, x = 8
+})
+
+test('an alpine land viaduct stays level across the hillside and leaves a walkable crossing below', () => {
+  const terrain = new Terrain('GB3Z4US~reich', GENERATOR_VERSION, 10000, 'archipelago', 'alpen')
+  const [line] = terrain.metro!.network.lines
+  const read = terrainReader(terrain), x = -622, z = 2280
   const rail = Math.round(railHeight(line, x, z)), floor = terrain.surface(x, z) + 1
-  const clearance = rail - 2 - floor
-  expect(clearance).toBeGreaterThanOrEqual(5)
-  expect(clearance).toBeLessThanOrEqual(10)
+  expect(openAir(line, x, z)).toBe(true)
+  expect(rail - 2 - floor).toBeGreaterThan(20)
   expect(read(x, rail, z)).toBe(Block.MetroRailZ)
   for (let y = floor; y < rail - 2; y++) expect(read(x, y, z)).toBe(Block.Air)
-  for (const support of [0, 16]) {
+  expect(terrain.surface(x, z + 8) - terrain.surface(x, z - 8)).toBeGreaterThan(16)
+  for (const support of [z - 8, z + 8]) {
     const base = terrain.surface(x, support) + 1
-    expect(read(x, base, support)).not.toBe(Block.Air)
-    expect(read(x, base + 1, support)).not.toBe(Block.Air)
+    const railAtPier = Math.round(railHeight(line, x, support))
+    expect(Math.abs(railAtPier - rail)).toBeLessThanOrEqual(1)
+    for (let y = base; y < railAtPier; y++) expect(isSolid(read(x, y, support))).toBe(true)
   }
   const crossing: Vec3[] = [[x - 3.5, floor, z + .5], [x + 4.5, floor, z + .5]]
   expect(walk(read, crossing)[1]).toBeCloseTo(floor)
-})
+}, 30000)
 
 test('outdoor runs and tunnels both contribute substantial riding distance on the Alpine archipelago', () => {
   const terrain = new Terrain('GB3Z4US~reich', GENERATOR_VERSION, 10000, 'archipelago', 'alpen')

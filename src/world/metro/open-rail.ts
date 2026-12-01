@@ -1,10 +1,13 @@
 import type { Terrain } from '../terrain'
+import { METRO_RUNNING_GRADE_GENERATOR_VERSION } from '../grid'
 import { transferAreas } from './interchange'
 import type { MetroCrossing, MetroLine, MetroRailProfile, MetroStop, RailPoint } from './network'
 import { stationFootprint } from './network'
 import { railMode } from './open-rail-mode'
 import { rampEnvelope } from './rail-grade-envelope'
 import { surveyTrack, type SurveyPoint, type TrackSurvey } from './rail-survey'
+import { alignRunningGrade, terrainGuide } from './running-grade'
+import { planTunnelRail } from './tunnel-rail'
 
 const deckHeight = 9
 
@@ -18,11 +21,18 @@ function gradeCircuit(samples: SurveyPoint[]) {
   samples.forEach((point, i) => { point.height = grades[i] })
 }
 
-function design({ circuit, sections }: TrackSurvey, share: number): MetroRailProfile[] {
-  for (const point of circuit) {
+function desiredHeights(circuit: SurveyPoint[], share: number, steady: boolean) {
+  const targets = circuit.map(point => point.ground + (point.district <= share ? deckHeight : -12))
+  if (!steady) return circuit.map((point, i) => point.coastalHeight ?? targets[i])
+  const anchors = circuit.map(point => point.fixed ?? (point.seabed === undefined ? undefined : point.coastalHeight))
+  return alignRunningGrade(circuit, anchors, terrainGuide(circuit, targets))
+}
+
+function design({ circuit, sections }: TrackSurvey, share: number, steady: boolean): MetroRailProfile[] {
+  const desired = desiredHeights(circuit, share, steady)
+  for (const [i, point] of circuit.entries()) {
     point.tunnel = point.enclosed
-    const desired = point.coastalHeight ?? point.ground + (point.district <= share ? deckHeight : -12)
-    point.height = point.fixed ?? Math.max(point.base, Math.min(desired, point.ceiling ?? Infinity))
+    point.height = point.fixed ?? Math.max(point.base, Math.min(desired[i], point.ceiling ?? Infinity))
   }
   gradeCircuit(circuit)
   // If a viaduct cannot clear a path, lower both approaches to carry the path over the railway.
@@ -53,8 +63,9 @@ function design({ circuit, sections }: TrackSurvey, share: number): MetroRailPro
 const openLength = (profile: MetroRailProfile[]) => profile.reduce((sum, section) =>
   sum + section.daylight.reduce((meters, [a, b]) => meters + b - a, 0), 0)
 
-/** Follow the local terrain. Only reconsider mixed lines when one scenery dominates the island's running distance. */
+/** Fit both tracks between stations and balance the distance spent above and below ground across the network. */
 export function planOpenRail(terrain: Terrain, lines: MetroLine[], stops: MetroStop[], seed: number) {
+  const steady = terrain.version >= METRO_RUNNING_GRADE_GENERATOR_VERSION
   const protectedAreas: MetroCrossing[] = terrain.surfacePrefabs.map(p => [p.minX - 4, p.minZ - 4, p.maxX + 4, p.maxZ + 4])
   protectedAreas.push(...transferAreas(stops))
   const routes = lines.map(line => [line.track, ...(line.reverse ? [line.reverse.track] : [])])
@@ -65,21 +76,25 @@ export function planOpenRail(terrain: Terrain, lines: MetroLine[], stops: MetroS
     for (const path of paths) for (let i = 1; i < path.length; i++) {
       length += Math.hypot(path[i][0] - path[i - 1][0], path[i][1] - path[i - 1][1])
     }
-    if (mode === 'underground') continue
+    if (mode === 'underground' && (!steady || !line.mountain?.length)) continue
     const locked = [...protectedAreas]
     // Later lines pass under earlier ones. Preserve the separation through ramps and station throats.
     for (const paths of routes.slice(0, line.id)) for (const path of paths) {
       for (let i = 1; i < path.length; i++) locked.push(box(path[i - 1], path[i], 12))
     }
     const stations = stops.filter(stop => stop.line === line.id).map(stop => ({ area: stationFootprint(stop), stop }))
+    if (mode === 'underground') {
+      line.profile = planTunnelRail(terrain, line, locked, stations, seed)
+      continue
+    }
     const surveys = paths.map(track => surveyTrack(terrain, line, track, locked, stations, mode === 'overground', seed))
     if (mode === 'overground') {
-      line.profile = surveys.flatMap(survey => design(survey, 1))
+      line.profile = surveys.flatMap(survey => design(survey, 1, steady))
       fixedOpen += openLength(line.profile)
     } else mixed.push({ line, surveys })
   }
   if (!mixed.length) return
-  const designDistricts = (fraction: number) => mixed.map(({ surveys }) => surveys.flatMap(survey => design(survey, fraction)))
+  const designDistricts = (fraction: number) => mixed.map(({ surveys }) => surveys.flatMap(survey => design(survey, fraction, steady)))
   const share = (profiles: MetroRailProfile[][]) =>
     (fixedOpen + profiles.reduce((sum, profile) => sum + openLength(profile), 0)) / length
   const imbalance = (daylight: number) => Math.max(0, .30 - daylight, daylight - .75)

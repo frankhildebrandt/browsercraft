@@ -3,6 +3,7 @@ import { rampEnvelope } from './rail-grade-envelope'
 import type { SurveyPoint } from './rail-survey'
 
 const deck = WATERLINE + 9
+export const SEA_TUNNEL_HEIGHT = WATERLINE - 13
 const approach = 80
 const run = (a: SurveyPoint, b: SurveyPoint) => Math.hypot(a.x - b.x, a.z - b.z)
 
@@ -28,7 +29,7 @@ export function planIslandCrossings(points: SurveyPoint[]) {
     const a = at(start), b = at(i - 1)
     const straight = a.x === b.x || a.z === b.z
     const bridge = clear && (highApproach || straight && (depth <= 80 || length <= 850))
-    const height = bridge ? deck : WATERLINE - 13
+    const height = bridge ? deck : SEA_TUNNEL_HEIGHT
     for (let j = start; j < i; j++) {
       at(j).coastalHeight = height
       if (!bridge) at(j).enclosed = true
