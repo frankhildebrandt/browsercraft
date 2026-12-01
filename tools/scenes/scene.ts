@@ -5,6 +5,7 @@ import type { SkyPreset } from '../../src/world/night-sky'
 import type { EffectId } from '../../src/world/island-effects'
 import type { LodQuality } from '../../src/world/lod-quality'
 import type { GraphicsSettings } from '../../src/render/graphics-quality'
+import type { GearSlot } from '../../src/characters/wardrobe'
 import type { Avatar, Motion } from '../../src/multiplayer/protocol'
 import type { NpcFigure } from '../../src/game/npcs/npc-roster'
 import { SceneParameters } from './parameters'
@@ -44,8 +45,12 @@ export interface SceneView {
   figures?: SceneFigure[]
   /** Draw Wegmenschen as the painted hero figures. */
   heroFigures?: boolean
+  /** Render these avatars with the character editor camera, optionally focused on one equipment slot. */
+  editor?: true | GearSlot
   /** Seconds the figures' motion clips advance with each drawn frame, to show a pose mid-stride. */
   motionStep?: number
+  /** Restart the actors for this view and advance their loaded clips by this many seconds. */
+  poseTime?: number
   /** Progress of a bite from 0 to 1 when the held food is being eaten. */
   bite?: number
 }

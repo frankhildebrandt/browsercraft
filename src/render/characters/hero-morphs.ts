@@ -29,6 +29,13 @@ export function heroMorphWeights(f: Features, ox: boolean) {
 
 const bell = (distance: number) => Math.exp(-distance * distance)
 
+/** Follow the narrowing pelt from the withers to the poll between the ears and horn roots. */
+function oxMane(x: number, y: number, z: number) {
+  const halfWidth = MathUtils.lerp(.25, .14, MathUtils.smoothstep(y, 1.43, 1.55))
+  const edge = 1 - MathUtils.smoothstep(Math.abs(x), halfWidth - .05, halfWidth)
+  return edge * bell(x / .16) * MathUtils.smoothstep(y, 1.22, 1.47) * (1 - MathUtils.smoothstep(z, .08, .18))
+}
+
 /** Brush envelopes use the same rest-space landmarks as hero_bust.py and auerochse_body.py. */
 function deltas(x: number, y: number, z: number, ox: boolean): Record<keyof ReturnType<typeof heroMorphWeights> | 'blink', Delta> {
   const ax = Math.abs(x)
@@ -42,11 +49,13 @@ function deltas(x: number, y: number, z: number, ox: boolean): Record<keyof Retu
   const mouth = bell((y - (ox ? 1.433 : .071)) / .023) * bell(x / (ox ? .12 : .053))
     * MathUtils.smoothstep(z, ox ? .20 : .06, ox ? .28 : .095)
   const brow = bell((ax - eyeX) / .045) * bell((dy - .027) / .016) * MathUtils.smoothstep(z, ox ? .12 : .045, ox ? .17 : .08)
-  const skull = ox ? MathUtils.smoothstep(y, 1.38, 1.56) : MathUtils.smoothstep(y, -.014, .085)
-  const mane = ox ? bell(x / .16) * MathUtils.smoothstep(y, 1.22, 1.47) * (1 - MathUtils.smoothstep(z, .08, .18)) : 0
+  const head = ox ? Math.max(MathUtils.smoothstep(z, .02, .15), MathUtils.smoothstep(y, 1.46, 1.58)) : 1
+  const skull = ox ? head * MathUtils.smoothstep(y, 1.38, 1.56) : MathUtils.smoothstep(y, -.014, .085)
+  const jaw = ox ? MathUtils.smoothstep(z, .035, .15) * bell((y - 1.46) / .054) : bell((y - .051) / .054)
+  const mane = ox ? oxMane(x, y, z) : 0
   const horn = ox ? MathUtils.smoothstep(y, 1.61, 1.67) * Math.max(0, ax - .12) : 0
   return {
-    skull: [x * .17 * skull, 0, 0], jaw: [x * .32 * bell((y - (ox ? 1.46 : .051)) / .054), 0, 0],
+    skull: [x * .17 * skull, 0, 0], jaw: [x * .32 * jaw, 0, 0],
     noseWidth: [x * .7 * nose, 0, 0], noseTip: [0, -.014 * nose, .022 * nose],
     lips: [x * .58 * mouth, 0, 0], smile: [0, ax * .49 * mouth, 0], sneer: [0, x * .45 * mouth, 0],
     aperture: [0, dy * .8 * eye, 0], tilt: [0, (ax - eyeX) * .6 * eye, 0],

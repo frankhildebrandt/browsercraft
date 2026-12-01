@@ -5,7 +5,7 @@ Fur is a pelt, an offset shell of the body, that ends in a fringe of chunky poin
 the painted texture. Blender coordinates (+Z up, -Y forward).
 """
 
-from math import cos, pi, sin
+from math import cos, exp, log1p, pi, sin
 import random
 
 import bpy
@@ -70,15 +70,28 @@ def _head_fade(co):
     return _ramp(co.y, -.06, .07) * _ramp(-abs(co.x), -.12, .05)
 
 
-def mane(body, rng):
-    """A thick pelt over the back of the head, nape, hump and upper back, ending in a shaggy fringe."""
-    on_back = lambda c: (c.z > 1.24 and c.y > -.03 and abs(c.x) < ARM_X - .1) or (c.z > 1.5 and c.y > -.06 and abs(c.x) < .12)
-    swell = lambda co: (.012 + .016 * _ramp(co.z, 1.24, .2)) * _head_fade(co)
-    pelt = shell(body, 'Maehne', material('Maehne'), on_back, swell, .01)
+def mane(body, rng, crop=0):
+    """Follow the withers down to a tapered ridge between the shoulder blades."""
+    def hem(c):
+        return 1.19 + crop + .14 * min(abs(c.x) / .23, 1)
+
+    def on_back(c):
+        if c.z > 1.5:
+            return c.y > -.06 and abs(c.x) < .12
+        return c.z > hem(c) and c.y > -.035 and abs(c.x) < ARM_X - .1
+
+    def swell(c):
+        return .014 * _ramp(c.z, hem(c), .09) * _head_fade(c)
+
+    pelt = shell(body, 'Maehne', material('Maehne'), on_back, swell, .004)
     skin = Skin(pelt)
-    clumps = fringe(skin, (0, .03), 1.3, spread(pi, 1.05, 12), .15, .085, rng, 'Maehne')
+    clumps = []
+    for angle in spread(pi, 1.2, 9):
+        flank = abs(sin(angle))
+        clumps += fringe(skin, (0, .015), 1.24 + crop + .115 * flank, [angle],
+                         .066 - .018 * flank - crop * .35, .046, rng, 'Maehne')
     sides = [*spread(pi * .62, .22, 3), *spread(pi * 1.38, .22, 3)]
-    clumps += fringe(skin, (0, -.02), 1.46, sides, .13, .08, rng, 'Maehne')
+    clumps += fringe(skin, (0, -.02), 1.46, sides, .081, .06, rng, 'Maehne')
     return [pelt, *clumps]
 
 
@@ -99,21 +112,26 @@ def forelock(rng):
     return objects
 
 
-def fetlocks(body, rng):
-    """Fur over each lower leg that widens like a bell toward the hoof and ends in long tufts."""
+def fetlocks(body, rng, length=.1):
+    """Flare the fetlock fur over each hoof and leave a channel between the inner tufts."""
     near_hoof = lambda c: .07 < c.z < .26 and abs(abs(c.x) - LEG_X) < .1
     bell = lambda co: .006 + .03 * max(0, min(1, (.24 - co.z) / .15))
     objects = []
     for side in (1, -1):
         pelt = shell(body, 'Fesselhaar', material('Fell'), lambda c: near_hoof(c) and c.x * side > 0, bell, .015)
-        objects += [pelt, *fringe(Skin(pelt), (side * LEG_X, FETLOCK[0]), .13, spread(pi, pi * 15 / 16, 16), .1,
-                                  .07, rng, 'Fesselhaar')]
+        cuff = [pelt, *fringe(Skin(pelt), (side * LEG_X, FETLOCK[0]), .13, spread(pi, pi * 15 / 16, 16),
+                              length, .07, rng, 'Fesselhaar')]
+        for obj in cuff:
+            for vertex in obj.data.vertices:
+                inner = side * vertex.co.x
+                vertex.co.x = side * (.024 + .012 * log1p(exp((inner - .024) / .012)))
+        objects.extend(cuff)
     return objects
 
 
-def tail(rng):
+def tail(rng, root_height=.93):
     """A long tail from the base of the spine to the calves and the clumps of its tuft."""
-    path = bezier([(0, .14, .93), (0, .26, .9), (0, .28, .7), (0, .3, .45)], 24)
+    path = bezier([(0, .14, root_height), (0, .26, root_height - .03), (0, .28, .7), (0, .3, .45)], 24)
     shaft = taper(path, (.03, .016), 'Schwanz')
     tip = path[-1]
     clumps = []

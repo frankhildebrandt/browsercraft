@@ -3,7 +3,7 @@ import type { BufferGeometry, Texture } from 'three'
 import type { Appearance } from '../../characters/appearance'
 import { heroColors, heroMaterial } from './hero-material'
 import { characterBuild } from './character-build'
-import { folk, hairColors } from '../../characters/catalog'
+import { folk, hairColors, type FolkId } from '../../characters/catalog'
 import { mediaUrl } from '../../update/version'
 import { loadModel } from '../models'
 import { armElbowY, chestPivotHeight, hipsHeight, lowerLegLength, upperLegLength } from './rig-dimensions'
@@ -13,19 +13,21 @@ import { applyHeroMorphs, prepareHeroMorphs } from './hero-morphs'
 import { posedHeroHand } from './hero-hand'
 import { addFacePaint } from './hero-face-paint'
 import { heroHairParts } from './hero-parts'
+import { gearSlots } from '../../characters/wardrobe'
+import { HeroGearRig, disposeHeroGear, ownHeroGear } from './hero-gear-rig'
+import { attachHeroBodyGear } from './hero-gear-body'
+import { attachHeroAccessories, fitHeroViewHand } from './hero-gear-accessories'
 
 export { heroHairParts } from './hero-parts'
 export { heroColors } from './hero-material'
 
-/**
- * The baked figures: joint x offsets (tools/blender/hero_body.py RIGS) and their detail map, a normal map for
- * sculpted figures or the hairstyles' shade atlas for painted ones.
- */
+/** Bind painted bodies at the joint offsets and hand scales used by their Blender exports. */
 const figures = {
-  'wegmensch-0': { palette: 'absolute', format: 'png', handScale: 1.45, rig: { arm: .3236, leg: .1036 }, detail: 'normal', sculptedHead: true },
-  'wegmensch-1': { palette: 'absolute', format: 'png', handScale: 1.12, rig: { arm: .2568, leg: .1187 }, detail: 'haar', sculptedHead: false },
-  'funkling-1': { palette: 'relative', format: 'webp', handScale: 1.55, rig: { arm: .285, leg: .1187 }, detail: 'normal', sculptedHead: false },
-  'auerochse-0': { palette: 'relative', format: 'webp', handScale: 1.9, rig: { arm: .37, leg: .125 }, detail: 'normal', sculptedHead: false },
+  'wegmensch-0': { handScale: 1.45, rig: { arm: .3236, leg: .1036 }, sculptedHead: true },
+  'wegmensch-1': { handScale: 1.12, rig: { arm: .2568, leg: .1187 }, sculptedHead: true },
+  'funkling-1': { handScale: 1.55, rig: { arm: .285, leg: .1187 }, sculptedHead: false },
+  'auerochse-0': { handScale: 1.9, rig: { arm: .37, leg: .125 }, sculptedHead: false },
+  'auerochse-1': { handScale: 1.65, rig: { arm: .35, leg: .125 }, sculptedHead: false },
 } as const
 type FigureName = keyof typeof figures
 const HEAD_HEIGHT = 1.392
@@ -44,7 +46,7 @@ export function heroFigureName({ features }: Appearance): FigureName | undefined
   const anatomy = folk[features.folk].anatomy
   if (anatomy === 'human') return features.presentation === 0 ? 'wegmensch-0' : 'wegmensch-1'
   if (anatomy === 'gnome' && features.presentation === 1) return 'funkling-1'
-  if (anatomy === 'ox' && features.presentation === 0) return 'auerochse-0'
+  if (anatomy === 'ox') return features.presentation === 0 ? 'auerochse-0' : 'auerochse-1'
 }
 
 /** The painted, continuous figures replace the modular body where one exists. */
@@ -58,16 +60,15 @@ function texture(url: string, srgb = false) {
   })
 }
 
-function asset(figure: FigureName) {
+function asset(figure: FigureName, anatomy: FolkId) {
   let pending = assets.get(figure)
   if (!pending) {
     const name = `characters/${figure}`
-    const { format, palette, detail } = figures[figure]
     pending = Promise.all([
       loadModel(mediaUrl(`${name}.glb`)),
-      texture(mediaUrl(`${name}-schatten.${format}`), palette === 'relative'),
+      texture(mediaUrl(`${name}-schatten.webp`), true),
       texture(mediaUrl(`${name}-bereiche.png`)),
-      texture(mediaUrl(`${name}-${detail}.${format}`)),
+      texture(mediaUrl(`${name}-normal.webp`)),
     ])
       .then(([gltf, shade, regions, detail]) => {
         let body: Part | undefined
@@ -84,7 +85,7 @@ function asset(figure: FigureName) {
           else body ??= part
         })
         if (!body) throw new Error(`${name}.glb enthält keinen Körper.`)
-        if (figure === 'auerochse-0' && !body.geometry.morphAttributes.position?.length) prepareHeroMorphs(body.geometry, 'ox')
+        if (anatomy === 'ox' && !body.geometry.morphAttributes.position?.length) prepareHeroMorphs(body.geometry, 'ox')
         if (figure === 'funkling-1') {
           prepareHeroMorphs(body.geometry, 'gnome')
           for (const part of hair.values()) prepareHeroMorphs(part.geometry, 'gnome', true)
@@ -123,9 +124,6 @@ function joints(root: Group, figure: FigureName) {
   return body
 }
 
-/** Stubble is painted on every man's face and shows with any beard choice; women never show it. */
-const showsStubble = ({ features }: Appearance) => features.presentation === 0 && features.beard > 0
-
 function attach(root: Group, joints: Bone, { geometry, boneNames }: Part, material: MeshStandardMaterial, name: string) {
   const mesh = new SkinnedMesh(geometry, material)
   mesh.name = name
@@ -144,44 +142,45 @@ function attach(root: Group, joints: Bone, { geometry, boneNames }: Part, materi
 export async function heroFigure(appearance: Appearance) {
   const figure = heroFigureName(appearance)
   if (!figure) throw new Error('Für dieses Erscheinungsbild gibt es keine Heldenfigur.')
-  const source = await asset(figure)
+  const { anatomy } = folk[appearance.features.folk]
+  const source = await asset(figure, anatomy)
   const root = new Group()
   const build = characterBuild(appearance.features)
   const neutral = characterBuild({ ...appearance.features, body: 2 })
   root.scale.set(build.scale * build.chest / neutral.chest, build.scale, build.scale * build.chestDepth / neutral.chestDepth)
   const body = joints(root, figure)
-  const { detail, palette } = figures[figure]
-  const material = heroMaterial(source, detail === 'normal', palette === 'relative', appearance, showsStubble(appearance))
+  const material = heroMaterial(source, appearance)
   const mesh = attach(root, body, source.body, material, 'Heldenfigur')
-  if (figure === 'auerochse-0' || figure === 'funkling-1') {
-    addFacePaint(material, appearance, figure === 'auerochse-0' ? 'ox' : 'gnome')
-  }
-  applyHeroMorphs(mesh, appearance.features, figure === 'auerochse-0')
-  if (figures[figure].sculptedHead) {
-    try {
-      await attachSculptedHead(appearance, body.getObjectByName('Kopf')!)
-    } catch (error) {
-      disposeHeroFigure(root)
-      throw error
+  if (anatomy === 'ox' || anatomy === 'gnome') addFacePaint(material, appearance, anatomy)
+  applyHeroMorphs(mesh, appearance.features, anatomy === 'ox')
+  try {
+    if (figures[figure].sculptedHead) await attachSculptedHead(appearance, body.getObjectByName('Kopf')!)
+    else if (source.hair.size) attachFigureHair(figure, source, root, body, material, appearance)
+    if (gearSlots.some(slot => appearance.gear[slot].piece)) {
+      const rig = new HeroGearRig(appearance, mesh, body)
+      attachHeroBodyGear(rig)
+      attachHeroAccessories(rig)
     }
-    return root
+  } catch (error) {
+    disposeHeroFigure(root)
+    throw error
   }
-  if (!source.hair.size) return root
+  return root
+}
+
+function attachFigureHair(figure: FigureName, source: Asset, root: Group, body: Bone, material: MeshStandardMaterial, appearance: Appearance) {
   const colors = heroColors(appearance)
   for (const name of heroHairParts(appearance)) {
     const part = source.hair.get(name)
     if (!part) continue
     if (figure === 'funkling-1') {
       const tint = name === 'Haar_0' ? new Color(colors[0]).multiplyScalar(.58) : name.startsWith('Bart_') ? hairColors[appearance.features.beardColor][1] : undefined
-      const surface = tint !== undefined ? new MeshStandardMaterial({ color: tint, roughness: .88 }) : heroMaterial(source, true, true, appearance, false)
+      const surface = tint !== undefined ? new MeshStandardMaterial({ color: tint, roughness: .88 }) : heroMaterial(source, appearance)
       applyHeroMorphs(attach(root, body, part, surface, name), appearance.features, false)
       continue
     }
-    const surface = detail === 'haar' ? new MeshStandardMaterial({ map: source.detail, roughness: .62,
-      color: new Color(colors[1]).multiplyScalar(2) }) : material
-    attach(root, body, part, surface, name)
+    attach(root, body, part, material, name)
   }
-  return root
 }
 
 const hands = new Map<string, BufferGeometry>()
@@ -189,7 +188,7 @@ const hands = new Map<string, BufferGeometry>()
 /** Pose the hand from the painted body atlas around the first-person wrist. */
 export async function heroViewHand(appearance: Appearance, mirror: number, pose: HandPose) {
   const figure = heroFigureName(appearance)!
-  const source = await asset(figure)
+  const source = await asset(figure, folk[appearance.features.folk].anatomy)
   const key = [figure, mirror, pose].join('/')
   let geometry = hands.get(key)
   if (!geometry) {
@@ -197,17 +196,20 @@ export async function heroViewHand(appearance: Appearance, mirror: number, pose:
     geometry = posedHeroHand(source.body.geometry, rig.arm, handScale, mirror, pose)
     hands.set(key, geometry)
   }
-  const material = heroMaterial(source, figures[figure].detail === 'normal', figures[figure].palette === 'relative', appearance, false)
-  return new Mesh(geometry, material)
+  const material = heroMaterial(source, appearance)
+  const hand = new Mesh(geometry, material)
+  fitHeroViewHand(hand, appearance, mirror)
+  for (const piece of hand.children) ownHeroGear(piece)
+  return hand
 }
 
 /** Release what belongs to one figure; geometry and textures stay shared between figures. */
-export function disposeHeroFigure(root: Group) {
+export function disposeHeroFigure(root: Group | Mesh) {
   const materials = new Set<MeshStandardMaterial>()
   root.traverse(object => {
     if (!(object instanceof Mesh)) return
     if (object instanceof SkinnedMesh) object.skeleton.dispose()
-    if (object.material instanceof MeshStandardMaterial) materials.add(object.material)
+    if (!disposeHeroGear(object) && object.material instanceof MeshStandardMaterial) materials.add(object.material)
   })
   for (const material of materials) material.dispose()
 }

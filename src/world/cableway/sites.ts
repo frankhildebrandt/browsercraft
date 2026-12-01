@@ -82,4 +82,3 @@ export function summitGoals(survey: CablewaySurvey, peak: Vec3) {
   }
   return targets.sort((a, b) => Number(!!survey.trail(b[0], b[2])) - Number(!!survey.trail(a[0], a[2])) || horizontal(a, peak) - horizontal(b, peak))
 }
-

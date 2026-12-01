@@ -23,7 +23,7 @@ def main(spec):
     output = Path.cwd() / '.blender' / spec.key
     output.mkdir(parents=True, exist_ok=True)
     high, hands = spec.sculpt()
-    parts = [*high, *hands]
+    parts = [*high, *hands, *spec.mounted_parts()]
     clay(parts)
     bpy.ops.wm.save_as_mainfile(filepath=str(output / 'lehm.blend'))
     render(parts, output / 'lehm.png', spacing=1.15, height=.95)

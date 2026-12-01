@@ -4,7 +4,7 @@ import type { FolkId } from '../../characters/catalog'
 import { gearMirror, wardrobe } from '../../characters/wardrobe'
 import type { Gear, GearSlot } from '../../characters/wardrobe'
 import type { Vec3 } from '../../world/grid'
-import type { HeadShape } from './folk-shapes'
+import type { HeadwearFit } from './tailored-headwear'
 import type { PixelMesh } from './pixel-mesh'
 import { shade } from './pixel-mesh'
 import { pixelPattern } from './gear-pattern'
@@ -113,7 +113,7 @@ const headwear = [
   [1.05, .146, 1.04], [1.03, .150, 1.07], [1.09, .073, 1.07],
 ] as const
 
-export function headGear(head: HeadShape, gear: Gear) {
+export function headGear(head: HeadwearFit, gear: Gear) {
   if (!gear.piece) return
   if (fitHeadwear(head, gear)) return
   if (isArmor(gear)) return headArmor(head, gear)
@@ -133,7 +133,11 @@ export function headGear(head: HeadShape, gear: Gear) {
   }
 }
 
-export function backGear(mesh: PixelMesh, gear: Gear, width: number, depth: number, folk: FolkId) {
+export function hasBackStraps(piece: number) {
+  return [2, 4, 6, 8, 10, 11, 12].includes(piece)
+}
+
+export function backGear(mesh: PixelMesh, gear: Gear, width: number, depth: number, folk: FolkId, straps = true) {
   const sizes = [
     [.9, .64, .072], [.71, .34, .16], [.94, .54, .11], [.72, .40, .12], [1.04, .74, .087], [.72, .39, .19],
     [.91, .41, .091], [.74, .39, .17], [.94, .60, .12], [.86, .49, .16], [.81, .70, .10], [.83, .44, .21],
@@ -142,7 +146,7 @@ export function backGear(mesh: PixelMesh, gear: Gear, width: number, depth: numb
   const [w, h, d] = sizes[gear.piece - 1]
   const y = 1.26 - h / 2
   gearPart(mesh, 'back', gear, [0, y, -depth / 2 - d * .36], [w * width, h, d], folk, -1)
-  if ([2, 4, 6, 8, 10, 11, 12].includes(gear.piece)) {
+  if (straps && hasBackStraps(gear.piece)) {
     for (const side of [-1, 1]) mesh.box(side * width * .29, 1.14, .007, .037, .277, depth + .021, dyes[gear.trim][1])
   }
 }
