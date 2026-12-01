@@ -24,19 +24,19 @@ CHIN_DROP = .035
 SHOWN = ('Kopf', 'Haar_2', 'Bart_2')
 
 
-def head(parts=SHOWN):
+def head(parts=SHOWN, presentation=0):
     """Import the baked game head with one hairstyle and beard and place it on the neck."""
     before = set(bpy.data.objects)
     folder = Path.cwd() / 'public' / 'characters'
     for part in parts:
         key = part.lower().replace('_', '-')
-        bpy.ops.import_scene.gltf(filepath=str(folder / f'wegmensch-0-{key}.glb'))
+        bpy.ops.import_scene.gltf(filepath=str(folder / f'wegmensch-{presentation}-{key}.glb'))
     imported = [obj for obj in bpy.data.objects if obj not in before]
     shown = []
     for obj in imported:
         if obj.type == 'MESH' and obj.name.split('.')[0] in parts:
             obj.scale = (HEAD_SCALE,) * 3
-            obj.location = (0, 0, RIGS[0]['Kopf'][1] - CHIN_DROP)
+            obj.location = (0, 0, RIGS[presentation]['Kopf'][1] - CHIN_DROP)
             shown.append(obj)
         else:
             bpy.data.objects.remove(obj)

@@ -38,9 +38,9 @@ def belt():
     return [band, buckle, bag, flap]
 
 
-def legwear(side):
+def legwear(side, presentation=0):
     """Wool gathers below each knee, over crossed flax gaiters and a welted leather shoe."""
-    x = side * RIGS[0]['Bein'][0]
+    x = side * RIGS[presentation]['Bein'][0]
     wool = shifted_tube('Wolle', x, [(.847, .08, .086, .005), (.727, .086, .095, .003),
                                       (.57, .091, .105, -.003), (.448, .081, .085, -.009),
                                       (.380, .082, .086, .008), (.337, .077, .081, .013),

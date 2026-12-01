@@ -109,9 +109,9 @@ def shoulder_length(surface):
     return parts
 
 
-def bun(surface):
-    tie = (pi, .7)
-    parts = pulled_back(surface, tie)
+def bun(surface, polar=.7, comb=pulled_back):
+    tie = (pi, polar)
+    parts = comb(surface, tie)
     point, normal = surface.around(*tie)
     centre = point + normal * .03
     parts.append(ellipsoid(centre, (.034, .03, .03), 'Dutt'))
@@ -211,9 +211,9 @@ BEARDS = {2: lambda s: [*moustache(s), *sideburns(s)], 3: lambda s: [*moustache(
           5: lambda s: [*moustache(s), *sideburns(s), *braided_beard(s)]}
 
 
-def hairstyle(head, surface, style):
+def hairstyle(head, surface, style, cap=scalp, form=None):
     """One fused hairstyle mass over its scalp shell."""
-    return fuse([scalp(head, surface), *HAIRSTYLES[style](surface)], f'Haar_{style}', voxel=.0009, smooth=1)
+    return fuse([cap(head, surface), *(form or HAIRSTYLES[style])(surface)], f'Haar_{style}', voxel=.0009, smooth=1)
 
 
 def beard(surface, kind):

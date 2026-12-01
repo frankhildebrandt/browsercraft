@@ -43,7 +43,7 @@ test('the hero figure takes skin, hair, tunic and trouser colors from the editor
   expect(trousers).toBe(baseClothingColors(appearance).trousers)
 })
 
-test('the hero figure wears the chosen hairstyle and, for men, a modelled beard', () => {
+test('both Wegmensch presentations wear the chosen hairstyle and modelled beard', () => {
   const appearance = defaultAppearance()
   changeFolk(appearance, 0)
   Object.assign(appearance.features, { presentation: 0, hair: 3, beard: 4 })
@@ -51,7 +51,7 @@ test('the hero figure wears the chosen hairstyle and, for men, a modelled beard'
   Object.assign(appearance.features, { hair: 0, beard: 1 })
   expect(heroHairParts(appearance)).toEqual([])
   Object.assign(appearance.features, { presentation: 1, hair: 5, beard: 4 })
-  expect(heroHairParts(appearance)).toEqual(['Haar_5'])
+  expect(heroHairParts(appearance)).toEqual(['Haar_5', 'Bart_4'])
 })
 
 test('aurochs paint uses relative editor colors and keeps the default painting', () => {

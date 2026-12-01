@@ -2,6 +2,10 @@
 
 Jeder abgeschlossene Entwicklungsschritt erhält hier einen datierten Eintrag, der die Änderung, ihren Anlass und die durchgeführte Prüfung festhält. Der neueste Eintrag steht oben. Frühere Arbeiten sind thematisch in der [Architektur](ARCHITECTURE.md) und der [Abnahme](VERIFICATION.md) dokumentiert.
 
+## 2026-12-01 · Wegmensch-Fährfrau mit geteilter Arbeitsschürze
+
+Für #58 ersetzt die Fährfrau die bisherige Wegmensch-Frau. Weste und Hose übernehmen die Editorfarben. Die getrennte Schürze folgt beiden Oberschenkeln, die Seilspule bleibt am Gürtel. Ihr eigener Kopf nutzt die Hautschattierung der Konzepttafel und trägt den gewählten Haarknoten, Bart oder die Stoppeln. Im ersten Porträt fehlte Haar am Scheitel, außerdem zerfielen die Augenkonturen entlang der UV-Nähte. Sichtstrahlen an allen acht Frisuren und eine Prüfung der gemeinsamen UV-Flächen decken beide Fehler ab. Beim Arbeiten wurde ein mitgebackener Handabdruck auf der Schürze sichtbar. Die Schürze wird separat gebacken, die verdeckten Stoffstellen übernehmen benachbarte Pinselstriche. In 96 Bewegungsphasen blieb die Hand frei von der Spule. Typecheck und 224 betroffene Vitest-Tests bestanden. Das Modell hat mit Kopf 11.970 Dreiecke, die größte sichtbare Kombination lädt 1.666.665 Byte. [Fährfrau, Körperstudie und Spielbilder](figuren/wegmensch-frau.md)
+
 ## 2026-12-01 · Wegmensch-Kartenbote mit übermalter Kleidung
 
 Für #57 die bisher prozedural bemalte Grundkleidung des Wegmenschen ersetzt. Der Kartenbote trägt eine Leinentunika, eine seitliche Gürteltasche und Wickelgamaschen. Der vorhandene Kopf behält seine Mimik, acht Frisuren und vier Bärte. Das Spiel lädt nur die gewählten Teile. Im ersten Spielbild fehlten trotz vollständiger Lehmstudie die Unterarme. Die fertigen Unterarme schließen mit neun Querschnitten direkt am äußeren Ring der projekteigenen Handform an. Die Prüfung kontrolliert Unterarmquerschnitte am ausgelieferten GLB sowie Bewegungen, beide Ich-Hände und die maximale übertragene Dateigröße. Typecheck und 161 Vitest-Tests bestanden. Die größte Kombination lädt 1.732.769 Byte. [Konzept, Spielbilder und Messwerte](figuren/wegmensch-mann.md)

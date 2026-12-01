@@ -2,7 +2,7 @@
 
 ![Fährfrau mit tiefem Haarknoten, gelber Weste und rechts getragener Seilspule von vorn, im Profil und von hinten](turnaround.png)
 
-Die Fährfrau trägt aufgerollte Leinenärmel, ein ockerfarbenes Wollwams und eine kurze, vorne und hinten geteilte Arbeitsschürze über der Hose. Die Fadenspule am rechten Gürtel und die grau-grünen Wickelgamaschen gehören zu ihrer Arbeit am Wasser. Die schmale doppelte Webkante findet sich auch beim [Kartenboten](../konzept-0/README.md).
+Die Fährfrau trägt aufgerollte Leinenärmel, ein ockerfarbenes Wollwams und eine kurze, vorne und hinten geteilte Arbeitsschürze über der Hose. Die Seilspule rechts am Gürtel und die grau-grünen Wickelgamaschen gehören zu ihrer Arbeit am Wasser. Die schmale doppelte Webkante findet sich auch beim [Kartenboten](../konzept-0/README.md).
 
 OpenAI ImageGen erhielt dessen projekteigene Tafel als Referenz für Maßstab und Malweise. Auf dem ersten Blatt wechselte die Spule in der Rückenansicht die Körperseite. Der zweite Auftrag korrigierte die Position. Die endgültige Tafel zeigt die Spule von vorn links im Bild und von hinten rechts.
 
