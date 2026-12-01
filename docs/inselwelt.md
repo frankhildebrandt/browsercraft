@@ -342,6 +342,19 @@ Auf beiden Beispielinseln wählst du **Oval**, **768 × 768 Blöcke** und **Vers
 
 Die Aufnahmen lassen sich mit `npm run scene -- polarlicht-weberei --set fahrt=0 --size 1200x750` und `--set fahrt=2` wiederholen. [Prüfszene](../scenes/polarlicht-weberei.ts) · [Gestaltungsquellen](CLEAN_ROOM.md#polarlicht-weberei)
 
+#### Wellenorgel am Schiefen Atem
+
+In den **Sturmwerften** führen Planken vom Ufer in die Lotsenwache über dem Flachwasser. Seewärts liegen Kalkstufen und vergitterte Wellenkanäle. Über dem Schieferdach biegen sich die kupfernen Pfeifen zum Wasser hinaus. Am Spieltisch ziehst du mit **Rechtsklick** oder **K** einen Ton aus der Orgel. Von links nach rechts liegen Bordun (D), Terz (F) und Quinte (A). Spiele sie aufsteigend als Heimkehrsignal. Die umgekehrte Folge warnt nach der örtlichen Überlieferung vor einer wandernden Kiesbank. Jeder Tastendruck klingt bis zu 64 Blöcke weit.
+
+Hinter den Hörbänken liegen die Koje der Hafenwache und eine Werkbank mit Zinnröhre. Die Truhe daneben enthält Sturmnieten und Zinn für Reparaturen. Die Wache erzählt, wie Lotsin Eske mit einem Blasebalg Kontakt zum anderen Ufer bekam.
+
+| Natürlicher Seed | Insel | Mittelpunkt X, Y, Z | Pfeifen und Windwurf | Ingame-Bilder |
+| --- | --- | --- | --- | --- |
+| `sturmwerften:Schiefer Atem 3~reich` | 768 × 768, Oval | −258, 31, 56 | Sieben, Backbord, sechs Blöcke Ausladung | [Brandungsseite](szenenbilder/wellenorgel/sieben-pfeifen.webp) · [Spieltisch](szenenbilder/wellenorgel/spieltisch.webp) |
+| `sturmwerften:Schiefer Atem 5~reich` | 768 × 768, Oval | −146, 31, −153 | Fünf, Steuerbord, drei Blöcke Ausladung | [Brandungsseite](szenenbilder/wellenorgel/fuenf-pfeifen.webp) · [Lotsenwache](szenenbilder/wellenorgel/lotsenwache.webp) |
+
+Beide Inseln wurden mit Generator 87 und der Fundortdichte **Dicht erschlossen** geprüft. Die Szene lässt sich mit `npm run scene -- wellenorgel --set seed=3` oder `--set seed=5` nachstellen. [Prüfszene](../scenes/wellenorgel.ts)
+
 #### Saatwerft am Keimkahn
 
 Über dem Flachwasser hängt ein leuchtender Korb an einem lebenden Mangrovenast. Er weist die Wassertreppe zur Saatwerft. Unter dem blattförmigen Dach liegen zwei Kojen und ein Sortiertisch. Ein Bewohner pflegt die Nipa am Fenster, der zweite fischt vom Seitensteg. Die Ortschronik erzählt, wie Miene nach einem Sturm drei Keime im Boot ihres Bruders fand.

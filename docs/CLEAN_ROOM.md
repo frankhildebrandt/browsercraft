@@ -231,6 +231,12 @@ Das dänische Nationalmuseum dokumentiert seinen rekonstruierten Gewichtswebstuh
 
 Im Schäferhaus eines Minecraft-Dorfs findet man einen Webstuhl. Mojang beschreibt, wie man daran ein Banner mustert und mitnimmt. Für Browsercraft entstand daraus ein eigenes Werkstück für verschneite Wege. Die Weberin lässt Zelttuch und Kristalle in der Materialtruhe. Das mit ihnen gewebte Leitband erhält seine Borte aus berechneten Webstufen, Rauten und Saumstichen. Dach, Färbererker, Webgewichte, Rezept und Ennas Ortsgeschichte sind eigene Entwürfe. Die drei Bilder stammen aus zwei generierten Browsercraft-Inseln im Spielrenderer. [Mojang, *Block of the Week: Loom*](https://www.minecraft.net/en-us/article/block-week--loom) · [Szenenbilder und Seeds](inselwelt.md#polarlicht-weberei-in-den-winterlanden)
 
+### Wellenorgel am Schiefen Atem
+
+An der Meeresorgel von Zadar bewegen Wellen und Gezeiten die Luft in Röhren unter der Uferpromenade. Für die Sturmwerften entstand daraus ein Lotsenhaus mit sichtbaren Einläufen zwischen den Kalkstufen. Seine windgebeugten Dachpfeifen mit offenen Messingmündungen wachsen aus dem Pfahlhaus über dem Wasser. [Tourismusverband von Zadar zur Meeresorgel](https://zadar.travel/attractions/attractions/sea-organ)
+
+Im Raketenschiff auf der Insel von *Myst* lässt sich ein Klavier bedienen. Dieser konkrete Spielort regte die Entscheidung an, das Instrument in ein betretbares Gebäude zu setzen. Die drei Hafenruftasten, ihre D-Moll-Stimmung, die beiden Rufrichtungen und Eskes Geschichte wurden für Browsercraft entworfen. Grundriss, Voxelmodelle, Messinglippen und Hüllkurve der synthetischen Pfeifenstimme sind Eigenarbeit. Alle vier Bilder stammen aus dem Browsercraft-Szenenrenderer. [Cyan zu den Klaviertasten im Raketenschiff](https://cyan.com/2020/12/18/myst-patch-1-0-1-release-notes/) · [Bildsammlung und Testinseln](inselwelt.md#wellenorgel-am-schiefen-atem)
+
 ### Saatwerft am Keimkahn
 
 Der US National Park Service beschreibt die seitlich abstützenden Wurzeln der Roten Mangrove. Ihre spitz zulaufenden Keimlinge keimen noch am Baum und treiben nach dem Herabfallen mit der Tide weiter. Daraus entstanden die gespreizten Stützen der Werft und der seitlich gezogene Kranbaum. An seinen Ästen tragen geflochtene Körbe ein Licht mit zugespitztem Fuß. [Big Cypress National Preserve · Red Mangrove](https://www.nps.gov/bicy/learn/nature/red-mangrove.htm)

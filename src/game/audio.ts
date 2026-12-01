@@ -13,6 +13,8 @@ import { munch } from './sound/munch'
 import { blastBoom } from './sound/blast-boom'
 import { fuseHiss } from './sound/fuse-hiss'
 import { readAudioLevels, type AudioChannel, type AudioSettings } from './sound/mix-settings'
+import type { InstrumentVoice } from '../blocks/block-type'
+import { organNote } from './sound/organ-note'
 import { resonanceNote } from './sound/resonance'
 import { SampleBank, type Mix } from './sound/sample-bank'
 import { awardClips, cues, SampleSelection, type Clip, type Cue, type SoundSurface } from './sound/samples'
@@ -32,6 +34,7 @@ const MUNCH_VARIANTS = 3
 /** Distances in blocks at which a blast and a burning fuse fade out completely. */
 const BLAST_HEARING = 90
 const FUSE_HEARING = 18
+const ORGAN_HEARING = 64
 const HEARING = 13
 
 export class Sound {
@@ -42,7 +45,7 @@ export class Sound {
   private music?: BiomeSoundtrack | null
   private readonly selection = new SampleSelection()
   private readonly footsteps = new Footsteps()
-  private readonly resonances = new Map<number, AudioBuffer>()
+  private readonly resonances = new Map<string, AudioBuffer>()
   private coinBuffer?: AudioBuffer
   private readonly munches: AudioBuffer[] = []
   private nextMunch = 0
@@ -203,14 +206,15 @@ export class Sound {
     if (gain > 0) samples.play(buffer, output, { gain: gain * level, pan, cutoff: this.space?.submerged ? 500 : undefined })
   }
 
-  resonate(frequency: number, source: Source) {
+  resonate(frequency: number, source: Source, voice: InstrumentVoice = 'bowl') {
     const { context, samples, mixer, settings } = this
     const output = mixer?.output('actions', true)
     if (!context || context.state !== 'running' || !output || settings.muted || !settings.audioLevels.actions || document.hidden) return
-    const { gain, pan } = this.spatial(source)
+    const { gain, pan } = this.spatial(source, voice === 'pipe' ? ORGAN_HEARING : HEARING)
     if (gain === 0) return
-    const note = this.resonances.get(frequency) ?? resonanceNote(context, frequency)
-    this.resonances.set(frequency, note)
+    const key = voice + frequency
+    const note = this.resonances.get(key) ?? (voice === 'pipe' ? organNote : resonanceNote)(context, frequency)
+    this.resonances.set(key, note)
     samples.play(note, output, { gain: gain * .52, pan, cutoff: this.space?.submerged ? 630 : undefined })
   }
 
