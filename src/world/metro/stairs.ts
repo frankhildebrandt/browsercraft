@@ -5,7 +5,7 @@ import type { VoxelBrush } from '../prefabs/voxel-brush'
 import type { MetroStop, RailPoint } from './network'
 
 export const TRANSFER_LEVEL = 5
-export const metroTransferLevel = (stop: MetroStop) => stop.interchange === undefined ? TRANSFER_LEVEL : 24
+export const metroTransferLevel = (stop: MetroStop) => stop.transferLevel ?? (stop.interchange === undefined ? TRANSFER_LEVEL : 24)
 const RISERS = 8
 const materials = [
   { wall: Block.GraniteAshlar, floor: Block.SlateMosaic, step: Block.StoneStairs, lamp: Block.QuartzLantern, roof: Block.CopperPanel, rail: Block.IronFence },
@@ -22,15 +22,16 @@ export function stairCell(stop: MetroStop, u: number, y: number, v: number): Vec
 }
 
 export function metroStairs(stop: MetroStop) {
-  const bottom = stop.platform[1], top = stop.entrance[1]
+  const level = metroTransferLevel(stop)
+  const belowStreet = stop.sharedEntrance !== undefined
+  const bottom = stop.platform[1], top = belowStreet ? level : stop.entrance[1]
   if (stop.straightStairs) {
     const ascent = stop.axis === 0 ? 3 : 0
     const rows: Row[] = Array.from({ length: top - bottom }, (_, i) =>
       ({ u: 6 + i, y: bottom + i, low: -1, high: 1, ascent, light: i % 4 === 1 ? true : undefined }))
     return { rows, port: undefined, bottom: stairCell(stop, 5, bottom, 0) }
   }
-  const level = metroTransferLevel(stop)
-  const shared = stop.transfer ? [level, bottom] : [bottom]
+  const shared = stop.transfer && !belowStreet ? [level, bottom] : [bottom]
   let u = 5, y = top, dir = -1, port: RailPoint | undefined
   let expected = top
   const flights = shared.reduce((total, end) => {
@@ -40,6 +41,17 @@ export function metroStairs(stop: MetroStop) {
   }, 0)
   let lane = flights % 2 === 0 ? 4 : 0
   const rows: Row[] = []
+  function addPort(direction: number) {
+    const [x, , z] = stairCell(stop, u + direction * 8, y, 2)
+    port = [x, z]
+    for (let length = 1; length <= 8; length++) {
+      rows.push({ u: u + direction * length, y: y - 1, low: 1, high: 3, transfer: true, light: length % 5 === 0 ? true : undefined })
+    }
+  }
+  if (belowStreet) {
+    rows.push({ u, y: level - 1, low: -1, high: 5, light: true })
+    addPort(-dir)
+  }
   for (const end of shared) {
     const count = Math.ceil((y - end) / RISERS)
     for (let flight = 0; flight < count; flight++) {
@@ -58,13 +70,7 @@ export function metroStairs(stop: MetroStop) {
           rows.push({ u: u + dir * depth, y: y - 1, low: -1, high: 5, ...(depth === 3 && { cap: true as const }) })
         }
       }
-      if (stop.transfer && y === level) {
-        const [x, , z] = stairCell(stop, u + dir * 8, y, 2)
-        port = [x, z]
-        for (let length = 1; length <= 8; length++) {
-          rows.push({ u: u + dir * length, y: y - 1, low: 1, high: 3, transfer: true, light: length % 5 === 0 ? true : undefined })
-        }
-      }
+      if (stop.transfer && y === level) addPort(dir)
       lane = 4 - lane
       dir *= -1
     }
@@ -92,6 +98,7 @@ export function stampMetroStairs(brush: VoxelBrush, stop: MetroStop, rows: reado
       brush.write(...stairCell(stop, u, y + 4, Math.floor((low + high) / 2)), Block.MetroCeilingLight, existing => existing === kit.wall)
     }
   }
+  if (stop.sharedEntrance !== undefined) return
   pavilion(brush, stop)
   if (stop.trailApproach) {
     const floor = stop.entrance[1] - 1

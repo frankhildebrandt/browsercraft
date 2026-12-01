@@ -1,8 +1,12 @@
 import type { Terrain } from '../terrain'
 import { hashAt } from '../noise'
-import type { Vec3 } from '../grid'
+import { METRO_COVERAGE_GENERATOR_VERSION, type Vec3 } from '../grid'
+import { minimumRide } from './corridor-sites'
+import { planDockAccess } from './dock-access'
 import type { MetroLine, MetroNetwork, MetroStop, RailPoint } from './network'
 import { METRO_SHAFT_SHIFT, WIDE_METRO_SHAFT, WIDE_METRO_TRACKS } from './network'
+import { clearsMetroEntrances } from './station-access'
+import { coastalBend } from './coastal-bend'
 
 const LINE_NAMES = ['Hafenring', 'Nordbogen', 'Inselspange']
 const MARGIN = 19
@@ -42,9 +46,9 @@ function crossesTrack([minX, minZ]: RailPoint, [maxX, maxZ]: RailPoint, lines: r
   }))
 }
 
-export function option(terrain: Terrain, sites: readonly RailPoint[], axis: 0 | 1, side: -1 | 1,
+export function option(terrain: Terrain, sites: Iterable<RailPoint>, axis: 0 | 1, side: -1 | 1,
   occupied: readonly MetroStop[], lines: readonly MetroLine[], dual: boolean, distance = 23,
-  wide = false, trail?: Vec3) {
+  wide = false, trail?: Vec3, interchange?: MetroStop) {
   for (const point of sites) {
     if (!bounds(terrain, point) || occupied.some(stop => Math.hypot(stop.rail[0] - point[0], stop.rail[2] - point[1]) < distance)) continue
     const [ax, az] = shift(point, axis, side * (wide ? WIDE_METRO_SHAFT : dual ? 5 : 7))
@@ -52,6 +56,8 @@ export function option(terrain: Terrain, sites: readonly RailPoint[], axis: 0 | 
     const z = az + (wide && axis === 1 ? METRO_SHAFT_SHIFT : 0)
     const [dx, dz] = axis === 0 ? [9, side * 2] : [side * 2, 9]
     const frontX = dual ? x + dx : x, frontZ = dual ? z + dz : z
+    if (terrain.version >= METRO_COVERAGE_GENERATOR_VERSION &&
+      !clearsMetroEntrances([frontX + .5, 0, frontZ + .5], occupied, interchange)) continue
     const overlapsEntrance = occupied.some(stop => {
       const [sx, , sz] = dual ? stop.shaft : stop.rail
       const gap = dual ? 21 : 13
@@ -75,6 +81,15 @@ export function option(terrain: Terrain, sites: readonly RailPoint[], axis: 0 | 
   }
 }
 
+/** Reserve a dock stop only where the entrance can actually be reached from the pier. */
+export function dockStation(terrain: Terrain, points: Iterable<RailPoint>, axis: 0 | 1, side: -1 | 1,
+  stops: readonly MetroStop[], lines: readonly MetroLine[]) {
+  for (const point of points) {
+    const site = option(terrain, [point], axis, side, stops, lines, true, 20, true)
+    if (site && planDockAccess(terrain, { entrance: site.entrance, axis }, stops)) return { ...site, axis, side }
+  }
+}
+
 function openTrailPavilion(terrain: Terrain, x: number, z: number, frontX: number, frontZ: number, axis: 0 | 1,
   side: -1 | 1, [tx, height, tz]: Vec3) {
   if (terrain.reservesDock(frontX - 5, frontX + 5, frontZ - 5, frontZ + 5) ||
@@ -89,18 +104,22 @@ function openTrailPavilion(terrain: Terrain, x: number, z: number, frontX: numbe
   return true
 }
 
-export function trackFor(terrain: Terrain, stations: readonly RailPoint[], axis: 0 | 1, side: -1 | 1, dual: boolean, wide = false) {
+export function trackFor(terrain: Terrain, stations: readonly RailPoint[], axis: 0 | 1, side: -1 | 1, dual: boolean,
+  wide = false, islandCrossing = false) {
   const other = axis === 0 ? 1 : 0
   const turn = (along: number, across: number): RailPoint => axis === 0 ? [along, across] : [across, along]
   const points: RailPoint[] = [stations[0]]
   const marks = [0]
+  const bends: number[] = []
   const append = (point: RailPoint) => {
     const last = points.at(-1)!
     if (point[0] !== last[0] || point[1] !== last[1]) points.push(point)
   }
   for (let i = 1; i < stations.length; i++) {
     const from = stations[i - 1], to = stations[i]
-    const middle = Math.round((from[axis] + to[axis]) / 2)
+    const middle = islandCrossing && from[other] !== to[other]
+      ? coastalBend(terrain, from, to, axis, side * WIDE_METRO_TRACKS) : Math.round((from[axis] + to[axis]) / 2)
+    bends.push(middle)
     if (from[other] !== to[other]) {
       append(turn(middle, from[other]))
       append(turn(middle, to[other]))
@@ -128,7 +147,7 @@ export function trackFor(terrain: Terrain, stations: readonly RailPoint[], axis:
       if (from[other] !== to[other]) {
         const offsetRoom = wide ? Math.max(8, Math.floor(Math.abs(from[axis] - to[axis]) / 2) - 21) : separation
         const stagger = Math.sign((to[other] - from[other]) * side) * Math.min(separation, offsetRoom)
-        const middle = Math.round((from[axis] + to[axis]) / 2) + stagger
+        const middle = bends[i - 1] + stagger
         append(turn(middle, from[other] + offset))
         append(turn(middle, to[other] + offset))
       }
@@ -172,16 +191,19 @@ export function targets(terrain: Terrain, origin: RailPoint, seed: number): Site
 }
 
 function findStops(terrain: Terrain, origin: RailPoint, candidates: readonly Site[], occupied: readonly MetroStop[],
-  lines: readonly MetroLine[], wanted: number, axis: 0 | 1, side: -1 | 1, dual: boolean) {
-  const hubAt = option(terrain, siteOptions(origin, dual ? 88 : 60), axis, side, occupied, lines, dual, 18)
+  lines: readonly MetroLine[], wanted: number, axis: 0 | 1, side: -1 | 1, dual: boolean, distributed: boolean) {
+  const gap = distributed ? minimumRide(Math.max(terrain.width, terrain.depth)) : 0
+  const starts = siteOptions(origin, dual ? 88 : 60)
+  const hubAt = distributed ? dockStation(terrain, starts, axis, side, occupied, lines) :
+    option(terrain, starts, axis, side, occupied, lines, dual, 18)
   if (!hubAt) return
   const selected = [{ ...hubAt, name: 'Bootssteg', hub: true }]
   for (const site of candidates) {
     if (selected.length >= wanted) break
     const sites = siteOptions(site.point, 42).filter(candidate => selected.every(({ point }) =>
-      Math.abs(point[axis] - candidate[axis]) >= STATION_GAP &&
-      Math.hypot(point[0] - candidate[0], point[1] - candidate[1]) >= (wanted === 4 ? 106 : 44)))
-    const found = option(terrain, sites, axis, side, occupied, lines, dual, 56)
+      Math.abs(point[axis] - candidate[axis]) >= Math.max(STATION_GAP, gap * .5) &&
+      Math.hypot(point[0] - candidate[0], point[1] - candidate[1]) >= Math.max(gap, wanted === 4 ? 106 : 44)))
+    const found = option(terrain, sites, axis, side, occupied, lines, dual, 56, distributed)
     if (!found) continue
     const duplicate = selected.filter(stop => stop.name === site.name || stop.name.startsWith(site.name + ' · ')).length
     const name = duplicate ? `${site.name} · ${duplicate + 1}` : site.name
@@ -208,7 +230,7 @@ export function planMetro(terrain: Terrain, seed: number, dual = false, wide = f
       [1 - preferred, preferredSide], [1 - preferred, -preferredSide]] as [0 | 1, -1 | 1][]
     let best = { axis: orientations[0][0], side: orientations[0][1], selected: [] as NonNullable<ReturnType<typeof findStops>> }
     for (const [axis, side] of orientations) {
-      const selected = findStops(terrain, origin, candidates, stops, lines, wanted, axis, side, dual)
+      const selected = findStops(terrain, origin, candidates, stops, lines, wanted, axis, side, dual, terrain.version >= METRO_COVERAGE_GENERATOR_VERSION)
       if (selected && selected.length > best.selected.length) best = { axis, side, selected }
       if (best.selected.length === wanted) break
     }

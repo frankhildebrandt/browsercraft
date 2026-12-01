@@ -1,10 +1,14 @@
 import type { Terrain } from '../terrain'
 import { railHeight } from './grades'
+import { railMode } from './open-rail-mode'
+import { METRO_COVERAGE_GENERATOR_VERSION } from '../grid'
+import { clearsMetroEntrances } from './station-access'
 import type { MetroCrossing, MetroLine, MetroStop } from './network'
 
-export function finishMetroRoutes(terrain: Terrain, lines: MetroLine[], stops: MetroStop[]) {
+export function finishMetroRoutes(terrain: Terrain, lines: MetroLine[], stops: MetroStop[], seed: number) {
   if (Math.max(terrain.width, terrain.depth) < 1800) return
   for (const line of lines) {
+    if (terrain.version >= METRO_COVERAGE_GENERATOR_VERSION && railMode(seed, line.id) === 'underground') continue
     if (line.kind !== 'north-south' && line.kind !== 'east-west') continue
     const segments = line.track.slice(1).map((to, i) => ({ from: line.track[i], to }))
       .sort((a, b) => Math.hypot(b.from[0] - b.to[0], b.from[1] - b.to[1]) - Math.hypot(a.from[0] - a.to[0], a.from[1] - a.to[1]))
@@ -38,7 +42,9 @@ export function finishMetroRoutes(terrain: Terrain, lines: MetroLine[], stops: M
       if ([...terrain.nearbySurfacePrefabs(ex, ez, 8)].some(prefab => prefab.maxX >= ex - 6 && prefab.minX <= ex + 6 &&
         prefab.maxZ >= ez - 6 && prefab.minZ <= ez + 6)) continue
       // Keep the long passage in a dry strip between the two nearby tracks.
-      if (stops.some(other => other !== stop && Math.hypot(ex - other.entrance[0], ez - other.entrance[2]) < 30)) continue
+      if (terrain.version >= METRO_COVERAGE_GENERATOR_VERSION
+        ? !clearsMetroEntrances([ex + .5, y, ez + .5], stops, stop)
+        : stops.some(other => other !== stop && Math.hypot(ex - other.entrance[0], ez - other.entrance[2]) < 30)) continue
       stop.straightStairs = true
       stop.entrance = [ex + .5, y, ez + .5]
       break
