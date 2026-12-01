@@ -6,7 +6,8 @@ import { ISLAND_SEED_LIMIT, validIslandSeed } from '../world/island-admin'
 import type { IslandAdminCommand, IslandEnvironment, IslandLayout } from '../world/island-admin'
 import { islandSizes, validIslandSize, validIslandWidth } from '../world/island-size'
 import { islandOutlines, validOutline } from '../world/island-outlines'
-import { DAY_LENGTH, skyPresets, timeForSky, validSkyOverride } from '../world/night-sky'
+import { skyPresets, timeForSky, validSkyOverride } from '../world/night-sky'
+import { islandClockMinutes, islandDayTime } from '../world/island-clock'
 import { effectPresets, validEffectOverride } from '../world/island-effects'
 import { randomIslandSettings } from '../world/random-island'
 import { validWeatherOverride, weatherChoices } from '../world/weather'
@@ -65,8 +66,6 @@ export const islandAdminLayout = `
     </div>
   </section>`
 
-const minutesPerDay = 24 * 60
-const sunrise = 6 * 60
 const randomSeed = () => Array.from(crypto.getRandomValues(new Uint32Array(2)), word => word.toString(16).padStart(8, '0')).join('')
 
 export class IslandAdminView {
@@ -210,7 +209,7 @@ export class IslandAdminView {
     if (skyOverride !== undefined) this.sky.value = skyOverride ?? ''
     if (weatherOverride !== undefined) this.weather.value = weatherOverride ?? ''
     if (effectOverride !== undefined) this.effect.value = effectOverride ?? ''
-    if (time !== undefined) this.time.valueAsNumber = Math.floor((time / DAY_LENGTH * minutesPerDay + sunrise) % minutesPerDay) * 60_000
+    if (time !== undefined) this.time.valueAsNumber = islandClockMinutes(time) * 60_000
   }
 
   private updateAutoLabels() {
@@ -232,8 +231,7 @@ export class IslandAdminView {
   }
 
   private selectedTime() {
-    const minutes = this.time.valueAsNumber / 60_000
-    return ((minutes - sunrise + minutesPerDay) % minutesPerDay) / minutesPerDay * DAY_LENGTH
+    return islandDayTime(this.time.valueAsNumber / 60_000)
   }
 
   private selectedEnvironment(): IslandEnvironment | undefined {

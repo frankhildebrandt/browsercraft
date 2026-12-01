@@ -38,6 +38,7 @@ test('the sunlens lock changes both blocks together and waits for a clear, match
   const seed = 'sonnengeoden:Expedition 0~reich'
   const world = new World('sunlens-gallery', seed, [], undefined, true, undefined, 1024, 'oval', 'sonnengeoden')
   const p = world.terrain.prefabs.find(prefab => prefab.design === gallery)!
+  expect([p.x, p.y, p.z, p.rotation]).toEqual([230, 61, 102, 3])
   const passage = -p.length + 4
   const seal = p.world(0, 1, passage), lock = p.world(0, 3, passage)
   for (let cz = chunkOf(p.minZ); cz <= chunkOf(p.maxZ); cz++) {
