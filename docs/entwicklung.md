@@ -8,7 +8,7 @@ Der Dämmerhain hat mit Eddas Nachtfalterhaus eine bewohnte Werkstatt für die B
 
 Auf zwei natürlich generierten ovalen Inseln mit 768 × 768 Blöcken hat die Spielerfigur die Treppe vom Wanderweg genommen, das Fach geöffnet, beide Laternen entnommen, die Mechanik erneut bedient und den Rückweg bewältigt. Beide Inseln enthalten auch den Lichterhain, den Dämmerhof der Nachtblüten und das Waldhaus der Sporenkundler. Nach der ersten Bildprüfung wurden die Augenflecken im Dach verbreitert und die Eingangskamera so versetzt, dass die Fühlerspitzen im Bild liegen. Fünf Spielaufnahmen dokumentieren die beiden Dachformen, die Stube und beide Zustände des Fachs.
 
-Typecheck und Client-Produktionsbuild bestanden. Von 35 Tests in sechs betroffenen Vitest-Dateien bestanden 34. Die Abweichung beim „Windmesser am Fels“ (Block 264 statt 590) wurde auf dem Ausgangscommit `a8c2ba50` reproduziert. [Seeds und Bilder](inselwelt.md#nachtfalterhaus-der-dochtzählerin) · [Quellen](CLEAN_ROOM.md#nachtfalterhaus-der-dochtzählerin)
+Nach dem Abgleich mit der Polarlicht-Weberei sucht das Nachtfalterhaus freien Baugrund erst nach den bisherigen Fundorten. Auf der dokumentierten Insel `daemmerhain:Expedition 0~reich` behalten alle drei Leitbauten ihre ursprünglichen Koordinaten und Ausrichtungen. Typecheck und Client-Produktionsbuild bestanden. Von 40 Tests in sieben betroffenen Vitest-Dateien bestanden 39. Die Abweichung beim „Windmesser am Fels“ (Block 264 statt 590) wurde auf dem Ausgangscommit `a8c2ba50` reproduziert. [Seeds und Bilder](inselwelt.md#nachtfalterhaus-der-dochtzählerin) · [Quellen](CLEAN_ROOM.md#nachtfalterhaus-der-dochtzählerin)
 
 ## 2026-12-01 · Eishaus-Branch mit `main` abgeglichen
 
@@ -187,6 +187,12 @@ Auf Franks Wunsch erhielt die zentrale Zitadelle einen Königssaal mit erhöhtem
 ## 2026-11-28 · Betten, Hängelaternen und eingerichtete Werkstuben
 
 Frank wollte ein als Einheit baubares Bett und Innenräume mit erkennbarem Handwerk. Betten belegen zwei gekoppelte Weltzellen. Die Stadt erhielt Schlafnischen, gerahmte Bücherregale, Flaschengruppen und Leuchten an Balken und Wandarmen. Geprüft mit Typecheck, Vitest für Platzierung und Abbau über Chunkgrenzen sowie gedrehte Prefabs und gerenderten Innenansichten.
+
+### 2026-12-01 · Polarlicht-Weberei der Winterlande
+
+Frank wünschte sich eine aus der Ferne erkennbare, begehbare Weberei. Ihre Nadelmasten tragen ein durchhängendes Leitband. In der Halle hängen die Webgewichte unter Ennas angefangener Borte. Der Fundort erhält erst nach der bisherigen Inselplanung einen freien Platz. Hallenbreite, Seite der hohen Nadel, Färbererker und Fransen wechseln mit dem Seed.
+
+Der Typecheck und die fünf neuen Vitest-Fälle bestanden. Beide dokumentierten Inseln wurden regulär mit Generator 87 erzeugt. Die Spielfigur erreichte den Webstuhl ohne Sprung, holte den Vorrat aus der Truhe, webte vier Leitbänder und stellte eines davon auf. Drei WebKit-Aufnahmen zeigen Nachtansicht, Färbererker und Webstube. Im erweiterten Testlauf bestanden 103 von 105 Fällen. Die beiden Fehler beim Windmesser am Fels und an der negativen Chunkgrenze der Waldhütte ließen sich auf dem unveränderten Stand `a8c2ba50` reproduzieren. [Seeds und Bilder](inselwelt.md#polarlicht-weberei-in-den-winterlanden)
 
 ## 2026-11-28 · Innenansichten der Zitadelle
 

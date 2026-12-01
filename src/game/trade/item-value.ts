@@ -22,7 +22,7 @@ const NUTRITION_PER_TALER = 3
 /** Share added for the work of crafting, so a product is worth a little more than its ingredients. */
 const CRAFT_PREMIUM = 1.1
 const MAX_ITEM_ID = 0xffff
-const stationWork: Readonly<Record<CraftStation | 'hand', number>> = { hand: 0, bench: .5, furnace: .5, mill: .5, market: 1 }
+const stationWork: Readonly<Record<CraftStation | 'hand', number>> = { hand: 0, bench: .5, furnace: .5, mill: .5, market: 1, loom: .5 }
 
 const recipesFor = new Map<number, Recipe[]>()
 for (const recipe of recipes) recipesFor.set(recipe.result.id, [...recipesFor.get(recipe.result.id) ?? [], recipe])

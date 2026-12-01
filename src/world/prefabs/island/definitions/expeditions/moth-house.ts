@@ -5,7 +5,7 @@ import { antennae, wingPair } from '../../parts/moth-house/wings'
 
 export default definePrefab({
   id: 'expedition-moth-house', name: 'Nachtfalterhaus der Dochtzählerin', family: 'moth-house',
-  landmark: true, site: 'forest', residents: ['stargazer'], trimOffset: 1,
+  landmark: true, infill: true, site: 'forest', residents: ['stargazer'], trimOffset: 1,
   profile: { width: 15, length: 7, height: 17, groundProbeReach: 17, maxGroundRelief: 7, requiresAccess: true },
   lore: { stories: [
     'Bei Nebel verwechselten die Köhler ihre Fenster mit den Irrlichtern. Edda spannte ein Laken zwischen zwei Dochte. Die Falter setzten sich darauf und ließen zwei helle Augen frei. An diesem Augenpaar fanden alle heim.',

@@ -160,6 +160,8 @@ export const Block = {
   GraveBrine: 16600, MortuarySilk: 16601, SkullKeystone: 16602, AmethystVault: 16603, MoonIvory: 16604,
   BlackfrostIron: 16605, Rimeglass: 16606, FrostBeacon: 16607, MageRoofTile: 16608, LeyLight: 16609,
   LeyRune: 16610, LitLeyRune: 16611, LeyGate: 16612,
+  // Loom warps and guide bands reserve one state per horizontal axis.
+  WeightedWarp: 16640, AuroraBand: 16642,
   // Four orientations per toolkit ridge or pitch.
   ThatchRidge: 16720,
   ThatchPitch: 16724,

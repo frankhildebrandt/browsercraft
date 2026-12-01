@@ -10,12 +10,16 @@ import { Session } from '../src/game/session'
 import { Block } from '../src/world/block-ids'
 import { chunkOf, type Vec3 } from '../src/world/grid'
 import { World } from '../src/world/world'
-import { islandPrefabCatalog } from '../src/world/prefabs/island/catalog'
+import { Terrain } from '../src/world/terrain'
 
-test('the Lichterhain keeps priority and the moth house joins its Dämmerhain expedition pool', () => {
-  const designs = islandPrefabCatalog.regionalFor('daemmerhain')
-  expect(designs[0].id).toBe('expedition-gloam-grove')
-  expect(designs.filter(p => p.id === 'expedition-moth-house')).toHaveLength(1)
+test('the published Lichterhain expedition keeps its grove, court and refuge in place', () => {
+  const terrain = new Terrain('daemmerhain:Expedition 0~reich', undefined, 1024, 'oval')
+  const locations = terrain.prefabs.map(p => [p.design.id, p.x, p.y, p.z, p.rotation])
+  expect(locations).toEqual(expect.arrayContaining([
+    ['expedition-gloam-grove', 118, 44, -164, 2],
+    ['regional-daemmerhain-refuge', 2, 48, -192, 1],
+    ['regional-daemmerhain-court', -10, 54, -80, 0],
+  ]))
 })
 
 function walk(player: PlayerController, destination: Vec3) {

@@ -9,6 +9,7 @@ import gloamGrove from './expeditions/gloam-grove'
 import mothHouse from './expeditions/moth-house'
 import northReservoir from './expeditions/north-reservoir'
 import pearlCourt from './expeditions/pearl-court'
+import auroraWeavery from './expeditions/aurora-weavery'
 import rimeSignal from './expeditions/rime-signal'
 import rootPerches from './expeditions/root-perches'
 import seedShipyard from './expeditions/seed-shipyard'
@@ -47,6 +48,7 @@ import tollHouse from './kronenfall/toll-house'
 import waysideShrine from './kronenfall/wayside-shrine'
 
 export const expeditionLandmarks: Readonly<Partial<Record<BiomeId, readonly PrefabDesign[]>>> = {
+  winterlande: [auroraWeavery],
   hafermark: [wayfarerFarm], sporendelta: [sporeBoardwalk], reifgrat: [rimeSignal], flutgarten: [pearlCourt],
   nebelterrassen: [terraceVilla], windnadeln: [windStation], kupferarkaden: [copperBazaar], sturmwerften: [stormBoatworks, townHall],
   daemmerhain: [gloamGrove, mothHouse], donnerweiden: [thunderRing], sonnengeoden: [sunlensGallery], wurzelwildnis: [rootPerches], nordwerk: [northReservoir],
