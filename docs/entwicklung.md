@@ -10,6 +10,12 @@ Auf zwei natürlich generierten ovalen Inseln mit 768 × 768 Blöcken hat die Sp
 
 Nach dem Abgleich mit der Polarlicht-Weberei sucht das Nachtfalterhaus freien Baugrund erst nach den bisherigen Fundorten. Auf der dokumentierten Insel `daemmerhain:Expedition 0~reich` behalten alle drei Leitbauten ihre ursprünglichen Koordinaten und Ausrichtungen. Typecheck und Client-Produktionsbuild bestanden. Von 40 Tests in sieben betroffenen Vitest-Dateien bestanden 39. Die Abweichung beim „Windmesser am Fels“ (Block 264 statt 590) wurde auf dem Ausgangscommit `a8c2ba50` reproduziert. [Seeds und Bilder](inselwelt.md#nachtfalterhaus-der-dochtzählerin) · [Quellen](CLEAN_ROOM.md#nachtfalterhaus-der-dochtzählerin)
 
+## 2026-12-01 · Haus der wandernden Stunde in den Sonnengeoden
+
+Für die Sonnengeoden eine begehbare Sonnenuhr mit zwei Messquadranten und einem bewohnten Lohnarchiv gebaut. Der Worldseed bestimmt Treppenhöhe, Spannweite und Lage des Sonnenfachs. Die Stundentafel zeigt bei freier Sicht die Inselzeit an. Der Hafenmeister gibt den Besuchsauftrag „Silas Lohnbuch“ auf Inseln mit diesem Bauwerk aus. Den dreibreiten Sandsteinzugang teilen sich Eishaus und Stundenhof. [Beide Testinseln und fünf Spielaufnahmen](inselwelt.md#haus-der-wandernden-stunde)
+
+Die erste Begehung deckte am oberen Absatz eine überschriebene Treppenstufe auf. Nach der Korrektur erreichte die Spielfigur auf beiden Testinseln die Tafel ohne Sprung, las die Mittagsstunde ab und gelangte durch das drehbare Regal an die Lohntruhe. Typecheck, Bedienungs-, Quest-, Eishaus- und Galerietests sowie beide Prüfszenen bestanden. Ein breiterer Testlauf zeigte die beiden bereits am Ausgangscommit reproduzierbaren Abweichungen beim Windmesser am Fels und bei der Mammutwald-Hütte an der negativen Chunkgrenze. [Prüfszene](../scenes/wanderstunde.ts)
+
 ## 2026-12-01 · Eishaus-Branch mit `main` abgeglichen
 
 Für PR #117 die Saatwerft aus `main` per Merge übernommen. Eishaus und Saatwerft sind in ihren jeweiligen Biomen registriert. Die Inselwelt-Dokumentation enthält beide Bauwerke samt Spielaufnahmen. Typecheck und Produktionsbuilds für Browser-Client, Node-Spielsimulation und Rust-Server bestanden. Von 42 Vitest-Tests bestanden 40, darunter die Tests für Eishaus, Reiflinse und Saatwerft. Die beiden Fehler beim Windmesser am Fels und bei der Waldhütte an einer negativen Chunkgrenze traten mit denselben Werten auf beiden Merge-Eltern auf. [Inselwelt](inselwelt.md)

@@ -49,7 +49,7 @@ export class BlockType {
   readonly useLinks?: readonly BlockUseLink[]
   readonly useTone?: number
   readonly useBlockedNotice?: string
-  readonly inspection?: 'weather' | 'ley'
+  readonly inspection?: 'weather' | 'ley' | 'sundial'
   readonly textures?: FaceTextures
   readonly box?: Box
   readonly parts?: readonly Box[]
