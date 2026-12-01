@@ -105,10 +105,7 @@ export class TrailNetwork {
       for (const prefab of [...pending].sort((a, b) => this.accessPriority(a) - this.accessPriority(b))) {
         yield
         const bridge = bridgeAccess(prefab)
-        const frontage: readonly TrailAccess[] = bridge ?? [...prefab.accessPoints, ...perimeterAccess(prefab, this.root,
-          this.survey.structuralGround, this.survey.waterline), ...watersideAccess(prefab, this.root,
-          this.survey.structuralGround, this.survey.waterline)]
-        const entries = bridge ? frontage : [...frontage, ...this.outsideAccess(prefab)]
+        const entries = bridge ?? this.buildingEntrances(prefab)
         const search = { remaining: this.prefabCrossings ? 720 : this.survey.islandSpan > 1024 ? 780 : Infinity }
         for (const entrance of entries) {
           yield
@@ -141,6 +138,15 @@ export class TrailNetwork {
       }
       if (!progress) break
     }
+  }
+
+  /** A late discovery earns its site only when the network reaches its authored doorway. */
+  private *buildingEntrances(prefab: IslandPrefab): Generator<TrailAccess> {
+    yield* prefab.accessPoints
+    if (prefab.design.infill === 'afterTrails') return
+    yield* perimeterAccess(prefab, this.root, this.survey.structuralGround, this.survey.waterline)
+    yield* watersideAccess(prefab, this.root, this.survey.structuralGround, this.survey.waterline)
+    yield* this.outsideAccess(prefab)
   }
 
   private distanceToTrunk({ x, y, z }: IslandPrefab) {

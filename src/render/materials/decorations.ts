@@ -3,6 +3,7 @@ import { decorativeBlocks } from '../../blocks/definitions/decoration/catalog'
 import type { DecorationPattern } from '../../world/decorations'
 import { decorativeTile } from '../../world/tiles'
 import { expeditionFinishes } from './expedition-finishes'
+import { seedVaultFinishes } from './seed-vault-finishes'
 import { discoveryFinishes } from './discovery-finishes'
 import type { DecorationFace, DecorationFinish } from './expedition-finishes'
 import { citadelFinishes } from './citadel-finishes'
@@ -36,6 +37,7 @@ const finishes: Record<DecorationPattern, DecorationFinish> = {
   ...expeditionFinishes,
   ...citadelFinishes,
   ...discoveryFinishes,
+  ...seedVaultFinishes,
   ...floraFinishes,
   ...necropolisFinishes,
   ...steppeFinishes,

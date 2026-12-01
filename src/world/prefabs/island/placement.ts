@@ -114,6 +114,21 @@ export class IslandPrefabs {
     }
   }
 
+  /** Keep late discoveries out of every relocation and route search for the established sites. */
+  *connectTrailInfill(connect: (site: IslandPrefab) => Generator<void, boolean>) {
+    const { biome, discoveryDensity } = this.terrain
+    if (discoveryDensity === 'wild' || discoveryDensity === 'vereinzelt') return
+    for (const design of this.catalog.regionalFor(biome)) {
+      if (design.infill !== 'afterTrails') continue
+      const candidates = [...this.placed]
+      if (!this.placeRegional(design, candidates, 1)) continue
+      const site = candidates[candidates.length - 1]
+      this.indexSite(site)
+      if (yield* connect(site)) this.placed = candidates
+      else this.removeFromIndex(site)
+    }
+  }
+
   private index() {
     for (const feature of this.features) this.indexSite(feature)
   }
@@ -183,7 +198,7 @@ export class IslandPrefabs {
     this.planUnderwater(result, dense)
     if (!nativeLandmarks.has(biome)) this.planLandmarks(result, dense)
     for (const design of this.catalog.regionalFor(biome)) {
-      if (design.infill) this.placeRegional(design, result, 1)
+      if (design.infill === true) this.placeRegional(design, result, 1)
     }
     return result
   }
