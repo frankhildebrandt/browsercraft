@@ -18,8 +18,8 @@ export class BlockEffects {
     if (change.kind === 'gravity' && playing && change.driftFrom) this.drift(session, change.driftFrom, cell, block)
     if (change.kind !== 'edit') return
     const tone = blocks[previous]?.useReplacement === block ? blocks[block]?.useTone : undefined
-    if (tone) {
-      if (playing) this.audio.resonate(tone.frequency, { cell, listener: session.player.pose }, tone.voice)
+    if (tone !== undefined) {
+      if (playing) this.audio.resonate(tone, { cell, listener: session.player.pose }, blocks[block].toneVoice)
       return
     }
     const placed = block !== Block.Air

@@ -2,6 +2,10 @@
 
 Jeder abgeschlossene Entwicklungsschritt erhält hier einen datierten Eintrag, der die Änderung, ihren Anlass und die durchgeführte Prüfung festhält. Der neueste Eintrag steht oben. Frühere Arbeiten sind thematisch in der [Architektur](ARCHITECTURE.md) und der [Abnahme](VERIFICATION.md) dokumentiert.
 
+## 2026-12-01 · Klang von Wellenorgel und Nachtfalterhaus
+
+Beim Zusammenführen der drei neuen Fundorte erwartete die Wellenorgel ein Klangobjekt, während Eddas Dochtzug seine Tonhöhe in Hertz angibt. Die Blockdefinition behält die Frequenz in Hertz und kann eine eigene Klangfarbe wählen. Die Orgeltasten wählen den Pfeifenklang. Dochtzug, Resonanzschalen und Siegel verwenden ihren bisherigen Klang. Im gemeinsamen Prüfstand mit allen drei Prefabs bestanden Typecheck, Client- und Simulationsbuild, 40 Vitest-Prüfungen und sechs natürliche Testszenen. [Wellenorgel](inselwelt.md#wellenorgel-am-schiefen-atem)
+
 ## 2026-12-01 · Spielbare Wellenorgel in den Sturmwerften
 
 Die Wellenorgel am Schiefen Atem gibt der Hafenwache einen hörbaren Ruf für heimkehrende Boote. Drei Tasten spielen synthetische Pfeifentöne. Der Seed bestimmt Anzahl, Biegerichtung und Ausladung der Dachpfeifen. Ein Holzsteg verbindet die Halle mit dem Ufer. Im Inneren stehen Hörbänke, Koje, Werktisch und die Truhe der Wache.

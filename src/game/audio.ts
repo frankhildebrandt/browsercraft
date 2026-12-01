@@ -13,7 +13,7 @@ import { munch } from './sound/munch'
 import { blastBoom } from './sound/blast-boom'
 import { fuseHiss } from './sound/fuse-hiss'
 import { readAudioLevels, type AudioChannel, type AudioSettings } from './sound/mix-settings'
-import type { InstrumentTone } from '../blocks/block-type'
+import type { InstrumentVoice } from '../blocks/block-type'
 import { organNote } from './sound/organ-note'
 import { resonanceNote } from './sound/resonance'
 import { SampleBank, type Mix } from './sound/sample-bank'
@@ -206,7 +206,7 @@ export class Sound {
     if (gain > 0) samples.play(buffer, output, { gain: gain * level, pan, cutoff: this.space?.submerged ? 500 : undefined })
   }
 
-  resonate(frequency: number, source: Source, voice: InstrumentTone['voice'] = 'bowl') {
+  resonate(frequency: number, source: Source, voice: InstrumentVoice = 'bowl') {
     const { context, samples, mixer, settings } = this
     const output = mixer?.output('actions', true)
     if (!context || context.state !== 'running' || !output || settings.muted || !settings.audioLevels.actions || document.hidden) return

@@ -29,7 +29,7 @@ export class ResonanceBowl extends DecorativeBlock {
         [[.1, .63, .1], [.19, .84, .9]], [[.81, .63, .1], [.9, .84, .9]],
         [[.19, .63, .1], [.81, .84, .19]], [[.19, .63, .81], [.81, .84, .9]],
       ],
-      useReplacement: resonanceBowlId(pitch, true), useTone: { frequency: tone * .5, voice: 'bowl' },
+      useReplacement: resonanceBowlId(pitch, true), useTone: tone * .5,
       ingredients: [[ceramic, 3], [Item.Crystal, 1], [Block.TideLimestone, 1]],
     })
   }
@@ -42,6 +42,6 @@ export class ResonanceBowl extends DecorativeBlock {
     const [red, green, blue] = glow
     const light: LightEmission = { kind: 'glow', color, reach: 7, power: 8, height: .71,
       particles: { color: glow, motion: 'mist' }, distant: { color: glow, core: [red * 2, green * 2, blue * 2] } }
-    return this.secondaryState(offset, { useTone: { frequency: tone, voice: 'bowl' }, useReplacement: this.id, light })
+    return this.secondaryState(offset, { useTone: tone, useReplacement: this.id, light })
   }
 }

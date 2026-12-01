@@ -16,7 +16,7 @@ function plunger(height: number): BoxParts {
 export class OrganKey extends DecorativeBlock {
   constructor(id: number, name: string, frequency: number) {
     super(id, name, '#e1c995', { category: 'interior', pattern: 'polished', shape: plunger(.32),
-      build: false, drop: Item.StormRivet, useReplacement: id + 1, useTone: { frequency, voice: 'pipe' } })
+      build: false, drop: Item.StormRivet, useReplacement: id + 1, useTone: frequency, toneVoice: 'pipe' })
   }
 
   override get stateCount() { return 2 }
