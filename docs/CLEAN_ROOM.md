@@ -231,6 +231,14 @@ Das dänische Nationalmuseum dokumentiert seinen rekonstruierten Gewichtswebstuh
 
 Im Schäferhaus eines Minecraft-Dorfs findet man einen Webstuhl. Mojang beschreibt, wie man daran ein Banner mustert und mitnimmt. Für Browsercraft entstand daraus ein eigenes Werkstück für verschneite Wege. Die Weberin lässt Zelttuch und Kristalle in der Materialtruhe. Das mit ihnen gewebte Leitband erhält seine Borte aus berechneten Webstufen, Rauten und Saumstichen. Dach, Färbererker, Webgewichte, Rezept und Ennas Ortsgeschichte sind eigene Entwürfe. Die drei Bilder stammen aus zwei generierten Browsercraft-Inseln im Spielrenderer. [Mojang, *Block of the Week: Loom*](https://www.minecraft.net/en-us/article/block-week--loom) · [Szenenbilder und Seeds](inselwelt.md#polarlicht-weberei-in-den-winterlanden)
 
+### Spiegelzisterne unter der Karstrose
+
+Beim Stufenbrunnen **Rani-ki-Vav** in Patan führt ein gestufter Gang von der Ebene durch mehrere Pavillons zum unterirdischen Tank und Brunnen. Aus dieser räumlichen Folge entstand der Weg vom offenen Laternenhof unter die Karstrose bis an das Messbecken. Die Blüte aus geschwungenen Steinschalen, ihr Lichtschacht und die gewölbte Brunnenstube sind eigene Entwürfe. [UNESCO zum Grundriss von Rani-ki-Vav](https://whc.unesco.org/en/list/922/)
+
+Im **Wassertempel** von *The Legend of Zelda: Ocarina of Time* behandelt Nintendo die Orientierung am Wasser als Teil der Raumgestaltung. Im Entwicklergespräch beschreiben Eiji Aonuma und HokWai Ng die Sicht durch Gitterwände in angrenzende Räume. Für die Zisterne wurde daraus eine Sichtlinie vom Treppengang über die drei Messmarken zum Ventil und zum Wandspiegel. [Nintendo zum Wassertempel und seinen Sichtachsen](https://www.nintendo.com/en-gb/News/2026/November/Ask-the-Developer-Vol-24-The-Legend-of-Zelda-Ocarina-of-Time-Chapter-3-3230320.html)
+
+Merets Geschichte, die Blütengeometrie, beide Kipplagen des Silberspiegels und die Anordnung der Messmarken wurden für Browsercraft entwickelt. Rosenmarmor nutzt die prozedurale Politurtextur des Projekts. Der Vorratstank arbeitet mit dem vorhandenen Soleverteiler und der Wassersimulation. Alle sieben Bilder stammen aus dem Browsercraft-Szenenrenderer auf zwei natürlich generierten Inseln. [Bildsammlung und Testinseln](inselwelt.md#spiegelzisterne-unter-der-karstrose)
+
 ### Wellenorgel am Schiefen Atem
 
 An der Meeresorgel von Zadar bewegen Wellen und Gezeiten die Luft in Röhren unter der Uferpromenade. Für die Sturmwerften entstand daraus ein Lotsenhaus mit sichtbaren Einläufen zwischen den Kalkstufen. Seine windgebeugten Dachpfeifen mit offenen Messingmündungen wachsen aus dem Pfahlhaus über dem Wasser. [Tourismusverband von Zadar zur Meeresorgel](https://zadar.travel/attractions/attractions/sea-organ)

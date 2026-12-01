@@ -342,6 +342,31 @@ Auf beiden Beispielinseln wählst du **Oval**, **768 × 768 Blöcke** und **Vers
 
 Die Aufnahmen lassen sich mit `npm run scene -- polarlicht-weberei --set fahrt=0 --size 1200x750` und `--set fahrt=2` wiederholen. [Prüfszene](../scenes/polarlicht-weberei.ts) · [Gestaltungsquellen](CLEAN_ROOM.md#polarlicht-weberei)
 
+#### Spiegelzisterne unter der Karstrose
+
+Im Marmorkarst wächst eine steinerne Rose aus vier Füßen über dem Lichtschacht. Der ausgeschilderte Weg führt zwischen den Laternen zu einer fünf Blöcke breiten Marmortreppe. Zwölf Stufen tiefer liegt Merets Brunnenstube. Als der Quellgarten trocken blieb, öffnete sie hier den Zulauf. Das Wasser erreichte alle drei Silberaugen. Noch am selben Abend fand das Dorf die verstopfte Leitung.
+
+Geh am Messbecken vorbei zum grünen Vorratstank. **Rechts auf dem Sockel sitzt der Kippspiegel.** Benutze ihn mit Rechtsklick oder **K**. Das Kreuz im Wandspiegel und die drei Marken im Becken leuchten türkis. Öffne anschließend den **Soleverteiler** in der Mitte. Durch die Öffnung unter dem Griff läuft Wasser aus dem Tank in die drei Arme des Messbeckens. Der Spiegel lässt sich auch bei gefülltem Becken zurückkippen. Links stehen die Probenbank und drei Pegelkrüge auf gestaffelten Konsolen. In der Truhe rechts liegen drei glasierte Krüge zum Mitnehmen.
+
+| Natürlicher Seed | Insel | Mittelpunkt (X, Y, Z) | Bauform |
+| --- | --- | --- | --- |
+| `marmorkarst:Merets Probe 6~reich` | Oval, 768 × 768 | 180, 63, −83 | Flache Schalenrose, sieben Außenblätter, 19 Blöcke lichte Hallenbreite |
+| `marmorkarst:Merets Probe 119~reich` | Oval, 768 × 768 | −52, 39, 134 | Hohe Kelchrose, fünf Außenblätter, 15 Blöcke lichte Hallenbreite |
+
+| Schalenrose auf Insel 6 | Kelchrose auf Insel 119 |
+| --- | --- |
+| ![Breite Marmorblüte mit sieben Außenblättern über dem offenen Treppengang](szenenbilder/spiegelzisterne/schalenrose.webp) | ![Steiler Rosenkelch über dem Laterneneingang im Karsttal](szenenbilder/spiegelzisterne/kelchrose.webp) |
+
+| Eingang ins Gewölbe | Messkammer mit Wandspiegel |
+| --- | --- |
+| ![Blick zwischen zwei Salzlaternen die Treppe hinunter](szenenbilder/spiegelzisterne/abstieg.webp) | ![Beleuchteter Wandspiegel zwischen den Gewölberippen hinter dem Zulauf](szenenbilder/spiegelzisterne/messkammer.webp) |
+
+| Trockene Silberaugen | Nach der Wasserprobe am selben Standort |
+| --- | --- |
+| ![Drei silberne Einlagen im Boden des trockenen Messbeckens](szenenbilder/spiegelzisterne/silberaugen-trocken.webp) | ![Unter dem geöffneten Zulauf steht Wasser über den türkis leuchtenden Messmarken](szenenbilder/spiegelzisterne/silberaugen-geflutet.webp) |
+
+Beide Inseln verwenden Generator 87 und die Fundortdichte **Dicht erschlossen**. Auf beiden entstehen auch Gratforum und Quellgarten. Die Aufnahmen lassen sich mit `npm run scene -- spiegelzisterne --set seed=6 --size 1200x750` wiederholen. Die hohe Rose erscheint mit `--set seed=119`, das trockene Becken mit `--set zulauf=zu`. [Pegelkrüge und Probenbank](szenenbilder/spiegelzisterne/pegelkruege.webp) · [Prüfszene](../scenes/spiegelzisterne.ts) · [Gestaltungsquellen](CLEAN_ROOM.md#spiegelzisterne-unter-der-karstrose)
+
 #### Wellenorgel am Schiefen Atem
 
 In den **Sturmwerften** führen Planken vom Ufer in die Lotsenwache über dem Flachwasser. Seewärts liegen Kalkstufen und vergitterte Wellenkanäle. Über dem Schieferdach biegen sich die kupfernen Pfeifen zum Wasser hinaus. Am Spieltisch ziehst du mit **Rechtsklick** oder **K** einen Ton aus der Orgel. Von links nach rechts liegen Bordun (D), Terz (F) und Quinte (A). Spiele sie aufsteigend als Heimkehrsignal. Die umgekehrte Folge warnt nach der örtlichen Überlieferung vor einer wandernden Kiesbank. Jeder Tastendruck klingt bis zu 64 Blöcke weit.

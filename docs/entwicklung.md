@@ -2,6 +2,14 @@
 
 Jeder abgeschlossene Entwicklungsschritt erhält hier einen datierten Eintrag, der die Änderung, ihren Anlass und die durchgeführte Prüfung festhält. Der neueste Eintrag steht oben. Frühere Arbeiten sind thematisch in der [Architektur](ARCHITECTURE.md) und der [Abnahme](VERIFICATION.md) dokumentiert.
 
+## 2026-12-02 · Spiegelzisterne unter der Karstrose
+
+Der Marmorkarst hat einen begehbaren Stufenbrunnen bekommen. Über dem Lichtschacht steht je nach Seed eine breite Schalenrose oder ein hoher Kelch aus Rosenmarmor. Zwölf Stufen führen zu Merets Pegelkrügen und zum Vorratstank. Ein Kippspiegel beleuchtet die Silberaugen im Messbecken. Am bestehenden Soleverteiler lässt sich der Zulauf öffnen. Die Zisterne sucht erst nach den bisherigen Fundorten einen Bauplatz. Der Katalogabgleich mit `b249bef6` ergab 462 erhaltene Einträge und einen neuen. [Testinseln und sieben Spielaufnahmen](inselwelt.md#spiegelzisterne-unter-der-karstrose)
+
+Bei der ersten Begehung verdeckte die Einfassung den Ventilgriff von der Seite. Zwei Aussparungen halten ihn jetzt vom trockenen Gang aus erreichbar. Nach der ersten Bildprüfung bekamen die drei Messmarken und der Wandspiegel gemeinsam schaltbare Einlagen. Auf „Merets Probe 6“ und „Merets Probe 119“ lief die Figur vom ausgeschilderten Weg ins Gewölbe, kippte den Spiegel, öffnete den Zulauf und brachte alle drei Krüge aus der Truhe zurück. Die Wassersimulation erreichte auf beiden Inseln alle drei Marken. Die Standorte und Ausrichtungen der bisherigen Leitbauten wurden auf diesen Inseln und auf „Himmelskuppel 0“ und „Himmelskuppel 5“ mit der Ausgangsversion verglichen. [Spielertest](../tests/mirror-cistern.test.ts)
+
+Typecheck, Clientbuild, Build der Node-Spielsimulation und alle neun Zisternentests bestanden. In 15 betroffenen Vitest-Dateien bestanden 117 von 128 Tests. Alle elf Abweichungen ließen sich auf dem unveränderten Ausgangscommit reproduzieren. Acht betreffen die Papierlaternen der Holzarten, je eine die Polarlicht-Weberei in der Fundortliste, den Windmesser am Fels und die Hütte an der negativen Chunkgrenze. [Prüfszene](../scenes/spiegelzisterne.ts)
+
 ## 2026-12-01 · Klang von Wellenorgel und Nachtfalterhaus
 
 Beim Zusammenführen der drei neuen Fundorte erwartete die Wellenorgel ein Klangobjekt, während Eddas Dochtzug seine Tonhöhe in Hertz angibt. Die Blockdefinition behält die Frequenz in Hertz und kann eine eigene Klangfarbe wählen. Die Orgeltasten wählen den Pfeifenklang. Dochtzug, Resonanzschalen und Siegel verwenden ihren bisherigen Klang. Im gemeinsamen Prüfstand mit allen drei Prefabs bestanden Typecheck, Client- und Simulationsbuild, 40 Vitest-Prüfungen und sechs natürliche Testszenen. [Wellenorgel](inselwelt.md#wellenorgel-am-schiefen-atem)
