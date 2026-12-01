@@ -1,0 +1,110 @@
+{
+  "ground": "island",
+  "seed": "mangroven:Wurzelpost~normal",
+  "generator": 86,
+  "chunks": {
+    "x": [
+      -11,
+      -5
+    ],
+    "z": [
+      3,
+      9
+    ]
+  },
+  "width": 512,
+  "depth": 512,
+  "biome": "mangroven",
+  "shape": "oval",
+  "detailDistance": 6,
+  "parameters": {
+    "fahrt": "Wurzelpost",
+    "beet": "bewachsen"
+  },
+  "ticks": 2280,
+  "columns": 49,
+  "measurements": {
+    "keime": 4,
+    "bewohnt": true,
+    "baumImKahn": true,
+    "liegeplatz": "Steuerbord",
+    "keimwiegen": 1
+  },
+  "differences": [],
+  "views": [
+    {
+      "name": "wasseranflug",
+      "eye": [
+        -146,
+        40.8,
+        113.5
+      ],
+      "target": [
+        -125.5,
+        37.5,
+        100.4
+      ],
+      "time": 140,
+      "weather": "clear"
+    },
+    {
+      "name": "saatstube",
+      "eye": [
+        -129.5,
+        35.9,
+        93.75
+      ],
+      "target": [
+        -121.5,
+        35.8,
+        97.5
+      ],
+      "time": 140,
+      "weather": "clear"
+    }
+  ],
+  "backend": "WebKit",
+  "shots": [
+    {
+      "file": "wasseranflug.png",
+      "submerged": false,
+      "triangles": 257780,
+      "calls": 195,
+      "geometries": 238,
+      "width": 1280,
+      "height": 800,
+      "textures": 31,
+      "programs": 30,
+      "shadows": false,
+      "reflection": false,
+      "mirror": {
+        "calls": 135,
+        "triangles": 178414
+      },
+      "shader": "pbr",
+      "rayShadows": false,
+      "imageLook": "filmic",
+      "antialiasing": false,
+      "textureResolution": 128,
+      "detailTextureResolution": 0,
+      "weatherQuality": "normal",
+      "weatherParticles": 0,
+      "post": "",
+      "renderTimes": {
+        "startup": 0,
+        "overview": 0,
+        "scene": 0,
+        "lod": 0,
+        "seams": 0,
+        "lights": 0,
+        "effects": 0,
+        "reflection": 1.0000000000009095,
+        "draw": 0.9999999999990905,
+        "antialiasing": 0,
+        "post": 0
+      },
+      "surveyMs": 0,
+      "shaderWarmupMs": 0
+    }
+  ]
+}

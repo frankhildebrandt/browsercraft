@@ -1,0 +1,151 @@
+{
+  "ground": "island",
+  "seed": "mangroven:Wiegenfahrt~normal",
+  "generator": 86,
+  "chunks": {
+    "x": [
+      9,
+      15
+    ],
+    "z": [
+      -3,
+      3
+    ]
+  },
+  "width": 512,
+  "depth": 512,
+  "biome": "mangroven",
+  "shape": "oval",
+  "detailDistance": 6,
+  "parameters": {
+    "fahrt": "Wiegenfahrt",
+    "beet": "frei"
+  },
+  "ticks": 0,
+  "columns": 49,
+  "measurements": {
+    "keime": 4,
+    "bewohnt": true,
+    "baumImKahn": false,
+    "liegeplatz": "Backbord",
+    "keimwiegen": 2
+  },
+  "differences": [],
+  "views": [
+    {
+      "name": "wasseranflug",
+      "eye": [
+        214,
+        40.8,
+        24.5
+      ],
+      "target": [
+        192.5,
+        37.5,
+        11.4
+      ],
+      "time": 140,
+      "weather": "clear"
+    },
+    {
+      "name": "saatstube",
+      "eye": [
+        197.5,
+        35.9,
+        10.25
+      ],
+      "target": [
+        187.5,
+        35.8,
+        6.5
+      ],
+      "time": 140,
+      "weather": "clear"
+    }
+  ],
+  "backend": "WebKit",
+  "shots": [
+    {
+      "file": "wasseranflug.png",
+      "submerged": false,
+      "triangles": 237608,
+      "calls": 166,
+      "geometries": 216,
+      "width": 1280,
+      "height": 800,
+      "textures": 29,
+      "programs": 31,
+      "shadows": false,
+      "reflection": false,
+      "mirror": {
+        "calls": 37,
+        "triangles": 98266
+      },
+      "shader": "pbr",
+      "rayShadows": false,
+      "imageLook": "filmic",
+      "antialiasing": false,
+      "textureResolution": 128,
+      "detailTextureResolution": 0,
+      "weatherQuality": "normal",
+      "weatherParticles": 4,
+      "post": "",
+      "renderTimes": {
+        "startup": 0,
+        "overview": 0,
+        "scene": 0,
+        "lod": 0,
+        "seams": 0,
+        "lights": 0,
+        "effects": 0,
+        "reflection": 0,
+        "draw": 1,
+        "antialiasing": 0,
+        "post": 0
+      },
+      "surveyMs": 0,
+      "shaderWarmupMs": 0
+    },
+    {
+      "file": "saatstube.png",
+      "submerged": false,
+      "triangles": 146388,
+      "calls": 103,
+      "geometries": 224,
+      "width": 1280,
+      "height": 800,
+      "textures": 30,
+      "programs": 33,
+      "shadows": false,
+      "reflection": true,
+      "mirror": {
+        "calls": 37,
+        "triangles": 98266
+      },
+      "shader": "pbr",
+      "rayShadows": false,
+      "imageLook": "filmic",
+      "antialiasing": false,
+      "textureResolution": 128,
+      "detailTextureResolution": 0,
+      "weatherQuality": "normal",
+      "weatherParticles": 4,
+      "post": "",
+      "renderTimes": {
+        "startup": 0,
+        "overview": 0,
+        "scene": 0,
+        "lod": 0,
+        "seams": 0,
+        "lights": 0,
+        "effects": 0,
+        "reflection": 0,
+        "draw": 1,
+        "antialiasing": 0,
+        "post": 0
+      },
+      "surveyMs": 0,
+      "shaderWarmupMs": 0
+    }
+  ]
+}

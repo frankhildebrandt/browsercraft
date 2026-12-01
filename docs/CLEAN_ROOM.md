@@ -213,6 +213,12 @@ Die deutschsprachigen Biom-Bücher, NPC-Erzählungen, Questfragen und Ortschroni
 
 Die tönbare Auerochsen-Bemalung und die Bereichsgewichte stammen aus den vorhandenen [vier Übermalungen](../tools/blender/textures/auerochse/uebermalt-0/README.md) und den Materialzonen des Browsercraft-Sculpts. Der [Farbvergleich](szenenbilder/auerochsen/fellfarben.png) zeigt den eigenen Spielrenderer.
 
+### Saatwerft am Keimkahn
+
+Der US National Park Service beschreibt die seitlich abstützenden Wurzeln der Roten Mangrove. Ihre spitz zulaufenden Keimlinge keimen noch am Baum und treiben nach dem Herabfallen mit der Tide weiter. Daraus entstanden die gespreizten Stützen der Werft und der seitlich gezogene Kranbaum. An seinen Ästen tragen geflochtene Körbe ein Licht mit zugespitztem Fuß. [Big Cypress National Preserve · Red Mangrove](https://www.nps.gov/bicy/learn/nature/red-mangrove.htm)
+
+Thunder Lotus verbindet in *Spiritfarer* das selbst gebaute Boot mit Anbau, Fischfang und dem Zusammenleben an Bord. Für die Saatwerft wurde daraus ein ortsfester Arbeitsplatz für zwei Bewohner. Der eigene Grundriss führt von zwei Kojen und einer Saattruhe über die Gangplanke zum Schlickbeet im Kahn. Mienes Geschichte, das kupfergerippte Blattdach und die wechselnden Liegeplätze sind Browsercraft-Entwürfe. Bauplan und Aufnahmen verwenden die vorhandenen Spielblöcke, Materialien, Pflanzen und Figuren. [Thunder Lotus · Spiritfarer](https://thunderlotusgames.com/games/spiritfarer/) · [Bauplan](../src/world/prefabs/island/definitions/expeditions/seed-shipyard.ts) · [Spielaufnahmen](inselwelt.md#saatwerft-am-keimkahn)
+
 ### Ausrüstung auf den Heldenfiguren (#54)
 
 Helme, Taschen, Schürzen, Platten und textile Schnitte stammen aus dem eigenen Garderobenkatalog. Die Anprobe verwendet die projekteigenen Blender-Vorlagen, Nahtmuster, Farbfelder und generierten Strukturkarten. Querschnitte, Helmöffnungen und Handschuhoberflächen werden aus den Browsercraft-Spielmeshes abgeleitet. Die Vergleichsbilder zeigen den Spielrenderer und die Charaktervorschau des Editors. [Schnitte und Aufnahmen](figuren/heldenausruestung.md)

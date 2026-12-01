@@ -258,6 +258,25 @@ Ein gemeinsamer Meeresboden verbindet die Teilinseln eines Archipels. Auch Lagun
 
 Im Sammelmodus hältst du beim Anvisieren einer Nahrungspflanze kurz die linke Maustaste gedrückt. Im Ziehmodus verwendest du dazu **J**. Die Ernte landet direkt im Rucksack und reist mit der Figur. Bei vollem Rucksack bleibt die Pflanze stehen. Auf älteren gemäßigten Inseln wachsen Brombeeren.
 
+#### Saatwerft am Keimkahn
+
+Über dem Flachwasser hängt ein leuchtender Korb an einem lebenden Mangrovenast. Er weist die Wassertreppe zur Saatwerft. Unter dem blattförmigen Dach liegen zwei Kojen und ein Sortiertisch. Ein Bewohner pflegt die Nipa am Fenster, der zweite fischt vom Seitensteg. Die Ortschronik erzählt, wie Miene nach einem Sturm drei Keime im Boot ihres Bruders fand.
+
+In der Truhe neben dem Sortiertisch liegen **vier Mangrovenkeime**. Nimm einen mit, geh durch den offenen Giebel zurück und folge dem kurzen Seitensteg auf den dort vertäuten Keimkahn. Setze den Keim auf die freie Schlickfläche neben der Nipa. Bei freiem Wuchsraum wächst an Bord eine Mangrove. Die übrigen Keime kannst du an einem anderen Ufer pflanzen.
+
+| Seed | Größe und Form | Werftmitte (X, Y, Z) | Vom Eingang in die Stube gesehen |
+| --- | --- | --- | --- |
+| `mangroven:Wiegenfahrt~normal` | 512 × 512, Oval | 192, 31, 7 | Kahn links, zwei Keimwiegen, kurzer Dachbug |
+| `mangroven:Wurzelpost~normal` | 512 × 512, Oval | −126, 31, 96 | Kahn rechts, eine Keimwiege, hochgezogener Dachbug |
+
+![Wassertreppe, Keimkahn und die beiden hängenden Keimwiegen auf Wiegenfahrt](szenenbilder/saatwerft/wiegenfahrt/wasseranflug.png)
+
+| Saatstube auf Wiegenfahrt | Bepflanzter Kahn auf Wurzelpost |
+| --- | --- |
+| ![Gärtner am Nipa-Beet, zwei Schlafkojen und die Saattruhe neben dem Sortiertisch](szenenbilder/saatwerft/wiegenfahrt/saatstube.png) | ![Die aus einem Keim gewachsene Mangrove im Kahn auf der Steuerbordseite der Werft](szenenbilder/saatwerft/wurzelpost/wasseranflug.png) |
+
+Die ersten beiden Ansichten erzeugt `npm run scene -- saatwerft --size 1280x800`. Für den ausgewachsenen Baum verwende `npm run scene -- saatwerft --set fahrt=Wurzelpost --set beet=bewachsen --view wasseranflug --size 1280x800`. [Entwurf und Quellen](CLEAN_ROOM.md#saatwerft-am-keimkahn)
+
 ### Bergbau, Holz und Lava
 
 Alle 30 Biome enthalten dieselben 17 mineralischen Rohstoffe. Die Adern liegen in unterschiedlichen Tiefen. Eisen, Kupfer, Zinn und Kohle findest du vergleichsweise nah an der Oberfläche. Diamant, Titan und Saphir liegen in der Tiefe unter Y = −118. Einzelne Biome haben reichere Vorkommen bestimmter Rohstoffe. Mit der Holzspitzhacke kannst du mit Eisen und Kupfer beginnen. Titan, Gold und Edelsteine erfordern eine Steinspitzhacke. Diamant-, Rubin-, Saphir-, Smaragd-, Opal- und Granatadern geben einzelne Edelsteine fürs Inventar.
