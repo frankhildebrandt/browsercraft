@@ -2,6 +2,10 @@
 
 Jeder abgeschlossene Entwicklungsschritt erhält hier einen datierten Eintrag, der die Änderung, ihren Anlass und die durchgeführte Prüfung festhält. Der neueste Eintrag steht oben. Frühere Arbeiten sind thematisch in der [Architektur](ARCHITECTURE.md) und der [Abnahme](VERIFICATION.md) dokumentiert.
 
+## 2026-12-01 · Auerochsen-Frau als Feldvermesserin
+
+Für #68 eine eigene Figur mit hohen Leierhörnern, kurzer Mähne, überlappender Wollweste und geschlitztem Wickelrock modelliert und in Editor und Spiel eingebunden. Beim ersten Anfärben der Weste wurden helle Manschettenpixel an der Taille sichtbar. Die Projektion prüft bei dieser Figur das Material der sichtbaren Oberfläche. Dunkle Flecken am Westensaum ließen sich auf überlappende UV-Flächen zurückführen. Nach dem Neupacken sank ihre Zahl von 298 auf null. Lehmstudie, vier bemalte Ansichten, GLB-Export und Bewegungen geprüft. In der 20-m-Aufnahme misst die Feldvermesserin 19 × 39 Pixel, der Auerochsen-Mann bei gleicher Kamera 22 × 37 Pixel. Typecheck und 169 Vitest-Tests bestanden. [Figur, Spielaufnahmen und Messwerte](figuren/auerochse-frau.md)
+
 ## 2026-12-01 · Auerochsen-Mann als Volksreferenz
 
 Für #67 den Widerrist neu geformt, den Mähnensaum flach auslaufen lassen und das Fell im Spiellicht auf Rindenbraun abgestimmt. Ein Lauftest am bisherigen GLB zeigte, dass der Armschwung den Wickelrock um 13 cm mitzog. Körperbindung, Gürtelform und Fesselbüschel sind überarbeitet. Bei getrennten Hufen bleibt das Fell am jeweiligen Bein, bei einer Kopfdrehung folgen Hörner und Schnauze dem Schädel. Geprüft mit Blender-Studie, Export, Konturvergleich, Projektion, Typecheck und 160 Vitest-Tests. [Profilvergleich, Editor und Spielaufnahmen](figuren/auerochse-mann.md)

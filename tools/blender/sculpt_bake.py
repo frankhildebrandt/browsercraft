@@ -10,6 +10,7 @@ from math import radians
 import bmesh
 import bpy
 import numpy as np
+from mathutils import Vector
 
 
 def _active(obj):
@@ -50,9 +51,28 @@ def join(objects, name):
     return obj
 
 
-def unwrap(obj, detail, scale=2.0):
+def isolate_overlaps(mesh, uv):
+    """Split self-overlapping chart faces before repacking so separate surfaces get separate texels."""
+    bpy.ops.uv.select_all(action='DESELECT')
+    bpy.ops.uv.select_overlap()
+    overlaps = [face for face in mesh.faces if face.uv_select]
+    if not overlaps:
+        return
+    for face in overlaps:
+        center = sum((loop[uv].uv for loop in face.loops), Vector((0, 0))) / len(face.loops)
+        offset = Vector((.5, .5)) - center
+        for loop in face.loops:
+            loop[uv].uv += offset
+    bmesh.update_edit_mesh(bpy.context.edit_object.data)
+    bpy.ops.uv.select_all(action='SELECT')
+    bpy.ops.uv.pack_islands(margin=.006)
+
+
+def unwrap(obj, detail, scale=2.0, unique_uvs=False):
     """Unwrap and pack; faces for which `detail(center)` holds get `scale` times the texel density."""
     _active(obj)
+    if unique_uvs:
+        obj.data.validate()
     bpy.ops.object.mode_set(mode='EDIT')
     bpy.ops.mesh.select_all(action='SELECT')
     bpy.ops.uv.smart_project(angle_limit=radians(66), island_margin=.004)
@@ -65,6 +85,8 @@ def unwrap(obj, detail, scale=2.0):
     bmesh.update_edit_mesh(obj.data)
     bpy.ops.uv.select_all(action='SELECT')
     bpy.ops.uv.pack_islands(margin=.006)
+    if unique_uvs:
+        isolate_overlaps(mesh, uv)
     bpy.ops.object.mode_set(mode='OBJECT')
 
 

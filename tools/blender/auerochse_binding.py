@@ -2,6 +2,7 @@
 import bpy
 from mathutils.bvhtree import BVHTree
 
+from hero_body import RIGS
 from hero_rig import segments, weights
 
 
@@ -22,7 +23,7 @@ def nearest_surface(co, sources):
     return min(sources, key=lambda source: source[1].find_nearest(co)[3])[0]
 
 
-def waist_weights(co, sources, bones, side):
+def waist_weights(co, sources, bones, side, inner_arm):
     """Follow the pelvis at the waistband and increasingly follow the thighs down the felt hem."""
     name = nearest_surface(co, sources)
     if name.startswith('Schwanz'):
@@ -33,16 +34,16 @@ def waist_weights(co, sources, bones, side):
         return {'Koerper': 1 - leg, 'Bein_right': leg * right, 'Bein_left': leg * (1 - right)}
     if name in ('Guertel', 'Knebel'):
         return {'Koerper': 1}
-    if name == 'Wickel' or (name == 'Koerper' and abs(co.x) > .27):
+    if name == 'Wickel' or (name == 'Koerper' and abs(co.x) > inner_arm):
         chain = (f'Arm_{side}', f'Unterarm_{side}', f'Hand_{side}')
-    elif name == 'Schaerpe' or co.z > .93:
+    elif name in ('Schaerpe', 'Weste', 'Joch', 'Besatz') or co.z > .93:
         chain = ('Koerper', 'Oberkoerper')
     else:
         chain = ('Koerper', 'Oberkoerper', f'Bein_{side}', f'Stiefel_{side}')
     return weights(co, [b for b in bones if b[0] in chain], False)
 
 
-def bind_aurochs(body, high, spec):
+def bind_aurochs(body, high, spec, skirt_bottom=.51):
     """Use the sculpt surface to keep the hands, sash, belt and skirt on their own joints."""
     groups = body.vertex_groups
     hands = groups['Handform']
@@ -50,15 +51,16 @@ def bind_aurochs(body, high, spec):
     sources = [(obj.name.split('.')[0], BVHTree.FromObject(obj, deps)) for obj in high
                if not obj.name.startswith('Hand')]
     bones = segments(spec.rig)
+    inner_arm = RIGS[spec.rig]['Arm'][0] - .1
     for vertex in body.data.vertices:
         side = 'right' if vertex.co.x > 0 else 'left'
         if any(g.group == hands.index for g in vertex.groups):
             assigned = {f'Hand_{side}': 1}
         elif vertex.co.z >= 1.28:
             assigned = head_weights(vertex, groups)
-        elif .51 < vertex.co.z < 1.18:
-            assigned = waist_weights(vertex.co, sources, bones, side)
-        elif vertex.co.z <= .51:
+        elif skirt_bottom < vertex.co.z < 1.18:
+            assigned = waist_weights(vertex.co, sources, bones, side, inner_arm)
+        elif vertex.co.z <= skirt_bottom:
             if vertex.co.y > .18 and nearest_surface(vertex.co, sources).startswith('Schwanz'):
                 assigned = {'Koerper': 1}
             else:

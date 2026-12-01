@@ -52,7 +52,7 @@ def game_mesh(high, low_hands, spec):
     low.data.materials.clear()
     for polygon in low.data.polygons:
         polygon.use_smooth = True
-    unwrap(low, spec.detailed, 1.7)
+    unwrap(low, spec.detailed, 1.7, unique_uvs=spec.unique_uvs)
     return low
 
 

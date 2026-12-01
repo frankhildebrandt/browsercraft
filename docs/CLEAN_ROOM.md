@@ -217,6 +217,12 @@ Die Gesichtsmorphs, Horn- und Mähnenformen und sieben Markierungsmotive sind pr
 
 Widerrist und Mähnensaum wurden am projekteigenen Blender-Modell neu geformt. Für die Schulterpartie übermalte ImageGen Ansichten des geänderten Blender-Modells anhand der bisherigen projekteigenen Bemalung. Die übrigen Fellflächen wurden an das Braun der eigenen Farbtafel angeglichen. Der [Bildauftrag und die Schritte zur Ausrichtung](../tools/blender/textures/auerochse/uebermalt-0/README.md) stehen bei den vier Projektionsbildern. Die Lehmstudien stammen aus Blender, die Spielbilder aus der Browsercraft-Werkstatt. [Volksreferenz und Bildvergleich](figuren/auerochse-mann.md)
 
+### Auerochsen-Frau (#68)
+
+Die Feldvermesserin ist ein eigener Entwurf nach Auerochse und Hochlandrind. ImageGen erhielt für die Ganzkörpertafel den eigenen Auerochsen-Mann als Volksreferenz. Kopf- und Materialtafel entstanden anhand der neuen Ganzkörperansichten. Wollweste, Schulterpasse, seitlicher Rockschlitz und schmale Hornbögen wurden für diese Figur in Blender modelliert. [Konzept und Bildaufträge](../tools/blender/textures/auerochse/konzept-1/README.md) · [Lehmstudie und Spielaufnahmen](figuren/auerochse-frau.md)
+
+Für die Spieltextur wurden die vier orthografischen Vorlagen der eigenen Skulptur mit ImageGen bemalt, an den jeweiligen Umriss angepasst und auf das UV-Netz projiziert. Als Stil- und Farbreferenz dienten die eigenen Konzepttafeln. [Vier Bildaufträge und Konturprüfung](../tools/blender/textures/auerochse/uebermalt-1/README.md)
+
 ### Funkling-Kupferschmiedin (#62)
 
 Die Funkling-Kupferschmiedin ist ein eigener Entwurf nach historischer Werkstattkleidung. Kupferverschlüsse und Funkenstickerei greifen ihr Handwerk auf. Das Konzeptblatt entstand mit OpenAI ImageGen aus einem eigenen Textauftrag. Das Blender-Modell verwendet den vorhandenen Funkling-Schädel, die Ohrmuschel und die Handform des Projekts. Kleidung und Haarknoten sind für diese Figur modelliert. [Konzept und Bildauftrag](../tools/blender/textures/funkling/konzept-1/README.md)
