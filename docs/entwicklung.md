@@ -2,6 +2,12 @@
 
 Jeder abgeschlossene Entwicklungsschritt erhält hier einen datierten Eintrag, der die Änderung, ihren Anlass und die durchgeführte Prüfung festhält. Der neueste Eintrag steht oben. Frühere Arbeiten sind thematisch in der [Architektur](ARCHITECTURE.md) und der [Abnahme](VERIFICATION.md) dokumentiert.
 
+## 2026-12-02 · Kronenpost am Roten Siegel
+
+Die Post ergänzt die Rotholzkrone und das Wurzelhaus als nachrangiger Mammutwald-Fundort. Der Fußweg zur Hochstube führt über zwei Außentreppen. Der Fährbrief legt dieselbe Höhe am Seil zurück und entriegelt in der Sortierstube die Truhe mit der Laterne für die letzte Fähre. Jettes Siegel erklärt den neuen Besuchsauftrag am Bootssteg. Der Katalog umfasst jetzt 463 Prefabs.
+
+Auf beiden ovalen 768er-Prüfinseln erreichte die Spielfigur die Stube vom ausgeschilderten Zugang aus ohne Sprung, holte die Laterne und ging zurück. Geprüft wurden auch die verklemmte Gegenstation, der Rückversand, die erneut geöffnete Truhe und die unterschiedlichen Stubenbreiten, Äste und Baumhöhen. Typecheck, 94 Vitest-Fälle in 15 betroffenen Suiten und beide Szenenprüfungen bestanden auf Generator 88. Drei zusätzliche Suiten meldeten zwölf auf dem unveränderten Zielstand `460496ab` reproduzierte Abweichungen bei acht Holz-Papierlaternen und vier Biom-Startplätzen. Die sechs WebP-Aufnahmen sind pixelgleich mit den gerenderten Szenen. [Prüfszene](../scenes/kronenpost.ts) · [Bildsammlung und Testinseln](inselwelt.md#kronenpost-am-roten-siegel)
+
 ## 2026-12-01 · Ruhigere U-Bahn-Fahrten durch hügeliges Gelände
 
 Zwischen zwei gleich hohen Bahnsteigen summierten sich auf einer 256 Meter langen Teststrecke 50 Meter Anstieg und Gefälle. Generator 88 richtet die Gleise an den festen Anschlüssen aus und verteilt nötige Höhenwechsel über die freie Strecke. Über Senken tragen höhere Viadukte das Gleis, Bergrücken kann die Bahn auf gleicher Höhe durchfahren. Auch zwischen hoch gelegenen Tunnelbahnhöfen entfällt der Umweg in die Tiefe, wenn die Felsdecke ausreicht. [Streckenführung der Inselbahn](inselwelt.md#mit-der-bahn-durch-die-insel)

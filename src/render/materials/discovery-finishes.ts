@@ -1,7 +1,38 @@
 import { fraction, noise, shade, tint } from './pattern'
 import type { DecorationFinish } from './expedition-finishes'
 
+const pairedScrolls = [[.36, .34, .18], [.65, .35, .15]] as const
+const singleScroll = [[.46, .38, .23]] as const
+
 export const discoveryFinishes = {
+  scrollCase: ({ u, v, color, id }) => {
+    const x = fraction(u * 2), y = fraction(v * 2)
+    if (Math.min(x, y, 1 - x, 1 - y) < .09) {
+      return { color: shade(color, noise(u, v, 18, id) * 32), height: .83, roughness: .8 }
+    }
+    const label = y > .74 && Math.abs(x - .5) < .26
+    if (label) return { color: u < .5 ? [176, 125, 90] : [134, 165, 150], height: .66, roughness: .8 }
+    const background = shade([67, 42, 30], noise(u, v, 14, id) * 13 + 19 * y)
+    const scrolls = v < .5 ? pairedScrolls : singleScroll
+    for (const [cx, cy, radius] of scrolls) {
+      const dx = x - cx, dy = y - cy, roll = Math.hypot(dx, dy)
+      if (roll > radius) continue
+      const curl = Math.cos(roll * 70 - Math.atan2(dy, dx))
+      return { color: shade([216, 184, 136], curl * 26 + noise(u, v, 21, id) * 10),
+        height: .56 + curl * .055, roughness: .9 }
+    }
+    return { color: background, height: .26, roughness: .88 }
+  },
+  waxLetter: ({ u, v, id }) => {
+    const x = u - .5, y = v - .49
+    const radius = Math.hypot(x, y)
+    const seal = radius < .145 + .009 * Math.sin(Math.atan2(y, x) * 7)
+    const ring = Math.abs(radius - .097) < .014
+    const fold = Math.abs(y - Math.abs(x) * .75) < .023
+    const fibre = (noise(u, v, 26, id) - .5) * 20
+    return { color: shade(seal ? [169, 48, 39] : fold ? [143, 104, 71] : [243, 219, 171], fibre + (seal && ring ? 48 : 0)),
+      height: seal ? (ring ? .89 : .76) : fold ? .38 : .51, roughness: seal ? .43 : .92 }
+  },
   moldWater: ({ u, v, edge, color }) => {
     if (edge < .11) {
       const glaze = Math.max(0, 1 - Math.abs(edge - .055) * 55)
