@@ -2,6 +2,10 @@
 
 Jeder abgeschlossene Entwicklungsschritt erhält hier einen datierten Eintrag, der die Änderung, ihren Anlass und die durchgeführte Prüfung festhält. Der neueste Eintrag steht oben. Frühere Arbeiten sind thematisch in der [Architektur](ARCHITECTURE.md) und der [Abnahme](VERIFICATION.md) dokumentiert.
 
+## 2026-12-01 · Eishaus-Branch mit `main` abgeglichen
+
+Für PR #117 die Saatwerft aus `main` per Merge übernommen. Eishaus und Saatwerft sind in ihren jeweiligen Biomen registriert. Die Inselwelt-Dokumentation enthält beide Bauwerke samt Spielaufnahmen. Typecheck und Produktionsbuilds für Browser-Client, Node-Spielsimulation und Rust-Server bestanden. Von 42 Vitest-Tests bestanden 40, darunter die Tests für Eishaus, Reiflinse und Saatwerft. Die beiden Fehler beim Windmesser am Fels und bei der Waldhütte an einer negativen Chunkgrenze traten mit denselben Werten auf beiden Merge-Eltern auf. [Inselwelt](inselwelt.md)
+
 ## 2026-12-01 · Mit der Seilbahn auf den Gipfel
 
 Auf Franks Wunsch erschließt Generator 87 geeignete Gipfel in neun Berg- und Hochlandbiomen. Je nach Insel entstehen bis zu drei Strecken mit getrennten Tal- und Bergstationen. Das Seil überspannt Täler mit Durchhang und läuft über seitlich gegründete Stützen. Eine gelbe Gondel mit getönten Scheiben und eine rote Pendelbahnkabine mit Fachwerkaufhängung greifen Franks Fotoreferenzen auf. Die Kabinen bleiben waagerecht, während sich das Laufwerk an das Seil anpasst. Stationsschilder nennen den Gipfel. Auf der Inselkarte sind beide Endpunkte markiert. [Spielaufnahmen und Beispielinseln](inselwelt.md#mit-der-seilbahn-auf-den-gipfel)
@@ -39,6 +43,12 @@ Auf Franks Beispielinsel drängten sich kurze Fahrten und mehrere Zugänge im se
 Im Netz wechseln sich offene Einschnitte, Viadukte und Tunnel je nach Gelände ab. Auch reine Freiluft- und Tunnelstrecken kommen vor. Die Archipelbahn sucht trockene Landzungen für ihre Kurven und kann eine Meerenge durchgehend auf Pfeilern überqueren. Auf dem Kreidebruch-Archipel `Bergbogen~wild` fährt die U3 über gut 330 Meter offenes Wasser und zwischen zwei oberirdischen Stationen durch einen geraden Felskern. Bei Hangstationen reicht die Treppeneinfassung bis zum Boden. Umstiege nutzen gemeinsame Mittelbahnsteige, Treppen oder ausgeschilderte Verbindungsgänge. Ein gemeinsamer Straßenzugang ersetzt nahe Eingangspaare. Wagenmonitor, Bahnsteig und Eingang nennen die Anschlusslinien. [Bildsammlung zur Inselbahn](inselwelt.md#mit-der-bahn-durch-die-insel)
 
 Typecheck, Produktionsbuild und 124 Tests aus 22 betroffenen Vitest-Suiten bestanden. Die Spielerbewegung prüft Zugänge, das Umsteigen zwischen zwei Türen und den Fußweg unter dem Viadukt. Die Seebrückentests prüfen beide Fahrtrichtungen auf der Meerenge, die Pfeilerfundamente über Chunkgrenzen hinweg und das Tiefenprofil nach dem Laden. In einer Stichprobe mit 36 Inseln hielten die geprüften Eingänge den Mindestabstand ein. Die Gleise aller 52 geprüften Viadukthalte lagen auf Bahnsteighöhe. Die Spielszenen zu Umstieg, Viadukt und Meerenge bestanden ihre Prüfungen.
+
+## 2026-12-01 · Saatwerft im Mangrovenwasser
+
+Die Mangroven haben mit der Saatwerft einen bewohnten Ort für die Aufzucht von Bäumen am Wasser bekommen. Das neue Prefab verbindet Saatstube, Wassertreppe und einen bepflanzbaren Kahn. Liegeplatz, Keimwiegen und Dachspitze wechseln mit dem Seed. Die Weltplanung nutzt den vorhandenen regionalen Expeditionspool.
+
+Auf den normal erschlossenen Inseln Wiegenfahrt und Wurzelpost den Weg vom Wasser zur Saattruhe und weiter zum Kahn mit der Spielersteuerung geprüft. In beiden Fällen wuchs der entnommene Keim an Bord zu Mangrovenholz. Der ältere Fundfahrt-Seed behielt Anleger und Gezeitenschwelle an ihren bisherigen Koordinaten. Typecheck und die vier Saatwerft-Tests bestanden. Im erweiterten Testlauf traten fünf auf dem Ausgangsstand reproduzierte Fehler auf, beim Windmesser, an einer Waldhütte und in drei Startgebieten. Drei WebKit-Aufnahmen zeigen Außenbau, Saatstube und den ausgewachsenen Baum. [Testinseln und Bildsammlung](inselwelt.md#saatwerft-am-keimkahn)
 
 ## 2026-12-01 · Chunkaufbau unter schwebenden Bauwerken und kompakter Violetter Kranz
 
