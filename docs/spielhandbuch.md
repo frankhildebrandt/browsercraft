@@ -31,7 +31,7 @@ Im Sammelmodus gibt der Hafenmeister Aufträge zu den Schauplätzen des Buchs. S
 | **V** | Zwischen Ego- und Drittpersonansicht wechseln |
 | **G** | Fackel in die linke Hand nehmen oder wegstecken, im Sammelmodus aus dem Inventar |
 | **T** | Am Bootssteg die Weltkarte öffnen |
-| **R** | An der offenen U-Bahn-Tür einsteigen oder beim Halt aussteigen. Auf älteren Inseln bedient R auch den Aufzug. |
+| **R** | Am Bahnsteig in die U-Bahn oder die wartende Seilbahngondel einsteigen. Beim Halt wieder aussteigen. Auf älteren Inseln bedient R auch den Aufzug. |
 | **E**, **Esc** | Inventar oder Katalog öffnen. Mit Esc pausieren und fortsetzen. |
 | **F3** | Leistungsdaten, Insel- und Prefab-Konfiguration ein- oder ausblenden |
 | **F5** | Temporäres Creative mit Insel-Adminrechten umschalten |
@@ -48,6 +48,8 @@ Generator 70 ergänzt Dreiwagenzüge mit Türen an jedem Wagen, durchgehende Sch
 Auf Inseln mit Generator 86 bringen dich die Linien auch in Gegenden abseits der Wanderwege. Manche Züge fahren vollständig im Freien oder im Tunnel. Andere wechseln auf derselben Fahrt zwischen Tunnel, offenem Einschnitt und Viadukt. Unter den erhöhten Gleisen kannst du zwischen den Pfeilern hindurchgehen. Im Archipel kannst du vom Zug aus das Meer zwischen zwei Inseln sehen. Liegt ein Bergrücken auf dem Weg zum nächsten Halt, kann die Bahn ihn in einem geraden Tunnel durchqueren.
 
 Zum Umsteigen zeigen die farbigen Liniennummern auf dem Wagenmonitor, welche Anschlüsse dich an den nächsten Halten erwarten. Dieselben Nummern findest du am Eingang und an den Bahnsteigen. Bei **Direkt gegenüber** kannst du aussteigen und über denselben Bahnsteig zur anderen Linie gehen. Bei versetzten Gleisen führen Treppen und ausgeschilderte Verbindungsgänge zum Anschluss. Nahe beieinanderliegende Bahnsteige können einen gemeinsamen Straßeneingang haben. [Beispiele aus dem Spiel](inselwelt.md#mit-der-bahn-durch-die-insel)
+
+**Mit der Seilbahn auf den Gipfel.** Ab Generator 87 zeigt die Inselkarte in Bergregionen die Seilbahnen in Gelb. Der Kreis markiert die Talstation, das Dreieck die Bergstation. Geh am Bahnsteig zur Kabinentür. Die Anzeige nennt die Wartezeit und zeigt **R**, sobald du einsteigen kannst. Oben steigst du mit **R** aus und gehst das letzte Stück zu Fuß. Für den Rückweg nimmst du dieselbe Bahn.
 
 Wähle **Mit Ziehen spielen**, wenn der Browser die Mausfreigabe einschränkt oder du lieber mit gedrückter linker Maustaste schaust. **J** baut ab, **K** platziert oder benutzt den anvisierten Block, **Strg + K** baut an dessen Oberfläche.
 

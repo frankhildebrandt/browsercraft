@@ -4,11 +4,12 @@ import { bodyGearVariant } from '../../characters/body-gear-catalog'
 import type { Gear } from '../../characters/wardrobe'
 import type { CharacterMotion } from './character-motion'
 import type { Vec3 } from '../../world/grid'
+import { softBackCut } from './fitted-wear'
 import { TAU } from './motion-pose'
 
 export const capeMeshName = 'Mantelstoff'
 export const capeTargetName = 'Mantelzug'
-export const wearsShortCape = (gear: Gear) => bodyGearVariant('back', gear.piece)?.id === 'shortCape'
+export const wearsMovingCape = (gear: Gear) => (bodyGearVariant('back', gear.piece)?.id ?? softBackCut(gear)) === 'shortCape'
 
 /** The moving torso pulls the hem backward and alternates the pull with the strides. */
 export function capeGoal(motion: CharacterMotion, phase: number): Vec3 {

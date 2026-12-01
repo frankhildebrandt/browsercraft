@@ -2,6 +2,17 @@ import { fraction, noise, shade, tint } from './pattern'
 import type { DecorationFinish } from './expedition-finishes'
 
 export const discoveryFinishes = {
+  moldWater: ({ u, v, edge, color }) => {
+    if (edge < .11) {
+      const glaze = Math.max(0, 1 - Math.abs(edge - .055) * 55)
+      return { color: shade(color, 30 * glaze - 8), height: .6 + .23 * glaze, roughness: .42 }
+    }
+    const wave = Math.sin(Math.PI * (u * 4 + v * 3) + .8 * Math.sin(v * Math.PI * 4))
+    const glint = Math.max(0, wave) ** 9
+    const meniscus = Math.max(0, 1 - (edge - .11) * 29)
+    return { color: tint([45, 114, 132], [177, 225, 219], .39 * glint + .45 * meniscus),
+      height: .38 + .02 * wave + .07 * meniscus, roughness: .17 }
+  },
   riftChisel: ({ u, v, edge, color, id }) => {
     const left = Math.abs(u - .5)
     const trace = Math.min(Math.abs(v - .22 - left * .79), Math.abs(v - .50 - left * .66))

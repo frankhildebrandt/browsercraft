@@ -1,5 +1,5 @@
 import { applyHeroMorphs } from './hero-morphs'
-import { sculptedPart, sculptedTexture } from './sculpted-head-assets'
+import { sculptedHeadAssets } from './sculpted-head-assets'
 import { heroHairParts } from './hero-parts'
 import { addFacePaint } from './hero-face-paint'
 import { Color, Mesh, MeshStandardMaterial, Vector2 } from 'three'
@@ -51,12 +51,13 @@ function hairMaterial([hairShade, hairNormal]: Texture[], color: number) {
 
 /** Load the sculpted head with its hairstyle and beard and attach them to the figure's head joint. */
 export async function attachSculptedHead(appearance: Appearance, joint: Object3D) {
+  const { part, texture } = sculptedHeadAssets(appearance.features.presentation)
   const parts = heroHairParts(appearance)
   const [head, shade, regions, normal, hairMaps, accessories] = await Promise.all([
-    sculptedPart('Kopf'), sculptedTexture('kopf-schatten.webp'), sculptedTexture('kopf-bereiche.png'),
-    sculptedTexture('kopf-normal.webp'),
-    Promise.all(parts.length ? ['frisuren-schatten.webp', 'frisuren-normal.webp'].map(sculptedTexture) : []),
-    Promise.all(parts.map(sculptedPart)),
+    part('Kopf'), texture('kopf-schatten.webp'), texture('kopf-bereiche.png'),
+    texture('kopf-normal.webp'),
+    Promise.all(parts.length ? ['frisuren-schatten.webp', 'frisuren-normal.webp'].map(texture) : []),
+    Promise.all(parts.map(part)),
   ])
   const colors = sculptedHeadColors(appearance)
   const add = (geometry: BufferGeometry, material: MeshStandardMaterial, name: string) => {

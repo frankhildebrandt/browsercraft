@@ -2,17 +2,15 @@ import { Color, MeshStandardMaterial } from 'three'
 import type { Texture } from 'three'
 import type { Appearance } from '../../characters/appearance'
 import { baseClothingColors } from '../../characters/base-clothing'
-import { dyes, folk, hairColors, skinColors } from '../../characters/catalog'
+import { folk, hairColors, skinColors } from '../../characters/catalog'
 
 interface FigureTextures { shade: Texture; regions: Texture; detail: Texture }
 
 /** Editor colors for the four tintable regions: skin, hair, tunic and trousers. */
-export function heroColors({ features, gear, ...appearance }: Appearance) {
+export function heroColors(appearance: Appearance) {
+  const { features } = appearance
   const { shirt, trousers } = baseClothingColors(appearance)
-  return [
-    skinColors[features.skin][1], hairColors[features.hairColor][1],
-    gear.chest.piece ? dyes[gear.chest.primary][1] : shirt, gear.leftLeg.piece ? dyes[gear.leftLeg.primary][1] : trousers,
-  ] as const
+  return [skinColors[features.skin][1], hairColors[features.hairColor][1], shirt, trousers] as const
 }
 
 /** Linear editor-to-paint ratios for fur, mane, sash and skirt. */
@@ -45,22 +43,17 @@ const paintedTint = `
     diffuseColor.rgb *= mix(shifted, toned, strength * 0.9);
 `
 
-export function heroMaterial({ shade, regions, detail }: FigureTextures, normal: boolean, painted: boolean, appearance: Appearance, stubble: boolean) {
-  const normalMap = normal ? detail : null
-  const material = new MeshStandardMaterial({ map: shade, roughness: .86, normalMap })
+export function heroMaterial({ shade, regions, detail }: FigureTextures, appearance: Appearance) {
+  const material = new MeshStandardMaterial({ map: shade, roughness: .86, normalMap: detail })
   const colors = heroColors(appearance)
-  const garments = baseClothingColors(appearance)
-  const selected = [colors[0], colors[1], garments.shirt, garments.trousers].map(hex => new Color(hex))
-  const tints = painted ? heroPaintRatios(appearance) : colors.map(hex => new Color(hex))
-  const beard = new Color(hairColors[appearance.features.beardColor][1])
+  const selected = colors.map(hex => new Color(hex))
+  const tints = heroPaintRatios(appearance)
   material.onBeforeCompile = shader => {
     shader.uniforms.regionMap = { value: regions }
     shader.uniforms.selectedColors = { value: selected }
     shader.uniforms.regionColors = { value: tints }
-    shader.uniforms.beardColor = { value: beard }
-    shader.uniforms.stubble = { value: stubble ? .75 : 0 }
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', '#include <common>\nuniform sampler2D regionMap;\nuniform vec3 regionColors[4];\nuniform vec3 selectedColors[4];\nuniform vec3 beardColor;\nuniform float stubble;')
+      .replace('#include <common>', '#include <common>\nuniform sampler2D regionMap;\nuniform vec3 regionColors[4];\nuniform vec3 selectedColors[4];')
       .replace('#include <map_fragment>', `
         vec4 shade = texture2D(map, vMapUv);
         vec4 region = texture2D(regionMap, vMapUv);
@@ -68,10 +61,9 @@ export function heroMaterial({ shade, regions, detail }: FigureTextures, normal:
         vec4 weights = vec4(region.rgb, 1.0 - region.a);
         vec3 tint = weights.r * regionColors[0] + weights.g * regionColors[1] + weights.b * regionColors[2] + weights.a * regionColors[3];
         tint += max(0.0, 1.0 - dot(weights, vec4(1.0)));
-        tint = mix(tint, beardColor * 0.6, (1.0 - shade.a) * 2.0 * stubble);
-        ${painted ? paintedTint : 'diffuseColor.rgb *= tint * shade.rgb * 2.0;'}
+        ${paintedTint}
       `)
   }
-  material.customProgramCacheKey = () => painted ? 'hero-painted' : 'hero-figure'
+  material.customProgramCacheKey = () => 'hero-painted'
   return material
 }

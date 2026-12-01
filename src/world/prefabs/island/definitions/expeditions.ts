@@ -4,12 +4,14 @@ import townHall from './expeditions/hamburger-rathaus'
 import cathedral from './expeditions/koelner-dom'
 import parliament from './expeditions/deutscher-bundestag'
 import copperBazaar from './expeditions/copper-bazaar'
+import duneIcehouse from './expeditions/dune-icehouse'
 import gloamGrove from './expeditions/gloam-grove'
 import northReservoir from './expeditions/north-reservoir'
 import pearlCourt from './expeditions/pearl-court'
 import auroraWeavery from './expeditions/aurora-weavery'
 import rimeSignal from './expeditions/rime-signal'
 import rootPerches from './expeditions/root-perches'
+import seedShipyard from './expeditions/seed-shipyard'
 import sporeBoardwalk from './expeditions/spore-boardwalk'
 import stormBoatworks from './expeditions/storm-boatworks'
 import sunlensGallery from './expeditions/sunlens-gallery'
@@ -49,7 +51,9 @@ export const expeditionLandmarks: Readonly<Partial<Record<BiomeId, readonly Pref
   hafermark: [wayfarerFarm], sporendelta: [sporeBoardwalk], reifgrat: [rimeSignal], flutgarten: [pearlCourt],
   nebelterrassen: [terraceVilla], windnadeln: [windStation], kupferarkaden: [copperBazaar], sturmwerften: [stormBoatworks, townHall],
   daemmerhain: [gloamGrove], donnerweiden: [thunderRing], sonnengeoden: [sunlensGallery], wurzelwildnis: [rootPerches], nordwerk: [northReservoir],
+  mangroven: [seedShipyard],
   urban: [parliament],
+  wueste: [duneIcehouse],
   windklamm: [windbreakHall, boatstead, windstoneTower, drownedMooring],
   rotbruch: [slagFort, greenKiln, fossilQuarry, splitNeedle],
   nebelkrone: [suspendedAbbey, ossuary, crypt, watch],

@@ -2,6 +2,24 @@
 
 Jeder abgeschlossene Entwicklungsschritt erhält hier einen datierten Eintrag, der die Änderung, ihren Anlass und die durchgeführte Prüfung festhält. Der neueste Eintrag steht oben. Frühere Arbeiten sind thematisch in der [Architektur](ARCHITECTURE.md) und der [Abnahme](VERIFICATION.md) dokumentiert.
 
+## 2026-12-01 · Eishaus-Branch mit `main` abgeglichen
+
+Für PR #117 die Saatwerft aus `main` per Merge übernommen. Eishaus und Saatwerft sind in ihren jeweiligen Biomen registriert. Die Inselwelt-Dokumentation enthält beide Bauwerke samt Spielaufnahmen. Typecheck und Produktionsbuilds für Browser-Client, Node-Spielsimulation und Rust-Server bestanden. Von 42 Vitest-Tests bestanden 40, darunter die Tests für Eishaus, Reiflinse und Saatwerft. Die beiden Fehler beim Windmesser am Fels und bei der Waldhütte an einer negativen Chunkgrenze traten mit denselben Werten auf beiden Merge-Eltern auf. [Inselwelt](inselwelt.md)
+
+## 2026-12-01 · Mit der Seilbahn auf den Gipfel
+
+Auf Franks Wunsch erschließt Generator 87 geeignete Gipfel in neun Berg- und Hochlandbiomen. Je nach Insel entstehen bis zu drei Strecken mit getrennten Tal- und Bergstationen. Das Seil überspannt Täler mit Durchhang und läuft über seitlich gegründete Stützen. Eine gelbe Gondel mit getönten Scheiben und eine rote Pendelbahnkabine mit Fachwerkaufhängung greifen Franks Fotoreferenzen auf. Die Kabinen bleiben waagerecht, während sich das Laufwerk an das Seil anpasst. Stationsschilder nennen den Gipfel. Auf der Inselkarte sind beide Endpunkte markiert. [Spielaufnahmen und Beispielinseln](inselwelt.md#mit-der-seilbahn-auf-den-gipfel)
+
+Auf 16 generierten Strecken des Seeds `Bergfahrt~reich` (1.536 × 1.536, neun Biome) wurden beide Stationszugänge mit der Spielerfigur bergauf und bergab sowie alle vier Sitzpositionen im Abstand von 0,2 Fahrsekunden geprüft. Die Prüfung deckte zunächst unpassierbare Treppenknicke und zu niedrige Querträger auf. Mit ebenen Podesten und mehr Freiraum unter den Mastköpfen bestanden alle 64 Fußwege und die Kabinenfahrten. Ein Mehrspielertest prüfte den gemeinsamen Aufstieg zweier Spieler, zwei freie Ausstiegsplätze am Berg und die Rückfahrt. Typecheck, Produktionsbuild und 137 Tests aus 25 Vitest-Suiten bestanden.
+
+## 2026-12-01 · Garderobe an die bemalten Heldenfiguren angepasst
+
+Für #54 passen sich alle 14 Ausrüstungsplätze an die geladenen Figuren an. Zuvor sah ein voll gerüsteter Held im Spiel genauso aus wie in Grundkleidung. Die Anprobe misst Körper, Schädel und Gliedmaßen, lässt Hornansätze und Hufspitzen frei und bindet Knieplatten, Schuhe und Handschuhe an ihre jeweiligen Gelenke. Brustteile legen sich um den Rumpf. Die Riemen von Rucksack und Schild folgen seiner gerüsteten Oberfläche. Beim Gehen und Laufen bewegen sich Mantel und Schürze mit. In der gemeinsamen Anprobe mit der Feldvermesserin trat ihre Mähne hinten durch den Helm. Die Maske folgt jetzt dem gemessenen Helmrand und der gewählten Mähnenform. Produktionsbuild und Typecheck bestanden. 308 Tests in 31 betroffenen Vitest-Dateien bestanden, darunter die Anprobe am vollständigen Katalog auf allen fünf ausgelieferten Heldenmodellen. Sechs Bildtafeln dokumentieren die Spiel- und Editorprüfung. Zwei Schnitte je Slot sind auf beiden Referenzmännern einzeln und zusammen im Spiel und im Editor abgebildet. [Garderobe und Passform](figuren/heldenausruestung.md)
+
+## 2026-12-01 · Wegmensch-Fährfrau mit geteilter Arbeitsschürze
+
+Für #58 ersetzt die Fährfrau die bisherige Wegmensch-Frau. Weste und Hose übernehmen die Editorfarben. Die getrennte Schürze folgt beiden Oberschenkeln, die Seilspule bleibt am Gürtel. Ihr eigener Kopf nutzt die Hautschattierung der Konzepttafel und trägt den gewählten Haarknoten, Bart oder die Stoppeln. Im ersten Porträt fehlte Haar am Scheitel, außerdem zerfielen die Augenkonturen entlang der UV-Nähte. Sichtstrahlen an allen acht Frisuren und eine Prüfung der gemeinsamen UV-Flächen decken beide Fehler ab. Beim Arbeiten wurde ein mitgebackener Handabdruck auf der Schürze sichtbar. Die Schürze wird separat gebacken, die verdeckten Stoffstellen übernehmen benachbarte Pinselstriche. In 96 Bewegungsphasen blieb die Hand frei von der Spule. Typecheck und 224 betroffene Vitest-Tests bestanden. Das Modell hat mit Kopf 11.970 Dreiecke, die größte sichtbare Kombination lädt 1.666.665 Byte. [Fährfrau, Körperstudie und Spielbilder](figuren/wegmensch-frau.md)
+
 ## 2026-12-01 · Wegmensch-Kartenbote mit übermalter Kleidung
 
 Für #57 die bisher prozedural bemalte Grundkleidung des Wegmenschen ersetzt. Der Kartenbote trägt eine Leinentunika, eine seitliche Gürteltasche und Wickelgamaschen. Der vorhandene Kopf behält seine Mimik, acht Frisuren und vier Bärte. Das Spiel lädt nur die gewählten Teile. Im ersten Spielbild fehlten trotz vollständiger Lehmstudie die Unterarme. Die fertigen Unterarme schließen mit neun Querschnitten direkt am äußeren Ring der projekteigenen Handform an. Die Prüfung kontrolliert Unterarmquerschnitte am ausgelieferten GLB sowie Bewegungen, beide Ich-Hände und die maximale übertragene Dateigröße. Typecheck und 161 Vitest-Tests bestanden. Die größte Kombination lädt 1.732.769 Byte. [Konzept, Spielbilder und Messwerte](figuren/wegmensch-mann.md)
@@ -9,6 +27,10 @@ Für #57 die bisher prozedural bemalte Grundkleidung des Wegmenschen ersetzt. De
 ## 2026-12-01 · Auerochsen-Frau als Feldvermesserin
 
 Für #68 eine eigene Figur mit hohen Leierhörnern, kurzer Mähne, überlappender Wollweste und geschlitztem Wickelrock modelliert und in Editor und Spiel eingebunden. Beim ersten Anfärben der Weste wurden helle Manschettenpixel an der Taille sichtbar. Die Projektion prüft bei dieser Figur das Material der sichtbaren Oberfläche. Dunkle Flecken am Westensaum ließen sich auf überlappende UV-Flächen zurückführen. Nach dem Neupacken sank ihre Zahl von 298 auf null. Lehmstudie, vier bemalte Ansichten, GLB-Export und Bewegungen geprüft. In der 20-m-Aufnahme misst die Feldvermesserin 19 × 39 Pixel, der Auerochsen-Mann bei gleicher Kamera 22 × 37 Pixel. Typecheck und 169 Vitest-Tests bestanden. [Figur, Spielaufnahmen und Messwerte](figuren/auerochse-frau.md)
+
+## 2026-12-01 · Eishaus der vier Krüge
+
+Für die Wüste einen bewohnten Eisspeicher mit Gefrierhof und begehbarer Kammer entworfen. Eine Reiflinse lässt vier gefüllte Formen gleichzeitig zu abbaubarem Eis erstarren. Der erste Laufversuch blieb an einer vollen Blockkante hängen. Die Sandsteintreppe beginnt jetzt im Hofbelag und trifft am Fuß das Dünenniveau. Auf zwei generierten Inseln Hinweg, Keller, Rückweg und Truheninhalt geprüft. Die vier Ansichten zeigen beide Kuppelhöhen und beide Zustände der Linse. Typecheck, Bedienung im Sammelmodus, Rezept, Blockregistrierung und Atlas geprüft. [Testseeds und Spielansichten](inselwelt.md) · [Prüfszene](../scenes/eishaus.ts)
 
 ## 2026-12-01 · Auerochsen-Mann als Volksreferenz
 
@@ -21,6 +43,12 @@ Auf Franks Beispielinsel drängten sich kurze Fahrten und mehrere Zugänge im se
 Im Netz wechseln sich offene Einschnitte, Viadukte und Tunnel je nach Gelände ab. Auch reine Freiluft- und Tunnelstrecken kommen vor. Die Archipelbahn sucht trockene Landzungen für ihre Kurven und kann eine Meerenge durchgehend auf Pfeilern überqueren. Auf dem Kreidebruch-Archipel `Bergbogen~wild` fährt die U3 über gut 330 Meter offenes Wasser und zwischen zwei oberirdischen Stationen durch einen geraden Felskern. Bei Hangstationen reicht die Treppeneinfassung bis zum Boden. Umstiege nutzen gemeinsame Mittelbahnsteige, Treppen oder ausgeschilderte Verbindungsgänge. Ein gemeinsamer Straßenzugang ersetzt nahe Eingangspaare. Wagenmonitor, Bahnsteig und Eingang nennen die Anschlusslinien. [Bildsammlung zur Inselbahn](inselwelt.md#mit-der-bahn-durch-die-insel)
 
 Typecheck, Produktionsbuild und 124 Tests aus 22 betroffenen Vitest-Suiten bestanden. Die Spielerbewegung prüft Zugänge, das Umsteigen zwischen zwei Türen und den Fußweg unter dem Viadukt. Die Seebrückentests prüfen beide Fahrtrichtungen auf der Meerenge, die Pfeilerfundamente über Chunkgrenzen hinweg und das Tiefenprofil nach dem Laden. In einer Stichprobe mit 36 Inseln hielten die geprüften Eingänge den Mindestabstand ein. Die Gleise aller 52 geprüften Viadukthalte lagen auf Bahnsteighöhe. Die Spielszenen zu Umstieg, Viadukt und Meerenge bestanden ihre Prüfungen.
+
+## 2026-12-01 · Saatwerft im Mangrovenwasser
+
+Die Mangroven haben mit der Saatwerft einen bewohnten Ort für die Aufzucht von Bäumen am Wasser bekommen. Das neue Prefab verbindet Saatstube, Wassertreppe und einen bepflanzbaren Kahn. Liegeplatz, Keimwiegen und Dachspitze wechseln mit dem Seed. Die Weltplanung nutzt den vorhandenen regionalen Expeditionspool.
+
+Auf den normal erschlossenen Inseln Wiegenfahrt und Wurzelpost den Weg vom Wasser zur Saattruhe und weiter zum Kahn mit der Spielersteuerung geprüft. In beiden Fällen wuchs der entnommene Keim an Bord zu Mangrovenholz. Der ältere Fundfahrt-Seed behielt Anleger und Gezeitenschwelle an ihren bisherigen Koordinaten. Typecheck und die vier Saatwerft-Tests bestanden. Im erweiterten Testlauf traten fünf auf dem Ausgangsstand reproduzierte Fehler auf, beim Windmesser, an einer Waldhütte und in drei Startgebieten. Drei WebKit-Aufnahmen zeigen Außenbau, Saatstube und den ausgewachsenen Baum. [Testinseln und Bildsammlung](inselwelt.md#saatwerft-am-keimkahn)
 
 ## 2026-12-01 · Chunkaufbau unter schwebenden Bauwerken und kompakter Violetter Kranz
 
@@ -156,7 +184,7 @@ Frank wollte ein als Einheit baubares Bett und Innenräume mit erkennbarem Handw
 
 Frank wünschte sich eine aus der Ferne erkennbare, begehbare Weberei. Ihre Nadelmasten tragen ein durchhängendes Leitband. In der Halle hängen die Webgewichte unter Ennas angefangener Borte. Der Fundort erhält erst nach der bisherigen Inselplanung einen freien Platz. Hallenbreite, Seite der hohen Nadel, Färbererker und Fransen wechseln mit dem Seed.
 
-Der Typecheck und die fünf neuen Vitest-Fälle bestanden. Beide dokumentierten Inseln wurden regulär mit Generator 86 erzeugt. Die Spielfigur erreichte den Webstuhl ohne Sprung, holte den Vorrat aus der Truhe, webte vier Leitbänder und stellte eines davon auf. Drei WebKit-Aufnahmen zeigen Nachtansicht, Färbererker und Webstube. Im erweiterten Testlauf traten dieselben drei Fehler wie auf dem geprüften Ausgangsstand `348651af` auf (Blockregister, Windmesser am Fels und Vergleich an einer negativen Chunkgrenze). [Seeds und Bilder](inselwelt.md#polarlicht-weberei-in-den-winterlanden)
+Der Typecheck und die fünf neuen Vitest-Fälle bestanden. Beide dokumentierten Inseln wurden regulär mit Generator 87 erzeugt. Die Spielfigur erreichte den Webstuhl ohne Sprung, holte den Vorrat aus der Truhe, webte vier Leitbänder und stellte eines davon auf. Drei WebKit-Aufnahmen zeigen Nachtansicht, Färbererker und Webstube. Im erweiterten Testlauf bestanden 103 von 105 Fällen. Die beiden Fehler beim Windmesser am Fels und an der negativen Chunkgrenze der Waldhütte ließen sich auf dem unveränderten Stand `a8c2ba50` reproduzieren. [Seeds und Bilder](inselwelt.md#polarlicht-weberei-in-den-winterlanden)
 
 ## 2026-11-28 · Innenansichten der Zitadelle
 

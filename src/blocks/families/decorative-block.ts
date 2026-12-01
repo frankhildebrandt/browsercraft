@@ -15,7 +15,7 @@ export const decorationCategories = {
 export type DecorationCategory = keyof typeof decorationCategories
 export type DecorationPattern = 'brick' | 'ashlar' | 'tiles' | 'relief' | 'glaze' | 'rosette' | 'mosaic' |
   'metal' | 'pillar' | 'polished' | 'terrazzo' | 'roof' | 'parquet' | 'boards' | 'panel' | 'weave' |
-  'rug' | 'seat' | 'planter' | 'soil' | 'mossStone' | 'lattice' | 'lantern' |
+  'rug' | 'seat' | 'planter' | 'soil' | 'mossStone' | 'lattice' | 'lantern' | 'moldWater' |
   'coral' | 'polyps' | 'shell' | 'rope' | 'fungus' | 'compass' | 'signal' |
   'fronds' | 'lanternweed' | 'starwort' | 'moonbell' | 'veil' | 'glowMoss' | 'books' | 'canvas' | 'hay' | 'millFurrows' | 'breadCrust' |
   'lacedHide' | 'paintedHem' | 'carvedEye' | 'paintedCedar' | 'trailStones' |

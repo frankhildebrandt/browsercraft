@@ -1,6 +1,6 @@
 """The human route courier, fitted to the shared male head and hand molds."""
 from figure_spec import FigureSpec
-from wegmensch_binding import bind_courier
+from wegmensch_binding import bind_workwear
 from wegmensch_body import arms, neck
 from wegmensch_garments import garments
 from wegmensch_guide_head import mounted_head
@@ -28,7 +28,7 @@ def fixed(name, p):
 SPEC = FigureSpec(
     name='Wegmensch 0', key='wegmensch-0', file='wegmensch-0', rig=0, sculpt=sculpt, colours=COLOURS,
     material=lambda obj: SURFACES[obj.name.split('.')[0]], detailed=lambda c: c.z < .95 and abs(c.x) > .265,
-    regions={'haut': 0, 'leinen': 2, 'wolle': 3, 'hals': 0}, fixed=fixed, separate_hands=True, refine_weights=bind_courier,
+    regions={'haut': 0, 'leinen': 2, 'wolle': 3, 'hals': 0}, fixed=fixed, separate_hands=True, refine_weights=bind_workwear,
     triangles=5290, material_guides=True, unique_uvs=True, mounted_parts=mounted_head,
     painting_folder='wegmensch/uebermalt-0', mask_compression=100,
 )

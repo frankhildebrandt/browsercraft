@@ -61,6 +61,7 @@ export class SceneStage {
       renderer.setIsland(this.previewRadius === undefined && lod ? world : undefined, this.previewRadius)
     }
     renderer.setMetro(view.metro ? world.terrain.metro?.network : undefined)
+    renderer.setCablewaySource(view.cableways ? world : undefined)
     renderer.resize(readGraphics(view.graphics ?? {}), detailDistance)
     const stage = view.meshStage ?? 'complete'
     if (this.uploaded && (stage === 'overview' || stage === 'surface' && this.uploaded === 'complete')) {

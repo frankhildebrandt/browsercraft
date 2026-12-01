@@ -52,17 +52,21 @@ export function metroPathClear(read: BlockReader, ...points: Vec3[]) {
   return true
 }
 
-function wagonContains(frame: MetroFrame, halfLength: number, [x, y, z]: Vec3) {
+export function vehicleOverlaps([cx, cy, cz]: Vec3, yaw: number, width: number, halfLength: number,
+  bottom: number, roof: number, [x, y, z]: Vec3) {
   const [lo, hi] = bodyBounds([x, y, z])
-  const [cx, cy, cz] = frame.position
-  if (hi[1] <= cy + .15 || lo[1] >= cy + 3.36) return false
+  if (hi[1] <= cy + bottom || lo[1] >= cy + roof) return false
   const dx = x - cx, dz = z - cz, radius = hi[0] - x
-  const cos = Math.cos(frame.yaw), sin = Math.sin(frame.yaw)
-  const a = Math.abs(cos), b = Math.abs(sin), width = WAGON_HALF_WIDTH
+  const cos = Math.cos(yaw), sin = Math.sin(yaw)
+  const a = Math.abs(cos), b = Math.abs(sin)
   if (Math.abs(dx) >= radius + a * width + b * halfLength ||
     Math.abs(dz) >= radius + b * width + a * halfLength) return false
   const padding = radius * (a + b)
   return Math.abs(dx * cos - dz * sin) < width + padding && Math.abs(dx * sin + dz * cos) < halfLength + padding
+}
+
+function wagonContains(frame: MetroFrame, halfLength: number, position: Vec3) {
+  return vehicleOverlaps(frame.position, frame.yaw, WAGON_HALF_WIDTH, halfLength, .15, 3.36, position)
 }
 
 /** Cache nearby wagons once per movement step and allow escape from a wagon that already overlaps the player. */

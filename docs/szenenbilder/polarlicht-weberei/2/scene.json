@@ -1,7 +1,7 @@
 {
   "ground": "island",
   "seed": "winterlande:Ennas Saum 2~normal",
-  "generator": 86,
+  "generator": 87,
   "chunks": {
     "x": [
       1,
@@ -101,8 +101,8 @@
         "seams": 0,
         "lights": 0,
         "effects": 0,
-        "reflection": 1,
-        "draw": 0,
+        "reflection": 0,
+        "draw": 1,
         "antialiasing": 0,
         "post": 0
       },

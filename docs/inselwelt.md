@@ -20,6 +20,18 @@ Eigenständige Eingänge liegen mindestens 64 Meter auseinander. Rücken die Bah
 | --- | --- | --- |
 | ![Liniennummern über dem gemeinsamen Eingang](szenenbilder/ubahn-umstieg/eingang.webp) | ![Anschluss direkt gegenüber auf dem Mittelbahnsteig](szenenbilder/ubahn-umstieg/bahnsteig.webp) | ![Wagenmonitor mit Anschlusslinien für die kommenden Halte](szenenbilder/ubahn-umstieg/wagenmonitor.webp) |
 
+## Mit der Seilbahn auf den Gipfel
+
+Ab Generator 87 können Berginseln bis zu drei Seilbahnen zu verschiedenen Gipfeln bekommen. Die Planung sucht im Tal einen trockenen Einstieg und oben einen Standort, von dem der Gipfel zu Fuß erreichbar ist. Wanderwege, Bauten und der Durchhang des Seils bestimmen mit, wo die Stationen und Stützen stehen. Auf der Inselkarte ist jede Strecke gelb eingezeichnet, mit einem Kreis an der Talstation und einem Dreieck an der Bergstation.
+
+Die Kabine hält an beiden Enden. Auf dem Bahnsteig zeigt die Anzeige die Wartezeit. An der offenen Tür steigst du mit **R** ein oder aus. Die kleinere Gondel hat eine gelbe Karosserie, dunkle Scheiben und einen gebogenen Hänger. Die rote Pendelbahnkabine trägt eine silberne Fachwerkaufhängung. Über dem Bahnsteig führt das Seil in die Rollenanlage der Station. [Prüfszene für die Gipfelseilbahn](../scenes/gipfelseilbahn.ts)
+
+Auf der ovalen Alpeninsel `Hochgrat~wild` (1.024 × 1.024) bringt dich die Bahn zum Schattengrat von 57 auf 256 Meter. Der Fußweg führt weiter zum 278 Meter hohen Gipfel. Auf dem Kreidebruch-Archipel `Bergbogen~wild` (3.072 × 3.072) fahren drei eigenständige Bahnen. Die Bergstation am Silbergrat liegt auf 390 Metern.
+
+| Bergstation am Schattengrat | Pendelbahnkabine vor dem Silbergrat |
+| --- | --- |
+| ![Gelbe Gondel vor der Maschinenhalle der Bergstation](szenenbilder/gipfelseilbahn/schattengrat.webp) | ![Rote Kabine mit verglasten Seiten und silberner Aufhängung auf der Bergfahrt](szenenbilder/gipfelseilbahn/silbergrat.webp) |
+
 ## Zwischen Inseln reisen
 
 Jede Insel hat einen unzerstörbaren Bootssteg an der Südküste. Im Einzel- und Mehrspieler zeigt der Richtungspfeil zum Anleger. Drücke dort **T**, um die Weltkarte zu öffnen. Verschiebe die Karte durch Ziehen oder mit den Pfeiltasten und zoome mit dem Mausrad oder **+/−**. **Gesamtes Netz** zeigt die bereits entdeckten Inseln und ihre Verbindungen. **Aktuelle Insel** bringt dich zurück zum Anleger. Jede bekannte Insel innerhalb des äußeren Kreises von 660 Metern ist direkt per Klick oder über **Ablegen** in der Liste erreichbar. Weiter entfernte Ziele erreichst du über Zwischenstopps.
@@ -28,7 +40,7 @@ Klicke auf das Meer, um einen Kurs in Grad zu wählen. Die Karte zeichnet ab der
 
 Der Seed bestimmt Landfläche, Küstenform und den Bootssteg. Jede Insel hat einen Hafen mit eigener Plattformform und wechselnden Materialien. Am Zugang stehen Rundbögen, Giebeltore, Tore mit Doppelbalken, Arkaden oder Wachtürme. Manche Anleger tragen Möwen oder Laternenfiguren auf Sockeln. Der Anlegebereich und die Fahrrinne sind vor Bebauung geschützt. Die Durchgänge lassen Platz über den Spielfiguren, und am Spawn bleibt der Deckbereich nach oben frei.
 
-Der Generator wählt aus 398 Entwürfen für Bauwerke und natürliche Fundorte. Er kann eine Insel unberührt lassen, einen einzelnen Fundort platzieren, mehrere Fundorte verstreuen oder weite Teile erschließen. Auf einer unberührten Insel bleibt der Bootssteg als Zugang erhalten. Starte am Steg eine Expedition oder wähle beim Zurücksetzen in der **Inselverwaltung** die gewünschte **Fundortdichte**. Die Seed-Endungen `~wild`, `~vereinzelt`, `~normal` und `~reich` funktionieren auch beim direkten Erstellen einer Welt. [Prefab-Verzeichnis](../src/world/prefabs/island/definitions)
+Der Generator wählt aus über 450 Entwürfen für Bauwerke und natürliche Fundorte. Er kann eine Insel unberührt lassen, einen einzelnen Fundort platzieren, mehrere Fundorte verstreuen oder weite Teile erschließen. Auf einer unberührten Insel bleibt der Bootssteg als Zugang erhalten. Starte am Steg eine Expedition oder wähle beim Zurücksetzen in der **Inselverwaltung** die gewünschte **Fundortdichte**. Die Seed-Endungen `~wild`, `~vereinzelt`, `~normal` und `~reich` funktionieren auch beim direkten Erstellen einer Welt. [Prefab-Verzeichnis](../src/world/prefabs/island/definitions)
 
 In den Flutgärten kannst du zu Perlenhöfen tauchen. Auf Windnadeln und im Nordwerk führen Ausflüge zu Wetterwarten und Speichern. Im Dämmerhain wachsen Glutsporlinge zwischen alten Pfaden, in der Wurzelwildnis führen Holzstufen zu erhöhten Plattformen. Die 13 neuen Biome bringen regionale Nahrung, Materialien und Bauweisen mit. Sonnenlinsen, Perlennester und Kobaltfahnen lassen sich von Hand bergen. Aus den Funden entstehen an der Werkbank neue Linsen, Flutmosaik und Sturmkupferblech. [Expeditionsszene](../scenes/expeditionsfund.ts)
 
@@ -47,6 +59,23 @@ Die **Reifgrat-Signalwacht** hat bis zu vier Messgeschosse und mehrere Schutzhü
 Im **Lichterhain des Dämmerhains** führt der Sporenweiser zur Saatkammer. Benutze ihn, um den leuchtenden Spuren an den Wurzelwegen zu folgen. Je nach Seed findest du zwei bis vier überdachte Lichtungen. Saatkammer und Pilzlaube haben gefüllte Truhen. Das Beispiel nutzt **Oval**, **1.024 × 1.024 Blöcke** und `daemmerhain:Expedition 0~reich`. [Lichterhain-Prüfszene](../scenes/lichterhain.ts)
 
 Die **Villa mit Mosaikhof** kann in verschiedenen Biomen stehen. In ihrem Säulenhof zeigt ein Bodenbild je nach Seed einen Reiher, einen Fisch oder ein Sonnenrad. Benutze einzelne Staubplatten, um die Farbe darunter freizulegen. Speisesaal und Archiv enthalten Fundtruhen. Die Beispiele `temperate:Mosaikhof 24~reich` und `mediterran:Mosaikhof 2~reich` nutzen **Oval** und **1.024 × 1.024 Blöcke**. [Mosaikvilla-Prüfszene](../scenes/mosaikvilla.ts)
+
+Im **Eishaus der vier Krüge** in der Wüste weist eine kupferne Mondsichel zur Eiskammer. Die Wirtin oder der Wirt schläft in der offenen Loggia gegenüber der Schattenmauer. Dazwischen liegen zwei bis vier flache Gefrierbecken. Unter dem gefliesten Spitzbogen führt eine Treppe zur Reiflinse. Die Bewohner erzählen, wem die vier Schwestern das erste Eis brachten.
+
+Benutze die Reiflinse, wenn die vier flachen Formen um ihren Sockel gefüllt sind. Das entstandene Eis kannst du mit der Spitzhacke ernten. Entspanne die Linse und bestücke sie für die nächste Ernte. Spitzhacke und vier Ersatzformen liegen in der Truhe hinter der Linse. Aus zwei Terrakotta und einem Keramikkrug entstehen an der Werkbank vier weitere Formen.
+
+Beide Testinseln haben die Form **Oval** und messen **768 × 768 Blöcke**. Vom Bootssteg ist das Eishaus ausgeschildert. Die Koordinaten nennen den Mittelpunkt in der Reihenfolge X, Y, Z. [Prüfszene für Außenansicht, Schattenhof und Eiskammer](../scenes/eishaus.ts)
+
+| Seed | Mittelpunkt | Bauform |
+|---|---|---|
+| `wueste:Vier Krüge 7~reich` | −57, 47, −88 | Flache Kuppel, vier Becken und Schattenmauer links |
+| `wueste:Vier Krüge 21~reich` | 95, 48, 189 | Spitze Kuppel, zwei Becken und Schattenmauer rechts |
+
+| Hof mit vier Becken | Hof mit zwei Becken |
+|---|---|
+| ![Flache Kuppel und langer Schattenhof unter der Mondsichel](szenenbilder/eishaus/vier-becken.webp) | ![Hohe Kuppel über zwei Becken, daneben die gestreifte Markise der Loggia](szenenbilder/eishaus/zwei-becken.webp) |
+| **Gefüllte Formen vor der Ernte** | **Eis an der aktiven Linse** |
+| ![Vier wassergefüllte Keramikformen rund um den Messingsockel](szenenbilder/eishaus/eisformen.webp) | ![Vier Eisblöcke um die leuchtende Reiflinse im Keller](szenenbilder/eishaus/eisernte.webp) |
 
 Der **Salzsiederhof** hat vier bis sechs abgesenkte Becken und zwei unabhängige Zuläufe. Öffne einen Soleverteiler, um nur die zugehörige Rinne zu füllen. Vorrats- und Filterhütte haben gefüllte Truhen. Das Beispiel nutzt **Oval**, **1.024 × 1.024 Blöcke** und `salzpfanne:Salzsieder 0~reich`. [Salzsiederhof-Prüfszene](../scenes/salzsiederhof.ts)
 
@@ -266,6 +295,25 @@ Auf beiden Beispielinseln wählst du **Oval**, **768 × 768 Blöcke** und **Vers
 ![Gewichtswebstuhl mit fertiger Borte, gespannten Fäden und Materialtruhe am linken Fuß, Fahrt 0](szenenbilder/polarlicht-weberei/0/webstube.png)
 
 Die Aufnahmen lassen sich mit `npm run scene -- polarlicht-weberei --set fahrt=0 --size 1200x750` und `--set fahrt=2` wiederholen. [Prüfszene](../scenes/polarlicht-weberei.ts) · [Gestaltungsquellen](CLEAN_ROOM.md#polarlicht-weberei)
+
+#### Saatwerft am Keimkahn
+
+Über dem Flachwasser hängt ein leuchtender Korb an einem lebenden Mangrovenast. Er weist die Wassertreppe zur Saatwerft. Unter dem blattförmigen Dach liegen zwei Kojen und ein Sortiertisch. Ein Bewohner pflegt die Nipa am Fenster, der zweite fischt vom Seitensteg. Die Ortschronik erzählt, wie Miene nach einem Sturm drei Keime im Boot ihres Bruders fand.
+
+In der Truhe neben dem Sortiertisch liegen **vier Mangrovenkeime**. Nimm einen mit, geh durch den offenen Giebel zurück und folge dem kurzen Seitensteg auf den dort vertäuten Keimkahn. Setze den Keim auf die freie Schlickfläche neben der Nipa. Bei freiem Wuchsraum wächst an Bord eine Mangrove. Die übrigen Keime kannst du an einem anderen Ufer pflanzen.
+
+| Seed | Größe und Form | Werftmitte (X, Y, Z) | Vom Eingang in die Stube gesehen |
+| --- | --- | --- | --- |
+| `mangroven:Wiegenfahrt~normal` | 512 × 512, Oval | 192, 31, 7 | Kahn links, zwei Keimwiegen, kurzer Dachbug |
+| `mangroven:Wurzelpost~normal` | 512 × 512, Oval | −126, 31, 96 | Kahn rechts, eine Keimwiege, hochgezogener Dachbug |
+
+![Wassertreppe, Keimkahn und die beiden hängenden Keimwiegen auf Wiegenfahrt](szenenbilder/saatwerft/wiegenfahrt/wasseranflug.png)
+
+| Saatstube auf Wiegenfahrt | Bepflanzter Kahn auf Wurzelpost |
+| --- | --- |
+| ![Gärtner am Nipa-Beet, zwei Schlafkojen und die Saattruhe neben dem Sortiertisch](szenenbilder/saatwerft/wiegenfahrt/saatstube.png) | ![Die aus einem Keim gewachsene Mangrove im Kahn auf der Steuerbordseite der Werft](szenenbilder/saatwerft/wurzelpost/wasseranflug.png) |
+
+Die ersten beiden Ansichten erzeugt `npm run scene -- saatwerft --size 1280x800`. Für den ausgewachsenen Baum verwende `npm run scene -- saatwerft --set fahrt=Wurzelpost --set beet=bewachsen --view wasseranflug --size 1280x800`. [Entwurf und Quellen](CLEAN_ROOM.md#saatwerft-am-keimkahn)
 
 ### Bergbau, Holz und Lava
 
