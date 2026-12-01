@@ -2,6 +2,10 @@
 
 Jeder abgeschlossene Entwicklungsschritt erhält hier einen datierten Eintrag, der die Änderung, ihren Anlass und die durchgeführte Prüfung festhält. Der neueste Eintrag steht oben. Frühere Arbeiten sind thematisch in der [Architektur](ARCHITECTURE.md) und der [Abnahme](VERIFICATION.md) dokumentiert.
 
+## 2026-12-02 · Kronenpost und Spiegelzisterne im gemeinsamen Katalog
+
+Für die Zusammenführung wurden beide Blockgruppen und beide Biom-Einträge übernommen. Auf dem gemeinsamen Stand umfasst der Katalog 464 Prefabs. Ein Vergleich der Katalogabfragen für alle 56 Biome bestätigte Zuordnung und Reihenfolge der 462 bisherigen Einträge. Typecheck, 58 betroffene Tests und die vier Szenenprüfungen für Kronenpost und Spiegelzisterne bestanden.
+
 ## 2026-12-02 · Spiegelzisterne unter der Karstrose
 
 Der Marmorkarst hat einen begehbaren Stufenbrunnen bekommen. Über dem Lichtschacht steht je nach Seed eine breite Schalenrose oder ein hoher Kelch aus Rosenmarmor. Zwölf Stufen führen zu Merets Pegelkrügen und zum Vorratstank. Ein Kippspiegel beleuchtet die Silberaugen im Messbecken. Am bestehenden Soleverteiler lässt sich der Zulauf öffnen. Die Zisterne sucht erst nach den bisherigen Fundorten einen Bauplatz. Der Katalogabgleich mit `b249bef6` ergab 462 erhaltene Einträge und einen neuen. [Testinseln und sieben Spielaufnahmen](inselwelt.md#spiegelzisterne-unter-der-karstrose)
@@ -9,6 +13,12 @@ Der Marmorkarst hat einen begehbaren Stufenbrunnen bekommen. Über dem Lichtscha
 Bei der ersten Begehung verdeckte die Einfassung den Ventilgriff von der Seite. Zwei Aussparungen halten ihn jetzt vom trockenen Gang aus erreichbar. Nach der ersten Bildprüfung bekamen die drei Messmarken und der Wandspiegel gemeinsam schaltbare Einlagen. Auf „Merets Probe 6“ und „Merets Probe 119“ lief die Figur vom ausgeschilderten Weg ins Gewölbe, kippte den Spiegel, öffnete den Zulauf und brachte alle drei Krüge aus der Truhe zurück. Die Wassersimulation erreichte auf beiden Inseln alle drei Marken. Die Standorte und Ausrichtungen der bisherigen Leitbauten wurden auf diesen Inseln und auf „Himmelskuppel 0“ und „Himmelskuppel 5“ mit der Ausgangsversion verglichen. [Spielertest](../tests/mirror-cistern.test.ts)
 
 Typecheck, Clientbuild, Build der Node-Spielsimulation und alle neun Zisternentests bestanden. Der Abgleich mit dem zwischenzeitlich veröffentlichten Generator 88 erhielt auf beiden Inseln Lage, Bauform und Wasserprobe. Die sieben Ansichten wurden damit erneut gerendert. Auf diesem Stand bestanden in 18 betroffenen Vitest-Dateien 127 von 138 Tests. Alle elf Abweichungen ließen sich auf dem unveränderten Ausgangscommit reproduzieren. Acht betreffen die Papierlaternen der Holzarten, je eine die Polarlicht-Weberei in der Fundortliste, den Windmesser am Fels und die Hütte an der negativen Chunkgrenze. [Prüfszene](../scenes/spiegelzisterne.ts)
+
+## 2026-12-02 · Kronenpost am Roten Siegel
+
+Die Post ergänzt die Rotholzkrone und das Wurzelhaus als nachrangiger Mammutwald-Fundort. Der Fußweg zur Hochstube führt über zwei Außentreppen. Der Fährbrief legt dieselbe Höhe am Seil zurück und entriegelt in der Sortierstube die Truhe mit der Laterne für die letzte Fähre. Jettes Siegel erklärt den neuen Besuchsauftrag am Bootssteg. Der Katalog umfasst jetzt 463 Prefabs.
+
+Auf beiden ovalen 768er-Prüfinseln erreichte die Spielfigur die Stube vom ausgeschilderten Zugang aus ohne Sprung, holte die Laterne und ging zurück. Geprüft wurden auch die verklemmte Gegenstation, der Rückversand, die erneut geöffnete Truhe und die unterschiedlichen Stubenbreiten, Äste und Baumhöhen. Typecheck, 94 Vitest-Fälle in 15 betroffenen Suiten und beide Szenenprüfungen bestanden auf Generator 88. Drei zusätzliche Suiten meldeten zwölf auf dem unveränderten Zielstand `460496ab` reproduzierte Abweichungen bei acht Holz-Papierlaternen und vier Biom-Startplätzen. Die sechs WebP-Aufnahmen sind pixelgleich mit den gerenderten Szenen. [Prüfszene](../scenes/kronenpost.ts) · [Bildsammlung und Testinseln](inselwelt.md#kronenpost-am-roten-siegel)
 
 ## 2026-12-01 · Ruhigere U-Bahn-Fahrten durch hügeliges Gelände
 

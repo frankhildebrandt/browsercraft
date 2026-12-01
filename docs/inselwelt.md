@@ -298,6 +298,29 @@ Ein gemeinsamer Meeresboden verbindet die Teilinseln eines Archipels. Auch Lagun
 
 Im Sammelmodus hältst du beim Anvisieren einer Nahrungspflanze kurz die linke Maustaste gedrückt. Im Ziehmodus verwendest du dazu **J**. Die Ernte landet direkt im Rucksack und reist mit der Figur. Bei vollem Rucksack bleibt die Pflanze stehen. Auf älteren gemäßigten Inseln wachsen Brombeeren.
 
+#### Kronenpost am Roten Siegel
+
+Im Mammutwald erkennst du die Kronenpost an der Schreibfeder auf dem Kupferdach. Unter dem großen Brief am Giebel liegt der Wurzelschalter. Hier erzählt die Person am Schalter von Jette und der Fährfrau, die eines Abends am falschen Ufer auf die Marktleute wartete. Am Bootssteg kannst du für die Besuchsquest **Post für die letzte Fähre** nach Jettes Siegel fragen.
+
+Benutze unten den **Fährbrief im Seilkorb**. Zwei Treppenläufe führen außen um den Stamm zur zwölf Blöcke höheren Sortierstube. Zwischen den Rollenfächern liegt jetzt der Brief. Sein Gewicht hat den bemalten Laden darunter gehoben. Öffne die Truhe und nimm das Fährlicht mit. Benutze den quittierten Brief für die Rückfahrt des Korbs. Am Schreibtisch stehen Waage und Tintenfläschchen unter dem Fenster.
+
+Beide Prüfinseln sind **oval, 768 × 768 Blöcke**, mit einem ausgeschilderten Zugang vom Bootssteg. Die Wipfelhöhe bezeichnet die Y-Differenz vom Bauanker bis zum obersten Nadelblock. Die Astausladung gibt die Länge des untersten Kronenasts vor.
+
+| Weltseed | Bauanker (X, Y, Z) | Wipfelhöhe | Astausladung | Stubenbreite |
+| --- | --- | ---: | ---: | ---: |
+| `mammutwald:Fährwachs 0~reich` | 64, 43, 86 | 32 | 8 | 15 |
+| `mammutwald:Fährwachs 1~reich` | 173, 40, 13 | 38 | 12 | 11 |
+
+| Breite Stube im dichten Wald · Seed 0 | Hohe Krone über der Außentreppe · Seed 1 |
+| --- | --- |
+| ![Die Schreibfeder ragt vor der Baumkrone über das Kupferdach](szenenbilder/kronenpost/breite-stube.webp) | ![Beide Treppenläufe zwischen Wurzelschalter und schmaler Hochstube](szenenbilder/kronenpost/hoher-baum.webp) |
+| **Der Fährbrief am Wurzelschalter** | **Der angekommene Korb über dem geöffneten Fährfach** |
+| ![Korb, Laterne und Seile neben der ersten Treppe](szenenbilder/kronenpost/wurzelschalter.webp) | ![Rotes Wachssiegel auf dem Brief und Truhe unter dem Korb](szenenbilder/kronenpost/faehrfach.webp) |
+| **Rindenbriefe in der Sortierstube** | **Schreibtisch am Waldfenster** |
+| ![Rollenfächer und bemaltes Fachwerk unter dem Oberlicht](szenenbilder/kronenpost/hochstube.webp) | ![Tintenfläschchen, Waage und Leselicht am Fensterplatz](szenenbilder/kronenpost/schreibpult.webp) |
+
+Die Aufnahmen lassen sich mit `npm run scene -- kronenpost --set seed=0 --size 1280x800` und `npm run scene -- kronenpost --set seed=1 --set brief=unten --size 1280x800` wiederholen. [Prüfszene](../scenes/kronenpost.ts) · [Architektur und Spielreferenz](CLEAN_ROOM.md#kronenpost-am-roten-siegel)
+
 #### Nachtfalterhaus der Dochtzählerin
 
 Zwei gekämmte Fühler ragen über der Tür aus den Baumkronen. Im Dämmerhain erzählte man sich, dass Edda hier zwei Dochte hinter einem Laken brennen ließ. Die dunklen Falter auf dem Stoff und die beiden hellen Augen dazwischen wiesen den Köhlern bei Nebel den Heimweg. Heute stehen ihr Bett und die Werkbank mit Ölfläschchen noch unter dem gläsernen Dachfirst. Am Fenster hängen Seidenkokons über Mondkelchen und Pilzen.

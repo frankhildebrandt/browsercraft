@@ -132,6 +132,7 @@ export const Block = {
   HourDial: 11480,
   // The cistern mirror tilts between two positions in four bearings.
   CisternMirror: 11500, RoseMarble: 11508,
+  FerryLetter: 11600, ArrivedFerryLetter: 11601, ScrollCase: 11602,
   // The three bridge cables reserve 104 oriented slope states each.
   HempBridgeCable: 16000, IronBridgeCable: 16112, CopperBridgeCable: 16224,
   HempBridgeHanger: 16336, IronBridgeHanger: 16337, CopperBridgeHanger: 16338,
