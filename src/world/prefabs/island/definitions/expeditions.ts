@@ -7,6 +7,7 @@ import copperBazaar from './expeditions/copper-bazaar'
 import crownPost from './expeditions/crown-post'
 import duneIcehouse from './expeditions/dune-icehouse'
 import gloamGrove from './expeditions/gloam-grove'
+import mirrorCistern from './expeditions/mirror-cistern'
 import mothHouse from './expeditions/moth-house'
 import northReservoir from './expeditions/north-reservoir'
 import pearlCourt from './expeditions/pearl-court'
@@ -58,6 +59,7 @@ export const expeditionLandmarks: Readonly<Partial<Record<BiomeId, readonly Pref
   sturmwerften: [stormBoatworks, townHall, waveOrgan],
   daemmerhain: [gloamGrove, mothHouse], donnerweiden: [thunderRing], sonnengeoden: [sunlensGallery, shadowDial], wurzelwildnis: [rootPerches], nordwerk: [northReservoir],
   mangroven: [seedShipyard],
+  marmorkarst: [mirrorCistern],
   urban: [parliament],
   wueste: [duneIcehouse],
   windklamm: [windbreakHall, boatstead, windstoneTower, drownedMooring],
