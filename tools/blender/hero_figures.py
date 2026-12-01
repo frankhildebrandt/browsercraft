@@ -5,7 +5,7 @@ npm run blender -- tools/blender/hero_figures.py [--preview]
 Writes public/characters/wegmensch-1.glb (the skinned body plus every hairstyle `Haar_n`, all with the game
 rig's joint names) and the textures wegmensch-1-schatten.png, -bereiche.png and -haar.png next to them.
 With --preview it also renders a study with the default editor colors to .blender/hero/vorschau.png.
-The man is sculpted instead: tools/blender/hero_body_export.py and hero_head_export.py.
+The man uses the painted courier body (wegmensch_spec.py) and the separate sculpted head (hero_head_export.py).
 """
 
 from math import radians

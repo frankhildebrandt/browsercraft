@@ -22,7 +22,7 @@ export { heroColors } from './hero-material'
  * sculpted figures or the hairstyles' shade atlas for painted ones.
  */
 const figures = {
-  'wegmensch-0': { palette: 'absolute', format: 'png', handScale: 1.45, rig: { arm: .3236, leg: .1036 }, detail: 'normal', sculptedHead: true },
+  'wegmensch-0': { palette: 'relative', format: 'webp', handScale: 1.45, rig: { arm: .3236, leg: .1036 }, detail: 'normal', sculptedHead: true },
   'wegmensch-1': { palette: 'absolute', format: 'png', handScale: 1.12, rig: { arm: .2568, leg: .1187 }, detail: 'haar', sculptedHead: false },
   'funkling-1': { palette: 'relative', format: 'webp', handScale: 1.55, rig: { arm: .285, leg: .1187 }, detail: 'normal', sculptedHead: false },
   'auerochse-0': { palette: 'relative', format: 'webp', handScale: 1.9, rig: { arm: .37, leg: .125 }, detail: 'normal', sculptedHead: false },

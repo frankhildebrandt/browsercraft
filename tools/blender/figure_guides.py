@@ -3,6 +3,7 @@ import json
 import bpy
 from mathutils import Vector
 
+from figure_material_guides import render_labels
 from wardrobe import aim
 
 WIDTH, HEIGHT = 1024, 1536
@@ -57,6 +58,7 @@ def render_guides(objects, folder, spec):
     """Render one guide per view into `folder` and write the cameras to ansichten.json."""
     folder.mkdir(parents=True, exist_ok=True)
     colour(objects, spec)
+    objects = [*objects, *spec.mounted_parts()]
     scene = bpy.context.scene
     studio(scene)
     cameras = {}
@@ -66,3 +68,5 @@ def render_guides(objects, folder, spec):
         bpy.ops.render.render(write_still=True)
     data = {'width': WIDTH, 'height': HEIGHT, 'span': SPAN, 'views': cameras}
     (folder / 'ansichten.json').write_text(json.dumps(data, indent=2))
+    if spec.material_guides:
+        render_labels(objects, folder, spec, camera)
