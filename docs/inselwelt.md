@@ -298,6 +298,31 @@ Ein gemeinsamer Meeresboden verbindet die Teilinseln eines Archipels. Auch Lagun
 
 Im Sammelmodus hältst du beim Anvisieren einer Nahrungspflanze kurz die linke Maustaste gedrückt. Im Ziehmodus verwendest du dazu **J**. Die Ernte landet direkt im Rucksack und reist mit der Figur. Bei vollem Rucksack bleibt die Pflanze stehen. Auf älteren gemäßigten Inseln wachsen Brombeeren.
 
+#### Maras Saatkammer unter Bims
+
+Die kupfernen Mohnkapseln weisen in den Aschelanden den Weg zu einem Gewölbe. Unter ihren geschlitzten Kronen blüht am Eingang schon roter Mohn. Im Schutzlager hatte Mara die Hälfte ihrer Saat in den Rocksaum genäht. Nach der ersten Ernte an der Aschenziegelei wurde dieser Stoff zum Sieb. Die Chronik **Saat unter Bims** und der Besuchsauftrag **Zwei Portionen für den Heimweg** erzählen die Geschichte weiter.
+
+Steig zwischen den Beeten die Basalttreppe hinab. Am Ende der Saatfächer hängen die bestickten Stoffbahnen über dem Sortiertisch. Mit **Rechtsklick** drehst du die kleine Kapsel. Ihr Schnabel wandert erst zum Ölkrug und dann nach rechts zum roten Saumsieb. Jetzt kannst du unter die Kapsel greifen und aus der Truhe zwei Portionen **Maras Mohnsaat** nehmen. Die dritte Drehung schließt die Lade. Auf dem Rückweg kannst du aus der Werkzeugleiste eine Portion auf die freie Erde im Eingangsbeet setzen. Der rote Mohn erscheint sofort.
+
+Beide Fundorte entstehen mit **Generator 88**, Inselform **Oval**, **768 × 768 Blöcken** und Fundortdichte **Dicht erschlossen**. Der Zugang bezeichnet den letzten Wegblock vor der Außentreppe.
+
+| Weltseed | Bauanker (X, Y, Z) | Zugang (X, Y, Z) | Bauform |
+| --- | --- | --- | --- |
+| `aschelande:Maras Saum 0~reich` | −152, 46, 71 | −170, 42, 71 | Zwei hohe Kapseln, vier Regalgruppen |
+| `aschelande:Maras Saum 1~reich` | 101, 42, 83 | 101, 41, 68 | Drei versetzte Kapseln, sechs Regalgruppen in der breiteren Kammer |
+
+| Hoher Zwillingsstand | Dreikapselbeet |
+| --- | --- |
+| ![Zwei kupferne Mohnkapseln über dem hellen Bimsrücken](szenenbilder/maras-saatkammer/zwillingsstand.webp) | ![Drei gestaffelte Kapseln vor dem Hang der Aschelande](szenenbilder/maras-saatkammer/dreikapselbeet.webp) |
+| **Schlitze unter den sternförmigen Kronen** | **Eingang mit Mohnbeeten** |
+| ![Gerippte Kupferkörper, offene Samenschlitze und radialer Messingdeckel](szenenbilder/maras-saatkammer/kronen.webp) | ![Das Mohnzeichen im Bogen über der Basalttreppe](szenenbilder/maras-saatkammer/bimstor.webp) |
+| **Saatfächer und Rocksaum** | **Sortiertisch** |
+| ![Beleuchtete Regalgruppen und das bestickte Band an der Rückwand](szenenbilder/maras-saatkammer/saatarchiv.webp) | ![Drehkapsel, Ölkrug, Körner im roten Saumsieb und Saatbrief mit Mohnsiegel](szenenbilder/maras-saatkammer/sortiertisch.webp) |
+| **Geschlossene Lade** | **Freigelegte Truhe** |
+| ![Die Front mit vier Mohnsiegeln unter der ruhenden Kapsel](szenenbilder/maras-saatkammer/lade-zu.webp) | ![Der Schnabel zeigt zum Sieb und die Truhe ist zugänglich](szenenbilder/maras-saatkammer/lade-offen.webp) |
+
+Die Aufnahmen lassen sich mit `npm run scene -- maras-saatkammer --set seed=0 --size 1200x750` und `npm run scene -- maras-saatkammer --set seed=1 --set lade=zu --size 1200x750` wiederholen. [Prüfszene](../scenes/maras-saatkammer.ts) · [Quellen und Eigenentwürfe](CLEAN_ROOM.md#maras-saatkammer-unter-bims)
+
 #### Kronenpost am Roten Siegel
 
 Im Mammutwald erkennst du die Kronenpost an der Schreibfeder auf dem Kupferdach. Unter dem großen Brief am Giebel liegt der Wurzelschalter. Hier erzählt die Person am Schalter von Jette und der Fährfrau, die eines Abends am falschen Ufer auf die Marktleute wartete. Am Bootssteg kannst du für die Besuchsquest **Post für die letzte Fähre** nach Jettes Siegel fragen.

@@ -21,7 +21,9 @@ export class PrefabCatalog {
     private readonly regional: Readonly<Partial<Record<IslandBiome, readonly PrefabDesign[]>>> = {},
     private readonly signatures: ReadonlyMap<IslandBiome, readonly PrefabDesign[]> = new Map()) {
     this.underwater = [...underwater]
-    this.designs = [...siteDesigns, ...this.underwater, ...Object.values(regional).flat(), ...[...signatures.values()].flat()]
+    const regionals = Object.values(regional).flat()
+    this.designs = [...siteDesigns, ...this.underwater, ...regionals.filter(p => p.infill !== 'afterTrails'),
+      ...[...signatures.values()].flat(), ...regionals.filter(p => p.infill === 'afterTrails')]
     for (const design of siteDesigns) {
       const groups = design.landmark ? this.landmarksBySite : this.designsBySite
       const pool = groups.get(design.site)

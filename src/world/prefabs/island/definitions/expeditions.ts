@@ -7,6 +7,7 @@ import copperBazaar from './expeditions/copper-bazaar'
 import crownPost from './expeditions/crown-post'
 import duneIcehouse from './expeditions/dune-icehouse'
 import gloamGrove from './expeditions/gloam-grove'
+import marasSeedVault from './expeditions/maras-seed-vault'
 import mirrorCistern from './expeditions/mirror-cistern'
 import mothHouse from './expeditions/moth-house'
 import northReservoir from './expeditions/north-reservoir'
@@ -67,4 +68,5 @@ export const expeditionLandmarks: Readonly<Partial<Record<BiomeId, readonly Pref
   nebelkrone: [suspendedAbbey, ossuary, crypt, watch],
   grauweite: [ribCrossing, springGarden, windWatch, saltHut, waveCourt],
   kronenfall: [crownFort, harvestChapel, fallowFarm, marketCistern, tollHouse, waysideShrine, cathedral],
+  aschelande: [marasSeedVault],
 }

@@ -129,10 +129,11 @@ export class MountainTrails {
     const density = this.terrain.discoveryDensity
     const destinations = this.completeTrails ? landmarks.features.filter(prefab => !this.features.includes(prefab)) : landmarks.features
     yield* network.plan(destinations, density === 'reich' ? 6 : density === 'vereinzelt' || density === 'wild' ? 1 : 4)
-    if (this.completeTrails) yield* landmarks.finishConnections(new Set([...this.features, ...network.connected]), function* (prefab) {
+    function* connect(prefab: IslandPrefab) {
       yield* network.connectAll([prefab])
       return network.connected.has(prefab)
-    }, this.prefabCrossings)
+    }
+    if (this.completeTrails) yield* landmarks.finishConnections(new Set([...this.features, ...network.connected]), connect, this.prefabCrossings)
     yield
     if (this.prefabCrossings) this.network.markDetachedBridges(landmarks.features)
     if (this.prefabCrossings && this.terrain.biome === 'alpen') {
@@ -149,6 +150,7 @@ export class MountainTrails {
         (x, z) => this.occupied([x, 0, z]) || this.footprint(x, z) || !!this.street(x, z),
         (entrance, free) => this.network!.connectCave(entrance, free))
     }
+    if (this.completeTrails) yield* landmarks.connectTrailInfill(connect)
     this.works.finishTunnels(this.structuralGround.bind(this),
       (px, pz) => this.occupied([px, 0, pz]) || this.footprint(px, pz), this.cell.bind(this))
     this.markTrailheads()

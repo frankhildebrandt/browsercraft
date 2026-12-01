@@ -2,6 +2,12 @@
 
 Jeder abgeschlossene Entwicklungsschritt erhält hier einen datierten Eintrag, der die Änderung, ihren Anlass und die durchgeführte Prüfung festhält. Der neueste Eintrag steht oben. Frühere Arbeiten sind thematisch in der [Architektur](ARCHITECTURE.md) und der [Abnahme](VERIFICATION.md) dokumentiert.
 
+## 2026-12-02 · Maras Saatkammer unter Bims
+
+Maras gerettete Mohnsaat aus der Chronik der Aschelande lässt sich jetzt selbst aussäen. Über der Kammer stehen zwei hohe oder drei gestaffelte Kupferkapseln. Unter dem Bims spannt sich Maras bestickter Rocksaum über die Saatfächer. Wer am Sortiertisch den Ausguss vom Ölkrug zum Saumsieb dreht, kann die Lade öffnen und zwei Saatbriefe holen. Auf beiden natürlichen Testinseln ging die Spielfigur vom ausgeschilderten Weg bis zur Truhe, säte auf dem Rückweg einen Brief aus und erreichte den Ausgangsweg wieder. [Testinseln und acht Spielaufnahmen](inselwelt.md#maras-saatkammer-unter-bims) · [Spielertest](../tests/maras-seed-vault-visit.test.ts)
+
+Der Vergleich mit `734c957d` ergab 464 erhaltene Katalogeinträge in derselben Reihenfolge, einschließlich der Zuordnungen für 56 Biome, sieben Standortpools und Unterwasserbauten. Die Saatkammer ist der 465. Eintrag. Auf 16 Aschelande-Inseln behielten alle 284 bisherigen Fundorte Lage, Ausrichtung und Reihenfolge. Typecheck, Client- und Simulationsbuild sowie alle sechs Saatkammertests bestanden. In den 17 betroffenen Vitest-Dateien bestanden 163 von 176 Tests. Die acht Fehler bei Holz-Papierlaternen und fünf bei Inselwegen traten mit denselben Fehlermeldungen auf dem unveränderten Ausgangscommit auf. Die acht veröffentlichten WebP-Aufnahmen sind pixelgleich mit den Rendererbildern von Generator 88. [Prüfszene](../scenes/maras-saatkammer.ts)
+
 ## 2026-12-02 · Kronenpost und Spiegelzisterne im gemeinsamen Katalog
 
 Für die Zusammenführung wurden beide Blockgruppen und beide Biom-Einträge übernommen. Auf dem gemeinsamen Stand umfasst der Katalog 464 Prefabs. Ein Vergleich der Katalogabfragen für alle 56 Biome bestätigte Zuordnung und Reihenfolge der 462 bisherigen Einträge. Typecheck, 58 betroffene Tests und die vier Szenenprüfungen für Kronenpost und Spiegelzisterne bestanden.
