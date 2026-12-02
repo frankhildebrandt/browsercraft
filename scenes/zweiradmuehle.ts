@@ -5,7 +5,7 @@ import { cellCenter } from '../tools/scenes/prefab-visit'
 import { defineScene } from '../tools/scenes/scene'
 
 export default defineScene(parameters => {
-  const seed = parameters.integer('seed', 0, 0, 1000)
+  const seed = parameters.integer('seed', 17, 0, 1000)
   const power = parameters.choice('antrieb', 'beide', ['mehl', 'gerste', 'beide', 'aus'])
   const island = { seed: `alpen:Klopftakt ${seed}~reich`, width: 768, shape: 'oval' } as const
   const p = new Terrain(island.seed, undefined, island.width, island.shape).prefabs.find(s => s.design.id === 'klopfstein-mill')

@@ -4,7 +4,7 @@ import { millRace, wheelGallery } from '../../parts/klopfstein/race'
 
 export default definePrefab({
   id: 'klopfstein-mill', name: 'Zweiradmühle am Klopfstein', family: 'alpine-watermill', site: 'field',
-  landmark: true, infill: true, residents: ['villager'], trimOffset: 0,
+  landmark: true, infill: 'afterTrails', residents: ['villager'], trimOffset: 0,
   profile: { width: 14, length: 13, height: 17, groundProbeReach: 12, maxGroundRelief: 8, faceUphill: true, requiresAccess: true },
   lore: { stories: [
     'Als der Pflasterer die Schwelle neu legte, ließ Anna den lockeren Stein absichtlich stehen. Jetzt klopft er mit, wenn die drei Stampfen ihre Hübe versetzen. Vom Nachbarhaus schickt man dann die Kinder mit der Gerste herüber.',

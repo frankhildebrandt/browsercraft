@@ -10,7 +10,7 @@ import { Terrain } from '../src/world/terrain'
 
 test('the mill uses an additional Alpine site and the published Graubünden landmarks stay in place', () => {
   expect(islandPrefabCatalog.regionalFor('alpen')).toContain(mill)
-  expect(mill.infill).toBe(true)
+  expect(mill.infill).toBe('afterTrails')
   const terrain = new Terrain('alpen:Graubünden-3~reich', undefined, 768, 'oval')
   expect(terrain.prefabs.map(p => [p.design.id, p.x, p.y, p.z, p.rotation])).toEqual(expect.arrayContaining([
     ['regional-alpen-lookout', 43, 98, 115, 3], ['regional-alpen-refuge', -99, 73, 31, 3],
@@ -40,9 +40,9 @@ test.each([0, 1, 2, 3])('both sluices operate only their own race and persistent
 })
 
 test.each([
-  ['0', 'mehl', 'Zwei Giebelhauben'], ['1', 'gerste', 'Lange Laube'],
-])('the visitor takes grain, works both machines and returns with both products on island %s', (seed, antrieb, form) => {
+  ['17', 'mehl', 'Zwei Giebelhauben', '174 / 44 / -60 / 3'], ['24', 'gerste', 'Lange Laube', '169 / 46 / 148 / 3'],
+])('the visitor takes grain, works both machines and returns with both products on island %s', (seed, antrieb, form, anker) => {
   const { report } = makeScene({ seed, antrieb })
-  expect(report.measurements.form).toBe(form)
+  expect(report.measurements).toMatchObject({ form, anker })
   expect(report.differences).toEqual([])
 })

@@ -460,18 +460,18 @@ Hol Windkorn und Graugerste aus der Truhe unter dem mittleren Fenster. Auf der G
 
 | Natürlicher Seed | Mittelpunkt X, Y, Z | Drehung | Radstube |
 | --- | --- | --- | --- |
-| `alpen:Klopftakt 0~reich` | 68, 43, −172 | R2 | Zwei kupfergedeckte Giebelhauben auf eigenen Stützen, Steindach über den Mahlräumen |
-| `alpen:Klopftakt 1~reich` | 108, 49, −12 | R0 | Lange Laube unter einem Zedernpultdach mit Trockengittern, Ziegeldach über den Mahlräumen |
+| `alpen:Klopftakt 17~reich` | 174, 44, −60 | R3 | Zwei kupfergedeckte Giebelhauben auf eigenen Stützen, Steindach über den Mahlräumen |
+| `alpen:Klopftakt 24~reich` | 169, 46, 148 | R3 | Lange Laube unter einem Zedernpultdach mit Trockengittern, Ziegeldach über den Mahlräumen |
 
 | Zwei Giebelhauben | Lange Laube |
 | --- | --- |
-| ![Die beiden kupfernen Hauben über der Mühlenbrücke am Steilhang](szenenbilder/zweiradmuehle/giebelhauben.webp) | ![Ziegeldach und durchgehende Zedernlaube am gepflasterten Inselpfad](szenenbilder/zweiradmuehle/radlaube.webp) |
+| ![Die beiden kupfernen Hauben über der Mühlenbrücke am bewaldeten Hang](szenenbilder/zweiradmuehle/giebelhauben.webp) | ![Ziegeldach und durchgehende Zedernlaube am gepflasterten Inselpfad](szenenbilder/zweiradmuehle/radlaube.webp) |
 
 | Mahlgang mit Trichter und Läuferstein | Drei Hämmer über dem Stampftrog |
 | --- | --- |
 | ![Der Trichter steht über dem Läuferstein in einem Lärchenholzrahmen](szenenbilder/zweiradmuehle/mahlgang.webp) | ![Versetzte Stampfhämmer und Arbeitsbank für die geschälte Gerste](szenenbilder/zweiradmuehle/stampfe.webp) |
 
-Beide Inseln messen 768 × 768 Blöcke, sind oval und wurden mit Generator 88 bei dichter Erschließung besucht. Die Arbeitsgänge lassen sich mit `npm run scene -- zweiradmuehle --set seed=0` und `--set seed=1 --set antrieb=gerste` nachspielen. [Beide Räder an der Brücke](szenenbilder/zweiradmuehle/raeder.webp) · [Schaufeln und Wellenlager](szenenbilder/zweiradmuehle/strauberrad.webp) · [Gerstenmaß an der Schütze](szenenbilder/zweiradmuehle/schuetze.webp) · [Korntruhe und Vorräte](szenenbilder/zweiradmuehle/kornstube.webp) · [Prüfszene](../scenes/zweiradmuehle.ts) · [Gestaltungsquellen](CLEAN_ROOM.md#zweiradmühle-am-klopfstein)
+Beide Inseln messen 768 × 768 Blöcke, sind oval und wurden mit Generator 88 bei dichter Erschließung besucht. Die Mühle erhält ihren Standort, sobald die Inselwege festliegen. Auf beiden Testinseln führen dieselben Wege zur selben Radstube, wenn alle zehn Alpenbauten zur Auswahl stehen. Die Arbeitsgänge lassen sich mit `npm run scene -- zweiradmuehle --set seed=17` und `--set seed=24 --set antrieb=gerste` nachspielen. [Beide Räder an der Brücke](szenenbilder/zweiradmuehle/raeder.webp) · [Schaufeln und Wellenlager](szenenbilder/zweiradmuehle/strauberrad.webp) · [Gerstenmaß an der Schütze](szenenbilder/zweiradmuehle/schuetze.webp) · [Korntruhe und Vorräte](szenenbilder/zweiradmuehle/kornstube.webp) · [Prüfszene](../scenes/zweiradmuehle.ts) · [Gestaltungsquellen](CLEAN_ROOM.md#zweiradmühle-am-klopfstein)
 
 #### Wellenorgel am Schiefen Atem
 
