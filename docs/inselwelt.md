@@ -298,6 +298,23 @@ Ein gemeinsamer Meeresboden verbindet die Teilinseln eines Archipels. Auch Lagun
 
 Im Sammelmodus hältst du beim Anvisieren einer Nahrungspflanze kurz die linke Maustaste gedrückt. Im Ziehmodus verwendest du dazu **J**. Die Ernte landet direkt im Rucksack und reist mit der Figur. Bei vollem Rucksack bleibt die Pflanze stehen. Auf älteren gemäßigten Inseln wachsen Brombeeren.
 
+#### Suonensteg am Dursthang
+
+Vom Wegweiser führt eine Freitreppe auf den Wartungssteg. Links liegt der offene Lärchenkännel, rechts fällt der Hang unter den aus dem Fels ragenden Tragbalken ab. Die Hornkanzel trägt ein kleines Kupferdach über dem Quellmaul. An der Gedeckten Lehne begleitet ein langes hölzernes Schutzdach den Hüterweg. In der Stube liegen Seil und Messkrug an der Arbeitsbank. Auf der anderen Seite der Rinne stehen zwei Schützen. Hebe die Schütze bei der Garbe für die Heuwiese oder die beim Krug für die Krautwiese. Jede Portion läuft über vier Geländestufen bis in ihr eigenes Messbecken.
+
+| Natürlicher Weltseed | Bauform | Zentrum X / Y / Z | Drehung |
+| --- | --- | --- | --- |
+| `alpen:Wasserkehr 80~reich` | Hornkanzel | 54 / 61 / −104 | R0 |
+| `alpen:Wasserkehr 34~reich` | Gedeckte Lehne | 118 / 145 / 182 | R3 |
+
+Beide Inseln sind oval, 768 × 768 Blöcke groß und mit Generator 88 erzeugt. [Spielbare Prüfszene](../scenes/suonensteg.ts)
+
+| Hornkanzel am Fels | Gedeckte Lehne |
+| --- | --- |
+| ![Die Freitreppe führt zur Hornkanzel und zur Schützenstube.](szenenbilder/suonensteg/hornkanzel.webp) | ![Ein durchgehendes Holzdach schützt den Wartungsweg.](szenenbilder/suonensteg/lehne.webp) |
+| ![Wasser im offenen Kännel neben dem Wartungssteg.](szenenbilder/suonensteg/kaennel.webp) | ![Kraghölzer unter dem Laufsteg.](szenenbilder/suonensteg/kragholz.webp) |
+| ![Schützenstube mit offenen Gefachen.](szenenbilder/suonensteg/stube.webp) | ![Das Wasser steht im Messbecken der Heuwiese. Das Becken unter den Kräutern bleibt trocken.](szenenbilder/suonensteg/wiesen.webp) |
+
 #### Maras Saatkammer unter Bims
 
 Die kupfernen Mohnkapseln weisen in den Aschelanden den Weg zu einem Gewölbe. Unter ihren geschlitzten Kronen blüht am Eingang schon roter Mohn. Im Schutzlager hatte Mara die Hälfte ihrer Saat in den Rocksaum genäht. Nach der ersten Ernte an der Aschenziegelei wurde dieser Stoff zum Sieb. Die Chronik **Saat unter Bims** und der Besuchsauftrag **Zwei Portionen für den Heimweg** erzählen die Geschichte weiter.

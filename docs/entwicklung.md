@@ -2,6 +2,10 @@
 
 Jeder abgeschlossene Entwicklungsschritt erhält hier einen datierten Eintrag, der die Änderung, ihren Anlass und die durchgeführte Prüfung festhält. Der neueste Eintrag steht oben. Frühere Arbeiten sind thematisch in der [Architektur](ARCHITECTURE.md) und der [Abnahme](VERIFICATION.md) dokumentiert.
 
+## 2026-12-02 · Suonensteg am Dursthang
+
+Für die Alpen entstand eine begehbare Walliser Wasserleite mit Hornkanzel oder überdachtem Hüterweg. Aus Vrenis Aufteilung der Wasserrechte wurde ein Arbeitsgang mit zwei unabhängigen Schützen. Nach der ersten Bildprüfung bekamen Felsfuß und Treppe gestaffelte Schuttbänke und freiliegende Traghölzer. Auf zwei natürlichen Inseln erreichte die Figur vom ausgeschilderten Pfad aus das Quellende und die Stube und ging anschließend zurück. Die Wasserphysik füllte nur die freigegebenen Messbecken. Typecheck sowie die Tests zu Prefab-Platzierung, Begehung und Wasserfluss wurden durchgeführt. [Testinseln und sechs Spielaufnahmen](inselwelt.md#suonensteg-am-dursthang)
+
 ## 2026-12-02 · Maras Saatkammer unter Bims
 
 Maras gerettete Mohnsaat aus der Chronik der Aschelande lässt sich jetzt selbst aussäen. Über der Kammer stehen zwei hohe oder drei gestaffelte Kupferkapseln. Unter dem Bims spannt sich Maras bestickter Rocksaum über die Saatfächer. Wer am Sortiertisch den Ausguss vom Ölkrug zum Saumsieb dreht, kann die Lade öffnen und zwei Saatbriefe holen. Auf beiden natürlichen Testinseln ging die Spielfigur vom ausgeschilderten Weg bis zur Truhe, säte auf dem Rückweg einen Brief aus und erreichte den Ausgangsweg wieder. [Testinseln und acht Spielaufnahmen](inselwelt.md#maras-saatkammer-unter-bims) · [Spielertest](../tests/maras-seed-vault-visit.test.ts)
