@@ -134,6 +134,7 @@ export const Block = {
   CisternMirror: 11500, RoseMarble: 11508,
   FerryLetter: 11600, ArrivedFerryLetter: 11601, ScrollCase: 11602,
   // The seed capsule has three sorting positions in each of four bearings.
+  ForkSheaf: 17000, ArchSheaf: 17001, ForkTally: 17002, ArchTally: 17003, StaddleStone: 17004,
   SeedCapsule: 11700, SeedDrawer: 11712, PoppySeedPacket: 11713, AshPoppy: 11714, BeatenCopper: 11715,
   PoppyHem: 11716, HemSieve: 11717,
   // Three reel positions and the raised buoy cleat each reserve four shore bearings.
@@ -146,6 +147,7 @@ export const Block = {
   StoneBridgeParapet: 16343, SandstoneBridgeParapet: 16344, SlateBridgeParapet: 16345,
   // The hanger tips reserve twenty possible attachment heights each.
   HempBridgeTip: 16400, IronBridgeTip: 16424, CopperBridgeTip: 16448,
+  MilkChurn: 17300, ChilledMilkChurn: 17301,
   AlpineTrailMarker: 16472, SandstoneTrailMarker: 16473, SlateTrailMarker: 16474,
   // Mine tracks reserve two horizontal orientations.
   MineTrack: 16476,
@@ -200,6 +202,7 @@ export const Block = {
   Bed: 16616, PotionBottles: 16624, HangingLantern: 16625, PlaceSetting: 16626, RoyalBrocade: 16627,
   BirchBoards: 1031, LarchBoards: 2055, RedwoodBoards: 3079, MangroveBoards: 4103,
   AcaciaBoards: 5127, CedarBoards: 6151, MapleBoards: 7175, EbonyBoards: 8199,
+  DepotCart: 17500, DepotPoints: 17501, SlewedTrack: 17509, DepotTurnout: 17517,
 } as const
 
 export const Item = {
