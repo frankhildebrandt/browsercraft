@@ -11,6 +11,7 @@ const cuePauseMs = 90_000
 export class BiomeSoundtrack {
   private biome?: IslandBiome
   private loading?: AbortController
+  private paused = false
   private nextCueAt = 0
   private readonly base: URL
 
@@ -25,9 +26,8 @@ export class BiomeSoundtrack {
 
   select(biome: IslandBiome, cue: SoundtrackCue) {
     if (biome !== this.biome) {
-      this.pause()
+      this.stop()
       this.biome = biome
-      this.nextCueAt = 0
     }
     if (this.loading || this.media.hasAttribute('src') || performance.now() < this.nextCueAt) return
     const request = this.loading = new AbortController()
@@ -51,7 +51,16 @@ export class BiomeSoundtrack {
       })
   }
 
-  pause() {
+  /** Pause playback while keeping the selected track and its position. */
+  setPaused(paused: boolean) {
+    this.paused = paused
+    if (paused) {
+      if (!this.media.paused) this.media.pause()
+    } else this.activate()
+  }
+
+  stop() {
+    this.nextCueAt = 0
     this.loading?.abort()
     this.loading = undefined
     if (!this.media.hasAttribute('src')) return
@@ -61,15 +70,16 @@ export class BiomeSoundtrack {
   }
 
   activate() {
-    if (!this.media.paused || !this.media.hasAttribute('src')) return
+    if (this.paused || !this.media.paused || !this.media.hasAttribute('src')) return
     const source = this.media.src
-    void this.media.play().catch(() => {
+    void this.media.play().catch((error: DOMException) => {
+      if (error.name === 'AbortError' || error.name === 'NotAllowedError') return
       if (source === this.media.src) this.finish()
     })
   }
 
   private finish = () => {
+    this.stop()
     this.nextCueAt = performance.now() + cuePauseMs
-    this.pause()
   }
 }

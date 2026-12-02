@@ -145,6 +145,6 @@ test('every log species can bootstrap the existing survival tool progression', (
     expect(craftRecipe(inventory, recipeFor(pick), 1, stationFor(bench))).toBe('')
     expect(inventory.count(bench)).toBe(1)
     expect(inventory.count(pick)).toBe(1)
-    expect(inventory.count(wood.boards)).toBe(1)
+    expect(inventory.count(wood.boards)).toBe(3)
   }
 })

@@ -43,6 +43,7 @@ export class Sound {
   private readonly samples = new SampleBank()
   private ambience?: WeatherAudio
   private music?: BiomeSoundtrack | null
+  private soundtrackPlaying = false
   private readonly selection = new SampleSelection()
   private readonly footsteps = new Footsteps()
   private readonly resonances = new Map<string, AudioBuffer>()
@@ -65,8 +66,8 @@ export class Sound {
       this.ambience?.stop()
       this.footsteps.reset()
     } else if (!audioLevels.ambient) this.ambience?.stop()
-    if (muted || !volume || !audioLevels.music) this.music?.pause()
     this.mixer?.configure(this.settings)
+    this.syncSoundtrack()
     this.preload()
   }
 
@@ -89,13 +90,15 @@ export class Sound {
     } catch { /* Audio is optional on constrained devices. */ }
   }
 
-  stopSoundtrack() { this.music?.pause() }
+  setSoundtrackPlaying(playing: boolean) {
+    this.soundtrackPlaying = playing
+    this.syncSoundtrack()
+  }
+
+  stopSoundtrack() { this.music?.stop() }
 
   soundtrack(biome: IslandBiome, cue: SoundtrackCue) {
-    if (this.settings.muted || !this.settings.volume || !this.settings.audioLevels.music || document.hidden) {
-      this.music?.pause()
-      return
-    }
+    if (!this.soundtrackEnabled) return
     if (this.music === undefined) {
       const output = this.mixer?.output('music', true)
       if (!output || !this.context) return
@@ -108,6 +111,13 @@ export class Sound {
     }
     this.music?.select(biome, cue)
   }
+
+  private get soundtrackEnabled() {
+    const { muted, volume, audioLevels } = this.settings
+    return this.soundtrackPlaying && !muted && volume > 0 && audioLevels.music > 0
+  }
+
+  private syncSoundtrack() { this.music?.setPaused(!this.soundtrackEnabled) }
 
   weather(frame?: WeatherFrame, space?: AcousticSpace, world = '') {
     if (!frame || !space) {

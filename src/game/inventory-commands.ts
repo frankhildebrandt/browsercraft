@@ -31,6 +31,10 @@ export class InventoryCommands {
     if (!this.session.creative) this.online.command({ type: 'craft', recipe: index, amount })
   }
 
+  lightFurnace() {
+    if (!this.session.creative && this.session.activeStation === 'furnace') this.online.command({ type: 'furnace-light' })
+  }
+
   /** Ask the trader `npc` to sell `count` of `item` to the player or to buy them from it. */
   trade(npc: number, side: TradeSide, item: number, count: number) {
     if (!this.session.creative) this.online.command({ type: 'trade', npc, item, side, count })

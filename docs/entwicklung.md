@@ -14,6 +14,18 @@ Auf Franks Wunsch bewertet Generator 89 Höhenwechsel auf Fußwegen zu trockenen
 
 Auf der ovalen Grauweite `grauweite:Landweg 6~reich` mit 768 × 768 Blöcken summieren sich Auf- und Abstiege auf dem Zubringer zum Schalenhof jetzt auf 15 statt 45 Blöcke. Der Test läuft die Strecke mit der Spielfigur in beide Richtungen und prüft Lichtabstände, Kopffreiheit, Aufschüttung und Brücke. Ein Alpentest prüft die Wegmarken an Leiterübergängen. Typecheck und 143 Vitest-Tests bestanden. Dieselben fünf Wegenetztests scheiterten im unveränderten Ausgangsstand. [Inselwelt](inselwelt.md)
 
+## 2026-12-02 · Rezeptbuch und gemeinsam beheizte Öfen
+
+Herstellung zeigt Rezepte mit Zutaten, Varianten, Anordnung und Ausgabe vor dem Bestätigen. Bretter, Stäbe, Werkbank, Holzspitzhacke, Kiste und Türen haben neue Mengen. Ein Schmelzofen wird mit einer Kohle angeheizt und liefert acht Einheiten für Schmelzen, Brennen, Backen oder Rösten. Die Resthitze steht allen an diesem Ofen zur Verfügung und bleibt beim Speichern erhalten. Geröstete Salzbohnen ergänzen die essbare Nahrung.
+
+Typecheck, Client- und Simulationsbuild sowie 148 relevante Vitest-Tests bestanden. Der Raumtest prüft die gemeinsam sichtbare Resthitze, erfolglose Vorgänge und die Weiterverwendung nach einem Neuladen. Drei Fehler in den Geologie-Tests für Ebenholzdschungel, Aschelande und Salzpfanne waren bereits auf dem Ausgangsstand reproduzierbar. [Rezeptbuch und Ofen](spielhandbuch.md#herstellung-und-rezeptbuch)
+
+## 2026-12-02 · Biommusik nach Spielpausen fortsetzen
+
+Menüs verwarfen den laufenden Titel und ließen das Spiel danach bis zum nächsten Musikanlass stumm. Der Titel pausiert jetzt beim Öffnen eines Menüs und setzt beim Weiterspielen an derselben Stelle wieder ein. Auch beim Stummschalten und beim Tabwechsel bleibt die Position erhalten. Beim Verlassen oder Wechseln der Insel wird der bisherige Titel freigegeben.
+
+Typecheck und 34 Vitest-Tests in sieben Dateien bestanden. Die Fälle zur Wiederaufnahme prüfen die erhaltene Wiedergabeposition, einen während der Pause eintreffenden Katalog und einen unterbrochenen Wiedergabestart. [Biommusik](inselwelt.md#biommusik)
+
 ## 2026-12-02 · Das Hospiz am bestehenden Passweg
 
 Die bisherigen Hospizplätze auf Passlicht 162 und 104 fielen beim gemeinsamen Platzieren der zehn Alpenbauten aus. Das Hospiz sucht jetzt nach der Wegplanung einen Platz. Zwischen den Geländeproben für seinen Bauplatz dürfen bis zu zwölf Blöcke Höhenunterschied liegen. Auf Passlicht 130 steht der Dachreiter, auf Passlicht 40 der Quergiebel. In beiden Aufstellungen trug die Spielfigur die letzte Schale zum Tisch, hob den Docht und ging über die Andachtsnische zum Weg zurück. Der Voxeltest prüfte unter den 333 Bodenfeldern von Haus und Windfang die Auflage des Sockels bis zum natürlichen Hang. Zwei neue Ansichten zeigen die Talseite beider Standorte. [Testinseln und Spielbilder](inselwelt.md#hospiz-zur-letzten-schale)

@@ -1,6 +1,6 @@
 import { ConeGeometry, CylinderGeometry, DataTexture, Group, Mesh, MeshStandardMaterial, RepeatWrapping, SphereGeometry } from 'three'
 import type { BufferGeometry } from 'three'
-import type { FoodPlant } from '../blocks/families/forage-block'
+import type { FoodItem } from '../world/foods'
 
 type Part = [geometry: BufferGeometry, material: MeshStandardMaterial,
   position: [number, number, number], scale: [number, number, number], tilt?: number]
@@ -34,7 +34,7 @@ const surface = (color: string, roughness: number, bumpScale = .35) =>
   new MeshStandardMaterial({ color, roughness, bumpMap: bump, bumpScale })
 
 /** The few primitive parts of each food silhouette, sized to rest in the closed first-person hand. */
-function parts(food: FoodPlant): Part[] {
+function parts(food: FoodItem): Part[] {
   const flesh = surface(food.color, .46)
   const leaf = surface(LEAF, .7)
   const stem = surface(STEM, .8)
@@ -65,7 +65,7 @@ function parts(food: FoodPlant): Part[] {
 }
 
 /** Build the first-person model of one food from a handful of primitives with a shared bumpy surface. */
-export function foodModel(food: FoodPlant): Group {
+export function foodModel(food: FoodItem): Group {
   const model = new Group()
   for (const [geometry, material, position, scale, tilt = 0] of parts(food)) {
     const mesh = new Mesh(geometry, material)

@@ -8,10 +8,12 @@ class Media extends EventTarget {
   private source = ''
   crossOrigin: string | null = null
   paused = true
+  currentTime = 0
   get src() { return this.source }
   set src(value: string) {
     this.source = value
     this.paused = true
+    this.currentTime = 0
   }
   hasAttribute() { return Boolean(this.src) }
   removeAttribute() { this.src = '' }
@@ -44,6 +46,59 @@ test('plays the event slot once and leaves a pause before accepting another even
   expect(media.paused).toBe(true)
   expect(media.src).toBe('')
   expect(request).toHaveBeenCalledTimes(1)
+})
+
+test('continues the same track at its paused position when play resumes', async () => {
+  const request = vi.fn().mockResolvedValue(catalog(first, second))
+  vi.stubGlobal('fetch', request)
+  const { media, player } = setup()
+  player.select('alpen', 'arrival')
+  await vi.waitFor(() => expect(media.paused).toBe(false))
+  media.currentTime = 42
+
+  player.setPaused(true)
+  player.activate()
+  expect(media.paused).toBe(true)
+  player.select('alpen', 'dawn')
+  player.setPaused(false)
+
+  expect(media.paused).toBe(false)
+  expect(media.src).toBe(root + 'alpen/' + second + '.mp3')
+  expect(media.currentTime).toBe(42)
+  expect(request).toHaveBeenCalledTimes(1)
+})
+
+test('a catalog that arrives during a pause waits for playback to resume', async () => {
+  let finishCatalog!: (response: Response) => void
+  vi.stubGlobal('fetch', vi.fn().mockReturnValue(new Promise<Response>(resolve => { finishCatalog = resolve })))
+  const { media, player } = setup()
+  player.select('alpen', 'arrival')
+  player.setPaused(true)
+  finishCatalog(catalog(second))
+
+  await vi.waitFor(() => expect(media.src).toBe(root + 'alpen/' + second + '.mp3'))
+  expect(media.paused).toBe(true)
+  player.setPaused(false)
+  expect(media.paused).toBe(false)
+})
+
+test('an interrupted play request leaves the resumed track available', async () => {
+  vi.stubGlobal('fetch', vi.fn().mockResolvedValue(catalog(second)))
+  const { media, player } = setup()
+  let rejectPlay!: (error: DOMException) => void
+  vi.spyOn(media, 'play').mockImplementationOnce(() => {
+    media.paused = false
+    return new Promise<void>((_, reject) => { rejectPlay = reject })
+  })
+  player.select('alpen', 'arrival')
+  await vi.waitFor(() => expect(media.paused).toBe(false))
+  player.setPaused(true)
+  player.setPaused(false)
+  rejectPlay(new DOMException('Playback was paused', 'AbortError'))
+  await Promise.resolve()
+
+  expect(media.paused).toBe(false)
+  expect(media.src).toBe(root + 'alpen/' + second + '.mp3')
 })
 
 test('plays a track from a static catalog at the pinned revision with anonymous CORS', async () => {

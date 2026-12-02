@@ -9,6 +9,7 @@ import { recipes } from '../game/crafting'
 import { HEIGHT, MAX_ISLAND_WIDTH, MIN_Y, inBounds } from '../world/grid'
 import type { Vec3 } from '../world/grid'
 import type { FireRecord } from '../game/fire'
+import type { FurnaceRecord } from '../game/furnace-heat'
 import { CHEST_SIZE, TRANSFER_SLOTS } from '../game/chest-storage'
 import type { ChestRecord, ChestView } from '../game/chest-storage'
 import type { Pose } from '../game/player'
@@ -71,7 +72,7 @@ export type Sail = { type: 'sail'; code: string; legacyKey?: string } | { type: 
 export type ChestCommand = { type: 'chest-move'; from: number; to: number } |
   { type: 'chest-fill'; slot: number; id: number | null }
 export type Command =
-  { type: 'stop' | 'resume' | 'return' | 'chest-close' | 'sort' } |
+  { type: 'stop' | 'resume' | 'return' | 'chest-close' | 'sort' | 'furnace-light' } |
   { type: 'move'; from: number; to: number } |
   { type: 'craft'; recipe: number; amount: number } | ChestCommand | MetroAction | CablewayAction | Talk | NpcAsk | QuestCommand | Trade
 /** Speak to the NPC the player aims at; the server checks the distance and answers with an `npc-dialogue`. */
@@ -124,6 +125,7 @@ export interface RoomRecord {
   deltas: number[]
   fires: FireRecord[]
   chests?: ChestRecord[]
+  furnaces?: FurnaceRecord[]
   mode?: Mode
   players?: Record<string, StoredPlayer>
   positions?: Record<string, Pose>
@@ -156,7 +158,7 @@ export type Welcome = {
   /** NPCs with quests the player can take on, for the marks above their heads. */
   questOffers?: number[]
 } &
-  Omit<RoomRecord, 'players' | 'positions' | 'chests' | 'mode' | 'island' | 'owner' | 'administrators' | 'achievements'>
+  Omit<RoomRecord, 'players' | 'positions' | 'chests' | 'furnaces' | 'mode' | 'island' | 'owner' | 'administrators' | 'achievements'>
 export type ServerMessage = Welcome | AppearanceChange |
   { type: 'pong'; id: number } |
   { type: 'appearance-refused'; message: string } |
@@ -171,12 +173,12 @@ export type ServerMessage = Welcome | AppearanceChange |
   ({ type: 'block' } & BlockChange) |
   { type: 'water'; changes: FlowChange[] } |
   { type: 'fire'; fires: FireRecord[]; ignition?: Vec3 } |
-  { type: 'player'; player: PlayerProgress; station: Vec3 | null; cue?: PlayerCue } |
+  { type: 'player'; player: PlayerProgress; station: Vec3 | null; heat?: number; cue?: PlayerCue } |
   { type: 'health'; offshore: OffshoreState; satiation: number } |
   { type: 'achievements'; view: AchievementView; unlocks: Unlock[] } |
   { type: 'wallet'; taler: number; change: number } |
   { type: 'mining'; target: Vec3 | null; slot: number; progress: number } |
-  { type: 'station'; cell: Vec3 } |
+  { type: 'station'; cell: Vec3; heat?: number } |
   { type: 'chest'; chest: ChestView | null; open?: true; player?: PlayerProgress } |
   { type: 'return'; pose: Pose; cause?: Hazard } |
   { type: 'notice'; message: string } |
@@ -273,7 +275,7 @@ export function readClientMessage(raw: string): ClientMessage | null {
     return target === null || (vector(target) && target.every(Number.isInteger) && inBounds(...target, MAX_ISLAND_WIDTH)) ? message : null
   }
   if (message.type === 'stop' || message.type === 'resume' || message.type === 'return' || message.type === 'chest-close' ||
-    message.type === 'sort') return message
+    message.type === 'sort' || message.type === 'furnace-light') return message
   if (message.type === 'metro-lift') return integer(message.stop, 0, 255) && typeof message.exit === 'boolean' ? message : null
   if (message.type === 'metro-board') return integer(message.stop, 0, 255) ? message : null
   if (message.type === 'cableway-board') return integer(message.line, 0, 255) &&

@@ -1,113 +1,115 @@
-import { craftStatus, recipeActivity, recipes, stationActivity } from '../game/crafting'
+import { craftStatus, recipes } from '../game/crafting'
 import { arrangeFamilies, recipeFamilies } from '../game/recipe-families'
-import type { RecipeChoice } from '../game/recipe-families'
 import type { Session } from '../game/session'
 import { itemInfo } from '../items/catalog'
 import { button, el, iconNode } from './elements'
-import type { InventoryHover } from './inventory-hover'
 import { searchField, searchText } from './inventory-search'
-import { pocketVariants, recipeDetails } from './recipe-details'
-import type { CraftStatus, RecipeCardContext } from './recipe-details'
+import { recipeDetails } from './recipe-details'
+import type { RecipeCardContext } from './recipe-details'
 
 const families = recipeFamilies(recipes)
+const names = recipes.map(recipe => itemInfo(recipe.result.id)!.name)
+const searchableNames = names.map(searchText)
 
-interface Tile { name: string; node: HTMLElement; locked: boolean; badge: HTMLElement; craftableMore: number; allMore: number }
-
-/**
- * Recipe list of the inventory: one tile per recipe family, craftable families first. Recipes that cannot be
- * crafted right now are marked and hidden unless the player chooses to show them.
- */
 export class RecipeBook {
   private query = ''
-  private showLocked = false
+  private onlyCraftable = false
+  private allStations = false
+  private selected?: number
 
-  constructor(private readonly icon: (id: number) => string, private readonly hover: InventoryHover,
-    private readonly craft: (index: number, amount: number) => void) {}
+  constructor(private readonly icon: (id: number) => string, private readonly craft: (index: number, amount: number) => void) {}
 
-  reset() { this.query = '' }
+  reset() {
+    this.query = ''
+    this.onlyCraftable = false
+    this.allStations = false
+    this.selected = undefined
+  }
 
   render(session: Session) {
     const station = session.activeStation
-    const view = el('div', 'recipes')
-    view.append(el('h3', '', stationActivity[station ?? 'bench'].title))
-    const context = this.context(session)
+    const view = el('section', 'recipes')
+    const filters = el('div', 'recipe-filters')
     const list = el('div', 'recipe-list icon-grid')
     list.dataset.scroll = 'recipes'
-    const atStation = families.map(family => family.filter(index => !station || (recipes[index]!.station ?? 'bench') === station))
-    const choices = arrangeFamilies(atStation.filter(family => family.length), index => !context.status(index).reason)
-    const tiles = choices.map(choice => this.tile(context, choice, list))
-    const empty = el('p', 'muted recipe-empty')
-    list.append(...tiles.map(tile => tile.node), empty)
-    const filter = () => this.filter(tiles, empty)
-    const search = searchField('Rezept suchen', 'recipe-query', this.query, value => {
+    list.setAttribute('role', 'group')
+    list.setAttribute('aria-label', 'Rezepte')
+    const preview = el('div', 'recipe-preview')
+    const context = this.context(session)
+    const update = () => this.update(context, list, preview)
+    const refilter = () => { list.scrollTop = 0; update() }
+    filters.append(this.checkbox('Nur machbare', 'recipe-craftable', this.onlyCraftable, value => {
+      this.onlyCraftable = value
+      refilter()
+    }))
+    if (station) filters.append(this.checkbox('Alle Stationen', 'recipe-stations', this.allStations, value => {
+      this.allStations = value
+      refilter()
+    }))
+    update()
+    view.append(el('h3', '', 'Rezeptbuch'), searchField('Rezept suchen', 'recipe-query', this.query, value => {
       this.query = value
-      list.scrollTop = 0
-      filter()
-    })
-    filter()
-    view.append(search, this.lockedToggle(filter), list)
+      refilter()
+    }), filters, list, preview)
     return view
   }
 
   private context(session: Session): RecipeCardContext {
-    const statuses = new Map<number, CraftStatus>()
+    const statuses = new Map<number, ReturnType<typeof craftStatus>>()
+    const station = session.activeStation
     const status = (index: number) => {
-      if (!statuses.has(index)) statuses.set(index, craftStatus(session.inventory, recipes[index]!, session.activeStation))
+      if (!statuses.has(index)) statuses.set(index, craftStatus(session.inventory, recipes[index]!, station, session.furnaceHeat))
       return statuses.get(index)!
     }
-    const book = this
-    return { session, icon: this.icon, craft: this.craft, status, get showLocked() { return book.showLocked } }
+    return { session, icon: this.icon, craft: this.craft, status }
   }
 
-  private tile(context: RecipeCardContext, choice: RecipeChoice, list: HTMLElement): Tile {
-    const { primary } = choice
-    const { reason } = context.status(primary)
-    const name = itemInfo(recipes[primary]!.result.id)!.name
-    const node = el('div', `recipe-tile${reason ? ' locked' : ''}`)
-    const make = button('', () => { if (!reason) this.craft(primary, 1) }, 'menu-icon craft-icon')
-    make.dataset.focus = `craft-${primary}`
-    make.setAttribute('aria-label', reason ? `${name} · ${reason}` : `${name} ${recipeActivity(recipes[primary]!).action}`)
-    make.setAttribute('aria-disabled', String(Boolean(reason)))
-    make.append(iconNode(recipes[primary]!.result.id, this.icon))
-    const craftableMore = pocketVariants(choice, { status: context.status, showLocked: false }).length
-    const badge = el('span', 'recipe-more')
-    make.append(badge)
-    node.append(make)
-    this.hover.watch(node, make, () => recipeDetails(context, choice), list)
-    const names = [primary, ...choice.variants].map(index => itemInfo(recipes[index]!.result.id)!.name)
-    return { name: searchText(names.join(' ')), node, locked: Boolean(reason), badge, craftableMore,
-      allMore: choice.variants.length }
-  }
-
-  /** Show the tiles matching the search and, unless locked ones show, only craftable ones; explain an empty list. */
-  private filter(tiles: readonly Tile[], empty: HTMLElement) {
-    this.hover.clear()
+  private update(context: RecipeCardContext, list: HTMLElement, preview: HTMLElement) {
+    const station = context.session.activeStation
     const needle = searchText(this.query)
-    const matching = tiles.filter(tile => tile.name.includes(needle))
-    for (const tile of tiles) {
-      tile.node.hidden = !matching.includes(tile) || (tile.locked && !this.showLocked)
-      const more = this.showLocked ? tile.allMore : tile.craftableMore
-      tile.badge.textContent = `+${more}`
-      tile.badge.hidden = !more
+    const craftable = (index: number) => Boolean(context.status(index).maximum)
+    const matches = families.map(family => family.filter(index => {
+      const required = recipes[index]!.station
+      const inScope = !station || this.allStations || required === station || (!required && station === 'bench')
+      return inScope && searchableNames[index]!.includes(needle) && (!this.onlyCraftable || craftable(index))
+    })).filter(family => family.length)
+    const choices = arrangeFamilies(matches, craftable)
+    const tiles = choices.map(({ primary, variants, craftable }) => {
+      const indices = [primary, ...variants]
+      const select = button('', () => show(this.selected !== undefined && indices.includes(this.selected) ? this.selected : primary),
+        `menu-icon recipe-choice${craftable ? '' : ' unavailable'}`)
+      select.dataset.focus = `recipe-${primary}`
+      select.title = names[primary]!
+      select.setAttribute('aria-label', variants.length ? `${names[primary]} · ${indices.length} Varianten` : names[primary]!)
+      select.append(iconNode(recipes[primary]!.result.id, this.icon))
+      if (variants.length) select.append(el('span', 'recipe-more', `+${variants.length}`))
+      const show = (index: number) => {
+        this.selected = index
+        for (const tile of tiles) tile.select.setAttribute('aria-pressed', String(tile.select === select))
+        preview.replaceChildren(recipeDetails(context, index, indices, show))
+      }
+      return { indices, select, show }
+    })
+    list.replaceChildren(...tiles.map(tile => tile.select))
+    if (!tiles.length) {
+      list.append(el('p', 'muted recipe-empty', 'Keine passenden Rezepte.'))
+      preview.replaceChildren()
+      return
     }
-    const hiddenLocked = this.showLocked ? 0 : matching.filter(tile => tile.locked).length
-    empty.hidden = tiles.some(tile => !tile.node.hidden)
-    empty.textContent = hiddenLocked
-      ? `Gerade nichts herstellbar. ${hiddenLocked} nicht machbare Rezepte sind ausgeblendet.`
-      : 'Keine passenden Rezepte.'
+    const selected = this.selected
+    const tile = selected === undefined ? undefined : tiles.find(tile => tile.indices.includes(selected))
+    if (tile && selected !== undefined) tile.show(selected)
+    else tiles[0]!.show(tiles[0]!.indices[0]!)
   }
 
-  private lockedToggle(filter: () => void) {
-    const label = el('label', 'check recipe-locked-toggle')
+  private checkbox(label: string, key: string, checked: boolean, update: (value: boolean) => void) {
+    const field = el('label', 'check')
     const input = el('input')
     input.type = 'checkbox'
-    input.checked = this.showLocked
-    input.dataset.focus = 'recipe-locked'
-    input.addEventListener('change', () => {
-      this.showLocked = input.checked
-      filter()
-    })
-    label.append(input, ' Nicht machbare zeigen')
-    return label
+    input.checked = checked
+    input.dataset.focus = key
+    input.addEventListener('change', () => update(input.checked))
+    field.append(input, label)
+    return field
   }
 }

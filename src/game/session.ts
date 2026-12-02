@@ -91,6 +91,7 @@ export class Session {
   readonly bar: number[]
   tutorial: Tutorial
   station: Vec3 | null = null
+  furnaceHeat = 0
   chest: Vec3 | null = null
   remoteChest: ChestView | null = null
   private distance = 0

@@ -62,12 +62,12 @@ test('items cannot shadow block states or other resources', () => {
   expect(() => new ItemCatalog(registry, [[42, resource], [42, resource]])).toThrow(/Gegenstands-ID/)
 })
 
-test('the published protocol 30 recipe indices still perform the same transactions', () => {
+test('the established recipe indices preserve their transactions for protocol 84', () => {
   const published = recipes.slice(0, 443).map(({ result, ingredients, station }) => [
     result.id, result.count, ingredients.map(stack => [stack.id, stack.count]), station ?? null,
   ])
   const digest = createHash('sha256').update(JSON.stringify(published)).digest('hex')
-  expect(digest).toBe('cd9ef13a04507027d94f838f335f159c49654df28f8d81758ced043866383f69')
+  expect(digest).toBe('73cae485fcca890c43c0640f84693f8ae73bbb0910a9508a43b02b16b68d78c4')
 })
 
 test('adding a material or regrouping its recipe keeps already published slots stable', () => {

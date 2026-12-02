@@ -191,6 +191,7 @@ export class App {
       assign: (slot, id) => this.inventory?.assign(slot, id), move: (from, to) => this.inventory?.move(from, to),
       craft: (index, amount) => this.inventory?.craft(index, amount), sort: () => this.inventory?.sort(),
       chest: command => this.inventory?.chest(command),
+      lightFurnace: () => this.inventory?.lightFurnace(),
       trade: (side, item, count) => this.visit && this.inventory?.trade(this.visit.npc, side, item, count),
       diagnostics: () => this.diagnosticText(),
       setting: (key, value) => this.setting(key, value),
@@ -273,10 +274,8 @@ export class App {
       this.fps.reset()
       this.diagnostics.breakFrameSequence()
       this.audio.preload()
-      if (document.hidden) {
-        this.audio.stopSoundtrack()
-        this.audio.weather()
-      }
+      this.syncSoundtrack(this.state)
+      if (document.hidden) this.audio.weather()
     })
     window.addEventListener('error', event => this.diagnostics.error('JavaScript', event.error ?? event.message))
     window.addEventListener('unhandledrejection', event => this.diagnostics.error('Promise', event.reason))
@@ -347,6 +346,11 @@ export class App {
 
   private get state() { return this.playState.screen }
   private get control() { return this.playState.control }
+
+  private syncSoundtrack(state: State) {
+    this.audio.setSoundtrackPlaying(!document.hidden && (state === 'playing' || state === 'dialogue'))
+  }
+
   private changeScreen(state: State) {
     if (state !== 'character-editor') {
       this.applyingCharacter = false
@@ -366,6 +370,7 @@ export class App {
     }
     if (state !== 'home') this.revealStartup()
     this.ui.state(state)
+    this.syncSoundtrack(state)
     if (state === 'playing') {
       const session = this.active?.session
       if (session && this.pendingSoundtrack) {
@@ -374,7 +379,7 @@ export class App {
       }
       return
     }
-    if (state !== 'dialogue') this.audio.stopSoundtrack()
+    if (state === 'home') this.audio.stopSoundtrack()
     if (state !== 'sailing' && state !== 'dialogue') this.audio.weather()
     this.input.activate(null)
     this.active?.session.player.stopHorizontal()
@@ -694,6 +699,7 @@ export class App {
         this.audio.play(message.cue)
       } else if (message.cue === 'eat' && this.state === 'playing') this.meal.eaten()
       session.station = message.station
+      session.furnaceHeat = message.heat ?? 0
       if (this.state === 'inventory') this.ui.updateInventory(session)
       else this.updateHud()
     } else if (message.type === 'health') {
@@ -702,7 +708,7 @@ export class App {
       session.character.satiation.restore(message.satiation)
       this.meal.observe(hunger, message.satiation)
     }
-    else if (message.type === 'station') this.openInventory(message.cell)
+    else if (message.type === 'station') this.openInventory(message.cell, null, message.heat)
     else if (message.type === 'chest') {
       if (message.player) session.character.restore(message.player)
       if (message.open && message.chest) {
@@ -1194,6 +1200,7 @@ export class App {
   }
 
   private switchIsland() {
+    this.audio.stopSoundtrack()
     this.ui.achievements.clear()
     this.active?.chunks.dispose()
     this.renderer.particles.clear()
@@ -1221,10 +1228,11 @@ export class App {
     this.renderer.setVoyage()
   }
 
-  private openInventory(station: Vec3 | null = null, chest: Vec3 | null = null) {
+  private openInventory(station: Vec3 | null = null, chest: Vec3 | null = null, heat = 0) {
     if ((this.state !== 'playing' && this.state !== 'dialogue') || !this.active) return
     const { session } = this.active
     session.station = station
+    session.furnaceHeat = heat
     session.chest = chest
     session.advance(3)
     this.playState.moveTo('inventory')

@@ -61,7 +61,19 @@ In der Drittpersonansicht siehst du deine Spielfigur über die Schulter. Im Einz
 
 In der Ego-Ansicht siehst du beim Abbauen den Schlag deiner Hand oder deines Werkzeugs. Im Sammelmodus breiten sich Risse bis zum Bruch aus. Der Block zerfällt in animierte Splitter. Beim freien Bauen bricht er sofort.
 
-Materialkatalog und Herstellung zeigen ihre Einträge als Symbole. Fahre mit der Maus über ein Symbol oder fokussiere es per Tab, um Name und beim Rezept die Zutatensymbole zu sehen. Die Zahlen an den Zutaten zeigen Vorrat und Bedarf. Über den Zutatensymbolen erscheinen deren Namen. Ein Klick auf ein herstellbares Rezept produziert einmal. **Alle** im Hinweis stellt die maximal mögliche Menge her.
+## Herstellung und Rezeptbuch
+
+Öffne mit **E** das Inventar. Im **Rezeptbuch** kannst du nach Werkzeugen, Baustoffen und anderen Gegenständen suchen. Wähle ein Rezept aus, um die Station, die Zutaten mit Vorrat und Bedarf sowie das Ergebnis pro Vorgang zu sehen. Bei Rezepten mit fester Anordnung zeigt das Buch ein **2×2-Raster** für Handarbeit oder ein **3×3-Raster** für die Werkbank. Unter **Variante** wechselst du etwa die Holzart.
+
+Klicke auf **Herstellen**, um das angezeigte Rezept einmal auszuführen. **Alle** stellt so viele Durchgänge her, wie Zutaten und Platz im Rucksack erlauben. Mit **Nur machbare** blendest du aktuell gesperrte Rezepte aus. An einer Station zeigt das Buch zunächst ihre Rezepte. **Alle Stationen** öffnet den ganzen Katalog.
+
+Aus einem Stamm entstehen vier Bretter. Zwei gleichartige Bretter übereinander ergeben vier Holzstäbe. Vier Bretter im Quadrat ergeben eine Werkbank. Damit stellst du die ersten Werkzeuge und Bauteile her.
+
+## Kochen und Schmelzen
+
+Stelle an der Werkbank aus acht Natursteinen im Ring einen **Schmelzofen** her. Bediene den platzierten Ofen mit Rechtsklick oder **K** und wähle **Mit Kohle anheizen**. Eine Kohle liefert acht Einheiten Hitze. Wähle dann ein Ofenrezept und starte den Vorgang. Ein Eisenbarren, eine Portion geröstete Salzbohnen oder ein Windkornlaib braucht je eine Einheit, Titan braucht zwei. **Alle** berücksichtigt auch die Resthitze.
+
+Die Hitze bleibt am Ofen, wenn du das Menü schließt oder die Insel später wieder lädst. Im Mehrspieler können Mitspieler die Resthitze am selben Ofen nutzen. Bei höchstens einer Einheit kannst du Kohle nachlegen. Die gerösteten Salzbohnen kannst du wie andere Nahrung essen. Sie sättigen stärker als rohe Salzbohnen.
 
 ## Charaktereditor
 
@@ -93,7 +105,7 @@ Drücke im **Freien Bauen** auf **E** und weise unter **Werkzeuge** ein Modell e
 
 | Werkzeug | Rezept und Einsatz |
 | --- | --- |
-| Holzspitzhacke | 2 Bretter und 2 Holzstäbe. Baut Naturstein ab. |
+| Holzspitzhacke | 3 Bretter und 2 Holzstäbe. Baut Naturstein ab. |
 | Steinspitzhacke | 3 Natursteine und 2 Holzstäbe. Baut Naturstein schneller ab und erschließt Leuchterz. |
 | Steinschaufel | 1 Naturstein und 2 Holzstäbe. Baut Wiesenboden, Erde und Sand im Sammelmodus schneller ab. |
 | Gartenhacke | 2 Natursteine und 2 Holzstäbe. Rechtsklick oder **K** auf die freie Oberseite von Wiesenboden oder Erde erzeugt Ackerboden. |
@@ -102,9 +114,9 @@ Drücke im **Freien Bauen** auf **E** und weise unter **Werkzeuge** ein Modell e
 
 ## Kisten, Türen und Dekoblöcke
 
-Eine **Kiste** entsteht aus sechs Brettern an der Werkbank. Öffne sie mit Rechtsklick oder **K**. Sie bietet 24 Plätze, dein Rucksack daneben 192 Plätze hinter der Werkzeugleiste. Klicke im Sammelmodus auf den gewünschten Stapel und dann auf seinen Zielplatz. Im freien Bauen kannst du einen Platz mit einem Stapel aus deiner Werkzeugleiste füllen, Stapel verschieben und Plätze leeren. Im Mehrspieler teilen sich alle dieselbe Kiste und öffnen sie nacheinander. Der Inhalt bleibt beim Speichern, auf der Insel und beim Herunterfallen erhalten. Leere eine Kiste vor dem Abbau oder Anzünden.
+Eine **Kiste** entsteht aus acht Brettern im Ring an der Werkbank. Öffne sie mit Rechtsklick oder **K**. Sie bietet 24 Plätze, dein Rucksack daneben 192 Plätze hinter der Werkzeugleiste. Klicke im Sammelmodus auf den gewünschten Stapel und dann auf seinen Zielplatz. Im freien Bauen kannst du einen Platz mit einem Stapel aus deiner Werkzeugleiste füllen, Stapel verschieben und Plätze leeren. Im Mehrspieler teilen sich alle dieselbe Kiste und öffnen sie nacheinander. Der Inhalt bleibt beim Speichern, auf der Insel und beim Herunterfallen erhalten. Leere eine Kiste vor dem Abbau oder Anzünden.
 
-**Türen** gibt es aus Standardholz, Birke, Lärche, Mammutbaum, Mangrove, Akazie, Zeder, Ahorn und Ebenholz. Sie brauchen zwei freie, trockene Zellen übereinander. Rechtsklick oder **K** öffnet und schließt das Türblatt. Beim Abbau erhältst du eine Tür zurück.
+**Türen** gibt es aus Standardholz, Birke, Lärche, Mammutbaum, Mangrove, Akazie, Zeder, Ahorn und Ebenholz. Sie brauchen zwei freie, trockene Zellen übereinander. Rechtsklick oder **K** öffnet und schließt das Türblatt. Sechs Bretter derselben Holzart ergeben drei Türen. Beim Abbau erhältst du eine Tür zurück.
 
 Es gibt **108 Dekoblöcke** für Holz, Stein, Keramik, Metall, Innenräume und Gärten. Damit kannst du Parkett, Kassettentäfelung, Reliefs, Dachziegel, Gitter, Teppiche, Hocker, Pflanzkübel und Beeteinfassungen bauen. Dekorative Laternen beleuchten ihre Umgebung. Teppiche sind begehbar. Im freien Bauen findest du die Blöcke über **Kategorie → Alle Dekoblöcke** oder die Materialsuche. Im Sammelmodus stellst du sie an der Werkbank her und findest sie über die Rezeptsuche.
 
@@ -112,7 +124,7 @@ Es gibt **108 Dekoblöcke** für Holz, Stein, Keramik, Metall, Innenräume und G
 
 Fenster, Treppen und Zäune gibt es in allen neun Holzarten und in Varianten aus Stein oder Metall. Fenster und Treppen richten sich beim Platzieren nach dem Blick aus. Die Fenster lassen Licht und Sicht durch und halten die Spielfigur auf. Über die halben Stufen läufst du ohne Sprung. Zäune verbinden sich automatisch mit benachbarten Zäunen und massiven Wänden.
 
-Im Sammelmodus schmilzt der Schmelzofen aus drei Sandblöcken und einer Kohle drei Glasscheiben. An der Werkbank entstehen daraus die Fenster. Treppen und Zäune haben eigene Werkbankrezepte.
+Im Sammelmodus schmilzt der Schmelzofen aus drei Sandblöcken drei Glasscheiben und verbraucht dabei eine Einheit Hitze. An der Werkbank entstehen daraus die Fenster. Treppen und Zäune haben eigene Werkbankrezepte.
 
 **Leitern** aus Holz, Eisen oder Kupfer setzt du an feste Seitenwände. Mit **W** in Richtung der Leiter oder der **Leertaste** kletterst du hoch. Mit **S** oder **Q** steigst du hinunter. Halte am Ende **W**, um auf die obere Plattform zu treten.
 
