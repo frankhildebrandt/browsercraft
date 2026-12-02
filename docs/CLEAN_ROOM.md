@@ -239,6 +239,12 @@ Unknown Worlds beschreibt im *Habitat Update* für Subnautica das Andocken im Mo
 
 Rochenumriss, Flossenrippen, Kupferschindeln, offener Gezeitenring, Haspel, Antwortklampe und Signalball wurden für Browsercraft gezeichnet oder prozedural modelliert. Der Schichtwechsel am offenen Kranz erzählt Miras bestehende Küstengeschichte weiter. Die zehn Spielaufnahmen stammen aus zwei natürlich generierten Browsercraft-Inseln. [Miras Küsten-Lore](../src/game/npcs/lore/biomes/kelpkueste.ts) · [Bauplan](../src/world/prefabs/island/definitions/expeditions/ray-house.ts) · [Bildsammlung und Testinseln](inselwelt.md#rochenhaus-am-offenen-knoten)
 
+### Kehrbogen der roten Lore
+
+Die Rhätische Bahn dokumentiert bei Filisur eine gekrümmte Steinbahn, sechs gleich weite Bogenöffnungen und den unmittelbaren Übergang in die Felswand. Die Talaufnahme zeigt auch, wie schmal die Pfeiler gegenüber den lichten Öffnungen stehen. Diese drei Merkmale bestimmten Gleisführung, Bogenquerschnitte und Portallage. [RhB zum Landwasserviadukt](https://www.rhb.ch/de/aktuelles/blog/fakten-landwasserviadukt/) · [RhB-Fotostandorte](https://www.rhb.ch/de/aktuelles/blog/fotospots/)
+
+ustwo beschreibt, wie die Spielerin Ida in *Monument Valley* durch ein Bauwerk zu einem zuerst verborgenen Weg führt. Im Kehrbogen kann man von der Treppe die Kurve bis zum schwarzen Portal verfolgen. Erst im Gewölbe sieht man, wohin das zweite Gleis abzweigt. Die beiden Bogenraster, der Stollen, Seras Erzählung, die Erzmulde und die mechanische Weiche sind für Browsercraft entworfen. Alle Texturen entstehen mit den Projektmaterialien. Die sieben Bilder stammen aus zwei generierten Spielwelten. [ustwo über Monument Valley](https://ustwo.com/work/monument-valley/) · [Bildsammlung](inselwelt.md#kehrbogen-der-roten-lore)
+
 ### Maras Saatkammer unter Bims
 
 Beim Svalbard Global Seed Vault führt das weithin erkennbare Eingangsportal zu Lagerhallen mehr als hundert Meter tief im Berg. Auf Regalen stehen Kisten mit Saatgut. Für die Aschelande lieferte das die räumliche Idee eines sichtbaren Wegzeichens über einem geschützten Lager. Eine kurze Treppe verbindet die kupfernen Mohnstände mit den Saatladen unter dem Bims. [Svalbard Global Seed Vault · The Facility](https://www.seedvault.no/about/the-facility/)

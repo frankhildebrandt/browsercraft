@@ -2,6 +2,12 @@
 
 Jeder abgeschlossene Entwicklungsschritt erhält hier einen datierten Eintrag, der die Änderung, ihren Anlass und die durchgeführte Prüfung festhält. Der neueste Eintrag steht oben. Frühere Arbeiten sind thematisch in der [Architektur](ARCHITECTURE.md) und der [Abnahme](VERIFICATION.md) dokumentiert.
 
+## 2026-12-02 · Kehrbogen der roten Lore
+
+Das Alpenbiom hat eine begehbare Grubenbahn mit zwei weiten oder drei kurzen Steinbögen. Seras Depotweiche versetzt die Lore zwischen den beiden Prellböcken. Die Standortprobe verlangt am Galerieende einen Gegenhang oder ebenen Anschluss. So blieb auch der ausgeschilderte Weg zum Quarzkamm auf der historischen Jurakämme-Insel durchgehend. Nach der ersten Bildprüfung bekamen das Felswiderlager gestufte Schichten und die Treppe offene Joche.
+
+Auf zwei natürlichen Inseln gingen Spielercontroller vom Pfad bis zur Weiche und zurück. Beide Rangierfahrten und die Ablehnung eines belegten Gleises wurden geprüft, ebenso der Freiraum entlang der geplanten Metrogleise und beide früheren Graubünden-Fundorte. Typecheck und 46 Vitest-Tests in fünf Dateien bestanden. [Test und Testseeds](../tests/kehrbogen.test.ts) · [Sieben Spielaufnahmen](inselwelt.md#kehrbogen-der-roten-lore)
+
 ## 2026-12-02 · Rochenhaus am offenen Knoten
 
 Miras Rettung aus dem Tangbogen bekommt an der Kelpküste einen besuchbaren Ort. Das Gezeitenobservatorium trägt zwei geschwungene Kupferflossen. Über Wasser liegen Koje und Kartenpult, darunter die trockene Fenstergalerie mit Haspel. Wer zur markierten Boje schwimmt und den Zug erwidert, öffnet das Rettungsfach. Spannweite, Flossenschwung und Zahl der Fensterbuchten hängen vom Seed ab. Das Rochenhaus bekommt seinen Platz, wenn die bisherigen Fundorte und Inselwege feststehen. Es ist der 466. Katalogeintrag. Der Abgleich mit `3197e948` bestätigte alle 465 bisherigen Einträge samt Pool-Zuordnung und Reihenfolge, darunter die ursprünglichen 464 und Maras Saatkammer. Auf zwölf Kelpküsteninseln behielten alle 83 früheren Fundorte ihre Koordinaten, Ausrichtung und Reihenfolge. [Testinseln und zehn Spielaufnahmen](inselwelt.md#rochenhaus-am-offenen-knoten)

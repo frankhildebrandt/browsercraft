@@ -199,6 +199,7 @@ export const Block = {
   Bed: 16616, PotionBottles: 16624, HangingLantern: 16625, PlaceSetting: 16626, RoyalBrocade: 16627,
   BirchBoards: 1031, LarchBoards: 2055, RedwoodBoards: 3079, MangroveBoards: 4103,
   AcaciaBoards: 5127, CedarBoards: 6151, MapleBoards: 7175, EbonyBoards: 8199,
+  DepotCart: 17500, DepotPoints: 17501, SlewedTrack: 17509, DepotTurnout: 17517,
 } as const
 
 export const Item = {
