@@ -5,7 +5,7 @@ import { weatherRoom, innerStair } from '../../parts/wolkenbrief/weather-room'
 
 export default definePrefab({
   id: 'alpen-wolkenbriefwarte', name: 'Wolkenbriefwarte', family: 'wolkenbriefwarte', site: 'mountain',
-  landmark: true, infill: true, trimOffset: 0, residents: ['stargazer'],
+  landmark: true, infill: 'afterTrails', trimOffset: 0, residents: ['stargazer'],
   profile: { width: 12, length: 10, height: 20, groundProbeReach: 12, maxGroundRelief: 17,
     minimumDryRise: 44, requiresAccess: true, faceUphill: true },
   lore: { stories: [

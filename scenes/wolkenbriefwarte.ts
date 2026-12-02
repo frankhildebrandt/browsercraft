@@ -8,7 +8,7 @@ import { Terrain } from '../src/world/terrain'
 import { defineScene } from '../tools/scenes/scene'
 
 export default defineScene(parameters => {
-  const seed = parameters.integer('seed', 0, 0, 1000)
+  const seed = parameters.integer('seed', 8, 0, 1000)
   const printed = parameters.choice('brief', 'gesiegelt', ['leer', 'gesiegelt']) === 'gesiegelt'
   const island = { seed: `alpen:Wolkenpost ${seed}~reich`, width: 768, shape: 'oval' } as const
   const p = new Terrain(island.seed, undefined, island.width, island.shape).prefabs.find(p => p.design.id === 'alpen-wolkenbriefwarte')
@@ -37,7 +37,7 @@ export default defineScene(parameters => {
       if (printed) {
         measure(pt(-8, 4, -2), wind, .7)
         measure(pt(8, 10, -4), cloud, .63)
-        measure(pt(-2, 4, -3), desk, .22)
+        measure(pt(-2, 4, -3), desk, .08)
       }
       return { form: String(p.configuration.get('Dachform')), anker: [p.x, p.y, p.z].join(' / '),
         meldung: notices.at(-1) ?? 'Noch kein Wetterbrief', briefGesiegelt: world.read(...p.world(...weatherStations.sheet)) >= B.WeatherDispatch,

@@ -2,6 +2,12 @@
 
 Jeder abgeschlossene Entwicklungsschritt erhält hier einen datierten Eintrag, der die Änderung, ihren Anlass und die durchgeführte Prüfung festhält. Der neueste Eintrag steht oben. Frühere Arbeiten sind thematisch in der [Architektur](ARCHITECTURE.md) und der [Abnahme](VERIFICATION.md) dokumentiert.
 
+## 2026-12-02 · Wolkenbriefwarte nach dem Bau der Inselwege
+
+Damit der gemeinsame Alpenkatalog das Wegenetz zum Quarzkamm erhält, bekommt die Warte ihren Platz nach der Wegeplanung. Auf Wolkenpost 8 steht nun die Doppelhaube am steilen Hang, auf Wolkenpost 20 die hohe Meridiankuppel über der Küste. In der Prüfszene und im Besuchstest trifft der Rechtsklick die Grundplatte der Briefpresse aus beiden Blickrichtungen.
+
+Auf beiden Seeds stimmen Bauanker, Drehung und Pfadanschluss im Einzelkatalog und mit allen zehn Alpenbauten überein. Der Spielercontroller erreichte beide Instrumente, druckte und las den Brief und ging zurück zum Pfad. Typecheck, Client- und Simulationsbuild bestanden. 122 von 128 Tests bestanden. Dieselben fünf Abweichungen im Wegenetz und die um einen Block höhere Niederschlagsdecke traten auch auf dem unveränderten Stand `c5693ebd` auf. Die neun WebP-Aufnahmen sind pixelgleich mit den Rendererbildern. [Standorte und Bilder](inselwelt.md#wolkenbriefwarte)
+
 ## 2026-12-02 · Wolkenbriefwarte
 
 Die neue Gipfelwarte sammelt zwei Beobachtungen für die Passpost. Schalenmesser und Wolkenspiegel halten ihren Messzeitpunkt getrennt fest. Die Presse setzt beide Werte zu einem lesbaren, im Spielstand gespeicherten Wetterbrief zusammen. Für den Sichtvergleich bekamen die Doppelhaube ein eigenes kupfernes Windtürmchen und die Kuppeln einen durchgehenden Meridianschlitz.

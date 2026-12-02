@@ -460,10 +460,10 @@ Benutze beide Instrumente mit **Rechtsklick**. Der Schalenmesser hält die Winds
 
 | Weltseed | Bauanker (X, Y, Z) | Zugang vom Inselpfad | Dachform |
 | --- | --- | --- | --- |
-| `alpen:Wolkenpost 0~reich` | 21, 142, −176 (R1) | 8, 140, −176 | Doppelhaube mit kupfernem Windtürmchen |
-| `alpen:Wolkenpost 8~reich` | −68, 131, 69 (R3) | −56, 129, 69 | Hohe Meridiankuppel mit Fensterband |
+| `alpen:Wolkenpost 8~reich` | −65, 133, 74 (R3) | −50, 128, 74 | Doppelhaube mit kupfernem Windtürmchen |
+| `alpen:Wolkenpost 20~reich` | −212, 130, −55 (R2) | −212, 129, −67 | Hohe Meridiankuppel mit Fensterband |
 
-Beide Inseln sind oval, 768 × 768 Blöcke groß und mit Generator 88 dicht erschlossen. Die Prüfszene lässt sich mit `npm run scene -- wolkenbriefwarte --set seed=0` oder `--set seed=8` wiederholen. Mit `--set brief=leer` bleibt das Ausgabefach leer. [Prüfszene](../scenes/wolkenbriefwarte.ts) · [Entwurfsquellen](CLEAN_ROOM.md#wolkenbriefwarte)
+Beide Inseln sind oval, 768 × 768 Blöcke groß und mit Generator 88 dicht erschlossen. Die Warte wird nach dem Wegenetz platziert. Beide Bauanker, Drehungen und Pfadanschlüsse gelten auch mit allen zehn Alpenbauten. Die Prüfszene zeigt mit `npm run scene -- wolkenbriefwarte --set seed=8` die Doppelhaube und mit `--set seed=20` die Meridiankuppel. Die Aufnahmen vom Schreibtisch zeigen auf Wolkenpost 8 das freie Fach (`--view briefpresse --set brief=leer`) und den gedruckten Brief (`--view briefpresse --set brief=gesiegelt`). [Prüfszene](../scenes/wolkenbriefwarte.ts) · [Entwurfsquellen](CLEAN_ROOM.md#wolkenbriefwarte)
 
 | Doppelhaube mit Windtürmchen | Hohe Meridiankuppel |
 | --- | --- |
