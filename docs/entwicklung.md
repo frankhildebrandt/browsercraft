@@ -2,6 +2,10 @@
 
 Jeder abgeschlossene Entwicklungsschritt erhält hier einen datierten Eintrag, der die Änderung, ihren Anlass und die durchgeführte Prüfung festhält. Der neueste Eintrag steht oben. Frühere Arbeiten sind thematisch in der [Architektur](ARCHITECTURE.md) und der [Abnahme](VERIFICATION.md) dokumentiert.
 
+## 2026-12-02 · Schichtbad im gemeinsamen Alpenkatalog
+
+Das Schichtbad sucht nach der Wegeplanung einen freien Bauplatz mit Anschluss an seine Eingangstreppe. Unter allen zehn Alpenbauten liefern Quellstimme 27 und 7 denselben Terrassenflügel und dieselbe Klangwarte wie im Einzelstand. Der Spielcontroller prüfte auf beiden Inseln Hinweg, Bad, Klangrätsel und Rückkehr mit dem Trinkkrug. Für den steilen Zulauf zur Klangwarte berücksichtigt der Besuchstest die aufgesetzten Wegtreppen bei der erwarteten Fußhöhe. Typecheck und 53 gezielte Vitest-Tests bestanden. Der Abgleich mit `c5693ebd` bestätigte auf 15 Bestandsinseln alle bisherigen Routen, Bauplätze und Wegweiser. Die Bildsammlung zeigt acht Spielaufnahmen der neuen Testinseln, darunter die geschlossene und geöffnete Quellfuge vom selben Standpunkt. [Testinseln und Bilder](inselwelt.md#schichtbad-an-der-quellfuge)
+
 ## 2026-12-02 · Schichtbad an der Quellfuge
 
 In den Alpen erinnert ein begehbares Quellbad an geschichtete Valser Steinwände und schmale Oberlichter. Vom Klangraum führt Adas Rätsel über ein kleines Bad in die Quellnische. Die beiden Referenztöne lassen sich anhand farbiger Nischen und unterschiedlich langer Einlagen wiedererkennen. Nach der ersten Bildprüfung bekamen die Seitenfenster auskragende Platten, die Dachaufbauten offene Lichtschächte und der Klangweiser zwei Leuchten. Ein trockener Absatz am flachen Beckenrand erleichtert den Ausstieg. [Acht Spielaufnahmen und natürliche Testinseln](inselwelt.md#schichtbad-an-der-quellfuge)

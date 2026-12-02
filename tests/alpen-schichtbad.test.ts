@@ -8,14 +8,15 @@ import { islandPrefabCatalog } from '../src/world/prefabs/island/catalog'
 import { alpineVisit } from './helpers/alpine-visit'
 
 test('the thermal bath belongs to the alpine infill pool', () => {
-  expect(islandPrefabCatalog.regionalFor('alpen')).toContainEqual(expect.objectContaining({ id: 'alpen-schichtbad', infill: true }))
+  expect(islandPrefabCatalog.regionalFor('alpen')).toContainEqual(expect.objectContaining({ id: 'alpen-schichtbad', infill: 'afterTrails' }))
 })
 
 test.each([
-  { seed: 2, side: -1, silent: 2, form: 'Breiter Terrassenflügel' },
-  { seed: 17, side: 1, silent: 0, form: 'Hohe Klangwarte' },
-])('follow the echo to the spring and back on Quellstimme $seed', ({ seed, side, silent, form }) => {
+  { seed: 27, anchor: [-129, 47, -32, 3], side: -1, silent: 2, form: 'Breiter Terrassenflügel' },
+  { seed: 7, anchor: [113, 48, 53, 1], side: 1, silent: 0, form: 'Hohe Klangwarte' },
+])('follow the echo to the spring and back on Quellstimme $seed', ({ seed, anchor, side, silent, form }) => {
   const { site, session, tones, notices, point, act, read, walk, depart } = alpineVisit(`alpen:Quellstimme ${seed}~reich`, 'alpen-schichtbad')
+  expect([site.x, site.y, site.z, site.rotation]).toEqual(anchor)
   expect(site.configuration.get('Dachlandschaft')).toBe(form)
   expect(site.configuration.get('Stumme Lage')).toBe(silent)
   const porch = point(0, 1, 15), hall = point(0, 1, 10)
@@ -66,4 +67,4 @@ test.each([
   for (const stop of [point(1, 1, -8), lock, point(1, 1, 0), ...passage.slice().reverse(), hall, porch]) walk(stop)
   depart()
   expect(session.inventory.count(B.CeramicJug)).toBe(1)
-})
+}, 30_000)

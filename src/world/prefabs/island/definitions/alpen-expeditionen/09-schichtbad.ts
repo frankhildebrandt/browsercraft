@@ -8,7 +8,7 @@ import { landwardSteps } from '../../parts/signal-station/quarters'
 
 export default definePrefab({
   id: 'alpen-schichtbad', name: 'Schichtbad an der Quellfuge', family: 'thermal-bath', site: 'field',
-  landmark: true, infill: true, trimOffset: 0,
+  landmark: true, infill: 'afterTrails', trimOffset: 0,
   profile: { width: 13, length: 16, height: 18, groundProbeReach: 14, maxGroundRelief: 8, requiresAccess: true },
   lore: { stories: [
     'Als der Bach unter den Platten verschwand, legte Ada nachts ihre Hand auf den Stein. Zwei Fugen sangen. Die dritte blieb trocken. Die Steinbrecher ließen genau diese Lage stehen. Im Bad trägt sie bis heute das Dach.',

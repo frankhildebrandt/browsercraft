@@ -3,6 +3,7 @@ import { InteractionSystem } from '../../src/game/interaction'
 import { IslandSimulation, SIMULATION_STEP } from '../../src/game/island-simulation'
 import { headingTo } from '../../src/game/npcs/npc-walker'
 import { Session } from '../../src/game/session'
+import { architectureStates } from '../../src/world/architecture-blocks'
 import { chunkOf, type Vec3 } from '../../src/world/grid'
 import { World } from '../../src/world/world'
 
@@ -45,7 +46,10 @@ export function alpineVisit(seed: string, id: string) {
     player.pose.pitch = Math.atan2(target[1] - eye[1], Math.hypot(target[0] - eye[0], target[2] - eye[2]))
     input.step({ mine, place: !mine, force: false, interact: true }, .3, site.world(x, y, z))
   }
-  const approach = trail.path.slice(-4).map(([x, y, z]) => center([x, y + 1, z]))
+  const approach = trail.path.slice(-4).map(([x, y, z]) => {
+    const stair = architectureStates.get(world.read(x, y + 1, z))?.block.form === 'stairs'
+    return center([x, y + (stair ? 2 : 1), z])
+  })
   player.teleport({ position: [...approach[0]], yaw: 0, pitch: 0 })
   for (const step of approach.slice(1)) walk(step)
   return { site, session, notices, tones, point, read, walk, act, depart() { for (const step of [...approach].reverse()) walk(step) } }

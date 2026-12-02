@@ -7,7 +7,7 @@ import { Terrain } from '../src/world/terrain'
 import { defineScene } from '../tools/scenes/scene'
 
 export default defineScene(parameters => {
-  const seed = parameters.integer('seed', 2, 0, 1000)
+  const seed = parameters.integer('seed', 27, 0, 1000)
   const open = parameters.choice('quelle', 'offen', ['offen', 'zu']) === 'offen'
   const island = { seed: `alpen:Quellstimme ${seed}~reich`, width: 768, shape: 'oval' } as const
   const p = new Terrain(island.seed, undefined, island.width, island.shape).prefabs.find(site => site.design.id === 'alpen-schichtbad')
@@ -41,7 +41,8 @@ export default defineScene(parameters => {
         wasserImBecken: world.read(...p.world(side * 6, 0, 0)) === B.Water }
     },
     views: [
-      { ...day, name: 'dachlandschaft', eye: point(side * 21, tall ? 15 : 12, 24), target: point(0, 3.8, 2) },
+      { ...day, name: 'dachlandschaft', time: tall ? 181 : 60,
+        eye: tall ? point(19, 15, 29) : point(-17, 14, 26), target: point(0, 3.5, 4) },
       { ...day, name: 'ankunft', eye: point(2.5, 3.2, 19.5), target: point(-.8, 3.1, 10) },
       { ...day, name: 'klangraum', eye: point(.5, 2.65, 12.5), target: point(-.1, 2.6, 7) },
       { ...day, name: 'kleines-bad', eye: point(side * 2.4, 3.2, -4.6), target: point(side * 8, .9, .8) },
