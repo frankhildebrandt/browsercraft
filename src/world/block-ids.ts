@@ -120,6 +120,8 @@ export const Block = {
   // Dome cranks pair four shutter bearings with each diameter and two states.
   DomeCrank: 11262,
   TelescopeTube: 11286,
+  // The hospice wick has four bearings towards its guest's place at the table.
+  PilgrimBowl: 17700, ServedPilgrimBowl: 17701, GuestWick: 17702, LitGuestWick: 17706,
   // Resonance bowls reserve a muted and tuned state for each pitch.
   ResonanceBowl: 11288,
   // Resonance seals pair three chords with four bearings and two states.
@@ -134,6 +136,7 @@ export const Block = {
   CisternMirror: 11500, RoseMarble: 11508,
   FerryLetter: 11600, ArrivedFerryLetter: 11601, ScrollCase: 11602,
   // The seed capsule has three sorting positions in each of four bearings.
+  ForkSheaf: 17000, ArchSheaf: 17001, ForkTally: 17002, ArchTally: 17003, StaddleStone: 17004,
   SeedCapsule: 11700, SeedDrawer: 11712, PoppySeedPacket: 11713, AshPoppy: 11714, BeatenCopper: 11715,
   PoppyHem: 11716, HemSieve: 11717,
   // Three reel positions and the raised buoy cleat each reserve four shore bearings.
@@ -141,6 +144,7 @@ export const Block = {
   // Two mill sluices each reserve four bearings in both states. Wheels keep the inlet bearing; workshop tools keep their axis.
   GrindingSluice: 17400, StampingSluice: 17408,
   StrauberAxle: 17416, MillRunner: 17424, BarleyStamp: 17428, MillJet: 17432, BarleyMeasure: 17433,
+  GlacierDamper: 17600, OpenGlacierDamper: 17601, FrozenArrivalBell: 17602, ArrivalBell: 17603,
   // The three bridge cables reserve 104 oriented slope states each.
   HempBridgeCable: 16000, IronBridgeCable: 16112, CopperBridgeCable: 16224,
   HempBridgeHanger: 16336, IronBridgeHanger: 16337, CopperBridgeHanger: 16338,
@@ -148,7 +152,9 @@ export const Block = {
   StoneBridgeParapet: 16343, SandstoneBridgeParapet: 16344, SlateBridgeParapet: 16345,
   // The hanger tips reserve twenty possible attachment heights each.
   HempBridgeTip: 16400, IronBridgeTip: 16424, CopperBridgeTip: 16448,
+  MilkChurn: 17300, ChilledMilkChurn: 17301,
   AlpineTrailMarker: 16472, SandstoneTrailMarker: 16473, SlateTrailMarker: 16474,
+  BathQuartzite: 17800, FoldedBathLinen: 17801,
   // Mine tracks reserve two horizontal orientations.
   MineTrack: 16476,
   // Drying nets reserve one state for each horizontal axis.
@@ -199,9 +205,14 @@ export const Block = {
   CanvasRidge: 16808, MarbleRoofPitch: 16812, MarbleRidge: 16816, SlateHipToe: 16820, RoofSkylight: 16824,
   // The moth-house wick pull has two wall axes in each shutter state.
   MothWickPull: 16848, SilkCocoons: 16852,
+  Limewash: 17100, SgraffitoBraid: 17101, PlasterWing: 17102, PlasterSun: 17104, PlasterComb: 17106,
+  ParlorStencil: 17108, PassageStencil: 17116, BarnStencil: 17124, PlasterSeal: 17132,
+  // Three measured grades per instrument, nine possible letters and one press.
+  WindRecorder: 17900, CloudMirror: 17904, WeatherDispatch: 17908, WeatherPress: 17917,
   Bed: 16616, PotionBottles: 16624, HangingLantern: 16625, PlaceSetting: 16626, RoyalBrocade: 16627,
   BirchBoards: 1031, LarchBoards: 2055, RedwoodBoards: 3079, MangroveBoards: 4103,
   AcaciaBoards: 5127, CedarBoards: 6151, MapleBoards: 7175, EbonyBoards: 8199,
+  DepotCart: 17500, DepotPoints: 17501, SlewedTrack: 17509, DepotTurnout: 17517,
 } as const
 
 export const Item = {

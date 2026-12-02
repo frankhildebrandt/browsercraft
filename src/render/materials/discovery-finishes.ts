@@ -1,10 +1,19 @@
-import { fraction, noise, shade, tint } from './pattern'
+import { cells, fraction, noise, shade, tint } from './pattern'
 import type { DecorationFinish } from './expedition-finishes'
 
 const pairedScrolls = [[.36, .34, .18], [.65, .35, .15]] as const
 const singleScroll = [[.46, .38, .23]] as const
 
 export const discoveryFinishes = {
+  barleyBroth: ({ u, v, id }) => {
+    const radius = Math.hypot(u - .5, v - .5)
+    if (radius > .42) return { color: [155, 78, 51], height: .66, roughness: .48 }
+    const grain = cells(u, v, 9, id)
+    const barley = grain.radius < .23 && grain.id > .43
+    const chive = noise(u, v * .55, 17, id + 2) > .67
+    const color = chive ? [79, 103, 53] as const : barley ? [236, 194, 123] as const : [185, 112, 49] as const
+    return { color: shade(color, noise(u, v, 24, id) * 13), height: barley ? .55 : .47, roughness: .32 }
+  },
   rayCopper: ({ u, v, color, id }) => {
     const row = Math.floor(v * 2)
     const x = fraction(u * 2 + row * .5) - .5
