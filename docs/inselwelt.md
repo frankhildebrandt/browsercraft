@@ -550,6 +550,24 @@ Beide Fundorte entstehen mit Generator **88**, der Form **Oval**, einer Größe 
 
 Die beiden Bildserien lassen sich mit `npm run scene -- rochenhaus --set lot=1 --set signal=gesetzt --size 1200x720` und `npm run scene -- rochenhaus --set lot=7 --set signal=erwidert --size 1200x720` wiederholen. [Prüfszene](../scenes/rochenhaus.ts) · [Spielertest](../tests/ray-house.test.ts) · [Gestaltungsquellen](CLEAN_ROOM.md#rochenhaus-am-offenen-knoten)
 
+#### Haus der drei Putzsterne
+
+Die Durchfahrt des Engadinerhauses, der Sulèr, führt vom Inselpfad durch das Rundbogentor bis auf den Holzboden der Scheune. Die Stube mit Kachelofen und gedecktem Tisch liegt seitlich. Seraina hat drei Werkproben hinterlassen. Die Stuben-, Sulèr- und Scheunenschablone wenden jeweils eines der Putzfelder neben dem Eingang. Die zwei kleinen Sterne gehören unter die große Sonne. Läuft die Ranke über beide Fugen, öffnet der Prüfstempel das Fach mit Gesellenmedaille und Silber.
+
+| Testinsel · 768 × 768 · oval · Generator 88 | Zentrum X / Y / Z | Bauform |
+| --- | --- | --- |
+| `alpen:Serainas Kalk 9~reich` | −70 / 92 / 9, R3 | Erkerhaus mit Querheustock. Die Stubenschablone ist gewendet. |
+| `alpen:Serainas Kalk 19~reich` | 49 / 132 / −184, R3 | Langhaus mit Längsscheune. Stuben- und Sulèrschablone sind gewendet. |
+
+Der ausgeschilderte Weg führt auf „Serainas Kalk 9“ bei −59 / 88 / 7 und auf „Serainas Kalk 19“ bei 60 / 126 / −186 an den Vorplatz. Das Erkerhaus lässt sich mit `npm run scene -- putzsterne` aufnehmen, das Langhaus mit geöffnetem Gesellenfach mit `npm run scene -- putzsterne --set insel=19 --set band=geprüft`. [Prüfszene](../scenes/putzsterne.ts) · [Spielertest](../tests/putzsterne.test.ts)
+
+| Erker und Querheustock | Langhaus und Längsscheune |
+| --- | --- |
+| ![Erker und Vorplatz](szenenbilder/putzsterne/erkerhaus.webp) | ![Längsscheune und Schieferdach](szenenbilder/putzsterne/langhaus.webp) |
+| ![Rundbogentor und Trichterfenster](szenenbilder/putzsterne/tor.webp) | ![Getäfelte Stube mit weißem Kachelofen](szenenbilder/putzsterne/stube.webp) |
+| ![Lärchenbohlen im Sulèr](szenenbilder/putzsterne/suler.webp) | ![Werkprobe zwischen Heu und Kornkiste](szenenbilder/putzsterne/scheune.webp) |
+| ![Versatz in der Ranke vor dem Wenden](szenenbilder/putzsterne/versatz.webp) | ![Durchgehende Ranke über dem geöffneten Gesellenfach](szenenbilder/putzsterne/gesellenfach.webp) |
+
 #### Spiegelzisterne unter der Karstrose
 
 Im Marmorkarst wächst eine steinerne Rose aus vier Füßen über dem Lichtschacht. Der ausgeschilderte Weg führt zwischen den Laternen zu einer fünf Blöcke breiten Marmortreppe. Zwölf Stufen tiefer liegt Merets Brunnenstube. Als der Quellgarten trocken blieb, öffnete sie hier den Zulauf. Das Wasser erreichte alle drei Silberaugen. Noch am selben Abend fand das Dorf die verstopfte Leitung.

@@ -2,6 +2,9 @@
 
 Jeder abgeschlossene Entwicklungsschritt erhält hier einen datierten Eintrag, der die Änderung, ihren Anlass und die durchgeführte Prüfung festhält. Der neueste Eintrag steht oben. Frühere Arbeiten sind thematisch in der [Architektur](ARCHITECTURE.md) und der [Abnahme](VERIFICATION.md) dokumentiert.
 
+## 2026-12-02 · Haus der drei Putzsterne
+
+Für die Alpen entstand Serainas Engadinerhaus mit getäfelter Stube, Kachelofen, tiefen Trichterfenstern und einer Durchfahrt zur Heuscheune. Ein Stufensockel wich nach der ersten Begehung einer auf den Inselweg abgesenkten Torschwelle. Drei Schablonen im Haus wenden einzelne Felder des eigenen Sgraffitobands. Das Haus erhält seinen Platz nach dem Bau der Inselwege. Auf „Serainas Kalk 9“ und „Serainas Kalk 19“ stimmen Bauformen, Anker, Drehungen und die letzten sechs Wegzellen im Einzelkatalog und mit allen zehn Alpenbauten überein. Bei laufender Inselphysik wendete die Spielfigur die drei Schablonen, prüfte den gesperrten und den gelösten Stempel, holte die Medaille und ging auf den Inselweg zurück. Im Einzelkatalog bewahrten 15 Vergleichsinseln die früheren Wege, Wegweiser und Fundorte einschließlich des Quarzkamm-Aufstiegs. Typecheck und 58 Tests in neun Vitest-Dateien bestanden. Beide Szenen erfüllten ihre Sollwerte auch im Zehnerkatalog. Die acht Spielbilder stimmen pixelgenau mit den neuen Rendereraufnahmen überein. [Testinseln und acht Spielbilder](inselwelt.md#haus-der-drei-putzsterne) · [Controllerprüfung](../tests/putzsterne.test.ts)
 ## 2026-12-02 · Wolkenbriefwarte nach dem Bau der Inselwege
 
 Damit der gemeinsame Alpenkatalog das Wegenetz zum Quarzkamm erhält, bekommt die Warte ihren Platz nach der Wegeplanung. Auf Wolkenpost 8 steht nun die Doppelhaube am steilen Hang, auf Wolkenpost 20 die hohe Meridiankuppel über der Küste. In der Prüfszene und im Besuchstest trifft der Rechtsklick die Grundplatte der Briefpresse aus beiden Blickrichtungen.
