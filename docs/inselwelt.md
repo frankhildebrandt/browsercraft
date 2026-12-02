@@ -298,6 +298,28 @@ Ein gemeinsamer Meeresboden verbindet die Teilinseln eines Archipels. Auch Lagun
 
 Im Sammelmodus hältst du beim Anvisieren einer Nahrungspflanze kurz die linke Maustaste gedrückt. Im Ziehmodus verwendest du dazu **J**. Die Ernte landet direkt im Rucksack und reist mit der Figur. Bei vollem Rucksack bleibt die Pflanze stehen. Auf älteren gemäßigten Inseln wachsen Brombeeren.
 
+#### Schichtbad an der Quellfuge
+
+Hinter dem beschilderten Vorplatz stehen drei Nischen aus geschichtetem Quarzit. In zweien kannst du eine Schale anschlagen. Höre auf ihren Ton und schau auf die Höhe der hellen Einlagen. Die trockene Fuge trägt einen farbigen Stein, aber keine Schale. Durch den Seitengang gelangst du ins kleine Bad. Ein flaches Ufer führt ins Wasser, der Ausstieg liegt am Ende der hellen Sitzkante.
+
+Drei Schalen am Becken greifen die Tonhöhen, Farben und Längen aus dem Klangraum wieder auf. Stimme die beiden passenden Schalen und berühre den Klangweiser. Stimmt der Akkord, öffnet sich die Wand zur dampfenden Quellnische. Dort steht ein Trinkkrug für den Rückweg. Der Weg ist auch anhand der Nischen, Einlagen und leuchtenden Schalen lösbar.
+
+| Natürliche Testinsel | Bauform | Zentrum X / Y / Z | Drehung |
+| --- | --- | --- | --- |
+| `alpen:Quellstimme 27~reich` | Breiter Terrassenflügel, tiefer und mittlerer Ton | −129 / 47 / −32 | R3 |
+| `alpen:Quellstimme 7~reich` | Hohe Klangwarte, mittlerer und hoher Ton | 113 / 48 / 53 | R1 |
+
+Die Testinseln sind oval, 768 × 768 Blöcke groß und mit Generator 88 erzeugt. Das Bad wird nach der Wegeplanung an seinem Eingang angeschlossen. Mit allen zehn Alpenbauten führen die beiden Inselwege zum selben Terrassenflügel beziehungsweise zur selben Klangwarte. Die Spielaufnahmen lassen sich mit `npm run scene -- schichtbad --set seed=27` oder `--set seed=7` wiederholen. Mit `--set quelle=zu` bleibt die Quellfuge geschlossen. [Prüfszene](../scenes/schichtbad.ts) · [Architektur und Spielvorbild](CLEAN_ROOM.md#schichtbad-an-der-quellfuge)
+
+| Terrassenflügel auf Quellstimme 27 | Klangwarte auf Quellstimme 7 |
+| --- | --- |
+| ![Flache bepflanzte Dächer und seitlich auskragender Badeflügel](szenenbilder/schichtbad/terrasse.webp) | ![Zwei verschieden hohe Klangschächte über dem Hang](szenenbilder/schichtbad/warte.webp) |
+| Ankunft am Vorplatz | Rufnischen im Klangraum |
+| ![Eingangsplatte und Kupferfenster mit Durchblick in den Klangraum](szenenbilder/schichtbad/ankunft.webp) | ![Zwei klingende Nischen und eine stumme Lage](szenenbilder/schichtbad/klangraum.webp) |
+| Kleines Bad mit Lichtfuge | Dampfende Quellnische |
+| ![Flacher Einstieg, gefaltete Badetücher und langes Fenster am Wasser](szenenbilder/schichtbad/kleines-bad.webp) | ![Mineralbecken im Streiflicht und Truhe mit Trinkkrug](szenenbilder/schichtbad/quellnische.webp) |
+| Geschlossene Fuge auf Quellstimme 27 | Derselbe Blick nach dem Stimmen |
+| ![Drei ruhende Schalen vor der Fuge](szenenbilder/schichtbad/geschlossen.webp) | ![Zwei klingende Schalen und der Durchgang zur Quelle](szenenbilder/schichtbad/offen.webp) |
 #### Oberlicht vom Gletschergrat
 
 Unter dem grünen Kupferdach trittst du vom Inselpfad in Runas Trockenraum. Netze und Tücher hängen über der Bank. Hinter ihnen führt das Fensterband erst die Ostseite des Hauses hinauf, dann um die Ecke auf die Schlafgalerie. Zwischen den Kojen und der Rückwand endet das Kupferrohr aus dem Trockenraum. Öffne den **Wärmeschacht** mit Rechtsklick oder **K**. Das Eis am Klöppel schmilzt. Ein zweiter Rechtsklick auf die **Ankunftsglocke** lässt sie erklingen. Auf dem Rückweg kannst du durch das Fensterband den Pfad draußen verfolgen.
