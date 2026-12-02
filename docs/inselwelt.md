@@ -298,6 +298,108 @@ Ein gemeinsamer Meeresboden verbindet die Teilinseln eines Archipels. Auch Lagun
 
 Im Sammelmodus hältst du beim Anvisieren einer Nahrungspflanze kurz die linke Maustaste gedrückt. Im Ziehmodus verwendest du dazu **J**. Die Ernte landet direkt im Rucksack und reist mit der Figur. Bei vollem Rucksack bleibt die Pflanze stehen. Auf älteren gemäßigten Inseln wachsen Brombeeren.
 
+#### Schichtbad an der Quellfuge
+
+Hinter dem beschilderten Vorplatz stehen drei Nischen aus geschichtetem Quarzit. In zweien kannst du eine Schale anschlagen. Höre auf ihren Ton und schau auf die Höhe der hellen Einlagen. Die trockene Fuge trägt einen farbigen Stein, aber keine Schale. Durch den Seitengang gelangst du ins kleine Bad. Ein flaches Ufer führt ins Wasser, der Ausstieg liegt am Ende der hellen Sitzkante.
+
+Drei Schalen am Becken greifen die Tonhöhen, Farben und Längen aus dem Klangraum wieder auf. Stimme die beiden passenden Schalen und berühre den Klangweiser. Stimmt der Akkord, öffnet sich die Wand zur dampfenden Quellnische. Dort steht ein Trinkkrug für den Rückweg. Der Weg ist auch anhand der Nischen, Einlagen und leuchtenden Schalen lösbar.
+
+| Natürliche Testinsel | Bauform | Zentrum X / Y / Z | Drehung |
+| --- | --- | --- | --- |
+| `alpen:Quellstimme 27~reich` | Breiter Terrassenflügel, tiefer und mittlerer Ton | −129 / 47 / −32 | R3 |
+| `alpen:Quellstimme 7~reich` | Hohe Klangwarte, mittlerer und hoher Ton | 113 / 48 / 53 | R1 |
+
+Die Testinseln sind oval, 768 × 768 Blöcke groß und mit Generator 88 erzeugt. Das Bad wird nach der Wegeplanung an seinem Eingang angeschlossen. Mit allen zehn Alpenbauten führen die beiden Inselwege zum selben Terrassenflügel beziehungsweise zur selben Klangwarte. Die Spielaufnahmen lassen sich mit `npm run scene -- schichtbad --set seed=27` oder `--set seed=7` wiederholen. Mit `--set quelle=zu` bleibt die Quellfuge geschlossen. [Prüfszene](../scenes/schichtbad.ts) · [Architektur und Spielvorbild](CLEAN_ROOM.md#schichtbad-an-der-quellfuge)
+
+| Terrassenflügel auf Quellstimme 27 | Klangwarte auf Quellstimme 7 |
+| --- | --- |
+| ![Flache bepflanzte Dächer und seitlich auskragender Badeflügel](szenenbilder/schichtbad/terrasse.webp) | ![Zwei verschieden hohe Klangschächte über dem Hang](szenenbilder/schichtbad/warte.webp) |
+| Ankunft am Vorplatz | Rufnischen im Klangraum |
+| ![Eingangsplatte und Kupferfenster mit Durchblick in den Klangraum](szenenbilder/schichtbad/ankunft.webp) | ![Zwei klingende Nischen und eine stumme Lage](szenenbilder/schichtbad/klangraum.webp) |
+| Kleines Bad mit Lichtfuge | Dampfende Quellnische |
+| ![Flacher Einstieg, gefaltete Badetücher und langes Fenster am Wasser](szenenbilder/schichtbad/kleines-bad.webp) | ![Mineralbecken im Streiflicht und Truhe mit Trinkkrug](szenenbilder/schichtbad/quellnische.webp) |
+| Geschlossene Fuge auf Quellstimme 27 | Derselbe Blick nach dem Stimmen |
+| ![Drei ruhende Schalen vor der Fuge](szenenbilder/schichtbad/geschlossen.webp) | ![Zwei klingende Schalen und der Durchgang zur Quelle](szenenbilder/schichtbad/offen.webp) |
+#### Oberlicht vom Gletschergrat
+
+Unter dem grünen Kupferdach trittst du vom Inselpfad in Runas Trockenraum. Netze und Tücher hängen über der Bank. Hinter ihnen führt das Fensterband erst die Ostseite des Hauses hinauf, dann um die Ecke auf die Schlafgalerie. Zwischen den Kojen und der Rückwand endet das Kupferrohr aus dem Trockenraum. Öffne den **Wärmeschacht** mit Rechtsklick oder **K**. Das Eis am Klöppel schmilzt. Ein zweiter Rechtsklick auf die **Ankunftsglocke** lässt sie erklingen. Auf dem Rückweg kannst du durch das Fensterband den Pfad draußen verfolgen.
+
+Beide Testinseln verwenden Generator **88**, Form **Oval**, **768 × 768** Blöcke und die Fundortdichte **Dicht erschlossen**. Die Herberge erhält ihren Bauplatz nach dem Anlegen der Inselwege. Beide Anker, Dachformen und Weganschlüsse wurden auch mit allen zehn Alpenbauten geprüft.
+
+| Weltseed | Bauanker (X, Y, Z) | Eingang | Letzter Wegblock | Dachform |
+| --- | --- | --- | --- | --- |
+| `alpen:Gratlicht 41~reich` | 160, 125, 127 | Nord (R2) | 160, 123, 115 | Einzelklinge, ein seitlich versetzter Glasgrat |
+| `alpen:Firnglas 288~reich` | 189, 248, 21 | Süd (R0) | 189, 245, 34 | Doppelfalte mit zwei Glasgraten |
+
+| Einzelklinge auf Gratlicht | Doppelfalte auf Firnglas |
+| --- | --- |
+| ![Anstieg zur Herberge mit über eine Schulter fallendem Dach](szenenbilder/gratoberlicht/einzelklinge.webp) | ![Zwei Lichtgrate und die Kehle dazwischen](szenenbilder/gratoberlicht/doppelfalte.webp) |
+| **Firnglas vom Weg** | **Trockenraum** |
+| ![Kupferdach über dem Einlass und geknickte Stirnfassade](szenenbilder/gratoberlicht/firnglas.webp) | ![Nasse Gurte und Tücher über der Trockenbank](szenenbilder/gratoberlicht/trockenraum.webp) |
+| **Kaskadentreppe** | **Kojengalerie** |
+| ![Aufstieg entlang der abgestuften Verglasung](szenenbilder/gratoberlicht/kaskade.webp) | ![Lärchenkojen und Schachtkopf vor dem Fenster](szenenbilder/gratoberlicht/kojen.webp) |
+| **Vor dem Öffnen** | **Nach dem Öffnen** |
+| ![Die blau vereiste Glocke hängt über dem geschlossenen Zug](szenenbilder/gratoberlicht/glocke-eis.webp) | ![Freier Bronze-Klöppel über dem herausgezogenen Griff](szenenbilder/gratoberlicht/glocke-warm.webp) |
+
+Die Aufnahmen lassen sich mit `npm run scene -- gratoberlicht --set "insel=Gratlicht 41" --size 1056x660` sowie `--set "insel=Firnglas 288" --set glocke=warm` wiederholen. [Prüfszene](../scenes/gratoberlicht.ts) · [Gestaltungsquellen](CLEAN_ROOM.md#oberlicht-vom-gletschergrat)
+#### Stadel der verlorenen Hausmarke
+
+Vom Inselweg führt eine hölzerne Stiege über den Luftspalt auf die Tenne. Mine und Andri lagern hier ihre Ernten getrennt. Nimm die Garbe aus der Truhe am Eingang. Ihre Brücken- oder Gabelkerbe wiederholt sich auf einem der beiden Kerbhölzer hinten. Stelle die Garbe auf den Sockel darunter und benutze das Kerbholz. Eine Lampe quittiert die Einlagerung.
+
+| Insel, jeweils 768 × 768, oval, Generator 88 | Zentrum X / Y / Z | Bauform |
+| --- | --- | --- |
+| `alpen:Graubünden-3~reich` | −69 / 78 / 42, R3 | Breite Langtenne mit seitlicher Trockengalerie und Brückengarbe |
+| `alpen:Mines Tenne 1~reich` | 87 / 70 / 47, R0 | Hoher Lüfterstadel mit durchbrochenem Dachraum und Gabelgarbe |
+
+Der ausgeschilderte Weg erreicht die Stiege auf „Graubünden-3“ bei −52 / 76 / 42 und auf „Mines Tenne 1“ bei 87 / 66 / 64. Die Langtenne lässt sich mit `npm run scene -- hausmarkenstadel` aufnehmen, der Lüfterstadel nach der Einlagerung mit `npm run scene -- hausmarkenstadel --set "insel=Mines Tenne 1" --set garbe=verbucht`. [Prüfszene](../scenes/hausmarkenstadel.ts) · [Spielertest](../tests/hausmarkenstadel.test.ts)
+
+| Langtenne | Lüfterstadel |
+| --- | --- |
+| ![Langtenne mit seitlicher Galerie](szenenbilder/hausmarkenstadel/langtenne.webp) | ![Lüfterstadel mit hohem Giebel](szenenbilder/hausmarkenstadel/luefterstadel.webp) |
+| ![Kragplatten über den Stadelbeinen](szenenbilder/hausmarkenstadel/steinplatten.webp) | ![Tenne mit abgeteilten Kornständen](szenenbilder/hausmarkenstadel/tenne.webp) |
+| ![Brückengarbe unter der passenden Kerbe](szenenbilder/hausmarkenstadel/brueckenkerbe.webp) | ![Licht über der verbuchten Gabelgarbe](szenenbilder/hausmarkenstadel/quittierlicht.webp) |
+#### Nevèra vom letzten Schnee
+
+Am Vorplatz führen zwei Wege weiter. Im offenen Geräteanbau steht die Abendmilch in der Truhe zwischen Heu, Seil und Krugregal. Hol die Kanne und trag sie durch die niedrige Tür in den runden Schneeschacht. Die Mauertreppe knickt am Schneestock ab. Am Grund, gegenüber dem gestreiften Pegelstab, schimmert neben einem Krug ein Eissims. Setze die warme Kanne darauf und benutze sie. Reif überzieht das Metall. Du kannst die gekühlte Kanne von Hand wieder aufnehmen und mit auf den Inselweg nehmen.
+
+| Natürliche Testinsel | Bauform | Zentrum X / Y / Z | Drehung |
+| --- | --- | --- | --- |
+| `alpen:Firnkrug 0~reich` | Spitzkappe mit kurzer Laube | −178 / 41 / 53 | R0 |
+| `alpen:Firnkrug 6~reich` | Flachkappe mit langer Remise | 47 / 50 / 180 | R3 |
+
+Beide Inseln sind oval, 768 × 768 Blöcke groß und mit Generator 88 aufgenommen. Die Nevèra erhält ihren Bauplatz, nachdem die bestehenden Inselwege feststehen. Auch mit allen zehn Alpenbauten führen die Wege auf diesen Seeds zu den angegebenen Höfen. Die Szene lässt sich mit `npm run scene -- nevera --set seed=0` oder `--set seed=6` wiederholen. [Prüfszene](../scenes/nevera.ts) · [Quellen](CLEAN_ROOM.md#nevèra-vom-letzten-schnee)
+
+| Spitzkappe und kurze Laube | Flachkappe und lange Remise |
+| --- | --- |
+| ![Runder Schneekeller, Aufzug und kurze Holzlaube auf Firnkrug 0](szenenbilder/nevera/spitzkappe.webp) | ![Flache Steinkappe neben der langen Remise auf Firnkrug 6](szenenbilder/nevera/flachkappe.webp) |
+| Geräteanbau mit Milchtruhe | Abstieg und Schneestock |
+| ![Milchtruhe und Krugregal im Geräteanbau](szenenbilder/nevera/remise.webp) | ![Blick vom Eingang über die abgewinkelten Stufen zum Schnee](szenenbilder/nevera/schacht.webp) |
+
+| Rundschacht an der Talseite | Milchkanne nach dem Kühlen |
+| --- | --- |
+| ![Abgesetzte Kalk- und Granitlagen am Rundbau](szenenbilder/nevera/rundbau.webp) | ![Die vom Reif überzogene Milchkanne am blanken Eissims](szenenbilder/nevera/eissims.webp) |
+#### Suonensteg am Dursthang
+
+Vom Wegweiser führt eine Freitreppe auf den Wartungssteg. Links liegt der offene Lärchenkännel, rechts fällt der Hang unter den aus dem Fels ragenden Tragbalken ab. Die Hornkanzel trägt ein kleines Kupferdach über dem Quellmaul. An der Gedeckten Lehne begleitet ein langes hölzernes Schutzdach den Hüterweg. In der Stube liegen Seil und Messkrug an der Arbeitsbank. Auf der anderen Seite der Rinne stehen zwei Schützen. Hebe die Schütze bei der Garbe für die Heuwiese oder die beim Krug für die Krautwiese. Jede Portion läuft über vier Geländestufen bis in ihr eigenes Messbecken.
+
+| Natürlicher Weltseed | Bauform | Zentrum X / Y / Z | Drehung |
+| --- | --- | --- | --- |
+| `alpen:Wasserkehr 766~reich` | Hornkanzel | 42 / 66 / −113 | R1 |
+| `alpen:Wasserkehr 211~reich` | Gedeckte Lehne | −168 / 158 / 100 | R2 |
+
+Beide Inseln sind oval, 768 × 768 Blöcke groß und mit Generator 88 bei dichter Erschließung erzeugt. Der Steg erhält seinen Platz, sobald die ursprünglichen Inselwege feststehen. Die Fundorte und die letzten fünf Wegzellen vor ihren Freitreppen stimmen im Einzelentwurf und im Katalog mit allen zehn Alpenbauten überein. [Spielbare Prüfszene](../scenes/suonensteg.ts)
+
+| Hornkanzel am Fels | Gedeckte Lehne |
+| --- | --- |
+| ![Die Freitreppe führt zur Hornkanzel und zur Schützenstube.](szenenbilder/suonensteg/hornkanzel.webp) | ![Ein durchgehendes Holzdach schützt den Wartungsweg.](szenenbilder/suonensteg/lehne.webp) |
+| ![Wasser im offenen Kännel neben dem Wartungssteg.](szenenbilder/suonensteg/kaennel.webp) | ![Kraghölzer unter dem Laufsteg.](szenenbilder/suonensteg/kragholz.webp) |
+
+| Vor der Wasserzuteilung | Nach dem Öffnen der Heuschütze |
+| --- | --- |
+| ![Die beiden steinernen Gerinne und Messbecken liegen trocken.](szenenbilder/suonensteg/wiesen-trocken.webp) | ![Das Wasser steht im Messbecken der Heuwiese. Das Becken unter den Kräutern bleibt trocken.](szenenbilder/suonensteg/wiesen.webp) |
+
+Die beiden Aufnahmen zeigen dieselben Wiesen auf `alpen:Wasserkehr 211~reich`. Die Schützen lassen sich von Vrenis Arbeitsstube aus betätigen. [Blick in die Schützenstube](szenenbilder/suonensteg/stube.webp)
+
 #### Maras Saatkammer unter Bims
 
 Die kupfernen Mohnkapseln weisen in den Aschelanden den Weg zu einem Gewölbe. Unter ihren geschlitzten Kronen blüht am Eingang schon roter Mohn. Im Schutzlager hatte Mara die Hälfte ihrer Saat in den Rocksaum genäht. Nach der ersten Ernte an der Aschenziegelei wurde dieser Stoff zum Sieb. Die Chronik **Saat unter Bims** und der Besuchsauftrag **Zwei Portionen für den Heimweg** erzählen die Geschichte weiter.
@@ -370,6 +472,27 @@ Beide Testinseln haben die Form **Oval** und messen **768 × 768 Blöcke**. Die 
 | ![Dunkle Augenflecken und die runde Marke der Holzklappe](szenenbilder/nachtfalterhaus/fach-zu.webp) | ![Zwei helle Augen über der freigelegten Truhe](szenenbilder/nachtfalterhaus/fach-offen.webp) |
 
 Die Aufnahmen entstehen mit `npm run scene -- nachtfalterhaus --set seed=0 --size 1280x720` und `npm run scene -- nachtfalterhaus --set seed=9 --set fach=zu --size 1280x720`. [Prüfszene](../scenes/nachtfalterhaus.ts) · [Entwurf und Quellen](CLEAN_ROOM.md#nachtfalterhaus-der-dochtzählerin)
+
+#### Kehrbogen der roten Lore
+
+Über dem Einschnitt trägt die gekrümmte Steinbahn einen schmalen Wartungsweg. Folge vom ausgeschilderten Inselpfad der Treppe über die Bögen. Hinter dem letzten Pfeiler verschwindet das Gleis unter einem Felsrücken. In der Galerie stehen die Kisten an einem zweiten Gleis. Ein Rechtsklick auf den messingfarbenen Rangierhebel zieht Seras rote Erzmulde zum Verladen dorthin. Ein zweiter stellt sie auf dem Streckengleis bereit. Die schmale Grubenbahn gehört zum Depot.
+
+| Weltseed | Bauanker (X, Y, Z) | Zugang vom Inselpfad | Gewölbe und Galerie |
+| --- | --- | --- | --- |
+| `alpen:Kehrrötel 31~reich` | 101, 127, 134 (R3) | 125, 126, 134 | Zwei weite Bögen, breites Depot |
+| `alpen:Kehrrötel 54~reich` | −101, 69, 75 (R2) | −101, 66, 48 | Drei kurze Bögen, schmales Depot |
+
+Beide Inseln sind oval, 768 × 768 Blöcke groß und mit Generator 88 dicht erschlossen. Der Kehrbogen wird nach dem Wegenetz platziert. Beide Bauanker, Drehungen und Pfadanschlüsse gelten auch mit allen zehn Alpenbauten. Die Prüfszene zeigt mit `npm run scene -- kehrbogen --set seed=54` die drei kurzen Bögen. Für die zwei weiten Bögen verwende `--set seed=31`, für den Wagenvergleich auf derselben Insel zusätzlich `--view ladegleis --set gleis=strecke` oder `--view ladegleis --set gleis=ladung`. [Prüfszene](../scenes/kehrbogen.ts) · [Entwurfsquellen](CLEAN_ROOM.md#kehrbogen-der-roten-lore)
+
+| Zwei weite Öffnungen | Drei kurze Öffnungen |
+| --- | --- |
+| ![Zwei Steinbögen über der steilen Alpenwiese](szenenbilder/kehrbogen/zwei-boegen.webp) | ![Drei Bögen vor dem Felsdepot und dem Nadelwald](szenenbilder/kehrbogen/drei-boegen.webp) |
+| **Blick unter das Gewölbe** | **Der Weg durch die Kurve** |
+| ![Helle Bogensteine und zurückspringender Pfeilerfuß](szenenbilder/kehrbogen/pfeiler.webp) | ![Vom Treppenkopf krümmt sich die Bahn ins Portal](szenenbilder/kehrbogen/kurve.webp) |
+| **Lore am Streckengleis** | **Lore am Ladegleis** |
+| ![Lore am ersten Prellbock neben dem gelben Rangierhebel](szenenbilder/kehrbogen/streckengleis.webp) | ![Rangierte Lore neben dem Kistenstapel](szenenbilder/kehrbogen/ladegleis.webp) |
+
+![Die drei Talfenster belichten das Gewölbe über Weiche und Ladeplatz](szenenbilder/kehrbogen/felsgalerie.webp)
 
 #### Polarlicht-Weberei in den Winterlanden
 
@@ -454,6 +577,24 @@ Beide Fundorte entstehen mit Generator **88**, der Form **Oval**, einer Größe 
 
 Die beiden Bildserien lassen sich mit `npm run scene -- rochenhaus --set lot=1 --set signal=gesetzt --size 1200x720` und `npm run scene -- rochenhaus --set lot=7 --set signal=erwidert --size 1200x720` wiederholen. [Prüfszene](../scenes/rochenhaus.ts) · [Spielertest](../tests/ray-house.test.ts) · [Gestaltungsquellen](CLEAN_ROOM.md#rochenhaus-am-offenen-knoten)
 
+#### Haus der drei Putzsterne
+
+Die Durchfahrt des Engadinerhauses, der Sulèr, führt vom Inselpfad durch das Rundbogentor bis auf den Holzboden der Scheune. Die Stube mit Kachelofen und gedecktem Tisch liegt seitlich. Seraina hat drei Werkproben hinterlassen. Die Stuben-, Sulèr- und Scheunenschablone wenden jeweils eines der Putzfelder neben dem Eingang. Die zwei kleinen Sterne gehören unter die große Sonne. Läuft die Ranke über beide Fugen, öffnet der Prüfstempel das Fach mit Gesellenmedaille und Silber.
+
+| Testinsel · 768 × 768 · oval · Generator 88 | Zentrum X / Y / Z | Bauform |
+| --- | --- | --- |
+| `alpen:Serainas Kalk 9~reich` | −70 / 92 / 9, R3 | Erkerhaus mit Querheustock. Die Stubenschablone ist gewendet. |
+| `alpen:Serainas Kalk 19~reich` | 49 / 132 / −184, R3 | Langhaus mit Längsscheune. Stuben- und Sulèrschablone sind gewendet. |
+
+Der ausgeschilderte Weg führt auf „Serainas Kalk 9“ bei −59 / 88 / 7 und auf „Serainas Kalk 19“ bei 60 / 126 / −186 an den Vorplatz. Das Erkerhaus lässt sich mit `npm run scene -- putzsterne` aufnehmen, das Langhaus mit geöffnetem Gesellenfach mit `npm run scene -- putzsterne --set insel=19 --set band=geprüft`. [Prüfszene](../scenes/putzsterne.ts) · [Spielertest](../tests/putzsterne.test.ts)
+
+| Erker und Querheustock | Langhaus und Längsscheune |
+| --- | --- |
+| ![Erker und Vorplatz](szenenbilder/putzsterne/erkerhaus.webp) | ![Längsscheune und Schieferdach](szenenbilder/putzsterne/langhaus.webp) |
+| ![Rundbogentor und Trichterfenster](szenenbilder/putzsterne/tor.webp) | ![Getäfelte Stube mit weißem Kachelofen](szenenbilder/putzsterne/stube.webp) |
+| ![Lärchenbohlen im Sulèr](szenenbilder/putzsterne/suler.webp) | ![Werkprobe zwischen Heu und Kornkiste](szenenbilder/putzsterne/scheune.webp) |
+| ![Versatz in der Ranke vor dem Wenden](szenenbilder/putzsterne/versatz.webp) | ![Durchgehende Ranke über dem geöffneten Gesellenfach](szenenbilder/putzsterne/gesellenfach.webp) |
+
 #### Spiegelzisterne unter der Karstrose
 
 Im Marmorkarst wächst eine steinerne Rose aus vier Füßen über dem Lichtschacht. Der ausgeschilderte Weg führt zwischen den Laternen zu einer fünf Blöcke breiten Marmortreppe. Zwölf Stufen tiefer liegt Merets Brunnenstube. Als der Quellgarten trocken blieb, öffnete sie hier den Zulauf. Das Wasser erreichte alle drei Silberaugen. Noch am selben Abend fand das Dorf die verstopfte Leitung.
@@ -478,6 +619,31 @@ Geh am Messbecken vorbei zum grünen Vorratstank. **Rechts auf dem Sockel sitzt 
 | ![Drei silberne Einlagen im Boden des trockenen Messbeckens](szenenbilder/spiegelzisterne/silberaugen-trocken.webp) | ![Unter dem geöffneten Zulauf steht Wasser über den türkis leuchtenden Messmarken](szenenbilder/spiegelzisterne/silberaugen-geflutet.webp) |
 
 Beide Inseln wurden mit Generator 87 und 88 und der Fundortdichte **Dicht erschlossen** geprüft. Die Bilder zeigen Generator 88. Auf beiden Inseln entstehen auch Gratforum und Quellgarten. Die Aufnahmen lassen sich mit `npm run scene -- spiegelzisterne --set seed=6 --size 1200x750` wiederholen. Die hohe Rose erscheint mit `--set seed=119`, das trockene Becken mit `--set zulauf=zu`. [Pegelkrüge und Probenbank](szenenbilder/spiegelzisterne/pegelkruege.webp) · [Prüfszene](../scenes/spiegelzisterne.ts) · [Gestaltungsquellen](CLEAN_ROOM.md#spiegelzisterne-unter-der-karstrose)
+
+#### Wolkenbriefwarte
+
+Die Postfrau am Pass konnte die Gipfelglocke im Nebel nicht hören. In der Warte über den Wolken bekommt sie deshalb einen Brief. Vom Inselpfad führt eine steinerne Treppe unter das grüne Vordach. Links in der Wetterstube geht es auf die untere Terrasse zum Schalenmesser. Die Innentreppe führt durch die Kuppel mit Fernrohr zum blauen Spiegel auf der oberen Terrasse.
+
+Benutze beide Instrumente mit **Rechtsklick**. Der Schalenmesser hält die Windstärke fest, der Spiegel die Bewölkung. Jeder Messwert bleibt auf seiner eigenen Skala stehen, auch wenn das Wetter auf der Treppe umschlägt. Benutze anschließend die hölzerne Briefpresse auf dem Schreibtisch. Das gesiegelte Blatt liegt rechts daneben und lässt sich auch nach einem erneuten Laden lesen. Für die nächste Meldung braucht die Presse zwei frische Messungen.
+
+| Weltseed | Bauanker (X, Y, Z) | Zugang vom Inselpfad | Dachform |
+| --- | --- | --- | --- |
+| `alpen:Wolkenpost 8~reich` | −65, 133, 74 (R3) | −50, 128, 74 | Doppelhaube mit kupfernem Windtürmchen |
+| `alpen:Wolkenpost 20~reich` | −212, 130, −55 (R2) | −212, 129, −67 | Hohe Meridiankuppel mit Fensterband |
+
+Beide Inseln sind oval, 768 × 768 Blöcke groß und mit Generator 88 dicht erschlossen. Die Warte wird nach dem Wegenetz platziert. Beide Bauanker, Drehungen und Pfadanschlüsse gelten auch mit allen zehn Alpenbauten. Die Prüfszene zeigt mit `npm run scene -- wolkenbriefwarte --set seed=8` die Doppelhaube und mit `--set seed=20` die Meridiankuppel. Die Aufnahmen vom Schreibtisch zeigen auf Wolkenpost 8 das freie Fach (`--view briefpresse --set brief=leer`) und den gedruckten Brief (`--view briefpresse --set brief=gesiegelt`). [Prüfszene](../scenes/wolkenbriefwarte.ts) · [Entwurfsquellen](CLEAN_ROOM.md#wolkenbriefwarte)
+
+| Doppelhaube mit Windtürmchen | Hohe Meridiankuppel |
+| --- | --- |
+| ![Wolkenbriefwarte mit zwei verschieden großen Hauben](szenenbilder/wolkenbriefwarte/doppelhaube.webp) | ![Meridiankuppel und geschützter Eingang vor dem Hochgrat](szenenbilder/wolkenbriefwarte/meridiankuppel.webp) |
+| **Die beiden Messterrassen** | **Das Fernrohr unter der Kuppel** |
+| ![Auskragende Plattformen in verschiedenen Höhen](szenenbilder/wolkenbriefwarte/terrassen.webp) | ![Blick vom Treppenaustritt zum Fernrohr und zum Meridianschlitz](szenenbilder/wolkenbriefwarte/kuppelsaal.webp) |
+| **Schalenmesser und Windsack** | **Wolkenspiegel** |
+| ![Windmesser auf der unteren Plattform](szenenbilder/wolkenbriefwarte/schalenmesser.webp) | ![Blauer Spiegel in seiner Fassung auf der oberen Terrasse](szenenbilder/wolkenbriefwarte/wolkenspiegel.webp) |
+| **Freies Ausgabefach** | **Der gedruckte Wetterbrief** |
+| ![Presse und freie Fläche zwischen Schreibrollen und Tinte](szenenbilder/wolkenbriefwarte/ausgabefach.webp) | ![Gesiegeltes Blatt neben der Briefpresse](szenenbilder/wolkenbriefwarte/wolkenbrief.webp) |
+
+![Die Wetterstube mit Buchregalen, Arbeitstisch und Innentreppe](szenenbilder/wolkenbriefwarte/wetterstube.webp)
 
 #### Wellenorgel am Schiefen Atem
 

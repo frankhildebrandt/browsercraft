@@ -13,7 +13,7 @@ export const decorationCategories = {
   ornaments: 'Ornamente & Stuck', rural: 'Hof & Zeltlager',
 } as const
 export type DecorationCategory = keyof typeof decorationCategories
-export type DecorationPattern = 'brick' | 'ashlar' | 'tiles' | 'relief' | 'glaze' | 'rosette' | 'mosaic' |
+export type DecorationPattern = 'limewash' | 'sgraffitoBraid' | 'plasterStar' | 'brick' | 'ashlar' | 'tiles' | 'relief' | 'glaze' | 'rosette' | 'mosaic' |
   'metal' | 'pillar' | 'polished' | 'terrazzo' | 'roof' | 'parquet' | 'boards' | 'panel' | 'weave' |
   'rug' | 'seat' | 'planter' | 'soil' | 'mossStone' | 'lattice' | 'lantern' | 'moldWater' |
   'coral' | 'polyps' | 'shell' | 'rope' | 'fungus' | 'compass' | 'signal' |
@@ -21,7 +21,7 @@ export type DecorationPattern = 'brick' | 'ashlar' | 'tiles' | 'relief' | 'glaze
   'lacedHide' | 'paintedHem' | 'carvedEye' | 'paintedCedar' | 'trailStones' |
   'sunCourse' | 'tideInlay' | 'stormRivets' | 'rimeveins' | 'rootBraid' | 'lens' | 'fjordKnot' | 'riftChisel' | 'sulfurVeins' | 'fossilFrond' |
   'rimePrism' | 'blackfrostPlate' | 'moonIvory' | 'amethystVault' | 'graveBrine' | 'mourningSilk' | 'skullStone' | 'boneCarving' | 'witchlight' | 'runicInlay' | 'limestoneRib' | 'springMosaic' | 'auroraWeave' | 'wovenSteppe' | 'saltCrystal' | 'brokenCrown' | 'courtSetts' | 'brambleBadge' | 'wardLight' | 'weatherDial' | 'mosaicDust' | 'waxLetter' | 'scrollCase'
-  | 'barleyBroth' | 'beatenCopper' | 'seedDrawers' | 'seedEnvelope' | 'ashPoppies' | 'poppyHem' | 'hemSieve' | 'rayCopper' | 'buoyStripe'
+  | 'barleyBroth' | 'beatenCopper' | 'seedDrawers' | 'seedEnvelope' | 'ashPoppies' | 'poppyHem' | 'hemSieve' | 'rayCopper' | 'buoyStripe' | 'quartzCourses' | 'forkMark' | 'archMark'
 
 export interface DecorationOptions {
   category: DecorationCategory

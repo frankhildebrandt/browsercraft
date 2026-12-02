@@ -3,6 +3,7 @@ import { decorativeBlocks } from '../../blocks/definitions/decoration/catalog'
 import type { DecorationPattern } from '../../world/decorations'
 import { decorativeTile } from '../../world/tiles'
 import { expeditionFinishes } from './expedition-finishes'
+import { housemark } from './housemark'
 import { seedVaultFinishes } from './seed-vault-finishes'
 import { discoveryFinishes } from './discovery-finishes'
 import type { DecorationFace, DecorationFinish } from './expedition-finishes'
@@ -12,6 +13,7 @@ import { steppeFinishes } from './steppe-finishes'
 import { necropolisFinishes } from './necropolis-finishes'
 import { floraFinishes } from './flora-finishes'
 import { hideFinishes } from './hide-finishes'
+import { plasterFinishes } from './plaster-finishes'
 import { ruralFinishes } from './rural-finishes'
 import { cells, field, fraction, hexColor, noise, shade, tint } from './pattern'
 import type { RGB, Sample } from './pattern'
@@ -37,14 +39,26 @@ const finishes: Record<DecorationPattern, DecorationFinish> = {
   ...expeditionFinishes,
   ...citadelFinishes,
   ...discoveryFinishes,
+  forkMark: face => housemark(face, true),
+  archMark: face => housemark(face, false),
   ...seedVaultFinishes,
   ...floraFinishes,
   ...necropolisFinishes,
   ...steppeFinishes,
   ...crownFinishes,
+  ...plasterFinishes,
   ...ruralFinishes,
   ...hideFinishes,
   brick: face => masonry(face, 3, false),
+  quartzCourses: ({ u, v, id, color }) => {
+    const row = Math.floor(v * 6)
+    const horizontal = seam(v * 6)
+    const vertical = seam(u + (row % 3) * .34 + .11)
+    const joint = horizontal < .04 || vertical < .009
+    const bands = field(u, v, 3, 42, id) * 23 + Math.sin(v * Math.PI * 48 + Math.sin(u * Math.PI * 2)) * 3
+    return { color: shade(color, joint ? -31 : bands - 9 + (row % 3) * 4),
+      height: joint ? .30 : .59 + bands * .0016, roughness: joint ? .84 : .54 }
+  },
   ashlar: face => masonry(face, 2, true),
   tiles: ({ u, v, color }) => {
     const vein = Math.abs(Math.sin((u * 1.5 - v + noise(u, v, 5, 94) * .26) * 18))

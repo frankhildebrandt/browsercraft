@@ -13,6 +13,7 @@ import type { Hit } from '../world/raycast'
 import { bodyIntersects } from './player'
 import type { Session } from './session'
 import { stationFor } from './crafting'
+import { useWeatherRecorder } from './interaction/weather-record'
 import { readHourDial } from './interaction/hour-dial'
 import { useLeyStone } from './interaction/ley-gate'
 import { BlockMining } from './interaction/block-mining'
@@ -119,6 +120,10 @@ export class InteractionSystem {
       if (!interact) return
       this.usedFurniture = true
       useLeyStone(this.session, hit.cell, this.feedback)
+    } else if (!force && inspection === 'weather-record') {
+      if (!interact) return
+      this.usedFurniture = true
+      this.feedback.notice(useWeatherRecorder(this.session, hit.cell))
     } else if (!force && stationFor(hit.block) && !creative) this.feedback.useStation(hit.cell)
     else if (!force && lightsCharge(selectedId, hit.block)) this.lightCharge(hit)
     else if (!force && (inspection === 'weather' || inspection === 'sundial')) {
