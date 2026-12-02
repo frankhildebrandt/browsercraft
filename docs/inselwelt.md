@@ -314,6 +314,47 @@ Der ausgeschilderte Weg erreicht die Stiege auf „Graubünden-3“ bei −52 / 
 | ![Langtenne mit seitlicher Galerie](szenenbilder/hausmarkenstadel/langtenne.webp) | ![Lüfterstadel mit hohem Giebel](szenenbilder/hausmarkenstadel/luefterstadel.webp) |
 | ![Kragplatten über den Stadelbeinen](szenenbilder/hausmarkenstadel/steinplatten.webp) | ![Tenne mit abgeteilten Kornständen](szenenbilder/hausmarkenstadel/tenne.webp) |
 | ![Brückengarbe unter der passenden Kerbe](szenenbilder/hausmarkenstadel/brueckenkerbe.webp) | ![Licht über der verbuchten Gabelgarbe](szenenbilder/hausmarkenstadel/quittierlicht.webp) |
+#### Nevèra vom letzten Schnee
+
+Am Vorplatz führen zwei Wege weiter. Im offenen Geräteanbau steht die Abendmilch in der Truhe zwischen Heu, Seil und Krugregal. Hol die Kanne und trag sie durch die niedrige Tür in den runden Schneeschacht. Die Mauertreppe knickt am Schneestock ab. Am Grund, gegenüber dem gestreiften Pegelstab, schimmert neben einem Krug ein Eissims. Setze die warme Kanne darauf und benutze sie. Reif überzieht das Metall. Du kannst die gekühlte Kanne von Hand wieder aufnehmen und mit auf den Inselweg nehmen.
+
+| Natürliche Testinsel | Bauform | Zentrum X / Y / Z | Drehung |
+| --- | --- | --- | --- |
+| `alpen:Firnkrug 0~reich` | Spitzkappe mit kurzer Laube | −178 / 41 / 53 | R0 |
+| `alpen:Firnkrug 6~reich` | Flachkappe mit langer Remise | 47 / 50 / 180 | R3 |
+
+Beide Inseln sind oval, 768 × 768 Blöcke groß und mit Generator 88 aufgenommen. Die Nevèra erhält ihren Bauplatz, nachdem die bestehenden Inselwege feststehen. Auch mit allen zehn Alpenbauten führen die Wege auf diesen Seeds zu den angegebenen Höfen. Die Szene lässt sich mit `npm run scene -- nevera --set seed=0` oder `--set seed=6` wiederholen. [Prüfszene](../scenes/nevera.ts) · [Quellen](CLEAN_ROOM.md#nevèra-vom-letzten-schnee)
+
+| Spitzkappe und kurze Laube | Flachkappe und lange Remise |
+| --- | --- |
+| ![Runder Schneekeller, Aufzug und kurze Holzlaube auf Firnkrug 0](szenenbilder/nevera/spitzkappe.webp) | ![Flache Steinkappe neben der langen Remise auf Firnkrug 6](szenenbilder/nevera/flachkappe.webp) |
+| Geräteanbau mit Milchtruhe | Abstieg und Schneestock |
+| ![Milchtruhe und Krugregal im Geräteanbau](szenenbilder/nevera/remise.webp) | ![Blick vom Eingang über die abgewinkelten Stufen zum Schnee](szenenbilder/nevera/schacht.webp) |
+
+| Rundschacht an der Talseite | Milchkanne nach dem Kühlen |
+| --- | --- |
+| ![Abgesetzte Kalk- und Granitlagen am Rundbau](szenenbilder/nevera/rundbau.webp) | ![Die vom Reif überzogene Milchkanne am blanken Eissims](szenenbilder/nevera/eissims.webp) |
+#### Suonensteg am Dursthang
+
+Vom Wegweiser führt eine Freitreppe auf den Wartungssteg. Links liegt der offene Lärchenkännel, rechts fällt der Hang unter den aus dem Fels ragenden Tragbalken ab. Die Hornkanzel trägt ein kleines Kupferdach über dem Quellmaul. An der Gedeckten Lehne begleitet ein langes hölzernes Schutzdach den Hüterweg. In der Stube liegen Seil und Messkrug an der Arbeitsbank. Auf der anderen Seite der Rinne stehen zwei Schützen. Hebe die Schütze bei der Garbe für die Heuwiese oder die beim Krug für die Krautwiese. Jede Portion läuft über vier Geländestufen bis in ihr eigenes Messbecken.
+
+| Natürlicher Weltseed | Bauform | Zentrum X / Y / Z | Drehung |
+| --- | --- | --- | --- |
+| `alpen:Wasserkehr 766~reich` | Hornkanzel | 42 / 66 / −113 | R1 |
+| `alpen:Wasserkehr 211~reich` | Gedeckte Lehne | −168 / 158 / 100 | R2 |
+
+Beide Inseln sind oval, 768 × 768 Blöcke groß und mit Generator 88 bei dichter Erschließung erzeugt. Der Steg erhält seinen Platz, sobald die ursprünglichen Inselwege feststehen. Die Fundorte und die letzten fünf Wegzellen vor ihren Freitreppen stimmen im Einzelentwurf und im Katalog mit allen zehn Alpenbauten überein. [Spielbare Prüfszene](../scenes/suonensteg.ts)
+
+| Hornkanzel am Fels | Gedeckte Lehne |
+| --- | --- |
+| ![Die Freitreppe führt zur Hornkanzel und zur Schützenstube.](szenenbilder/suonensteg/hornkanzel.webp) | ![Ein durchgehendes Holzdach schützt den Wartungsweg.](szenenbilder/suonensteg/lehne.webp) |
+| ![Wasser im offenen Kännel neben dem Wartungssteg.](szenenbilder/suonensteg/kaennel.webp) | ![Kraghölzer unter dem Laufsteg.](szenenbilder/suonensteg/kragholz.webp) |
+
+| Vor der Wasserzuteilung | Nach dem Öffnen der Heuschütze |
+| --- | --- |
+| ![Die beiden steinernen Gerinne und Messbecken liegen trocken.](szenenbilder/suonensteg/wiesen-trocken.webp) | ![Das Wasser steht im Messbecken der Heuwiese. Das Becken unter den Kräutern bleibt trocken.](szenenbilder/suonensteg/wiesen.webp) |
+
+Die beiden Aufnahmen zeigen dieselben Wiesen auf `alpen:Wasserkehr 211~reich`. Die Schützen lassen sich von Vrenis Arbeitsstube aus betätigen. [Blick in die Schützenstube](szenenbilder/suonensteg/stube.webp)
 
 #### Maras Saatkammer unter Bims
 
@@ -387,6 +428,27 @@ Beide Testinseln haben die Form **Oval** und messen **768 × 768 Blöcke**. Die 
 | ![Dunkle Augenflecken und die runde Marke der Holzklappe](szenenbilder/nachtfalterhaus/fach-zu.webp) | ![Zwei helle Augen über der freigelegten Truhe](szenenbilder/nachtfalterhaus/fach-offen.webp) |
 
 Die Aufnahmen entstehen mit `npm run scene -- nachtfalterhaus --set seed=0 --size 1280x720` und `npm run scene -- nachtfalterhaus --set seed=9 --set fach=zu --size 1280x720`. [Prüfszene](../scenes/nachtfalterhaus.ts) · [Entwurf und Quellen](CLEAN_ROOM.md#nachtfalterhaus-der-dochtzählerin)
+
+#### Kehrbogen der roten Lore
+
+Über dem Einschnitt trägt die gekrümmte Steinbahn einen schmalen Wartungsweg. Folge vom ausgeschilderten Inselpfad der Treppe über die Bögen. Hinter dem letzten Pfeiler verschwindet das Gleis unter einem Felsrücken. In der Galerie stehen die Kisten an einem zweiten Gleis. Ein Rechtsklick auf den messingfarbenen Rangierhebel zieht Seras rote Erzmulde zum Verladen dorthin. Ein zweiter stellt sie auf dem Streckengleis bereit. Die schmale Grubenbahn gehört zum Depot.
+
+| Weltseed | Bauanker (X, Y, Z) | Zugang vom Inselpfad | Gewölbe und Galerie |
+| --- | --- | --- | --- |
+| `alpen:Kehrrötel 31~reich` | 101, 127, 134 (R3) | 125, 126, 134 | Zwei weite Bögen, breites Depot |
+| `alpen:Kehrrötel 54~reich` | −101, 69, 75 (R2) | −101, 66, 48 | Drei kurze Bögen, schmales Depot |
+
+Beide Inseln sind oval, 768 × 768 Blöcke groß und mit Generator 88 dicht erschlossen. Der Kehrbogen wird nach dem Wegenetz platziert. Beide Bauanker, Drehungen und Pfadanschlüsse gelten auch mit allen zehn Alpenbauten. Die Prüfszene zeigt mit `npm run scene -- kehrbogen --set seed=54` die drei kurzen Bögen. Für die zwei weiten Bögen verwende `--set seed=31`, für den Wagenvergleich auf derselben Insel zusätzlich `--view ladegleis --set gleis=strecke` oder `--view ladegleis --set gleis=ladung`. [Prüfszene](../scenes/kehrbogen.ts) · [Entwurfsquellen](CLEAN_ROOM.md#kehrbogen-der-roten-lore)
+
+| Zwei weite Öffnungen | Drei kurze Öffnungen |
+| --- | --- |
+| ![Zwei Steinbögen über der steilen Alpenwiese](szenenbilder/kehrbogen/zwei-boegen.webp) | ![Drei Bögen vor dem Felsdepot und dem Nadelwald](szenenbilder/kehrbogen/drei-boegen.webp) |
+| **Blick unter das Gewölbe** | **Der Weg durch die Kurve** |
+| ![Helle Bogensteine und zurückspringender Pfeilerfuß](szenenbilder/kehrbogen/pfeiler.webp) | ![Vom Treppenkopf krümmt sich die Bahn ins Portal](szenenbilder/kehrbogen/kurve.webp) |
+| **Lore am Streckengleis** | **Lore am Ladegleis** |
+| ![Lore am ersten Prellbock neben dem gelben Rangierhebel](szenenbilder/kehrbogen/streckengleis.webp) | ![Rangierte Lore neben dem Kistenstapel](szenenbilder/kehrbogen/ladegleis.webp) |
+
+![Die drei Talfenster belichten das Gewölbe über Weiche und Ladeplatz](szenenbilder/kehrbogen/felsgalerie.webp)
 
 #### Polarlicht-Weberei in den Winterlanden
 
