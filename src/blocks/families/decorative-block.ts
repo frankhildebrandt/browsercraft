@@ -21,7 +21,7 @@ export type DecorationPattern = 'brick' | 'ashlar' | 'tiles' | 'relief' | 'glaze
   'lacedHide' | 'paintedHem' | 'carvedEye' | 'paintedCedar' | 'trailStones' |
   'sunCourse' | 'tideInlay' | 'stormRivets' | 'rimeveins' | 'rootBraid' | 'lens' | 'fjordKnot' | 'riftChisel' | 'sulfurVeins' | 'fossilFrond' |
   'rimePrism' | 'blackfrostPlate' | 'moonIvory' | 'amethystVault' | 'graveBrine' | 'mourningSilk' | 'skullStone' | 'boneCarving' | 'witchlight' | 'runicInlay' | 'limestoneRib' | 'springMosaic' | 'auroraWeave' | 'wovenSteppe' | 'saltCrystal' | 'brokenCrown' | 'courtSetts' | 'brambleBadge' | 'wardLight' | 'weatherDial' | 'mosaicDust' | 'waxLetter' | 'scrollCase'
-  | 'beatenCopper' | 'seedDrawers' | 'seedEnvelope' | 'ashPoppies' | 'poppyHem' | 'hemSieve' | 'quartzCourses' | 'rayCopper' | 'buoyStripe'
+  | 'beatenCopper' | 'seedDrawers' | 'seedEnvelope' | 'ashPoppies' | 'poppyHem' | 'hemSieve' | 'quartzCourses' | 'rayCopper' | 'buoyStripe' | 'forkMark' | 'archMark'
 
 export interface DecorationOptions {
   category: DecorationCategory
