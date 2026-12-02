@@ -6,7 +6,7 @@ import { cellCenter, PrefabVisit } from '../tools/scenes/prefab-visit'
 import { defineScene } from '../tools/scenes/scene'
 
 export default defineScene(parameters => {
-  const seed = parameters.integer('seed', 80, 0, 1000)
+  const seed = parameters.integer('seed', 766, 0, 1000)
   const allotment = parameters.choice('wiesen', 'beide', ['trocken', 'heu', 'kraut', 'beide'])
   const island = { seed: `alpen:Wasserkehr ${seed}~reich`, width: 768, shape: 'oval' } as const
   const p = new Terrain(island.seed, undefined, island.width, island.shape).prefabs.find(s => s.design.id === 'suonensteg')

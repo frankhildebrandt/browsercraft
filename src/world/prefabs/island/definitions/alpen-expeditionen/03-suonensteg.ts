@@ -4,7 +4,7 @@ import { meadowTerraces, waterHouse } from '../../parts/suonensteg/water-house'
 
 export default definePrefab({
   id: 'suonensteg', name: 'Suonensteg am Dursthang', family: 'suone', site: 'mountain',
-  landmark: true, infill: true, residents: ['gardener'], trimOffset: 0,
+  landmark: true, infill: 'afterTrails', residents: ['gardener'], trimOffset: 0,
   profile: { width: 18, length: 14, height: 21, groundProbeReach: 12, maxGroundRelief: 11, faceUphill: true, requiresAccess: true },
   lore: { stories: [
     'In Vrenis erstem Sommer am Dursthang hatte das Heu schon knisternde Spitzen. Auf der Krautwiese hing die letzte Garbe noch grün am Pfahl. Vreni kerbte zwei Striche in ihren Messstab. Seither bekommt jede Wiese einen eigenen Lauf.',

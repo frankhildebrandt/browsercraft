@@ -304,10 +304,10 @@ Vom Wegweiser führt eine Freitreppe auf den Wartungssteg. Links liegt der offen
 
 | Natürlicher Weltseed | Bauform | Zentrum X / Y / Z | Drehung |
 | --- | --- | --- | --- |
-| `alpen:Wasserkehr 80~reich` | Hornkanzel | 54 / 61 / −104 | R0 |
-| `alpen:Wasserkehr 34~reich` | Gedeckte Lehne | 118 / 145 / 182 | R3 |
+| `alpen:Wasserkehr 766~reich` | Hornkanzel | 42 / 66 / −113 | R1 |
+| `alpen:Wasserkehr 211~reich` | Gedeckte Lehne | −168 / 158 / 100 | R2 |
 
-Beide Inseln sind oval, 768 × 768 Blöcke groß und mit Generator 88 erzeugt. [Spielbare Prüfszene](../scenes/suonensteg.ts)
+Beide Inseln sind oval, 768 × 768 Blöcke groß und mit Generator 88 bei dichter Erschließung erzeugt. Der Steg erhält seinen Platz, sobald die ursprünglichen Inselwege feststehen. Die Fundorte und die letzten fünf Wegzellen vor ihren Freitreppen stimmen im Einzelentwurf und im Katalog mit allen zehn Alpenbauten überein. [Spielbare Prüfszene](../scenes/suonensteg.ts)
 
 | Hornkanzel am Fels | Gedeckte Lehne |
 | --- | --- |
@@ -318,7 +318,7 @@ Beide Inseln sind oval, 768 × 768 Blöcke groß und mit Generator 88 erzeugt. [
 | --- | --- |
 | ![Die beiden steinernen Gerinne und Messbecken liegen trocken.](szenenbilder/suonensteg/wiesen-trocken.webp) | ![Das Wasser steht im Messbecken der Heuwiese. Das Becken unter den Kräutern bleibt trocken.](szenenbilder/suonensteg/wiesen.webp) |
 
-Die beiden Aufnahmen zeigen dieselben Wiesen auf `alpen:Wasserkehr 34~reich`. Die Schützen lassen sich von Vrenis Arbeitsstube aus betätigen. [Blick in die Schützenstube](szenenbilder/suonensteg/stube.webp)
+Die beiden Aufnahmen zeigen dieselben Wiesen auf `alpen:Wasserkehr 211~reich`. Die Schützen lassen sich von Vrenis Arbeitsstube aus betätigen. [Blick in die Schützenstube](szenenbilder/suonensteg/stube.webp)
 
 #### Maras Saatkammer unter Bims
 
