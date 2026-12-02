@@ -2,6 +2,12 @@
 
 Jeder abgeschlossene Entwicklungsschritt erhält hier einen datierten Eintrag, der die Änderung, ihren Anlass und die durchgeführte Prüfung festhält. Der neueste Eintrag steht oben. Frühere Arbeiten sind thematisch in der [Architektur](ARCHITECTURE.md) und der [Abnahme](VERIFICATION.md) dokumentiert.
 
+## 2026-12-02 · Nevèra vom letzten Schnee
+
+Die Alpen haben einen runden Schneespeicher nach den Tessiner Nevère bekommen. Der Geräteanbau liefert Nelas Milchkanne. Der Weg zum Eissims erklärt den einstigen Gebrauch des Schachts. Zwei natürliche Testinseln zeigen die kurze Laube unter der Spitzkappe und die lange Remise unter der Flachkappe. Beim Begehen fiel eine überstehende Platte über der Mauertreppe auf. Nach der Korrektur gelang auf beiden Inseln der Rundgang vom Wanderweg über die Truhe und den Eissims zurück zum Weg, mit der gekühlten Kanne im Inventar. [Testinseln und sechs Spielaufnahmen](inselwelt.md#nevèra-vom-letzten-schnee)
+
+Typecheck und alle 36 Tests für Architektur, Nevèra und Interaktion bestanden. Beide WebKit-Szenen meldeten die gekühlte Kanne und erfüllten ihre Sollwerte. Auf `alpen:Graubünden-3~reich` behielten Steinbockwarte und Lärchenjochhütte ihren Standort und ihre Ausrichtung. [Spielertest](../tests/alpen-nevera.test.ts)
+
 ## 2026-12-02 · Maras Saatkammer unter Bims
 
 Maras gerettete Mohnsaat aus der Chronik der Aschelande lässt sich jetzt selbst aussäen. Über der Kammer stehen zwei hohe oder drei gestaffelte Kupferkapseln. Unter dem Bims spannt sich Maras bestickter Rocksaum über die Saatfächer. Wer am Sortiertisch den Ausguss vom Ölkrug zum Saumsieb dreht, kann die Lade öffnen und zwei Saatbriefe holen. Auf beiden natürlichen Testinseln ging die Spielfigur vom ausgeschilderten Weg bis zur Truhe, säte auf dem Rückweg einen Brief aus und erreichte den Ausgangsweg wieder. [Testinseln und acht Spielaufnahmen](inselwelt.md#maras-saatkammer-unter-bims) · [Spielertest](../tests/maras-seed-vault-visit.test.ts)

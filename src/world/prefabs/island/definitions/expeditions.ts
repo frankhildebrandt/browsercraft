@@ -60,6 +60,7 @@ export const expeditionLandmarks: Readonly<Partial<Record<BiomeId, readonly Pref
   sturmwerften: [stormBoatworks, townHall, waveOrgan],
   daemmerhain: [gloamGrove, mothHouse], donnerweiden: [thunderRing], sonnengeoden: [sunlensGallery, shadowDial], wurzelwildnis: [rootPerches], nordwerk: [northReservoir],
   mangroven: [seedShipyard],
+  alpen: Object.values(import.meta.glob<PrefabDesign>(['./alpen-expeditionen/*.ts'], { eager: true, import: 'default' })),
   marmorkarst: [mirrorCistern],
   urban: [parliament],
   wueste: [duneIcehouse],
