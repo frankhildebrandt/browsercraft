@@ -239,6 +239,12 @@ Unknown Worlds beschreibt im *Habitat Update* für Subnautica das Andocken im Mo
 
 Rochenumriss, Flossenrippen, Kupferschindeln, offener Gezeitenring, Haspel, Antwortklampe und Signalball wurden für Browsercraft gezeichnet oder prozedural modelliert. Der Schichtwechsel am offenen Kranz erzählt Miras bestehende Küstengeschichte weiter. Die zehn Spielaufnahmen stammen aus zwei natürlich generierten Browsercraft-Inseln. [Miras Küsten-Lore](../src/game/npcs/lore/biomes/kelpkueste.ts) · [Bauplan](../src/world/prefabs/island/definitions/expeditions/ray-house.ts) · [Bildsammlung und Testinseln](inselwelt.md#rochenhaus-am-offenen-knoten)
 
+### Oberlicht vom Gletschergrat
+
+Das Außenfoto des ETH-Studio Monte Rosa zeigt eine helle, mehrfach geknickte Metallhaut über einem dunklen Fensterband. Andrea Deplazes beschreibt, wie die Sonne das Treppenhaus der Monte-Rosa-Hütte erwärmt und aufsteigende Luft in die Räume gelangt. In Browsercraft begleitet das Fensterband zwei rechtwinklig aufeinanderfolgende Treppenläufe. Über den Lärchenkojen steht ein einzelner Lichtgrat oder eine doppelte Dachfalte. [ETH Zürich, *Kämpfer für das architektonische Projekt*](https://ethz.ch/de/news-und-veranstaltungen/eth-news/news/2025/04/kaempfer-fuer-das-architektonische-projekt.html)
+
+DON’T NOD beschreibt für *Jusant*, wie der Spieler beim Aufstieg die Umgebung liest und mit dem Echo seines Begleiters ruhende Natur am Turm weckt. Der vertikale Weg und das Wiedererwecken einer Funktion sind die Spielanregung. Im Oberlicht wärmt man einen festgefrorenen Klöppel und kündigt mit dem ersten Glockenschlag die eigene Rückkehr an. Haus, Wärmeschacht, Glockenmodelle und Runas Ortsgeschichte sind Eigenentwürfe. Die Bilder stammen aus dem Browsercraft-Spielrenderer. [DON’T NOD, *Scaling New Heights!*](https://dont-nod.com/en/scaling-new-heights-learn-more-about-jusants-innovative-climbing-system/) · [Bauformen und Spielszenen](inselwelt.md#oberlicht-vom-gletschergrat)
+
 ### Maras Saatkammer unter Bims
 
 Beim Svalbard Global Seed Vault führt das weithin erkennbare Eingangsportal zu Lagerhallen mehr als hundert Meter tief im Berg. Auf Regalen stehen Kisten mit Saatgut. Für die Aschelande lieferte das die räumliche Idee eines sichtbaren Wegzeichens über einem geschützten Lager. Eine kurze Treppe verbindet die kupfernen Mohnstände mit den Saatladen unter dem Bims. [Svalbard Global Seed Vault · The Facility](https://www.seedvault.no/about/the-facility/)

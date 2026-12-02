@@ -138,6 +138,7 @@ export const Block = {
   PoppyHem: 11716, HemSieve: 11717,
   // Three reel positions and the raised buoy cleat each reserve four shore bearings.
   RescueReel: 11800, BuoyCleat: 11812, RayCopper: 11816, SignalBall: 11817,
+  GlacierDamper: 17600, OpenGlacierDamper: 17601, FrozenArrivalBell: 17602, ArrivalBell: 17603,
   // The three bridge cables reserve 104 oriented slope states each.
   HempBridgeCable: 16000, IronBridgeCable: 16112, CopperBridgeCable: 16224,
   HempBridgeHanger: 16336, IronBridgeHanger: 16337, CopperBridgeHanger: 16338,

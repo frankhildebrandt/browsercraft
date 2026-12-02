@@ -2,6 +2,12 @@
 
 Jeder abgeschlossene Entwicklungsschritt erhält hier einen datierten Eintrag, der die Änderung, ihren Anlass und die durchgeführte Prüfung festhält. Der neueste Eintrag steht oben. Frühere Arbeiten sind thematisch in der [Architektur](ARCHITECTURE.md) und der [Abnahme](VERIFICATION.md) dokumentiert.
 
+## 2026-12-02 · Oberlicht vom Gletschergrat
+
+Für das Alpenbiom entstand Runas Gletscherherberge mit gefalteter Metallhülle, Fensterband, Trockenraum und Lärchenkojen. Ein Zug am Wärmeschacht taut die Ankunftsglocke auf. Auf Gratlicht 41 und Firnglas 69 erreichte die Spielfigur die Galerie über beide Treppenläufe, schlug den Klöppel hörbar an und ging ohne Sprung zum Inselpfad zurück. Der größere Geländeprüfradius hält den historischen Zugang zum Quarzkamm frei. Die Steinbockwarte und die Lärchenjochhütte stehen auf Graubünden-3 weiterhin an ihren dokumentierten Stellen.
+
+Typecheck, drei Oberlicht-, sechs Alpenweg- und 18 Architekturtests bestanden. Der zusätzliche Expeditionstest zum Windmesser am Fels erwartet auf main und auf dem Feature-Stand eine Treppenstufe an derselben Quarzsäule. Acht verlustfreie Spielaufnahmen zeigen Bauformen, Räume und beide Glockenzustände. [Testinseln und Bilder](inselwelt.md#oberlicht-vom-gletschergrat) · [Spielertest](../tests/gratoberlicht.test.ts)
+
 ## 2026-12-02 · Rochenhaus am offenen Knoten
 
 Miras Rettung aus dem Tangbogen bekommt an der Kelpküste einen besuchbaren Ort. Das Gezeitenobservatorium trägt zwei geschwungene Kupferflossen. Über Wasser liegen Koje und Kartenpult, darunter die trockene Fenstergalerie mit Haspel. Wer zur markierten Boje schwimmt und den Zug erwidert, öffnet das Rettungsfach. Spannweite, Flossenschwung und Zahl der Fensterbuchten hängen vom Seed ab. Das Rochenhaus bekommt seinen Platz, wenn die bisherigen Fundorte und Inselwege feststehen. Es ist der 466. Katalogeintrag. Der Abgleich mit `3197e948` bestätigte alle 465 bisherigen Einträge samt Pool-Zuordnung und Reihenfolge, darunter die ursprünglichen 464 und Maras Saatkammer. Auf zwölf Kelpküsteninseln behielten alle 83 früheren Fundorte ihre Koordinaten, Ausrichtung und Reihenfolge. [Testinseln und zehn Spielaufnahmen](inselwelt.md#rochenhaus-am-offenen-knoten)
