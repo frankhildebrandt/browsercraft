@@ -2,6 +2,12 @@
 
 Jeder abgeschlossene Entwicklungsschritt erhält hier einen datierten Eintrag, der die Änderung, ihren Anlass und die durchgeführte Prüfung festhält. Der neueste Eintrag steht oben. Frühere Arbeiten sind thematisch in der [Architektur](ARCHITECTURE.md) und der [Abnahme](VERIFICATION.md) dokumentiert.
 
+## 2026-12-02 · Hospiz zur letzten Schale
+
+Die Passgastfreundschaft der Alpen hat einen spielbaren Ort bekommen. Im gedeckten Windfang versetzt sich der Weg zur Pilgerstube. Vom Gemeinschaftstisch gelangt man in die Küche oder in die Andachtsnische. Wer Nelas letzte Portion holt und ihren Platz deckt, kann den Docht daneben heben. Auf Passlicht 162 und 104 ging die Spielfigur vom Inselpfad zur Truhe, trug die Schale in der Werkzeugleiste, stellte sie auf das violette Tuch und kehrte über die Andachtsnische zum Weg zurück. Der Docht prüft die Schale, bevor sich der Tischzustand ändert.
+
+Der Typecheck und die Hospiz-, Alpenweg- und Architekturtests bestanden. Die Bildprüfung führte zu einem bündig aufliegenden Dachreiter, einer geschlossenen Traufe und einer eigenen Textur für die Gerstensuppe. Acht verlustfreie Aufnahmen zeigen die zwei Kapellendächer, die Räume und Nelas Platz vor und nach dem Servieren. [Testinseln und Spielbilder](inselwelt.md#hospiz-zur-letzten-schale) · [Spielertest](../tests/letzte-schale.test.ts)
+
 ## 2026-12-02 · Rochenhaus am offenen Knoten
 
 Miras Rettung aus dem Tangbogen bekommt an der Kelpküste einen besuchbaren Ort. Das Gezeitenobservatorium trägt zwei geschwungene Kupferflossen. Über Wasser liegen Koje und Kartenpult, darunter die trockene Fenstergalerie mit Haspel. Wer zur markierten Boje schwimmt und den Zug erwidert, öffnet das Rettungsfach. Spannweite, Flossenschwung und Zahl der Fensterbuchten hängen vom Seed ab. Das Rochenhaus bekommt seinen Platz, wenn die bisherigen Fundorte und Inselwege feststehen. Es ist der 466. Katalogeintrag. Der Abgleich mit `3197e948` bestätigte alle 465 bisherigen Einträge samt Pool-Zuordnung und Reihenfolge, darunter die ursprünglichen 464 und Maras Saatkammer. Auf zwölf Kelpküsteninseln behielten alle 83 früheren Fundorte ihre Koordinaten, Ausrichtung und Reihenfolge. [Testinseln und zehn Spielaufnahmen](inselwelt.md#rochenhaus-am-offenen-knoten)
