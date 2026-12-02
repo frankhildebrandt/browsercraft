@@ -20,6 +20,7 @@ import { BiomeLook } from './biome-look'
 import { BlockSurfaceDetail } from './block-surface-detail'
 import { BlockTextureAtlas } from './block-texture-atlas'
 import { Boat } from './boat'
+import { MillDrives } from './klopfstein/drives'
 import { CampfireModels } from './campfire'
 import { DistantLights } from './distant-lights'
 import { DetailRange } from './detail-range'
@@ -158,6 +159,7 @@ export class Renderer {
   private readonly npcs = new NpcFigures()
   private peers: readonly Peer[] = []
   private readonly projected = new Vector3()
+  private readonly millDrives: MillDrives
   private readonly campfires = new CampfireModels()
   private lightSourceState?: { world: World; fire: Fires; voxels: number; flames: number }
   private readonly fire = new FireEffects(this.terrainFog.uniforms)
@@ -224,6 +226,7 @@ export class Renderer {
     const atlas = makeAtlas()
     this.blockSurfaceDetail = new BlockSurfaceDetail(staggerStartup)
     this.blockTextures = new BlockTextureAtlas(atlas)
+    this.millDrives = new MillDrives(this.blockTextures)
     const torches = new HandTorchModels()
     this.heldItem = new HeldItem(torches, this.blockTextures)
     this.avatars = new Avatars(torches)
@@ -523,6 +526,7 @@ export class Renderer {
         blades.layers.set(UNMIRRORED_LAYER)
         layer.add(blades)
       }
+      if (section.millDrives) for (const model of this.millDrives.create(section.millDrives)) layer.add(model)
       if (section.campfires) {
         for (const model of this.campfires.create(section.campfires)) {
           layer.add(model)
@@ -545,6 +549,7 @@ export class Renderer {
         this.openSeaMeshes.delete(child)
         this.reflection.remove(child)
         this.grass.remove(child)
+        this.millDrives.remove(child)
         if (child instanceof InstancedMesh) child.dispose()
         else child.geometry.dispose()
       }
@@ -748,6 +753,7 @@ export class Renderer {
     let stamp = performance.now()
     costs.overview = stamp - mark
     mark = stamp
+    this.millDrives.update(animation)
     const effectsTime = environment?.weatherTime ?? animation
     const [windEast, windSouth] = environment?.windTravel ?? [weather.east * animation, weather.south * animation]
     const angle = time / DAY_LENGTH * Math.PI * 2

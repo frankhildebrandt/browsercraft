@@ -141,6 +141,9 @@ export const Block = {
   PoppyHem: 11716, HemSieve: 11717,
   // Three reel positions and the raised buoy cleat each reserve four shore bearings.
   RescueReel: 11800, BuoyCleat: 11812, RayCopper: 11816, SignalBall: 11817,
+  // Two mill sluices each reserve four bearings in both states. Wheels keep the inlet bearing; workshop tools keep their axis.
+  GrindingSluice: 17400, StampingSluice: 17408,
+  StrauberAxle: 17416, MillRunner: 17424, BarleyStamp: 17428, MillJet: 17432, BarleyMeasure: 17433,
   GlacierDamper: 17600, OpenGlacierDamper: 17601, FrozenArrivalBell: 17602, ArrivalBell: 17603,
   // The three bridge cables reserve 104 oriented slope states each.
   HempBridgeCable: 16000, IronBridgeCable: 16112, CopperBridgeCable: 16224,
