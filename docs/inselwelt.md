@@ -36,6 +36,26 @@ Für die sechs abgebildeten Weiden wähle **Oval, 256 × 256** und den Seed unte
 
 Wenn du einen Galopp beobachten möchtest, findest du eine lange Grasslandweide auf **Oval, 512 × 512**, Seed `hafermark:Einhornweide~wild`, bei **45,5 / 43 / 75,5**. Aus mehr als 14 Metern Entfernung kannst du zusehen, wie das Einhorn seine Runden dreht.
 
+## Musikarena SHAR
+
+Ein Wegweiser mit dem Ziel **Musikarena SHAR** führt dich zu einer Freilichtbühne. Zwischen den Sitzrängen verläuft ein breiter Mittelgang. Von dort siehst du die hellen Buchstaben **SHAR** in der dunklen Bühnenwand. Über die vordere Treppe erreichst du links die Orgel mit drei einzeln spielbaren Tasten und rechts zwei Klangschalen.
+
+Die Arena kann im Flachland der gemäßigten Inseln, der Steppe, des mediterranen Bioms, der Alpen, der Hafermark und der Donnerweiden entstehen. Bei verstreuten oder dicht erschlossenen Fundorten sucht etwa jeder achte Seed einen Platz dafür. Die Arena braucht trockenen, sanft geneigten Grund und einen Weganschluss. Pro Insel gibt es höchstens eine. Der Seed bestimmt das Bühnensegel, die Festivalfarben und die Sitzränge.
+
+Auf **Oval, 768 × 768** kannst du diese Bühnen über den ausgeschilderten Weg vom Bootssteg besuchen. [Prüfszene](../scenes/shar-musikarena.ts)
+
+| Seed | Standort (X / Y / Z) | Bühnendach |
+|---|---|---|
+| `steppe:Sommerbühne 1~reich` | 129 / 50 / −115 | Safranfarbenes Firstsegel |
+| `mediterran:Sommerbühne 47~reich` | −51 / 56 / −30 | Petrolfarbenes Doppelsegel |
+| `alpen:Sommerbühne 126~reich` | −11 / 38 / −118 | Zinnoberfarbenes Doppelsegel |
+
+| Steppenbühne vom Mittelgang | Mediterrane Bühne mit Doppelsegel |
+|---|---|
+| ![SHAR über den Orgeltasten und Klangschalen, vom Mittelgang aus gesehen](szenenbilder/shar-musikarena/buehnenfront.webp) | ![Petrolfarbenes Doppelsegel über der Bühne und seitliche Sitzränge](szenenbilder/shar-musikarena/mediterran-doppelsegel.webp) |
+
+Auf der Alpeninsel liegt die Bühne gleich neben einem Appenzeller Hof. [Arena im Alpental](szenenbilder/shar-musikarena/alpenarena.webp) · [Gesamtansicht der Steppenbühne](szenenbilder/shar-musikarena/steppe-firstsegel.webp)
+
 ## Appenzeller Höfe und Almhütten
 
 Auf den tiefer gelegenen Wiesen der Alpen stehen zwei Appenzeller Hoftypen. Beim **Kreuzfirsthof** schaut der hohe Wohngiebel ins Tal, die lange Scheune schließt mit quer laufendem First an. Beim **Heidenhaus** liegen Stube und Stall nebeneinander unter einer langen Traufe. An den hell gerahmten Fensterreihen erkennst du den Wohnteil. Vom Hofweg gelangst du durch die Stube in die Tenne und über eine Holztreppe zur Schlafkammer mit Vorratstruhe.
