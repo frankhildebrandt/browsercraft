@@ -398,16 +398,18 @@ Nela kommt oft erst nach dem Essen über den Pass, weil sie bei langsameren Wand
 
 Öffne die Truhe beim Ofen mit **Rechtsklick** oder **K**. Nimm die zugedeckte Pilgerschale in deine Werkzeugleiste, wähle sie aus und stelle sie oben auf das violette Tuch. Heb anschließend den Docht des kleinen Tischlichts daneben. Jetzt steht Nelas Gerstensuppe offen und das Licht brennt. Im anderen Flügel führt ein Durchgang zu den Bänken der Andachtsnische.
 
-Beide Testinseln verwenden Generator **88**, Form **Oval**, **768 × 768** Blöcke und die Fundortdichte **Dicht erschlossen**.
+Beide Testinseln verwenden Generator **88**, Form **Oval**, **768 × 768** Blöcke und die Fundortdichte **Dicht erschlossen**. Das Hospiz wird nach den bestehenden Wegen platziert. Sein Eingang zeigt bergwärts. Talseitig reicht der gemauerte Sockel bis auf den natürlichen Hang. In der Einzelprüfung und mit allen zehn Alpenbauten haben beide Dächer dieselben Anker und Weganschlüsse.
 
-| Weltseed | Bauanker (X, Y, Z) | Letzter Wegblock | Kapellendach |
-| --- | --- | --- | --- |
-| `alpen:Passlicht 162~reich` | 71, 60, 1 | 71, 58, 13 | Offener Dachreiter unter patiniertem Kupfer |
-| `alpen:Passlicht 104~reich` | 65, 68, 36 | 65, 67, 47 | Breiter Quergiebel mit Ziegeldeckung |
+| Weltseed | Bauanker (X, Y, Z) | Eingang | Letzter Wegblock | Kapellendach |
+| --- | --- | --- | --- | --- |
+| `alpen:Passlicht 130~reich` | −42, 87, 112 | West (R1) | −55, 84, 112 | Offener Dachreiter unter patiniertem Kupfer |
+| `alpen:Passlicht 40~reich` | −124, 66, −77 | Süd (R0) | −124, 63, −64 | Breiter Quergiebel mit Ziegeldeckung |
 
 | Dachreiter | Quergiebel |
 | --- | --- |
 | ![Das lange Passhaus mit grüner Glockenhaube](szenenbilder/letzte-schale/dachreiter.webp) | ![Über dem Kapellenflügel sitzt ein ziegelroter Quergiebel](szenenbilder/letzte-schale/quergiebel.webp) |
+| **Talsockel auf Passlicht 130** | **Waldkante auf Passlicht 40** |
+| ![Die Rückwand des Hospizes mit hohem Mauersockel am Hang](szenenbilder/letzte-schale/sockel-dachreiter.webp) | ![Quergiebel und gestufter Sockel oberhalb der Bäume](szenenbilder/letzte-schale/sockel-quergiebel.webp) |
 | **Windfang** | **Pilgerstube** |
 | ![Pforte mit zwei Lampen und versetztem Eingang zur Stube](szenenbilder/letzte-schale/pforte.webp) | ![Der gedeckte Gemeinschaftstisch zwischen Küche und Kapelle](szenenbilder/letzte-schale/stube.webp) |
 | **Küche** | **Andachtsnische** |
@@ -415,7 +417,7 @@ Beide Testinseln verwenden Generator **88**, Form **Oval**, **768 × 768** Blöc
 | **Nelas freier Platz** | **Gedeckt und beleuchtet** |
 | ![Violettes Tuch am Tischende und kalter Docht](szenenbilder/letzte-schale/frei.webp) | ![Gerstenkörner und Schnittlauch in der Schale vor dem brennenden Tischlicht](szenenbilder/letzte-schale/gedeckt.webp) |
 
-Die Aufnahmen lassen sich mit `npm run scene -- letzte-schale --set seed=162 --size 1056x660` sowie `--set seed=104 --set tisch=gedeckt` wiederholen. [Prüfszene](../scenes/letzte-schale.ts) · [Gestaltungsquellen](CLEAN_ROOM.md#hospiz-zur-letzten-schale)
+Die Aufnahmen lassen sich mit `npm run scene -- letzte-schale --set seed=130 --size 1056x660` sowie `--set seed=40 --set tisch=gedeckt` wiederholen. [Prüfszene](../scenes/letzte-schale.ts) · [Gestaltungsquellen](CLEAN_ROOM.md#hospiz-zur-letzten-schale)
 
 #### Rochenhaus am offenen Knoten
 

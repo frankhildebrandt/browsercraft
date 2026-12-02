@@ -8,7 +8,7 @@ import { Terrain } from '../src/world/terrain'
 import { defineScene } from '../tools/scenes/scene'
 
 export default defineScene(parameters => {
-  const seed = parameters.integer('seed', 162, 0, 1000)
+  const seed = parameters.integer('seed', 130, 0, 1000)
   const served = parameters.choice('tisch', 'frei', ['frei', 'gedeckt']) === 'gedeckt'
   const island = { seed: `alpen:Passlicht ${seed}~reich`, width: 768, shape: 'oval' } as const
   const p = new Terrain(island.seed, undefined, island.width, island.shape).prefabs.find(p => p.design.id === 'alpen-letzte-schale')
@@ -47,7 +47,8 @@ export default defineScene(parameters => {
         vorrat: world.chests.read(p.world(-10, 1, -2)).count(B.PilgrimBowl) }
     },
     views: [
-      { ...day, name: 'passhaus', eye: point(-3, 8, 24), target: point(0, 7, 0) },
+      { ...day, name: 'passhaus', eye: point(-5, 22, 27), target: point(0, 5, 0) },
+      { ...day, name: 'talseite', eye: point(22, 10, -25), target: point(0, 3.8, 0) },
       { ...day, name: 'pforte', eye: point(-6, 3.5, 18), target: point(0, 3.5, 8) },
       { ...day, name: 'stube', eye: point(4.7, 3.4, 3.6), target: point(-3, 2, -.2) },
       { ...day, name: 'kueche', eye: point(-7.3, 3.1, 2.4), target: point(-10.2, 2.1, -2.5) },

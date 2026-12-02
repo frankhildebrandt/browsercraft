@@ -2,6 +2,10 @@
 
 Jeder abgeschlossene Entwicklungsschritt erhält hier einen datierten Eintrag, der die Änderung, ihren Anlass und die durchgeführte Prüfung festhält. Der neueste Eintrag steht oben. Frühere Arbeiten sind thematisch in der [Architektur](ARCHITECTURE.md) und der [Abnahme](VERIFICATION.md) dokumentiert.
 
+## 2026-12-02 · Das Hospiz am bestehenden Passweg
+
+Die bisherigen Hospizplätze auf Passlicht 162 und 104 fielen beim gemeinsamen Platzieren der zehn Alpenbauten aus. Das Hospiz sucht jetzt nach der Wegplanung einen Platz. Zwischen den Geländeproben für seinen Bauplatz dürfen bis zu zwölf Blöcke Höhenunterschied liegen. Auf Passlicht 130 steht der Dachreiter, auf Passlicht 40 der Quergiebel. In beiden Aufstellungen trug die Spielfigur die letzte Schale zum Tisch, hob den Docht und ging über die Andachtsnische zum Weg zurück. Der Voxeltest prüfte unter den 333 Bodenfeldern von Haus und Windfang die Auflage des Sockels bis zum natürlichen Hang. Zwei neue Ansichten zeigen die Talseite beider Standorte. [Testinseln und Spielbilder](inselwelt.md#hospiz-zur-letzten-schale)
+
 ## 2026-12-02 · Hospiz zur letzten Schale
 
 Die Passgastfreundschaft der Alpen hat einen spielbaren Ort bekommen. Im gedeckten Windfang versetzt sich der Weg zur Pilgerstube. Vom Gemeinschaftstisch gelangt man in die Küche oder in die Andachtsnische. Wer Nelas letzte Portion holt und ihren Platz deckt, kann den Docht daneben heben. Auf Passlicht 162 und 104 ging die Spielfigur vom Inselpfad zur Truhe, trug die Schale in der Werkzeugleiste, stellte sie auf das violette Tuch und kehrte über die Andachtsnische zum Weg zurück. Der Docht prüft die Schale, bevor sich der Tischzustand ändert.

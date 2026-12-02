@@ -17,9 +17,24 @@ import { World } from '../src/world/world'
 
 const center = ([x, y, z]: Vec3): Vec3 => [x + .5, y, z + .5]
 
+/** Check the generated masonry from natural ground to the finished floor under the house and vestibule. */
+function expectSupportedFloor(world: World, p: IslandPrefab) {
+  for (let z = -5; z <= 9; z++) {
+    const halfWidth = z <= 5 ? 13 : 4
+    for (let x = -halfWidth; x <= halfWidth; x++) {
+      const [wx, floor, wz] = p.world(x, 0, z)
+      const ground = world.terrain.surface(wx, wz)
+      expect(ground).toBeLessThanOrEqual(floor)
+      for (let y = ground; y <= floor; y++) {
+        expect(blocks[world.read(wx, y, wz)]?.solid, `unsupported floor at ${wx},${y},${wz}`).toBe(true)
+      }
+    }
+  }
+}
+
 test('the hospice supplements the historic Graubünden landmarks', () => {
   expect(islandPrefabCatalog.regionalFor('alpen')).toContain(design)
-  expect(design.infill).toBe(true)
+  expect(design.infill).toBe('afterTrails')
   const t = new Terrain('alpen:Graubünden-3~reich', undefined, 768, 'oval')
   expect(t.prefabs.map(p => [p.design.name, p.x, p.y, p.z, p.rotation])).toEqual(expect.arrayContaining([
     ['Steinbockwarte', 43, 98, 115, 3], ['Lärchenjochhütte', -99, 73, 31, 3],
@@ -35,14 +50,15 @@ test.each([0, 1, 2, 3])('the wick faces the reserved cloth at rotation %i', faci
 })
 
 test.each([
-  { seed: 162, at: [71, 60, 1, 0], form: 'Dachreiter' },
-  { seed: 104, at: [65, 68, 36, 0], form: 'Quergiebel' },
+  { seed: 130, at: [-42, 87, 112, 1], form: 'Dachreiter' },
+  { seed: 40, at: [-124, 66, -77, 0], form: 'Quergiebel' },
 ])('a visitor carries the last bowl from the kitchen and returns to the trail on island $seed', ({ seed, at, form }) => {
   const world = new World('hospice', `alpen:Passlicht ${seed}~reich`, [], undefined, true, undefined, 768, 'oval')
   const p = world.terrain.prefabs.find(site => site.design === design)!
   expect([p.x, p.y, p.z, p.rotation]).toEqual(at)
   expect(p.configuration.get('Kapellendach')).toBe(form)
   const trail = world.terrain.accessRoutes.find(r => r.name === design.name)!
+  expect(trail.local).toBeFalsy()
   expect(trail.path.at(-1)).toEqual(p.accessPoints[0].at)
   for (let z = chunkOf(p.minZ - 8); z <= chunkOf(p.maxZ + 8); z++) {
     for (let x = chunkOf(p.minX - 8); x <= chunkOf(p.maxX + 8); x++) {
@@ -50,6 +66,7 @@ test.each([
       world.acceptData(x, z, world.request(x, z).revision, col.data, col.oceanFloor, col.sections)
     }
   }
+  expectSupportedFloor(world, p)
   const read = (x: number, y: number, z: number) => world.read(...p.world(x, y, z))
   expect(read(8, 21, 0) === B.MemorialFinial).toBe(form === 'Dachreiter')
   expect(read(8, 12, 6) === B.BronzeMedallion).toBe(form === 'Quergiebel')
