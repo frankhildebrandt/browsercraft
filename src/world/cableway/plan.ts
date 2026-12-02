@@ -4,8 +4,9 @@ import { isMountainBiome } from '../mountain-biomes'
 import { summitName } from '../summit-name'
 import type { Terrain } from '../terrain'
 import { approach } from './approach'
-import { runningRope } from './spans'
+import { runningRopes } from './spans'
 import type { CablewayRoute } from './route'
+import { clearTerminal } from './station-works'
 import { cablewaySurvey, horizontal, type CablewaySurvey } from './survey'
 
 const highlands = ['alpen', 'klippen', 'reifgrat', 'windnadeln', 'frostfjord', 'smaragdtal']
@@ -17,7 +18,7 @@ function separate(others: CablewayRoute[], a: Vec3, b: Vec3) {
       const t = Math.min(1, u * 8 / gap)
       const x = a[0] + (b[0] - a[0]) * t - other.valley[0], z = a[2] + (b[2] - a[2]) * t - other.valley[2]
       const v = Math.max(0, Math.min(1, (x * dx + z * dz) / (dx * dx + dz * dz)))
-      if (Math.hypot(x - v * dx, z - v * dz) < 21) return false
+      if (Math.hypot(x - v * dx, z - v * dz) < 24) return false
     }
   }
   return true
@@ -26,6 +27,7 @@ function separate(others: CablewayRoute[], a: Vec3, b: Vec3) {
 function climb(survey: CablewaySurvey, summit: Vec3, name: string, others: CablewayRoute[]) {
   const upper = mountainSites(survey, summit), goals = summitGoals(survey, summit)
   if (!upper.length || !goals.length) return
+  const clearCell = (x: number, z: number) => survey.clearSite(x, z, 0)
   for (const valley of valleySites(survey, summit)) for (const mountain of upper) {
     const run = horizontal(valley, mountain)
     const right = [(mountain[2] - valley[2]) / run, (valley[0] - mountain[0]) / run]
@@ -35,8 +37,9 @@ function climb(survey: CablewaySurvey, summit: Vec3, name: string, others: Cable
     if (!top) continue
     const base = approach(survey, valley, right)
     if (!base) continue
+    if (!clearTerminal(valley, right, false, clearCell) || !clearTerminal(mountain, right, true, clearCell)) continue
     const route: CablewayRoute = { id: others.length, name, valley, mountain, summit, nodes: [], approaches: [base, top] }
-    if (runningRope(survey, route)) return route
+    if (runningRopes(survey, route)) return route
   }
 }
 

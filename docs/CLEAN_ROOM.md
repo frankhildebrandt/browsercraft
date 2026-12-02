@@ -6,7 +6,7 @@ Die U-Bahn-Viadukte, Seebrücken, Hangfundamente, gemeinsamen Mittelbahnsteige u
 
 Die Fußwegtunnel ab Generator 89 erhalten prozedural gesetzte Balken- oder Mauerrahmen aus den regionalen Prefab-Materialien. Die Wegmarkierungen verwenden vorhandene Glasurterracotta und das projekteigene Windrosenmosaik. Die Fußwege zu U-Bahn-Stationen verwenden dieselben Wegbeläge, Lampen und Wegweiser wie das Inselwegenetz. [Tunnelgestaltung](../src/world/tunnel-dressing.ts) · [Wegmarkierungen](../src/world/trail-works.ts)
 
-Die Seilbahnmodelle und Stationsbauten sind Eigenentwürfe für Browsercraft. Drei von Frank bereitgestellte Fotos dienten als Formreferenz für die verglasten Kabinen, ihre Aufhängungen und die offene Einfahrt der Bergstation. Die Modelle verwenden projekteigene Geometrie, Farben und Baumaterialien.
+Die Seilbahnmodelle und Stationsbauten sind Eigenentwürfe für Browsercraft. Drei von Frank bereitgestellte Fotos dienten als Formreferenz für die verglasten Kabinen, ihre Aufhängungen und die offene Einfahrt der Bergstation. Die beiden Seilstränge, die breiteren Stützen und die Umlenkrollen entstehen mit projekteigener Geometrie, Farben und Baumaterialien. Die Aufnahmen zeigen generierte Inseln im Spielrenderer. [Bildsammlung zur Seilbahn](inselwelt.md#mit-der-seilbahn-auf-den-gipfel)
 
 Das Desktop-App-Icon zeigt eine schwebende Voxelinsel mit Baum und Tor. [Vektorvorlage](../assets/desktop-island.svg), [macOS-Icon](../assets/Browsercraft.icns), [Windows-Icon](../assets/Browsercraft.ico) und [Linux-Icon](../assets/desktop-island.png) wurden für das Projekt erstellt. Das Spielmenü nutzt die [Spielaufnahme vom Bergrücken](szenenbilder/bergruecken/1/ruecken.png) und die vorhandene Schrift [Pixelify Sans](../public/licenses/PixelifySans-OFL.txt).
 

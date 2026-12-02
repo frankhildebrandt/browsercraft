@@ -23,7 +23,7 @@ import type { Vec3 } from '../src/world/grid'
 import { transitObstacle } from '../src/game/transit-obstacle'
 import { metroDoor, metroDoorOffset, metroDoorSide, metroPathClear } from '../src/game/metro-collisions'
 import { cablewayBoarding } from './cableway-boarding'
-import { cablewaySeat, isCablewayRide, type CablewayAction, type TransitRide } from '../src/world/cableway/service'
+import { cablewayFrame, cablewaySeat, isCablewayRide, type CablewayAction, type TransitRide } from '../src/world/cableway/service'
 import { sharedMetroDoor } from '../src/world/metro/shared-platform'
 import { atMetroAccess } from '../src/world/metro/network'
 import type { MetroAction } from '../src/world/metro/network'
@@ -820,7 +820,7 @@ export class Room {
     let position: Vec3
     if (isCablewayRide(ride)) {
       const route = this.world.cableways.find(route => route.id === ride.line)!
-      position = cablewaySeat(route, time, ride.seat)
+      position = cablewaySeat(cablewayFrame(route, time, ride.car), ride.seat)
     } else {
       const line = this.world.terrain.metro!.network.lines[ride.line]
       position = metroSeat(metroTimetable(line).frame(ride.car, time, ride.wagon), ride)
