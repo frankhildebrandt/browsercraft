@@ -273,10 +273,8 @@ export class App {
       this.fps.reset()
       this.diagnostics.breakFrameSequence()
       this.audio.preload()
-      if (document.hidden) {
-        this.audio.stopSoundtrack()
-        this.audio.weather()
-      }
+      this.syncSoundtrack(this.state)
+      if (document.hidden) this.audio.weather()
     })
     window.addEventListener('error', event => this.diagnostics.error('JavaScript', event.error ?? event.message))
     window.addEventListener('unhandledrejection', event => this.diagnostics.error('Promise', event.reason))
@@ -347,6 +345,11 @@ export class App {
 
   private get state() { return this.playState.screen }
   private get control() { return this.playState.control }
+
+  private syncSoundtrack(state: State) {
+    this.audio.setSoundtrackPlaying(!document.hidden && (state === 'playing' || state === 'dialogue'))
+  }
+
   private changeScreen(state: State) {
     if (state !== 'character-editor') {
       this.applyingCharacter = false
@@ -366,6 +369,7 @@ export class App {
     }
     if (state !== 'home') this.revealStartup()
     this.ui.state(state)
+    this.syncSoundtrack(state)
     if (state === 'playing') {
       const session = this.active?.session
       if (session && this.pendingSoundtrack) {
@@ -374,7 +378,7 @@ export class App {
       }
       return
     }
-    if (state !== 'dialogue') this.audio.stopSoundtrack()
+    if (state === 'home') this.audio.stopSoundtrack()
     if (state !== 'sailing' && state !== 'dialogue') this.audio.weather()
     this.input.activate(null)
     this.active?.session.player.stopHorizontal()
@@ -1194,6 +1198,7 @@ export class App {
   }
 
   private switchIsland() {
+    this.audio.stopSoundtrack()
     this.ui.achievements.clear()
     this.active?.chunks.dispose()
     this.renderer.particles.clear()

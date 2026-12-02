@@ -2,6 +2,12 @@
 
 Jeder abgeschlossene Entwicklungsschritt erhält hier einen datierten Eintrag, der die Änderung, ihren Anlass und die durchgeführte Prüfung festhält. Der neueste Eintrag steht oben. Frühere Arbeiten sind thematisch in der [Architektur](ARCHITECTURE.md) und der [Abnahme](VERIFICATION.md) dokumentiert.
 
+## 2026-12-02 · Biommusik nach Spielpausen fortsetzen
+
+Menüs verwarfen den laufenden Titel und ließen das Spiel danach bis zum nächsten Musikanlass stumm. Der Titel pausiert jetzt beim Öffnen eines Menüs und setzt beim Weiterspielen an derselben Stelle wieder ein. Auch beim Stummschalten und beim Tabwechsel bleibt die Position erhalten. Beim Verlassen oder Wechseln der Insel wird der bisherige Titel freigegeben.
+
+Typecheck und 34 Vitest-Tests in sieben Dateien bestanden. Die Fälle zur Wiederaufnahme prüfen die erhaltene Wiedergabeposition, einen während der Pause eintreffenden Katalog und einen unterbrochenen Wiedergabestart. [Biommusik](inselwelt.md#biommusik)
+
 ## 2026-12-02 · Das Hospiz am bestehenden Passweg
 
 Die bisherigen Hospizplätze auf Passlicht 162 und 104 fielen beim gemeinsamen Platzieren der zehn Alpenbauten aus. Das Hospiz sucht jetzt nach der Wegplanung einen Platz. Zwischen den Geländeproben für seinen Bauplatz dürfen bis zu zwölf Blöcke Höhenunterschied liegen. Auf Passlicht 130 steht der Dachreiter, auf Passlicht 40 der Quergiebel. In beiden Aufstellungen trug die Spielfigur die letzte Schale zum Tisch, hob den Docht und ging über die Andachtsnische zum Weg zurück. Der Voxeltest prüfte unter den 333 Bodenfeldern von Haus und Windfang die Auflage des Sockels bis zum natürlichen Hang. Zwei neue Ansichten zeigen die Talseite beider Standorte. [Testinseln und Spielbilder](inselwelt.md#hospiz-zur-letzten-schale)
