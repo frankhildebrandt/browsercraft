@@ -2,6 +2,12 @@
 
 Jeder abgeschlossene Entwicklungsschritt erhält hier einen datierten Eintrag, der die Änderung, ihren Anlass und die durchgeführte Prüfung festhält. Der neueste Eintrag steht oben. Frühere Arbeiten sind thematisch in der [Architektur](ARCHITECTURE.md) und der [Abnahme](VERIFICATION.md) dokumentiert.
 
+## 2026-12-02 · Musikarena SHAR im Flachland
+
+Auf Franks Wunsch gibt es in sechs Biomen gelegentlich eine Freilichtarena mit dem Schriftzug SHAR. Der Generator würfelt einmal pro geeigneter Insel und sucht dann trockenen, flachen Baugrund mit Weganschluss. Ein breiter Mittelgang trennt die Sitzränge und führt zu den spielbaren Orgeltasten und Klangschalen. Der Seed kombiniert zwei Segeldächer, drei Festivalfarben und drei Rangformen. In der ersten Spielaufnahme ging der Schriftzug im Bühnenschatten unter. Helles Mondbein macht die Buchstaben lesbar, zwei Oberlichter lassen Tageslicht auf die Instrumente fallen.
+
+Für alle sechs Biome wurde eine natürlich platzierte Arena mit Weg vom Bootssteg gefunden. Auf zwei Inseln ging die Spielfigur vom Zuweg auf den Sitzrang, über die Bühnentreppe zu den drei Orgeltasten und zurück. Die Sichtprüfung erfasste alle Buchstaben und Zwischenräume bei beiden Dachformen in vier Drehungen. Spielaufnahmen zeigen die Arena auf der Steppe, im mediterranen Biom und neben einem Appenzeller Hof. Typecheck, Client- und Simulationsbuild sowie 78 Tests in elf Dateien bestanden. Ein zusätzlicher Expeditionstest scheiterte am „Windmesser am Fels“. Derselbe Fehler ließ sich im Ausgangsstand reproduzieren. [Standorte und Spielbilder](inselwelt.md#musikarena-shar)
+
 ## 2026-12-02 · Appenzeller Talhöfe und Hütten im Alpstein-Stil
 
 Auf Franks Wunsch stehen im Alpenflachland begehbare Kreuzfirsthöfe und Heidenhäuser. Aufnahmen aus Gais und Unterschlatt gaben die beiden Firstrichtungen und die Reihenfenster vor. Bemaltes Täfer, Fenstergruppen, Stalllänge, Deckung und Nebenbau variieren von Hof zu Hof. Wiederholungen eines Hoftyps bekommen eigene Weganschlüsse. Nach der ersten Bildprüfung erhielten die Fenster helle Sprossen, die Dachkanten schmalere Bretter und die Höfe offene Mähwiesen. Für beide Almhütten entstanden drei Dachformen, kleine Fenster mit grünen Läden und Holzbeigen nach Fotos von der Alp Soll und den Hasenplatten. Beim Begehen zweier absteigender Wanderwege fiel die niedrige Schopftraufe auf. Sie sitzt jetzt einen Block höher.

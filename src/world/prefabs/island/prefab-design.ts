@@ -25,6 +25,8 @@ export interface PrefabDesign {
   readonly infill?: true | 'afterTrails'
   /** Allow several separately connected examples of a late design on the same island. */
   readonly repeatable?: true
+  /** Probability that a late discovery searches for a site on this island. */
+  readonly islandChance?: number
   readonly landmark?: true
   /** People living and working here, one NPC per entry; traders among them open a stall. */
   readonly residents?: readonly NpcRole[]

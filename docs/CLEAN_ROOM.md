@@ -2,6 +2,8 @@
 
 Für projekteigenen Code, Dokumentation und Spielinhalte in diesem Repository gilt die [MIT-Lizenz](../LICENSE). Die README zeigt die [Szenenaufnahme des Küstentors](szenenbilder/kuestentor/0/tor.png).
 
+Für die Musikarena gab Frank den Schriftzug „SHAR“ vor. Die vier Buchstaben sind für die Bühnenrückwand als Blockschrift gezeichnet. Segeldach, Bühnenaufbau und Zuschauerränge sind eigene Voxelentwürfe aus vorhandenen Spielmaterialien. Die Orgeltasten und Klangschalen verwenden die Klangerzeugung von Browsercraft. Die Aufnahmen zeigen natürlich generierte Standorte im Spiel. [Bauplan](../src/world/prefabs/island/definitions/expeditions/shar-musikarena.ts) · [Spielbilder](inselwelt.md#musikarena-shar)
+
 Die U-Bahn-Viadukte, Seebrücken, Hangfundamente, gemeinsamen Mittelbahnsteige und Umstiegsschilder wurden für Browsercraft mit den vorhandenen Baumaterialien und Linienfarben gestaltet. Die Höhenprofile der Trassen berechnet der projekteigene Generator aus den Inselhöhen, Bahnsteigen und Kreuzungen. Die Beispielbilder stammen aus dem Spielrenderer und zeigen generierte Inseln. [Bildsammlung zur Inselbahn](inselwelt.md#mit-der-bahn-durch-die-insel)
 
 Die Fußwegtunnel ab Generator 89 erhalten prozedural gesetzte Balken- oder Mauerrahmen aus den regionalen Prefab-Materialien. Die Wegmarkierungen verwenden vorhandene Glasurterracotta und das projekteigene Windrosenmosaik. Die Fußwege zu U-Bahn-Stationen verwenden dieselben Wegbeläge, Lampen und Wegweiser wie das Inselwegenetz. [Tunnelgestaltung](../src/world/tunnel-dressing.ts) · [Wegmarkierungen](../src/world/trail-works.ts)
