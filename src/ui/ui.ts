@@ -22,6 +22,8 @@ import type { ChartPoint } from '../world/sea-chart'
 import type { IslandAdminCommand } from '../world/island-admin'
 import { IslandAdminView } from './island-admin'
 import { IslandMap } from './island-map'
+import { IslandMapSource } from './island-map-source'
+import { Minimap } from './minimap'
 import { AchievementBook } from './achievement-view'
 import { connectDiagnostics } from './diagnostics'
 import { PauseSettings } from './pause-settings'
@@ -87,6 +89,8 @@ export class UI {
   readonly lobby: OnlineLobby
   readonly harbor: Harbor
   readonly islandMap: IslandMap
+  readonly minimap: Minimap
+  private readonly mapSource = new IslandMapSource()
   readonly admin: IslandAdminView
   readonly taler = new TalerDisplay()
   readonly dialogue: DialoguePanel
@@ -112,7 +116,8 @@ export class UI {
     root.querySelectorAll<HTMLElement>('[data-character]').forEach(node => node.addEventListener('click', () =>
       actions.characterOpen(node.dataset.character as CharacterTarget)))
     this.harbor = new Harbor(actions.sail, actions.harborClose, actions.skipVoyage)
-    this.islandMap = new IslandMap(actions.islandMapClose)
+    this.islandMap = new IslandMap(actions.islandMapClose, this.mapSource)
+    this.minimap = new Minimap(this.mapSource)
     this.admin = new IslandAdminView(actions.administer, actions.adminClose)
     this.screens = Object.fromEntries(views.map(view => [view, by(view)])) as typeof this.screens
     this.inventory = new InventoryView(this.dom.get('inventory-content'), icon, actions)
@@ -139,6 +144,11 @@ export class UI {
     this.root.dataset.state = state
     if (focus && state !== 'playing') this.screens[visible].querySelector<HTMLElement>('h1,h2')?.focus({ preventScroll: true })
     this.dom.get('toast').hidden = true
+  }
+
+  clearIslandMaps() {
+    this.minimap.clear()
+    this.mapSource.clear()
   }
 
   homePreparing(preparing: boolean) { this.screens.home.toggleAttribute('data-preparing', preparing) }

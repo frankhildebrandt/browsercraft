@@ -138,6 +138,11 @@ export const layout = `
     <div id="target-tag" hidden><strong id="target-name"></strong><span id="target-extra"></span><progress id="mine-progress" max="1" value="0" aria-label="Abbaufortschritt" hidden></progress></div>
     <div id="tutorial-card" class="tutorial-card" hidden><span id="tutorial-counter" class="eyebrow"></span><strong id="tutorial-title"></strong><span id="tutorial-body"></span></div>
     <div class="hud-bottom">
+      <div id="minimap" role="img" aria-label="Minimap der Umgebung mit Standort und Blickrichtung, Norden oben" hidden>
+        <canvas id="minimap-canvas" width="192" height="192"></canvas>
+        <span id="minimap-player" class="island-map-self"></span>
+        <span class="minimap-north">N</span>
+      </div>
       <div id="satiation-meter" hidden><span>Sättigung</span><progress id="satiation-bar" max="100" value="100" aria-label="Sättigung"></progress><span id="satiation-value"></span></div>
       <div id="selection-name"></div>
       <div id="hotbar" class="slots hotbar"></div>

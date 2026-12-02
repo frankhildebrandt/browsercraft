@@ -4,14 +4,13 @@ import type { Peer } from '../multiplayer/protocol'
 import { biomeName } from '../world/biomes'
 import { islandMapWithBuildings } from '../world/island-map-data'
 import type { IslandMapData } from '../world/island-map-data'
-import type { IslandMapRequest } from '../world/island-map.worker'
-import type { ChartPoint } from '../world/sea-chart'
-import type { Terrain } from '../world/terrain'
 import { ChartViewport } from './chart-viewport'
 import { by, el } from './elements'
 import { IslandTrailLayer } from './island-trail-layer'
 import { IslandMetroLayer } from './island-metro-layer'
 import { drawCableways } from './island-cableway-layer'
+import type { IslandMapSource } from './island-map-source'
+import { drawMapDock } from './map-dock'
 
 export class IslandMap {
   private readonly map = by('island-map-viewport')
@@ -28,14 +27,13 @@ export class IslandMap {
   private readonly peerMarkers = new Map<string, HTMLElement>()
   /** The player's own arrow, kept in the marker layer above signs and stations. */
   private readonly self = el('span', 'island-map-self')
-  private worker?: Worker
-  private cache?: { terrain: Terrain; data: IslandMapData }
+  private opening = 0
   private fitScale = 1
   private fitting = true
   private frame?: number
   private drag?: { id: number; x: number; y: number }
 
-  constructor(close: () => void) {
+  constructor(close: () => void, private readonly source: IslandMapSource) {
     by('close-island-map').addEventListener('click', close)
     by('island-map-in').addEventListener('click', () => this.zoom(1.25))
     by('island-map-out').addEventListener('click', () => this.zoom(.8))
@@ -95,36 +93,13 @@ export class IslandMap {
     by('island-map-title').textContent = session.name
     by('island-map-detail').textContent = `${biomeName(terrain.biome)} · X ${x} · Y ${y} · Z ${z}`
     this.fit()
-    if (this.cache?.terrain === terrain) {
-      this.paint(this.cache.data)
-      return
-    }
-
-    this.cache = undefined
+    const opening = this.opening
     this.status.textContent = 'Karte wird gezeichnet …'
-    try {
-      const worker = new Worker(new URL('../world/island-map.worker.ts', import.meta.url), { type: 'module' })
-      this.worker = worker
-      worker.onmessage = ({ data }: MessageEvent<IslandMapData>) => {
-        if (this.worker !== worker) return
-        worker.terminate()
-        this.worker = undefined
-        this.cache = { terrain, data }
-        this.paint(data)
-      }
-      worker.onerror = worker.onmessageerror = () => {
-        if (this.worker !== worker) return
-        worker.terminate()
-        this.worker = undefined
-        this.status.textContent = 'Die Karte konnte nicht geladen werden.'
-      }
-      const { version, width, depth, biome, shape } = terrain
-      worker.postMessage({ seed: world.seed, generator: version, width, depth, biome, shape } satisfies IslandMapRequest)
-    } catch {
-      this.worker?.terminate()
-      this.worker = undefined
-      this.status.textContent = 'Die Karte konnte nicht geladen werden.'
-    }
+    this.source.load(world).then(data => {
+      if (this.opening === opening) this.paint(data)
+    }).catch(() => {
+      if (this.opening === opening) this.status.textContent = 'Die Karte konnte nicht geladen werden.'
+    })
   }
 
   updatePlayerPosition() { this.schedule() }
@@ -136,8 +111,7 @@ export class IslandMap {
   }
 
   hide() {
-    this.worker?.terminate()
-    this.worker = undefined
+    this.opening++
     this.session = undefined
     this.metro.clear()
     this.drag = undefined
@@ -212,7 +186,7 @@ export class IslandMap {
     if (this.canvas.height !== rasterHeight) this.canvas.height = rasterHeight
     context.setTransform(density, 0, 0, density, 0, 0)
     context.clearRect(0, 0, width, height)
-    if (this.cache?.terrain !== session.world.terrain || this.status.textContent) return
+    if (this.status.textContent) return
     const [left, top] = view.project([terrain.minX, terrain.minZ])
     context.imageSmoothingEnabled = false
     context.drawImage(this.raster, left, top, terrain.width * view.scale, terrain.depth * view.scale)
@@ -223,7 +197,7 @@ export class IslandMap {
     this.metro.draw(context, view)
 
     const [dockX, , dockZ] = session.world.dock.position
-    this.mark(context, view.project([dockX, dockZ]), '#9af4db')
+    drawMapDock(context, view.project([dockX, dockZ]))
     this.drawSelf(session)
     this.drawPeers()
   }
@@ -258,31 +232,5 @@ export class IslandMap {
       node.style.left = `${Math.round(left)}px`
       node.style.top = `${Math.round(top)}px`
     }
-  }
-
-  /** Draw the dock or a player arrow in screen pixels so it stays legible while zooming. */
-  private mark(context: CanvasRenderingContext2D, [x, y]: ChartPoint, color: string, yaw?: number) {
-    context.save()
-    context.translate(x, y)
-    context.beginPath()
-    if (yaw === undefined) {
-      context.moveTo(0, -7)
-      context.lineTo(7, 0)
-      context.lineTo(0, 7)
-      context.lineTo(-7, 0)
-    } else {
-      context.rotate(-yaw)
-      context.moveTo(0, -11)
-      context.lineTo(7, 7)
-      context.lineTo(0, 4)
-      context.lineTo(-7, 7)
-    }
-    context.closePath()
-    context.strokeStyle = '#102126'
-    context.lineWidth = 5
-    context.stroke()
-    context.fillStyle = color
-    context.fill()
-    context.restore()
   }
 }
