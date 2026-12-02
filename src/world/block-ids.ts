@@ -136,7 +136,8 @@ export const Block = {
   // The seed capsule has three sorting positions in each of four bearings.
   SeedCapsule: 11700, SeedDrawer: 11712, PoppySeedPacket: 11713, AshPoppy: 11714, BeatenCopper: 11715,
   PoppyHem: 11716, HemSieve: 11717,
-  MilkChurn: 17300, ChilledMilkChurn: 17301,
+  // Three reel positions and the raised buoy cleat each reserve four shore bearings.
+  RescueReel: 11800, BuoyCleat: 11812, RayCopper: 11816, SignalBall: 11817,
   // The three bridge cables reserve 104 oriented slope states each.
   HempBridgeCable: 16000, IronBridgeCable: 16112, CopperBridgeCable: 16224,
   HempBridgeHanger: 16336, IronBridgeHanger: 16337, CopperBridgeHanger: 16338,
@@ -144,6 +145,7 @@ export const Block = {
   StoneBridgeParapet: 16343, SandstoneBridgeParapet: 16344, SlateBridgeParapet: 16345,
   // The hanger tips reserve twenty possible attachment heights each.
   HempBridgeTip: 16400, IronBridgeTip: 16424, CopperBridgeTip: 16448,
+  MilkChurn: 17300, ChilledMilkChurn: 17301,
   AlpineTrailMarker: 16472, SandstoneTrailMarker: 16473, SlateTrailMarker: 16474,
   // Mine tracks reserve two horizontal orientations.
   MineTrack: 16476,

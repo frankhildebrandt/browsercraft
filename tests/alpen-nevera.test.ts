@@ -1,4 +1,6 @@
 import { expect, test } from 'vitest'
+import { bodyIntersects } from '../src/game/player'
+import { SIMULATION_STEP } from '../src/game/island-simulation'
 import { INVENTORY_SIZE } from '../src/game/inventory'
 import { Block as B } from '../src/world/block-ids'
 import { islandPrefabCatalog } from '../src/world/prefabs/island/catalog'
@@ -32,6 +34,7 @@ test.each([
   act(0, -7, -2, .99)
   expect(read(0, -6, -2)).toBe(B.MilkChurn)
   act(0, -6, -2)
+  for (let tick = 0; tick < 240; tick++) session.island.advance(SIMULATION_STEP, cell => bodyIntersects(session.player.pose.position, cell))
   expect(read(0, -6, -2)).toBe(B.ChilledMilkChurn)
   act(0, -6, -2, .45, true)
   expect(session.inventory.count(B.ChilledMilkChurn)).toBe(1)

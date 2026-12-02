@@ -5,6 +5,19 @@ const pairedScrolls = [[.36, .34, .18], [.65, .35, .15]] as const
 const singleScroll = [[.46, .38, .23]] as const
 
 export const discoveryFinishes = {
+  rayCopper: ({ u, v, color, id }) => {
+    const row = Math.floor(v * 2)
+    const x = fraction(u * 2 + row * .5) - .5
+    const rolledEdge = Math.abs(fraction(v * 2) - (.82 - 1.7 * x * x))
+    const hammer = noise(u, v, 14, id) - .5
+    const copper = tint(color, [173, 103, 70], Math.max(0, noise(u, v, 4, id) - .47) * 1.5)
+    return { color: shade(copper, hammer * 27 + (rolledEdge < .055 ? 29 : 0)),
+      height: .50 + hammer * .13 + (rolledEdge < .055 ? .19 : 0), roughness: .48 }
+  },
+  buoyStripe: ({ v, u, id }) => ({
+    color: shade(v > .33 && v < .59 ? [243, 218, 164] : [195, 59, 38], (noise(u, v, 14, id) - .5) * 20),
+    height: .55, roughness: .54,
+  }),
   scrollCase: ({ u, v, color, id }) => {
     const x = fraction(u * 2), y = fraction(v * 2)
     if (Math.min(x, y, 1 - x, 1 - y) < .09) {
