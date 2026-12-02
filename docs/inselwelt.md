@@ -298,6 +298,22 @@ Ein gemeinsamer Meeresboden verbindet die Teilinseln eines Archipels. Auch Lagun
 
 Im Sammelmodus hältst du beim Anvisieren einer Nahrungspflanze kurz die linke Maustaste gedrückt. Im Ziehmodus verwendest du dazu **J**. Die Ernte landet direkt im Rucksack und reist mit der Figur. Bei vollem Rucksack bleibt die Pflanze stehen. Auf älteren gemäßigten Inseln wachsen Brombeeren.
 
+#### Stadel der verlorenen Hausmarke
+
+Vom Inselweg führt eine hölzerne Stiege über den Luftspalt auf die Tenne. Mine und Andri lagern hier ihre Ernten getrennt. Nimm die Garbe aus der Truhe am Eingang. Ihre Brücken- oder Gabelkerbe wiederholt sich auf einem der beiden Kerbhölzer hinten. Stelle die Garbe auf den Sockel darunter und benutze das Kerbholz. Eine Lampe quittiert die Einlagerung.
+
+| Insel, jeweils 768 × 768, oval, Generator 88 | Zentrum X / Y / Z | Bauform |
+| --- | --- | --- |
+| `alpen:Graubünden-3~reich` | −69 / 78 / 42, R3 | Breite Langtenne mit seitlicher Trockengalerie und Brückengarbe |
+| `alpen:Mines Tenne 1~reich` | 87 / 70 / 47, R0 | Hoher Lüfterstadel mit durchbrochenem Dachraum und Gabelgarbe |
+
+Der ausgeschilderte Weg erreicht die Stiege auf „Graubünden-3“ bei −52 / 76 / 42 und auf „Mines Tenne 1“ bei 87 / 66 / 64. Die Langtenne lässt sich mit `npm run scene -- hausmarkenstadel` aufnehmen, der Lüfterstadel nach der Einlagerung mit `npm run scene -- hausmarkenstadel --set "insel=Mines Tenne 1" --set garbe=verbucht`. [Prüfszene](../scenes/hausmarkenstadel.ts) · [Spielertest](../tests/hausmarkenstadel.test.ts)
+
+| Langtenne | Lüfterstadel |
+| --- | --- |
+| ![Langtenne mit seitlicher Galerie](szenenbilder/hausmarkenstadel/langtenne.webp) | ![Lüfterstadel mit hohem Giebel](szenenbilder/hausmarkenstadel/luefterstadel.webp) |
+| ![Kragplatten über den Stadelbeinen](szenenbilder/hausmarkenstadel/steinplatten.webp) | ![Tenne mit abgeteilten Kornständen](szenenbilder/hausmarkenstadel/tenne.webp) |
+| ![Brückengarbe unter der passenden Kerbe](szenenbilder/hausmarkenstadel/brueckenkerbe.webp) | ![Licht über der verbuchten Gabelgarbe](szenenbilder/hausmarkenstadel/quittierlicht.webp) |
 #### Nevèra vom letzten Schnee
 
 Am Vorplatz führen zwei Wege weiter. Im offenen Geräteanbau steht die Abendmilch in der Truhe zwischen Heu, Seil und Krugregal. Hol die Kanne und trag sie durch die niedrige Tür in den runden Schneeschacht. Die Mauertreppe knickt am Schneestock ab. Am Grund, gegenüber dem gestreiften Pegelstab, schimmert neben einem Krug ein Eissims. Setze die warme Kanne darauf und benutze sie. Reif überzieht das Metall. Du kannst die gekühlte Kanne von Hand wieder aufnehmen und mit auf den Inselweg nehmen.
