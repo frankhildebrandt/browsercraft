@@ -1,6 +1,7 @@
 import { Fires } from '../src/game/fire'
 import { IslandSimulation } from '../src/game/island-simulation'
-import { craftRecipe, recipes } from '../src/game/crafting'
+import { COAL_HEAT, craftRecipe, furnaceCost, recipes, stationActivity } from '../src/game/crafting'
+import { FurnaceHeat } from '../src/game/furnace-heat'
 import { sortBackpack } from '../src/game/inventory-sort'
 import { InteractionSystem } from '../src/game/interaction'
 import { bodyClear, bodyInLava, bodyIntersects, bodyIntersectsBlock } from '../src/game/player'
@@ -103,6 +104,7 @@ export class Room {
   private resetting = false
   private get world() { return this.island.world }
   private get fire() { return this.island.fire }
+  private readonly furnaces: FurnaceHeat
   private readonly waterChanges = new Map<number, FlowChange>()
   readonly code: string
   readonly name: string
@@ -132,6 +134,7 @@ export class Room {
     }
     const world = new World(record.code, record.seed, record.deltas, record.generator, true, record.chests, record.width, record.shape, record.biome, record.depth)
     this.island = new IslandSimulation(world, new Fires(world, record.fires), record)
+    this.furnaces = new FurnaceHeat(world.width, world.depth, record.furnaces)
     this.npcs = this.populate()
     this.bindWorld()
   }
@@ -149,6 +152,7 @@ export class Room {
       const { cell, block } = change
       this.dirty = true
       if (this.world.voxelAt(...cell) === block) this.waterChanges.delete(cellIndex(...cell))
+      this.furnaces.set(cell, 0)
       this.island.explosives.watch(change)
       if (change.kind !== 'blast') this.broadcast({ type: 'block', ...change })
       for (const member of this.members.values()) {
@@ -270,7 +274,8 @@ export class Room {
       useStation: cell => {
         session.station = cell
         this.stop(this.members.get(view.id)!)
-        send({ type: 'station', cell })
+        const heat = session.activeStation === 'furnace' ? this.furnaces.at(cell) : undefined
+        send({ type: 'station', cell, ...(heat === undefined ? {} : { heat }) })
       },
       leyTravel: gate => this.teleportNear(this.members.get(view.id)!, gate, true),
       useChest: cell => this.openChest(this.members.get(view.id)!, cell),
@@ -407,17 +412,51 @@ export class Room {
     } else if (member.menu && !session.creative && !session.chest) {
       let cue: 'craft' | undefined
       if (command.type === 'move') session.inventory.move(command.from, command.to)
-      else if (command.type === 'craft') {
+      else if (command.type === 'furnace-light') {
+        this.lightFurnace(member)
+        return
+      } else if (command.type === 'craft') {
         const recipe = recipes[command.recipe]
-        const reason = recipe ? craftRecipe(session.inventory, recipe, command.amount, session.activeStation) : 'Unbekanntes Rezept.'
+        const station = session.activeStation
+        const furnace = station === 'furnace' ? session.station : null
+        const heat = furnace ? this.furnaces.at(furnace) : 0
+        const reason = recipe ? craftRecipe(session.inventory, recipe, command.amount, station, heat) : 'Unbekanntes Rezept.'
         if (reason) member.send({ type: 'notice', message: reason })
         else if (recipe) {
+          const cost = furnaceCost(recipe)
+          if (furnace && cost) {
+            this.furnaces.set(furnace, heat - cost * command.amount)
+            this.updateFurnaceViewers(member, furnace)
+          }
           cue = 'craft'
           session.achievementTracker?.add('crafted', recipe.result.count * command.amount)
           session.achievementTracker?.publish()
         }
       }
       this.syncPlayer(member, cue)
+    }
+  }
+
+  private lightFurnace(member: Member) {
+    const { session } = member
+    const cell = session.station
+    if (!cell || session.activeStation !== 'furnace') {
+      member.send({ type: 'notice', message: stationActivity.furnace.required })
+      return
+    }
+    const heat = this.furnaces.at(cell)
+    if (heat > 1 || !session.inventory.remove(Block.Coal, 1)) {
+      member.send({ type: 'notice', message: heat > 1 ? 'Der Ofen ist noch heiß genug.' : 'Dir fehlt Kohle.' })
+      return
+    }
+    this.furnaces.set(cell, heat + COAL_HEAT)
+    this.updateFurnaceViewers(member, cell)
+    this.syncPlayer(member)
+  }
+
+  private updateFurnaceViewers(actor: Member, cell: Vec3) {
+    for (const other of this.members.values()) {
+      if (other !== actor && other.session.station && sameCell(other.session.station, cell)) this.syncPlayer(other)
     }
   }
 
@@ -550,8 +589,9 @@ export class Room {
     const islandRevision = this.islandRevision + 1
     write({ ...this.snapshot(), seed, generator: GENERATOR_VERSION, width, depth, shape, biome, islandRevision,
       ...island.environment,
-      deltas: [], chests: world.chests.snapshot(), fires: [], positions: Object.fromEntries(positions), achievements: undefined })
+      deltas: [], chests: world.chests.snapshot(), furnaces: [], fires: [], positions: Object.fromEntries(positions), achievements: undefined })
     this.island = island
+    this.furnaces.clear()
     this.npcs = this.populate()
     this.recovered = false
     this.islandRevision = islandRevision
@@ -826,7 +866,7 @@ export class Room {
       islandRevision: this.islandRevision, owner: this.owner,
       administrators: this.administrators.size ? [...this.administrators] : undefined,
       deltas: Array.from(this.world.snapshot()), fires: this.fire.snapshot(),
-      chests: this.world.chests.snapshot(),
+      chests: this.world.chests.snapshot(), furnaces: this.furnaces.snapshot(),
       mode: this.mode, location: this.location, players: this.mode === 'collect' ? Object.fromEntries(this.players) : undefined,
       positions: this.positions.size ? Object.fromEntries(this.positions) : undefined,
       achievements: this.achievementIslands.size ? Object.fromEntries(Array.from(this.achievementIslands,
@@ -930,7 +970,10 @@ export class Room {
     if (this.mode !== 'collect' || !member.account) return
     const player = member.session.character.snapshot()
     this.checkpoint(member, player)
-    member.send({ type: 'player', player, station: member.session.activeStation ? member.session.station : null, cue })
+    const active = member.session.activeStation
+    const station = active ? member.session.station : null
+    const heat = active === 'furnace' && station ? this.furnaces.at(station) : undefined
+    member.send({ type: 'player', player, station, ...(heat === undefined ? {} : { heat }), cue })
   }
 
   private checkpoint(member: Member, progress: PlayerProgress) {

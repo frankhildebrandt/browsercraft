@@ -70,6 +70,7 @@ interface Actions {
   assign(slot: number, id: number): void
   move(from: number, to: number): void
   craft(recipe: number, amount: number): void
+  lightFurnace(): void
   sort(): void
   chest(command: ChestCommand): void
   trade(side: TradeSide, item: number, count: number): void

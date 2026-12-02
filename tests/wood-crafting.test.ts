@@ -29,16 +29,21 @@ test('a birch door consumes only birch boards and cannot use a mixed stack', () 
   const ebony = woods[8]
   const door = doorKinds[birch.index].id
   const recipe = recipes.find(entry => entry.result.id === door)!
+  expect(recipe.pattern).toEqual([
+    [birch.boards, birch.boards],
+    [birch.boards, birch.boards],
+    [birch.boards, birch.boards],
+  ])
   const bag = new Inventory()
   bag.add(birch.boards, 3)
   bag.add(ebony.boards, 4)
   const before = bag.snapshot()
   expect(craftRecipe(bag, recipe, 1, 'bench')).toBe('Zutaten fehlen.')
   expect(bag.snapshot()).toEqual(before)
-  bag.add(birch.boards, 1)
+  bag.add(birch.boards, 3)
   expect(craftRecipe(bag, recipe, 1, 'bench')).toBe('')
   expect(bag.count(ebony.boards)).toBe(4)
-  expect(bag.count(door)).toBe(2)
+  expect(bag.count(door)).toBe(3)
 })
 
 test('a wooden chest retains the species of the materials stored in its saved inventory', () => {

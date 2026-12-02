@@ -4,6 +4,7 @@ import { itemCatalog } from '../../items/catalog'
 import { recipes } from '../../items/recipes'
 import type { Recipe } from '../../items/recipes'
 import { Block, Item } from '../../world/block-ids'
+import { COAL_HEAT, furnaceCost } from '../crafting'
 import { foodByItem } from '../../world/foods'
 import { isCrafted, tradeCategory } from './item-category'
 import type { TradeCategory } from './item-category'
@@ -14,8 +15,9 @@ const gatheredValue: Readonly<Record<TradeCategory, number>> = {
   building: 2, decor: 6, curio: 14, resource: 2,
 }
 /** Gathered items worth notably more or less than their category. */
+const COAL_VALUE = 3
 const specialValues: ReadonlyMap<number, number> = new Map([
-  [Block.Coal, 3], [Block.BrownCoal, 3], [Item.Crystal, 12], [Item.Sunprism, 16], [Item.BrinePearl, 16], [Item.StormRivet, 16],
+  [Block.Coal, COAL_VALUE], [Block.BrownCoal, COAL_VALUE], [Item.Crystal, 12], [Item.Sunprism, 16], [Item.BrinePearl, 16], [Item.StormRivet, 16],
 ])
 const RARE_TIER_VALUE = 1.7
 const NUTRITION_PER_TALER = 3
@@ -43,8 +45,9 @@ const values = new Map<number, number>()
  * Value of one item made by `recipe`, or undefined when an ingredient has no value or is still being valued further
  * up the chain, which keeps recipe cycles from feeding on themselves.
  */
-function recipeValue({ result, ingredients, station }: Recipe, pending: Set<number>) {
-  let total = stationWork[station ?? 'hand']
+function recipeValue(recipe: Recipe, pending: Set<number>) {
+  const { result, ingredients, station } = recipe
+  let total = stationWork[station ?? 'hand'] + COAL_VALUE * furnaceCost(recipe) / COAL_HEAT
   for (const { id, count } of ingredients) {
     const value = pending.has(id) ? undefined : valueOf(id, pending)
     if (value === undefined) return

@@ -178,11 +178,20 @@ export function makeIcons(atlas: HTMLCanvasElement) {
         context.drawImage(atlas, x, y, TILE_RESOLUTION, TILE_RESOLUTION, 12, upper ? 3 : 24, 22, 21)
       }
     } else if (food || saplings.has(id)) {
-      const tile = food ? forageTile(food.block) : TreeTile.Seed
+      const prepared = food && 'iconBlock' in food ? food : undefined
+      const tile = food ? forageTile('iconBlock' in food ? food.iconBlock : food.block) : TreeTile.Seed
       const x = tile % ATLAS_TILES * TILE_STRIDE + TILE_GUTTER
       const y = Math.floor(tile / ATLAS_TILES) * TILE_STRIDE + TILE_GUTTER
       context.imageSmoothingEnabled = false
       context.drawImage(atlas, x, y, TILE_RESOLUTION, TILE_RESOLUTION, 2, 0, 44, 46)
+      if (prepared) {
+        context.globalCompositeOperation = 'source-atop'
+        context.globalAlpha = .55
+        context.fillStyle = prepared.color
+        context.fillRect(0, 0, 48, 48)
+        context.globalAlpha = 1
+        context.globalCompositeOperation = 'source-over'
+      }
     } else if (!expeditionIcon(context, id) && !metalIcon(context, id)) {
       const draw = (tile: number, transform: [number, number, number, number, number, number], shade: number) => {
         const x = tile % ATLAS_TILES * TILE_STRIDE + TILE_GUTTER

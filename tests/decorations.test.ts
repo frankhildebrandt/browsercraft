@@ -28,7 +28,7 @@ test('decorations have individual names, buildable IDs and recipes where ingredi
     if (!recipe) throw new Error(`Missing recipe for ${spec.name}`)
     const inventory = new Inventory()
     for (const { id, count } of recipe.ingredients) expect(inventory.add(id, count)).toBe(true)
-    expect(craftRecipe(inventory, recipe, 1, spec.recipeStation)).toBe('')
+    expect(craftRecipe(inventory, recipe, 1, spec.recipeStation, 1)).toBe('')
     expect(inventory.count(spec.id)).toBe(recipe.result.count)
   }
 })

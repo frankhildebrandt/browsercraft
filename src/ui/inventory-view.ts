@@ -6,6 +6,7 @@ import { collectionChanged, inventoryPage, type InventoryPage } from './catalog-
 import { MaterialCatalog } from './material-catalog'
 import type { BlockCollection } from './material-progress'
 import { InventoryHover } from './inventory-hover'
+import { furnaceControls } from './furnace-controls'
 import { RecipeBook } from './recipe-book'
 import { BackpackPanel } from './backpack-panel'
 import { restoreScroll, scrollOffsets } from './scroll-memory'
@@ -18,6 +19,7 @@ interface Actions {
   assign(slot: number, id: number): void
   move(from: number, to: number): void
   craft(recipe: number, amount: number): void
+  lightFurnace(): void
   sort(): void
   chest(command: ChestCommand): void
   trade(side: TradeSide, item: number, count: number): void
@@ -44,7 +46,7 @@ export class InventoryView {
     this.backpack = new BackpackPanel(icon, index => this.pick(index), actions.sort, 'stack')
     this.materialsCatalog = new MaterialCatalog(icon, this.hover, id => actions.assign(this.assigned, id))
     this.blockBook = new MaterialCatalog(icon, this.hover)
-    this.recipes = new RecipeBook(icon, this.hover, actions.craft)
+    this.recipes = new RecipeBook(icon, actions.craft)
     this.stall = new TradePanel(icon, actions.trade)
   }
 
@@ -92,9 +94,10 @@ export class InventoryView {
   }
 
   private restoreFocus(focus: string) {
-    const choices = [...this.root.querySelectorAll<HTMLElement>('[data-focus]')]
+    const choices = [...this.root.querySelectorAll<HTMLElement>('[data-focus]:not(:disabled)')]
     const next = choices.find(node => node.dataset.focus === focus) ??
-      choices.find(node => focus.startsWith('craft-all-') && node.dataset.focus === focus.replace('craft-all-', 'craft-'))
+      choices.find(node => focus === 'recipe-make-all' && node.dataset.focus === 'recipe-make') ??
+      choices.find(node => (focus.startsWith('recipe-') || focus === 'furnace-light') && node.matches('.recipe-choice[aria-pressed=true]'))
     next?.focus({ preventScroll: true })
   }
 
@@ -140,7 +143,10 @@ export class InventoryView {
     storage.append(el('h3', '', 'Vorrat'), this.switchButton('Blockkunde', true, session), el('p', 'muted', 'Wähle einen Stapel und dann seinen Zielplatz. Gleiche Materialien werden zusammengeführt.'),
       this.backpack.element)
     this.backpack.update(session.inventory.slots, this.source)
-    grid.append(storage, this.recipes.render(session))
+    const work = el('div', 'recipe-work')
+    if (session.activeStation === 'furnace') work.append(furnaceControls(session, this.icon, this.actions.lightFurnace))
+    work.append(this.recipes.render(session))
+    grid.append(storage, work)
     return grid
   }
 

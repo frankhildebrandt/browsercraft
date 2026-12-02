@@ -191,6 +191,7 @@ export class App {
       assign: (slot, id) => this.inventory?.assign(slot, id), move: (from, to) => this.inventory?.move(from, to),
       craft: (index, amount) => this.inventory?.craft(index, amount), sort: () => this.inventory?.sort(),
       chest: command => this.inventory?.chest(command),
+      lightFurnace: () => this.inventory?.lightFurnace(),
       trade: (side, item, count) => this.visit && this.inventory?.trade(this.visit.npc, side, item, count),
       diagnostics: () => this.diagnosticText(),
       setting: (key, value) => this.setting(key, value),
@@ -698,6 +699,7 @@ export class App {
         this.audio.play(message.cue)
       } else if (message.cue === 'eat' && this.state === 'playing') this.meal.eaten()
       session.station = message.station
+      session.furnaceHeat = message.heat ?? 0
       if (this.state === 'inventory') this.ui.updateInventory(session)
       else this.updateHud()
     } else if (message.type === 'health') {
@@ -706,7 +708,7 @@ export class App {
       session.character.satiation.restore(message.satiation)
       this.meal.observe(hunger, message.satiation)
     }
-    else if (message.type === 'station') this.openInventory(message.cell)
+    else if (message.type === 'station') this.openInventory(message.cell, null, message.heat)
     else if (message.type === 'chest') {
       if (message.player) session.character.restore(message.player)
       if (message.open && message.chest) {
@@ -1226,10 +1228,11 @@ export class App {
     this.renderer.setVoyage()
   }
 
-  private openInventory(station: Vec3 | null = null, chest: Vec3 | null = null) {
+  private openInventory(station: Vec3 | null = null, chest: Vec3 | null = null, heat = 0) {
     if ((this.state !== 'playing' && this.state !== 'dialogue') || !this.active) return
     const { session } = this.active
     session.station = station
+    session.furnaceHeat = heat
     session.chest = chest
     session.advance(3)
     this.playState.moveTo('inventory')

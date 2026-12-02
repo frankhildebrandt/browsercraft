@@ -1,5 +1,6 @@
 import { expect, test } from 'vitest'
-import { foods } from '../src/world/foods'
+import { Item } from '../src/world/block-ids'
+import { foodByItem, foods } from '../src/world/foods'
 
 const byName = (name: string) => foods.find(food => food.name === name)!.nutrition
 
@@ -18,4 +19,9 @@ test('hearty grain and nuts fill more than fruit, and fruit more than berries or
   expect(byName('Äpfel')).toBeGreaterThan(byName('Brombeeren'))
   expect(byName('Steinpilz')).toBeGreaterThan(byName('Brombeeren'))
   expect(byName('Brombeeren')).toBeGreaterThan(byName('Waldmeister'))
+})
+
+test('roasted saltbeans are edible and restore more satiation than raw saltbeans', () => {
+  expect(foodByItem.get(Item.RoastedSaltbeans)?.nutrition).toBe(34)
+  expect(foodByItem.get(Item.RoastedSaltbeans)!.nutrition).toBeGreaterThan(foodByItem.get(Item.Saltbeans)!.nutrition)
 })

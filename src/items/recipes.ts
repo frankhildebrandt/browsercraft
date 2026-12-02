@@ -9,7 +9,7 @@ import { otherWoods, woodenItemBases, woodIngredient, woodVariant } from '../wor
 import { ingots, metalTools } from '../world/metalworking'
 import { publishedRecipeSlots } from './published-recipe-slots'
 import { RecipeRegistry } from './recipe-registry'
-import type { Recipe } from './recipe-registry'
+import type { Recipe, RecipePattern } from './recipe-registry'
 
 export type { Recipe } from './recipe-registry'
 
@@ -17,37 +17,64 @@ function recipe(id: number, count: number, ingredients: ReadonlyArray<readonly [
   return { result: { id, count }, ingredients: ingredients.map(([id, count]) => ({ id, count })), station }
 }
 
+/** Every occupied field of a shaped recipe consumes one item. */
+function shaped(id: number, count: number, pattern: RecipePattern, station?: CraftStation): Recipe {
+  const inputs = new Map<number, number>()
+  for (const item of pattern.flat()) {
+    if (item !== null) inputs.set(item, (inputs.get(item) ?? 0) + 1)
+  }
+  return { ...recipe(id, count, [...inputs], station), pattern }
+}
+
+const boards = Block.Boards
+const stone = Block.Stone
+const rod = Item.Rod
+const ring = (id: number) => [[id, id, id], [id, null, id], [id, id, id]]
+const pick = (head: number) => [[head, head, head], [null, rod, null], [null, rod, null]]
+const axe = (head: number) => [[head, head], [head, rod], [null, rod]]
+const shovel = (head: number) => [[head], [rod], [rod]]
+const toolPattern = { pick, axe, shovel }
+
 const decorationRecipes = ({ id, output, ingredients, recipeStation }: typeof decorativeBlocks[number]) =>
   ingredients ? [recipe(id, output, ingredients, recipeStation)] : []
-const architectureRecipe = (block: typeof architectureBlocks[number]) => recipe(block.id, block.output, block.ingredients, 'bench')
+function architectureRecipe(block: typeof architectureBlocks[number]) {
+  const { finish } = block
+  const patterns: Partial<Record<typeof block.form, RecipePattern>> = {
+    slab: [[finish, finish, finish]],
+    stairs: [[finish, null], [finish, finish]],
+    roof: [[null, finish, null], [finish, null, finish]],
+    window: [[Item.Glass, finish], [finish, Item.Glass]],
+  }
+  const pattern = patterns[block.form]
+  return pattern ? shaped(block.id, block.output, pattern, 'bench') : recipe(block.id, block.output, block.ingredients, 'bench')
+}
 
-// Append loom patterns after the existing wire slots, including the latest unpinned recipes.
 const furnishings = decorativeBlocks.flatMap(decorationRecipes)
 
 const materialRecipes = [
-  recipe(Block.Boards, 3, [[Block.Log, 1]]),
-  recipe(Item.Rod, 2, [[Block.Boards, 1]]),
-  recipe(Block.Bench, 1, [[Block.Boards, 5]]),
-  recipe(Item.WoodPick, 1, [[Block.Boards, 2], [Item.Rod, 2]], 'bench'),
-  recipe(Item.StonePick, 1, [[Block.Stone, 3], [Item.Rod, 2]], 'bench'),
-  recipe(Block.Slabs, 2, [[Block.Stone, 3]], 'bench'),
+  shaped(Block.Boards, 4, [[Block.Log]]),
+  shaped(Item.Rod, 4, [[boards], [boards]]),
+  shaped(Block.Bench, 1, [[boards, boards], [boards, boards]]),
+  shaped(Item.WoodPick, 1, pick(boards), 'bench'),
+  shaped(Item.StonePick, 1, pick(stone), 'bench'),
+  shaped(Block.Slabs, 2, [[stone, stone, stone]], 'bench'),
   recipe(Block.Glow, 1, [[Item.Crystal, 1], [Block.Boards, 2]], 'bench'),
-  recipe(Item.Shovel, 1, [[Block.Stone, 1], [Item.Rod, 2]], 'bench'),
-  recipe(Item.Hoe, 1, [[Block.Stone, 2], [Item.Rod, 2]], 'bench'),
-  recipe(Item.Axe, 1, [[Block.Stone, 3], [Item.Rod, 2]], 'bench'),
+  shaped(Item.Shovel, 1, shovel(stone), 'bench'),
+  shaped(Item.Hoe, 1, [[stone, stone], [null, rod], [null, rod]], 'bench'),
+  shaped(Item.Axe, 1, axe(stone), 'bench'),
   recipe(Block.Campfire, 1, [[Block.Log, 3], [Block.Stone, 4]]),
   recipe(Item.Firestarter, 1, [[Block.Stone, 1], [Item.Rod, 1]], 'bench'),
   recipe(Block.Torch, 2, [[Item.Rod, 1], [Block.Boards, 1]]),
-  ...otherWoods.map(wood => recipe(wood.boards, 3, [[wood.log, 1]])),
+  ...otherWoods.map(wood => shaped(wood.boards, 4, [[wood.log]])),
   recipe(Block.Campfire, 1, [[Block.Boards, 5], [Block.Stone, 4]]),
-  recipe(Block.Furnace, 1, [[Block.Stone, 8]], 'bench'),
-  ...ingots.map(({ id, ore, fuel }) => recipe(id, 1, [[ore, 1], [Block.Coal, fuel]], 'furnace')),
-  ...metalTools.map(({ id, ingot, bars }) => recipe(id, 1, [[ingot, bars], [Item.Rod, 2]], 'bench')),
-  recipe(Block.Chest, 1, [[Block.Boards, 6]], 'bench'),
-  ...doorKinds.map(kind => recipe(kind.id, 2, [[kind.timber.boards, 4]], 'bench')),
-  ...furnishings.filter(entry => entry.station !== 'loom'),
+  shaped(Block.Furnace, 1, ring(stone), 'bench'),
+  ...ingots.map(({ id, ore, heat }) => ({ ...recipe(id, 1, [[ore, 1]], 'furnace'), heat })),
+  ...metalTools.map(({ id, ingot, kind }) => shaped(id, 1, toolPattern[kind](ingot), 'bench')),
+  shaped(Block.Chest, 1, ring(boards), 'bench'),
+  ...doorKinds.map(kind => shaped(kind.id, 3, Array.from({ length: 3 }, () => [kind.timber.boards, kind.timber.boards]), 'bench')),
+  ...furnishings.filter(entry => entry.station !== 'loom' && entry.station !== 'stamp'),
   ...[Block.Sand, Block.DuneSand, Block.RedSand, Block.WhiteSand, Block.CoralSand].map(sand =>
-    recipe(Item.Glass, 3, [[sand, 3], [Block.Coal, 1]], 'furnace')),
+    recipe(Item.Glass, 3, [[sand, 3]], 'furnace')),
   ...architectureBlocks.map(architectureRecipe),
 ]
 
@@ -55,9 +82,14 @@ const woodenBlockBases = basicBlocks.filter(block => block instanceof WoodenBloc
 const woodRecipeBases = new Set([...woodenBlockBases, ...woodenItemBases].filter(id => id !== Block.Boards))
 const lanterns = new Set<number>([Block.CopperLantern, Block.QuartzLantern])
 const timberRecipes = materialRecipes.filter(({ result }) => woodRecipeBases.has(result.id) || lanterns.has(result.id))
-const woodVariants = otherWoods.flatMap(wood => timberRecipes.map(({ result, ingredients, station }) => recipe(
-  lanterns.has(result.id) ? result.id : woodVariant(result.id, wood), result.count,
-  ingredients.map(item => [woodIngredient(item.id, wood), item.count]), station)))
+const woodVariants = otherWoods.flatMap(wood => timberRecipes.map(({ result, ingredients, station, pattern }) => {
+  const id = lanterns.has(result.id) ? result.id : woodVariant(result.id, wood)
+  if (pattern) {
+    const timberPattern = pattern.map(row => row.map(item => item === null ? null : woodIngredient(item, wood)))
+    return shaped(id, result.count, timberPattern, station)
+  }
+  return recipe(id, result.count, ingredients.map(item => [woodIngredient(item.id, wood), item.count]), station)
+}))
 
 export const recipes = new RecipeRegistry([...materialRecipes, ...woodVariants,
   recipe(Item.Firestarter, 1, [[Block.Flint, 1], [Item.Rod, 1]], 'bench'),
@@ -65,9 +97,10 @@ export const recipes = new RecipeRegistry([...materialRecipes, ...woodVariants,
   recipe(Block.CanvasOchre, 6, [[Item.CopperIngot, 2]], 'market'),
   recipe(Block.CopperBasaltWindow, 4, [[Item.CopperIngot, 2], [Item.Glass, 1]], 'market'),
   recipe(Block.CopperLantern, 3, [[Item.CopperIngot, 3]], 'market'),
-  recipe(Block.Brick, 3, [[Block.RedClay, 3], [Block.Coal, 1]], 'furnace'),
-  recipe(Block.Terracotta, 4, [[Block.RedClay, 4], [Block.Coal, 1]], 'furnace'),
+  recipe(Block.Brick, 3, [[Block.RedClay, 3]], 'furnace'),
+  recipe(Block.Terracotta, 4, [[Block.RedClay, 4]], 'furnace'),
   recipe(Block.Tnt, 1, [[Block.Sulfur, 2], [Block.Coal, 2], [Block.Sand, 2]], 'bench'),
   ...furnishings.filter(entry => entry.station === 'loom'),
-  recipe(Block.BarleyMeasure, 1, [[Item.GreyBarley, 3]], 'stamp'),
+  ...furnishings.filter(entry => entry.station === 'stamp'),
+  recipe(Item.RoastedSaltbeans, 1, [[Item.Saltbeans, 1]], 'furnace'),
 ], publishedRecipeSlots).entries
