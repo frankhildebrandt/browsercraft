@@ -2,6 +2,40 @@
 
 Eine eigenständige Voxel-Sandbox für den Desktopbrowser. Erkunde eine generierte Insel, trage Gelände ab und baue mit echten, kollidierbaren Blöcken. Im Adminmenü stehen 26 quadratische und rechteckige Inselmaße bis 10.000 × 10.000 Blöcke zur Auswahl. Die Maße geben zuerst die Ost-West- und dann die Nord-Süd-Ausdehnung an. Neue und entdeckte Inseln können per Seed eines der 20 regionalen Formate erhalten. Die Bauhöhe reicht von Y=−300 bis Y=1023. Strände gehen in einen Meeresboden über, der auf offener See bis zum Grundgestein bei Y=−300 abfällt. Mit **Q** tauchst du ab. Innerhalb der Baufläche kannst du auf dem Meeresboden bauen.
 
+## Einhörner der Inseln
+
+Wenn du dich einem grasenden Einhorn zu Fuß näherst, hebt es den Kopf und schaut zu dir. Bei freier Sicht kann es dich auf bis zu 14 Meter bemerken. Liegt zwischen euch eine offene Weide, trabt es auf dich zu, fällt in den Schritt und hält etwa drei Meter Abstand. Auf einer schmalen Felsterrasse kann es am Rand stehen bleiben und dir mit dem Kopf folgen.
+
+Bleibst du eine Weile stehen, lässt seine Neugier nach. Es grast wieder, schaut sich um und wechselt zwischen Schritt und Trab auf dem Weg zum nächsten Platz. Auf langen, offenen Weiden fällt es gelegentlich in einen kurzen Galopp. Im Mehrspieler sehen alle dieselbe Begegnung. Richtest du das Fadenkreuz aus der Nähe auf das Tier, erscheint sein Artname neben dem Inselnamen.
+
+| Art | Wo du sie findest | Woran du sie erkennst |
+|---|---|---|
+| **Alpeneinhorn** | Auf Bergwiesen und Schneeterrassen, etwa in den Alpen oder am Reifgrat | Blaugrauer Apfelschimmel mit hellem Haar über den Hufen. Zwischen den Mähnensträhnen sitzen Edelweißsterne, über der Stirn ein kantiges Eishorn. |
+| **Steppeneinhorn** | Auf trockenen Ebenen der Steppe, Savanne und Grauweite | Dunkle Schulterstreifen und eine kurze Stehmähne heben sich vom ockerfarbenen Fell ab. An der Mähne hängen Türkisperlen, das kupferfarbene Horn ist leicht geschwungen. |
+| **Grasslandeinhorn** | Auf offenen Wiesen, etwa auf gemäßigten Inseln, in der Hafermark und auf den Donnerweiden | Große cremefarbene Flecken auf kastanienbraunem Fell. Wiesenblüten schmücken die lange, goldgesträhnte Mähne. Das Horn ist honigfarben. |
+| **Waldeinhorn** | Auf Lichtungen, etwa im Birkenhain, Herbstwald und Nebelwald | Helle Farnwedel zeichnen sich auf den moosbraunen Flanken ab. Die Mähne trägt kupferfarbene Samenkapseln, das Horn schimmert patinagrün. |
+| **Gipfeleinhorn** | Auf ebenen Absätzen nahe hoher Gipfel, etwa auf der Tafelkrone und in den Alpen | Über das schiefergraue Fell zieht sich eine goldene Zackenlinie wie ein Berggrat. Bergkristalle sitzen in der kurzen Kupfermähne. Das kantige Rauchquarzhorn krümmt sich nach hinten und endet in einer bernsteinfarbenen Spitze. |
+| **Schneeeinhorn** | Auf Schneefeldern in den Winterlanden und am Frostfjord, auch auf verschneiten Terrassen am Reifgrat | Eisblaue Schneesterne liegen auf dem elfenbeinfarbenen Winterfell. Unter der langen weißlilafarbenen Mähne hängen kobaltblaue Glastropfen. Das schlanke Horn schimmert perlmuttblau. |
+
+Für die sechs abgebildeten Weiden wähle **Oval, 256 × 256** und den Seed unter dem jeweiligen Bild. Die Koordinaten geben den Anfang der Weide als X / Y / Z an. [Prüfszene mit wählbarer Einhornart](../scenes/einhoerner.ts)
+
+| Alpeneinhorn | Steppeneinhorn |
+|---|---|
+| ![Blaugraues Alpeneinhorn mit Edelweiß auf einer Bergwiese](szenenbilder/einhoerner/alpine.webp) | ![Steppeneinhorn mit dunklen Schulterstreifen und türkisen Mähnenperlen im Trab](szenenbilder/einhoerner/steppe.webp) |
+| `alpen:Einhornweide~wild` · −38,5 / 80 / 3,5 | `steppe:Einhornweide~wild` · 2,5 / 37 / −4,5 |
+
+| Grasslandeinhorn | Waldeinhorn |
+|---|---|
+| ![Kastanienbraun geschecktes Grasslandeinhorn mit Wiesenblüten über dem Meer](szenenbilder/einhoerner/grassland.webp) | ![Waldeinhorn mit Farnzeichnung beim Grasen zwischen Birken](szenenbilder/einhoerner/woodland.webp) |
+| `temperate:Einhornweide~wild` · 28,5 / 35 / 20,5 | `birkenhain:Einhornweide~wild` · −12,5 / 55 / 24,5 |
+
+| Gipfeleinhorn | Schneeeinhorn |
+|---|---|
+| ![Gipfeleinhorn mit goldener Gratzeichnung und kantigem Horn auf der Tafelkrone](szenenbilder/einhoerner/summit.webp) | ![Schneeeinhorn mit eisblauen Schneesternen und dichter Wintermähne in den Winterlanden](szenenbilder/einhoerner/snow.webp) |
+| `tafelkrone:Einhornweide~wild` · 26,5 / 122 / −26,5 | `winterlande:Einhornweide~wild` · −20,5 / 42 / −6,5 |
+
+Wenn du einen Galopp beobachten möchtest, findest du eine lange Grasslandweide auf **Oval, 512 × 512**, Seed `hafermark:Einhornweide~wild`, bei **45,5 / 43 / 75,5**. Aus mehr als 14 Metern Entfernung kannst du zusehen, wie das Einhorn seine Runden dreht.
+
 ## Appenzeller Höfe und Almhütten
 
 Auf den tiefer gelegenen Wiesen der Alpen stehen zwei Appenzeller Hoftypen. Beim **Kreuzfirsthof** schaut der hohe Wohngiebel ins Tal, die lange Scheune schließt mit quer laufendem First an. Beim **Heidenhaus** liegen Stube und Stall nebeneinander unter einer langen Traufe. An den hell gerahmten Fensterreihen erkennst du den Wohnteil. Vom Hofweg gelangst du durch die Stube in die Tenne und über eine Holztreppe zur Schlafkammer mit Vorratstruhe.
