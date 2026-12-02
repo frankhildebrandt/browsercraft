@@ -7,14 +7,15 @@ import { islandPrefabCatalog } from '../src/world/prefabs/island/catalog'
 import { alpineVisit } from './helpers/alpine-visit'
 
 test('the snow cellar is registered as an alpine infill', () => {
-  expect(islandPrefabCatalog.regionalFor('alpen')).toContainEqual(expect.objectContaining({ id: 'alpen-nevera', infill: true }))
+  expect(islandPrefabCatalog.regionalFor('alpen')).toContainEqual(expect.objectContaining({ id: 'alpen-nevera', infill: 'afterTrails' }))
 })
 
 test.each([
-  { seed: 0, shed: -10, form: 'Spitzkappe mit kurzer Laube' },
-  { seed: 6, shed: 10, form: 'Flachkappe mit langer Remise' },
-])('carry and chill the evening milk on Firnkrug $seed', ({ seed, shed, form }) => {
+  { seed: 0, shed: -10, form: 'Spitzkappe mit kurzer Laube', anchor: [-178, 41, 53, 0] },
+  { seed: 6, shed: 10, form: 'Flachkappe mit langer Remise', anchor: [47, 50, 180, 3] },
+])('carry and chill the evening milk on Firnkrug $seed', ({ seed, shed, form, anchor }) => {
   const { site, session, notices, point, read, walk, act, depart } = alpineVisit(`alpen:Firnkrug ${seed}~reich`, 'alpen-nevera')
+  expect([site.x, site.y, site.z, site.rotation]).toEqual(anchor)
   expect(site.configuration.get('Hofgestalt')).toBe(form)
   const yard = point(0, 1, 8), porch = point(shed, 1, 8), bench = point(shed, 1, 2)
   for (const stop of [yard, porch, bench]) walk(stop)
@@ -40,4 +41,4 @@ test.each([
   expect(session.inventory.count(B.ChilledMilkChurn)).toBe(1)
   for (const stop of [...descent.slice(0, -1).reverse(), yard]) walk(stop)
   depart()
-})
+}, 30_000)

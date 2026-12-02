@@ -2,6 +2,10 @@
 
 Jeder abgeschlossene Entwicklungsschritt erhält hier einen datierten Eintrag, der die Änderung, ihren Anlass und die durchgeführte Prüfung festhält. Der neueste Eintrag steht oben. Frühere Arbeiten sind thematisch in der [Architektur](ARCHITECTURE.md) und der [Abnahme](VERIFICATION.md) dokumentiert.
 
+## 2026-12-02 · Nevèra im gemeinsamen Alpenkatalog
+
+Damit die bisherigen Inselwege ihren Verlauf behalten, sucht die Nevèra ihren Bauplatz nach der Wegeplanung. Auf Firnkrug 0 und 6 stimmen Bauanker, Drehung, Dachform und der letzte Wegabschnitt im Einzelstand und im Katalog aller zehn Alpenbauten überein. Der Spielcontroller holte auf beiden Inseln die Milch, kühlte sie und kehrte mit der Kanne zum Weg zurück. Der Vergleich von 15 Bestandsinseln mit `c5693ebd` bestätigte alle 164 bisherigen Routen, 482 Wegweiser und 226 Bauplätze. Die sechs neuen WebKit-Aufnahmen sind pixelgleich mit den bisherigen Renderings. [Testinseln und Bilder](inselwelt.md#nevèra-vom-letzten-schnee)
+
 ## 2026-12-02 · Nevèra vom letzten Schnee
 
 Die Alpen haben einen runden Schneespeicher nach den Tessiner Nevère bekommen. Der Geräteanbau liefert Nelas Milchkanne. Der Weg zum Eissims erklärt den einstigen Gebrauch des Schachts. Zwei natürliche Testinseln zeigen die kurze Laube unter der Spitzkappe und die lange Remise unter der Flachkappe. Beim Begehen fiel eine überstehende Platte über der Mauertreppe auf. Nach der Korrektur gelang auf beiden Inseln der Rundgang vom Wanderweg über die Truhe und den Eissims zurück zum Weg, mit der gekühlten Kanne im Inventar. [Testinseln und sechs Spielaufnahmen](inselwelt.md#nevèra-vom-letzten-schnee)

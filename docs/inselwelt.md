@@ -307,7 +307,7 @@ Am Vorplatz führen zwei Wege weiter. Im offenen Geräteanbau steht die Abendmil
 | `alpen:Firnkrug 0~reich` | Spitzkappe mit kurzer Laube | −178 / 41 / 53 | R0 |
 | `alpen:Firnkrug 6~reich` | Flachkappe mit langer Remise | 47 / 50 / 180 | R3 |
 
-Beide Inseln sind oval, 768 × 768 Blöcke groß und mit Generator 88 aufgenommen. Die Szene lässt sich mit `npm run scene -- nevera --set seed=0` oder `--set seed=6` wiederholen. [Prüfszene](../scenes/nevera.ts) · [Quellen](CLEAN_ROOM.md#nevèra-vom-letzten-schnee)
+Beide Inseln sind oval, 768 × 768 Blöcke groß und mit Generator 88 aufgenommen. Die Nevèra erhält ihren Bauplatz, nachdem die bestehenden Inselwege feststehen. Auch mit allen zehn Alpenbauten führen die Wege auf diesen Seeds zu den angegebenen Höfen. Die Szene lässt sich mit `npm run scene -- nevera --set seed=0` oder `--set seed=6` wiederholen. [Prüfszene](../scenes/nevera.ts) · [Quellen](CLEAN_ROOM.md#nevèra-vom-letzten-schnee)
 
 | Spitzkappe und kurze Laube | Flachkappe und lange Remise |
 | --- | --- |

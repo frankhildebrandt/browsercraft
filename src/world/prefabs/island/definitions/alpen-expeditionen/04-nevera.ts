@@ -6,7 +6,7 @@ import { landwardSteps } from '../../parts/signal-station/quarters'
 
 export default definePrefab({
   id: 'alpen-nevera', name: 'Nevèra vom letzten Schnee', family: 'snow-cellar', site: 'field',
-  landmark: true, infill: true, trimOffset: 0,
+  landmark: true, infill: 'afterTrails', trimOffset: 0,
   profile: { width: 15, length: 10, height: 11, groundProbeReach: 12, maxGroundRelief: 7, requiresAccess: true },
   lore: { stories: [
     'Als der Föhn im Mai den letzten Hang blank fraß, schaufelte Nela den Schneerest der Nordrinne in diesen Schacht. Ihr Bruder hielt die Milch für verloren. Beim nächsten Alpabzug trugen sie gemeinsam acht Laibe hinunter.',
