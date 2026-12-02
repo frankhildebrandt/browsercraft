@@ -47,7 +47,7 @@ test('the newest backpack follows the character and survives old island saves an
     const current = restarted.character(owner)!
     expect(current.revision).toBeGreaterThan(1)
     expect(current.inventory[0]).toBeNull()
-    expect(current.inventory[9]).toEqual({ id: Block.Boards, count: 3 })
+    expect(current.inventory[9]).toEqual({ id: Block.Boards, count: 4 })
 
     const free = new Room({ ...record, code: 'B234567', mode: 'free' })
     expect(free.join('traveler', profile, () => {}, owner, { dock: true, progress: () => ({ current }) }).player).toBeUndefined()

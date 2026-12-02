@@ -2,6 +2,12 @@
 
 Jeder abgeschlossene Entwicklungsschritt erhält hier einen datierten Eintrag, der die Änderung, ihren Anlass und die durchgeführte Prüfung festhält. Der neueste Eintrag steht oben. Frühere Arbeiten sind thematisch in der [Architektur](ARCHITECTURE.md) und der [Abnahme](VERIFICATION.md) dokumentiert.
 
+## 2026-12-02 · Rezeptbuch und gemeinsam beheizte Öfen
+
+Herstellung zeigt Rezepte mit Zutaten, Varianten, Anordnung und Ausgabe vor dem Bestätigen. Bretter, Stäbe, Werkbank, Holzspitzhacke, Kiste und Türen haben neue Mengen. Ein Schmelzofen wird mit einer Kohle angeheizt und liefert acht Einheiten für Schmelzen, Brennen, Backen oder Rösten. Die Resthitze steht allen an diesem Ofen zur Verfügung und bleibt beim Speichern erhalten. Geröstete Salzbohnen ergänzen die essbare Nahrung.
+
+Typecheck, Client- und Simulationsbuild sowie 148 relevante Vitest-Tests bestanden. Der Raumtest prüft die gemeinsam sichtbare Resthitze, erfolglose Vorgänge und die Weiterverwendung nach einem Neuladen. Drei Fehler in den Geologie-Tests für Ebenholzdschungel, Aschelande und Salzpfanne waren bereits auf dem Ausgangsstand reproduzierbar. [Rezeptbuch und Ofen](spielhandbuch.md#herstellung-und-rezeptbuch)
+
 ## 2026-12-02 · Biommusik nach Spielpausen fortsetzen
 
 Menüs verwarfen den laufenden Titel und ließen das Spiel danach bis zum nächsten Musikanlass stumm. Der Titel pausiert jetzt beim Öffnen eines Menüs und setzt beim Weiterspielen an derselben Stelle wieder ein. Auch beim Stummschalten und beim Tabwechsel bleibt die Position erhalten. Beim Verlassen oder Wechseln der Insel wird der bisherige Titel freigegeben.

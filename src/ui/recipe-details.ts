@@ -1,95 +1,105 @@
-import { craftStatus, recipeActivity, recipes, stationLabel } from '../game/crafting'
-import type { RecipeChoice } from '../game/recipe-families'
+import { craftStatus, furnaceCost, recipeActivity, recipes, stationLabel } from '../game/crafting'
+import type { RecipePattern } from '../items/recipe-registry'
 import type { Session } from '../game/session'
 import { itemInfo } from '../items/catalog'
 import { button, el, iconNode } from './elements'
 
-export type CraftStatus = ReturnType<typeof craftStatus>
-
-/** What a recipe details card needs from the recipe book. */
 export interface RecipeCardContext {
   session: Session
   icon: (id: number) => string
   craft: (index: number, amount: number) => void
-  status: (index: number) => CraftStatus
-  /** Whether recipes that cannot be crafted right now are listed; read when a card opens. */
-  readonly showLocked: boolean
+  status: (index: number) => ReturnType<typeof craftStatus>
 }
 
-const recipeName = (index: number) => itemInfo(recipes[index]!.result.id)!.name
+const itemName = (id: number) => itemInfo(id)!.name
 
-/** Variants of a choice that the pocket lists: the craftable ones, and the others too when locked recipes show. */
-export function pocketVariants(choice: RecipeChoice, { status, showLocked }: Pick<RecipeCardContext, 'status' | 'showLocked'>) {
-  return choice.variants.filter(index => showLocked || !status(index).reason)
-}
-
-/** Hover card of a recipe family: ingredients and status of its leading recipe, then the pocket of other variants. */
-export function recipeDetails(context: RecipeCardContext, choice: RecipeChoice) {
-  const { primary } = choice
-  const recipe = recipes[primary]!
-  const status = context.status(primary)
-  const label = el('p', 'ingredient-label')
+/** Show a recipe's inputs and output, then let the player confirm a transaction. */
+export function recipeDetails(context: RecipeCardContext, index: number, family: readonly number[], select: (index: number) => void) {
+  const { icon, craft, status } = context
+  const recipe = recipes[index]!
+  const { maximum, reason } = status(index)
+  const { id, count } = recipe.result
   const station = recipe.station ? stationLabel[recipe.station] : 'Von Hand'
-  const info = el('p', 'recipe-status',
-    [station, `${status.maximum * recipe.result.count} Stück herstellbar`, status.reason].filter(Boolean).join(' · '))
-  const card = el('div', 'recipe-details')
-  card.append(el('h4', '', `${recipe.result.count} × ${recipeName(primary)}`), ingredientList(context, primary, label), label, info)
-  if (status.maximum > 1) {
-    const all = button(`Alle ×${status.maximum}`, () => context.craft(primary, status.maximum), 'recipe-all')
-    all.dataset.focus = `craft-all-${primary}`
-    card.append(all)
+  const heat = furnaceCost(recipe)
+  const card = el('section', 'recipe-details')
+  const diagram = el('div', 'recipe-diagram')
+  const arrow = el('span', 'recipe-arrow', '→')
+  arrow.setAttribute('aria-hidden', 'true')
+  const result = el('div', 'recipe-result')
+  result.append(iconNode(id, icon), el('strong', '', `×${count}`))
+  const ingredients = ingredientList(context, index)
+  diagram.append(recipe.pattern ? patternGrid(context, recipe.pattern, recipe.station === 'bench' ? 3 : 2) : ingredients, arrow, result)
+  card.append(el('h4', '', itemName(id)), el('p', 'muted', heat ? `${station} · ${heat} Hitze pro Vorgang` : station), diagram)
+  if (recipe.pattern) card.append(ingredients)
+  if (family.length > 1) card.append(variantSelect(index, family, select))
+
+  const { action } = recipeActivity(recipe)
+  const verb = action.charAt(0).toUpperCase() + action.slice(1)
+  const actions = el('div', 'recipe-actions')
+  const make = button(verb, () => craft(index, 1))
+  make.dataset.focus = 'recipe-make'
+  make.disabled = !maximum
+  actions.append(make)
+  if (maximum > 1) {
+    const all = button(`Alle ×${maximum}`, () => craft(index, maximum))
+    all.dataset.focus = 'recipe-make-all'
+    actions.append(all)
   }
-  const variants = pocketVariants(choice, context)
-  if (variants.length) card.append(variantPocket(context, variants))
+  if (reason) card.append(el('p', 'recipe-status', reason))
+  card.append(actions)
   return card
 }
 
-/** Ingredient icons with the amount owned and needed; hovering or focusing one names it in `label`. */
-function ingredientList({ session, icon }: RecipeCardContext, index: number, label: HTMLElement) {
-  const ingredients = el('ul', 'ingredients')
-  ingredients.setAttribute('aria-label', 'Zutaten')
-  for (const item of recipes[index]!.ingredients) {
-    const have = session.inventory.count(item.id)
-    const title = itemInfo(item.id)!.name
-    const entry = el('li', have < item.count ? 'missing' : '')
-    entry.tabIndex = 0
-    entry.setAttribute('aria-label', `${title} · ${have} vorhanden · ${item.count} benötigt`)
-    nameOnHover(entry, label, title)
-    entry.append(iconNode(item.id, icon), el('span', 'ingredient-count', `${have}/${item.count}`))
-    ingredients.append(entry)
+function ingredientList({ session, icon }: RecipeCardContext, index: number) {
+  const list = el('ul', 'recipe-ingredients')
+  list.setAttribute('aria-label', 'Zutaten')
+  for (const { id, count } of recipes[index]!.ingredients) {
+    const have = session.inventory.count(id)
+    const item = el('li', have < count ? 'missing' : '')
+    const amounts = el('span', 'recipe-amounts', `${have}/${count}`)
+    amounts.setAttribute('aria-label', `${have} vorhanden, ${count} benötigt`)
+    item.append(iconNode(id, icon), el('span', '', itemName(id)), amounts)
+    list.append(item)
   }
-  return ingredients
+  return list
 }
 
-/** Show `title` in `label` while `node` is hovered or focused. */
-function nameOnHover(node: HTMLElement, label: HTMLElement, title: string) {
-  const show = () => { label.textContent = title }
-  const hide = () => { label.textContent = '' }
-  node.addEventListener('pointerenter', show)
-  node.addEventListener('pointerleave', () => { if (document.activeElement !== node) hide() })
-  node.addEventListener('focus', show)
-  node.addEventListener('blur', () => { if (!node.matches(':hover')) hide() })
+function patternGrid({ icon }: RecipeCardContext, pattern: RecipePattern, size: 2 | 3) {
+  const grid = el('div', 'recipe-grid')
+  grid.style.gridTemplateColumns = `repeat(${size}, 1fr)`
+  grid.setAttribute('role', 'group')
+  grid.setAttribute('aria-label', `Anordnung im ${size} × ${size}-Raster`)
+  for (let row = 0; row < size; row++) {
+    for (let col = 0; col < size; col++) {
+      const id = pattern[row]?.[col]
+      const field = el('span', 'recipe-field')
+      field.title = id ? itemName(id) : 'Leer'
+      field.setAttribute('aria-label', `Reihe ${row + 1}, Spalte ${col + 1} · ${field.title}`)
+      field.setAttribute('role', 'img')
+      if (id) field.append(iconNode(id, icon))
+      grid.append(field)
+    }
+  }
+  return grid
 }
 
-/** The second pocket: other woods or alternative recipes of the family, each crafted once by a click. */
-function variantPocket({ icon, craft, status }: RecipeCardContext, variants: readonly number[]) {
-  const pocket = el('div', 'recipe-pocket')
-  const label = el('p', 'ingredient-label')
-  const row = el('div', 'recipe-pocket-row')
-  row.setAttribute('role', 'group')
-  row.setAttribute('aria-label', 'Weitere Varianten')
-  for (const index of variants) {
-    const { reason, maximum } = status(index)
-    const name = recipeName(index)
-    const action = recipeActivity(recipes[index]!).action
-    const variant = button('', () => { if (!reason) craft(index, 1) }, `menu-icon craft-icon recipe-variant${reason ? ' locked' : ''}`)
-    variant.dataset.focus = `craft-${index}`
-    variant.setAttribute('aria-disabled', String(Boolean(reason)))
-    variant.setAttribute('aria-label', reason ? `${name} · ${reason}` : `${name} ${action} · ${maximum} möglich`)
-    variant.append(iconNode(recipes[index]!.result.id, icon))
-    nameOnHover(variant, label, reason ? `${name} · ${reason}` : `${name} · ${maximum} möglich`)
-    row.append(variant)
+function variantSelect(index: number, family: readonly number[], select: (index: number) => void) {
+  const field = el('label', 'recipe-variants', 'Variante')
+  const variants = el('select')
+  variants.dataset.focus = 'recipe-variant'
+  for (const id of family) {
+    const recipe = recipes[id]!
+    const label = recipe.ingredients.map(item => `${item.count} × ${itemName(item.id)}`).join(', ')
+    const option = el('option', '', `${itemName(recipe.result.id)} · ${label}`)
+    option.value = String(id)
+    option.selected = id === index
+    variants.append(option)
   }
-  pocket.append(el('p', 'recipe-pocket-title', 'Weitere Varianten'), row, label)
-  return pocket
+  variants.addEventListener('change', () => {
+    const preview = field.closest('.recipe-preview')
+    select(Number(variants.value))
+    preview?.querySelector<HTMLSelectElement>('select')?.focus()
+  })
+  field.append(variants)
+  return field
 }

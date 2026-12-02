@@ -30,7 +30,7 @@ test('items fall into categories matching what they are', () => {
 
 test('every tradeable item has a positive value that crafting cannot multiply', () => {
   for (const id of tradeable) expect(itemValue(id), itemCatalog.get(id)!.name).toBeGreaterThan(0)
-  expect(3 * itemValue(Block.Boards)!).toBeGreaterThan(itemValue(Block.Log)!)
+  expect(4 * itemValue(Block.Boards)!).toBeGreaterThan(itemValue(Block.Log)!)
   expect(itemValue(Item.CopperPick)!).toBeGreaterThan(3 * itemValue(Item.CopperIngot)!)
   expect(itemValue(Item.CopperIngot)!).toBeGreaterThan(itemValue(Block.CopperOre)!)
 })

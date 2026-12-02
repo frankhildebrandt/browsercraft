@@ -1,7 +1,15 @@
 import type { CraftStation } from '../blocks/block-type'
 import type { Stack } from '../game/inventory'
 
-export interface Recipe { result: Stack; ingredients: Stack[]; station?: CraftStation }
+export type RecipePattern = readonly (readonly (number | null)[])[]
+
+export interface Recipe {
+  result: Stack
+  ingredients: Stack[]
+  station?: CraftStation
+  pattern?: RecipePattern
+  heat?: number
+}
 
 function stackKey({ id, count }: Stack) { return count === 1 ? String(id) : `${id}x${count}` }
 

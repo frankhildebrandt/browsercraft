@@ -86,7 +86,7 @@ test('the server crafts and saves a high-index wood recipe at a matching worksho
 
   const record = fixture(bench).snapshot()
   record.players = { [owner]: {
-    inventory: [{ id: wood.boards, count: 2 }, { id: wood.rod, count: 2 }, ...Array(INVENTORY_SIZE - 2).fill(null)],
+    inventory: [{ id: wood.boards, count: 3 }, { id: wood.rod, count: 2 }, ...Array(INVENTORY_SIZE - 2).fill(null)],
     offshore: { health: 100, exposure: 0 },
   } }
   const room = new Room(record)
@@ -122,7 +122,7 @@ test('two miners get one log total and only its owner can spend it or recover it
   room.command('b', { type: 'craft', recipe: 0, amount: 1 })
   const restored = new Room(room.snapshot())
   const recovered = restored.join('c', frank, () => {}, owner)
-  expect(recovered.player?.inventory[0]).toEqual({ id: Block.Boards, count: 3 })
+  expect(recovered.player?.inventory[0]).toEqual({ id: Block.Boards, count: 4 })
   expect(restored.join('d', mira, () => {}, partner).player?.inventory.every(stack => !stack)).toBe(true)
   expect(recovered).not.toHaveProperty('players')
   expect(() => restored.join('e', frank, () => {}, owner)).toThrow(/bereits/)
@@ -166,40 +166,57 @@ test('Survival placement consumes one item and leaving the menu does not clear t
   expect(room.snapshot().players?.[owner].inventory[9]).toEqual({ id: Block.Boards, count: 1 })
 })
 
-test('smelting requires a used furnace and persists fuel, ingots and forged tools', () => {
+test('one coal heats a specific furnace for smelting, baking and roasting across a reload', () => {
   const record = fixture(Block.Furnace).snapshot()
   record.players = { [owner]: { inventory: [
-    { id: Block.IronOre, count: 3 }, { id: Block.Coal, count: 3 }, { id: Item.Rod, count: 2 },
-    ...Array(INVENTORY_SIZE - 3).fill(null),
+    { id: Block.IronOre, count: 7 }, { id: Block.Coal, count: 1 }, { id: Item.WindgrainFlour, count: 2 },
+    { id: Item.Saltbeans, count: 1 }, ...Array(INVENTORY_SIZE - 4).fill(null),
   ], offshore: { health: 100, exposure: 0 } } }
   const room = new Room(record)
   const messages: ServerMessage[] = []
   room.join('a', frank, reply => messages.push(reply), owner)
-  room.command('a', { type: 'stop' })
   const smelt = recipes.findIndex(recipe => recipe.result.id === Item.IronIngot)
-  const forge = recipes.findIndex(recipe => recipe.result.id === Item.IronPick)
-  room.command('a', { type: 'craft', recipe: smelt, amount: 3 })
+  const bake = recipes.findIndex(recipe => recipe.result.id === Block.WindgrainLoaf)
+  const roast = recipes.findIndex(recipe => recipe.result.id === Item.RoastedSaltbeans)
+  const light = { type: 'furnace-light' } as const
+  const open = (room: Room, player = 'a') => {
+    room.input(player, { ...input, place: true, interact: true })
+    room.tick(.05)
+  }
+  expect(readClientMessage(JSON.stringify(light))).toEqual(light)
+  room.command('a', { type: 'stop' })
+  room.command('a', light)
+  room.command('a', { type: 'craft', recipe: smelt, amount: 1 })
   expect(messages).toContainEqual({ type: 'notice', message: 'Ein benutzter Schmelzofen ist erforderlich.' })
   expect(room.snapshot().players?.[owner].inventory).toEqual(record.players[owner].inventory)
   room.command('a', { type: 'resume' })
-  room.input('a', { ...input, place: true })
-  room.tick(.05)
-  expect(messages).toContainEqual({ type: 'station', cell: target })
-  room.command('a', { type: 'craft', recipe: smelt, amount: 3 })
-  room.command('a', { type: 'craft', recipe: forge, amount: 1 })
-  expect(messages).toContainEqual({ type: 'notice', message: 'Eine benutzte Werkbank ist erforderlich.' })
-  expect(room.snapshot().players?.[owner].inventory.filter(Boolean)).toEqual([
-    { id: Item.IronIngot, count: 3 }, { id: Item.Rod, count: 2 },
-  ])
-  const bench = new Room({ ...room.snapshot(),
-    deltas: [...record.deltas.filter(delta => delta !== packBlockDelta(cellIndex(...target), Block.Furnace)),
-      packBlockDelta(cellIndex(...target), Block.Bench)] })
-  bench.join('a', frank, () => {}, owner)
-  bench.input('a', { ...input, place: true })
-  bench.tick(.05)
-  bench.command('a', { type: 'craft', recipe: forge, amount: 1 })
-  expect(new Room(bench.snapshot()).join('again', frank, () => {}, owner).player?.inventory.filter(Boolean))
-    .toEqual([{ id: Item.IronPick, count: 1 }])
+  open(room)
+  room.command('a', { type: 'craft', recipe: smelt, amount: 1 })
+  expect(messages).toContainEqual({ type: 'notice', message: 'Der Ofen ist kalt. Heize ihn mit Kohle an.' })
+  const shared: ServerMessage[] = []
+  room.join('b', mira, reply => shared.push(reply), partner)
+  open(room, 'b')
+  room.command('a', light)
+  expect(shared).toContainEqual(expect.objectContaining({ type: 'player', station: target, heat: 8 }))
+  room.command('a', { type: 'craft', recipe: smelt, amount: 9 })
+  expect(room.snapshot().furnaces).toEqual([[cellIndex(...target), 8]])
+  room.command('a', { type: 'craft', recipe: smelt, amount: 6 })
+  expect(shared).toContainEqual(expect.objectContaining({ type: 'player', station: target, heat: 2 }))
+
+  const restored = new Room(room.snapshot())
+  const after: ServerMessage[] = []
+  restored.join('a', frank, reply => after.push(reply), owner)
+  open(restored)
+  expect(after).toContainEqual({ type: 'station', cell: target, heat: 2 })
+  restored.command('a', { type: 'craft', recipe: bake, amount: 1 })
+  restored.command('a', { type: 'craft', recipe: roast, amount: 1 })
+  restored.command('a', { type: 'craft', recipe: smelt, amount: 1 })
+  expect(after).toContainEqual({ type: 'notice', message: 'Der Ofen ist kalt. Heize ihn mit Kohle an.' })
+  expect(restored.snapshot().players?.[owner].inventory.filter(Boolean)).toEqual(expect.arrayContaining([
+    { id: Block.IronOre, count: 1 }, { id: Item.IronIngot, count: 6 }, { id: Block.WindgrainLoaf, count: 1 },
+    { id: Item.RoastedSaltbeans, count: 1 },
+  ]))
+  expect(restored.snapshot().players?.[owner].inventory.filter(Boolean)).toHaveLength(4)
 })
 
 test('holding to mine expires after an interrupted connection and offshore death keeps the player’s items', () => {

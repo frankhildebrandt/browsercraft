@@ -228,5 +228,5 @@ export const Item = {
   AmberApricots: 974, Duskberries: 975, Sunpods: 976, SnowLichen: 977,
   CloudHaws: 988,
   CinderPods: 998, MistBerries: 1009, ThornPear: 1181, GreyBarley: 1193,
-  WindgrainFlour: 1239,
+  WindgrainFlour: 1239, RoastedSaltbeans: 1264,
 } as const

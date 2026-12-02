@@ -2,7 +2,7 @@ import { doorKinds } from '../blocks/definitions/doors/catalog'
 import type { Recipe } from '../items/recipes'
 import { woodBase } from '../world/wood-species'
 
-/** A recipe family as the recipe book shows it: one tile for `primary`, the other `variants` in its pocket. */
+/** A recipe family as the recipe book shows it: one tile for `primary`, the other `variants` in the detail view. */
 export interface RecipeChoice { primary: number; variants: number[]; craftable: boolean }
 
 const doorFamily = new Map(doorKinds.map(kind => [kind.id, doorKinds[0]!.id]))
@@ -26,7 +26,7 @@ export function recipeFamilies(entries: readonly Recipe[]): number[][] {
 }
 
 /**
- * Turn families into tile choices: a family's first craftable recipe leads, the rest go to its pocket, and families
+ * Turn families into tile choices: a family's first craftable recipe leads, the rest appear in its detail view, and families
  * with anything craftable come before the others while each part keeps its order.
  */
 export function arrangeFamilies(families: readonly number[][], craftable: (index: number) => boolean): RecipeChoice[] {

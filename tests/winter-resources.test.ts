@@ -14,12 +14,11 @@ test('shallow lignite supplies the furnace and flint makes a firestarter', () =>
   const coalBed = terrain.generate(chunkOf(x), chunkOf(z))[columnIndex(localOf(x), terrain.surface(x, z) - 2, localOf(z))]
   expect(coalBed).toBe(Block.BrownCoal)
   const inventory = new Inventory()
-  inventory.add(blocks[coalBed].drop, 1)
+  expect(blocks[coalBed].drop).toBe(Block.Coal)
   inventory.add(Block.CopperOre, 1)
   const copper = recipes.find(recipe => recipe.result.id === Item.CopperIngot)!
-  expect(craftRecipe(inventory, copper, 1, 'furnace')).toBe('')
+  expect(craftRecipe(inventory, copper, 1, 'furnace', 1)).toBe('')
   expect(inventory.count(Item.CopperIngot)).toBe(1)
-  expect(inventory.count(Block.Coal)).toBe(0)
 
   inventory.add(Block.Flint, 1)
   inventory.add(Item.Rod, 1)

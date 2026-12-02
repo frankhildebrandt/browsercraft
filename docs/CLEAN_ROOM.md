@@ -24,6 +24,8 @@ Die Gebirgsformen vergleichen den Schichtkamm am Säntis, die Felswand am Eiger 
 
 Die Flächen des Schmelzofens sind prozedural erzeugt. Inventarsymbole für Barren und Metallwerkzeuge entstehen aus eigenen Canvas-Formen. In der Ich-Perspektive verwenden die Metallwerkzeuge die vorhandenen Werkzeugmodelle mit angepassten Materialien für die Metallköpfe. [Ofentextur](../src/render/materials/furnace.ts) · [Metallsymbole](../src/render/metal-icons.ts) · [Werkzeugmaterialien](../src/render/held-item.ts)
 
+Das Rezeptbuch verwendet Browsercrafts eigene Inventarsymbole und CSS. Die gerösteten Salzbohnen verwenden das eigene Salzbohnensymbol mit einer braunen Tönung und das bestehende prozedurale Schotenmodell mit neuer Materialfarbe. [Rezeptansicht](../src/ui/recipe-details.ts) · [Inventarsymbole](../src/render/textures.ts) · [Speisemodell](../src/render/food-model.ts)
+
 Kisten, Türen und Dekoblöcke verwenden eigene prozedurale Atlasflächen für Holzmaserung, Beschläge, Mauerfugen, Fliesen und Reliefs. Teppichmuster, Flechtwerk, Gitteröffnungen und leuchtende Laternenflächen entstehen aus denselben Verfahren. Canvas erzeugt die zugehörigen Inventarsymbole im Browser. [Kisten und Türen](../src/render/materials/construction.ts) · [Dekorationsmuster](../src/render/materials/decorations.ts) · [Inventarsymbole](../src/render/textures.ts)
 
 Die 271 Inselentwürfe entstehen aus eigenen Voxel-Bauplänen. Korallen, Perlmuscheln, Waldporlinge und Bakenfeuer verwenden lokal definierte Teilformen und prozedurale Materialflächen. Ihre Symbole projizieren dieselben Teilformen in Canvas. [Inselentwürfe](../src/world/prefabs/island/catalog.ts) · [Materialflächen](../src/render/materials/expedition-finishes.ts) · [Dekosymbole](../src/render/decoration-icon.ts)

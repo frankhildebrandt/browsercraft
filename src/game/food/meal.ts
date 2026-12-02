@@ -1,5 +1,5 @@
-import type { FoodPlant } from '../../blocks/families/forage-block'
 import { foodByItem } from '../../world/foods'
+import type { FoodItem } from '../../world/foods'
 import { operatesBlock } from '../interaction/operated-block'
 import type { Session } from '../session'
 
@@ -9,7 +9,7 @@ export const SATED_NOTICE = 'Du bist satt.'
 export const HUNGER_NOTICE = 'Du hast Hunger.'
 
 /** The food in a survival character's selected slot; free building and creative have nothing to eat. */
-export function selectedFood(session: Session): FoodPlant | undefined {
+export function selectedFood(session: Session): FoodItem | undefined {
   if (session.creative) return
   const stack = session.inventory.slots[session.selected]
   return stack ? foodByItem.get(stack.id) : undefined

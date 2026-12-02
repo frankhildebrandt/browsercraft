@@ -33,8 +33,7 @@ test('all architecture materials have workable recipes and only canonical items 
   expect(furnace.station).toBe('furnace')
   const inventory = new Inventory()
   inventory.add(Block.Sand, 3)
-  inventory.add(Block.Coal, 1)
-  expect(craftRecipe(inventory, furnace, 1, 'furnace')).toBe('')
+  expect(craftRecipe(inventory, furnace, 1, 'furnace', 1)).toBe('')
   expect(inventory.count(Item.Glass)).toBe(3)
 })
 
