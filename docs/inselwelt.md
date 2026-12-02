@@ -26,15 +26,15 @@ Ab Generator 90 führen Fußwege bis zu den öffentlichen U-Bahn-Eingängen. Weg
 
 ## Mit der Seilbahn auf den Gipfel
 
-Ab Generator 87 können Berginseln bis zu drei Seilbahnen zu verschiedenen Gipfeln bekommen. Die Planung sucht im Tal einen trockenen Einstieg und oben einen Standort, von dem der Gipfel zu Fuß erreichbar ist. Wanderwege, Bauten und der Durchhang des Seils bestimmen mit, wo die Stationen und Stützen stehen. Auf der Inselkarte ist jede Strecke gelb eingezeichnet, mit einem Kreis an der Talstation und einem Dreieck an der Bergstation.
+Ab Generator 87 können Berginseln bis zu drei Seilbahnen zu verschiedenen Gipfeln bekommen. Die Planung sucht im Tal einen trockenen Einstieg und oben einen Standort, von dem der Gipfel zu Fuß erreichbar ist. Wanderwege, Bauten und der Durchhang beider Seilstränge bestimmen mit, wo die Stationen und Stützen stehen. Auf der Inselkarte ist jede Strecke gelb eingezeichnet, mit einem Kreis an der Talstation und einem Dreieck an der Bergstation.
 
-Die Kabine hält an beiden Enden. Auf dem Bahnsteig zeigt die Anzeige die Wartezeit. An der offenen Tür steigst du mit **R** ein oder aus. Die kleinere Gondel hat eine gelbe Karosserie, dunkle Scheiben und einen gebogenen Hänger. Die rote Pendelbahnkabine trägt eine silberne Fachwerkaufhängung. Über dem Bahnsteig führt das Seil in die Rollenanlage der Station. [Prüfszene für die Gipfelseilbahn](../scenes/gipfelseilbahn.ts)
+Vier Gondeln pro Strecke fahren im Umlauf. Ein Strang führt bergauf, der andere bergab. In den Stationen verbinden Umlenkrollen beide Stränge. Jede Gondel hält acht Sekunden. Geh auf den Bahnsteig mit der Messingkante und drücke **R**, wenn die Anzeige den Einstieg anbietet. Beim Halt steigst du mit **R** aus. Die gelben Gondeln haben dunkle Scheiben und gebogene Hänger. Die roten Kabinen tragen silberne Fachwerkaufhängungen. [Prüfszene für die Gipfelseilbahn](../scenes/gipfelseilbahn.ts)
 
-Auf der ovalen Alpeninsel `Hochgrat~wild` (1.024 × 1.024) bringt dich die Bahn zum Schattengrat von 57 auf 256 Meter. Der Fußweg führt weiter zum 278 Meter hohen Gipfel. Auf dem Kreidebruch-Archipel `Bergbogen~wild` (3.072 × 3.072) fahren drei eigenständige Bahnen. Die Bergstation am Silbergrat liegt auf 390 Metern.
+Auf der ovalen Alpeninsel `Hochgrat~wild` (1.024 × 1.024) bringt dich die Bahn zum Schattengrat von 57 auf 256 Meter. Der Fußweg führt weiter zum 278 Meter hohen Gipfel. Auf dem Kreidebruch-Archipel `Bergbogen~wild` (3.072 × 3.072) fahren drei eigenständige Bahnen. Die Bergstation am Steinbockgrat liegt auf 395 Metern.
 
-| Bergstation am Schattengrat | Pendelbahnkabine vor dem Silbergrat |
+| Begegnung am Schattengrat | Umlenkrolle am Steinbockgrat |
 | --- | --- |
-| ![Gelbe Gondel vor der Maschinenhalle der Bergstation](szenenbilder/gipfelseilbahn/schattengrat.webp) | ![Rote Kabine mit verglasten Seiten und silberner Aufhängung auf der Bergfahrt](szenenbilder/gipfelseilbahn/silbergrat.webp) |
+| ![Zwei gelbe Gondeln begegnen sich neben einer Stütze, die beide Seilstränge trägt](szenenbilder/gipfelseilbahn/schattengrat.webp) | ![Eine rote Gondel wechselt unter der Umlenkrolle auf den Rückstrang](szenenbilder/gipfelseilbahn/umlenkung.webp) |
 
 ## Zwischen Inseln reisen
 

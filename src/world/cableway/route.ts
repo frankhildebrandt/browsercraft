@@ -6,15 +6,24 @@ export const CABLEWAY_ROPE_HEIGHT = 5
 export interface CablewayRoute {
   id: number
   name: string
-  /** Feet of a passenger in a docked cabin. */
+  /** Centers of the docked cabins at floor level on the uphill strand. */
   valley: Vec3
   mountain: Vec3
   /** Natural summit block, before building the terminal. */
   summit: Vec3
-  /** Cable attachments, including both terminals, in travel order. */
+  /** Attachments on the uphill strand, including both terminals, in travel order. */
   nodes: Vec3[]
   /** Floor blocks leading from the platforms to the valley and summit respectively. */
   approaches?: Vec3[][]
+}
+
+export function cablewayYaw(route: CablewayRoute) {
+  return Math.atan2(route.mountain[0] - route.valley[0], route.mountain[2] - route.valley[2])
+}
+
+export function cablewayOffset([x, y, z]: Vec3, yaw: number, across: number, along = 0): Vec3 {
+  const sin = Math.sin(yaw), cos = Math.cos(yaw)
+  return [x + cos * across + sin * along, y, z - sin * across + cos * along]
 }
 
 export function spanPoint(a: Vec3, b: Vec3, t: number): Vec3 {

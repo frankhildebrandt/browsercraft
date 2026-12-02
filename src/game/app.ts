@@ -1,5 +1,5 @@
 import { cablewayEntrance, cablewayHint } from './cableway-travel'
-import { cablewaySeat, isCablewayRide } from '../world/cableway/service'
+import { cablewayFrame, cablewaySeat, isCablewayRide } from '../world/cableway/service'
 import { transitObstacle } from './transit-obstacle'
 import { nearMetroDoor } from './metro-collisions'
 import { turnWithWagon } from './metro-view'
@@ -1491,8 +1491,11 @@ export class App {
     if (isCablewayRide(ride)) {
       const route = session.world.cableways.find(route => route.id === ride.line)
       if (route) {
-        player.teleport({ ...player.pose, position: cablewaySeat(route, scene.weatherTime, ride.seat) })
-        ahead = cablewaySeat(route, scene.weatherTime + 1.2, ride.seat)
+        const frame = cablewayFrame(route, scene.weatherTime, ride.car)
+        const look = active.wagonView ? turnWithWagon(player.pose, active.wagonView, frame) : player.pose
+        player.teleport({ ...look, position: cablewaySeat(frame, ride.seat) })
+        active.wagonView = { yaw: frame.yaw, pitch: 0 }
+        ahead = cablewayFrame(route, scene.weatherTime + 1.2, ride.car).position
       }
     } else if (ride && metro) {
       const timetable = metroTimetable(metro.lines[ride.line])

@@ -1,7 +1,7 @@
 import { MetroTrains } from './metro-trains'
 import { CablewayRenderer } from './cableways'
 import type { CablewayRoute } from '../world/cableway/route'
-import { cablewaySeat, isCablewayRide } from '../world/cableway/service'
+import { cablewayFrame, cablewaySeat, isCablewayRide } from '../world/cableway/service'
 import type { MetroNetwork } from '../world/metro/network'
 import {
   ACESFilmicToneMapping, AgXToneMapping, Box3, BufferAttribute, BufferGeometry, Color, Fog,
@@ -931,7 +931,7 @@ export class Renderer {
     this.avatars.update(elapsed, this.camera.position, ride => {
       if (!isCablewayRide(ride)) return metroPassenger(ride)
       const route = this.cableRoutes?.[ride.line]
-      if (route) return cablewaySeat(route, effectsTime, ride.seat)
+      if (route) return cablewaySeat(cablewayFrame(route, effectsTime, ride.car), ride.seat)
     })
     this.npcs.update(elapsed, this.camera.position)
     this.charges.update(effectsTime, animation)

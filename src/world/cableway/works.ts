@@ -2,28 +2,32 @@ import { architectureDirections } from '../../blocks/geometry'
 import { Block } from '../block-ids'
 import { chunkOf, columnKey, type Vec3 } from '../grid'
 import type { VoxelBrush } from '../prefabs/voxel-brush'
-import { cablePoint, type CablewayRoute } from './route'
+import { cablePoint, cablewayYaw, type CablewayRoute } from './route'
 import { CablewayOverview } from './overview'
+import { CABLEWAY_MAST_OFFSET } from './rope-loop'
 import { towerHead } from './tower-head'
-import { cablewayYaw } from './service'
 import { STATION_RADIUS, stampCablewayStation, stationTop } from './station-works'
 
 interface Work { top: number; stamp(brush: VoxelBrush): void }
 type Ground = (x: number, z: number) => number
 
-/** Anchor the mast beside the cabin envelope and extend a steel crosshead over the carrying rope. */
+const mastRadius = Math.ceil(Math.hypot(CABLEWAY_MAST_OFFSET - 1.5, 1.55))
+
+/** Anchor the mast outside the return lane and extend the crosshead over both ropes. */
 function stampMast(brush: VoxelBrush, node: Vec3, yaw: number, top: number, ground: Ground) {
   const [cx, , cz] = node, sin = Math.sin(yaw), cos = Math.cos(yaw)
-  for (let x = Math.max(brush.minX, Math.floor(cx) - 6); x <= Math.min(brush.maxX, Math.floor(cx) + 6); x++) {
-    for (let z = Math.max(brush.minZ, Math.floor(cz) - 6); z <= Math.min(brush.maxZ, Math.floor(cz) + 6); z++) {
+  for (let x = Math.max(brush.minX, Math.floor(cx) - mastRadius); x <= Math.min(brush.maxX, Math.floor(cx) + mastRadius); x++) {
+    for (let z = Math.max(brush.minZ, Math.floor(cz) - mastRadius); z <= Math.min(brush.maxZ, Math.floor(cz) + mastRadius); z++) {
       const dx = x + .5 - cx, dz = z + .5 - cz, v = dx * cos - dz * sin, u = dx * sin + dz * cos
-      if (Math.abs(u) > 1.55 || Math.abs(v + 3.55) > 1.5 && (Math.abs(u) > .76 || v < -4.4 || v > .55)) continue
+      const mast = Math.abs(v - CABLEWAY_MAST_OFFSET)
+      const crosshead = Math.abs(u) <= .76 && v >= CABLEWAY_MAST_OFFSET - .85 && v <= .55
+      if (Math.abs(u) > 1.55 || (mast > 1.5 && !crosshead)) continue
       const base = ground(x, z)
-      if (Math.abs(v + 3.55) <= 1.5) brush.fill([x, base, z], [x, base + 1, z], Block.GraniteAshlar)
-      if (Math.abs(v + 3.55) <= .84 && Math.abs(u) <= .84 && base + 2 <= top) {
+      if (mast <= 1.5) brush.fill([x, base, z], [x, base + 1, z], Block.GraniteAshlar)
+      if (mast <= .84 && Math.abs(u) <= .84 && base + 2 <= top) {
         brush.fill([x, base + 2, z], [x, top, z], Block.GraphiteClinker)
       }
-      if (Math.abs(u) <= .76 && v >= -4.4 && v <= .55) brush.write(x, top + 1, z, Block.TinPlate)
+      if (crosshead) brush.write(x, top + 1, z, Block.TinPlate)
     }
   }
 }
@@ -41,7 +45,7 @@ export class CablewayWorks {
       }
       for (let i = 1; i < route.nodes.length - 1; i++) {
         const node = route.nodes[i], top = towerHead(route, i)
-        this.index(node, 6, { top: top + 1, stamp: brush => stampMast(brush, node, cablewayYaw(route), top, ground) })
+        this.index(node, mastRadius, { top: top + 1, stamp: brush => stampMast(brush, node, cablewayYaw(route), top, ground) })
       }
       for (const path of route.approaches ?? []) for (const [i, p] of path.entries()) {
         const [x, y, z] = p
@@ -96,7 +100,7 @@ export class CablewayWorks {
     return this.lines.some(route => {
       const [ax, , az] = route.valley, [bx, , bz] = route.mountain, dx = bx - ax, dz = bz - az
       const t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz)))
-      if (Math.hypot(ax + t * dx - x, az + t * dz - z) > 11) return false
+      if (Math.hypot(ax + t * dx - x, az + t * dz - z) > STATION_RADIUS + 2) return false
       return t === 0 || t === 1 || cablePoint(route, t)[1] < this.ground(x, z) + 26
     })
   }
