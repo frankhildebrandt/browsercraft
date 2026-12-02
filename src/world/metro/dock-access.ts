@@ -7,18 +7,16 @@ import type { Terrain } from '../terrain'
 import { searchTrail } from '../trail-route-search'
 import { gradeDockAccess } from './dock-grade'
 import { SURFACE_PLATFORM_END, type MetroDockCell, type MetroStop } from './network'
-
-type DockEntrance = Pick<MetroStop, 'axis' | 'entrance' | 'trailApproach' | 'trail'> & Partial<Pick<MetroStop, 'rail' | 'surface'>>
+import { metroWalkingLanding, type MetroWalkingEntrance } from './walking-access'
 
 /** Join the dock's landward end to the open front of the station pavilion. */
-export function planDockAccess(terrain: Terrain, hub: DockEntrance, stops: readonly MetroStop[]) {
+export function planDockAccess(terrain: Terrain, hub: MetroWalkingEntrance, stops: readonly MetroStop[]) {
   const { entrance, axis } = hub
   const [x, y, z] = terrain.dock.trailHead
   const start: Vec3 = [x, y, z - 1]
-  const [ex, ey, ez] = entrance.map(Math.floor)
+  const [ex, , ez] = entrance.map(Math.floor)
   const stationEnd = hub.surface && hub.rail ? entrance[axis * 2] - hub.rail[axis * 2] : 0
-  const approach = stationEnd ? (hub.trail ? 0 : Math.sign(stationEnd)) : 2 + (hub.trailApproach ?? 0)
-  const end: Vec3 = [ex + (axis === 0 ? approach : 0), ey - 1, ez + (axis === 1 ? approach : 0)]
+  const end = metroWalkingLanding(hub)
   if (Math.hypot(x - end[0], z - end[2]) > 120) return
   const native = (px: number, pz: number) => {
     if (px === start[0] && pz === start[2]) return start[1]

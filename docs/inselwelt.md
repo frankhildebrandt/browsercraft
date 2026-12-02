@@ -22,6 +22,8 @@ Eigenständige Eingänge liegen mindestens 64 Meter auseinander. Rücken die Bah
 | --- | --- | --- |
 | ![Liniennummern über dem gemeinsamen Eingang](szenenbilder/ubahn-umstieg/eingang.webp) | ![Anschluss direkt gegenüber auf dem Mittelbahnsteig](szenenbilder/ubahn-umstieg/bahnsteig.webp) | ![Wagenmonitor mit Anschlusslinien für die kommenden Halte](szenenbilder/ubahn-umstieg/wagenmonitor.webp) |
 
+Ab Generator 90 führen Fußwege bis zu den öffentlichen U-Bahn-Eingängen. Wegweiser und Inselkarte (**F6**) führen die Stationen als „U-Bahn · Stationsname“. Ein gemeinsamer Umstiegseingang bekommt einen gemeinsamen Zubringer. Wo der Bootssteg zu Fuß nicht erreichbar ist, zeigt ein örtlicher Weg zum Bahnhof. Auf `Auengleis10~wild` führen die Schilder vom Bootssteg bis zur Station Nordufer.
+
 ## Mit der Seilbahn auf den Gipfel
 
 Ab Generator 87 können Berginseln bis zu drei Seilbahnen zu verschiedenen Gipfeln bekommen. Die Planung sucht im Tal einen trockenen Einstieg und oben einen Standort, von dem der Gipfel zu Fuß erreichbar ist. Wanderwege, Bauten und der Durchhang des Seils bestimmen mit, wo die Stationen und Stützen stehen. Auf der Inselkarte ist jede Strecke gelb eingezeichnet, mit einem Kreis an der Talstation und einem Dreieck an der Bergstation.

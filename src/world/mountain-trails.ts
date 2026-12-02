@@ -30,6 +30,8 @@ import { CAVE_GENERATOR_VERSION } from './grid'
 import { markTrailNetwork } from './trail-wayfinding'
 import { trailVerge } from './trail-verge'
 import { TrailWorks } from './trail-works'
+import type { MetroWorks } from './metro/works'
+import { metroWalkingLanding, metroTrailStarts } from './metro/walking-access'
 
 interface MountainTrail {
   readonly ascent: readonly Vec3[]
@@ -57,6 +59,8 @@ export class MountainTrails {
   private readonly signs: TrailSigns
   private readonly works: TrailWorks
   private network?: TrailNetwork
+  private metroClearance?: (x: number, z: number) => number
+  private metroDockFixture?: (x: number, z: number) => boolean
   caves?: IslandCaves
   private landmarks?: IslandPrefabs
   private hubSign?: Vec3
@@ -93,6 +97,40 @@ export class MountainTrails {
     }
     if (this.connected && !this.extended) this.markTrailheads()
     if (this.broad) this.lightTrails()
+  }
+
+  /** Connect public station exits after metro placement has finished reading the base trails. */
+  connectMetro(metro: MetroWorks) {
+    if (!this.network || !metro.network.stops.length) return
+    this.metroDockFixture = metro.reservesDockFixture.bind(metro)
+    const clearance = new Map<number, number>()
+    this.metroClearance = (x, z) => {
+      const address = key(x, z)
+      let level = clearance.get(address)
+      if (level === undefined) {
+        level = this.caves?.surface(x, z) !== undefined ? Infinity : metro.trailClearance(x, z)
+        clearance.set(address, level)
+      }
+      return level
+    }
+    const { stops, dockPath } = metro.network
+    for (const stop of stops) {
+      if (stop.sharedEntrance !== undefined) continue
+      const landing = metroWalkingLanding(stop)
+      const name = `U-Bahn · ${stop.name}`
+      const dockEnd = stop.dockAccess ? dockPath?.findIndex(({ at }) =>
+        at[0] === landing[0] && at[1] === landing[1] && at[2] === landing[2]) ?? -1 : -1
+      if (dockPath && dockEnd > 0) {
+        this.network.adoptMetroApproach(name, dockPath.slice(0, dockEnd + 1))
+        continue
+      }
+      this.network.connectMetro(name, landing, metroTrailStarts(stop, landing, (x, z) => this.fixtureGround(x, z)),
+        this.metroClearance)
+    }
+    this.works.finish(this.structuralGround.bind(this), this.dressingOccupied, this.cell.bind(this))
+    this.markTrailheads()
+    this.metroClearance = undefined
+    this.metroDockFixture = undefined
   }
 
   get accessRoutes(): readonly AccessRoute[] { return this.network?.routes ?? [] }
@@ -171,7 +209,8 @@ export class MountainTrails {
     const style = trailMaterials(this.terrain.biome, this.seed, route.cells.at(-1)!.at)
     const [endX, , endZ] = route.path.at(-1)!
     const widen = widenNetworkRoute(route.cells, this.structuralGround.bind(this),
-      (x, z) => !this.occupied([x, 0, z]) && !this.footprint(x, z) && !this.street(x, z) &&
+      (x, z, y) => !this.occupied([x, 0, z]) && !this.footprint(x, z) && !this.street(x, z) &&
+        (!this.metroClearance || Math.min(this.terrain.surface(x, z), y - 1) > this.metroClearance(x, z)) &&
         (!route.caveOpening || Math.hypot(endX - x, endZ - z) >= 4), style, this.seed)
     const placed = new Set<number>()
     for (const cell of widen) {
@@ -213,8 +252,12 @@ export class MountainTrails {
       this.seed, this.fixtureGround, () => undefined, 22)
   }
 
-  private dressingOccupied = (x: number, z: number) => this.occupied([x, 0, z]) || this.footprint(x, z) ||
+  private dressingOccupied = (x: number, z: number) => this.occupied([x, 0, z]) || this.footprint(x, z) || this.metroFixtureBlocked(x, z) ||
     (this.walkingGrade && !!this.street(x, z))
+
+  private metroFixtureBlocked(x: number, z: number) {
+    return this.metroDockFixture?.(x, z) || (!!this.metroClearance && this.terrain.surface(x, z) <= this.metroClearance(x, z))
+  }
 
   surface(x: number, z: number): [number, number] | undefined {
     const cell = this.cell(x, z)
@@ -406,7 +449,8 @@ export class MountainTrails {
   }
 
   private fixtureGround = (x: number, z: number) => {
-    if (this.occupied([x, 0, z]) || this.footprint(x, z) || this.street(x, z) || this.caves?.surface(x, z) !== undefined) return
+    if (this.occupied([x, 0, z]) || this.footprint(x, z) || this.metroFixtureBlocked(x, z) ||
+      this.street(x, z) || this.caves?.surface(x, z) !== undefined) return
     if (!this.regionalTrails) return this.approachGround(x, z)
     const ground = this.structuralGround(x, z)
     if (ground && ground[1] >= this.terrain.waterlineAt(x, z)) return ground

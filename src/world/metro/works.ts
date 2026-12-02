@@ -14,6 +14,7 @@ import { stampViaductPier } from './viaduct'
 import type { Terrain } from '../terrain'
 import { railAtSharedPlatform, sharedPlatformAccess, stampSharedPlatform } from './shared-platform'
 import { stampSurfaceStation, surfaceAccessEnd, surfaceStationRoom } from './surface-station-works'
+import { reservesStationStairs } from './walking-access'
 
 const walls: readonly number[] = [Block.GraniteAshlar, Block.FlemishBrick, Block.SlateAshlar, Block.MarbleTiles]
 const tiles = [Block.SlateMosaic, Block.GlazedTerracotta, Block.BasaltBricks, Block.QuartzPillar]
@@ -290,6 +291,10 @@ export class MetroWorks {
           z >= Math.min(from[1], to[1]) - gap && z <= Math.max(from[1], to[1]) + gap)) return true
       }
     }
+    return this.reservesSurfaceStation(x, z, reach)
+  }
+
+  private reservesSurfaceStation(x: number, z: number, reach: number) {
     return this.surfaceStops.some(stop => {
       const dx = x - Math.floor(stop.rail[0]), dz = z - Math.floor(stop.rail[2])
       const u = stop.axis === 0 ? dx : dz
@@ -299,6 +304,45 @@ export class MetroWorks {
       return u >= Math.min(0, end) - reach && u <= Math.max(0, end) + reach &&
         Math.abs(v - WIDE_METRO_TRACKS / 2) <= 2 + reach
     })
+  }
+
+  /** Leave existing station structures, track beds and tunnel roofs intact when grading a footpath. */
+  trailClearance(x: number, z: number) {
+    if (this.reservesSurfaceStation(x, z, 0)) return Infinity
+    const works = this.columns.get(columnKey(chunkOf(x), chunkOf(z)))
+    let height = -Infinity
+    for (const stop of works?.stops ?? []) {
+      if (reservesStationStairs(stop, x, z)) return Infinity
+      if (!stop.surface) {
+        const [rx, y, rz] = stop.rail.map(Math.floor)
+        const u = stop.axis === 0 ? x - rx : z - rz
+        const v = (stop.axis === 0 ? z - rz : x - rx) * stop.side
+        if (Math.abs(u) <= WIDE_METRO_PLATFORM_END + 1 && v >= -10 && v <= WIDE_METRO_TRACKS + 5) {
+          height = Math.max(height, y + stationCeiling(stop.style))
+        }
+      }
+    }
+    for (const { from, to, style, y, exposed } of works?.tracks ?? []) {
+      const reach = exposed ? 2 : style === 2 ? 5 : 4
+      if (x >= Math.min(from[0], to[0]) - reach && x <= Math.max(from[0], to[0]) + reach &&
+        z >= Math.min(from[1], to[1]) - reach && z <= Math.max(from[1], to[1]) + reach) {
+        if (exposed) return Infinity
+        height = Math.max(height, y + tunnelCeiling(style))
+      }
+    }
+    for (const { point, level } of works?.passages ?? []) {
+      if (Math.abs(x - point[0]) <= 2 && Math.abs(z - point[1]) <= 2) height = Math.max(height, level + 5)
+    }
+    return height
+  }
+
+  reservesDockFixture(x: number, z: number) {
+    const works = this.columns.get(columnKey(chunkOf(x), chunkOf(z)))
+    if (works?.dockPath.some(({ at, reused }) => !reused && at[0] === x && at[2] === z)) return true
+    const sign = works?.dockSign
+    if (!sign?.dockAccess || sign.dockAccess[2] !== z) return false
+    return x >= Math.min(sign.dockAccess[0] - 1, ...(sign.dockPosts ?? [])) &&
+      x <= Math.max(sign.dockAccess[0] + 1, ...(sign.dockPosts ?? []))
   }
 
   stamp(brush: VoxelBrush, cx: number, cz: number, ground?: (x: number, z: number) => number) {
