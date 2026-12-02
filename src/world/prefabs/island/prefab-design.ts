@@ -23,6 +23,8 @@ export interface PrefabDesign {
   readonly fixedSite?: true
   /** Search remaining ground after initial placement (true) or after the established trail network is complete. */
   readonly infill?: true | 'afterTrails'
+  /** Allow several separately connected examples of a late design on the same island. */
+  readonly repeatable?: true
   readonly landmark?: true
   /** People living and working here, one NPC per entry; traders among them open a stall. */
   readonly residents?: readonly NpcRole[]

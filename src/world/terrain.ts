@@ -83,6 +83,7 @@ export class Terrain {
   private uplandLakes?: readonly UplandLake[]
   private riverChannels?: readonly RiverChannel[]
   private islandPrefabs?: IslandPrefabs
+  private hayMeadows: { x: number; z: number; radiusX: number; radiusZ: number }[] = []
   private mountainTrails?: MountainTrails
   private trailsPrepared = false
   private metroTrailsPrepared = false
@@ -216,6 +217,13 @@ export class Terrain {
     const trails = this.trailPlan
     yield
     yield* trails.extend(this.prefabPlan)
+    if (this.biome === 'alpen') {
+      this.hayMeadows = this.prefabPlan.features.filter(site => site.design.family === 'appenzell-farm').map(site => {
+        const verge = 14 + 8 * site.roll(714)
+        return { x: (site.minX + site.maxX) / 2, z: (site.minZ + site.maxZ) / 2,
+          radiusX: (site.maxX - site.minX) / 2 + verge, radiusZ: (site.maxZ - site.minZ) / 2 + verge }
+      })
+    }
     this.trailsPrepared = true
   }
 
@@ -460,6 +468,10 @@ export class Terrain {
   }
 
   private treeChance(x: number, z: number, height?: number) {
+    for (const meadow of this.hayMeadows) {
+      const dx = (x - meadow.x) / meadow.radiusX, dz = (z - meadow.z) / meadow.radiusZ
+      if (dx * dx + dz * dz < 1) return 0
+    }
     const forest = noise(x / 29, z / 29, this.seed + 8)
     if (!this.landscape) return (forest > .52 ? .72 : .08) * (this.regional?.treeCover(x, z) ?? 1)
     const ground = height ?? this.surface(x, z)

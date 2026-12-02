@@ -1,7 +1,36 @@
 import type { DecorationFinish } from './expedition-finishes'
-import { cells, noise, shade, tint } from './pattern'
+import { cells, field, fraction, noise, shade, tint } from './pattern'
 
 export const ruralFinishes = {
+  splitShingles: ({ u, v, color, id }) => {
+    const row = Math.floor(v * 4)
+    const column = u * 7 + (row % 2) * .5
+    const side = fraction(column)
+    const lap = fraction(v * 4)
+    const split = field(u, v, 59, 5, id)
+    const piece = field((Math.floor(column) + .5) / 7, (row + .5) / 4, 7, 4, id)
+    const joint = side < .055 || lap < .065
+    const tone = (piece - .5) * 55 + (split - .5) * 22 + lap * 12
+    return { color: shade(color, joint ? -29 : tone), height: joint ? .27 : .45 + lap * .24, roughness: .88 }
+  },
+  paintedPanel: ({ u, v, color, edge, id }) => {
+    const rail = Math.min(v, 1 - v) < .11
+    const grain = (rail ? field(u, v, 3, 54, id) : field(u, v, 54, 3, id)) - .5
+    const moulding = Math.min(Math.abs(edge - .105), Math.abs(edge - .145))
+    const highlight = Math.min(u, 1 - v) < Math.min(1 - u, v)
+    const line = Math.abs(edge - .205) < .009
+    const dye = line ? tint(color, [248, 222, 160], .54) : color
+    const bevel = moulding < .016 ? (highlight ? 28 : -32) : edge < .035 ? -29 : 0
+    return { color: shade(dye, grain * 19 + bevel), height: edge < .035 ? .34 : edge < .14 ? .68 : .51, roughness: .77 }
+  },
+  barnBoards: ({ u, v, color, id }) => {
+    const board = fraction(u * 4)
+    const batten = board < .12
+    const joint = board > .96 || Math.abs(board - .12) < .025
+    const grain = field(u, v, 58, 3, id) - .5
+    return { color: shade(color, grain * 32 + (batten ? 13 : joint ? -40 : 0)),
+      height: batten ? .76 : joint ? .32 : .51, roughness: .82 }
+  },
   auroraWeave: ({ u, v, color }) => {
     const yarn = Math.sin(u * 64 * Math.PI) * Math.cos(v * 64 * Math.PI)
     const step = Math.abs(Math.floor(u * 16) + .5 - 8) / 16

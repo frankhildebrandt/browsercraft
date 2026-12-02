@@ -18,10 +18,11 @@ export type DecorationPattern = 'limewash' | 'sgraffitoBraid' | 'plasterStar' | 
   'rug' | 'seat' | 'planter' | 'soil' | 'mossStone' | 'lattice' | 'lantern' | 'moldWater' |
   'coral' | 'polyps' | 'shell' | 'rope' | 'fungus' | 'compass' | 'signal' |
   'fronds' | 'lanternweed' | 'starwort' | 'moonbell' | 'veil' | 'glowMoss' | 'books' | 'canvas' | 'hay' | 'millFurrows' | 'breadCrust' |
-  'lacedHide' | 'paintedHem' | 'carvedEye' | 'paintedCedar' | 'trailStones' |
+  'lacedHide' | 'paintedHem' | 'carvedEye' | 'paintedCedar' | 'paintedPanel' | 'barnBoards' | 'trailStones' |
   'sunCourse' | 'tideInlay' | 'stormRivets' | 'rimeveins' | 'rootBraid' | 'lens' | 'fjordKnot' | 'riftChisel' | 'sulfurVeins' | 'fossilFrond' |
   'rimePrism' | 'blackfrostPlate' | 'moonIvory' | 'amethystVault' | 'graveBrine' | 'mourningSilk' | 'skullStone' | 'boneCarving' | 'witchlight' | 'runicInlay' | 'limestoneRib' | 'springMosaic' | 'auroraWeave' | 'wovenSteppe' | 'saltCrystal' | 'brokenCrown' | 'courtSetts' | 'brambleBadge' | 'wardLight' | 'weatherDial' | 'mosaicDust' | 'waxLetter' | 'scrollCase'
   | 'barleyBroth' | 'beatenCopper' | 'seedDrawers' | 'seedEnvelope' | 'ashPoppies' | 'poppyHem' | 'hemSieve' | 'rayCopper' | 'buoyStripe' | 'quartzCourses' | 'forkMark' | 'archMark'
+  | 'splitShingles'
 
 export interface DecorationOptions {
   category: DecorationCategory

@@ -2,6 +2,31 @@
 
 Eine eigenständige Voxel-Sandbox für den Desktopbrowser. Erkunde eine generierte Insel, trage Gelände ab und baue mit echten, kollidierbaren Blöcken. Im Adminmenü stehen 26 quadratische und rechteckige Inselmaße bis 10.000 × 10.000 Blöcke zur Auswahl. Die Maße geben zuerst die Ost-West- und dann die Nord-Süd-Ausdehnung an. Neue und entdeckte Inseln können per Seed eines der 20 regionalen Formate erhalten. Die Bauhöhe reicht von Y=−300 bis Y=1023. Strände gehen in einen Meeresboden über, der auf offener See bis zum Grundgestein bei Y=−300 abfällt. Mit **Q** tauchst du ab. Innerhalb der Baufläche kannst du auf dem Meeresboden bauen.
 
+## Appenzeller Höfe und Almhütten
+
+Auf den tiefer gelegenen Wiesen der Alpen stehen zwei Appenzeller Hoftypen. Beim **Kreuzfirsthof** schaut der hohe Wohngiebel ins Tal, die lange Scheune schließt mit quer laufendem First an. Beim **Heidenhaus** liegen Stube und Stall nebeneinander unter einer langen Traufe. An den hell gerahmten Fensterreihen erkennst du den Wohnteil. Vom Hofweg gelangst du durch die Stube in die Tenne und über eine Holztreppe zur Schlafkammer mit Vorratstruhe.
+
+Auch derselbe Hoftyp kann mehrfach auf einer Insel stehen. Jeder Bauplatz erhält aus Seed und Lage seine Stalllänge, Fensterteilung, Dachdeckung und Fassung. Du findest etwa einen kreidehellen Hof mit ockergelber Scheune oder eine Lärchenfassade mit salbeigrünem Täfer. Manche Höfe haben eine Heugaube, andere einen seitlichen Holzschopf. Auf Inseln mit verstreuten oder dicht erschlossenen Fundorten sucht der Generator trockene, sanft geneigte Flächen mit Anschluss an einen Weg. Die Anzahl hängt vom verfügbaren Platz ab.
+
+Auf **Oval, 768 × 768** hat `alpen:Appenzellerland 0~reich` drei Kreuzfirsthöfe und drei Heidenhäuser. Beim selben Seed mit `~normal` sind es jeweils zwei. Den ersten Kreuzfirsthof findest du bei **−25 / 42 / −144** (X / Y / Z), das erste Heidenhaus bei **−75 / 42 / −152**. Die Inselkarte und die Wegweiser nummerieren weitere Ziele desselben Namens. [Hofszene mit wählbarem Exemplar](../scenes/appenzellerhoefe.ts)
+
+| Kreuzfirsthof | Heidenhaus |
+|---|---|
+| ![Wohngiebel mit Reihenfenstern und quer angebauter Scheune](szenenbilder/appenzellerhoefe/kreuzfirsthof.webp) | ![Lange Trauffront des Heidenhauses unter gemeinsamem Dach](szenenbilder/appenzellerhoefe/heidenhaus.webp) |
+| ![Fensterwagen und bemalte Täferfelder aus der Nähe](szenenbilder/appenzellerhoefe/fensterwagen.webp) | ![Gedeckter Tisch in der Stube](szenenbilder/appenzellerhoefe/stube.webp) |
+
+Auf derselben Insel trägt Heidenhaus 2 ein silbergraues Schindeldach mit Heugaube. Heidenhaus 3 hat ein rotes Ziegeldach und einen seitlichen Holzschopf. [Heidenhaus 3 mit Holzschopf](szenenbilder/appenzellerhoefe/heidenhaus-holzschopf.webp)
+
+![Benachbarte Appenzeller Höfe auf den Mähwiesen der Insel Appenzellerland 3](szenenbilder/appenzellerhoefe/hofgruppe.webp)
+
+Weiter oben am ausgeschilderten Gipfelweg liegt die **Almhütte am Wanderweg**. Der Seed wählt zwischen einer niedrigen Traufhütte, einer Giebelstube und einer Hütte mit vorspringendem Schopf. Unter der Traufe lagern gespaltene Holzscheite. Kleine Sprossenfenster mit grünen Läden lassen Licht in den Raum mit Herd und gedecktem Tisch. Für die Wanderhütten wähle **Oval, 768 × 768** und `alpen:Graubünden-0~reich` oder `alpen:Graubünden-3~reich`. [Wanderweg-Szene](../scenes/wanderweg.ts)
+
+| Giebelschopf am Wanderweg | Traufhütte am Wanderweg |
+|---|---|
+| ![Wanderhütte mit zurückgesetztem Giebel und eigenem Schopfdach](szenenbilder/almhuette/wander-giebelschopf.webp) | ![Breite Traufseite mit kleinen grünen Fensterläden](szenenbilder/almhuette/wander-traufhuette.webp) |
+
+Die **Kleine Almhütte** hat dieselben regionalen Bauformen. Abmessungen, Herdplatz, Vordach und Eingangstor können wechseln. Bei **−33 / 69 / 28** auf `alpen:Kleine Almhütte 146~reich` (**Oval, 512 × 512**) führt die Treppe zur Fundtruhe mit Bernsteinaprikosen. [Kleine Almhütte von außen](szenenbilder/almhuette/3/huette.webp) · [Blick in die Stube](szenenbilder/almhuette/3/fund.webp) · [Begehbare Prüfszene](../scenes/almhuette.ts)
+
 ## Mit der Bahn durch die Insel
 
 Ab Generator 86 sucht die U-Bahn neben Wanderwegen und Ausflugszielen auch trockenes Land für Halte in bisher unerschlossenen Inselteilen. Der Mindestabstand zwischen aufeinanderfolgenden Stationen richtet sich nach der Inselgröße. Er beträgt auf einer 512er-Insel 128 Meter, auf einer 1.536er-Insel 140 Meter und auf einer 10.000er-Insel 357 Meter. Zwischen zwei Halten fährt der Zug mindestens acht Sekunden.

@@ -17,11 +17,11 @@ function windowGlassPoint([x, y, z]: Vec3, [vx, vy, vz]: Vec3, direction: number
     z + (direction ? .086 + vz * .828 : .5)]
 }
 
-export const windowForm: ArchitectureForm = {
+export const windowForm = {
   kind: 'window', states: 2, output: 2, suffix: 'fenster',
   boxes: ({ direction }) => windows[direction],
   glass: { frame: [frame, frame.map(transpose)], panes: [boxFaces[3], boxFaces[1]], point: windowGlassPoint },
-}
+} satisfies ArchitectureForm
 
 /** Leave each pane undivided so several colors can form a larger stained-glass motif. */
 export const leadedPaneForm: ArchitectureForm = {

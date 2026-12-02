@@ -1,5 +1,6 @@
 import type { BiomeId } from '../../../biomes'
 import type { PrefabDesign } from '../prefab-design'
+import { appenzellFarms } from './field/appenzell'
 import townHall from './expeditions/hamburger-rathaus'
 import cathedral from './expeditions/koelner-dom'
 import parliament from './expeditions/deutscher-bundestag'
@@ -61,7 +62,7 @@ export const expeditionLandmarks: Readonly<Partial<Record<BiomeId, readonly Pref
   sturmwerften: [stormBoatworks, townHall, waveOrgan],
   daemmerhain: [gloamGrove, mothHouse], donnerweiden: [thunderRing], sonnengeoden: [sunlensGallery, shadowDial], wurzelwildnis: [rootPerches], nordwerk: [northReservoir],
   mangroven: [seedShipyard],
-  alpen: Object.values(import.meta.glob<PrefabDesign>(['./alpen-expeditionen/*.ts'], { eager: true, import: 'default' })),
+  alpen: [...Object.values(import.meta.glob<PrefabDesign>(['./alpen-expeditionen/*.ts'], { eager: true, import: 'default' })), ...appenzellFarms],
   marmorkarst: [mirrorCistern],
   urban: [parliament],
   wueste: [duneIcehouse],

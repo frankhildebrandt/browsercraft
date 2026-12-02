@@ -1,10 +1,10 @@
 import { Block, Item } from '../../../../../block-ids'
-import { refugeHearth, refugeShell } from '../../../parts/mountain-refuge'
+import { alpsteinHut, hutHearth } from '../../../parts/alpstein-hut'
+import { approach } from '../../../parts/regional/fittings'
 import { definePrefab } from '../../../prefab-design'
 
 const widths = [5, 7] as const
 const lengths = [5, 7] as const
-const roofs = ['Schindeln', 'Lärche', 'Schiefer'] as const
 const hearths = ['Ohne', 'Ecke'] as const
 const porches = ['Ohne', 'Balken'] as const
 
@@ -21,25 +21,25 @@ export default definePrefab({
 }, p => {
   const span = p.appearance('Breite', widths)
   const depth = p.appearance('Länge', lengths)
-  const roof = p.appearance('Dach', roofs)
   const hearth = p.appearance('Herd', hearths)
   const porch = p.appearance('Vordach', porches)
   const sealed = p.appearance('Verschluss', ['Offen', 'Eichentor']) === 'Eichentor'
   const w = hutHalf(span)
   const l = hutHalf(depth)
-  const timber = roof !== 'Schiefer'
-  const tile = roof === 'Lärche' ? Block.LarchRoof : roof === 'Schiefer' ? Block.SlateRoof : Block.OakRoof
-  const flat = roof === 'Schiefer' ? Block.SlateAshlar : roof === 'Lärche' ? Block.LarchLog : p.palette.wood
-  refugeShell(p, { halfWidth: w, halfLength: l, tile, flatCourse: flat, timber, repaired: roof === 'Schindeln' })
+  const eaves = alpsteinHut(p, w, l)
+  p.post(-1, 0, l + 2, p.palette.stone)
+  p.workspot('watch', -1, l + 2, [-1, l + 5], 1)
+  approach(p, l + 2)
   for (let z = l + 2; z <= l + 8; z++) {
     const tread = l + 2 - z
     for (const x of [0, 1]) p.box(x, tread + 1, z, x, tread + 4, z, Block.Air)
   }
-  if (hearth === 'Ecke') refugeHearth(p, 1 - w, 1 - l)
+  if (hearth === 'Ecke') hutHearth(p, 1 - w, 1 - l, eaves)
   else p.cell(1 - w, 1, 1 - l, Block.WoodenSeat)
-  if (porch === 'Balken') for (const x of [-w, w]) {
-    for (let y = 1; y <= 3; y++) p.cell(x, y, l + 1, Block.Boards)
-  }
+  if (porch === 'Balken') for (const x of [-w, w]) p.box(x, 1, l + 1, x, 3, l + 1, Block.Boards)
+  p.cell(1 - w, 1, 0, Block.DiningTable)
+  p.cell(1 - w, 2, 0, Block.PlaceSetting)
+  p.cell(w - 1, 1, 1 - l, Block.CopperLantern)
   if (sealed) p.cell(0, 1, l, Block.OakGate + p.rotation % 2)
   p.cell(w - 1, 1, 1, Block.HayBale)
   p.cell(w - 1, 2, 1, Block.GlowMoss)
