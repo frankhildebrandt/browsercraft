@@ -1,3 +1,4 @@
+import { waterHeight } from '../water-level'
 import { architectureDirections, architectureStates, fenceLinks } from '../architecture-blocks'
 import type { GlassGeometry, SlopeGeometry } from '../../blocks/families/architectural-block'
 import { fenceWall } from '../collision-shape'
@@ -33,13 +34,19 @@ function boxFaceCovered(box: Box, parts: readonly Box[], axis: number, positive:
     box[0].every((value, i) => i === axis || (value >= other[0][i] && box[1][i] <= other[1][i])))
 }
 
-function windowGlass(target: SurfaceBuffer, cell: Vec3, direction: number, tint: number, glass: GlassGeometry) {
+function windowGlass(target: SurfaceBuffer, cell: Vec3, direction: number, tint: number, glass: GlassGeometry, wet: boolean) {
   const face = glass.panes[direction]
   const first = target.positions.length / 3
+  const rgb = [tint >> 16, (tint >> 8) & 255, tint & 255]
+  if (wet) {
+    rgb[0] *= .34
+    rgb[1] *= .71
+    rgb[2] *= .75
+  }
   for (const [corner, vertex] of face.vertices.entries()) {
     target.positions.push(...glass.point(cell, vertex, direction))
     target.normals.push(...face.normal)
-    target.colors.push(tint >> 16, (tint >> 8) & 255, tint & 255)
+    target.colors.push(...rgb)
     target.uv.push(...UV[corner])
   }
   target.indices.push(first, first + 1, first + 2, first, first + 2, first + 3)
@@ -73,5 +80,9 @@ export function architectureMesh(land: SurfaceBuffer, glass: SurfaceBuffer, cell
       return faceTile(block.finish, dy)
     })
   }
-  if (glazing) windowGlass(glass, meshCell, direction, block.tint!, glazing)
+  if (glazing) {
+    const [dx, dy, dz] = glazing.panes[direction].normal
+    const wet = waterHeight(read(x + dx, y + dy, z + dz)) === 1 || waterHeight(read(x - dx, y - dy, z - dz)) === 1
+    windowGlass(glass, meshCell, direction, block.tint!, glazing, wet)
+  }
 }

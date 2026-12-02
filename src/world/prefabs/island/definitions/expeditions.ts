@@ -12,6 +12,7 @@ import mirrorCistern from './expeditions/mirror-cistern'
 import mothHouse from './expeditions/moth-house'
 import northReservoir from './expeditions/north-reservoir'
 import pearlCourt from './expeditions/pearl-court'
+import rayHouse from './expeditions/ray-house'
 import auroraWeavery from './expeditions/aurora-weavery'
 import rimeSignal from './expeditions/rime-signal'
 import rootPerches from './expeditions/root-perches'
@@ -69,4 +70,5 @@ export const expeditionLandmarks: Readonly<Partial<Record<BiomeId, readonly Pref
   grauweite: [ribCrossing, springGarden, windWatch, saltHut, waveCourt],
   kronenfall: [crownFort, harvestChapel, fallowFarm, marketCistern, tollHouse, waysideShrine, cathedral],
   aschelande: [marasSeedVault],
+  kelpkueste: [rayHouse],
 }
