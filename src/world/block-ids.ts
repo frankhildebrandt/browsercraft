@@ -196,6 +196,8 @@ export const Block = {
   CanvasRidge: 16808, MarbleRoofPitch: 16812, MarbleRidge: 16816, SlateHipToe: 16820, RoofSkylight: 16824,
   // The moth-house wick pull has two wall axes in each shutter state.
   MothWickPull: 16848, SilkCocoons: 16852,
+  Limewash: 17100, SgraffitoBraid: 17101, PlasterWing: 17102, PlasterSun: 17104, PlasterComb: 17106,
+  ParlorStencil: 17108, PassageStencil: 17116, BarnStencil: 17124, PlasterSeal: 17132,
   Bed: 16616, PotionBottles: 16624, HangingLantern: 16625, PlaceSetting: 16626, RoyalBrocade: 16627,
   BirchBoards: 1031, LarchBoards: 2055, RedwoodBoards: 3079, MangroveBoards: 4103,
   AcaciaBoards: 5127, CedarBoards: 6151, MapleBoards: 7175, EbonyBoards: 8199,

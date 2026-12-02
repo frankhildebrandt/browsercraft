@@ -2,6 +2,10 @@
 
 Jeder abgeschlossene Entwicklungsschritt erhält hier einen datierten Eintrag, der die Änderung, ihren Anlass und die durchgeführte Prüfung festhält. Der neueste Eintrag steht oben. Frühere Arbeiten sind thematisch in der [Architektur](ARCHITECTURE.md) und der [Abnahme](VERIFICATION.md) dokumentiert.
 
+## 2026-12-02 · Haus der drei Putzsterne
+
+Für die Alpen entstand Serainas Engadinerhaus mit getäfelter Stube, Kachelofen, tiefen Trichterfenstern und einer Durchfahrt zur Heuscheune. Ein Stufensockel wich nach der ersten Begehung einer auf den Inselweg abgesenkten Torschwelle. Drei Schablonen im Haus wenden einzelne Felder des eigenen Sgraffitobands. Der Collect-Controller prüfte auf zwei natürlich generierten Inseln den gesperrten Stempel, wendete die Felder in den drei Räumen, holte die Medaille und ging zurück auf den Inselweg. Die beiden älteren Alpenfundorte auf Graubünden-3 blieben an ihren Positionen. Typecheck, beide Szenen und 43 Tests in sechs betroffenen Vitest-Dateien bestanden. [Testinseln und acht Spielbilder](inselwelt.md#haus-der-drei-putzsterne) · [Controllerprüfung](../tests/putzsterne.test.ts)
+
 ## 2026-12-02 · Rochenhaus am offenen Knoten
 
 Miras Rettung aus dem Tangbogen bekommt an der Kelpküste einen besuchbaren Ort. Das Gezeitenobservatorium trägt zwei geschwungene Kupferflossen. Über Wasser liegen Koje und Kartenpult, darunter die trockene Fenstergalerie mit Haspel. Wer zur markierten Boje schwimmt und den Zug erwidert, öffnet das Rettungsfach. Spannweite, Flossenschwung und Zahl der Fensterbuchten hängen vom Seed ab. Das Rochenhaus bekommt seinen Platz, wenn die bisherigen Fundorte und Inselwege feststehen. Es ist der 466. Katalogeintrag. Der Abgleich mit `3197e948` bestätigte alle 465 bisherigen Einträge samt Pool-Zuordnung und Reihenfolge, darunter die ursprünglichen 464 und Maras Saatkammer. Auf zwölf Kelpküsteninseln behielten alle 83 früheren Fundorte ihre Koordinaten, Ausrichtung und Reihenfolge. [Testinseln und zehn Spielaufnahmen](inselwelt.md#rochenhaus-am-offenen-knoten)
