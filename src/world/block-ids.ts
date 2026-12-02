@@ -120,6 +120,8 @@ export const Block = {
   // Dome cranks pair four shutter bearings with each diameter and two states.
   DomeCrank: 11262,
   TelescopeTube: 11286,
+  // The hospice wick has four bearings towards its guest's place at the table.
+  PilgrimBowl: 17700, ServedPilgrimBowl: 17701, GuestWick: 17702, LitGuestWick: 17706,
   // Resonance bowls reserve a muted and tuned state for each pitch.
   ResonanceBowl: 11288,
   // Resonance seals pair three chords with four bearings and two states.

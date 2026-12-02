@@ -515,6 +515,33 @@ Auf beiden Beispielinseln wählst du **Oval**, **768 × 768 Blöcke** und **Vers
 
 Die Aufnahmen lassen sich mit `npm run scene -- polarlicht-weberei --set fahrt=0 --size 1200x750` und `--set fahrt=2` wiederholen. [Prüfszene](../scenes/polarlicht-weberei.ts) · [Gestaltungsquellen](CLEAN_ROOM.md#polarlicht-weberei)
 
+#### Hospiz zur letzten Schale
+
+Nela kommt oft erst nach dem Essen über den Pass, weil sie bei langsameren Wanderern bleibt. Im Hospiz wartet eine zugedeckte Schale auf sie. Vom Inselpfad steigst du in den Windfang und biegst rechts in die Pilgerstube. Der Platz am Kopfende des Gemeinschaftstischs ist am violetten Tuch zu erkennen. Durch die Tür neben der Durchreiche geht es in die Küche.
+
+Öffne die Truhe beim Ofen mit **Rechtsklick** oder **K**. Nimm die zugedeckte Pilgerschale in deine Werkzeugleiste, wähle sie aus und stelle sie oben auf das violette Tuch. Heb anschließend den Docht des kleinen Tischlichts daneben. Jetzt steht Nelas Gerstensuppe offen und das Licht brennt. Im anderen Flügel führt ein Durchgang zu den Bänken der Andachtsnische.
+
+Beide Testinseln verwenden Generator **88**, Form **Oval**, **768 × 768** Blöcke und die Fundortdichte **Dicht erschlossen**. Das Hospiz wird nach den bestehenden Wegen platziert. Sein Eingang zeigt bergwärts. Talseitig reicht der gemauerte Sockel bis auf den natürlichen Hang. In der Einzelprüfung und mit allen zehn Alpenbauten haben beide Dächer dieselben Anker und Weganschlüsse.
+
+| Weltseed | Bauanker (X, Y, Z) | Eingang | Letzter Wegblock | Kapellendach |
+| --- | --- | --- | --- | --- |
+| `alpen:Passlicht 130~reich` | −42, 87, 112 | West (R1) | −55, 84, 112 | Offener Dachreiter unter patiniertem Kupfer |
+| `alpen:Passlicht 40~reich` | −124, 66, −77 | Süd (R0) | −124, 63, −64 | Breiter Quergiebel mit Ziegeldeckung |
+
+| Dachreiter | Quergiebel |
+| --- | --- |
+| ![Das lange Passhaus mit grüner Glockenhaube](szenenbilder/letzte-schale/dachreiter.webp) | ![Über dem Kapellenflügel sitzt ein ziegelroter Quergiebel](szenenbilder/letzte-schale/quergiebel.webp) |
+| **Talsockel auf Passlicht 130** | **Waldkante auf Passlicht 40** |
+| ![Die Rückwand des Hospizes mit hohem Mauersockel am Hang](szenenbilder/letzte-schale/sockel-dachreiter.webp) | ![Quergiebel und gestufter Sockel oberhalb der Bäume](szenenbilder/letzte-schale/sockel-quergiebel.webp) |
+| **Windfang** | **Pilgerstube** |
+| ![Pforte mit zwei Lampen und versetztem Eingang zur Stube](szenenbilder/letzte-schale/pforte.webp) | ![Der gedeckte Gemeinschaftstisch zwischen Küche und Kapelle](szenenbilder/letzte-schale/stube.webp) |
+| **Küche** | **Andachtsnische** |
+| ![Truhe mit der letzten Portion neben dem großen Ofen](szenenbilder/letzte-schale/kueche.webp) | ![Dunkle Pfeiler und warme Lampen vor dem Fenster](szenenbilder/letzte-schale/andacht.webp) |
+| **Nelas freier Platz** | **Gedeckt und beleuchtet** |
+| ![Violettes Tuch am Tischende und kalter Docht](szenenbilder/letzte-schale/frei.webp) | ![Gerstenkörner und Schnittlauch in der Schale vor dem brennenden Tischlicht](szenenbilder/letzte-schale/gedeckt.webp) |
+
+Die Aufnahmen lassen sich mit `npm run scene -- letzte-schale --set seed=130 --size 1056x660` sowie `--set seed=40 --set tisch=gedeckt` wiederholen. [Prüfszene](../scenes/letzte-schale.ts) · [Gestaltungsquellen](CLEAN_ROOM.md#hospiz-zur-letzten-schale)
+
 #### Rochenhaus am offenen Knoten
 
 Vor der Kelpküste liegt ein kupferner Rochen mit ausgebreiteten Flossen. Unter seinem aufgebogenen Schwanz reicht eine Treppe ins Wasser. Schwimm zwischen den beiden Pfählen an Bord und geh durch den offenen Kupferkranz in die Wachstube. Hier hat die Hafenwache zwischen Koje und Kartenpult ihr Fernrohr aufgestellt. Die mittlere Treppe führt fünf Blöcke unter den Meeresspiegel. Von der Bank in der trockenen Galerie siehst du durch die Scheiben auf Tang, Fächerkorallen und das gestreifte Lot der Boje.
