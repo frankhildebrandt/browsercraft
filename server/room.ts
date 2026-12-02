@@ -48,6 +48,7 @@ import { MemberMeal } from './member-meal'
 import { SATED_NOTICE } from '../src/game/food/meal'
 import { HUNGRY } from '../src/game/food/satiation'
 import { RoomNpcs } from './room-npcs'
+import { RoomUnicorns } from './room-unicorns'
 import type { NpcListener } from './room-npcs'
 import type { NpcCustomer } from './npc-market'
 import type { TradeDeal } from '../src/game/trade/trade-deal'
@@ -117,6 +118,7 @@ export class Room {
   private readonly positions: Map<string, Pose>
   private readonly achievementIslands = new Map<string, AchievementProgress>()
   private npcs: RoomNpcs
+  private unicorns: RoomUnicorns
   dirty = true
 
   constructor(record: RoomRecord, private recovered = false, private readonly sharedSnapshots = false) {
@@ -136,6 +138,7 @@ export class Room {
     this.island = new IslandSimulation(world, new Fires(world, record.fires), record)
     this.furnaces = new FurnaceHeat(world.width, world.depth, record.furnaces)
     this.npcs = this.populate()
+    this.unicorns = new RoomUnicorns(world, (x, z) => this.loadColumns(x, z, x, z))
     this.bindWorld()
   }
 
@@ -593,6 +596,7 @@ export class Room {
     this.island = island
     this.furnaces.clear()
     this.npcs = this.populate()
+    this.unicorns = new RoomUnicorns(world, (x, z) => this.loadColumns(x, z, x, z))
     this.recovered = false
     this.islandRevision = islandRevision
     this.positions.clear()
@@ -674,12 +678,15 @@ export class Room {
       if (!member.session.canHoldTorch(member.view.offhandTorch)) member.view.offhandTorch = undefined
       this.sendProgress(member)
     }
-    this.npcs.step(dt, [...this.members.values()].filter(member => !member.view.ride).map(member => this.listener(member)))
+    const listeners = [...this.members.values()].filter(member => !member.view.ride).map(member => this.listener(member))
+    this.npcs.step(dt, listeners)
+    const unicorns = this.unicorns.update(moment.weatherTime, listeners.map(listener => listener.position))
     if (this.waterChanges.size) {
       this.broadcast({ type: 'water', changes: Array.from(this.waterChanges.values()) })
       this.waterChanges.clear()
     }
-    const state: ServerMessage = { type: 'state', ...this.island.environment, peers: [...this.members.values()].map(member => member.view) }
+    const state: ServerMessage = { type: 'state', ...this.island.environment, peers: [...this.members.values()].map(member => member.view),
+      ...(unicorns.length && { unicorns }) }
     if (this.sharedSnapshots) this.members.values().next().value?.send(state)
     else this.broadcast(state)
   }

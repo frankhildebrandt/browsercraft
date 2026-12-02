@@ -51,6 +51,7 @@ import { seaHorizon, SUN_DISK_RADIUS } from './solar-horizon'
 import { Avatars } from './avatars'
 import type { AvatarFrame } from './avatars'
 import { NpcFigures } from './npc-figures'
+import { IslandUnicorns } from './island-unicorns'
 import type { QuestMark } from '../game/quests/quest-marks'
 import type { NpcFigure } from '../game/npcs/npc-roster'
 import type { Avatar, Peer } from '../multiplayer/protocol'
@@ -157,6 +158,7 @@ export class Renderer {
   private readonly parallax = new ParallaxRelief()
   private readonly avatars: Avatars
   private readonly npcs = new NpcFigures()
+  readonly unicorns = new IslandUnicorns()
   private peers: readonly Peer[] = []
   private readonly projected = new Vector3()
   private readonly millDrives: MillDrives
@@ -292,7 +294,7 @@ export class Renderer {
     this.scene.add(this.sky, this.terrain, this.distantTerrain.object, this.ocean.object, sun, sun.target, ambient,
       ...this.selection.lines, ...this.placement.lines, ...this.cracks.meshes, this.particles.object, this.fire.object, this.clouds.object,
       this.distantLights.object, ...this.fire.lights,
-      this.avatars.object, this.npcs.object, this.charges.object, this.boat.object, this.metro.object, this.cableCars.object,
+      this.avatars.object, this.npcs.object, this.unicorns.object, this.charges.object, this.boat.object, this.metro.object, this.cableCars.object,
       ...this.precipitation.meshes, ...this.wonders.meshes)
   }
 
@@ -669,6 +671,7 @@ export class Renderer {
 
   setIsland(world?: World, previewRadius?: number) {
     this.clouds.clearStreets()
+    this.unicorns.setWorld(world)
     this.setMetro()
     this.setCablewaySource(world)
     const changed = this.previewRadius !== previewRadius
@@ -934,6 +937,7 @@ export class Renderer {
       if (route) return cablewaySeat(cablewayFrame(route, effectsTime, ride.car), ride.seat)
     })
     this.npcs.update(elapsed, this.camera.position)
+    this.unicorns.update(eye, effectsTime, this.detailRadius, !this.voyage)
     this.charges.update(effectsTime, animation)
     const pixelScale = this.canvas.height * this.camera.projectionMatrix.elements[5] * .5
     this.distantLights.animate(effectsTime, pixelScale, daylight, land)

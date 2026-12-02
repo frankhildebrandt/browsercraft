@@ -670,6 +670,7 @@ export class App {
       this.ui.feedback(message.type === 'teleport' ? 'Teleportiert.' : message.label)
     } else if (message.type === 'state') {
       this.syncClock(active, message)
+      this.renderer.unicorns.snapshots.receive(message.weatherTime, message.unicorns)
       this.ui.room(message.peers.length, session.mode)
       if (!this.voyage) this.updatePeers(message.peers.filter(peer => peer.id !== connection.id))
       const strike = message.peers.find(peer => peer.id === connection.id)?.strike ?? 0
@@ -1219,6 +1220,7 @@ export class App {
   }
 
   private clearNpcs() {
+    this.renderer.unicorns.snapshots.receive(0)
     this.npcs.clear()
     this.renderer.setNpcs([])
   }
@@ -1431,7 +1433,8 @@ export class App {
   private updateHud(weather?: string) {
     if (this.state !== 'playing' || !this.active) return
     const { session, interaction, metro, ride } = this.active
-    this.ui.hud.render(session, interaction, this.control, this.prefs.tutorial, this.playState.needsPointer, this.transitHint(this.active))
+    const sighting = this.renderer.unicorns.sighting(session.player.eye, session.player.direction, interaction.hit?.distance)
+    this.ui.hud.render(session, interaction, this.control, this.prefs.tutorial, this.playState.needsPointer, this.transitHint(this.active), sighting)
     if (ride && !isCablewayRide(ride) && metro) {
       const time = islandMoment(this.active, performance.now()).weatherTime
       const { previous, atStation, upcoming } = metroTimetable(metro.lines[ride.line]).journey(ride.car, time)

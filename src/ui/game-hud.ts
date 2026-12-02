@@ -64,7 +64,7 @@ export class GameHud {
     style.setProperty('--aim-y', top)
   }
 
-  render(session: Session, interaction: InteractionSystem, control: Control, tutorial: boolean, needsPointer = false, transit?: string) {
+  render(session: Session, interaction: InteractionSystem, control: Control, tutorial: boolean, needsPointer = false, transit?: string, sighting?: string) {
     const free = session.creative
     const stacks = free ? session.bar.map(id => ({ id, count: 0 })) : session.inventory.slots.slice(0, 8)
     const signature = JSON.stringify([session.id, session.selected, stacks])
@@ -97,7 +97,7 @@ export class GameHud {
     const landmark = outside ? undefined : world.prefabAt(session.player.pose.position)
     const landmarkName = landmark?.configuration.get('Gipfelname') ?? landmark?.configuration.get('Brückenname') ??
       (landmark?.design.landmark ? landmark.design.name : undefined)
-    this.dom.text('hud-world', `${session.name} · ${place}${landmarkName ? ` · ${landmarkName}` : ''}${mode}${movement}`)
+    this.dom.text('hud-world', `${session.name} · ${place}${landmarkName ? ` · ${landmarkName}` : ''}${mode}${movement}${sighting ? ` · ${sighting}` : ''}`)
     const selected = stacks[session.selected]
     const meal = selected && !free && foodByItem.has(selected.id) ? ` · ${control === 'lock' ? 'Rechts' : 'K'} halten zum Essen` : ''
     this.dom.text('selection-name', selected ? `${itemInfo(selected.id)!.name} · ${free ? '∞' : selected.count}${meal}` : 'Hand')

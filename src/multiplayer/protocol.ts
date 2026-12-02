@@ -33,6 +33,7 @@ import type { AchievementData, AchievementView, Unlock } from '../game/achieveme
 import type { QuestState, QuestView } from '../game/quests/quest-types'
 import { MAX_NPCS } from '../game/npcs/npc-census'
 import type { NpcCard, NpcPose } from '../game/npcs/npc-wire'
+import type { UnicornSample } from '../game/unicorn-snapshots'
 import type { TradeDeal, TradeSide } from '../game/trade/trade-deal'
 import type { TradeOffers } from '../game/trade/trade-offers'
 import type { TntFuse } from '../game/tnt/explosives'
@@ -168,7 +169,7 @@ export type ServerMessage = Welcome | AppearanceChange |
   { type: 'teleport'; pose: Pose; movementRevision: number } |
   { type: 'cableway-move'; pose: Pose; movementRevision: number; ride?: CablewayRide; label: string } |
   { type: 'metro-move'; pose: Pose; movementRevision: number; ride?: MetroRide; label: string } |
-  ({ type: 'state'; time: number; weatherTime: number; windTravel: WindTravel; peers: Peer[] } &
+  ({ type: 'state'; time: number; weatherTime: number; windTravel: WindTravel; peers: Peer[]; unicorns?: UnicornSample[] } &
     Pick<RoomRecord, 'weatherOverride' | 'skyOverride' | 'effectOverride'>) |
   ({ type: 'block' } & BlockChange) |
   { type: 'water'; changes: FlowChange[] } |

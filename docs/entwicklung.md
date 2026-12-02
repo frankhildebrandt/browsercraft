@@ -2,6 +2,20 @@
 
 Jeder abgeschlossene Entwicklungsschritt erhält hier einen datierten Eintrag, der die Änderung, ihren Anlass und die durchgeführte Prüfung festhält. Der neueste Eintrag steht oben. Frühere Arbeiten sind thematisch in der [Architektur](ARCHITECTURE.md) und der [Abnahme](VERIFICATION.md) dokumentiert.
 
+## 2026-12-02 · Neugierige Einhörner, Gipfel- und Schneeeinhorn
+
+Auf Franks Wunsch reagieren alle sechs Einhornarten auf Spieler. Ein sichtbarer Besucher kann ein grasendes Tier dazu bringen, den Kopf zu heben, sich zuzuwenden und mit einigen Metern Abstand stehen zu bleiben. Lässt das Interesse nach, kehrt das Tier zum Weiden zurück. Schritt, diagonaler Trab und ein kurzer Galopp auf langen offenen Strecken haben eigene Beinbewegungen. Die geprüfte Bodenfläche bestimmt, wie weit das Einhorn umherstreift. Protokoll 86 überträgt die laufende Begegnung an alle Beobachter, auch bei späterem Beitritt.
+
+Das Gipfeleinhorn lebt auf hoch gelegenen Absätzen nahe einem Gipfel und trägt eine goldene Gratzeichnung auf schiefergrauem Fell. Das Schneeeinhorn lebt auf Schnee und hat eisblaue Schneesterne und eine lange Wintermähne. Die Galerie zeigt beide Arten auf generierten Inseln. [Spielaufnahmen und Fundorte](inselwelt.md#einhörner-der-inseln) · [Asset-Herkunft](CLEAN_ROOM.md)
+
+Der Raumtest prüfte an der Gipfelweide, dass ein zweiter Spieler während der Annäherung dieselbe Kopfwendung und Bewegung sieht wie der erste. Weitere Tests prüften Sichtschutz, Abstand, Rückkehr nach einem Geländeeingriff sowie Takt und Schwebephase im Galopp. Auf einer generierten 512er-Hafermark wurde eine natürliche Galoppstrecke vermessen. Typecheck, Client- und Simulationsbuild, 67 Vitest-Tests in elf Dateien und fünf Rust-Tests bestanden. Alle sechs Fundorte wurden im Spielrenderer aufgenommen.
+
+## 2026-12-02 · Wilde Einhörner der Inseln
+
+Auf Franks Wunsch leben Alpen-, Steppen- und Grasslandeinhörner auf den Inseln. Für Waldlichtungen kam eine vierte Art mit Farnzeichnung und kupferfarbenen Samenkapseln hinzu. Jede Art hat ein eigenes Fellmuster, Horn und Mähnenschmuck. Die Tiere grasen, wenden und laufen zwischen zwei Plätzen ihrer Weide. Inselzeit und Seed bestimmen ihre Bewegung auch im Mehrspieler. Aus der Nähe zeigt die Inselanzeige den Namen des anvisierten Tiers.
+
+Vier Spielaufnahmen auf ovalen 256er-Inseln zeigen die Arten an ihren natürlichen Fundorten. Die Tests prüfen unter anderem das Absenken des Mauls, den Freiraum beim Wenden, die Sichtlinie zum Tier und die Weidewahl nach Überschwemmung, Bauarbeiten und erneutem Laden. Typecheck, Client- und Simulationsbuild sowie 49 Vitest-Tests in neun Dateien bestanden. [Spielbilder, Seeds und Koordinaten](inselwelt.md#einhörner-der-inseln) · [Asset-Herkunft](CLEAN_ROOM.md)
+
 ## 2026-12-02 · Musikarena SHAR im Flachland
 
 Auf Franks Wunsch gibt es in sechs Biomen gelegentlich eine Freilichtarena mit dem Schriftzug SHAR. Der Generator würfelt einmal pro geeigneter Insel und sucht dann trockenen, flachen Baugrund mit Weganschluss. Ein breiter Mittelgang trennt die Sitzränge und führt zu den spielbaren Orgeltasten und Klangschalen. Der Seed kombiniert zwei Segeldächer, drei Festivalfarben und drei Rangformen. In der ersten Spielaufnahme ging der Schriftzug im Bühnenschatten unter. Helles Mondbein macht die Buchstaben lesbar, zwei Oberlichter lassen Tageslicht auf die Instrumente fallen.
