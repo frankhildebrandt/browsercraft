@@ -2,6 +2,17 @@
 
 Jeder abgeschlossene Entwicklungsschritt erhält hier einen datierten Eintrag, der die Änderung, ihren Anlass und die durchgeführte Prüfung festhält. Der neueste Eintrag steht oben. Frühere Arbeiten sind thematisch in der [Architektur](ARCHITECTURE.md) und der [Abnahme](VERIFICATION.md) dokumentiert.
 
+## 2026-12-02 · Kehrbogen nach dem Bau der Inselwege
+
+Die Bergbahn bekommt ihren Bauplatz erst nach der Planung der Inselwege. Damit bleibt der Quarzkamm vom Anleger aus erreichbar, wenn der Alpenkatalog wächst. Auf Kehrrötel 31 führen zwei weite Bögen ins breite Depot, auf Kehrrötel 54 drei kurze Bögen ins schmale Depot. Beim zweiten Seed ändert sich durch die anderen neun Entwürfe der letzte Wegknick. Die Treppe beginnt auf beiden Katalogständen am selben Block.
+
+Der Spielercontroller ging auf beiden Inseln im Einzelkatalog und mit allen zehn Alpenbauten vom Pfad zum Hebel, rangierte die Lore hin und zurück und erreichte wieder den Pfad. Bauanker, Drehung und Pfadanschluss sind im Besuchstest festgehalten. Typecheck und 49 Tests in fünf Dateien bestanden, darunter der Quarzkamm-Aufstieg. Die sieben neu gerenderten Aufnahmen zeigen die Bogenweiten aus gleichem Blickwinkel und den Gleiswechsel auf Kehrrötel 31. Die WebP-Dateien sind pixelgleich mit den Rendererbildern. [Standorte und Bilder](inselwelt.md#kehrbogen-der-roten-lore)
+
+## 2026-12-02 · Kehrbogen der roten Lore
+
+Das Alpenbiom hat eine begehbare Grubenbahn mit zwei weiten oder drei kurzen Steinbögen. Seras Depotweiche versetzt die Lore zwischen den beiden Prellböcken. Die Standortprobe verlangt am Galerieende einen Gegenhang oder ebenen Anschluss. So blieb auch der ausgeschilderte Weg zum Quarzkamm auf der historischen Jurakämme-Insel durchgehend. Nach der ersten Bildprüfung bekamen das Felswiderlager gestufte Schichten und die Treppe offene Joche.
+
+Auf zwei natürlichen Inseln gingen Spielercontroller vom Pfad bis zur Weiche und zurück. Beide Rangierfahrten und die Ablehnung eines belegten Gleises wurden geprüft, ebenso der Freiraum entlang der geplanten Metrogleise und beide früheren Graubünden-Fundorte. Typecheck und 46 Vitest-Tests in fünf Dateien bestanden. [Test und Testseeds](../tests/kehrbogen.test.ts) · [Sieben Spielaufnahmen](inselwelt.md#kehrbogen-der-roten-lore)
 ## 2026-12-02 · Nevèra im gemeinsamen Alpenkatalog
 
 Damit die bisherigen Inselwege ihren Verlauf behalten, sucht die Nevèra ihren Bauplatz nach der Wegeplanung. Auf Firnkrug 0 und 6 stimmen Bauanker, Drehung, Dachform und der letzte Wegabschnitt im Einzelstand und im Katalog aller zehn Alpenbauten überein. Der Spielcontroller holte auf beiden Inseln die Milch, kühlte sie und kehrte mit der Kanne zum Weg zurück. Der Vergleich von 15 Bestandsinseln mit `c5693ebd` bestätigte alle 164 bisherigen Routen, 482 Wegweiser und 226 Bauplätze. Die sechs neuen WebKit-Aufnahmen sind pixelgleich mit den bisherigen Renderings. [Testinseln und Bilder](inselwelt.md#nevèra-vom-letzten-schnee)
