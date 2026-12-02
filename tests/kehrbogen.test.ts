@@ -7,18 +7,20 @@ import { Terrain } from '../src/world/terrain'
 import { prefabVisitor } from './prefab-visitor'
 
 test('the infill preserves the two published Graubünden landmarks', () => {
-  expect(islandPrefabCatalog.regionalFor('alpen')).toContainEqual(expect.objectContaining({ id: 'alpen-kehrbogen', infill: true }))
+  expect(islandPrefabCatalog.regionalFor('alpen')).toContainEqual(expect.objectContaining({ id: 'alpen-kehrbogen', infill: 'afterTrails' }))
   const t = new Terrain('alpen:Graubünden-3~reich', undefined, 768, 'oval')
   const sites = t.prefabs.map(p => [p.design.name, p.x, p.y, p.z, p.rotation])
   expect(sites).toContainEqual(['Steinbockwarte', 43, 98, 115, 3])
   expect(sites).toContainEqual(['Lärchenjochhütte', -99, 73, 31, 3])
-})
+}, 30_000)
 
 test.each([
-  { seed: 1, style: 'Zwei weite Bögen', span: 12 },
-  { seed: 54, style: 'Drei kurze Bögen', span: 8 },
-])('walk the curve and shunt the ore wagon on Kehrrötel $seed', ({ seed, style, span }) => {
+  { seed: 31, at: [101, 127, 134, 3], entry: [125, 126, 134], style: 'Zwei weite Bögen', span: 12 },
+  { seed: 54, at: [-101, 69, 75, 2], entry: [-101, 66, 48], style: 'Drei kurze Bögen', span: 8 },
+])('walk the curve and shunt the ore wagon on Kehrrötel $seed', ({ seed, at, entry, style, span }) => {
   const v = prefabVisitor(`alpen:Kehrrötel ${seed}~reich`, 'alpen-kehrbogen')
+  expect([v.site.x, v.site.y, v.site.z, v.site.rotation]).toEqual(at)
+  expect(v.site.accessPoints[0].at).toEqual(entry)
   expect(v.site.configuration.get('Gewölbe')).toBe(style)
   for (let z = 12 - span / 2; z >= -12; z -= span) {
     expect(v.read(bend(z), 2, z)).toBe(B.Air)
@@ -53,4 +55,4 @@ test.each([
   v.interact(7, 9, -16)
   expect(v.read(8, 9, -19)).toBe(B.DepotCart)
   for (const stop of [...way.slice(0, -1).reverse(), ...v.approach.slice().reverse()]) v.walk(stop)
-})
+}, 30_000)

@@ -377,10 +377,10 @@ Die Aufnahmen entstehen mit `npm run scene -- nachtfalterhaus --set seed=0 --siz
 
 | Weltseed | Bauanker (X, Y, Z) | Zugang vom Inselpfad | Gewölbe und Galerie |
 | --- | --- | --- | --- |
-| `alpen:Kehrrötel 1~reich` | 104, 151, −80 (R1) | 77, 147, −80 | Zwei weite Bögen, breites Depot |
+| `alpen:Kehrrötel 31~reich` | 101, 127, 134 (R3) | 125, 126, 134 | Zwei weite Bögen, breites Depot |
 | `alpen:Kehrrötel 54~reich` | −101, 69, 75 (R2) | −101, 66, 48 | Drei kurze Bögen, schmales Depot |
 
-Beide Inseln sind oval, 768 × 768 Blöcke groß und mit Generator 88 dicht erschlossen. Die Prüfszene lässt sich mit `npm run scene -- kehrbogen --set seed=54` wiederholen. Für die andere Insel und die unbetätigte Weiche verwende `--set seed=1 --set gleis=strecke`. [Prüfszene](../scenes/kehrbogen.ts) · [Entwurfsquellen](CLEAN_ROOM.md#kehrbogen-der-roten-lore)
+Beide Inseln sind oval, 768 × 768 Blöcke groß und mit Generator 88 dicht erschlossen. Der Kehrbogen wird nach dem Wegenetz platziert. Beide Bauanker, Drehungen und Pfadanschlüsse gelten auch mit allen zehn Alpenbauten. Die Prüfszene zeigt mit `npm run scene -- kehrbogen --set seed=54` die drei kurzen Bögen. Für die zwei weiten Bögen verwende `--set seed=31`, für den Wagenvergleich auf derselben Insel zusätzlich `--view ladegleis --set gleis=strecke` oder `--view ladegleis --set gleis=ladung`. [Prüfszene](../scenes/kehrbogen.ts) · [Entwurfsquellen](CLEAN_ROOM.md#kehrbogen-der-roten-lore)
 
 | Zwei weite Öffnungen | Drei kurze Öffnungen |
 | --- | --- |

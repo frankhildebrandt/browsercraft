@@ -4,7 +4,7 @@ import { arcade, bend } from '../../parts/kehrbogen/spans'
 
 export default definePrefab({
   id: 'alpen-kehrbogen', name: 'Kehrbogen der roten Lore', family: 'kehrbogen', site: 'mountain',
-  landmark: true, infill: true, trimOffset: 0, residents: ['miner'],
+  landmark: true, infill: 'afterTrails', trimOffset: 0, residents: ['miner'],
   profile: { width: 15, length: 24, height: 18, groundProbeReach: 23, faceUphill: true, maxGroundRelief: 22, requiresAccess: true },
   lore: { stories: [
     'Als der Hang im Frühjahr abging, blieb das letzte Stück Gleis vor dem Fels in der Luft hängen. Sera zeichnete mit einem Stück Rötel einen Bogen auf den Werkstattboden. Der Baumeister wollte eine Gerade. Jetzt hängt sein Lot am krummen Gleis, und jede Lore kommt trocken an.',

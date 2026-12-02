@@ -7,7 +7,7 @@ import { Terrain } from '../src/world/terrain'
 import { defineScene } from '../tools/scenes/scene'
 
 export default defineScene(parameters => {
-  const seed = parameters.integer('seed', 1, 0, 1000)
+  const seed = parameters.integer('seed', 31, 0, 1000)
   const siding = parameters.choice('gleis', 'ladung', ['ladung', 'strecke']) === 'ladung'
   const island = { seed: `alpen:Kehrrötel ${seed}~reich`, width: 768, shape: 'oval' } as const
   const p = new Terrain(island.seed, undefined, island.width, island.shape).prefabs.find(p => p.design.id === 'alpen-kehrbogen')
@@ -36,7 +36,7 @@ export default defineScene(parameters => {
         aufStreckengleis: world.read(...p.world(8, 9, -19)) === B.DepotCart }
     },
     views: [
-      { ...day, name: 'bogen', eye: pt(-31, 13, 15), target: pt(4, 3, -2) },
+      { ...day, name: 'bogen', eye: pt(-23, 12, 8), target: pt(4, 4, -2) },
       { ...day, name: 'kurve', eye: pt(-9, 25, 30), target: pt(4, 6, -4) },
       { ...day, name: 'pfeiler', eye: pt(-4, 1, 8), target: pt(8, 5, -4) },
       { ...day, name: 'galerie', eye: pt(7, 10.8, -11.9), target: pt(8.7, 10.2, -20.5) },
