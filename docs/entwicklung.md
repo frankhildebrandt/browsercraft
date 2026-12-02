@@ -2,6 +2,12 @@
 
 Jeder abgeschlossene Entwicklungsschritt erhält hier einen datierten Eintrag, der die Änderung, ihren Anlass und die durchgeführte Prüfung festhält. Der neueste Eintrag steht oben. Frühere Arbeiten sind thematisch in der [Architektur](ARCHITECTURE.md) und der [Abnahme](VERIFICATION.md) dokumentiert.
 
+## 2026-12-02 · Schichtbad an der Quellfuge
+
+In den Alpen erinnert ein begehbares Quellbad an geschichtete Valser Steinwände und schmale Oberlichter. Vom Klangraum führt Adas Rätsel über ein kleines Bad in die Quellnische. Die beiden Referenztöne lassen sich anhand farbiger Nischen und unterschiedlich langer Einlagen wiedererkennen. Nach der ersten Bildprüfung bekamen die Seitenfenster auskragende Platten, die Dachaufbauten offene Lichtschächte und der Klangweiser zwei Leuchten. Ein trockener Absatz am flachen Beckenrand erleichtert den Ausstieg. [Acht Spielaufnahmen und natürliche Testinseln](inselwelt.md#schichtbad-an-der-quellfuge)
+
+Der Spielcontroller erreichte auf „Quellstimme 2“ und „Quellstimme 17“ beide Rufnischen, betrat und verließ das Wasser, prüfte die geschlossene Fuge, öffnete sie mit dem passenden Akkord und kehrte mit dem Krug zum Wanderweg zurück. Der offene Durchlass blieb nach 240 Schritten der Inselphysik begehbar. Auf „Graubünden-3“ blieben Steinbockwarte und Lärchenjochhütte an den dokumentierten Standorten. Typecheck, 27 gezielte Vitest-Tests und die Szenenprüfungen für den offenen und geschlossenen Zustand bestanden. [Spielertest](../tests/alpen-schichtbad.test.ts)
+
 ## 2026-12-02 · Rochenhaus am offenen Knoten
 
 Miras Rettung aus dem Tangbogen bekommt an der Kelpküste einen besuchbaren Ort. Das Gezeitenobservatorium trägt zwei geschwungene Kupferflossen. Über Wasser liegen Koje und Kartenpult, darunter die trockene Fenstergalerie mit Haspel. Wer zur markierten Boje schwimmt und den Zug erwidert, öffnet das Rettungsfach. Spannweite, Flossenschwung und Zahl der Fensterbuchten hängen vom Seed ab. Das Rochenhaus bekommt seinen Platz, wenn die bisherigen Fundorte und Inselwege feststehen. Es ist der 466. Katalogeintrag. Der Abgleich mit `3197e948` bestätigte alle 465 bisherigen Einträge samt Pool-Zuordnung und Reihenfolge, darunter die ursprünglichen 464 und Maras Saatkammer. Auf zwölf Kelpküsteninseln behielten alle 83 früheren Fundorte ihre Koordinaten, Ausrichtung und Reihenfolge. [Testinseln und zehn Spielaufnahmen](inselwelt.md#rochenhaus-am-offenen-knoten)

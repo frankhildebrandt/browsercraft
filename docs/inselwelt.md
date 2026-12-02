@@ -298,6 +298,29 @@ Ein gemeinsamer Meeresboden verbindet die Teilinseln eines Archipels. Auch Lagun
 
 Im Sammelmodus hältst du beim Anvisieren einer Nahrungspflanze kurz die linke Maustaste gedrückt. Im Ziehmodus verwendest du dazu **J**. Die Ernte landet direkt im Rucksack und reist mit der Figur. Bei vollem Rucksack bleibt die Pflanze stehen. Auf älteren gemäßigten Inseln wachsen Brombeeren.
 
+#### Schichtbad an der Quellfuge
+
+Hinter dem beschilderten Vorplatz stehen drei Nischen aus geschichtetem Quarzit. In zweien kannst du eine Schale anschlagen. Höre auf ihren Ton und schau auf die Höhe der hellen Einlagen. Die trockene Fuge trägt einen farbigen Stein, aber keine Schale. Durch den Seitengang gelangst du ins kleine Bad. Ein flaches Ufer führt ins Wasser, der Ausstieg liegt am Ende der hellen Sitzkante.
+
+Drei Schalen am Becken greifen die Tonhöhen, Farben und Längen aus dem Klangraum wieder auf. Stimme die beiden passenden Schalen und berühre den Klangweiser. Stimmt der Akkord, öffnet sich die Wand zur dampfenden Quellnische. Dort steht ein Trinkkrug für den Rückweg. Der Weg ist auch anhand der Nischen, Einlagen und leuchtenden Schalen lösbar.
+
+| Natürliche Testinsel | Bauform | Zentrum X / Y / Z | Drehung |
+| --- | --- | --- | --- |
+| `alpen:Quellstimme 2~reich` | Breiter Terrassenflügel, tiefer und mittlerer Ton | −93 / 44 / 11 | R0 |
+| `alpen:Quellstimme 17~reich` | Hohe Klangwarte, mittlerer und hoher Ton | 177 / 42 / 157 | R1 |
+
+Die Testinseln sind oval, 768 × 768 Blöcke groß und mit Generator 88 erzeugt. Die Szene unterstützt `--set seed=2`, `--set seed=17` und `--set quelle=zu`. [Prüfszene](../scenes/schichtbad.ts) · [Architektur und Spielvorbild](CLEAN_ROOM.md#schichtbad-an-der-quellfuge)
+
+| Breiter Terrassenflügel | Hohe Klangwarte |
+| --- | --- |
+| ![Flache bepflanzte Dächer und seitlich auskragender Badeflügel](szenenbilder/schichtbad/terrasse.webp) | ![Zwei verschieden hohe Klangschächte über dem Hang](szenenbilder/schichtbad/warte.webp) |
+| Ankunft am Vorplatz | Rufnischen im Klangraum |
+| ![Eingangsplatte und Kupferfenster mit Durchblick in den Klangraum](szenenbilder/schichtbad/ankunft.webp) | ![Zwei klingende Nischen und eine stumme Lage](szenenbilder/schichtbad/klangraum.webp) |
+| Kleines Bad mit Lichtfuge | Dampfende Quellnische |
+| ![Flacher Einstieg, gefaltete Badetücher und langes Fenster am Wasser](szenenbilder/schichtbad/kleines-bad.webp) | ![Mineralbecken im Streiflicht und Truhe mit Trinkkrug](szenenbilder/schichtbad/quellnische.webp) |
+| Geschlossene Fuge | Offener Durchlass |
+| ![Drei ruhende Schalen vor der Fuge](szenenbilder/schichtbad/geschlossen.webp) | ![Zwei klingende Schalen und der Durchgang zur Quelle](szenenbilder/schichtbad/offen.webp) |
+
 #### Maras Saatkammer unter Bims
 
 Die kupfernen Mohnkapseln weisen in den Aschelanden den Weg zu einem Gewölbe. Unter ihren geschlitzten Kronen blüht am Eingang schon roter Mohn. Im Schutzlager hatte Mara die Hälfte ihrer Saat in den Rocksaum genäht. Nach der ersten Ernte an der Aschenziegelei wurde dieser Stoff zum Sieb. Die Chronik **Saat unter Bims** und der Besuchsauftrag **Zwei Portionen für den Heimweg** erzählen die Geschichte weiter.
