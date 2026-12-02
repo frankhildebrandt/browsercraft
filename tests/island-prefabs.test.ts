@@ -23,6 +23,7 @@ test('every prefab definition is registered in its placement pool', () => {
   const definitions = import.meta.glob<PrefabDesign>([
     '../src/world/prefabs/island/definitions/*/*/*.ts',
     '../src/world/prefabs/island/definitions/expeditions/*.ts',
+    '../src/world/prefabs/island/definitions/alpen-expeditionen/*.ts',
     '../src/world/prefabs/island/definitions/fjord/*.ts',
     '../src/world/prefabs/island/definitions/rift/*.ts',
     '../src/world/prefabs/island/definitions/nebelkrone/*.ts',
@@ -39,6 +40,7 @@ test('every prefab definition is registered in its placement pool', () => {
   for (const [path, design] of entries) {
     const pool = path.includes('/underwater/') ? islandPrefabCatalog.underwater :
       path.includes('/regional/') ? [...regionalSites.values()].flat() :
+      path.includes('/field/appenzell/') || path.includes('/alpen-expeditionen/') ? islandPrefabCatalog.regionalFor('alpen') :
       path.includes('/expeditions/') || path.includes('/fjord/') || path.includes('/rift/') || path.includes('/nebelkrone/') || path.includes('/grauweite/') || path.includes('/kronenfall/') ? Object.values(expeditionLandmarks).flat() :
       design.landmark ? islandPrefabCatalog.landmarksFor(design.site) : islandPrefabCatalog.forSite(design.site)
     expect(pool).toContain(design)

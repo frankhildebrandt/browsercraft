@@ -116,16 +116,22 @@ export class IslandPrefabs {
 
   /** Keep late discoveries out of every relocation and route search for the established sites. */
   *connectTrailInfill(connect: (site: IslandPrefab) => Generator<void, boolean>) {
-    const { biome, discoveryDensity } = this.terrain
+    const { biome, discoveryDensity, width, depth } = this.terrain
     if (discoveryDensity === 'wild' || discoveryDensity === 'vereinzelt') return
+    const placed = [...this.placed]
+    const repeatLimit = Math.min(4, 1 + Number(discoveryDensity === 'reich') + Math.floor(Math.sqrt(width * depth) / 650))
     for (const design of this.catalog.regionalFor(biome)) {
       if (design.infill !== 'afterTrails') continue
-      const candidates = [...this.placed]
-      if (!this.placeRegional(design, candidates, 1)) continue
-      const site = candidates[candidates.length - 1]
-      this.indexSite(site)
-      if ((yield* connect(site)) || design.fixedSite) this.placed = candidates
-      else this.removeFromIndex(site)
+      const target = design.repeatable ? repeatLimit : 1
+      let connected = 0
+      for (const site of this.regionalCandidates(design, placed, design.repeatable ? target * 3 : 1)) {
+        this.indexSite(site)
+        if ((yield* connect(site)) || design.fixedSite) {
+          placed.push(site)
+          this.placed = placed
+          if (++connected >= target) break
+        } else this.removeFromIndex(site)
+      }
     }
   }
 
@@ -265,13 +271,22 @@ export class IslandPrefabs {
   }
 
   private placeRegional(design: PrefabDesign, placed: IslandPrefab[], target: number) {
+    const before = placed.length
+    for (const candidate of this.regionalCandidates(design, placed, target)) placed.push(candidate)
+    return placed.length - before
+  }
+
+  private *regionalCandidates(design: PrefabDesign, placed: readonly IslandPrefab[], limit: number) {
     const { width, depth, lakes } = this.terrain
-    const localSeed = design.family === 'regional' ? this.seed ^ seedHash(design.id) : this.seed
+    const localSeed = design.repeatable || design.family === 'regional' ? this.seed ^ seedHash(design.id) : this.seed
+    // Broad farmsteads need several dry, gently sloping plots between the existing roads.
+    const attempts = design.repeatable ? 310 * limit : 310
+    const spacing = design.repeatable ? 64 : 95
     let found = 0
-    for (let attempt = 0; attempt < 310 && found < target; attempt++) {
+    for (let attempt = 0; attempt < attempts && found < limit; attempt++) {
       const roll = (tag: number) => hashAt(attempt, tag, found, localSeed)
       const waterBody = design.profile.waterBody
-      if (waterBody === 'freshwater' && !lakes.length) return found
+      if (waterBody === 'freshwater' && !lakes.length) return
       const lake = waterBody === 'freshwater' || (waterBody !== 'ocean' && design.site === 'reef' && roll(2411) < .32)
         ? lakes[Math.floor(roll(2412) * lakes.length)] : undefined
       const approach = lake && waterBody === 'freshwater' && design.site === 'shore'
@@ -283,17 +298,16 @@ export class IslandPrefabs {
       const z = Math.floor(approach?.[1] ?? regional?.[1] ??
         (lake ? lake.z + (roll(2414) - .5) * lake.rz * lakeSpread : (roll(2414) - .5) * (depth - 30)))
       if (Math.hypot(x, z) < 44 || nearHarbor(x, z, 12) ||
-        placed.some(p => p.design === design && Math.hypot(p.x - x, p.z - z) < 95)) continue
+        placed.some(p => p.design === design && Math.hypot(p.x - x, p.z - z) < spacing)) continue
       const y = this.findBase(design, x, z)
       if (y === undefined) continue
       const facing = approach?.[2] ?? this.siteFacing(design, x, z)
       if (facing === null) continue
       const prefab = this.make(design, x, y, z, Math.floor(roll(2415) * 24), facing)
       if (!this.fits(prefab, placed) || !this.usable(prefab)) continue
-      placed.push(prefab)
+      yield prefab
       found++
     }
-    return found
   }
 
   private planCity(crossings: readonly IslandPrefab[]): IslandPrefab[] {

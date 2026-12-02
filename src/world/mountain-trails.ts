@@ -596,7 +596,6 @@ export class MountainTrails {
   private prefab(design: IslandPrefab['design'], at: Vec3, facing?: number) {
     const hue = Math.floor(hashAt(at[0], 1393, at[2], this.seed) * 24)
     const palette = prefabPalette(this.terrain.biome, design, hue)
-    if (design === almhuette) palette.trim = hue % 2 ? Block.BlueSlate : Block.LarchBoards
     return new IslandPrefab(design, at, this.seed, palette,
       (x, z) => this.terrain.surface(x, z), undefined, facing)
   }

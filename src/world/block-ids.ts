@@ -213,6 +213,11 @@ export const Block = {
   BirchBoards: 1031, LarchBoards: 2055, RedwoodBoards: 3079, MangroveBoards: 4103,
   AcaciaBoards: 5127, CedarBoards: 6151, MapleBoards: 7175, EbonyBoards: 8199,
   DepotCart: 17500, DepotPoints: 17501, SlewedTrack: 17509, DepotTurnout: 17517,
+  OchrePanel: 18000, OxbloodPanel: 18001, SagePanel: 18002, OchreBarnBoards: 18003,
+  AlpineShutterWindow: 18004, SplitFirewood: 18006, WeatheredBarnBoards: 18008,
+  WeatheredShingles: 18009, ShinglePitch: 18012, ShingleRidge: 18016,
+  LarchShingles: 18020, LarchShinglePitch: 18024, LarchShingleRidge: 18028,
+  WhiteCasement: 18100,
 } as const
 
 export const Item = {

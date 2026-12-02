@@ -56,7 +56,7 @@ export function detailMesh(land: SurfaceBuffer, glass: SurfaceBuffer,
     case 'furniture': {
       const parts = block.parts
       if (parts) {
-        for (const part of parts) land.cuboid(x, y - base, z, part, ([, dy]) => faceTile(id, dy))
+        for (const part of parts) land.cuboid(x, y - base, z, part, ([dx, dy, dz]) => faceTile(id, dy, dx, dz))
         return
       }
       const box = block.box!

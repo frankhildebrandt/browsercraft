@@ -14,6 +14,7 @@ const examples = [
   ['klippen', 91],
   ['klippen', 54],
   ['klippen', 111],
+  ['alpen', 146],
 ] as const
 
 /** Walk into the alpine hut and stop at the chest. */
@@ -34,7 +35,7 @@ function walkTo(player: PlayerController, [x, y, z]: Vec3) {
 }
 
 export default defineScene(parameters => {
-  const [biome, seed] = examples[parameters.integer('variante', 0, 0, 2)]
+  const [biome, seed] = examples[parameters.integer('variante', 0, 0, examples.length - 1)]
   const island = { seed: `${biome}:Kleine Almhütte ${seed}~reich`, biome, width: 512, shape: 'oval' } as const
   const terrain = new Terrain(island.seed, undefined, island.width, island.shape, island.biome)
   const p = terrain.prefabs.find(site => site.design.id === 'refuge-3')
@@ -60,10 +61,10 @@ export default defineScene(parameters => {
     const [wx, , wz] = p.world(x, 0, z)
     if (wx === ax && wz === az) fromZ = z
   }
-  const eye = at(8, standY + 8, doorZ)
-  eye[1] = Math.max(eye[1], terrain.surface(Math.floor(eye[0]), Math.floor(eye[2])) + 18)
+  const eye = biome === 'alpen' ? at(-7.5, 4.8, 8.5) : at(-6, 5, 9)
+  eye[1] = Math.max(eye[1], terrain.surface(Math.floor(eye[0]), Math.floor(eye[2])) + 2)
   return {
-    island, detailDistance: 6, chunks: { x: [cx - 4, cx + 4], z: [cz - 4, cz + 4] },
+    island, lod: 'high', detailDistance: 6, chunks: { x: [cx - 3, cx + 3], z: [cz - 3, cz + 3] },
     expected: {
       zugang: true, tor: true, torGeoeffnet: sealed, fund: true, leuchtmoos: true, rueckweg: true,
     },
@@ -119,9 +120,9 @@ export default defineScene(parameters => {
       }
     },
     views: [
-      { name: 'huette', eye, target: at(0, standY, doorZ), time: 150, weather: 'clear' },
-      { name: 'fund', eye: at(standX, standY + 1.6, standZ + 1),
-        target: at(chestX, chestY + .6, chestZ), time: 168, weather: 'clear' },
+      { name: 'huette', eye, target: at(0, 2.5, 0), time: p.rotation === 1 ? 177 : 58, weather: 'clear', effect: 'none' },
+      { name: 'fund', eye: at(-.8, standY + 1.6, doorZ - .5),
+        target: at(chestX - .3, chestY + .8, chestZ - .4), time: 110, weather: 'clear', effect: 'none' },
     ],
   }
 })
