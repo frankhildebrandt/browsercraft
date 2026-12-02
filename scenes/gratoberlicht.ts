@@ -7,7 +7,7 @@ import { Terrain } from '../src/world/terrain'
 import { defineScene } from '../tools/scenes/scene'
 
 export default defineScene(parameters => {
-  const seed = parameters.choice('insel', 'Gratlicht 41', ['Gratlicht 41', 'Firnglas 69'])
+  const seed = parameters.choice('insel', 'Gratlicht 41', ['Gratlicht 41', 'Firnglas 288'])
   const warm = parameters.choice('glocke', 'eis', ['eis', 'warm']) === 'warm'
   const island = { seed: `alpen:${seed}~reich`, width: 768, shape: 'oval' } as const
   const p = new Terrain(island.seed, undefined, island.width, island.shape).prefabs.find(p => p.design.id === 'alpen-gratoberlicht')

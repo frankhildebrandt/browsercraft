@@ -302,12 +302,12 @@ Im Sammelmodus hältst du beim Anvisieren einer Nahrungspflanze kurz die linke M
 
 Unter dem grünen Kupferdach trittst du vom Inselpfad in Runas Trockenraum. Netze und Tücher hängen über der Bank. Hinter ihnen führt das Fensterband erst die Ostseite des Hauses hinauf, dann um die Ecke auf die Schlafgalerie. Zwischen den Kojen und der Rückwand endet das Kupferrohr aus dem Trockenraum. Öffne den **Wärmeschacht** mit Rechtsklick oder **K**. Das Eis am Klöppel schmilzt. Ein zweiter Rechtsklick auf die **Ankunftsglocke** lässt sie erklingen. Auf dem Rückweg kannst du durch das Fensterband den Pfad draußen verfolgen.
 
-Beide Testinseln verwenden Generator **88**, Form **Oval**, **768 × 768** Blöcke und die Fundortdichte **Dicht erschlossen**.
+Beide Testinseln verwenden Generator **88**, Form **Oval**, **768 × 768** Blöcke und die Fundortdichte **Dicht erschlossen**. Die Herberge erhält ihren Bauplatz nach dem Anlegen der Inselwege. Beide Anker, Dachformen und Weganschlüsse wurden auch mit allen zehn Alpenbauten geprüft.
 
-| Weltseed | Bauanker (X, Y, Z) | Letzter Wegblock | Dachform |
-| --- | --- | --- | --- |
-| `alpen:Gratlicht 41~reich` | 160, 125, 127 | 160, 123, 115 | Einzelklinge, ein seitlich versetzter Glasgrat |
-| `alpen:Firnglas 69~reich` | 28, 167, −131 | 28, 167, −141 | Doppelfalte mit zwei Glasgraten |
+| Weltseed | Bauanker (X, Y, Z) | Eingang | Letzter Wegblock | Dachform |
+| --- | --- | --- | --- | --- |
+| `alpen:Gratlicht 41~reich` | 160, 125, 127 | Nord (R2) | 160, 123, 115 | Einzelklinge, ein seitlich versetzter Glasgrat |
+| `alpen:Firnglas 288~reich` | 189, 248, 21 | Süd (R0) | 189, 245, 34 | Doppelfalte mit zwei Glasgraten |
 
 | Einzelklinge auf Gratlicht | Doppelfalte auf Firnglas |
 | --- | --- |
@@ -319,7 +319,7 @@ Beide Testinseln verwenden Generator **88**, Form **Oval**, **768 × 768** Blöc
 | **Vor dem Öffnen** | **Nach dem Öffnen** |
 | ![Die blau vereiste Glocke hängt über dem geschlossenen Zug](szenenbilder/gratoberlicht/glocke-eis.webp) | ![Freier Bronze-Klöppel über dem herausgezogenen Griff](szenenbilder/gratoberlicht/glocke-warm.webp) |
 
-Die Aufnahmen lassen sich mit `npm run scene -- gratoberlicht --set "insel=Gratlicht 41" --size 1056x660` sowie `--set "insel=Firnglas 69" --set glocke=warm` wiederholen. [Prüfszene](../scenes/gratoberlicht.ts) · [Gestaltungsquellen](CLEAN_ROOM.md#oberlicht-vom-gletschergrat)
+Die Aufnahmen lassen sich mit `npm run scene -- gratoberlicht --set "insel=Gratlicht 41" --size 1056x660` sowie `--set "insel=Firnglas 288" --set glocke=warm` wiederholen. [Prüfszene](../scenes/gratoberlicht.ts) · [Gestaltungsquellen](CLEAN_ROOM.md#oberlicht-vom-gletschergrat)
 
 #### Maras Saatkammer unter Bims
 

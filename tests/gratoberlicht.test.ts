@@ -3,6 +3,7 @@ import { InteractionSystem } from '../src/game/interaction'
 import { IslandSimulation, SIMULATION_STEP } from '../src/game/island-simulation'
 import { headingTo } from '../src/game/npcs/npc-walker'
 import { Session } from '../src/game/session'
+import { architectureStates } from '../src/world/architecture-blocks'
 import { Block as B } from '../src/world/block-ids'
 import { chunkOf, type Vec3 } from '../src/world/grid'
 import { islandPrefabCatalog } from '../src/world/prefabs/island/catalog'
@@ -14,7 +15,7 @@ const center = ([x, y, z]: Vec3): Vec3 => [x + .5, y, z + .5]
 
 test('the glacier lodge supplements both historic Graubünden sites', () => {
   expect(islandPrefabCatalog.regionalFor('alpen')).toContain(design)
-  expect(design.infill).toBe(true)
+  expect(design.infill).toBe('afterTrails')
   const t = new Terrain('alpen:Graubünden-3~reich', undefined, 768, 'oval')
   expect(t.prefabs.map(p => [p.design.name, p.x, p.y, p.z, p.rotation])).toEqual(expect.arrayContaining([
     ['Steinbockwarte', 43, 98, 115, 3], ['Lärchenjochhütte', -99, 73, 31, 3],
@@ -23,13 +24,14 @@ test('the glacier lodge supplements both historic Graubünden sites', () => {
 
 test.each([
   { seed: 'Gratlicht 41', at: [160, 125, 127, 2], form: 'Einzelklinge' },
-  { seed: 'Firnglas 69', at: [28, 167, -131, 2], form: 'Doppelfalte' },
+  { seed: 'Firnglas 288', at: [189, 248, 21, 0], form: 'Doppelfalte' },
 ])('a visitor climbs from the trail, thaws and rings the bell and returns on island $seed', ({ seed, at, form }) => {
   const world = new World('lodge', `alpen:${seed}~reich`, [], undefined, true, undefined, 768, 'oval')
   const p = world.terrain.prefabs.find(site => site.design === design)!
   expect([p.x, p.y, p.z, p.rotation]).toEqual(at)
   expect(p.configuration.get('Lichtgrat')).toBe(form)
   const trail = world.terrain.accessRoutes.find(r => r.name === design.name)!
+  expect(trail.local).toBeFalsy()
   expect(trail.path.at(-1)).toEqual(p.accessPoints[0].at)
   for (let z = chunkOf(p.minZ - 6); z <= chunkOf(p.maxZ + 6); z++) {
     for (let x = chunkOf(p.minX - 6); x <= chunkOf(p.maxX + 6); x++) {
@@ -61,7 +63,10 @@ test.each([
     expect(gap(), `blocked at ${pos} walking to ${to}`).toBeLessThan(.12)
     expect(Math.abs(pos[1] - to[1]), `feet at ${pos}, expected ${to}`).toBeLessThan(.56)
   }
-  const approach = trail.path.slice(-4).map(([x, y, z]) => center([x, y + 1, z]))
+  const approach = trail.path.slice(-4).map(([x, y, z]) => {
+    const stair = architectureStates.get(world.read(x, y + 1, z))?.block.form === 'stairs'
+    return center([x, y + (stair ? 2 : 1), z])
+  })
   const route = [...approach, point(0, 1, 8), point(0, 1, 5), point(5, 1, 5), point(6, 1, 4),
     point(6, 5, -3), point(0, 9, -3), point(-2, 9, -2)]
   player.teleport({ position: [...route[0]], yaw: 0, pitch: 0 })

@@ -2,6 +2,10 @@
 
 Jeder abgeschlossene Entwicklungsschritt erhält hier einen datierten Eintrag, der die Änderung, ihren Anlass und die durchgeführte Prüfung festhält. Der neueste Eintrag steht oben. Frühere Arbeiten sind thematisch in der [Architektur](ARCHITECTURE.md) und der [Abnahme](VERIFICATION.md) dokumentiert.
 
+## 2026-12-02 · Weganschluss der Gletscherherberge
+
+Die Herberge erhält ihren Bauplatz nach den bestehenden Inselwegen. Im gemeinsamen Versuch mit zehn Alpenbauten war die Doppelfalte auf Firnglas 69 ausgefallen. Auf Gratlicht 41 und Firnglas 288 stehen jetzt in beiden Aufstellungen dieselben Dächer an denselben Weganschlüssen. Der Spielercontroller lief jeweils vom Weg über beide Treppen bis zur Galerie, taute die Glocke auf, schlug sie mit 392 Hz an und kehrte zum Weg zurück. [Testinseln und Spielbilder](inselwelt.md#oberlicht-vom-gletschergrat)
+
 ## 2026-12-02 · Oberlicht vom Gletschergrat
 
 Für das Alpenbiom entstand Runas Gletscherherberge mit gefalteter Metallhülle, Fensterband, Trockenraum und Lärchenkojen. Ein Zug am Wärmeschacht taut die Ankunftsglocke auf. Auf Gratlicht 41 und Firnglas 69 erreichte die Spielfigur die Galerie über beide Treppenläufe, schlug den Klöppel hörbar an und ging ohne Sprung zum Inselpfad zurück. Der größere Geländeprüfradius hält den historischen Zugang zum Quarzkamm frei. Die Steinbockwarte und die Lärchenjochhütte stehen auf Graubünden-3 weiterhin an ihren dokumentierten Stellen.
