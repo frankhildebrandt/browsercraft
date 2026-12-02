@@ -298,6 +298,28 @@ Ein gemeinsamer Meeresboden verbindet die Teilinseln eines Archipels. Auch Lagun
 
 Im Sammelmodus hältst du beim Anvisieren einer Nahrungspflanze kurz die linke Maustaste gedrückt. Im Ziehmodus verwendest du dazu **J**. Die Ernte landet direkt im Rucksack und reist mit der Figur. Bei vollem Rucksack bleibt die Pflanze stehen. Auf älteren gemäßigten Inseln wachsen Brombeeren.
 
+#### Oberlicht vom Gletschergrat
+
+Unter dem grünen Kupferdach trittst du vom Inselpfad in Runas Trockenraum. Netze und Tücher hängen über der Bank. Hinter ihnen führt das Fensterband erst die Ostseite des Hauses hinauf, dann um die Ecke auf die Schlafgalerie. Zwischen den Kojen und der Rückwand endet das Kupferrohr aus dem Trockenraum. Öffne den **Wärmeschacht** mit Rechtsklick oder **K**. Das Eis am Klöppel schmilzt. Ein zweiter Rechtsklick auf die **Ankunftsglocke** lässt sie erklingen. Auf dem Rückweg kannst du durch das Fensterband den Pfad draußen verfolgen.
+
+Beide Testinseln verwenden Generator **88**, Form **Oval**, **768 × 768** Blöcke und die Fundortdichte **Dicht erschlossen**. Die Herberge erhält ihren Bauplatz nach dem Anlegen der Inselwege. Beide Anker, Dachformen und Weganschlüsse wurden auch mit allen zehn Alpenbauten geprüft.
+
+| Weltseed | Bauanker (X, Y, Z) | Eingang | Letzter Wegblock | Dachform |
+| --- | --- | --- | --- | --- |
+| `alpen:Gratlicht 41~reich` | 160, 125, 127 | Nord (R2) | 160, 123, 115 | Einzelklinge, ein seitlich versetzter Glasgrat |
+| `alpen:Firnglas 288~reich` | 189, 248, 21 | Süd (R0) | 189, 245, 34 | Doppelfalte mit zwei Glasgraten |
+
+| Einzelklinge auf Gratlicht | Doppelfalte auf Firnglas |
+| --- | --- |
+| ![Anstieg zur Herberge mit über eine Schulter fallendem Dach](szenenbilder/gratoberlicht/einzelklinge.webp) | ![Zwei Lichtgrate und die Kehle dazwischen](szenenbilder/gratoberlicht/doppelfalte.webp) |
+| **Firnglas vom Weg** | **Trockenraum** |
+| ![Kupferdach über dem Einlass und geknickte Stirnfassade](szenenbilder/gratoberlicht/firnglas.webp) | ![Nasse Gurte und Tücher über der Trockenbank](szenenbilder/gratoberlicht/trockenraum.webp) |
+| **Kaskadentreppe** | **Kojengalerie** |
+| ![Aufstieg entlang der abgestuften Verglasung](szenenbilder/gratoberlicht/kaskade.webp) | ![Lärchenkojen und Schachtkopf vor dem Fenster](szenenbilder/gratoberlicht/kojen.webp) |
+| **Vor dem Öffnen** | **Nach dem Öffnen** |
+| ![Die blau vereiste Glocke hängt über dem geschlossenen Zug](szenenbilder/gratoberlicht/glocke-eis.webp) | ![Freier Bronze-Klöppel über dem herausgezogenen Griff](szenenbilder/gratoberlicht/glocke-warm.webp) |
+
+Die Aufnahmen lassen sich mit `npm run scene -- gratoberlicht --set "insel=Gratlicht 41" --size 1056x660` sowie `--set "insel=Firnglas 288" --set glocke=warm` wiederholen. [Prüfszene](../scenes/gratoberlicht.ts) · [Gestaltungsquellen](CLEAN_ROOM.md#oberlicht-vom-gletschergrat)
 #### Stadel der verlorenen Hausmarke
 
 Vom Inselweg führt eine hölzerne Stiege über den Luftspalt auf die Tenne. Mine und Andri lagern hier ihre Ernten getrennt. Nimm die Garbe aus der Truhe am Eingang. Ihre Brücken- oder Gabelkerbe wiederholt sich auf einem der beiden Kerbhölzer hinten. Stelle die Garbe auf den Sockel darunter und benutze das Kerbholz. Eine Lampe quittiert die Einlagerung.

@@ -2,6 +2,15 @@
 
 Jeder abgeschlossene Entwicklungsschritt erhält hier einen datierten Eintrag, der die Änderung, ihren Anlass und die durchgeführte Prüfung festhält. Der neueste Eintrag steht oben. Frühere Arbeiten sind thematisch in der [Architektur](ARCHITECTURE.md) und der [Abnahme](VERIFICATION.md) dokumentiert.
 
+## 2026-12-02 · Weganschluss der Gletscherherberge
+
+Die Herberge erhält ihren Bauplatz nach den bestehenden Inselwegen. Im gemeinsamen Versuch mit zehn Alpenbauten war die Doppelfalte auf Firnglas 69 ausgefallen. Auf Gratlicht 41 und Firnglas 288 stehen jetzt in beiden Aufstellungen dieselben Dächer an denselben Weganschlüssen. Der Spielercontroller lief jeweils vom Weg über beide Treppen bis zur Galerie, taute die Glocke auf, schlug sie mit 392 Hz an und kehrte zum Weg zurück. [Testinseln und Spielbilder](inselwelt.md#oberlicht-vom-gletschergrat)
+
+## 2026-12-02 · Oberlicht vom Gletschergrat
+
+Für das Alpenbiom entstand Runas Gletscherherberge mit gefalteter Metallhülle, Fensterband, Trockenraum und Lärchenkojen. Ein Zug am Wärmeschacht taut die Ankunftsglocke auf. Auf Gratlicht 41 und Firnglas 69 erreichte die Spielfigur die Galerie über beide Treppenläufe, schlug den Klöppel hörbar an und ging ohne Sprung zum Inselpfad zurück. Der größere Geländeprüfradius hält den historischen Zugang zum Quarzkamm frei. Die Steinbockwarte und die Lärchenjochhütte stehen auf Graubünden-3 weiterhin an ihren dokumentierten Stellen.
+
+Typecheck, drei Oberlicht-, sechs Alpenweg- und 18 Architekturtests bestanden. Der zusätzliche Expeditionstest zum Windmesser am Fels erwartet auf main und auf dem Feature-Stand eine Treppenstufe an derselben Quarzsäule. Acht verlustfreie Spielaufnahmen zeigen Bauformen, Räume und beide Glockenzustände. [Testinseln und Bilder](inselwelt.md#oberlicht-vom-gletschergrat) · [Spielertest](../tests/gratoberlicht.test.ts)
 ## 2026-12-02 · Stadel der verlorenen Hausmarke
 
 Für die Alpen entstand ein gemeinsamer Kornspeicher auf auskragenden Steinplatten. In der breiten Langtenne oder im hohen Lüfterstadel ordnet die Spielfigur eine Garbe der Familie zu. Nach der Bildprüfung erhielt die Langtenne eine Trockengalerie und die Stiege offene Holzstützen. Auf zwei natürlichen Inseln gingen die Controller vom Weg zu den Abteilen und zurück. Beide bestehenden Alpenbauten auf Graubünden-3 behielten Lage und Ausrichtung. Typecheck, beide Szenen und 20 Architektur- und Besuchstests bestanden. In fünf weiteren Testsuiten bestanden 44 von 52 Tests. Die acht Abweichungen für Papierlaternen der Holzarten sind auf der Ausgangsbasis dokumentiert. [Testinseln und Spielbilder](inselwelt.md#stadel-der-verlorenen-hausmarke) · [Controllerprüfung](../tests/hausmarkenstadel.test.ts)
