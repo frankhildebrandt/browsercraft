@@ -298,6 +298,21 @@ Ein gemeinsamer Meeresboden verbindet die Teilinseln eines Archipels. Auch Lagun
 
 Im Sammelmodus hältst du beim Anvisieren einer Nahrungspflanze kurz die linke Maustaste gedrückt. Im Ziehmodus verwendest du dazu **J**. Die Ernte landet direkt im Rucksack und reist mit der Figur. Bei vollem Rucksack bleibt die Pflanze stehen. Auf älteren gemäßigten Inseln wachsen Brombeeren.
 
+#### Stadel der verlorenen Hausmarke
+
+Vom Inselweg führt eine hölzerne Stiege über den Luftspalt auf die Tenne. Mine und Andri lagern hier ihre Ernten getrennt. Nimm die Garbe aus der Truhe am Eingang. Ihre Brücken- oder Gabelkerbe wiederholt sich auf einem der beiden Kerbhölzer hinten. Stelle die Garbe auf den Sockel darunter und benutze das Kerbholz. Eine Lampe quittiert die Einlagerung.
+
+| Insel, jeweils 768 × 768, oval, Generator 88 | Zentrum X / Y / Z | Bauform |
+| --- | --- | --- |
+| `alpen:Graubünden-3~reich` | −69 / 78 / 42, R3 | Breite Langtenne mit seitlicher Trockengalerie und Brückengarbe |
+| `alpen:Mines Tenne 1~reich` | 87 / 70 / 47, R0 | Hoher Lüfterstadel mit durchbrochenem Dachraum und Gabelgarbe |
+
+| Langtenne | Lüfterstadel |
+| --- | --- |
+| ![Langtenne mit seitlicher Galerie](szenenbilder/hausmarkenstadel/langtenne.webp) | ![Lüfterstadel mit hohem Giebel](szenenbilder/hausmarkenstadel/luefterstadel.webp) |
+| ![Kragplatten über den Stadelbeinen](szenenbilder/hausmarkenstadel/steinplatten.webp) | ![Tenne mit abgeteilten Kornständen](szenenbilder/hausmarkenstadel/tenne.webp) |
+| ![Brückengarbe unter der passenden Kerbe](szenenbilder/hausmarkenstadel/brueckenkerbe.webp) | ![Licht über der verbuchten Gabelgarbe](szenenbilder/hausmarkenstadel/quittierlicht.webp) |
+
 #### Maras Saatkammer unter Bims
 
 Die kupfernen Mohnkapseln weisen in den Aschelanden den Weg zu einem Gewölbe. Unter ihren geschlitzten Kronen blüht am Eingang schon roter Mohn. Im Schutzlager hatte Mara die Hälfte ihrer Saat in den Rocksaum genäht. Nach der ersten Ernte an der Aschenziegelei wurde dieser Stoff zum Sieb. Die Chronik **Saat unter Bims** und der Besuchsauftrag **Zwei Portionen für den Heimweg** erzählen die Geschichte weiter.

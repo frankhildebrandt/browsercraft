@@ -2,6 +2,10 @@
 
 Jeder abgeschlossene Entwicklungsschritt erhält hier einen datierten Eintrag, der die Änderung, ihren Anlass und die durchgeführte Prüfung festhält. Der neueste Eintrag steht oben. Frühere Arbeiten sind thematisch in der [Architektur](ARCHITECTURE.md) und der [Abnahme](VERIFICATION.md) dokumentiert.
 
+## 2026-12-02 · Stadel der verlorenen Hausmarke
+
+Für die Alpen entstand ein gemeinsamer Kornspeicher auf auskragenden Steinplatten. In der breiten Langtenne oder im hohen Lüfterstadel ordnet die Spielfigur eine Garbe der Familie zu. Nach der Bildprüfung erhielt die Langtenne eine Trockengalerie und die Stiege offene Holzstützen. Auf zwei natürlichen Inseln gingen die Controller vom Weg zu den Abteilen und zurück. Beide bestehenden Alpenbauten auf Graubünden-3 behielten Lage und Ausrichtung. Typecheck, beide Szenen und 20 Architektur- und Besuchstests bestanden. In fünf weiteren Testsuiten bestanden 44 von 52 Tests. Die acht Abweichungen für Papierlaternen der Holzarten sind auf der Ausgangsbasis dokumentiert. [Testinseln und Spielbilder](inselwelt.md#stadel-der-verlorenen-hausmarke) · [Controllerprüfung](../tests/hausmarkenstadel.test.ts)
+
 ## 2026-12-02 · Maras Saatkammer unter Bims
 
 Maras gerettete Mohnsaat aus der Chronik der Aschelande lässt sich jetzt selbst aussäen. Über der Kammer stehen zwei hohe oder drei gestaffelte Kupferkapseln. Unter dem Bims spannt sich Maras bestickter Rocksaum über die Saatfächer. Wer am Sortiertisch den Ausguss vom Ölkrug zum Saumsieb dreht, kann die Lade öffnen und zwei Saatbriefe holen. Auf beiden natürlichen Testinseln ging die Spielfigur vom ausgeschilderten Weg bis zur Truhe, säte auf dem Rückweg einen Brief aus und erreichte den Ausgangsweg wieder. [Testinseln und acht Spielaufnahmen](inselwelt.md#maras-saatkammer-unter-bims) · [Spielertest](../tests/maras-seed-vault-visit.test.ts)

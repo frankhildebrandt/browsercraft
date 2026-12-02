@@ -134,6 +134,7 @@ export const Block = {
   CisternMirror: 11500, RoseMarble: 11508,
   FerryLetter: 11600, ArrivedFerryLetter: 11601, ScrollCase: 11602,
   // The seed capsule has three sorting positions in each of four bearings.
+  ForkSheaf: 17000, ArchSheaf: 17001, ForkTally: 17002, ArchTally: 17003,
   SeedCapsule: 11700, SeedDrawer: 11712, PoppySeedPacket: 11713, AshPoppy: 11714, BeatenCopper: 11715,
   PoppyHem: 11716, HemSieve: 11717,
   // The three bridge cables reserve 104 oriented slope states each.
