@@ -6,12 +6,13 @@ import type { Inventory, Stack } from './inventory'
 
 export { recipes } from '../items/recipes'
 export type { Recipe, CraftStation }
-export const stationLabel = { bench: 'Werkbank', furnace: 'Schmelzofen', mill: 'Mahlstein', market: 'Handelswaage', loom: 'Gewichtswebstuhl' } as const
+export const stationLabel = { bench: 'Werkbank', furnace: 'Schmelzofen', mill: 'Mahlstein', market: 'Handelswaage', loom: 'Gewichtswebstuhl', stamp: 'Gerstenstampfe' } as const
 export const stationActivity = {
   bench: { title: 'Herstellung', action: 'herstellen', done: 'hergestellt', required: 'Eine benutzte Werkbank ist erforderlich.' },
   furnace: { title: 'Ofenrezepte', action: 'schmelzen', done: 'geschmolzen', required: 'Ein benutzter Schmelzofen ist erforderlich.' },
   mill: { title: 'Mahlen', action: 'mahlen', done: 'gemahlen', required: 'Ein benutzter Mahlstein ist erforderlich.' },
   loom: { title: 'Weben', action: 'weben', done: 'gewebt', required: 'Ein benutzter Webstuhl ist erforderlich.' },
+  stamp: { title: 'Gerste stampfen', action: 'stampfen', done: 'gestampft', required: 'Die Gerstenstampfe braucht Wasser auf dem Rad.' },
   market: { title: 'Tauschhandel', action: 'tauschen', done: 'eingetauscht', required: 'Eine benutzte Handelswaage ist erforderlich.' },
 } as const
 export const recipeActivity = (recipe: Recipe) => recipe.result.id === Block.WindgrainLoaf

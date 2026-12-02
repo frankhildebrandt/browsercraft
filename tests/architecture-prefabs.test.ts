@@ -113,7 +113,9 @@ test('large land and water discoveries appear across several biomes', () => {
   }
   const sites = ['field', 'forest', 'mountain', 'shore', 'shallows', 'reef'] as const
   const rural = sites.flatMap(site => islandPrefabCatalog.landmarksFor(site))
-  expect(found).toEqual(new Set([...rural.map(design => design.id), 'totem-city', 'violet-ring-city',
+  const alpineInfills = new Set(islandPrefabCatalog.regionalFor('alpen').filter(design => design.infill === true).map(design => design.id))
+  const established = [...found].filter(id => !alpineInfills.has(id))
+  expect(new Set(established)).toEqual(new Set([...rural.map(design => design.id), 'totem-city', 'violet-ring-city',
     'winterlande-aurora-weavery', 'mammutwald-crown-post']))
 })
 

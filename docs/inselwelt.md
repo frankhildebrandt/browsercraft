@@ -452,6 +452,27 @@ Geh am Messbecken vorbei zum grünen Vorratstank. **Rechts auf dem Sockel sitzt 
 
 Beide Inseln wurden mit Generator 87 und 88 und der Fundortdichte **Dicht erschlossen** geprüft. Die Bilder zeigen Generator 88. Auf beiden Inseln entstehen auch Gratforum und Quellgarten. Die Aufnahmen lassen sich mit `npm run scene -- spiegelzisterne --set seed=6 --size 1200x750` wiederholen. Die hohe Rose erscheint mit `--set seed=119`, das trockene Becken mit `--set zulauf=zu`. [Pegelkrüge und Probenbank](szenenbilder/spiegelzisterne/pegelkruege.webp) · [Prüfszene](../scenes/spiegelzisterne.ts) · [Gestaltungsquellen](CLEAN_ROOM.md#spiegelzisterne-unter-der-karstrose)
 
+#### Zweiradmühle am Klopfstein
+
+Auf dem Alpenpfad führen steinerne Stufen zwischen zwei Laternen auf Annas Mühlenbrücke. Links und rechts münden hölzerne Gerinne unter den Schaufeln der Strauberräder. Hinter der Galerie führt jede Welle durch die Wand zu ihrem eigenen Arbeitsplatz. Im Dorf hören die Kinder an einem lockeren Schwellenstein, wann die drei Stampfen für die nächste Ladung Gerste laufen.
+
+Hol Windkorn und Graugerste aus der Truhe unter dem mittleren Fenster. Auf der Galerie kennzeichnet ein Heuballen die **Schütze des Mahlgangs**, ein gefülltes Maß die **Schütze der Gerstenstampfe**. Heb eine Schütze mit **Rechtsklick** oder **K**. Das Rad dreht an, und drinnen kannst du die zugehörige Maschine benutzen. Drei Windkörner ergeben zwei Portionen Mehl. Drei Ähren Graugerste ergeben ein Maß geschälter Gerste, das du mitnehmen und aufstellen kannst. Lass beide Antriebe zusammen laufen oder schließe jede Schütze einzeln.
+
+| Natürlicher Seed | Mittelpunkt X, Y, Z | Drehung | Radstube |
+| --- | --- | --- | --- |
+| `alpen:Klopftakt 0~reich` | 68, 43, −172 | R2 | Zwei kupfergedeckte Giebelhauben auf eigenen Stützen, Steindach über den Mahlräumen |
+| `alpen:Klopftakt 1~reich` | 108, 49, −12 | R0 | Lange Laube unter einem Zedernpultdach mit Trockengittern, Ziegeldach über den Mahlräumen |
+
+| Zwei Giebelhauben | Lange Laube |
+| --- | --- |
+| ![Die beiden kupfernen Hauben über der Mühlenbrücke am Steilhang](szenenbilder/zweiradmuehle/giebelhauben.webp) | ![Ziegeldach und durchgehende Zedernlaube am gepflasterten Inselpfad](szenenbilder/zweiradmuehle/radlaube.webp) |
+
+| Mahlgang mit Trichter und Läuferstein | Drei Hämmer über dem Stampftrog |
+| --- | --- |
+| ![Der Trichter steht über dem Läuferstein in einem Lärchenholzrahmen](szenenbilder/zweiradmuehle/mahlgang.webp) | ![Versetzte Stampfhämmer und Arbeitsbank für die geschälte Gerste](szenenbilder/zweiradmuehle/stampfe.webp) |
+
+Beide Inseln messen 768 × 768 Blöcke, sind oval und wurden mit Generator 88 bei dichter Erschließung besucht. Die Arbeitsgänge lassen sich mit `npm run scene -- zweiradmuehle --set seed=0` und `--set seed=1 --set antrieb=gerste` nachspielen. [Beide Räder an der Brücke](szenenbilder/zweiradmuehle/raeder.webp) · [Schaufeln und Wellenlager](szenenbilder/zweiradmuehle/strauberrad.webp) · [Gerstenmaß an der Schütze](szenenbilder/zweiradmuehle/schuetze.webp) · [Korntruhe und Vorräte](szenenbilder/zweiradmuehle/kornstube.webp) · [Prüfszene](../scenes/zweiradmuehle.ts) · [Gestaltungsquellen](CLEAN_ROOM.md#zweiradmühle-am-klopfstein)
+
 #### Wellenorgel am Schiefen Atem
 
 In den **Sturmwerften** führen Planken vom Ufer in die Lotsenwache über dem Flachwasser. Seewärts liegen Kalkstufen und vergitterte Wellenkanäle. Über dem Schieferdach biegen sich die kupfernen Pfeifen zum Wasser hinaus. Am Spieltisch ziehst du mit **Rechtsklick** oder **K** einen Ton aus der Orgel. Von links nach rechts liegen Bordun (D), Terz (F) und Quinte (A). Spiele sie aufsteigend als Heimkehrsignal. Die umgekehrte Folge warnt nach der örtlichen Überlieferung vor einer wandernden Kiesbank. Jeder Tastendruck klingt bis zu 64 Blöcke weit.

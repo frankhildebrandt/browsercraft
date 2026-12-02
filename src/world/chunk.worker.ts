@@ -45,6 +45,7 @@ scope.onmessage = ({ data: job }: MessageEvent<ChunkRequest>) => {
     }
     if (section.water) transfer.push(section.water.depth.buffer, section.water.flow.buffer, section.water.swell.buffer)
     if (section.grass) transfer.push(section.grass.buffer)
+    if (section.millDrives) transfer.push(section.millDrives.buffer)
     if (section.campfires) transfer.push(section.campfires.buffer)
   }
   const reply: Reply = { ...key, kind: job.kind, sections, deferred: initial?.depth,

@@ -69,4 +69,5 @@ export const recipes = new RecipeRegistry([...materialRecipes, ...woodVariants,
   recipe(Block.Terracotta, 4, [[Block.RedClay, 4], [Block.Coal, 1]], 'furnace'),
   recipe(Block.Tnt, 1, [[Block.Sulfur, 2], [Block.Coal, 2], [Block.Sand, 2]], 'bench'),
   ...furnishings.filter(entry => entry.station === 'loom'),
+  recipe(Block.BarleyMeasure, 1, [[Item.GreyBarley, 3]], 'stamp'),
 ], publishedRecipeSlots).entries
