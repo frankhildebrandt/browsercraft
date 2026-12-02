@@ -37,7 +37,9 @@ Im Sammelmodus gibt der Hafenmeister Aufträge zu den Schauplätzen des Buchs. S
 | **F5** | Temporäres Creative mit Insel-Adminrechten umschalten |
 | **F6** oder **M** | Draufsicht der aktuellen Insel öffnen und schließen. Auch im Pausenmenü verfügbar |
 
-Die Inselkarte zeigt Gelände, Bergseen, sichtbare Bauten, Bootssteg und deinen Standort. Auf erschlossenen Inseln zeigt sie auch die U-Bahn-Linien und ihre Zugänge. Im Mehrspieler siehst du außerdem Namen und aktuelle Positionen der verbundenen Mitspieler auf der Insel. Mit Mausrad oder **+/−** zoomst du, mit Ziehen oder den Pfeiltasten verschiebst du die Karte. **Ganze Insel** stellt die Übersicht wieder her.
+Die **Minimap** unten links zeigt beim Spielen das Gelände um dich herum. Norden ist oben. Der goldene Pfeil in der Mitte zeigt deine Blickrichtung. Eine türkisfarbene Raute markiert den Bootssteg, sobald er im Ausschnitt liegt.
+
+Mit **M** oder **F6** öffnest du die Karte der ganzen Insel. Sie zeigt Gelände, Bergseen, sichtbare Bauten, Bootssteg und deinen Standort. Auf erschlossenen Inseln zeigt sie auch die U-Bahn-Linien und ihre Zugänge. Im Mehrspieler siehst du außerdem Namen und aktuelle Positionen der verbundenen Mitspieler auf der Insel. Mit Mausrad oder **+/−** zoomst du, mit Ziehen oder den Pfeiltasten verschiebst du die Karte. **Ganze Insel** stellt die Übersicht wieder her.
 
 U-Bahn-Wagen halten selbstständig an jeder Station. Geh an die offene Tür und drücke **R**. Beim gewünschten Halt steigst du mit **R** wieder aus. Ab Generator 68 führt ein ausgeschilderter Zugang vom landseitigen Steg zur ersten Station, wenn das Gelände eine Verbindung zulässt. Beleuchtete Treppen führen zu Bahnsteigen mit einem Gleis pro Richtung. Große Inseln bekommen mehr Halte entlang von Nord-Süd-, Ost-West-, Ring- oder Archipelstrecken. An ausgeschilderten Umsteigestationen sind die Bahnsteige zu Fuß verbunden. Auf der **F6-Karte** bewegt sich deine Position auch während der Fahrt mit.
 

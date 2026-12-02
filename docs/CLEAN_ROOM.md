@@ -74,6 +74,8 @@ Dachschrägen und Halbblöcke verwenden lokal definierte Keil- und Quaderformen 
 
 Die Startansicht, Dialograhmen, Tasten und Kartenmarker im Pixelstil sind mit CSS gestaltet. Überschriften verwenden die lokal mitgelieferte Schrift Pixelify Sans unter der SIL Open Font License 1.1. [Schriftquelle](https://github.com/google/fonts/tree/92345ac0dbb28d27dbd32f3a782e84c55eaac214/ofl/pixelifysans) · [Lizenztext](../public/licenses/PixelifySans-OFL.txt)
 
+Inselkarte und Minimap beziehen Küsten, Relief und Bewuchs aus dem Inselgenerator und die Geländefarben aus der Blockpalette des Spiels. Beide Karten verwenden denselben Spielerpfeil und dieselbe gezeichnete Raute für den Bootssteg. [Geländeraster](../src/world/island-map-data.ts) · [Stegmarkierung](../src/ui/map-dock.ts)
+
 Die Pixelinsel auf dem Ladescreen wurde für Browsercraft aus selbst gezeichneten Farbflächen und Wasserpixeln erzeugt. [Ladeillustration](../src/ui/boot-island.png)
 
 Leiterschienen, Sprossen und Zauntorflügel entstehen aus prozeduralen Quadern. Die eigenen Inventarsymbole werden in Canvas gezeichnet. [Leiterform](../src/blocks/definitions/architecture/ladder/oak-ladder.ts) · [Torform](../src/blocks/definitions/architecture/gate/oak-gate.ts) · [Symbole](../src/render/architecture-icons.ts)

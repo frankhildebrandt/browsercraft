@@ -2,6 +2,12 @@
 
 Jeder abgeschlossene Entwicklungsschritt erhält hier einen datierten Eintrag, der die Änderung, ihren Anlass und die durchgeführte Prüfung festhält. Der neueste Eintrag steht oben. Frühere Arbeiten sind thematisch in der [Architektur](ARCHITECTURE.md) und der [Abnahme](VERIFICATION.md) dokumentiert.
 
+## 2026-12-02 · Minimap für die Orientierung auf der Insel
+
+Beim Erkunden zeigt eine Minimap unten links das Gelände rund um die Spielfigur. Norden bleibt oben, der Spielerpfeil dreht sich mit der Blickrichtung, und eine Raute markiert den Bootssteg. Die Minimap teilt sich das im Hintergrund berechnete Geländeraster mit der großen Inselkarte. [Spielhandbuch](spielhandbuch.md#steuerung)
+
+Typecheck, Clientbuild und 31 Vitest-Tests in sieben Dateien bestanden. Ein Chromium-Test auf einer ovalen Insel prüfte den Kartenversatz beim Gehen, die Pfeilrichtung beim Drehen und das gleichzeitige Laden beider Karten. In acht Fenstergrößen blieb die Minimap vollständig sichtbar und die Werkzeugleiste frei.
+
 ## 2026-12-02 · Neugierige Einhörner, Gipfel- und Schneeeinhorn
 
 Auf Franks Wunsch reagieren alle sechs Einhornarten auf Spieler. Ein sichtbarer Besucher kann ein grasendes Tier dazu bringen, den Kopf zu heben, sich zuzuwenden und mit einigen Metern Abstand stehen zu bleiben. Lässt das Interesse nach, kehrt das Tier zum Weiden zurück. Schritt, diagonaler Trab und ein kurzer Galopp auf langen offenen Strecken haben eigene Beinbewegungen. Die geprüfte Bodenfläche bestimmt, wie weit das Einhorn umherstreift. Protokoll 86 überträgt die laufende Begegnung an alle Beobachter, auch bei späterem Beitritt.

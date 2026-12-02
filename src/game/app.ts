@@ -373,6 +373,7 @@ export class App {
     this.syncSoundtrack(state)
     if (state === 'playing') {
       const session = this.active?.session
+      if (session) void this.ui.minimap.load(session.world)
       if (session && this.pendingSoundtrack) {
         this.audio.soundtrack(session.world.terrain.biome, this.pendingSoundtrack)
         this.pendingSoundtrack = undefined
@@ -854,6 +855,7 @@ export class App {
     this.ui.network()
     this.active?.chunks.dispose()
     this.active = undefined
+    this.ui.clearIslandMaps()
     this.pendingSoundtrack = undefined
     this.renderer.particles.clear()
     this.renderer.clearFireSources()
@@ -1201,6 +1203,7 @@ export class App {
   }
 
   private switchIsland() {
+    this.ui.clearIslandMaps()
     this.audio.stopSoundtrack()
     this.ui.achievements.clear()
     this.active?.chunks.dispose()
@@ -1445,6 +1448,7 @@ export class App {
     this.ui.quests.update(session.inventory)
     this.renderer.setQuestMarks(this.quests.marks(session.inventory))
     this.ui.harbor.compass(session)
+    this.ui.minimap.render(session.player.pose)
   }
 
   private frame = (now: number) => {
