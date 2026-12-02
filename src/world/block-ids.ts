@@ -145,6 +145,7 @@ export const Block = {
   StoneBridgeParapet: 16343, SandstoneBridgeParapet: 16344, SlateBridgeParapet: 16345,
   // The hanger tips reserve twenty possible attachment heights each.
   HempBridgeTip: 16400, IronBridgeTip: 16424, CopperBridgeTip: 16448,
+  MilkChurn: 17300, ChilledMilkChurn: 17301,
   AlpineTrailMarker: 16472, SandstoneTrailMarker: 16473, SlateTrailMarker: 16474,
   // Mine tracks reserve two horizontal orientations.
   MineTrack: 16476,
