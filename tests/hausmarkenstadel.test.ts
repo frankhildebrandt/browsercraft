@@ -10,7 +10,7 @@ test.each([
 ])('walk the threshing floor and return a marked sheaf on $seed', ({ seed, anchor, length, fork }) => {
   const { site, session, notices, point, read, walk, use, leave } = alpineVisit('alpen:' + seed + '~reich', 'alpen-hausmarkenstadel')
   expect(islandPrefabCatalog.regionalFor('alpen')).toContain(site.design)
-  expect(site.design.infill).toBe(true)
+  expect(site.design.infill).toBe('afterTrails')
   expect([site.x, site.y, site.z, site.rotation]).toEqual(anchor)
   if (seed === 'Graubünden-3') {
     const places = session.world.terrain.prefabs.map(p => [p.design.name, p.x, p.y, p.z, p.rotation])

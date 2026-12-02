@@ -4,7 +4,7 @@ import { threshingFloor } from '../../parts/housemark/threshing-floor'
 
 export default definePrefab({
   id: 'alpen-hausmarkenstadel', name: 'Stadel der verlorenen Hausmarke', family: 'housemark-granary',
-  site: 'mountain', landmark: true, infill: true, trimOffset: 0, residents: ['farmer'],
+  site: 'mountain', landmark: true, infill: 'afterTrails', trimOffset: 0, residents: ['farmer'],
   profile: { width: 10, length: 14, height: 20, groundProbeReach: 15, maxGroundRelief: 20, requiresAccess: true },
   lore: { stories: [
     'Im Föhn lösten sich die Zettel von den letzten Garben. Mine schnitt ihre Gabel in den Bindriemen, Andri die Brücke. Sie trugen ihr Korn unter ein Dach. Am Abend zählten die Kinder die Quittierlichter durch die Ritzen.',

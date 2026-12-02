@@ -307,6 +307,8 @@ Vom Inselweg führt eine hölzerne Stiege über den Luftspalt auf die Tenne. Min
 | `alpen:Graubünden-3~reich` | −69 / 78 / 42, R3 | Breite Langtenne mit seitlicher Trockengalerie und Brückengarbe |
 | `alpen:Mines Tenne 1~reich` | 87 / 70 / 47, R0 | Hoher Lüfterstadel mit durchbrochenem Dachraum und Gabelgarbe |
 
+Der ausgeschilderte Weg erreicht die Stiege auf „Graubünden-3“ bei −52 / 76 / 42 und auf „Mines Tenne 1“ bei 87 / 66 / 64. Die Langtenne lässt sich mit `npm run scene -- hausmarkenstadel` aufnehmen, der Lüfterstadel nach der Einlagerung mit `npm run scene -- hausmarkenstadel --set "insel=Mines Tenne 1" --set garbe=verbucht`. [Prüfszene](../scenes/hausmarkenstadel.ts) · [Spielertest](../tests/hausmarkenstadel.test.ts)
+
 | Langtenne | Lüfterstadel |
 | --- | --- |
 | ![Langtenne mit seitlicher Galerie](szenenbilder/hausmarkenstadel/langtenne.webp) | ![Lüfterstadel mit hohem Giebel](szenenbilder/hausmarkenstadel/luefterstadel.webp) |

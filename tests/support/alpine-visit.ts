@@ -14,6 +14,7 @@ const center = ([x, y, z]: Vec3): Vec3 => [x + .5, y, z + .5]
 export function alpineVisit(seed: string, id: string) {
   const world = new World('alpine-visit', seed, [], undefined, true, undefined, 768, 'oval')
   const site = world.terrain.prefabs.find(p => p.design.id === id)!
+  expect(site, id + ' on ' + seed).toBeDefined()
   const path = world.terrain.accessRoutes.find(r => r.name === site.design.name)!.path.slice(-6)
   expect(path.length).toBeGreaterThan(2)
   expect(path.at(-1)).toEqual(site.accessPoints[0].at)
