@@ -5,7 +5,7 @@ import { Block } from './block-ids'
 import { trailKey, type GradedTrail, type TrailCell, type TrailGround } from './graded-trail'
 import { sameCell, type Vec3 } from './grid'
 import type { IslandPrefab } from './prefabs/island/island-prefab'
-import { engineerTrail, sameTrailColumn, trailDistance, trailMaterials } from './trail-engineering'
+import { elevationTravel, engineerTrail, sameTrailColumn, trailDistance, trailMaterials, walkingGradeCost } from './trail-engineering'
 import { bridgeAccess, destinationPriority, overgrownApproach, perimeterAccess, watersideAccess, type TrailAccess } from './trail-destinations'
 import { finishTrail } from './trail-finish'
 import { TrailJunctions } from './trail-junctions'
@@ -68,7 +68,7 @@ export class TrailNetwork {
   constructor(private readonly root: Vec3, private readonly summits: readonly TrailDestination[],
     private readonly survey: TrailSurvey, private readonly biome: IslandBiome, private readonly seed: number,
     private readonly regionalTrails = false, private readonly completeTrails = false, private readonly sharedTrails = false,
-    private readonly prefabCrossings = false) {
+    private readonly prefabCrossings = false, private readonly walkingGrade = false) {
     this.trunks = summits.map(summit => [...summit.approach, ...summit.grade.centers.slice(1)])
   }
 
@@ -313,7 +313,7 @@ export class TrailNetwork {
     const existing = this.survey.cellAt(destination[0], destination[2])
     if (existing && (existing.at[1] !== destination[1] || existing.stair !== undefined)) return
     if (!existing && this.survey.occupied(destination[0], destination[2])) return
-    if (this.sharedTrails) return this.sharedApproach(destination, allowed, search) ??
+    if (this.sharedTrails) return this.sharedApproach(destination, allowed, search, this.walkingGrade && !entrance.dive) ??
       (this.prefabCrossings && prefab.fit ? this.hikeApproach(destination, allowed) : undefined)
     const options = this.junctions(destination)
     const budget = { remaining: 620 }
@@ -327,7 +327,8 @@ export class TrailNetwork {
     }
   }
 
-  private sharedApproach(destination: Vec3, allowed: (x: number, z: number) => boolean, search: { remaining: number }) {
+  private sharedApproach(destination: Vec3, allowed: (x: number, z: number) => boolean, search: { remaining: number },
+    walkingGrade = this.walkingGrade) {
     const large = this.survey.islandSpan > 1024
     const candidates = this.junctionIndex.candidates(this.trunks, destination, allowed,
       (x, z) => this.survey.cellAt(x, z) ?? this.survey.street?.(x, z))
@@ -346,7 +347,7 @@ export class TrailNetwork {
       const remaining = Math.min(allowance, search.remaining)
       if (!remaining && naturalOnly) return
       const budget = { remaining }
-      consider(prefix, this.link(prefix.at(-1)!, destination, allowed, undefined, budget, longSpan, naturalOnly))
+      consider(prefix, this.link(prefix.at(-1)!, destination, allowed, undefined, budget, longSpan, naturalOnly, walkingGrade))
       search.remaining -= remaining - budget.remaining
     }
     for (const [index, prefix] of options.entries()) {
@@ -533,7 +534,7 @@ export class TrailNetwork {
   }
 
   private link(start: Vec3, end: Vec3, allowed: (x: number, z: number) => boolean, band?: readonly [number, number],
-    available = this.budget, longSpan = true, naturalOnly = false) {
+    available = this.budget, longSpan = true, naturalOnly = false, walkingGrade = this.walkingGrade) {
     const distance = trailDistance(start, end)
     if (distance === 0 || (!this.completeTrails && distance > 1900)) return
     const reusable = (x: number, z: number) => {
@@ -574,11 +575,13 @@ export class TrailNetwork {
       const existing = reusable(x, z)
       return dry(x, y, z) && (!existing || (y === existing.at[1] && stair === undefined))
     } : undefined
-    const build = (a: Vec3, b: Vec3) => {
-      const path = engineerTrail(a, b, underlay, style, dry)
-      if (this.prefabCrossings && path?.some(cell => cell.work === 'deck')) return
+    const build = (a: Vec3, b: Vec3, gentle = false) => {
+      const path = engineerTrail(a, b, underlay, style, dry, gentle ? 2 : 1, gentle)
+      if (this.prefabCrossings && !gentle && path?.some(cell => cell.work === 'deck')) return
       if (path && (!valid || path.every(valid))) return this.completeTrails ? masonryCrossings(path, style, 'deck') : path
     }
+    const bypass = () => distance <= 206
+      ? build(start, end) ?? (walkingGrade ? build(start, end, true) : undefined) : undefined
     const suspended = () => {
       if (!this.completeTrails || !longSpan || this.prefabCrossings) return
       const path = suspensionTrail(start, end, underlay, water, style, (x, z) => reusable(x, z)?.at[1], this.sharedTrails)
@@ -586,25 +589,31 @@ export class TrailNetwork {
     }
     if (!survey(start[0], start[2]) || !survey(end[0], end[2])) {
       if (naturalOnly) return
-      const short = this.regionalTrails && !band && distance <= 206 ? build(start, end) : undefined
+      const short = this.regionalTrails && !band ? bypass() : undefined
       return short ?? suspended()
     }
     const budget = { remaining: Math.max(0, Math.min(available.remaining, band ? 190 : 420)) }
     const initial = budget.remaining
-    const natural = searchTrail(start, end, survey, distance > 500 ? 24 : 12, budget, { valid }) ??
-      searchTrail(start, end, survey, band ? 5 : 7, budget, { valid })
+    const options = { valid }
+    const natural = searchTrail(start, end, survey, distance > 500 ? 24 : 12, budget, options) ??
+      searchTrail(start, end, survey, band ? 5 : 7, budget, options)
     available.remaining -= initial - budget.remaining
     const direct = (path: readonly TrailCell[]) => path.length <= distance * (band ? 1.6 : 1.9) + 12
     const route = natural && direct(natural) ? natural : undefined
     const paving = route?.map(cell => ({ ...cell, surface: style.paving,
       stair: cell.stair === undefined ? undefined : style.stairs + cell.stair - Block.StoneStairs }))
+    if (walkingGrade && paving && distance <= 206 &&
+      elevationTravel(paving) - Math.abs(start[1] - end[1]) >= Math.max(6, distance / 20)) {
+      const gentle = build(start, end, true)
+      if (gentle && walkingGradeCost(gentle) < walkingGradeCost(paving)) return foundation(gentle)
+    }
     if (naturalOnly) return foundation(paving)
-    const cells = paving ?? (distance <= 206 ? build(start, end) : undefined)
+    const cells = paving ?? bypass()
     if (cells || natural || !this.regionalTrails) return foundation(cells ?? natural)
     if (band) return suspended()
     const assisted = { remaining: Math.min(225, this.engineering.remaining) }
     const allowance = assisted.remaining
-    const result = searchTrail(start, end, survey, 18, assisted, { engineered: build, valid })
+    const result = searchTrail(start, end, survey, 18, assisted, { ...options, engineered: build })
     this.engineering.remaining -= allowance - assisted.remaining
     return foundation(result) ?? suspended()
   }

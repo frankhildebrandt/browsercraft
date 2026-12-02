@@ -26,6 +26,23 @@ export type TrailMaterials = ReturnType<typeof trailMaterials>
 export const sameTrailColumn = (a: Vec3, b: Vec3) => a[0] === b[0] && a[2] === b[2]
 export const trailDistance = (a: Vec3, b: Vec3) => Math.abs(a[0] - b[0]) + Math.abs(a[2] - b[2])
 
+/** Measure the total ascent and descent, including unavoidable changes at the landings. */
+export function elevationTravel(cells: readonly TrailCell[]) {
+  let travel = 0
+  for (let i = 1; i < cells.length; i++) travel += Math.abs(cells[i].at[1] - cells[i - 1].at[1])
+  return travel
+}
+
+/** Favor fewer stairs and detours while charging for earthworks and structures. */
+export function walkingGradeCost(cells: readonly TrailCell[]) {
+  let cost = cells.length - 1 + 3 * elevationTravel(cells)
+  for (let i = 1; i < cells.length; i++) {
+    const { at: [, y], nativeY = y, work } = cells[i]
+    cost += work ? 1.5 + .08 * Math.abs(y - nativeY) : .35 * Math.abs(y - nativeY)
+  }
+  return cost
+}
+
 function corridor(start: Vec3, bends: readonly Vec3[], end: Vec3) {
   const path: Vec3[] = [start]
   for (const [x, , z] of [...bends, end]) {
@@ -39,7 +56,7 @@ function corridor(start: Vec3, bends: readonly Vec3[], end: Vec3) {
 }
 
 function gradeCorridor(path: readonly Vec3[], start: Vec3, end: Vec3, ground: TrailGround, style: TrailMaterials,
-  valid: (x: number, y: number, z: number) => boolean, runPerStep: number) {
+  valid: (x: number, y: number, z: number) => boolean, runPerStep: number, shortDecks: boolean) {
   const rise = Math.abs(end[1] - start[1])
   const straight = path.flatMap((at, i) => {
     if (i < 2 || i >= path.length - 2) return []
@@ -57,10 +74,10 @@ function gradeCorridor(path: readonly Vec3[], start: Vec3, end: Vec3, ground: Tr
     if (step && !ascending) y--
     if (!native || !valid(x, y, z)) return
     const depth = native[1] - y
-    if (depth < -30 || depth > 45) return
+    if (depth < (shortDecks ? -14 : -30) || depth > 45) return
     span = depth < -3 ? span + 1 : 0
     cover = depth >= 5 ? cover + 1 : 0
-    if (span > 42 || cover > 64) return
+    if (span > (shortDecks ? 18 : 42) || cover > 64) return
     const neighbor = path[i + (ascending ? 1 : -1)]
     const facing = step ? architectureDirections.findIndex(([dx, dz]) => x + dx === neighbor[0] && z + dz === neighbor[2]) : -1
     const work = span ? 'deck' : cover ? 'tunnel' : undefined
@@ -76,7 +93,7 @@ function gradeCorridor(path: readonly Vec3[], start: Vec3, end: Vec3, ground: Tr
 
 /** Grade a short bypass through rock or across a narrow gap when a trail cannot follow the relief. */
 export function engineerTrail(start: Vec3, end: Vec3, ground: TrailGround, style: TrailMaterials,
-  valid = (_x: number, _y: number, _z: number) => true, runPerStep = 1) {
+  valid = (_x: number, _y: number, _z: number) => true, runPerStep = 1, shortDecks = false) {
   if (trailDistance(start, end) > 219) return
   const [sx, , sz] = start, [ex, , ez] = end
   const mx = Math.round((sx + ex) / 2), mz = Math.round((sz + ez) / 2)
@@ -87,7 +104,7 @@ export function engineerTrail(start: Vec3, end: Vec3, ground: TrailGround, style
   const candidates = sx === ex || sz === ez ? [[]] : bends
   return candidates.map(points => corridor(start, points, end))
     .filter(path => path.length >= 2)
-    .map(path => gradeCorridor(path, start, end, ground, style, valid, runPerStep))
+    .map(path => gradeCorridor(path, start, end, ground, style, valid, runPerStep, shortDecks))
     .filter(result => result !== undefined)
-    .sort((a, b) => a.cost - b.cost)[0]?.cells
+    .sort((a, b) => shortDecks ? walkingGradeCost(a.cells) - walkingGradeCost(b.cells) : a.cost - b.cost)[0]?.cells
 }
