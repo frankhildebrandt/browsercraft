@@ -2,6 +2,18 @@
 
 Jeder abgeschlossene Entwicklungsschritt erhält hier einen datierten Eintrag, der die Änderung, ihren Anlass und die durchgeführte Prüfung festhält. Der neueste Eintrag steht oben. Frühere Arbeiten sind thematisch in der [Architektur](ARCHITECTURE.md) und der [Abnahme](VERIFICATION.md) dokumentiert.
 
+## 2026-12-02 · Fußwege und Wegweiser zu U-Bahn-Stationen
+
+Auf Franks Wunsch bindet Generator 90 öffentliche U-Bahn-Eingänge an das Inselwegenetz an. Die Planung verwendet vorhandene Zuwege und legt bei Bedarf neue an. An gemeinsamen Umstiegseingängen bündeln sich die Wege, örtliche Zubringer erschließen Stationen abseits des Hafennetzes. Wegweiser und Inselkarte zeigen den Stationsnamen, Schilder am Bahnhof weisen zurück zum Bootssteg oder zum örtlichen Inselweg.
+
+Spielertests gehen von den Zuwegen auf einen Außenbahnsteig, zu einer Viaduktstation und in einen Tunnelbahnhof. Die Kartentests prüfen gemeinsame Eingänge und örtliche Wege im Archipel. Am Nordgarten wird der vorhandene Gratweg als Zuweg ausgeschildert. Typecheck und 154 Vitest-Tests bestanden. Dieselben fünf Wegenetztests scheiterten bereits im Ausgangsstand. [Inselwelt](inselwelt.md#mit-der-bahn-durch-die-insel)
+
+## 2026-12-02 · Gleichmäßigere Fußwege und Wegmarken
+
+Auf Franks Wunsch bewertet Generator 89 Höhenwechsel auf Fußwegen zu trockenen Zielen stärker und prüft bei Bedarf Aufschüttungen, kurze Stege und Felstunnel. Die Tunnel lassen über Stufen und Leitern Kopffreiheit. Decken- und Wandlampen führen durch die Passagen, einzelne Portale erhalten je nach Biom und Seed einen Rahmen aus Balken oder Mauerwerk. Nach der Platzierung der Bauwerke zeigen Terrakottamarken und Windrosenmosaike den Verlauf naturnaher Wege, auch an Leiterübergängen.
+
+Auf der ovalen Grauweite `grauweite:Landweg 6~reich` mit 768 × 768 Blöcken summieren sich Auf- und Abstiege auf dem Zubringer zum Schalenhof jetzt auf 15 statt 45 Blöcke. Der Test läuft die Strecke mit der Spielfigur in beide Richtungen und prüft Lichtabstände, Kopffreiheit, Aufschüttung und Brücke. Ein Alpentest prüft die Wegmarken an Leiterübergängen. Typecheck und 143 Vitest-Tests bestanden. Dieselben fünf Wegenetztests scheiterten im unveränderten Ausgangsstand. [Inselwelt](inselwelt.md)
+
 ## 2026-12-02 · Rezeptbuch und gemeinsam beheizte Öfen
 
 Herstellung zeigt Rezepte mit Zutaten, Varianten, Anordnung und Ausgabe vor dem Bestätigen. Bretter, Stäbe, Werkbank, Holzspitzhacke, Kiste und Türen haben neue Mengen. Ein Schmelzofen wird mit einer Kohle angeheizt und liefert acht Einheiten für Schmelzen, Brennen, Backen oder Rösten. Die Resthitze steht allen an diesem Ofen zur Verfügung und bleibt beim Speichern erhalten. Geröstete Salzbohnen ergänzen die essbare Nahrung.

@@ -81,7 +81,21 @@ function markNarrowRoutes(signs: TrailSigns, ground: TrailGround, access: readon
       const end = route.path.at(-1)!
       signs.mark(end, [trailDirection(route.name, end, route.caveOpening, 5, 'Höhleneingang')], ground)
     }
+    if (route.kind === 'metro') markMetroTrail(signs, ground, route)
     if (route.footpath && route.kind !== 'ridge') markFootpathEntry(signs, ground, route, alpine)
+  }
+}
+
+function markMetroTrail(signs: TrailSigns, ground: TrailGround, { local, name, path }: AccessRoute) {
+  if (local) {
+    for (const [i, at] of path.slice(0, Math.min(6, path.length - 1)).entries()) {
+      if (signs.mark(at, [trailDirection(name, at, path[i + 1], path.length - i - 1)], ground)) break
+    }
+  }
+  for (let i = path.length - 2; i >= Math.max(1, path.length - 6); i--) {
+    const directions = [trailDirection(name, path[i], path[i + 1], path.length - i - 1),
+      trailDirection(local ? 'Inselweg' : 'Bootssteg', path[i], path[i - 1], i)]
+    if (signs.mark(path[i], directions, ground)) break
   }
 }
 

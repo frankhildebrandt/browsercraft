@@ -47,6 +47,8 @@ Generator 70 ergänzt Dreiwagenzüge mit Türen an jedem Wagen, durchgehende Sch
 
 Ab Generator 86 bringen dich die Linien auch in Gegenden abseits der Wanderwege. Manche Züge fahren vollständig im Freien oder im Tunnel. Andere wechseln auf derselben Fahrt zwischen Tunnel, offenem Einschnitt und Viadukt. Ab Generator 88 bleibt die Fahrt auch in hügeligem Gelände ruhiger. Der Zug kann ein Tal auf hohen Pfeilern überqueren und auf derselben Höhe im nächsten Berghang verschwinden. Unter den erhöhten Gleisen kannst du zwischen den Pfeilern hindurchgehen. Im Archipel kannst du vom Zug aus das Meer zwischen zwei Inseln sehen.
 
+Ab Generator 90 führen die Wegweiser und die Inselkarte (**F6**) unter **U-Bahn · Stationsname** zu den öffentlichen Eingängen. Am Bahnhof weisen Schilder zurück zum Bootssteg oder zum örtlichen Inselweg.
+
 Zum Umsteigen zeigen die farbigen Liniennummern auf dem Wagenmonitor, welche Anschlüsse dich an den nächsten Halten erwarten. Dieselben Nummern findest du am Eingang und an den Bahnsteigen. Bei **Direkt gegenüber** kannst du aussteigen und über denselben Bahnsteig zur anderen Linie gehen. Bei versetzten Gleisen führen Treppen und ausgeschilderte Verbindungsgänge zum Anschluss. Nahe beieinanderliegende Bahnsteige können einen gemeinsamen Straßeneingang haben. [Beispiele aus dem Spiel](inselwelt.md#mit-der-bahn-durch-die-insel)
 
 **Mit der Seilbahn auf den Gipfel.** Ab Generator 87 zeigt die Inselkarte in Bergregionen die Seilbahnen in Gelb. Der Kreis markiert die Talstation, das Dreieck die Bergstation. Geh am Bahnsteig zur Kabinentür. Die Anzeige nennt die Wartezeit und zeigt **R**, sobald du einsteigen kannst. Oben steigst du mit **R** aus und gehst das letzte Stück zu Fuß. Für den Rückweg nimmst du dieselbe Bahn.

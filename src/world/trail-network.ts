@@ -5,7 +5,7 @@ import { Block } from './block-ids'
 import { trailKey, type GradedTrail, type TrailCell, type TrailGround } from './graded-trail'
 import { sameCell, type Vec3 } from './grid'
 import type { IslandPrefab } from './prefabs/island/island-prefab'
-import { engineerTrail, sameTrailColumn, trailDistance, trailMaterials } from './trail-engineering'
+import { elevationTravel, engineerTrail, sameTrailColumn, trailDistance, trailMaterials, walkingGradeCost } from './trail-engineering'
 import { bridgeAccess, destinationPriority, overgrownApproach, perimeterAccess, watersideAccess, type TrailAccess } from './trail-destinations'
 import { finishTrail } from './trail-finish'
 import { TrailJunctions } from './trail-junctions'
@@ -23,7 +23,7 @@ export interface TrailDestination {
 }
 
 export interface AccessRoute {
-  readonly kind: 'building' | 'ridge' | 'lookout' | 'dive' | 'summit' | 'cave'
+  readonly kind: 'building' | 'ridge' | 'lookout' | 'dive' | 'summit' | 'cave' | 'metro'
   readonly name: string
   readonly path: readonly Vec3[]
   readonly cells: readonly TrailCell[]
@@ -37,6 +37,7 @@ export interface AccessRoute {
 }
 
 type Footprint = (x: number, z: number, except?: IslandPrefab) => boolean
+type TrailCheck = (cell: TrailCell) => boolean
 
 interface TrailSurvey {
   readonly islandSpan: number
@@ -68,7 +69,7 @@ export class TrailNetwork {
   constructor(private readonly root: Vec3, private readonly summits: readonly TrailDestination[],
     private readonly survey: TrailSurvey, private readonly biome: IslandBiome, private readonly seed: number,
     private readonly regionalTrails = false, private readonly completeTrails = false, private readonly sharedTrails = false,
-    private readonly prefabCrossings = false) {
+    private readonly prefabCrossings = false, private readonly walkingGrade = false) {
     this.trunks = summits.map(summit => [...summit.approach, ...summit.grade.centers.slice(1)])
   }
 
@@ -186,6 +187,49 @@ export class TrailNetwork {
     this.add({ kind: 'cave', name, path, cells, caveOpening: opening, footpath: hike?.footpath, overgrown: true })
     this.trunks.push(path)
     return true
+  }
+
+  /** Reuse the harbor approach already built by the railway. */
+  adoptMetroApproach(name: string, cells: readonly TrailCell[]) {
+    this.routes.push({ kind: 'metro', name, cells, path: cells.map(cell => cell.at) })
+  }
+
+  /** Tie a station into the walking network, or mark a local approach on separate land. */
+  connectMetro(name: string, landing: Vec3, localStarts: readonly Vec3[], clearance: (x: number, z: number) => number) {
+    const existing = this.survey.cellAt(landing[0], landing[2])
+    if (existing) {
+      if (!sameCell(existing.at, landing) || existing.stair !== undefined || existing.ladder) return
+      const approaches = [...this.trunks, ...this.routes.filter(route => route.local || route.kind === 'ridge').map(route => route.path)]
+      const paths = approaches.flatMap(path => {
+        const index = path.findIndex(at => sameCell(at, landing))
+        return index > 0 ? [path.slice(0, index + 1)] : []
+      }).sort((a, b) => Number(!sameCell(a[0], this.root)) - Number(!sameCell(b[0], this.root)) || a.length - b.length)
+      const path = paths[0]
+      if (path) {
+        this.routes.push({ kind: 'metro', name, cells: [existing], path, local: !sameCell(path[0], this.root) || undefined })
+        return
+      }
+    }
+    const free = (x: number, z: number) => !this.survey.footprint(x, z) &&
+      (x === landing[0] && z === landing[2] || clearance(x, z) < Infinity)
+    const valid: TrailCheck = ({ at: [x, y, z], nativeY = y }) =>
+      (x === landing[0] && z === landing[2]) || Math.min(y - 1, nativeY) > clearance(x, z)
+    if (!free(landing[0], landing[2])) return
+    const plan = this.sharedApproach(landing, free, { remaining: 1250 }, this.walkingGrade, valid)
+    if (plan) {
+      const cells = finishTrail(plan.cells, this.biome, false, this.seed)
+      const path = [...plan.prefix.slice(0, -1), ...cells.map(cell => cell.at)]
+      this.add({ kind: 'metro', name, cells, path })
+      this.trunks.push(path)
+      return
+    }
+    for (const start of localStarts) {
+      const path = this.link(start, landing, free, undefined, { remaining: 180 }, false, false, this.walkingGrade, valid)
+      if (!path) continue
+      const cells = finishTrail(path, this.biome, false, this.seed)
+      this.add({ kind: 'metro', name, cells, path: cells.map(cell => cell.at), local: true })
+      return
+    }
   }
 
   /** Chart usable bridges away from the harbour network without inventing an approach. */
@@ -313,7 +357,7 @@ export class TrailNetwork {
     const existing = this.survey.cellAt(destination[0], destination[2])
     if (existing && (existing.at[1] !== destination[1] || existing.stair !== undefined)) return
     if (!existing && this.survey.occupied(destination[0], destination[2])) return
-    if (this.sharedTrails) return this.sharedApproach(destination, allowed, search) ??
+    if (this.sharedTrails) return this.sharedApproach(destination, allowed, search, this.walkingGrade && !entrance.dive) ??
       (this.prefabCrossings && prefab.fit ? this.hikeApproach(destination, allowed) : undefined)
     const options = this.junctions(destination)
     const budget = { remaining: 620 }
@@ -327,7 +371,8 @@ export class TrailNetwork {
     }
   }
 
-  private sharedApproach(destination: Vec3, allowed: (x: number, z: number) => boolean, search: { remaining: number }) {
+  private sharedApproach(destination: Vec3, allowed: (x: number, z: number) => boolean, search: { remaining: number },
+    walkingGrade = this.walkingGrade, valid?: TrailCheck) {
     const large = this.survey.islandSpan > 1024
     const candidates = this.junctionIndex.candidates(this.trunks, destination, allowed,
       (x, z) => this.survey.cellAt(x, z) ?? this.survey.street?.(x, z))
@@ -346,7 +391,7 @@ export class TrailNetwork {
       const remaining = Math.min(allowance, search.remaining)
       if (!remaining && naturalOnly) return
       const budget = { remaining }
-      consider(prefix, this.link(prefix.at(-1)!, destination, allowed, undefined, budget, longSpan, naturalOnly))
+      consider(prefix, this.link(prefix.at(-1)!, destination, allowed, undefined, budget, longSpan, naturalOnly, walkingGrade, valid))
       search.remaining -= remaining - budget.remaining
     }
     for (const [index, prefix] of options.entries()) {
@@ -533,7 +578,7 @@ export class TrailNetwork {
   }
 
   private link(start: Vec3, end: Vec3, allowed: (x: number, z: number) => boolean, band?: readonly [number, number],
-    available = this.budget, longSpan = true, naturalOnly = false) {
+    available = this.budget, longSpan = true, naturalOnly = false, walkingGrade = this.walkingGrade, additionalCheck?: TrailCheck) {
     const distance = trailDistance(start, end)
     if (distance === 0 || (!this.completeTrails && distance > 1900)) return
     const reusable = (x: number, z: number) => {
@@ -570,15 +615,18 @@ export class TrailNetwork {
       if (!cell.work && cell.nativeY === level + 1 && underlay(x, z)?.[1] === level) return { ...cell, nativeY: level }
       return cell
     }) : path
-    const valid = this.regionalTrails ? ({ at: [x, y, z], stair }: TrailCell) => {
+    const valid = this.regionalTrails ? (cell: TrailCell) => {
+      const { at: [x, y, z], stair } = cell
       const existing = reusable(x, z)
-      return dry(x, y, z) && (!existing || (y === existing.at[1] && stair === undefined))
+      return dry(x, y, z) && (!existing || (y === existing.at[1] && stair === undefined)) && (!additionalCheck || additionalCheck(cell))
     } : undefined
-    const build = (a: Vec3, b: Vec3) => {
-      const path = engineerTrail(a, b, underlay, style, dry)
-      if (this.prefabCrossings && path?.some(cell => cell.work === 'deck')) return
+    const build = (a: Vec3, b: Vec3, gentle = false) => {
+      const path = engineerTrail(a, b, underlay, style, dry, gentle ? 2 : 1, gentle)
+      if (this.prefabCrossings && !gentle && path?.some(cell => cell.work === 'deck')) return
       if (path && (!valid || path.every(valid))) return this.completeTrails ? masonryCrossings(path, style, 'deck') : path
     }
+    const bypass = () => distance <= 206
+      ? build(start, end) ?? (walkingGrade ? build(start, end, true) : undefined) : undefined
     const suspended = () => {
       if (!this.completeTrails || !longSpan || this.prefabCrossings) return
       const path = suspensionTrail(start, end, underlay, water, style, (x, z) => reusable(x, z)?.at[1], this.sharedTrails)
@@ -586,32 +634,38 @@ export class TrailNetwork {
     }
     if (!survey(start[0], start[2]) || !survey(end[0], end[2])) {
       if (naturalOnly) return
-      const short = this.regionalTrails && !band && distance <= 206 ? build(start, end) : undefined
+      const short = this.regionalTrails && !band ? bypass() : undefined
       return short ?? suspended()
     }
     const budget = { remaining: Math.max(0, Math.min(available.remaining, band ? 190 : 420)) }
     const initial = budget.remaining
-    const natural = searchTrail(start, end, survey, distance > 500 ? 24 : 12, budget, { valid }) ??
-      searchTrail(start, end, survey, band ? 5 : 7, budget, { valid })
+    const options = { valid }
+    const natural = searchTrail(start, end, survey, distance > 500 ? 24 : 12, budget, options) ??
+      searchTrail(start, end, survey, band ? 5 : 7, budget, options)
     available.remaining -= initial - budget.remaining
     const direct = (path: readonly TrailCell[]) => path.length <= distance * (band ? 1.6 : 1.9) + 12
     const route = natural && direct(natural) ? natural : undefined
     const paving = route?.map(cell => ({ ...cell, surface: style.paving,
       stair: cell.stair === undefined ? undefined : style.stairs + cell.stair - Block.StoneStairs }))
+    if (walkingGrade && paving && distance <= 206 &&
+      elevationTravel(paving) - Math.abs(start[1] - end[1]) >= Math.max(6, distance / 20)) {
+      const gentle = build(start, end, true)
+      if (gentle && walkingGradeCost(gentle) < walkingGradeCost(paving)) return foundation(gentle)
+    }
     if (naturalOnly) return foundation(paving)
-    const cells = paving ?? (distance <= 206 ? build(start, end) : undefined)
+    const cells = paving ?? bypass()
     if (cells || natural || !this.regionalTrails) return foundation(cells ?? natural)
     if (band) return suspended()
     const assisted = { remaining: Math.min(225, this.engineering.remaining) }
     const allowance = assisted.remaining
-    const result = searchTrail(start, end, survey, 18, assisted, { engineered: build, valid })
+    const result = searchTrail(start, end, survey, 18, assisted, { ...options, engineered: build })
     this.engineering.remaining -= allowance - assisted.remaining
     return foundation(result) ?? suspended()
   }
 }
 
 /** Expand where the terrain can carry the width, keeping the graded center intact. */
-export function widenNetworkRoute(cells: readonly TrailCell[], ground: TrailGround, available: (x: number, z: number) => boolean,
+export function widenNetworkRoute(cells: readonly TrailCell[], ground: TrailGround, available: (x: number, z: number, y: number) => boolean,
   style: ReturnType<typeof trailMaterials>, seed: number) {
   const path = cells.map(cell => cell.at)
   const result = new Map(cells.map(cell => [keyAt(cell.at), cell]))
@@ -623,7 +677,7 @@ export function widenNetworkRoute(cells: readonly TrailCell[], ground: TrailGrou
     const [[dx, dz]] = straight
     for (const side of [-1, 1]) for (let lane = 1; lane <= (style.timber || cell.work ? 1 : 2); lane++) {
       const nx = x + dx * lane * side, nz = z + dz * lane * side
-      if (!available(nx, nz) || result.has(trailKey(nx, nz))) break
+      if (!available(nx, nz, y) || result.has(trailKey(nx, nz))) break
       const native = ground(nx, nz)
       if (!native) break
       const offset = native[1] - y

@@ -1,6 +1,7 @@
 import { expect, test } from 'vitest'
 import { blocks } from '../src/blocks/catalog'
 import { cableState } from '../src/blocks/families/bridge-cable'
+import { architectureDirections } from '../src/blocks/geometry'
 import { PlayerController } from '../src/game/player'
 import { architectureStates } from '../src/world/architecture-blocks'
 import { Block } from '../src/world/block-ids'
@@ -8,7 +9,7 @@ import { biomes, type IslandBiome } from '../src/world/biomes'
 import { bridgeStyle } from '../src/world/bridge-style'
 import { islandLayoutSeed } from '../src/world/expedition-density'
 import { BIOME_TRAILS_GENERATOR_VERSION, CONNECTED_PREFABS_GENERATOR_VERSION, SHARED_TRAILS_GENERATOR_VERSION, chunkOf, columnIndex, columnKey,
-  TRAIL_NETWORK_GENERATOR_VERSION, LANTERN_TRAILS_GENERATOR_VERSION, localOf, type Vec3 } from '../src/world/grid'
+  TRAIL_NETWORK_GENERATOR_VERSION, LANTERN_TRAILS_GENERATOR_VERSION, METRO_RUNNING_GRADE_GENERATOR_VERSION, localOf, type Vec3 } from '../src/world/grid'
 import { islandTrailChart } from '../src/world/island-trail-chart'
 import { seedHash } from '../src/world/noise'
 import { PrefabColumn } from '../src/world/prefabs/prefab-column'
@@ -50,6 +51,52 @@ function walk(path: readonly Vec3[], read: ReturnType<typeof voxels>) {
 }
 
 const floor = ({ at }: TrailCell) => at
+
+test('a gentler approach crosses the Grauweite in a lit tunnel, on fill and over a short bridge', () => {
+  const approach = (version?: number) => {
+    const terrain = new Terrain('grauweite:Landweg 6~reich', version, 768, 'oval')
+    const route = terrain.accessRoutes.find(({ name }) => name === 'Schalenhof der Grauweite')!
+    return { terrain, route }
+  }
+  const elevationChanges = (cells: readonly TrailCell[]) =>
+    cells.slice(1).reduce((sum, { at }, i) => sum + Math.abs(at[1] - cells[i].at[1]), 0)
+  const { terrain, route: { cells } } = approach()
+  expect(elevationChanges(cells)).toBeLessThan(elevationChanges(approach(METRO_RUNNING_GRADE_GENERATOR_VERSION).route.cells))
+  const read = voxels(terrain)
+  expect(cells.some(({ at: [x, y, z], nativeY = y, work }) => !work && y >= nativeY + 2 && read(x, y - 1, z) === Block.Stone)).toBe(true)
+  expect(cells.filter(cell => cell.work === 'deck').length).toBeGreaterThan(5)
+  const tunnel = cells.filter(cell => cell.work === 'tunnel')
+  expect(tunnel.length).toBeGreaterThan(12)
+  const byColumn = new Map(cells.map(cell => [[cell.at[0], cell.at[2]].join(), cell]))
+  const roofOf = (cell: TrailCell) => trailTunnelRoof(cell, (x, z) => byColumn.get([x, z].join()), true)
+  let dark = 0
+  for (const cell of cells) {
+    if (cell.work !== 'tunnel') {
+      dark = 0
+      continue
+    }
+    const [x, y, z] = cell.at
+    const roof = roofOf(cell)
+    for (let head = y + (cell.stair === undefined ? 1 : 2); head < roof; head++) expect(read(x, head, z)).toBe(Block.Air)
+    const lit = blocks[read(x, roof, z)]?.light || architectureDirections.some(([dx, dz]) =>
+      [1, 2].some(reach => blocks[read(x + dx * reach, roof - 2, z + dz * reach)]?.light))
+    dark = lit ? 0 : dark + 1
+    expect(dark).toBeLessThan(7)
+  }
+  walk(cells.map(floor), read)
+  walk(cells.map(floor).reverse(), read)
+})
+
+test('an alpine climbing route puts recognizable marks at ladder landings', () => {
+  const terrain = new Terrain('alpen:Graubünden-3~reich', undefined, 768, 'oval')
+  const route = terrain.accessRoutes.find(({ name, cells }) => name === 'Gipfel Morgenhorn' && cells.some(cell => cell.ladder))!
+  const read = voxels(terrain)
+  const marked = ({ at: [x, y, z] }: TrailCell) => read(x, y, z) === Block.CompassMosaic ||
+    architectureDirections.some(([dx, dz]) => read(x + dx, y + 2, z + dz) === Block.GlazedTerracotta)
+  const landings = route.cells.flatMap((cell, i) => cell.ladder ? [route.cells.slice(Math.max(0, i - 1), i + 2)] : [])
+  expect(landings.length).toBeGreaterThan(0)
+  expect(landings.every(cells => cells.some(marked))).toBe(true)
+})
 
 test('a named ridge joins two summits and both names appear on the same waymarker', () => {
   const terrain = new Terrain('alpen:Graubünden-3~reich', undefined, 768, 'oval')

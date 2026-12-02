@@ -32,6 +32,7 @@ import { type TrailFootprint, MountainTrails } from './mountain-trails'
 import { planMetro } from './metro/plan'
 import { planMetroNetwork } from './metro/regional-network'
 import { MetroWorks } from './metro/works'
+import { METRO_TRAILS_GENERATOR_VERSION } from './grid'
 import { hashAt, noise, seedHash } from './noise'
 import { PALM_REACH } from './palm-shape'
 import { riverbed, type RiverChannel, type RiverSample } from './river-channel'
@@ -84,6 +85,8 @@ export class Terrain {
   private islandPrefabs?: IslandPrefabs
   private mountainTrails?: MountainTrails
   private trailsPrepared = false
+  private metroTrailsPrepared = false
+  private planningMetro = false
   private dockLayout?: DockLayout
   private metroWorks?: MetroWorks
   private cableRoutes?: readonly CablewayRoute[]
@@ -167,7 +170,7 @@ export class Terrain {
   get mountainAscents() { return this.landscape?.ascents?.routes ?? [] }
   get hikingTrails() { return this.trailPlan.trails }
   get caveEntrances() {
-    this.prepareTrails()
+    this.prepareBaseTrails()
     return this.trailPlan.caves?.entrances ?? []
   }
   get accessRoutes() {
@@ -199,12 +202,25 @@ export class Terrain {
 
   /** Allow the server to service requests while it prepares an unpublished island. */
   *trailPlanningSteps(): Generator<void, void> {
+    yield* this.baseTrailPlanningSteps()
+    if (this.version >= METRO_TRAILS_GENERATOR_VERSION && !this.planningMetro && !this.metroTrailsPrepared) {
+      const metro = this.metro
+      if (metro) this.trailPlan.connectMetro(metro)
+      this.metroTrailsPrepared = true
+    }
+  }
+
+  private *baseTrailPlanningSteps() {
     if (this.version < TRAIL_NETWORK_GENERATOR_VERSION || this.trailsPrepared) return
     yield
     const trails = this.trailPlan
     yield
     yield* trails.extend(this.prefabPlan)
     this.trailsPrepared = true
+  }
+
+  private prepareBaseTrails() {
+    for (const _ of this.baseTrailPlanningSteps()) { /* Consume the plan synchronously. */ }
   }
   reservesTrail(prefab: TrailFootprint) {
     return this.version >= CONNECTED_TRAILS_GENERATOR_VERSION && this.trailPlan.intersects(prefab)
@@ -239,9 +255,16 @@ export class Terrain {
 
   get metro(): MetroWorks | undefined {
     if (this.version < METRO_GENERATOR_VERSION) return
-    return this.metroWorks ??= new MetroWorks(this.version >= METRO_NETWORK_GENERATOR_VERSION
-      ? planMetroNetwork(this, this.seed) : planMetro(this, this.seed, this.version >= METRO_STATIONS_GENERATOR_VERSION),
-      this.version >= METRO_COVERAGE_GENERATOR_VERSION ? this : undefined)
+    if (this.metroWorks) return this.metroWorks
+    // Station placement reads the base walking network. The station paths are added once placement is final.
+    this.planningMetro = true
+    try {
+      return this.metroWorks = new MetroWorks(this.version >= METRO_NETWORK_GENERATOR_VERSION
+        ? planMetroNetwork(this, this.seed) : planMetro(this, this.seed, this.version >= METRO_STATIONS_GENERATOR_VERSION),
+        this.version >= METRO_COVERAGE_GENERATOR_VERSION ? this : undefined)
+    } finally {
+      this.planningMetro = false
+    }
   }
 
   get lakes() {
@@ -266,12 +289,12 @@ export class Terrain {
   }
 
   get surfacePrefabs() {
-    if (this.version >= CONNECTED_PREFABS_GENERATOR_VERSION) this.prepareTrails()
+    if (this.version >= CONNECTED_PREFABS_GENERATOR_VERSION) this.prepareBaseTrails()
     return this.prefabPlan.features
   }
 
   prefabAt(position: Vec3) {
-    if (this.version >= CONNECTED_PREFABS_GENERATOR_VERSION) this.prepareTrails()
+    if (this.version >= CONNECTED_PREFABS_GENERATOR_VERSION) this.prepareBaseTrails()
     const surface = this.prefabPlan.featureAt(position)
     if (surface) return surface
     const city = this.undercity?.prefab
@@ -286,7 +309,7 @@ export class Terrain {
   }
 
   nearbySurfacePrefabs(x: number, z: number, reach: number) {
-    this.prepareTrails()
+    this.prepareBaseTrails()
     const found = new Set<IslandPrefab>()
     for (let cz = chunkOf(z - reach); cz <= chunkOf(z + reach); cz++) {
       for (let cx = chunkOf(x - reach); cx <= chunkOf(x + reach); cx++) {
