@@ -2,6 +2,15 @@
 
 Jeder abgeschlossene Entwicklungsschritt erhält hier einen datierten Eintrag, der die Änderung, ihren Anlass und die durchgeführte Prüfung festhält. Der neueste Eintrag steht oben. Frühere Arbeiten sind thematisch in der [Architektur](ARCHITECTURE.md) und der [Abnahme](VERIFICATION.md) dokumentiert.
 
+## 2026-12-02 · Nevèra im gemeinsamen Alpenkatalog
+
+Damit die bisherigen Inselwege ihren Verlauf behalten, sucht die Nevèra ihren Bauplatz nach der Wegeplanung. Auf Firnkrug 0 und 6 stimmen Bauanker, Drehung, Dachform und der letzte Wegabschnitt im Einzelstand und im Katalog aller zehn Alpenbauten überein. Der Spielcontroller holte auf beiden Inseln die Milch, kühlte sie und kehrte mit der Kanne zum Weg zurück. Der Vergleich von 15 Bestandsinseln mit `c5693ebd` bestätigte alle 164 bisherigen Routen, 482 Wegweiser und 226 Bauplätze. Die sechs neuen WebKit-Aufnahmen sind pixelgleich mit den bisherigen Renderings. [Testinseln und Bilder](inselwelt.md#nevèra-vom-letzten-schnee)
+
+## 2026-12-02 · Nevèra vom letzten Schnee
+
+Die Alpen haben einen runden Schneespeicher nach den Tessiner Nevère bekommen. Der Geräteanbau liefert Nelas Milchkanne. Der Weg zum Eissims erklärt den einstigen Gebrauch des Schachts. Zwei natürliche Testinseln zeigen die kurze Laube unter der Spitzkappe und die lange Remise unter der Flachkappe. Beim Begehen fiel eine überstehende Platte über der Mauertreppe auf. Nach der Korrektur gelang auf beiden Inseln der Rundgang vom Wanderweg über die Truhe und den Eissims zurück zum Weg, mit der gekühlten Kanne im Inventar. [Testinseln und sechs Spielaufnahmen](inselwelt.md#nevèra-vom-letzten-schnee)
+
+Nach der Übernahme des Rochenhauses aus `main` wurden alle sechs Aufnahmen mit dem aktuellen Texturatlas neu gerendert. Typecheck und alle 39 Tests für Architektur, Nevèra, Rochenhaus und Interaktion bestanden. Die gekühlte Kanne ließ sich nach 240 Schritten der Inselphysik wieder aufnehmen. Beide WebKit-Szenen erfüllten ihre Sollwerte. Auf `alpen:Graubünden-3~reich` behielten Steinbockwarte und Lärchenjochhütte ihren Standort und ihre Ausrichtung. [Spielertest](../tests/alpen-nevera.test.ts)
 ## 2026-12-02 · Suonensteg am Dursthang
 
 Für die Alpen entstand eine begehbare Walliser Wasserleite mit Hornkanzel oder überdachtem Hüterweg. Aus Vrenis Aufteilung der Wasserrechte wurde ein Arbeitsgang mit zwei unabhängigen Schützen. Nach der ersten Bildprüfung bekamen Felsfuß und Treppe gestaffelte Schuttbänke und freiliegende Traghölzer. Auf zwei natürlichen Inseln erreichte die Figur vom ausgeschilderten Pfad aus das Quellende und die Stube und ging anschließend zurück. Die Wasserphysik füllte nur die freigegebenen Messbecken. [Testinseln und Spielaufnahmen](inselwelt.md#suonensteg-am-dursthang)

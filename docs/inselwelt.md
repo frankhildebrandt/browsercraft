@@ -298,6 +298,26 @@ Ein gemeinsamer Meeresboden verbindet die Teilinseln eines Archipels. Auch Lagun
 
 Im Sammelmodus hältst du beim Anvisieren einer Nahrungspflanze kurz die linke Maustaste gedrückt. Im Ziehmodus verwendest du dazu **J**. Die Ernte landet direkt im Rucksack und reist mit der Figur. Bei vollem Rucksack bleibt die Pflanze stehen. Auf älteren gemäßigten Inseln wachsen Brombeeren.
 
+#### Nevèra vom letzten Schnee
+
+Am Vorplatz führen zwei Wege weiter. Im offenen Geräteanbau steht die Abendmilch in der Truhe zwischen Heu, Seil und Krugregal. Hol die Kanne und trag sie durch die niedrige Tür in den runden Schneeschacht. Die Mauertreppe knickt am Schneestock ab. Am Grund, gegenüber dem gestreiften Pegelstab, schimmert neben einem Krug ein Eissims. Setze die warme Kanne darauf und benutze sie. Reif überzieht das Metall. Du kannst die gekühlte Kanne von Hand wieder aufnehmen und mit auf den Inselweg nehmen.
+
+| Natürliche Testinsel | Bauform | Zentrum X / Y / Z | Drehung |
+| --- | --- | --- | --- |
+| `alpen:Firnkrug 0~reich` | Spitzkappe mit kurzer Laube | −178 / 41 / 53 | R0 |
+| `alpen:Firnkrug 6~reich` | Flachkappe mit langer Remise | 47 / 50 / 180 | R3 |
+
+Beide Inseln sind oval, 768 × 768 Blöcke groß und mit Generator 88 aufgenommen. Die Nevèra erhält ihren Bauplatz, nachdem die bestehenden Inselwege feststehen. Auch mit allen zehn Alpenbauten führen die Wege auf diesen Seeds zu den angegebenen Höfen. Die Szene lässt sich mit `npm run scene -- nevera --set seed=0` oder `--set seed=6` wiederholen. [Prüfszene](../scenes/nevera.ts) · [Quellen](CLEAN_ROOM.md#nevèra-vom-letzten-schnee)
+
+| Spitzkappe und kurze Laube | Flachkappe und lange Remise |
+| --- | --- |
+| ![Runder Schneekeller, Aufzug und kurze Holzlaube auf Firnkrug 0](szenenbilder/nevera/spitzkappe.webp) | ![Flache Steinkappe neben der langen Remise auf Firnkrug 6](szenenbilder/nevera/flachkappe.webp) |
+| Geräteanbau mit Milchtruhe | Abstieg und Schneestock |
+| ![Milchtruhe und Krugregal im Geräteanbau](szenenbilder/nevera/remise.webp) | ![Blick vom Eingang über die abgewinkelten Stufen zum Schnee](szenenbilder/nevera/schacht.webp) |
+
+| Rundschacht an der Talseite | Milchkanne nach dem Kühlen |
+| --- | --- |
+| ![Abgesetzte Kalk- und Granitlagen am Rundbau](szenenbilder/nevera/rundbau.webp) | ![Die vom Reif überzogene Milchkanne am blanken Eissims](szenenbilder/nevera/eissims.webp) |
 #### Suonensteg am Dursthang
 
 Vom Wegweiser führt eine Freitreppe auf den Wartungssteg. Links liegt der offene Lärchenkännel, rechts fällt der Hang unter den aus dem Fels ragenden Tragbalken ab. Die Hornkanzel trägt ein kleines Kupferdach über dem Quellmaul. An der Gedeckten Lehne begleitet ein langes hölzernes Schutzdach den Hüterweg. In der Stube liegen Seil und Messkrug an der Arbeitsbank. Auf der anderen Seite der Rinne stehen zwei Schützen. Hebe die Schütze bei der Garbe für die Heuwiese oder die beim Krug für die Krautwiese. Jede Portion läuft über vier Geländestufen bis in ihr eigenes Messbecken.
