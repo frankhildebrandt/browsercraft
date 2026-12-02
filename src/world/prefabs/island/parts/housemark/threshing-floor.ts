@@ -12,6 +12,7 @@ export function threshingFloor(p: PrefabBuilder, half: number, length: number, f
     p.cell(x, 8, -length + 3, side < 0 ? B.ForkTally : B.ArchTally)
     p.cell(x, 6, -length + 3, B.WoodPaneling)
     p.cell(x, 8, -length + 1, B.HangingLantern)
+    p.cell(x, 8, -length + 2, B.LarchLog)
     p.cell(side * (half - 1), 6, 2, B.DiningTable)
     p.cell(side * (half - 1), 7, 2, side > 0 ? B.MarketScale : B.RopeCoil)
   }

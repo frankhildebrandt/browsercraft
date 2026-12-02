@@ -12,7 +12,7 @@ import { ATLAS_SIZE, ATLAS_TILES, TILE_GUTTER, TILE_RESOLUTION, TILE_STRIDE, fac
 import { woodVariantOf } from './wood-species'
 import { planterOffset } from './potted-plants'
 import { detailMesh } from './mesh/details'
-import { boundaryFaces, exposedSectionFaces, hidesFace, solidSectionFaces } from './mesh/occlusion'
+import { boundaryFaces, exposedSectionFaces, hidesFace, solidSectionFaces, waterMeetsPane } from './mesh/occlusion'
 import { meshColumnAt, sample, surrounding, visibleSections } from './mesh/neighborhood'
 import { MeshSkylight } from './mesh/skylight'
 import { continuousSea } from './mesh/open-sea'
@@ -112,6 +112,7 @@ export function meshColumn(data: MeshColumn, neighbors: NeighborData, cx = 0, cz
           !meshColumnAt(data, neighbors, x + dx, z + dz)) continue
         const neighbor = read(x + dx, y + dy, z + dz)
         if (liquid && (isWater(neighbor) || floodedReefOrnament(neighbor, read, x + dx, y + dy, z + dz))) continue
+        if (liquid && waterMeetsPane(neighbor, direction) && waterHeight(id) === 1) continue
         if (lava && isLava(neighbor)) continue
         if (kind === 'foliage' && neighbor === id && !planterOffset(neighbor, x + dx, y + dy, z + dz, read)) continue
         if (hidesFace(neighbor, face.normal) && !planterOffset(neighbor, x + dx, y + dy, z + dz, read)) {

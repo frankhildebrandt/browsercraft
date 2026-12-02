@@ -3,6 +3,7 @@ import { blocks } from '../../src/blocks/catalog'
 import { InteractionSystem } from '../../src/game/interaction'
 import { IslandSimulation, SIMULATION_STEP } from '../../src/game/island-simulation'
 import { headingTo } from '../../src/game/npcs/npc-walker'
+import { bodyIntersects, type Movement } from '../../src/game/player'
 import { Session } from '../../src/game/session'
 import { chunkOf, type Vec3 } from '../../src/world/grid'
 import { World } from '../../src/world/world'
@@ -29,15 +30,19 @@ export function alpineVisit(seed: string, id: string) {
     notice: m => notices.push(m), useChest: cell => { session.chest = cell } })
   const point = (x: number, y: number, z: number) => center(site.world(x, y, z))
   const read = (x: number, y: number, z: number) => world.read(...site.world(x, y, z))
+  function step(input: Movement) {
+    player.step(input, SIMULATION_STEP)
+    session.island.advance(SIMULATION_STEP, cell => bodyIntersects(player.pose.position, cell))
+  }
   function walk(to: Vec3) {
     const pos = player.pose.position
     const gap = () => Math.hypot(pos[0] - to[0], pos[2] - to[2])
     for (let i = 0; i < 600 && gap() > .1; i++) {
       player.pose.yaw = headingTo(pos, to)
-      player.step({ forward: .85, strafe: 0, jump: false, fast: false, descend: false }, SIMULATION_STEP)
+      step({ forward: .85, strafe: 0, jump: false, fast: false, descend: false })
     }
     player.stopHorizontal()
-    for (let i = 0; i < 16; i++) player.step({ forward: 0, strafe: 0, jump: false, fast: false, descend: false }, SIMULATION_STEP)
+    for (let i = 0; i < 16; i++) step({ forward: 0, strafe: 0, jump: false, fast: false, descend: false })
     expect(gap(), 'Blocked en route to ' + to + ' at ' + pos).toBeLessThan(.12)
     expect(pos[1], 'Feet en route to ' + to + ' at ' + pos).toBeCloseTo(to[1], 0)
   }

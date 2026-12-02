@@ -134,9 +134,11 @@ export const Block = {
   CisternMirror: 11500, RoseMarble: 11508,
   FerryLetter: 11600, ArrivedFerryLetter: 11601, ScrollCase: 11602,
   // The seed capsule has three sorting positions in each of four bearings.
-  ForkSheaf: 17000, ArchSheaf: 17001, ForkTally: 17002, ArchTally: 17003,
+  ForkSheaf: 17000, ArchSheaf: 17001, ForkTally: 17002, ArchTally: 17003, StaddleStone: 17004,
   SeedCapsule: 11700, SeedDrawer: 11712, PoppySeedPacket: 11713, AshPoppy: 11714, BeatenCopper: 11715,
   PoppyHem: 11716, HemSieve: 11717,
+  // Three reel positions and the raised buoy cleat each reserve four shore bearings.
+  RescueReel: 11800, BuoyCleat: 11812, RayCopper: 11816, SignalBall: 11817,
   // The three bridge cables reserve 104 oriented slope states each.
   HempBridgeCable: 16000, IronBridgeCable: 16112, CopperBridgeCable: 16224,
   HempBridgeHanger: 16336, IronBridgeHanger: 16337, CopperBridgeHanger: 16338,

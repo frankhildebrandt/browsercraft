@@ -4,17 +4,26 @@ import { houseRoof } from '../toolkit/roofs'
 
 /** Cross the staddle stones with floor beams and leave open air between all six feet. */
 export function staddleFrame(p: PrefabBuilder, half: number, length: number) {
-  // The hillside basement supports the timber sill under the ventilated staddle frame.
   for (let x = 1 - half; x < half; x++) for (let z = 1 - length; z < length; z++) {
     if (Math.abs(x) === half - 1 || Math.abs(z) === length - 1) p.post(x, -1, z, B.GraniteAshlar)
     p.cell(x, 0, z, B.LarchBoards)
+  }
+  for (const side of [-1, 1]) for (const z of [2 - length, length - 2]) {
+    const x = side * (half - 1)
+    if (p.ground(x, z) > -4) continue
+    p.cell(x, -2, z, B.IronWindow + (p.rotation + 1) % 2)
+    p.cell(x - side, -2, z, B.CopperLantern)
+    p.cell(x, -1, z, B.CarvedKeystone)
   }
   for (const x of [2 - half, half - 2]) {
     for (const z of [-length + 1, 0, length - 1]) {
       p.post(x, 0, z, B.GraniteAshlar)
       p.box(x, 1, z, x, 2, z, B.EbonyLog)
-      p.box(x - 1, 3, z - 1, x + 1, 3, z + 1, B.SlateAshlarHalf)
-      p.cell(x, 3, z, B.Granite)
+      const [cx, , cz] = p.world(x, 3, z)
+      for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) {
+        const [wx, , wz] = p.world(x + dx, 3, z + dz)
+        p.cell(x + dx, 3, z + dz, B.StaddleStone + (wz - cz + 1) * 3 + wx - cx + 1)
+      }
       p.box(x - 1, 4, z, x + 1, 4, z, B.LarchLog)
     }
     p.box(x, 4, -length - 1, x, 4, length + 2, B.LarchBoards)

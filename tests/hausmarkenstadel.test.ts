@@ -18,6 +18,9 @@ test.each([
     expect(places).toContainEqual(['Lärchenjochhütte', -99, 73, 31, 3])
   }
   expect(site.configuration.get('Speicherform')).toBe(length === 5 ? 'Hoher Lüfterstadel' : 'Breite Langtenne')
+  expect(read(2 - length, 2, length - 1)).toBe(B.EbonyLog)
+  expect(read(2 - length, 3, length - 1)).toBe(B.StaddleStone + 4)
+  expect(read(0, 2, 0)).toBe(B.Air)
   const x = fork ? -3 : 3, z = 3 - length
   const bundle = fork ? B.ForkSheaf : B.ArchSheaf
   walk(point(0, 6, length + 2))
@@ -40,4 +43,6 @@ test.each([
   walk(point(0, 6, z + 2))
   walk(point(0, 6, length + 2))
   leave()
+  expect(read(x, 8, z)).toBe(B.CopperLantern)
+  expect(read(x, 7, z)).toBe(B.HayBale)
 }, 30000)

@@ -20,7 +20,7 @@ export default defineScene(params => {
   const fork = p.configuration.get('Bindriemen') === 'Gabelkerbe'
   const length = tall ? 5 : 7, x = fork ? -3 : 3, z = 3 - length
   const cx = chunkOf(p.x), cz = chunkOf(p.z)
-  const day = { time: 160, weather: 'clear', effect: 'none' } as const
+  const day = { time: tall ? 140 : 58, weather: 'clear', effect: 'none' } as const
   return {
     island, lod: 'high', detailDistance: 6, chunks: { x: [cx - 3, cx + 3], z: [cz - 3, cz + 3] },
     expected: { garbe: done ? B.HayBale : fork ? B.ForkSheaf : B.ArchSheaf },
@@ -45,8 +45,8 @@ export default defineScene(params => {
       return { form: String(p.configuration.get('Speicherform')), garbe: world.read(...p.world(x, 7, z)) }
     },
     views: [
-      { ...day, name: 'stadel', eye: point(-19, 13, length + 22), target: point(0, 7, 0) },
-      { ...day, name: 'steinplatten', eye: point(11, 3.1, length + 6), target: point(1, 3, 1) },
+      { ...day, name: 'stadel', eye: point(-16, 11, length + 20), target: point(0, 7, 0) },
+      { ...day, name: 'steinplatten', eye: point(-8.8, 3.2, length + 2.7), target: point(-3.5, 3.15, length - 2.6) },
       { ...day, name: 'tenne', eye: point(0, 7.7, length + .5), target: point(0, 8.1, z) },
       { ...day, name: 'kerbholz', eye: point(x - 1.15, 7.95, z + 3), target: point(x, 7.72, z) },
     ],

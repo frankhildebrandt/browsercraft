@@ -66,6 +66,34 @@ test('water is separate and solid faces remain visible through it', () => {
   expect(upper.water?.indices.length).toBe(30)
 })
 
+test.each([
+  { pane: Block.ClearBasaltWindow, offset: [0, 0, 1] },
+  { pane: Block.ClearBasaltWindow + 1, offset: [1, 0, 0] },
+  { pane: Block.RoofSkylight, offset: [0, 1, 0] },
+])('wet glazing $pane leaves a view through the pane and keeps the exposed water faces', ({ pane, offset }) => {
+  const data = new Uint16Array(AREA * SIZE)
+  data[columnIndex(6, 8, 6)] = pane
+  const dry = meshColumn(data, [])[0].glass!
+  const [dx, dy, dz] = offset
+  data[columnIndex(6 + dx, 8 + dy, 6 + dz)] = Block.Water
+  const { water, glass } = meshColumn(data, [])[0]
+  expect(glass!.positions).toEqual(dry.positions)
+  expect(glass!.colors[0]).toBeLessThan(dry.colors[0])
+  expect(water!.indices).toHaveLength(30)
+  data[columnIndex(6, 8, 6)] = Block.Air
+  expect(meshColumn(data, [])[0].water!.indices).toHaveLength(36)
+})
+
+test('a tipped pane and a half-full channel both retain the visible waterline', () => {
+  const data = new Uint16Array(AREA * SIZE)
+  data[columnIndex(6, 8, 6)] = Block.ClearBasaltWindow
+  data[columnIndex(6, 8, 7)] = flowingWater(32)
+  expect(meshColumn(data, [])[0].water!.indices).toHaveLength(36)
+  data[columnIndex(6, 8, 6)] = Block.ClearBasaltWindow + 1
+  data[columnIndex(6, 8, 7)] = Block.Water
+  expect(meshColumn(data, [])[0].water!.indices).toHaveLength(36)
+})
+
 test('water surface vertices carry the depth of the liquid beneath them', () => {
   const data = new Uint16Array(AREA * HEIGHT)
   data[columnIndex(5, 13, 6)] = Block.Stone
