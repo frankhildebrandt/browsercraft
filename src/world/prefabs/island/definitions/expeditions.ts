@@ -1,4 +1,4 @@
-import type { BiomeId } from '../../../biomes'
+import type { IslandBiome } from '../../../biomes'
 import type { PrefabDesign } from '../prefab-design'
 import { appenzellFarms } from './field/appenzell'
 import townHall from './expeditions/hamburger-rathaus'
@@ -25,6 +25,7 @@ import sunlensGallery from './expeditions/sunlens-gallery'
 import terraceVilla from './expeditions/terrace-villa'
 import thunderRing from './expeditions/thunder-ring'
 import waveOrgan from './expeditions/wave-organ'
+import sharArena from './expeditions/shar-musikarena'
 import wayfarerFarm from './expeditions/wayfarer-farm'
 import windStation from './expeditions/wind-station'
 import windbreakHall from './fjord/windbreak-hall'
@@ -54,15 +55,16 @@ import marketCistern from './kronenfall/cistern'
 import tollHouse from './kronenfall/toll-house'
 import waysideShrine from './kronenfall/wayside-shrine'
 
-export const expeditionLandmarks: Readonly<Partial<Record<BiomeId, readonly PrefabDesign[]>>> = {
+export const expeditionLandmarks: Readonly<Partial<Record<IslandBiome, readonly PrefabDesign[]>>> = {
   mammutwald: [crownPost],
   winterlande: [auroraWeavery],
-  hafermark: [wayfarerFarm], sporendelta: [sporeBoardwalk], reifgrat: [rimeSignal], flutgarten: [pearlCourt],
+  hafermark: [wayfarerFarm, sharArena], sporendelta: [sporeBoardwalk], reifgrat: [rimeSignal], flutgarten: [pearlCourt],
   nebelterrassen: [terraceVilla], windnadeln: [windStation], kupferarkaden: [copperBazaar],
   sturmwerften: [stormBoatworks, townHall, waveOrgan],
-  daemmerhain: [gloamGrove, mothHouse], donnerweiden: [thunderRing], sonnengeoden: [sunlensGallery, shadowDial], wurzelwildnis: [rootPerches], nordwerk: [northReservoir],
+  daemmerhain: [gloamGrove, mothHouse], donnerweiden: [thunderRing, sharArena], sonnengeoden: [sunlensGallery, shadowDial], wurzelwildnis: [rootPerches], nordwerk: [northReservoir],
   mangroven: [seedShipyard],
-  alpen: [...Object.values(import.meta.glob<PrefabDesign>(['./alpen-expeditionen/*.ts'], { eager: true, import: 'default' })), ...appenzellFarms],
+  alpen: [...Object.values(import.meta.glob<PrefabDesign>(['./alpen-expeditionen/*.ts'], { eager: true, import: 'default' })), ...appenzellFarms, sharArena],
+  temperate: [sharArena], steppe: [sharArena], mediterran: [sharArena],
   marmorkarst: [mirrorCistern],
   urban: [parliament],
   wueste: [duneIcehouse],

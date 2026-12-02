@@ -122,9 +122,11 @@ export class IslandPrefabs {
     const repeatLimit = Math.min(4, 1 + Number(discoveryDensity === 'reich') + Math.floor(Math.sqrt(width * depth) / 650))
     for (const design of this.catalog.regionalFor(biome)) {
       if (design.infill !== 'afterTrails') continue
+      if (design.islandChance !== undefined && hashAt(0, 0, 0, this.seed ^ seedHash(design.id)) >= design.islandChance) continue
       const target = design.repeatable ? repeatLimit : 1
+      const candidates = design.repeatable ? target * 3 : design.islandChance !== undefined ? 4 : 1
       let connected = 0
-      for (const site of this.regionalCandidates(design, placed, design.repeatable ? target * 3 : 1)) {
+      for (const site of this.regionalCandidates(design, placed, candidates)) {
         this.indexSite(site)
         if ((yield* connect(site)) || design.fixedSite) {
           placed.push(site)
@@ -278,9 +280,9 @@ export class IslandPrefabs {
 
   private *regionalCandidates(design: PrefabDesign, placed: readonly IslandPrefab[], limit: number) {
     const { width, depth, lakes } = this.terrain
-    const localSeed = design.repeatable || design.family === 'regional' ? this.seed ^ seedHash(design.id) : this.seed
-    // Broad farmsteads need several dry, gently sloping plots between the existing roads.
-    const attempts = design.repeatable ? 310 * limit : 310
+    const lateSite = design.repeatable || design.islandChance !== undefined
+    const localSeed = lateSite || design.family === 'regional' ? this.seed ^ seedHash(design.id) : this.seed
+    const attempts = lateSite ? 310 * limit : 310
     const spacing = design.repeatable ? 64 : 95
     let found = 0
     for (let attempt = 0; attempt < attempts && found < limit; attempt++) {
