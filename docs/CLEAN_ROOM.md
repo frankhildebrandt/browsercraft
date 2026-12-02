@@ -301,6 +301,12 @@ Die Funkling-Kupferschmiedin ist ein eigener Entwurf nach historischer Werkstatt
 
 Die Übermalungen verwenden ausschließlich dieses Konzept und die eigenen Renderings als Bildvorlage. Haarschöpfe, Kinnflaum, Ohrrelief und Gesichtsformen sind aus den projekteigenen Formen abgeleitet. Die überarbeitete Augenpartie, Wangen, Lippen, Nase und Kinn wurden auf dem unterteilten Funkling-Schädel modelliert. Für die neue Gesichtsbemalung dienten eigene Blender-Ansichten und das ursprüngliche Konzeptblatt als Vorlagen. [Übermalung und Prüfbilder](figuren/funkling-frau.md)
 
+### Wolkenbriefwarte
+
+Die Stiftung der Hochalpinen Forschungsstationen dokumentiert für die Sphinx auf dem Jungfraujoch eine Wetterstation, zwei wissenschaftliche Messterrassen und die tägliche Wettermeldung der Stationsbetreuung. Das historische Bild der ersten Fünfmeterkuppel zeigt den kompakten mehrgeschossigen Felsbau, die schmale Ankunft und den hellen Aufbau über dem Dachrand. Daraus entstanden zwei unterschiedlich hohe Außenarbeitsplätze und die wettergeschützte Presse unter der Kuppel. [Stiftung HFSJG, Geschichte und historisches Foto](https://www.hfsjg.ch/en/jungfraujoch/history/)
+
+Mobius Digital beschreibt für *Outer Wilds* zwei konkrete Arten der Beobachtung. Das Signalscope spürt entfernte Geräusche auf, der Little Scout fotografiert und prüft die Umgebung. Die Warte greift die Arbeit mit verschiedenartigen Instrumenten auf. Der eigene Schalenmesser hält eine Windstärke fest und der eigene Wolkenspiegel eine Bewölkungsstufe. Aus den beiden getrennten Beobachtungen setzt die Briefpresse eine von neun Meldungen zusammen. Die Postgeschichte, Bauformen, Instrumentmodelle und Spielaufnahmen wurden für Browsercraft erstellt. [Mobius Digital zu den Forschungsinstrumenten](https://www.mobiusdigitalgames.com/outer-wilds.html) · [Spielbilder](inselwelt.md#wolkenbriefwarte)
+
 ### Kronenpost am Roten Siegel
 
 Das Yellow Treehouse in Puhoi, Neuseeland, trägt seinen Gastraum in zehn Metern Höhe an einem Mammutbaum. Ein langer Steg führt in den von Holzrippen gefassten Raum. Für Browsercraft lieferte das den räumlichen Ausgangspunkt. Die Kronenpost ruht in einer Astgabel. Zwei kurze Treppen führen um den Stamm, während die Post den direkten Weg am Seil nimmt. [Pacific Environments · The Yellow Treehouse](https://www.pacificenvironments.co.nz/portfolio/the-yellow-treehouse)

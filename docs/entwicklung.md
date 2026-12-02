@@ -2,6 +2,12 @@
 
 Jeder abgeschlossene Entwicklungsschritt erhält hier einen datierten Eintrag, der die Änderung, ihren Anlass und die durchgeführte Prüfung festhält. Der neueste Eintrag steht oben. Frühere Arbeiten sind thematisch in der [Architektur](ARCHITECTURE.md) und der [Abnahme](VERIFICATION.md) dokumentiert.
 
+## 2026-12-02 · Wolkenbriefwarte
+
+Die neue Gipfelwarte sammelt zwei Beobachtungen für die Passpost. Schalenmesser und Wolkenspiegel halten ihren Messzeitpunkt getrennt fest. Die Presse setzt beide Werte zu einem lesbaren, im Spielstand gespeicherten Wetterbrief zusammen. Für den Sichtvergleich bekamen die Doppelhaube ein eigenes kupfernes Windtürmchen und die Kuppeln einen durchgehenden Meridianschlitz.
+
+Auf zwei natürlichen Inseln gingen die Spielercontroller vom markierten Pfad durch die Wetterstube auf beide Terrassen, druckten den Brief und erreichten wieder den Pfad. Die Tests wechseln das Wetter zwischen den Messungen, stellen eine Kiste ins Ausgabefach und laden den gespeicherten Brief neu. Die bisherigen beiden Graubünden-Fundorte behalten ihre Koordinaten und Ausrichtungen. Typecheck, Client- und Simulationsbuild bestanden. Von 64 Vitest-Tests in sechs Dateien bestanden 63. Der Niederschlagsdeckentest erwartet Höhe 37 und misst 38, auch auf dem unveränderten Ausgangscommit `c5693ebd`. [Spielertests](../tests/wolkenbriefwarte.test.ts) · [Neun Aufnahmen und Testseeds](inselwelt.md#wolkenbriefwarte)
+
 ## 2026-12-02 · Rochenhaus am offenen Knoten
 
 Miras Rettung aus dem Tangbogen bekommt an der Kelpküste einen besuchbaren Ort. Das Gezeitenobservatorium trägt zwei geschwungene Kupferflossen. Über Wasser liegen Koje und Kartenpult, darunter die trockene Fenstergalerie mit Haspel. Wer zur markierten Boje schwimmt und den Zug erwidert, öffnet das Rettungsfach. Spannweite, Flossenschwung und Zahl der Fensterbuchten hängen vom Seed ab. Das Rochenhaus bekommt seinen Platz, wenn die bisherigen Fundorte und Inselwege feststehen. Es ist der 466. Katalogeintrag. Der Abgleich mit `3197e948` bestätigte alle 465 bisherigen Einträge samt Pool-Zuordnung und Reihenfolge, darunter die ursprünglichen 464 und Maras Saatkammer. Auf zwölf Kelpküsteninseln behielten alle 83 früheren Fundorte ihre Koordinaten, Ausrichtung und Reihenfolge. [Testinseln und zehn Spielaufnahmen](inselwelt.md#rochenhaus-am-offenen-knoten)
