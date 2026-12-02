@@ -3,7 +3,7 @@ import { starHouse } from '../../parts/plaster-stars/house'
 
 export default definePrefab({
   id: 'alpen-putzsterne', name: 'Haus der drei Putzsterne', family: 'painted-engadine-house', site: 'mountain',
-  landmark: true, infill: true, trimOffset: 0, residents: ['potter'],
+  landmark: true, infill: 'afterTrails', trimOffset: 0, residents: ['potter'],
   profile: { width: 10, length: 14, height: 17, maxGroundRelief: 20, groundProbeReach: 16, requiresAccess: true },
   lore: { stories: [
     'Als der nasse Kalk gefror, riss Seraina ihr Sternenband in drei Teile. Die Schwalbe nahm sie mit in die Stube, die Sonne blieb am Karrenweg, die Ähre hing sie in die Scheune. Ihr Lehrling durfte erst ans nächste Haus, wenn die Ranke draußen wieder von einem Rand zum andern lief.',

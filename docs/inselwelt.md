@@ -434,7 +434,9 @@ Die Durchfahrt des Engadinerhauses, der Sulèr, führt vom Inselpfad durch das R
 | Testinsel · 768 × 768 · oval · Generator 88 | Zentrum X / Y / Z | Bauform |
 | --- | --- | --- |
 | `alpen:Serainas Kalk 9~reich` | −70 / 92 / 9, R3 | Erkerhaus mit Querheustock. Die Stubenschablone ist gewendet. |
-| `alpen:Serainas Kalk 6~reich` | 65 / 73 / 170, R2 | Langhaus mit Längsscheune. Stuben- und Sulèrschablone sind gewendet. |
+| `alpen:Serainas Kalk 19~reich` | 49 / 132 / −184, R3 | Langhaus mit Längsscheune. Stuben- und Sulèrschablone sind gewendet. |
+
+Der ausgeschilderte Weg führt auf „Serainas Kalk 9“ bei −59 / 88 / 7 und auf „Serainas Kalk 19“ bei 60 / 126 / −186 an den Vorplatz. Das Erkerhaus lässt sich mit `npm run scene -- putzsterne` aufnehmen, das Langhaus mit geöffnetem Gesellenfach mit `npm run scene -- putzsterne --set insel=19 --set band=geprüft`. [Prüfszene](../scenes/putzsterne.ts) · [Spielertest](../tests/putzsterne.test.ts)
 
 | Erker und Querheustock | Langhaus und Längsscheune |
 | --- | --- |

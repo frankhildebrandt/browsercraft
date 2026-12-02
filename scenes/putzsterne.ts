@@ -8,7 +8,7 @@ import { Terrain } from '../src/world/terrain'
 import { defineScene } from '../tools/scenes/scene'
 
 export default defineScene(params => {
-  const seed = params.choice('insel', '9', ['9', '6'])
+  const seed = params.choice('insel', '9', ['9', '19'])
   const solved = params.choice('band', 'geschlossen', ['geschlossen', 'geprüft']) === 'geprüft'
   const island = { seed: 'alpen:Serainas Kalk ' + seed + '~reich', width: 768, shape: 'oval' } as const
   const p = new Terrain(island.seed, undefined, island.width, island.shape).prefabs.find(p => p.design.id === 'alpen-putzsterne')!
@@ -18,7 +18,7 @@ export default defineScene(params => {
     return [wx + .5, wy, wz + .5]
   }
   const cx = chunkOf(p.x), cz = chunkOf(p.z), initial = Number(p.configuration.get('Wendeschablonen'))
-  const day = { time: seed === '9' ? 65 : 123, weather: 'clear', effect: 'none' } as const
+  const day = { time: 65, weather: 'clear', effect: 'none' } as const
   return {
     island, lod: 'high', detailDistance: 6, chunks: { x: [cx - 3, cx + 3], z: [cz - 3, cz + 3] },
     expected: { fachOffen: solved, gewendeteFelder: solved ? 0 : initial },

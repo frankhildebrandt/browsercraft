@@ -15,7 +15,7 @@ test('the two alpine signatures keep their Graubünden sites', () => {
 
 test.each([
   { seed: 9, anchor: [-70, 92, 9, 3], mask: 1, oriel: true },
-  { seed: 6, anchor: [65, 73, 170, 2], mask: 3, oriel: false },
+  { seed: 19, anchor: [49, 132, -184, 3], mask: 3, oriel: false },
 ])('turn the three stencils and collect the journeyman’s proof on Serainas Kalk $seed', ({ seed, anchor, mask, oriel }) => {
   const visit = alpineVisit('alpen:Serainas Kalk ' + seed + '~reich', 'alpen-putzsterne')
   const { site, session, notices, walk, leave } = visit
@@ -24,7 +24,7 @@ test.each([
   const read = (x: number, y: number, z: number) => visit.read(x, y + floor, z)
   const use = (x: number, y: number, z: number, height?: number) => visit.use(x, y + floor, z, height)
   expect(islandPrefabCatalog.regionalFor('alpen')).toContain(site.design)
-  expect(site.design.infill).toBe(true)
+  expect(site.design.infill).toBe('afterTrails')
   expect([site.x, site.y, site.z, site.rotation]).toEqual(anchor)
   expect(site.configuration.get('Hausform')).toBe(oriel ? 'Erkerhaus mit Querheustock' : 'Langhaus mit Längsscheune')
   expect(site.configuration.get('Wendeschablonen')).toBe(mask)
