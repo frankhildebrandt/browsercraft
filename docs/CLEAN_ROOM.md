@@ -231,6 +231,14 @@ Das dänische Nationalmuseum dokumentiert seinen rekonstruierten Gewichtswebstuh
 
 Im Schäferhaus eines Minecraft-Dorfs findet man einen Webstuhl. Mojang beschreibt, wie man daran ein Banner mustert und mitnimmt. Für Browsercraft entstand daraus ein eigenes Werkstück für verschneite Wege. Die Weberin lässt Zelttuch und Kristalle in der Materialtruhe. Das mit ihnen gewebte Leitband erhält seine Borte aus berechneten Webstufen, Rauten und Saumstichen. Dach, Färbererker, Webgewichte, Rezept und Ennas Ortsgeschichte sind eigene Entwürfe. Die drei Bilder stammen aus zwei generierten Browsercraft-Inseln im Spielrenderer. [Mojang, *Block of the Week: Loom*](https://www.minecraft.net/en-us/article/block-week--loom) · [Szenenbilder und Seeds](inselwelt.md#polarlicht-weberei-in-den-winterlanden)
 
+### Rochenhaus am offenen Knoten
+
+Im Aquarius Reef Base der Florida International University leben und arbeiten Forschende unter Wasser. Eine Versorgungsboje an der Oberfläche verbindet das Habitat mit der Außenwelt. Für die Kelpküste gab das die Anregung, Beobachtung und Signaldienst auf zwei Höhen zu verteilen. Unten sitzt die Wache vor den Tangfenstern, oben kann eine zweite Person mit einem Zug an der Bojenklampe antworten. [FIU · About Aquarius](https://environment.fiu.edu/aquarius/about/)
+
+Unknown Worlds beschreibt im *Habitat Update* für Subnautica das Andocken im Moon Pool und den geschützten Rundblick aus dem Observatory. Das Rochenhaus greift den begehbaren Übergang zwischen Wasser und trockenem Raum sowie die freie Sicht ins Meer auf. Die eigene Raumfolge führt über eine offene Außentreppe in eine hölzerne Wachstube und von dort im geschlossenen Rumpf zu den Bugfenstern. [Unknown Worlds · Habitat Update Released](https://unknownworlds.com/en/news/habitat-update-released)
+
+Rochenumriss, Flossenrippen, Kupferschindeln, offener Gezeitenring, Haspel, Antwortklampe und Signalball wurden für Browsercraft gezeichnet oder prozedural modelliert. Der Schichtwechsel am offenen Kranz erzählt Miras bestehende Küstengeschichte weiter. Die zehn Spielaufnahmen stammen aus zwei natürlich generierten Browsercraft-Inseln. [Miras Küsten-Lore](../src/game/npcs/lore/biomes/kelpkueste.ts) · [Bauplan](../src/world/prefabs/island/definitions/expeditions/ray-house.ts) · [Bildsammlung und Testinseln](inselwelt.md#rochenhaus-am-offenen-knoten)
+
 ### Maras Saatkammer unter Bims
 
 Beim Svalbard Global Seed Vault führt das weithin erkennbare Eingangsportal zu Lagerhallen mehr als hundert Meter tief im Berg. Auf Regalen stehen Kisten mit Saatgut. Für die Aschelande lieferte das die räumliche Idee eines sichtbaren Wegzeichens über einem geschützten Lager. Eine kurze Treppe verbindet die kupfernen Mohnstände mit den Saatladen unter dem Bims. [Svalbard Global Seed Vault · The Facility](https://www.seedvault.no/about/the-facility/)

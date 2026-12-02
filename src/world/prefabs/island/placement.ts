@@ -124,7 +124,7 @@ export class IslandPrefabs {
       if (!this.placeRegional(design, candidates, 1)) continue
       const site = candidates[candidates.length - 1]
       this.indexSite(site)
-      if (yield* connect(site)) this.placed = candidates
+      if ((yield* connect(site)) || design.fixedSite) this.placed = candidates
       else this.removeFromIndex(site)
     }
   }
@@ -501,7 +501,7 @@ export class IslandPrefabs {
     const depth = water - center
     if (terrain.forbiddenPrefabGround(x, z, center)) return
     const wet = site === 'reef' || site === 'shallows'
-    if (wet && (depth < (site === 'reef' ? 6 : 2) || depth > 20)) return
+    if (wet && (depth < (profile.minimumWaterDepth ?? (site === 'reef' ? 6 : 2)) || depth > 20)) return
     if (!wet && depth >= -(profile.minimumDryRise ?? 0)) return
     if (site === 'mountain' && center < 55) return
     if (site === 'shore' && center > water + (landmark ? 15 : 8)) return
@@ -520,7 +520,7 @@ export class IslandPrefabs {
       high = Math.max(high, height)
       nearWater ||= level >= height
       if (terrain.forbiddenPrefabGround(px, pz, height)) return
-      if (wet && (level !== water || height > water - Number(site === 'reef') || height < water - 24)) return
+      if (wet && (level !== water || height > water - (profile.minimumWaterDepth ?? Number(site === 'reef')) || height < water - 24)) return
       if (!wet && site !== 'shore' && level + (profile.minimumDryRise ?? 0) >= height) return
     }
     if (site === 'shore' && !nearWater && !landmark && center > water + 3) return
