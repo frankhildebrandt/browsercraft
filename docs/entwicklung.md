@@ -2,6 +2,17 @@
 
 Jeder abgeschlossene Entwicklungsschritt erhält hier einen datierten Eintrag, der die Änderung, ihren Anlass und die durchgeführte Prüfung festhält. Der neueste Eintrag steht oben. Frühere Arbeiten sind thematisch in der [Architektur](ARCHITECTURE.md) und der [Abnahme](VERIFICATION.md) dokumentiert.
 
+## 2026-12-02 · Wolkenbriefwarte nach dem Bau der Inselwege
+
+Damit der gemeinsame Alpenkatalog das Wegenetz zum Quarzkamm erhält, bekommt die Warte ihren Platz nach der Wegeplanung. Auf Wolkenpost 8 steht nun die Doppelhaube am steilen Hang, auf Wolkenpost 20 die hohe Meridiankuppel über der Küste. In der Prüfszene und im Besuchstest trifft der Rechtsklick die Grundplatte der Briefpresse aus beiden Blickrichtungen.
+
+Auf beiden Seeds stimmen Bauanker, Drehung und Pfadanschluss im Einzelkatalog und mit allen zehn Alpenbauten überein. Der Spielercontroller erreichte beide Instrumente, druckte und las den Brief und ging zurück zum Pfad. Typecheck, Client- und Simulationsbuild bestanden. 122 von 128 Tests bestanden. Dieselben fünf Abweichungen im Wegenetz und die um einen Block höhere Niederschlagsdecke traten auch auf dem unveränderten Stand `c5693ebd` auf. Die neun WebP-Aufnahmen sind pixelgleich mit den Rendererbildern. [Standorte und Bilder](inselwelt.md#wolkenbriefwarte)
+
+## 2026-12-02 · Wolkenbriefwarte
+
+Die neue Gipfelwarte sammelt zwei Beobachtungen für die Passpost. Schalenmesser und Wolkenspiegel halten ihren Messzeitpunkt getrennt fest. Die Presse setzt beide Werte zu einem lesbaren, im Spielstand gespeicherten Wetterbrief zusammen. Für den Sichtvergleich bekamen die Doppelhaube ein eigenes kupfernes Windtürmchen und die Kuppeln einen durchgehenden Meridianschlitz.
+
+Auf zwei natürlichen Inseln gingen die Spielercontroller vom markierten Pfad durch die Wetterstube auf beide Terrassen, druckten den Brief und erreichten wieder den Pfad. Die Tests wechseln das Wetter zwischen den Messungen, stellen eine Kiste ins Ausgabefach und laden den gespeicherten Brief neu. Die bisherigen beiden Graubünden-Fundorte behalten ihre Koordinaten und Ausrichtungen. Typecheck, Client- und Simulationsbuild bestanden. Von 64 Vitest-Tests in sechs Dateien bestanden 63. Der Niederschlagsdeckentest erwartet Höhe 37 und misst 38, auch auf dem unveränderten Ausgangscommit `c5693ebd`. [Spielertests](../tests/wolkenbriefwarte.test.ts) · [Neun Aufnahmen und Testseeds](inselwelt.md#wolkenbriefwarte)
 ## 2026-12-02 · Schichtbad im gemeinsamen Alpenkatalog
 
 Das Schichtbad sucht nach der Wegeplanung einen freien Bauplatz mit Anschluss an seine Eingangstreppe. Unter allen zehn Alpenbauten liefern Quellstimme 27 und 7 denselben Terrassenflügel und dieselbe Klangwarte wie im Einzelstand. Der Spielcontroller prüfte auf beiden Inseln Hinweg, Bad, Klangrätsel und Rückkehr mit dem Trinkkrug. Für den steilen Zulauf zur Klangwarte berücksichtigt der Besuchstest die aufgesetzten Wegtreppen bei der erwarteten Fußhöhe. Typecheck und 53 gezielte Vitest-Tests bestanden. Der Abgleich mit `c5693ebd` bestätigte auf 15 Bestandsinseln alle bisherigen Routen, Bauplätze und Wegweiser. Die Bildsammlung zeigt acht Spielaufnahmen der neuen Testinseln, darunter die geschlossene und geöffnete Quellfuge vom selben Standpunkt. [Testinseln und Bilder](inselwelt.md#schichtbad-an-der-quellfuge)

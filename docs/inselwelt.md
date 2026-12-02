@@ -575,6 +575,31 @@ Geh am Messbecken vorbei zum grünen Vorratstank. **Rechts auf dem Sockel sitzt 
 
 Beide Inseln wurden mit Generator 87 und 88 und der Fundortdichte **Dicht erschlossen** geprüft. Die Bilder zeigen Generator 88. Auf beiden Inseln entstehen auch Gratforum und Quellgarten. Die Aufnahmen lassen sich mit `npm run scene -- spiegelzisterne --set seed=6 --size 1200x750` wiederholen. Die hohe Rose erscheint mit `--set seed=119`, das trockene Becken mit `--set zulauf=zu`. [Pegelkrüge und Probenbank](szenenbilder/spiegelzisterne/pegelkruege.webp) · [Prüfszene](../scenes/spiegelzisterne.ts) · [Gestaltungsquellen](CLEAN_ROOM.md#spiegelzisterne-unter-der-karstrose)
 
+#### Wolkenbriefwarte
+
+Die Postfrau am Pass konnte die Gipfelglocke im Nebel nicht hören. In der Warte über den Wolken bekommt sie deshalb einen Brief. Vom Inselpfad führt eine steinerne Treppe unter das grüne Vordach. Links in der Wetterstube geht es auf die untere Terrasse zum Schalenmesser. Die Innentreppe führt durch die Kuppel mit Fernrohr zum blauen Spiegel auf der oberen Terrasse.
+
+Benutze beide Instrumente mit **Rechtsklick**. Der Schalenmesser hält die Windstärke fest, der Spiegel die Bewölkung. Jeder Messwert bleibt auf seiner eigenen Skala stehen, auch wenn das Wetter auf der Treppe umschlägt. Benutze anschließend die hölzerne Briefpresse auf dem Schreibtisch. Das gesiegelte Blatt liegt rechts daneben und lässt sich auch nach einem erneuten Laden lesen. Für die nächste Meldung braucht die Presse zwei frische Messungen.
+
+| Weltseed | Bauanker (X, Y, Z) | Zugang vom Inselpfad | Dachform |
+| --- | --- | --- | --- |
+| `alpen:Wolkenpost 8~reich` | −65, 133, 74 (R3) | −50, 128, 74 | Doppelhaube mit kupfernem Windtürmchen |
+| `alpen:Wolkenpost 20~reich` | −212, 130, −55 (R2) | −212, 129, −67 | Hohe Meridiankuppel mit Fensterband |
+
+Beide Inseln sind oval, 768 × 768 Blöcke groß und mit Generator 88 dicht erschlossen. Die Warte wird nach dem Wegenetz platziert. Beide Bauanker, Drehungen und Pfadanschlüsse gelten auch mit allen zehn Alpenbauten. Die Prüfszene zeigt mit `npm run scene -- wolkenbriefwarte --set seed=8` die Doppelhaube und mit `--set seed=20` die Meridiankuppel. Die Aufnahmen vom Schreibtisch zeigen auf Wolkenpost 8 das freie Fach (`--view briefpresse --set brief=leer`) und den gedruckten Brief (`--view briefpresse --set brief=gesiegelt`). [Prüfszene](../scenes/wolkenbriefwarte.ts) · [Entwurfsquellen](CLEAN_ROOM.md#wolkenbriefwarte)
+
+| Doppelhaube mit Windtürmchen | Hohe Meridiankuppel |
+| --- | --- |
+| ![Wolkenbriefwarte mit zwei verschieden großen Hauben](szenenbilder/wolkenbriefwarte/doppelhaube.webp) | ![Meridiankuppel und geschützter Eingang vor dem Hochgrat](szenenbilder/wolkenbriefwarte/meridiankuppel.webp) |
+| **Die beiden Messterrassen** | **Das Fernrohr unter der Kuppel** |
+| ![Auskragende Plattformen in verschiedenen Höhen](szenenbilder/wolkenbriefwarte/terrassen.webp) | ![Blick vom Treppenaustritt zum Fernrohr und zum Meridianschlitz](szenenbilder/wolkenbriefwarte/kuppelsaal.webp) |
+| **Schalenmesser und Windsack** | **Wolkenspiegel** |
+| ![Windmesser auf der unteren Plattform](szenenbilder/wolkenbriefwarte/schalenmesser.webp) | ![Blauer Spiegel in seiner Fassung auf der oberen Terrasse](szenenbilder/wolkenbriefwarte/wolkenspiegel.webp) |
+| **Freies Ausgabefach** | **Der gedruckte Wetterbrief** |
+| ![Presse und freie Fläche zwischen Schreibrollen und Tinte](szenenbilder/wolkenbriefwarte/ausgabefach.webp) | ![Gesiegeltes Blatt neben der Briefpresse](szenenbilder/wolkenbriefwarte/wolkenbrief.webp) |
+
+![Die Wetterstube mit Buchregalen, Arbeitstisch und Innentreppe](szenenbilder/wolkenbriefwarte/wetterstube.webp)
+
 #### Wellenorgel am Schiefen Atem
 
 In den **Sturmwerften** führen Planken vom Ufer in die Lotsenwache über dem Flachwasser. Seewärts liegen Kalkstufen und vergitterte Wellenkanäle. Über dem Schieferdach biegen sich die kupfernen Pfeifen zum Wasser hinaus. Am Spieltisch ziehst du mit **Rechtsklick** oder **K** einen Ton aus der Orgel. Von links nach rechts liegen Bordun (D), Terz (F) und Quinte (A). Spiele sie aufsteigend als Heimkehrsignal. Die umgekehrte Folge warnt nach der örtlichen Überlieferung vor einer wandernden Kiesbank. Jeder Tastendruck klingt bis zu 64 Blöcke weit.
