@@ -17,7 +17,7 @@ try {
   await cp('desktop', directory, { recursive: true })
   await cp('assets/desktop-island.png', join(directory, 'island.png'))
   await cp('assets/desktop-island.svg', join(directory, 'island.svg'))
-  await cp('docs/szenenbilder/bergruecken/1/ruecken.png', join(directory, 'ridge.png'))
+  await cp('docs/szenenbilder/launcher/titelbild.jpg', join(directory, 'title.jpg'))
   await cp('src/ui/fonts/pixelify-sans.ttf', join(directory, 'pixelify-sans.ttf'))
   await cp('dist-desktop', join(directory, 'dist'), { recursive: true })
   await cp('dist-server', join(directory, 'dist-server'), { recursive: true })

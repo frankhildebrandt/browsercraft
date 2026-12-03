@@ -4,41 +4,61 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src file:; img-src file:; font-src file:; form-action 'none'">
+  <link rel="stylesheet" href="./shell.css">
   <link rel="stylesheet" href="./launcher.css">
   <title>Browsercraft · Spielmenü</title>
 </head>
 <body>
   <main>
     <header class="brand">
-      <img src="./island.svg" width="80" height="80" alt="">
-      <h1>Browsercraft<span>.</span></h1>
+      <img src="./island.svg" width="84" height="84" alt="">
+      <div>
+        <h1>Browsercraft<span>.</span></h1>
+        <p>Wohin geht die Reise?</p>
+      </div>
     </header>
     <nav aria-label="Spielmodus">
       <a class="mode solo" href="?local">
-        <span class="glyph" aria-hidden="true">▸</span>
+        <svg width="32" height="32" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 1h3v1h2v1h2v1h2v2h2v4h-2v2h-2v1H8v1H6v1H3z"/></svg>
         <span><strong>Lokal spielen</strong><small>Deine Insel auf diesem Gerät</small></span>
+        <svg class="arrow" width="16" height="16" viewBox="0 0 8 8" aria-hidden="true"><path d="M2 0h2v1h1v1h1v1h1v2H6v1H5v1H4v1H2V6h1V5h1V3H3V2H2z"/></svg>
       </a>
       <a class="mode host" href="?shared">
-        <span class="glyph" aria-hidden="true">⚑</span>
+        <svg width="32" height="32" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 1h2v1h4v1h5v2h-1v3h1v2H9V9H5v6H3z"/></svg>
         <span><strong>Im LAN hosten</strong><small>Deine Insel mit anderen teilen</small></span>
+        <svg class="arrow" width="16" height="16" viewBox="0 0 8 8" aria-hidden="true"><path d="M2 0h2v1h1v1h1v1h1v2H6v1H5v1H4v1H2V6h1V5h1V3H3V2H2z"/></svg>
       </a>
     </nav>
-    <p id="sharing" hidden><a href="?host-console">LAN-Konsole öffnen</a> · „Lokal spielen“ beendet die Freigabe.</p>
-    <section aria-labelledby="join">
-      <h2 id="join">Im LAN beitreten</h2>
-      <p id="lan-status" role="status">Suche nach freigegebenen Servern …</p>
-      <ul id="lan-list"></ul>
-      <details>
-        <summary>Serveradresse eingeben</summary>
-        <form>
-          <label for="server">Spieladresse oder Einladungslink</label>
-          <div class="address">
-            <input id="server" type="url" pattern="https?://.+" placeholder="http://192.168.1.20:41681/" required>
-            <button>Verbinden</button>
-          </div>
-        </form>
-      </details>
+    <aside id="sharing" class="panel" aria-label="LAN-Freigabe" hidden>
+      <span class="lamp live" aria-hidden="true"></span>
+      <p><strong>Deine Insel ist im LAN freigegeben</strong><small>„Lokal spielen“ beendet die Freigabe.</small></p>
+      <a class="button" href="?host-console">LAN-Konsole öffnen</a>
+    </aside>
+    <section class="panel" aria-labelledby="join">
+      <div class="panel-head">
+        <h2 id="join">Im LAN beitreten</h2>
+        <span class="chip"><span class="scan" aria-hidden="true"><i></i><i></i><i></i></span><span id="lan-count">Suche läuft</span></span>
+      </div>
+      <p id="lan-status" class="warning" role="status" hidden></p>
+      <p id="lan-empty">Noch keine Insel gefunden. Freigegebene Server erscheinen hier automatisch.</p>
+      <ul id="lan-list" aria-label="Gefundene Server"></ul>
+      <form>
+        <label for="server">Spieladresse oder Einladungslink</label>
+        <div>
+          <input id="server" type="url" pattern="https?://.+" placeholder="http://192.168.1.20:41681/" required>
+          <button>Verbinden</button>
+        </div>
+      </form>
     </section>
   </main>
+  <template id="server-row">
+    <li>
+      <a class="server">
+        <svg width="24" height="24" viewBox="0 0 12 12" aria-hidden="true"><path d="M1 1h10v4H1zm1 1v2h2V2zm5 1v1h3V3zM1 7h10v4H1zm1 1v2h2V8zm5 1v1h3V9z" fill-rule="evenodd"/></svg>
+        <span><strong></strong><code></code></span>
+        <b>Beitreten</b>
+      </a>
+    </li>
+  </template>
 </body>
 </html>

@@ -4,35 +4,52 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src file:; img-src file:; font-src file:; form-action 'none'">
-  <link rel="stylesheet" href="./launcher.css">
+  <link rel="stylesheet" href="./shell.css">
+  <link rel="stylesheet" href="./host-console.css">
   <title>Browsercraft · LAN-Konsole</title>
 </head>
-<body class="host-console">
+<body>
   <main>
     <header class="brand">
-      <img src="./island.svg" width="48" height="48" alt="">
+      <img src="./island.svg" width="56" height="56" alt="">
       <h1>LAN-Konsole<span>.</span></h1>
+      <span id="host-chip" class="chip" role="status"><span class="lamp" aria-hidden="true"></span><span id="host-status">Wird geladen …</span></span>
     </header>
-    <p id="host-status" role="status">LAN-Freigabe wird geladen …</p>
-    <section aria-labelledby="addresses">
-      <h2 id="addresses">Beitrittsadressen</h2>
-      <p id="address-status" role="status"></p>
-      <ul id="address-list"></ul>
+    <section class="panel addresses" aria-labelledby="addresses">
+      <div class="panel-head"><h2 id="addresses">Beitrittsadressen</h2></div>
+      <p id="address-status" class="hint" role="status"></p>
+      <ul id="address-list" aria-labelledby="addresses"></ul>
     </section>
-    <section aria-labelledby="players">
-      <h2 id="players">Spieler online</h2>
-      <p id="player-status" role="status"></p>
-      <label id="player-label" for="player" hidden>Spieler auf einer Insel</label>
-      <div id="player-actions" class="address" hidden>
-        <select id="player"></select>
-        <button id="player-admin" type="button" disabled>Zum Admin machen</button>
+    <section class="panel players" aria-labelledby="players">
+      <div class="panel-head"><h2 id="players">Spieler online</h2><span id="player-count" class="chip count">0</span></div>
+      <p id="player-status" class="hint warning" role="status"></p>
+      <ul id="player-list" aria-labelledby="players"></ul>
+      <div id="player-empty" class="empty">
+        <svg width="48" height="48" viewBox="0 0 16 16" aria-hidden="true"><path d="M5 2h6v6H5zM3 9h10v2h1v3H2v-3h1z"/></svg>
+        <p></p>
       </div>
     </section>
-    <section aria-labelledby="connections">
-      <h2 id="connections">Verbindungskonsole</h2>
-      <p id="connection-status">Noch keine Verbindungen.</p>
-      <ul id="connection-log" aria-label="Letzte Verbindungsereignisse" aria-live="polite"></ul>
+    <section class="panel connections" aria-labelledby="connections">
+      <div class="panel-head"><h2 id="connections">Verbindungskonsole</h2></div>
+      <ul id="connection-log" aria-label="Letzte Verbindungsereignisse" aria-live="polite" hidden></ul>
+      <div id="connection-empty" class="empty">
+        <svg width="48" height="48" viewBox="0 0 16 16" aria-hidden="true"><path d="M1 2h14v12H1zm1 3v8h12V5zm2 2h1v1h1v1h1v1H6v1H5v1H4v-1h1v-1h1V9H5V8H4zm4 4h4v1H8z" fill-rule="evenodd"/></svg>
+        <p>Noch keine Verbindungen. Beitritte und Abgänge erscheinen hier.</p>
+      </div>
     </section>
   </main>
+  <template id="address-row">
+    <li class="address"><code></code><button type="button">Kopieren</button></li>
+  </template>
+  <template id="player-row">
+    <li class="player">
+      <span class="crest" aria-hidden="true"></span>
+      <span><strong></strong><small><span></span><em></em></small></span>
+      <button type="button"></button>
+    </li>
+  </template>
+  <template id="event-row">
+    <li><time></time><b aria-hidden="true"></b><span></span></li>
+  </template>
 </body>
 </html>

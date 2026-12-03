@@ -4,7 +4,7 @@ const lan = require('./lan.cjs')
 const localServer = require('./local-server.cjs')
 
 function windowFor(partition, preload, options = {}) {
-  const window = new BrowserWindow({ width: preload ? 1080 : 1280, height: preload ? 740 : 820, backgroundColor: '#132620', ...options,
+  const window = new BrowserWindow({ width: preload ? 1080 : 1280, height: preload ? 760 : 820, backgroundColor: '#132620', ...options,
     icon: process.platform === 'linux' ? join(__dirname, 'island.png') : undefined, webPreferences: {
     partition, preload, sandbox: true, contextIsolation: true, nodeIntegration: false,
   } })
@@ -17,7 +17,7 @@ function launcher() {
   let hostView
   function showHostConsole() {
     if (!hostView) {
-      hostView = windowFor('host-console', join(__dirname, 'host-console-preload.cjs'), { width: 760, height: 720, show: false })
+      hostView = windowFor('host-console', join(__dirname, 'host-console-preload.cjs'), { width: 940, height: 720, minWidth: 420, minHeight: 480, show: false })
       hostView.webContents.on('will-navigate', event => event.preventDefault())
       hostView.on('closed', () => { hostView = undefined })
       void hostView.loadFile(join(__dirname, 'host-console.html'))

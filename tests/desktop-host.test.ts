@@ -22,13 +22,14 @@ test('the LAN host can manage connected players without joining the island', () 
   expect(messages.at(-1)).toEqual({ type: 'admin-role', admin: true })
   expect(snapshots.at(-1)).toMatchObject({
     players: [{ id: 'visitor', name: 'Mira', code: 'A234567', adminRole: 'delegated' }],
-    events: [expect.objectContaining({ message: expect.stringContaining('Adminrechte') }),
-      expect.objectContaining({ message: expect.stringContaining('betreten') })],
+    events: [expect.objectContaining({ kind: 'role', message: expect.stringContaining('Adminrechte') }),
+      expect.objectContaining({ kind: 'joined', message: expect.stringContaining('betreten') })],
   })
   room.leave('visitor')
   host.connection(room, player.name, false)
-  expect(snapshots.at(-1)).toMatchObject({ players: [] })
+  expect(snapshots.at(-1)).toMatchObject({ players: [], events: [{ kind: 'left' }, {}, {}] })
   host.handle({ type: 'player-admin', code: 'A234567', player: 'visitor', enabled: false })
+  expect(snapshots.at(-1)).toMatchObject({ events: [{ kind: 'error' }, {}, {}, {}] })
   expect(saved.administrators).toEqual([account])
 
   const restored = new Room(saved)

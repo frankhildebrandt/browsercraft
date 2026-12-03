@@ -2,6 +2,12 @@
 
 Jeder abgeschlossene Entwicklungsschritt erhält hier einen datierten Eintrag, der die Änderung, ihren Anlass und die durchgeführte Prüfung festhält. Der neueste Eintrag steht oben. Frühere Arbeiten sind thematisch in der [Architektur](ARCHITECTURE.md) und der [Abnahme](VERIFICATION.md) dokumentiert.
 
+## 2026-12-03 · Launcher und LAN-Konsole im Pixel-Stil des Spiels
+
+Auf Franks Wunsch übernehmen Launcher und LAN-Konsole die Pixelrahmen und Schaltflächen des Spiels. Hinter dem Menü liegt die Saatwerft bei Sonnenuntergang, gerendert in 1920 × 1080. Sie ersetzt die hochskalierte 960 × 540-Aufnahme. Gefundene Server zeigen Name und Adresse, das Adressfeld ist direkt sichtbar, und eine laufende Freigabe erscheint als eigene Leiste. Die Konsole ordnet Adressen, Spieler und Verbindungsereignisse in zwei Spalten an. Spielerzeilen mit Insel, Rolle und eigener Schaltfläche ersetzen die Auswahlliste. Der Server gibt jedem Ereignis eine Art mit, an der die Konsole Zeichen und Farbe festmacht. [Desktop-Betrieb](betrieb.md#desktop-app)
+
+Typecheck, Desktop-Clientbuild, Simulationsbuild und der Vitest-Test der Hostverwaltung bestanden. Der macOS-Electron-Test mit echtem Spielserver prüfte Freigabe, Beitritt zweier Testspieler, Vergabe und Entzug der Inselrolle, Trennung und erneutes Öffnen der Konsole. Mit Testdaten wurden Kopieraktion, Tastaturfokus beim Rollenwechsel, Fehlermeldung, leere und beendete Zustände sowie schmale und große Fenster geprüft.
+
 ## 2026-12-03 · LAN-Konsole im Desktop-Launcher
 
 Auf Franks Wunsch öffnet die LAN-Freigabe eine Konsole im Launcher-Design. Sie zeigt kopierbare IPv4-Beitrittsadressen, verbundene Spieler und die jüngsten Verbindungsereignisse. Im Fenster lassen sich gespeicherte Insel-Adminrechte für verbundene Spieler vergeben und entziehen. Die Rollenverwaltung läuft über den lokalen Electron-Prozesskanal. [Desktop-Betrieb](betrieb.md#desktop-app)
