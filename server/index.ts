@@ -13,6 +13,7 @@ import { islandOutline } from '../src/world/island-outlines'
 import type { IslandLocation } from '../src/world/sea-chart'
 import type { Mode } from '../src/game/session'
 import { islandAdmins } from './admin-access'
+import { DesktopHost } from './desktop-host'
 import type { GameConnection, GameEndpoint } from './game-connection'
 import { IslandNetwork } from './island-network'
 import { followSavedIsland } from './island-join'
@@ -53,6 +54,12 @@ const store = new RoomStore(resolve(process.env.WUERFELWILD_DATA ?? '.multiplaye
   ipcDirectory ? new RustSaveDisk(Number(process.env.WUERFELWILD_STORE_FD)) : undefined)
 await store.open()
 const network = new IslandNetwork(store)
+const desktopHost = process.env.WUERFELWILD_DESKTOP === '1' && process.env.WUERFELWILD_DESKTOP_SHARED === '1' && process.connected
+  ? new DesktopHost(() => rooms.values(), record => store.writeCheckpoint(record), snapshot => {
+    if (process.connected) process.send?.(snapshot, error => { if (error && process.connected) console.error(error) })
+  })
+  : undefined
+if (desktopHost) process.on('message', message => { if (!stopping) desktopHost.handle(message) })
 
 function loadIsland(code: string): Room {
   const running = rooms.get(code)
@@ -193,6 +200,7 @@ function connectGame(socket: GameConnection, cookie: string | undefined, verifie
   const id = randomUUID()
   const joinLimit = setTimeout(() => { if (!room) socket.close(1008, 'Raumwahl fehlt') }, 8000)
   let room: Room | undefined
+  let playerName = ''
   let account: string | undefined
   let persistentProfile = false
   let authenticated = false
@@ -208,8 +216,11 @@ function connectGame(socket: GameConnection, cookie: string | undefined, verifie
   socket.onClose(() => {
     clearTimeout(joinLimit)
     connections.delete(socket)
-    if (room?.leave(id) && !stopping && (persistentProfile || room.mode === 'collect' || !room.size) && !persist(room, true) && account) {
-      pendingSaves.set(account, room)
+    if (room?.leave(id) && !stopping) {
+      desktopHost?.connection(room, playerName, false)
+      if ((persistentProfile || room.mode === 'collect' || !room.size) && !persist(room, true) && account) {
+        pendingSaves.set(account, room)
+      }
     }
     if (account) activeCharacters.delete(account)
   })
@@ -271,6 +282,7 @@ function connectGame(socket: GameConnection, cookie: string | undefined, verifie
         if (!source.size) rooms.delete(source.code)
         if (persistentProfile) rememberCharacter(account, profile.avatar, target.code)
         send(welcome)
+        desktopHost?.connection(target, profile.name, true)
       } catch (error) {
         send({ type: 'sail-refused', message: error instanceof Error ? error.message : 'Die Überfahrt war nicht möglich.' })
       } finally {
@@ -288,6 +300,7 @@ function connectGame(socket: GameConnection, cookie: string | undefined, verifie
       }
       if (message.type === 'island-reset') await target.resetWhenReady(id, message, write, () => !stopping && socket.open && room === target)
       else target.administer(id, message, write)
+      if (message.type === 'player-admin') desktopHost?.publish()
       return
     }
     if (!isConnectMessage(message)) {
@@ -332,7 +345,8 @@ function connectGame(socket: GameConnection, cookie: string | undefined, verifie
       await requested.prepareArrival()
       if (stopping || !socket.open) return
       const legacyKey = !identity && connect.type === 'join' ? connect.legacyKey : undefined
-      const welcome = requested.join(id, { name: identity?.name ?? connect.name, avatar }, send, character, {
+      playerName = identity?.name ?? connect.name
+      const welcome = requested.join(id, { name: playerName, avatar }, send, character, {
         resume: connect.type === 'join' ? connect.resume : undefined,
         islandRevision: connect.type === 'join' ? connect.islandRevision : undefined,
         admin: isAdmin(character, Boolean(identity)),
@@ -344,6 +358,7 @@ function connectGame(socket: GameConnection, cookie: string | undefined, verifie
       if (persistentProfile) rememberCharacter(character, avatar, requested.code)
       room = requested
       send(welcome)
+      desktopHost?.connection(room, playerName, true)
     } catch (error) {
       send({ type: 'error', message: error instanceof Error ? error.message : 'Der Raum konnte nicht geöffnet werden.',
         retry: error instanceof WatchYTUnavailable ? true : undefined })

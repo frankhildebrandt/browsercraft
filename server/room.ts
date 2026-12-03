@@ -206,6 +206,11 @@ export class Room {
   get revision() { return this.islandRevision }
   get preparing() { return this.preparation !== undefined }
 
+  connectedPlayers() {
+    return Array.from(this.members.values(), ({ view: { id, name, adminRole, canReceiveAdmin } }) =>
+      ({ id, name, adminRole, canReceiveAdmin }))
+  }
+
   prepareArrival() {
     return this.preparation ??= prepareIsland(this.world.terrain).finally(() => { this.preparation = undefined })
   }
@@ -503,7 +508,7 @@ export class Room {
         const target = this.members.get(command.target)
         if (!target || target === member) return reply(false, 'Wähle einen anderen Spieler auf dieser Insel.')
         if (command.type === 'player-admin') {
-          const error = this.changeAdmin(target, command.enabled, write)
+          const error = this.setPlayerAdmin(target.view.id, command.enabled, write)
           if (error) return reply(false, error)
           reply(true, command.enabled ? `${target.view.name} hat jetzt Adminrechte auf dieser Insel.` :
             `Die Adminrechte von ${target.view.name} wurden entzogen.`)
@@ -532,7 +537,10 @@ export class Room {
     reply(true, `${ADMIN_TALER_GRANT} Taler gutgeschrieben.`)
   }
 
-  private changeAdmin(target: Member, enabled: boolean, write: (record: RoomRecord) => void) {
+  /** Persist an island role for a currently connected player and notify their client. */
+  setPlayerAdmin(id: string, enabled: boolean, write: (record: RoomRecord) => void) {
+    const target = this.members.get(id)
+    if (!target) return 'Dieser Spieler ist nicht mehr auf der Insel.'
     const { account, view } = target
     if (!account || !view.canReceiveAdmin) return 'Dieser Spieler hat kein speicherbares Konto.'
     if (view.adminRole === 'fixed') return 'Diese Adminrechte sind fest zugewiesen.'
