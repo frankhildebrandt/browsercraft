@@ -41,7 +41,27 @@ details { margin-top: .85rem; border-top: 1px solid #526456; padding-top: .75rem
 summary { cursor: pointer; color: #ead19a; font-size: .93rem; }
 label { display: block; margin: .8rem 0 .3rem; font-size: .83rem; }
 .address { display: flex; gap: .4rem; flex-wrap: wrap; }
-input, button { border: 1px solid #85947e; border-radius: 2px; font: inherit; padding: .55rem; }
-input { flex: 1 1 10rem; min-width: 0; background: #10261f; }
+input, select, button { border: 1px solid #85947e; border-radius: 2px; font: inherit; padding: .55rem; }
+input, select { flex: 1 1 10rem; min-width: 0; background: #10261f; }
 button { cursor: pointer; color: #243624; background: #eed08e; }
 :focus-visible { outline: 3px solid #ffe49b; outline-offset: 3px; }
+#sharing a { color: #ead19a; }
+
+.host-console main { width: min(100%, 48rem); margin-inline: auto; }
+.host-console .brand { display: flex; align-items: center; gap: .75rem; }
+.host-console .brand img { width: 3rem; height: auto; }
+.host-console h1 { font-size: clamp(2.4rem, 7vw, 4rem); margin: 0; }
+.host-console [hidden] { display: none; }
+.host-console section { margin-top: .9rem; }
+.host-console p { color: #c3cebb; margin: .4rem 0; }
+.host-console button:disabled { opacity: .58; cursor: default; }
+#address-list { max-height: 7.75rem; overflow: auto; padding: 0 .25rem; }
+.host-address {
+  display: flex; align-items: center; justify-content: space-between; gap: .5rem; flex-wrap: wrap;
+  padding: .35rem 0;
+}
+.host-address code { color: #fff3cc; overflow-wrap: anywhere; min-width: 0; }
+.host-address button { padding: .28rem .55rem; }
+#connection-log { max-height: 10rem; overflow: auto; font-size: .88rem; }
+#connection-log li { padding: .45rem 0; border-top: 1px solid #526456; overflow-wrap: anywhere; }
+#connection-log time { margin-right: .55rem; color: #ead19a; font-variant-numeric: tabular-nums; }

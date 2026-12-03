@@ -22,7 +22,11 @@ Die GitHub-Actions-Paketierung verwendet den im Desktop-Workflow festgeschrieben
 
 **Im LAN hosten** gibt dieselben Inseln auf allen IPv4-Netzwerkschnittstellen frei. Andere Browsercraft-Apps im selben LAN zeigen den Rechner unter **Im LAN beitreten** an. Ein Klick öffnet die Lobby. macOS benötigt dafür Zugriff auf das lokale Netzwerk. Die Erkennung verwendet Bonjour (`_browsercraft._tcp`, UDP 5353). Der Spielverkehr läuft über TCP 41681. Bei Bedarf lässt sich der Port beim Start mit `WUERFELWILD_DESKTOP_PORT` ändern.
 
+Beim Start der Freigabe öffnet sich neben dem Spielfenster die **LAN-Konsole**. Unter **Beitrittsadressen** kannst du eine Spieladresse kopieren und weitergeben. Die Verbindungskonsole zeigt die jüngsten Beitritte, Abgänge und Ergebnisse der Rollenverwaltung in diesem Fenster. Unter **Spieler online** wählst du einen verbundenen Spieler und kannst ihm für seine aktuelle Insel Adminrechte geben oder sie entziehen. Die Rolle bleibt für seinen Charakter auf dieser Insel gespeichert. Feste Rechte, etwa die des Inselbesitzers, bleiben bestehen. Die Verwaltung funktioniert auch, wenn du selbst gerade keiner Insel beigetreten bist.
+
 Die Freigabe bleibt beim Schließen des Spielfensters aktiv. Ein Wechsel zu **Lokal spielen** beendet sie und trennt verbundene Mitspieler. Beim Beenden der App stoppt der Server ebenfalls. Bei getrennten Netzsegmenten oder blockiertem Multicast können Mitspieler die erreichbare Spieladresse direkt eingeben.
+
+Über **LAN-Konsole öffnen** kommst du während einer laufenden Freigabe aus dem Spielmenü zurück zur Konsole.
 
 **Mit Server verbinden** öffnet die HTTP- oder HTTPS-Spieladresse des Servers im App-Fenster. Pfad und Raumcode aus Einladungslinks bleiben erhalten. Der Server liefert seinen eigenen passenden Client aus. Schließe das Spielfenster, um wieder zur Serverauswahl zu gelangen.
 

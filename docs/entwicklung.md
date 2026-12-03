@@ -2,6 +2,12 @@
 
 Jeder abgeschlossene Entwicklungsschritt erhält hier einen datierten Eintrag, der die Änderung, ihren Anlass und die durchgeführte Prüfung festhält. Der neueste Eintrag steht oben. Frühere Arbeiten sind thematisch in der [Architektur](ARCHITECTURE.md) und der [Abnahme](VERIFICATION.md) dokumentiert.
 
+## 2026-12-03 · LAN-Konsole im Desktop-Launcher
+
+Auf Franks Wunsch öffnet die LAN-Freigabe eine Konsole im Launcher-Design. Sie zeigt kopierbare IPv4-Beitrittsadressen, verbundene Spieler und die jüngsten Verbindungsereignisse. Im Fenster lassen sich gespeicherte Insel-Adminrechte für verbundene Spieler vergeben und entziehen. Die Rollenverwaltung läuft über den lokalen Electron-Prozesskanal. [Desktop-Betrieb](betrieb.md#desktop-app)
+
+Typecheck, Desktop-Clientbuild, Simulationsbuild und 22 Vitest-Tests bestanden. Der macOS-Electron-Test prüfte das Öffnen und erneute Öffnen der Konsole, Adressanzeige und Kopieraktion mit Test-Zwischenablage, Beitritt und Trennung zweier Testspieler, Vergabe und Entzug der Inselrolle, den festen Besitzerstatus und den Wechsel vom LAN- zum lokalen Spiel.
+
 ## 2026-12-03 · U-Bahn-Trassen an Stegen, Gewässern und Wanderwegen
 
 Auf den Kleekap-Aufnahmen verliefen Gleise durch die Fahrrinne, und Bahnbauten ragten ins Wasser. Generator 91 hält die Stegzone frei und verbindet die Station an Land über einen Fußweg. Die Höhenplanung führt Wasserquerungen unter dem Gewässergrund oder über einen Abschnitt mit Durchfahrtshöhe. Offene Gleise überspannen Wanderwege auf Viadukten. Wo die Rampen dafür keinen Platz finden, kann die Trasse unter dem Weg verlaufen. [Inselwelt](inselwelt.md#mit-der-bahn-durch-die-insel)

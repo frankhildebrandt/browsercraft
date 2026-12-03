@@ -1,6 +1,6 @@
 const { Bonjour } = require('bonjour-service')
 const { isIPv4 } = require('node:net')
-const { hostname } = require('node:os')
+const { hostname, networkInterfaces } = require('node:os')
 const { randomUUID } = require('node:crypto')
 
 const type = 'browsercraft'
@@ -40,6 +40,13 @@ exports.open = function open() {
 
 exports.snapshot = function snapshot() {
   return { servers: Array.from(discovered.values(), ({ name, url }) => ({ name, url })), warning, sharing: Boolean(advertisement) }
+}
+
+exports.addresses = function addresses(port) {
+  const ips = Object.values(networkInterfaces()).flatMap(entries => entries ?? [])
+    .filter(entry => !entry.internal && isIPv4(entry.address))
+    .map(entry => entry.address)
+  return [...new Set(ips)].sort().map(ip => `http://${ip}:${port}/`)
 }
 
 exports.share = function share(port) {

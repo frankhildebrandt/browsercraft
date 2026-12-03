@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src file:; img-src file:; font-src file:; form-action 'none'">
+  <link rel="stylesheet" href="./launcher.css">
+  <title>Browsercraft · LAN-Konsole</title>
+</head>
+<body class="host-console">
+  <main>
+    <header class="brand">
+      <img src="./island.svg" width="48" height="48" alt="">
+      <h1>LAN-Konsole<span>.</span></h1>
+    </header>
+    <p id="host-status" role="status">LAN-Freigabe wird geladen …</p>
+    <section aria-labelledby="addresses">
+      <h2 id="addresses">Beitrittsadressen</h2>
+      <p id="address-status" role="status"></p>
+      <ul id="address-list"></ul>
+    </section>
+    <section aria-labelledby="players">
+      <h2 id="players">Spieler online</h2>
+      <p id="player-status" role="status"></p>
+      <label id="player-label" for="player" hidden>Spieler auf einer Insel</label>
+      <div id="player-actions" class="address" hidden>
+        <select id="player"></select>
+        <button id="player-admin" type="button" disabled>Zum Admin machen</button>
+      </div>
+    </section>
+    <section aria-labelledby="connections">
+      <h2 id="connections">Verbindungskonsole</h2>
+      <p id="connection-status">Noch keine Verbindungen.</p>
+      <ul id="connection-log" aria-label="Letzte Verbindungsereignisse" aria-live="polite"></ul>
+    </section>
+  </main>
+</body>
+</html>
