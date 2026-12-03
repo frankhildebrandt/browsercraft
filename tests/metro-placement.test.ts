@@ -45,7 +45,7 @@ test.each([
 })
 
 test('the dock path leads onto the outdoor train platform', () => {
-  const terrain = new Terrain('Auengleis10~wild', GENERATOR_VERSION, 512, 'oval', 'urban')
+  const terrain = new Terrain('Stadtbahn85~wild', GENERATOR_VERSION, 512, 'oval', 'urban')
   const { stops, dockPath } = terrain.metro!.network
   const dock = stops.find(stop => stop.hub)!
   expect(dock.surface).toBe(true)

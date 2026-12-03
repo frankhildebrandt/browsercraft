@@ -22,7 +22,9 @@ export function railHeight(line: MetroLine, x: number, z: number) {
   for (const station of line.surfaceStations ?? []) height = Math.max(height, heightAt(station, x, z))
   if (line.surface) height = Math.max(height, heightAt(line.surface, x, z))
   const section = line.profile && trackProfile(line.profile, x, z)
-  return section ? Math.max(height, profileHeight(section, profileDistance(section, x, z))) : height
+  if (!section) return height
+  const surveyed = profileHeight(section, profileDistance(section, x, z))
+  return section.authoritative ? surveyed : Math.max(height, surveyed)
 }
 
 export function trackBounds(line: MetroLine) {
@@ -79,7 +81,8 @@ export function openAir(line: MetroLine, x: number, z: number) {
   const section = line.profile && trackProfile(line.profile, x, z)
   if (section) {
     const distance = profileDistance(section, x, z)
-    if (section.daylight.some(([start, end]) => distance >= start && distance <= end)) return true
+    const daylight = section.daylight.some(([start, end]) => distance >= start && distance <= end)
+    if (daylight || section.authoritative) return daylight
   }
   return (!!line.surface && distanceTo(line.surface.area, x, z) === 0) ||
     (line.surfaceStations?.some(station => distanceTo(station.area, x, z) === 0) ?? false)

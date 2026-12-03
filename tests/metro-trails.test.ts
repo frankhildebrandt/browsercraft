@@ -5,7 +5,7 @@ import { metroWalkingLanding } from '../src/world/metro/walking-access'
 import { Terrain } from '../src/world/terrain'
 import { terrainReader, walk, walkStairs } from './metro-walk'
 
-test('the walking network charts and signs both stations on an outdoor line', () => {
+test('the walking network charts and signs both stations on a city line', () => {
   const terrain = new Terrain('Auengleis10~wild', undefined, 512, 'oval', 'urban')
   const stops = terrain.metro!.network.stops.filter(stop => stop.sharedEntrance === undefined)
   expect(stops).toHaveLength(2)
@@ -17,8 +17,10 @@ test('the walking network charts and signs both stations on an outdoor line', ()
     const route = routes.find(route => route.name === name)
     expect(route, name).toBeDefined()
     expect(chart.signs.some(sign => sign.directions.some(direction => direction.name === name))).toBe(true)
-    const path = route!.path.slice(-5).map(([x, y, z]): Vec3 => [x + .5, y + 1, z + .5])
-    expect(walk(read, [...path, stop.entrance, stop.platform])[1]).toBeCloseTo(stop.platform[1])
+    const path = route!.path.slice(-8).map(([x, y, z]): Vec3 => [x + .5, y + 1, z + .5])
+    const destination = stop.surface ? stop.platform : stop.entrance
+    expect(walk(read, [...path, stop.entrance, destination])[1]).toBeCloseTo(destination[1])
+    if (!stop.surface) walkStairs(read, stop, false)
   }
 })
 

@@ -1,4 +1,4 @@
-import type { MetroStop, RailPoint } from './network'
+import { REGIONAL_METRO_HEIGHT, type MetroStop, type RailPoint } from './network'
 
 interface RingLayout {
   corners: RailPoint[]
@@ -16,7 +16,7 @@ export function* ringLayouts(eastWest: readonly MetroStop[], center: RailPoint, 
   const [rx, rz] = bounds.map(([min, max]) => (max - min) * .29)
   const [cx, cz] = center
   if (allowParallel) {
-    const regular = eastWest.filter(stop => !stop.transfer && stop.rail[1] === 12)
+    const regular = eastWest.filter(stop => !stop.transfer && stop.rail[1] === REGIONAL_METRO_HEIGHT)
       .sort((a, b) => Math.abs(a.rail[0] - cx) - Math.abs(b.rail[0] - cx))
     for (const stop of regular) {
       const px = Math.floor(stop.rail[0]), pz = Math.floor(stop.rail[2]) + stop.side * (tracksApart + 10)

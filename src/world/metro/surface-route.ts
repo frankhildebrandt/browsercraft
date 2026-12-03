@@ -1,9 +1,10 @@
 import type { Terrain } from '../terrain'
 import { railHeight } from './grades'
 import { railMode } from './open-rail-mode'
-import { METRO_COVERAGE_GENERATOR_VERSION } from '../grid'
+import { METRO_COVERAGE_GENERATOR_VERSION, METRO_RIGHT_OF_WAY_GENERATOR_VERSION } from '../grid'
 import { clearsMetroEntrances } from './station-access'
 import type { MetroCrossing, MetroLine, MetroStop } from './network'
+import { stationFootprint } from './network'
 
 export function finishMetroRoutes(terrain: Terrain, lines: MetroLine[], stops: MetroStop[], seed: number) {
   if (Math.max(terrain.width, terrain.depth) < 1800) return
@@ -39,6 +40,10 @@ export function finishMetroRoutes(terrain: Terrain, lines: MetroLine[], stops: M
       const [fx, fz] = stop.axis === 0 ? [ex + 1, ez] : [ex, ez + 1]
       if (terrain.edgeDistance(ex, ez) < 7 || terrain.surface(fx, fz) + 1 !== y ||
         y <= terrain.waterlineAt(fx, fz) + 2 || terrain.reservesDock(ex - 7, ex + 7, ez - 7, ez + 7)) continue
+      if (terrain.version >= METRO_RIGHT_OF_WAY_GENERATOR_VERSION) {
+        const [left, top, right, bottom] = stationFootprint({ ...stop, rail: [x, 0, z] }, 4, u + 2, -3, 7)
+        if (terrain.dock.reserves(left, right, top, bottom)) continue
+      }
       if ([...terrain.nearbySurfacePrefabs(ex, ez, 8)].some(prefab => prefab.maxX >= ex - 6 && prefab.minX <= ex + 6 &&
         prefab.maxZ >= ez - 6 && prefab.minZ <= ez + 6)) continue
       // Keep the long passage in a dry strip between the two nearby tracks.

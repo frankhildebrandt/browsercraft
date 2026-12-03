@@ -18,9 +18,10 @@ export function transferAreas(stops: readonly MetroStop[]) {
 }
 
 /** Route a pedestrian passage between stair landings without opening other flights. */
-export function transferPaths(ports: readonly RailPoint[], stairCells: readonly RailPoint[]) {
+export function transferPaths(ports: readonly RailPoint[], stairCells: readonly RailPoint[], blockedCell?: (x: number, z: number) => boolean) {
   if (ports.length < 2) return []
   const origin = ports[0], routes = new Map<string, RailPoint>()
+  if (blockedCell?.(...origin)) return []
   const left = Math.min(...ports.map(([x]) => x)) - 20, right = Math.max(...ports.map(([x]) => x)) + 20
   const top = Math.min(...ports.map(([, z]) => z)) - 20, bottom = Math.max(...ports.map(([, z]) => z)) + 20
   const width = right - left + 1
@@ -38,7 +39,7 @@ export function transferPaths(ports: readonly RailPoint[], stairCells: readonly 
         const next: RailPoint = [x + dx, z + dz]
         const [nx, nz] = next
         if (nx < left || nx > right || nz < top || nz > bottom || cameFrom.has(key(next))) continue
-        if (blocked.has(key(next))) continue
+        if (blocked.has(key(next)) || blockedCell?.(nx, nz)) continue
         cameFrom.set(key(next), queue[head])
         queue.push(next)
       }

@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest'
 import { isSolid } from '../src/blocks/catalog'
 import { Block } from '../src/world/block-ids'
-import { AREA, GENERATOR_VERSION, chunkOf, columnIndex, localOf, type Vec3 } from '../src/world/grid'
+import { AREA, GENERATOR_VERSION, METRO_TRAILS_GENERATOR_VERSION, chunkOf, columnIndex, localOf, type Vec3 } from '../src/world/grid'
 import { openAir, railHeight } from '../src/world/metro/grades'
 import type { MetroLine, MetroStop } from '../src/world/metro/network'
 import { stairCell } from '../src/world/metro/stairs'
@@ -68,8 +68,8 @@ test('a hillside stair tower has a continuous outer wall from the slope to the s
   walkStairs(read, stop, true)
 })
 
-test('the city island keeps its entire service in daylight', () => {
-  const terrain = new Terrain('Auengleis10~wild', GENERATOR_VERSION, 512, 'oval', 'urban')
+test('the original Auengleis city layout replays its entirely outdoor service', () => {
+  const terrain = new Terrain('Auengleis10~wild', METRO_TRAILS_GENERATOR_VERSION, 512, 'oval', 'urban')
   const [line] = terrain.metro!.network.lines
   const { total, outdoors } = ridingDistances(line)
   expect(outdoors).toBe(total)
