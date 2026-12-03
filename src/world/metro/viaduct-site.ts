@@ -1,4 +1,4 @@
-import { HEIGHT, type Vec3 } from '../grid'
+import { HEIGHT, METRO_RIGHT_OF_WAY_GENERATOR_VERSION, type Vec3 } from '../grid'
 import type { Terrain } from '../terrain'
 import { Block } from '../block-ids'
 import { trailKey, type TrailCell } from '../graded-trail'
@@ -33,10 +33,12 @@ export function viaductSite(terrain: Terrain, stops: readonly MetroStop[], line:
   if (!stop.wide || !stop.oppositeRail || stop.hub || stop.transfer || stop.surface || !throughTracks(line, stop)) return
   const area = stationFootprint(stop)
   if (prefabOn(terrain, area) || terrain.dock.reserves(area[0], area[2], area[1], area[3])) return
+  const clearWater = terrain.version >= METRO_RIGHT_OF_WAY_GENERATOR_VERSION
   let low = Infinity, high = -Infinity, pathClearance = -Infinity
   for (let u = -SURFACE_PLATFORM_END; u <= SURFACE_PLATFORM_END; u++) for (let v = -4; v <= WIDE_METRO_TRACKS + 4; v++) {
     const [x, , z] = surfaceStationCell(stop, u, 0, v)
     const ground = terrain.surface(x, z)
+    if (clearWater && ground < terrain.waterlineAt(x, z)) return
     low = Math.min(low, ground)
     high = Math.max(high, ground)
     if (high - low > 26) return
@@ -72,6 +74,7 @@ export function viaductSite(terrain: Terrain, stops: readonly MetroStop[], line:
       const ground = floorAt(u * dir, v)
       if (terrain.dock.reserves(px - 1, px + 1, pz - 1, pz + 1) ||
         (trail !== undefined && (!trail || u < Math.abs(end) || trail.at[1] !== floor || trail.stair !== undefined || trail.work)) ||
+        (clearWater && ground < terrain.waterlineAt(px, pz)) ||
         (u >= Math.abs(end) && ground <= terrain.waterlineAt(px, pz)) ||
         ground > floor + 1 || (u === Math.abs(end) + 1 && Math.abs(ground - foot) > 1)) clear = false
     }

@@ -1,10 +1,10 @@
 import type { Terrain } from '../terrain'
 import { hashAt } from '../noise'
 import type { Vec3 } from '../grid'
-import { METRO_COVERAGE_GENERATOR_VERSION, METRO_SURFACE_STOPS_GENERATOR_VERSION, METRO_WAYPOINT_GENERATOR_VERSION } from '../grid'
+import { METRO_COVERAGE_GENERATOR_VERSION, METRO_RIGHT_OF_WAY_GENERATOR_VERSION, METRO_SURFACE_STOPS_GENERATOR_VERSION, METRO_WAYPOINT_GENERATOR_VERSION } from '../grid'
 import { planDockAccess } from './dock-access'
 import { setCrossingGrades } from './grades'
-import { WIDE_METRO_TRACKS, type MetroLine, type MetroNetwork, type MetroStop, type RailPoint } from './network'
+import { REGIONAL_METRO_HEIGHT, WIDE_METRO_TRACKS, type MetroLine, type MetroNetwork, type MetroStop, type RailPoint } from './network'
 import { dockStation, option, planMetro, siteOptions, targets, trackFor } from './plan'
 import { ringTracks } from './ring'
 import { ringLayouts } from './ring-layouts'
@@ -21,6 +21,10 @@ import { raiseShallowStations } from './shallow-stations'
 import { raiseTransferStations } from './raised-transfers'
 import { planViaductStations } from './viaduct-stations'
 import { surfacePlatforms } from './surface-site'
+import { surfaceDockTrackClearance } from './surface-stations'
+import { dockTerminalClearsHarbor, trackClearsHarbor } from './harbor-clearance'
+import { finishWaterGrades } from './water-grades'
+import { sharedPlatformAccess } from './shared-platform'
 
 function connectDock(terrain: Terrain, network: MetroNetwork) {
   const hubs = network.stops.filter(stop => stop.hub)
@@ -32,7 +36,7 @@ function connectDock(terrain: Terrain, network: MetroNetwork) {
     if (!hub.trail && !hub.surface && trail && !trail.work && trail.stair === undefined && Math.abs(trail.at[1] + 1 - y) <= 3) {
       hub.entrance[1] = hub.shaft[1] = trail.at[1] + 1
     }
-    const access = planDockAccess(terrain, hub, network.stops)
+    const access = planDockAccess(terrain, hub, network.stops, surfaceDockTrackClearance(terrain, network.lines[hub.line], hub))
     if (access) {
       hub.dockAccess = access.sign
       hub.dockPosts = access.posts
@@ -116,7 +120,8 @@ export function planMetroNetwork(terrain: Terrain, seed: number): MetroNetwork {
     const { axis, side } = sites[0]
     if (!custom) sites.sort((a, b) => a.point[axis] - b.point[axis])
     const layout: Layout = custom ?? trackFor(terrain, sites.map(site => site.point), axis, side, true, wide, distributed && kind === 'islands')
-    const id = lines.length, height = 12
+    if (!trackClearsHarbor(terrain, layout.points) || layout.reverse && !trackClearsHarbor(terrain, layout.reverse.track)) return []
+    const id = lines.length, height = REGIONAL_METRO_HEIGHT
     const style = Math.floor(hashAt(dockX, 213 + id, dockZ, seed) * 4)
     const namesInUse = new Set(usedNames)
     const stations = sites.map((site, i): MetroStop => {
@@ -142,6 +147,12 @@ export function planMetroNetwork(terrain: Terrain, seed: number): MetroNetwork {
       const peer = parallel.peer
       const match = stations.find(stop => distance(pointAt(stop), parallel.point) === 0)!
       if (match.rail[1] !== peer.rail[1]) return []
+      if (terrain.version >= METRO_RIGHT_OF_WAY_GENERATOR_VERSION) {
+        const access = sharedPlatformAccess({ ...peer, sharedPlatform: 'returning', interchange: groups },
+          { ...match, sharedPlatform: 'primary', interchange: groups })
+        const [x, , z] = access.bottom, [ex, ez] = access.port
+        if (terrain.dock.reserves(Math.min(x, ex) - 2, Math.max(x, ex) + 2, Math.min(z, ez) - 2, Math.max(z, ez) + 2)) return []
+      }
       match.sharedPlatform = 'primary'
       peer.sharedPlatform = 'returning'
     }
@@ -178,7 +189,7 @@ export function planMetroNetwork(terrain: Terrain, seed: number): MetroNetwork {
   }
 
   function findHub(axis: Axis, side: Side): Site | undefined {
-    const starts = siteOptions(dock, 88)
+    const starts = siteOptions(dock, 88).filter(point => dockTerminalClearsHarbor(terrain, point, axis, side))
     if (wantsSurface()) {
       const open = dockStation(terrain, surfacePlatforms(terrain, starts, axis, side), axis, side, stops, lines)
       if (open) return open
@@ -193,6 +204,7 @@ export function planMetroNetwork(terrain: Terrain, seed: number): MetroNetwork {
       .sort((a, b) => Math.abs(distance([a.at[0], a.at[2]], [x, z]) - 32) - Math.abs(distance([b.at[0], b.at[2]], [x, z]) - 32))
     for (const trail of near.slice(0, 70)) for (const setback of [0, 4, 8]) {
       const point = stationUnderTrail(trail, axis, side, setback)
+      if (!dockTerminalClearsHarbor(terrain, point, axis, side)) continue
       const placed = option(terrain, [point], axis, side, stops, lines, true, 20, true, trail.at)
       if (placed) return { ...placed, axis, side, trail, setback }
     }
@@ -214,7 +226,8 @@ export function planMetroNetwork(terrain: Terrain, seed: number): MetroNetwork {
     raiseTransferStations(terrain, connected.lines, connected.stops, seed)
     raiseShallowStations(terrain, connected.lines, connected.stops, seed)
     planViaductStations(terrain, connected.lines, connected.stops, seed, connected.dockPath)
-    planOpenRail(terrain, connected.lines, connected.stops, seed)
+    planOpenRail(terrain, connected.lines, connected.stops, seed, connected.dockPath)
+    if (terrain.version >= METRO_RIGHT_OF_WAY_GENERATOR_VERSION) finishWaterGrades(terrain, connected.lines, connected.stops)
     return connected
   }
 
@@ -273,8 +286,7 @@ export function planMetroNetwork(terrain: Terrain, seed: number): MetroNetwork {
           const stop = trailSite(point[axis], point[1 - axis], axis, side, [start], 130, false, distributed ? rideGap : 58)
           if (stop) {
             start.hub = true
-            add([start, stop], axis === 1 ? 'north-south' : 'east-west')
-            break
+            if (add([start, stop], axis === 1 ? 'north-south' : 'east-west').length) break
           }
         }
         if (!lines.length) for (const landmark of targets(terrain, dock, seed).filter(target => target.name !== 'Inland').slice(0, 8)) {
@@ -282,8 +294,7 @@ export function planMetroNetwork(terrain: Terrain, seed: number): MetroNetwork {
           const stop = find(siteOptions(landmark.point, 42), axis, side)
           if (!stop || Math.abs(stop.point[axis] - start.point[axis]) < (distributed ? rideGap : 80)) continue
           start.hub = true
-          add([start, stop], axis === 1 ? 'north-south' : 'east-west')
-          break
+          if (add([start, stop], axis === 1 ? 'north-south' : 'east-west').length) break
         }
         if (lines.length) break
       }
@@ -349,7 +360,7 @@ export function planMetroNetwork(terrain: Terrain, seed: number): MetroNetwork {
     }
     let linked = false
     if (wide) for (const peer of [...stops].sort((a, b) => distance(pointAt(a), remote[0]) - distance(pointAt(b), remote[0]))) {
-      if (peer.transfer || peer.rail[1] !== 12) continue
+      if (peer.transfer || peer.rail[1] !== REGIONAL_METRO_HEIGHT) continue
       const { axis, side } = peer
       const point = pointAt(peer)
       point[1 - axis] += side * (separation + 10)

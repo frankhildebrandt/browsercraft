@@ -10,7 +10,8 @@ import { SURFACE_PLATFORM_END, type MetroDockCell, type MetroStop } from './netw
 import { metroWalkingLanding, type MetroWalkingEntrance } from './walking-access'
 
 /** Join the dock's landward end to the open front of the station pavilion. */
-export function planDockAccess(terrain: Terrain, hub: MetroWalkingEntrance, stops: readonly MetroStop[]) {
+export function planDockAccess(terrain: Terrain, hub: MetroWalkingEntrance, stops: readonly MetroStop[],
+  clearTrack?: (x: number, z: number) => boolean) {
   const { entrance, axis } = hub
   const [x, y, z] = terrain.dock.trailHead
   const start: Vec3 = [x, y, z - 1]
@@ -19,6 +20,7 @@ export function planDockAccess(terrain: Terrain, hub: MetroWalkingEntrance, stop
   const end = metroWalkingLanding(hub)
   if (Math.hypot(x - end[0], z - end[2]) > 120) return
   const native = (px: number, pz: number) => {
+    if (clearTrack && !clearTrack(px, pz)) return
     if (px === start[0] && pz === start[2]) return start[1]
     if (px === end[0] && pz === end[2]) return end[1]
     const along = axis === 0 ? px - ex : pz - ez
@@ -48,7 +50,11 @@ export function planDockAccess(terrain: Terrain, hub: MetroWalkingEntrance, stop
     return searchTrail(from, end, ground, 8, { remaining: 130 }, { valid }) ??
       searchTrail(from, end, ground, 5, { remaining: 80 }, { valid }) ?? gradeDockAccess(from, end, axis, native, valid)
   }
-  const paths = dockTrails(terrain, start)
+  const paths = dockTrails(terrain, start).map(path => {
+    if (!clearTrack) return path
+    const crossing = path.findIndex(([x, , z]) => !clearTrack(x, z))
+    return crossing < 0 ? path : path.slice(0, crossing)
+  })
   const direct = terrain.version >= METRO_WAYPOINT_GENERATOR_VERSION ? paths.flatMap(path => {
     const distance = path.slice(0, 120).findIndex(at => at.join(',') === end.join(','))
     return distance > 0 ? [path.slice(0, distance + 1)] : []

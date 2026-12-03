@@ -39,6 +39,7 @@ export interface MetroRailProfile {
   from: RailPoint
   to: RailPoint
   heights: number[]
+  authoritative?: true
   /** Inclusive distances from the segment start with sky above the track. */
   daylight: [number, number][]
 }
@@ -74,6 +75,7 @@ export const WAGON_HALF_WIDTH = 1.32
 export const metroWagons = (line: MetroLine) => line.threeWagons ? [-1, 0, 1] as const : [0] as const
 export const metroWagonGap = (style: number) => WAGON_LENGTHS[style] * 2 + .4
 export const WIDE_METRO_TRACKS = 16
+export const REGIONAL_METRO_HEIGHT = 12
 export const WIDE_METRO_SHAFT = 6
 export const METRO_SHAFT_SHIFT = 7
 export const WIDE_METRO_PLATFORM_END = 17

@@ -1,5 +1,5 @@
 import { Block } from '../block-ids'
-import { chunkOf, columnKey } from '../grid'
+import { chunkOf, columnKey, METRO_RIGHT_OF_WAY_GENERATOR_VERSION } from '../grid'
 import type { Vec3 } from '../grid'
 import type { VoxelBrush } from '../prefabs/voxel-brush'
 import type { MetroDockCell, MetroLine, MetroNetwork, MetroStop, RailPoint } from './network'
@@ -258,8 +258,10 @@ export class MetroWorks {
         reserved.push([sx, sz])
       }
     }
+    const harborBlocked = terrain && terrain.version >= METRO_RIGHT_OF_WAY_GENERATOR_VERSION
+      ? (x: number, z: number) => terrain.dock.reserves(x - 2, x + 2, z - 2, z + 2) : undefined
     for (const { points, level } of portGroups.values()) {
-      for (const point of transferPaths(points, reserved)) this.index(point, point, 2, cell => cell.passages.push({ point, level }))
+      for (const point of transferPaths(points, reserved, harborBlocked)) this.index(point, point, 2, cell => cell.passages.push({ point, level }))
     }
     for (const cell of network.dockPath ?? []) {
       const [x, , z] = cell.at

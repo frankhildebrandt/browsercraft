@@ -2,6 +2,14 @@
 
 Jeder abgeschlossene Entwicklungsschritt erhält hier einen datierten Eintrag, der die Änderung, ihren Anlass und die durchgeführte Prüfung festhält. Der neueste Eintrag steht oben. Frühere Arbeiten sind thematisch in der [Architektur](ARCHITECTURE.md) und der [Abnahme](VERIFICATION.md) dokumentiert.
 
+## 2026-12-03 · U-Bahn-Trassen an Stegen, Gewässern und Wanderwegen
+
+Auf den Kleekap-Aufnahmen verliefen Gleise durch die Fahrrinne, und Bahnbauten ragten ins Wasser. Generator 91 hält die Stegzone frei und verbindet die Station an Land über einen Fußweg. Die Höhenplanung führt Wasserquerungen unter dem Gewässergrund oder über einen Abschnitt mit Durchfahrtshöhe. Offene Gleise überspannen Wanderwege auf Viadukten. Wo die Rampen dafür keinen Platz finden, kann die Trasse unter dem Weg verlaufen. [Inselwelt](inselwelt.md#mit-der-bahn-durch-die-insel)
+
+Regressionstests prüfen die drei Linien und den Fußanschluss auf Kleekap, die Wendeschleife einer kleinen Insel, den freien Wasserkörper über einem Tunnel auf Hochsee und die Durchfahrt zwischen Seebrückenpfeilern. Die Spielfigur geht auf Gratfahrt über den bisherigen Konfliktpunkt und am Gipfel Eisstock unter dem Viadukt hindurch.
+
+Typecheck und 159 Vitest-Tests bestanden. Die fünf Fehler in `trail-network.test.ts` traten auch auf dem unveränderten Stand `76d089ad` auf.
+
 ## 2026-12-02 · Minimap für die Orientierung auf der Insel
 
 Beim Erkunden zeigt eine Minimap unten links das Gelände rund um die Spielfigur. Norden bleibt oben, der Spielerpfeil dreht sich mit der Blickrichtung, und eine Raute markiert den Bootssteg. Die Minimap teilt sich das im Hintergrund berechnete Geländeraster mit der großen Inselkarte. [Spielhandbuch](spielhandbuch.md#steuerung)

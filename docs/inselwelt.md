@@ -87,7 +87,7 @@ Ab Generator 86 sucht die U-Bahn neben Wanderwegen und Ausflugszielen auch trock
 
 Ab Generator 88 gibt die Höhe der Bahnsteige, Kreuzungen und Meeresquerungen den Verlauf der Gleise vor. Auf freier Strecke berücksichtigt die Planung das Gelände bis zu 160 Meter in jeder Fahrtrichtung. So kann der Zug eine Senke auf einem hohen Viadukt überspannen und auf ähnlicher Höhe in den Gegenhang einfahren. Wo die festen Anschlüsse es zulassen, strebt die Bahn höchstens einen Meter Höhenänderung auf 24 Meter Fahrt an. Zwischen den Pfeilern kannst du unter der Bahn hindurchgehen.
 
-Es gibt auch reine Tunnel- und Freiluftstrecken. Unter einem Berg können zwei hoch gelegene Tunnelbahnhöfe direkt miteinander verbunden sein, wenn genug Fels über dem Zug bleibt. Auf der ovalen 512er-Stadtinsel mit Seed `Auengleis10~wild` fährt die U1 vom Bootssteg bis Nordufer vollständig oberirdisch. [Prüfszene für die Viaduktfahrt](../scenes/ubahn-viadukt.ts)
+Es gibt auch reine Tunnel- und Freiluftstrecken. Unter einem Berg können zwei hoch gelegene Tunnelbahnhöfe direkt miteinander verbunden sein, wenn genug Fels über dem Zug bleibt. Die Prüfszene zeigt die U1 auf der ovalen 512er-Stadtinsel mit Seed `Auengleis10~wild` und Generator 86. [Prüfszene für die Viaduktfahrt](../scenes/ubahn-viadukt.ts)
 
 ![Ein Dreiwagenzug auf dem Viadukt über begehbarem Gelände](szenenbilder/ubahn-viadukt/viaduktfahrt.webp)
 
@@ -102,6 +102,8 @@ Eigenständige Eingänge liegen mindestens 64 Meter auseinander. Rücken die Bah
 | ![Liniennummern über dem gemeinsamen Eingang](szenenbilder/ubahn-umstieg/eingang.webp) | ![Anschluss direkt gegenüber auf dem Mittelbahnsteig](szenenbilder/ubahn-umstieg/bahnsteig.webp) | ![Wagenmonitor mit Anschlusslinien für die kommenden Halte](szenenbilder/ubahn-umstieg/wagenmonitor.webp) |
 
 Ab Generator 90 führen Fußwege bis zu den öffentlichen U-Bahn-Eingängen. Wegweiser und Inselkarte (**F6**) führen die Stationen als „U-Bahn · Stationsname“. Ein gemeinsamer Umstiegseingang bekommt einen gemeinsamen Zubringer. Wo der Bootssteg zu Fuß nicht erreichbar ist, zeigt ein örtlicher Weg zum Bahnhof. Auf `Auengleis10~wild` führen die Schilder vom Bootssteg bis zur Station Nordufer.
+
+Ab Generator 91 halten Gleise und Bahnbauten den Bootssteg samt Fahrrinne frei. Der Fußweg zur Station führt auf `Stadtbahn85~wild` direkt auf den Außenbahnsteig. Wasserquerungen verlaufen unter dem Gewässergrund oder auf Viadukten mit Durchfahrtshöhe. Wo eine offene Trasse einen Wanderweg kreuzt, trägt ein Viadukt das Gleis über den Weg. Reicht der Platz für die Auffahrt nicht, kann die Bahn den Weg im Tunnel unterqueren.
 
 ## Mit der Seilbahn auf den Gipfel
 
