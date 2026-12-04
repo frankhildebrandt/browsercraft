@@ -2,7 +2,7 @@ import { blocks, isCampfire, isChest } from '../blocks/catalog'
 import type { BlockUseLink } from '../blocks/block-type'
 import { itemInfo } from '../items/catalog'
 import { Block } from '../world/block-ids'
-import type { BlockTransition } from '../world/block-change'
+import { useTransitions } from '../world/block-use'
 import { doorId, doorStates } from '../world/construction'
 import { architectureStates, toggledGate } from '../world/architecture-blocks'
 import { blockShapes } from '../world/collision-shape'
@@ -190,11 +190,7 @@ export class InteractionSystem {
 
   private replaceFurniture(hit: Hit, next: number, label: string, links: readonly BlockUseLink[] = []) {
     const { world, player, fire } = this.session
-    const transitions: BlockTransition[] = [{ cell: hit.cell, from: hit.block, block: next }]
-    for (const link of links) {
-      const [x, y, z] = hit.cell, [dx, dy, dz] = link.offset
-      transitions.push({ cell: [x + dx, y + dy, z + dz], from: link.from, block: link.to })
-    }
+    const transitions = useTransitions(hit.cell, hit.block, next, links)
     for (const { cell, block, from } of transitions) {
       if (block === from) continue
       if (fire.has(cell)) return this.feedback.notice(`${label} brennt.`)

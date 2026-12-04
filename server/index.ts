@@ -9,6 +9,8 @@ import { GENERATOR_VERSION } from '../src/world/grid'
 import { isIslandAdminCommand } from '../src/world/island-admin'
 import { islandBiome } from '../src/world/biomes'
 import { discoverIslandDimensions } from '../src/world/island-size'
+import { linerPortSeed } from '../src/world/expedition-density'
+import { linerPortDimensions } from '../src/world/liner-port'
 import { islandOutline } from '../src/world/island-outlines'
 import type { IslandLocation } from '../src/world/sea-chart'
 import type { Mode } from '../src/game/session'
@@ -80,9 +82,10 @@ function createIsland(seed: string, owner: string, name?: string, location?: Isl
   } while (rooms.has(code) || store.has(code))
   const site = location ?? { cell: network.root() }
   const island = network.allocateName(name)
-  const worldSeed = seed.trim() || code
+  const worldSeed = seed.trim() || (site.liner ? linerPortSeed(code) : code)
+  const dimensions = site.liner ? linerPortDimensions : discoverIslandDimensions
   const record: RoomRecord = { code, seed: worldSeed, generator: GENERATOR_VERSION, time: 78, deltas: [], fires: [],
-    ...discoverIslandDimensions(worldSeed, GENERATOR_VERSION), shape: islandOutline(worldSeed, GENERATOR_VERSION),
+    ...dimensions(worldSeed, GENERATOR_VERSION), shape: islandOutline(worldSeed, GENERATOR_VERSION),
     mode, island, owner, location: site, weatherOverride: null, skyOverride: null, effectOverride: null }
   store.write(record)
   network.add({ code, name: island, mode, count: 0, location: site,
@@ -90,6 +93,13 @@ function createIsland(seed: string, owner: string, name?: string, location?: Isl
   const room = new Room(record, false, Boolean(ipcDirectory))
   rooms.set(code, room)
   return room
+}
+
+/** The island a liner sails from has a liner, so later passages may call there too. */
+function openLinerPort(room: Room) {
+  if (network.isLinerPort(room.code)) return
+  network.openLinerPort(room.code)
+  room.openLinerPort()
 }
 
 function getRoom(message: Connect, owner: string, savedIsland?: string): Room {
@@ -106,9 +116,9 @@ function releaseEmptyRoom(room: Room) {
   })
 }
 
-function listIslands(from?: string) {
+function listIslands(from?: string, liner = false) {
   const count = (code: string) => rooms.get(code)?.size ?? 0
-  if (from !== undefined) return validCode(from) ? network.chart(from, count) : undefined
+  if (from !== undefined) return validCode(from) ? network.chart(from, count, liner) : undefined
   return store.list().map(island => ({ ...island, count: count(island.code) }))
 }
 
@@ -255,26 +265,30 @@ function connectGame(socket: GameConnection, cookie: string | undefined, verifie
       travelling = true
       const revision = source.revision
       let target: Room | undefined
+      const liner = message.liner
+      const departure = () => liner ? source.linerDeparture(id) : source.departure(id)
       try {
-        source.departure(id)
+        departure()
         let destination: string | IslandLocation
         if (message.type === 'sail') {
-          if (!network.canSail(source.code, message.code)) throw new Error('Zu dieser Insel führt von hier keine bekannte Route.')
+          if (!network.canSail(source.code, message.code, liner)) throw new Error('Zu dieser Insel führt von hier keine bekannte Route.')
           destination = message.code
         } else {
           const now = Date.now()
           if (now - lastExploration < 8_000) throw new Error('Die letzte Erkundungsfahrt ist noch nicht abgeschlossen.')
           lastExploration = now
-          destination = network.explore(source.code, message.course, () => randomInt(100))
+          destination = liner ? network.exploreByLiner(source.code, message.course) :
+            network.explore(source.code, message.course, () => randomInt(100))
         }
+        if (liner) openLinerPort(source)
         target = typeof destination === 'string' ? loadIsland(destination) : createIsland('', account, undefined, destination)
         await target.prepareArrival()
         if (stopping || !socket.open) return
         if (source.revision !== revision) throw new Error('Die Ausgangsinsel wurde während der Überfahrt zurückgesetzt.')
-        const profile = source.departure(id)
+        const profile = departure()
         if (!persist(source, true)) throw new Error('Die Ausgangsinsel konnte nicht gespeichert werden.')
         const legacyKey = !authenticated && message.type === 'sail' ? message.legacyKey : undefined
-        const welcome = target.join(id, profile, send, account, { dock: true, rememberPosition: persistentProfile, admin: isAdmin(account),
+        const welcome = target.join(id, profile, send, account, { dock: true, liner, rememberPosition: persistentProfile, admin: isAdmin(account),
           progress: characterArrival(target, account, legacyKey), achievementGlobal: store.achievementProgress(account),
           wallet: store.wallet(account), quests: store.quests(account) })
         room = target

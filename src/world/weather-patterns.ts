@@ -52,6 +52,7 @@ export const patterns = {
   glimmerRain: pattern('Glimmerregen', { cloud: .7, fog: .34, rain: .36, wind: .12, glimmer: 1 }),
   diamondDust: pattern('Diamantstaub', { cloud: .02, fog: .1, snow: .05, wind: .05, sparkle: 1 }),
   heatLightning: pattern('Wetterleuchten', { cloud: .56, fog: .12, wind: .22, sheet: .9 }),
+  harbourHaze: pattern('Hafendunst · Kohlenrauch', { cloud: .46, fog: .36, ash: .22, wind: .1 }),
 }
 
 export type PatternId = keyof typeof patterns

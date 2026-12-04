@@ -15,6 +15,7 @@ import { floraFinishes } from './flora-finishes'
 import { hideFinishes } from './hide-finishes'
 import { plasterFinishes } from './plaster-finishes'
 import { ruralFinishes } from './rural-finishes'
+import { linerFinishes } from './liner-finishes'
 import { cells, field, fraction, hexColor, noise, shade, tint } from './pattern'
 import type { RGB, Sample } from './pattern'
 import { paint } from './surface'
@@ -49,6 +50,7 @@ const finishes: Record<DecorationPattern, DecorationFinish> = {
   ...plasterFinishes,
   ...ruralFinishes,
   ...hideFinishes,
+  ...linerFinishes,
   brick: face => masonry(face, 3, false),
   quartzCourses: ({ u, v, id, color }) => {
     const row = Math.floor(v * 6)

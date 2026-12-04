@@ -218,6 +218,27 @@ export const Block = {
   WeatheredShingles: 18009, ShinglePitch: 18012, ShingleRidge: 18016,
   LarchShingles: 18020, LarchShinglePitch: 18024, LarchShingleRidge: 18028,
   WhiteCasement: 18100,
+  // Ocean liner: plating, decks and fittings.
+  HullPlate: 18200, SheerStrake: 18201, AntifoulingPlate: 18202, WhiteStrake: 18203, FunnelPlate: 18204,
+  PineDeck: 18205, PineDeckAthwart: 18206, BoilerShell: 18207, EngineCasting: 18208, SteelGrating: 18209,
+  Linoleum: 18210, StaircaseClock: 18211, SteamerTrunk: 18212, LifeboatPlanking: 18213, AnchorChain: 18214,
+  ElectricLamp: 18215, GymApparatus: 18216, Binnacle: 18217, BoilerFurnace: 18218, LitBoilerFurnace: 18219,
+  // Two states each: the glazing axis, a swung bell, a keyed transmitter, a smoking funnel and a sounding whistle.
+  Porthole: 18220, WhitePorthole: 18222, PromenadeWindow: 18224, ShipBell: 18226, MarconiSet: 18228,
+  FunnelCrown: 18230, SteamWhistle: 18232,
+  // Four bearings each. The whistle pull and the cranks double them for their second position.
+  MooringBollard: 18236, WickerChair: 18240, DeckChair: 18244, Washstand: 18248, ShipWheel: 18252, Davit: 18256,
+  WhistlePull: 18260, EngineCrank: 18268, WatertightDoor: 18272,
+  // Five engine-room orders followed by four bridge orders.
+  EngineTelegraph: 18280,
+  // Five harbour boilers in four bearings, then the open valve.
+  StopValve: 18290,
+  // Four ordered speeds in four bearings, then four open bearings.
+  Throttle: 18312,
+  SafeDial: 18332,
+  // Sixty-four combinations in four bearings, then the open door on either axis.
+  SafeDoor: 18336,
+  BrassPlaque: 18600,
 } as const
 
 export const Item = {

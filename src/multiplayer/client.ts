@@ -53,9 +53,11 @@ export async function multiplayerAccount(): Promise<AccountInfo> {
   return { enabled: false }
 }
 
-export async function islands(from: string, signal: AbortSignal): Promise<SeaChart> {
+/** The sea chart of an island: the rowing routes, or with `liner` the liner ports in reach of the ocean liner. */
+export async function islands(from: string, signal: AbortSignal, liner = false): Promise<SeaChart> {
   const url = new URL('api/islands', document.baseURI)
   url.searchParams.set('from', from)
+  if (liner) url.searchParams.set('vessel', 'liner')
   const response = await fetch(url, { signal })
   if (!response.ok) throw new Error('Die Inselkarte ist gerade nicht erreichbar.')
   return response.json()
@@ -257,6 +259,7 @@ export class OnlineClient {
       type: 'sail', code: destination.code,
       legacyKey: this.profile.account ? undefined : savedKey(legacyAddress(destination.code, this.profile.name)),
     } : { type: 'explore', course: destination.explore }
+    if (destination.liner) request.liner = true
     this.transferring = true
     this.waitForIsland(socket)
     this.send(socket, { ...request, islandRevision: this.islandRevision })

@@ -4,6 +4,7 @@ import { AREA, HEIGHT, SIZE, chunkOf, columnIndex } from '../src/world/grid'
 import type { Vec3 } from '../src/world/grid'
 import { leafLitter } from '../src/world/tree-seeds'
 import { WATER_STRENGTH, flowingWater, waterStrength } from '../src/world/water-level'
+import { isLightFixture } from '../src/world/block-gravity'
 import { World, validPackedDelta } from '../src/world/world'
 
 function load(world: World, cx: number, place?: (data: Uint16Array) => void) {
@@ -19,10 +20,14 @@ function tick(world: World, count: number) {
 
 const settledMaterial = (id: number) => leafLitter.get(id)?.seed.leaves ?? id
 
-const fixed: number[] = [Block.Air, Block.Water, Block.Lava, Block.Base, Block.MetroCeilingLight]
-const movable = Object.values(Block).filter(id => !fixed.includes(id) && !isDockBlock(id))
-const midpoint = Math.ceil(movable.length / 2)
-const groups = [movable.slice(0, midpoint), movable.slice(midpoint)].map((materials, index) => [index + 1, materials] as const)
+const fixed: number[] = [Block.Air, Block.Water, Block.Lava, Block.Base, Block.MetroCeilingLight, Block.AntifoulingPlate]
+/** Light fixtures hold on to the neighbours of this row for a tick; their own tests follow below. */
+const movable = Object.values(Block).filter(id => !fixed.includes(id) && !isDockBlock(id) && !isLightFixture(id))
+const fixtures = Object.values(Block).filter(isLightFixture).filter(id => !fixed.includes(id) && !isDockBlock(id))
+/** One tick moves at most this many blocks, so each row stays below it. */
+const ROW = 240
+const groups = Array.from({ length: Math.ceil(movable.length / ROW) }, (_, index) =>
+  [index + 1, movable.slice(index * ROW, (index + 1) * ROW)] as const)
 
 test.each(groups)('movable material group %i settles one block at a time and leaf sprites keep their material', (_, materials) => {
   const world = new World('fall', 'Seed')
@@ -35,6 +40,55 @@ test.each(groups)('movable material group %i settles one block at a time and lea
   expect(materials.map((_, x) => settledMaterial(world.read(start + x, 1, 8)))).toEqual(materials)
   expect(materials.map((_, x) => world.read(start + x, 2, 8))).toEqual(materials.map(() => Block.Air))
   expect(world.snapshot().every(validPackedDelta)).toBe(true)
+})
+
+test('every lamp and lantern hangs from a block above it or holds on to one beside it', () => {
+  expect(fixtures).toEqual(expect.arrayContaining([Block.HangingLantern, Block.PaperLantern, Block.CopperLantern,
+    Block.QuartzLantern, Block.ElectricLamp, Block.Glow]))
+  const world = new World('lamps', 'Seed')
+  const start = -fixtures.length
+  for (let cx = chunkOf(start - 1); cx <= chunkOf(start + fixtures.length * 2); cx++) {
+    load(world, cx, cells => {
+      for (let x = 0; x < SIZE; x += 2) cells[columnIndex(x, 9, 4)] = cells[columnIndex(x, 6, 12)] = Block.DockGranite
+    })
+  }
+  const hung = fixtures.map((lamp, i): [Vec3, number] => [[start + i * 2, 8, 4], lamp])
+  const bracketed = fixtures.map((lamp, i): [Vec3, number] => [[start + i * 2 + 1, 6, 12], lamp])
+  for (const [cell, lamp] of [...hung, ...bracketed]) expect(world.set(...cell, lamp)).toBe(true)
+  tick(world, 12)
+  for (const [cell, lamp] of [...hung, ...bracketed]) expect(world.read(...cell)).toBe(lamp)
+})
+
+test('a lamp falls once its hold is gone, and lamps do not carry each other', () => {
+  const world = new World('lamp-hold', 'Seed')
+  load(world, 0)
+  for (let y = 1; y <= 5; y++) world.set(4, y, 8, Block.Stone)
+  for (const x of [5, 6]) world.set(x, 5, 8, Block.Boards)
+  world.set(6, 4, 8, Block.HangingLantern)
+  for (const y of [1, 2]) world.set(4, y, 12, Block.Stone)
+  world.set(3, 2, 12, Block.CopperLantern)
+  tick(world, 12)
+  expect(world.read(6, 4, 8)).toBe(Block.HangingLantern)
+  expect(world.read(3, 2, 12)).toBe(Block.CopperLantern)
+  world.set(6, 5, 8, Block.Air)
+  world.set(4, 2, 12, Block.Air)
+  tick(world, 12)
+  expect(world.read(6, 1, 8)).toBe(Block.HangingLantern)
+  expect(world.read(3, 1, 12)).toBe(Block.CopperLantern)
+
+  world.set(10, 6, 8, Block.PaperLantern)
+  world.set(11, 6, 8, Block.QuartzLantern)
+  world.set(10, 5, 8, Block.ElectricLamp)
+  tick(world, 12)
+  expect(world.read(10, 1, 8)).toBe(Block.ElectricLamp)
+  expect(world.read(10, 2, 8)).toBe(Block.PaperLantern)
+  expect(world.read(11, 2, 8)).toBe(Block.QuartzLantern)
+
+  world.set(13, 7, 8, Block.Boards)
+  world.set(13, 6, 8, Block.HangingLantern)
+  tick(world, 12)
+  expect(world.read(13, 1, 8)).toBe(Block.HangingLantern)
+  expect(world.read(13, 2, 8)).toBe(Block.Boards)
 })
 
 test('a metro ceiling light stays mounted above an open platform', () => {

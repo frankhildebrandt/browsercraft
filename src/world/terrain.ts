@@ -13,7 +13,7 @@ import type { Vec3 } from './grid'
 import { BiomeLandscape } from './biome-landscape'
 import { BiomeVariation, REGIONAL_TERRAIN_HEIGHT } from './biome-variation'
 import { islandBiome } from './biomes'
-import { expeditionDensity, islandLayoutSeed, type ExpeditionDensity } from './expedition-density'
+import { expeditionDensity, islandLayoutSeed, splitExpeditionSeed, type ExpeditionDensity } from './expedition-density'
 import type { IslandBiome } from './biomes'
 import { foodForBiome } from './foods'
 import { DockLayout } from './dock'
@@ -71,6 +71,8 @@ export class Terrain {
   readonly shape: IslandOutline
   readonly geology: Geology
   readonly discoveryDensity: ExpeditionDensity
+  /** Whether the seed asks for the ocean liner to lie at this island. */
+  readonly linerPort: boolean
   private readonly landscape?: BiomeLandscape
   private readonly regional?: BiomeVariation
   private readonly seed: number
@@ -103,6 +105,7 @@ export class Terrain {
     this.sourceSeed = seed
     this.seed = seedHash(layoutSeed)
     this.discoveryDensity = expeditionDensity(seed)
+    this.linerPort = splitExpeditionSeed(seed).linerPort
     const dimensions = islandDimensions(seed, version, width, depth)
     this.width = dimensions.width
     this.depth = dimensions.depth

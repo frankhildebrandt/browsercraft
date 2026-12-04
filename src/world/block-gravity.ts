@@ -15,6 +15,8 @@ const CHECKS_PER_TICK = 512
 const MOVES_PER_TICK = 256
 const CANOPY_DRIFT = .48
 const CONNECTIONS: readonly Vec3[] = [...CARDINALS.map(([x, z]): Vec3 => [x, 0, z]), [0, 1, 0], [0, -1, 0]]
+/** Lamps, lanterns and other glowing fixtures, which hang from a block above or hold on to one beside them. */
+export const isLightFixture = (id: number) => blocks[id]?.light?.kind === 'glow'
 
 export const canFall = (id: number) => blocks[id]?.falls ?? false
 const hasSupport = (id: number) => id !== Block.Air && !isWater(id)
@@ -99,7 +101,7 @@ export class BlockGravity {
         else if (this.world.raiseFloatingBlock([x, y, z], above, moved)) movement++
         continue
       }
-      if (this.supported(x, y - 1, z)) continue
+      if (this.supported(x, y - 1, z) || this.mounted(x, y, z)) continue
       const component = isLeafLitter(block) ? [[x, y, z] as Vec3] : this.unsupportedLayer(index, visited)
       if (!component.length) continue
       if (occupied && component.some(cell => occupied([cell[0], cell[1] - 1, cell[2]]))) {
@@ -175,7 +177,7 @@ export class BlockGravity {
       if (y === bottom) {
         processed.add(id)
         if (this.supported(x, y - 1, z)) return []
-        component.push([x, y, z])
+        if (!this.mounted(x, y, z)) component.push([x, y, z])
       }
       for (const [dx, dy, dz] of CONNECTIONS) {
         const nx = x + dx, ny = y + dy, nz = z + dz
@@ -211,9 +213,46 @@ export class BlockGravity {
     this.pending.add(index)
   }
 
-  private supported(x: number, y: number, z: number) {
+  /**
+   * A light fixture stays where it is while a solid block holds it: one beside it, or the one it hangs from.
+   * The hold may be a block that never falls, such as dock masonry. Fixtures do not carry each other in mid-air.
+   */
+  private mounted(x: number, y: number, z: number): boolean {
+    if (!isLightFixture(this.world.baseAt(x, y, z))) return false
+    return this.bracketed(x, y, z) || this.hangs(x, y + 1, z)
+  }
+
+  /** Any solid block beside a fixture holds it, unless that block is a fixture itself. */
+  private bracketed(x: number, y: number, z: number) {
+    return CARDINALS.some(([dx, dz]) => {
+      const holder = this.world.baseAt(x + dx, y, z + dz)
+      return holder !== UNKNOWN && blocks[holder]?.solid === true && !isLightFixture(holder) && !isLeafLitter(holder)
+    })
+  }
+
+  /**
+   * A fixture carries the block on top of it only while it stands on a footing or holds on to a block beside
+   * it. One that merely hangs carries nothing, so a lamp and a loose block above it cannot hold each other up.
+   */
+  private carries(x: number, y: number, z: number): boolean {
+    return this.supported(x, y - 1, z) || this.bracketed(x, y, z)
+  }
+
+  /**
+   * The block above a fixture holds it when it would stay without the fixture under it: it never falls, it is
+   * braced by its own layer, or it is a fixture that hangs from a hold in turn.
+   */
+  private hangs(x: number, y: number, z: number): boolean {
+    const holder = this.world.baseAt(x, y, z)
+    if (holder === UNKNOWN || blocks[holder]?.solid !== true || isLeafLitter(holder)) return false
+    if (isLightFixture(holder)) return this.mounted(x, y, z)
+    return !canFall(holder) || !this.unsupportedLayer(cellIndex(x, y, z), new Set()).length
+  }
+
+  private supported(x: number, y: number, z: number): boolean {
     const below = this.world.baseAt(x, y, z)
     if (isLeafLitter(below)) return false
+    if (isLightFixture(below)) return this.carries(x, y, z)
     return hasSupport(below) || this.world.dock.voxel(x, y, z) !== undefined ||
       floatsOn(this.world.baseAt(x, y + 1, z), this.world.voxelAt(x, y, z))
   }

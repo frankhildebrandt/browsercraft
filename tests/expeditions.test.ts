@@ -47,7 +47,9 @@ test('seeded density ranges from a protected dock alone to several connected tow
   const choices = Object.keys(expeditionDensities) as (keyof typeof expeditionDensities)[]
   const automatic = new Set(Array.from({ length: 60 }, (_, index) => expeditionDensity(`Reise ${index}`)))
   expect(automatic).toEqual(new Set(choices))
-  expect(splitExpeditionSeed('Messfahrt~ungültig')).toEqual({ base: 'Messfahrt~ungültig' })
+  expect(splitExpeditionSeed('Messfahrt~ungültig')).toEqual({ base: 'Messfahrt~ungültig', linerPort: false })
+  expect(splitExpeditionSeed('Messfahrt~reich~liner')).toEqual({ base: 'Messfahrt', density: 'reich', linerPort: true })
+  expect(splitExpeditionSeed('Messfahrt~liner')).toEqual({ base: 'Messfahrt', linerPort: true })
   const [wild, sparse, normal, rich] = choices.map(d =>
     new World('expedition', `urban:Expedition 1~${d}`, [], GENERATOR_VERSION, true, undefined, 1024, 'oval', 'urban'))
   expect(wild.terrain.prefabs).toEqual([])

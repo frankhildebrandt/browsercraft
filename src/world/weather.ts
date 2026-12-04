@@ -34,6 +34,8 @@ export const clearWeather: WeatherFrame = {
 export const WEATHER_PHASE = 384
 export const WEATHER_BLEND = 56
 const GROUND_DRY_SECONDS = 48
+/** How often a liner port lies under coal smoke island-wide, as a weight beside the weather of its biome. */
+const HARBOUR_HAZE_WEIGHT = 16
 const SNOW_SETTLE_SECONDS = 52
 const SNOW_MELT_SECONDS = WEATHER_BLEND + 64
 const LIGHTNING_INTERVAL = 8
@@ -103,9 +105,11 @@ export class IslandWeather {
   effectOverride: EffectId | null = null
 
   constructor(seed: string, biome: IslandBiome) {
-    this.seed = seedHash(splitExpeditionSeed(seed).base)
+    const { base, linerPort } = splitExpeditionSeed(seed)
+    this.seed = seedHash(base)
     this.atmosphere = atmosphereForBiome(biome)
     this.choices = Object.entries(this.atmosphere.weather) as [PatternId, number][]
+    if (linerPort) this.choices.push(['harbourHaze', HARBOUR_HAZE_WEIGHT])
     this.total = this.choices.reduce((total, [, weight]) => total + weight, 0)
   }
 

@@ -1,7 +1,7 @@
 import { Block } from '../../block-ids'
 import type { IslandBiome } from '../../biomes'
 import type { ExpeditionDensity } from '../../expedition-density'
-import { HEIGHT, chunkOf, columnKey } from '../../grid'
+import { HEIGHT, OCEAN_LINER_GENERATOR_VERSION, chunkOf, columnKey } from '../../grid'
 import type { Vec3 } from '../../grid'
 import { hashAt, seedHash } from '../../noise'
 import { WATERLINE } from '../../ocean'
@@ -16,9 +16,13 @@ import type { PrefabProfile } from './prefab-profile'
 import { violetCity, violetCityAppears, violetCityAnchor, violetCityHalfFor } from './definitions/field/landmarks/violetter-kranz'
 import { skyDeckHeight } from './parts/violet-city/sky-island'
 import { IndexedIslandPrefab } from '../indexed-island-prefab'
+import { ExteriorIslandPrefab } from '../exterior-island-prefab'
 import { bluffFloor } from './parts/totem-city/site'
 import totemstadt, { TOTEM_CITY_HALF, totemCityAppears } from './definitions/field/landmarks/totemstadt'
 import { planTown } from './urban-placement'
+import oceanLiner, { linerAppears } from './definitions/shallows/landmarks/ozeandampfer'
+import { berthFootprint, linerBerths, type Footprint } from './liner-berth'
+import { LINER_ISLAND } from '../../liner-port'
 
 interface PrefabTerrain {
   readonly width: number
@@ -29,6 +33,8 @@ interface PrefabTerrain {
   readonly maxZ: number
   readonly biome: IslandBiome
   readonly discoveryDensity?: ExpeditionDensity
+  readonly linerPort?: boolean
+  readonly version?: number
   regionalPrefabSite?(site: PrefabSite, attempt: number, seed: number): [number, number] | undefined
   readonly lakes: readonly UplandLake[]
   readonly urban?: UrbanRegion
@@ -137,6 +143,28 @@ export class IslandPrefabs {
     }
   }
 
+  /**
+   * Moor the ocean liner before anything else is sited, on her own roll or on every island whose seed is
+   * marked as a liner port. She takes the cheapest stretch of coast that the dock and the crossings leave free.
+   */
+  private planLiner(placed: IslandPrefab[]) {
+    const { terrain } = this
+    const called = Boolean(terrain.linerPort)
+    if ((terrain.version ?? 0) < OCEAN_LINER_GENERATOR_VERSION || Math.min(terrain.width, terrain.depth) < LINER_ISLAND) return
+    const sparse = terrain.discoveryDensity === 'wild' || terrain.discoveryDensity === 'vereinzelt'
+    if (!called && (sparse || !linerAppears(this.seed))) return
+    const ground = (x: number, z: number) => terrain.surface(x, z)
+    const built = (x: number, z: number) => Boolean(terrain.urban?.reserves(x, z))
+    const palette = prefabPalette(terrain.biome, oceanLiner, 0)
+    for (const berth of linerBerths(terrain, built, called).slice(0, called ? 24 : 8)) {
+      if (!this.vacant(berthFootprint(berth), placed, true)) continue
+      const liner = new ExteriorIslandPrefab(oceanLiner, [berth.x, WATERLINE, berth.z], this.seed, palette, ground, undefined, berth.rotation)
+      if (!this.fits(liner, placed)) continue
+      placed.push(liner)
+      return
+    }
+  }
+
   private index() {
     for (const feature of this.features) this.indexSite(feature)
   }
@@ -194,10 +222,12 @@ export class IslandPrefabs {
 
   private planFeatures(crossings: readonly IslandPrefab[]) {
     const { discoveryDensity = 'normal', biome } = this.terrain
-    if (discoveryDensity === 'wild') return []
+    const berthed: IslandPrefab[] = [...crossings]
+    this.planLiner(berthed)
+    if (discoveryDensity === 'wild') return berthed.slice(crossings.length)
     const sparse = discoveryDensity === 'vereinzelt'
     const dense = discoveryDensity === 'reich'
-    const features = [...crossings, ...this.planCity(crossings)]
+    const features = [...berthed, ...this.planCity(berthed)]
     this.planVioletCity(features)
     this.planTotemCity(features)
     this.planRegional(features, discoveryDensity)
@@ -491,14 +521,23 @@ export class IslandPrefabs {
     const { minX, maxX, minZ, maxZ } = prefab
     const { terrain } = this
     if (prefab.design.profile.requiresAccess && !prefab.accessPoints.length) return false
-    if (minX < terrain.minX || maxX > terrain.maxX || minZ < terrain.minZ || maxZ > terrain.maxZ || prefab.topY >= HEIGHT) return false
+    if (prefab.topY >= HEIGHT) return false
     if (prefab.design === totemstadt && minX <= STARTER_CLEARING_HALF && maxX >= -STARTER_CLEARING_HALF &&
       minZ <= STARTER_CLEARING_HALF && maxZ >= -STARTER_CLEARING_HALF) return false
-    if (terrain.reservesDock?.(minX, maxX, minZ, maxZ)) return false
     if (!allowTrails && terrain.reservesTrail?.(prefab)) return false
     if (terrain.reservesMountainAscent?.((minX + maxX) / 2, (minZ + maxZ) / 2, Math.hypot(maxX - minX, maxZ - minZ) / 2 + 1)) return false
-    if (prefab.design.profile.waterBody !== 'freshwater' && terrain.lakes.some(({ x, z }) =>
-      minX <= x + 3 && maxX >= x - 3 && minZ <= z + 3 && maxZ >= z - 3)) return false
+    return this.vacant(prefab, placed, prefab.design.profile.waterBody !== 'freshwater')
+  }
+
+  /**
+   * Whether a footprint lies on the island and clear of the dock, the starter clearing and everything placed,
+   * and of the lakes unless the building belongs on one. A footprint that fails here fails at any larger size too.
+   */
+  private vacant({ minX, maxX, minZ, maxZ }: Footprint, placed: readonly IslandPrefab[], avoidLakes: boolean) {
+    const { terrain } = this
+    if (minX < terrain.minX || maxX > terrain.maxX || minZ < terrain.minZ || maxZ > terrain.maxZ) return false
+    if (terrain.reservesDock?.(minX, maxX, minZ, maxZ)) return false
+    if (avoidLakes && terrain.lakes.some(({ x, z }) => minX <= x + 3 && maxX >= x - 3 && minZ <= z + 3 && maxZ >= z - 3)) return false
     if (minX <= 19 && maxX >= -19 && maxZ > 20) return false
     return !placed.some(p => p.minX <= maxX + 2 && p.maxX >= minX - 2 && p.minZ <= maxZ + 2 && p.maxZ >= minZ - 2)
   }

@@ -3,13 +3,12 @@ import { Block } from '../../block-ids'
 import { hashAt, seedHash } from '../../noise'
 import type { VoxelBrush, VoxelPrefab } from '../voxel-brush'
 import type { PrefabDesign } from './prefab-design'
-import type { LandmarkData } from './landmark-view'
+import { prefabBearings, type LandmarkData } from './landmark-view'
 import { PrefabBuilder, type PrefabAccess, type PrefabChest, type PrefabPalette, type TerrainHeight } from './prefab-builder'
 import type { PrefabWorkspot } from '../../../game/npcs/npc-chores'
 
 type Box = readonly [from: Vec3, to: Vec3, block: number]
 export interface PrefabFit { rotation: 0 | 1; halfLength: number; halfWidth: number }
-const bearings = ['Süd', 'West', 'Nord', 'Ost'] as const
 
 export class IslandPrefab extends PrefabBuilder implements VoxelPrefab {
   readonly x: number
@@ -64,7 +63,7 @@ export class IslandPrefab extends PrefabBuilder implements VoxelPrefab {
 
   describe(label: string, value: string | number) { this.settings.set(label, value) }
   get configuration(): ReadonlyMap<string, string | number> { return this.settings }
-  get bearing() { return bearings[this.rotation] }
+  get bearing() { return prefabBearings[this.rotation] }
 
   /** Original draw commands, shared with the chunk index without expanding or copying geometry. */
   get volumes(): readonly Box[] { return this.boxes }

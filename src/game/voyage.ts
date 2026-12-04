@@ -50,6 +50,9 @@ export interface VoyageView {
   rider?: { pose: Pose; motion: 'Jump' | 'Idle'; visible: boolean }
 }
 
+/** A view of any crossing. A liner passage carries no boat frame and leaves the rowing boat at its mooring. */
+export type CrossingView = Omit<VoyageView, 'boat'> & Partial<Pick<VoyageView, 'boat'>>
+
 /** A cubic leg with matching speed at the join to the open-sea leg. */
 function travel(t: number, launch: number, finish: number) {
   return t * (launch + t * (3 - 2 * launch - finish + t * (launch + finish - 2)))

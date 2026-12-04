@@ -42,7 +42,8 @@ function validIdentity(code: string, value: RoomRecord & { format: number }) {
     (mode === undefined || mode === 'free' || mode === 'collect') &&
     (location === undefined || location && validChartCell(location.cell) &&
       (location.position === undefined || validChartCell(location.position)) &&
-      (location.parent === undefined || validCode(location.parent) && location.parent !== code))
+      (location.parent === undefined || validCode(location.parent) && location.parent !== code) &&
+      (location.liner === undefined || location.liner === true))
 }
 
 function validState(room: RoomRecord, chestChecks?: GeneratedChestChecks) {

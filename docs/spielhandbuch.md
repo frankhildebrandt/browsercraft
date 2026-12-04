@@ -30,7 +30,7 @@ Im Sammelmodus gibt der Hafenmeister Aufträge zu den Schauplätzen des Buchs. S
 | **1–8**, **Mausrad** | Werkzeugleistenplatz auswählen |
 | **V** | Zwischen Ego- und Drittpersonansicht wechseln |
 | **G** | Fackel in die linke Hand nehmen oder wegstecken, im Sammelmodus aus dem Inventar |
-| **T** | Am Bootssteg die Weltkarte öffnen |
+| **T** | Am Bootssteg die Weltkarte öffnen, im Ruderhaus eines Ozeandampfers die Seekarte für [Fernreisen](inselwelt.md#zwischen-inseln-reisen) |
 | **R** | Am Bahnsteig in die U-Bahn oder die wartende Seilbahngondel einsteigen. Beim Halt wieder aussteigen. Auf älteren Inseln bedient R auch den Aufzug. |
 | **E**, **Esc** | Inventar oder Katalog öffnen. Mit Esc pausieren und fortsetzen. |
 | **F3** | Leistungsdaten, Insel- und Prefab-Konfiguration ein- oder ausblenden |
@@ -173,6 +173,8 @@ Auf freiem Wiesenboden wachsen dreidimensionale Grashalme, die sich in Böen bie
 ## Schwerkraft und Wasser
 
 Holz, Stein, Erde und alle weiteren beweglichen Blöcke fallen, sobald ihnen die Abstützung fehlt. Eine Verbindung zu einer tragenden Wand, einem Pfeiler oder anderen abgestützten Blöcken hält auch einen Überhang. Grundgestein bleibt fest. Fallende Blöcke verdrängen Wasser.
+
+Lampen und Laternen bleiben hängen, solange ein fester Block über ihnen oder an einer ihrer vier Seiten sie hält. Der Block darüber muss dafür selbst abgestützt sein. Verliert die Lampe diesen Halt, fällt sie wie jeder andere Block. Zwei Lampen halten sich nicht gegenseitig in der Luft.
 
 Fallende Laubblöcke werden zu kleinen Blattsprites. Am Boden verteilen sie sich auf freie Nachbarfelder. Mehrere Blätter derselben Art können sich einen Sprite teilen. Im Sammelmodus sammelst du erreichbare Funde auf Fußhöhe automatisch im Umkreis von drei Blöcken ein. Goldbraune Samen im Laub bringen zusätzlich die Saat der Baumart. Wähle den Samen in der Werkzeugleiste und pflanze ihn mit **Rechtsklick** oder **K** auf geeigneten Boden wie Erde oder Sand. Bei freiem Platz wächst daraus in rund 36 Spielsekunden ein Baum. Laubdrops und abgeschlossene Wachstumsstufen bleiben im Spielstand erhalten.
 
