@@ -26,7 +26,7 @@ Im Sammelmodus gibt der Hafenmeister Aufträge zu den Schauplätzen des Buchs. S
 | **2× Leertaste** | Flug im freien Bauen ein- oder ausschalten |
 | **Leertaste**, **Q** im Flug oder Wasser | Steigen oder sinken |
 | **Linksklick** | Abbauen. Im Sammelmodus gedrückt halten. |
-| **Rechtsklick**, **Strg + Rechtsklick** | Platzieren oder Werkbank, Schmelzofen, Kiste und Tür benutzen. Mit Strg an der jeweiligen Oberfläche bauen. |
+| **Rechtsklick**, **Strg + Rechtsklick** | Platzieren oder Werkbank, Schmelzofen, Kiste, Tür, Sitzmöbel und Bett benutzen. Mit Strg an der jeweiligen Oberfläche bauen. |
 | **1–8**, **Mausrad** | Werkzeugleistenplatz auswählen |
 | **V** | Zwischen Ego- und Drittpersonansicht wechseln |
 | **G** | Fackel in die linke Hand nehmen oder wegstecken, im Sammelmodus aus dem Inventar |
@@ -119,6 +119,10 @@ Drücke im **Freien Bauen** auf **E** und weise unter **Werkzeuge** ein Modell e
 Eine **Kiste** entsteht aus acht Brettern im Ring an der Werkbank. Öffne sie mit Rechtsklick oder **K**. Sie bietet 24 Plätze, dein Rucksack daneben 192 Plätze hinter der Werkzeugleiste. Klicke im Sammelmodus auf den gewünschten Stapel und dann auf seinen Zielplatz. Im freien Bauen kannst du einen Platz mit einem Stapel aus deiner Werkzeugleiste füllen, Stapel verschieben und Plätze leeren. Im Mehrspieler teilen sich alle dieselbe Kiste und öffnen sie nacheinander. Der Inhalt bleibt beim Speichern, auf der Insel und beim Herunterfallen erhalten. Leere eine Kiste vor dem Abbau oder Anzünden.
 
 **Türen** gibt es aus Standardholz, Birke, Lärche, Mammutbaum, Mangrove, Akazie, Zeder, Ahorn und Ebenholz. Sie brauchen zwei freie, trockene Zellen übereinander. Rechtsklick oder **K** öffnet und schließt das Türblatt. Sechs Bretter derselben Holzart ergeben drei Türen. Beim Abbau erhältst du eine Tür zurück.
+
+**Sitzmöbel und Betten** benutzt du mit Rechtsklick oder **K**. Auf Sitzblock, Flechthocker, Polsterbank, Korbsessel, Deckstuhl und dem Reitgerät des Turnsaals setzt sich deine Figur hin. Sessel und Deckstuhl drehen sie in ihre Blickrichtung, auf Hockern und Bänken behältst du deine eigene. Im Bett legt sie sich mit dem Kopf auf das Kissen. Du kannst dich weiter umsehen und vom Platz aus essen oder etwas bedienen. Mit der **Leertaste** oder einer Bewegungstaste stehst du dort wieder auf, wo du vorher standest. Ist der Platz besetzt, bleibt deine Figur stehen.
+
+Liegen bei Nacht alle Spieler der Insel im Bett, vergeht die Nacht nach drei Sekunden und es ist 6 Uhr morgens. Am Tag ruhst du dich im Bett nur aus. Das Wetter läuft dabei unverändert weiter.
 
 Es gibt **108 Dekoblöcke** für Holz, Stein, Keramik, Metall, Innenräume und Gärten. Damit kannst du Parkett, Kassettentäfelung, Reliefs, Dachziegel, Gitter, Teppiche, Hocker, Pflanzkübel und Beeteinfassungen bauen. Dekorative Laternen beleuchten ihre Umgebung. Teppiche sind begehbar. Im freien Bauen findest du die Blöcke über **Kategorie → Alle Dekoblöcke** oder die Materialsuche. Im Sammelmodus stellst du sie an der Werkbank her und findest sie über die Rezeptsuche.
 

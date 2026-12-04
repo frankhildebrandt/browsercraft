@@ -8,7 +8,9 @@ import {
 } from '../src/world/prefabs/island/parts/titanic/machinery-plan'
 import type { SceneWorld } from '../tools/scenes/scene-world'
 import { Terrain } from '../src/world/terrain'
-import { defineScene } from '../tools/scenes/scene'
+import { defineScene, type SceneFigure } from '../tools/scenes/scene'
+import { workshopAvatar } from '../tools/scenes/figure-workshop'
+import { restSpot } from '../src/game/rest'
 
 export default defineScene(parameters => {
   const port = parameters.integer('hafen', 9, 0, 1000)
@@ -34,6 +36,13 @@ export default defineScene(parameters => {
     while (read(...engineTelegraphAt) !== answer) scene.use(...cell(...engineTelegraphAt))
     if (!scene.use(...cell(...throttleAt))) throw new Error('Die Maschine springt nicht an.')
   }
+  /** A passenger resting on the chair or bed at a cell of the ship. */
+  const passenger = (avatar: SceneFigure['avatar'], x: number, y: number, s: number): SceneFigure => {
+    const cell = p.world(x, y, BOW + s)
+    const spot = restSpot(cell, p.writtenBlock(cell) ?? 0, { yaw: 0, pitch: 0 })
+    if (!spot) throw new Error(`Kein Sitz und kein Bett bei ${x}, ${y}, ${s}.`)
+    return { avatar, position: spot.pose.position, yaw: spot.rest.yaw, rest: spot.rest }
+  }
   const day = { time: 150, weather: 'clear', effect: 'none' } as const
   return {
     island, lod: 'standard', detailDistance: 16,
@@ -56,6 +65,8 @@ export default defineScene(parameters => {
       { ...day, name: 'treppe', eye: point(5, Deck.A + 2.6, 94), target: point(0, Deck.A + 1.5, 100) },
       { ...day, name: 'speisesaal', eye: point(-12, Deck.D + 3.4, 108), target: point(6, Deck.D + 1.5, 135) },
       { ...day, name: 'salon', eye: point(-8, Deck.A + 2.6, 119), target: point(4, Deck.A + 1.6, 134) },
+      { ...day, name: 'kabine', eye: point(8.2, Deck.C + 2.8, 59.3), target: point(12, Deck.C + 1, 61.5), heroFigures: true, poseTime: .8,
+        figures: [passenger(workshopAvatar(0, 1), 13, Deck.C + 1, 59), passenger(workshopAvatar(0, 0), 9, Deck.C + 1, 62)] },
       { ...day, name: 'kabinengang', eye: point(5.5, Deck.C + 2.6, 60), target: point(5.5, Deck.C + 2, 90) },
       { ...day, name: 'kesselraum', eye: point(8, Deck.tankTop + 2.7, 146.4), target: point(-4, Deck.tankTop + 2.2, 151) },
       { ...day, name: 'maschine', eye: point(0, Deck.tankTop + 2.7, 161.4), target: point(4, Deck.tankTop + 5, 175) },

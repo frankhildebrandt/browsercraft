@@ -151,6 +151,7 @@ export class GameHud {
       else if (isChest(hit.block)) detail = burning ? 'Brennt' : `${use} zum Öffnen`
       else if (hit.block === Block.RimeLens) detail = `${use} zum Gefrieren · Vier gefüllte Eisformen um den Sockel stellen`
       else if (hit.block === Block.LitRimeLens) detail = `${use} zum Entspannen · Eis mit der Spitzhacke ernten`
+      else if (block.rest) detail = `${use} zum ${block.rest.kind === 'bed' ? 'Hinlegen' : 'Hinsetzen'}`
       else if (door) detail = burning ? 'Brennt' : `${use} zum ${door.open ? 'Schließen' : 'Öffnen'}`
       else if (part?.block.form === 'gate') detail = burning ? 'Brennt' : `${use} zum ${part.open ? 'Schließen' : 'Öffnen'}`
       else if (part?.block.form === 'ladder' && !burning) detail = 'W zum Hochklettern · S oder Q zum Absteigen'

@@ -53,7 +53,9 @@ import { Fires } from './fire'
 import { InputManager } from './input'
 import { InteractionSystem } from './interaction'
 import { returnMessage } from './offshore'
-import { bodyClear } from './player'
+import type { FlightAir } from './glider'
+import { bodyClear, type Movement } from './player'
+import { offersRest } from './rest'
 import { PlayState } from './play-state'
 import { Pointer } from './pointer'
 import { Session } from './session'
@@ -656,8 +658,10 @@ export class App {
         this.closeAdmin()
       }
       this.ui.feedback(message.admin ? 'Du hast jetzt Adminrechte auf dieser Insel.' : 'Deine Adminrechte für diese Insel wurden entzogen.')
-    } else if (message.type === 'teleport' || message.type === 'metro-move' || message.type === 'cableway-move') {
+    } else if (message.type === 'rest') this.settle(active, message)
+    else if (message.type === 'teleport' || message.type === 'metro-move' || message.type === 'cableway-move') {
       active.ride = message.type === 'teleport' ? undefined : message.ride
+      active.rest = session.player.rest = undefined
       active.wagonView = undefined
       this.view.resetCamera()
       session.player.teleport(message.pose)
@@ -733,7 +737,7 @@ export class App {
       interaction.progress = this.input.miningHeld && message.slot === session.selected &&
         message.target?.every((coordinate, axis) => coordinate === interaction.hit?.cell[axis]) ? message.progress : 0
     } else if (message.type === 'return') {
-      active.ride = undefined
+      active.ride = active.rest = session.player.rest = undefined
       session.player.teleport(message.pose)
       session.station = null
       this.pendingSoundtrack = 'return'
@@ -947,7 +951,44 @@ export class App {
     if (legacy) active.online.command({ type: 'metro-lift', stop: legacy.id, exit: atMetroAccess(position, legacy.platform, 2.3) })
   }
 
+  /** Sit or lie down where the server settled the figure, remembering where to get up again. */
+  private settle(active: ActiveIsland, { pose, rest, cell }: Extract<ServerMessage, { type: 'rest' }>) {
+    const { player } = active.session
+    active.rest = { ...rest, cell, spot: pose.position, leave: active.rest?.leave ?? [...player.pose.position] }
+    player.teleport(pose)
+    player.rest = rest
+    this.view.motion = 'Idle'
+    this.audio.resetMovement()
+    active.interaction.reset()
+    this.input.releaseActions()
+    this.renderer.mark()
+    this.updateHud()
+  }
+
+  /** Get up to where the figure stood before, or stay on the furniture when that place is blocked by now. */
+  private rise(active: ActiveIsland) {
+    const { player, world } = active.session
+    const leave = active.rest?.leave
+    active.rest = player.rest = undefined
+    if (leave && bodyClear(leave, world.read)) player.teleport({ ...player.pose, position: leave })
+    this.updateHud()
+  }
+
+  /** Hold a resting figure on its seat or bed until it moves or the furniture is gone; true while it rests. */
+  private keepResting(active: ActiveIsland, movement: Movement) {
+    const { rest, session: { player, world } } = active
+    if (!rest) return false
+    const leaving = movement.jump || movement.descend || movement.forward !== 0 || movement.strafe !== 0
+    if (leaving || !offersRest(world.read(...rest.cell))) {
+      this.rise(active)
+      return false
+    }
+    player.pose.position = [...rest.spot]
+    return true
+  }
+
   private transitHint(active: ActiveIsland) {
+    if (active.rest) return 'Leertaste oder Bewegungstaste · Aufstehen'
     const { metro, ride, session } = active
     const time = islandMoment(active, performance.now()).weatherTime
     const position = session.player.pose.position
@@ -1615,6 +1656,16 @@ export class App {
     actions.place = actions.interact = false
   }
 
+  /** Move the figure by one step of the player's input and name the motion its figure shows. */
+  private walk({ session, metro }: ActiveIsland, movement: Movement, dt: number, scene: IslandMoment, air?: FlightAir) {
+    const { player } = session
+    const moved = player.step(movement, dt, transitObstacle(metro, session.world.cableways, player.pose.position, scene.weatherTime), air)
+    this.audio.move(player, session.world, movement.fast)
+    this.view.motion = player.flying ? 'Fly' : player.swimming ? 'Swim' : !player.grounded ? 'Jump'
+      : moved > .005 ? movement.fast ? 'Run' : 'Walk' : 'Idle'
+    session.moved(moved)
+  }
+
   private simulate(active: ActiveIsland, dt: number, scene: IslandMoment, weather: WeatherFrame) {
     if (active.ride) return
     const { session, interaction } = active
@@ -1622,11 +1673,7 @@ export class App {
     movement.fast &&= session.canSprint
     const { player } = session
     const air = player.gliding ? session.island.flightAir.sample(player.pose.position, scene, weather) : undefined
-    const moved = player.step(movement, dt, transitObstacle(active.metro, session.world.cableways, player.pose.position, scene.weatherTime), air)
-    this.audio.move(player, session.world, movement.fast)
-    this.view.motion = player.flying ? 'Fly' : player.swimming ? 'Swim' : !player.grounded ? 'Jump'
-      : moved > .005 ? movement.fast ? 'Run' : 'Walk' : 'Idle'
-    session.moved(moved)
+    if (!this.keepResting(active, movement)) this.walk(active, movement, dt, scene, air)
     this.renderer.particles.update(dt)
     if (air?.source === 'thermal' && player.gliding) this.renderer.particles.updraft(player.eye, player.direction, air, dt)
     const actions = this.input.actions()
@@ -1641,7 +1688,7 @@ export class App {
     if (actions.mine || actions.interact) this.view.swing(this.animation)
     active.online.step(dt, { ...actions, eat: this.meal.eating, held: session.creative ? undefined : actions.held,
       slot: session.selected, pose: player.pose, item: session.selectedId, motion: this.view.motion,
-      glide: player.glidePose, offhandTorch: session.offhandTorch, target: hit?.cell ?? null })
+      glide: player.glidePose, rest: player.rest, offhandTorch: session.offhandTorch, target: hit?.cell ?? null })
   }
 
 }

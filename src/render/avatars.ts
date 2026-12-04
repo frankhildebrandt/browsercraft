@@ -16,17 +16,20 @@ import { loadModel } from './models'
 import { mediaUrl } from '../update/version'
 import { rowingHands } from './rowing-pose'
 import type { RowingPose } from './rowing-pose'
+import type { Rest } from '../game/rest'
 import { GliderView } from './glider-view'
 import type { HandTorchModels } from './hand-torch-model'
 
 export type AvatarFrame = Pick<Peer, 'avatar' | 'pose' | 'strike' | 'glide' | 'offhandTorch'> & {
   motion: Motion | 'Row'
+  /** Sitting or lying: the body keeps this heading and pose whatever the figure looks at. */
+  rest?: Rest
   rowing?: RowingPose
   /** Playback speed of the motion clip, for figures that move slower than a player. */
   pace?: number
 }
 /** A figure the avatars follow: a remote player or anything else drawn with a character rig. */
-export type AvatarPeer = Pick<Peer, 'id' | 'name' | 'avatar' | 'pose' | 'motion' | 'strike' | 'ride' | 'glide' | 'offhandTorch'> &
+export type AvatarPeer = Pick<Peer, 'id' | 'name' | 'avatar' | 'pose' | 'motion' | 'strike' | 'ride' | 'glide' | 'rest' | 'offhandTorch'> &
   Pick<AvatarFrame, 'pace'>
 
 /** How a set of avatars labels and culls its figures; remote players use the defaults. */
@@ -50,6 +53,7 @@ interface Puppet {
   target: Vector3
   yaw: number
   motion: AvatarFrame['motion']
+  rest?: Rest
   strike: number
   work: number
   customModel?: Group
@@ -88,6 +92,28 @@ function nameplate(name: string) {
   label.position.y = 1.97
   label.scale.set(1.25, .3125, 1)
   return label
+}
+
+/** Height by which the oarsman's pose of a figure without a seated clip hovers above its seat. */
+const ROWING_SEAT = .31
+
+/** The heading of the body: along the glider, as the figure rests, or else where it looks. */
+function heading({ glide, rest, pose }: Pick<AvatarFrame, 'glide' | 'rest' | 'pose'>) {
+  return (glide?.yaw ?? rest?.yaw ?? pose.yaw) + Math.PI
+}
+
+/** Tip a figure in bed onto its back, the head away from where it faces. */
+const recline = (rest?: Rest) => rest?.kind === 'bed' ? -Math.PI / 2 : 0
+
+/** Figures loaded without a seated clip sit as they do at the oars, with the stroke held still. */
+const sitsAtOars = ({ rest, clips }: Puppet) => rest?.kind === 'seat' && clips?.has('Sit') === false
+
+const seatDrop = (puppet: Puppet) => sitsAtOars(puppet) ? -ROWING_SEAT : 0
+
+/** The clip of a resting figure: seated on a chair, and standing still before it is tipped into bed. */
+function restMotion(puppet: Puppet) {
+  if (!puppet.rest) return
+  return puppet.rest.kind === 'bed' ? 'Idle' : sitsAtOars(puppet) ? 'Row' : 'Sit'
 }
 
 export class Avatars {
@@ -141,9 +167,10 @@ export class Avatars {
       puppet.work = 0
     }
     puppet.node.visible = true
-    puppet.node.position.set(...frame.pose.position)
-    puppet.node.rotation.y = (frame.glide?.yaw ?? frame.pose.yaw) + Math.PI
     this.move(puppet, frame)
+    puppet.node.position.set(...frame.pose.position).y += seatDrop(puppet)
+    puppet.node.rotation.y = heading(frame)
+    puppet.node.rotation.x = recline(frame.rest)
   }
 
   sync(peers: readonly AvatarPeer[]) {
@@ -166,9 +193,10 @@ export class Avatars {
         this.puppets.set(peer.id, puppet)
       }
       puppet.ride = peer.ride
-      puppet.target.set(...peer.pose.position)
-      puppet.yaw = (peer.glide?.yaw ?? peer.pose.yaw) + Math.PI
       this.move(puppet, peer)
+      puppet.target.set(...peer.pose.position).y += seatDrop(puppet)
+      puppet.yaw = heading(peer)
+      puppet.node.rotation.x = recline(peer.rest)
     }
   }
 
@@ -207,6 +235,7 @@ export class Avatars {
 
   private move(puppet: Puppet, frame: AvatarFrame) {
     puppet.motion = frame.motion
+    puppet.rest = frame.rest
     puppet.rowing = frame.rowing
     puppet.pace = frame.pace
     if (frame.glide && !puppet.glider) {
@@ -237,7 +266,7 @@ export class Avatars {
   private animate(puppet: Puppet, dt: number) {
     const glide = puppet.glider?.object.visible
     const flight = puppet.clips?.has('Glide') ? 'Glide' : 'Fly'
-    const next = puppet.clips?.get(glide ? flight : puppet.work > 0 ? 'Work' : puppet.motion)
+    const next = puppet.clips?.get(glide ? flight : puppet.work > 0 ? 'Work' : restMotion(puppet) ?? puppet.motion)
     if (next && next !== puppet.current) {
       puppet.current?.fadeOut(.12)
       next.reset().setEffectiveWeight(1).fadeIn(.12).play()
@@ -247,7 +276,8 @@ export class Avatars {
     if (next && puppet.rowing) {
       next.setEffectiveTimeScale(0)
       next.time = ((puppet.rowing.phase + .25) % 1) * next.getClip().duration
-    } else if (next && puppet.pace !== undefined) next.setEffectiveTimeScale(puppet.pace)
+    } else if (next && sitsAtOars(puppet)) next.setEffectiveTimeScale(0)
+    else if (next && puppet.pace !== undefined) next.setEffectiveTimeScale(puppet.pace)
     puppet.mixer?.update(dt)
     puppet.cape?.(dt)
     puppet.blink?.advance(dt)
@@ -259,8 +289,9 @@ export class Avatars {
 
   private create(frame: AvatarFrame, name?: string, id?: string) {
     const node = new Group()
+    node.rotation.order = 'YXZ'
     node.position.set(...frame.pose.position)
-    node.rotation.y = (frame.glide?.yaw ?? frame.pose.yaw) + Math.PI
+    node.rotation.y = heading(frame)
     const label = name ? this.options.nameplate?.(id ?? '', name) ?? nameplate(name) : undefined
     if (label) node.add(label)
     this.object.add(node)

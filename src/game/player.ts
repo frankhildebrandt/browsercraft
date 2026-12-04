@@ -11,6 +11,7 @@ import { ladderContact, ladderVelocity } from './ladder'
 import { PlayerPresentation } from './player-presentation'
 import { GliderFlight, stillAir, type FlightAir } from './glider'
 import { Knockback } from './knockback'
+import { restEye, type Rest } from './rest'
 
 export const EYE = 1.62
 export const BODY_HEIGHT = 1.78
@@ -89,7 +90,11 @@ export class PlayerController {
       read(Math.floor(x), Math.floor(y), Math.floor(z)) === Block.Water,
   ) {}
 
+  /** Set while the figure sits or lies; the eye then rests on the seat or the pillow instead of standing height. */
+  rest?: Rest
+
   get eye(): Vec3 {
+    if (this.rest) return restEye(this.pose.position, this.rest)
     const [x, y, z] = this.pose.position
     return [x, y + EYE, z]
   }
@@ -134,7 +139,7 @@ export class PlayerController {
 
   renderPose(blend: number) {
     const { body, eyeBase } = this.presentation.sample(this.pose.position, blend)
-    const eye: Vec3 = [body[0], eyeBase + EYE, body[2]]
+    const eye: Vec3 = this.rest ? restEye(body, this.rest) : [body[0], eyeBase + EYE, body[2]]
     return { position: body, eye, yaw: this.pose.yaw, pitch: this.pose.pitch }
   }
 
