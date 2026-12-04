@@ -74,14 +74,17 @@ function quayFittings(p: IslandPrefab) {
   }
 }
 
+/** The jib leaves the crane post at the height of the well decks it plumbs. */
+const JIB_ROOT = Deck.C
+
 /** A travelling quay crane: a portal over the rail track with a slewing jib that reaches over the ship's side. */
 function crane(p: IslandPrefab, z: number, reach: number) {
   const x = QUAY_EDGE - 5
   for (const dx of [-2, 2]) for (const dz of [-2, 2]) p.box(x + dx, QUAY + 1, z + dz, x + dx, QUAY + 6, z + dz, B.SteelGrating)
   p.box(x - 2, QUAY + 7, z - 2, x + 2, QUAY + 7, z + 2, B.EngineCasting)
   p.box(x - 1, QUAY + 8, z - 1, x + 1, QUAY + 10, z + 1, B.WhiteStrake)
-  p.box(x, QUAY + 11, z, x, QUAY + 16, z, B.SteelGrating)
-  const jib = (i: number) => QUAY + 11 + Math.floor(i * .6)
+  p.box(x, QUAY + 11, z, x, JIB_ROOT + 5, z, B.SteelGrating)
+  const jib = (i: number) => JIB_ROOT + Math.floor(i * .6)
   for (let i = 0; i <= reach; i++) p.box(x + i, jib(Math.max(0, i - 1)), z, x + i, jib(i), z, B.SteelGrating)
   const tip = x + reach, top = jib(reach)
   p.box(tip, top - 5, z, tip, top - 1, z, B.AnchorChain)

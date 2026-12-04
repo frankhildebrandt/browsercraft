@@ -6,9 +6,12 @@ export const BOW = -134
 /** Local Y of the keel plate below the waterline at Y = 0. */
 export const KEEL = -10
 
-/** Floor level of each deck. The saloon deck is one block taller than the cabin decks. */
+/**
+ * Floor level of each deck. A passenger deck leaves three blocks of headroom, so a lamp can hang from the
+ * deckhead with room to walk beneath it. The saloon deck and the machinery spaces are one block taller.
+ */
 export const Deck = {
-  tankTop: -9, orlop: -4, G: 0, F: 3, E: 6, D: 9, C: 13, B: 16, A: 19, boat: 22, roof: 25,
+  tankTop: -9, orlop: -4, G: 0, F: 4, E: 8, D: 12, C: 17, B: 21, A: 25, boat: 29, roof: 33,
 } as const
 export type DeckName = keyof typeof Deck
 

@@ -17,7 +17,7 @@ export const stopValveAt: ShipPoint = [0, Deck.tankTop + 1, 147]
 export const harbourPlaqueAt: ShipPoint = [-1, Deck.tankTop + 1, 147]
 
 /** Funnels rake one block aft for every six of height. */
-export const FUNNEL_TOP = 46
+export const FUNNEL_TOP = Deck.roof + 21
 export const funnelRake = (y: number) => Math.floor(Math.max(0, y - Deck.boat) / 6)
 /** The third funnel carries the smoke of boiler rooms 1 and 2. */
 export const harbourCrownAt: ShipPoint = [0, FUNNEL_TOP - 1, 145 + funnelRake(FUNNEL_TOP - 1)]
@@ -33,7 +33,8 @@ export const crankLevel = Deck.tankTop + 2
 export const wheelAt: ShipPoint = [0, Deck.boat + 1, 62]
 export const helmAt: ShipPoint = [0, Deck.boat + 1, 63]
 export const whistlePullAt: ShipPoint = [2, Deck.boat + 1, 63]
-export const whistleAt: ShipPoint = [0, 36, 71 + funnelRake(36)]
+const WHISTLE_LEVEL = Deck.roof + 11
+export const whistleAt: ShipPoint = [0, WHISTLE_LEVEL, 71 + funnelRake(WHISTLE_LEVEL)]
 
 export const furnaceLinks = (boiler: number): Vec3[] => [-1, 0, 1].map(dx =>
   between(stopValveAt, [boilerCentres[boiler] + dx, furnaceLevel, harbourFurnaceStation]))

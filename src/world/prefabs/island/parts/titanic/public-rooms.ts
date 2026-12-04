@@ -9,6 +9,8 @@ import { Tweens } from './tweens'
 
 const SIDE = 13
 const INNER = HOUSE - 1
+/** The lounge rises through the boat deck into its own low house. */
+const LOUNGE_ROOF = Deck.roof - 1
 
 /** A full-width saloon between two panelled bulkheads with a door on each corridor line. */
 function saloon(c: ShipCanvas, tween: Tween, from: number, to: number, floor: number, wall: number, half = SIDE) {
@@ -137,7 +139,7 @@ function promenadeDeck(c: ShipCanvas, roll: Roll) {
   c.fill(-INNER, A.level + 1, 115, -INNER, A.top, 116, B.Bookcase)
   sign(c, A, 4, 107, 'Wegweiser · Lese- und Schreibzimmer')
   saloon(c, A, 118, 138, B.MossCarpet, B.WoodPaneling, INNER)
-  c.fill(-5, Deck.boat, 121, 5, Deck.boat + 1, 133, AIR)
+  c.fill(-5, Deck.boat, 121, 5, LOUNGE_ROOF - 1, 133, AIR)
   hearth(c, A, 137)
   for (const x of [-7, -3, 3, 7]) for (const s of [122, 128, 134]) {
     c.set(x, A.level + 1, s, B.DiningTable)
@@ -145,7 +147,7 @@ function promenadeDeck(c: ShipCanvas, roll: Roll) {
     c.set(x, A.level + 1, s + 1, B.UpholsteredBench)
   }
   c.fill(INNER, A.level + 1, 126, INNER, A.top, 130, B.Bookcase)
-  c.pair(4, Deck.boat + 1, 127, B.ElectricLamp)
+  c.pair(4, LOUNGE_ROOF - 1, 127, B.ElectricLamp)
   sign(c, A, 4, 119, 'Wegweiser · Gesellschaftssalon')
   saloon(c, A, 163, 177, B.RedCarpet, B.WoodPaneling, INNER)
   hearth(c, A, 176)

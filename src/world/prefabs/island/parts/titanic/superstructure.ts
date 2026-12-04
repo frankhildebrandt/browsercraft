@@ -36,12 +36,12 @@ function promenadeDeck(c: ShipCanvas) {
   c.fill(-HALF_BEAM, Deck.boat, FRONT, HALF_BEAM, Deck.boat, END, planks)
   house(c, HOUSE, Deck.A, FRONT, END, Deck.boat, planks)
   c.fill(-HOUSE + 1, Deck.A, FRONT + 1, HOUSE - 1, Deck.A, END - 1, B.Linoleum)
-  glaze(c, HOUSE, Deck.A + 1, Deck.A + 2, FRONT + 2, END - 2)
+  glaze(c, HOUSE, Deck.A + 2, Deck.A + 3, FRONT + 2, END - 2)
   for (let s = promenadeFront; s <= promenadeEnd; s++) for (const x of [-HALF_BEAM, HALF_BEAM]) {
     c.set(x, Deck.A + 1, s, B.WhiteStrake)
     if (s < FRONT || s > END) continue
     const post = s % 4 === 0
-    c.set(x, Deck.A + 2, s, s <= SCREEN_END ? post ? B.WhiteStrake : c.across(B.PromenadeWindow, 1) : post ? B.IronFence : AIR)
+    c.fill(x, Deck.A + 2, s, x, Deck.boat - 1, s, s <= SCREEN_END ? post ? B.WhiteStrake : c.across(B.PromenadeWindow, 1) : post ? B.IronFence : AIR)
   }
   for (const s of [promenadeFront, promenadeEnd]) c.fill(-HALF_BEAM, Deck.A + 1, s, HALF_BEAM, Deck.A + 1, s, B.WhiteStrake)
   for (const s of [Station.bridgeFront, Station.bridgeDeckEnd - 1]) c.fill(-HALF_BEAM, Deck.A + 1, s, HALF_BEAM, Deck.A + 1, s, B.IronFence)
@@ -54,7 +54,7 @@ function boatDeck(c: ShipCanvas) {
   for (const [from, to, roof] of boatHouses) {
     house(c, BOAT_HOUSE, Deck.boat, from, to, roof, B.WhiteStrake)
     c.fill(-BOAT_HOUSE + 1, Deck.boat, from + 1, BOAT_HOUSE - 1, Deck.boat, to - 1, B.Linoleum)
-    if (roof === Deck.roof) glaze(c, BOAT_HOUSE, Deck.boat + 2, Deck.boat + 2, from + 2, to - 2)
+    if (roof === Deck.roof) glaze(c, BOAT_HOUSE, Deck.boat + 2, Deck.boat + 3, from + 2, to - 2)
   }
 }
 
@@ -63,15 +63,14 @@ function bridge(c: ShipCanvas) {
   const front = FRONT - 2
   c.fill(-HALF_BEAM - 1, Deck.boat, front, HALF_BEAM + 1, Deck.boat, FRONT, c.across(B.PineDeck, 1))
   c.fill(-HALF_BEAM - 1, Deck.boat + 1, front, HALF_BEAM + 1, Deck.boat + 1, front, B.WhiteStrake)
-  c.fill(-BOAT_HOUSE, Deck.boat + 2, front, BOAT_HOUSE, Deck.boat + 2, front, c.across(B.PromenadeWindow))
+  c.fill(-BOAT_HOUSE, Deck.boat + 2, front, BOAT_HOUSE, Deck.roof - 1, front, c.across(B.PromenadeWindow))
   c.fill(-BOAT_HOUSE, Deck.roof, front, BOAT_HOUSE, Deck.roof, FRONT, B.WhiteStrake)
   for (const x of [-BOAT_HOUSE, BOAT_HOUSE]) c.fill(x, Deck.boat + 1, front, x, Deck.roof - 1, front, B.WhiteStrake)
   for (const side of [-1, 1]) {
     const x = side * (HALF_BEAM + 1)
     c.fill(x, Deck.boat + 1, front, x, Deck.boat + 1, FRONT, B.WhiteStrake)
     c.fill(x - side, Deck.roof, front, x, Deck.roof, FRONT, B.WhiteStrake)
-    c.set(x, Deck.boat + 2, front, B.WhiteStrake)
-    c.set(x, Deck.boat + 2, FRONT, B.WhiteStrake)
+    for (const s of [front, FRONT]) c.fill(x, Deck.boat + 2, s, x, Deck.roof - 1, s, B.WhiteStrake)
   }
   c.fill(-BOAT_HOUSE + 1, Deck.boat + 1, FRONT, BOAT_HOUSE - 1, Deck.boat + 2, FRONT, AIR)
   c.fill(-4, Deck.boat + 1, FRONT + 4, 4, Deck.roof - 1, FRONT + 4, B.WhiteStrake)

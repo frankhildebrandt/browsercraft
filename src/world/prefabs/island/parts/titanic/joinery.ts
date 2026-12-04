@@ -110,7 +110,7 @@ export function inboardRooms(c: ShipCanvas, tween: Tween, from: number, to: numb
   }
 }
 
-/** Corridor lamps along both sides of a deck. */
-export function corridorLamps(c: ShipCanvas, { top }: Tween, x: number, from: number, to: number) {
-  for (let s = from + 3; s <= to; s += 8) c.pair(x, top, s, B.ElectricLamp)
+/** Corridor lamps along both sides of a deck, wherever the hull is wide enough for the corridor beneath them. */
+export function corridorLamps(c: ShipCanvas, { level, top }: Tween, x: number, from: number, to: number) {
+  for (let s = from + 3; s <= to; s += 8) if (plated(s, level + 1) > x) c.pair(x, top, s, B.ElectricLamp)
 }

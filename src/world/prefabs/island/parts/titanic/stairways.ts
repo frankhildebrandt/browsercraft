@@ -28,7 +28,7 @@ function grandStaircase(c: ShipCanvas) {
     for (const x of [-5, 5]) c.set(x, tween.level + 1, s + 7, B.ClayPlanter)
   }
   c.fill(-3, Deck.roof, s - 2, 3, Deck.roof, s + 5, c.across(B.RoofSkylight))
-  c.set(0, boat + 2, s + 8, B.StaircaseClock)
+  c.set(0, Tweens.boat.top, s + 8, B.StaircaseClock)
   c.set(2, A + 1, s - 3, plaqueId('Wegweiser · Große Treppe'))
 }
 
@@ -58,9 +58,10 @@ function workingStairs(c: ShipCanvas) {
 /** Ladders of the well decks up to the forecastle and the poop, and the doors into the deckhouses there. */
 function wellDeckSteps(c: ShipCanvas) {
   const { forecastleEnd, poopStart, bridgeFront, bridgeDeckEnd } = Station
+  const rise = bridgeDeck - C
   for (const x of [-10, -9, 9, 10]) {
-    for (let i = 0; i < 3; i++) {
-      for (const [s, toward] of [[forecastleEnd + 2 - i, Toward.forward], [poopStart - 3 + i, Toward.aft]] as const) {
+    for (let i = 0; i < rise; i++) {
+      for (const [s, toward] of [[forecastleEnd + rise - 1 - i, Toward.forward], [poopStart - rise + i, Toward.aft]] as const) {
         if (i) c.fill(x, C + 1, s, x, C + i, s, B.WhiteStrake)
         c.set(x, C + 1 + i, s, c.facing(B.OakStairs, toward))
       }

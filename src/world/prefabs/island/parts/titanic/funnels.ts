@@ -52,6 +52,9 @@ export function raiseFunnels(c: ShipCanvas, smoking: readonly boolean[]) {
   })
 }
 
+/** Truck of the foremast; the mainmast ends two blocks lower. */
+export const MASTHEAD = FUNNEL_TOP + 8
+
 const mastRake = (y: number, foot: number) => Math.floor((y - foot) / 16)
 
 /** A pole mast raked aft, in the same buff as the funnels. Each step of the rake overlaps the length below it. */
@@ -65,12 +68,12 @@ function mast(c: ShipCanvas, s: number, foot: number, top: number) {
 /** Foremast with the crow's nest and its bell, and the mainmast abaft the fourth funnel. */
 export function stepMasts(c: ShipCanvas, nestClue: number) {
   const fore = 36, foot = Deck.B + 1, nest = foot + 14
-  mast(c, fore, foot, 54)
+  mast(c, fore, foot, MASTHEAD)
   c.fill(-1, nest, fore - 2, 1, nest, fore - 1, B.SteelGrating)
   for (const x of [-1, 1]) c.fill(x, nest + 1, fore - 2, x, nest + 1, fore - 1, B.WhiteStrake)
   c.fill(-1, nest + 1, fore - 3, 1, nest + 1, fore - 3, B.WhiteStrake)
   c.fill(0, foot, fore - 1, 0, nest + 1, fore - 1, c.facing(B.IronLadder, Toward.aft))
   c.set(1, nest + 2, fore - 3, B.ShipBell)
   c.set(-1, nest + 2, fore - 3, nestClue)
-  mast(c, 214, Deck.A + 1, 52)
+  mast(c, 214, Deck.A + 1, MASTHEAD - 2)
 }
