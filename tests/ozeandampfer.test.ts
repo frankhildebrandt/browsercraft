@@ -7,6 +7,7 @@ import { safeDialId, safeSymbols } from '../src/blocks/families/purser-safe'
 import { stopValveId } from '../src/blocks/families/stop-valve'
 import { throttleId } from '../src/blocks/families/engine-throttle'
 import { Block } from '../src/world/block-ids'
+import { doorStates } from '../src/world/construction'
 import { chunkOf, type Vec3 } from '../src/world/grid'
 import type { IslandWidth } from '../src/world/island-size'
 import { LINER_ID, LINER_ISLAND } from '../src/world/liner-port'
@@ -15,6 +16,7 @@ import { linerAppears } from '../src/world/prefabs/island/definitions/shallows/l
 import { BOW, Deck, HALF_BEAM, KEEL, LENGTH } from '../src/world/prefabs/island/parts/titanic/frame'
 import { MASTHEAD } from '../src/world/prefabs/island/parts/titanic/funnels'
 import { halfBreadth } from '../src/world/prefabs/island/parts/titanic/hull-form'
+import { carpets } from '../src/world/prefabs/island/parts/titanic/joinery'
 import {
   boilerCentres, crankLevel, crankStations, engineCentres, engineTelegraphAt, furnaceLevel, harbourCrownAt,
   harbourFurnaceStation, stopValveAt, throttleAt,
@@ -159,6 +161,19 @@ describe('ocean liner', () => {
       if (blocked) low.push(`${blocks[block].name} ${x},${y},${s}`)
     }
     expect(low.slice(0, 12)).toEqual([])
+  })
+
+  test('rugs lie on a deck that carries a figure and every cabin has a door', () => {
+    const { read } = moor(ports[0])
+    const afloat: string[] = []
+    let doors = 0
+    for (const [x, y, s] of shipCells()) {
+      const block = read([x, y, s])
+      if (doorStates[block]) doors++
+      if (carpets.some(rug => rug === block) && blocks[read([x, y - 1, s])]?.solid !== true) afloat.push(`${blocks[block].name} ${x},${y},${s}`)
+    }
+    expect(afloat.slice(0, 12)).toEqual([])
+    expect(doors).toBeGreaterThan(600)
   })
 
   test('the world seed changes the harbour scene and the puzzle', () => {

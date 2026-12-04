@@ -3,7 +3,7 @@ import { plaqueId, type PlaqueText } from '../../../../../blocks/families/brass-
 import { safeDialId, safeDoorId, type SafeCode } from '../../../../../blocks/families/purser-safe'
 import { AIR, Toward, type ShipCanvas } from './canvas'
 import { Deck } from './frame'
-import { cabinRow, clearRoom, door, enclose, partition, type Roll, type Tween } from './joinery'
+import { cabinRow, clearRoom, door, enclose, layRug, partition, type Roll, type Tween } from './joinery'
 import { HOUSE } from './superstructure'
 import { Tweens } from './tweens'
 
@@ -20,6 +20,12 @@ function saloon(c: ShipCanvas, tween: Tween, from: number, to: number, floor: nu
     for (const x of [-6, -5, 5, 6]) door(c, tween, x, s)
   }
   for (let s = from + 3; s < to; s += 6) for (const x of [-half + 3, half - 3]) c.set(x, tween.top, s, B.ElectricLamp)
+}
+
+/** A saloon with a rug from wall to wall on its parquet. */
+function carpetedSaloon(c: ShipCanvas, tween: Tween, from: number, to: number, rug: number, wall: number, half = SIDE) {
+  saloon(c, tween, from, to, B.OakParquet, wall, half)
+  layRug(c, tween, -half, from + 1, half, to - 1, rug)
 }
 
 function sign(c: ShipCanvas, tween: Tween, x: number, s: number, text: PlaqueText) {
@@ -45,7 +51,7 @@ function wickerGroups(c: ShipCanvas, { level }: Tween, rows: readonly number[], 
 
 function saloonDeck(c: ShipCanvas) {
   const { D } = Tweens
-  saloon(c, D, 87, 106, B.RedCarpet, B.WoodPaneling)
+  carpetedSaloon(c, D, 87, 106, B.RedCarpet, B.WoodPaneling)
   wickerGroups(c, D, [-11, -8, 8, 11], 90, 104)
   for (const x of [-12, 12]) for (const s of [88, 105]) c.set(x, D.level + 1, s, B.ClayPlanter)
   sign(c, D, 4, 88, 'Wegweiser · Empfangssalon')
@@ -93,7 +99,7 @@ function purserOffice(c: ShipCanvas, state: PurserState) {
 function shelterDeck(c: ShipCanvas, purser: PurserState) {
   const { C } = Tweens
   purserOffice(c, purser)
-  saloon(c, C, 163, 189, B.MossCarpet, B.WoodPaneling)
+  carpetedSaloon(c, C, 163, 189, B.MossCarpet, B.WoodPaneling)
   for (const x of [-SIDE, SIDE]) for (let s = 165; s <= 187; s += 3) c.fill(x, C.level + 1, s, x, C.level + 2, s, B.Bookcase)
   wickerGroups(c, C, [-9, 9], 167, 185)
   sign(c, C, 4, 164, 'Wegweiser · Bibliothek Zweiter Klasse')
@@ -109,7 +115,8 @@ function shelterDeck(c: ShipCanvas, purser: PurserState) {
 
 function bridgeDeck(c: ShipCanvas) {
   const { B: tween } = Tweens
-  saloon(c, tween, 162, 192, B.RedCarpet, B.WoodPaneling)
+  saloon(c, tween, 162, 192, B.OakParquet, B.WoodPaneling)
+  layRug(c, tween, -SIDE, 163, 6, 191, B.RedCarpet)
   wickerGroups(c, tween, [-11, -8, -2, 2], 165, 189)
   partition(c, tween, 7, 163, 7, 191, B.MossTrellis)
   for (const s of [168, 178, 188]) door(c, tween, 7, s)
@@ -131,14 +138,14 @@ function hearth(c: ShipCanvas, { level }: Tween, s: number) {
 function promenadeDeck(c: ShipCanvas, roll: Roll) {
   const { A } = Tweens
   for (const side of [-1, 1]) cabinRow(c, { tween: A, side, wall: 4, outer: INNER, from: 62, to: 92, klass: 1, roll })
-  saloon(c, A, 106, 117, B.BlueCarpet, B.PlasterMolding, INNER)
+  carpetedSaloon(c, A, 106, 117, B.BlueCarpet, B.PlasterMolding, INNER)
   for (const x of [-7, 7]) for (const s of [109, 113]) {
     c.set(x, A.level + 1, s, B.DiningTable)
     c.set(x, A.level + 1, s + 1, c.facing(B.WickerChair, Toward.aft))
   }
   c.fill(-INNER, A.level + 1, 115, -INNER, A.top, 116, B.Bookcase)
   sign(c, A, 4, 107, 'Wegweiser · Lese- und Schreibzimmer')
-  saloon(c, A, 118, 138, B.MossCarpet, B.WoodPaneling, INNER)
+  carpetedSaloon(c, A, 118, 138, B.MossCarpet, B.WoodPaneling, INNER)
   c.fill(-5, Deck.boat, 121, 5, LOUNGE_ROOF - 1, 133, AIR)
   hearth(c, A, 137)
   for (const x of [-7, -3, 3, 7]) for (const s of [122, 128, 134]) {
@@ -149,7 +156,7 @@ function promenadeDeck(c: ShipCanvas, roll: Roll) {
   c.fill(INNER, A.level + 1, 126, INNER, A.top, 130, B.Bookcase)
   c.pair(4, LOUNGE_ROOF - 1, 127, B.ElectricLamp)
   sign(c, A, 4, 119, 'Wegweiser · Gesellschaftssalon')
-  saloon(c, A, 163, 177, B.RedCarpet, B.WoodPaneling, INNER)
+  carpetedSaloon(c, A, 163, 177, B.RedCarpet, B.WoodPaneling, INNER)
   hearth(c, A, 176)
   for (const x of [-7, 7]) for (const s of [166, 170, 174]) {
     c.set(x, A.level + 1, s, B.DiningTable)
