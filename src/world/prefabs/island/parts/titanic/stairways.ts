@@ -3,7 +3,7 @@ import { plaqueId } from '../../../../../blocks/families/brass-plaque'
 import { AIR, Toward, type ShipCanvas } from './canvas'
 import { Deck, Station } from './frame'
 import { stairTower } from './fittings'
-import { clearRoom, type Tween } from './joinery'
+import { clearRoom, layRug, type Tween } from './joinery'
 import { Tweens } from './tweens'
 
 const { tankTop, orlop, G, F, E, D, C, B: bridgeDeck, A, boat } = Deck
@@ -24,7 +24,7 @@ function grandStaircase(c: ShipCanvas) {
   stairTower(c, -2, 2, s, [E, D, C, bridgeDeck, A, boat])
   for (const tween of [Tweens.E, Tweens.D, Tweens.C, Tweens.B, Tweens.A]) {
     for (const x of [-3, 3]) c.set(x, tween.level + 1, s, B.OakFence)
-    c.fill(-2, tween.level, s - 3, 2, tween.level, s - 1, B.RedCarpet)
+    layRug(c, tween, -2, s - 3, 2, s - 1, B.RedCarpet)
     for (const x of [-5, 5]) c.set(x, tween.level + 1, s + 7, B.ClayPlanter)
   }
   c.fill(-3, Deck.roof, s - 2, 3, Deck.roof, s + 5, c.across(B.RoofSkylight))

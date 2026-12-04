@@ -7,6 +7,7 @@ import { InteractionSystem } from '../src/game/interaction'
 import { bodyClear, bodyInLava, bodyIntersects, bodyIntersectsBlock } from '../src/game/player'
 import type { Pose } from '../src/game/player'
 import { stepPlayer } from '../src/game/player-step'
+import { FALL_ASLEEP, bedtimeNotice, isNight, restSpot, staysAt } from '../src/game/rest'
 import type { PlayerPickup } from '../src/game/player-step'
 import { Session, startPose } from '../src/game/session'
 import type { Mode } from '../src/game/session'
@@ -123,6 +124,8 @@ export class Room {
   private npcs: RoomNpcs
   private unicorns: RoomUnicorns
   dirty = true
+  /** Seconds for which every member has been lying in bed at night. */
+  private slumber = 0
 
   constructor(record: RoomRecord, private recovered = false, private readonly sharedSnapshots = false) {
     this.code = record.code
@@ -290,6 +293,7 @@ export class Room {
         send({ type: 'station', cell, ...(heat === undefined ? {} : { heat }) })
       },
       leyTravel: gate => this.teleportNear(this.members.get(view.id)!, gate, true),
+      rest: (cell, block) => this.settle(this.members.get(view.id)!, cell, block),
       useChest: cell => this.openChest(this.members.get(view.id)!, cell),
       ignite: cell => {
         const reason = session.island.explosives.prime(cell, view.id)
@@ -392,6 +396,7 @@ export class Room {
     } else if (!session.assign(0, input.item)) return
     if (transitObstacle(this.world.terrain.metro?.network, this.world.cableways, member.view.pose.position, this.island.moment.weatherTime)?.(input.pose.position)) return
     const pending = member.input
+    if (!input.rest || !staysAt(input.pose.position, member.view.pose.position)) this.rouse(member)
     member.view.pose = input.pose
     member.view.motion = input.motion
     if (member.view.glide && !input.glide) session.achievementTracker?.rebase()
@@ -578,6 +583,41 @@ export class Room {
     target.send({ type: 'admin-role', admin: enabled })
   }
 
+  /** Seat or bed a member on the block at `cell`, unless somebody else already rests there. */
+  private settle(member: Member, cell: Vec3, block: number) {
+    const spot = restSpot(cell, block, member.view.pose)
+    if (!spot) return
+    const { pose, rest } = spot
+    if (this.bodiesExcept(member.view.id).some(position => staysAt(position, pose.position))) {
+      return member.send({ type: 'notice', message: 'Der Platz ist besetzt.' })
+    }
+    this.clearActions(member)
+    member.session.player.teleport(pose)
+    member.view.pose = pose
+    member.view.rest = member.session.player.rest = rest
+    member.send({ type: 'rest', pose, rest, cell, movementRevision: ++member.movementRevision })
+    if (rest.kind === 'bed') member.send({ type: 'notice', message: bedtimeNotice(this.island.moment.time, !this.allAbed()) })
+  }
+
+  /** End a member's rest, so that it looks and reaches from standing height again. */
+  private rouse(member: Member) {
+    member.view.rest = member.session.player.rest = undefined
+  }
+
+  private allAbed() {
+    return this.members.size > 0 && [...this.members.values()].every(member => member.view.rest?.kind === 'bed')
+  }
+
+  /** Let the night pass once every member on the island has lain in bed for a moment. */
+  private sleepThroughNight(dt: number) {
+    this.slumber = isNight(this.island.moment.time) && this.allAbed() ? this.slumber + dt : 0
+    if (this.slumber < FALL_ASLEEP) return
+    this.slumber = 0
+    this.island.applyAtmosphere({ time: 0 })
+    this.dirty = true
+    this.broadcast({ type: 'notice', message: 'Guten Morgen. Die Nacht ist vorüber.' })
+  }
+
   private teleportNear(mover: Member, center: Vec3, leyGate = false) {
     if (!this.world.contains(Math.floor(center[0]), Math.floor(center[2]))) return false
     this.loadNear(center)
@@ -587,6 +627,7 @@ export class Room {
     if (!position) return false
     const pose = { ...mover.view.pose, position }
     mover.view.ride = undefined
+    this.rouse(mover)
     mover.boardedAt = undefined
     this.clearActions(mover)
     mover.session.station = null
@@ -700,13 +741,14 @@ export class Room {
       member.holdTime -= dt
       const pending = member.input ?? (member.held && member.holdTime > 0 ? { ...member.held, place: false } : undefined)
       member.input = undefined
-      if (pending?.target && bodyClear(member.view.pose.position, this.world.read)) {
+      if (pending?.target && (member.view.rest || bodyClear(member.view.pose.position, this.world.read))) {
         member.interaction.step(pending, dt, pending.target)
       } else member.interaction.step(QUIET, dt, null)
       this.stepMeal(member, dt)
       if (!member.session.canHoldTorch(member.view.offhandTorch)) member.view.offhandTorch = undefined
       this.sendProgress(member)
     }
+    this.sleepThroughNight(dt)
     const listeners = [...this.members.values()].filter(member => !member.view.ride).map(member => this.listener(member))
     this.npcs.step(dt, listeners)
     const unicorns = this.unicorns.update(moment.weatherTime, listeners.map(listener => listener.position))
@@ -884,6 +926,7 @@ export class Room {
     this.clearActions(member)
     const wasCableway = isCablewayRide(member.view.ride)
     member.view.ride = ride
+    this.rouse(member)
     if (!ride) member.boardedAt = undefined
     member.session.player.teleport(pose)
     member.view.pose = pose
@@ -935,6 +978,7 @@ export class Room {
 
   private returnPlayer(member: Member, cause?: Hazard) {
     member.view.ride = undefined
+    this.rouse(member)
     member.boardedAt = undefined
     const pose = this.spawn(member.session)
     this.stop(member)

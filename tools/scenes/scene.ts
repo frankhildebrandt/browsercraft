@@ -7,6 +7,7 @@ import type { LodQuality } from '../../src/world/lod-quality'
 import type { GraphicsSettings } from '../../src/render/graphics-quality'
 import type { GearSlot } from '../../src/characters/wardrobe'
 import type { Avatar, Motion } from '../../src/multiplayer/protocol'
+import type { Rest } from '../../src/game/rest'
 import type { NpcFigure } from '../../src/game/npcs/npc-roster'
 import { SceneParameters } from './parameters'
 import { SceneWorld } from './scene-world'
@@ -18,6 +19,8 @@ export interface SceneFigure {
   position: Vec3
   yaw: number
   motion?: Motion | 'Work'
+  /** Seat or bed the figure rests on, as `restSpot` returns it. */
+  rest?: Rest
   offhandTorch?: number
 }
 

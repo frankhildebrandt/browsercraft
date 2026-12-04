@@ -11,6 +11,8 @@ export interface InteractionFeedback {
   leyTravel?(gate: Vec3): boolean
   resonated?(cell: Vec3, frequency: number): void
   occupied?(cell: Vec3, box?: Box, block?: number): boolean
+  /** Sit or lie down on the seat or bed `block` at `cell`. */
+  rest?(cell: Vec3, block: number): void
   /** Light the charge at `cell` for this player; returns why it failed, or an empty string once it burns. */
   ignite?(cell: Vec3): string
 }

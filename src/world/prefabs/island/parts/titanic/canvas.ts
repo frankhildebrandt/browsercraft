@@ -1,3 +1,4 @@
+import type { DoorBlock } from '../../../../../blocks/families/door-block'
 import { architectureDirections } from '../../../../../blocks/geometry'
 import { Block } from '../../../../block-ids'
 import type { PrefabBuilder } from '../../prefab-builder'
@@ -83,6 +84,13 @@ export class ShipCanvas {
     const [dx, ds] = architectureDirections[toward]
     this.set(x, y, s, this.facing(Block.Bed, toward))
     this.set(x + dx, y, s + ds, this.facing(Block.Bed, toward) + 4)
+  }
+
+  /** Both leaves of a closed door whose panel stands on the edge of its cell `toward` the given ship direction. */
+  door(x: number, y: number, s: number, kind: DoorBlock, toward: number) {
+    const facing = (this.turn + toward + 2) % 4
+    this.set(x, y, s, kind.stateId(facing, false, false))
+    this.set(x, y + 1, s, kind.stateId(facing, false, true))
   }
 
   /** A four-way block state that looks `toward` a ship direction wherever the prefab is turned. */

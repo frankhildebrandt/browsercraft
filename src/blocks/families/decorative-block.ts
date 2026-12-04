@@ -3,7 +3,7 @@ import { woodIngredient, woodVariant } from '../../world/wood-species'
 import type { Wood } from '../../world/wood-species'
 import { isBoxParts, type BlockGeometry, type BoxParts } from '../block-geometry'
 import { BlockType } from '../block-type'
-import type { BlockUseLink, CraftStation } from '../block-type'
+import type { BlockRest, BlockUseLink, CraftStation } from '../block-type'
 import type { LightEmission } from '../light'
 import { blockAudioProfiles, type BlockAudio } from '../block-audio'
 
@@ -45,6 +45,7 @@ export interface DecorationOptions {
   toneVoice?: BlockType['toneVoice']
   useBlockedNotice?: string
   inspection?: BlockType['inspection']
+  rest?: BlockRest
   plantingSurface?: number
   rootsOnPlanter?: boolean
   light?: LightEmission
@@ -81,7 +82,7 @@ export class DecorativeBlock extends BlockType {
       tier: fuel || options.harvestByHand ? 0 : 1, preferredTool: fuel ? 'axe' : undefined,
       burnTicks: fuel ? 20 : undefined, light: options.light, aquatic: options.aquatic,
       build: options.build, use: options.station, useReplacement: options.useReplacement, useLinks: options.useLinks,
-      useTone: options.useTone, toneVoice: options.toneVoice, useBlockedNotice: options.useBlockedNotice, inspection: options.inspection,
+      useTone: options.useTone, toneVoice: options.toneVoice, useBlockedNotice: options.useBlockedNotice, inspection: options.inspection, rest: options.rest,
       plantingSurface: options.plantingSurface, rootsOnPlanter: options.rootsOnPlanter,
       audio: options.audio ?? decorationAudio(category, pattern),
     })

@@ -1,6 +1,10 @@
 import type { MotionPose } from './motion-pose'
 import { smooth, TAU } from './motion-pose'
 import type { MotionProfile } from './motion-profiles'
+import { hipsHeight } from './rig-dimensions'
+
+/** Height of the hip joint of a seated figure above the seat. */
+const SEATED_HIPS = .1
 
 export function jumpPose(pose: MotionPose, profile: MotionProfile, phase: number) {
   const tuck = Math.sin(phase * Math.PI) ** .8
@@ -77,5 +81,24 @@ export function rowPose(pose: MotionPose, profile: MotionProfile, phase: number)
     limb.arm[0] = -1.40 + pull * .42
     limb.arm[2] = limb.side * (.36 + profile.armSpace)
     limb.forearm[0] = -.42 - pull * .39
+  }
+}
+
+/**
+ * Sit with the hips on the figure's own origin, the thighs level, the shins hanging and the hands on the knees.
+ * The folk keep their bearing: how far they slouch, how wide they set their knees and where the hands lie.
+ */
+export function sitPose(pose: MotionPose, profile: MotionProfile, phase: number) {
+  const breath = Math.sin(phase * TAU)
+  pose.offset[1] = SEATED_HIPS - hipsHeight + .006 * breath
+  pose.torso[0] = profile.lean * .5 - .04 + .012 * breath
+  pose.head[0] = -pose.torso[0] * .6
+  for (const limb of pose.limbs) {
+    limb.thigh[0] = -1.48 - pose.torso[0]
+    limb.thigh[1] += limb.side * profile.roll * .6
+    limb.shin[0] = 1.48 - profile.lift * .5
+    limb.arm[0] = -.52 - pose.torso[0] - profile.swing * .12
+    limb.arm[2] = limb.side * (.10 + profile.armSpace)
+    limb.forearm[0] = -.82
   }
 }

@@ -17,7 +17,7 @@ class Bed extends DecorativeBlock {
 }
 
 export default new Bed(Block.Bed, 'Bett', '#89446e', {
-  category: 'interior', pattern: 'rug', top: 'weave', harvestByHand: true,
+  category: 'interior', pattern: 'rug', top: 'weave', harvestByHand: true, rest: { kind: 'bed', height: .5 },
   shape: mattress,
   ingredients: [[Block.Boards, 2], [Block.CanvasLinen, 1]],
 })

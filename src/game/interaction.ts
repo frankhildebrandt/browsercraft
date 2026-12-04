@@ -145,6 +145,10 @@ export class InteractionSystem {
       if (!interact) return
       this.usedFurniture = true
       this.toggleDoor(hit)
+    } else if (!force && blocks[hit.block]?.rest) {
+      if (!interact) return
+      this.usedFurniture = true
+      this.feedback.rest?.(hit.cell, hit.block)
     } else if (!force && replacement !== undefined) {
       if (!interact) return
       this.usedFurniture = true

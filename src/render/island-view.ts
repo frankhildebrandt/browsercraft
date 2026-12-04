@@ -130,7 +130,7 @@ export class IslandView {
     const glide = player.glidePose
     const offhandTorch = session.offhandTorch
     this.renderer.setLocalAvatar(third || glide ? {
-      avatar, pose: avatarPose, glide, offhandTorch, motion: this.motion, strike: this.strikes,
+      avatar, pose: avatarPose, glide, rest: player.rest, offhandTorch, motion: this.motion, strike: this.strikes,
     } : undefined, !third)
     this.lightSources(session, frame.now)
     if (playing) {

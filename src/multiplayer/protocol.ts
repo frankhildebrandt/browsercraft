@@ -13,6 +13,7 @@ import type { FurnaceRecord } from '../game/furnace-heat'
 import { CHEST_SIZE, TRANSFER_SLOTS } from '../game/chest-storage'
 import type { ChestRecord, ChestView } from '../game/chest-storage'
 import type { Pose } from '../game/player'
+import { REST_KINDS, type Rest } from '../game/rest'
 import type { GliderPose } from '../game/glider'
 import { isHandTorch } from '../game/hand-torch'
 import { HOTBAR_SIZE, INVENTORY_SIZE, STACK_LIMIT } from '../game/inventory'
@@ -56,6 +57,8 @@ export interface Input extends Actions {
   item: number
   motion: Motion
   glide?: GliderPose
+  /** Still sitting or lying where the server settled the figure. */
+  rest?: Rest
   offhandTorch?: number
   target: Vec3 | null
   slot?: number
@@ -99,6 +102,7 @@ export interface Peer extends Profile {
   motion: Motion
   ride?: TransitRide
   glide?: GliderPose
+  rest?: Rest
   offhandTorch?: number
   strike: number
   adminRole?: 'fixed' | 'delegated'
@@ -168,6 +172,7 @@ export type ServerMessage = Welcome | AppearanceChange |
   { type: 'admin-result'; success: boolean; message: string; creative?: boolean } |
   { type: 'admin-role'; admin: boolean } |
   { type: 'teleport'; pose: Pose; movementRevision: number } |
+  { type: 'rest'; pose: Pose; movementRevision: number; rest: Rest; cell: Vec3 } |
   { type: 'cableway-move'; pose: Pose; movementRevision: number; ride?: CablewayRide; label: string } |
   { type: 'metro-move'; pose: Pose; movementRevision: number; ride?: MetroRide; label: string } |
   ({ type: 'state'; time: number; weatherTime: number; windTravel: WindTravel; peers: Peer[]; unicorns?: UnicornSample[] } &
@@ -248,6 +253,12 @@ export function validPose(value: unknown): value is Pose {
   return vector(position) && finite(yaw, -7, 7) && finite(pitch, -1.55, 1.55)
 }
 
+function validRest(value: unknown): value is Rest {
+  if (!value || typeof value !== 'object') return false
+  const { kind, yaw } = value as Partial<Rest>
+  return REST_KINDS.includes(kind as Rest['kind']) && finite(yaw, -7, 7)
+}
+
 function validGliderPose(value: unknown): value is GliderPose {
   if (!value || typeof value !== 'object') return false
   const { yaw, pitch, bank } = value as Partial<GliderPose>
@@ -268,6 +279,7 @@ export function readClientMessage(raw: string): ClientMessage | null {
     const { target, item, motion, mine, place, force } = message
     if (!validPose(message.pose) || !integer(item, 0, 0xffff) || (item !== Block.Air && !itemInfo(item)) || !MOTIONS.includes(motion) ||
       (message.glide !== undefined && (motion !== 'Jump' || !validGliderPose(message.glide))) ||
+      (message.rest !== undefined && (motion !== 'Idle' || !validRest(message.rest))) ||
       (message.offhandTorch !== undefined && (!integer(message.offhandTorch, 0, 0xffff) || !isHandTorch(message.offhandTorch))) ||
       (message.slot !== undefined && !integer(message.slot, 0, HOTBAR_SIZE - 1)) ||
       (message.movementRevision !== undefined && !validIslandRevision(message.movementRevision)) ||

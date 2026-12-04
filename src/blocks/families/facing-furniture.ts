@@ -4,7 +4,7 @@ import { enclosingBox } from '../geometry'
 import { DecorativeBlock, type DecorationOptions } from './decorative-block'
 import { turnedParts } from './quarter-turn'
 
-/** Furniture with one authored shape that turns with the builder in four bearings. */
+/** Furniture with one authored shape that turns with the builder in four bearings. A sitter faces away from the back at +Z. */
 export class FacingFurniture extends DecorativeBlock {
   readonly #shape: BoxParts
 
@@ -19,6 +19,7 @@ export class FacingFurniture extends DecorativeBlock {
   override stateAt(offset: number): BlockType {
     if (!offset) return this
     const parts = turnedParts(this.#shape, offset)
-    return this.secondaryState(offset, {}, { render: 'furniture', parts, box: enclosingBox(parts) })
+    const rest = this.rest && { ...this.rest, yaw: -offset * Math.PI / 2 }
+    return this.secondaryState(offset, { rest }, { render: 'furniture', parts, box: enclosingBox(parts) })
   }
 }

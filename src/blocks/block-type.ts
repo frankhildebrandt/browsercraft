@@ -11,12 +11,17 @@ import { blockAudioProfiles, type BlockAudio } from './block-audio'
 export type CraftStation = 'bench' | 'furnace' | 'mill' | 'market' | 'loom' | 'stamp'
 export type InstrumentVoice = 'bowl' | 'pipe'
 export interface BlockUseLink { readonly offset: Vec3; readonly from: number; readonly to: number }
+/**
+ * How a figure rests on a block: the height of the seat or mattress above the cell floor and, for furniture
+ * with a back, the yaw of the sitter.
+ */
+export interface BlockRest { readonly kind: 'seat' | 'bed'; readonly height: number; readonly yaw?: number }
 
 export type BlockProperties = Partial<Pick<BlockType,
   'drop' | 'dropCount' | 'build' | 'creative' | 'solid' | 'target' | 'occludes' | 'tier' |
   'preferredTool' | 'burnTicks' | 'light' | 'litLight' | 'tree' | 'dock' | 'falls' | 'floats' | 'skyTransmission' | 'transmitsLocalLight' |
   'creativeRemoval' | 'use' | 'useReplacement' | 'useLinks' | 'useTone' | 'toneVoice' | 'useBlockedNotice' |
-  'inspection' | 'textures' | 'grass' | 'tilled' | 'aquatic' | 'plantingSurface' |
+  'inspection' | 'rest' | 'textures' | 'grass' | 'tilled' | 'aquatic' | 'plantingSurface' |
   'rootsOnPlanter' | 'audio'>>
 export type BlockOptions = BlockProperties & BlockGeometry
 
@@ -52,6 +57,7 @@ export class BlockType {
   readonly toneVoice?: InstrumentVoice
   readonly useBlockedNotice?: string
   readonly inspection?: 'weather' | 'ley' | 'sundial' | 'weather-record'
+  readonly rest?: BlockRest
   readonly textures?: FaceTextures
   readonly box?: Box
   readonly parts?: readonly Box[]
@@ -95,6 +101,7 @@ export class BlockType {
     this.toneVoice = options.toneVoice
     this.useBlockedNotice = options.useBlockedNotice
     this.inspection = options.inspection
+    this.rest = options.rest
     this.textures = options.textures
     this.box = options.box
     this.parts = options.parts
