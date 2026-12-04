@@ -3,6 +3,9 @@ import type { IslandPrefab } from './island-prefab'
 import type { PrefabDesign } from './prefab-design'
 import type { PrefabPalette } from './prefab-builder'
 
+/** Compass names of the four quarter turns a prefab can take, in rotation order. */
+export const prefabBearings = ['Süd', 'West', 'Nord', 'Ost'] as const
+
 type LandmarkBase = Pick<IslandPrefab, 'x' | 'y' | 'z' | 'minX' | 'maxX' | 'minY' | 'topY' | 'minZ' | 'maxZ' | 'configuration' | 'bearing'> & {
   design: Pick<PrefabDesign, 'id' | 'name' | 'lore' | 'landmark' | 'underground'>
   palette: Pick<PrefabPalette, 'stone'>

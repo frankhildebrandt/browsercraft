@@ -13,7 +13,7 @@ import type { BlockReader, Vec3 } from '../world/grid'
 import type { Hit } from '../world/raycast'
 import type { SectionMesh, SurfaceMesh } from '../world/mesher'
 import type { Fires } from '../game/fire'
-import type { VoyageView } from '../game/voyage'
+import type { CrossingView } from '../game/voyage'
 import type { IslandMoment } from '../game/island-clock'
 import { AlpineRockPalette } from './alpine-rock-palette'
 import { BiomeLook } from './biome-look'
@@ -21,6 +21,8 @@ import { BlockSurfaceDetail } from './block-surface-detail'
 import { BlockTextureAtlas } from './block-texture-atlas'
 import { Boat } from './boat'
 import { MillDrives } from './klopfstein/drives'
+import { animateFurnaceFire } from './liner/furnace-fire'
+import { LinerWorks } from './liner/works'
 import { CampfireModels } from './campfire'
 import { DistantLights } from './distant-lights'
 import { DetailRange } from './detail-range'
@@ -162,6 +164,7 @@ export class Renderer {
   private peers: readonly Peer[] = []
   private readonly projected = new Vector3()
   private readonly millDrives: MillDrives
+  private readonly linerWorks: LinerWorks
   private readonly campfires = new CampfireModels()
   private lightSourceState?: { world: World; fire: Fires; voxels: number; flames: number }
   private readonly fire = new FireEffects(this.terrainFog.uniforms)
@@ -171,7 +174,7 @@ export class Renderer {
   private readonly boat = new Boat()
   private readonly seaMotion = new SeaMotion()
   private readonly voyageVisibility = { value: 1 }
-  private voyage?: VoyageView & { avatar: Avatar }
+  private voyage?: CrossingView & { avatar: Avatar }
   private readonly detailedLand: MeshStandardMaterial
   private readonly simpleLand: MeshLambertMaterial
   private readonly previewLand: MeshLambertMaterial
@@ -229,6 +232,7 @@ export class Renderer {
     this.blockSurfaceDetail = new BlockSurfaceDetail(staggerStartup)
     this.blockTextures = new BlockTextureAtlas(atlas)
     this.millDrives = new MillDrives(this.blockTextures)
+    this.linerWorks = new LinerWorks(this.blockTextures)
     const torches = new HandTorchModels()
     this.heldItem = new HeldItem(torches, this.blockTextures)
     this.avatars = new Avatars(torches)
@@ -261,6 +265,7 @@ export class Renderer {
     this.detailedSample = new Mesh(warmGeometry, this.detailedLand)
     for (const land of [this.simpleLand, this.detailedLand]) {
       animateLava(land, this.atmosphere.clock, this.riftLava)
+      animateFurnaceFire(land, this.atmosphere.clock)
       this.alpineRock.apply(land)
       applyGroundRain(land, this.precipitation.ground, this.atmosphere, this.groundWetness)
       applyWaterLighting(land, this.underwater, this.atmosphere)
@@ -529,6 +534,7 @@ export class Renderer {
         layer.add(blades)
       }
       if (section.millDrives) for (const model of this.millDrives.create(section.millDrives)) layer.add(model)
+      if (section.linerWorks) for (const model of this.linerWorks.create(section.linerWorks)) layer.add(model)
       if (section.campfires) {
         for (const model of this.campfires.create(section.campfires)) {
           layer.add(model)
@@ -552,6 +558,7 @@ export class Renderer {
         this.reflection.remove(child)
         this.grass.remove(child)
         this.millDrives.remove(child)
+        this.linerWorks.remove(child)
         if (child instanceof InstancedMesh) child.dispose()
         else child.geometry.dispose()
       }
@@ -691,7 +698,7 @@ export class Renderer {
 
   setLodQuality(quality: LodQuality) { this.distantTerrain.setQuality(quality) }
 
-  setVoyage(view?: VoyageView, avatar?: Avatar) {
+  setVoyage(view?: CrossingView, avatar?: Avatar) {
     if (view) this.clouds.clearStreets()
     if (view?.seaFrame && !this.voyage?.seaFrame) this.reflection.invalidate()
     this.voyage = view && avatar ? { ...view, avatar } : undefined
@@ -953,6 +960,7 @@ export class Renderer {
     this.ocean.update(this.camera.position, this.terrain.visible ? this.columns.values() : [],
       extended || this.voyage ? clip + SIZE : undefined, this.distantTerrain.object.visible, sea.swell > 0)
     this.grass.update(this.camera.position, effectsTime, daylight, this.detailedEffects, weather.east, weather.south)
+    this.linerWorks.update(effectsTime, daylight, weather.east, weather.south)
     const mistSteps = this.detailedEffects ? 6 : 3
     this.clouds.update(eye, weather, weatherProfile.detail, !submerged)
     this.groundMist.update(groundMist, windEast, windSouth, mistSteps)

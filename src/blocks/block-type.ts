@@ -12,7 +12,7 @@ export type CraftStation = 'bench' | 'furnace' | 'mill' | 'market' | 'loom' | 's
 export type InstrumentVoice = 'bowl' | 'pipe'
 export interface BlockUseLink { readonly offset: Vec3; readonly from: number; readonly to: number }
 
-type BlockProperties = Partial<Pick<BlockType,
+export type BlockProperties = Partial<Pick<BlockType,
   'drop' | 'dropCount' | 'build' | 'creative' | 'solid' | 'target' | 'occludes' | 'tier' |
   'preferredTool' | 'burnTicks' | 'light' | 'litLight' | 'tree' | 'dock' | 'falls' | 'floats' | 'skyTransmission' | 'transmitsLocalLight' |
   'creativeRemoval' | 'use' | 'useReplacement' | 'useLinks' | 'useTone' | 'toneVoice' | 'useBlockedNotice' |

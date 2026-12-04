@@ -4,7 +4,8 @@ import type { Mode } from '../game/session'
 
 export type ChartCell = [number, number]
 export type ChartPoint = [number, number]
-export interface IslandLocation { cell: ChartCell; position?: ChartPoint; parent?: string }
+/** `liner` marks an island with an ocean liner berth, the only kind of port a liner can call at. */
+export interface IslandLocation { cell: ChartCell; position?: ChartPoint; parent?: string; liner?: true }
 export interface Island {
   code: string
   name: string
@@ -16,7 +17,8 @@ export interface Island {
 export type ChartIsland = Island & { location: IslandLocation }
 export interface ChartNetwork { islands: ChartIsland[]; links: [string, string][] }
 export interface SeaChart { origin: ChartIsland; routes: ChartIsland[]; network: ChartNetwork }
-export type Destination = { code: string; name: string; location: IslandLocation } | { explore: number }
+/** A destination marked `liner` is reached aboard the ocean liner instead of the rowing boat. */
+export type Destination = ({ code: string; name: string; location: IslandLocation } | { explore: number }) & { liner?: true }
 
 export const ISLAND_NAME_LIMIT = 42
 export const validIslandName = (name: unknown): name is string =>
@@ -28,6 +30,15 @@ export const ISLAND_SEPARATION = 300
 export const SEARCH_START = 330
 export const SEARCH_END = 610
 export const SEARCH_HALF_WIDTH = 220
+
+/** How far a vessel sails to a charted island, and the strip of sea it searches on an exploration course. */
+export interface SailingReach { range: number; searchStart: number; searchEnd: number; searchHalfWidth: number }
+export const boatReach: SailingReach = {
+  range: SAILING_RANGE, searchStart: SEARCH_START, searchEnd: SEARCH_END, searchHalfWidth: SEARCH_HALF_WIDTH,
+}
+/** The liner searches beyond every rowing route and still keeps the far corners of her strip in range. */
+export const linerReach: SailingReach = { range: 2400, searchStart: 1200, searchEnd: 2300, searchHalfWidth: 420 }
+export const reachOf = (liner = false) => liner ? linerReach : boatReach
 
 export function validChartCell(value: unknown): value is ChartCell {
   return Array.isArray(value) && value.length === 2 &&

@@ -29,8 +29,9 @@ test('every prefab definition is registered in its placement pool', () => {
     '../src/world/prefabs/island/definitions/nebelkrone/*.ts',
     '../src/world/prefabs/island/definitions/grauweite/*.ts',
     '../src/world/prefabs/island/definitions/kronenfall/*.ts',
-    // These cities use dedicated placement rules outside the catalogue pools.
+    // These cities and the liner use dedicated placement rules outside the catalogue pools.
     '!../src/world/prefabs/island/definitions/field/landmarks/{totemstadt,violetter-kranz}.ts',
+    '!../src/world/prefabs/island/definitions/shallows/landmarks/ozeandampfer.ts',
     '!../src/world/prefabs/island/definitions/field/outpost/catalog.ts',
     '!../src/world/prefabs/island/definitions/**/index.ts',
   ], { import: 'default', eager: true })

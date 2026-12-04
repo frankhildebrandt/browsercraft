@@ -123,6 +123,8 @@ Jede Insel hat einen unzerstörbaren Bootssteg an der Südküste. Im Einzel- und
 
 Klicke auf das Meer, um einen Kurs in Grad zu wählen. Die Karte zeichnet ab der aktuellen Insel eine gestrichelte Kurslinie und einen 440 Meter breiten Suchstreifen. Bestätige die Abfahrt mit **Erkunden**. Auf der Suchfahrt hebt sich die Kamera und schwenkt über den Horizont. Die Fundchance liegt bei 65 Prozent. Bei Erfolg erscheint eine neue Survival-Insel an einem freien Ort im Streifen. Jede Insel innerhalb der Bootsreichweite von 660 Metern gehört danach zu den direkten Zielen. Bei einer erfolglosen Fahrt kehrst du zum Ausgangssteg zurück. Auf der Anfahrt gibt der Dunst die Küste frei, und die Kamera richtet sich auf die Silhouette der Insel. Die Überfahrt dauert je nach Entfernung 30 bis 90 Sekunden. Mit **Überfahrt überspringen** geht es direkt weiter, sobald der Bootssteg geladen ist.
 
+An manchen Küsten liegt die **RMS Titanic** am Ozeankai. Stell dich im Ruderhaus auf der Kommandobrücke hinter das Steuerrad und drücke **T**. Die Seekarte öffnet sich mit der Reichweite des Dampfers: 2.400 Meter statt 660. Direkt erreichbar sind alle bekannten Ozeanhäfen in diesem Umkreis. Zwei Häfen, die eine Entdeckungsfahrt verbunden hat, bleiben auch über größere Entfernung direkte Ziele. Für einen Kurs ins offene Meer zeichnet die Karte einen 840 Meter breiten Suchstreifen zwischen 1.200 und 2.300 Metern voraus. Eine Fahrt mit dem Dampfer findet immer Land. Ist der Streifen belegt, fährt sie auf demselben Kurs weiter, bis ein Platz frei ist. Die neue Insel ist ein Ozeanhafen mit mindestens 512 × 512 Blöcken. Dort liegt der Dampfer wieder am Kai, und du kommst im Ruderhaus an. Der Abfahrtshafen bleibt als Ozeanhafen im Netz und ist auf demselben Weg wieder erreichbar. Beim Ablegen steigt die Kamera über das Schiff, auf See schließt sich der Dunst, und am Ziel senkt sie sich zurück auf die Brücke. Das Schiff selbst fährt in dieser Aufnahme nicht sichtbar aus dem Hafen. [Der Dampfer und seine Räume](#rms-titanic-am-ozeankai)
+
 Der Seed bestimmt Landfläche, Küstenform und den Bootssteg. Jede Insel hat einen Hafen mit eigener Plattformform und wechselnden Materialien. Am Zugang stehen Rundbögen, Giebeltore, Tore mit Doppelbalken, Arkaden oder Wachtürme. Manche Anleger tragen Möwen oder Laternenfiguren auf Sockeln. Der Anlegebereich und die Fahrrinne sind vor Bebauung geschützt. Die Durchgänge lassen Platz über den Spielfiguren, und am Spawn bleibt der Deckbereich nach oben frei.
 
 Der Generator wählt aus über 450 Entwürfen für Bauwerke und natürliche Fundorte. Er kann eine Insel unberührt lassen, einen einzelnen Fundort platzieren, mehrere Fundorte verstreuen oder weite Teile erschließen. Auf einer unberührten Insel bleibt der Bootssteg als Zugang erhalten. Starte am Steg eine Expedition oder wähle beim Zurücksetzen in der **Inselverwaltung** die gewünschte **Fundortdichte**. Die Seed-Endungen `~wild`, `~vereinzelt`, `~normal` und `~reich` funktionieren auch beim direkten Erstellen einer Welt. [Prefab-Verzeichnis](../src/world/prefabs/island/definitions)
@@ -782,6 +784,59 @@ In der Truhe neben dem Sortiertisch liegen **vier Mangrovenkeime**. Nimm einen m
 
 Die ersten beiden Ansichten erzeugt `npm run scene -- saatwerft --size 1280x800`. Für den ausgewachsenen Baum verwende `npm run scene -- saatwerft --set fahrt=Wurzelpost --set beet=bewachsen --view wasseranflug --size 1280x800`. [Entwurf und Quellen](CLEAN_ROOM.md#saatwerft-am-keimkahn)
 
+#### RMS Titanic am Ozeankai
+
+Auf etwa jeder sechsten Insel mit normaler oder reicher Fundortdichte und mindestens 512 Blöcken Kantenlänge liegt ein Ozeandampfer am Kai, sofern die Küste einen Liegeplatz hergibt. Die Seed-Endung `~liner` macht jede Insel zum Ozeanhafen. Das Schiff ist im Maßstab ein Block je Meter gebaut: 269 Blöcke lang, 29 breit, zehn Decks vom Tankdeck bis zum Bootsdeck, vier Schornsteine und zwei Masten. Es liegt mit der Backbordseite an einem Kai mit Schuppen, Gleis, Kränen und Pollern. Das Hafenbecken ist bis zwei Blöcke unter den Kiel ausgebaggert und zur See hin offen. Zwei Landgänge führen durch die Pforten im Rumpf auf das D- und das E-Deck.
+
+Messingtafeln weisen den Weg durch das Schiff. Auf dem Bootsdeck liegen Kommandobrücke und Ruderhaus, Kapitänskajüte, Marconi-Funkraum und Turnsaal zwischen sechzehn Rettungsbooten. Die Große Treppe führt unter der Glaskuppel vom Bootsdeck bis zum E-Deck. An ihr liegen Gesellschaftssalon, Lese- und Schreibzimmer, Rauchsalon, Verandacafé, Café Parisien und das À-la-carte-Restaurant, auf dem C-Deck das Büro des Zahlmeisters und auf dem D-Deck Empfangssalon und Speisesaal der Ersten Klasse. Weiter unten folgen die Speisesäle und die Bibliothek der anderen Klassen, Kabinengänge, Hauptküche, Türkisches Bad, Schwimmbad, Squashhalle, Postraum und Laderäume. Auf dem Tankdeck stehen sechs Kesselräume, der Kolbenmaschinenraum, Turbinen- und Dynamoraum und der Wellentunnel hinter wasserdichten Schotttüren. Eine Leiter führt am Fockmast ins Krähennest.
+
+![Der Dampfer von Steuerbord vor der Insel, die beiden vorderen Schornsteine unter Dampf](szenenbilder/titanic/steuerbord.webp)
+
+| Kai mit Schuppen und Kran | Kohlenübernahme von Steuerbord |
+| --- | --- |
+| ![Backbordseite am Kai, davor der Schuppen mit Oberlichtern und der Kran am Vorschiff](szenenbilder/titanic/kai.webp) | ![Drei Kohlenleichter längsseits, die Schornsteine ohne Rauch](szenenbilder/titanic/steuerbord-kohle.webp) |
+| **Kommandobrücke** | **Große Treppe auf dem A-Deck** |
+| ![Steuerrad, Kompasshaus und zwei Brückentelegrafen vor der Fensterfront](szenenbilder/titanic/bruecke.webp) | ![Eichenstufen zwischen getäfelten Wangen, dahinter die Fenster der Promenade](szenenbilder/titanic/treppe.webp) |
+| **Speisesaal der Ersten Klasse** | **Bootsdeck** |
+| ![Tische und gepolsterte Hocker auf dem gemusterten Boden des Speisesaals, darüber Deckenleuchten](szenenbilder/titanic/speisesaal.webp) | ![Gang zwischen dem Deckshaus und den abgedeckten Rettungsbooten, darüber die Schornsteine](szenenbilder/titanic/bootsdeck.webp) |
+
+**Die Maschine anwerfen.** Im Hafen hält die Wache einen einzigen Kessel in Kesselraum 1 unter Dampf. Die Messingtafel neben dem Hauptabsperrventil nennt ihn, gezählt von Backbord. Entzünde seine drei Feuerungen durch Benutzen und öffne dann das Ventil. Aus dem dritten Schornstein steigt jetzt Rauch. Lies auf der Kommandobrücke den Befehl am Brückentelegrafen ab und stelle den Maschinentelegrafen auf dem Fahrstand im Maschinenraum auf dieselbe Fahrstufe. Öffne danach das Manövrierventil. An beiden Maschinen drehen sich die vier Kurbeln mit Pleuel und Kreuzkopf. Ein zweiter Griff an das Ventil hält sie wieder an. Solange etwas fehlt, nennt das Ventil den Grund.
+
+**Der Tresor des Zahlmeisters.** Drei Messingtafeln tragen je ein Zeichen für das erste, zweite und dritte Tresorrad: Anker, Stern, Krone oder Steuerrad. Sie stehen im Krähennest, im Marconi-Funkraum und auf dem Achterdeck. Drehe die drei Räder über der Tresortür im Büro des Zahlmeisters durch Benutzen auf diese Zeichen und öffne die Tür. In der Kiste dahinter liegen Gold- und Silberbarren, zwei Saphire und ein Diamant.
+
+Im Ruderhaus öffnet der Zug neben dem Steuerrad die Dreiklang-Dampfpfeife am ersten Schornstein. Die Schiffsglocken auf der Brücke und im Krähennest lassen sich anschlagen, und die wasserdichten Schotttüren des Tankdecks fahren beim Benutzen auf und zu.
+
+| Laufende Kurbeln im Maschinenraum | Rauch nach dem Öffnen des Hauptabsperrventils |
+| --- | --- |
+| ![Kurbelwange, Pleuelstange und Kreuzkopf einer Kolbenmaschine neben dem Fahrstand](szenenbilder/titanic/kurbeln.webp) | ![Drei Schornsteine mit dunklen Rauchfahnen, der vierte ohne Rauch](szenenbilder/titanic/schornsteine.webp) |
+| **Kesselraum 1** | **Hafendunst am Kai** |
+| ![Feuertüren der Kessel, im Hintergrund drei brennende Feuerungen und das rote Absperrventil](szenenbilder/titanic/kesselraum.webp) | ![Kaimauer und Dampfer unter grauem Dunst mit Rauchfahnen](szenenbilder/titanic/hafendunst.webp) |
+
+Der Weltseed bestimmt Liegeplatz und Ausrichtung und verändert jedes Schiff ein wenig:
+
+| Merkmal | Varianten |
+| --- | --- |
+| Hafenszene | **Kohlenübernahme** mit drei Leichtern längsseits und halb gefüllten Bunkern, **Einschiffung** mit dem Sonderzug am Schuppen oder **Dampf auf** mit Rauch aus den beiden vorderen Schornsteinen, brennenden Feuerungen und nur einem Kran |
+| Kai | Gartenpflaster, Granitquader oder Beton, Schuppen aus Ziegel, rotem Ziegelverband oder Bernsteinklinker |
+| Maschinenrätsel | Hafenkessel 1 bis 5, einer von vier Befehlen am Brückentelegrafen |
+| Tresor | Kombination aus 64 Möglichkeiten und Ausgangsstellung der Räder |
+| Bootsdeck | Bei sieben von zehn Schiffen hängt eines der sechzehn Boote für die Bootsprobe ausgeschwenkt außenbords |
+| Einrichtung | Bänke, Liegestühle, offene oder geschlossene Schotttüren und Kohlenstand wechseln |
+
+| Seed | Größe | Schiffsmitte (X, Y, Z) | Bug zeigt nach | Hafenszene |
+| --- | --- | --- | --- | --- |
+| `steppe:Hafen 9~reich~liner` | 512 × 512 | −103, 30, 94 | Norden | Dampf auf |
+| `steppe:Hafen 4~reich~liner` | 512 × 512 | 146, 30, 22 | Süden | Kohlenübernahme |
+| `steppe:Hafen 0~reich~liner` | 512 × 512 | −50, 30, −183 | Osten | Einschiffung |
+
+Auf `steppe:Hafen 15~reich` liegt der Dampfer ohne die Endung `~liner` im Hafen, bei 512 × 512 Blöcken mit der Schiffsmitte bei −167, 30, 22.
+
+![Schuppen aus rotem Ziegelverband und Betonkai auf Hafen 0, die Schornsteine ohne Rauch](szenenbilder/titanic/kai-einschiffung.webp)
+
+Rauch steigt nur über geladenen Chunks auf. Die Fernansicht zeigt die Außenhaut des Schiffs ohne Innenräume. Die Unterwasserplatten des Rumpfs fallen nicht, damit der Dampfer auch ohne Festmacher schwimmt. Wo ein Teppich im Deck liegt, zeigt die Decke des Raums darunter dasselbe Muster.
+
+Die Ansichten erzeugt `npm run scene -- titanic --view <name>`. Für Rauch und laufende Kurbeln verwende `--set maschine=laeuft`, für einen anderen Hafen `--set hafen=4`. [Prüfszene](../scenes/titanic.ts) · [Bauplan](../src/world/prefabs/island/parts/titanic/liner.ts) · [Entwurf und Quellen](CLEAN_ROOM.md#rms-titanic-am-ozeankai) · [Reisen mit dem Dampfer](#zwischen-inseln-reisen)
+
 ### Bergbau, Holz und Lava
 
 Alle 30 Biome enthalten dieselben 17 mineralischen Rohstoffe. Die Adern liegen in unterschiedlichen Tiefen. Eisen, Kupfer, Zinn und Kohle findest du vergleichsweise nah an der Oberfläche. Diamant, Titan und Saphir liegen in der Tiefe unter Y = −118. Einzelne Biome haben reichere Vorkommen bestimmter Rohstoffe. Mit der Holzspitzhacke kannst du mit Eisen und Kupfer beginnen. Titan, Gold und Edelsteine erfordern eine Steinspitzhacke. Diamant-, Rubin-, Saphir-, Smaragd-, Opal- und Granatadern geben einzelne Edelsteine fürs Inventar.
@@ -813,6 +868,8 @@ Umgebungseffekte wie Bodennebel, Glühwürmchen oder Leuchtsporen wechseln in ei
 Über Rotbruch können tagsüber dunkle Wolken im **Schwefelhimmel** und nachts kupferrote **Glutnächte** aufziehen. **Ascheregen**, **Rotstaubsturm** und **Glutgewitter** treiben Asche mit dem Wind. Das Glutgewitter bringt außerdem Blitze und glimmende Funken ohne Regen. Wenn Funkenflug aktiv ist, steigen über offener Lava in der Umgebung zusätzliche Funken auf. Dächer schützen vor Asche. Die Effekte sind auch im Adminmenü auswählbar.
 
 In Nebelkrone ziehen **Grabdunst** und **Moorböen** auf. **Irrlichter** schweben bodennah, vor allem in der Dunkelheit. Der **Grablichthimmel** zieht grünviolette Wolkenbänder über die Insel. Bei einer **Sonnenfinsternis** dimmen Gelände und Wasser zusammen mit dem Himmel ab. Wetter, Himmel und Effekte kannst du einzeln im Adminmenü wählen.
+
+Über einem Ozeankai liegt **Kohlenrauch**. Auf Schiff und Kai treiben Rußflocken, die Luft ist dunstig und der Himmel matter. Der Dunst verliert sich bis 96 Blöcke hinter dem Kai, und schwereres Wetter bleibt unverändert. Inseln mit der Seed-Endung `~liner` liegen an manchen Tagen ganz unter **Hafendunst · Kohlenrauch**. Das Muster ist im Adminmenü wählbar. [Dampfer am Ozeankai](#rms-titanic-am-ozeankai)
 
 ### Biommusik
 

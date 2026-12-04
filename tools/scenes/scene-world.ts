@@ -8,6 +8,7 @@ import type { IslandWidth } from '../../src/world/island-size'
 import { WATERLINE } from '../../src/world/ocean'
 import { VoxelBrush } from '../../src/world/prefabs/voxel-brush'
 import type { ReplaceRule } from '../../src/world/prefabs/voxel-brush'
+import { useTransitions } from '../../src/world/block-use'
 import { WATER_STRENGTH, waterStrength } from '../../src/world/water-level'
 import { World } from '../../src/world/world'
 
@@ -52,6 +53,14 @@ export class SceneWorld extends VoxelBrush {
     if (!Number.isSafeInteger(ticks) || ticks < 0) throw new Error('Die Schrittzahl muss eine nichtnegative Ganzzahl sein.')
     for (let i = 0; i < ticks; i++) this.simulation.advance(SIMULATION_STEP, unoccupied)
     this.ticks += ticks
+  }
+
+  /** Use a block the way a player's hand does: switch it together with every linked block, or not at all. */
+  use(x: number, y: number, z: number) {
+    const block = this.world.voxelAt(x, y, z)
+    const { useReplacement: next, useLinks: links = [] } = blocks[block] ?? {}
+    if (next === undefined) return false
+    return links.length ? this.world.replaceBlockStates(useTransitions([x, y, z], block, next, links)) : this.world.set(x, y, z, next)
   }
 
   protected paint(x: number, y: number, z: number, block: number, replace?: ReplaceRule) {

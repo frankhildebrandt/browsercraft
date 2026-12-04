@@ -69,7 +69,8 @@ export interface Profile { name: string; avatar: Avatar }
 export type Connect = Profile & { key?: string; protocol?: number; account?: 'watchyt' } &
   ({ type: 'enter' } | { type: 'host'; seed: string; mode?: Mode; island?: string } |
     { type: 'join'; code: string; legacyKey?: string; resume?: Pose; islandRevision?: number })
-export type Sail = { type: 'sail'; code: string; legacyKey?: string } | { type: 'explore'; course: number }
+/** `liner` asks for a passage aboard the ocean liner from her wheelhouse instead of the rowing boat at the dock. */
+export type Sail = ({ type: 'sail'; code: string; legacyKey?: string } | { type: 'explore'; course: number }) & { liner?: true }
 export type ChestCommand = { type: 'chest-move'; from: number; to: number } |
   { type: 'chest-fill'; slot: number; id: number | null }
 export type Command =
@@ -226,6 +227,7 @@ export const validCode = (value: unknown): value is string =>
 
 const validKey = (value: unknown): value is string => typeof value === 'string' && /^[a-f0-9]{32}$/.test(value)
 const optionalKey = (value: unknown) => value === undefined || validKey(value)
+const optionalFlag = (value: unknown) => value === undefined || value === true
 const validSeed = (value: unknown) => typeof value === 'string' && value.length <= 80
 const validMode = (value: unknown) => value === 'free' || value === 'collect'
 
@@ -288,8 +290,8 @@ export function readClientMessage(raw: string): ClientMessage | null {
     /^q\d{1,3}$/.test(message.quest) && QUEST_ACTIONS.includes(message.action) ? message : null
   if (message.type === 'trade') return integer(message.npc, 0, MAX_NPCS - 1) && integer(message.item, 1, 0xffff) &&
     (message.side === 'buy' || message.side === 'sell') && integer(message.count, 1, STACK_LIMIT) ? message : null
-  if (message.type === 'sail') return validCode(message.code) && optionalKey(message.legacyKey) ? message : null
-  if (message.type === 'explore') return validCourse(message.course) ? message : null
+  if (message.type === 'sail') return validCode(message.code) && optionalKey(message.legacyKey) && optionalFlag(message.liner) ? message : null
+  if (message.type === 'explore') return validCourse(message.course) && optionalFlag(message.liner) ? message : null
   if (message.type === 'move') return integer(message.from, 0, INVENTORY_SIZE - 1) &&
     integer(message.to, 0, INVENTORY_SIZE - 1) ? message : null
   if (message.type === 'chest-move') return integer(message.from, 0, TRANSFER_SLOTS - 1) &&

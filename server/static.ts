@@ -18,7 +18,7 @@ const TYPES: Record<string, string> = {
 }
 
 export async function serve(root: string, request: IncomingMessage, response: ServerResponse,
-  islands: (from?: string) => Island[] | SeaChart | undefined, privateCache = false) {
+  islands: (from?: string, liner?: boolean) => Island[] | SeaChart | undefined, privateCache = false) {
   response.setHeader('X-Content-Type-Options', 'nosniff')
   if (request.method !== 'GET' && request.method !== 'HEAD') {
     response.writeHead(405, { Allow: 'GET, HEAD' }).end()
@@ -38,7 +38,7 @@ export async function serve(root: string, request: IncomingMessage, response: Se
     return
   }
   if (pathname === '/api/online' || pathname === '/api/islands') {
-    const data = pathname === '/api/online' ? { protocol: PROTOCOL } : islands(url.searchParams.get('from') ?? undefined)
+    const data = pathname === '/api/online' ? { protocol: PROTOCOL } : islands(url.searchParams.get('from') ?? undefined, url.searchParams.get('vessel') === 'liner')
     response.writeHead(data ? 200 : 404, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' })
       .end(request.method === 'HEAD' ? undefined : JSON.stringify(data ?? { error: 'Insel nicht gefunden.' }))
     return

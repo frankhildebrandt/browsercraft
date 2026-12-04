@@ -1,5 +1,5 @@
-import { SAILING_RANGE, SEARCH_END, SEARCH_HALF_WIDTH, SEARCH_START, courseFrom, pointOnCourse } from '../world/sea-chart'
-import type { ChartPoint } from '../world/sea-chart'
+import { boatReach, courseFrom, pointOnCourse } from '../world/sea-chart'
+import type { ChartPoint, SailingReach } from '../world/sea-chart'
 import { ChartViewport } from './chart-viewport'
 import { button, by, el } from './elements'
 
@@ -19,6 +19,7 @@ export class SeaChartMap {
   private readonly canvas = by<HTMLCanvasElement>('harbor-chart-background')
   private readonly viewport = new ChartViewport()
   private origin: ChartPoint = [0, 0]
+  private reach = boatReach
   private markers: ChartMarker[] = []
   private routes: ChartRoute[] = []
   private course?: number
@@ -87,8 +88,10 @@ export class SeaChartMap {
     })
   }
 
-  reset(position: ChartPoint, name: string) {
+  /** Start a chart around the current island, scaled to the reach of the vessel that sails from it. */
+  reset(position: ChartPoint, name: string, reach: SailingReach = boatReach) {
     this.origin = position
+    this.reach = reach
     this.framing = 'home'
     this.markers = []
     this.routes = []
@@ -171,7 +174,7 @@ export class SeaChartMap {
     const home = this.origin
     const paddingX = Math.min(106, width * .23)
     const paddingY = Math.min(57, height * .2)
-    const detailScale = Math.min(width / 2 - paddingX, height / 2 - paddingY) / SAILING_RANGE
+    const detailScale = Math.min(width / 2 - paddingX, height / 2 - paddingY) / this.reach.range
     if (this.framing === 'home') {
       viewport.scale = detailScale
       viewport.center = home
@@ -182,7 +185,7 @@ export class SeaChartMap {
     const origin = viewport.project(home)
     const context = this.canvas.getContext('2d')
     if (context) {
-      this.drawWater(context, origin, SAILING_RANGE * viewport.scale)
+      this.drawWater(context, origin, this.reach.range * viewport.scale)
       if (this.course !== undefined) this.drawSearch(context, this.course)
       for (const route of this.routes) this.drawRoute(context, route)
     }
@@ -236,6 +239,7 @@ export class SeaChartMap {
   }
 
   private drawSearch(context: CanvasRenderingContext2D, course: number) {
+    const { searchStart, searchEnd, searchHalfWidth } = this.reach
     const project = (distance: number, sideways = 0) =>
       this.viewport.project(pointOnCourse(this.origin, course, distance, sideways))
     context.save()
@@ -243,17 +247,17 @@ export class SeaChartMap {
     context.strokeStyle = FRONTIER
     context.lineWidth = 1.6
     context.beginPath()
-    context.moveTo(...project(SEARCH_START, -SEARCH_HALF_WIDTH))
-    context.lineTo(...project(SEARCH_END, -SEARCH_HALF_WIDTH))
-    context.lineTo(...project(SEARCH_END, SEARCH_HALF_WIDTH))
-    context.lineTo(...project(SEARCH_START, SEARCH_HALF_WIDTH))
+    context.moveTo(...project(searchStart, -searchHalfWidth))
+    context.lineTo(...project(searchEnd, -searchHalfWidth))
+    context.lineTo(...project(searchEnd, searchHalfWidth))
+    context.lineTo(...project(searchStart, searchHalfWidth))
     context.closePath()
     context.fill()
     context.stroke()
     context.setLineDash([6, 5])
     context.beginPath()
     context.moveTo(...this.viewport.project(this.origin))
-    context.lineTo(...project(SEARCH_END))
+    context.lineTo(...project(searchEnd))
     context.stroke()
     context.restore()
   }

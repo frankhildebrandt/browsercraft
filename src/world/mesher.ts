@@ -5,6 +5,7 @@ import { grassType, growGrass } from './grass-data'
 import { noise } from './noise'
 import { WATERLINE, oceanBlock } from './ocean'
 import { isLava, lavaCorner } from './lava-level'
+import { linerWorksKind } from './liner-works'
 import { floodedReefOrnament } from './reef-water'
 import { FALLING_WATER, RIVER_WATER, isWater, waterHeight } from './water-level'
 import { openSwellCorner } from './water-surface'
@@ -72,6 +73,7 @@ export function meshColumn(data: MeshColumn, neighbors: NeighborData, cx = 0, cz
     let onlySeaTops = true
     const grass: number[] = []
     const millDrives: number[] = []
+    const linerWorks: number[] = []
     const campfires: number[] = []
     const start = Math.max(0, MIN_Y - base) * AREA
     for (let index = start; index < AREA * SIZE; index++) {
@@ -87,6 +89,8 @@ export function meshColumn(data: MeshColumn, neighbors: NeighborData, cx = 0, cz
       const block = blocks[id]
       const kind = block?.render
       if (id >= Block.StrauberAxle && id < Block.BarleyStamp + 4) millDrives.push(x, row, z, id - Block.StrauberAxle)
+      const works = linerWorksKind(id)
+      if (works !== undefined) linerWorks.push(x, row, z, works)
       if (kind === 'forage' || kind === 'tree-sprite' || kind === 'torch' || kind === 'architecture' || kind === 'furniture' ||
           (block?.rootsOnPlanter && planterOffset(id, x, y, z, read))) {
         detailMesh(land, glass, [x, y, z], base, id, read)
@@ -184,6 +188,7 @@ export function meshColumn(data: MeshColumn, neighbors: NeighborData, cx = 0, cz
       grass: grass.length ? new Float32Array(grass) : undefined,
       water: liquid && { ...liquid, depth: new Float32Array(depths), flow: new Float32Array(flows), swell: new Uint8Array(swell) },
       millDrives: millDrives.length ? new Uint8Array(millDrives) : undefined,
+      linerWorks: linerWorks.length ? new Uint8Array(linerWorks) : undefined,
       campfires: campfires.length ? new Uint8Array(campfires) : undefined,
     })
   }

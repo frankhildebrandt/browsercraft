@@ -31,6 +31,8 @@ export interface SectionMesh {
   grass?: Float32Array<ArrayBuffer>
   campfires?: Uint8Array<ArrayBuffer>
   millDrives?: Uint8Array<ArrayBuffer>
+  /** Cells of liner machinery the renderer animates: x, row, z and a kind from `linerWorksKind`. */
+  linerWorks?: Uint8Array<ArrayBuffer>
 }
 
 /** Bound flat xyz positions by the sphere around their axis-aligned box. */

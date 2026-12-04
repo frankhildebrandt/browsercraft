@@ -23,6 +23,7 @@ export type DecorationPattern = 'limewash' | 'sgraffitoBraid' | 'plasterStar' | 
   'rimePrism' | 'blackfrostPlate' | 'moonIvory' | 'amethystVault' | 'graveBrine' | 'mourningSilk' | 'skullStone' | 'boneCarving' | 'witchlight' | 'runicInlay' | 'limestoneRib' | 'springMosaic' | 'auroraWeave' | 'wovenSteppe' | 'saltCrystal' | 'brokenCrown' | 'courtSetts' | 'brambleBadge' | 'wardLight' | 'weatherDial' | 'mosaicDust' | 'waxLetter' | 'scrollCase'
   | 'barleyBroth' | 'beatenCopper' | 'seedDrawers' | 'seedEnvelope' | 'ashPoppies' | 'poppyHem' | 'hemSieve' | 'rayCopper' | 'buoyStripe' | 'quartzCourses' | 'forkMark' | 'archMark'
   | 'splitShingles'
+  | 'hullRivets' | 'sheerLine' | 'deckSeams' | 'deckSeamsAcross' | 'linoleum' | 'honourClock' | 'steamerTrunk' | 'furnaceDoors' | 'furnaceFire' | 'cutGlass' | 'chain' | 'deckhead'
 
 export interface DecorationOptions {
   category: DecorationCategory
@@ -30,6 +31,8 @@ export interface DecorationOptions {
   top?: DecorationPattern
   shape?: BoxParts
   solid?: boolean
+  /** `false` keeps the block in place without support, like the fixed bottom plating of a moored hull. */
+  falls?: boolean
   occludes?: boolean
   fuel?: boolean
   aquatic?: boolean
@@ -54,7 +57,7 @@ export interface DecorationOptions {
 
 function decorationAudio(category: DecorationCategory, pattern: DecorationPattern) {
   if (pattern === 'mourningSilk' || pattern === 'rug' || pattern === 'canvas' || pattern === 'lacedHide' || pattern === 'paintedHem' || pattern === 'hay') return blockAudioProfiles.cloth
-  if (category === 'metal' || pattern === 'metal' || pattern === 'stormRivets') return blockAudioProfiles.metal
+  if (category === 'metal' || pattern === 'metal' || pattern === 'stormRivets' || pattern === 'hullRivets') return blockAudioProfiles.metal
   if (category === 'wood') return blockAudioProfiles.wood
 }
 
@@ -74,7 +77,7 @@ export class DecorativeBlock extends BlockType {
       ? { render: 'opaque' }
       : { render: 'furniture', box: isBoxParts(shape) ? enclosingBox(shape) : undefined, parts: shape }
     super(id, name, color, options.harvestByHand ? .24 : fuel ? .46 : 1, {
-      ...geometry, solid: options.solid, drop: options.drop, occludes: options.occludes ?? (!shape && pattern !== 'lattice'),
+      ...geometry, solid: options.solid, falls: options.falls, drop: options.drop, occludes: options.occludes ?? (!shape && pattern !== 'lattice' && pattern !== 'chain'),
       tier: fuel || options.harvestByHand ? 0 : 1, preferredTool: fuel ? 'axe' : undefined,
       burnTicks: fuel ? 20 : undefined, light: options.light, aquatic: options.aquatic,
       build: options.build, use: options.station, useReplacement: options.useReplacement, useLinks: options.useLinks,

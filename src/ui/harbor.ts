@@ -1,6 +1,6 @@
 import type { Session } from '../game/session'
 import { ROOM_SIZE } from '../multiplayer/protocol'
-import { SAILING_RANGE, chartDistance, courseLabel, islandPosition } from '../world/sea-chart'
+import { chartDistance, courseLabel, islandPosition, reachOf } from '../world/sea-chart'
 import type { ChartIsland, ChartPoint, Destination, IslandLocation, SeaChart } from '../world/sea-chart'
 import { biomeName } from '../world/biomes'
 import { button, by, el } from './elements'
@@ -21,18 +21,21 @@ export class Harbor {
   private readonly mapView = new SeaChartMap(course => this.chooseCourse(course))
   private readonly coordinates = by('harbor-coordinates')
   private chart?: SeaChart
+  private liner = false
   private course?: number
 
   constructor(private readonly sail: (destination: Destination, origin: ChartPoint) => void, close: () => void, skip: () => void) {
     by('close-harbor').addEventListener('click', close)
     this.skip.addEventListener('click', skip)
     this.explore.addEventListener('click', () => {
-      if (this.chart && this.course !== undefined) this.sail({ explore: this.course }, islandPosition(this.chart.origin.location))
+      if (this.chart && this.course !== undefined) this.sail(this.voyageTo({ explore: this.course }), islandPosition(this.chart.origin.location))
     })
   }
 
-  open(session: Session) {
-    this.origin.textContent = `Bootssteg · ${session.name} · ${biomeName(session.world.terrain.biome)}`
+  /** Show the chart for the rowing boat at the dock, or with `liner` for the ocean liner at her wheel. */
+  open(session: Session, liner = false) {
+    this.liner = liner
+    this.origin.textContent = `${liner ? 'Kommandobrücke' : 'Bootssteg'} · ${session.name} · ${biomeName(session.world.terrain.biome)}`
     this.list.replaceChildren()
     this.status.textContent = 'Inselkarte wird geladen …'
     this.chart = undefined
@@ -49,9 +52,10 @@ export class Harbor {
     const [east, south] = origin
     const distance = (location: IslandLocation) => Math.round(chartDistance(origin, islandPosition(location)))
     const sorted = [...chart.routes].sort((a, b) => distance(a.location) - distance(b.location))
-    this.coordinates.textContent = `Kartenposition ${east} / ${south} m · Reichweite ${SAILING_RANGE} m`
+    const reach = reachOf(this.liner)
+    this.coordinates.textContent = `Kartenposition ${east} / ${south} m · Reichweite ${reach.range} m${this.liner ? ' · Dampfer' : ''}`
     this.coordinates.hidden = false
-    this.mapView.reset(origin, chart.origin.name)
+    this.mapView.reset(origin, chart.origin.name, reach)
     for (const island of sorted) {
       const full = online && island.count >= ROOM_SIZE
       this.mapView.destination(islandPosition(island.location), island.name, full ? `${island.name} ist auf der Karte als belegt markiert` :
@@ -91,7 +95,11 @@ export class Harbor {
   }
 
   private sailTo(island: ChartIsland, origin: ChartPoint) {
-    this.sail({ code: island.code, name: island.name, location: island.location }, origin)
+    this.sail(this.voyageTo({ code: island.code, name: island.name, location: island.location }), origin)
+  }
+
+  private voyageTo(destination: Destination): Destination {
+    return this.liner ? { ...destination, liner: true } : destination
   }
 
   private chooseCourse(course?: number) {
@@ -101,8 +109,10 @@ export class Harbor {
     const direction = course === undefined ? undefined : courseLabel(course)
     this.explore.textContent = direction ? `Nach ${direction} erkunden` : 'Erkunden'
     this.explore.disabled = !direction
-    this.status.textContent = direction ? `Kurs ${course}° · ${direction}. Die markierte Fläche wird abgesucht.` :
-      'Klicke aufs Meer, um Kurs und Suchstreifen zu wählen.'
+    this.status.textContent = direction ? `Kurs ${course}° · ${direction}. ${this.liner ?
+      'Der Dampfer läuft auf diesem Kurs sicher einen neuen Hafen an.' : 'Die markierte Fläche wird abgesucht.'}` :
+      this.liner ? 'Klicke aufs Meer, um dem Dampfer einen Kurs zu geben. Er erreicht jedes Ziel.' :
+        'Klicke aufs Meer, um Kurs und Suchstreifen zu wählen.'
   }
 
   unavailable() {
@@ -116,10 +126,11 @@ export class Harbor {
     this.skip.disabled = skipping
   }
 
-  compass(session: Session) {
+  /** Point to the dock, or offer the chart at the dock and with `atHelm` at the wheel of the liner. */
+  compass(session: Session, atHelm = false) {
     this.guide.hidden = false
     const { position, yaw } = session.player.pose
-    const near = session.world.dock.atLanding(position)
+    const near = atHelm || session.world.dock.atLanding(position)
     this.direction.hidden = near
     if (!near) {
       const [x, , z] = session.world.dock.position
@@ -127,6 +138,6 @@ export class Harbor {
       const dz = z - position[2]
       this.direction.style.transform = `rotate(${yaw - Math.atan2(-dx, -dz)}rad)`
       this.label.textContent = `Bootssteg · ${Math.max(1, Math.round(Math.hypot(dx, dz)))} m`
-    } else this.label.textContent = 'T · Inselkarte öffnen'
+    } else this.label.textContent = atHelm ? 'T · Kurs des Dampfers setzen' : 'T · Inselkarte öffnen'
   }
 }

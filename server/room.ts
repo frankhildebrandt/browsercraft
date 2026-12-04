@@ -35,6 +35,7 @@ import { islandName } from './island-name'
 import { inheritInventory, isCharacter } from './character-progress'
 import { accountKey, MAX_ISLAND_ADMINS } from './room-record'
 import { teleportLanding } from '../src/game/teleport-landing'
+import { LINER_ID, linerAtHelm, linerHelm } from '../src/world/liner-port'
 import { atmosphereEdit, creativeStatus, dockArrival } from '../src/world/island-admin'
 import type { IslandAdminCommand, IslandResetSettings } from '../src/world/island-admin'
 import { AchievementProgress } from '../src/game/achievements/journal'
@@ -88,6 +89,8 @@ const QUIET = { mine: false, place: false, force: false }
 interface ArrivalProgress { current?: CharacterProgress; legacyPending?: true }
 interface Arrival {
   dock?: true
+  /** Step off in the wheelhouse of the liner moored here instead of at the dock. */
+  liner?: true
   resume?: Pose
   islandRevision?: number
   admin?: boolean
@@ -110,7 +113,7 @@ export class Room {
   readonly code: string
   readonly name: string
   readonly mode: Mode
-  private readonly location: RoomRecord['location']
+  private location: RoomRecord['location']
   private readonly owner: RoomRecord['owner']
   private readonly administrators: Set<string>
   private islandRevision: number
@@ -232,7 +235,8 @@ export class Room {
     const savedPose = positionKey ? this.positions.get(positionKey) : undefined
     const resume = (options.islandRevision ?? 0) === this.islandRevision ? options.resume : undefined
     const atDock = options.dock || (this.islandRevision > 0 && !resume && !savedPose)
-    const pose = atDock ? this.spawn(session) : this.arrivalPose(session, resume ?? savedPose)
+    const pose = options.liner ? this.wheelhouse() ?? this.spawn(session) :
+      atDock ? this.spawn(session) : this.arrivalPose(session, resume ?? savedPose)
     session.player.teleport(pose)
     const view: Peer = { ...profile, id, pose, motion: 'Idle', strike: 0 }
     if (account && accountKey(account)) view.canReceiveAdmin = true
@@ -356,6 +360,23 @@ export class Room {
     if (!member || !this.world.dock.atLanding(member.view.pose.position)) throw new Error('Du kannst nur am Anleger ablegen.')
     const { name, avatar } = member.view
     return { name, avatar }
+  }
+
+  /** A liner passage starts at the wheel of the liner moored here. */
+  linerDeparture(id: string): Profile {
+    const position = this.members.get(id)?.view.pose.position
+    if (!position || !linerAtHelm(this.world.prefabAt(position), position)) {
+      throw new Error('Der Dampfer legt nur vom Ruderhaus auf der Kommandobrücke ab.')
+    }
+    const { name, avatar } = this.members.get(id)!.view
+    return { name, avatar }
+  }
+
+  /** Chart this island as a liner port; the mark is saved with the next checkpoint. */
+  openLinerPort() {
+    if (!this.location || this.location.liner) return
+    this.location = { ...this.location, liner: true }
+    this.dirty = true
   }
 
   input(id: string, input: Input) {
@@ -1030,6 +1051,17 @@ export class Room {
       }
     }
     return session.findReturn() ?? start
+  }
+
+  /** Standing room beside the wheel of the moored liner, clear of the other players on the bridge. */
+  private wheelhouse(): Pose | undefined {
+    const liner = this.world.terrain.prefabs.find(prefab => prefab.design.id === LINER_ID)
+    if (!liner) return
+    const helm = linerHelm(liner)
+    this.loadNear(helm.position)
+    const bodies = [...this.members.values()].map(member => member.view.pose.position)
+    const position = teleportLanding(this.world, helm.position, bodies)
+    return position && { position, yaw: helm.yaw, pitch: 0 }
   }
 
   private standable(position: Vec3) {

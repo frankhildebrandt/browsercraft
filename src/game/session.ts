@@ -10,7 +10,8 @@ import { discoverIslandDimensions } from '../world/island-size'
 import type { IslandWidth } from '../world/island-size'
 import type { IslandOutline } from '../world/island-outlines'
 import type { IslandBiome } from '../world/biomes'
-import type { PatternId, WindTravel } from '../world/weather'
+import type { PatternId, WeatherFrame, WindTravel } from '../world/weather'
+import { HAZE_REACH, harbourHaze, underHarbourHaze } from '../world/liner-weather'
 import type { SkyPreset } from '../world/night-sky'
 import type { EffectId } from '../world/island-effects'
 import { IslandSimulation } from './island-simulation'
@@ -78,6 +79,12 @@ export class Session {
   get world() { return this.island.world }
   get fire() { return this.island.fire }
   get weather() { return this.island.weather }
+  /** The island weather as it is where the player stands: a berthed liner lays her coal smoke over the quay. */
+  localWeather(weatherTime = this.weatherTime, time = this.time): WeatherFrame {
+    const { position } = this.player.pose
+    const berths = this.world.nearbyPrefabs(position[0], position[2], HAZE_REACH)
+    return underHarbourHaze(this.weather.sample(weatherTime, time), harbourHaze(berths, position))
+  }
   get time() { return this.island.moment.time }
   set time(value: number) { this.island.moment.time = value }
   get weatherTime() { return this.island.moment.weatherTime }
