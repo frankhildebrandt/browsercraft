@@ -19,6 +19,10 @@ import { buildStairways } from './stairways'
 import { raiseSuperstructure } from './superstructure'
 import { Tweens } from './tweens'
 
+/** Stations of the quay cranes, plumbing the hatches of the well decks clear of their ladders. */
+const FORWARD_CRANE = 47
+const AFTER_CRANE = 225
+
 const scenes = ['Kohlenübernahme', 'Einschiffung', 'Dampf auf'] as const
 const pavings = { Gartenpflaster: B.GardenPaving, Granitquader: B.GraniteAshlar, Beton: B.Concrete } as const
 const shedWalls = { Ziegel: B.Brick, 'Roter Ziegelverband': B.FlemishBrick, Bernsteinklinker: B.HoneyClinker } as const
@@ -63,7 +67,7 @@ export function buildLiner(p: IslandPrefab) {
   const steaming = state.scene === 'Dampf auf'
   buildBerth(p, {
     paving: state.paving, shedWall: state.shedWall, train: state.scene === 'Einschiffung',
-    lighters: state.scene === 'Kohlenübernahme' ? [70, 120, 150] : [], cranes: steaming ? [40] : [40, 225],
+    lighters: state.scene === 'Kohlenübernahme' ? [70, 120, 150] : [], cranes: steaming ? [FORWARD_CRANE] : [FORWARD_CRANE, AFTER_CRANE],
   })
   const c = new ShipCanvas(p.rotation)
   plateHull(c)

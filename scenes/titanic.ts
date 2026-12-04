@@ -61,7 +61,7 @@ export default defineScene(parameters => {
       { ...day, name: 'maschine', eye: point(0, Deck.tankTop + 2.7, 161.4), target: point(4, Deck.tankTop + 5, 175) },
       { ...day, name: 'kurbeln', eye: point(-1.6, Deck.tankTop + 2.9, 163.2), target: point(-6, Deck.tankTop + 2.4, 171) },
       { ...day, weather: 'harbourHaze', name: 'hafendunst', eye: point(-58, 9, 36), target: point(-12, 14, 120) },
-      { ...day, name: 'schornsteine', eye: point(70, 40, 60), target: point(0, 44, 140) },
+      { ...day, name: 'schornsteine', eye: point(70, Deck.roof + 14, 60), target: point(0, Deck.roof + 18, 140) },
       { ...day, name: 'maschine-oben', eye: point(0, Deck.G + 5.6, 163), target: point(5, Deck.tankTop + 4, 174) },
     ],
   }

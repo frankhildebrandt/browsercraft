@@ -52,7 +52,7 @@ function navigatingBridge(c: ShipCanvas, order: number) {
   c.set(px, py, ps, whistlePullId(c.bearing))
   c.set(wx, wy, ws, B.SteamWhistle)
   c.set(5, FLOOR + 1, front + 1, plaqueId('Wegweiser · Kommandobrücke und Ruderhaus'))
-  c.set(-HALF_BEAM, FLOOR + 2, front - 1, B.ShipBell)
+  c.set(-HALF_BEAM, boat.top, front - 1, B.ShipBell)
   for (const x of [-5, 5]) c.set(x, boat.top, front - 1, B.ElectricLamp)
   c.set(-2, boat.top, front + 2, B.ElectricLamp)
 }

@@ -13,12 +13,15 @@ import { LINER_ID, LINER_ISLAND } from '../src/world/liner-port'
 import { isWater } from '../src/world/water-level'
 import { linerAppears } from '../src/world/prefabs/island/definitions/shallows/landmarks/ozeandampfer'
 import { BOW, Deck, HALF_BEAM, KEEL, LENGTH } from '../src/world/prefabs/island/parts/titanic/frame'
+import { MASTHEAD } from '../src/world/prefabs/island/parts/titanic/funnels'
 import { halfBreadth } from '../src/world/prefabs/island/parts/titanic/hull-form'
 import {
   boilerCentres, crankLevel, crankStations, engineCentres, engineTelegraphAt, furnaceLevel, harbourCrownAt,
   harbourFurnaceStation, stopValveAt, throttleAt,
 } from '../src/world/prefabs/island/parts/titanic/machinery-plan'
 import { strongroomAt } from '../src/world/prefabs/island/parts/titanic/public-rooms'
+import { Tweens } from '../src/world/prefabs/island/parts/titanic/tweens'
+import { architectureStates } from '../src/world/architecture-blocks'
 import { seedHash } from '../src/world/noise'
 import { Terrain } from '../src/world/terrain'
 import { SceneWorld } from '../tools/scenes/scene-world'
@@ -27,7 +30,6 @@ type ShipCell = readonly [x: number, y: number, station: number]
 
 const ports = ['steppe:Hafen 9~reich~liner', 'ZZT4N6C~liner', 'QW3RT7Y~liner'] as const
 const QUAY_SIDE = -47
-const MASTHEAD = 56
 
 /** Generate the columns round the liner of a liner port and address them in ship coordinates. */
 function moor(seed: string) {
@@ -141,6 +143,22 @@ describe('ocean liner', () => {
     expect(use(door)).toBe(true)
     expect(blocks[read(door)].solid).toBe(false)
     expect(blocks[read(door)].name).toBe('Tresor des Zahlmeisters · offen')
+  })
+
+  test('decks, lamps and stairs leave headroom for a figure', () => {
+    const HEADROOM = 3
+    for (const { level, top } of Object.values(Tweens)) expect(top - level).toBeGreaterThanOrEqual(HEADROOM)
+    const { read } = moor(ports[0])
+    const solid = (at: ShipCell) => blocks[read(at)]?.solid === true
+    const low: string[] = []
+    for (const [x, y, s] of shipCells()) {
+      const block = read([x, y, s])
+      const stairs = architectureStates.get(block)?.block.form === 'stairs'
+      const lamp = block === Block.ElectricLamp && y > Deck.G && x >= -HALF_BEAM
+      const blocked = stairs ? [1, 2, 3].some(up => solid([x, y + up, s])) : lamp && solid([x, y - 1, s])
+      if (blocked) low.push(`${blocks[block].name} ${x},${y},${s}`)
+    }
+    expect(low.slice(0, 12)).toEqual([])
   })
 
   test('the world seed changes the harbour scene and the puzzle', () => {

@@ -20,5 +20,5 @@ export default definePrefab({
   ] },
   id: LINER_ID, name: 'RMS Titanic am Ozeankai', family: 'ocean-liner', site: 'shallows',
   landmark: true, fixedSite: true, trimOffset: 0,
-  profile: { width: 30, length: 146, height: 66, groundProbeReach: 40, waterBody: 'ocean', maxGroundRelief: 40 },
+  profile: { width: 30, length: 146, height: 74, groundProbeReach: 40, waterBody: 'ocean', maxGroundRelief: 40 },
 }, buildLiner)
