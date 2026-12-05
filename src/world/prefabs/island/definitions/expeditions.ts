@@ -31,6 +31,7 @@ import windStation from './expeditions/wind-station'
 import kettleInn from './expeditions/kettle-inn'
 import griffinRoost from './expeditions/griffin-roost'
 import rainTemple from './expeditions/rain-temple'
+import clanDomes from './expeditions/clan-domes'
 import windbreakHall from './fjord/windbreak-hall'
 import boatstead from './fjord/boatstead'
 import windstoneTower from './fjord/windstone-tower'
@@ -70,7 +71,8 @@ export const expeditionLandmarks: Readonly<Partial<Record<IslandBiome, readonly 
   herbstwald: [kettleInn],
   klippen: [griffinRoost], koenigsgipfel: [griffinRoost], tafelkrone: [griffinRoost],
   regenwald: [rainTemple], ebenholzdschungel: [rainTemple],
-  temperate: [sharArena, kettleInn], steppe: [sharArena], mediterran: [sharArena],
+  savanne: [clanDomes], kupfercanyon: [clanDomes],
+  temperate: [sharArena, kettleInn], steppe: [sharArena, clanDomes], mediterran: [sharArena],
   marmorkarst: [mirrorCistern],
   urban: [parliament],
   wueste: [duneIcehouse],
