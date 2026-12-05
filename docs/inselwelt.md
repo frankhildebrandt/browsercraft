@@ -56,6 +56,23 @@ Auf **Oval, 768 × 768** kannst du diese Bühnen über den ausgeschilderten Weg 
 
 Auf der Alpeninsel liegt die Bühne gleich neben einem Appenzeller Hof. [Arena im Alpental](szenenbilder/shar-musikarena/alpenarena.webp) · [Gesamtansicht der Steppenbühne](szenenbilder/shar-musikarena/steppe-firstsegel.webp)
 
+## Gasthof zum Kupferkessel
+
+Im Herbstwald und auf gemäßigten Inseln führt ein Wegweiser zum **Gasthof zum Kupferkessel**. Unten liegt die Gaststube hinter einem steinernen Erdgeschoss mit Rundbogentür. Dort findest du Schanktresen, Fässer, Tische und den offenen Herd. Das Fachwerkgeschoss darüber kragt zur Straße und zum Hof hin vor. Eine Treppe an der Rückwand führt zur Stube und zur Gästekammer mit der Fundtruhe der Wirtsleute. Durch die Giebeltür gelangst du auf die überdachte Galerie über dem Stall. Von dort führt eine Außentreppe in den gepflasterten Kutschenhof mit Ziehbrunnen und Biertischen. Am Kesselschild mit Laterne erkennst du den Gasthof schon von Weitem.
+
+Der Seed bestimmt Gefach (Kalk-, Stuck- oder Lehmputz), Fachwerkbild (Streben, Brustriegel oder Fußstreben), Balkenfarbe (Teerbraun oder Ochsenblut), Dachdeckung (Ziegel oder Schiefer) und die Seite des Brunnens. Auf **Oval, 768 × 768** erreichst du den Gasthof über den ausgeschilderten Weg vom Bootssteg. [Prüfszene](../scenes/kupferkessel.ts)
+
+| Seed | Standort (X / Y / Z) | Ausführung |
+|---|---|---|
+| `herbstwald:Kupferkessel 0~reich` | −125 / 54 / 174 | Kalkputz, Brustriegel, Ziegeldach |
+| `herbstwald:Kupferkessel 3~reich` | −53 / 49 / 35 | Kalkputz, Fußstreben, Schieferdach |
+
+| Hof mit Ziehbrunnen | Galerie und Außentreppe |
+|---|---|
+| ![Fachwerkgasthof mit Ziegeldach, Kesselschild und Ziehbrunnen im Kutschenhof](szenenbilder/kupferkessel/hof-ziegel.webp) | ![Stallflügel mit Galerie, Außentreppe und Schieferdach](szenenbilder/kupferkessel/galerie-schiefer.webp) |
+
+[Schanktresen in der Gaststube](szenenbilder/kupferkessel/gaststube.webp)
+
 ## Appenzeller Höfe und Almhütten
 
 Auf den tiefer gelegenen Wiesen der Alpen stehen zwei Appenzeller Hoftypen. Beim **Kreuzfirsthof** schaut der hohe Wohngiebel ins Tal, die lange Scheune schließt mit quer laufendem First an. Beim **Heidenhaus** liegen Stube und Stall nebeneinander unter einer langen Traufe. An den hell gerahmten Fensterreihen erkennst du den Wohnteil. Vom Hofweg gelangst du durch die Stube in die Tenne und über eine Holztreppe zur Schlafkammer mit Vorratstruhe.

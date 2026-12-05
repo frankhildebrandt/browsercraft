@@ -28,6 +28,7 @@ import waveOrgan from './expeditions/wave-organ'
 import sharArena from './expeditions/shar-musikarena'
 import wayfarerFarm from './expeditions/wayfarer-farm'
 import windStation from './expeditions/wind-station'
+import kettleInn from './expeditions/kettle-inn'
 import windbreakHall from './fjord/windbreak-hall'
 import boatstead from './fjord/boatstead'
 import windstoneTower from './fjord/windstone-tower'
@@ -64,7 +65,8 @@ export const expeditionLandmarks: Readonly<Partial<Record<IslandBiome, readonly 
   daemmerhain: [gloamGrove, mothHouse], donnerweiden: [thunderRing, sharArena], sonnengeoden: [sunlensGallery, shadowDial], wurzelwildnis: [rootPerches], nordwerk: [northReservoir],
   mangroven: [seedShipyard],
   alpen: [...Object.values(import.meta.glob<PrefabDesign>(['./alpen-expeditionen/*.ts'], { eager: true, import: 'default' })), ...appenzellFarms, sharArena],
-  temperate: [sharArena], steppe: [sharArena], mediterran: [sharArena],
+  herbstwald: [kettleInn],
+  temperate: [sharArena, kettleInn], steppe: [sharArena], mediterran: [sharArena],
   marmorkarst: [mirrorCistern],
   urban: [parliament],
   wueste: [duneIcehouse],
