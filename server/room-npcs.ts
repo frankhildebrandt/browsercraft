@@ -18,6 +18,8 @@ import { NpcChatter } from './npc-chatter'
 import { NpcMarket } from './npc-market'
 import type { NpcCustomer } from './npc-market'
 import { QuestDesk } from './npc-quests'
+import type { MobKind } from '../src/game/combat/bestiary'
+import type { Wildlife } from '../src/game/combat/mob-camps'
 import type { NpcQuester } from './npc-quests'
 
 /** A connected player as the NPCs perceive it. */
@@ -77,7 +79,8 @@ export class RoomNpcs {
   private elapsed = 0
   private clock = 0
 
-  constructor(private readonly island: IslandSimulation, islandName: string, private readonly load: ColumnLoader) {
+  constructor(private readonly island: IslandSimulation, islandName: string, private readonly load: ColumnLoader,
+    private readonly wildlife?: (x: number, z: number) => Wildlife) {
     this.market = new NpcMarket(island.world.seed, island.world.terrain.biome)
     this.chatter = new NpcChatter(island, islandName)
   }
@@ -102,13 +105,20 @@ export class RoomNpcs {
   private planDesk() {
     const { world } = this.island
     const profiles = this.residents.map(({ profile }) => profile)
-    const quests = planQuests(world.seed, world.terrain.biome, profiles, questPlaces(world.terrain), lorePlaces(world.terrain))
+    const { wildlife } = this
+    const quests = planQuests(world.seed, world.terrain.biome, profiles, questPlaces(world.terrain), lorePlaces(world.terrain),
+      wildlife && (({ anchor: [x, , z] }) => wildlife(x, z)))
     return new QuestDesk(quests, npc => profiles[npc]?.name ?? 'jemandem')
   }
 
   /** The quest tracker of a player who arrives, empty while building freely. */
   tracker(quester: NpcQuester) {
     return this.quests.tracker(quester)
+  }
+
+  /** Count a mob of species `kind` the listener defeated towards its hunts. */
+  slain(listener: NpcListener, kind: MobKind) {
+    if (listener.quester) for (const message of this.quests.slain(kind, listener.quester)) listener.send(message)
   }
 
   /** Feet positions of every placed NPC, for keeping players from building into them. */

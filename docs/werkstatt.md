@@ -62,13 +62,14 @@ npm run scene -- schneefall
 npm run scene -- stadtviertel --set seed=0
 npm run scene -- laendliche-fundorte --set ort=zelte
 npm run scene -- laendliche-fundorte --set ort=karawanserei
+npm run scene -- kampfplatz --view bosskampf
 ```
 
 Die Bilder liegen unter `artifacts/scenes/<szenenname>/`. Die zugehörige `scene.json` enthält Seed, Chunkbereich, Parameter, Kameras, Messwerte und die tatsächlich aufgenommenen Bilder. `--out <ordner>` hält Varianten getrennt. Mit `--size 1280x720` setzt du die Auflösung. Pro Aufruf teilen sich alle Kameras Texturen und Chunkmeshes.
 
 Auf macOS nutzt die Aufnahme das System-WebKit in einer unsichtbaren Ansicht. Der erste Aufruf kompiliert den kleinen Helfer mit den Xcode Command Line Tools. Als zweiter Aufnahmeweg lässt sich ein vorhandenes Chromium Headless über `WUERFELWILD_CHROMIUM` angeben. `--check` führt die Szene und ihre Sollwertprüfungen direkt in Node.js aus. Eine Abweichung liefert Exitcode 1. Im Aufnahmemodus bleiben die Bilder der Abweichung zur Diagnose erhalten.
 
-Eine neue Datei `scenes/<name>.ts` mit einem Standardexport aus `defineScene` genügt. `npm run scene -- --list` findet sie automatisch. Der Torbogen zeigt die parametrische Bauweise, die Eisrinne einen nachgestellten Abbau mit Wasserphysik. [Torbogen](../scenes/torbogen.ts) · [Prefab des Torbogens](../scenes/prefabs/stone-arch.ts) · [Frostfjord](../scenes/frostfjord.ts)
+Eine neue Datei `scenes/<name>.ts` mit einem Standardexport aus `defineScene` genügt. `npm run scene -- --list` findet sie automatisch. Mit `mobs` stellt eine Szene Mobs auf, wählt einen davon aus und spielt Kampfereignisse wie eine angekündigte Fläche ab. Der Torbogen zeigt die parametrische Bauweise, die Eisrinne einen nachgestellten Abbau mit Wasserphysik. [Torbogen](../scenes/torbogen.ts) · [Prefab des Torbogens](../scenes/prefabs/stone-arch.ts) · [Frostfjord](../scenes/frostfjord.ts)
 
 ## Leistungsmessung
 

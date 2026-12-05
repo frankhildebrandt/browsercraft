@@ -1,5 +1,8 @@
-/** A player's progress with one quest: under way with the indices of the objectives reached so far, or completed. */
-export interface QuestRecord { readonly status: 'active' | 'done'; readonly marks: readonly number[] }
+/**
+ * A player's progress with one quest: under way with the indices of the objectives reached so far and the mobs
+ * defeated per objective, or completed.
+ */
+export interface QuestRecord { readonly status: 'active' | 'done'; readonly marks: readonly number[]; readonly tally?: readonly number[] }
 
 type IslandSnapshot = Readonly<Record<string, QuestRecord>>
 /** The quests of one island, tied to the island revision they were made in; a reset raises the revision. */
@@ -7,13 +10,16 @@ interface IslandEntry { readonly revision: number; readonly quests: IslandSnapsh
 export type QuestJournalSnapshot = Readonly<Record<string, IslandEntry>>
 
 const MAX_QUESTS = 256
+const MAX_TALLY = 9999
 
 const isRecord = (value: unknown): value is Record<string, unknown> => value !== null && typeof value === 'object' && !Array.isArray(value)
 
 function readRecord(value: unknown): QuestRecord | undefined {
   if (!isRecord(value) || (value.status !== 'active' && value.status !== 'done') || !Array.isArray(value.marks)) return
   const marks = value.marks.filter((mark): mark is number => Number.isInteger(mark) && mark >= 0 && mark < 16)
-  return { status: value.status, marks: [...new Set(marks)] }
+  const tally = Array.isArray(value.tally) ? value.tally.slice(0, 16)
+    .map(count => Number.isInteger(count) && count >= 0 && count <= MAX_TALLY ? count as number : 0) : undefined
+  return { status: value.status, marks: [...new Set(marks)], ...(tally?.some(Boolean) && { tally }) }
 }
 
 function readQuests(value: unknown): Map<string, QuestRecord> {
@@ -46,6 +52,20 @@ export class QuestLog {
     const record = this.records.get(id)
     if (record?.status !== 'active' || record.marks.includes(index)) return false
     return this.write(id, { status: 'active', marks: [...record.marks, index] })
+  }
+
+  /**
+   * Count one more defeated mob towards objective `index` of the active quest `id`, up to `goal`. Returns the new
+   * count, or undefined when the quest is not under way or the objective is already met.
+   */
+  count(id: string, index: number, goal: number) {
+    const record = this.records.get(id)
+    const current = record?.tally?.[index] ?? 0
+    if (record?.status !== 'active' || current >= Math.min(goal, MAX_TALLY)) return
+    const tally = Array.from({ length: Math.max(index + 1, record.tally?.length ?? 0) },
+      (_, at) => (record.tally?.[at] ?? 0) + Number(at === index))
+    this.write(id, { ...record, tally })
+    return current + 1
   }
 
   /** Close the active quest `id` as done. */

@@ -36,6 +36,62 @@ Für die sechs abgebildeten Weiden wähle **Oval, 256 × 256** und den Seed unte
 
 Wenn du einen Galopp beobachten möchtest, findest du eine lange Grasslandweide auf **Oval, 512 × 512**, Seed `hafermark:Einhornweide~wild`, bei **45,5 / 43 / 75,5**. Aus mehr als 14 Metern Entfernung kannst du zusehen, wie das Einhorn seine Runden dreht.
 
+## Wildtiere, Mobs und Bosse
+
+Neben den Einhörnern leben auf jeder Insel **Mobs**, mit denen Figuren im Sammelmodus kämpfen. Wie Klassen, Fähigkeiten und Kämpfe funktionieren, steht im [Spielhandbuch](spielhandbuch.md#klassen-und-kämpfe).
+
+**Lager.** Seed und Gelände legen fest, wo Mobs leben. Die Insel ist in Felder von 32 × 32 Blöcken geteilt. In den meisten Feldern liegt ein Lager mit ein bis vier Mobs einer Art, nie im Meer, an Gebäuden oder näher als 46 Blöcke am Bootssteg. Bis 110 Blöcke vom Steg leben nur Arten, die Vorbeigehende in Ruhe lassen. Je weiter ein Lager vom Steg entfernt ist, desto höher die Stufe seiner Mobs. Weiter draußen ist etwa jedes zehnte Lager das eines Elitetiers. Ein Lager füllt sich, sobald ein Spieler auf 64 Blöcke herankommt. Besiegte Mobs kehren nach 45 Sekunden bis vier Minuten zurück, Bosse nach zehn Minuten.
+
+**Reviere der Bosse.** Jedes Gebiet von 512 × 512 Blöcken mit genug Land hat einen Boss. Sein Revier liegt auf ebenem Grund mindestens 100 Blöcke vom Steg entfernt, bevorzugt weit draußen und hoch gelegen. Gewöhnliche Lager halten Abstand zu Bossrevieren.
+
+**Bewohner.** Bewohner geben Jagdaufträge für die Arten, die im Umkreis von 220 Blöcken um sie leben. Der Hafenmeister kennt den nächsten Boss im Umkreis von 640 Blöcken.
+
+| Landschaft | Biome, zum Beispiel | Gewöhnliche Arten | Elite | Boss |
+|---|---|---|---|---|
+| Wald | Birkenhain, Herbstwald, Nadelwald, Regenwald | Moosling, Borstenkeiler, Dämmerwolf, Tauschleim | Moorschrat | Urkeiler |
+| Wiese | gemäßigt, Hafermark, Donnerweiden, Mediterran | Moosling, Tauschleim, Borstenkeiler, Dornkäfer, Dämmerwolf | Moorschrat | Urkeiler |
+| Steppe | Steppe, Savanne, Wüste, Kupfercanyon | Dornkäfer, Geröllwicht, Borstenkeiler | Riffknacker | Gipfelkoloss |
+| Gebirge | Alpen, Königsgipfel, Tafelkrone, Klippen | Geröllwicht, Dämmerwolf, Dornkäfer, Borstenkeiler | Frostpranke | Gipfelkoloss |
+| Frost | Winterlande, Frostfjord, Reifgrat, Nordwerk | Reifwolf, Irrlicht, Geröllwicht, Moosling | Frostpranke | Reifkoloss |
+| Moor | Sumpf, Leuchtmoor, Sporendelta, Mangroven | Tauschleim, Moosling, Irrlicht, Gezeitenkrabbe, Dämmerwolf | Moorschrat | Urkeiler |
+| Küste | Südsee, Kelpküste, Perlenlagune, Sturmwerften | Gezeitenkrabbe, Tauschleim, Dornkäfer, Geröllwicht | Riffknacker | Riffkönigin |
+| Glut | Vulkan, Aschelande | Glutling, Geröllwicht, Dornkäfer, Irrlicht | Schlackenschrat | Glutherz |
+| Ruinen | Urban, Nebelkrone, Kupferarkaden | Irrlicht, Geröllwicht, Dämmerwolf, Dornkäfer | Schlackenschrat | Gipfelkoloss |
+
+| Art | Größe und Rang | Verhalten | Besonderheiten |
+|---|---|---|---|
+| **Moosling** | winzig | flieht | Ein hüpfender Moosball. |
+| **Tauschleim** | klein | wehrt sich | Steckt Wucht weg, verträgt keinen Frost. |
+| **Borstenkeiler** | mittelgroß | wehrt sich, ruft die Rotte | Nimmt aus der Distanz Anlauf und wirft dich zurück. |
+| **Dämmerwolf** | mittelgroß | greift an, jagt im Rudel | Reißbiss lässt bluten. Flieht, wenn er fast besiegt ist. |
+| **Reifwolf** | mittelgroß | greift an, jagt im Rudel | Unempfindlich gegen Frost, anfällig für Feuer. |
+| **Dornkäfer** | klein | wehrt sich, hält Abstand | Verschießt Stacheln. Klinge und Stich gleiten ab, Wucht knackt ihn. |
+| **Gezeitenkrabbe** | klein | wehrt sich | Zieht sich verletzt in die Panzerhaltung zurück. Anfällig für Sturm. |
+| **Geröllwicht** | klein | greift an, kommt zu mehreren | Wirft Steine. Klinge und Stich prallen ab. |
+| **Glutling** | klein, schwebt | greift an, hält Abstand | Spuckt Glut, die nachbrennt. Frost löscht ihn. |
+| **Irrlicht** | klein, schwebt | wehrt sich, hält Abstand | Schlägt Funken. Unempfindlich gegen Sturm, anfällig für Ley. |
+| **Moorschrat** | groß, Elite | greift an | Holt mit der Keule zum Erdstoß aus und wirft Sporenwolken. |
+| **Frostpranke** | groß, Elite | greift an | Frostatem verlangsamt, Krallen reißen Wunden. |
+| **Riffknacker** | groß, Elite | greift an | Fast undurchdringlicher Panzer, Panzerhaltung und Erdstoß. |
+| **Schlackenschrat** | groß, Elite | greift an | Glutausbruch rund um sich. |
+| **Urkeiler** | riesig, Boss Stufe 8 | greift an | Ruft bei 70 % zwei Borstenkeiler, stampft mit Erdstößen, gerät bei 30 % in Raserei. |
+| **Riffkönigin** | riesig, Boss Stufe 8 | greift an | Brandungswellen auf zufällige Kämpfer, ruft drei Gezeitenkrabben. |
+| **Gipfelkoloss** | kolossal, Boss Stufe 10 | greift an | Wirft Felsbrocken, die betäuben, ruft Geröllwichte, am Ende Bergsturz mit großem Kreis. |
+| **Reifkoloss** | kolossal, Boss Stufe 10 | greift an | Eissplitter auf zufällige Kämpfer, Erdstoß und Bergsturz. |
+| **Glutherz** | kolossal, schwebt, Boss Stufe 10 | greift an, hält Abstand | Glutregen, Glutausbruch und Glutlinge als Helfer. |
+
+Die Bilder stammen aus der Szene [Kampfplatz](../scenes/kampfplatz.ts) auf flachem Wiesenboden. Runa steht zum Größenvergleich daneben.
+
+| Gewöhnliche Wildtiere | Elitetiere |
+|---|---|
+| ![Reifwolf, Irrlicht, Dämmerwolf, Glutling, Geröllwicht, Borstenkeiler, Gezeitenkrabbe, Tauschleim, Dornkäfer und Moosling mit Namensschildern auf einer Wiese](szenenbilder/kampfplatz/wildtiere.webp) | ![Schlackenschrat, Riffknacker, Frostpranke und Moorschrat neben Runa](szenenbilder/kampfplatz/elite.webp) |
+
+| Die fünf Bosse | Bosskampf |
+|---|---|
+| ![Glutherz, Reifkoloss, Gipfelkoloss, Riffkönigin und Urkeiler, daneben die winzig wirkende Runa](szenenbilder/kampfplatz/bosse.webp) | ![Der Urkeiler ruft seine Rotte, holt zum Erdstoß aus, und ein leuchtender Kreis zeigt die Fläche um Runa, die gleich getroffen wird](szenenbilder/kampfplatz/bosskampf.webp) |
+
+![Derselbe Bosskampf im Abendlicht](szenenbilder/kampfplatz/bosskampf-abend.webp)
+
 ## Musikarena SHAR
 
 Ein Wegweiser mit dem Ziel **Musikarena SHAR** führt dich zu einer Freilichtbühne. Zwischen den Sitzrängen verläuft ein breiter Mittelgang. Von dort siehst du die hellen Buchstaben **SHAR** in der dunklen Bühnenwand. Über die vordere Treppe erreichst du links die Orgel mit drei einzeln spielbaren Tasten und rechts zwei Klangschalen.

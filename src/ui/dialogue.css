@@ -65,6 +65,7 @@
 .dialogue-goals li > span:first-child { flex: 1; }
 .dialogue-goal-count { font-variant-numeric: tabular-nums; font-weight: 700; }
 .dialogue-reward { display: flex; flex-wrap: wrap; gap: .4rem .9rem; margin-top: .25rem; align-items: center; font-weight: 650; }
+.dialogue-xp { color: #c9b6ff; }
 .dialogue-taler, .dialogue-item { display: inline-flex; align-items: center; gap: .35rem; }
 .dialogue-taler .taler-icon { width: 18px; height: 18px; }
 .dialogue-item .item-icon { width: 24px; height: 24px; image-rendering: pixelated; }

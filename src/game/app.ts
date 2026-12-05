@@ -75,6 +75,8 @@ import { aimNpc } from './npcs/npc-aim'
 import { DialogueFlow } from './dialogue/dialogue-flow'
 import { PlayerQuests } from './quests/player-quests'
 import type { QuestView } from './quests/quest-types'
+import { CombatControl } from './combat/combat-control'
+import type { CombatStand } from './combat/combat-control'
 
 /** Chunk radius that must be meshed before the loading screen compiles the scene's shaders for every pass. */
 const SHADER_WARMUP_RADIUS = 3
@@ -138,6 +140,10 @@ export class App {
   /** The trader's stall the inventory screen shows, if any. */
   private visit?: TradeVisit
   private readonly quests = new PlayerQuests()
+  /** The mobs in view, the fights with them and the keys that steer them. */
+  private readonly combat: CombatControl
+  /** The class sheet was opened from the running game and returns to it. */
+  private classesFromPlay = false
   private readonly dialogue = new DialogueFlow({
     screen: () => this.state === 'dialogue' || this.state === 'playing' ? this.state : 'other',
     open: () => this.playState.moveTo('dialogue'),
@@ -182,6 +188,7 @@ export class App {
       achievementsOpen: () => this.openAchievements(),
       achievementsClose: () => this.closeAchievements(),
       achievementChime: tier => this.audio.achievement(tier),
+      classesOpen: () => this.openClasses(), classesClose: () => this.closeClasses(), classChoose: id => this.combat.choose(id),
       resume: control => this.playState.resume(control), fullscreen: () => this.resumeFullscreen(), releaseMouse: () => this.playState.pause(),
       adminOpen: () => this.openAdmin(), adminClose: () => this.closeAdmin(), administer: command => this.administer(command),
       home: () => this.home(),
@@ -205,13 +212,31 @@ export class App {
     }, this.avatar)
     this.view = new IslandView(this.renderer, this.ui.hud, this.audio, this.prefs, () => this.avatar)
     this.blastEffects = new BlastEffects(this.renderer, this.audio, amount => this.view.shake(amount))
+    this.combat = new CombatControl({
+      scene: this.renderer.mobs, display: this.ui.combat,
+      send: command => Boolean(this.active?.online.command(command)),
+      self: () => this.connection?.id ?? '',
+      survival: () => Boolean(this.active && !this.active.session.creative),
+      locate: player => this.chestOf(player),
+      notice: text => { if (this.state === 'playing' || this.state === 'classes') this.ui.feedback(text) },
+      sound: (kind, at) => {
+        const listener = this.active?.session.player.pose
+        if (listener && this.state === 'playing') this.audio.combat(kind, at && { cell: at, listener })
+      },
+      swing: () => { if (this.state === 'playing') this.view.swing(this.animation) },
+      push: velocity => this.active?.session.player.push(velocity),
+      fanfare: () => this.audio.achievement(1),
+    })
     this.updates = new ClientUpdates(CLIENT_VERSION, release => {
       this.ui.release(Boolean(release), this.applyingUpdate)
       this.queueUpdate()
     })
     this.input = new InputManager(canvas, {
       look: (dx, dy) => this.active?.session.player.look(dx, dy, this.prefs.sensitivity / 100),
-      select: (index, relative) => this.select(index, relative),
+      select: (index, relative) => this.pressSlot(index, relative),
+      target: () => { if (this.active && this.state === 'playing') this.combat.cycle(combatStand(this.active.session)) },
+      combatBar: () => { if (this.state === 'playing') this.combat.toggleBar() },
+      classes: () => this.openClasses(),
       inventory: () => this.openInventory(), harbor: () => void this.openHarbor(), metro: () => this.useTransit(),
       fly: () => this.toggleFly(), glide: () => this.toggleGlider(),
       torch: () => this.toggleTorch(),
@@ -744,7 +769,14 @@ export class App {
       this.arrivalNotice = { title: 'Zurück am Startpunkt', detail: returnMessage(message.cause) }
       this.ui.loading('Zurück an Land', 'Der Startpunkt wird geladen.')
       this.playState.moveTo('loading')
-    } else if (message.type === 'notice' && (this.state === 'playing' || this.state === 'inventory')) this.ui.feedback(message.message)
+    } else if (message.type === 'notice' && (this.state === 'playing' || this.state === 'inventory' || this.state === 'classes')) {
+      this.ui.feedback(message.message)
+    } else if (message.type === 'mobs') this.combat.mobs(message)
+    else if (message.type === 'combat') {
+      this.combat.state(message, performance.now() / 1000)
+      session.player.pace = this.combat.pace
+      if (this.state === 'classes') this.showClasses(active)
+    } else if (message.type === 'combat-events') this.combat.events(message.events, performance.now() / 1000)
     else if (message.type === 'npcs') {
       this.npcs.apply(message)
       this.renderer.setNpcs(this.npcs.figures)
@@ -906,12 +938,19 @@ export class App {
       event.stopPropagation()
       return
     }
+    if (event.code === 'KeyC' && this.state === 'classes' && !event.defaultPrevented && !event.ctrlKey && !event.metaKey && !event.altKey) {
+      event.preventDefault()
+      event.stopPropagation()
+      if (!event.repeat) this.closeClasses()
+      return
+    }
     const close = this.playState.menuKey(event)
     if (close === 'admin') this.closeAdmin()
     else if (close === 'harbor') this.closeHarbor()
     else if (close === 'character-editor') this.closeCharacter()
     else if (close === 'achievements') this.closeAchievements()
     else if (close === 'dialogue') this.closeDialogue()
+    else if (close === 'classes') this.closeClasses()
   }
 
   /** Track the quests under way and mark the NPCs with quests over their heads. */
@@ -1035,6 +1074,33 @@ export class App {
     if (this.state !== 'achievements') return
     if (this.active) this.playState.pause()
     else this.openHome()
+  }
+
+  /** Open the sheet on which the player reads about the classes and chooses one. */
+  private openClasses() {
+    const active = this.active
+    if (!active || this.applyingUpdate || (this.state !== 'playing' && this.state !== 'pause')) return
+    this.classesFromPlay = this.state === 'playing'
+    this.showClasses(active)
+    this.playState.moveTo('classes')
+    this.audio.play('ui')
+  }
+
+  private showClasses(active: ActiveIsland) {
+    this.ui.classes.show(this.combat.sheet(performance.now() / 1000), active.online.characterName)
+  }
+
+  /** Return from the class sheet to where it was opened: the running game or the pause menu. */
+  private closeClasses() {
+    if (this.state !== 'classes') return
+    if (this.classesFromPlay) this.playState.resume(this.control)
+    else this.playState.pause()
+  }
+
+  /** The chest of a player on the island, where shots and spells start and arrive. */
+  private chestOf(player: string): Vec3 | undefined {
+    const pose = player === this.connection?.id ? this.active?.session.player.pose : this.peers.find(peer => peer.id === player)?.pose
+    return pose && [pose.position[0], pose.position[1] + 1, pose.position[2]]
   }
 
   /** Take over the journal of an arrival without announcing the blocks it already holds. */
@@ -1272,6 +1338,7 @@ export class App {
     this.renderer.unicorns.snapshots.receive(0)
     this.npcs.clear()
     this.renderer.setNpcs([])
+    this.combat.clear()
   }
 
   private clearVoyage() {
@@ -1289,6 +1356,13 @@ export class App {
     this.playState.moveTo('inventory')
     this.ui.showInventory(session, this.control, this.visit)
     this.audio.play('ui')
+  }
+
+  /** A number key or the wheel: an ability while the ability bar is active, otherwise a slot of the hotbar. */
+  private pressSlot(value: number, relative: boolean) {
+    const active = this.active
+    if (!relative && active && this.state === 'playing' && this.combat.press(value, combatStand(active.session))) return
+    this.select(value, relative)
   }
 
   private select(value: number, relative: boolean) {
@@ -1592,6 +1666,8 @@ export class App {
       bite: this.state === 'playing' ? this.meal.bite : undefined,
       frames: freshStats && this.prefs.debug ? this.fps : undefined })
     this.diagnostics.mark('Renderer')
+    if (this.state === 'playing') this.combat.show(now / 1000, session.offshore.health)
+    this.ui.combat.frame(elapsed, point => this.renderer.onScreen(point))
     if (this.state === 'loading' && !this.applyingUpdate) this.ui.loadingLandscape(this.renderer.hasIslandBackdrop)
   }
 
@@ -1676,7 +1752,7 @@ export class App {
     if (!this.keepResting(active, movement)) this.walk(active, movement, dt, scene, air)
     this.renderer.particles.update(dt)
     if (air?.source === 'thermal' && player.gliding) this.renderer.particles.updraft(player.eye, player.direction, air, dt)
-    const actions = this.input.actions()
+    const { strike, ...actions } = this.input.actions()
     const previous = interaction.hit
     interaction.aim()
     const hit = interaction.hit
@@ -1684,6 +1760,16 @@ export class App {
     const npc = aimNpc(player.eye, player.direction, this.npcs.figures, hit?.distance ?? Infinity)
     this.renderer.focusNpc(npc)
     if (npc !== undefined) this.talkTo(active, npc, actions)
+    // A mob in the way is struck instead of the block behind it.
+    const mob = npc === undefined ? this.combat.aim(combatStand(session), player.direction, hit?.distance) : this.combat.aim()
+    if (mob !== undefined) {
+      if (strike) {
+        this.combat.strike(mob)
+        this.view.swing(this.animation)
+      }
+      actions.mine = actions.held = false
+      interaction.stopMining()
+    }
     if (this.meal.step(session, dt, this.input.useHeld && npc === undefined, hit?.block)) actions.place = actions.interact = false
     if (actions.mine || actions.interact) this.view.swing(this.animation)
     active.online.step(dt, { ...actions, eat: this.meal.eating, held: session.creative ? undefined : actions.held,
@@ -1691,6 +1777,11 @@ export class App {
       glide: player.glidePose, rest: player.rest, offhandTorch: session.offhandTorch, target: hit?.cell ?? null })
   }
 
+}
+
+/** Where the player's character stands and looks, for choosing and aiming at mobs. */
+function combatStand({ world, player }: Session): CombatStand {
+  return { position: player.pose.position, yaw: player.pose.yaw, eye: player.eye, read: world.read }
 }
 
 /** Whether the player stands at the wheel of an ocean liner moored at the island. */

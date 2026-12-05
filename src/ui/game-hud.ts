@@ -1,7 +1,7 @@
 import { blocks, isCampfire, isChest } from '../blocks/catalog'
 import type { Control } from '../game/input'
 import type { InteractionSystem } from '../game/interaction'
-import { MAX_HEALTH, OFFSHORE_GRACE } from '../game/offshore'
+import { OFFSHORE_GRACE } from '../game/offshore'
 import type { Session } from '../game/session'
 import { itemInfo } from '../items/catalog'
 import { expeditionResources } from '../items/expedition-resources'
@@ -106,13 +106,14 @@ export class GameHud {
       : control === 'lock' ? 'Links abbauen · Rechts bauen · E Inventar · Esc Pause · F Gleitschirm'
       : 'Ziehen zum Umsehen · J abbauen · K bauen · E Inventar · Esc Pause · F Gleitschirm'
     this.dom.text('play-hint', needsPointer ? 'Klicke ins Spiel, um die Maus wieder zu fangen.'
-      : transit ?? `${edge ? 'Baugrenze · ' : ''}${hint} · V Kamera`)
+      : transit ?? `${edge ? 'Baugrenze · ' : ''}${hint} · V Kamera${free ? '' : ' · C Klasse'}`)
     const { health, exposure } = session.offshore
     const hot = !free && session.inLava
-    const exposeHealth = !free && (outside || hot || health < MAX_HEALTH)
+    // Wounds that close on land show in the frame of the own figure; this warning is for what is wounding it right now.
+    const exposeHealth = !free && (outside || hot)
     this.dom.get('offshore-warning').hidden = !exposeHealth
     if (exposeHealth) {
-      this.dom.text('offshore-text', hot ? 'Lava · Verlasse das Becken' : !outside ? 'Du erholst dich'
+      this.dom.text('offshore-text', hot ? 'Lava · Verlasse das Becken'
         : exposure >= OFFSHORE_GRACE ? 'Offenes Meer · Du verlierst Leben' : 'Offenes Meer · Kehre zur Küste zurück')
       this.dom.get<HTMLProgressElement>('offshore-health').value = health
       this.dom.text('offshore-value', `${Math.ceil(health)} %`)

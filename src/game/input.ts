@@ -16,11 +16,16 @@ interface InputEvents {
   debug(): void
   photo(): void
   releasedMine(): void
+  /** Select the next mob ahead. */
+  target(): void
+  /** Switch the number keys between the hotbar and the ability bar. */
+  combatBar(): void
+  classes(): void
 }
 
 const TRACKED = new Set([
   'KeyW', 'KeyA', 'KeyS', 'KeyD', 'Space', 'ShiftLeft', 'ShiftRight', 'ControlLeft', 'ControlRight',
-  'KeyQ', 'KeyF', 'KeyG', 'KeyE', 'KeyJ', 'KeyK', 'KeyV', 'KeyT', 'KeyR', 'F2', 'F3', 'F5',
+  'KeyQ', 'KeyF', 'KeyG', 'KeyE', 'KeyJ', 'KeyK', 'KeyV', 'KeyT', 'KeyR', 'F2', 'F3', 'F5', 'Tab', 'KeyX', 'KeyC',
 ])
 const DOUBLE_TAP_MS = 300
 
@@ -87,6 +92,8 @@ export class InputManager {
   actions() {
     const actions = {
       mine: this.miningHeld || this.mineTap,
+      /** The mine action was pressed since the last step, which strikes at an aimed mob. */
+      strike: this.mineTap,
       held: this.miningHeld,
       place: this.place || this.placeTap || (this.control === 'drag' && this.keys.has('KeyK')),
       interact: this.placeTap,
@@ -120,6 +127,9 @@ export class InputManager {
     if (code === 'KeyT') this.events.harbor()
     if (code === 'KeyV') this.events.view()
     if (code === 'KeyG') this.events.torch()
+    if (code === 'Tab') this.events.target()
+    if (code === 'KeyX') this.events.combatBar()
+    if (code === 'KeyC') this.events.classes()
     if (code === 'KeyF') {
       this.lastSpace = null
       this.events.glide()

@@ -8,6 +8,8 @@ import type { NpcRole } from '../npcs/npc-roles'
 import type { QuestContext, QuestDraft, QuestPlace } from './quest-context'
 import { deliveryQuest } from './quest-deliveries'
 import { errandQuest, visitQuest } from './quest-journeys'
+import { huntQuests } from './quest-hunts'
+import type { Wildlife } from '../combat/mob-camps'
 import type { QuestDefinition } from './quest-types'
 
 /** Share of residents who have a task for players; the harbormaster always has one, so every island starts with one. */
@@ -42,10 +44,10 @@ export function lorePlaces(terrain: Terrain): QuestPlace[] {
 /**
  * Resident errands are drawn from the island seed, with additional lore quests at placed sites. A resident's role decides whether it
  * asks for goods, sends players to a sight or asks them to pass on a word; it falls back to the next kind when the
- * island offers nothing for the first.
+ * island offers nothing for the first. With the `wildlife` around each resident, they also hand out hunts and bounties.
  */
 export function planQuests(seed: string, biome: IslandBiome, residents: readonly NpcProfile[], places: readonly QuestPlace[],
-  storyPlaces: readonly QuestPlace[] = places): QuestDefinition[] {
+  storyPlaces: readonly QuestPlace[] = places, wildlife?: (resident: NpcProfile) => Wildlife): QuestDefinition[] {
   const islandSeed = seedHash(`${seed}:quests`)
   const regular = residents.flatMap<QuestDefinition>(giver => {
     let draws = 0
@@ -59,5 +61,6 @@ export function planQuests(seed: string, biome: IslandBiome, residents: readonly
     return []
   })
   const chronicler = residents.find(resident => resident.role === 'harbormaster')
-  return chronicler ? [...regular, ...loreQuests(biomeLore[biome], storyPlaces, chronicler.id)] : regular
+  const hunts = wildlife ? huntQuests(seed, residents, wildlife) : []
+  return chronicler ? [...regular, ...loreQuests(biomeLore[biome], storyPlaces, chronicler.id), ...hunts] : [...regular, ...hunts]
 }

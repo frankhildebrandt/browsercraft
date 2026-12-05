@@ -66,13 +66,17 @@ test('the harbormaster offers a quest that is taken on, carried out, handed in f
   const greeting = ofType(messages, 'npc-dialogue').at(-1) as NpcDialogue
   const offer = greeting.options.find(option => option.kind === 'quest')
   expect(offer).toMatchObject({ kind: 'quest', quest: 'q0', state: 'available' })
+  // Besides its own quest the harbormaster hands out the bounties on the island's strongest mobs, where there are any.
+  const questsOf = (dialogue: NpcDialogue) => dialogue.options.flatMap(option => option.kind === 'quest' ? [option.quest] : [])
+  const bounties = questsOf(greeting).filter(quest => quest !== 'q0')
+  expect(bounties.every(quest => quest === 'q300' || quest === 'q301')).toBe(true)
 
   room.command('a', { type: 'quest', npc: 0, quest: 'q0', action: 'accept' })
   const accepted = ofType(messages, 'npc-quest').at(-1) as NpcQuest
   expect(accepted.quest).toMatchObject({ id: 'q0', state: 'active' })
   const tracker = ofType(messages, 'quests').at(-1) as QuestTracker
   expect(tracker.quests.map(quest => quest.id)).toEqual(['q0'])
-  expect(tracker.offers).not.toContain(0)
+  expect(tracker.offers.includes(0)).toBe(bounties.length > 0)
   expect(quests.island(code, 0).record('q0')?.status).toBe('active')
 
   const [goal] = accepted.quest.objectives
@@ -91,7 +95,7 @@ test('the harbormaster offers a quest that is taken on, carried out, handed in f
   expect(quests.island(code, 0).record('q0')?.status).toBe('done')
 
   talkTo(room, messages, 0)
-  expect((ofType(messages, 'npc-dialogue').at(-1) as NpcDialogue).options.some(option => option.kind === 'quest')).toBe(false)
+  expect(questsOf(ofType(messages, 'npc-dialogue').at(-1) as NpcDialogue)).toEqual(bounties)
 })
 
 test('a returning player sees the quests under way in the welcome', () => {

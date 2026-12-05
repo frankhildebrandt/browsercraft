@@ -4,6 +4,7 @@ import { handOver, questState, questView } from '../src/game/quests/quest-progre
 import type { QuestDefinition } from '../src/game/quests/quest-types'
 import type { DialogueOption, QuestCommand, QuestTracker, ServerMessage } from '../src/multiplayer/protocol'
 import type { Vec3 } from '../src/world/grid'
+import type { MobKind } from '../src/game/combat/bestiary'
 
 /** A player who can take on quests: collect mode with a saved character. `changed` runs after goods or rewards moved. */
 export interface NpcQuester {
@@ -11,6 +12,8 @@ export interface NpcQuester {
   readonly inventory: Inventory
   readonly purse: { credit(amount: number): boolean }
   changed(): void
+  /** Add the experience a hunt pays to the character. */
+  gainXp?(amount: number): void
 }
 
 const NOT_READY = 'Dieser Auftrag ist noch nicht erledigt.'
@@ -64,6 +67,24 @@ export class QuestDesk {
     return notices.length ? [...notices, this.tracker(quester)] : []
   }
 
+  /** Count a defeated mob of species `kind` towards the player's hunts; a notice per finished hunt and the new tracker. */
+  slain(kind: MobKind, quester: NpcQuester): ServerMessage[] {
+    const notices: ServerMessage[] = []
+    let counted = false
+    for (const quest of this.underway(quester)) {
+      quest.objectives.forEach((objective, index) => {
+        if (objective.kind !== 'slay' || objective.mob !== kind) return
+        const count = quester.log.count(quest.id, index, objective.count)
+        if (count === undefined) return
+        counted = true
+        if (count >= objective.count) {
+          notices.push({ type: 'notice', message: `${quest.title} erledigt. Kehre zu ${this.giverName(quest.giver)} zurück.` })
+        }
+      })
+    }
+    return counted ? [...notices, this.tracker(quester)] : []
+  }
+
   /** Carry out a player's quest command at the giver `npc`; the answers to send, empty for unknown quests. */
   act({ npc, quest: id, action }: QuestCommand, quester: NpcQuester): ServerMessage[] {
     const quest = this.byId.get(id)
@@ -89,6 +110,7 @@ export class QuestDesk {
     const refusal = handOver(quest, quester.inventory)
     if (refusal) return refusal
     quester.purse.credit(quest.reward.taler)
+    if (quest.reward.xp) quester.gainXp?.(quest.reward.xp)
     quester.log.complete(quest.id)
     quester.changed()
   }

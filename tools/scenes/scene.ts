@@ -9,6 +9,8 @@ import type { GearSlot } from '../../src/characters/wardrobe'
 import type { Avatar, Motion } from '../../src/multiplayer/protocol'
 import type { Rest } from '../../src/game/rest'
 import type { NpcFigure } from '../../src/game/npcs/npc-roster'
+import type { CombatEvent } from '../../src/game/combat/combat-wire'
+import type { MobFigure } from '../../src/game/combat/mob-roster'
 import { SceneParameters } from './parameters'
 import { SceneWorld } from './scene-world'
 import type { SceneArea, SceneIsland } from './scene-world'
@@ -66,6 +68,12 @@ export interface SceneCharge { cell: Vec3; remaining: number }
 /** NPC figures standing in a scene, and lines some of them say in speech bubbles. */
 export interface SceneNpcs { figures: NpcFigure[]; speech?: { npc: number; text: string }[] }
 
+/**
+ * Mobs standing in a scene: the selected one gets its ring and health bar, and fight events such as a cast with its
+ * announced area are shown as in the game. Players in events are named `figur-<index>` after the figures of a view.
+ */
+export interface SceneMobs { figures: MobFigure[]; selected?: number; events?: CombatEvent[] }
+
 export interface SceneRecipe {
   chunks: SceneArea
   island?: SceneIsland
@@ -78,13 +86,15 @@ export interface SceneRecipe {
   npcs?(scene: SceneWorld): SceneNpcs
   /** Burning charges to draw, placed once the scene world is built. */
   charges?(scene: SceneWorld): SceneCharge[]
+  /** Mobs to draw, placed once the scene world is built. */
+  mobs?(scene: SceneWorld): SceneMobs
 }
 
 /** Compile the same authored scene for a logic check or for a set of rendered views. */
 export function defineScene(recipe: (parameters: SceneParameters) => SceneRecipe) {
   return (inputs: Record<string, string> = {}) => {
     const parameters = new SceneParameters(inputs)
-    const { chunks, island, lod, detailDistance = 4, views, build, npcs, charges, expected = {} } = recipe(parameters)
+    const { chunks, island, lod, detailDistance = 4, views, build, npcs, charges, mobs, expected = {} } = recipe(parameters)
     const names = new Set<string>()
     for (const { name, eye, target } of views) {
       if (!/^[a-z0-9][a-z0-9_-]*$/i.test(name) || names.has(name)) throw new Error(`Ungültiger oder doppelter Ansichtsname „${name}“.`)
@@ -96,6 +106,7 @@ export function defineScene(recipe: (parameters: SceneParameters) => SceneRecipe
     const measurements = build?.(scene) ?? {}
     const people = npcs?.(scene)
     const burning = charges?.(scene) ?? []
+    const wildlife = mobs?.(scene)
     parameters.check()
     const differences = Object.entries(expected)
       .filter(([name, value]) => measurements[name] !== value)
@@ -106,7 +117,7 @@ export function defineScene(recipe: (parameters: SceneParameters) => SceneRecipe
       ...(island && { width: world.width, depth: world.depth, biome: world.terrain.biome, shape: world.terrain.shape, lod, detailDistance }),
       parameters: parameters.values, ticks: scene.ticks, columns: world.columns.size, measurements, differences, views,
     }
-    return { scene, views, report, lod, detailDistance, npcs: people, charges: burning }
+    return { scene, views, report, lod, detailDistance, npcs: people, charges: burning, mobs: wildlife }
   }
 }
 
