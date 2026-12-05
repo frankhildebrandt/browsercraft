@@ -90,6 +90,24 @@ Der Seed wählt Lehmziegel mit Kalkbändern oder Bruchstein der Insel, die Banne
 
 [Landesteg und Sitzstange](szenenbilder/greifenhorst/landesteg.webp) · [Blick den Schacht hinauf](szenenbilder/greifenhorst/nistwaben.webp)
 
+## Stufentempel der Regenhüter
+
+Im Regenwald und im Ebenholzdschungel steht der **Stufentempel der Regenhüter**, eine Pyramide aus fünf Terrassen mit vorspringenden Gesimsen. Eine steile, fünf Blöcke breite Treppe mit Wangen führt von einem gepflasterten Hof fünfzehn Stufen hinauf. Oben steht das Tempelhaus mit drei engen Kammern hintereinander, jede unter einem Kraggewölbe, das sich Schicht für Schicht schließt. Nur eine Tür führt hinein. In der hintersten Kammer steht eine Truhe auf einer Steinbank, und dort liest der Sternkundige. Über dem Dach erhebt sich ein durchbrochener Dachkamm. Seine Maske aus Jadebossen blickt mit leuchtenden Augen die Treppe hinab. Feuerschalen flankieren die Plattform und den Hof, auf dem Stelen mit Augenköpfen und zwei Regenbecken stehen.
+
+Der Seed wählt das Mauerwerk aus Kalkstein mit Stuck, rotem Putz mit Kalksteinbändern oder Grünstein mit Tuffgesimsen. Er entscheidet auch, ob der Tempel freigelegt oder von Moos, Efeu und Büschen überwuchert ist. Auf **Oval, 768 × 768** führt der ausgeschilderte Weg vom Bootssteg zum Hof. [Prüfszene](../scenes/stufentempel.ts)
+
+| Seed | Standort (X / Y / Z) | Ausführung |
+|---|---|---|
+| `regenwald:Stufentempel 0~reich` | −73 / 46 / −130 | Grünstein, freigelegt |
+| `regenwald:Stufentempel 5~reich` | 84 / 47 / −102 | Rotputz, überwuchert |
+| `regenwald:Stufentempel 6~reich` | −56 / 61 / −114 | Kalkstein, überwuchert |
+
+| Kalkstein, überwuchert | Grünstein mit Stelenhof |
+|---|---|
+| ![Kalksteinpyramide mit Efeu an den Terrassen, steiler Mitteltreppe und Dachkamm mit Maske](szenenbilder/stufentempel/kalkstein-ueberwuchert.webp) | ![Grünsteinpyramide mit Tuffgesimsen, Stelen und Regenbecken auf dem Hof](szenenbilder/stufentempel/gruenstein-stelenhof.webp) |
+
+[Dachkamm in Rotputz](szenenbilder/stufentempel/rotputz-dachkamm.webp) · [Blick durch die Kammerflucht](szenenbilder/stufentempel/kammerflucht.webp)
+
 ## Appenzeller Höfe und Almhütten
 
 Auf den tiefer gelegenen Wiesen der Alpen stehen zwei Appenzeller Hoftypen. Beim **Kreuzfirsthof** schaut der hohe Wohngiebel ins Tal, die lange Scheune schließt mit quer laufendem First an. Beim **Heidenhaus** liegen Stube und Stall nebeneinander unter einer langen Traufe. An den hell gerahmten Fensterreihen erkennst du den Wohnteil. Vom Hofweg gelangst du durch die Stube in die Tenne und über eine Holztreppe zur Schlafkammer mit Vorratstruhe.
