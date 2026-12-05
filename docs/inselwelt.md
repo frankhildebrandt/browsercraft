@@ -178,6 +178,23 @@ Der Seed wählt Matten aus Weidengeflecht oder Bambuslamellen und rote oder grü
 
 [In der Gaststube](szenenbilder/schilfhalle/gaststube.webp)
 
+## Ankermast an der Salzpfanne
+
+Auf der Salzpfanne steht der **Ankermast**, ein Gitterturm mit vier eisernen Eckbeinen und einem Ringbalken alle vier Blöcke. Dazwischen sitzt durchsichtiger Gitterrost. Innen windet sich eine Holztreppe in zwei Runden zu einer Plattform mit Geländer und Laternen hinauf. Dort trägt eine eiserne Kabine den Ankerarm. An ihm hängt mit der Nase ein Starrluftschiff mit Kreuzleitwerk und Gondel. Am Fuß des Masts steht das Windenhaus aus Ziegeln mit Seiltrommel, Kisten und der Truhe der Mastmeisterin.
+
+Der Seed wählt eine silberne, leinene oder ockerfarbene Hülle und ein rotes, kupfernes oder schwarzes Leitwerk. Auf **Oval, 768 × 768** führt der ausgeschilderte Weg vom Bootssteg zum Sockel. [Prüfszene](../scenes/ankermast.ts)
+
+| Seed | Standort (X / Y / Z) | Ausführung |
+|---|---|---|
+| `salzpfanne:Ankermast 1~reich` | 124 / 46 / −30 | silberne Hülle, rotes Leitwerk |
+| `salzpfanne:Ankermast 3~reich` | 138 / 48 / 24 | ockerfarbene Hülle, Kupferleitwerk |
+
+| Silber mit rotem Leitwerk | Ocker mit Kupferleitwerk |
+|---|---|
+| ![Gitterturm auf weißer Salzpfanne, an der Spitze ein silbernes Luftschiff mit rotem Leitwerk](szenenbilder/ankermast/silber-rot.webp) | ![Ockerfarbenes Luftschiff mit Gondel am Ankerarm über dem Gittermast](szenenbilder/ankermast/ocker-kupfer.webp) |
+
+[Auf der Plattform](szenenbilder/ankermast/plattform.webp) · [Im Windenhaus](szenenbilder/ankermast/windenhaus.webp)
+
 ## Appenzeller Höfe und Almhütten
 
 Auf den tiefer gelegenen Wiesen der Alpen stehen zwei Appenzeller Hoftypen. Beim **Kreuzfirsthof** schaut der hohe Wohngiebel ins Tal, die lange Scheune schließt mit quer laufendem First an. Beim **Heidenhaus** liegen Stube und Stall nebeneinander unter einer langen Traufe. An den hell gerahmten Fensterreihen erkennst du den Wohnteil. Vom Hofweg gelangst du durch die Stube in die Tenne und über eine Holztreppe zur Schlafkammer mit Vorratstruhe.

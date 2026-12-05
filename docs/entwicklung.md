@@ -2,6 +2,14 @@
 
 Jeder abgeschlossene Entwicklungsschritt erhält hier einen datierten Eintrag, der die Änderung, ihren Anlass und die durchgeführte Prüfung festhält. Der neueste Eintrag steht oben. Frühere Arbeiten sind thematisch in der [Architektur](ARCHITECTURE.md) und der [Abnahme](VERIFICATION.md) dokumentiert.
 
+## 2026-12-05 · Ankermast an der Salzpfanne
+
+Als achtes und vorerst letztes Fantasy-Prefab steht auf der Salzpfanne der **Ankermast**. Er greift die Zeppelintürme aus *World of Warcraft* auf und folgt baulich dem Ankermast von Cardington. Zum Mast gehören ein Gitterturm mit Eckbeinen, Ringbalken und Gitterrost sowie eine Plattform mit Kabine und Ankerarm. Daran hängt ein Starrluftschiff mit Kreuzleitwerk und Gondel. Am Fuß steht ein Windenhaus. Die Wendeltreppe des Greifenhorsts wird hier wiederverwendet. Hülle und Leitwerk wechseln mit dem Seed. [Inselwelt](inselwelt.md#ankermast-an-der-salzpfanne) · [Herkunft](CLEAN_ROOM.md#ankermast-an-der-salzpfanne)
+
+Der erste Test blieb auf der letzten Stufe hängen, weil die Plattform nach der Treppe gebaut wurde und die oberste Stufe überdeckte. Jetzt wird die Treppe zuletzt gesetzt, wie beim Greifenhorst. Auf dem ersten Bild sah das rote Leitwerk aus Signalbällen wie eine Perlenschnur aus. Jetzt besteht es aus roter Rumpfplatte.
+
+`airship-mast.test.ts` prüft, dass die Hülle mittschiffs ihren vollen Radius erreicht und die Nase am Ankerarm sitzt. Für 12 Seeds in vier Drehungen auf ebenem und um vier Blöcke abfallendem Gelände geht der Test die Wendeltreppe hinauf bis an das Plattformgeländer unter dem Schiff und in das Windenhaus. Er prüft alle Varianten, eine Truhe und zwei Arbeitsplätze. Ein dritter Test erzeugt den Mast auf einer Salzpfanneninsel, gleicht Fernansicht und Chunks ab und findet vier Sturmnieten in der Truhe. Typecheck und `island-prefabs.test.ts` bestanden. Die Szene `ankermast` wurde für die Seeds 1 und 3 gerendert und durchgesehen. Im Browser wurde der Mast noch nicht begangen.
+
 ## 2026-12-05 · Schilfhalle der Moorfischer
 
 Als siebtes Fantasy-Prefab steht im Sumpf die **Schilfhalle der Moorfischer**. Sie greift die Sumpfdörfer von Fantasy-Rollenspielen wie *World of Warcraft* auf und folgt baulich dem Mudhif der Marsch-Araber. Ein parabelförmiges Tonnengewölbe aus Bündelbögen mit geflochtenen Matten dazwischen steht auf einem Erdsockel. Dazu kommen vergitterte Giebel, zwei Schilftürme am Eingang, Polster, Teppiche und eine Kaffeefeuerstelle. Matten und Teppiche wechseln mit dem Seed. [Inselwelt](inselwelt.md#schilfhalle-der-moorfischer) · [Herkunft](CLEAN_ROOM.md#schilfhalle-der-moorfischer)
