@@ -161,6 +161,23 @@ Der Seed wählt silbergraue oder Lärchenschindeln und Wände aus Teerholz oder 
 
 [Drachengiebel](szenenbilder/stabhalle/drachengiebel.webp) · [Im Umgang](szenenbilder/stabhalle/umgang.webp) · [Im Schiff](szenenbilder/stabhalle/schiff.webp)
 
+## Schilfhalle der Moorfischer
+
+Im Sumpf steht auf einem erhöhten Sockel aus Wurzelerde die **Schilfhalle der Moorfischer**, ein Gästehaus aus Schilf. Ein parabelförmiges Tonnengewölbe ruht auf dicken Bündelbögen, die vor die geflochtenen Matten dazwischen treten. Die Giebel sind vergittert, und zwei hohe Schilftürme rahmen den Eingang. Innen liegen an beiden Wänden Polster mit Teppichen davor. Am Eingang hält eine Feuerstelle mit zwei Kannen den Kaffee warm, und am hinteren Ende stehen Kisten und eine Truhe. Laternen hängen unter dem Scheitel.
+
+Der Seed wählt Matten aus Weidengeflecht oder Bambuslamellen und rote oder grüne Teppiche. Auf **Oval, 768 × 768** führt der ausgeschilderte Weg vom Bootssteg zur Holztreppe vor dem Sockel. [Prüfszene](../scenes/schilfhalle.ts)
+
+| Seed | Standort (X / Y / Z) | Ausführung |
+|---|---|---|
+| `sumpf:Schilfhalle 0~reich` | −117 / 41 / 65 | Weidengeflecht, grüne Teppiche |
+| `sumpf:Schilfhalle 3~reich` | −79 / 38 / −183 | Bambuslamellen, rote Teppiche |
+
+| Eingang mit Schilftürmen | Rippen an der Flanke |
+|---|---|
+| ![Tonnengewölbe aus Schilfbündeln mit vergittertem Giebel und zwei Türmen auf einem Erdsockel](szenenbilder/schilfhalle/eingang-tuerme.webp) | ![Seitenansicht mit vorstehenden Bündelbögen über geflochtenen Matten](szenenbilder/schilfhalle/rippen-flanke.webp) |
+
+[In der Gaststube](szenenbilder/schilfhalle/gaststube.webp)
+
 ## Appenzeller Höfe und Almhütten
 
 Auf den tiefer gelegenen Wiesen der Alpen stehen zwei Appenzeller Hoftypen. Beim **Kreuzfirsthof** schaut der hohe Wohngiebel ins Tal, die lange Scheune schließt mit quer laufendem First an. Beim **Heidenhaus** liegen Stube und Stall nebeneinander unter einer langen Traufe. An den hell gerahmten Fensterreihen erkennst du den Wohnteil. Vom Hofweg gelangst du durch die Stube in die Tenne und über eine Holztreppe zur Schlafkammer mit Vorratstruhe.

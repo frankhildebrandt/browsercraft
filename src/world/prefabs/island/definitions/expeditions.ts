@@ -34,6 +34,7 @@ import rainTemple from './expeditions/rain-temple'
 import clanDomes from './expeditions/clan-domes'
 import moonStepwell from './expeditions/moon-stepwell'
 import staveHall from './expeditions/stave-hall'
+import reedHall from './expeditions/reed-hall'
 import windbreakHall from './fjord/windbreak-hall'
 import boatstead from './fjord/boatstead'
 import windstoneTower from './fjord/windstone-tower'
@@ -74,7 +75,7 @@ export const expeditionLandmarks: Readonly<Partial<Record<IslandBiome, readonly 
   klippen: [griffinRoost], koenigsgipfel: [griffinRoost], tafelkrone: [griffinRoost],
   regenwald: [rainTemple], ebenholzdschungel: [rainTemple],
   savanne: [clanDomes], kupfercanyon: [clanDomes],
-  mondseen: [moonStepwell], frostfjord: [staveHall],
+  mondseen: [moonStepwell], frostfjord: [staveHall], sumpf: [reedHall],
   temperate: [sharArena, kettleInn], steppe: [sharArena, clanDomes], mediterran: [sharArena],
   marmorkarst: [mirrorCistern],
   urban: [parliament],

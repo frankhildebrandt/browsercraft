@@ -2,6 +2,14 @@
 
 Jeder abgeschlossene Entwicklungsschritt erhält hier einen datierten Eintrag, der die Änderung, ihren Anlass und die durchgeführte Prüfung festhält. Der neueste Eintrag steht oben. Frühere Arbeiten sind thematisch in der [Architektur](ARCHITECTURE.md) und der [Abnahme](VERIFICATION.md) dokumentiert.
 
+## 2026-12-05 · Schilfhalle der Moorfischer
+
+Als siebtes Fantasy-Prefab steht im Sumpf die **Schilfhalle der Moorfischer**. Sie greift die Sumpfdörfer von Fantasy-Rollenspielen wie *World of Warcraft* auf und folgt baulich dem Mudhif der Marsch-Araber. Ein parabelförmiges Tonnengewölbe aus Bündelbögen mit geflochtenen Matten dazwischen steht auf einem Erdsockel. Dazu kommen vergitterte Giebel, zwei Schilftürme am Eingang, Polster, Teppiche und eine Kaffeefeuerstelle. Matten und Teppiche wechseln mit dem Seed. [Inselwelt](inselwelt.md#schilfhalle-der-moorfischer) · [Herkunft](CLEAN_ROOM.md#schilfhalle-der-moorfischer)
+
+Auf den ersten Bildern schien Licht durch das Gewölbe. Die Spalten der Schale berührten sich nur an den Kanten. Jetzt beginnt jede Spalte auf der Höhe, auf der die nächste äußere endet. Außerdem treten die Bögen jetzt einen Block vor die Matten. Der Sockel besteht aus Wurzelerde, Strohbündel liegen nur noch an seiner Kante, damit am Hang keine Strohwand entsteht.
+
+`reed-hall.test.ts` prüft, dass das Gewölbe von der Wand zum Scheitel nicht abfällt. Für 12 Seeds in vier Drehungen auf ebenem und um vier Blöcke abfallendem Gelände geht der Test vom Zugang an der Feuerstelle vorbei bis vor die Truhe. Er prüft beide Varianten, eine Truhe, einen Arbeitsplatz und den geschlossenen Scheitel. Ein dritter Test erzeugt die Halle auf einer Sumpfinsel, gleicht Fernansicht und Chunks ab und findet zwei Salzperlen in der Truhe. Typecheck und `island-prefabs.test.ts` bestanden. Die Szene `schilfhalle` wurde für die Seeds 0 und 3 gerendert und durchgesehen. Im Browser wurde die Halle noch nicht begangen.
+
 ## 2026-12-05 · Stabhalle am Frostfjord
 
 Als sechstes Fantasy-Prefab steht am Frostfjord die **Stabhalle**. Sie greift die nordischen Holzbauten an den Fjorden von Fantasy-Rollenspielen wie *World of Warcraft* auf und folgt baulich der Stabkirche von Borgund. Zur Halle gehören ein Plankenschiff mit Masten und ein Umgang mit Arkade und Pultdach. Darüber liegen ein steiles Schindeldach und ein Glockentürmchen, und an allen vier Giebeln sitzen Drachenköpfe. Dazu kommen ein Glockenstuhl und zwei Runensteine. Schindeln und Wände wechseln mit dem Seed. Die neuen Bauteile `saddleAlongZ` und `skirtRoof` setzen ein Satteldach mit First längs Z und ein umlaufendes Pultdach mit Graten an den Ecken. [Inselwelt](inselwelt.md#stabhalle-am-frostfjord) · [Herkunft](CLEAN_ROOM.md#stabhalle-am-frostfjord)
