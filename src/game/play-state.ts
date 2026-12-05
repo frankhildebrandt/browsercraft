@@ -6,7 +6,7 @@ import type { Pointer } from './pointer'
 
 const MAX_STEPS = 5
 const MENU_SCREENS = new Set<State>(['playing', 'pause', 'inventory', 'harbor', 'admin', 'island-map', 'character-editor', 'achievements',
-  'dialogue'])
+  'dialogue', 'classes'])
 const MAP_SCREENS = new Set<State>(['playing', 'pause', 'island-map'])
 type MenuKey = Pick<KeyboardEvent, 'key' | 'code' | 'ctrlKey' | 'metaKey' | 'altKey' | 'shiftKey' |
   'target' | 'defaultPrevented' | 'repeat' | 'preventDefault' | 'stopPropagation'>
@@ -42,7 +42,7 @@ export class PlayState {
     if (this.screen === 'island-map') return 'map'
     if (this.screen === 'playing') return 'play'
     if (this.screen === 'pause' || this.screen === 'inventory' || this.screen === 'admin' || this.screen === 'character-editor' ||
-      this.screen === 'achievements' || this.screen === 'dialogue') return 'menu'
+      this.screen === 'achievements' || this.screen === 'dialogue' || this.screen === 'classes') return 'menu'
     return 'scene'
   }
 
@@ -137,7 +137,7 @@ export class PlayState {
     if (this.screen === 'island-map') this.closeMap()
     else if (mapKey) this.openMap()
     else if (this.screen === 'admin' || this.screen === 'harbor' || this.screen === 'character-editor' || this.screen === 'achievements' ||
-      this.screen === 'dialogue') return this.screen
+      this.screen === 'dialogue' || this.screen === 'classes') return this.screen
     else if (this.screen === 'pause') this.resume(this.control)
     else this.pause(undefined, undefined, this.screen === 'playing' && this.control === 'lock')
   }
@@ -152,6 +152,7 @@ export class PlayState {
   }
 
   private canResumeScreen() {
-    return this.screen === 'pause' || this.screen === 'inventory' || this.screen === 'island-map' || this.screen === 'dialogue'
+    return this.screen === 'pause' || this.screen === 'inventory' || this.screen === 'island-map' || this.screen === 'dialogue' ||
+      this.screen === 'classes'
   }
 }

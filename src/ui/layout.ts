@@ -2,6 +2,7 @@ import { characterEditorLayout } from './character-editor-layout'
 import { islandAdminLayout } from './island-admin'
 import { islandMapLayout } from './island-map-layout'
 import { achievementLayout } from './achievement-layout'
+import { classSheetLayout } from './class-sheet'
 import { diagnosticsPanel } from './diagnostics'
 import { controls, pauseSettingsLayout } from './pause-settings-layout'
 import { talerChip } from './taler-icon'
@@ -33,6 +34,7 @@ export const layout = `
     <footer class="home-footer"><div class="quick-controls">${controls}</div><button type="button" data-apply-update hidden>Client-Update anwenden</button><p id="device-hint" hidden>Du brauchst eine Tastatur und eine Maus oder ein Trackpad.</p></footer>
   </section>
   ${achievementLayout}
+  ${classSheetLayout}
   <section id="loading" class="screen centered" aria-label="Laden" hidden>
     <div class="panel loading-panel">
       <h2 tabindex="-1" id="loading-title">Landschaft entsteht</h2>
@@ -48,7 +50,7 @@ export const layout = `
       <p id="pause-room" class="room-note" hidden></p>
       <p id="pause-network" class="room-note" role="status" hidden></p>
       <div class="actions resume-actions"><button type="button" data-resume="lock" class="primary" aria-keyshortcuts="Escape">Fortsetzen</button><button type="button" data-resume="drag">Mit Ziehen spielen</button><button id="fullscreen-resume" type="button" hidden>Vollbild mit Mausfang</button><button id="release-mouse" type="button" hidden>Maus freigeben</button></div>
-      <div class="actions"><button type="button" id="open-island-map" aria-controls="island-map" aria-keyshortcuts="F6 M">Inselkarte</button><button type="button" id="return">Zum Startpunkt</button><button type="button" data-home>Zur Startansicht</button></div>
+      <div class="actions"><button type="button" id="open-island-map" aria-controls="island-map" aria-keyshortcuts="F6 M">Inselkarte</button><button type="button" id="open-classes" aria-controls="classes" aria-keyshortcuts="C">Klasse</button><button type="button" id="return">Zum Startpunkt</button><button type="button" data-home>Zur Startansicht</button></div>
       <button type="button" data-apply-update hidden>Client-Update anwenden</button>
       ${pauseSettingsLayout}
     </div>
@@ -128,6 +130,23 @@ export const layout = `
       <strong id="offshore-text"></strong>
       <div><progress id="offshore-health" max="100" value="100" aria-label="Leben"></progress><span id="offshore-value"></span></div>
     </div>
+    <div id="combat-frames" hidden>
+      <section id="combat-player" class="unit-frame" aria-label="Deine Figur">
+        <header><strong id="combat-class"></strong><span id="combat-level"></span></header>
+        <div class="unit-bar health"><i id="combat-health-fill"></i><span id="combat-health-text"></span></div>
+        <div class="unit-bar resource" id="combat-resource"><i id="combat-resource-fill"></i><span id="combat-resource-text"></span></div>
+        <div class="unit-bar experience"><i id="combat-xp-fill"></i><span id="combat-xp-text"></span></div>
+        <ul id="combat-auras" class="aura-list" aria-label="Effekte"></ul>
+        <p id="combat-hint" class="unit-hint" hidden><kbd>C</kbd> Klasse wählen</p>
+      </section>
+      <section id="combat-target" class="unit-frame" aria-label="Ziel" hidden>
+        <header><strong id="combat-target-name"></strong><span id="combat-target-level"></span></header>
+        <div class="unit-bar health"><i id="combat-target-fill"></i><span id="combat-target-text"></span></div>
+        <div class="unit-bar cast" id="combat-target-cast" hidden><i id="combat-target-cast-fill"></i><span id="combat-target-cast-text"></span></div>
+      </section>
+    </div>
+    <div id="combat-text" aria-hidden="true"></div>
+    <p id="combat-banner" role="status" hidden></p>
     <aside id="quest-tracker" aria-label="Aufträge" hidden></aside>
     <p id="debug-panel" hidden></p>
     <section id="metro-journey" aria-label="U-Bahn-Fahrt" hidden>
@@ -144,6 +163,9 @@ export const layout = `
         <span class="minimap-north">N</span>
       </div>
       <div id="satiation-meter" hidden><span>Sättigung</span><progress id="satiation-bar" max="100" value="100" aria-label="Sättigung"></progress><span id="satiation-value"></span></div>
+      <p id="combat-log" role="status" hidden></p>
+      <div id="combat-cast" class="unit-bar cast" hidden><i id="combat-cast-fill"></i><span id="combat-cast-text"></span></div>
+      <div id="combat-bar" class="ability-bar" aria-label="Fähigkeiten" hidden></div>
       <div id="selection-name"></div>
       <div id="hotbar" class="slots hotbar"></div>
       <div id="play-hint"></div>

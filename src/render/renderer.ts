@@ -54,6 +54,7 @@ import { Avatars } from './avatars'
 import type { AvatarFrame } from './avatars'
 import { NpcFigures } from './npc-figures'
 import { IslandUnicorns } from './island-unicorns'
+import { MobFigures } from './mobs/mob-figures'
 import type { QuestMark } from '../game/quests/quest-marks'
 import type { NpcFigure } from '../game/npcs/npc-roster'
 import type { Avatar, Peer } from '../multiplayer/protocol'
@@ -161,6 +162,8 @@ export class Renderer {
   private readonly avatars: Avatars
   private readonly npcs = new NpcFigures()
   readonly unicorns = new IslandUnicorns()
+  /** The mobs of the island with the effects of their fights. */
+  readonly mobs = new MobFigures()
   private peers: readonly Peer[] = []
   private readonly projected = new Vector3()
   private readonly millDrives: MillDrives
@@ -299,7 +302,7 @@ export class Renderer {
     this.scene.add(this.sky, this.terrain, this.distantTerrain.object, this.ocean.object, sun, sun.target, ambient,
       ...this.selection.lines, ...this.placement.lines, ...this.cracks.meshes, this.particles.object, this.fire.object, this.clouds.object,
       this.distantLights.object, ...this.fire.lights,
-      this.avatars.object, this.npcs.object, this.unicorns.object, this.charges.object, this.boat.object, this.metro.object, this.cableCars.object,
+      this.avatars.object, this.npcs.object, this.unicorns.object, this.mobs.object, this.charges.object, this.boat.object, this.metro.object, this.cableCars.object,
       ...this.precipitation.meshes, ...this.wonders.meshes)
   }
 
@@ -714,6 +717,13 @@ export class Renderer {
     return [(x + 1) * 50, (1 - y) * 50]
   }
 
+  /** Where `point` appears on the screen, in percent of its width and height; undefined behind the camera. */
+  onScreen(point: Vec3): [number, number] | undefined {
+    const { x, y, z } = this.projected.set(...point).project(this.camera)
+    if (z < -1 || z > 1) return
+    return [(x + 1) * 50, (1 - y) * 50]
+  }
+
   prepareStartup() {
     if (!this.startup) return true
     const costs = this.renderTimes
@@ -945,6 +955,8 @@ export class Renderer {
     })
     this.npcs.update(elapsed, this.camera.position)
     this.unicorns.update(eye, effectsTime, this.detailRadius, !this.voyage)
+    this.mobs.object.visible = !this.voyage
+    if (!this.voyage) this.mobs.update(elapsed, this.camera.position)
     this.charges.update(effectsTime, animation)
     const pixelScale = this.canvas.height * this.camera.projectionMatrix.elements[5] * .5
     this.distantLights.animate(effectsTime, pixelScale, daylight, land)

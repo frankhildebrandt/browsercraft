@@ -27,7 +27,11 @@ Im Sammelmodus gibt der Hafenmeister Aufträge zu den Schauplätzen des Buchs. S
 | **Leertaste**, **Q** im Flug oder Wasser | Steigen oder sinken |
 | **Linksklick** | Abbauen. Im Sammelmodus gedrückt halten. |
 | **Rechtsklick**, **Strg + Rechtsklick** | Platzieren oder Werkbank, Schmelzofen, Kiste, Tür, Sitzmöbel und Bett benutzen. Mit Strg an der jeweiligen Oberfläche bauen. |
-| **1–8**, **Mausrad** | Werkzeugleistenplatz auswählen |
+| **1–8**, **Mausrad** | Werkzeugleistenplatz auswählen. Bei aktiver Kampfleiste lösen **1–6** Fähigkeiten aus, das Mausrad wählt weiter Plätze. |
+| **Linksklick** oder **J** auf einen Mob | Im Sammelmodus den Mob als Ziel nehmen und angreifen. Auf einen Mob gerichtet baut der Klick nichts ab. |
+| **Tab** | Den nächsten Mob vor dir als Ziel wählen, ohne anzugreifen. Mehrmals drücken wechselt das Ziel. |
+| **X** | Kampfleiste ein- oder ausschalten. Ausschalten lässt auch das Ziel los. |
+| **C** | Klassenbogen öffnen und schließen, auch über **Klasse** im Pausenmenü |
 | **V** | Zwischen Ego- und Drittpersonansicht wechseln |
 | **G** | Fackel in die linke Hand nehmen oder wegstecken, im Sammelmodus aus dem Inventar |
 | **T** | Am Bootssteg die Weltkarte öffnen, im Ruderhaus eines Ozeandampfers die Seekarte für [Fernreisen](inselwelt.md#zwischen-inseln-reisen) |
@@ -99,7 +103,38 @@ Auf jeder Insel leben bis zu 64 Bewohner am Bootssteg, in den Städten und an H�
 
 Sprich einen Bewohner mit **Rechtsklick** an. Das Gespräch erscheint unten im Bild, und der Blick wendet sich der Person zu. Wähle eine Antwort mit **1–9** oder per Klick, **Leertaste** zeigt den Text sofort ganz und nimmt dann die markierte Antwort, **Esc** beendet das Gespräch. Händler bieten im Sammelmodus ihren Stand an.
 
-Im Sammelmodus vergeben Bewohner **Aufträge**. Über ihren Köpfen und vor den Antworten im Gespräch zeigt ein gelbes **!** einen neuen Auftrag, ein graues **?** einen laufenden und ein gelbes **?** einen, den du abschließen kannst. Bring Waren, besuche ein Wahrzeichen oder richte einem anderen Bewohner Grüße aus. Sobald du einen Auftrag annimmst, siehst du wieder die Gesprächsauswahl des Bewohners. Laufende Aufträge siehst du rechts im Bild. Beim Abschließen erhältst du Taler und manchmal Gegenstände. Dein Fortschritt bleibt je Insel gespeichert. Wird die Insel neu erzeugt, beginnen auch ihre Aufträge von vorn.
+Im Sammelmodus vergeben Bewohner **Aufträge**. Über ihren Köpfen und vor den Antworten im Gespräch zeigt ein gelbes **!** einen neuen Auftrag, ein graues **?** einen laufenden und ein gelbes **?** einen, den du abschließen kannst. Bring Waren, besuche ein Wahrzeichen, richte einem anderen Bewohner Grüße aus oder besiege Mobs. Sobald du einen Auftrag annimmst, siehst du wieder die Gesprächsauswahl des Bewohners. Laufende Aufträge siehst du rechts im Bild. Beim Abschließen erhältst du Taler und manchmal Gegenstände. Dein Fortschritt bleibt je Insel gespeichert. Wird die Insel neu erzeugt, beginnen auch ihre Aufträge von vorn.
+
+## Klassen und Kämpfe
+
+Im Sammelmodus leben auf den Inseln **Mobs**: vom handgroßen Moosling bis zum turmhohen Gipfelkoloss. Was wo lebt, beschreibt die [Inselwelt](inselwelt.md#wildtiere-mobs-und-bosse). Beim freien Bauen siehst du sie, sie beachten dich aber nicht, und du kannst nicht kämpfen.
+
+**Klasse wählen.** Eine neue Figur ist ein **Wanderer** ohne Klasse und wehrt sich nur mit einem Hieb. Mit **C** öffnest du den Klassenbogen. Er zeigt für jede Klasse Rolle, Werte, Kraftquelle und die sechs Fähigkeiten mit der Stufe, ab der du sie beherrschst. Außerhalb eines Kampfes kannst du die Klasse jederzeit wechseln. Stufe und Erfahrung behältst du.
+
+| Klasse | Kampfweise | Kraftquelle | Fähigkeiten in der Reihenfolge der Tasten 1–6 |
+|---|---|---|---|
+| **Klingenwächter** | Nahkampf mit Klinge und Schild, viel Leben und Rüstung | **Schwung** baut sich mit jedem Treffer auf und verfliegt außerhalb des Kampfes | Klingenhieb · Wuchtschlag · Schildstoß (Stufe 2) · Herausforderung (3) · Wirbelklinge (5) · Standhaft (7) |
+| **Fährtenleser** | Fernkampf mit dem Bogen bis 30 Blöcke, Gift und Fallen, häufige kritische Treffer | **Atem** füllt sich von selbst | Pfeilschuss · Zielschuss · Giftpfeil (2) · Fußangel (3) · Pfeilhagel (5) · Falkenblick (7) |
+| **Leyweber** | Zauber aus Feuer, Frost, Sturm und Leykraft, wenig Rüstung | **Leykraft** füllt sich langsam, schneller außerhalb des Kampfes | Leyfunke · Glutlanze · Frostfessel (2) · Sturmschlag (3) · Leywoge (5) · Leyschild (7) |
+| **Quellhüter** | Heilung für dich und Mitspieler, Ranken und Giftnesseln | **Quellkraft** füllt sich stetig | Dornenwurf · Quellsegen · Rankengriff (2) · Tauregen (3) · Nesselschwarm (5) · Erneuerung (7) |
+
+Die vier Attribute **Kraft**, **Geschick**, **Einsicht** und **Ausdauer** wachsen mit jeder Stufe. Sie bestimmen Leben, Angriffskraft im Nahkampf, im Fernkampf und für Zauber, die Chance auf kritische Treffer und die Rüstung. Heilungen des Quellhüters treffen den Mitspieler, den du ansiehst, sonst dich selbst.
+
+**Kämpfen.** Klicke einen Mob an oder drücke **J**, während du ihn anvisierst. Damit wählst du ihn als Ziel, und deine Figur wiederholt den Grundangriff ihrer Klasse, solange das Ziel in Reichweite und in Sicht ist und du es ansiehst. **Tab** wählt ein Ziel nur aus. Sobald du ein Ziel hast oder ein Mob dich angreift, erscheint die **Kampfleiste** unten im Bild. Dann lösen **1–6** die Fähigkeiten aus, und die Werkzeugleiste wartet, bis der Kampf vorbei ist oder du mit **X** umschaltest. Eine Fähigkeit gegen Gegner ohne Ziel nimmt den nächsten Mob vor dir.
+
+Jede Fähigkeit hat eine Abklingzeit, und nach jeder Fähigkeit folgt eine kurze gemeinsame Pause. Ein dunkler Schatten läuft dann wie ein Uhrzeiger über die Taste. Fähigkeiten mit Zauberzeit brechen ab, wenn du dich bewegst. Drückst du eine Taste während einer Zauberzeit oder Pause, folgt die Fähigkeit gleich danach.
+
+Oben links zeigt dein Rahmen Leben, Kraftquelle, Erfahrung und laufende Effekte, rechts daneben der Rahmen des Ziels Leben, Stufe, Rang und eine Zauberleiste, wenn der Mob etwas vorbereitet. Die Farbe der Stufe im Zielrahmen verrät, wie gefährlich ein Mob für dich ist: grün leicht, gelb ebenbürtig, orange schwer, rot tödlich. Schaden steigt als Zahl über dem Getroffenen auf, eingefärbt nach Schadensart. Kritische Treffer erscheinen größer.
+
+**Schadensarten.** Es gibt **Wucht**, **Klinge**, **Stich**, **Feuer**, **Frost**, **Sturm**, **Gift** und **Ley**. Rüstung hält nur Wucht, Klinge und Stich ab. Viele Mobs widerstehen einzelnen Arten oder sind empfindlich dagegen: Dornkäfer lassen Klingen abgleiten und knacken unter Wucht, Reifwölfe frieren nicht, brennen aber leicht. Gegner höherer Stufe weichst du öfter aus, und sie weichen öfter dir aus.
+
+**Mobs.** Friedliche Mobs fliehen, wenn du sie angreifst. Neutrale wehren sich erst, wenn sie getroffen werden. Feindliche greifen an, sobald sie dich sehen, schwächere Figuren bemerken sie früher. Rudeltiere rufen ihre Artgenossen in der Nähe zu Hilfe. Lockst du einen Mob zu weit von seinem Lager weg oder kann er dich nicht erreichen, gibt er auf, läuft heim und erholt sich vollständig.
+
+**Elite und Bosse.** Elitemobs halten ein Vielfaches aus. Bosse sind für eine Gruppe oder eine viel stärkere Figur gedacht. Sie kämpfen in Phasen: Bei etwa zwei Dritteln und einem Drittel ihres Lebens rufen sie etwas aus, holen Helfer herbei, wechseln ihre Angriffe oder geraten in Raserei. Vor großen Flächenangriffen leuchtet ein Kreis auf dem Boden auf. Verlasse den Kreis, bevor er sich füllt. Bosse lassen sich weder betäuben noch verlangsamen. Wer zu lange braucht, erlebt sie entfesselt.
+
+**Leben, Niederlage und Belohnung.** Im Kampf schließen sich Wunden nicht. Sobald dich kein Mob mehr verfolgt und der letzte Schlag sechs Sekunden zurückliegt, erholst du dich wieder. Wer besiegt wird, wacht mit seinem Inventar am Startpunkt auf. Ein besiegter Mob gibt allen, die gegen ihn gekämpft haben, Erfahrung, Taler und manchmal Beute. Mobs weit unter deiner Stufe bringen kaum noch Erfahrung. Mit genug Erfahrung steigst du eine Stufe auf, bis Stufe 15. Dann füllt sich dein Leben, und auf den Stufen 2, 3, 5 und 7 lernst du eine neue Fähigkeit. Besiegte Mobs kehren nach einer Weile in ihr Lager zurück.
+
+**Jagden und Kopfgelder.** Förster, Bauern, Fischer, Bergleute, Gärtner und Wächter bitten oft darum, drei bis sechs Mobs einer Art zu besiegen, die in ihrer Gegend lebt. Der Auftragstracker zählt mit. Wächter setzen ein Kopfgeld auf ein Elitetier in ihrer Gegend aus, der Hafenmeister auf den nächsten Boss. Jagden zahlen Taler und Erfahrung, Kopfgelder dazu Edelsteine.
 
 ## Werkzeuge
 

@@ -34,9 +34,12 @@ import type { TradeVisit } from '../game/trade/trade-visit'
 import type { DialogueEntry } from '../game/dialogue/dialogue-entries'
 import { DialoguePanel } from './dialogue-panel'
 import { QuestTracker } from './quest-tracker'
+import { ClassSheet } from './class-sheet'
+import { CombatHud } from './combat-hud'
+import type { ClassId } from '../game/combat/classes'
 
 export type State = 'home' | 'loading' | 'playing' | 'inventory' | 'pause' | 'admin' | 'error' | 'harbor' | 'island-map' | 'sailing' |
-  'character-editor' | 'achievements' | 'dialogue'
+  'character-editor' | 'achievements' | 'dialogue' | 'classes'
 
 export type CharacterTarget = 'lobby' | 'game'
 
@@ -47,6 +50,9 @@ interface Actions {
   achievementsOpen(): void
   achievementsClose(): void
   achievementChime(tier: 1 | 2 | 3): void
+  classesOpen(): void
+  classesClose(): void
+  classChoose(id: ClassId): void
   connect(profile: Connect): void
   retryConnection(): void
   home(): void
@@ -81,7 +87,7 @@ interface Actions {
 }
 
 const views = ['home', 'loading', 'inventory', 'pause', 'admin', 'error', 'harbor', 'island-map', 'sailing', 'character-editor', 'achievements',
-  'dialogue', 'hud'] as const
+  'dialogue', 'classes', 'hud'] as const
 
 export class UI {
   readonly character: CharacterEditor
@@ -95,6 +101,8 @@ export class UI {
   readonly taler = new TalerDisplay()
   readonly dialogue: DialoguePanel
   readonly quests: QuestTracker
+  readonly classes: ClassSheet
+  readonly combat: CombatHud
   private readonly inventory: InventoryView
   private readonly screens: Record<(typeof views)[number], HTMLElement>
   private readonly dom = new ElementCache()
@@ -109,6 +117,8 @@ export class UI {
     this.hud = new GameHud(this.dom, icon)
     this.dialogue = new DialoguePanel(icon, actions.dialogueChoose)
     this.quests = new QuestTracker()
+    this.classes = new ClassSheet(actions.classesClose, actions.classChoose)
+    this.combat = new CombatHud()
     this.lobby = new OnlineLobby(actions.connect, avatar, actions.retryConnection)
     this.character = new CharacterEditor(actions.characterClose, actions.characterApply)
     this.achievements = new AchievementBook(actions.achievementsClose, actions.achievementChime)
@@ -130,6 +140,7 @@ export class UI {
     this.dom.get('release-mouse').addEventListener('click', actions.releaseMouse)
     this.dom.get('open-admin').addEventListener('click', actions.adminOpen)
     this.dom.get('open-island-map').addEventListener('click', actions.islandMapOpen)
+    this.dom.get('open-classes').addEventListener('click', actions.classesOpen)
     this.dom.get('return').addEventListener('click', actions.return)
     this.dom.get('close-inventory').addEventListener('click', actions.inventoryClose)
     this.dom.get('reload').addEventListener('click', () => location.reload())

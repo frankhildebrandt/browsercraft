@@ -10,6 +10,7 @@ import './ui/achievements.css'
 import './ui/taler.css'
 import './ui/dialogue.css'
 import './ui/trade.css'
+import './ui/combat.css'
 
 const canvas = document.querySelector<HTMLCanvasElement>('#world')!
 const root = document.querySelector<HTMLElement>('#interface')!

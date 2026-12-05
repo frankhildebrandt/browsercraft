@@ -141,6 +141,9 @@ export class Session {
     return true
   }
 
+  /** Factor on the recovery of health on the island; a fight stops it. */
+  recovery = 1
+
   /**
    * Advance hunger, hazards, regeneration and starvation of a survival character; `exerting` doubles the hunger.
    * Returns whether health, sea exposure or the shown satiation changed.
@@ -152,7 +155,7 @@ export class Session {
     const { satiation, offshore } = this.character
     const hungerChanged = satiation.advance(dt, exerting)
     const healthChanged = offshore.advance(dt, outside, outside && this.world.submerged(x, y + .05, z), !outside && this.inLava,
-      recoveryShare(satiation.value))
+      recoveryShare(satiation.value) * this.recovery)
     const starved = offshore.starve(satiation.starvation(dt))
     return hungerChanged || healthChanged || starved
   }

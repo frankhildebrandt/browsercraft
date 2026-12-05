@@ -11,6 +11,7 @@ import { BiomeSoundtrack, type SoundtrackCue } from './sound/biome-soundtrack'
 import { coinChime } from './sound/coin-chime'
 import { munch } from './sound/munch'
 import { blastBoom } from './sound/blast-boom'
+import { combatSound, type CombatSound } from './sound/combat-sounds'
 import { fuseHiss } from './sound/fuse-hiss'
 import { readAudioLevels, type AudioChannel, type AudioSettings } from './sound/mix-settings'
 import type { InstrumentVoice } from '../blocks/block-type'
@@ -34,6 +35,9 @@ const MUNCH_VARIANTS = 3
 /** Distances in blocks at which a blast and a burning fuse fade out completely. */
 const BLAST_HEARING = 90
 const FUSE_HEARING = 18
+const COMBAT_HEARING = 34
+/** Level of every combat sound; what happens to the own character is the loudest. */
+const combatLevels: Readonly<Record<CombatSound, number>> = { blow: .62, shot: .5, spell: .5, hurt: .8, mend: .6, quake: .85 }
 const ORGAN_HEARING = 64
 const HEARING = 13
 
@@ -52,6 +56,7 @@ export class Sound {
   private nextMunch = 0
   private boomBuffer?: AudioBuffer
   private hissBuffer?: AudioBuffer
+  private readonly combatBuffers: Partial<Record<CombatSound, AudioBuffer>> = {}
   private settings: AudioSettings = { volume: .55, muted: false, audioLevels: readAudioLevels(undefined) }
   private epoch = 0
   private playing = false
@@ -207,12 +212,18 @@ export class Sound {
     if (context) this.playSynth(this.hissBuffer ??= fuseHiss(context), source, FUSE_HEARING, .5)
   }
 
-  /** Play a synthesized `buffer` on the action channel from `source`, fading out at `hearing` blocks. */
-  private playSynth(buffer: AudioBuffer, source: Source, hearing: number, level: number) {
+  /** Play a sound of a fight: from `source` in the world, or right at the listener for what happens to the own figure. */
+  combat(kind: CombatSound, source?: Source) {
+    const context = this.context
+    if (context) this.playSynth(this.combatBuffers[kind] ??= combatSound(context, kind), source, COMBAT_HEARING, combatLevels[kind])
+  }
+
+  /** Play a synthesized `buffer` on the action channel from `source`, fading out at `hearing` blocks; without a source it is not placed. */
+  private playSynth(buffer: AudioBuffer, source: Source | undefined, hearing: number, level: number) {
     const { context, samples, mixer, settings } = this
     const output = mixer?.output('actions', true)
     if (!context || context.state !== 'running' || !output || settings.muted || !settings.audioLevels.actions || document.hidden) return
-    const { gain, pan } = this.spatial(source, hearing)
+    const { gain, pan } = source ? this.spatial(source, hearing) : { gain: 1, pan: 0 }
     if (gain > 0) samples.play(buffer, output, { gain: gain * level, pan, cutoff: this.space?.submerged ? 500 : undefined })
   }
 

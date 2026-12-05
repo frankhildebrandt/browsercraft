@@ -1,6 +1,7 @@
 import { INVENTORY_SIZE, validSlot, validSlots } from '../src/game/inventory'
 import { MAX_HEALTH, validOffshore } from '../src/game/offshore'
 import { MAX_SATIATION, validSatiation } from '../src/game/food/satiation'
+import { validCombatProgress } from '../src/game/combat/progress'
 import { validCode, validIslandName, validPose } from '../src/multiplayer/protocol'
 import type { RoomRecord, StoredPlayer } from '../src/multiplayer/protocol'
 import { validIslandBiome } from '../src/world/biomes'
@@ -31,6 +32,7 @@ function validPlayers(players: unknown) {
   return object(players) && Object.entries(players).every(([key, player]) =>
     accountKey(key) && object(player) && validSlots(player.inventory) && validOffshore(player.offshore) &&
     (player.satiation === undefined || validSatiation(player.satiation)) &&
+    (player.combat === undefined || validCombatProgress(player.combat)) &&
     (player.revision === undefined || validCheckpoint(player.revision)))
 }
 
@@ -72,6 +74,7 @@ function recoverPlayers(players: unknown): RoomRecord['players'] {
       inventory: Array.from({ length: INVENTORY_SIZE }, (_, i) => validSlot(slots[i]) ? slots[i] : null),
       offshore: validOffshore(player.offshore) ? player.offshore : { health: MAX_HEALTH, exposure: 0 },
       satiation: validSatiation(player.satiation) ? player.satiation : MAX_SATIATION,
+      ...(validCombatProgress(player.combat) && { combat: player.combat }),
       revision: validCheckpoint(player.revision) ? player.revision : undefined,
     }
   }

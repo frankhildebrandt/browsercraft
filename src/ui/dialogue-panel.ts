@@ -129,6 +129,7 @@ export class DialoguePanel {
     taler.innerHTML = talerIcon
     taler.append(el('span', '', `${formatTaler(reward.taler)} Taler`))
     row.append(taler)
+    if (reward.xp) row.append(el('span', 'dialogue-xp', `${reward.xp} EP`))
     for (const { id, count } of reward.items) {
       const item = el('span', 'dialogue-item')
       item.append(iconNode(id, this.icon), el('span', '', `${count} × ${itemInfo(id)?.name ?? 'Ware'}`))

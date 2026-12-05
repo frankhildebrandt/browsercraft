@@ -90,6 +90,9 @@ export class PlayerController {
       read(Math.floor(x), Math.floor(y), Math.floor(z)) === Block.Water,
   ) {}
 
+  /** Share of the walking and swimming speed left under a slow, a root or a stun from a fight. */
+  pace = 1
+
   /** Set while the figure sits or lies; the eye then rests on the seat or the pillow instead of standing height. */
   rest?: Rest
 
@@ -204,8 +207,7 @@ export class PlayerController {
     if (this.flying || this.swimming) this.jumpBase = this.climb = undefined
     if (this.climb) return this.advanceClimb(dt)
     const speed = this.flying ? (input.fast ? 15 : 8)
-      : this.swimming ? (input.fast ? 3.7 : 2.6)
-        : input.fast ? 7.5 : 4.7
+      : (this.swimming ? (input.fast ? 3.7 : 2.6) : input.fast ? 7.5 : 4.7) * this.pace
     const length = Math.max(1, Math.hypot(input.forward, input.strafe))
     const forward = input.forward * speed / length
     const strafe = input.strafe * speed / length

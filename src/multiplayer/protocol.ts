@@ -39,6 +39,10 @@ import type { TradeDeal, TradeSide } from '../game/trade/trade-deal'
 import type { TradeOffers } from '../game/trade/trade-offers'
 import type { TntFuse } from '../game/tnt/explosives'
 import type { BlastCell } from '../game/tnt/blast'
+import { ABILITY_SLOTS, CLASS_IDS } from '../game/combat/classes'
+import type { ClassId } from '../game/combat/classes'
+import { MAX_MOB_ID } from '../game/combat/combat-wire'
+import type { CombatEvent, CombatState, MobCard, MobPose } from '../game/combat/combat-wire'
 
 export { AVATARS } from '../characters/appearance'
 export type { Avatar } from '../characters/appearance'
@@ -79,7 +83,16 @@ export type ChestCommand = { type: 'chest-move'; from: number; to: number } |
 export type Command =
   { type: 'stop' | 'resume' | 'return' | 'chest-close' | 'sort' | 'furnace-light' } |
   { type: 'move'; from: number; to: number } |
-  { type: 'craft'; recipe: number; amount: number } | ChestCommand | MetroAction | CablewayAction | Talk | NpcAsk | QuestCommand | Trade
+  { type: 'craft'; recipe: number; amount: number } | ChestCommand | MetroAction | CablewayAction | Talk | NpcAsk | QuestCommand | Trade |
+  CombatCommand
+/**
+ * What a player does in a fight: choose a class, select the mob `mob` as target and start or stop the basic attack,
+ * or use the ability on button `slot`, on a mob named with it or on the friendly player `ally`.
+ */
+export type CombatCommand =
+  { type: 'combat-class'; class: ClassId } |
+  { type: 'combat-target'; mob: number | null; attack?: boolean } |
+  { type: 'combat-use'; slot: number; mob?: number; ally?: string }
 /** Speak to the NPC the player aims at; the server checks the distance and answers with an `npc-dialogue`. */
 export type Talk = { type: 'talk'; npc: number }
 /** Ask the NPC of a dialogue for more small talk or for its stall; answered with an `npc-dialogue` or an `npc-trade`. */
@@ -194,6 +207,9 @@ export type ServerMessage = Welcome | AppearanceChange |
   NpcQuest |
   QuestTracker |
   NpcTrade |
+  MobUpdate |
+  CombatUpdate |
+  CombatEvents |
   TntPrimed |
   TntExplode |
   { type: 'error'; message: string; retry?: true; upgrade?: true }
@@ -221,6 +237,13 @@ export type TntPrimed = { type: 'tnt-primed' } & TntFuse
  * velocity the blast gives the receiving player, absent when it does not reach them.
  */
 export type TntExplode = { type: 'tnt-explode'; id: number; cell: Vec3; radius: number; removed: readonly BlastCell[]; impulse?: Vec3 }
+
+/** Mobs coming into a player's view, new poses and health of known ones and mobs leaving the view. */
+export type MobUpdate = { type: 'mobs'; enter?: MobCard[]; poses?: MobPose[]; leave?: number[] }
+/** The combat side of the receiving player's character: class, level, resource, target, cooldowns and effects. */
+export type CombatUpdate = { type: 'combat' } & CombatState
+/** What happened in the fights near the receiving player since the last message. */
+export type CombatEvents = { type: 'combat-events'; events: CombatEvent[] }
 
 /** NPCs coming into a player's view, new poses of known ones and NPCs leaving the view. */
 export type NpcUpdate = { type: 'npcs'; enter?: NpcCard[]; poses?: NpcPose[]; leave?: number[] }
@@ -302,6 +325,12 @@ export function readClientMessage(raw: string): ClientMessage | null {
     /^q\d{1,3}$/.test(message.quest) && QUEST_ACTIONS.includes(message.action) ? message : null
   if (message.type === 'trade') return integer(message.npc, 0, MAX_NPCS - 1) && integer(message.item, 1, 0xffff) &&
     (message.side === 'buy' || message.side === 'sell') && integer(message.count, 1, STACK_LIMIT) ? message : null
+  if (message.type === 'combat-class') return (CLASS_IDS as readonly string[]).includes(message.class) ? message : null
+  if (message.type === 'combat-target') return (message.mob === null || integer(message.mob, 0, MAX_MOB_ID)) &&
+    (message.attack === undefined || typeof message.attack === 'boolean') ? message : null
+  if (message.type === 'combat-use') return integer(message.slot, 0, ABILITY_SLOTS - 1) &&
+    (message.mob === undefined || integer(message.mob, 0, MAX_MOB_ID)) &&
+    (message.ally === undefined || typeof message.ally === 'string' && /^[\w-]{1,64}$/.test(message.ally)) ? message : null
   if (message.type === 'sail') return validCode(message.code) && optionalKey(message.legacyKey) && optionalFlag(message.liner) ? message : null
   if (message.type === 'explore') return validCourse(message.course) && optionalFlag(message.liner) ? message : null
   if (message.type === 'move') return integer(message.from, 0, INVENTORY_SIZE - 1) &&

@@ -50,6 +50,9 @@ import { MemberMeal } from './member-meal'
 import { SATED_NOTICE } from '../src/game/food/meal'
 import { HUNGRY } from '../src/game/food/satiation'
 import { RoomNpcs } from './room-npcs'
+import { COMBAT_RECOVERY } from '../src/game/combat/combat-wire'
+import { RoomMobs } from './room-mobs'
+import type { MobFoe } from './room-mobs'
 import { RoomUnicorns } from './room-unicorns'
 import type { NpcListener } from './room-npcs'
 import type { NpcCustomer } from './npc-market'
@@ -122,6 +125,7 @@ export class Room {
   private readonly positions: Map<string, Pose>
   private readonly achievementIslands = new Map<string, AchievementProgress>()
   private npcs: RoomNpcs
+  private mobs: RoomMobs
   private unicorns: RoomUnicorns
   dirty = true
   /** Seconds for which every member has been lying in bed at night. */
@@ -143,13 +147,20 @@ export class Room {
     const world = new World(record.code, record.seed, record.deltas, record.generator, true, record.chests, record.width, record.shape, record.biome, record.depth)
     this.island = new IslandSimulation(world, new Fires(world, record.fires), record)
     this.furnaces = new FurnaceHeat(world.width, world.depth, record.furnaces)
+    this.mobs = this.wildlife()
     this.npcs = this.populate()
     this.unicorns = new RoomUnicorns(world, (x, z) => this.loadColumns(x, z, x, z))
     this.bindWorld()
   }
 
   private populate() {
-    return new RoomNpcs(this.island, this.name, ([minX, , minZ], [maxX, , maxZ]) => this.loadColumns(minX, minZ, maxX, maxZ))
+    return new RoomNpcs(this.island, this.name, ([minX, , minZ], [maxX, , maxZ]) => this.loadColumns(minX, minZ, maxX, maxZ),
+      (x, z) => this.mobs.wildlifeNear(x, z))
+  }
+
+  /** The mobs of the current island and the fights with them. */
+  private wildlife() {
+    return new RoomMobs(this.world, (fromX, fromZ, toX, toZ) => this.loadColumns(fromX, fromZ, toX, toZ))
   }
 
   private bindWorld() {
@@ -195,9 +206,14 @@ export class Room {
     }
   }
 
-  /** Take blast damage from a survival character, sending it back to the start point when nothing is left. */
-  private hurt(member: Member, damage: number) {
-    if (!member.session.offshore.hurt(damage)) return this.returnPlayer(member, 'blast')
+  /** Take sudden damage from a survival character, sending it back to the start point when nothing is left. */
+  private hurt(member: Member, damage: number, cause: Hazard = 'blast') {
+    if (!member.session.offshore.hurt(damage)) return this.returnPlayer(member, cause)
+    this.sendHealth(member)
+  }
+
+  /** Save the changed health of a member and tell its client. */
+  private sendHealth(member: Member) {
     this.checkpoint(member, member.session.character.snapshot())
     member.send({ type: 'health', offshore: member.session.offshore.snapshot(), satiation: member.session.character.satiation.value })
   }
@@ -305,9 +321,10 @@ export class Room {
     })
   }
 
-  /** Feet positions of every body except the member `id`: other players and NPCs. */
+  /** Feet positions of every body except the member `id`: other players, NPCs and mobs. */
   private bodiesExcept(id: string): Vec3[] {
-    return [...[...this.members.values()].filter(other => other.view.id !== id).map(other => other.view.pose.position), ...this.npcs.bodies]
+    return [...[...this.members.values()].filter(other => other.view.id !== id).map(other => other.view.pose.position), ...this.npcs.bodies,
+      ...this.mobs.bodies]
   }
 
   private welcome(member: Member, legacyPending?: true, reset?: true): Welcome {
@@ -350,6 +367,7 @@ export class Room {
 
   leave(id: string) {
     this.npcs.forget(id)
+    this.mobs.forget(id)
     this.members.get(id)?.session.achievementTracker?.publish()
     return this.members.delete(id)
   }
@@ -443,6 +461,8 @@ export class Room {
       if (!member.view.ride) this.npcs.quest(this.visitor(member), command)
     } else if (command.type === 'trade') {
       if (!member.view.ride) this.npcs.trade(this.visitor(member), command)
+    } else if (command.type === 'combat-class' || command.type === 'combat-target' || command.type === 'combat-use') {
+      this.mobs.command(this.foe(member), command)
     } else if (member.menu && !session.creative && !session.chest) {
       let cue: 'craft' | undefined
       if (command.type === 'move') session.inventory.move(command.from, command.to)
@@ -628,6 +648,7 @@ export class Room {
     const pose = { ...mover.view.pose, position }
     mover.view.ride = undefined
     this.rouse(mover)
+    this.mobs.release(mover.view.id)
     mover.boardedAt = undefined
     this.clearActions(mover)
     mover.session.station = null
@@ -665,6 +686,7 @@ export class Room {
       deltas: [], chests: world.chests.snapshot(), furnaces: [], fires: [], positions: Object.fromEntries(positions), achievements: undefined })
     this.island = island
     this.furnaces.clear()
+    this.mobs = this.wildlife()
     this.npcs = this.populate()
     this.unicorns = new RoomUnicorns(world, (x, z) => this.loadColumns(x, z, x, z))
     this.recovered = false
@@ -726,6 +748,7 @@ export class Room {
         member.session.achievementTracker?.step(member.session.player, dt, member.view.motion === 'Fly' || gliding, true,
           gliding ? airAt : undefined)
       }
+      member.session.recovery = this.mobs.fighting(member.view.id) ? COMBAT_RECOVERY : 1
       const { healthChanged, hazard } = stepPlayer(member.session, dt, {
         collectLeaves: !member.menu, onPickup: pickup => this.sendPickup(member, pickup), exerting: this.exerting(member),
       })
@@ -734,9 +757,7 @@ export class Room {
           this.returnPlayer(member, hazard)
           continue
         }
-        this.checkpoint(member, member.session.character.snapshot())
-        member.send({ type: 'health', offshore: member.session.offshore.snapshot(),
-          satiation: member.session.character.satiation.value })
+        this.sendHealth(member)
       }
       member.holdTime -= dt
       const pending = member.input ?? (member.held && member.holdTime > 0 ? { ...member.held, place: false } : undefined)
@@ -751,6 +772,7 @@ export class Room {
     this.sleepThroughNight(dt)
     const listeners = [...this.members.values()].filter(member => !member.view.ride).map(member => this.listener(member))
     this.npcs.step(dt, listeners)
+    this.mobs.step(dt, [...this.members.values()].map(member => this.foe(member)))
     const unicorns = this.unicorns.update(moment.weatherTime, listeners.map(listener => listener.position))
     if (this.waterChanges.size) {
       this.broadcast({ type: 'water', changes: Array.from(this.waterChanges.values()) })
@@ -774,7 +796,27 @@ export class Room {
     const { quests, session, wallet } = member
     if (!quests || session.creative) return
     return { log: quests.island(this.code, this.islandRevision), inventory: session.inventory, purse: wallet,
-      changed: () => this.syncPlayer(member) }
+      changed: () => this.syncPlayer(member), gainXp: amount => this.mobs.grantXp(this.foe(member), amount) }
+  }
+
+  /**
+   * How the mobs perceive a member. Only survival characters on foot fight; a free builder, a passenger and anyone
+   * in a menu or resting is left alone unless the fight is already on.
+   */
+  private foe(member: Member): MobFoe {
+    const { view, send, session, wallet } = member
+    const survival = !session.creative
+    return {
+      id: view.id, pose: view.pose, survival, fights: survival && !view.ride, away: member.menu || view.rest !== undefined,
+      character: session.character, send, purse: wallet,
+      hurt: points => this.hurt(member, points, 'foe'),
+      heal: points => {
+        session.offshore.heal(points)
+        this.sendHealth(member)
+      },
+      changed: () => this.syncPlayer(member),
+      slain: kind => this.npcs.slain(this.listener(member), kind),
+    }
   }
 
   /** How the NPCs perceive a member who talks or trades with them. */
@@ -923,6 +965,7 @@ export class Room {
 
   private moveByTransit(member: Member, position: Vec3, label: string, ride?: TransitRide) {
     const pose = { ...member.view.pose, position }
+    this.mobs.release(member.view.id)
     this.clearActions(member)
     const wasCableway = isCablewayRide(member.view.ride)
     member.view.ride = ride
@@ -979,6 +1022,7 @@ export class Room {
   private returnPlayer(member: Member, cause?: Hazard) {
     member.view.ride = undefined
     this.rouse(member)
+    this.mobs.release(member.view.id)
     member.boardedAt = undefined
     const pose = this.spawn(member.session)
     this.stop(member)
@@ -1072,7 +1116,8 @@ export class Room {
   }
 
   trim() {
-    const positions = [...[...this.members.values()].map(member => member.view.pose.position), ...this.npcs.activeHomes]
+    const positions = [...[...this.members.values()].map(member => member.view.pose.position), ...this.npcs.activeHomes,
+      ...this.mobs.activeHomes]
     for (const column of this.world.columns.values()) {
       if (positions.some(([x, , z]) => Math.max(Math.abs(chunkOf(x) - column.x), Math.abs(chunkOf(z) - column.z)) <= 2)) continue
       this.world.remove(column.x, column.z)

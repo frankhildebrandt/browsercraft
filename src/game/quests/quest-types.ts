@@ -1,13 +1,19 @@
 import type { Vec3 } from '../../world/grid'
 import type { Stack } from '../inventory'
+import type { MobKind } from '../combat/bestiary'
 
-/** Something a quest asks for: goods handed over at the end, a place to reach or a word to pass on to another NPC. */
+/**
+ * Something a quest asks for: goods handed over at the end, a place to reach, a word to pass on to another NPC or a
+ * number of mobs of one species to defeat.
+ */
 export type QuestObjective =
   { readonly kind: 'deliver'; readonly item: number; readonly count: number } |
   { readonly kind: 'visit'; readonly place: string; readonly at: Vec3; readonly radius: number } |
-  { readonly kind: 'errand'; readonly npc: number; readonly name: string }
+  { readonly kind: 'errand'; readonly npc: number; readonly name: string } |
+  { readonly kind: 'slay'; readonly mob: MobKind; readonly name: string; readonly count: number }
 
-export interface QuestReward { readonly taler: number; readonly items: readonly Stack[] }
+/** What a quest pays; hunts also pay experience. */
+export interface QuestReward { readonly taler: number; readonly items: readonly Stack[]; readonly xp?: number }
 
 /** A task an NPC of an island hands out, generated from the island seed and its residents. */
 export interface QuestDefinition {
