@@ -56,6 +56,145 @@ Auf **Oval, 768 × 768** kannst du diese Bühnen über den ausgeschilderten Weg 
 
 Auf der Alpeninsel liegt die Bühne gleich neben einem Appenzeller Hof. [Arena im Alpental](szenenbilder/shar-musikarena/alpenarena.webp) · [Gesamtansicht der Steppenbühne](szenenbilder/shar-musikarena/steppe-firstsegel.webp)
 
+## Gasthof zum Kupferkessel
+
+Im Herbstwald und auf gemäßigten Inseln führt ein Wegweiser zum **Gasthof zum Kupferkessel**. Unten liegt die Gaststube hinter einem steinernen Erdgeschoss mit Rundbogentür. Dort findest du Schanktresen, Fässer, Tische und den offenen Herd. Das Fachwerkgeschoss darüber kragt zur Straße und zum Hof hin vor. Eine Treppe an der Rückwand führt zur Stube und zur Gästekammer mit der Fundtruhe der Wirtsleute. Durch die Giebeltür gelangst du auf die überdachte Galerie über dem Stall. Von dort führt eine Außentreppe in den gepflasterten Kutschenhof mit Ziehbrunnen und Biertischen. Am Kesselschild mit Laterne erkennst du den Gasthof schon von Weitem.
+
+Der Seed bestimmt Gefach (Kalk-, Stuck- oder Lehmputz), Fachwerkbild (Streben, Brustriegel oder Fußstreben), Balkenfarbe (Teerbraun oder Ochsenblut), Dachdeckung (Ziegel oder Schiefer) und die Seite des Brunnens. Auf **Oval, 768 × 768** erreichst du den Gasthof über den ausgeschilderten Weg vom Bootssteg. [Prüfszene](../scenes/kupferkessel.ts)
+
+| Seed | Standort (X / Y / Z) | Ausführung |
+|---|---|---|
+| `herbstwald:Kupferkessel 0~reich` | −125 / 54 / 174 | Kalkputz, Brustriegel, Ziegeldach |
+| `herbstwald:Kupferkessel 3~reich` | −53 / 49 / 35 | Kalkputz, Fußstreben, Schieferdach |
+
+| Hof mit Ziehbrunnen | Galerie und Außentreppe |
+|---|---|
+| ![Fachwerkgasthof mit Ziegeldach, Kesselschild und Ziehbrunnen im Kutschenhof](szenenbilder/kupferkessel/hof-ziegel.webp) | ![Stallflügel mit Galerie, Außentreppe und Schieferdach](szenenbilder/kupferkessel/galerie-schiefer.webp) |
+
+[Schanktresen in der Gaststube](szenenbilder/kupferkessel/gaststube.webp)
+
+## Greifenhorst am Klippenwind
+
+Auf den Klippen, am Königsgipfel und auf der Tafelkrone steht der **Greifenhorst**, ein runder Turm für Greifenreiter. Durch die Rundbogentür betrittst du einen quadratischen Schacht. Seine Wände sind wie Waben mit Nistnischen durchbrochen. Eine Holztreppe windet sich in zwei Runden um den Mittelpfeiler nach oben. In dessen Nischen brennen Kupferlaternen. Oben liegt das Strohnest mit zwei Eiern hinter einem Flechtrand. Zinnen, vier Ecktürmchen mit Ziegelkuppeln und Sitzstangen mit Bannern rahmen die Plattform. Über der Tür ragt ein Landesteg mit Geländer und Windfahne hinaus. Im Futterschuppen am Turmfuß liegen das Flugbuch und eine Truhe mit Hafer.
+
+Der Seed wählt Lehmziegel mit Kalkbändern oder Bruchstein der Insel, die Bannerfarbe und die Zahl der Sitzstangen. Auf **Oval, 768 × 768** führt der ausgeschilderte Weg vom Bootssteg hinauf. [Prüfszene](../scenes/greifenhorst.ts)
+
+| Seed | Standort (X / Y / Z) | Ausführung |
+|---|---|---|
+| `klippen:Greifenhorst 0~reich` | −75 / 54 / 5 | Lehmziegel, Brokatbanner, drei Sitzstangen |
+| `klippen:Greifenhorst 3~reich` | 43 / 56 / −56 | Bruchstein, Leinenbanner, zwei Sitzstangen |
+
+| Lehmziegelturm mit Futterschuppen | Kalkstein auf der Kreideklippe |
+|---|---|
+| ![Runder Lehmziegelturm mit Kalkbändern, Ecktürmchen, Landesteg und Futterschuppen](szenenbilder/greifenhorst/lehmziegel.webp) | ![Greifenhorst aus hellem Bruchstein mit Landesteg über der Tür](szenenbilder/greifenhorst/bruchstein.webp) |
+
+[Landesteg und Sitzstange](szenenbilder/greifenhorst/landesteg.webp) · [Blick den Schacht hinauf](szenenbilder/greifenhorst/nistwaben.webp)
+
+## Stufentempel der Regenhüter
+
+Im Regenwald und im Ebenholzdschungel steht der **Stufentempel der Regenhüter**, eine Pyramide aus fünf Terrassen mit vorspringenden Gesimsen. Eine steile, fünf Blöcke breite Treppe mit Wangen führt von einem gepflasterten Hof fünfzehn Stufen hinauf. Oben steht das Tempelhaus mit drei engen Kammern hintereinander, jede unter einem Kraggewölbe, das sich Schicht für Schicht schließt. Nur eine Tür führt hinein. In der hintersten Kammer steht eine Truhe auf einer Steinbank, und dort liest der Sternkundige. Über dem Dach erhebt sich ein durchbrochener Dachkamm. Seine Maske aus Jadebossen blickt mit leuchtenden Augen die Treppe hinab. Feuerschalen flankieren die Plattform und den Hof, auf dem Stelen mit Augenköpfen und zwei Regenbecken stehen.
+
+Der Seed wählt das Mauerwerk aus Kalkstein mit Stuck, rotem Putz mit Kalksteinbändern oder Grünstein mit Tuffgesimsen. Er entscheidet auch, ob der Tempel freigelegt oder von Moos, Efeu und Büschen überwuchert ist. Auf **Oval, 768 × 768** führt der ausgeschilderte Weg vom Bootssteg zum Hof. [Prüfszene](../scenes/stufentempel.ts)
+
+| Seed | Standort (X / Y / Z) | Ausführung |
+|---|---|---|
+| `regenwald:Stufentempel 0~reich` | −73 / 46 / −130 | Grünstein, freigelegt |
+| `regenwald:Stufentempel 5~reich` | 84 / 47 / −102 | Rotputz, überwuchert |
+| `regenwald:Stufentempel 6~reich` | −56 / 61 / −114 | Kalkstein, überwuchert |
+
+| Kalkstein, überwuchert | Grünstein mit Stelenhof |
+|---|---|
+| ![Kalksteinpyramide mit Efeu an den Terrassen, steiler Mitteltreppe und Dachkamm mit Maske](szenenbilder/stufentempel/kalkstein-ueberwuchert.webp) | ![Grünsteinpyramide mit Tuffgesimsen, Stelen und Regenbecken auf dem Hof](szenenbilder/stufentempel/gruenstein-stelenhof.webp) |
+
+[Dachkamm in Rotputz](szenenbilder/stufentempel/rotputz-dachkamm.webp) · [Blick durch die Kammerflucht](szenenbilder/stufentempel/kammerflucht.webp)
+
+## Kuppelgehöft der Rostsippe
+
+In der Savanne, im Kupfercanyon und in der Steppe steht das **Kuppelgehöft der Rostsippe**. Eine runde Lehmmauer mit angespitzten Pfählen umschließt den Hof. Hinein führt ein einziges Tor zwischen zwei Schnitzpfählen mit Schädelaufsätzen und einer Lederborte. Gleich dahinter stehen zwei Kriegspfähle mit Augenköpfen und Häuten. Um den Hof stehen spitze Lehmkuppeln mit Rippen aus dunklerem Lehm und schlüssellochförmigen Türen: die Kuppel des Sippenoberhaupts gegenüber dem Tor, zwei Wohnkuppeln, eine Küche mit Rauchloch über dem Herd und ein Stall mit Heu. In der Mitte steht der Kornspeicher, der nur eine Luke unter der Spitze hat. In der großen Kuppel liegen ein Teppich, ein Lager und eine Truhe mit Kupfer, ein Schnitzpfahl steht an der Rückwand.
+
+Der Seed wählt Bernstein- oder Rotlehm und die Farbe der Häute. Auf **Oval, 768 × 768** führt der ausgeschilderte Weg vom Bootssteg zum Tor. [Prüfszene](../scenes/kuppelgehoeft.ts)
+
+| Seed | Standort (X / Y / Z) | Ausführung |
+|---|---|---|
+| `savanne:Kuppelgehöft 0~reich` | −75 / 43 / −1 | Bernsteinlehm, türkise Häute |
+| `kupfercanyon:Kuppelgehöft 1~reich` | 140 / 58 / −47 | Rotlehm, Naturleder |
+| `steppe:Kuppelgehöft 0~reich` | −11 / 46 / −147 | Rotlehm, Naturleder |
+
+| Bernsteinlehm in der Savanne | Rotlehm im Kupfercanyon |
+|---|---|
+| ![Runde Lehmmauer mit Pfählen um spitze Lehmkuppeln, davor Treppe und Tor mit Schnitzpfählen](szenenbilder/kuppelgehoeft/savanne-bernsteinlehm.webp) | ![Rotes Kuppelgehöft auf rotem Canyonboden mit Zugangstreppe](szenenbilder/kuppelgehoeft/kupfercanyon-rotlehm.webp) |
+
+[Tor mit Schnitzpfählen](szenenbilder/kuppelgehoeft/tor.webp) · [In der Kuppel des Oberhaupts](szenenbilder/kuppelgehoeft/haeuptlingskuppel.webp)
+
+## Mondbrunnen der Silbertreppen
+
+An den Mondseen ist der **Mondbrunnen der Silbertreppen** in den Boden gesenkt, ein Stufenbrunnen. Vier Terrassen, jede zwei Blöcke tiefer und zwei Ringe schmaler als die darüber, führen zu einem Becken. Darin steht eine Säule aus Mondbein mit einer Laterne, und Sternquell wächst im Wasser. Auf der Vorderseite und an beiden Flanken führen Paare kurzer Treppenläufe von Terrasse zu Terrasse. Sie stehen auf dem äußeren Ring der unteren Terrasse, damit man auf dem inneren Ring frei umhergehen kann. Von Stufe zu Stufe wechseln die Läufe zwischen Mitte und Ecken und zeichnen so Zickzacklinien in die Wände. Die Rückwand hat keine Treppen, dafür auf jeder Terrasse eine beleuchtete Nische mit Relief. Darüber steht ein zweigeschossiger Pavillon mit Arkade, Galerie und drei Dachkiosken. In seiner Halle liest die Sternkundige, und dort steht die Truhe. Eine Brüstung und vier Eckkioske rahmen die Öffnung.
+
+Der Seed wählt Sandstein, Mondmarmor mit Schiefermosaik oder dunklen Schiefer mit Marmorfries. Auf **Oval, 768 × 768** führt der ausgeschilderte Weg vom Bootssteg zur Lücke in der Brüstung. [Prüfszene](../scenes/mondbrunnen.ts)
+
+| Seed | Standort (X / Y / Z) | Ausführung |
+|---|---|---|
+| `mondseen:Mondbrunnen 0~reich` | −72 / 50 / 39 | Sandstein |
+| `mondseen:Mondbrunnen 1~reich` | −104 / 52 / 199 | Mondmarmor |
+| `mondseen:Mondbrunnen 4~reich` | −10 / 61 / −56 | Schiefer |
+
+| Mondmarmor | Schiefer |
+|---|---|
+| ![Weißer Stufenbrunnen mit blauen Einfassungen, Pavillon und Eckkiosken über einem Becken](szenenbilder/mondbrunnen/mondmarmor.webp) | ![Stufenbrunnen aus dunklem Schiefer mit hellem Fries und leuchtendem Becken](szenenbilder/mondbrunnen/schiefer.webp) |
+
+[Treppenläufe im Zickzack](szenenbilder/mondbrunnen/treppenlaeufe.webp) · [Am Becken](szenenbilder/mondbrunnen/mondbecken.webp) · [Bei Nacht](szenenbilder/mondbrunnen/nacht.webp)
+
+## Stabhalle am Frostfjord
+
+Am Frostfjord steht die **Stabhalle**, eine hohe Halle aus aufrechten Planken auf einem Steinsockel. Ein niedriger Umgang mit offener Arkade und Laternen an den Ecken umschließt sie. Über seinem Pultdach steigt das steile Schindeldach des Schiffs auf, und auf dem First sitzt ein Glockentürmchen mit eigenem Dach. Alle vier Giebel tragen geschnitzte Drachenköpfe. Durch das Portal zwischen geschnitzten Wangen gelangst du in das Schiff. Dort tragen acht Masten die Wände, zu beiden Seiten des Mittelgangs stehen Bänke, und am Ende steht ein Tisch mit Laternen und Truhe. Neben der Halle steht ein Glockenstuhl, am Weg zwei Runensteine.
+
+Der Seed wählt silbergraue oder Lärchenschindeln und Wände aus Teerholz oder heller Lärche. Auf **Oval, 768 × 768** führt der ausgeschilderte Weg vom Bootssteg zum Umgang. [Prüfszene](../scenes/stabhalle.ts)
+
+| Seed | Standort (X / Y / Z) | Ausführung |
+|---|---|---|
+| `frostfjord:Stabhalle 0~reich` | 87 / 62 / −5 | silbergraue Schindeln, Teerholz |
+| `frostfjord:Stabhalle 2~reich` | −130 / 58 / −71 | Lärchenschindeln, Lärchenwände |
+
+| Silbergrau und Teer | Lärche |
+|---|---|
+| ![Dunkle Stabhalle mit silbergrauen Schindeldächern, Glockentürmchen und Drachenköpfen](szenenbilder/stabhalle/silbergrau-teer.webp) | ![Helle Stabhalle mit rotbraunen Lärchenschindeln im Schnee, links der Glockenstuhl](szenenbilder/stabhalle/laerche-kiefer.webp) |
+
+[Drachengiebel](szenenbilder/stabhalle/drachengiebel.webp) · [Im Umgang](szenenbilder/stabhalle/umgang.webp) · [Im Schiff](szenenbilder/stabhalle/schiff.webp)
+
+## Schilfhalle der Moorfischer
+
+Im Sumpf steht auf einem erhöhten Sockel aus Wurzelerde die **Schilfhalle der Moorfischer**, ein Gästehaus aus Schilf. Ein parabelförmiges Tonnengewölbe ruht auf dicken Bündelbögen, die vor die geflochtenen Matten dazwischen treten. Die Giebel sind vergittert, und zwei hohe Schilftürme rahmen den Eingang. Innen liegen an beiden Wänden Polster mit Teppichen davor. Am Eingang hält eine Feuerstelle mit zwei Kannen den Kaffee warm, und am hinteren Ende stehen Kisten und eine Truhe. Laternen hängen unter dem Scheitel.
+
+Der Seed wählt Matten aus Weidengeflecht oder Bambuslamellen und rote oder grüne Teppiche. Auf **Oval, 768 × 768** führt der ausgeschilderte Weg vom Bootssteg zur Holztreppe vor dem Sockel. [Prüfszene](../scenes/schilfhalle.ts)
+
+| Seed | Standort (X / Y / Z) | Ausführung |
+|---|---|---|
+| `sumpf:Schilfhalle 0~reich` | −117 / 41 / 65 | Weidengeflecht, grüne Teppiche |
+| `sumpf:Schilfhalle 3~reich` | −79 / 38 / −183 | Bambuslamellen, rote Teppiche |
+
+| Eingang mit Schilftürmen | Rippen an der Flanke |
+|---|---|
+| ![Tonnengewölbe aus Schilfbündeln mit vergittertem Giebel und zwei Türmen auf einem Erdsockel](szenenbilder/schilfhalle/eingang-tuerme.webp) | ![Seitenansicht mit vorstehenden Bündelbögen über geflochtenen Matten](szenenbilder/schilfhalle/rippen-flanke.webp) |
+
+[In der Gaststube](szenenbilder/schilfhalle/gaststube.webp)
+
+## Ankermast an der Salzpfanne
+
+Auf der Salzpfanne steht der **Ankermast**, ein Gitterturm mit vier eisernen Eckbeinen und einem Ringbalken alle vier Blöcke. Dazwischen sitzt durchsichtiger Gitterrost. Innen windet sich eine Holztreppe in zwei Runden zu einer Plattform mit Geländer und Laternen hinauf. Dort trägt eine eiserne Kabine den Ankerarm. An ihm hängt mit der Nase ein Starrluftschiff mit Kreuzleitwerk und Gondel. Am Fuß des Masts steht das Windenhaus aus Ziegeln mit Seiltrommel, Kisten und der Truhe der Mastmeisterin.
+
+Der Seed wählt eine silberne, leinene oder ockerfarbene Hülle und ein rotes, kupfernes oder schwarzes Leitwerk. Auf **Oval, 768 × 768** führt der ausgeschilderte Weg vom Bootssteg zum Sockel. [Prüfszene](../scenes/ankermast.ts)
+
+| Seed | Standort (X / Y / Z) | Ausführung |
+|---|---|---|
+| `salzpfanne:Ankermast 1~reich` | 124 / 46 / −30 | silberne Hülle, rotes Leitwerk |
+| `salzpfanne:Ankermast 3~reich` | 138 / 48 / 24 | ockerfarbene Hülle, Kupferleitwerk |
+
+| Silber mit rotem Leitwerk | Ocker mit Kupferleitwerk |
+|---|---|
+| ![Gitterturm auf weißer Salzpfanne, an der Spitze ein silbernes Luftschiff mit rotem Leitwerk](szenenbilder/ankermast/silber-rot.webp) | ![Ockerfarbenes Luftschiff mit Gondel am Ankerarm über dem Gittermast](szenenbilder/ankermast/ocker-kupfer.webp) |
+
+[Auf der Plattform](szenenbilder/ankermast/plattform.webp) · [Im Windenhaus](szenenbilder/ankermast/windenhaus.webp)
+
 ## Appenzeller Höfe und Almhütten
 
 Auf den tiefer gelegenen Wiesen der Alpen stehen zwei Appenzeller Hoftypen. Beim **Kreuzfirsthof** schaut der hohe Wohngiebel ins Tal, die lange Scheune schließt mit quer laufendem First an. Beim **Heidenhaus** liegen Stube und Stall nebeneinander unter einer langen Traufe. An den hell gerahmten Fensterreihen erkennst du den Wohnteil. Vom Hofweg gelangst du durch die Stube in die Tenne und über eine Holztreppe zur Schlafkammer mit Vorratstruhe.

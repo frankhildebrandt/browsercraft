@@ -26,3 +26,23 @@ export function sandstoneApproach(p: PrefabBuilder, front: number) {
     p.box(-1, 1 - drop, z, 1, 3 - drop, z, B.Air)
   }
 }
+
+/**
+ * Lead stone treads down from a level forecourt edge at local `start` until the middle lane meets the terrain.
+ * `half` widens the flight symmetrically around the axis.
+ */
+export function stoneApproach(p: PrefabBuilder, start: number,
+  { tread = B.StoneStairs as number, footing = B.CutStone as number, half = 1 } = {}) {
+  const stair = tread + (p.rotation + 2) % 4
+  for (let drop = 0; drop <= 8; drop++) {
+    const z = start + drop
+    const ground = p.ground(0, z)
+    if (ground >= -drop) {
+      if (ground <= 1 - drop) p.access(0, z)
+      return
+    }
+    for (let x = -half; x <= half; x++) p.post(x, -drop - 1, z, footing)
+    p.box(-half, -drop, z, half, -drop, z, stair)
+    p.box(-half, 1 - drop, z, half, 3 - drop, z, B.Air)
+  }
+}

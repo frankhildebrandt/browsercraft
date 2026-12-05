@@ -28,6 +28,14 @@ import waveOrgan from './expeditions/wave-organ'
 import sharArena from './expeditions/shar-musikarena'
 import wayfarerFarm from './expeditions/wayfarer-farm'
 import windStation from './expeditions/wind-station'
+import kettleInn from './expeditions/kettle-inn'
+import griffinRoost from './expeditions/griffin-roost'
+import rainTemple from './expeditions/rain-temple'
+import clanDomes from './expeditions/clan-domes'
+import moonStepwell from './expeditions/moon-stepwell'
+import staveHall from './expeditions/stave-hall'
+import reedHall from './expeditions/reed-hall'
+import airshipMast from './expeditions/airship-mast'
 import windbreakHall from './fjord/windbreak-hall'
 import boatstead from './fjord/boatstead'
 import windstoneTower from './fjord/windstone-tower'
@@ -64,7 +72,13 @@ export const expeditionLandmarks: Readonly<Partial<Record<IslandBiome, readonly 
   daemmerhain: [gloamGrove, mothHouse], donnerweiden: [thunderRing, sharArena], sonnengeoden: [sunlensGallery, shadowDial], wurzelwildnis: [rootPerches], nordwerk: [northReservoir],
   mangroven: [seedShipyard],
   alpen: [...Object.values(import.meta.glob<PrefabDesign>(['./alpen-expeditionen/*.ts'], { eager: true, import: 'default' })), ...appenzellFarms, sharArena],
-  temperate: [sharArena], steppe: [sharArena], mediterran: [sharArena],
+  herbstwald: [kettleInn],
+  klippen: [griffinRoost], koenigsgipfel: [griffinRoost], tafelkrone: [griffinRoost],
+  regenwald: [rainTemple], ebenholzdschungel: [rainTemple],
+  savanne: [clanDomes], kupfercanyon: [clanDomes],
+  mondseen: [moonStepwell], frostfjord: [staveHall], sumpf: [reedHall],
+  salzpfanne: [airshipMast],
+  temperate: [sharArena, kettleInn], steppe: [sharArena, clanDomes], mediterran: [sharArena],
   marmorkarst: [mirrorCistern],
   urban: [parliament],
   wueste: [duneIcehouse],
