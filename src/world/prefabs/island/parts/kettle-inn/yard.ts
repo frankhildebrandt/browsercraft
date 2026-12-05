@@ -1,5 +1,6 @@
 import { Block as B } from '../../../../block-ids'
 import type { PrefabBuilder } from '../../prefab-builder'
+import { stoneApproach } from '../entrance-steps'
 import { STAIR_FOOT, WING } from './gallery'
 import { HOUSE } from './house'
 
@@ -32,23 +33,7 @@ export function coachingYard(p: PrefabBuilder, { well }: { well: -1 | 1 }) {
   for (const x of [-2, 2]) p.cell(x, 3, HOUSE.ground + 1, B.CopperLantern)
   p.cell(WING.x0 + 1, 1, HOUSE.ground + 1, B.FreightCrate)
   p.box(WING.x0 + 3, 1, HOUSE.ground + 1, WING.x0 + 5, 1, HOUSE.ground + 1, B.OakFence)
-  approachSteps(p, front + 1)
-}
-
-/** Stone treads lead down from the yard's kerb until the middle lane meets the terrain. */
-function approachSteps(p: PrefabBuilder, start: number) {
-  const tread = B.StoneStairs + (p.rotation + 2) % 4
-  for (let drop = 0; drop <= 8; drop++) {
-    const z = start + drop
-    const ground = p.ground(0, z)
-    if (ground >= -drop) {
-      if (ground <= 1 - drop) p.access(0, z)
-      return
-    }
-    for (const x of [-1, 0, 1]) p.post(x, -drop - 1, z, B.CutStone)
-    p.box(-1, -drop, z, 1, -drop, z, tread)
-    p.box(-1, 1 - drop, z, 1, 3 - drop, z, B.Air)
-  }
+  stoneApproach(p, front + 1)
 }
 
 /** A curbed shaft with water at the bottom, two posts, a windlass beam and a little tiled hood. */

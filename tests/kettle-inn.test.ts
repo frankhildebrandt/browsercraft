@@ -1,31 +1,13 @@
 import { expect, test } from 'vitest'
-import { PlayerController, bodyClear } from '../src/game/player'
-import { SIMULATION_STEP } from '../src/game/island-simulation'
-import { Block, Item } from '../src/world/block-ids'
+import { bodyClear } from '../src/game/player'
+import { Item } from '../src/world/block-ids'
 import { chunkOf, type Vec3 } from '../src/world/grid'
 import { islandPrefabCatalog } from '../src/world/prefabs/island/catalog'
 import kettleInn from '../src/world/prefabs/island/definitions/expeditions/kettle-inn'
 import { IslandPrefab } from '../src/world/prefabs/island/island-prefab'
 import { prefabPalette } from '../src/world/prefabs/island/palette'
 import { World } from '../src/world/world'
-
-const center = ([x, y, z]: Vec3): Vec3 => [x + .5, y, z + .5]
-
-/** Walk a player through local waypoints given as [x, feet, z] and report the first one it cannot reach. */
-function tour(p: IslandPrefab, read: (x: number, y: number, z: number) => number, start: Vec3, stops: readonly Vec3[]) {
-  const player = new PlayerController({ position: center(start), yaw: 0, pitch: 0 }, read)
-  for (const [x, y, z] of stops) {
-    const [tx, ty, tz] = center(p.world(x, y, z))
-    const gap = () => Math.hypot(player.pose.position[0] - tx, player.pose.position[2] - tz)
-    for (let tick = 0; tick < 480 && gap() > .2; tick++) {
-      player.pose.yaw = Math.atan2(player.pose.position[0] - tx, player.pose.position[2] - tz)
-      player.step({ forward: .8, strafe: 0, jump: false, descend: false, fast: false }, SIMULATION_STEP)
-    }
-    player.stopHorizontal()
-    if (gap() > .2 || Math.abs(player.pose.position[1] - ty) > .3) return `${[x, y, z]} bei ${player.pose.position.map(v => v.toFixed(2))}`
-  }
-  return 'angekommen'
-}
+import { accessStart, center, prefabReader, tour } from './support/prefab-tour'
 
 test('every seed of the Kupferkessel inn can be walked from the approach through taproom, chamber and gallery', () => {
   expect(islandPrefabCatalog.regionalFor('herbstwald')).toContain(kettleInn)
@@ -39,9 +21,8 @@ test('every seed of the Kupferkessel inn can be walked from the approach through
       expect(p.accessPoints).toHaveLength(1)
       expect(p.chests).toHaveLength(1)
       expect(p.workspots.length).toBeGreaterThanOrEqual(2)
-      const read = (x: number, y: number, z: number) => p.writtenBlock([x, y, z]) ?? (y <= ground ? Block.Stone : Block.Air)
-      const [{ at }] = p.accessPoints
-      const start: Vec3 = [at[0], at[1] + 1, at[2]]
+      const read = prefabReader(p, ground)
+      const start = accessStart(p)
       expect(bodyClear(center(start), read)).toBe(true)
       const route: Vec3[] = [[0, 1, 11], [0, 1, 5], [0, 1, 0], [0, 1, -2], [-5, 6, -2], [-5, 6, 0], [0, 6, 0], [2, 6, 0],
         [7, 6, 1], [9, 6, 1], [15, 6, 1], [15, 6, -1], [15, 6, 2], [17, 6, 2], [23, 1, 2], [20, 1, 8]]

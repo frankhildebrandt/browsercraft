@@ -29,6 +29,7 @@ import sharArena from './expeditions/shar-musikarena'
 import wayfarerFarm from './expeditions/wayfarer-farm'
 import windStation from './expeditions/wind-station'
 import kettleInn from './expeditions/kettle-inn'
+import griffinRoost from './expeditions/griffin-roost'
 import windbreakHall from './fjord/windbreak-hall'
 import boatstead from './fjord/boatstead'
 import windstoneTower from './fjord/windstone-tower'
@@ -66,6 +67,7 @@ export const expeditionLandmarks: Readonly<Partial<Record<IslandBiome, readonly 
   mangroven: [seedShipyard],
   alpen: [...Object.values(import.meta.glob<PrefabDesign>(['./alpen-expeditionen/*.ts'], { eager: true, import: 'default' })), ...appenzellFarms, sharArena],
   herbstwald: [kettleInn],
+  klippen: [griffinRoost], koenigsgipfel: [griffinRoost], tafelkrone: [griffinRoost],
   temperate: [sharArena, kettleInn], steppe: [sharArena], mediterran: [sharArena],
   marmorkarst: [mirrorCistern],
   urban: [parliament],

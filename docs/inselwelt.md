@@ -73,6 +73,23 @@ Der Seed bestimmt Gefach (Kalk-, Stuck- oder Lehmputz), Fachwerkbild (Streben, B
 
 [Schanktresen in der Gaststube](szenenbilder/kupferkessel/gaststube.webp)
 
+## Greifenhorst am Klippenwind
+
+Auf den Klippen, am Königsgipfel und auf der Tafelkrone steht der **Greifenhorst**, ein runder Turm für Greifenreiter. Durch die Rundbogentür betrittst du einen quadratischen Schacht. Seine Wände sind wie Waben mit Nistnischen durchbrochen. Eine Holztreppe windet sich in zwei Runden um den Mittelpfeiler nach oben. In dessen Nischen brennen Kupferlaternen. Oben liegt das Strohnest mit zwei Eiern hinter einem Flechtrand. Zinnen, vier Ecktürmchen mit Ziegelkuppeln und Sitzstangen mit Bannern rahmen die Plattform. Über der Tür ragt ein Landesteg mit Geländer und Windfahne hinaus. Im Futterschuppen am Turmfuß liegen das Flugbuch und eine Truhe mit Hafer.
+
+Der Seed wählt Lehmziegel mit Kalkbändern oder Bruchstein der Insel, die Bannerfarbe und die Zahl der Sitzstangen. Auf **Oval, 768 × 768** führt der ausgeschilderte Weg vom Bootssteg hinauf. [Prüfszene](../scenes/greifenhorst.ts)
+
+| Seed | Standort (X / Y / Z) | Ausführung |
+|---|---|---|
+| `klippen:Greifenhorst 0~reich` | −75 / 54 / 5 | Lehmziegel, Brokatbanner, drei Sitzstangen |
+| `klippen:Greifenhorst 3~reich` | 43 / 56 / −56 | Bruchstein, Leinenbanner, zwei Sitzstangen |
+
+| Lehmziegelturm mit Futterschuppen | Kalkstein auf der Kreideklippe |
+|---|---|
+| ![Runder Lehmziegelturm mit Kalkbändern, Ecktürmchen, Landesteg und Futterschuppen](szenenbilder/greifenhorst/lehmziegel.webp) | ![Greifenhorst aus hellem Bruchstein mit Landesteg über der Tür](szenenbilder/greifenhorst/bruchstein.webp) |
+
+[Landesteg und Sitzstange](szenenbilder/greifenhorst/landesteg.webp) · [Blick den Schacht hinauf](szenenbilder/greifenhorst/nistwaben.webp)
+
 ## Appenzeller Höfe und Almhütten
 
 Auf den tiefer gelegenen Wiesen der Alpen stehen zwei Appenzeller Hoftypen. Beim **Kreuzfirsthof** schaut der hohe Wohngiebel ins Tal, die lange Scheune schließt mit quer laufendem First an. Beim **Heidenhaus** liegen Stube und Stall nebeneinander unter einer langen Traufe. An den hell gerahmten Fensterreihen erkennst du den Wohnteil. Vom Hofweg gelangst du durch die Stube in die Tenne und über eine Holztreppe zur Schlafkammer mit Vorratstruhe.
