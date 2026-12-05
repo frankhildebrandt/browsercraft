@@ -126,6 +126,24 @@ Der Seed wählt Bernstein- oder Rotlehm und die Farbe der Häute. Auf **Oval, 76
 
 [Tor mit Schnitzpfählen](szenenbilder/kuppelgehoeft/tor.webp) · [In der Kuppel des Oberhaupts](szenenbilder/kuppelgehoeft/haeuptlingskuppel.webp)
 
+## Mondbrunnen der Silbertreppen
+
+An den Mondseen ist der **Mondbrunnen der Silbertreppen** in den Boden gesenkt, ein Stufenbrunnen. Vier Terrassen, jede zwei Blöcke tiefer und zwei Ringe schmaler als die darüber, führen zu einem Becken. Darin steht eine Säule aus Mondbein mit einer Laterne, und Sternquell wächst im Wasser. Auf der Vorderseite und an beiden Flanken führen Paare kurzer Treppenläufe von Terrasse zu Terrasse. Sie stehen auf dem äußeren Ring der unteren Terrasse, damit man auf dem inneren Ring frei umhergehen kann. Von Stufe zu Stufe wechseln die Läufe zwischen Mitte und Ecken und zeichnen so Zickzacklinien in die Wände. Die Rückwand hat keine Treppen, dafür auf jeder Terrasse eine beleuchtete Nische mit Relief. Darüber steht ein zweigeschossiger Pavillon mit Arkade, Galerie und drei Dachkiosken. In seiner Halle liest die Sternkundige, und dort steht die Truhe. Eine Brüstung und vier Eckkioske rahmen die Öffnung.
+
+Der Seed wählt Sandstein, Mondmarmor mit Schiefermosaik oder dunklen Schiefer mit Marmorfries. Auf **Oval, 768 × 768** führt der ausgeschilderte Weg vom Bootssteg zur Lücke in der Brüstung. [Prüfszene](../scenes/mondbrunnen.ts)
+
+| Seed | Standort (X / Y / Z) | Ausführung |
+|---|---|---|
+| `mondseen:Mondbrunnen 0~reich` | −72 / 50 / 39 | Sandstein |
+| `mondseen:Mondbrunnen 1~reich` | −104 / 52 / 199 | Mondmarmor |
+| `mondseen:Mondbrunnen 4~reich` | −10 / 61 / −56 | Schiefer |
+
+| Mondmarmor | Schiefer |
+|---|---|
+| ![Weißer Stufenbrunnen mit blauen Einfassungen, Pavillon und Eckkiosken über einem Becken](szenenbilder/mondbrunnen/mondmarmor.webp) | ![Stufenbrunnen aus dunklem Schiefer mit hellem Fries und leuchtendem Becken](szenenbilder/mondbrunnen/schiefer.webp) |
+
+[Treppenläufe im Zickzack](szenenbilder/mondbrunnen/treppenlaeufe.webp) · [Am Becken](szenenbilder/mondbrunnen/mondbecken.webp) · [Bei Nacht](szenenbilder/mondbrunnen/nacht.webp)
+
 ## Appenzeller Höfe und Almhütten
 
 Auf den tiefer gelegenen Wiesen der Alpen stehen zwei Appenzeller Hoftypen. Beim **Kreuzfirsthof** schaut der hohe Wohngiebel ins Tal, die lange Scheune schließt mit quer laufendem First an. Beim **Heidenhaus** liegen Stube und Stall nebeneinander unter einer langen Traufe. An den hell gerahmten Fensterreihen erkennst du den Wohnteil. Vom Hofweg gelangst du durch die Stube in die Tenne und über eine Holztreppe zur Schlafkammer mit Vorratstruhe.
