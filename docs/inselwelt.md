@@ -144,6 +144,23 @@ Der Seed wählt Sandstein, Mondmarmor mit Schiefermosaik oder dunklen Schiefer m
 
 [Treppenläufe im Zickzack](szenenbilder/mondbrunnen/treppenlaeufe.webp) · [Am Becken](szenenbilder/mondbrunnen/mondbecken.webp) · [Bei Nacht](szenenbilder/mondbrunnen/nacht.webp)
 
+## Stabhalle am Frostfjord
+
+Am Frostfjord steht die **Stabhalle**, eine hohe Halle aus aufrechten Planken auf einem Steinsockel. Ein niedriger Umgang mit offener Arkade und Laternen an den Ecken umschließt sie. Über seinem Pultdach steigt das steile Schindeldach des Schiffs auf, und auf dem First sitzt ein Glockentürmchen mit eigenem Dach. Alle vier Giebel tragen geschnitzte Drachenköpfe. Durch das Portal zwischen geschnitzten Wangen gelangst du in das Schiff. Dort tragen acht Masten die Wände, zu beiden Seiten des Mittelgangs stehen Bänke, und am Ende steht ein Tisch mit Laternen und Truhe. Neben der Halle steht ein Glockenstuhl, am Weg zwei Runensteine.
+
+Der Seed wählt silbergraue oder Lärchenschindeln und Wände aus Teerholz oder heller Lärche. Auf **Oval, 768 × 768** führt der ausgeschilderte Weg vom Bootssteg zum Umgang. [Prüfszene](../scenes/stabhalle.ts)
+
+| Seed | Standort (X / Y / Z) | Ausführung |
+|---|---|---|
+| `frostfjord:Stabhalle 0~reich` | 87 / 62 / −5 | silbergraue Schindeln, Teerholz |
+| `frostfjord:Stabhalle 2~reich` | −130 / 58 / −71 | Lärchenschindeln, Lärchenwände |
+
+| Silbergrau und Teer | Lärche |
+|---|---|
+| ![Dunkle Stabhalle mit silbergrauen Schindeldächern, Glockentürmchen und Drachenköpfen](szenenbilder/stabhalle/silbergrau-teer.webp) | ![Helle Stabhalle mit rotbraunen Lärchenschindeln im Schnee, links der Glockenstuhl](szenenbilder/stabhalle/laerche-kiefer.webp) |
+
+[Drachengiebel](szenenbilder/stabhalle/drachengiebel.webp) · [Im Umgang](szenenbilder/stabhalle/umgang.webp) · [Im Schiff](szenenbilder/stabhalle/schiff.webp)
+
 ## Appenzeller Höfe und Almhütten
 
 Auf den tiefer gelegenen Wiesen der Alpen stehen zwei Appenzeller Hoftypen. Beim **Kreuzfirsthof** schaut der hohe Wohngiebel ins Tal, die lange Scheune schließt mit quer laufendem First an. Beim **Heidenhaus** liegen Stube und Stall nebeneinander unter einer langen Traufe. An den hell gerahmten Fensterreihen erkennst du den Wohnteil. Vom Hofweg gelangst du durch die Stube in die Tenne und über eine Holztreppe zur Schlafkammer mit Vorratstruhe.

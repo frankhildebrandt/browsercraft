@@ -2,6 +2,14 @@
 
 Jeder abgeschlossene Entwicklungsschritt erhält hier einen datierten Eintrag, der die Änderung, ihren Anlass und die durchgeführte Prüfung festhält. Der neueste Eintrag steht oben. Frühere Arbeiten sind thematisch in der [Architektur](ARCHITECTURE.md) und der [Abnahme](VERIFICATION.md) dokumentiert.
 
+## 2026-12-05 · Stabhalle am Frostfjord
+
+Als sechstes Fantasy-Prefab steht am Frostfjord die **Stabhalle**. Sie greift die nordischen Holzbauten an den Fjorden von Fantasy-Rollenspielen wie *World of Warcraft* auf und folgt baulich der Stabkirche von Borgund. Zur Halle gehören ein Plankenschiff mit Masten und ein Umgang mit Arkade und Pultdach. Darüber liegen ein steiles Schindeldach und ein Glockentürmchen, und an allen vier Giebeln sitzen Drachenköpfe. Dazu kommen ein Glockenstuhl und zwei Runensteine. Schindeln und Wände wechseln mit dem Seed. Die neuen Bauteile `saddleAlongZ` und `skirtRoof` setzen ein Satteldach mit First längs Z und ein umlaufendes Pultdach mit Graten an den Ecken. [Inselwelt](inselwelt.md#stabhalle-am-frostfjord) · [Herkunft](CLEAN_ROOM.md#stabhalle-am-frostfjord)
+
+Auf dem ersten Bild war der Umgang dunkel wie ein Tunnel, weil nur jede zweite Arkadenzelle offen war. Jetzt steht nur jede dritte einen Pfosten, und an den Ecken und Längsseiten hängen Laternen.
+
+`stave-hall.test.ts` geht für 12 Seeds in vier Drehungen auf ebenem und um vier Blöcke abfallendem Gelände durch das Portal bis zum Tisch und einmal um den Umgang. Er prüft alle Varianten, eine Truhe und einen Arbeitsplatz. Ein zweiter Test prüft Drachenköpfe und Türmchen, ein dritter erzeugt die Halle auf einer Frostfjordinsel, gleicht Fernansicht und Chunks ab und findet fünf Frostschlehen in der Truhe. Typecheck und `island-prefabs.test.ts` bestanden. Die Szene `stabhalle` wurde für die Seeds 0 und 2 gerendert und durchgesehen. Im Browser wurde die Halle noch nicht begangen.
+
 ## 2026-12-05 · Mondbrunnen der Silbertreppen
 
 Als fünftes Fantasy-Prefab liegt an den Mondseen der **Mondbrunnen der Silbertreppen**. Er verbindet die leuchtenden Mondbrunnen aus *World of Warcraft* mit dem Stufenbrunnen Chand Baori in Rajasthan. Vier Terrassen führen zu einem Becken mit Mondbeinsäule und Sternquell. Paare kurzer Läufe auf drei Seiten wechseln von Stufe zu Stufe zwischen Mitte und Ecken. Die Rückwand trägt Nischen und einen zweigeschossigen Pavillon. Dazu kommen Brüstung, vier Eckkioske und drei Steinarten. Es ist das erste Prefab dieser Reihe, das tief unter die Geländeoberkante reicht. [Inselwelt](inselwelt.md#mondbrunnen-der-silbertreppen) · [Herkunft](CLEAN_ROOM.md#mondbrunnen-der-silbertreppen)
