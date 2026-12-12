@@ -20,7 +20,7 @@ import { DockLayout } from './dock'
 import { chooseDockSite } from './dock-site'
 import { forageSpot } from './forage'
 import { springMoisture } from './steppe-biome'
-import { starterFuel, veinBlock } from './geology'
+import { starterFuel, visitVeins } from './geology'
 import type { Geology } from './geology'
 import { IslandShape } from './island-shape'
 import { IslandFlora } from './island-flora'
@@ -61,6 +61,7 @@ export { WATERLINE } from './ocean'
 type StarterTree = readonly [x: number, z: number, kind: TreeKind]
 const TREES: readonly StarterTree[] = [[1, 7, 'oak'], [7, 1, 'poplar'], [-7, 3, 'willow'], [9, -5, 'spruce']]
 const TREE_GRID = 5
+const VEIN_COVER = 5
 const inRiver = (sample: RiverSample | undefined, level: number) =>
   sample !== undefined && sample.distance <= sample.width && sample.level === level
 
@@ -387,9 +388,9 @@ export class Terrain {
       (river && river.distance <= river.width ? river.level : WATERLINE)
   }
 
-  private landscapeHeight(x: number, z: number, floor = this.seaFloor(x, z)): number {
+  private landscapeHeight(x: number, z: number, coast = this.outline.inlandDistance(x, z), floor = this.seaFloor(x, z, coast)): number {
     if (floor < OCEAN_FLOOR) return floor
-    if (this.landscape) return this.landscape.surface(x, z)
+    if (this.landscape) return this.landscape.surface(x, z, coast)
     const broad = noise(x / 64, z / 64, this.seed)
     const hills = noise(x / 25, z / 25, this.seed + 2)
     const detail = noise(x / 9, z / 9, this.seed + 3)
@@ -401,13 +402,12 @@ export class Terrain {
     const clearing = Math.max(0, 1 - Math.hypot(x, z) / 20)
     const shoulder = 37 + x * .08 + z * .13
     const inland = Math.max(12, natural * (1 - clearing) + shoulder * clearing)
-    const height = islandCoastHeight(this.outline.inlandDistance(x, z), inland)
+    const height = islandCoastHeight(coast, inland)
     return Math.floor(Math.min(REGIONAL_TERRAIN_HEIGHT - SIZE, height))
   }
 
-  private seaFloor(x: number, z: number) {
+  private seaFloor(x: number, z: number, distance = this.outline.inlandDistance(x, z)) {
     const outline = this.outline
-    const distance = outline.inlandDistance(x, z)
     const edge = this.edgeDistance(x + .5, z + .5)
     if (distance < -17) {
       const shelf = outline.offshoreShelf(x, z)
@@ -524,16 +524,18 @@ export class Terrain {
     let oceanFloor: Int16Array<ArrayBuffer> | null = null
     this.prepareTrails()
     const features = this.prefabPlan.at(cx, cz)
-    let peak = WATERLINE
+    let peak = WATERLINE, veinEnd = 0
     for (let index = 0; index < AREA; index++) {
       const x = startX + index % SIZE, z = startZ + Math.floor(index / SIZE)
-      const floor = this.seaFloor(x, z)
+      const coast = this.outline.inlandDistance(x, z)
+      const floor = this.seaFloor(x, z, coast)
       const river = this.riverAt(x, z)
-      heights[index] = this.surfaceFromBase(x, z, this.landscapeHeight(x, z, floor), river)
+      heights[index] = this.surfaceFromBase(x, z, this.landscapeHeight(x, z, coast, floor), river)
       if (floor < 0) (oceanFloor ??= new Int16Array(AREA))[index] = floor
       water[index] = this.waterline(x, z, river)
       if (riverbedWater && inRiver(river, water[index])) riverbedWater[index] = 1
       peak = Math.max(peak, heights[index], water[index])
+      veinEnd = Math.max(veinEnd, heights[index] - VEIN_COVER)
     }
     let limit = this.landscape?.terrainHeight ?? REGIONAL_TERRAIN_HEIGHT
     if (this.version >= CONNECTED_PREFABS_GENERATOR_VERSION) {
@@ -583,16 +585,21 @@ export class Terrain {
         const frozen = liquid === Block.Water && level === WATERLINE && Boolean(this.landscape?.frozen(x, z, surface))
         const dirt = 2 + Math.floor(hashAt(x, 0, z, this.seed) * 3)
         cells[index] = surface < 0 ? Block.Water : surface === 0 ? top : Block.Stone
-        for (let y = 1; y <= Math.max(surface, level); y++) {
-          let block: number = y <= surface ? strata?.blockAt(y) ?? rock : rock
-          if (y > surface) block = frozen && y === level ? Block.Ice : liquid
-          else if (y === surface) block = top
-          else if (surface > level && starterFuel(x, z, surface - y)) block = Block.BrownCoal
-          else if (y >= surface - dirt) block = fill
-          else if ((y < surface - 5 && hashAt(x, y, z, this.seed + 18) < .012)
-            || (x >= 3 && x <= 4 && z >= 2 && z <= 3 && y === surface - 5)) block = Block.Ore
-          else if (y < surface - 5) block = veinBlock(x, y, z, block, this.geology)
+        for (let y = 1; y < surface - VEIN_COVER; y++) {
+          cells[index + y * AREA] = hashAt(x, y, z, this.seed + 18) < .012 ? Block.Ore : strata?.blockAt(y) ?? rock
+        }
+        for (let y = Math.max(1, surface - VEIN_COVER); y <= surface; y++) {
+          const depth = surface - y
+          let block: number
+          if (!depth) block = top
+          else if (surface > level && starterFuel(x, z, depth)) block = Block.BrownCoal
+          else if (depth <= dirt) block = fill
+          else if (depth === 5 && x >= 3 && x <= 4 && z >= 2 && z <= 3) block = Block.Ore
+          else block = strata?.blockAt(y) ?? rock
           cells[index + y * AREA] = block
+        }
+        for (let y = Math.max(1, surface + 1); y <= level; y++) {
+          cells[index + y * AREA] = frozen && y === level ? Block.Ice : liquid
         }
         if (surface < level) {
           const growth = liquid === Block.Water ? this.flora.underwater(x, surface, z, level, frozen) : undefined
@@ -613,6 +620,10 @@ export class Terrain {
         }
       }
     }
+    visitVeins(this.geology, startX, startZ, 1, veinEnd, (index, y, block) => {
+      const address = index + y * AREA
+      if (y < heights[index] - VEIN_COVER && cells[address] !== Block.Ore) cells[address] = block
+    })
     const column = new PrefabColumn(cells, cx, cz)
     this.placeTrees(column, metro)
     for (const index of plants) if (cells[index] === Block.Air) cells[index] = food.block

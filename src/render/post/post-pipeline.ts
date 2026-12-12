@@ -135,15 +135,26 @@ export class PostPipeline {
     for (const target of [this.sceneTarget, ...this.hdr, ...this.display, this.equipment]) {
       if (target.width !== width || target.height !== height) target.setSize(width, height)
     }
-    for (const pass of [this.history, this.shafts, this.edges, this.indirect, this.volumetric, this.temporal, this.flare]) {
-      pass.setSize(width, height)
-    }
+    this.resizePasses(width, height)
     this.view.reset()
     this.view.temporal = this.stages.includes('temporal')
     this.shading.configure(this.stages.includes('occlusion'), this.effects.contactShadows === 'on')
     this.occlusion.configure(this.effects.ambientOcclusion, scene, camera, this.sceneTarget.depthTexture!, width, height, density)
     this.focus.configure(density)
     this.bloom.configure(this.effects.bloom, width, height)
+  }
+
+  /** Shrinking an unused target releases its GPU allocation even when the canvas size itself did not change. */
+  private resizePasses(width: number, height: number) {
+    const resize = (pass: { setSize(width: number, height: number): void }, active: boolean) =>
+      pass.setSize(active ? width : 1, active ? height : 1)
+    resize(this.history, this.reflections)
+    resize(this.shafts, this.stages.includes('shafts'))
+    resize(this.indirect, this.stages.includes('indirect'))
+    resize(this.volumetric, this.stages.includes('volumetric'))
+    resize(this.temporal, this.stages.includes('temporal'))
+    resize(this.flare, this.stages.includes('flare'))
+    this.edges.setSize(width, height, !!this.settings && antialiasingAuto(this.settings) === 'smaa')
   }
 
   /**
@@ -232,7 +243,8 @@ export class PostPipeline {
     if (haze !== 'off' && this.volumetric.visible) chain('volumetric', (input, output) =>
       this.volumetric.render(gl, haze, frame.shadow, frame.sun.direction, frame.mist, input, output))
     if (this.shafts.visible) chain('shafts', (input, output) => this.shafts.render(gl, input, output))
-    this.sanitizeInto(gl, current, advance())
+    // MSAA already repaired the image above. Repeat only if a lighting pass has run since then.
+    if (sceneTarget.samples === 0 || this.ran.length > 0) this.sanitizeInto(gl, current, advance())
     run('temporal', () => current = this.temporal.render(gl, current.texture))
     chain('heat', (input, output) => this.heat.render(gl, input, output, time))
     const shutter = effects.motionBlur
@@ -293,5 +305,6 @@ export class PostPipeline {
     this.settings = this.effects = undefined
     this.stages = []
     this.reflections = false
+    this.resizePasses(1, 1)
   }
 }

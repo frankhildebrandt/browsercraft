@@ -20,6 +20,8 @@ export interface LightFieldRequest {
   sources: LightFieldSource[]
   columns: [string, ColumnVoxels][]
   keep: string[]
+  /** Writable RGBA volume. Ownership returns to the renderer with the result. */
+  pixels: Uint8Array<ArrayBuffer>
 }
 
 export interface LightFieldResult { id: number; pixels: Uint8Array<ArrayBuffer> }

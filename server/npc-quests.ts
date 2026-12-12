@@ -61,7 +61,7 @@ export class QuestDesk {
     for (const quest of this.underway(quester)) {
       quest.objectives.forEach((objective, index) => {
         if (objective.kind !== 'visit' || !reached(position, objective.at, objective.radius) || !quester.log.mark(quest.id, index)) return
-        notices.push({ type: 'notice', message: `${objective.place} erreicht. Kehre zu ${this.giverName(quest.giver)} zurück.` })
+        notices.push(this.progressNotice(quest, quester, `${objective.place} erreicht.`))
       })
     }
     return notices.length ? [...notices, this.tracker(quester)] : []
@@ -78,11 +78,16 @@ export class QuestDesk {
         if (count === undefined) return
         counted = true
         if (count >= objective.count) {
-          notices.push({ type: 'notice', message: `${quest.title} erledigt. Kehre zu ${this.giverName(quest.giver)} zurück.` })
+          notices.push(this.progressNotice(quest, quester, `${objective.name} besiegt.`, `${quest.title} erledigt.`))
         }
       })
     }
     return counted ? [...notices, this.tracker(quester)] : []
+  }
+
+  private progressNotice(quest: QuestDefinition, quester: NpcQuester, progress: string, complete = progress): ServerMessage {
+    const ready = questState(quest, quester.log.record(quest.id), quester.inventory) === 'ready'
+    return { type: 'notice', message: ready ? `${complete} Kehre zu ${this.giverName(quest.giver)} zurück.` : progress }
   }
 
   /** Carry out a player's quest command at the giver `npc`; the answers to send, empty for unknown quests. */

@@ -51,7 +51,7 @@ export class QuestLog {
   mark(id: string, index: number) {
     const record = this.records.get(id)
     if (record?.status !== 'active' || record.marks.includes(index)) return false
-    return this.write(id, { status: 'active', marks: [...record.marks, index] })
+    return this.write(id, { ...record, marks: [...record.marks, index] })
   }
 
   /**

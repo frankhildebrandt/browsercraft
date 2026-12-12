@@ -7,6 +7,7 @@ import { foodForBiome } from '../../world/foods'
 import { hashAt } from '../../world/noise'
 import { WOOD_ID_STRIDE } from '../../world/block-ids'
 import { woods } from '../../world/wood-species'
+import { islandDish } from '../food/provisions'
 import { tradeCategory } from './item-category'
 import type { TradeCategory } from './item-category'
 import { buyPrice } from './pricing'
@@ -39,7 +40,10 @@ function catalogByCategory() {
   const sorted = new Map<TradeCategory, number[]>()
   for (let id = 1; id <= MAX_ITEM_ID; id++) {
     const category = itemCatalog.get(id) && !woodVariant(id) && tradeCategory(id)
-    if (category) sorted.set(category, [...sorted.get(category) ?? [], id])
+    if (!category) continue
+    const entries = sorted.get(category)
+    if (entries) entries.push(id)
+    else sorted.set(category, [id])
   }
   return categories = sorted
 }
@@ -71,9 +75,9 @@ const localFood = (biome: IslandBiome) => {
 
 const assortments: Readonly<Record<TraderRole, (biome: IslandBiome, draw: Draw) => number[]>> = {
   merchant: (biome, draw) => [...storeBasics, ...localFood(biome), ...pick(otherFoods(biome), 1, draw),
-    ...pick(inCategory('light').filter(id => !storeBasics.includes(id)), 1, draw)],
+    ...pick(inCategory('light').filter(id => !storeBasics.includes(id)), 1, draw), islandDish(biome).ingredient],
   grocer: (biome, draw) => [...localFood(biome), ...pick(otherFoods(biome), 7, draw), ...pick(inCategory('seed'), 3, draw),
-    Item.WindgrainFlour],
+    Item.WindgrainFlour, islandDish(biome).item],
   builder: (biome, draw) => {
     const local = terrainOf(biome).filter(id => tradeCategory(id))
     const crafted = localBuilding(biome)

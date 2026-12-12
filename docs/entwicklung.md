@@ -2,6 +2,68 @@
 
 Jeder abgeschlossene Entwicklungsschritt erhält hier einen datierten Eintrag, der die Änderung, ihren Anlass und die durchgeführte Prüfung festhält. Der neueste Eintrag steht oben. Frühere Arbeiten sind thematisch in der [Architektur](ARCHITECTURE.md) und der [Abnahme](VERIFICATION.md) dokumentiert.
 
+## 2026-12-12 · Lokale macOS-Installation aktualisiert
+
+Auf Franks Wunsch ersetzt der Build mit Generator 93 die bisherige Browsercraft-App im persönlichen Programme-Ordner. Beim Austausch war die App geschlossen. Die vorherige Version liegt als Sicherung unter `artifacts/desktop/backup-2026-12-12/Browsercraft.app`. Die Spielstände blieben unberührt.
+
+Beide App-Signaturen waren nach dem Austausch gültig. Die installierten Spieldateien stimmten bytegenau mit dem Build überein. Der [Pakettest](../tools/check-desktop.mjs) prüfte mit einem temporären Spielstand die installierte Simulation, die Startseite, die Protokollauskunft, den Musikkatalog und einen MP3-Teilabruf.
+
+## 2026-12-12 · Spiel mit Generator 93 neu gebaut
+
+Nach den Metro-Korrekturen wurden Webclient, Spielsimulation, Rust-Server im Release-Profil und die [macOS-App für Apple Silicon](betrieb.md#desktop-app) neu gebaut. Da der separate Soundtrack-Checkout lokal fehlte, stammt die Musik für diesen Build aus der bereits installierten App. Das neue Paket liegt separat im Build-Verzeichnis. Die Installation und die Spielstände blieben unverändert.
+
+Typecheck mit Kernprüfung und alle Builds bestanden. Signatur und App-Symbol wurden geprüft. Client, Simulation und alle 730 Soundtrack-Dateien mit 336 MP3s stimmten bytegenau mit den jeweiligen Build-Quellen überein. Der [Pakettest](../tools/check-desktop.mjs) startete die eingebettete Simulation mit einem temporären Spielstand und prüfte Startseite, Protokollauskunft, Alpen-Katalog und einen MP3-Teilabruf.
+
+## 2026-12-12 · Durchgängige Zufahrt zum Bahnhof Südufer
+
+Bei der Prüfung der korrigierten Aschelande fiel auf, dass auf `aschelande:Revier` hinter dem Bahnhof Südufer die Schiene von Höhe 40 direkt auf Höhe 19 sprang. Der aufgeständerte Halt lag zu nah am erforderlichen Tunnel unter dem Wasser. Ab Generator 93 erhält die Streckenplanung in diesem Fall den unterirdischen Bahnhof mit seinem ursprünglichen Eingang und den Treppen. Sie passt beide Bahnsteiggleise gemeinsam an die zulässige Steigung an. [Architektur](ARCHITECTURE.md#welt-und-koordinaten)
+
+Auf der betroffenen Strecke liegen die Schienen bei X 12 und Z 256 sowie 257 jetzt beide auf Höhe 19. Der [Regressionstest](../tests/metro-clearing.test.ts) prüft die Steigung und die tatsächlich gesetzten Schienen beider Fahrtrichtungen. Die Spielersteuerung erreicht über die Treppe sowohl den Bahnsteig als auch den Ausgang.
+
+Nach beiden Metro-Korrekturen bestanden Typecheck mit Kernprüfung, Clientbuild, Simulationsbuild und alle 542 ausgeführten Vitest-Tests in 79 Dateien. Der Lauf umfasste alle 64 Dateien der ersten Prüfung, sämtliche Metro-Tests und die Spielstandtests aus [save.test.ts](../tests/save.test.ts).
+
+## 2026-12-12 · Die Metro hält die Startlichtung frei
+
+Vier Tests scheiterten, weil in `mediterran:Lotsenholm` und `ebenholzdschungel:Revier` die Tunneldecke das Leuchterz ersetzte, in `temperate:Kohlengrund` das Gleisbett durch die Braunkohle verlief und in `aschelande:Revier` die Bahnhofstreppe den Startpunkt blockierte. Ab Generator 93 prüft die Metro bei der Wahl der Bahnhöfe, Eingänge und Pfeiler einen 15 × 15 Blöcke großen Bereich um den Ursprung. Die Streckenplanung berechnet je nach Gelände eine tiefere Unterquerung oder einen erhöhten Übergang. Ältere Generatorversionen behalten ihre Strecken. [Inselwelt](inselwelt.md#mit-der-bahn-durch-die-insel) · [Architektur](ARCHITECTURE.md#welt-und-koordinaten)
+
+Die vier ursprünglichen Tests bestanden ohne Änderungen an ihren Erwartungen. Zusätzliche Tests prüfen auf jeder betroffenen Insel alle vier Erzblöcke, beide Schichten des Braunkohlevorkommens mit insgesamt 18 Blöcken und die beiden freien Zellen über dem Startpunkt. Auf Kohlengrund prüfen sie außerdem beide Gleise, die Bahnsteighöhen, die maximale Steigung und den bisherigen Streckenverlauf mit Generator 92. Im Birkenhain bleibt der Platz unter dem Viadukt frei.
+
+Ein Vergleich der vier Testinseln und von `birkenhain:Sommer` erfasste je Insel das gesamte Streckennetz und die vier Spalten um den Ursprung. Mit Generator 92 waren die SHA-256-Prüfsummen vor und nach der Metro-Korrektur identisch. Mit Generator 93 stimmten auf jeder Insel zwei unabhängige Durchläufe überein.
+
+## 2026-12-12 · Reiseproviant und Aufträge am Bootssteg
+
+Damit sich Sammeln, Handeln und Erkunden je nach Insel anders verbinden, gibt es neun neue Ofengerichte. Jedes der 56 Biome hat eine Spezialität. Am Steg gibt es die passende Zutat, bei Marktbauern das fertige Gericht. Beim ersten Befüllen können Bauwerktruhen zusätzlich Proviant oder Zutaten enthalten. Gespeicherte und absichtlich leere Truhen bleiben unverändert. Nach dem persönlichen Hafenauftrag führt „Proviant für die Ausfahrt“ zu einem Fischer und zurück zum Steg. Je nach Wahrzeichen und Tierarten folgen eine Erkundung und eine Jagd. Bei kombinierten Aufgaben bleiben Jagdzähler nach Gesprächen erhalten und die Rückkehrmeldung wartet auf alle Ziele. Auftragsanzeige und Markierungen teilen sich die Zählung der Lieferwaren. [Spielhandbuch](spielhandbuch.md#aufträge-am-bootssteg) · [Herkunft](CLEAN_ROOM.md)
+
+188 Tests in 26 Dateien zu Aufträgen, Kochen, Handel, Inventar und Verbindung bestanden. Geprüft wurden unter anderem die Versorgung aller Biome, die Auftragsreihenfolge und das Speichern. Wegen der neuen Gegenstands-IDs und Wetterlagen müssen Client und Simulation gemeinsam auf Protokoll 90 wechseln.
+
+## 2026-12-12 · Regionales Wetter und günstigere Wetterberechnung
+
+Um lange Folgen derselben Wetterlage zu vermeiden, wählt die Insel bei Wiederholungen in ungeraden Phasen eine andere, zum Klima passende Lage. Blütenregen, Perlnebel, Eiskristallnebel und Funkenwind kommen regional hinzu. Vorhersage und später beitretende Spieler können jede Phase direkt bestimmen. Bei stabilem Wetter entfällt das Mischen der Werte pro Bild. [Inselwelt](inselwelt.md) · [Wetterberechnung](../src/world/weather.ts)
+
+Die Tests prüfen unter anderem 99 aufeinanderfolgende Wechsel je Biom sowie die manuelle Wahl. Der Test zur Regenhöhe verwendet jetzt eine definierte Bodenstufe. Auf der bisherigen Testinsel erhöhte schon im Ausgangsstand ein Mauerstein die erwartete Höhe um einen Block. Im isolierten Vergleich von 100.000 Wetterabfragen mit erzwungenem Schneefall im Frostfjord sank der Median aus sieben Läufen nach dem Aufwärmen von 194 auf 47 ms. Die Prüfsumme für Wind, Schneedecke, Blitz und Sterne blieb gleich.
+
+## 2026-12-12 · Schnellere Spaltenerzeugung und kompaktere Inseldaten
+
+Um beim Nachladen weniger Werte mehrfach zu berechnen, verwenden Meeresboden, Biomhöhe und Wege dieselbe Küstenentfernung. Die Geologie ermittelt Erzadern einmal je Rasterzelle und schneidet sie an den Spaltengrenzen ab. Der Cache speichert lange Folgen gleicher Block-IDs platzsparend und hält maximal 16 MiB Nutzdaten in bis zu 4.096 Einträgen. Die Fernansicht liest Wege direkt aus einer übertragbaren Hashtabelle. Die Generatorversion bleibt bei 92. [Architektur](ARCHITECTURE.md) · [Spaltencache](../src/world/generated-columns.ts) · [Wege](../src/world/survey-paths.ts)
+
+Im Vergleich mit `75d3b292` stimmten die Blockdaten aller 3.072 geprüften Spalten einschließlich der Cache-Rückgaben überein. Für die Zeitmessung erzeugte der gebaute Server mit Node 26.13.0 auf vier bereits geplanten ovalen Inseln der Größe 512 × 512 jeweils die Spalten von −8 bis 7 auf beiden Achsen. Die Seeds waren `temperate:Spur`, `alpen:Spur`, `kelpkueste:Spur` und `mangroven:Spur`. Im Median aus fünf abwechselnden Läufen nach dem Aufwärmen sank die Erzeugungszeit der 1.024 Spalten von 717 auf 473 ms, das Speichern von 50 auf 37 ms. Das Auslesen stieg durch das Entpacken von 12 auf 29 ms. Für die vollständige Stichprobe mit 64 MiB Messlimit sanken die Cache-Nutzdaten von 40.386.560 auf 7.727.592 Byte. Bei 100.000 synthetischen Wegepunkten belegte die alte Map rund 10 MB, die neue Tabelle 1,2 MB. Eine Million gemischte Zugriffe dauerten im Median aus 13 Läufen 35,6 bzw. 8,6 ms. Die Messungen erfassen weder die erste Inselplanung noch den gesamten Speicherbedarf des Spiels.
+
+137 von 141 Generatortests bestanden. Vier Fehler ließen sich in `75d3b292` unverändert reproduzieren. Die Metro überbaut geprüfte Startblöcke auf `ebenholzdschungel:Revier`, `aschelande:Revier`, `temperate:Kohlengrund` und `mediterran:Lotsenholm`. Die betreffenden Erwartungen in [Geologie](../tests/geology.test.ts), [Winterressourcen](../tests/winter-resources.test.ts) und [Biomen](../tests/biomes.test.ts) bleiben bestehen.
+
+## 2026-12-12 · Lichtfeld, Shader und Grafikspeicher
+
+Das Lichtfeld wechselt zwischen zwei übertragbaren Puffern, um Kopien zwischen Worker und Hauptthread zu sparen. Für 192 × 64 × 192 Zellen entfallen pro Aktualisierung zwei Kopien von je 9 MiB sowie 6,75 MiB Hilfsfelder im Hauptthread beim Workerbetrieb. Der Shader überspringt die Suche nach überlappenden Punktlichtern bei dunklen Proben. Die zeitliche Kantenglättung spart Texturzugriffe bei ungültiger Historie. MSAA spart bei unveränderten Bilddaten einen Vollbilddurchlauf. Beim Profilwechsel schrumpfen unbenutzte Renderziele auf ein Pixel. [Lichtfeld](../src/render/terrain-lighting.ts) · [Nachbearbeitung](../src/render/post/post-pipeline.ts)
+
+65 Tests in elf Dateien bestanden. Der Lampentest prüft alle drei Koordinaten, weil mehrere Laternen dieselbe X-Position teilen. Fünf WebKit-Aufnahmen mit 480 × 270 Pixeln vor und nach dem Umbau hatten identische PNG-Prüfsummen. In der geprüften MSAA-Szene sanken die Zeichenaufrufe von 59 auf 58 und die Texturanzahl von 20 auf 19. Eine allgemeine Bildrate wurde nicht gemessen.
+
+## 2026-12-12 · Weniger wiederholte Eingaben und Raumdaten
+
+Im Stillstand wiederholte der Browser dieselbe Eingabe 20-mal pro Sekunde. Bei identischem Zustand genügt nun eine Meldung je Sekunde. Bewegung und gehaltene Aktionen behalten den 50-ms-Takt. Die Simulation ermittelt sichtbare NPCs und Mobs mit einer gemeinsamen Routine und legt Listen erst für tatsächliche Änderungen an. Rust prüft den Text eines Raum-Snapshots einmal und teilt den Speicher zwischen den Verbindungen. [Client](../src/multiplayer/client.ts) · [Sichtbarkeit](../server/entity-audience.ts) · [Rust-Server](../server-rust/src/rooms.rs)
+
+In zehn simulierten Sekunden mit 60 Schritten je Sekunde sanken die Eingabemeldungen im Stand von 200 auf 10 und ihre JSON-Nutzdaten von 46.800 auf 2.340 Byte. Beim Gehen blieben es 200 Meldungen. Im isolierten Sichtbarkeitstest mit 64 NPCs, acht Spielern und 25 % bewegten NPCs sank die Zeit für 32.768 Aktualisierungen im Median aus sieben Läufen von 120 auf 35 ms. Die Zahl der gesendeten Posen blieb gleich. Der gesamte Verkehr einer Live-Partie wurde nicht gemessen.
+
+Die erste gemeinsame Prüfung vom 12. Dezember umfasste Typecheck mit Kernprüfung, Client- und Simulationsbuild sowie 464 Vitest-Tests in 64 Dateien. Die Builds und 460 Tests bestanden. Die vier damals offenen Metro-Fälle sind mit Generator 93 behoben. Alle sechs Rust-Tests, Formatprüfung und Clippy mit Warnungen als Fehler bestanden.
+
 ## 2026-12-05 · Kampfsystem mit den neuen Inselbauwerken zusammengeführt
 
 PR #153 und `main` ergänzten zeitgleich das Entwicklungsprotokoll. Die Konfliktauflösung erhält den Kampf-Eintrag und die acht Einträge zu den neuen Inselbauwerken. Die Inselwelt-Seite enthält das Bestiarium und die Bilder beider Änderungen. [Inselwelt](inselwelt.md#wildtiere-mobs-und-bosse)

@@ -27,10 +27,35 @@ test('the marks keep their identity until something changes', () => {
   const backpack = new Inventory()
   const player = new PlayerQuests()
   player.update([delivery(2, 0)], [1])
-  const first = player.marks(backpack)
-  expect(player.marks(backpack)).toBe(first)
+  const first = player.display(backpack).marks
+  expect(player.display(backpack).marks).toBe(first)
   backpack.add(Block.Torch, 8)
-  const ready = player.marks(backpack)
+  const ready = player.display(backpack).marks
   expect(ready).not.toBe(first)
   expect(ready.get(2)).toBe('ready')
+})
+
+test('the tracker shares counts across deliveries and reuses unchanged views and marks', () => {
+  let reads = 0, torches = 1
+  const stock = { count() { reads++; return torches } }
+  const player = new PlayerQuests()
+  const small = delivery(1, 0)
+  player.update([{ ...small, objectives: [{ ...small.objectives[0], required: 4 }] }, delivery(2, 0)], [])
+  const initial = player.display(stock)
+  expect(reads).toBe(1)
+  expect(player.display(stock)).toBe(initial)
+  torches = 2
+  expect(player.display(stock).marks).toBe(initial.marks)
+  torches = 6
+  const partial = player.display(stock)
+  expect(partial.quests.map(q => q.objectives[0].current)).toEqual([4, 6])
+  expect([...partial.marks]).toEqual([[1, 'ready'], [2, 'active']])
+  torches = 8
+  const full = player.display(stock)
+  torches++
+  expect(player.display(stock)).toBe(full)
+  torches = 0
+  expect(player.display(stock).marks.get(1)).toBe('active')
+  player.update([], [])
+  expect(player.display(stock)).toEqual({ quests: [], marks: new Map() })
 })

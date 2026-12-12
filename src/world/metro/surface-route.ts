@@ -5,6 +5,7 @@ import { METRO_COVERAGE_GENERATOR_VERSION, METRO_RIGHT_OF_WAY_GENERATOR_VERSION 
 import { clearsMetroEntrances } from './station-access'
 import type { MetroCrossing, MetroLine, MetroStop } from './network'
 import { stationFootprint } from './network'
+import { inStarterClearing } from './clearing'
 
 export function finishMetroRoutes(terrain: Terrain, lines: MetroLine[], stops: MetroStop[], seed: number) {
   if (Math.max(terrain.width, terrain.depth) < 1800) return
@@ -42,7 +43,7 @@ export function finishMetroRoutes(terrain: Terrain, lines: MetroLine[], stops: M
         y <= terrain.waterlineAt(fx, fz) + 2 || terrain.reservesDock(ex - 7, ex + 7, ez - 7, ez + 7)) continue
       if (terrain.version >= METRO_RIGHT_OF_WAY_GENERATOR_VERSION) {
         const [left, top, right, bottom] = stationFootprint({ ...stop, rail: [x, 0, z] }, 4, u + 2, -3, 7)
-        if (terrain.dock.reserves(left, right, top, bottom)) continue
+        if (terrain.dock.reserves(left, right, top, bottom) || inStarterClearing(terrain, left, top, right, bottom)) continue
       }
       if ([...terrain.nearbySurfacePrefabs(ex, ez, 8)].some(prefab => prefab.maxX >= ex - 6 && prefab.minX <= ex + 6 &&
         prefab.maxZ >= ez - 6 && prefab.minZ <= ez + 6)) continue

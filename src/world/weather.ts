@@ -78,10 +78,9 @@ export function advanceWind(travel: WindTravel, time: number, dt: number, climat
 export function blendWeather(from: WeatherFrame, to: WeatherFrame, alpha: number): WeatherFrame {
   const blend = (key: keyof Conditions | 'wetness' | 'snowCover' | 'east' | 'south' | 'flash' | 'rainbow') =>
     from[key] + (to[key] - from[key]) * alpha
-  const conditions = Object.fromEntries(conditionKeys.map(key => [key, blend(key)])) as unknown as Conditions
-  return {
+  const frame: WeatherFrame = {
+    ...to,
     label: alpha < .5 ? from.label : to.label,
-    ...conditions,
     wetness: blend('wetness'),
     snowCover: blend('snowCover'),
     east: blend('east'), south: blend('south'), flash: blend('flash'), rainbow: blend('rainbow'),
@@ -90,6 +89,8 @@ export function blendWeather(from: WeatherFrame, to: WeatherFrame, alpha: number
     lightningBearing: to.lightningBearing ?? from.lightningBearing,
     thunder: alpha < .5 ? from.thunder : to.thunder,
   }
+  for (const key of conditionKeys) frame[key] = blend(key)
+  return frame
 }
 
 export class IslandWeather {
@@ -123,7 +124,8 @@ export class IslandWeather {
 
   sample(time: number, dayTime = advanceDaylight(78, time)): WeatherFrame {
     this.prepare(time)
-    const frame = blendWeather(this.start, this.end, phaseBlend(time))
+    const blend = phaseBlend(time)
+    const frame = blend === 1 || this.start === this.end ? { ...this.end } : blendWeather(this.start, this.end, blend)
     frame.wetness = Math.max(frame.rain, this.start.rain * (1 - phaseBlend(time, GROUND_DRY_SECONDS)))
     // Recover accumulation directly from the shared weather clock, including on a late join.
     const snowBlend = phaseBlend(time, this.end.snow >= this.start.snow ? SNOW_SETTLE_SECONDS : SNOW_MELT_SECONDS)
@@ -148,7 +150,10 @@ export class IslandWeather {
     if (lightning && strikeAge >= delay && strikeAge < delay + .45) frame.thunder = strikes
     else if (!lightning) this.sheetLightning(frame, time)
     frame.rainbow = rainbowStrength(frame, dayTime)
-    return { ...frame, sky, effect, label }
+    frame.sky = sky
+    frame.effect = effect
+    frame.label = label
+    return frame
   }
 
   /**
@@ -187,17 +192,31 @@ export class IslandWeather {
     this.start = phase ? this.atPhase(phase - 1) : this.end
   }
 
-  private atPhase(phase: number): WeatherFrame {
-    let chance = this.total * hashAt(phase, 197, 0, this.seed)
-    let selected = patterns.clear
-    for (const [key, weight] of this.choices) {
-      chance -= weight
-      if (chance < 0) {
-        selected = patterns[key]
-        break
-      }
+  private draw(phase: number, skip?: PatternId, other?: PatternId): PatternId {
+    let total = this.total
+    if (skip) {
+      for (const [key, weight] of this.choices) if (key === skip || key === other) total -= weight
+      if (total <= 0) return skip
     }
-    if (this.forced) selected = patterns[this.forced]
+    let chance = total * hashAt(phase, skip ? 199 : 197, 0, this.seed)
+    for (const [key, weight] of this.choices) {
+      if (key === skip || key === other) continue
+      chance -= weight
+      if (chance < 0) return key
+    }
+    return 'clear'
+  }
+
+  /** Even phases are fixed. Resolve repeats only in the gaps, so a late join needs no weather history. */
+  private automatic(phase: number) {
+    const chosen = this.draw(phase)
+    if (phase % 2 === 0) return chosen
+    const before = this.draw(phase - 1), after = this.draw(phase + 1)
+    return chosen === before || chosen === after ? this.draw(phase, before, after) : chosen
+  }
+
+  private atPhase(phase: number): WeatherFrame {
+    const selected = patterns[this.forced ?? this.automatic(phase)]
     const heading = hashAt(phase, 198, 0, this.seed) * Math.PI * 2
     return { ...clearWeather, ...selected, east: Math.sin(heading) * selected.wind, south: Math.cos(heading) * selected.wind }
   }

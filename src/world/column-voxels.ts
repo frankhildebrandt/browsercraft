@@ -1,5 +1,5 @@
 import { Block } from './block-ids'
-import { veinBlock } from './geology'
+import { veinBlock, visitVeins } from './geology'
 import type { ColumnGeology } from './geology'
 import { AREA, MIN_Y, SIZE, chunkOf, columnIndex, localOf } from './grid'
 
@@ -14,8 +14,9 @@ export interface ColumnVoxels {
 
 /** Keep whole sections up to the highest occupied voxel so taller edits can remain sparse. */
 export function usedSurfaceVoxels(data: Uint16Array) {
+  const air = Block.Air
   let last = data.length - 1
-  while (last >= 0 && data[last] === Block.Air) last--
+  while (last >= 0 && data[last] === air) last--
   const section = AREA * SIZE
   return Math.min(data.length, Math.ceil((last + 1) / section) * section)
 }
@@ -38,6 +39,23 @@ export function columnVoxel(column: Partial<Pick<ColumnVoxels, 'data' | 'geology
     unmodifiedVoxel(column, x, y, z)
 }
 
+/** Materialize the same natural rock, seabed and water as unmodifiedVoxel, a section at a time. */
+function fillUnderground(section: Voxels, startY: number, { geology, oceanFloor }: ColumnVoxels) {
+  const endY = startY + SIZE
+  section.fill(Block.Stone)
+  if (startY <= MIN_Y) section.fill(Block.Base, 0, (MIN_Y - startY + 1) * AREA)
+  if (geology) visitVeins(geology, geology.x, geology.z, startY, endY, (index, y, block) => {
+    section[index + (y - startY) * AREA] = block
+  })
+  if (!oceanFloor) return
+  for (let index = 0; index < AREA; index++) {
+    const floor = oceanFloor[index]
+    for (let y = Math.max(startY, MIN_Y + 1, floor); y < endY; y++) {
+      section[index + (y - startY) * AREA] = y === floor ? Block.Sand : Block.Water
+    }
+  }
+}
+
 export function writeColumnVoxel(column: ColumnVoxels, x: number, y: number, z: number, id: number) {
   const address = columnIndex(x, y, z)
   if (address >= 0 && address < column.data.length) {
@@ -49,15 +67,7 @@ export function writeColumnVoxel(column: ColumnVoxels, x: number, y: number, z: 
   if (!section) {
     if (id === unmodifiedVoxel(column, x, y, z)) return
     section = new Uint16Array(AREA * SIZE)
-    if (cy < 0) {
-      for (let row = 0; row < SIZE; row++) {
-        const height = cy * SIZE + row
-        if (!column.geology && !column.oceanFloor) section.fill(implicitVoxel(height), row * AREA, (row + 1) * AREA)
-        else for (let cell = 0; cell < AREA; cell++) {
-          section[row * AREA + cell] = unmodifiedVoxel(column, cell % SIZE, height, Math.floor(cell / SIZE))
-        }
-      }
-    }
+    if (cy < 0) fillUnderground(section, cy * SIZE, column)
     column.sections.set(cy, section)
   }
   section[columnIndex(x, localOf(y), z)] = id

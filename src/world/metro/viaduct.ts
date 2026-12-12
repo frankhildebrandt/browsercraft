@@ -2,6 +2,7 @@ import { Block } from '../block-ids'
 import type { VoxelBrush } from '../prefabs/voxel-brush'
 import type { Terrain } from '../terrain'
 import type { Vec3 } from '../grid'
+import { inStarterClearing } from './clearing'
 
 /** Carry the span on a spread footing keyed into each submerged seabed column. */
 function stampWaterPier(brush: VoxelBrush, terrain: Terrain, [x, rail, z]: Vec3, axis: 0 | 1, ground: number, wall: number) {
@@ -20,6 +21,7 @@ function stampWaterPier(brush: VoxelBrush, terrain: Terrain, [x, rail, z]: Vec3,
 /** Place a pier and its crosshead under the deck, keeping existing pedestrian routes open. */
 export function stampViaductPier(brush: VoxelBrush, terrain: Terrain, at: Vec3, axis: 0 | 1, wall: number) {
   const [x, rail, z] = at
+  if (inStarterClearing(terrain, x, z)) return
   const ground = terrain.surface(x, z), base = ground + 1
   if (base >= rail - 2) return
   const sea = terrain.waterlineAt(x, z)

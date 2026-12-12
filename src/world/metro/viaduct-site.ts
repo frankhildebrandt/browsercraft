@@ -7,6 +7,7 @@ import { stationFootprint, surfaceStationCell, SURFACE_PLATFORM_END, VIADUCT_PIE
 import { clearsMetroEntrances } from './station-access'
 import { overlaps } from './surface-site'
 import { throughTracks } from './surface-stations'
+import { inStarterClearing } from './clearing'
 
 const middle = WIDE_METRO_TRACKS / 2
 const shortestRise = 3, longestRise = 20
@@ -32,6 +33,7 @@ export function viaductSite(terrain: Terrain, stops: readonly MetroStop[], line:
   dock: ReadonlyMap<number, TrailCell>) {
   if (!stop.wide || !stop.oppositeRail || stop.hub || stop.transfer || stop.surface || !throughTracks(line, stop)) return
   const area = stationFootprint(stop)
+  if (inStarterClearing(terrain, ...area)) return
   if (prefabOn(terrain, area) || terrain.dock.reserves(area[0], area[2], area[1], area[3])) return
   const clearWater = terrain.version >= METRO_RIGHT_OF_WAY_GENERATOR_VERSION
   let low = Infinity, high = -Infinity, pathClearance = -Infinity
@@ -72,7 +74,7 @@ export function viaductSite(terrain: Terrain, stops: readonly MetroStop[], line:
       const floor = Math.max(foot, height - (u - firstStep))
       const trail = viaductWalkway(terrain, dock, px, pz)
       const ground = floorAt(u * dir, v)
-      if (terrain.dock.reserves(px - 1, px + 1, pz - 1, pz + 1) ||
+      if (inStarterClearing(terrain, px, pz) || terrain.dock.reserves(px - 1, px + 1, pz - 1, pz + 1) ||
         (trail !== undefined && (!trail || u < Math.abs(end) || trail.at[1] !== floor || trail.stair !== undefined || trail.work)) ||
         (clearWater && ground < terrain.waterlineAt(px, pz)) ||
         (u >= Math.abs(end) && ground <= terrain.waterlineAt(px, pz)) ||

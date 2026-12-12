@@ -1,7 +1,8 @@
 import { blocks } from '../blocks/catalog'
 import type { CraftStation } from '../blocks/block-type'
 import type { Recipe } from '../items/recipes'
-import { Block, Item } from '../world/block-ids'
+import { Block } from '../world/block-ids'
+import { foodByItem } from '../world/foods'
 import type { Inventory, Stack } from './inventory'
 
 export { recipes } from '../items/recipes'
@@ -18,7 +19,8 @@ export const stationActivity = {
 export function recipeActivity(recipe: Recipe) {
   if (recipe.result.id === Block.WindgrainLoaf) return { action: 'backen' }
   if (recipe.result.id === Block.Brick || recipe.result.id === Block.Terracotta) return { action: 'brennen' }
-  if (recipe.result.id === Item.RoastedSaltbeans) return { action: 'rösten' }
+  const food = foodByItem.get(recipe.result.id)
+  if (food && 'action' in food) return { action: food.action }
   return stationActivity[recipe.station ?? 'bench']
 }
 export const stationFor = (id: number) => blocks[id]?.station

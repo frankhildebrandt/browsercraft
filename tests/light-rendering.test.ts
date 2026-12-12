@@ -29,18 +29,25 @@ test('distant lamps remain visible with their chunks unloaded and disappear on c
   lights.animate(0, 540, 0, 1)
   expect(lights.object.visible).toBe(true)
   const positions = lights.object.geometry.getAttribute('position')
-  const drawn = () => Array.from({ length: lights.object.geometry.drawRange.count }, (_, i) => positions.getX(i))
-  expect(drawn()).toEqual(expect.arrayContaining([-47.5, 48.5]))
+  // Generated island lights can share a coordinate with a player lamp. Check its full position.
+  const find = (x: number, height: number) => {
+    for (let i = 0; i < lights.object.geometry.drawRange.count; i++) {
+      if (positions.getX(i) === x + .5 && positions.getY(i) === Math.fround(62 + height) && positions.getZ(i) === -120.5) return i
+    }
+    return -1
+  }
+  expect(find(48, torchLight.height)).toBeGreaterThanOrEqual(0)
   const color = lights.object.geometry.getAttribute('glowColor')
-  const glowIndex = drawn().indexOf(-47.5)
+  const glowIndex = find(-48, glowLight.height)
+  expect(glowIndex).toBeGreaterThanOrEqual(0)
   expect(color.getX(glowIndex)).toBeCloseTo(glowLight.distant.color[0])
   expect(color.getY(glowIndex)).toBeCloseTo(glowLight.distant.color[1])
   expect(color.getZ(glowIndex)).toBeCloseTo(glowLight.distant.color[2])
 
   world.applyRemote(48, 62, -121, Block.Air)
   lights.update(world, fire)
-  expect(drawn()).toContain(-47.5)
-  expect(drawn()).not.toContain(48.5)
+  expect(find(-48, glowLight.height)).toBeGreaterThanOrEqual(0)
+  expect(find(48, torchLight.height)).toBe(-1)
   lights.clear()
   expect(lights.object.visible).toBe(false)
 })

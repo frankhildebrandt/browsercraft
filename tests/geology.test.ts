@@ -5,9 +5,10 @@ import { makeSurfaces } from '../src/render/materials'
 import { biomes, islandBiome } from '../src/world/biomes'
 import { Block, Item, blocks, catalog, itemInfo } from '../src/world/blocks'
 import { expandedBiomes } from '../src/world/expanded-biomes'
-import { veinBlock } from '../src/world/geology'
+import { columnVoxel, writeColumnVoxel, type ColumnVoxels } from '../src/world/column-voxels'
+import { veinBlock, visitVeins } from '../src/world/geology'
 import { geologyMaterials, minerals, woodSpecies } from '../src/world/geology-materials'
-import { GENERATOR_VERSION, MIN_Y, SIZE, WIDTH, cellIndex, chunkOf, columnIndex } from '../src/world/grid'
+import { AREA, GENERATOR_VERSION, MIN_Y, SIZE, WIDTH, cellIndex, chunkOf, columnIndex } from '../src/world/grid'
 import type { Vec3 } from '../src/world/grid'
 import { meshColumn } from '../src/world/mesher'
 import { WATERLINE } from '../src/world/ocean'
@@ -54,6 +55,35 @@ test.each(Object.keys(biomes))('%s contains every mineral across its depth bands
     }
   }
   expect(minerals.filter(material => !found.has(material.id))).toEqual([])
+})
+
+test('bulk mineral pockets match individual voxels across chunk seams, layer changes and clipped heights', () => {
+  const geology = { seed: 0xabcd1234, minerals: [Block.CopperOre, Block.GoldOre] as const }
+  for (const [x, z, bottom, end] of [[-32, -16, MIN_Y - 4, 77], [-16, -16, -129, 32], [0, 16, 1, 155], [16, 16, 1, 1]]) {
+    const actual = new Uint16Array(AREA * (end - bottom)).fill(Block.Stone)
+    visitVeins(geology, x, z, bottom, end, (index, y, block) => {
+      if (index < 0 || index >= AREA || y < bottom || y >= end) throw new Error('out of bounds mineral')
+      actual[index + (y - bottom) * AREA] = block
+    })
+    const mismatch = actual.findIndex((block, i) => block !== veinBlock(x + i % SIZE, bottom + Math.floor(i / AREA),
+      z + Math.floor((i % AREA) / SIZE), Block.Stone, geology))
+    expect(mismatch).toBe(-1)
+  }
+})
+
+test('carving into a new section preserves implicit ores, seabed, water and bedrock', () => {
+  const oceanFloor = Int16Array.from({ length: AREA }, (_, i) => [0, -5, -35, -118, MIN_Y][i % 5])
+  const column: ColumnVoxels = {
+    data: new Uint16Array(0), sections: new Map(), oceanFloor, geology: { seed: 347, x: -SIZE, z: SIZE },
+  }
+  for (const y of [-1, -37, -118, MIN_Y + 1]) {
+    const cy = chunkOf(y), start = cy * SIZE
+    const expected = Uint16Array.from({ length: SIZE * AREA }, (_, i) =>
+      columnVoxel(column, i % SIZE, start + Math.floor(i / AREA), Math.floor(i % AREA / SIZE)))
+    expected[columnIndex(2, y - start, 6)] = Block.Air
+    writeColumnVoxel(column, 2, y, 6, Block.Air)
+    expect(column.sections.get(cy)).toEqual(expected)
+  }
 })
 
 test('a deep diamond vein is visible at a chunk seam and saved edits override procedural ore', () => {

@@ -956,8 +956,13 @@ export class App {
   /** Track the quests under way and mark the NPCs with quests over their heads. */
   private showQuests(quests: readonly QuestView[], offers: readonly number[]) {
     this.quests.update(quests, offers)
+    if (this.active) this.updateQuests(this.active.session)
+  }
+
+  private updateQuests(session: Session) {
+    const { quests, marks } = this.quests.display(session.inventory)
     this.ui.quests.track(quests)
-    if (this.active) this.renderer.setQuestMarks(this.quests.marks(this.active.session.inventory))
+    this.renderer.setQuestMarks(marks)
   }
 
   /** End the dialogue with an NPC and return to free play. */
@@ -1565,8 +1570,7 @@ export class App {
         upcoming: upcoming.map(id => metro.stops[id].name) })
     } else this.ui.hud.metroJourney()
     this.ui.hud.weather(weather ?? session.localWeather().label)
-    this.ui.quests.update(session.inventory)
-    this.renderer.setQuestMarks(this.quests.marks(session.inventory))
+    this.updateQuests(session)
     this.ui.harbor.compass(session, atHelm(session))
     this.ui.minimap.render(session.player.pose)
   }

@@ -9,6 +9,7 @@ import type { QuestContext, QuestDraft, QuestPlace } from './quest-context'
 import { deliveryQuest } from './quest-deliveries'
 import { errandQuest, visitQuest } from './quest-journeys'
 import { huntQuests } from './quest-hunts'
+import { harborQuests } from './harbor-quests'
 import type { Wildlife } from '../combat/mob-camps'
 import type { QuestDefinition } from './quest-types'
 
@@ -29,7 +30,7 @@ const traders: readonly Template[] = [deliveryQuest, errandQuest]
 /** Sights of the island a quest can lead to: its landmarks above ground. */
 export function questPlaces(terrain: Terrain): QuestPlace[] {
   return terrain.prefabs.filter(({ design }) => design.landmark && !design.underground)
-    .map(({ design, x, y, z }) => ({ name: design.name, at: [x + .5, y, z + .5] }))
+    .map(({ design, x, y, z, accessPoints }) => ({ name: design.name, at: [x + .5, y, z + .5], entrance: accessPoints[0]?.at }))
 }
 
 export function lorePlaces(terrain: Terrain): QuestPlace[] {
@@ -61,6 +62,9 @@ export function planQuests(seed: string, biome: IslandBiome, residents: readonly
     return []
   })
   const chronicler = residents.find(resident => resident.role === 'harbormaster')
-  const hunts = wildlife ? huntQuests(seed, residents, wildlife) : []
-  return chronicler ? [...regular, ...loreQuests(biomeLore[biome], storyPlaces, chronicler.id), ...hunts] : [...regular, ...hunts]
+  const dockWildlife = chronicler && wildlife?.(chronicler)
+  const hunts = wildlife ? huntQuests(seed, residents, npc => npc === chronicler && dockWildlife ? dockWildlife : wildlife(npc)) : []
+  if (!chronicler) return [...regular, ...hunts]
+  return [...regular, ...loreQuests(biomeLore[biome], storyPlaces, chronicler.id), ...hunts,
+    ...harborQuests(seed, biome, residents, places, chronicler, dockWildlife)]
 }
