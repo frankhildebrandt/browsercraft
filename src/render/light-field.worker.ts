@@ -11,8 +11,10 @@ scope.onmessage = ({ data }: MessageEvent<LightFieldRequest>) => {
   for (const [key, snapshot] of data.columns) columns.set(key, snapshot)
   const keep = new Set(data.keep)
   for (const key of columns.keys()) if (!keep.has(key)) columns.delete(key)
-  if (field?.width !== data.width || field.height !== data.height) field = new TerrainLightField(data.width, data.height)
+  if (field?.width !== data.width || field.height !== data.height) {
+    field = new TerrainLightField(data.width, data.height, data.pixels)
+  } else field.pixels = data.pixels
   field.rebuild(snapshotReader(columns, ...data.bounds), data.origin, data.sources.map(fieldSource))
-  const result: LightFieldResult = { id: data.id, pixels: field.pixels.slice() }
+  const result: LightFieldResult = { id: data.id, pixels: field.pixels }
   scope.postMessage(result, [result.pixels.buffer])
 }

@@ -300,6 +300,8 @@ Ab Generator 90 führen Fußwege bis zu den öffentlichen U-Bahn-Eingängen. Weg
 
 Ab Generator 91 halten Gleise und Bahnbauten den Bootssteg samt Fahrrinne frei. Der Fußweg zur Station führt auf `Stadtbahn85~wild` direkt auf den Außenbahnsteig. Wasserquerungen verlaufen unter dem Gewässergrund oder auf Viadukten mit Durchfahrtshöhe. Wo eine offene Trasse einen Wanderweg kreuzt, trägt ein Viadukt das Gleis über den Weg. Reicht der Platz für die Auffahrt nicht, kann die Bahn den Weg im Tunnel unterqueren.
 
+Ab Generator 93 kannst du auf der Startlichtung Leuchterz und Braunkohle abbauen, auch wenn die U-Bahn die Lichtung kreuzt. Die Züge fahren dann unter den Vorkommen hindurch oder auf einer Brücke darüber. Bahnhöfe, Treppenzugänge und Pfeiler liegen außerhalb der Lichtung.
+
 ## Mit der Seilbahn auf den Gipfel
 
 Ab Generator 87 können Berginseln bis zu drei Seilbahnen zu verschiedenen Gipfeln bekommen. Die Planung sucht im Tal einen trockenen Einstieg und oben einen Standort, von dem der Gipfel zu Fuß erreichbar ist. Wanderwege, Bauten und der Durchhang beider Seilstränge bestimmen mit, wo die Stationen und Stützen stehen. Auf der Inselkarte ist jede Strecke gelb eingezeichnet, mit einem Kreis an der Talstation und einem Dreieck an der Bergstation.
@@ -1049,6 +1051,10 @@ Baue den Schmelzofen aus acht Natursteinen an der Werkbank und platziere ihn. Re
 Schmiede an der Werkbank aus Kupfer-, Eisen- oder Titanbarren und zwei Holzstäben eine Spitzhacke, Axt oder Schaufel. Spitzhacke und Axt brauchen drei Barren, die Schaufel einen. Metallwerkzeuge bauen schneller ab als Steinwerkzeuge. Titan ist die schnellste Stufe.
 
 ### Wetter, Himmel und Umgebungseffekte
+
+Eine Wetterphase dauert 6 Minuten und 24 Sekunden. In den ersten 56 Sekunden geht die bisherige Wetterlage in die nächste über. Bei automatischem Wetter folgen immer unterschiedliche Wetterlagen aufeinander. Deine manuelle Auswahl im Adminmenü bleibt dagegen bestehen.
+
+Im Birkenhain, im Herbstwald, im Smaragdtal und auf gemäßigten Inseln tanzen beim **Blütenregen** Blütenblätter zwischen den Tropfen. An den Mondseen und in der Perlenlagune glitzert der **Perlnebel**. In polaren und alpinen Regionen zieht **Eiskristallnebel** auf. Auf Vulkaninseln, in der Basaltwüste, in den Aschelanden und im Rotbruch weht **Funkenwind** mit feiner Asche.
 
 Das Wetter wechselt automatisch. Das HUD zeigt die aktuelle Lage. Möglich sind unter anderem klarer Himmel, leichte oder dichte Bewölkung, Nebel, leichter und starker Regen, Monsun, Gewitter und Schnee. Die Muster mischen Nebelregen, Schneeregen, Schneestürme und Monsungewitter. 21 Klimaprofile stimmen Wetter, Himmel und Effekte auf die Biome ab. Die Farben für Horizont, Tageslicht und flaches Wasser richten sich ebenfalls nach dem Biom. Küsten bekommen häufiger Gischt und Sturm, Tropen bringen Perlmuttwolken und Monsun, kalte Inseln Schnee, Eiskristalle und Nebensonnen. Auf trockenen Inseln kommen Hitzedunst und Sandstürme vor.
 

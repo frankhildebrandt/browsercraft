@@ -9,6 +9,7 @@ import { clearsMetroEntrances } from './station-access'
 import { coastalBend } from './coastal-bend'
 import { dockTerminalClearsHarbor, harborBend, METRO_TERMINAL_RUN, trackClearsHarbor } from './harbor-clearance'
 import { wetTunnelCeiling } from './water-clearance'
+import { inStarterClearing } from './clearing'
 
 const LINE_NAMES = ['Hafenring', 'Nordbogen', 'Inselspange']
 const MARGIN = 19
@@ -83,6 +84,7 @@ export function option(terrain: Terrain, sites: Iterable<RailPoint>, axis: 0 | 1
       const [a, b, c, d] = room
       const end = Math.max(13, (trail?.[axis * 2] ?? -Infinity) - (axis === 0 ? x : z))
       const [sx, sz, ex, ez] = stationFootprint({ rail: [x, 0, z], axis, side }, -12, end, -3, 7)
+      if (inStarterClearing(terrain, a, b, c, d) || inStarterClearing(terrain, sx, sz, ex, ez)) continue
       if (terrain.dock.reserves(a, c, b, d) || terrain.dock.reserves(sx, ex, sz, ez) || wetTunnelCeiling(terrain, room) < railLevel) continue
     }
     const shaft: Vec3 = [x + .5, height + 1, z + .5]

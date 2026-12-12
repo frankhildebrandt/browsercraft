@@ -1,5 +1,6 @@
 import { HEIGHT } from '../grid'
 import type { Terrain } from '../terrain'
+import { inStarterClearing } from './clearing'
 import type { MetroCrossing, MetroStop, RailPoint } from './network'
 import { stationFootprint, surfaceStationCell, SURFACE_PLATFORM_END, WIDE_METRO_PLATFORM_END, WIDE_METRO_TRACKS } from './network'
 
@@ -19,6 +20,7 @@ export function surfaceSite(terrain: Terrain, stop: SurfaceStop, end: number) {
   const access = stationFootprint(stop, direction * WIDE_METRO_PLATFORM_END, end + direction, middle - 2, middle + 2)
   for (const box of [station, access]) {
     const [a, b, c, d] = box
+    if (inStarterClearing(terrain, a, b, c, d)) return
     if (terrain.edgeDistance(a, b) < 2 || terrain.edgeDistance(c, d) < 2 || terrain.dock.reserves(a, c, b, d)) return
     if ([...terrain.nearbySurfacePrefabs((a + c) / 2, (b + d) / 2, Math.max(c - a, d - b) / 2 + 2)].some(prefab =>
       overlaps(box, [prefab.minX, prefab.minZ, prefab.maxX, prefab.maxZ], 1))) return

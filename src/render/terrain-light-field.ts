@@ -23,18 +23,15 @@ const paletteIndex = new Map(lightEmissions.map((light, index) => [light, index]
  * the texture.
  */
 export class TerrainLightField {
-  readonly pixels: Uint8Array<ArrayBuffer>
-  private readonly levels: Uint8Array
-  private readonly colors: Uint16Array
+  // The foreground only displays the texture while the worker builds it. Allocate propagation scratch on first use.
+  private levels?: Uint8Array
+  private colors?: Uint16Array
   private readonly queues = Array.from({ length: MAX_LIGHT_REACH + 1 }, () => [] as number[])
   private readonly plane: number
 
-  constructor(readonly width = LIGHT_FIELD_SIDE, readonly height = LIGHT_FIELD_SIDE) {
+  constructor(readonly width = LIGHT_FIELD_SIDE, readonly height = LIGHT_FIELD_SIDE,
+    public pixels = new Uint8Array(width * height * width * 4)) {
     this.plane = width * height
-    const cells = this.plane * width
-    this.pixels = new Uint8Array(cells * 4)
-    this.levels = new Uint8Array(cells)
-    this.colors = new Uint16Array(cells)
   }
 
   contains(x: number, y: number, z: number) {
@@ -46,20 +43,22 @@ export class TerrainLightField {
   rebuild(read: BlockReader, [ox, oy, oz]: Vec3, sources: readonly FieldSource[]) {
     this.pixels.fill(0)
     if (!sources.length) return
-    this.levels.fill(0)
+    const levels = this.levels ??= new Uint8Array(this.plane * this.width)
+    const colors = this.colors ??= new Uint16Array(this.plane * this.width)
+    levels.fill(0)
     for (const queue of this.queues) queue.length = 0
 
     const write = (x: number, y: number, z: number, level: number, tone: number) => {
       if (!this.contains(x, y, z)) return
       const index = this.indexOf(x, y, z)
-      const old = this.levels[index]
-      if (old > level || (old === level && this.colors[index] <= tone)) return
+      const old = levels[index]
+      if (old > level || (old === level && colors[index] <= tone)) return
       if (old === 0 && !lightPasses(read(ox + x, oy + y, oz + z))) {
-        this.levels[index] = BLOCKED
+        levels[index] = BLOCKED
         return
       }
-      this.levels[index] = level
-      this.colors[index] = tone
+      levels[index] = level
+      colors[index] = tone
       this.queues[level].push(index)
     }
 
@@ -79,8 +78,8 @@ export class TerrainLightField {
     }
     for (let level = MAX_LIGHT_REACH; level > 0; level--) {
       for (const index of this.queues[level]) {
-        if (this.levels[index] !== level) continue
-        const tone = this.colors[index]
+        if (levels[index] !== level) continue
+        const tone = colors[index]
         this.pixels.set(palettes[tone][level], index * 4)
         this.pixels[index * 4 + 3] = windChannels[tone]
         if (level === 1) continue

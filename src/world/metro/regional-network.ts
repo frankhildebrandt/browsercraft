@@ -225,9 +225,9 @@ export function planMetroNetwork(terrain: Terrain, seed: number): MetroNetwork {
     consolidateMetroEntrances(connected)
     raiseTransferStations(terrain, connected.lines, connected.stops, seed)
     raiseShallowStations(terrain, connected.lines, connected.stops, seed)
-    planViaductStations(terrain, connected.lines, connected.stops, seed, connected.dockPath)
+    const covered = planViaductStations(terrain, connected.lines, connected.stops, seed, connected.dockPath)
     planOpenRail(terrain, connected.lines, connected.stops, seed, connected.dockPath)
-    if (terrain.version >= METRO_RIGHT_OF_WAY_GENERATOR_VERSION) finishWaterGrades(terrain, connected.lines, connected.stops)
+    if (terrain.version >= METRO_RIGHT_OF_WAY_GENERATOR_VERSION) finishWaterGrades(terrain, connected.lines, connected.stops, covered)
     return connected
   }
 

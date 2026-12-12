@@ -7,6 +7,7 @@ import type { QuestDefinition } from './quest-types'
 export interface QuestPlace {
   readonly name: string
   readonly at: Vec3
+  readonly entrance?: Vec3
   readonly prefab?: string
   readonly stories?: readonly string[]
 }

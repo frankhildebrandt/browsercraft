@@ -8,7 +8,7 @@ import type { RoomRecord, ServerMessage } from '../src/multiplayer/protocol'
 import { makeRecord, parseRecord } from '../src/save/save-record'
 import { SaveService } from '../src/save/save-service'
 import { Block } from '../src/world/blocks'
-import { GENERATOR_VERSION, HEIGHT } from '../src/world/grid'
+import { AREA, GENERATOR_VERSION, HEIGHT, columnIndex } from '../src/world/grid'
 import { WATERLINE } from '../src/world/ocean'
 import { seedHash } from '../src/world/noise'
 import { DAY_LENGTH, DAYLIGHT_RATE, nightSky, timeForSky, validSkyOverride } from '../src/world/night-sky'
@@ -91,13 +91,17 @@ test('precipitation ceilings include built sky roofs and respect open ocean and 
   const world = new World('Wetterdach', 'birkenhain:Sommer')
   expect(world.precipitationCeiling(0, 0)).toBe(HEIGHT)
   const cx = world.request(0, 0)
-  world.acceptData(0, 0, cx.revision, world.terrain.generate(0, 0))
-  const floor = world.terrain.surface(0, 0) + 1
-  expect(world.precipitationCeiling(0, 0)).toBe(floor)
+  // A structure can stand above the natural surface. Give the column a known floor and a raised stone step.
+  const data = new Uint16Array(48 * AREA)
+  data.fill(Block.Stone, 0, 37 * AREA)
+  data[columnIndex(0, 37, 0)] = Block.SlateAshlar
+  world.acceptData(0, 0, cx.revision, data, null, new Map())
+  expect(world.precipitationCeiling(1, 0)).toBe(37)
+  expect(world.precipitationCeiling(0, 0)).toBe(38)
   world.set(0, 901, 0, Block.Boards)
   expect(world.precipitationCeiling(0, 0)).toBe(902)
   world.set(0, 901, 0, Block.Air)
-  expect(world.precipitationCeiling(0, 0)).toBe(floor)
+  expect(world.precipitationCeiling(0, 0)).toBe(38)
   expect(world.precipitationCeiling(world.max + 3, 0)).toBe(WATERLINE + 1)
 })
 

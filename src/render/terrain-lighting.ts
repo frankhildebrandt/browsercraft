@@ -60,6 +60,7 @@ const pointLightCover = `
         if (reach <= 0.0) continue;
         float near = 1.0 - smoothstep(0.5, 1.0, length(pointLights[i].position - position) / reach);
         cover = max(cover, near * terrainPointWeights[i / 4][i % 4]);
+        if (cover >= 1.0) break;
       }
     #endif
     return cover;
@@ -92,6 +93,8 @@ export class TerrainLighting {
   private refresh = true
   private planned: Vec3 = [NaN, NaN, NaN]
   private worker?: Worker
+  /** The previous texture's storage goes back to the worker while the displayed volume stays attached. */
+  private spare?: Uint8Array<ArrayBuffer>
   private readonly sent = new Map<string, number>()
   private pending?: { id: number; origin: Vec3; signature: string }
   private requests = 0
@@ -101,6 +104,9 @@ export class TerrainLighting {
     this.uniforms.terrainLightOutdoors.value = outdoors
     if (this.field.width === width && this.field.height === height) return
     this.field = new TerrainLightField(width, height)
+    this.spare = undefined
+    this.pending = undefined
+    this.uniforms.terrainLightActive.value = false
     this.texture.dispose()
     this.texture = this.uniforms.terrainLightField.value = this.fieldTexture()
     this.uniforms.terrainLightSize.value.set(width, height, width)
@@ -133,6 +139,7 @@ export class TerrainLighting {
 
   setSources(world?: World, sources: readonly FireSource[] = []) {
     if (this.world !== world) {
+      this.uniforms.terrainLightActive.value = false
       this.signature = ''
       this.sent.clear()
       this.pending = undefined
@@ -213,9 +220,12 @@ export class TerrainLighting {
     for (const key of this.sent.keys()) if (!kept.has(key)) this.sent.delete(key)
     const id = ++this.requests
     this.pending = { id, origin, signature }
+    const pixels = this.spare ?? new Uint8Array(this.field.pixels.length)
+    this.spare = undefined
+    transfer.push(pixels.buffer)
     const message: LightFieldRequest = {
       id, width: this.field.width, height: this.field.height, origin, bounds: [world.width, world.depth],
-      sources: sources.map(lightFieldSource), columns, keep,
+      sources: sources.map(lightFieldSource), columns, keep, pixels,
     }
     this.worker!.postMessage(message, transfer)
   }
@@ -223,10 +233,12 @@ export class TerrainLighting {
   /** Show a finished background build unless the field was resized or replaced meanwhile. */
   private accept({ id, pixels }: LightFieldResult) {
     const pending = this.pending
+    if (pending?.id !== id) return
     this.pending = undefined
     this.refresh = true
-    if (pending?.id !== id || pixels.length !== this.field.pixels.length) return
-    this.field.pixels.set(pixels)
+    if (pixels.length !== this.field.pixels.length) return
+    this.spare = this.field.pixels
+    this.texture.image.data = this.field.pixels = pixels
     this.texture.needsUpdate = true
     this.show(pending.origin, true, pending.signature)
   }
@@ -240,6 +252,7 @@ export class TerrainLighting {
   private stopBackground() {
     this.worker?.terminate()
     this.worker = undefined
+    this.spare = undefined
     this.pending = undefined
     this.sent.clear()
     this.refresh = true
@@ -269,9 +282,14 @@ export class TerrainLighting {
             vec3 edge = min(texel, terrainLightSize - texel);
             float inside = smoothstep(1.0, 5.0, min(edge.x, min(edge.y, edge.z)));
             terrainLightBlend = inside * (1.0 - smoothstep(0.025, 0.30, voxelDaylight));
-            float open = inside * (1.0 - pointLightCover(geometryPosition)) * ${OUTDOOR_GAIN.toFixed(1)};
-            float fill = terrainLightOutdoors ? max(terrainLightBlend, open) : terrainLightBlend;
-            terrainLight = sampleTerrainLight(terrainLightSample) * fill * 6.0;
+            vec3 light = sampleTerrainLight(terrainLightSample);
+            float fill = terrainLightBlend;
+            // A dark sample cannot add outdoor light. Keep the cave blend for occluding direct lamps.
+            if (terrainLightOutdoors && inside > 0.0 && any(greaterThan(light, vec3(0.0)))) {
+              float open = inside * (1.0 - pointLightCover(geometryPosition)) * ${OUTDOOR_GAIN.toFixed(1)};
+              fill = max(fill, open);
+            }
+            terrainLight = light * fill * 6.0;
           }
           float lampDimming = openSkyLampDimming();
           terrainLight *= lampDimming;

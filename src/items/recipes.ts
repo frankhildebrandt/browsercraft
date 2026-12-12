@@ -1,4 +1,5 @@
 import { Block, Item } from '../world/block-ids'
+import { preparedFoods } from '../world/foods'
 import { basicBlocks } from '../blocks/definitions/basic/catalog'
 import { architectureBlocks } from '../blocks/definitions/architecture/catalog'
 import { decorativeBlocks } from '../blocks/definitions/decoration/catalog'
@@ -102,5 +103,5 @@ export const recipes = new RecipeRegistry([...materialRecipes, ...woodVariants,
   recipe(Block.Tnt, 1, [[Block.Sulfur, 2], [Block.Coal, 2], [Block.Sand, 2]], 'bench'),
   ...furnishings.filter(entry => entry.station === 'loom'),
   ...furnishings.filter(entry => entry.station === 'stamp'),
-  recipe(Item.RoastedSaltbeans, 1, [[Item.Saltbeans, 1]], 'furnace'),
+  ...preparedFoods.map(({ item, ingredient, count }) => recipe(item, 1, [[ingredient, count]], 'furnace')),
 ], publishedRecipeSlots).entries

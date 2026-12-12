@@ -6,10 +6,11 @@ import { stationFootprint, type MetroLine, type MetroRailProfile, type MetroStop
 import { rampEnvelope } from './rail-grade-envelope'
 import { measureCircuit } from './track-distance'
 import { METRO_WATER_BRIDGE_CLEARANCE, METRO_WATER_TUNNEL_COVER } from './water-clearance'
+import { CLEARING_TUNNEL_COVER, inStarterClearing } from './clearing'
+import type { CoveredStation } from './viaduct-stations'
 
-interface Ground {
+interface Ground extends Sounding {
   bed: number
-  water: number
 }
 
 interface Sounding {
@@ -43,10 +44,10 @@ function soundings(track: RailPoint[], radius: number, ground: (x: number, z: nu
     for (let u = -radius; u <= steps + radius; u++) {
       let roof = Infinity, deck = -Infinity
       for (let v = -radius; v <= radius; v++) {
-        const { bed, water } = ground(x + u * dx + v * dz, z + u * dz + v * dx)
-        if (bed >= water) continue
-        roof = Math.min(roof, bed - METRO_WATER_TUNNEL_COVER)
-        deck = Math.max(deck, water + METRO_WATER_BRIDGE_CLEARANCE)
+        const cell = ground(x + u * dx + v * dz, z + u * dz + v * dx)
+        if (cell.deck === -Infinity) continue
+        roof = Math.min(roof, cell.roof)
+        deck = Math.max(deck, cell.deck)
       }
       if (deck === -Infinity) continue
       for (let step = Math.max(0, u - radius); step <= Math.min(steps, u + radius); step++) {
@@ -59,7 +60,7 @@ function soundings(track: RailPoint[], radius: number, ground: (x: number, z: nu
   return { seabed, offsets }
 }
 
-/** Treat each continuous flooded reach as one crossing, including at the seam of a circuit. */
+/** Treat a continuous stretch of reserved ground or water as one crossing, even at the circuit seam. */
 function waterRuns(points: readonly Point[]) {
   const origin = Math.max(0, points.findIndex(point => point.deck === -Infinity))
   const runs: number[][] = []
@@ -129,19 +130,29 @@ function planWaterCircuit(line: MetroLine, track: RailPoint[], stations: readonl
   return { track, offsets, points, bridges }
 }
 
-/** Adjust a covered platform if the approach has to reach the seabed before leaving the station. */
-function lowerCoastalPlatforms(circuits: readonly WaterCircuit[]) {
+/** Lower the whole platform when there isn't enough track to descend into a required tunnel. */
+function lowerCoastalPlatforms(circuits: readonly WaterCircuit[], covered: ReadonlyMap<MetroStop, CoveredStation>) {
   const platforms = new Map<MetroStop, number>()
   for (const { points, bridges } of circuits) {
     const ceiling = rampEnvelope(points, points.map((point, i) => bridges.has(i) ? Infinity : point.roof), 'ceiling')
     for (const [i, point] of points.entries()) {
       const { station } = point
-      if (!station || station.surface || station.straightStairs || station.sharedPlatform || station.transfer) continue
+      if (!station || (station.surface && !covered.has(station)) || station.straightStairs || station.sharedPlatform || station.transfer) continue
       const height = Math.floor(Math.max(MIN_Y + 2, ceiling[i]))
       if (height < (platforms.get(station) ?? station.rail[1])) platforms.set(station, height)
     }
   }
-  for (const [station, height] of platforms) {
+  for (const [station, limit] of platforms) {
+    const original = covered.get(station)
+    const height = original ? Math.min(limit, original.height) : limit
+    if (original) {
+      delete station.surface
+      delete station.viaduct
+      station.entrance = original.entrance
+      station.enclosedStairs = original.enclosedStairs
+      station.straightStairs = original.straightStairs
+      platforms.set(station, height)
+    }
     station.rail[1] = height
     if (station.oppositeRail) station.oppositeRail[1] = height
     station.platform[1] = height + 1
@@ -195,15 +206,21 @@ function waterProfile({ track, offsets, points, bridges }: WaterCircuit, ground:
   })
 }
 
-/** Keep track and tunnel roofs out of the water column after station and route grades have been fixed. */
-export function finishWaterGrades(terrain: Terrain, lines: MetroLine[], stops: readonly MetroStop[]) {
+/** Fit tunnels and bridges around water and the starter clearing with the same grade limits. */
+export function finishWaterGrades(terrain: Terrain, lines: MetroLine[], stops: readonly MetroStop[],
+  covered: ReadonlyMap<MetroStop, CoveredStation>) {
   for (const line of lines) {
     const cells = new Map<number, Ground>()
     const ground = (x: number, z: number) => {
       const key = trailKey(x, z)
       let value = cells.get(key)
       if (!value) {
-        value = { bed: terrain.surface(x, z), water: terrain.waterlineAt(x, z) }
+        const bed = terrain.surface(x, z), water = terrain.waterlineAt(x, z)
+        const clearing = inStarterClearing(terrain, x, z)
+        const cover = clearing ? CLEARING_TUNNEL_COVER : METRO_WATER_TUNNEL_COVER
+        value = bed < water || clearing
+          ? { bed, roof: bed - cover, deck: Math.max(bed, water) + METRO_WATER_BRIDGE_CLEARANCE }
+          : { bed, roof: Infinity, deck: -Infinity }
         cells.set(key, value)
       }
       return value
@@ -212,7 +229,7 @@ export function finishWaterGrades(terrain: Terrain, lines: MetroLine[], stops: r
     const tracks = [line.track, ...(line.reverse ? [line.reverse.track] : [])]
     const circuits = tracks.flatMap(track => planWaterCircuit(line, track, stations, ground) ?? [])
     if (!circuits.length) continue
-    const lowered = lowerCoastalPlatforms(circuits)
+    const lowered = lowerCoastalPlatforms(circuits, covered)
     // Both directions must use the relocated platform height, even if only one approach meets the water.
     if (lowered.size && circuits.length < tracks.length) {
       for (const track of tracks) {

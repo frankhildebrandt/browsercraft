@@ -95,7 +95,11 @@ test('the harbormaster offers a quest that is taken on, carried out, handed in f
   expect(quests.island(code, 0).record('q0')?.status).toBe('done')
 
   talkTo(room, messages, 0)
-  expect(questsOf(ofType(messages, 'npc-dialogue').at(-1) as NpcDialogue)).toEqual(bounties)
+  expect(questsOf(ofType(messages, 'npc-dialogue').at(-1) as NpcDialogue)).toEqual([...bounties, 'q400'])
+  room.command('a', { type: 'quest', npc: 0, quest: 'q400', action: 'accept' })
+  const provisions = ofType(messages, 'quests').at(-1)!.quests[0]
+  expect(provisions).toMatchObject({ id: 'q400', state: 'active' })
+  expect(provisions.objectives).toHaveLength(2)
 })
 
 test('a returning player sees the quests under way in the welcome', () => {

@@ -118,6 +118,29 @@ test('the byte budget evicts the oldest unused generated column', () => {
   expect(cache.get('a')).toEqual(column)
 })
 
+test('the generated cache splits long runs and retains independent 16-bit data within the encoded budget', () => {
+  const cache = new GeneratedColumns(16)
+  const data = new Uint16Array(65536).fill(0xffff)
+  cache.remember('a', { data })
+  data.fill(Block.Stone)
+  cache.remember('b', { data })
+  const saved = cache.get('a')!
+  expect(saved.data.length).toBe(data.length)
+  expect(saved.data.every(id => id === 0xffff)).toBe(true)
+  saved.data.fill(0)
+  expect(cache.get('a')!.data[65535]).toBe(0xffff)
+  cache.remember('c', { data })
+  expect(cache.get('b')).toBeUndefined()
+  expect(cache.get('a')).toBeDefined()
+})
+
+test('a varied column stays within its raw budget when runs would be larger', () => {
+  const data = Uint16Array.from({ length: AREA * SIZE }, (_, i) => i % 2 ? Block.Stone : Block.Flint)
+  const cache = new GeneratedColumns(data.byteLength)
+  cache.remember('a', { data })
+  expect(cache.get('a')?.data).toEqual(data)
+})
+
 test('empty headroom fits into the generated cache and high edits restore into sparse sections', () => {
   const world = new World('height', SEED, [], undefined, false)
   const cache = new GeneratedColumns(AREA * SIZE * Uint16Array.BYTES_PER_ELEMENT)

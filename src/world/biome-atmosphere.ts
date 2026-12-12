@@ -16,7 +16,7 @@ export interface BiomeAtmosphere {
 
 const mild: WeatherChances = { clear: 25, clouds: 21, overcast: 11, fog: 9, wind: 10, drizzle: 13, mistRain: 6, rain: 8, thunder: 5,
   showers: 8, sunShower: 4, hail: 3, heatLightning: 2 }
-const cold: WeatherChances = { clear: 17, clouds: 11, overcast: 13, fog: 13, wind: 8, snow: 25, blizzard: 13, sleet: 8, diamondDust: 14 }
+const cold: WeatherChances = { clear: 17, clouds: 11, overcast: 13, fog: 13, wind: 8, snow: 25, blizzard: 13, sleet: 8, diamondDust: 14, frostMist: 8 }
 const dry: WeatherChances = { clear: 41, clouds: 16, wind: 16, heatHaze: 14, sandstorm: 8, drizzle: 3, thunder: 1, heatLightning: 9, sunShower: 2 }
 const tropical: WeatherChances = { clear: 17, clouds: 18, fog: 8, drizzle: 10, mistRain: 8, rain: 12, thunder: 9, monsoon: 13, monsoonStorm: 8,
   sunShower: 10, cloudburst: 8, heatLightning: 6 }
@@ -26,7 +26,7 @@ const profiles = {
     weather: mild, sky: { night: { galaxy: .10, meteors: .06, moonHalo: .05 }, dusk: { sunset: .16, goldSunset: .25 } },
     effects: ['none', 'mist', 'pollen', 'fireflies'] },
   forest: { name: 'Waldlicht', palette: [0x4d7798, 0xc1d5ae, 0xf0e8c0, 0x777f61, .41],
-    weather: { ...mild, mistRain: 16, fog: 19, petalStorm: 9, sunShower: 6 }, sky: { night: { moonHalo: .14, galaxy: .10, nightClouds: .09 }, dusk: { goldSunset: .42 } },
+    weather: { ...mild, mistRain: 16, fog: 19, petalStorm: 9, sunShower: 6, petalShower: 10 }, sky: { night: { moonHalo: .14, galaxy: .10, nightClouds: .09 }, dusk: { goldSunset: .42 } },
     effects: ['none', 'pollen', 'mist', 'fireflies', 'mist'] },
   maritime: { name: 'Küstenklima', palette: [0x4d81a4, 0xb7ced6, 0xe4f1f5, 0x6b8791, .42],
     weather: { ...mild, clear: 16, wind: 26, mistRain: 14, coastalGale: 18, showers: 12, heatLightning: 0 },
@@ -70,7 +70,7 @@ const profiles = {
     sky: { dusk: { sunset: .29 }, night: { nightClouds: .29, moonHalo: .16 } },
     effects: ['seaSpray', 'mist', 'seaSpray', 'none'] },
   moonWater: { name: 'Silberlicht über Bergseen', palette: [0x5e77a1, 0xb2c8cd, 0xe2e0f6, 0x748faa, .54],
-    weather: { ...mild, clear: 31, fog: 20, mistRain: 15, wind: 6, glimmerRain: 16, hail: 0, heatLightning: 0 },
+    weather: { ...mild, clear: 31, fog: 20, mistRain: 15, wind: 6, glimmerRain: 16, hail: 0, heatLightning: 0, pearlMist: 14 },
     sky: { day: { pearlSky: .18 }, dusk: { sunset: .47 }, night: { moonHalo: .29, sporeSky: .21, violetAurora: .15 } },
     effects: ['mist', 'fireflies', 'none', 'mist'] },
   luminous: { name: 'Leuchtende Nächte', palette: [0x4e6096, 0xbabade, 0xe1dcff, 0x8589b0, .51],
@@ -82,7 +82,7 @@ const profiles = {
     sky: { dusk: { sunset: .22, goldSunset: .32 }, night: { copperMoon: .18, moonHalo: .09, nightClouds: .07 } },
     effects: ['none', 'mist', 'none'] },
   volcanic: { name: 'Vulkanisch', palette: [0x675375, 0xe1a272, 0xffbe94, 0x9c7068, .54],
-    weather: { clear: 27, clouds: 17, wind: 16, heatHaze: 11, ashfall: 19, dryStorm: 8, rain: 2 },
+    weather: { clear: 27, clouds: 17, wind: 16, heatHaze: 11, ashfall: 19, dryStorm: 8, rain: 2, emberWind: 10 },
     sky: { day: { sulfurSky: .35 }, dusk: { goldSunset: .28 }, night: { emberNight: .39, copperMoon: .12, meteors: .08 } },
     effects: ['none', 'embers', 'sand', 'embers'] },
   crownMarch: { name: 'Bewölkte Auen und Brachen', palette: [0x576e89, 0xc2c1a2, 0xf1ddb7, 0x819480, .54],
@@ -98,7 +98,7 @@ const profiles = {
     sky: { day: { eclipse: .16 }, dusk: { sunset: .50 }, night: { graveSky: .54, copperMoon: .12, moonHalo: .12 } },
     effects: ['mist', 'wisps', 'wisps', 'none', 'mist'] },
   rift: { name: 'Schwefel und Rotstaub', palette: [0x655178, 0xe2a064, 0xffb983, 0xa8765b, .68],
-    weather: { clear: 26, clouds: 13, wind: 15, dust: 22, ashfall: 16, dryStorm: 11, drizzle: 2, rain: 1, heatLightning: 10 },
+    weather: { clear: 26, clouds: 13, wind: 15, dust: 22, ashfall: 16, dryStorm: 11, drizzle: 2, rain: 1, heatLightning: 10, emberWind: 10 },
     sky: { day: { sulfurSky: .50 }, dusk: { goldSunset: .30 }, night: { emberNight: .56, copperMoon: .13, galaxy: .06 } },
     effects: ['embers', 'embers', 'sand', 'none'] },
 } as const satisfies Record<string, BiomeAtmosphere>
@@ -117,6 +117,8 @@ const biomeProfiles = {
 } as const satisfies Record<IslandBiome, keyof typeof profiles>
 
 const weatherVariations: Partial<Record<IslandBiome, WeatherChances>> = {
+  temperate: { ...mild, petalShower: 7 },
+  perlenlagune: { ...tropical, pearlMist: 15 },
   mediterran: { ...dry, sandstorm: 0, clear: 51, fog: 8, mistRain: 5 },
   sturmwerften: { ...profiles.stormCoast.weather, coastalGale: 29, thunder: 16 },
   windklamm: { ...profiles.maritime.weather, fog: 20, mistRain: 22, sleet: 8 },

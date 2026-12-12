@@ -104,7 +104,7 @@ async fn relay(
     loop {
         tokio::select! {
             _ = shutdown.changed() => return Ok(Some(close_frame(1012, "Server wird aktualisiert"))),
-            snapshot = rooms::next_state(&mut subscription) => send_text(web, snapshot).await?,
+            snapshot = rooms::next_state(&mut subscription) => send(web, Message::Text(snapshot)).await?,
             _ = heartbeat.tick() => {
                 if awaiting_pong { return Ok(None); }
                 awaiting_pong = true;
@@ -141,7 +141,7 @@ async fn relay(
                     ipc::STATE => {
                         let (scope, snapshot) = Scope::split(payload)?;
                         if let Some(current) = &subscription && current.scope == scope {
-                            current.publish(snapshot);
+                            current.publish(snapshot)?;
                         }
                     }
                     ipc::CLOSE if payload.len() >= 2 => {

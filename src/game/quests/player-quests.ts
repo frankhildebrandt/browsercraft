@@ -1,32 +1,49 @@
 import type { Inventory } from '../inventory'
-import { questMarks } from './quest-marks'
-import type { QuestMark } from './quest-marks'
+import { questMarks, type QuestMark } from './quest-marks'
 import type { QuestView } from './quest-types'
 
-/**
- * What the client knows about the player's quests on the current island: the quests under way and the NPCs with
- * quests to take on, as the server last reported them. Marks are recomputed from the backpack and keep their
- * identity while nothing changed, so the renderer only redraws on a change.
- */
+interface QuestDisplay {
+  readonly quests: readonly QuestView[]
+  readonly marks: ReadonlyMap<number, QuestMark>
+}
+
+/** The tracker and the marks over residents share one live count per requested item. */
 export class PlayerQuests {
   private quests: readonly QuestView[] = []
   private offers: readonly number[] = []
-  private current: ReadonlyMap<number, QuestMark> = new Map()
-  private signature = ''
+  private current: QuestDisplay = { quests: [], marks: new Map() }
+  private readonly goods = new Map<number, { item: number; required: number; count: number }>()
+  private dirty = false
 
   update(quests: readonly QuestView[], offers: readonly number[]) {
     this.quests = quests
     this.offers = offers
+    this.dirty = true
+    this.goods.clear()
+    for (const quest of quests) for (const { item, required } of quest.objectives) {
+      if (item === undefined) continue
+      const previous = this.goods.get(item)
+      if (!previous || previous.required < required) this.goods.set(item, { item, required, count: 0 })
+    }
   }
 
-  /** The quest mark of every NPC that has one, counting goods from `stock`. */
-  marks(stock: Pick<Inventory, 'count'>): ReadonlyMap<number, QuestMark> {
-    const marks = questMarks(this.offers, this.quests, stock)
-    const signature = JSON.stringify([...marks])
-    if (signature !== this.signature) {
-      this.signature = signature
-      this.current = marks
+  /** Keep both references stable on unchanged frames, including when the backpack exceeds a delivery target. */
+  display(stock: Pick<Inventory, 'count'>): QuestDisplay {
+    for (const entry of this.goods.values()) {
+      const count = Math.min(entry.required, stock.count(entry.item))
+      if (entry.count === count) continue
+      entry.count = count
+      this.dirty = true
     }
+    if (!this.dirty) return this.current
+    this.dirty = false
+    const quests = this.goods.size ? this.quests.map(quest => ({ ...quest, objectives: quest.objectives.map(goal =>
+      goal.item === undefined ? goal : { ...goal, current: Math.min(goal.required, this.goods.get(goal.item)!.count) }) })) : this.quests
+    const marks = questMarks(this.offers, quests)
+    const previous = this.current.marks
+    let same = previous.size === marks.size
+    for (const [npc, mark] of marks) if (previous.get(npc) !== mark) { same = false; break }
+    this.current = { quests, marks: same ? previous : marks }
     return this.current
   }
 }

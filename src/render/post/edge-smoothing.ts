@@ -12,9 +12,9 @@ export class EdgeSmoothing {
   private fxaa?: ReturnType<typeof screenMaterial>
   private smaa?: SMAAPass
 
-  setSize(width: number, height: number) {
+  setSize(width: number, height: number, useSmaa: boolean) {
     this.fxaaUniforms.resolution.value.set(1 / width, 1 / height)
-    this.smaa?.setSize(width, height)
+    this.smaa?.setSize(useSmaa ? width : 1, useSmaa ? height : 1)
   }
 
   render(gl: WebGLRenderer, filter: EdgeFilter, input: WebGLRenderTarget, output: WebGLRenderTarget) {

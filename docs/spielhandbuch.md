@@ -79,7 +79,24 @@ Aus einem Stamm entstehen vier Bretter. Zwei gleichartige Bretter übereinander 
 
 Stelle an der Werkbank aus acht Natursteinen im Ring einen **Schmelzofen** her. Bediene den platzierten Ofen mit Rechtsklick oder **K** und wähle **Mit Kohle anheizen**. Eine Kohle liefert acht Einheiten Hitze. Wähle dann ein Ofenrezept und starte den Vorgang. Ein Eisenbarren, eine Portion geröstete Salzbohnen oder ein Windkornlaib braucht je eine Einheit, Titan braucht zwei. **Alle** berücksichtigt auch die Resthitze.
 
-Die Hitze bleibt am Ofen, wenn du das Menü schließt oder die Insel später wieder lädst. Im Mehrspieler können Mitspieler die Resthitze am selben Ofen nutzen. Bei höchstens einer Einheit kannst du Kohle nachlegen. Die gerösteten Salzbohnen kannst du wie andere Nahrung essen. Sie sättigen stärker als rohe Salzbohnen.
+Die Hitze bleibt am Ofen, wenn du das Menü schließt oder die Insel später wieder lädst. Im Mehrspieler können Mitspieler die Resthitze am selben Ofen nutzen. Bei höchstens einer Einheit kannst du Kohle nachlegen.
+
+### Reiseproviant
+
+Jede Portion kostet eine Einheit Hitze und sättigt stärker als die verwendeten rohen Zutaten zusammen. Beim Krämer am Bootssteg bekommst du die Zutat für die Spezialität der Insel. Marktbauern bieten auch die fertige Portion an. In manchen gefüllten Truhen liegen neben den üblichen Funden Zutaten oder Proviant.
+
+| Zutat pro Portion | Gericht | Sättigung |
+| --- | --- | ---: |
+| 3 Brombeeren | Brombeer-Fruchtleder | 30 |
+| 1 Hafenhafer | Hafenhaferfladen | 35 |
+| 1 Dornbirne | Gebackene Dornbirne | 24 |
+| 2 Hangpflaumen | Gedörrte Hangpflaumen | 32 |
+| 3 Reifschlehen | Reifschlehenmus | 28 |
+| 1 Taukappe | Gebackene Taukappen | 23 |
+| 2 Salzfrüchte | Salzfruchtchips | 31 |
+| 1 Glutdornschote | Geröstete Glutdornschoten | 22 |
+| 2 Bernsteinaprikosen | Bernsteinaprikosenschnitten | 34 |
+| 1 Salzbohne | Geröstete Salzbohnen | 34 |
 
 ## Charaktereditor
 
@@ -104,6 +121,15 @@ Auf jeder Insel leben bis zu 64 Bewohner am Bootssteg, in den Städten und an H�
 Sprich einen Bewohner mit **Rechtsklick** an. Das Gespräch erscheint unten im Bild, und der Blick wendet sich der Person zu. Wähle eine Antwort mit **1–9** oder per Klick, **Leertaste** zeigt den Text sofort ganz und nimmt dann die markierte Antwort, **Esc** beendet das Gespräch. Händler bieten im Sammelmodus ihren Stand an.
 
 Im Sammelmodus vergeben Bewohner **Aufträge**. Über ihren Köpfen und vor den Antworten im Gespräch zeigt ein gelbes **!** einen neuen Auftrag, ein graues **?** einen laufenden und ein gelbes **?** einen, den du abschließen kannst. Bring Waren, besuche ein Wahrzeichen, richte einem anderen Bewohner Grüße aus oder besiege Mobs. Sobald du einen Auftrag annimmst, siehst du wieder die Gesprächsauswahl des Bewohners. Laufende Aufträge siehst du rechts im Bild. Beim Abschließen erhältst du Taler und manchmal Gegenstände. Dein Fortschritt bleibt je Insel gespeichert. Wird die Insel neu erzeugt, beginnen auch ihre Aufträge von vorn.
+
+### Aufträge am Bootssteg
+
+Schließe zuerst den persönlichen Auftrag der Hafenmeisterin oder des Hafenmeisters ab. Für **Proviant für die Ausfahrt** richtest du der Person beim Fischen Grüße aus und lieferst die [Spezialität der Insel](#reiseproviant) am Steg ab. Ob du die Portion kochst, kaufst oder findest, ist dir überlassen. Als Lohn erhältst du unter anderem vier Fackeln.
+
+Anschließend kannst du je nach Insel zwei unabhängige Aufträge annehmen. Die Ziele innerhalb eines Auftrags kannst du in beliebiger Reihenfolge erledigen.
+
+- **Zwei Punkte auf der Seekarte** führt zu zwei Wahrzeichen. Die Entfernungen und Himmelsrichtungen im Auftrag gelten für beide Ziele vom Bootssteg aus. Suche jeweils den Eingang. Gibt es nur ein passendes Ziel, bringst du für **Licht für den Rückweg** zusätzlich vier Fackeln mit.
+- **Die vermisste Fracht** verbindet eine Jagd im Hinterland mit einem Gruß an den Krämer. Die Aufgabe gibt es nur, wenn in Hafennähe eine passende Tierart lebt.
 
 ## Klassen und Kämpfe
 

@@ -108,18 +108,18 @@ export class BiomeLandscape {
     return { yaw: Math.atan2(ox - x, oz - z), pitch: .66 * Math.atan2(rise, Math.hypot(x - ox, z - oz)) }
   }
 
-  surface(x: number, z: number) {
-    const raw = this.naturalSurface(x, z)
+  surface(x: number, z: number, distanceToCoast = this.outline.inlandDistance(x, z)) {
+    const raw = this.naturalSurface(x, z, distanceToCoast)
     const natural = this.urban?.height(x, z, raw) ?? raw
     const graded = this.ascents?.height(x, z, natural) ?? natural
     if (graded === natural) return Math.floor(natural)
     const clearing = smooth(14, 25, Math.hypot(x, z))
-    const shore = smooth(2, 9, this.outline.inlandDistance(x, z))
+    const shore = smooth(2, 9, distanceToCoast)
     const harbor = 1 - smooth(16, 21, z) * (1 - smooth(13, 19, Math.abs(x)))
     return Math.floor(natural + (graded - natural) * clearing * shore * harbor)
   }
 
-  private naturalSurface(x: number, z: number) {
+  private naturalSurface(x: number, z: number, distanceToCoast = this.outline.inlandDistance(x, z)) {
     const broad = noise(x / 58, z / 58, this.seed)
     const hills = noise(x / 25, z / 25, this.seed + 2)
     const detail = noise(x / 9, z / 9, this.seed + 3)
@@ -127,7 +127,6 @@ export class BiomeLandscape {
     const clearing = 1 - smooth(5, 22, distance)
     const start = this.id === 'urban' ? 38 : 36
     const cliff = this.id === 'klippen' && (Math.abs(x) > 9 || z < 0) ? 1.54 : 1
-    const distanceToCoast = this.outline.inlandDistance(x, z)
     const coast = distanceToCoast * cliff
     const landward = this.alpine ? coast + Math.max(0, coast - 10) * .65 : coast
     const hill = this.foothills && coast > 16 ? this.foothills * smooth(16, 100, coast) *

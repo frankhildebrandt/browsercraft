@@ -1,4 +1,5 @@
 import type { Terrain } from '../terrain'
+import { METRO_CLEARING_GENERATOR_VERSION } from '../grid'
 import { trailKey, type TrailCell } from '../graded-trail'
 import { METRO_RAMP_RUN } from './grades'
 import type { MetroCrossing, MetroLine, MetroStop } from './network'
@@ -11,9 +12,11 @@ import { protectedGradeLimit } from './transfer-grades'
 import { metroWalkingRoutes } from './trail-stations'
 
 interface Clearance { track: RailWindows[]; below: number; above?: number }
+export type CoveredStation = Pick<MetroStop, 'entrance' | 'enclosedStairs' | 'straightStairs'> & { height: number }
 
 /** Reserve grade-compatible elevated stops together, keeping existing transfer and tunnel heights fixed. */
 export function planViaductStations(terrain: Terrain, lines: MetroLine[], stops: MetroStop[], seed: number, dockPath: readonly TrailCell[] = []) {
+  const covered = new Map<MetroStop, CoveredStation>()
   const dock = new Map(dockPath.map(cell => [trailKey(cell.at[0], cell.at[2]), cell]))
   const routes = [dockPath.map(cell => cell.at), ...metroWalkingRoutes(terrain)]
   for (const line of lines) {
@@ -64,6 +67,10 @@ export function planViaductStations(terrain: Terrain, lines: MetroLine[], stops:
     }
     for (const { stop, site } of stations) {
       if (!site) continue
+      // A later full-width survey can require a tunnel too close for this elevated approach.
+      if (terrain.version >= METRO_CLEARING_GENERATOR_VERSION) covered.set(stop, {
+        height: stop.rail[1], entrance: stop.entrance, enclosedStairs: stop.enclosedStairs, straightStairs: stop.straightStairs,
+      })
       stop.rail[1] = stop.oppositeRail![1] = site.height
       stop.platform[1] = site.height + 1
       stop.entrance = site.entrance
@@ -72,4 +79,5 @@ export function planViaductStations(terrain: Terrain, lines: MetroLine[], stops:
       delete stop.straightStairs
     }
   }
+  return covered
 }

@@ -4,6 +4,7 @@ import type { ChestRecord } from '../game/chest-storage'
 import type { CaveEntrance } from './caves/cave-mouth'
 import { cellIndex, chunkOf, type Vec3 } from './grid'
 import { trailKey } from './graded-trail'
+import { packPaths, pathAt } from './survey-paths'
 import { PALM_REACH } from './palm-shape'
 import { surveyedLandmark, type LandmarkData } from './prefabs/island/landmark-view'
 import type { Terrain } from './terrain'
@@ -44,7 +45,7 @@ export function surveyIsland(terrain: Terrain): IslandSurveyData {
   }
   return {
     constructions, signs, cableways: terrain.cableways, entrances: terrain.caveEntrances, chests: initialPrefabChests(terrain),
-    paths: Int32Array.from(Array.from(terrain.surveyedPaths()).flat()),
+    paths: packPaths(terrain.surveyedPaths()),
     cuts: Int32Array.from(Array.from(terrain.surveyedCuts()).flat()),
     landmarks: terrain.prefabs.map(prefab => prefab.landmarkData()),
   }
@@ -63,7 +64,7 @@ export class IslandSurvey {
   readonly chests
   readonly signs
   private readonly cuts
-  private readonly paths = new Map<number, [number, number]>()
+  private readonly paths
 
   constructor(data: IslandSurveyData) {
     this.constructions = new ConstructionLayout(data.constructions)
@@ -72,12 +73,12 @@ export class IslandSurvey {
     this.entrances = data.entrances
     this.chests = data.chests
     this.signs = new Map(data.signs)
-    for (let i = 0; i < data.paths.length; i += 3) this.paths.set(data.paths[i], [data.paths[i + 1], data.paths[i + 2]])
+    this.paths = data.paths
   }
 
   surface(terrain: Terrain, x: number, z: number) {
     const key = trailKey(x, z)
-    return terrain.sampleSurveyedSurface(x, z, this.cuts.get(key), this.paths.get(key))
+    return terrain.sampleSurveyedSurface(x, z, this.cuts.get(key), pathAt(this.paths, key))
   }
 
   prefabAt(position: Vec3) { return this.landmarks.find(site => site.contains(position)) }

@@ -1,4 +1,4 @@
-use axum::body::Bytes;
+use axum::{body::Bytes, extract::ws::Utf8Bytes};
 use std::{
     collections::HashMap,
     future::pending,
@@ -21,7 +21,7 @@ impl Scope {
     }
 }
 
-type Sender = watch::Sender<Bytes>;
+type Sender = watch::Sender<Utf8Bytes>;
 
 #[derive(Default)]
 pub struct Rooms(Mutex<HashMap<Scope, Weak<Sender>>>);
@@ -29,7 +29,7 @@ pub struct Rooms(Mutex<HashMap<Scope, Weak<Sender>>>);
 pub struct Subscription {
     pub scope: Scope,
     sender: Arc<Sender>,
-    receiver: watch::Receiver<Bytes>,
+    receiver: watch::Receiver<Utf8Bytes>,
 }
 
 impl Rooms {
@@ -40,7 +40,7 @@ impl Rooms {
             .get(&scope)
             .and_then(Weak::upgrade)
             .unwrap_or_else(|| {
-                let sender = Arc::new(watch::Sender::new(Bytes::new()));
+                let sender = Arc::new(watch::Sender::new(Utf8Bytes::default()));
                 rooms.insert(scope, Arc::downgrade(&sender));
                 sender
             });
@@ -54,12 +54,15 @@ impl Rooms {
 }
 
 impl Subscription {
-    pub fn publish(&self, snapshot: Bytes) {
-        self.sender.send_replace(snapshot);
+    pub fn publish(&self, snapshot: Bytes) -> io::Result<()> {
+        // Validate once, then share the same text allocation across all peers.
+        let text = Utf8Bytes::try_from(snapshot).map_err(io::Error::other)?;
+        self.sender.send_replace(text);
+        Ok(())
     }
 }
 
-pub async fn next_state(subscription: &mut Option<Subscription>) -> Bytes {
+pub async fn next_state(subscription: &mut Option<Subscription>) -> Utf8Bytes {
     match subscription {
         Some(subscription) => {
             // The subscription holds a sender for as long as the receiver is alive.
@@ -85,9 +88,27 @@ mod tests {
         let source = rooms.subscribe(scope);
         let mut reader = Some(rooms.subscribe(scope));
         let replacement = rooms.subscribe(Scope(*b"ABCDEFG", 2));
-        source.publish(Bytes::from_static(b"previous"));
-        source.publish(Bytes::from_static(b"latest"));
-        assert_eq!(next_state(&mut reader).await, &b"latest"[..]);
+        source.publish(Bytes::from_static(b"previous")).unwrap();
+        source.publish(Bytes::from_static(b"latest")).unwrap();
+        assert_eq!(next_state(&mut reader).await, "latest");
         assert!(!replacement.receiver.has_changed().unwrap());
+    }
+
+    #[tokio::test]
+    async fn shares_validated_text_and_rejects_invalid_snapshots_before_fanout() {
+        let rooms = Rooms::default();
+        let scope = Scope(*b"ABCDEFG", 1);
+        let source = rooms.subscribe(scope);
+        let mut first = Some(rooms.subscribe(scope));
+        let mut second = Some(rooms.subscribe(scope));
+        let bytes = Bytes::from(String::from("Bergsee 🏔"));
+        let address = bytes.as_ptr();
+        source.publish(bytes).unwrap();
+        assert!(source.publish(Bytes::from_static(&[0xff])).is_err());
+        for reader in [&mut first, &mut second] {
+            let text = next_state(reader).await;
+            assert_eq!(text, "Bergsee 🏔");
+            assert_eq!(text.as_ptr(), address);
+        }
     }
 }

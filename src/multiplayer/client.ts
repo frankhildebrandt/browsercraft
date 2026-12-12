@@ -9,6 +9,7 @@ import { NetworkStats } from './network-stats'
 const identities = new Map<string, string>()
 const CONNECTION_TIMEOUT = 9_500
 const ISLAND_TIMEOUT = 30_000
+const IDLE_REFRESH_SECONDS = 1
 const legacyAddress = (code: string, name: string) => `wuerfelwild.room-key.${code}.${name}`
 const characterAddress = (name: string) => `wuerfelwild.character-key.${name}`
 
@@ -71,6 +72,8 @@ export class OnlineClient {
   private intentional = false
   private elapsed = .05
   private pending?: Omit<Input, 'type'>
+  private lastIdle?: string
+  private sinceInput = 0
   private timeout?: number
   private pingTimer?: number
   private network = new NetworkStats()
@@ -146,6 +149,7 @@ export class OnlineClient {
         this.latestPose = message.pose
         this.movementRevision = 0
         this.pending = undefined
+        this.lastIdle = undefined
         this.elapsed = .05
         this.transferring = false
         this.retries = 0
@@ -227,10 +231,19 @@ export class OnlineClient {
       interact: input.interact || Boolean(same && this.pending?.interact),
     }
     this.elapsed += dt
+    this.sinceInput += dt
     if (this.elapsed < .05 || socket.bufferedAmount > 65536) return
     this.elapsed %= .05
-    this.send(socket, { type: 'input', ...this.pending, islandRevision: this.islandRevision, movementRevision: this.movementRevision })
+    const pending = this.pending
     this.pending = undefined
+    // The player mutates pose in place. Compare the exact wire image, including aim and both revisions.
+    // Held actions must keep renewing their short server-side timeouts, even without motion.
+    const idle = pending.motion === 'Idle' && !pending.mine && !pending.place && !pending.interact && !pending.held && !pending.eat
+    const text = JSON.stringify({ type: 'input', ...pending, islandRevision: this.islandRevision, movementRevision: this.movementRevision })
+    if (idle && text === this.lastIdle && this.sinceInput < IDLE_REFRESH_SECONDS) return
+    this.lastIdle = idle ? text : undefined
+    this.sinceInput = 0
+    this.sendText(socket, text)
   }
 
   suspend() {
@@ -241,6 +254,7 @@ export class OnlineClient {
 
   command(command: Command | IslandAdminCommand) {
     if (!this.id || this.socket?.readyState !== WebSocket.OPEN) return false
+    if (command.type === 'resume') this.lastIdle = undefined
     this.send(this.socket, { ...command, islandRevision: this.islandRevision })
     return true
   }
@@ -272,7 +286,10 @@ export class OnlineClient {
   }
 
   private send(socket: WebSocket, message: object) {
-    const text = JSON.stringify(message)
+    this.sendText(socket, JSON.stringify(message))
+  }
+
+  private sendText(socket: WebSocket, text: string) {
     socket.send(text)
     this.network.record('sent', text)
   }

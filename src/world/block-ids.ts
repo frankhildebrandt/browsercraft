@@ -243,6 +243,7 @@ export const Block = {
 
 export const Item = {
   Rod: 32, Crystal: 33, WoodPick: 34, StonePick: 35, Shovel: 36, Hoe: 37, Axe: 38, Firestarter: 39,
+  Blackberries: 160,
   Diamond: 242, Ruby: 243, Sapphire: 244, Emerald: 245, Opal: 246, Garnet: 247,
   CopperIngot: 248, IronIngot: 249, TinIngot: 250, SilverIngot: 251, GoldIngot: 252, TitaniumIngot: 253,
   CopperPick: 40, CopperAxe: 41, CopperShovel: 42,
@@ -255,4 +256,6 @@ export const Item = {
   CloudHaws: 988,
   CinderPods: 998, MistBerries: 1009, ThornPear: 1181, GreyBarley: 1193,
   WindgrainFlour: 1239, RoastedSaltbeans: 1264,
+  BerryLeather: 18700, OatCakes: 18701, BakedPear: 18702, DriedPlums: 18703, SloePreserve: 18704,
+  BakedDewcaps: 18705, BrineChips: 18706, RoastedPods: 18707, ApricotSlices: 18708,
 } as const
