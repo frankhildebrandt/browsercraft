@@ -7,9 +7,11 @@ import { RoomStore } from '../server/room-store'
 import type { SaveObjects } from '../server/save-files'
 import type { RoomRecord } from '../src/multiplayer/protocol'
 import { INVENTORY_SIZE } from '../src/game/inventory'
+import { initialPrefabChests } from '../src/game/prefab-chests'
 import { Block } from '../src/world/blocks'
 import { ARCHITECTURE_VERSION, CROWN_GENERATOR_VERSION, EXPEDITION_GENERATOR_VERSION, FJORD_GENERATOR_VERSION, GENERATOR_VERSION, MOUNTAIN_ASCENT_VERSION,
   NECROPOLIS_GENERATOR_VERSION, REGIONAL_ISLANDS_VERSION, RIFT_GENERATOR_VERSION, SNOW_MINERALS_VERSION, STEPPE_GENERATOR_VERSION, URBAN_REGION_VERSION, cellIndex } from '../src/world/grid'
+import { Terrain } from '../src/world/terrain'
 import { packBlockDelta } from '../src/world/voxel-delta'
 
 const directories: string[] = []
@@ -148,7 +150,8 @@ test.each([REGIONAL_ISLANDS_VERSION, SNOW_MINERALS_VERSION, MOUNTAIN_ASCENT_VERS
   const current = store.read(record.code)!
   expect(current).toMatchObject({
     generator: GENERATOR_VERSION, islandRevision: 5, width: 2048, depth: 1024, shape: 'atoll',
-    location: original.location, seed: original.seed, island: original.island, deltas: [], fires: [], chests: [],
+    location: original.location, seed: original.seed, island: original.island, deltas: [], fires: [],
+    chests: initialPrefabChests(new Terrain(original.seed, undefined, 2048, 'atoll', undefined, 1024)),
   })
   expect(current.positions).toBeUndefined()
   expect(store.character(account)).toBeUndefined()

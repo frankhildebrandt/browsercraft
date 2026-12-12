@@ -36,6 +36,20 @@ import moonStepwell from './expeditions/moon-stepwell'
 import staveHall from './expeditions/stave-hall'
 import reedHall from './expeditions/reed-hall'
 import airshipMast from './expeditions/airship-mast'
+import lavaBelfry from './expeditions/lava-belfry'
+import corbelTowerHouse from './expeditions/corbel-tower-house'
+import horseWhim from './expeditions/horse-whim'
+import turfGables from './expeditions/turf-gables'
+import notchTower from './expeditions/notch-tower'
+import dragonKiln from './expeditions/dragon-kiln'
+import callTower from './expeditions/call-tower'
+import marshGasBell from './expeditions/marsh-gas-bell'
+import starRoof from './expeditions/star-roof'
+import windtowerCountingHouse from './expeditions/windtower-counting-house'
+import sisterWarft from './expeditions/sister-warft'
+import boltLane from './expeditions/bolt-lane'
+import echoWall from './expeditions/echo-wall'
+import glassBud from './expeditions/glass-bud'
 import windbreakHall from './fjord/windbreak-hall'
 import boatstead from './fjord/boatstead'
 import windstoneTower from './fjord/windstone-tower'
@@ -89,4 +103,18 @@ export const expeditionLandmarks: Readonly<Partial<Record<IslandBiome, readonly 
   kronenfall: [crownFort, harvestChapel, fallowFarm, marketCistern, tollHouse, waysideShrine, cathedral],
   aschelande: [marasSeedVault],
   kelpkueste: [rayHouse],
+  vulkan: [lavaBelfry],
+  basaltwueste: [corbelTowerHouse],
+  nadelwald: [horseWhim],
+  birkenhain: [turfGables],
+  zedernhochland: [notchTower],
+  smaragdtal: [dragonKiln],
+  nebelwald: [callTower],
+  leuchtmoor: [marshGasBell],
+  suedsee: [starRoof],
+  perlenlagune: [windtowerCountingHouse],
+  schlamm: [sisterWarft],
+  kreidebruch: [boltLane],
+  gipsduenen: [echoWall],
+  kristallhochland: [glassBud],
 }
