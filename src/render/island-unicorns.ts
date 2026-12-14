@@ -19,6 +19,7 @@ export class IslandUnicorns {
   readonly object = new Group()
   readonly snapshots = new UnicornSnapshots()
   private readonly animals = new Map<string, Animal>()
+  private readonly resting = new Map<UnicornVariant, Animal['model'][]>()
   private readonly sight = new Raycaster()
   private world?: World
   private habitats?: UnicornHabitats
@@ -30,29 +31,35 @@ export class IslandUnicorns {
     if (this.world === world) return
     for (const { model } of this.animals.values()) model.dispose()
     this.animals.clear()
+    for (const models of this.resting.values()) for (const model of models) model.dispose()
+    this.resting.clear()
     this.snapshots.receive(0)
     this.world = world
     this.habitats = world && new UnicornHabitats(world)
     this.revision = -1
   }
 
+  /** Reuse rigs within the island, bounded by the peak number of simultaneous pastures per species. */
   private sync(pastures: UnicornPasture[]) {
-    const departing = new Set(this.animals.keys())
-    for (const pasture of pastures) {
-      departing.delete(pasture.id)
-      const animal = this.animals.get(pasture.id)
-      if (animal?.pasture.variant === pasture.variant) animal.pasture = pasture
-      else {
-        animal?.model.dispose()
-        const model = createUnicornModel(pasture.variant)
-        this.object.add(model.object)
-        this.animals.set(pasture.id, { pasture, model })
+    const incoming = new Map(pastures.map(pasture => [pasture.id, pasture]))
+    for (const [id, animal] of this.animals) {
+      const next = incoming.get(id)
+      const { variant } = animal.pasture
+      if (next?.variant === variant) {
+        animal.pasture = next
+        incoming.delete(id)
+        continue
       }
-    }
-    // Keep the shared coat alive when the camera moves between two disjoint groups.
-    for (const id of departing) {
-      this.animals.get(id)!.model.dispose()
+      animal.model.park()
+      const models = this.resting.get(variant) ?? []
+      models.push(animal.model)
+      this.resting.set(variant, models)
       this.animals.delete(id)
+    }
+    for (const pasture of incoming.values()) {
+      const model = this.resting.get(pasture.variant)?.pop() ?? createUnicornModel(pasture.variant)
+      this.object.add(model.object)
+      this.animals.set(pasture.id, { pasture, model })
     }
   }
 

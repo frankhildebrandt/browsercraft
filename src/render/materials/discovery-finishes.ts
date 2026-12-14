@@ -1,4 +1,4 @@
-import { cells, fraction, noise, shade, tint } from './pattern'
+import { cells, fraction, noise, shade, tint } from 'slop3.js/materials/patterns'
 import type { DecorationFinish } from './expedition-finishes'
 
 const pairedScrolls = [[.36, .34, .18], [.65, .35, .15]] as const

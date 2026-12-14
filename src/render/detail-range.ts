@@ -24,6 +24,15 @@ export class DetailRange {
     return changed
   }
 
+  /** A column outside the horizontal radius cannot have any visible layers. */
+  intersectsColumn(x: number, z: number) {
+    if (!this.active) return true
+    const eye = this.uniforms.detailEye.value
+    const dx = axisGap(eye.x, x, x + SIZE)
+    const dz = axisGap(eye.z, z, z + SIZE)
+    return dx * dx + dz * dz <= this.radiusSquared
+  }
+
   intersects(x: number, y: number, z: number, width = SIZE, height = SIZE, depth = SIZE) {
     if (!this.active) return true
     const eye = this.uniforms.detailEye.value
@@ -87,11 +96,5 @@ export const detailRangeShader = /* glsl */ `
 
   float detailTransitionWeight(float edgeDistance) {
     return 1.0 - smoothstep(0.0, ${2 * SIZE}.0, edgeDistance);
-  }
-`
-
-export const detailGrainShader = /* glsl */ `
-  float detailGrain() {
-    return fract(52.9829189 * fract(dot(floor(gl_FragCoord.xy), vec2(0.06711056, 0.00583715))));
   }
 `

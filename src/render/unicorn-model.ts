@@ -276,6 +276,13 @@ export function createUnicornModel(kind: UnicornVariant) {
         bones[lower].rotation.x = -Math.max(0, Math.cos(phase)) * ((fore ? .38 : .27) + .18 * trot) * walk
       }
     },
+    /** Three caches bone matrices per skeleton and animation frame. A new occupant needs its own first pose. */
+    park() {
+      object.removeFromParent()
+      const previous = mesh.skeleton
+      mesh.skeleton = previous.clone()
+      previous.dispose()
+    },
     dispose() {
       if (disposed) return
       disposed = true

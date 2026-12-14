@@ -1,5 +1,5 @@
+import { cells, field, fraction, noise, shade, tint } from 'slop3.js/materials/patterns'
 import type { DecorationFinish } from './expedition-finishes'
-import { cells, field, fraction, noise, shade, tint } from './pattern'
 
 export const ruralFinishes = {
   splitShingles: ({ u, v, color, id }) => {

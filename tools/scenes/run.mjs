@@ -15,15 +15,18 @@ function checkReport(report) {
 
 async function main() {
   const { values, positionals } = parseArgs({ allowPositionals: true, options: {
-    list: { type: 'boolean' }, help: { type: 'boolean', short: 'h' }, check: { type: 'boolean' },
-    set: { type: 'string', multiple: true }, view: { type: 'string' },
+    list: { type: 'boolean' }, help: { type: 'boolean', short: 'h' }, check: { type: 'boolean' }, webgpu: { type: 'boolean' },
+    'native-terrain': { type: 'boolean' }, set: { type: 'string', multiple: true }, view: { type: 'string' },
     size: { type: 'string', default: '960x540' }, out: { type: 'string' },
   } })
   if (values.list || values.help) {
-    if (values.help) console.log('npm run scene -- [szene] [--check] [--set name=wert] [--view name] [--size 960x540] [--out ordner]')
+    if (values.help) console.log('npm run scene -- [szene] [--check] [--webgpu [--native-terrain]] [--set name=wert] [--view name] [--size 960x540] [--out ordner]')
     console.log((await sceneNames()).join('\n'))
     return
   }
+  const nativeTerrain = values['native-terrain']
+  if (nativeTerrain && !values.webgpu) throw new Error('--native-terrain erfordert --webgpu.')
+  if (nativeTerrain && values.check) throw new Error('--check zeichnet kein Gelände. Lasse --check für den Bildexport weg.')
   const { name, entry } = await sceneEntry(positionals, 'torbogen')
   const parameters = sceneParameters(values.set)
   if (values.check) {
@@ -34,7 +37,7 @@ async function main() {
     return
   }
   const { width, height } = viewSize(values.size)
-  const page = await scenePage(entry, parameters, { width, height, view: values.view })
+  const page = await scenePage(entry, parameters, { width, height, view: values.view, webgpu: values.webgpu, nativeTerrain })
   const { backend, result } = await renderOffscreen(page)
   if (result.error) throw new Error(result.error)
   const out = values.out ? resolve(values.out) : join(root, 'artifacts', 'scenes', name)

@@ -7,7 +7,8 @@ import { clearWeather } from '../world/weather'
 import type { WeatherFrame } from '../world/weather'
 import type { Pose } from './player'
 import type { IslandMoment } from './island-clock'
-import { approachLook, arrivalLook, bowShot, mix, mixAngle, mixPoint, smooth } from './voyage-camera'
+import { mix, smooth } from './interpolation'
+import { approachLook, arrivalLook, bowShot, mixAngle, mixPoint } from './voyage-camera'
 
 const BOARD_SECONDS = 1.6
 const BERTH_SECONDS = 3.1

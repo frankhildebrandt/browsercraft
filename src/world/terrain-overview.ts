@@ -1,3 +1,4 @@
+import { indexedNormals } from 'slop3.js/geometry'
 import { LEGACY_ISLAND_WIDTH, SIZE } from './grid'
 import { Block } from './block-ids'
 import { noise } from './noise'
@@ -10,7 +11,6 @@ import type { Terrain } from './terrain'
 import { faceTile } from './tiles'
 import { terrainAppearance } from './terrain-appearance'
 import type { TerrainAppearance } from './terrain-appearance'
-import { terrainNormals } from './terrain-normals'
 import { SUBMERGED_EDGE, overviewEdges } from './overview-edges'
 import type { OverviewEdges } from './overview-edges'
 import { overviewRegionSize } from './overview-region'
@@ -194,6 +194,6 @@ export function terrainOverview(terrain: Terrain, palette: Uint8Array, quality: 
     if (index < 0) colorAt(sample, albedo, offset)
     else for (let channel = 0; channel < 3; channel++) albedo[offset + channel] = colors[index * 3 + channel]
   }, rows)
-  return { positions: points, normals: terrainNormals(points, triangles), snowRetention: snowRetention.slice(0, vertices), colors: colors.slice(0, vertices * 3),
+  return { positions: points, normals: indexedNormals(points, triangles), snowRetention: snowRetention.slice(0, vertices), colors: colors.slice(0, vertices * 3),
     indices: triangles, regions, depth, side, rows, appearance, edges: overviewEdges(usedVertices, heights, side, step, rows) }
 }

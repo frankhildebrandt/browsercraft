@@ -1,5 +1,5 @@
+import { cells, fraction, noise, shade, tint } from 'slop3.js/materials/patterns'
 import type { DecorationFinish } from './expedition-finishes'
-import { cells, fraction, noise, shade, tint } from './pattern'
 
 /** The archive seal repeats the five soft lobes and black seed heart of a poppy. */
 function poppy(x: number, y: number) {

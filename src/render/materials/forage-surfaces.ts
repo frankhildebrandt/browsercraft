@@ -1,7 +1,7 @@
+import { hexColor, shade } from 'slop3.js/materials/patterns'
+import type { RGB } from 'slop3.js/materials/patterns'
 import { foods } from '../../world/foods'
 import { forageTile } from '../../world/tiles'
-import { hexColor, shade } from './pattern'
-import type { RGB } from './pattern'
 import { paint } from './surface'
 import type { Surface } from './surface'
 

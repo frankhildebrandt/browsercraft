@@ -6,10 +6,8 @@ const SIDE = 2 * PAD + 1
 const PLANE = SIDE * SIDE
 const STEPS = [-1, 1, -SIDE, SIDE, -PLANE, PLANE]
 const BLOCKED = 255
-export const lightPasses = (id: number) => {
-  const block = blocks[id]
-  return id !== UNKNOWN && (block?.transmitsLocalLight ?? !block?.occludes)
-}
+const transmission = Uint8Array.from(blocks, block => Number(block?.transmitsLocalLight ?? !block?.occludes))
+export const lightPasses = (id: number) => id !== UNKNOWN && transmission[id] !== 0
 
 /** Reuse a breadth-first walk of the connected air for all nearby emitters in a layout. */
 export class LightPaths {

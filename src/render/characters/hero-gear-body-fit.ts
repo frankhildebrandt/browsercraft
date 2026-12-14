@@ -1,3 +1,4 @@
+import { loft, type Ring } from 'slop3.js/geometry/loft'
 import { Vector3 } from 'three'
 import type { Box3 } from 'three'
 import type { Gear, GearSlot } from '../../characters/wardrobe'
@@ -5,8 +6,6 @@ import { dyes } from '../../characters/catalog'
 import type { HeroGearRig } from './hero-gear-rig'
 import { neckline } from './hero-gear-body-neckline'
 import { pixelPattern } from './gear-pattern'
-import { loft } from './loft'
-import type { Ring } from './loft'
 import { PixelMesh, shade, type Finish } from './pixel-mesh'
 import { gearMaterial } from '../../characters/wardrobe'
 

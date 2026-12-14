@@ -1,5 +1,5 @@
-import { cells, fraction, noise, shade, tint } from './pattern'
-import type { RGB, Sample } from './pattern'
+import { cells, fraction, noise, shade, tint } from 'slop3.js/materials/patterns'
+import type { RGB, Sample } from 'slop3.js/materials/patterns'
 
 export interface DecorationFace { u: number; v: number; id: number; color: RGB; edge: number }
 export type DecorationFinish = (face: DecorationFace) => Sample

@@ -1,6 +1,8 @@
 import { BufferGeometry, Float32BufferAttribute, Mesh, ShaderMaterial, Vector2 } from 'three'
 import { hashAt } from '../../world/noise'
 
+export const FUNNEL_SMOKE = 'Schornsteinrauch'
+
 const PUFFS = 40
 
 const vertexShader = `
@@ -80,13 +82,13 @@ function puffs() {
 export class FunnelSmoke {
   private readonly uniforms = { smokeClock: { value: 0 }, smokeWind: { value: new Vector2(.2, .1) }, smokeLight: { value: 1 } }
   private readonly material = new ShaderMaterial({
-    uniforms: this.uniforms, vertexShader, fragmentShader, transparent: true, depthWrite: false,
+    name: FUNNEL_SMOKE, uniforms: this.uniforms, vertexShader, fragmentShader, transparent: true, depthWrite: false,
   })
 
   /** A plume rising from the layer-local point. */
   plume(x: number, y: number, z: number) {
     const mesh = new Mesh(puffs(), this.material)
-    mesh.name = 'Schornsteinrauch'
+    mesh.name = FUNNEL_SMOKE
     mesh.position.set(x, y, z)
     mesh.frustumCulled = false
     mesh.renderOrder = 3

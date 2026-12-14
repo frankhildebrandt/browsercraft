@@ -5,21 +5,6 @@ import { waterSurfaceAt } from '../world/water-surface'
 import type { Vec3 } from '../world/grid'
 import type { World } from '../world/world'
 
-export const waterOptics = `
-  float waterLens(float depth) {
-    return mix(1.0, 1.333, smoothstep(0.0, 1.6, depth));
-  }
-
-  float airWindow(float facing, float index) {
-    float critical = sqrt(max(0.0, 1.0 - 1.0 / (index * index)));
-    return smoothstep(critical, critical + 0.14, facing);
-  }
-
-  float waterTransmission(float travel) {
-    return exp(-travel * 0.10);
-  }
-`
-
 export class UnderwaterView {
   readonly active = { value: false }
   readonly depth = { value: 0 }

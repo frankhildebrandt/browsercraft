@@ -1,8 +1,10 @@
+import { strideAt } from 'slop3.js/animation/stride'
+import { twoBone } from 'slop3.js/animation/two-bone'
 import type { LimbPose, MotionPose } from './motion-pose'
-import { smooth, TAU } from './motion-pose'
+import { TAU } from './motion-pose'
 import type { MotionProfile } from './motion-profiles'
 import { hipsHeight, kneeHeight, upperLegLength } from './rig-dimensions'
-import { solveStrideLeg, strideAnklePitch } from './stride-leg'
+import { solveStrideLeg } from './stride-leg'
 import type { StrideFit } from './stride-leg'
 
 /** Fit two rigid links to a point on the sole in the torso's sagittal plane. */
@@ -11,9 +13,7 @@ function plantLeg(limb: LimbPose, pose: MotionPose, rise: number, reach: number)
   const dy = rise - hipsHeight - pose.offset[1]
   const y = dy * Math.cos(pitch) + reach * Math.sin(pitch)
   const z = -dy * Math.sin(pitch) + reach * Math.cos(pitch)
-  const distance = Math.min(hipsHeight - .001, Math.hypot(y, z))
-  const thighOffset = Math.acos((distance ** 2 + upperLegLength ** 2 - kneeHeight ** 2) / (2 * distance * upperLegLength))
-  const knee = Math.PI - Math.acos((upperLegLength ** 2 + kneeHeight ** 2 - distance ** 2) / (2 * upperLegLength * kneeHeight))
+  const { bend: knee, offset: thighOffset } = twoBone(upperLegLength, kneeHeight, Math.hypot(y, z), .001)
   limb.thigh[0] = Math.atan2(-z, -y) - thighOffset
   limb.shin[0] = knee
 }
@@ -55,10 +55,9 @@ export function stridePose(pose: MotionPose, profile: MotionProfile, phase: numb
 
   for (const limb of pose.limbs) {
     const step = (phase + (limb.side > 0 ? .5 + profile.uneven * .16 : 0)) % 1
-    const swing = Math.max(0, (step - support) / (1 - support))
-    const travel = swing ? 2 * smooth(swing) - 1 : 1 - 2 * step / support
-    const rise = Math.sin(Math.PI * swing) * profile.lift * (running ? 1.48 : 1)
-    solveStrideLeg(limb, pose, fit, rise, travel * reach * (1 - limb.side * profile.uneven * .27), strideAnklePitch(step, support, running))
+    const { travel, rise, pitch } = strideAt(step, support, running ? -.06 : -.23, running ? .57 : .43)
+    const lift = rise * profile.lift * (running ? 1.48 : 1)
+    solveStrideLeg(limb, pose, fit, lift, travel * reach * (1 - limb.side * profile.uneven * .27), pitch)
     limb.arm[0] = travel * profile.swing * (running ? 1.34 : .85) + profile.lean * .30
     limb.arm[2] += limb.side * (.35 + Math.abs(travel)) * profile.roll * (running ? 1.2 : .44)
     limb.forearm[0] -= running ? .50 - travel * .19 : .04 + (1 - travel) * .08

@@ -1,6 +1,7 @@
 import { DirectionalLight, Group, HemisphereLight, Matrix4, Mesh, MeshStandardMaterial, PerspectiveCamera, PointLight, Quaternion, Scene, Vector3 } from 'three'
 import type { Object3D } from 'three'
 import type { WebGLRenderer } from 'three'
+import type { WebGPURenderer } from 'three/webgpu'
 import { loadModel } from './models'
 import { toolAsset } from './tool-assets'
 import { metalToolById } from '../world/metalworking'
@@ -119,7 +120,7 @@ export class HeldItem {
   }
 
   /** Render the arm and any equipment after clearing the world's depth buffer. */
-  render(gl: WebGLRenderer, id: number, avatar: Avatar, aspect: number, now: number, daylight: number,
+  render(gl: WebGLRenderer | WebGPURenderer, id: number, avatar: Avatar, aspect: number, now: number, daylight: number,
     underwater: boolean, exposure: number, elapsed: number, walkingSpeed: number, offhandTorch?: number, bite?: number) {
     const model = this.model(id)
     if (this.tool.children[0] !== (model ?? undefined)) {
@@ -128,7 +129,8 @@ export class HeldItem {
     }
     this.hand.style(avatar, model ? 'grip' : 'relaxed')
     this.holdBlock(model ? undefined : id)
-    if (this.camera.aspect !== aspect) {
+    if (this.camera.aspect !== aspect || this.camera.coordinateSystem !== gl.coordinateSystem) {
+      this.camera.coordinateSystem = gl.coordinateSystem
       this.camera.aspect = aspect
       this.camera.updateProjectionMatrix()
     }

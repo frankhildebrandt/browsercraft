@@ -1,5 +1,5 @@
+import { field, shade } from 'slop3.js/materials/patterns'
 import type { DecorationFace } from './expedition-finishes'
-import { field, shade } from './pattern'
 
 /** Cut a pale fork or a bridge into an iron-red tally band, edged with two linen stitches. */
 export function housemark({ u, v, color, id }: DecorationFace, fork: boolean) {

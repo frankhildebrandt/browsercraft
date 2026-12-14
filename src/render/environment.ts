@@ -1,5 +1,10 @@
 import { BackSide, Color, Mesh, ShaderMaterial, SphereGeometry, Vector2, Vector3 } from 'three'
-import { waterOptics } from './underwater'
+import { refractionWindowGlsl } from 'slop3.js/webgl/refraction-window'
+import { solarEclipseGlsl } from 'slop3.js/webgl/solar-eclipse'
+import { solarDiscGlsl } from 'slop3.js/webgl/solar-disc'
+import { skyNoiseGlsl } from 'slop3.js/webgl/sky-noise'
+import { starfieldGlsl } from 'slop3.js/webgl/starfield'
+import { lightningGlsl } from 'slop3.js/webgl/lightning'
 import type { UnderwaterView } from './underwater'
 import { skyEvents } from './sky-events'
 import { skyPresets } from '../world/night-sky'
@@ -117,7 +122,7 @@ export const skyLight = `
 const skyFragment = `
   ${skyLight}
   ${sunShaftsShader}
-  ${waterOptics}
+  ${refractionWindowGlsl}
   ${volumetricGroundMistShader}
   ${standaloneVolumeSun}
   uniform bool isUnderwater;
@@ -131,57 +136,11 @@ const skyFragment = `
   uniform float clock;
   varying vec3 vDirection;
 
-  float hash(vec2 p) {
-    vec3 q = fract(vec3(p.xyx) * 0.1031);
-    q += dot(q, q.yzx + 33.33);
-    return fract((q.x + q.y) * q.z);
-  }
-
-  float noise(vec2 p) {
-    vec2 i = floor(p), f = fract(p);
-    f = f * f * (3.0 - 2.0 * f);
-    return mix(mix(hash(i), hash(i + vec2(1,0)), f.x),
-      mix(hash(i + vec2(0,1)), hash(i + 1.0), f.x), f.y);
-  }
-
-  float cloudShape(vec2 p) {
-    mat2 swirl = mat2(1.7, -1.18, 1.18, 1.7);
-    float density = noise(p) * 0.54 + noise(swirl * p + 8.2) * 0.28
-      + noise(swirl * swirl * p - 3.4) * 0.12 + noise(p * 7.93) * 0.06;
-    if (weatherDetail > 0.0) density += (noise(swirl * p * 7.9 + 21.0) - .5) * .072;
-    if (weatherDetail > 1.0) density += (noise(p * 26.1 - 7.0) - .5) * .029;
-    return density;
-  }
-
-  float lightning(vec3 ray) {
-    float side = ray.x * lightningHeading.y - ray.z * lightningHeading.x;
-    float forward = dot(ray.xz, lightningHeading);
-    float high = ray.y;
-    float path = (noise(vec2(high * 67.0, 6.2)) - 0.5) * 0.043 + sin(high * 37.0) * 0.011;
-    float end = smoothstep(0.015, 0.08, high) * (1.0 - smoothstep(0.36, 0.48, high));
-    float antialias = fwidth(side) * 1.3;
-    float core = 1.0 - smoothstep(0.001, max(0.002, antialias), abs(side - path));
-    float branch = abs(side - path - (0.27 - high) * 0.28);
-    float fork = (1.0 - smoothstep(0.0006, max(0.002, antialias), branch)) *
-      smoothstep(0.1, 0.16, high) * (1.0 - smoothstep(0.25, 0.27, high));
-    float structure = core + fork * .37;
-    if (weatherDetail > 0.0) {
-      float glow = exp(-abs(side - path) * 188.0);
-      float path2 = path + (high - .34) * .21 + (noise(vec2(high * 111.0, 19.0)) - .5) * .013;
-      float offshoot = (1.0 - smoothstep(.0007, max(.0023, antialias), abs(side - path2))) *
-        smoothstep(.16, .19, high) * (1.0 - smoothstep(.31, .34, high));
-      structure += glow * .25 + offshoot * .44;
-    }
-    return structure * end * smoothstep(0.65, 0.8, forward);
-  }
-
-  float stars(vec2 point, float threshold) {
-    float value = hash(floor(point));
-    vec2 offset = vec2(hash(floor(point) + 17.5), hash(floor(point) - 41.0)) * 0.5 + 0.25;
-    float radius = length(fract(point) - offset);
-    return smoothstep(threshold, 1.0, value) * (1.0 - smoothstep(0.012, 0.19, radius));
-  }
-
+  ${skyNoiseGlsl}
+  ${solarDiscGlsl}
+  ${solarEclipseGlsl}
+  ${starfieldGlsl}
+  ${lightningGlsl}
   ${skyEvents}
   ${weatherSkyShader}
 
@@ -190,30 +149,16 @@ const skyFragment = `
     vec3 color = skyRadiance(ray);
     float facing = dot(ray, sunDirection);
     float openSky = max(skyPriority * 0.91, 1.0 - smoothstep(0.3, 0.88, cloudiness));
-    if (solarVeil > .01 && facing > .993) {
-      float radius = sqrt(max(0.0, 2.0 * (1.0 - facing)));
-      float rim = exp(-abs(radius - .026) * 150.0);
-      float scattering = exp(-radius * 31.0);
-      float disk = 1.0 - smoothstep(.023, .026, radius);
-      float edge = 1.0 - smoothstep(.075, .118, radius);
-      vec3 corona = vec3(1.08, 1.31, 1.19) * (rim * 2.0 + scattering * .34) * (1.0 - disk) * edge;
-      color = mix(color, color * (1.0 - .94 * disk) + corona, openSky * solarVeil);
-    }
+    color = s3SolarEclipse(color, facing, solarVeil, openSky);
     if (daylight < 0.99) color += moonLight(ray, openSky);
 
     vec2 point = ray.xz / (1.0 + abs(ray.y));
-    if (starLight > 0.01) {
-      float bright = stars(point * 164.0, 0.984);
-      float dim = stars(point * 319.0 + 43.7, 0.953) * 0.36;
-      float starCoverage = 1.0 - smoothstep(.25, .9, length(fwidth(point)) * 497.0);
-      float farStars = weatherDetail > 1.0 ? stars(point * 497.0 - 23.9, .977) * .28 * starCoverage : 0.0;
-      color += vec3(1.0, 1.05, 1.21) * (bright + dim + farStars) * starLight * smoothstep(0.018, 0.25, height);
-    }
+    if (starLight > 0.01) color += s3Starfield(point, height, starLight, weatherDetail);
     if (skyStrength > 0.01) color += localSkyEvent(ray, point) * skyStrength * smoothstep(0.015, 0.12, height);
 
-    color += rainbowLight(ray) + sunHalo(ray) + sheetGlow(ray);
+    color += weatherLight(ray);
     float bolt = stormFlash * (1.0 - sheetLightning);
-    if (bolt > 0.04) color += mix(vec3(0.76, 0.91, 1.22), vec3(1.17, 0.69, 0.30), embers) * lightning(ray) * bolt * 2.5;
+    if (bolt > 0.04) color += mix(vec3(0.76, 0.91, 1.22), vec3(1.17, 0.69, 0.30), embers) * s3Bolt(ray, lightningHeading, weatherDetail) * bolt * 2.5;
     return color;
   }
 
@@ -224,22 +169,19 @@ const skyFragment = `
     if (sea >= .999) return fogSkyBackdrop(ray);
     vec3 sky = mix(skyColor(rotatedRay), skyMistTint(ray), skyMistCoverage(ray));
     float separation = length(rotatedRay - sunDirection);
-    float disk = 1.0 - smoothstep(sunDiskRadius - antialias, sunDiskRadius + antialias, separation);
     float warmth = lowSun(sunDirection.y);
-    vec3 sun = mix(vec3(5.8, 4.15, 2.52), vec3(4.65, 1.28, .24), warmth);
     float sulfur = skyEffect == ${skyPresets.sulfurSky.code} ? skyStrength : 0.0;
-    sun = mix(sun, vec3(6.3, 2.50, .65), sulfur);
     float translucence = (1.0 - .8 * mistAmount()) * (1.0 - .87 * smoothstep(.62, .98, cloudiness));
-    sky += sun * disk * translucence * (1.0 - solarVeil) + sunShafts(ray);
+    vec3 sun = s3SolarDisc(separation, sunDiskRadius, antialias, warmth, sulfur, translucence);
+    sky += sun * (1.0 - solarVeil) + sunShafts(ray);
     return sea > .001 ? mix(sky, fogSkyBackdrop(ray), sea) : sky;
   }
 
   void main() {
     vec3 ray = normalize(vDirection);
     if (isUnderwater) {
-      float travel = eyeWaterDepth / max(ray.y, 0.001);
-      float index = waterLens(eyeWaterDepth);
-      float visibility = waterSkyExposure * airWindow(ray.y, index) * (1.0 - smoothstep(10.0, 22.0, travel));
+      float index = s3WaterIndex(eyeWaterDepth);
+      float visibility = s3SkyWindow(ray.y, eyeWaterDepth, index, waterSkyExposure);
       vec4 haze = linearToOutputTexel(vec4(underwaterHaze, 1.0));
       if (visibility <= 0.0) {
         gl_FragColor = haze;

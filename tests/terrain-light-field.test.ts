@@ -1,16 +1,18 @@
 import { expect, test } from 'vitest'
 import fackelgang from '../scenes/fackelgang'
 import verdeckt from '../scenes/verdeckt'
+import { torchLight } from '../src/blocks/definitions/basic/torch'
+import { campfireLight } from '../src/blocks/definitions/basic/campfire'
 import windCollector from '../src/blocks/definitions/decoration/light/wind-collector'
-import { LIGHT_FIELD_SIDE, TerrainLightField } from '../src/render/terrain-light-field'
-import { fieldSource, lightFieldSource, snapshotReader } from '../src/render/light-field-request'
+import { TerrainLightField } from '../src/render/terrain-light-field'
+import { lightFieldReader, lightFieldSource } from '../src/render/light-field-request'
 import { columnKey } from '../src/world/grid'
 import type { Vec3 } from '../src/world/grid'
 import { Block } from '../src/world/block-ids'
 
 function redAt(field: TerrainLightField, origin: Vec3, [x, y, z]: Vec3) {
-  const side = LIGHT_FIELD_SIDE
-  return field.pixels[(x - origin[0] + (y - origin[1]) * side + (z - origin[2]) * side ** 2) * 4]
+  const { width, height } = field
+  return field.pixels[(x - origin[0] + (y - origin[1]) * width + (z - origin[2]) * width * height) * 4]
 }
 
 test('voxel lighting reaches the open corner and leaves the chamber dark once it is sealed', () => {
@@ -54,18 +56,37 @@ test('the volume texture carries the wind contribution of the light reaching eac
   expect(field.pixels[13 * 4 + 3]).toBe(0)
 })
 
-test('a wide, flat field spreads light by the same rules as the classic cube', () => {
+test('equal light levels choose the same color in either order and leave no light after removal', () => {
+  const field = new TerrainLightField(16, 8)
+  const origin: Vec3 = [0, 0, 0]
+  const torch = { cell: [3, 3, 2] as Vec3, light: torchLight }
+  const fire = { cell: [11, 3, 2] as Vec3, light: campfireLight }
+  const middle = (4 + 3 * 16 + 2 * 16 * 8) * 4
+  const read = () => Block.Air
+  field.rebuild(read, origin, [torch])
+  const torchColor = field.pixels.slice(middle, middle + 4)
+  field.rebuild(read, origin, [fire, torch])
+  expect(field.pixels.slice(middle, middle + 4)).toEqual(torchColor)
+  const both = field.pixels.slice()
+  field.rebuild(read, origin, [torch, fire])
+  expect(field.pixels).toEqual(both)
+  field.rebuild(read, origin, [])
+  expect(field.pixels.every(value => value === 0)).toBe(true)
+})
+
+test.each([[128, 64], [93, 47]])('a %i-wide, %i-high field spreads light by the same rules as the cube', (width, height) => {
   const { scene } = verdeckt({ durchgang: 'offen' })
   const sources = scene.simulation.fire.sources()
   const cube = new TerrainLightField()
-  const wide = new TerrainLightField(128, 64)
+  const wide = new TerrainLightField(width, height)
   const cubeOrigin: Vec3 = [-12, 16, -12], wideOrigin: Vec3 = [-44, 16, -44]
   cube.rebuild(scene.world.voxelAt, cubeOrigin, sources)
   wide.rebuild(scene.world.voxelAt, wideOrigin, sources)
-  const wideRed = ([x, y, z]: Vec3) => wide.pixels[(x - wideOrigin[0] + (y - wideOrigin[1]) * 128 + (z - wideOrigin[2]) * 128 * 64) * 4]
-  for (const cell of [[5, 32, 2], [5, 32, 5], [0, 33, 0]] as Vec3[]) expect(wideRed(cell)).toBe(redAt(cube, cubeOrigin, cell))
-  expect(wide.contains(127, 63, 127)).toBe(true)
-  expect(wide.contains(0, 64, 0)).toBe(false)
+  for (const cell of [[5, 32, 2], [5, 32, 5], [0, 33, 0]] as Vec3[]) {
+    expect(redAt(wide, wideOrigin, cell)).toBe(redAt(cube, cubeOrigin, cell))
+  }
+  expect(wide.contains(width - 1, height - 1, width - 1)).toBe(true)
+  expect(wide.contains(0, height, 0)).toBe(false)
 })
 
 test('a field built in the background from column snapshots matches the one built from the live world', () => {
@@ -78,6 +99,12 @@ test('a field built in the background from column snapshots matches the one buil
   const snapshots = new Map(Array.from(world.columns.values(), ({ x, z }) => [columnKey(x, z), world.meshData(x, z)!]))
   const request = structuredClone({ sources: sources.map(lightFieldSource), snapshots })
   const background = new TerrainLightField()
-  background.rebuild(snapshotReader(request.snapshots, world.width, world.depth), origin, request.sources.map(fieldSource))
+  const bytes = background.pixels
+  const detached = structuredClone(bytes, { transfer: [bytes.buffer] })
+  expect(background.pixels.length).toBe(0)
+  background.pixels = detached
+  const read = lightFieldReader(request.snapshots, origin, background.width, world.width, world.depth)
+  background.rebuildPacked(read, origin, request.sources)
+  expect(background.pixels).toBe(detached)
   expect(background.pixels).toEqual(live.pixels)
 })

@@ -6,6 +6,7 @@ import { campfireLight } from '../src/blocks/definitions/basic/campfire'
 import chest from '../src/blocks/definitions/basic/chest'
 import { glowLight } from '../src/blocks/definitions/basic/glow'
 import { torchLight, torchShape } from '../src/blocks/definitions/basic/torch'
+import { lanternLight } from '../src/blocks/definitions/decoration/light/copper-lantern'
 import paperLantern from '../src/blocks/definitions/decoration/light/paper-lantern'
 import cliffFennel from '../src/blocks/definitions/forage/cliff-fennel'
 import { ArchitecturalBlock, type ArchitectureForm } from '../src/blocks/families/architectural-block'
@@ -85,7 +86,7 @@ test.each(otherWoods)('$name chest, campfire and lantern retain their geometry a
   expect(blockRegistry.get(Block.Campfire + materialOffset)).toMatchObject({ render: 'campfire', litLight: campfireLight })
   expect(blockRegistry.get(Block.Glow + materialOffset)).toMatchObject({ render: 'opaque', light: glowLight })
   expect(blockRegistry.get(Block.PaperLantern + materialOffset)).toMatchObject({
-    render: 'furniture', box: [[.22, 0, .22], [.78, .77, .78]], parts: paperLantern.parts, light: glowLight,
+    render: 'furniture', box: [[.22, 0, .22], [.78, .77, .78]], parts: paperLantern.parts, light: lanternLight,
   })
 })
 

@@ -27,6 +27,7 @@
 .settings-dialog::backdrop { background: #08140fb8; }
 .settings-dialog .panel-head h2 { margin: 0; }
 .graphics-simple { display: grid; gap: .8rem; }
+#graphics-engine-status { align-self: center; overflow-wrap: anywhere; }
 .preset-slider { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: .45rem; font-weight: 700; }
 .preset-slider output { font-family: var(--pixel-font); font-size: 1.15rem; color: var(--accent); }
 .preset-slider input { grid-column: 1 / -1; width: 100%; margin: 0; }

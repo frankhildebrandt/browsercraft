@@ -1,11 +1,12 @@
+import { lightSampleGlsl, lightVolumeGlsl } from 'slop3.js/webgl/light-volume'
 import { Data3DTexture, LinearFilter, Vector3 } from 'three'
 import type { Material } from 'three'
 import type { FireSource } from '../game/fire'
 import { SIZE, chunkOf, columnKey, sameCell } from '../world/grid'
 import type { ColumnVoxels } from '../world/column-voxels'
-import { lightFieldSource, type LightFieldRequest, type LightFieldResult } from './light-field-request'
+import { lightFieldReader, lightFieldSource, type LightFieldRequest, type LightFieldResult } from './light-field-request'
 import type { Vec3 } from '../world/grid'
-import type { World } from '../world/world'
+import type { Column, World } from '../world/world'
 import { TERRAIN_WIND_GAIN, TerrainLightField } from './terrain-light-field'
 import { DAYLIGHT_DIMMING, LIGHT_CAPACITY } from './local-lights'
 import { CarriedTorchLight, carriedTorchShader } from './carried-torch-light'
@@ -14,7 +15,7 @@ import { CarriedTorchLight, carriedTorchShader } from './carried-torch-light'
  * Light field strength in the open relative to caves. Calibrated for dark rooms, the field would light the open far
  * weaker than the point lights it stands in for.
  */
-const OUTDOOR_GAIN = 2.6
+export const OUTDOOR_GAIN = 2.6
 
 /** Chunk-aligned field origin that centers a field of `side` blocks on `value`. */
 const originFor = (value: number, side: number) => (chunkOf(value) + .5) * SIZE - side / 2
@@ -27,12 +28,11 @@ export const terrainLightSampling = `
   uniform bool terrainLightOutdoors;
   uniform float terrainWindStrength;
 
+  ${lightSampleGlsl}
   vec3 sampleTerrainLight(vec3 position) {
-    vec3 texel = position - terrainLightOrigin;
-    if (!terrainLightActive || any(lessThan(texel, vec3(0.5))) ||
-        any(greaterThan(texel, terrainLightSize - 0.5))) return vec3(0.0);
-    vec4 light = texture(terrainLightField, texel / terrainLightSize);
-    return light.rgb * (1.0 + light.a * terrainWindStrength * ${TERRAIN_WIND_GAIN.toFixed(6)});
+    if (!terrainLightActive) return vec3(0.);
+    return s3LightSample(terrainLightField, position - terrainLightOrigin, terrainLightSize,
+      terrainWindStrength * ${TERRAIN_WIND_GAIN.toFixed(6)});
   }
 `
 
@@ -167,54 +167,54 @@ export class TerrainLighting {
       return
     }
     const sources = this.sources.filter(({ cell: [x, y, z] }) => this.field.contains(x - origin[0], y - origin[1], z - origin[2]))
-    const signature = this.signatureFor(world, origin, sources)
+    if (!sources.length) {
+      this.show(origin, false, '')
+      return
+    }
+    const columns = this.reachableColumns(world, origin, sources)
+    const lights = sources.map(source => `${source.cell.join(',')}:${lightFieldSource(source).tone}`).sort()
+    const signature = `${origin.join(',')}|${columns.map(column => column.revision).join(',')}|${lights.join(';')}`
     if (signature === this.signature) return
-    if (!sources.length) this.show(origin, false, signature)
-    else if (this.worker) this.request(world, origin, sources, signature)
+    if (this.worker) this.request(world, origin, sources, columns, signature)
     else {
-      this.field.rebuild(world.voxelAt, origin, sources)
+      this.field.rebuild(lightFieldReader(world.columns, origin, width, world.width, world.depth), origin, sources)
       this.texture.needsUpdate = true
       this.show(origin, true, signature)
     }
   }
 
-  /** Identify a field by its origin, the revisions of the columns it covers and its light sources. */
-  private signatureFor(world: World, [ox, oy, oz]: Vec3, sources: readonly FireSource[]) {
-    const revisions = []
-    if (sources.length) {
-      for (const [x, z] of this.coveredColumns(ox, oz)) {
-        const column = world.columns.get(columnKey(x, z))
-        revisions.push(column?.data ? column.revision : 0)
-      }
-    }
-    const lights = sources.map(({ cell, kind }) => `${cell.join(',')}:${kind}`).sort()
-    return `${ox},${oy},${oz}|${revisions.join(',')}|${lights.join(';')}`
-  }
-
-  private *coveredColumns(ox: number, oz: number) {
+  /** A lamp loses one level per step. More distant columns cannot affect the field or invalidate it on edits. */
+  private reachableColumns(world: World, [ox, , oz]: Vec3, sources: readonly FireSource[]) {
+    const columns: Column[] = []
     const { width } = this.field
     for (let z = chunkOf(oz); z <= chunkOf(oz + width - 1); z++) {
-      for (let x = chunkOf(ox); x <= chunkOf(ox + width - 1); x++) yield [x, z] as const
+      for (let x = chunkOf(ox); x <= chunkOf(ox + width - 1); x++) {
+        const minX = x * SIZE, minZ = z * SIZE
+        const reached = sources.some(({ cell: [sx, , sz], light }) =>
+          Math.max(minX - sx, sx - minX - SIZE + 1, 0) + Math.max(minZ - sz, sz - minZ - SIZE + 1, 0) < light.reach)
+        if (!reached) continue
+        const column = world.columns.get(columnKey(x, z))
+        if (column?.data) columns.push(column)
+      }
     }
+    return columns
   }
 
   /** Send the worker the columns that changed since its last build, then the build itself. */
-  private request(world: World, origin: Vec3, sources: readonly FireSource[], signature: string) {
+  private request(world: World, origin: Vec3, sources: readonly FireSource[], covered: readonly Column[], signature: string) {
     const columns: [string, ColumnVoxels][] = []
     const keep: string[] = []
     const transfer: ArrayBuffer[] = []
-    for (const [x, z] of this.coveredColumns(origin[0], origin[2])) {
+    for (const { x, z, revision } of covered) {
       const key = columnKey(x, z)
-      const column = world.columns.get(key)
-      if (!column?.data) continue
       keep.push(key)
-      if (this.sent.get(key) === column.revision) continue
+      if (this.sent.get(key) === revision) continue
       const snapshot = world.meshData(x, z)
       if (!snapshot) continue
       columns.push([key, snapshot])
       transfer.push(snapshot.data.buffer, ...Array.from(snapshot.sections.values(), section => section.buffer))
       if (snapshot.oceanFloor) transfer.push(snapshot.oceanFloor.buffer)
-      this.sent.set(key, column.revision)
+      this.sent.set(key, revision)
     }
     const kept = new Set(keep)
     for (const key of this.sent.keys()) if (!kept.has(key)) this.sent.delete(key)
@@ -235,8 +235,10 @@ export class TerrainLighting {
     const pending = this.pending
     if (pending?.id !== id) return
     this.pending = undefined
-    this.refresh = true
-    if (pixels.length !== this.field.pixels.length) return
+    if (pixels.length !== this.field.pixels.length) {
+      this.refresh = true
+      return
+    }
     this.spare = this.field.pixels
     this.texture.image.data = this.field.pixels = pixels
     this.texture.needsUpdate = true
@@ -270,6 +272,7 @@ export class TerrainLighting {
       `)
       shader.fragmentShader = varying + `
         ${terrainLightSampling}
+        ${lightVolumeGlsl}
         ${carriedTorchShader}
       ` + shader.fragmentShader
         .replace('#include <lights_pars_begin>', pointLightCover)
@@ -279,17 +282,14 @@ export class TerrainLighting {
           float terrainLightBlend = 0.0;
           if (terrainLightActive && (voxelDaylight < 0.30 || terrainLightOutdoors)) {
             vec3 texel = terrainLightSample - terrainLightOrigin;
-            vec3 edge = min(texel, terrainLightSize - texel);
-            float inside = smoothstep(1.0, 5.0, min(edge.x, min(edge.y, edge.z)));
-            terrainLightBlend = inside * (1.0 - smoothstep(0.025, 0.30, voxelDaylight));
+            vec2 weights = s3VolumeWeights(texel, terrainLightSize, voxelDaylight);
+            terrainLightBlend = weights.y;
             vec3 light = sampleTerrainLight(terrainLightSample);
-            float fill = terrainLightBlend;
-            // A dark sample cannot add outdoor light. Keep the cave blend for occluding direct lamps.
-            if (terrainLightOutdoors && inside > 0.0 && any(greaterThan(light, vec3(0.0)))) {
-              float open = inside * (1.0 - pointLightCover(geometryPosition)) * ${OUTDOOR_GAIN.toFixed(1)};
-              fill = max(fill, open);
+            float cover = 1.0;
+            if (terrainLightOutdoors && weights.x > 0.0 && any(greaterThan(light, vec3(0.0)))) {
+              cover = pointLightCover(geometryPosition);
             }
-            terrainLight = light * fill * 6.0;
+            terrainLight = s3VolumeLight(light, weights, cover, ${OUTDOOR_GAIN.toFixed(1)}, 6.0);
           }
           float lampDimming = openSkyLampDimming();
           terrainLight *= lampDimming;

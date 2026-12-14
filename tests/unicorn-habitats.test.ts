@@ -45,7 +45,7 @@ function flatChunk(world: World, cx: number, cz: number, ground: number) {
 }
 
 test.each([
-  ['winterlande', 'snow', -21, 42, -7, Block.Ice],
+  ['winterlande', 'snow', -37, 33, -42, Block.Ice],
   ['tafelkrone', 'summit', 26, 122, -27, Block.Sandstone],
 ] as const)('%s places its specialist on actual snow or high summit ground', (biome, variant, x, height, z, unsuitable) => {
   const create = () => new World('wild', biome + ':Einhornweide~wild', [], undefined, false, undefined, 256, 'oval', biome)

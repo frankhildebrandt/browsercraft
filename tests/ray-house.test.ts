@@ -11,7 +11,7 @@ import { loreQuests } from '../src/game/quests/lore-quests'
 import { lorePlaces } from '../src/game/quests/quest-board'
 import { Session } from '../src/game/session'
 import { Block as B } from '../src/world/block-ids'
-import { cellCoordinates, chunkOf, type Vec3 } from '../src/world/grid'
+import { GENERATOR_VERSION, cellCoordinates, chunkOf, type Vec3 } from '../src/world/grid'
 import { islandPrefabCatalog } from '../src/world/prefabs/island/catalog'
 import { isWater } from '../src/world/water-level'
 import { unpackDelta } from '../src/world/voxel-delta'
@@ -69,7 +69,7 @@ test.each([
     const world = new World('rochen', `kelpkueste:Miras Lot ${lot}~normal`, [], undefined, true, undefined, 512, 'oval')
     const { terrain } = world
     const p = terrain.prefabs.find(p => p.design.id === 'kelp-ray-house')!
-    expect([terrain.version, terrain.width, terrain.depth, terrain.shape, terrain.biome]).toEqual([88, 512, 512, 'oval', 'kelpkueste'])
+    expect([terrain.version, terrain.width, terrain.depth, terrain.shape, terrain.biome]).toEqual([GENERATOR_VERSION, 512, 512, 'oval', 'kelpkueste'])
     expect([p.x, p.y, p.z, p.rotation]).toEqual(origin)
     const visit = loreQuests(biomeLore.kelpkueste, lorePlaces(terrain), 0).find(q => q.id === 'q102')
     expect(visit).toMatchObject({ after: 'q101', objectives: [{ kind: 'visit', place: p.design.name, at: [p.x + .5, p.y, p.z + .5] }] })

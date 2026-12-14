@@ -1,4 +1,5 @@
 import { BackSide, BoxGeometry, Data3DTexture, Group, LinearFilter, Mesh, RedFormat, RepeatWrapping, ShaderMaterial, Vector2, Vector3 } from 'three'
+import { cloudNoise } from 'slop3.js/webgl/volumetric-clouds'
 import { STREET_HALF_LENGTH, STREET_HALF_WIDTH, type CloudStreet } from '../game/cloud-streets'
 import type { Vec3 } from '../world/grid'
 import { hashAt } from '../world/noise'
@@ -19,10 +20,7 @@ export interface CloudSunlight {
 
 function noiseVolume() {
   const size = 64
-  const bytes = new Uint8Array(size ** 3)
-  for (let z = 0; z < size; z++) for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
-    bytes[x + size * (y + z * size)] = Math.floor(hashAt(x, y, z, 71391) * 256)
-  }
+  const bytes = cloudNoise((x, y, z) => hashAt(x, y, z, 71391))
   const texture = new Data3DTexture(bytes, size, size, size)
   texture.format = RedFormat
   texture.minFilter = texture.magFilter = LinearFilter

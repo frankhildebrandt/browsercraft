@@ -217,9 +217,25 @@ Je nach Biom und Seed wachsen Eichen, stufige Fichten, schmale Pappeln, breitkro
 
 ## Grafik und Wasser
 
-Unter **Grafik** kannst du Detail-Sichtweite, LOD-Qualität, Renderauflösung, Bildlook, Belichtung, Weißabgleich, Sättigung, Kontrast, Fotoauflösung und Leistungsanzeige direkt einstellen. Die gewählte Grafikstufe bleibt dabei erhalten.
+Unter **Esc → Grafik → Grafik-Engine** wechselst du auf derselben Insel zwischen **WebGL 2** (Standard) und **WebGPU (Prototyp)**. Der Browser speichert die Auswahl. Welche Engine gerade zeichnet, siehst du im Menü und mit **F3**. Für WebGPU brauchst du einen unterstützten Browser und Grafikchip sowie HTTPS oder einen lokalen Start über `localhost`. Ist WebGPU nicht verfügbar oder fällt es aus, schaltet das Spiel auf WebGL 2 zurück und zeigt den Grund im Grafikmenü an.
 
-Im Pausenmenü unter **Grafikqualität** ist **Realistisch** vorausgewählt. Dieser Modus nutzt dynamische Sonnenschatten, Materialrelief und Landschaftsspiegelungen im Wasser. **Reduziert** senkt die Renderauflösung und verwendet einfachere Beleuchtung und Himmelsspiegelungen.
+Zum [Testen des nativen Geländes](werkstatt.md#natives-webgpu-gelände-testen) öffnest du das Spiel mit `?nativeTerrain=1` und wählst WebGPU. **F3** zeigt dann „WebGPU (natives Gelände)“. Ohne den URL-Parameter startet wieder der gewohnte WebGPU-Renderer, wenn du WebGPU ausgewählt hast.
+
+Bei beiden Engines kannst du Detail-Sichtweite, LOD-Qualität, Renderauflösung, Fotoauflösung und Leistungsanzeige einstellen. **F2** fotografiert die Szene mit der aktiven Engine. Unter **Grafik → Erweiterte Einstellungen** teilen sich beide Engines das Grafikprofil, die Renderauflösung, die Schattenauflösung und die Schattenweichheit. Ab **Realistisch** spiegelt sich die Landschaft bei aktiven Sonnenschatten im Wasser. Mit **Schattenauflösung → Aus** schaltest du beides ab. **Reduziert** behält die einfache Himmelsspiegelung, auch wenn du die Schatten von Hand einschaltest.
+
+Beide Engines bieten sieben **Grafikstufen** von **Minimal** bis **Wahnsinn**. Mit **Optimal** misst das Spiel auf der geladenen Insel, welche Stufe die aktive Engine für dein Bildratenziel schafft. Ohne geladene Insel schätzt es die Stufe anhand des Grafikchips. Unter **Erweiterte Einstellungen** kannst du Wetter, Lichtausbreitung, Materialdetails und Bildeffekte einzeln anpassen. Bildlook, Belichtung, Weißabgleich, Sättigung und Kontrast lassen sich ändern, ohne die gewählte Stufe zu verlieren.
+
+Unter **Esc → Grafik → Erweiterte Einstellungen → Material und Texturen → Texturauflösung** wählst du **HiRes** mit **256, 512 oder 1024 px pro Material**. Geh nah an eine Mauer oder einen Baumstamm heran, um die Steinstruktur und die Rinde zu sehen. Mit dem Materialshader **PBR** beeinflussen die feineren Oberflächen auch das Licht. **Nahdetails** ergänzt lediglich Körnung. Die Voreinstellung bleibt **Hoch**.
+
+Das Spiel lädt HiRes im Hintergrund und zeigt im Menü die aktive Auflösung an. Wenn die maximale Texturgröße der Grafikkarte nicht ausreicht, verwendet das Spiel die größte passende Stufe. Die Auswahl bleibt beim Neustart und beim Wechsel der Grafik-Engine erhalten. Mit **Hoch** schaltest du HiRes wieder aus.
+
+| [Hoch](szenenbilder/grafikschau/texturen/high.png) | [HiRes mit 512 px](szenenbilder/grafikschau/texturen/hires512.png) |
+| --- | --- |
+| ![Steinmauer mit der Grundeinstellung](szenenbilder/grafikschau/texturen/high.png) | ![Dieselbe Mauer mit feiner Granitstruktur und geriffelten Bodensteinen](szenenbilder/grafikschau/texturen/hires512.png) |
+
+Bei WebGPU sehen unter anderem Umgebungsverdeckung, Spiegelungen und Tiefenschärfe etwas anders aus. Die Tiefenschärfe stellt auf die Bildmitte scharf. MSAA nutzt höchstens vier Abtastungen pro Pixel, auch wenn du acht einstellst. Figuren und Fahrzeuge erhalten direktes Licht von bis zu 16 Punktlichtern, das Gelände von bis zu 128. Beim Wechsel bleiben deine Einstellungen erhalten.
+
+Unter **Grafikprofil** ist **Realistisch** vorausgewählt. Dieser Modus nutzt dynamische Sonnenschatten, Materialrelief und Landschaftsspiegelungen im Wasser. **Reduziert** senkt die automatische Renderauflösung und verwendet einfachere Beleuchtung und Himmelsspiegelungen.
 
 Die **Detail-Sichtweite** regelt den räumlichen Radius um die Kamera von 32 bis 256 Metern in Schritten von 16 Metern. Der Ausgangswert beträgt 64 Meter. Sobald die Fernansicht verfügbar ist, zeichnet das Spiel Detailblöcke nur in Chunkabschnitten, die diese Kugel berühren. Die natürliche Oberfläche und Bäume gehen in einem bis zu 64 Meter breiten Bereich in die Fernansicht über. Beim Blick aus großer Höhe übernimmt die Ferndarstellung auch direkt unter der Kamera. Die **LOD-Qualität** reicht von **Sparsam** bis **Panorama**. Ab **Hoch** zeigen entfernte Spielerbauten auch Blocktexturen. Das Geländeraster reicht auf klassischen Inseln bis zu einem Block in **Panorama**. Regionale Inseln verwenden abhängig von Qualität und Ausdehnung ein gröberes Raster und eine begrenzte Anzahl entfernter Baumkronen. Die Einstellung lässt sich während des Spiels ändern und wird im Browser gespeichert.
 

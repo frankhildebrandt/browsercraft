@@ -1,5 +1,7 @@
 import { DataTexture, LinearFilter, RGFormat, RGBAFormat, Vector2 } from 'three'
 import type { Material } from 'three'
+import { terrainBlendGlsl, terrainEdgeGlsl, terrainGrainGlsl } from 'slop3.js/webgl/terrain-blend'
+import { heightfieldGlsl, heightSlopeGlsl } from 'slop3.js/webgl/heightfield'
 import { blocks } from '../blocks/catalog'
 import { decorativeBlocks } from '../blocks/definitions/decoration/catalog'
 import { forageBlocks } from '../blocks/definitions/forage/catalog'
@@ -11,7 +13,7 @@ import { MIN_Y } from '../world/grid'
 import type { TerrainAppearance } from '../world/terrain-appearance'
 import { ATLAS_TILES, faceTile, forageTile } from '../world/tiles'
 import type { LodCoverage } from './lod-coverage'
-import { detailGrainShader, detailRangeShader } from './detail-range'
+import { detailRangeShader } from './detail-range'
 import type { DetailRange } from './detail-range'
 import { TerrainRayShadows } from './terrain-ray-shadows'
 
@@ -45,25 +47,20 @@ const sampling = (detail: boolean) => /* glsl */ `
   uniform vec2 lodSamples;
   uniform float lodSpacing;
 
-  float surfaceHeight(vec2 uv) {
-    return dot(texture2D(lodElevation, uv).rg, vec2(255.0, 65280.0)) ${MIN_Y < 0 ? '-' : '+'} ${Math.abs(MIN_Y)}.0;
-  }
+  ${heightfieldGlsl}
+  ${heightSlopeGlsl}
 
   vec3 surfaceNormal(vec2 uv) {
-    vec2 pixel = 1.0 / lodSamples;
-    float dx = surfaceHeight(uv + vec2(pixel.x, 0.0)) - surfaceHeight(uv - vec2(pixel.x, 0.0));
-    float dz = surfaceHeight(uv + vec2(0.0, pixel.y)) - surfaceHeight(uv - vec2(0.0, pixel.y));
-    return normalize(mat3(viewMatrix) * vec3(-dx, 2.0 * lodSpacing, -dz));
+    vec2 slope = s3HeightSlope(lodElevation, uv, 1.0 / lodSamples, ${MIN_Y}.0);
+    return normalize(mat3(viewMatrix) * vec3(-slope.x, 2.0 * lodSpacing, -slope.y));
   }
 
-  float terrainEdge(vec2 uv) {
-    return 1.0 - smoothstep(0.04, 0.88, abs(texture2D(lodEdge, uv).r * 2.0 - 1.0));
-  }
+  ${terrainEdgeGlsl}
 `
 
 /** Give both meshes the same albedo and gentle slope lighting at the join. */
 export class LodGround {
-  private readonly uniforms
+  readonly uniforms
   readonly rayShadows: TerrainRayShadows
 
   constructor(coverage: LodCoverage, palette: Uint8Array, private readonly detail: DetailRange) {
@@ -76,6 +73,8 @@ export class LodGround {
     this.rayShadows = new TerrainRayShadows({ lodElevation, rayMapOrigin: islandOrigin,
       rayMapSize: islandSize, rayMapSamples: lodSamples, rayMapSpacing: lodSpacing })
   }
+
+  get radius() { return this.uniforms.lodGroundActive.value ? this.detail.uniforms.detailRadius.value : 0 }
 
   setActive(active: boolean) { this.uniforms.lodGroundActive.value = active && this.uniforms.lodAlbedo.value !== null }
 
@@ -107,7 +106,7 @@ export class LodGround {
         #include <begin_vertex>
         lodPosition = (modelMatrix * vec4(transformed, 1.0)).xyz;
       `)
-      shader.fragmentShader = sampling(detail) + (detail ? `${detailRangeShader}\n${detailGrainShader}\nuniform sampler2D lodVoxelColors;\n` : '') + shader.fragmentShader
+      shader.fragmentShader = sampling(detail) + (detail ? `${detailRangeShader}\n${terrainGrainGlsl}\n${terrainBlendGlsl}\nuniform sampler2D lodVoxelColors;\n` : '') + shader.fragmentShader
         .replace('#include <color_fragment>', `
           #include <color_fragment>
           float groundBlend = 0.0;
@@ -116,7 +115,7 @@ export class LodGround {
           if (lodGroundActive${detail ? ' && voxelDaylight > 0.35' : ''}) {
             vec2 islandLocal = lodPosition.xz - islandOrigin;
             vec2 mapUV = islandLocal / islandSize;
-            float streamEdge = terrainEdge(mapUV);
+            float streamEdge = s3TerrainEdge(texture2D(lodEdge, mapUV).r);
             float cameraDistance = distance(detailEye, lodPosition);
             float rangeOffset = cameraDistance - detailRadius;
             float sphereEdge = detailTransitionWeight(abs(rangeOffset));
@@ -130,23 +129,15 @@ export class LodGround {
             if (edge > 0.0) {
               groundUV = (islandLocal / lodSpacing + 0.5) / lodSamples;
               ${detail ? `
-                float distanceFade = smoothstep(16.0, 32.0, cameraDistance);
                 vec2 atlasCell = floor(vec2(vMapUv.x, 1.0 - vMapUv.y) * ${ATLAS_TILES}.0);
                 vec4 appearance = texture2D(lodVoxelColors, (atlasCell + 0.5) / ${ATLAS_TILES}.0);
-                if (appearance.a > 0.75) {
-                  float difference = abs(surfaceHeight(groundUV) - lodPosition.y);
-                  float matchesTerrain = 1.0 - smoothstep(20.0, 44.0, difference);
-                  float terrainFade = fade * matchesTerrain;
-                  if (terrainFade > 0.0 && detailGrain() < terrainFade) discard;
-                  float surfaceBlend = edge * distanceFade * (1.0 - smoothstep(2.0, 14.0, difference));
-                  groundBlend = max(sqrt(fade) * matchesTerrain, surfaceBlend);
-                  reliefBlend = groundBlend;
-                } else if (appearance.a > 0.4) {
-                  if (fade > 0.0 && detailGrain() < fade) discard;
-                  reliefBlend = 0.75 * edge * distanceFade;
+                float gap = appearance.a > .75 ? abs(s3Height(lodElevation, groundUV, ${MIN_Y}.0) - lodPosition.y) : 0.;
+                vec3 blend = s3TerrainBlend(appearance.a, gap, cameraDistance, fade, edge, streamEdge);
+                if (blend.z > 0.0 && s3TerrainGrain(gl_FragCoord.xy) < blend.z) discard;
+                groundBlend = blend.x;
+                reliefBlend = blend.y;
+                if (appearance.a > .4 && appearance.a <= .75) {
                   diffuseColor.rgb = mix(diffuseColor.rgb, appearance.rgb * vColor.rgb, reliefBlend);
-                } else if (appearance.a > 0.0) {
-                  if (detailGrain() < max(fade, streamEdge * distanceFade)) discard;
                 }
               ` : 'groundBlend = edge;'}
               if (groundBlend > 0.0) diffuseColor.rgb = mix(diffuseColor.rgb, texture2D(lodAlbedo, groundUV).rgb, groundBlend * ${detail ? '0.64' : '0.94'});

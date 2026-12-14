@@ -2,8 +2,9 @@ import { DefaultLoadingManager } from 'three'
 import type { BuiltScene } from './scene'
 import { editorView } from './editor-view'
 import { SceneStage } from './stage'
+import { checkTerrain } from './terrain'
 
-export interface CaptureOptions { width: number; height: number; view?: string }
+export interface CaptureOptions { width: number; height: number; view?: string; webgpu?: boolean; nativeTerrain?: boolean }
 
 const SETTLE_TIMEOUT_MS = 20_000
 let pending = 0
@@ -33,12 +34,16 @@ export async function capture(built: BuiltScene, options: CaptureOptions) {
   for (const [index, view] of views.entries()) {
     if (options.view && view.name !== options.view) continue
     if (view.editor) {
+      if (options.webgpu) throw new Error('Der Figureneditor unterstützt nur WebGL 2. Wähle eine Weltansicht mit --view.')
       const png = await editorView(view, options.width, options.height)
       images.push({ name: view.name, width: options.width, height: options.height, editor: true, png: png.slice(png.indexOf(',') + 1) })
       continue
     }
     stage ??= new SceneStage(built, options.width, options.height)
     stage.prepare(view)
+    if (options.webgpu && stage.renderer.engine !== 'webgpu') {
+      await stage.renderer.useWebGpu(error => { throw error }, { nativeTerrain: options.nativeTerrain })
+    }
     const clock = stage.clock(view, index)
     if (view.poseTime !== undefined) stage.renderer.setPeers([])
     const warmup = view.poseTime === undefined ? view : { ...view, motionStep: 0 }
@@ -48,9 +53,10 @@ export async function capture(built: BuiltScene, options: CaptureOptions) {
     await settle()
     // Populate the shadow map before the mirror pass samples it.
     for (const frame of [clock - .125, clock]) submerged = stage.draw(posed, view.eye, view.target, frame)
-    const png = stage.canvas.toDataURL('image/png')
-    if (!png.startsWith('data:image/png;base64,')) throw new Error('Die WebGL-Aufnahme konnte nicht exportiert werden.')
-    images.push({ name: view.name, submerged, ...stage.renderer.stats, png: png.slice(png.indexOf(',') + 1) })
+    const nativeTerrain = checkTerrain(stage.renderer, options.nativeTerrain)
+    const png = stage.renderer.output.toDataURL('image/png')
+    if (!png.startsWith('data:image/png;base64,')) throw new Error('Die Aufnahme konnte nicht exportiert werden.')
+    images.push({ name: view.name, submerged, ...stage.renderer.stats, nativeTerrain, png: png.slice(png.indexOf(',') + 1) })
   }
   return { report, images }
 }

@@ -1,5 +1,5 @@
+import type { RGB } from 'slop3.js/materials/patterns'
 import { TreeTile } from '../../world/tiles'
-import type { RGB } from './pattern'
 import { paint } from './surface'
 
 const green: RGB = [102, 148, 52]

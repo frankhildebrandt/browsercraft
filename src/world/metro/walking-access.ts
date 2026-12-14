@@ -26,12 +26,15 @@ export function reservesStationStairs(stop: MetroStop, x: number, z: number) {
     side >= -3 && side <= 7
 }
 
-/** Look for a dry trailhead on the outward side of a station isolated from the harbor. */
+const trailheadOffsets = [24, 40, 12, 6].flatMap(distance => [[distance, 0], [distance, -7], [distance, 7]])
+  .concat([[0, -5], [0, 5]])
+
+/** Prefer a trailhead ahead of the exit, then try both sides along a narrow shore or slope. */
 export function metroTrailStarts(stop: MetroStop, [x, , z]: Vec3, ground: TrailGround) {
   const axis = stop.axis * 2
   const out = stop.surface ? Math.sign(stop.entrance[axis] - stop.rail[axis]) : 1
-  return [24, 40, 12, 6].flatMap(distance => [0, -7, 7].flatMap(side => {
+  return trailheadOffsets.flatMap(([distance, side]) => {
     const at = stop.axis === 0 ? ground(x + out * distance, z + side) : ground(x + side, z + out * distance)
     return at ? [at] : []
-  }))
+  })
 }

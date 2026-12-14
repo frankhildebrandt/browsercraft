@@ -2,6 +2,312 @@
 
 Jeder abgeschlossene Entwicklungsschritt erhält hier einen datierten Eintrag, der die Änderung, ihren Anlass und die durchgeführte Prüfung festhält. Der neueste Eintrag steht oben. Frühere Arbeiten sind thematisch in der [Architektur](ARCHITECTURE.md) und der [Abnahme](VERIFICATION.md) dokumentiert.
 
+## 2026-12-14 · Figuren und Stoff in slop3.js
+
+Damit sich bemalte Modelle und bewegliche Stoffe auch außerhalb des Spiels verwenden lassen, übernimmt [slop3.js 0.22.0](https://github.com/frankhildebrandt/slop3.js/commit/2859b412b7a80c949a6dbaf98c23954caa422aad) zehn Module. Das Framework verarbeitet Palettengitter, erzeugt sieben Materialoberflächen, verformt Stoffe und übergibt Texturen und relative Formänderungen an Three.js. Vier GLSL-Module färben Pigmente, zeichnen Gesichtsmuster und schattieren Falten und Strähnen. Die Auswahl der Modelle, Proportionen, Pigmente und Bewegungen bleibt in Browsercraft.
+
+Die [Werkstatt](werkstatt.md#figuren-und-stoff-ausprobieren) zeigt die neuen Module an einem Fuchs, einem Pfau und einem Sonnenbanner mit WebGPU und WebGL 2. Jedes Modul hat ein eigenes interaktives Codebeispiel. Bei der Bildprüfung fiel der alte Standort der [Schnee-Einhorn-Szene](../scenes/einhoerner.ts) auf. Kamera und Standort folgen jetzt dem [geprüften Habitat](../tests/unicorn-habitats.test.ts). Der Weltgenerator blieb unverändert.
+
+Die [Abnahme](VERIFICATION.md#figuren-und-stoff-in-slop3js) umfasst die Typprüfung, 2.353 Browsercraft-Tests, 798 Framework-Tests, die saubere Installation und die Builds für Browser, Desktop und Server. Bei 96 Figuren blieben die geprüften Geometrie-, Textur- und Bewegungsdaten bytegleich. Von 2.816 Full-HD-Bildern stimmten 2.813 überein. Der WebGPU-Vergleich mit dem Kontrolllauf ergab 73 abweichende Pixel. Die geprüften Shader, Zeichenaufrufe und Uniform-Daten waren identisch. Alle 189 Beispiele und die [veröffentlichte Galerie](https://frankhildebrandt.github.io/slop3.js/#scenes) wurden geprüft.
+
+## 2026-12-14 · Wolken, Wetter und Nachbearbeitung in slop3.js
+
+Damit sich Wetter, Geländeübergänge und Nachbearbeitung unabhängig von der Spielwelt einsetzen lassen, übernimmt [slop3.js 0.21.0](https://github.com/frankhildebrandt/slop3.js/commit/aeb3529beb5fc68279c0bf2072d599fd0d4d18c1) sieben GLSL-Module und drei Three.js-Helfer. Browsercraft importiert 167 der 179 öffentlichen Module direkt und behält Wetterauswahl, Materialien, Lichtquellen und Qualitätsprofile. Fokus und Belichtung übernehmen nach einer längeren Pause sofort den neuen Messwert.
+
+Die [Galerie](https://frankhildebrandt.github.io/slop3.js/#scenes) zeigt die Wolken hinter Karpfenfahnen, Schneefall am Eisbrecher und Laternenlicht an einer Pagode. Der Bildlauf steuert je einen Effekt. Alle 39 Szenen laufen mit WebGPU und WebGL 2. Die drei Beispiele für den Three.js-WebGLRenderer bleiben bei WebGL 2.
+
+Die [Abnahme](VERIFICATION.md#wolken-und-webgl-in-slop3js) umfasst die Typprüfung, 2.349 Browsercraft-Tests, die Builds für Web, Desktop und Server, 10.336 Spielbilder sowie 3.328 zusätzliche Frames mit erfassten Zeichenbefehlen. Im Framework bestanden 760 Tests und 267 Größenprüfungen. Die Website wurde mit allen 179 Codebeispielen geprüft. Nach der [Veröffentlichung](https://github.com/frankhildebrandt/slop3.js/actions/runs/49300957793) stimmten alle 1.232 geprüften Dateien mit dem lokalen Build überein.
+
+## 2026-12-14 · Gelände, Materialien und Glühwürmchen in slop3.js
+
+Damit andere Projekte Höhenkarten, Blocktexturen und Schwärme einzeln verwenden können, übernimmt [slop3.js 0.20.0](https://github.com/frankhildebrandt/slop3.js/commit/28be5f552d7f2c8ce80b6c77047d86d4cca55cce) zehn weitere GLSL-Module. Browsercraft behält die Regeln für die Spielwelt und bindet 157 der 169 öffentlichen Module ein. Beim Lesen von HiRes-Details schützen WebGL und WebGPU die Materialzuordnung vor Zugriffen außerhalb des Kachelrasters. Die Partikel bestimmen ihre Position direkt aus der lokalen Rasterzelle.
+
+Die [Galerie](https://frankhildebrandt.github.io/slop3.js/#scenes) zeigt alle zehn Beispiele neben dem Code. In den drei neuen Szenen steuert der Bildlauf Schnee, Gravur und Schwarmflug. Alle 36 Szenen laufen mit WebGPU und WebGL 2.
+
+Die [Abnahme](VERIFICATION.md#gelände-materialien-und-glühwürmchen-in-slop3js) umfasst die Typprüfung, 2.346 Browsercraft-Tests, die Builds für Web, Desktop und Server, den Vergleich von 8.928 Spielbildern, 734 Framework-Tests, 242 Bundle-Prüfungen und alle 169 Codebeispiele. Nach dem [Pages-Build](https://github.com/frankhildebrandt/slop3.js/actions/runs/49284726350) stimmten 1.162 veröffentlichte Dateien mit dem lokalen Build überein. In den 40 Profilvarianten für die ausgelagerten Effekte waren alle 1.376 Bildpaare bytegleich. Im gesamten Spielvergleich wichen 20 Pixel an Küste und Meer um höchstens eine Farbstufe ab. Die Installation des festen Git-Commits reproduzierte alle 618 Paketdateien.
+
+## 2026-12-14 · Alle 33 Szenen von slop3.js mit WebGPU und WebGL 2
+
+Damit **Performance** auch die letzten 14 WebGL-Szenen mit WebGPU zeichnet, erzeugt der [Build von slop3.js](https://github.com/frankhildebrandt/slop3.js/commit/2b9c5cc07dee380ea4f40cf91ac7dbd85f36ac93) 25 WGSL-Programme aus den vorhandenen GLSL-Quellen. Die [Moduswahl](werkstatt.md#grafikmodus-in-slop3js-wählen) gilt jetzt auch für die 50 zugehörigen Effektbeispiele. Die Vorschau bietet die übersetzten Shader zum Download an. Kamera, Regler und Animationszeit bleiben beim Wechsel erhalten. Browsercraft behält seine bisherige Framework-Version und seine Grafikeinstellungen.
+
+Die [Abnahme](VERIFICATION.md#alle-33-szenen-auf-webgpu-und-webgl-2) umfasst 712 Framework-Tests, alle 159 Beispiele, 420 Bildpaare der portierten Szenen sowie Geräte- und Kontextverlust. Chromium und WebKit zeichneten alle 33 Szenen auf beiden Grafikpfaden. Die 394 WebGL-Bildprüfsummen in WebKit stimmen mit dem bisherigen Stand überein. Alle 1.104 Dateien der [veröffentlichten Website](https://frankhildebrandt.github.io/slop3.js/#scenes) entsprechen dem lokalen Build.
+
+## 2026-12-14 · Performance und Fallback für slop3.js
+
+Damit die [Website](https://frankhildebrandt.github.io/slop3.js/) auch ohne WebGPU interaktiv bleibt, bevorzugt [slop3.js 0.19.0](https://github.com/frankhildebrandt/slop3.js/commit/1a448c4e757dce6e3b3972f4cb4adb341f6d6c33) im Modus **Performance** WebGPU bei voller Qualität. Wenn der Start fehlschlägt oder das Gerät ausfällt, übernimmt WebGL 2. **Fallback** startet direkt mit WebGL 2. Die [Auswahl](werkstatt.md#grafikmodus-in-slop3js-wählen) gilt für die Website und ihre Beispiele. Browsercraft behält seine Grafikeinstellungen und die Abhängigkeit auf 0.18.0.
+
+Fünf einzeln importierbare Module übernehmen den Rendererwechsel, Shaderprogramme, Mehrfachabtastung, das Bündeln von Meshes und die Darstellung von Voxelabschnitten. Der Build erzeugt 53 GLSL-Programmpaare aus den WebGPU-Quellen. Der Compiler bleibt außerhalb des Browsers.
+
+Die [Abnahme](VERIFICATION.md#performance-und-fallback-in-slop3js) umfasst 712 Framework-Tests, alle 159 Beispiele, beide Grafikpfade, Geräte- und Kontextverlust sowie 113 Bildpaare. In den 19 gemeinsamen Szenen benötigte WebGPU auf einem Apple M5 Pro im Mittel 16,4 % weniger Zeit pro Bild. Alle 1.076 Dateien der veröffentlichten Website stimmten mit dem lokalen Build überein.
+
+## 2026-12-14 · WebGPU-Hintergrund für slop3.js
+
+Damit die [Startseite](https://frankhildebrandt.github.io/slop3.js/) schon beim Einstieg zeigt, was das Framework mit WebGPU zeichnen kann, bewegt der [Hintergrund](https://github.com/frankhildebrandt/slop3.js/commit/3f8f37dc25f1b962b3727d302ef02f80825898a7) ein Wellenraster hinter dem Würfel. Der Bildlauf verschiebt die Welle. Beide Ansichten teilen sich ein Gerät und die Pausentaste. Ohne WebGPU bleibt ein aus demselben Shader erzeugtes Standbild sichtbar. Das Spiel bleibt auf dem geprüften Modulstand 0.18.0.
+
+Die [Prüfung](VERIFICATION.md#webgpu-hintergrund-der-startseite) umfasste 681 Framework-Tests, 154 interaktive Beispiele, neun Fensterbreiten und den Ausfall von WebGPU. Pro Wellenbild wurde ein Zeichenbefehl gemessen. Außerhalb des sichtbaren Bereichs pausierte die Welle. Alle 978 veröffentlichten Dateien stimmten mit dem lokalen Build überein.
+
+## 2026-12-14 · Zehn WebGL-Module für Kamera und Licht
+
+Damit auch kleine Projekte einzelne Kamera- und Lichteffekte ohne Three.js nutzen können, stellt [slop3.js 0.18.0](https://github.com/frankhildebrandt/slop3.js/commit/e68a18dd0f4b22b3180e2b1c2d8439fd34b5e376) zehn weitere GLSL-Module bereit. Sie übernehmen Kameratiefe und Rückprojektion, Bewegungsunschärfe, zeitliche Kantenglättung, Autofokus, Tiefenschärfe, Belichtung, Oberflächennormalen, Kontaktschatten, indirektes und volumetrisches Licht. Der [Spielclient](ARCHITECTURE.md#slop3js) verwaltet weiterhin die Texturen und den Bildverlauf. Er importiert jetzt 147 der 154 Module direkt.
+
+In der [Galerie](https://frankhildebrandt.github.io/slop3.js/#scenes) steuerst du beim Scrollen die Schärfe auf den Flügeln eines Morphofalters, den Schub eines Renners und das Licht im Gewölbe. Alle zehn neuen Beispiele zeigen den Effekt direkt beim Code. Die Galerie verknüpft 120 Module in 33 Szenen.
+
+Die [Abnahme](VERIFICATION.md#kamera-und-licht-in-slop3js) umfasst beide Typprüfungen, 681 Framework-Tests, 2.341 Spieltests, Web-, Desktop- und Server-Builds sowie 184 numerische WebGL-Proben. Alle 568 Paketdateien und 976 veröffentlichten Website-Dateien stimmten mit ihren lokalen Gegenstücken überein. Mit gzip wächst der Web-Client um 754 B und der Desktop-Client um 757 B. Nach Korrekturen an Rückprojektion, Bewegungsunschärfe und Linsenparametern stimmten alle 1.280 gezielt verglichenen Bilder in beiden Git-Läufen exakt überein. Im Gesamtvergleich waren es in beiden Läufen je 7.545 von 7.552 Bildern. Die Kontrollmessungen zeigten auch innerhalb derselben Version vereinzelte Unterschiede bei Wasser und Wetter.
+
+## 2026-12-14 · Zehn WebGL-Module für Wasser und Regen
+
+Damit andere Projekte die Wasser- und Regeneffekte einzeln ohne Three.js verwenden können, stellt [slop3.js 0.17.0](https://github.com/frankhildebrandt/slop3.js/commit/504f9ac3542f3be05c70654c78ff46270bf32ab3) zehn GLSL-Module bereit. Browsercraft übernimmt daraus Küstentiefe, Brandung, Wasserabsorption, Sonnenreflexe, Lichtbrechung, Seegang, planare Spiegelung, Bodennässe, Tropfeneinschläge und Spiegelungen im Bildraum. In den [sechs betroffenen Renderdateien](ARCHITECTURE.md#slop3js) ermittelt der Client weiterhin die Tauchtiefe, verarbeitet den Wind und prüft, wo Dächer den Regen abhalten. Auch die Bildhistorie bleibt im Spiel. Der direkte Zugriff auf die vorhandene Projektionsmatrix beseitigte eine wiederholbare Farbabweichung beim Tauchen.
+
+Die [Galerie](https://frankhildebrandt.github.io/slop3.js/#scenes) verknüpft 110 Module über 30 Szenen. Die Scrollposition bestimmt die Tauchtiefe unter den Mantarochen, die Annäherung der Straßenbahn auf den nassen Schienen und den Wasserstand am Atoll. Alle zehn Beispiele haben eine interaktive Vorschau neben dem Code. Browsercraft importiert 137 der 144 Module direkt.
+
+Die [Abnahme](VERIFICATION.md#wasser-und-regen-in-slop3js) umfasst die Typprüfungen, 661 Framework-Tests, 2.335 Spieltests, die Web-, Desktop- und Server-Builds sowie 141 numerische WebGL-Proben. Alle 538 Paketdateien und 922 veröffentlichten Website-Dateien stimmten mit dem jeweiligen lokalen Build überein. Mit gzip wuchs der Web-Client um 573 B und der Desktop-Client um 580 B. Von 6.688 Bildern stimmten in den beiden Git-Läufen 6.682 und 6.683 exakt mit der ersten Referenz überein. Eine einmalige Abweichung im Gewitter ließ sich in 20 Kontrollläufen nicht wiederholen. Unter SwiftShader stimmten alle 152 Bildpaare exakt überein.
+
+## 2026-12-14 · Zehn WebGL-Module für Sonne, Nebel und Feuer
+
+Damit andere Projekte die Effekte einzeln und ohne Three.js einbinden können, stellt [slop3.js 0.16.0](https://github.com/frankhildebrandt/slop3.js/commit/73b7d7c8d65511254cb411c0c5e22c33a5f214b3) zehn weitere WebGL-2-Module bereit. Browsercraft verwendet Sonnenscheibe, Sonnenfinsternis, Linsenreflexe, Lichtstreifen, Luftperspektive, Grasbewegung, Lichtstrahlen, Fackelflamme, Feuerpartikel und Hitzeflimmern in acht Renderdateien. Die [Modulübersicht](ARCHITECTURE.md#slop3js) trennt die Shaderfunktionen von den Aufgaben des Spiels. Für die Luftperspektive bleiben die Sichtweite und die Prüfung auf Unterwasseransichten im Client. Damit verschwanden zehn reproduzierbare Bildabweichungen beim Seegang.
+
+In der [Galerie](https://frankhildebrandt.github.io/slop3.js/#scenes) steuert die Scrollposition die Sonnenfinsternis, den Wind im Tulpenfeld und die Höhe der Papierlaternen. Alle zehn neuen Codebeispiele haben eine interaktive Vorschau. Das Framework enthält 134 Module. Browsercraft importiert 127 davon direkt. Die Galerie verknüpft 100 Module über 27 Szenen.
+
+Die [Abnahme](VERIFICATION.md#sonne-nebel-und-feuer-in-slop3js) umfasst die Typprüfungen, 641 Framework-Tests, 2.333 Spieltests, die Web-, Desktop- und Server-Builds sowie 100 numerische GLSL-Proben. Die 508 Dateien der Git-Installation stimmten mit dem gepackten Framework überein. Alle 868 veröffentlichten Dateien waren bytegleich mit dem lokalen Website-Build. Der Web-Client wuchs um 936 B mit gzip, der Desktop-Client um 928 B. Von 6.304 Bildern stimmten im ersten Git-Lauf 6.299 und in der Wiederholung 6.303 mit der ersten Referenz überein. Alle 3.184 WebGL-Bilder der Wiederholung waren identisch. Das abweichende WebGPU-Küstenbild entsprach der zweiten Referenz.
+
+## 2026-12-14 · 20 WebGL-Module für Himmel, Wasser und Kamera
+
+Damit auch Projekte mit WebGL 2 die Effekte einzeln übernehmen können, stellt [slop3.js 0.15.0](https://github.com/frankhildebrandt/slop3.js/commit/331bea5ca88cb42f949edeae4cc2b9d6235bc010) die GLSL-Funktionen über 20 getrennte Importe bereit. Browsercraft setzt sie in zwölf Renderdateien ein und behält die Kontrolle über Uniforms, Spielzustand und Renderpässe. Die [Modulübersicht](ARCHITECTURE.md#slop3js) ordnet jedem Import seinen Einsatzort zu.
+
+In der [Galerie](https://frankhildebrandt.github.io/slop3.js/#scenes) steuert die Scrollposition je nach Szene Polarlicht, Regenbogen, Regenringe, Filmlook und Frost. Die [Werkstatt](werkstatt.md#webgl-effekte-in-slop3js-prüfen) zeigt die fünf neuen Szenen und den Weg zum Code mit interaktiver Vorschau. Alle fünf laufen ohne WebGPU.
+
+Die [Abnahme](VERIFICATION.md#webgl-2-in-slop3js) umfasst die Typprüfungen, 621 Framework-Tests, 2.327 Spieltests, die Builds für Web, Desktop und Server sowie die veröffentlichte Website. Im ersten Git-Lauf stimmten 5.661 von 5.664 Bildern direkt mit der ersten Referenz überein. Die übrigen drei entsprachen der zweiten Referenz. Die komprimierten JavaScript-Dateien wuchsen insgesamt um 941 Byte im Web und 946 Byte auf dem Desktop.
+
+## 2026-12-14 · Kamera, Animation und Optik in 20 neuen Modulen
+
+Damit andere Projekte die Kameraführung, Bewegungen und optischen Effekte einzeln übernehmen können, stellt [slop3.js 0.14.0](https://github.com/frankhildebrandt/slop3.js/commit/99b45f53b60729e6163b79ed605169df4d3d9230) vier Kamera-, vier Animations- und zwölf WebGPU-Module bereit. Browsercraft [verwendet alle 20](ARCHITECTURE.md#slop3js). Kollision, Auswahl des Anlegepunkts, Skelettachsen, Texturzugriffe und Spielzeit bleiben im Spiel. Die Simulation nutzt ihre eigenen Übergangsfunktionen und bleibt vom Renderpaket unabhängig.
+
+Auf der Framework-Seite lassen sich [Seilbahn](https://frankhildebrandt.github.io/slop3.js/#scene-highpass), [Roboter](https://frankhildebrandt.github.io/slop3.js/#scene-clockwork), [Plattenspieler](https://frankhildebrandt.github.io/slop3.js/#scene-vinyl), [Flugzeugfenster](https://frankhildebrandt.github.io/slop3.js/#scene-jetstream) und [Koiteich](https://frankhildebrandt.github.io/slop3.js/#scene-tidepool) per Scrollposition und Regler steuern. Die acht neuen CPU-Beispiele zeigen ihre Vorschau neben dem Code auch ohne WebGPU. Die [Werkstatt](werkstatt.md#webgpu-effekte-in-slop3js-prüfen) beschreibt die Bedienung und den Vergleich am Laternenweg. Die [Herkunft der Motive](CLEAN_ROOM.md) ist dokumentiert.
+
+Die [Abnahme](VERIFICATION.md#kamera-animation-und-optik-in-slop3js) umfasst 581 Framework-Tests, 104 eingebettete Beispiele, 19 Szenen, alle 709 veröffentlichten Dateien und einen Paketvergleich über 418 Dateien. In Browsercraft bestanden Typprüfung, alle 2.319 Tests und Web-, Desktop- und Server-Build. Das JavaScript wuchs mit gzip um 2.783 Byte im Web und 2.780 Byte auf dem Desktop. Alle 49.760 verglichenen Bewegungszustände waren identisch. In zwei Durchläufen stimmten jeweils 3.246 von 3.248 Bildern mit demselben Referenzlauf überein. Alle abweichenden Wasserbilder gab es auch mit 0.13.0. Bei wiedergegebenen Reflexionskosten stimmten 624 von 624 Bildern überein, beim Vergleich beider WebGPU-Geländepfade 176 von 176.
+
+## 2026-12-14 · Zwanzig weitere Module für Himmel, Wasser, Licht und Materialien
+
+Damit andere Projekte die Bewegung der Boote, das Lichtfeld und die Geländedarstellung unabhängig vom Spiel nutzen können, übernimmt [slop3.js 0.13.0](https://github.com/frankhildebrandt/slop3.js/commit/71e4d96f0aaea6ce35aec4dd20e9d05ab5d73094) sechs CPU- und 14 WebGPU-Module. Browsercraft verwendet [alle 20 neuen Importe](ARCHITECTURE.md#slop3js). Weltkoordinaten, Materialrezepte und Blockregeln bleiben im Spiel. Der Lichtfeld-Worker verarbeitet die übertragenen Palettenindizes direkt. Die 14 betroffenen Renderdateien sind zusammen 404 Zeilen kürzer.
+
+Die [Galerie](https://frankhildebrandt.github.io/slop3.js/#scenes) ergänzt eine Sonnenfinsternis, eine Regatta, eine Kristallhöhle, eine Terrasseninsel und eine Porzellanmaske. Beim Scrollen verändern sich die Verdeckung der Sonne und die goldenen Risse der Maske. Alle 84 Module haben ein Agentenrezept, ein geprüftes TypeScript-Beispiel und eine eingebettete Vorschau. Die [Werkstatt](werkstatt.md#webgpu-effekte-in-slop3js-prüfen) zeigt, wie sich die neuen Funktionen ausprobieren lassen.
+
+Geprüft mit Typprüfung, 2.315 Browsercraft-Tests, 525 Framework-Tests, Paketinstallation und Builds für Web, Desktop, Server, Demos und Website. Von 2.784 Full-HD-Bildern stimmten beim ersten Vergleich mit dem veröffentlichten Paket 2.782 exakt überein. In den anderen beiden änderte sich jeweils ein Farbkanal eines Pixels um eine Stufe. Beide Varianten ließen sich auch mit 0.12.0 reproduzieren. Die [Abnahme](VERIFICATION.md#weitere-zwanzig-module-in-slop3js) enthält die Wiederholungen, die Einzelgrößen und die zusätzlichen 2.616 beziehungsweise 2.613 Byte gzip der beiden Clients.
+
+## 2026-12-14 · Zwanzig WebGPU-Effekte in slop3.js
+
+Damit andere Projekte die WebGPU-Effekte einzeln nutzen können, übernimmt [slop3.js 0.12.0](https://github.com/frankhildebrandt/slop3.js/commit/dbfb28f374ae37cba229763a6fa7d5ee282660d1) [20 weitere Module](ARCHITECTURE.md#slop3js). Dazu gehören Gras und Partikel, Nebel und Schatten, Oberflächen und Licht, Belichtung und Objektiveffekte. Die 16 angepassten Dateien im Spiel enthalten zusammen 697 Zeilen weniger. Browsercraft legt weiterhin die Welt- und Materialdaten, die Qualität und die Reihenfolge der Renderpässe fest.
+
+Fünf weitere [Szenen](https://frankhildebrandt.github.io/slop3.js/#scenes) zeigen die neuen Funktionen. Beim Scrollen ändern sich unter anderem der Sonnenstand am Vulkan und die Kamerabewegung im Lichttunnel. Alle 64 Module haben ein Agentenrezept, ein typgeprüftes Beispiel und eine direkt eingebettete Vorschau. Die [Werkstatt](werkstatt.md#webgpu-effekte-in-slop3js-prüfen) enthält die Befehle zum Nachprüfen.
+
+Geprüft mit Typprüfung, 2.315 Browsercraft-Tests, 463 Framework-Tests, den Builds für Web, Desktop, Server, Demos und Website sowie der Installation aus dem öffentlichen HTTPS-Commit. Bei gleicher Taktung der Spiegelungen stimmten alle 2.320 Vergleichsbilder überein. Die [Abnahme](VERIFICATION.md#zwanzig-webgpu-effekte-in-slop3js) dokumentiert drei zeitabhängige Abweichungen im freien Lauf, die Wiederholungen auf der GPU und die zusätzlichen 1.204 beziehungsweise 1.216 Byte gzip in Web- und Desktop-Client.
+
+## 2026-12-13 · Zehn WebGPU-Effekte in slop3.js
+
+Damit sich die Effekte einzeln in anderen Projekten einsetzen lassen, übernimmt [slop3.js 0.11.1](https://github.com/frankhildebrandt/slop3.js/commit/3c6de01f156a7ee5ca6256b8302c7b0529c71f8f) [zehn Module](ARCHITECTURE.md#slop3js) für Nachthimmel, Wetter, Wasser, Relief, Feuer und Sonnenlicht. Browsercraft bestimmt die Szene, belegt die Shaderparameter und nutzt dieselbe Dünung für Boote und Wasseroberfläche. Das separat importierbare Wolkenrauschen hält den Raymarching-Shader aus dem gemeinsamen Paket für die Nachbearbeitung heraus.
+
+Die [vier Szenen](https://frankhildebrandt.github.io/slop3.js/#scenes) kombinieren alle zehn Module. Beim Scrollen schwenkt die Kamera vom Sonnenhalo zum Regenbogen und taucht durch eine Bogenhalle. Alle 44 Codebeispiele haben eine Vorschau direkt am Code. Die [Werkstatt](werkstatt.md#webgpu-effekte-in-slop3js-prüfen) beschreibt Bedienung und Messprofile.
+
+Bei der [Abnahme](VERIFICATION.md#zehn-webgpu-effekte-in-slop3js) bestanden 410 Framework- und 2.315 Browsercraft-Tests, die Typprüfungen und die Builds für Website, Demos, Web, Desktop und Server. Bei gleichem Spiegelungstakt stimmten alle 1.280 Bilder mit 0.9.0 überein. Die 13 Unterschiede im ersten freien Lauf ließen sich mit den Aufnahmezeitpunkten der Spiegelungen auf beiden Versionen nachstellen.
+
+## 2026-12-13 · Schatten, Himmelsreflexionen und Vollbildpässe in slop3.js
+
+[slop3.js 0.9.0](https://github.com/frankhildebrandt/slop3.js/commit/cbe9f51ff5c1f59d5f72972f2a080aa854f50161) übernimmt mit `DirectionalShadows`, `SkyProbe` und `FullscreenPasses` drei [einzeln importierbare WebGPU-Bausteine](ARCHITECTURE.md#slop3js). So können andere Three.js-Projekte Schattenkarten, raue Himmelsreflexionen und HDR-Zwischenbilder einsetzen. Browsercraft legt weiterhin die Materialien, den Takt der Sonnenkamera und die Reihenfolge der Effekte fest. Der neue [Modulkatalog](https://frankhildebrandt.github.io/slop3.js/modules/#three) zeigt zu jedem Baustein eine interaktive Demo, ein TypeScript-Beispiel und ein Agentenrezept.
+
+Bei der [Abnahme](VERIFICATION.md#schatten-himmelsreflexionen-und-vollbildpässe-in-slop3js) bestanden 360 Framework-Tests, alle 2.315 Browsercraft-Tests, die Typprüfungen sowie Website-, Web-, Desktop- und Server-Build. Mit dem neuen Stand der 14 Biome liefen in einer separaten Kopie 243 Tests erfolgreich. Auf der Apple-GPU stimmten bei fester und adaptiver Spiegelung jeweils alle 1.152 Full-HD-Bildpaare überein, ebenso 25 Zustände beim Wechsel von Engine, Auflösung und Gelände. In sechs Messpaaren blieb die Zahl der Zeichenbefehle gleich. Im Web-Build wuchs das komprimierte JavaScript insgesamt um 669 Byte.
+
+## 2026-12-13 · WebGPU-Pipelines und Kameras in slop3.js
+
+Damit auch andere Projekte WebGPU-Pipelines wiederverwenden und Kameras für Spiegelungen und zeitliche Bildeffekte einsetzen können, übernimmt [slop3.js 0.8.1](https://github.com/frankhildebrandt/slop3.js/commit/5f848cc7b5878ee66c6a0b2d60494ae8e03d437d) die drei [einzeln importierbaren Module](ARCHITECTURE.md#slop3js) `webgpu/render-pipelines`, `three/planar-reflection` und `three/temporal-camera`. Browsercraft teilt sich die Kameramathematik zwischen WebGL und WebGPU. Die drei Materialvarianten des nativen Geländes nutzen ein gemeinsames Layout. Die Schattenkarte behält ein eigenes. Die Prüfung einer reinen Farbpipeline mit Tiefenpuffer ergab einen fehlenden Standardwert. Die korrigierte Pipeline lässt die Tiefe ohne ausdrückliche Vorgabe unverändert.
+
+Bei der [Abnahme](VERIFICATION.md#webgpu-pipelines-und-kameras-in-slop3js) bestanden 342 Framework-Tests, alle 2.315 Browsercraft-Tests, die Typprüfungen und die Builds. In WebKit stimmten bei identischem Spiegelrhythmus 1.200 Bilder pixelgenau überein, bei adaptiver Taktung 1.195. Alle 18 geprüften Wechselzustände stimmten bei Bild, Zeichenbefehlen und Dreieckszahl überein. WebKit und Electron bestätigten auf der Apple-GPU den korrigierten Tiefentest. Beim Messflug über 17.280 Bilder blieben die mittleren Zeichenbefehle und Dreieckszahlen in allen Profilpaaren gleich.
+
+## 2026-12-13 · Wasserstellen, Metrozugänge und 13 fehlgeschlagene Tests
+
+Beim WebGPU-Vergleich waren 13 Tests in beiden Fassungen fehlgeschlagen. Der [Wanderertrog](../src/world/prefabs/island/definitions/field/well/wanderertrog.ts) erhält jetzt eine eingefasste Wasserreihe über die gesamte geplante Länge. Die [Stationsplanung](../src/world/metro/plan.ts) prüft auch die verlängerten Zuwege, damit der Boden der Metro keine Gebäudetreppen überschreibt. Bei der Gegenprobe auf 40 Inseln fielen drei Eingänge ohne Weg auf. Die [Wegsuche](../src/world/metro/walking-access.ts) probiert dort auch einen seitlichen Zugang.
+
+Die Tests berücksichtigen die Lage der Wasserstellen, die tatsächlich gebauten Wege, die Bauwerke der Nebelkrone, den aktuellen Generator am Rochenhaus und eine freie Schneeweide. Nach der Wiederherstellung von Festplatte oder aus dem S3-Testobjektspeicher vergleichen sie die Truhen mit einer frisch erzeugten Insel. Die [Abnahme](VERIFICATION.md#wasserstellen-metro-und-inseltests) erfasste alle 123 Tests der sieben betroffenen Dateien. Auf den 40 Vergleichsinseln blieben alle verlängerten Stationszugänge frei von Gebäuden. Sämtliche 251 öffentlichen Eingänge hatten einen Fußweg.
+
+Im vollständigen Lauf bestanden alle 2.315 Tests in 499 Dateien. Kern- und Typprüfung sowie Web-, Desktop- und Server-Build waren erfolgreich. Vite meldete weiterhin große JavaScript-Dateien.
+
+## 2026-12-13 · Drei Module für natives WebGPU-Gelände in slop3.js
+
+Damit andere Projekte die WebGPU-Optimierungen einzeln und ohne Three.js einsetzen können, übernimmt [slop3.js 0.7.0](https://github.com/frankhildebrandt/slop3.js/commit/e28dbff14bedbd06e5ebd011df8c273aed08cba2) den Uniform-Aufbau, benannte Texturbindungen und die Auswahl und Speicherverwaltung sichtbarer Voxelabschnitte. Beim HiRes-Wechsel bleiben unveränderte Texturansichten erhalten. [Browsercraft](ARCHITECTURE.md#natives-webgpu-gelände) bestimmt weiterhin Spiegelhöhe, Materialvarianten, Texturquellen und Wettereffekte.
+
+Bei der [Abnahme](VERIFICATION.md#webgpu-module-in-slop3js) bestanden 258 Framework-Tests, die Browsercraft-Typprüfung, 179 betroffene Tests sowie Web-, Desktop- und Server-Build. Alle 1.344 Vergleichsbilder und 17 Zustände beim Neuaufbau und Engine-Wechsel stimmten mit dem Ausgangsstand überein. In 23.040 Messbildern blieben die Zeichenbefehle und Dreieckszahlen paarweise gleich. Der vollständige Vergleichslauf bestätigte die gleichen 13 bestehenden Fehler in beiden Fassungen. Der in der Sandbox blockierte HTTP-Test bestand separat.
+
+## 2026-12-13 · macOS-App für den HiRes-Spieltest
+
+Für den lokalen Spieltest wurde das Apple-Silicon-Paket mit den drei HiRes-Stufen neu gebaut und gestartet. Die Typprüfung, 26 betroffene Vitest-Tests und die [Prüfung des signierten Pakets](VERIFICATION.md#hires-texturen-in-browsercraft) bestanden.
+
+## 2026-12-13 · WebGL und WebGPU mit HiRes-Texturen
+
+Um die Kosten der neuen Materialdetails zu vergleichen, ergänzt die [Messanleitung](werkstatt.md#hires-texturen-vergleichen) den Flug über Morgenbucht um eine Nahaufnahme der Mauer. Die [Messreihe in Electron](VERIFICATION.md#webgl-und-webgpu-mit-hires-texturen) erfasste 46.080 Bilder mit vier Texturstufen und drei Renderpfaden. Auflösung, aktive Texturstufe und Taktung von Schatten und Spiegelungen wurden je Durchgang geprüft.
+
+WebGPU benötigte bei HiRes 512 gegenüber WebGL 2 im Flug 34,0 Prozent und vor der Mauer 53,2 Prozent weniger Zeit pro Bild. Der CPU-Aufwand bis zur Übergabe lag in beiden Szenen höher. Die Messung änderte keine Grafikeinstellungen im Spiel.
+
+## 2026-12-13 · HiRes-Texturen für Blockoberflächen
+
+Um die prozeduralen Materialien aus slop3.js beim Spielen aus der Nähe sichtbar zu machen, bietet die [Texturauflösung](spielhandbuch.md#grafik-und-wasser) jetzt HiRes mit 256, 512 und 1024 px je Material an. WebGL und beide WebGPU-Pfade nutzen dieselben 15 Materialmuster. Der Worker lädt den letzten fertigen Atlas aus IndexedDB oder berechnet ihn im Hintergrund. Die Einstellung zeigt bei einem Gerätelimit die aktive Stufe an. Die bisherigen Grafikprofile bleiben erhalten.
+
+Bei der [Abnahme](VERIFICATION.md#hires-texturen-in-browsercraft) bestanden die Typprüfung, 163 Vitest-Tests und die Web- und Desktop-Builds. Die [Grafikschau](szenenbilder/grafikschau/texturen/) zeigte im ersten Versuch doppelte Fugen. Steinziegel mit drei Reihen beziehen deshalb nur noch die Oberflächenstruktur von Schiefer. Alle 15 Vergleichsaufnahmen mit Worker stimmten danach mit den synchron erzeugten Bildern überein. Der gebaute Client behielt die Auswahl beim Neuladen.
+
+## 2026-12-13 · Prozedurale Materialien und Bildcache
+
+Für wiederverwendbare hochauflösende Oberflächen und einen schnelleren Spielstart übernimmt [slop3.js 0.6.0](https://github.com/frankhildebrandt/slop3.js/commit/fcb8f4c53b164a360345b017b51908d6f50304d6) die Muster, Materialschichten, Texturkarten, Atlasaufbereitung und Bildspeicherung. Das Framework bietet 20 kachelbare Vorlagen und einen streifenweisen PNG-Export. [Browsercraft](ARCHITECTURE.md#prozedurale-materialien-und-bildcache) behält seine Rezepte und die bisherige Auflösung. Der Spielclient speichert den fertigen Atlas je Build verlustfrei in IndexedDB und hält die Nahdetails in einem begrenzten RAM-Cache.
+
+Bei der [Abnahme](VERIFICATION.md#prozedurale-materialien-und-bildcache) stimmten die Bilddaten aller 783 Kacheln und die Vergleichsbilder beider Engines exakt überein. Die Atlasphase dauerte in WebKit mit Cache im Median 149 ms gegenüber 3351 ms beim ersten Aufbau. Alle 241 Framework-Tests, die Typprüfung und die Builds bestanden. Von 622 Browsercraft-Tests scheiterte nur die bereits vor der Änderung reproduzierbare Bauwerksprüfung in Nebelkrone.
+
+## 2026-12-13 · Prozedurale Geometrie in slop3.js
+
+Damit auch andere Projekte ohne Three.js Formen aus Querschnitten erzeugen können, übernimmt [slop3.js 0.5.0](https://github.com/frankhildebrandt/slop3.js/commit/94140d5b4e1e5e0b5698977393de9c925094bac9) die Ring- und Konturverbindungen, Pfadprofile und UV-Projektion. [Browsercraft](ARCHITECTURE.md#slop3js) verwendet die neuen Importe für Kleidung, Riemen, Haare und Handfackeln. Die konkreten Modelle, Gelenke, Farben und Materialien bleiben im Spiel. Beide neuen Module haben ein Agentenrezept und eine interaktive Demo.
+
+Die [Abnahme](VERIFICATION.md#prozedurale-geometrie-in-slop3js) umfasste 172 Framework-Tests, 323 Browsercraft-Tests, 3.000 Formvergleiche, 10.000 zusätzliche UV-Vergleiche, die Einzelimporte, eine frische Installation sowie Web-, Desktop- und Server-Build. Mit festgehaltener Flammenzeit waren alle 22 Aufnahmen der Figurenschau unter WebGL und WebGPU bytegleich mit ihren jeweiligen Referenzen.
+
+## 2026-12-13 · Geometrieansichten und Himmelslicht in slop3.js
+
+Damit sich gepackte Oberflächen zwischen WebGL und WebGPU teilen lassen, verwendet Browsercraft [slop3.js 0.4.0](https://github.com/frankhildebrandt/slop3.js/commit/fdf5a3a2035312e7a6c9875126256de124172c8d) mit `three/surface-geometry` und `three/geometry-views`. Das dritte Modul `three/sky-harmonics` berechnet die Lichtkoeffizienten aus einer Cubemap. [Browsercraft](ARCHITECTURE.md#slop3js) behält die Wasser- und Himmelslichtattribute, die Bauminstanzen und die Aufnahme des Himmels. Alle drei Module enthalten ein Agentenrezept und haben eine eigene interaktive Demo.
+
+Die [Abnahme](VERIFICATION.md#geometrieansichten-und-himmelslicht-in-slop3js) umfasste 161 Framework-Tests und 208 Browsercraft-Tests, Paket- und Bundle-Prüfung, WebKit-Demos, eine frische HTTPS-Installation sowie Web-, Desktop- und Server-Build. Das WebGL-Bild war bytegleich. Im abschließenden WebGPU-Messflug stimmten für beide Zeichenpfade alle 480 Bilder mit der Referenz überein.
+
+## 2026-12-13 · Drei weitere Three.js-Module in slop3.js
+
+Damit andere Projekte die WebGPU-Optimierungen einzeln nutzen können, bietet [slop3.js 0.3.0](https://github.com/frankhildebrandt/slop3.js/commit/70ef7354e98554bd7f70861ada11f332688191f3) jetzt `three/static-draws`, `three/volume-uploads` und `three/box-culling` mit typgeprüften Beispielen im Agentenkatalog an. [Browsercraft](ARCHITECTURE.md#slop3js) wählt die Materialien, das Lichtfeld und die Geländeabschnitte aus und stellt beim Abbau der Ansicht die ursprünglichen Three.js-Funktionen wieder her.
+
+Bei der [Abnahme](VERIFICATION.md#threejs-adapter-in-slop3js) bestanden 117 Framework- und 164 Browsercraft-Tests, die Einzelimport- und Paketprüfung, die frische HTTPS-Installation sowie Web-, Desktop- und Server-Build. Alle 480 Bilder des vollständigen WebGPU-Messflugs stimmten mit der ursprünglichen Ausgabe überein. Die beiden abweichenden Startbilder im kurzen Render-Bundle-Versuch traten bereits vor der Auslagerung auf.
+
+## 2026-12-13 · Dependabot-Warnungen in Browsercraft und slop3.js behoben
+
+Wegen der gemeldeten Schwachstellen wurden Vite und Vitest in beiden Projekten aktualisiert. Browsercraft verwendet den [korrigierten Framework-Commit](https://github.com/frankhildebrandt/slop3.js/commit/90d7199c717fd308c2572db75e456eae779996c4), die neue WebSocket-Bibliothek und korrigierte Versionen von `cross-spawn` und `minimatch` für den Desktop-Packager.
+
+Bei der [Abnahme](VERIFICATION.md#sicherheitsupdates-für-vite-vitest-und-websocket) bestätigte GitHub die acht Korrekturen in slop3.js. Lokal bestand Browsercraft die Prüfung gegen alle zwölf Warnungen. Beide npm-Audits meldeten null Schwachstellen. Es bestanden 88 Framework- und 231 Browsercraft-Tests, die Typ- und Kernprüfung, alle drei Builds sowie die lokalen Tests von Vite und WebSocket.
+
+## 2026-12-13 · Voxeloberflächen, Geometrie und Lichtplätze in slop3.js
+
+Damit andere Projekte Geometrie erzeugen und Lichtquellen überblenden können, enthält [slop3.js 0.2.0](https://github.com/frankhildebrandt/slop3.js/commit/0031224581d367459227eeb7694e3e5e0377a631) die drei einzeln importierbaren CPU-Module `voxel/surfaces`, `geometry` und `lighting/slots`. Browsercraft verwendet sie im Mesher, in der Geländeübersicht und für lokale Lampen. [Atlas, Blockformen und Lichtauswahl](ARCHITECTURE.md#slop3js) bleiben im Spiel. Der Test der Papierlaternen prüft jetzt das bestehende Lichtprofil im Glas.
+
+Bei der [Abnahme](VERIFICATION.md#geometrie-und-licht-in-slop3js) stimmten die Geometriedaten für alle 784 Atlaspositionen, die Normalen von 1.000 Netzen und 1.000 Beleuchtungsschritte mit dem bisherigen Code überein. Es bestanden 88 Framework-Tests, 454 Browsercraft-Tests im seriellen Lauf, Kern- und Typprüfung, Client- und Server-Build, die frische Installation ohne SSH und die isolierten Beispiele ohne Three.js.
+
+## 2026-12-13 · 3D-Module als slop3.js ausgelagert
+
+Damit andere Projekte und Coding-Agenten gezielt einzelne Bausteine verwenden können, liegen Sichtprüfung, Bereichsverwaltung, Vertexformat, WebGPU-Batching und drei optionale Three.js-Adapter jetzt im [öffentlichen MIT-Projekt slop3.js](https://github.com/frankhildebrandt/slop3.js). Browsercraft verwendet [sieben öffentliche Module](ARCHITECTURE.md#slop3js) direkt oder über deren interne Abhängigkeiten. Der native Geländepfad lädt seinen eigenen Code erst bei der Auswahl. Zum Paket gehören ein offline lesbarer Aufgabenkatalog und typgeprüfte Beispiele.
+
+[Geprüft](VERIFICATION.md#slop3js-auslagerung) wurden eine frische Installation, unabhängige Import-Bundles, eine WebGPU-Ausgabe ohne Three.js, 66 Framework-Tests und 156 Browsercraft-Tests. TypeScript, Kernprüfung, Client- und Server-Build und `git diff --check` bestanden. Im abschließenden Messflug stimmten alle 480 Bilder je WebGPU-Pfad mit seinem Stand vor der Auslagerung überein.
+
+## 2026-12-13 · Feste Blockflächen direkt mit WebGPU gezeichnet
+
+Um den CPU-Anteil von Three.js bei der Geländeausgabe zu prüfen, zeichnet ein [optionaler Renderer](ARCHITECTURE.md#natives-webgpu-gelände) feste Blockflächen mit eigenen WGSL-Shadern und Speicherpuffern. Er nutzt die Rohdaten der Schichten und bündelt die sichtbaren Abschnitte pro Speicherseite für Hauptbild, Schatten und Spiegelung. Die [Werkstatt](werkstatt.md#natives-webgpu-gelände-testen) unterstützt `--webgpu --native-terrain`, im Spiel aktiviert `?nativeTerrain=1` den Versuch bei ausgewählter WebGPU-Engine.
+
+In [sechs Messpaaren](VERIFICATION.md#natives-webgpu-gelände) sank die mediane CPU-Zeit bis zur Übergabe von 0,556 auf 0,463 ms. Die Bildzeit blieb nahezu gleich. Der strenge Bildvergleich in WebKit meldete in allen 480 Bildern Abweichungen. Deshalb bleibt der bisherige WebGPU-Pfad voreingestellt. Geprüft wurden außerdem 24 Full-HD-Bildpaare in Electron, 36 WebKit-Ansichten, das Nachladen und der Rückwechsel zu WebGL 2. Kernprüfung, TypeScript, Vite-Build, 197 Tests in 39 Dateien und `git diff --check` bestanden.
+
+## 2026-12-13 · WebGPU-Aufwand im Messflug unter 0,6 ms gesenkt
+
+Um die Zeit bis zur GPU-Übergabe bei gleicher Bildqualität zu senken, merkt sich der [Renderer](ARCHITECTURE.md#grafikprofile-und-bildeffekte) die Shadergraphen je Material und Geländeobjekt, hält Baummatrizen auf der GPU und überträgt Lichtvolumen in einem Aufruf. Ausgeblendete Spalten und reine Geländelichter verlassen den Szenengraphen. Außerdem wurden die Lichtausbreitung und das Wiederverwenden von Tiermodellen optimiert. Beim Wechsel der Weide erhält das Modell eine eigene Skelettinstanz, damit Three.js die aktuelle Pose berechnet.
+
+Im [WebGPU-Vergleich](VERIFICATION.md#webgpu-unter-06-ms-cpu-zeit-im-messflug) mit sechs Durchgängen pro Variante sank der Median der CPU-Laufmittel in Electron auf dem M5 Pro von 0,722 auf 0,598 ms. Die zusätzliche [Wasm-Variante](VERIFICATION.md#webassembly-für-das-lichtfeld) mit 0,509 ms blieb wegen der Beschränkung auf 64³ und des Speicherbedarfs ein Versuch. Das Spiel berechnet das Licht normalerweise im Worker.
+
+Geprüft wurden 480 Bilder in Electron und System-WebKit, 36 weitere Ansichten, 17 Aufnahmen am Torbogen je Geländepfad und die Aufrufzahlen. Kernprüfung, TypeScript, Vite-Build und `git diff --check` bestanden. Vite meldete große Pakete. Von 249 Vitest-Tests bestanden 248. Der Test zur Schneeeinhornweide in den Winterlanden fand auch in einer isolierten Kopie von `32c2d2ad` keine Weide an den vorgegebenen Koordinaten. Die Platzierungslogik und ihre Testdaten blieben unverändert.
+
+## 2026-12-13 · WebGL 2 und WebGPU in Electron und System-WebKit verglichen
+
+Um den WebGPU-Standard mit Vertex Pulling in der Laufzeit der neu gebauten App einzuordnen, lief der [Messflug](VERIFICATION.md#webgl-2-und-webgpu-nach-dem-desktop-build) auf dem M5 Pro in Electron 45.5.0 und System-WebKit. In je fünf wechselnden Paaren bei Full HD und „Realistisch“ sank die mediane Bildzeit von 2,00 auf 1,40 ms in Electron und von 2,66 auf 1,78 ms in WebKit. Die CPU benötigte unter WebGPU bis zur Übergabe 0,35 beziehungsweise 0,46 ms mehr pro Bild.
+
+Geprüft wurden die aktive Engine, Hardwarebeschleunigung in Electron, der Geländepfad, Auflösung, Szene, Messbildzahl und Aktualisierungsraten von Schatten und Spiegelungen. Der Vergleich erfasst den Renderdurchsatz bei vorgeladener Landschaft.
+
+## 2026-12-13 · macOS-App mit Vertex Pulling neu gebaut
+
+Für den aktuellen Leistungsvergleich wurden der Desktop-Client, die lokale Simulation und die [macOS-App für Apple Silicon](betrieb.md#desktop-app) mit Electron 45.5.0 neu gebaut. Da ein separater Soundtrack-Checkout fehlte, stammt die Musik aus dem vorhandenen Browsercraft-Paket. Die neue App liegt im Build-Verzeichnis dieses Arbeitsbaums. Vorhandene Apps und Spielstände blieben unverändert.
+
+Typ- und Kernprüfung, Build und Signaturprüfung bestanden. Vite meldete große JavaScript-Pakete. App-Symbol, Client, Simulation und alle 730 Dateien des Soundtracks mit 336 MP3s stimmten bytegenau mit den Quellen überein. Der [Pakettest](../tools/check-desktop.mjs) prüfte die lokale Simulation mit einem temporären Spielstand, die Startseite, die Protokollauskunft, den Alpen-Katalog und einen MP3-Teilabruf.
+
+## 2026-12-13 · Vertex Pulling als WebGPU-Standard aktiviert
+
+Nach dem pixelgenauen Vergleich verwendet WebGPU im Spiel, im Szenenexport und im Benchmark [Vertex Pulling](ARCHITECTURE.md#vertex-pulling) für geeignetes Gelände. Damit entfallen die laufenden Indexkopien auch beim Spielen. WebGL 2 bleibt die voreingestellte Engine. Die [Werkstatt](werkstatt.md#geländeabschnitte-zusammen-zeichnen) bietet mit `--direct-terrain` und `--terrain-batches` weiterhin die direkte Ausgabe und den Indexcache zum Vergleich an.
+
+In System-WebKit auf dem M5 Pro stimmten [480 Full-HD-Bilder und 17 Torbogen-Aufnahmen](VERIFICATION.md#webgpu-standard-im-spiel-und-in-der-werkstatt) mit der direkten Ausgabe überein. Geprüft wurden auch sechs vollständige Neuaufbauten der Spalten, zwei Enginewechsel und alle Geländepfade im Benchmark. Typ- und Kernprüfung, 169 Tests in 33 Dateien und Produktionsbuild bestanden. Vite warnte vor großen JavaScript-Paketen.
+
+## 2026-12-13 · Pixelgleiche WebGPU-Ausgabe mit Vertex Pulling
+
+Um die Bildabweichungen beim [Vertex Pulling](ARCHITECTURE.md#vertex-pulling) zu beseitigen, bindet der Vertexshader Kamera- und Modellmatrix vor der Positionsberechnung an lokale Werte. Der neue [Werkstattvergleich](werkstatt.md#webgpu-bilder-pixelgenau-vergleichen) prüft jede RGBA-Ausgabe gegen einen frischen direkten WebGPU-Lauf und meldet Abweichungen mit Fehlerstatus. In der Spaltenprüfung erfassen wir den Canvas direkt nach dem Zeichnen, weil das spätere Auslesen gelegentlich ein veraltetes Bild lieferte.
+
+In System-WebKit auf dem M5 Pro stimmten [alle 480 Full-HD-Bilder](VERIFICATION.md#bildtreue-beim-vertex-pulling) mit und ohne Render-Bundles überein. Auch 320 Bilder aus fünf Profilen, 36 weitere Ansichten und sieben Aufnahmen beim Spaltentausch und Enginewechsel waren pixelgleich. Es blieb bei 32.901 Zeichenbefehlen ohne GPU-Indexkopien. Drei Messpaare ergaben eine mediane Bildzeit von 1,90 ms vor und 1,91 ms nach der Korrektur. Typ- und Kernprüfung, 168 Tests in 33 Dateien und Produktionsbuild bestanden. Vite warnte vor großen JavaScript-Paketen.
+
+## 2026-12-13 · Gelände ohne laufende GPU-Indexkopien gezeichnet
+
+Um die verbliebenen Kopierbefehle der Geländebatches zu vermeiden, liest der Vertexshader die dauerhaft gespeicherten Indizes über eine [Bereichstabelle](ARCHITECTURE.md#vertex-pulling). Beim [Messflug](VERIFICATION.md#vertex-pulling-für-gelände) entfielen alle 14.538 GPU-Kopien. Es blieben 32.901 Zeichenbefehle. Die Bildzeit sank gegenüber den bisherigen Batches im Median von fünf Läufen von 1,88 auf 1,78 ms. Nur neu eingefügte Abschnitte erforderten Indexuploads.
+
+Bei 24 Full-HD-Stichproben wichen 0,079 Prozent der Pixel ab. Auch die 36 weiteren Ansichten und sieben Prüfungen zum Spaltentausch und Enginewechsel waren nur teilweise pixelgleich. Darum bleibt [`--webgpu --vertex-pulling`](werkstatt.md#vertex-pulling-testen) ein eigener Versuch. Die Spielvoreinstellung und die Batches mit Indexcache bleiben verfügbar. Die Kombination mit Render-Bundles ergab dieselben 24 Prüfsummen wie Vertex Pulling allein. Ein Kurzlauf über die Werkstatt, Typ- und Kernprüfung, 167 Tests in 33 Dateien und der Produktionsbuild bestanden. Vite warnte vor großen JavaScript-Paketen.
+
+## 2026-12-13 · GPU-Kopien für Gelände reduziert
+
+Die gemeinsamen Zeichenbefehle hatten bisher für jeden sichtbaren Abschnitt eine GPU-Kopie ausgelöst. Jetzt behält das [Batching-Modul](ARCHITECTURE.md#statische-geometrie-gemeinsam-zeichnen) die Indexdaten je Kamera und fasst benachbarte Änderungen zusammen. Im [Messflug](VERIFICATION.md#weniger-gpu-kopien-beim-gelände) sank die Zahl der Kopierbefehle von 41.005 auf 14.538, am Steg von 24.232 auf 53. Gegenüber den bisherigen Batches sank die Bildzeit im Median von fünf Messpaaren von 1,90 auf 1,84 ms. Jede Seite benötigt dafür zusammen 9 MiB mehr CPU- und GPU-Puffer. Der Versuch bleibt über [`--webgpu --terrain-batches`](werkstatt.md#geländeabschnitte-zusammen-zeichnen) einschaltbar.
+
+Im zweiten Vergleich mit fünf weiteren Messpaaren blieb die direkte WebGPU-Ausgabe bei der Bildzeit im Vorteil. Alle 480 Messbilder waren mit und ohne Render-Bundles pixelgleich zur direkten Ausgabe. Dasselbe galt für 36 weitere Ansichten und sieben Kontrollen beim Spaltentausch und Enginewechsel. Ein separater Test verglich 2.784.423 Indexwerte über 10.000 Durchgänge mit wechselnden Puffern und wiederverwendeten Speicherplätzen. Typ- und Kernprüfung, 161 Tests in 32 Dateien und der Produktionsbuild bestanden. Vite meldete große JavaScript-Pakete.
+
+## 2026-12-12 · Geländeabschnitte mit gemeinsamen WebGPU-Befehlen gezeichnet
+
+Um die CPU beim Zeichnen zu entlasten, fasst ein [wiederverwendbares Modul für statische Geometrie](ARCHITECTURE.md#statische-geometrie-gemeinsam-zeichnen) sichtbare Abschnitte in ihrer bisherigen Reihenfolge zusammen. WebGPU kopiert die Indexbereiche innerhalb des GPU-Speichers. In einem getrennten Kopiertest brachte WebAssembly gegenüber vorbereiteten TypedArray-Ansichten keinen Vorteil.
+
+In [fünf Messpaaren](VERIFICATION.md#gemeinsame-zeichenbefehle-für-gelände) sank die CPU-Zeit fürs Zeichnen im Median um 12,3 Prozent. Die gesamte Bildzeit stieg um 5,4 Prozent. Darum ist der Versuch über [`--webgpu --terrain-batches`](werkstatt.md#geländeabschnitte-zusammen-zeichnen) einschaltbar und im Spiel standardmäßig aus. Die 480 Messbilder, 36 weitere Ansichten und sieben Kontrollen beim Austausch von Spalten und beim Enginewechsel waren pixelgleich. Die Kombination mit Render-Bundles, Typ- und Kernprüfung, 154 Tests in 31 Dateien und der Produktionsbuild bestanden ebenfalls. Vite meldete große JavaScript-Pakete.
+
+## 2026-12-12 · Native WebGPU-Render-Bundles erprobt
+
+Um den CPU-Aufwand wiederkehrender Zeichenbefehle zu messen, kann die [Werkstatt](werkstatt.md#native-webgpu-render-bundles-testen) mit `--webgpu --bundles` vorbereitete Abschnitte für Gelände, Gras und Schatten aufzeichnen und gemeinsam abspielen. Transparentes Wasser und Glas behalten ihren direkten Zeichenpfad. In [fünf Messpaaren](VERIFICATION.md#native-webgpu-render-bundles) sank die CPU-Zeit fürs Zeichnen im Flug von 0,89 auf 0,81 ms. Bei ruhender Kamera stieg die Bildzeit in der Gegenprobe. Daher bleibt die Spielvoreinstellung unverändert.
+
+Alle 480 Full-HD-Bilder und die Reihenfolge und Parameter von 62.687 Szenenbefehlen stimmten überein. Bei 36 weiteren Aufnahmen trat einmal ein Unterschied von einer Farbstufe an einem Pixel auf. Die Wiederholung war pixelgleich. Geprüft wurden außerdem der Profilwechsel, die Typ- und Kernprüfung, 137 Tests in 28 Dateien und der Produktionsbuild. Vite meldete große JavaScript-Pakete.
+
+## 2026-12-12 · CPU-Aufwand der WebGPU-Zeichenbefehle gesenkt
+
+Three.js prüfte die Renderobjekte und Pipelines unveränderter Geländeabschnitte in jedem Kameradurchgang erneut. Jetzt [verwendet WebGPU vorbereitete Renderobjekte](ARCHITECTURE.md#grafikprofile-und-bildeffekte) für Gelände, Gras, Wasser und Geländeschatten. Glas behält beide Durchgänge. Der Renderer speichert transformierte Begrenzungsquader und überträgt Änderungen an Niederschlagsgrenze und Lichtfeld beim ersten benötigten Zeichenbefehl. Ein [WebAssembly-Versuch](VERIFICATION.md#webassembly-für-sichtbarkeitstests) ergab gegenüber gepackten JavaScript-Daten weniger als eine Mikrosekunde Ersparnis pro Bild. Der Client bleibt bei TypeScript.
+
+In [fünf Messpaaren](VERIFICATION.md#cpu-aufwand-der-webgpu-zeichenbefehle) sank die CPU-Zeit fürs Zeichnen einschließlich Schatten von 0,75 auf 0,69 ms. Alle 480 Messbilder und 36 weitere Vergleichsaufnahmen stimmten pixelgenau überein. Geprüft wurden außerdem die Reihenfolge und Parameter der 62.687 Zeichenbefehle, 38 Regenvarianten und der zweimalige Enginewechsel. Typprüfung mit Kernprüfung, 489 Tests in 88 Dateien und Produktionsbuild bestanden. Vite meldete große JavaScript-Pakete.
+
+## 2026-12-12 · WebGL 2 und WebGPU erneut verglichen
+
+Weil die Änderungen an Sichtbarkeit und Lichtfeld beide Engines betreffen, haben wir den [Vergleich nach der Pipeline-Optimierung](VERIFICATION.md#webgl-2-und-webgpu-nach-der-pipeline-optimierung) mit demselben Stand wiederholt. In fünf Messpaaren auf dem M5 Pro benötigte WebGPU im Median 1,86 ms pro Bild und WebGL 2 2,60 ms. Die CPU-Zeit bis zur Übergabe war bei WebGL 2 niedriger. Alle zehn Läufe nutzten „Realistisch“ in Full HD mit derselben Route und identischer Häufigkeit von Schatten und Spiegelungen.
+
+## 2026-12-12 · WebGPU-Bildzeit im Messflug mehr als halbiert
+
+Beim Wechsel zwischen Spiegelung und Hauptbild legte Three.js wegen unterschiedlicher Farbraumangaben laufend neue Render-Pipelines an. Die [HDR-Ziele](ARCHITECTURE.md#grafikprofile-und-bildeffekte) verwenden nun durchgehend lineares sRGB. WebGPU verwendet die Bindungen unveränderter Geländeabschnitte erneut. Beide Renderer überspringen vollständig ausgeblendete Spalten. Das Lichtfeld verarbeitet Zellen nach Helligkeit und überträgt nur Spalten in Reichweite der Lichtquellen.
+
+In [fünf Messpaaren](VERIFICATION.md#webgpu-pipelines-und-lichtfeld) sank die Bildzeit bei unverändertem Profil „Realistisch“ in Full HD im Median von 3,89 auf 1,78 ms. Die CPU-Zeit bis zur Übergabe sank von 2,16 auf 1,52 ms. Alle 24 WebGPU-Messbilder waren pixelgleich. Geprüft wurden auch 29 Vergleichsaufnahmen, die Regenvarianten, der Enginewechsel und die WebGL-Ausgabe. Typprüfung mit Kernprüfung, 480 Tests in 88 Dateien und Produktionsbuild bestanden. Vite meldete große JavaScript-Pakete.
+
+## 2026-12-12 · CPU-Aufwand der WebGPU-Shader reduziert
+
+Three.js prüfte beim Zeichnen jedes Geländeabschnitts zahlreiche gemeinsame Shaderwerte und übertrug kleine Änderungen einzeln. Die [WebGPU-Materialien](ARCHITECTURE.md#grafikprofile-und-bildeffekte) lesen die Werte jetzt beim Packen des Kamerapuffers. Kleine Uniform-Gruppen werden gebündelt übertragen. Im Profil „Realistisch“ entfällt der Shader-Code für deaktivierte Oberflächeneffekte. Der Wasser-Shader verwendet die berechneten Wellen und Lichtwerte für Farbe und Transparenz. Das Gelände berechnet Schnee und Nässe einmal pro Fragment.
+
+In [zehn Messflügen](VERIFICATION.md#webgpu-shader-und-uniforms) änderte sich die CPU-Zeit bis zur Übergabe von 2,22 auf 2,11 ms und die Bildzeit von 3,95 auf 3,83 ms. Nach dem Bildvergleich haben wir die ursprüngliche Berechnung der Wellenhöhe und die Reliefabtastung für MSAA beibehalten. Typprüfung mit Kernprüfung, 464 Tests in 86 Dateien und Produktionsbuild bestanden. Vite meldete große JavaScript-Pakete. Die Geräteprüfung umfasste die Grafikprofile, den Enginewechsel und die Bildeffekte.
+
+## 2026-12-12 · Wetter, Beleuchtung und Bildeffekte auf WebGPU portiert
+
+Beim Enginewechsel fehlten unter WebGPU unter anderem Wetterpartikel, Lichtausbreitung und die Nachbearbeitung. Der [WebGPU-Renderer](ARCHITECTURE.md#grafikprofile-und-bildeffekte) nutzt nun die gemeinsamen Wetter-, Licht- und Materialdaten. Er zeichnet auch Seegang, Unterwassereffekte, Himmelsereignisse, Feuer, Rauch, Ferntexturen und die im Editor gewählten Figurenfarben. Alle sieben Grafikstufen, die einzelnen Effekte und „Optimal“ stehen in beiden Engines zur Verfügung. WebGPU begrenzt MSAA auf vier Abtastungen und die direkte Beleuchtung von Standardmodellen auf 16 Punktlichter.
+
+Typprüfung mit Kernprüfung, 458 Tests in 85 Dateien und Produktionsbuild bestanden. Vite meldete große JavaScript-Pakete. Die [Abnahme in System-WebKit](VERIFICATION.md#webgpu-mit-wetter-und-bildeffekten) umfasste 38 Grafikvarianten, die Ansichten mit Ego-Hand, Enginewechsel und F2. Beim Messflug über Morgenbucht im Profil „Realistisch“ brauchte WebGPU 3,60 ms und WebGL 2 2,55 ms je Bild. WebGL 2 bleibt Standard.
+
+## 2026-12-12 · WebGPU-Zeichenbefehle für das Gelände optimiert
+
+Nach dem Ausbau von Schatten und Spiegelungen kostete das Zeichnen der Szene besonders viel CPU-Zeit. Beide Engines verwenden jetzt die Weltmatrizen [fester Geländespalten](../src/render/terrain-column.ts) erneut. WebGPU prüft die Grenzen jedes Abschnitts genauer, bündelt die gepackten Vertexattribute und teilt Licht-, Schatten- und Spiegeldaten zwischen den Abschnitten.
+
+In [neun Messflügen](VERIFICATION.md#webgpu-zeichenbefehle-im-messflug) sank die WebGPU-Bildzeit auf dem M5 Pro von 3,08 auf 2,31 ms, die CPU-Zeit von 2,56 auf 1,22 ms. Alle 24 Vergleichsbilder aus dem Flug und 13 Aufnahmen beim Enginewechsel am Torbogen stimmten mit dem vorherigen Stand überein. Inselstart, Zweiradmühle, Typprüfung mit Kernprüfung, 251 Tests in 51 Dateien und Produktionsbuild bestanden. Vite meldete große JavaScript-Pakete.
+
+## 2026-12-12 · Sonnenschatten, Wasser und Himmel auf WebGPU portiert
+
+Damit sich die Landschaft mit beiden Engines besser vergleichen lässt, zeichnet [WebGPU](ARCHITECTURE.md#grafikprofile-und-bildeffekte) jetzt dynamische Sonnenschatten, Spiegelungen von Ufer und Gebäuden, Blockoberflächen mit Normalenkarte, bewegte Wolken, Sterne, Mondphasen und Abbaurisse. Beide Engines teilen sich die Kameraführung und den Aktualisierungsrhythmus für Schatten und Spiegelungen. Im [Grafikmenü](spielhandbuch.md#grafik-und-wasser) lassen sich Profil, Schattenauflösung und Schattenweichheit auch unter WebGPU ändern. Beim Abschalten der Spiegelung wechselt der Wassershader auf die neue Textur, damit er keinen freigegebenen Puffer liest.
+
+Typprüfung mit Kernprüfung, 167 Tests in 37 Dateien und Produktionsbuild bestanden. Vite meldete große JavaScript-Pakete. System-WebKit zeichnete Torbogen, Morgenbucht, Hafenbewohner und Fackelgang auf dem M5 Pro. Geprüft wurden auch Profil- und Enginewechsel sowie F2. In [sechs Messflügen](VERIFICATION.md#webgpu-mit-sonnenschatten-und-wasserspiegelungen) brauchte WebGPU bei 1920 × 1080 Pixeln im Profil „Realistisch“ 3,03 ms pro Bild und WebGL 2 2,77 ms. WebGL 2 bleibt Standard.
+
+## 2026-12-12 · Renderzeit von WebGL 2 und WebGPU verglichen
+
+Für den [Leistungsvergleich](VERIFICATION.md#webgl-2-und-webgpu-auf-morgenbucht) wartet der [Benchmark](werkstatt.md#webgl-2-und-webgpu-vergleichen) auf das tatsächlich zeichnende Gerät. Unter WebKit liefert das Three.js-Backend das Gerät, wenn die Canvas-Konfiguration fehlt. Mit `--webgpu` läuft der Prototyp, mit `--batch` lassen sich mehrere Bilder vor der nächsten GPU-Synchronisation zeichnen.
+
+Zwölf Messflüge auf dem Apple M5 Pro ergaben bei 1920 × 1080 Pixeln im Durchsatztest 2,76 ms pro Bild für WebGL 2 „Realistisch“, 2,15 ms für das vereinfachte WebGL 2 und 1,93 ms für den WebGPU-Prototyp. Die vereinfachten Varianten zeigten überlappende Messbereiche. Typprüfung mit Kernprüfung und 138 Tests in 29 Dateien bestanden.
+
+## 2026-12-12 · WebGPU auf der laufenden Insel ausprobieren
+
+Für den direkten Vergleich mit WebGL 2 lässt sich unter [Grafik](spielhandbuch.md#grafik-und-wasser) die Engine wechseln, ohne die Insel neu zu laden. Der [WebGPU-Prototyp](ARCHITECTURE.md#grafikprofile-und-bildeffekte) teilt sich Spielszene und Chunk-Meshes mit WebGL 2 und bringt eigene Materialien für Gelände, Gras, Wasser und Himmel mit. Die Auswahl wird lokal gespeichert. WebGL 2 bleibt Standard und übernimmt bei Startfehlern oder Geräteverlust. Die [Szenenwerkstatt](werkstatt.md#szenenwerkstatt) unterstützt reproduzierbare Aufnahmen mit `--webgpu`.
+
+Typprüfung mit Kernprüfung, 136 Tests in 28 Dateien und der Produktionsbuild bestanden. Der Build meldete große JavaScript-Pakete. In System-WebKit wechselte der Grafikdialog in der Szene `messflug` zweimal von WebGL 2 zu WebGPU und wieder zurück. Geprüft wurden außerdem Hand und Fotoaufnahme, Fackellicht im `fackelgang` sowie die Rückkehr zu Bloom und SMAA. Die Werkstatt zeichnete beide Ansichten von `torbogen` mit beiden Engines bei 960 × 540 Pixeln. Startfehler und Geräteverlust wurden in Tests simuliert.
+
 ## 2026-12-12 · Lokale macOS-Installation aktualisiert
 
 Auf Franks Wunsch ersetzt der Build mit Generator 93 die bisherige Browsercraft-App im persönlichen Programme-Ordner. Beim Austausch war die App geschlossen. Die vorherige Version liegt als Sicherung unter `artifacts/desktop/backup-2026-12-12/Browsercraft.app`. Die Spielstände blieben unberührt.

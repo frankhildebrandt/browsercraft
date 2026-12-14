@@ -5,7 +5,7 @@ import type { WeatherFrame } from '../world/weather'
 import type { IslandMoment } from './island-clock'
 import type { Pose } from './player'
 import type { CrossingView } from './voyage'
-import { mix, smooth } from './voyage-camera'
+import { mix, smooth } from './interpolation'
 
 /** Seconds the camera takes to rise off the bridge before the sea haze closes over the harbour. */
 const CAST_OFF = 9

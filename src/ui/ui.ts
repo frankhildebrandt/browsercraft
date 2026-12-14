@@ -28,7 +28,8 @@ import { AchievementBook } from './achievement-view'
 import { connectDiagnostics } from './diagnostics'
 import { PauseSettings } from './pause-settings'
 import { TalerDisplay } from './taler-display'
-import type { GraphicsSettings } from '../render/graphics-quality'
+import { highResolution, textureQualities, type GraphicsSettings, type TextureQuality } from '../render/graphics-quality'
+import type { BlockSurfaceDetail } from '../render/block-surface-detail'
 import type { TradeSide } from '../game/trade/trade-deal'
 import type { TradeVisit } from '../game/trade/trade-visit'
 import type { DialogueEntry } from '../game/dialogue/dialogue-entries'
@@ -199,7 +200,24 @@ export class UI {
   /** Close the topmost settings subdialog; false when none was open. */
   closeSubdialog() { return this.settings.closeSubdialog() }
 
+  textureStatus(quality: TextureQuality, detail: BlockSurfaceDetail) {
+    let message = ''
+    if (highResolution(quality)) {
+      if (detail.pending) message = 'HiRes wird im Hintergrund geladen …'
+      else if (detail.highResolution) {
+        const limited = detail.resolution < textureQualities[quality].detail
+        message = `HiRes mit ${detail.resolution} px aktiv${limited ? ' (Gerätelimit)' : ''}.`
+      } else if (detail.resolution) message = 'HiRes konnte nicht geladen werden. Nahdetails mit 256 px sind aktiv.'
+      else message = 'Die maximale Texturgröße dieses Geräts reicht für HiRes nicht aus.'
+    }
+    this.dom.text('texture-status', message)
+  }
+
   optimalStatus(text: string, busy: boolean) { this.settings.optimalStatus(text, busy) }
+
+  engineStatus(active: Preferences['engine'], message: string, busy: boolean) {
+    this.settings.engineStatus(active, message, busy)
+  }
 
   adminAccess(admin: boolean) {
     this.settings.adminAccess(admin)

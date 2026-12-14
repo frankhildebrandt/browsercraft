@@ -1,11 +1,10 @@
+import { loft, type Ring } from 'slop3.js/geometry/loft'
 import { dyes } from '../../characters/catalog'
 import type { ShoulderKind } from '../../characters/shoulder-catalog'
 import type { Gear } from '../../characters/wardrobe'
 import type { Vec3 } from '../../world/grid'
 import { hemmedTube } from './fitted-wear'
 import { pixelPattern } from './gear-pattern'
-import { loft } from './loft'
-import type { Ring } from './loft'
 import { shade } from './pixel-mesh'
 import type { Finish, PixelMesh } from './pixel-mesh'
 

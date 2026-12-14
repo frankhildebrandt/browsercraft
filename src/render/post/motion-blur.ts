@@ -1,11 +1,11 @@
+import { motionBlurGlsl, shutterTravelGlsl } from 'slop3.js/webgl/motion-blur'
 import type { Texture, WebGLRenderer, WebGLRenderTarget } from 'three'
 import type { FrameView } from './frame-view'
-import { viewDepthShader } from './frame-view'
+import { reprojectionShader } from './frame-view'
 import { ScreenPainter, screenMaterial, screenNoiseShader, textureSlot } from './screen-pass'
 
 export type ShutterLevel = 'off' | 'subtle' | 'cinematic'
 
-const SAMPLES = 14
 /** Share of a 60 Hz frame the virtual shutter stays open, like a 180° (cinematic) or 90° (subtle) shutter. */
 const shutters = { subtle: .25, cinematic: .5 } as const
 const REFERENCE_FRAME = 1 / 60
@@ -14,8 +14,10 @@ const MAX_STREAK = .06
 
 /** Camera motion blur: the screen-space travel of each pixel since the last frame, sampled along a jittered line. */
 const fragmentShader = /* glsl */ `
-  ${viewDepthShader}
+  ${reprojectionShader}
   ${screenNoiseShader}
+  ${shutterTravelGlsl}
+  ${motionBlurGlsl}
   uniform sampler2D tColor;
   uniform float shutter;
   varying vec2 vUv;
@@ -25,18 +27,11 @@ const fragmentShader = /* glsl */ `
     if (previousValid < 0.5 || shutter <= 0.0) { gl_FragColor = color; return; }
     vec2 previous = previousUv(viewPosition(vUv, sceneDepth(vUv)));
     if (previous.x < -0.5) { gl_FragColor = color; return; }
-    vec2 travel = (vUv - previous) * shutter;
-    vec2 streak = travel * vec2(resolution.x / resolution.y, 1.0);
-    float streakLength = length(streak);
-    if (streakLength < 0.0006) { gl_FragColor = color; return; }
-    travel *= min(1.0, ${MAX_STREAK} / streakLength);
-    vec3 sum = vec3(0.0);
+    vec3 movement = s3ShutterTravel(vUv, previous, resolution, shutter);
+    if (movement.z < 0.0006) { gl_FragColor = color; return; }
+    vec2 travel = movement.xy * min(1.0, ${MAX_STREAK} / movement.z);
     float offset = screenNoise(gl_FragCoord.xy);
-    for (int i = 0; i < ${SAMPLES}; i++) {
-      float along = (float(i) + offset) / float(${SAMPLES}) - 0.5;
-      sum += texture2D(tColor, vUv + travel * along).rgb;
-    }
-    gl_FragColor = vec4(sum / float(${SAMPLES}), color.a);
+    gl_FragColor = vec4(s3MotionBlur(tColor, vUv, travel, offset), color.a);
   }
 `
 

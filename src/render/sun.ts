@@ -64,10 +64,7 @@ export class SkyLighting {
     const shadow = this.sun.shadow
     this.sun.castShadow = enabled
     shadow.radius = softness
-    if (shadow.map && (!enabled || shadow.mapSize.x !== size)) {
-      shadow.map.dispose()
-      shadow.map = null
-    }
+    if (!enabled || shadow.mapSize.x !== size) this.releaseMap()
     if (!shadow.map) this.updated = -Infinity
     this.coverage = undefined
     shadow.mapSize.set(size, size)
@@ -80,6 +77,13 @@ export class SkyLighting {
   }
 
   invalidate() { this.dirty = true }
+
+  /** Drop the WebGL depth target when changing engines or resizing the map. */
+  releaseMap() {
+    this.sun.shadow.map?.dispose()
+    this.sun.shadow.map = null
+    this.updated = -Infinity
+  }
 
   /** Mark the map stale only if the changed `box` lies inside the volume the last shadow map was drawn from. */
   invalidateWithin(box: Box3) {

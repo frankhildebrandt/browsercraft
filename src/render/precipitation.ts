@@ -1,3 +1,4 @@
+import { weatherWrapGlsl, precipitationMotionGlsl, precipitationShapeGlsl } from 'slop3.js/webgl/weather-particles'
 import { Color, DataTexture, FloatType, InstancedBufferAttribute, InstancedBufferGeometry, Mesh, RedFormat,
   ShaderMaterial, Float32BufferAttribute, Vector2 } from 'three'
 import type { Vector3 } from 'three'
@@ -7,7 +8,7 @@ import { isLava } from '../world/lava-level'
 import type { WeatherFrame } from '../world/weather'
 import type { World } from '../world/world'
 import { ambientParticles } from './ambient-particles'
-import { FireflyClusters, FIREFLY_CAPACITY, FIREFLY_RANGE, fireflyParticles, fireflyPatchSampling } from './firefly-clusters'
+import { FireflyClusters, FIREFLY_CAPACITY, FIREFLY_RANGE, fireflyMotion, fireflyParticles } from './firefly-clusters'
 import { MistFloor } from './mist-floor'
 import { rainSplash } from './rain-splash'
 import { densestWeather } from './weather-quality'
@@ -43,7 +44,9 @@ const vertex = `
   varying vec2 grain;
   uniform sampler2D fireflyHabitat;
   uniform bool fireflies;
-  ${fireflyPatchSampling(PRECIPITATION_GRID)}
+  ${fireflyMotion}
+  ${weatherWrapGlsl}
+  ${precipitationMotionGlsl}
 
   float coastNear(vec2 uv) {
     const float stepUV = 4.0 / ${PRECIPITATION_GRID}.0;
@@ -62,17 +65,11 @@ const vertex = `
     bool ambient = kind == 4.0;
     bool splash = kind == 5.0;
     bool rain = kind == 0.0;
-    float rate = mix(mix(13.0, 1.35, snow), 1.75, ash) * mix(.76, 1.22, offset.x);
-    if (rain && particleDetail > 0.0) rate = mix(6.5, 19.0, offset.x * offset.x) * (.84 + amount * .24);
     vec3 span = vec3(${RADIUS * 2}.0, 23.0, ${RADIUS * 2}.0);
-    vec3 motion = vec3(drift.x, -clock * rate, drift.y);
-    motion.xz += (snow * .42 + ash * .85) * vec2(sin(clock * 1.65 + offset.x * 80.0), cos(clock * 1.27 + offset.z * 70.0));
-    if (particleDetail > 0.0) {
-      float gust = sin(clock * .81 + offset.z * 14.0) * (.34 + ash * .8 + snow * .55);
-      motion.xz += wind * gust;
-      motion.y += (snow + ash) * sin(clock * 2.1 + offset.y * 27.0) * .30;
-    }
-    vec3 relative = mod(offset * span + motion - cameraPosition + span * .5, span) - span * .5;
+    float rate = s3FallRate(offset.x, snow, ash);
+    if (rain && particleDetail > 0.0) rate = s3RainRate(offset.x, amount);
+    vec3 motion = s3Precipitation(rate, offset, drift, wind, clock, kind, particleDetail);
+    vec3 relative = s3WrapWeather(offset, span, motion, cameraPosition);
     vec3 world = cameraPosition + relative;
     vec2 uv = (floor(world.xz) - origin + .5) / ${PRECIPITATION_GRID}.0;
     float ceiling = texture2D(roof, uv).r;
@@ -141,8 +138,7 @@ const vertex = `
       }
     }
     p.xy += axis * position.y * length + across * position.x * width;
-    float edge = max(max(abs(relative.x) / ${RADIUS}.0, abs(relative.z) / ${RADIUS}.0), abs(relative.y) / 11.5);
-    opacity = (1.0 - smoothstep(.57, 1.0, edge)) * smoothstep(.34, 1.8, -p.z) *
+    opacity = s3WeatherFade(relative, span.xy * .5) * smoothstep(.34, 1.8, -p.z) *
       (splash ? 1.0 : smoothstep(0.02, 0.65, world.y - ceiling)) * amount * brightness * life;
     gl_Position = projectionMatrix * p;
   }
@@ -158,14 +154,9 @@ const fragment = `
   varying float opacity;
   varying float spark;
   varying vec2 grain;
+  ${precipitationShapeGlsl}
   void main() {
-    float streak = (1.0 - smoothstep(.13, 1.0, abs(shape.x))) * (1.0 - smoothstep(.45, 1.0, abs(shape.y)));
     float flake = 1.0 - smoothstep(.22, 1.0, length(shape));
-    float snow = float(kind == 1.0);
-    float ash = float(kind >= 2.0);
-    vec3 color = mix(mix(vec3(.68, .82, .91), vec3(.91, .96, 1.0), snow), vec3(.43, .27, .18), ash);
-    color = mix(color, vec3(.70, .47, .27), sandTint * float(kind == 2.0));
-    color = mix(color, mix(vec3(1.0, .18, .04), vec3(1.0, .62, .18), flake), spark);
     if (kind == 5.0) {
       gl_FragColor = vec4(vec3(.71, .83, .91), opacity * flake * .88);
       #include <colorspace_fragment>
@@ -178,26 +169,8 @@ const fragment = `
       #include <colorspace_fragment>
       return;
     }
-    float mask = mix(streak * .46, flake * .92, max(snow, ash));
-    if (particleDetail > 0.0) {
-      if (kind == 0.0) {
-        float narrow = 1.0 - smoothstep(.07, .96, abs(shape.x) * (1.0 + shape.y * .54));
-        float tail = smoothstep(-1.0, -.44, shape.y) * (1.0 - smoothstep(.16, 1.0, shape.y));
-        float head = exp(-pow((shape.y + .49) * 3.5, 2.0));
-        mask = narrow * (tail * .32 + head * .48);
-        color *= mix(.58, 1.06, grain.x);
-      } else if (kind == 1.0) {
-        float angle = atan(shape.y, shape.x) + grain.y;
-        float lobes = cos(angle * 6.0);
-        float radius = length(shape * vec2(1.0, mix(1.0, 1.8, abs(cos(grain.y)))));
-        float crystal = 1.0 - smoothstep(.49 + lobes * .17, .78 + lobes * .15, radius);
-        mask = mix(flake, crystal, mix(.57, .84, particleDetail - 1.0)) * .92;
-      } else {
-        float radius = length(shape + vec2(sin(grain.y), cos(grain.y)) * .14);
-        mask *= mix(.53, .96, grain.x) * (1.0 - smoothstep(.65, 1.12, radius));
-      }
-    }
-    gl_FragColor = vec4(color, opacity * mask);
+    vec4 shade = s3PrecipitationShape(shape, grain, kind, spark, sandTint, particleDetail);
+    gl_FragColor = vec4(shade.rgb, opacity * shade.a);
     #include <colorspace_fragment>
   }
 `
@@ -243,7 +216,8 @@ export class Precipitation {
       ambientColor: { value: new Color() }, ambientDirection: { value: 0 }, ambientGlow: { value: 0 },
       ambientLow: { value: 0 }, ambientCoast: { value: 0 }, ambientScale: { value: 1 }, sandTint: { value: 0 },
       roof: { value: this.roof }, hot: { value: this.hot }, origin: { value: this.origin },
-      fireflyHabitat: { value: this.mistFloor.texture }, fireflies: { value: false }, ...this.fireflies.uniforms }
+      fireflyHabitat: { value: this.mistFloor.texture }, fireflies: { value: false },
+      fireflyClock: this.fireflies.uniforms.fireflyClock }
     const material = new ShaderMaterial({ uniforms, vertexShader: vertex, fragmentShader: fragment,
       depthWrite: false, transparent: true, toneMapped: false })
     const mesh = new Mesh(geometry, material)

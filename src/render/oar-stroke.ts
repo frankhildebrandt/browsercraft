@@ -1,4 +1,4 @@
-import { mix } from '../game/voyage-camera'
+import { mix } from '../game/interpolation'
 
 const STROKE_SECONDS = 1.13
 const REACH = [-.65, .68] as const

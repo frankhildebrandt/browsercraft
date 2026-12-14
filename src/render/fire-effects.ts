@@ -1,9 +1,10 @@
+import { fireColorGlsl, fireParticleGlsl } from 'slop3.js/webgl/fire-particles'
+import { LightSlots, litRank } from 'slop3.js/lighting/slots'
 import { BufferAttribute, BufferGeometry, DynamicDrawUsage, PointLight, Points, ShaderMaterial } from 'three'
 import type { PerspectiveCamera, Vector3 } from 'three'
 import type { FireSource } from '../game/fire'
 import { hashAt } from '../world/noise'
 import type { BlockReader, Vec3 } from '../world/grid'
-import { LightSlots, litRank } from './light-slots'
 import { LightVisibility } from './light-visibility'
 import { LIGHT_CAPACITY, daylightDimming, isFlame, lightPosition, pickLocalLights } from './local-lights'
 import { aerialFogShader, makeFogUniforms } from './aerial-fog'
@@ -48,6 +49,7 @@ export class FireEffects {
     uniforms: { clock: this.clock, pixelScale: this.pixelScale },
     vertexShader: `
       ${aerialFogShader}
+      ${fireParticleGlsl}
       uniform float clock;
       uniform float pixelScale;
       attribute vec4 shape;
@@ -61,82 +63,28 @@ export class FireEffects {
         seed = shape.x;
         tint = moteColor;
         variant = shape.z;
-        float smoke = float(variant == 1.0);
-        float ember = float(variant == 2.0);
-        float drift = float(variant == 3.0);
-        float mist = float(variant == 4.0);
-        float trail = float(variant == 5.0);
-        life = fract(clock * mix(0.92 + seed * 0.46, 0.36, smoke) + seed);
-        float torch = float(shape.w > 1.5);
-        float scale = mix(1.0, 0.37, torch);
-        float radius = mix(0.49, 0.28, min(1.0, shape.w)) * (1.0 - life * 0.72);
-        vec2 sway = vec2(cos(shape.y), sin(shape.y)) * radius
-          + (smoke * life * life + ember * life * 0.39) * vec2(0.53, 0.34);
-        sway.x += life * sin(clock * 2.8 + seed * 12.0) * 0.13;
-        float lift = life * (0.97 + smoke * 1.46 + ember * 0.94);
-        if (drift > 0.0) {
-          life = fract(clock * (0.24 + seed * 0.14) + seed);
-          float angle = shape.y + life * 1.7;
-          sway = vec2(cos(angle), sin(angle)) * (0.18 + life * 0.85);
-          lift = 0.17 + life * 1.65;
-        }
-        if (mist > 0.0) {
-          life = fract(clock * (0.25 + seed * 0.1) + seed);
-          sway = vec2(cos(shape.y), sin(shape.y)) * (0.08 + life * (0.5 + seed * 0.44));
-          lift = 0.12 + life * (1.45 + seed * 0.32);
-        }
-        if (trail > 0.0) {
-          life = fract(clock * 0.43 + seed);
-          vec2 heading = vec2(cos(shape.y), sin(shape.y));
-          vec2 side = vec2(-heading.y, heading.x);
-          sway = heading * (0.19 + life * 4.4) + side * (seed - 0.5) * (0.25 + life * 0.49);
-          lift = 0.12 + sin(life * 3.14159) * (0.24 + seed * 0.28);
-        }
-        vec4 world = modelMatrix * vec4(position + vec3(sway.x, lift, sway.y) * scale, 1.0);
+        float radius = mix(0.49, 0.28, min(1.0, shape.w));
+        S3FireParticle particle = s3FireParticle(seed, shape.y, variant, radius, clock);
+        life = particle.life;
+        float scale = mix(1.0, 0.37, float(shape.w > 1.5));
+        vec4 world = modelMatrix * vec4(position + particle.offset * scale, 1.0);
         vec4 view = viewMatrix * world;
-        float size = (0.54 + seed * 0.21) * (1.0 - 0.64 * life);
-        size = mix(size, 0.48 + 0.98 * life, smoke);
-        size = mix(size, 0.055, ember);
-        size = mix(size, 0.045 + seed * 0.045, drift);
-        size = mix(size, 0.35 + life * 0.94, mist);
-        size = mix(size, 0.12 + seed * 0.12, trail);
         fogTransmission = 1.0 - aerialFogOpacity(cameraPosition, world.xyz - cameraPosition);
         gl_Position = projectionMatrix * view;
-        gl_PointSize = clamp(pixelScale * size * scale / max(0.12, -view.z), 1.0, 130.0);
+        gl_PointSize = clamp(pixelScale * particle.size * scale / max(0.12, -view.z), 1.0, 130.0);
       }
     `,
     fragmentShader: `
+      ${fireColorGlsl}
       varying vec3 tint;
       varying float life;
       varying float variant;
       varying float seed;
       varying float fogTransmission;
       void main() {
-        vec2 uv = (gl_PointCoord - 0.5) * 2.0;
-        uv.x *= 1.28;
-        float edge = 1.0 - smoothstep(0.04, 1.0, length(uv));
-        if (edge <= 0.01) discard;
-        float decay = 1.0 - smoothstep(0.23, 1.0, life);
-        float glow = edge * edge;
-        vec3 color = mix(vec3(2.7, 1.33, 0.25), vec3(1.1, 0.13, 0.017), min(1.0, life * 1.3 + (1.0 - glow) * 0.28));
-        float alpha = glow * decay * 0.87;
-        if (variant == 1.0) {
-          color = vec3(0.14, 0.123, 0.111) * (0.68 + seed * 0.62);
-          alpha = edge * (0.2 + life * 0.24) * (1.0 - life) * 0.7;
-        } else if (variant == 2.0) {
-          color = vec3(2.8, 1.1, 0.25);
-          alpha = edge * decay;
-        } else if (variant == 3.0) {
-          color = tint;
-          alpha = glow * smoothstep(0.0, 0.14, life) * decay;
-        } else if (variant == 4.0) {
-          color = tint;
-          alpha = edge * smoothstep(0.0, 0.25, life) * decay * (0.29 + seed * 0.12);
-        } else if (variant == 5.0) {
-          color = tint;
-          alpha = glow * smoothstep(0.0, 0.08, life) * decay;
-        }
-        gl_FragColor = vec4(color, alpha * fogTransmission);
+        vec4 particle = s3FireColor(gl_PointCoord, life, variant, seed, tint);
+        if (particle.a <= 0.0) discard;
+        gl_FragColor = vec4(particle.rgb, particle.a * fogTransmission);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
       }

@@ -46,11 +46,9 @@ export default definePrefab({
   p.foundation(p.width, outerZ, stone)
   p.box(1 - p.width, 0, 1 - outerZ, p.width - 1, 0, outerZ - 1, Block.GardenPaving)
   p.box(1 - p.width, 1, 1 - outerZ, p.width - 1, 3, outerZ - 1, Block.Air)
-  for (let z = 1 - run; z <= 1; z++) {
-    p.cell(trough, 0, z, Block.Water)
-    p.cell(trough - side, 1, z, basin)
-    p.cell(trough + side, 1, z, basin)
-  }
+  p.box(trough, -1, -run - 1, trough, 0, run + 1, basin)
+  p.box(trough, 0, -run, trough, 0, run, Block.Water)
+  for (const x of [trough - 1, trough + 1]) p.box(x, 1, -run, x, 1, run, basin)
   p.cell(-side * 2, 1, 1, Block.UpholsteredBench)
   p.cell(0, 2, -2, Block.PaperLantern)
   if (shelter !== 'Offene Tränke') {

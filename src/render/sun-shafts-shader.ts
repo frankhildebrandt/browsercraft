@@ -13,8 +13,8 @@ export const sunShaftsShader = /* glsl */ `
     if (height <= 0.0) return 0.0;
     vec2 sampleXZ = point.xz + sun.xz * (height / max(.16, sun.y));
     vec2 noiseXZ = (sampleXZ + skyOrigin - cameraPosition.xz - cloudDrift) / 218.0;
-    vec2 profile = cloudNoiseProfile(vec3(noiseXZ.x, .48 * 1.02 + .23, noiseXZ.y));
-    return 1.0 - smoothstep(.008, .36, cloudDensity(profile, .48, solarCloudDeck.z));
+    vec2 profile = s3CloudProfile(cloudNoise, vec3(noiseXZ.x, .48 * 1.02 + .23, noiseXZ.y));
+    return 1.0 - smoothstep(.008, .36, s3CloudDensity(profile, .48, solarCloudDeck.z));
   }
 
   vec3 sunShafts(vec3 ray) {

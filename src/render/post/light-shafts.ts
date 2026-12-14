@@ -1,14 +1,14 @@
+import { lightShaftsGlsl, shaftMaskGlsl } from 'slop3.js/webgl/light-shafts'
 import { Color, Vector2 } from 'three'
 import type { Texture, WebGLRenderer, WebGLRenderTarget } from 'three'
 import type { FrameView } from './frame-view'
 import { viewDepthShader } from './frame-view'
 import { ScreenPainter, hdrTarget, screenMaterial, screenNoiseShader, textureSlot } from './screen-pass'
 
-const SAMPLES = 40
-
 /** Keep bright sky around the sun; every opaque pixel blocks the light. */
 const maskShader = /* glsl */ `
   ${viewDepthShader}
+  ${shaftMaskGlsl}
   uniform sampler2D tColor;
   uniform vec2 sunUv;
   uniform float aspect;
@@ -17,10 +17,7 @@ const maskShader = /* glsl */ `
   void main() {
     if (sceneDepth(vUv) < 1.0) { gl_FragColor = vec4(0.0); return; }
     vec3 sky = texture2D(tColor, vUv).rgb;
-    float brightness = max(0.0, dot(sky, vec3(0.2126, 0.7152, 0.0722)) - 0.6);
-    vec2 offset = (vUv - sunUv) * vec2(aspect, 1.0);
-    float halo = exp(-dot(offset, offset) * 28.0);
-    gl_FragColor = vec4(sky * min(brightness, 4.0) * halo, 1.0);
+    gl_FragColor = vec4(s3ShaftMask(sky, vUv, sunUv, aspect), 1.0);
   }
 `
 
@@ -32,17 +29,9 @@ const blurShader = /* glsl */ `
   varying vec2 vUv;
 
   ${screenNoiseShader}
+  ${lightShaftsGlsl}
   void main() {
-    vec2 stride = (vUv - sunUv) * reach / float(${SAMPLES});
-    vec2 uv = vUv - stride * screenNoise(gl_FragCoord.xy);
-    vec3 sum = vec3(0.0);
-    float decay = 1.0;
-    for (int i = 0; i < ${SAMPLES}; i++) {
-      sum += texture2D(tInput, uv).rgb * decay;
-      decay *= 0.965;
-      uv -= stride;
-    }
-    gl_FragColor = vec4(sum / float(${SAMPLES}) * 2.4, 1.0);
+    gl_FragColor = vec4(s3LightShafts(tInput, vUv, sunUv, reach, screenNoise(gl_FragCoord.xy)), 1.0);
   }
 `
 

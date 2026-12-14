@@ -1,5 +1,5 @@
-import { noise, shade, tint } from './pattern'
-import type { RGB } from './pattern'
+import { noise, shade, tint } from 'slop3.js/materials/patterns'
+import type { RGB } from 'slop3.js/materials/patterns'
 import type { DecorationFace, DecorationFinish } from './expedition-finishes'
 
 function bloom({ u, v, color, id }: DecorationFace, glint: RGB, threshold: number) {

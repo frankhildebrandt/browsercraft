@@ -2,6 +2,7 @@ import { applyHeroMorphs } from './hero-morphs'
 import { sculptedHeadAssets } from './sculpted-head-assets'
 import { heroHairParts } from './hero-parts'
 import { addFacePaint } from './hero-face-paint'
+import { PaintedHeroMaterial } from './hero-material'
 import { Color, Mesh, MeshStandardMaterial, Vector2 } from 'three'
 import type { BufferGeometry, Object3D, Texture } from 'three'
 import type { Appearance } from '../../characters/appearance'
@@ -21,12 +22,13 @@ export function sculptedHeadColors({ features }: Appearance) {
 const showsStubble = ({ features }: Appearance) => features.beard > 0
 
 function headMaterial(shade: Texture, regions: Texture, normal: Texture, colors: readonly number[], stubble: boolean) {
-  const material = new MeshStandardMaterial({ map: shade, normalMap: normal, normalScale: new Vector2(1, 1), roughness: .78 })
   const tints = colors.map(hex => new Color(hex))
+  const paint = { regions, tints, stubble: stubble ? .4 : 0 }
+  const material = new PaintedHeroMaterial({ map: shade, normalMap: normal, roughness: .78 }, paint)
   material.onBeforeCompile = shader => {
     shader.uniforms.regionMap = { value: regions }
     shader.uniforms.regionColors = { value: tints }
-    shader.uniforms.stubble = { value: stubble ? .4 : 0 }
+    shader.uniforms.stubble = { value: paint.stubble }
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', '#include <common>\nuniform sampler2D regionMap;\nuniform vec3 regionColors[4];\nuniform float stubble;')
       .replace('#include <map_fragment>', `

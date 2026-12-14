@@ -12,6 +12,12 @@ cargo test --locked --manifest-path server-rust/Cargo.toml
 
 Mit einem Befehl baust du einen Torbogen und erhältst zwei PNG-Aufnahmen aus dem Spielrenderer. Die Werkstatt arbeitet lokal in einer eigenen Welt im Arbeitsspeicher.
 
+Für einen Vergleich rendert `npm run scene -- torbogen --webgpu --out artifacts/scenes/torbogen-webgpu` dieselben Kameras mit dem Prototyp. Die Aufnahme bricht ab, wenn WebGPU nicht verfügbar ist. Im Feld `engine` jeder Weltaufnahme in `scene.json` steht die verwendete Engine. Der Figureneditor verwendet weiterhin WebGL 2.
+
+Mit `npm run scene -- grafikschau --webgpu --set kamera=regen --set varianten=profile` vergleichst du „Realistisch“, „Ultra“ und „Kino“ bei gleichem Wetter. Mit `varianten=alle` zeichnet die [Grafikschau](../scenes/grafikschau.ts) auch die Einzeleffekte, mit `varianten=hand` die drei Ansichten mit Ego-Hand. Für einen Vergleich mit WebGL 2 lass `--webgpu` weg und gib je Engine ein eigenes Ausgabeverzeichnis mit `--out` an.
+
+Mit `npm run scene -- grafikschau --set kamera=mauer --set varianten=texturen --size 1280x720` zeichnest du dieselbe Mauer mit „Hoch“, „Nahdetails · 1024 px“ und allen drei HiRes-Stufen. Für die [Beispielbilder](szenenbilder/grafikschau/texturen/) wurde `--webgpu` verwendet. Mit `--view hires512` erhältst du nur diese Stufe. Die Werkstatt erzeugt die Texturen vor der Aufnahme synchron und verwendet den Bildcache des Spiels nicht.
+
 ```sh
 npm run scene
 npm run scene -- torbogen --set breite=11 --set material=basalt --view gesamt
@@ -73,7 +79,7 @@ Eine neue Datei `scenes/<name>.ts` mit einem Standardexport aus `defineScene` ge
 
 ## Leistungsmessung
 
-Der Benchmark fliegt die Ansichten einer Szene als Kamerafahrt ab und misst jedes Grafikprofil im Spielrenderer der Szenenwerkstatt. Die Standardszene `messflug` führt über Morgenbucht vom Steg über die Stille Wache den Hang hinauf auf einen Kamm mit Blick aufs Meer. Mit `route=stand` bleibt die Kamera am Steg stehen.
+Der Benchmark fliegt die Ansichten einer Szene als Kamerafahrt ab und misst jedes Grafikprofil im Spielrenderer der Szenenwerkstatt. Die Standardszene `messflug` führt über Morgenbucht vom Steg über das Ufer und den Purpurgarten den Hang hinauf auf einen Kamm mit Blick aufs Meer. Mit `route=stand` bleibt die Kamera am Steg stehen.
 
 ```sh
 npm run bench
@@ -81,9 +87,248 @@ npm run bench -- --set route=stand --profile normal,ultra
 npm run bench -- --frames 960 --compare artifacts/bench/<früherer-lauf>.json
 ```
 
-Vor der Messung fliegt der Benchmark die Route einmal ungemessen ab und wartet am Start, bis die Fernlandschaft installiert ist. Danach misst er jeden Frame zweimal: die CPU-Zeit bis zur Übergabe an WebGL und die Gesamtzeit, bis die GPU fertig ist. Wetteruhr und Tageszeit laufen wie im Spiel mit 60 Hz weiter. Die Tabelle zeigt Mittelwert, p50, p95, p99 und Maximum, dazu Draw Calls, Dreiecke sowie Schatten- und Spiegelungspässe pro Sekunde. Darunter folgen Draw Calls und Dreiecke je Spiegelpass und die CPU-Zeit jeder Renderphase. Jeder Lauf landet mit Commit und Einzelwerten unter `artifacts/bench/`. `--compare` zeigt die Änderung gegenüber einem früheren Lauf in Prozent.
+Vor der Messung fliegt der Benchmark die Route einmal ungemessen ab und wartet am Start, bis die Fernlandschaft installiert ist. Wetteruhr und Tageszeit laufen mit 60 Hz weiter. Der Benchmark erfasst die CPU-Zeit bis zur Übergabe der Zeichenbefehle und die Gesamtzeit bis zum Abschluss der GPU-Arbeit. Dafür liest WebGL 2 ein Pixel, während WebGPU mit `queue.onSubmittedWorkDone()` auf das aktive Gerät wartet. Die Tabelle zeigt Mittelwert, p50, p95, p99 und Maximum, dazu Draw Calls, Dreiecke sowie Schatten- und Spiegelungspässe pro Sekunde. Darunter folgen Draw Calls und Dreiecke je Spiegelpass und die CPU-Zeit jeder Renderphase. Jeder Lauf landet mit Engine, Blockgröße, Commit und Einzelwerten unter `artifacts/bench/`. `--compare` zeigt die Änderung gegenüber einem früheren Lauf mit derselben Blockgröße in Prozent.
 
-WebKit rundet Zeitstempel auf eine Millisekunde. Der Mittelwert ist deshalb die genaueste Größe. Das Warten auf die GPU reiht CPU- und GPU-Arbeit hintereinander, sodass die Werte über der Framezeit im laufenden Spiel liegen. Für Vergleiche zwischen zwei Ständen bleiben sie aussagekräftig. Chunk-Streaming und Worker misst der Benchmark nicht, denn die Szene lädt alle Spalten vorab. Zwischen zwei Läufen schwanken die Mittelwerte auf einem Apple M5 Pro um bis zu 15 Prozent. Vergleiche daher mehrere abwechselnde Läufe. Der Chromium-Weg nutzt SwiftShader und misst damit Software-Rendering. [Messflug](../scenes/messflug.ts) · [Messschleife](../tools/bench/measure.ts)
+### WebGL 2 und WebGPU vergleichen
+
+Der Benchmark verwendet auf dem Mac standardmäßig System-WebKit. Die [Messung nach dem Desktop-Build](VERIFICATION.md#webgl-2-und-webgpu-nach-dem-desktop-build) enthält zusätzlich Ergebnisse aus der Electron-Laufzeit der App. Verwende für beide Engines ausdrücklich `--profile normal`, damit WebGL 2 und WebGPU jeweils genau das Profil „Realistisch“ durchlaufen.
+
+Die ersten beiden Läufe messen „Realistisch“ mit je 480 Bildern. Beide Engines zeichnen Sonnenschatten und Landschaftsspiegelungen mit derselben Kamera und Taktung. Prüfe die gemeldete Renderauflösung und die Zahl der Aktualisierungen beider Effekte. Die letzten beiden Läufe schalten Schatten und Spiegelungen ab und verwenden den klassischen Materialmodus. So bleibt die Auflösung gleich. Das Profil „Reduziert“ würde die Kantenlänge automatisch auf 62 Prozent senken. [Messung mit Wetter und Bildeffekten](VERIFICATION.md#webgpu-mit-wetter-und-bildeffekten) · [WebGPU vor und nach der Shader-Optimierung](VERIFICATION.md#webgpu-shader-und-uniforms) · [WebGPU nach der Korrektur der HDR-Ziele](VERIFICATION.md#webgpu-pipelines-und-lichtfeld)
+
+```sh
+npm run bench -- messflug --size 1920x1080 --batch 16 --profile normal
+npm run bench -- messflug --size 1920x1080 --batch 16 --profile normal --webgpu
+npm run bench -- messflug --size 1920x1080 --batch 16 --profile normal+shader=classic+shadowResolution=off+lightSources=4
+npm run bench -- messflug --size 1920x1080 --batch 16 --profile normal+shader=classic+shadowResolution=off+lightSources=4 --webgpu
+```
+
+Standardmäßig wartet der Benchmark nach jedem Bild auf die GPU. Das erfasst langsame Einzelbilder, schränkt aber die Überlappung von CPU- und GPU-Arbeit ein. Mit `--batch 16` wartet er nach jeweils 16 Bildern. Die Gesamtzeit pro Bild ergibt sich dann aus der Blockdauer geteilt durch 16. Die Perzentile beziehen sich auf diese Blockmittel. Die CPU-Werte werden weiterhin je Bild erfasst. Die Blockgröße muss die Anzahl der Bilder ohne Rest teilen.
+
+WebKit rundet Zeitstempel auf eine Millisekunde. Die Wartezeiten der beiden Grafik-APIs verursachen unterschiedlichen Aufwand. Vergleiche daher mehrere abwechselnde Läufe und beurteile den Durchsatz über größere Blöcke. Die Szene lädt alle Spalten vorab. Chunk-Streaming, Spielsimulation und Bildschirmausgabe kommen im laufenden Spiel hinzu. Aus diesen Messungen lassen sich keine Spiel-FPS ableiten. Der Chromium-Weg nutzt für WebGL SwiftShader und misst damit Software-Rendering. [Messflug](../scenes/messflug.ts) · [Messschleife](../tools/bench/measure.ts)
+
+### HiRes-Texturen vergleichen
+
+Der [HiRes-Vergleich](VERIFICATION.md#webgl-und-webgpu-mit-hires-texturen) kombiniert den Messflug mit einer Nahaufnahme. Im Flug blenden die Materialdetails mit der Entfernung aus. Vor der Mauer füllen sie einen großen Teil des Bildes. Verwende für die Nahaufnahme `varianten=realistisch`, damit beide Szenen dieselben Grafikeinstellungen nutzen. Die Bildreihe `varianten=texturen` schaltet zusätzlich Parallax ein.
+
+```sh
+profile=normal+textureQuality=high,normal+textureQuality=hires256,normal+textureQuality=hires1024,normal+textureQuality=hires512
+npm run bench -- messflug --profile "$profile" --size 1920x1080 --frames 480 --batch 16
+npm run bench -- messflug --profile "$profile" --size 1920x1080 --frames 480 --batch 16 --webgpu
+npm run bench -- grafikschau --set kamera=mauer --set varianten=realistisch --profile "$profile" --size 1920x1080 --frames 480 --batch 16
+npm run bench -- grafikschau --set kamera=mauer --set varianten=realistisch --profile "$profile" --size 1920x1080 --frames 480 --batch 16 --webgpu
+```
+
+Für natives Gelände ergänze bei WebGPU `--native-terrain`. Die Befehle verwenden auf dem Mac System-WebKit. Die dokumentierte Desktop-Messung nutzt dieselbe [Messschleife](../tools/bench/measure.ts) in Electron. Da die Simulationsuhr zwischen Profilen weiterläuft, sollte jede Stufe einmal an jeder Position stehen. Verwende in einem Durchgang bei allen Engines dieselbe Reihenfolge und wechsle zwischen Durchgängen die Start-Engine. Bildaufbau und Upload der Texturen erfolgen vor der Zeitmessung.
+
+### Geländeabschnitte zusammen zeichnen
+
+Bei ausgewählter WebGPU-Engine zeichnet das Spiel geeignetes Gelände mit [Vertex Pulling](#vertex-pulling-testen). Szenenexport und Benchmark verwenden mit `--webgpu` denselben Standard. Mit `--direct-terrain` zeichnet der Benchmark die Abschnitte einzeln. Mit `--terrain-batches` zeichnet er mehrere sichtbare Abschnitte über einen gemeinsamen indizierten Zeichenbefehl mit Indexcache. Das gilt für undurchsichtiges Gelände im Hauptbild, in der Spiegelung und im Schattenpass. Gras, Glas und Wasser behalten ihre eigenen Zeichenbefehle. Der [Aufbau der Puffer](ARCHITECTURE.md#statische-geometrie-gemeinsam-zeichnen) lässt sich unabhängig vom Spiel wiederverwenden.
+
+```sh
+npm run bench -- messflug --webgpu --direct-terrain --size 1920x1080 --batch 16 --out artifacts/bench/einzeln.json
+npm run bench -- messflug --webgpu --terrain-batches --size 1920x1080 --batch 16 --compare artifacts/bench/einzeln.json
+```
+
+Bei den Three.js-Varianten steht im JSON-Feld `batchTerrain` `false` für die direkte Ausgabe, `true` für den Indexcache und `"pull"` für Vertex Pulling. Vergleiche `calls` und `mirror.calls` bei gleichen Dreieckszahlen sowie `phases.draw`, `cpu.mean` und `frame.mean`. Die Option `--batch 16` bestimmt unabhängig davon die Häufigkeit des GPU-Abgleichs. Für eine isolierte Messung der gemeinsamen Zeichenbefehle `--bundles` weglassen.
+
+Beim Indexcache behält jede der drei Kameras ihre Indexdaten auf der GPU. Um die [Wiederverwendung bei ruhender Kamera](VERIFICATION.md#weniger-gpu-kopien-beim-gelände) zu prüfen, beide Befehle zusätzlich mit `--set route=stand` am Steg ausführen. `calls` zählt Zeichenbefehle. Die Kopierbefehle haben wir für die Abnahme separat gezählt.
+
+### Vertex Pulling testen
+
+Mit `--webgpu` fasst der Benchmark die gleichen Abschnitte zusammen und lässt den [Vertexshader die Indexdaten lesen](ARCHITECTURE.md#vertex-pulling). Der bisherige Schalter `--vertex-pulling` wählt diesen Standard ausdrücklich aus. Für einen direkten Vergleich der beiden Verfahren genügt dieselbe Route mit gleichem Profil und GPU-Abgleich.
+
+```sh
+npm run bench -- messflug --webgpu --terrain-batches --size 1920x1080 --batch 16 --out artifacts/bench/batches.json
+npm run bench -- messflug --webgpu --size 1920x1080 --batch 16 --compare artifacts/bench/batches.json
+```
+
+Für die Kontrolle mit ruhender Kamera in beiden Läufen `--set route=stand` ergänzen.
+
+### Natives WebGPU-Gelände testen
+
+Rufe das Spiel mit `?nativeTerrain=1` auf und wähle unter **Esc → Grafik → Grafik-Engine** die WebGPU-Engine. **F3** zeigt „WebGPU (natives Gelände)“ und „WGSL + TSL“. Entferne den Parameter und lade die Seite neu, um wieder den regulären WebGPU-Pfad zu verwenden. Der Schalter gilt nur für die aktuelle URL.
+
+```sh
+npm run scene -- torbogen --webgpu --native-terrain
+npm run bench -- messflug --webgpu --size 1920x1080 --frames 480 --batch 16 --out artifacts/bench/three.json
+npm run bench -- messflug --webgpu --native-terrain --size 1920x1080 --frames 480 --batch 16 --compare artifacts/bench/three.json
+```
+
+Bei `nativeTerrain: true` erzeugt der [native Renderer](ARCHITECTURE.md#natives-webgpu-gelände) eigene WebGPU-Befehle und liest die Indizes per Vertex Pulling. `batchTerrain: false` bezieht sich dann auf das abgeschaltete Three.js-Batching. Der Schalter lässt sich nur mit WebGPU und ohne weitere Geländeoptionen oder Render-Bundles verwenden. Fällt die Ausgabe auf WebGL zurück, bricht die Werkstatt den nativen Lauf ab.
+
+Mit `--webgpu --native-terrain --check-pixels` dient der reguläre WebGPU-Pfad mit Vertex Pulling als Referenz. Schon ein abweichender Farbkanal führt zum Fehlerstatus. Der [bisherige Bildvergleich](VERIFICATION.md#natives-webgpu-gelände) zeigt noch Unterschiede.
+
+Für einen [Vergleich der Framework-Versionen](VERIFICATION.md#webgpu-module-in-slop3js) müssen beide Stände den nativen Pfad verwenden. Führe denselben Messflug vor und nach der Änderung mit denselben Einstellungen aus. Vergleiche die Werte für Hauptbild, Spiegelung und Schatten. Die typgeprüften Integrationsbeispiele sind nach `npm ci` offline abrufbar.
+
+```sh
+npx --no-install slop3 show webgpu/uniform-block
+npx --no-install slop3 show webgpu/texture-bindings
+npx --no-install slop3 show voxel/sections
+```
+
+### Pipelines und Kameras prüfen
+
+Die [drei Module](ARCHITECTURE.md#slop3js) lassen sich einzeln abfragen. Der Messflug darunter verwendet die drei Profile der [Abnahme](VERIFICATION.md#webgpu-pipelines-und-kameras-in-slop3js). Für den Versionsvergleich auf beiden Ständen dieselbe Laufzeit und Profilreihenfolge verwenden.
+
+```sh
+npx --no-install slop3 show webgpu/render-pipelines
+npx --no-install slop3 show three/planar-reflection
+npx --no-install slop3 show three/temporal-camera
+npm run bench -- messflug --webgpu --native-terrain --size 1920x1080 --frames 480 --batch 16 \
+  --profile normal+textureQuality=high,normal+antialiasing=taa+motionBlur=cinematic,normal+antialiasing=msaa4+textureQuality=hires512
+```
+
+Bei einem Bildvergleich ist auch der Zeitpunkt des letzten Spiegelbilds relevant. Bei adaptiver Taktung kann er schon zwischen zwei unveränderten Läufen schwanken. Die zusätzliche WebGL-Bildprüfung der Abnahme lief in einer lokalen Testkopie. Der reguläre Schalter `--check-pixels` ist für WebGPU vorgesehen.
+
+### Grafikmodus in slop3.js wählen
+
+Auf der [Startseite von slop3.js](https://frankhildebrandt.github.io/slop3.js/) steht der Schalter unter dem Installationsbefehl. **Performance** bevorzugt WebGPU mit voller Qualität. Fehlt das Gerät oder geht es verloren, erscheint **WebGL 2 · Auto**. Klicke erneut auf **Performance**, um WebGPU noch einmal anzufordern. **Fallback** startet direkt mit WebGL 2. Die Website merkt sich deine Wahl, sofern der Browser lokalen Speicher erlaubt. Browsercraft behält seine eigenen Grafikeinstellungen.
+
+Öffne das [Polarlicht](https://frankhildebrandt.github.io/slop3.js/snippets/webgpu/aurora/), pausiere die Vorschau und verschiebe den ersten Regler. Wechsle den Modus. Pause und Wert bleiben erhalten. Unter **Download GLSL passes** findest du im WebGL-Modus die GLSL-Programme der Szene samt Bindungen. Der TypeScript-Code daneben zeigt weiterhin das WebGPU-Rezept. Das [Beispiel zum Rendererwechsel](https://frankhildebrandt.github.io/slop3.js/snippets/render/backend/) zeigt, wie du die [Umschaltung](VERIFICATION.md#performance-und-fallback-in-slop3js) im eigenen Projekt einsetzt.
+
+Öffne für den umgekehrten Weg [Temporal Resolve](https://frankhildebrandt.github.io/slop3.js/snippets/webgl/temporal-resolve/). Wähle **Performance**. Sobald die Anzeige **WebGPU** meldet, liefert **Download WGSL passes** die Programme für die Szene und die Nachbearbeitung als JSON. Unter **Fallback** läuft das ursprüngliche GLSL-Beispiel. Pausiere mitten im Rennen und wechsle die Grafik-API. Vergleiche die Position des Renners und die Reglerwerte. Der Zeitpunkt bleibt beim Wechsel erhalten.
+
+Drei Three.js-Beispiele verwenden direkt den `WebGLRenderer`. Schalte beim [Material](https://frankhildebrandt.github.io/slop3.js/snippets/three/shader-feature/) die Streifen ein und aus. Beobachte beim [Vollbildpass](https://frankhildebrandt.github.io/slop3.js/snippets/three/screen-pass/) mit `RGB separation` die Kanten. Verändere für die [Belichtungsmessung](https://frankhildebrandt.github.io/slop3.js/snippets/three/temporal-value/) bei laufender Animation die Lampenstärke und vergleiche die Reaktion mit verschiedenen Werten für `Eye adaptation`. Diese drei Vorschauen bleiben auch im Modus **Performance** bei WebGL 2.
+
+### Figuren und Stoff ausprobieren
+
+Pausiere die [Galerie](https://frankhildebrandt.github.io/slop3.js/#scenes), um nur die Wirkung eines Reglers zu sehen. Über den Modulnamen öffnest du die Vorschau mit dem zugehörigen TypeScript-Beispiel.
+
+- [Foxfire](https://frankhildebrandt.github.io/slop3.js/#scene-emberfox) wechselt beim Scrollen die Fellfarbe. Ändere `Marking` und achte bei den sieben Mustern auf die beiden Wangen. Im [Farbbeispiel](https://frankhildebrandt.github.io/slop3.js/snippets/webgl/color-remap/) kannst du mit `Camera` den Kopf neigen.
+- In [Sapphire fan](https://frankhildebrandt.github.io/slop3.js/#scene-peacock) öffnet sich das Rad. Stell erst `Relief` und dann `Silk` auf null. So kannst du die Schattierung in den Falten vom Glanz der einzelnen Fasern unterscheiden. Mit `Sun` wechselst du die Lichtrichtung.
+- Beim [Sonnenbanner](https://frankhildebrandt.github.io/slop3.js/#scene-standard) steuerst du den Wind. Vergleiche die Rillen und Vertiefungen auf der Scheibe mit `Fluting` und `Patina`. `Weave` verändert das Gewebe. Starte im [Stoffbeispiel](https://frankhildebrandt.github.io/slop3.js/snippets/animation/drape/) die Bewegung und aktiviere `Release`. Der Saum schwingt aus, die obere Kante bleibt fest.
+- Im [Faltvogel](https://frankhildebrandt.github.io/slop3.js/snippets/three/morph-targets/) lassen sich die beiden Flügel unabhängig bewegen. Die [Holzprobe](https://frankhildebrandt.github.io/slop3.js/snippets/three/detail-textures/) zeigt Farb- und Normalenkarte bei gleicher UV-Wiederholung. Beide Vorschauen lesen die Daten des Three.js-Adapters direkt aus.
+
+Die [Messwerte und Einzelbeispiele](VERIFICATION.md#figuren-und-stoff-in-slop3js) zeigen, welche Importe Three.js benötigen. Offline liefert etwa `npx --no-install slop3 show animation/drape` auch den Beispielcode.
+
+### WebGL-Effekte in slop3.js prüfen
+
+Alle [42 Szenen](https://frankhildebrandt.github.io/slop3.js/#scenes) laufen mit WebGPU und WebGL 2. Die 22 GLSL-Szenen zeigen 71 interaktive Effektbeispiele. Die Beschriftung an der Szene nennt den aktiven Renderer. Das Modulabzeichen im Beispiel nennt die API des Quellcodes. Beim Scrollen steuerst du jeweils einen Regler. Sobald du ihn selbst bewegst, bleibt dein Wert erhalten. Der Rücksetzpfeil koppelt ihn wieder an die Seite.
+
+- Bei [Wind carp](https://frankhildebrandt.github.io/slop3.js/#scene-windfish) steuert der Bildlauf die Wolkendecke. Pausiere die Szene und ziehe `Cloud cover` von null bis zum Anschlag. Öffne dann das [Himmelsbeispiel](https://frankhildebrandt.github.io/slop3.js/snippets/webgl/sky-veils/) und verändere nur `Pearl sky`. So siehst du den farbigen Schleier hinter den Karpfenfahnen.
+- Beim [Eisbrecher](https://frankhildebrandt.github.io/slop3.js/#scene-icebreaker) steuerst du beim Scrollen den Schneefall. Verfolge die Flocken im Scheinwerferlicht. Öffne das [Wellenraster](https://frankhildebrandt.github.io/slop3.js/snippets/webgl/ocean-grid/), setze `Snowfall` auf null und ändere `Swell`. Beobachte die Wasserlinie am Bug.
+- In [Ember shrine](https://frankhildebrandt.github.io/slop3.js/#scene-pagoda) regelt der Bildlauf das Laternenlicht. Vergleiche die beleuchteten Stufen mit den glühenden Fenstern. Im [Beispiel zur Beleuchtung](https://frankhildebrandt.github.io/slop3.js/snippets/webgl/light-volume/) kannst du `Lantern glow`, `Embers` und `Rock detail` getrennt einstellen.
+
+- In [Alpenglow](https://frankhildebrandt.github.io/slop3.js/#scene-ridge) breitet sich beim Scrollen Schnee über die Hänge aus. Pausiere die Szene und ziehe `Sun angle` nach unten. Die Schatten reichen weiter ins Tal. Mit `Ridge height` änderst du die Höhenkarte, aus der auch die Schatten entstehen.
+- Bei [True north](https://frankhildebrandt.github.io/slop3.js/#scene-compass) steuert der Bildlauf die Gravur. Vergleiche `Engraving` bei null und am Anschlag. Stell danach nur `Bevel` oder `Patina` zurück. So siehst du den Unterschied zwischen der Verschiebung des Musters, dem Licht an den Kanten und den feinen Kratzern.
+- In [Night bloom](https://frankhildebrandt.github.io/slop3.js/#scene-lotus) steuerst du mit `Flight` den Schwarm. Setze `Glow` auf null und beobachte die Wasserfläche. Der Nebel lässt sich unabhängig davon über `Mist` ausblenden.
+
+- In [Blue morpho](https://frankhildebrandt.github.io/slop3.js/#scene-morpho) verlagert `Focus point` die Schärfe vom Hintergrund über die Flügel zur Blüte. Halte die Wiedergabe an und drehe `Aperture` auf null. So erkennst du, welche Bildteile die [Tiefenschärfe](https://frankhildebrandt.github.io/slop3.js/snippets/webgl/depth-of-field/) verändert.
+- In [Photon run](https://frankhildebrandt.github.io/slop3.js/#scene-rush) steuerst du beim Scrollen den Schub. Setze im Standbild `Shutter` auf null und ändere `History`. Die [zeitliche Kantenglättung](https://frankhildebrandt.github.io/slop3.js/snippets/webgl/temporal-resolve/) nutzt dafür ein zweites Bild derselben Fahrt, das die Szene 1/60 Sekunde früher zeigt. Erhöhe danach die Verschlusszeit und beobachte die Lichtspuren.
+- In [Sun vault](https://frankhildebrandt.github.io/slop3.js/#scene-vault) fällt das Licht durch die Fensterrose. Ziehe `Sunbeams` auf null und vergleiche die [Kontaktschatten](https://frankhildebrandt.github.io/slop3.js/snippets/webgl/contact-shadows/) und das [indirekte Licht](https://frankhildebrandt.github.io/slop3.js/snippets/webgl/indirect-light/) am Fuß der Armillarsphäre. Erhöhe anschließend `Sunbeams`, um die Strahlen im Gewölbe zu sehen.
+
+In den drei Wasserszenen kannst du die Spiegelungen über und unter der Oberfläche vergleichen.
+
+- In [Jade atoll](https://frankhildebrandt.github.io/slop3.js/#scene-tides) verschiebt die Flut die Brandung an der Sandbank. Halte die Animation an und ändere `Tide`. Öffne [Coast Depth](https://frankhildebrandt.github.io/slop3.js/snippets/webgl/coast-depth/), um die Abtastung der Tiefenkarte nachzuvollziehen.
+- In [Manta passage](https://frankhildebrandt.github.io/slop3.js/#scene-mantas) tauchst du unter die Rochen. Verändere die Tiefe mit `Dive depth` und beobachte den hellen Kreis über dir. Öffne dann das Beispiel zum [Snelliusschen Fenster](https://frankhildebrandt.github.io/slop3.js/snippets/webgl/refraction-window/). In der Vorschau neben dem Code kannst du mit `Reef mirror` die [Spiegelung des Riffs](https://frankhildebrandt.github.io/slop3.js/snippets/webgl/planar-reflection/) ausblenden.
+- In [Midnight tram](https://frankhildebrandt.github.io/slop3.js/#scene-metro) fährt die Bahn beim Scrollen auf dich zu. Öffne [Screen Reflections](https://frankhildebrandt.github.io/slop3.js/snippets/webgl/screen-reflections/) und pausiere die Vorschau neben dem Code. Drehe `Raindrops` herunter und ändere `Reflections`, um die Spiegelung auf der Straße getrennt von den Tropfen zu beurteilen. Mit `npx --no-install slop3 show webgl/screen-reflections` erhältst du das Rezept und den Beispielcode auch offline.
+
+Beim Scrollen schiebt sich in [Ring shadow](https://frankhildebrandt.github.io/slop3.js/#scene-orbit) der Mond vor die Sonne. In [Tulip valley](https://frankhildebrandt.github.io/slop3.js/#scene-windmill) nimmt der Wind zu. In [River lights](https://frankhildebrandt.github.io/slop3.js/#scene-lanterns) steigen die Papierlaternen auf.
+
+Öffne unter der Windmühle [Light Shafts](https://frankhildebrandt.github.io/slop3.js/snippets/webgl/light-shafts/). Halte die Wiedergabe an und ändere nur die Stärke der Lichtstrahlen. Beobachte, wie die Flügel das Sonnenlicht abschatten. Mit `npx --no-install slop3 show webgl/light-shafts` erhältst du die beiden Shaderteile für die Maske und die Abtastung auch offline.
+
+Scrolle in der [Sternwarte](https://frankhildebrandt.github.io/slop3.js/#scene-observatory) durch das Polarlicht und am [Leuchtturm](https://frankhildebrandt.github.io/slop3.js/#scene-breakwater) durch den Doppelregenbogen. Beim [Papierboot](https://frankhildebrandt.github.io/slop3.js/#scene-paperboat) steuerst du die Regenstärke. Wähle [Rain Rings](https://frankhildebrandt.github.io/slop3.js/snippets/webgl/rain-rings/), um die Tropfenringe direkt neben dem GLSL-Code auszuprobieren.
+
+Am [Kaugummiautomaten](https://frankhildebrandt.github.io/slop3.js/#scene-sugar) kannst du die Filmlooks bei gleichem Motiv vergleichen. Bei der [Ballonfahrt](https://frankhildebrandt.github.io/slop3.js/#scene-aerostat) wächst der Frost vom Fensterrand nach innen. Halte die Animation an und verändere einen Regler, um seine Wirkung im Standbild zu sehen.
+
+Die Tabellen für [Kamera und Licht](VERIFICATION.md#kamera-und-licht-in-slop3js), [Wasser und Regen](VERIFICATION.md#wasser-und-regen-in-slop3js), [Sonne, Nebel und Feuer](VERIFICATION.md#sonne-nebel-und-feuer-in-slop3js) und die [ersten 20 GLSL-Module](VERIFICATION.md#webgl-2-in-slop3js) verlinken die ersten 50 Beispiele. Weitere Beispiele findest du unter [Wolken und Wetter](VERIFICATION.md#wolken-und-webgl-in-slop3js) sowie [Figuren und Stoff](VERIFICATION.md#figuren-und-stoff-in-slop3js). Den Code für den Autofokus liest du nach der Installation auch offline mit `npx --no-install slop3 show webgl/autofocus`.
+
+### WebGPU-Effekte in slop3.js prüfen
+
+Auf der [Startseite](https://frankhildebrandt.github.io/slop3.js/) verschiebt der Bildlauf das Wellenraster hinter dem Würfel. Pausiere die Animation oben rechts am Würfel und scrolle ein Stück zurück. Die Welle behält ihre Form, während du den Würfel weiter drehen kannst. Bei reduzierter Bewegung startet die Ansicht pausiert. Ohne WebGPU zeichnet WebGL 2 dieselbe Welle. Erst wenn beide Grafikpfade ausfallen, bleibt das Standbild. Das [Beispiel zum Seegang](https://frankhildebrandt.github.io/slop3.js/snippets/webgpu/ocean-waves/) zeigt die Wellenfunktion mit einstellbaren Parametern.
+
+Über die [Szenenübersicht](https://frankhildebrandt.github.io/slop3.js/#scenes) springst du direkt zu einer der 42 Szenen. Die Nummer in der Szene führt zurück. Beim Scrollen wandert in der [Caldera](https://frankhildebrandt.github.io/slop3.js/#scene-caldera) die Sonne über das Lavagestein. Über dem Meer schwenkt der Blick vom Sonnenhalo zum doppelten Regenbogen und taucht danach durch die Bogenhalle. Im [Lichttunnel](https://frankhildebrandt.github.io/slop3.js/#scene-velocity) verändern sich Kamerarolle und Verschlusszeit. Wer einen gekoppelten Regler selbst bewegt, übernimmt die Steuerung. Der Rücksetzpfeil koppelt ihn wieder an die Seite. Bei reduzierter Bewegung starten die Szenen pausiert.
+
+Die Effektnamen führen direkt zum Code mit Vorschau. Bei [Polarlicht](https://frankhildebrandt.github.io/slop3.js/snippets/webgpu/aurora/) ändert der erste Regler die Färbung. Bei [Unterwasserlicht](https://frankhildebrandt.github.io/slop3.js/snippets/webgpu/caustics/) bestimmt er den Kontrast der Lichtbänder. Bei [Steinrelief](https://frankhildebrandt.github.io/slop3.js/snippets/webgpu/parallax/) werden die Fugen am Boden bei flachem Blickwinkel sichtbar. Sind beide Grafik-APIs gesperrt, bleibt die gerenderte Ausgangsansicht neben dem Code erhalten.
+
+Auf der [Wiese](https://frankhildebrandt.github.io/slop3.js/#scene-meadow) senkst du den Regler für die Glühwürmchen, um die Beleuchtung der Halme zu vergleichen. In der [Nachtstraße](https://frankhildebrandt.github.io/slop3.js/#scene-district) machst du mit dem Regenregler die Fahrbahn nass und öffnest über [Screen Reflections](https://frankhildebrandt.github.io/slop3.js/snippets/webgpu/screen-reflections/) den Spiegelungspass. Im [Atrium](https://frankhildebrandt.github.io/slop3.js/#scene-atrium) zeigt [Bilateral Upsample](https://frankhildebrandt.github.io/slop3.js/snippets/webgpu/bilateral-upsample/), wie die reduzierte Lichtauflösung an den Kanten des Knotens und der Bögen rekonstruiert wird. Der erste Regler am Code steuert jeweils den gewählten Effekt.
+
+Bei der [Sonnenfinsternis](https://frankhildebrandt.github.io/slop3.js/#scene-solstice) steuerst du die Verdeckung beim Scrollen. Dreh bei der [Regatta](https://frankhildebrandt.github.io/slop3.js/#scene-regatta) den Wind und beobachte, wie sich die Boote mit den Wellen neigen. In der [Kristallhöhle](https://frankhildebrandt.github.io/slop3.js/#scene-geode) kannst du die Reichweite des Voxellichts und das indirekte Licht einzeln absenken. Auf der [Terrasseninsel](https://frankhildebrandt.github.io/slop3.js/#scene-terraces) verändert „Survey radius“ den Übergang von der Karte zum Detailgelände. Beim Scrollen über die [Porzellanmaske](https://frankhildebrandt.github.io/slop3.js/#scene-porcelain) füllen sich die Risse mit Gold.
+
+Unter den [20 weiteren Modulen](VERIFICATION.md#weitere-zwanzig-module-in-slop3js) findest du sechs CPU-Beispiele. Diese laufen auch ohne WebGPU. Vergleiche etwa die [Wellenneigung am Boot](https://frankhildebrandt.github.io/slop3.js/snippets/animation/buoyancy/) mit dem [Wassergitter](https://frankhildebrandt.github.io/slop3.js/snippets/webgpu/ocean-grid/) oder die [Rissmaske](https://frankhildebrandt.github.io/slop3.js/snippets/materials/stroke-mask/) mit der Vergoldung der Maske. Die Rezepte kannst du nach der Installation auch offline aufrufen.
+
+```sh
+npx --no-install slop3 show animation/buoyancy
+npx --no-install slop3 show webgpu/ocean-grid
+npx --no-install slop3 show lighting/voxel-field
+npx --no-install slop3 show materials/stroke-mask
+```
+
+In der [Seilbahn](https://frankhildebrandt.github.io/slop3.js/#scene-highpass) verschiebst du beim Scrollen den Fokus. Stell „Gusts“ auf null, um die Kamerafahrt ohne Windstöße zu sehen. Beim [Roboter](https://frankhildebrandt.github.io/slop3.js/#scene-clockwork) steuerst du den Kniehub. Vergleiche seine Bewegung mit der [Gelenkberechnung neben dem Code](https://frankhildebrandt.github.io/slop3.js/snippets/animation/two-bone/). Alle acht neuen Beispiele für Kamera und Animation laufen dort auch ohne WebGPU.
+
+Beim [Plattenspieler](https://frankhildebrandt.github.io/slop3.js/#scene-vinyl) wechselst du mit dem Scrollrad zwischen vier Filmlooks. Im [Flugzeug](https://frankhildebrandt.github.io/slop3.js/#scene-jetstream) geht die Sonne auf. Senke „Frost“ und „Rain“, um den Blick durch die Scheibe freizugeben. Im [Koiteich](https://frankhildebrandt.github.io/slop3.js/#scene-tidepool) bestimmt die Scrollposition die Lichtbrechung. Dreh „Refraction“ von Hand zurück und beobachte die Konturen der Fische. Mit dem Rücksetzpfeil übernimmt wieder die Scrollposition.
+
+Die [Abnahme zu Kamera, Animation und Optik](VERIFICATION.md#kamera-animation-und-optik-in-slop3js) verlinkt alle 20 Beispiele. So liest du die Rezepte für Kameraarm, Kniegelenk und Filmlooks aus dem installierten Paket und vergleichst die beiden WebGPU-Geländepfade auf dem Laternenweg.
+
+```sh
+npx --no-install slop3 show camera/boom
+npx --no-install slop3 show animation/two-bone
+npx --no-install slop3 show webgpu/film-stock
+npm run bench -- grafikschau --webgpu --vertex-pulling --check-pixels --size 1920x1080 --frames 32 --batch 16 \
+  --set kamera=laternenweg --set varianten=realistisch \
+  --profile 'normal+filmLook=analog+whiteBalance=0.4+filmGrain=on+sharpening=light'
+```
+
+Mit diesen Befehlen prüfst du unter anderem die [Himmels- und Wassereffekte](VERIFICATION.md#zehn-webgpu-effekte-in-slop3js) im Messflug.
+
+```sh
+npx --no-install slop3 show webgpu/ocean-waves
+npx --no-install slop3 show webgpu/volumetric-clouds
+npm run bench -- messflug --webgpu --native-terrain --size 1920x1080 --frames 96 --batch 16 \
+  --profile normal,normal+parallax=on+textureQuality=hires512+environmentLighting=on+lightShafts=on+lensFlare=on,normal+antialiasing=msaa4+weatherQuality=high
+```
+
+Für die [20 weiteren Effekte](VERIFICATION.md#zwanzig-webgpu-effekte-in-slop3js) kannst du in der Grafikschau die direkte WebGPU-Ausgabe und Vertex Pulling mit denselben Profilen vergleichen. Die folgenden drei Aufrufe prüfen die Objektiveffekte, die nassen HiRes-Oberflächen und die Lichtberechnung. Für einen Versionsvergleich bleibt der Geländepfad auf beiden Ständen gleich. Achte dabei auch auf die Zeitpunkte der Wasserreflexionen.
+
+```sh
+npx --no-install slop3 show webgpu/ground-mist
+npx --no-install slop3 show webgpu/temporal-resolve
+npm run bench -- grafikschau --webgpu --vertex-pulling --check-pixels --size 1920x1080 --frames 48 --batch 16 \
+  --set kamera=glut --set varianten=realistisch --profile 'normal+depthOfField=cinematic+autoExposure=on+motionBlur=cinematic+heatHaze=on'
+npm run bench -- grafikschau --webgpu --vertex-pulling --check-pixels --size 1920x1080 --frames 48 --batch 16 \
+  --set kamera=regen --set varianten=realistisch --profile 'normal+weatherQuality=ultra+parallax=on+textureQuality=hires512+environmentLighting=on+lightShafts=on+screenReflections=on'
+npm run bench -- grafikschau --webgpu --vertex-pulling --check-pixels --size 1920x1080 --frames 48 --batch 16 \
+  --set kamera=gegenlicht --set varianten=realistisch --profile 'normal+ambientOcclusion=ultra+contactShadows=on+indirectLight=strong+volumetricLight=dense'
+```
+
+### Schatten, Himmelsreflexionen und Vollbildpässe prüfen
+
+Im [Three.js-Katalog](https://frankhildebrandt.github.io/slop3.js/modules/#three) zeigen drei WebGPU-Demos die Bausteine einzeln. Bei [Directional Shadows](https://frankhildebrandt.github.io/slop3.js/demos/index.html#three/directional-shadows) ändert der Filterradius die Schattenkante ohne erneuten Schattenpass. Bei [Sky Probe](https://frankhildebrandt.github.io/slop3.js/demos/index.html#three/sky-probe) hält **Freeze capture** die Himmelsaufnahme fest. Die Rauheit des mittleren Körpers bleibt veränderbar. Bei [Fullscreen Passes](https://frankhildebrandt.github.io/slop3.js/demos/index.html#three/fullscreen-passes) lässt sich die Bewegung für den Vergleich der Farbkanäle anhalten.
+
+Die Beispiele und Regeln zum Freigeben der Ressourcen liefert auch die lokale CLI. Der Messflug nutzt die drei Profile der [Abnahme](VERIFICATION.md#schatten-himmelsreflexionen-und-vollbildpässe-in-slop3js).
+
+```sh
+npx --no-install slop3 show three/directional-shadows
+npx --no-install slop3 show three/sky-probe
+npx --no-install slop3 show three/fullscreen-passes
+npm run bench -- messflug --webgpu --native-terrain --size 1920x1080 --frames 480 --batch 16 \
+  --profile normal+environmentLighting=on+shadowResolution=1024,normal+antialiasing=taa+motionBlur=cinematic+environmentLighting=on,normal+antialiasing=msaa4+textureQuality=hires512+ambientOcclusion=high+environmentLighting=on
+```
+
+Für den zweiten WebGPU-Pfad denselben Befehl ohne `--native-terrain` ausführen. Die Szene `wasserlicht` eignet sich zum Prüfen von Spiegelungen über und unter Wasser. Nach dem Wechsel zum klassischen Shader muss die Himmelsaufnahme aussetzen.
+
+### WebGPU-Bilder pixelgenau vergleichen
+
+```sh
+npm run bench -- messflug --webgpu --check-pixels --size 1920x1080 --frames 480 --batch 16
+```
+
+Für die Three.js-Varianten startet `--check-pixels` die direkte WebGPU-Ausgabe und die gewählte Variante jeweils auf einer frischen Seite. Beide durchlaufen dieselbe Aufwärmphase und dieselben Kamerapositionen. Für jedes Messbild vergleicht die Werkstatt den SHA-256-Wert aller vier Farbkanäle des Canvas. Bei der ersten Abweichung meldet sie die Bildnummer und beendet den Lauf nach der Auswertung mit Fehlerstatus. Die JSON-Datei enthält die Prüfsummen unter `reference` und `profiles` sowie alle abweichenden Bildnummern ab 1 unter `differences`.
+
+Der [Bildvergleich](VERIFICATION.md#bildtreue-beim-vertex-pulling) funktioniert auch mit `--terrain-batches` oder `--bundles`. Für Zeitmessungen und `--compare` den Schalter `--check-pixels` weglassen, da das Auslesen jedes Bildes den Durchsatz verändert.
+
+### Native WebGPU-Render-Bundles testen
+
+Mit `--webgpu --direct-terrain --bundles` zeichnet die Werkstatt vorbereitete Geländeabschnitte, Gras und Geländeschatten als native Render-Bundles auf. Sie spielt nur die aktuell sichtbaren Abschnitte in der Reihenfolge des Renderers ab. Transparentes Wasser und Glas bleiben auf dem direkten Pfad. Der Versuch läuft nur im Benchmark mit Three.js r183. Bei `--webgpu --bundles` bleibt Vertex Pulling aktiv. Die zusammengefassten Geländeabschnitte haben wechselnde Zeichenbereiche und werden daher bei der Bundle-Aufzeichnung ausgelassen.
+
+```sh
+npm run bench -- messflug --webgpu --direct-terrain --size 1920x1080 --batch 16 --out artifacts/bench/direkt.json
+npm run bench -- messflug --webgpu --direct-terrain --bundles --size 1920x1080 --batch 16 --compare artifacts/bench/direkt.json
+```
+
+Beide Befehle nutzen das Profil „Realistisch“. Für einen Vergleich mit ruhender Kamera ergänze bei beiden `--set route=stand`. Wechsle für mehrere Messpaare die Reihenfolge. Vergleiche besonders `phases.draw` für die CPU-Zeit des Zeichnens einschließlich Schatten sowie `cpu.mean` und `frame.mean` für den gesamten Durchlauf.
+
+Die JSON-Datei enthält für jedes Profil die Zahl der gebündelten Zeichenbefehle (`bundles.draws`), neuen Aufzeichnungen (`bundles.recorded`) und Aufrufe von `executeBundles` (`bundles.calls`). Das sind Summen über alle Messbilder einschließlich Schatten und Spiegelungen. Der Aufwärmflug füllt den Cache, seine Zähler gehen nicht in die Messung ein. Das reguläre Feld `calls` zählt dagegen die mittleren Zeichenbefehle pro Hauptbild.
 
 ## Assets mit Blender erstellen
 

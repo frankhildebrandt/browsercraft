@@ -1,3 +1,4 @@
+import { volumeMarchGlsl, volumePhaseGlsl } from 'slop3.js/webgl/volumetric-light'
 import { Color, Matrix4, Vector3 } from 'three'
 import type { Texture, WebGLRenderer, WebGLRenderTarget } from 'three'
 import type { FrameView } from './frame-view'
@@ -6,7 +7,6 @@ import { ScreenPainter, hdrTarget, screenMaterial, screenNoiseShader, textureSlo
 
 export type HazeLevel = 'off' | 'on' | 'dense'
 
-const STEPS = 28
 /** Meters the march covers at most; the shadow map ends around there anyway. */
 const MAX_DISTANCE = 110
 /** Base scattering density per meter for each level; fog and mist add to it. */
@@ -31,21 +31,17 @@ const marchShader = /* glsl */ `
   uniform float density;
   varying vec2 vUv;
 
-  float sunVisibility(vec3 world) {
-    #ifdef USE_SUN_SHADOW
+  #ifdef USE_SUN_SHADOW
+    float sunVisibility(vec3 world) {
       vec4 coord = sunShadowMatrix * vec4(world, 1.0);
       coord.xyz /= coord.w;
       if (any(lessThan(coord.xyz, vec3(0.0))) || any(greaterThan(coord.xyz, vec3(1.0)))) return 1.0;
       return texture(sunShadow, vec3(coord.xy, coord.z - 0.0006));
-    #else
-      return 1.0;
-    #endif
-  }
-
-  float phase(float cosine) {
-    float g = ${FORWARD_SCATTER};
-    return (1.0 - g * g) / (12.566371 * pow(1.0 + g * g - 2.0 * g * cosine, 1.5));
-  }
+    }
+    #define S3_VOLUME_VISIBILITY sunVisibility
+  #endif
+  ${volumePhaseGlsl}
+  ${volumeMarchGlsl}
 
   void main() {
     float depth = sceneDepth(vUv);
@@ -53,14 +49,8 @@ const marchShader = /* glsl */ `
     float reach = depth >= 1.0 ? ${MAX_DISTANCE}.0 : min(length(view), ${MAX_DISTANCE}.0);
     vec3 origin = cameraWorld[3].xyz;
     vec3 ray = normalize(mat3(cameraWorld) * view);
-    float stride = reach / float(${STEPS});
-    float travel = stride * screenNoise(gl_FragCoord.xy);
-    float scattered = 0.0;
-    for (int i = 0; i < ${STEPS}; i++) {
-      scattered += sunVisibility(origin + ray * travel) * exp(-density * travel);
-      travel += stride;
-    }
-    float light = scattered * stride * density * phase(dot(ray, sunWorld));
+    float scattered = s3VolumeMarch(origin, ray, reach, density, screenNoise(gl_FragCoord.xy));
+    float light = scattered * s3VolumePhase(dot(ray, sunWorld), ${FORWARD_SCATTER});
     gl_FragColor = vec4(vec3(light), 1.0);
   }
 `

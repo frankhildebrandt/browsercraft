@@ -1,3 +1,5 @@
+import { depthNormalAtGlsl, depthNormalsGlsl } from 'slop3.js/webgl/depth-normals'
+import { bounceCompositeGlsl, indirectLightGlsl } from 'slop3.js/webgl/indirect-light'
 import type { Texture, WebGLRenderer, WebGLRenderTarget } from 'three'
 import type { FrameView } from './frame-view'
 import { viewDepthShader } from './frame-view'
@@ -5,8 +7,6 @@ import { ScreenPainter, hdrTarget, screenMaterial, screenNoiseShader, textureSlo
 
 export type BounceLevel = 'off' | 'on' | 'strong'
 
-const DIRECTIONS = 6
-const STEPS = 6
 /** World radius (meters) the bounce gathers from, and how much of the gathered light a surface passes on. */
 const REACH = 3.2
 const strengths = { on: 1.4, strong: 2.6 } as const
@@ -18,49 +18,21 @@ const strengths = { on: 1.4, strong: 2.6 } as const
 const gatherShader = /* glsl */ `
   ${viewDepthShader}
   ${screenNoiseShader}
+  ${depthNormalsGlsl}
+  ${depthNormalAtGlsl}
+  ${indirectLightGlsl}
   uniform sampler2D tColor;
   varying vec2 vUv;
-
-  vec3 viewAt(vec2 uv) { return viewPosition(uv, sceneDepth(uv)); }
-
-  /** Surface normal from neighboring depth samples, picking the closer side to avoid smearing across edges. */
-  vec3 depthNormal(vec2 uv, vec3 center) {
-    vec2 texel = 2.0 / resolution;
-    vec3 right = viewAt(uv + vec2(texel.x, 0.0)) - center, left = center - viewAt(uv - vec2(texel.x, 0.0));
-    vec3 up = viewAt(uv + vec2(0.0, texel.y)) - center, down = center - viewAt(uv - vec2(0.0, texel.y));
-    vec3 dx = abs(right.z) < abs(left.z) ? right : left;
-    vec3 dy = abs(up.z) < abs(down.z) ? up : down;
-    return safeNormalize(cross(dx, dy));
-  }
 
   void main() {
     float depth = sceneDepth(vUv);
     if (depth >= 1.0) { gl_FragColor = vec4(0.0, 0.0, 0.0, 1.0); return; }
     vec3 position = viewPosition(vUv, depth);
-    vec3 normal = depthNormal(vUv, position);
-    float pixelsPerMeter = resolution.y * cameraProjection[1][1] * 0.5 / max(-position.z, 0.1);
-    float radius = clamp(${REACH.toFixed(1)} * pixelsPerMeter, 6.0, resolution.y * 0.22);
-    float turn = screenNoise(gl_FragCoord.xy) * 6.2831853;
-    float shift = screenNoise(gl_FragCoord.yx + 17.0);
-    vec3 gathered = vec3(0.0);
-    for (int d = 0; d < ${DIRECTIONS}; d++) {
-      float angle = turn + float(d) * ${(2 * Math.PI / DIRECTIONS).toFixed(6)};
-      vec2 direction = vec2(cos(angle), sin(angle));
-      for (int s = 0; s < ${STEPS}; s++) {
-        float along = (float(s) + shift) / float(${STEPS});
-        vec2 uv = vUv + direction * along * along * radius / resolution;
-        if (any(lessThan(uv, vec2(0.0))) || any(greaterThan(uv, vec2(1.0)))) break;
-        float sampleDepth = sceneDepth(uv);
-        if (sampleDepth >= 1.0) continue;
-        vec3 toward = viewPosition(uv, sampleDepth) - position;
-        float distance = length(toward);
-        if (distance > ${REACH.toFixed(1)} || distance < 0.02) continue;
-        float facing = dot(normal, toward / distance);
-        if (facing <= 0.05) continue;
-        gathered += texture2D(tColor, uv).rgb * facing / (1.0 + distance * distance);
-      }
-    }
-    gl_FragColor = vec4(gathered / float(${DIRECTIONS * STEPS}), 1.0);
+    vec3 normal = s3NormalAt(tDepth, vUv, 2.0 / resolution, position, cameraProjectionInverse);
+    vec2 jitter = vec2(screenNoise(gl_FragCoord.xy), screenNoise(gl_FragCoord.yx + 17.0));
+    vec3 light = s3GatherLight(tColor, tDepth, vUv, position, normal, resolution,
+                               cameraProjectionInverse, cameraProjection[1][1], ${REACH.toFixed(1)}, jitter);
+    gl_FragColor = vec4(light, 1.0);
   }
 `
 
@@ -68,6 +40,7 @@ const gatherShader = /* glsl */ `
 const compositeShader = /* glsl */ `
   ${viewDepthShader}
   uniform sampler2D tColor;
+  ${bounceCompositeGlsl}
   uniform sampler2D tBounce;
   uniform float strength;
   varying vec2 vUv;
@@ -76,9 +49,7 @@ const compositeShader = /* glsl */ `
     vec4 color = texture2D(tColor, vUv);
     if (sceneDepth(vUv) >= 1.0) { gl_FragColor = color; return; }
     vec3 bounce = texture2D(tBounce, vUv).rgb;
-    vec3 albedo = color.rgb / (dot(color.rgb, vec3(0.2126, 0.7152, 0.0722)) + 0.35);
-    float surface = clamp(color.a, 0.0, 1.0);
-    gl_FragColor = vec4(color.rgb + bounce * clamp(albedo, 0.0, 2.0) * strength * surface, color.a);
+    gl_FragColor = vec4(s3BounceComposite(color.rgb, bounce, strength, color.a), color.a);
   }
 `
 

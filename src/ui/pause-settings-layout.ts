@@ -10,7 +10,7 @@ export const controls = `
   <span><kbd>T</kbd> Weltkarte am Steg</span>
   <span><kbd>F6</kbd> oder <kbd>M</kbd> Inselkarte</span>
   <span><kbd>F7</kbd> Erfolge</span>
-  <span><kbd>F2</kbd> Foto in Wahnsinnsqualität</span>
+  <span><kbd>F2</kbd> Foto aufnehmen</span>
   <span><kbd>Esc</kbd> Pause / weiter</span>
 `
 

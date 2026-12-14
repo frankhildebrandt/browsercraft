@@ -43,9 +43,15 @@ export class PauseSettings {
   private readonly subdialogs: Subdialogs
   private custom = false
   private shown?: Preferences
+  private switching = false
+  private optimizing = false
 
   constructor(private readonly dom: ElementCache, private readonly actions: SettingsActions) {
     const change = actions.setting
+    const engine = dom.get<HTMLSelectElement>('engine')
+    engine.addEventListener('change', () => {
+      if (engine.value === 'webgl' || engine.value === 'webgpu') change('engine', engine.value)
+    })
     const scale = dom.get<HTMLInputElement>('render-scale')
     scale.addEventListener('input', () => this.scaleLabel(renderScaleSteps[scale.valueAsNumber]))
     scale.addEventListener('change', () => change('renderScale', renderScaleSteps[scale.valueAsNumber]))
@@ -95,10 +101,27 @@ export class PauseSettings {
 
   closeSubdialogs() { this.subdialogs.closeAll() }
 
-  /** Show the progress or result of the "Optimal" measurement; `busy` locks the button meanwhile. */
+  /** Keep the selected engine visible while the previous renderer is still active. */
+  engineStatus(active: Preferences['engine'], message: string, busy: boolean) {
+    this.switching = busy
+    const name = active === 'webgpu' ? 'WebGPU' : 'WebGL 2'
+    this.dom.text('graphics-engine-status', `${name} ist aktiv. ${message}`.trim())
+    this.dom.get('graphics-webgpu-help').hidden = active !== 'webgpu'
+    this.graphicsLocks()
+  }
+
+  /** Show the progress or result of the "Optimal" measurement. */
   optimalStatus(text: string, busy: boolean) {
+    this.optimizing = busy
     this.dom.text('graphics-optimal-status', text)
+    this.graphicsLocks()
+  }
+
+  private graphicsLocks() {
+    const busy = this.switching || this.optimizing
+    this.dom.get<HTMLSelectElement>('engine').disabled = busy
     this.dom.get<HTMLButtonElement>('graphics-optimal').disabled = busy
+    this.dom.get<HTMLSelectElement>('optimalTarget').disabled = busy
     this.dom.get<HTMLInputElement>('graphics-preset').disabled = busy
   }
 
@@ -111,6 +134,7 @@ export class PauseSettings {
     this.custom = stage < 0
     this.value('graphics-preset', this.custom ? profileStage[preferences.quality] : stage)
     this.presetLabel(this.custom ? -1 : stage, true)
+    if (!this.switching) this.value('engine', preferences.engine)
     for (const key of [...numberSettings, ...graphicsSelects, ...gradeKeys, 'lodQuality', 'view', 'optimalTarget'] as const) {
       this.value(key, preferences[key])
     }
