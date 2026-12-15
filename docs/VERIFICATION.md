@@ -1,5 +1,11 @@
 # Abnahme
 
+## Gemeinsame Prüfung von Grafik und Biom-Bauwerken
+
+Am 15. Dezember 2026 wurden die [Grafikänderungen](ARCHITECTURE.md#slop3js) mit slop3.js 0.29.0 und die vierzehn [Biom-Bauwerke](inselwelt.md#glockenturm-im-lavastrom) von `main` zusammen geprüft. Mit Node.js 24.22.3 bestanden `npm run typecheck`, 2.433 Tests in 531 Dateien sowie `npm run build` und `npm run build:desktop` einschließlich des Inselservers. Vite meldete erneut JavaScript-Dateien über 500 kB.
+
+In einem getrennten Verzeichnis installierte `npm ci --offline --omit=dev` ausschließlich die Produktionsabhängigkeiten. Der gebündelte Inselserver startete dort ohne installiertes slop3.js. Die Startseite, ihr JavaScript-Einstieg, `/healthz` und `/api/online` antworteten mit HTTP 200. Das ausgelieferte JavaScript war bytegleich mit der Build-Datei.
+
 ## Wetter, Meer und Licht in slop3.js
 
 Am 15. Dezember 2026 übernahm [slop3.js 0.29.0](https://github.com/frankhildebrandt/slop3.js/commit/daa1a26a537871e15835e465636cfca35023a598) 20 Module für Niederschlag, Wolken, Meer, Lichtquellen und den Austausch von Lichtfeldern. Die Vergleichsbasis ist derselbe Browsercraft-Arbeitsstand mit [0.28.0](https://github.com/frankhildebrandt/slop3.js/commit/cf40905f32c6964e0f817b8a39f562ea04ffdff3). Beide Versionen nutzen die gleichen Spielregeln und Grafikprofile. Browsercraft importiert nun 266 der 279 öffentlichen Module direkt.

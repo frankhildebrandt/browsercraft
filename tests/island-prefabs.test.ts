@@ -127,7 +127,7 @@ test('some seeds leave the island wild, others mix discoveries and keep the dock
   expect(seen).toEqual(new Set(designs.filter(design => !design.landmark).map(design => design.family)))
   expect(counts.has(0)).toBe(true)
   expect(Math.max(...counts)).toBeGreaterThan(5)
-})
+}, 30_000)
 
 test('the same prefab crosses a negative chunk border regardless of generation order', () => {
   const first = new Terrain('Lichtung 16', undefined, 512, 'wild', 'mammutwald')

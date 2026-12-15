@@ -251,6 +251,278 @@ Der Seed wählt eine silberne, leinene oder ockerfarbene Hülle und ein rotes, k
 
 [Auf der Plattform](szenenbilder/ankermast/plattform.webp) · [Im Windenhaus](szenenbilder/ankermast/windenhaus.webp)
 
+## Glockenturm im Lavastrom
+
+Auf der Schlackeebene der Vulkaninsel ragt eine verputzte Ruine aus einem erstarrten Lavafeld, der **Glockenturm im Lavastrom**. Eine Basalttreppe führt auf den Strom und durch den obersten Rest des Portals in das offene Schiff. Durch ein früheres Wandfenster kommt man in den Turm. Dort windet sich eine Holztreppe um das Glockenseil bis unter die große Glocke. Vom zweiten Turm steht nur ein Stumpf mit Tisch und Laterne. An der Seitenwand des Schiffs geht es durch die Lavadecke hinab auf den alten Boden: Hier hängen gefundene Schlösser am Brett, die verschlossene Tür ist halb freigelegt, und die Truhe der Bergfrau steht neben den Kisten. Hinter der aufgebrochenen Rückwand steht noch eine Wand mit Nische, in der eine Laterne brennt.
+
+Das Lavafeld hat Buckel, Fließwülste und gelappte Ränder und läuft auf das vorhandene Gelände aus. Vor den Rückseiten der Mauern hat es sich gestaut. Streifen aus Obsidian, Mulden voller Vulkanasche und einzelne glimmende Risse gliedern die Fläche. Fließende Lava gibt es nicht. Wo der Strom die Mauern berührt, sind sie bis zu drei Blöcke hoch schwarz verbrannt, an den Ecken am höchsten. An den abgebrochenen Mauerkronen liegt das Tuffmauerwerk frei, sonst ist der Putz geschlossen. Der Seed wählt Kalkweiß, Bimsputz oder Ockerlehm, als Turmabschluss eine Ziegelkappe, einen Schieferhelm oder einen offenen Glockenstuhl, und ob der Turm vom Portal aus links oder rechts steht. Auf **Oval, 768 × 768** führt bei den Seeds 3 und 7 der ausgeschilderte Weg vom Bootssteg zur Treppe. [Prüfszene](../scenes/lavaglockenturm.ts)
+
+| Seed | Standort (X / Y / Z) | Ausführung |
+|---|---|---|
+| `vulkan:Glockenturm 3~reich` | −141 / 37 / 62 | Kalkweiß, Schieferhelm, Turm links |
+| `vulkan:Glockenturm 6~reich` | −163 / 36 / −50 | Bimsputz, offener Glockenstuhl, Turm rechts |
+| `vulkan:Glockenturm 7~reich` | 173 / 39 / −76 | Kalkweiß, Ziegelkappe, Turm rechts |
+
+| Ruine im Lavafeld | Treppe zum Portalrest |
+|---|---|
+| ![Heller Glockenturm mit Ziegelkappe und abgebrochene Mauern stehen in einem buckligen schwarzen Lavafeld auf rotbrauner Asche](szenenbilder/lavaglockenturm/lavafeld.webp) | ![Basaltstufen führen über die erstarrte Lava zum niedrigen Portal zwischen Turm und Turmstumpf](szenenbilder/lavaglockenturm/portal.webp) |
+
+| Offener Glockenstuhl | Kammer unter dem Strom |
+|---|---|
+| ![Kupferne Glocke unter einem Balkenrahmen auf dem Turm, das Seil läuft durch die Schallöffnung nach unten](szenenbilder/lavaglockenturm/offener-glockenstuhl.webp) | ![Freigelegter Raum unter schwarzer Lavadecke mit Laterne, Schlösserbrett und Truhe](szenenbilder/lavaglockenturm/schlosskammer.webp) |
+
+## Kragsteinhaus am halben Pass
+
+Auf den Terrassen der Basaltwüste steht das **Kragsteinhaus am halben Pass**, das Rasthaus der Treiber, schwarz wie der Boden und mit heller Kalkung nachgezeichnet. Stufen führen durch das Tor in den Hof. Daneben lehnt der offene Türflügel, eine polierte Steinplatte mit hellem Sprung. Im Hof warten eine Tränke für die Ziegen und ein Ruheplatz unter dem Sonnensegel. Die Backstube hat zwei Öfen, einen Teigtisch und einen Mahlstein, das Lager liegt zwischen steinernen Querbögen. Außen an der Hauswand stecken die Stufen nur mit einem Ende im Mauerwerk. Die erste Treppe erreicht Wohnraum und Backstubendach, die zweite das Hausdach. Der Turm ist aus Lager, Wohnraum und Dach zugänglich. Innen führen ebensolche Kragstufen an der Zollkammer mit Waage und Truhe vorbei auf die Plattform mit vier vorspringenden Ausguckerkern.
+
+Der Seed wählt weiße oder ockerfarbene Kalkung, Geschossbänder oder Eckquader, vier oder fünf Turmgeschosse und ein Sonnensegel in Ocker oder Leinen. Ein Sockel aus Basalt gleicht bis zu fünf Blöcke Höhenunterschied aus. Auf **Oval, 768 × 768** führt bei den Seeds 3, 6 und 7 der ausgeschilderte Weg vom Bootssteg zum Tor. [Prüfszene](../scenes/kragsteinhaus.ts)
+
+| Seed | Standort (X / Y / Z) | Ausführung |
+|---|---|---|
+| `basaltwueste:Kragsteinhaus 3~reich` | 180 / 50 / −103 | Weiß, Geschossbänder, vier Turmgeschosse, Leinensegel |
+| `basaltwueste:Kragsteinhaus 6~reich` | −40 / 49 / 114 | Weiß, Geschossbänder, vier Turmgeschosse, Ockersegel |
+| `basaltwueste:Kragsteinhaus 7~reich` | −9 / 53 / −85 | Ocker, Eckquader, fünf Turmgeschosse, Ockersegel |
+
+| Haus auf den Basaltterrassen | Tor und Hof |
+|---|---|
+| ![Schwarzes Haus mit weißen Bändern, Hofmauer und schlankem Turm auf dunklen Terrassen](szenenbilder/kragsteinhaus/pass.webp) | ![Blick über das Tor mit schwarzem Sturz in den hell gepflasterten Hof mit Sonnensegel, Tränke und Treppen an der Hauswand](szenenbilder/kragsteinhaus/hof.webp) |
+
+| Gesprungene Tür und Kragtreppe | Wohnraum |
+|---|---|
+| ![Einzelne schwarze Stufen ragen vor weißem Grund aus der Hauswand, links der Türflügel mit hellem Sprung](szenenbilder/kragsteinhaus/kragtreppe.webp) | ![Langer Raum mit gestreifter Steinbalkendecke, Tisch, Bank, Teppichen und zwei Betten am Ende](szenenbilder/kragsteinhaus/wohnraum.webp) |
+
+## Rossgöpel am Knopfschacht
+
+Zwischen den Fichten steht ein großes Schindelzelt mit einem langen Haus am Rücken, der **Rossgöpel am Knopfschacht**. Eine Steintreppe führt durch den vorderen Giebel in die Rennbahn. Dort liefen die Pferde um eine senkrechte Welle mit Schwengel und Seilkorb, an der Wand stehen noch Stall und Futter. Zwei Seile laufen vom Korb ins Schachthaus, über Seilscheiben und in den Schacht. Ein Kübel hängt oben, der andere steht unten. Im Schachthaus liegen Zinnerz und ein Gießherd für Knöpfe, auf dem First hängt die Schichtglocke. Eine Seitentür führt zur Halde.
+
+Hinter einem Geländer geht es über zwei Leitern mit einer Ruhebühne dazwischen zwölf Blöcke hinab. Der ausgemauerte und verzimmerte Stollen führt mit Gleis und Laternen zurück bis genau unter die Welle. Dort stecken vier Zinnerze in einer Reihe und ein fünftes daneben. Davor steht die Truhe der Bergleute.
+
+Der Seed wählt silbergraue Schindeln, rotbraune Schindeln oder Teerbretter, eine Wetterfahne oder eine Rauchhaube auf der Spitze und ob die Halde, vom Eingang aus gesehen, links oder rechts liegt. Auf **Oval, 768 × 768** führt bei den drei Seeds der Tabelle der ausgeschilderte Weg vom Bootssteg zur Treppe. [Prüfszene](../scenes/rossgoepel.ts)
+
+| Seed | Standort (X / Y / Z) | Ausführung |
+|---|---|---|
+| `nadelwald:Rossgöpel 0~reich` | −13 / 50 / −184 | Teerbretter, Rauchhaube, Halde links |
+| `nadelwald:Rossgöpel 6~reich` | 61 / 44 / −2 | Rotbraune Schindel, Wetterfahne, Halde rechts |
+| `nadelwald:Rossgöpel 7~reich` | 81 / 49 / −12 | Silbergraue Schindel, Wetterfahne, Halde links |
+
+| Schindelkegel im Wald | Kegel und Schachthaus |
+|---|---|
+| ![Hoher grauer Schindelkegel mit angebautem Langhaus ragt aus dunklem Fichtenwald, davor ein gepflasterter Weg](szenenbilder/rossgoepel/schindelkegel-im-wald.webp) | ![Rotbrauner Stufenkegel mit Wetterfahne, dahinter das Satteldach des Schachthauses mit Glockenreiter](szenenbilder/rossgoepel/kegel-und-schachthaus.webp) |
+
+| Rennbahn | Stollen |
+|---|---|
+| ![Runder Raum mit senkrechter Welle, Schwengel und geflochtenem Seilkorb unter dem Kegeldach](szenenbilder/rossgoepel/rennbahn.webp) | ![Ausgemauerter Stollen mit Türstöcken aus Holz, Gleis, Laternen und Zinnerz am Ende](szenenbilder/rossgoepel/stollen.webp) |
+
+## Giebelzeile am Sodengang
+
+Auf einer Wiese im Birkenhain stehen fünf Holzgiebel nebeneinander, dahinter ist das Haus ein grüner Hügel: die **Giebelzeile am Sodengang**. Eine Kalksteintreppe führt über die Grasböschung auf den gepflasterten Hof mit zwei Beeten und einer Regentonne. Schmiede und Lager haben eigene Türen zum Hof. Die mittlere Tür führt in die Diele, von der links die Gaststube und rechts die Schreibstube mit trocknender Birkenrinde abgehen.
+
+Hinter der Diele beginnt der Sodengang, einen Block breit und mit Birkenrahmen gestützt. An ihm liegen die Küche mit offenem Feuer unter dem Rauchloch und gegenüber die Speisekammer. Am Ende quert die hintere Stube mit sechs Betten und der Truhe der Hebamme. Von dort geht eine Hintertür ins Freie.
+
+Der Seed wählt Giebel in Kalkweiß, Birke natur oder Ocker, als Bewuchs Wiese, Moos oder Heide und ob die Hintertür, vom Hof aus gesehen, rechts oder links liegt. Auf **Oval, 768 × 768** führt bei den drei Seeds der Tabelle der ausgeschilderte Weg vom Bootssteg zum Hof. [Prüfszene](../scenes/giebelzeile.ts)
+
+| Seed | Standort (X / Y / Z) | Ausführung |
+|---|---|---|
+| `birkenhain:Giebelzeile 2~reich` | −55 / 43 / 163 | Kalkweiß, Wiese, Hintertür links |
+| `birkenhain:Giebelzeile 4~reich` | 40 / 38 / −70 | Ocker, Wiese, Hintertür rechts |
+| `birkenhain:Giebelzeile 6~reich` | −204 / 38 / −128 | Ocker, Heide, Hintertür links |
+
+| Fünf Giebel am Hang | Hof |
+|---|---|
+| ![Reihe aus fünf ockerfarbenen Giebeln vor einem grasbewachsenen Hügel zwischen Birken](szenenbilder/giebelzeile/fuenf-giebel.webp) | ![Weiße Holzgiebel mit Birkenrahmen an den Türen, davor gepflasterter Hof und Treppe über die Grasböschung](szenenbilder/giebelzeile/hof.webp) |
+
+| Diele und Sodengang | Hintere Stube |
+|---|---|
+| ![Blick aus der holzverkleideten Diele in den schmalen Gang mit Laternen](szenenbilder/giebelzeile/sodengang.webp) | ![Lange Stube mit Betten an der Wand, Tischen mit Krügen und offener Hintertür am Ende](szenenbilder/giebelzeile/hintere-stube.webp) |
+
+## Kerbturm der Truhenschreinerin
+
+Auf den Graten des Zedernhochlands steht der **Kerbturm der Truhenschreinerin**. Sein Schaft ist quer gestreift: Lagen aus hellem Stein wechseln mit Zedernbalken, deren Köpfe an den Ecken überstehen. Oben kragt ein Holzgang auf zwei Reihen Balken aus, darüber sitzt ein breites Dach aus umlaufender Schleppe und Sattel. Der Sockel aus Blauschiefer gleicht den Hang aus. Eine Treppe auf der Bergseite führt zum Vorhof mit der offenen Bretterdarre.
+
+Jedes Stockwerk gehört zu einem Arbeitsschritt. Unten lagern Scheite und Kisten, darüber liegen die Werkstatt, das Lager für fertige Truhen und die Kammer der Schreinerin. Die vier Treppenläufe führen im Uhrzeigersinn an den Wänden entlang, in der Mitte steht ein durchgehender Zedernstamm. In der Spanstube unter dem Dach stecken die Späne in Fächern am Stamm. Dort steht auch die Truhe mit Silber, einem Saphir und Zedernkernen. Drei Türen führen auf den Gang, der einmal um den Turm läuft.
+
+Der Seed wählt ein Dach aus Schiefer oder Zedernschindeln, eine Brüstung aus Zedernkassetten oder Latten und die Seite der Bretterdarre. Auf **Oval, 768 × 768** führt der ausgeschilderte Weg vom Bootssteg zur Treppe. [Prüfszene](../scenes/kerbturm.ts)
+
+| Seed | Standort (X / Y / Z) | Ausführung |
+|---|---|---|
+| `zedernhochland:Kerbturm 0~reich` | 102 / 122 / −18 | Zedernschindeln, Lattengeländer, Darre an der Ostseite |
+| `zedernhochland:Kerbturm 2~reich` | 48 / 84 / 154 | Schiefer, Zedernkassetten, Darre an der Westseite |
+
+| Über den Zedern | Vorhof mit Bretterdarre |
+|---|---|
+| ![Gestreifter Turm mit breiterer Holzkrone und Schieferdach über dem Zedernwald](szenenbilder/kerbturm/fernblick-schiefer.webp) | ![Turm aus Stein- und Zedernlagen mit überstehenden Balkenköpfen, daneben die offene Darre](szenenbilder/kerbturm/vorhof-zeder.webp) |
+
+[Krone mit Schieferdach](szenenbilder/kerbturm/krone-schiefer.webp) · [In der Spanstube](szenenbilder/kerbturm/spanstube.webp)
+
+## Stufenofen der grünen Schüsseln
+
+Im Smaragdtal zieht der **Stufenofen der grünen Schüsseln** den Hang hinauf: ein langer Kammerofen aus Ziegeln unter getreppten Satteldächern, oben ein Schornstein, unten das Feuermaul. Der Weg endet auf der oberen Terrasse mit Drehstube, Trockengestell, Schlämmbottich und Tonhaufen. Von dort führen unter dem Dach zwei Schürgänge neben dem Ofen hinab zum Schürplatz. Durch das Feuermaul steigt man innen Kammer für Kammer wieder hinauf, vorbei an Krügen, Brennkapseln und Schüsseln. Im Feuerkopf glüht der Glutablass, zwei Lagerfeuer warten darauf, angezündet zu werden. In der obersten Kammer stehen nur grüne Schüsseln, die klingen, wenn man sie anschlägt, und die Truhe mit dem Smaragd, nach dem die Glasur abgestimmt wird. Neben den unteren Kammern liegt die grüne Scherbenhalde.
+
+Der Bau folgt dem Gelände. Jeder Boden liegt ein oder zwei Blöcke tiefer als der Boden darüber. An steilen Stellen steht der Ofen auf einem Sockel, auf flachem Grund gräbt er sich ein. Der Seed wählt den Ofenstein (Ziegel, Honigklinker oder roter Verband), vier oder fünf Kammern und Lärchenschindeln oder Schiefer. Auf **Oval, 768 × 768** führt bei beiden Beispielen der ausgeschilderte Weg vom Bootssteg zur Terrasse. [Prüfszene](../scenes/stufenofen.ts)
+
+| Seed | Standort (X / Y / Z) | Ausführung |
+|---|---|---|
+| `smaragdtal:Stufenofen 2~reich` | 132 / 62 / −132 | Honigklinker, 4 Kammern, Schiefer |
+| `smaragdtal:Stufenofen 10~reich` | −62 / 80 / −87 | Honigklinker, 5 Kammern, Lärchenschindeln |
+
+| Am Hang | Scherbenhalde und Schürplatz |
+|---|---|
+| ![Sechs getreppte Schindeldächer ziehen zwischen gelben Lärchen einen grünen Hang hinauf, oben steht ein Ziegelschornstein](szenenbilder/stufenofen/hang.webp) | ![Schieferdächer in Stufen, davor ein Haufen aus grünen und roten Keramikscherben und ein gepflasterter Platz mit Brennholz](szenenbilder/stufenofen/scherbenhalde.webp) |
+
+| Feuermaul in der Dämmerung | Blick durch die Kammern |
+|---|---|
+| ![Ziegelwand unter einem Schiefergiebel, hinter Kupfergittern glüht der Feuerkopf](szenenbilder/stufenofen/feuermaul.webp) | ![Schmaler Ziegelgang mit Treppen, seitlich Regale mit grünen Schüsseln, Krügen und Tongefäßen](szenenbilder/stufenofen/kammern.webp) |
+
+## Rufturm der sieben Dächer
+
+Im Nebelwald ragt der **Rufturm der sieben Dächer** über die Baumkronen. Sieben Traufdächer liegen dicht übereinander und werden nach oben schmaler, zwischen ihnen ist nur eine schmale Reihe aus Fenstern und Bambuslamellen zu sehen. Auf der Spitze sitzt grüne Keramik. Am Fuß liegt eine offene Halle mit zwölf Randsäulen. Um ihre Feuerstelle stehen drei Bänke zwischen den vier Hauptsäulen. Auf dem gepflasterten Rufplatz davor brennen zwei Papierlaternen.
+
+Eine Holztreppe an der Rückseite führt auf den Rufboden. Von dort steigt ein zweiter Lauf zum Kerbholzboden, wo die Hölzer der Familien in Fächern liegen. Beide Böden sind in der Mitte offen, sodass du von der Feuerstelle bis zur Trommel hinaufsiehst. Eine Leiter führt durch eine Luke in die Trommelstube. Die Truhe enthält Kupferbarren, eine Kupferaxt, ein Feueranzünder für die Feuerstelle und Pfifferlinge.
+
+Der Seed wählt Dächer aus Zedernschindeln, Schiefer oder Kupfer und eine Spitze mit Quarzlaterne auf Tauperlenfliese oder mit gestapelten Krügen. Auf **Oval, 768 × 768** führt der ausgeschilderte Weg vom Bootssteg zum Rufplatz. [Prüfszene](../scenes/rufturm.ts)
+
+| Seed | Standort (X / Y / Z) | Ausführung |
+|---|---|---|
+| `nebelwald:Rufturm 0~reich` | −75 / 52 / −178 | Schiefer, Tauperle |
+| `nebelwald:Rufturm 1~reich` | 168 / 60 / −98 | Kupfer, Krugstapel |
+| `nebelwald:Rufturm 2~reich` | −101 / 39 / −186 | Zedernschindeln, Tauperle |
+
+| Kupferdächer über dem Wald | Rufplatz mit Feuerhalle |
+|---|---|
+| ![Schlanker Turm mit sieben grünen Kupferdächern auf einer Waldkuppe](szenenbilder/rufturm/fernblick-kupfer.webp) | ![Turm mit sieben Schieferdächern über einer offenen Halle, davor der Rufplatz mit Laternen](szenenbilder/rufturm/rufplatz-schiefer.webp) |
+
+[Dächer aus Zedernschindeln](szenenbilder/rufturm/daecher-zeder.webp) · [Kerbholzboden](szenenbilder/rufturm/kerbholzboden.webp)
+
+## Moorlichtglocke am Blasengrund
+
+Im Leuchtmoor steht die **Moorlichtglocke am Blasengrund**, ein Gasbehälter für Sumpfgas. Eine genietete Blechglocke hängt in einem gemauerten Wasserbecken zwischen acht hohen Führungsständern. Auf ihrem Scheitel liegt ein bemooster Stein. Der Weg endet auf einem Vorplatz mit Beerenbeet und Laternen. Durch das Reglerhaus mit Druckregler, Flaschenbord und Laternengestell geht es auf die Beckenmauer. Dort führt ein Mannloch ins Innere der Glocke. Um das Wasser läuft ein Bretterring, in der Mitte steigt ein Rohr mit grün leuchtenden Schaugläsern auf, und an der Rückwand steht die Truhe. Ein Treppenturm neben dem Becken führt auf den Laufring über den Ständern, von dem man auf den Scheitel hinabsieht. Ein Haken am Laternengestell bleibt leer.
+
+Der Seed wählt den Füllstand mit drei, vier oder fünf Nietreihen und damit die Höhe der Glocke, das Blech aus Patina, Kupfer oder Zinn und ein Gerüst aus Eisen oder Teerholz. Auf **Oval, 768 × 768** führt beim ersten Beispiel der ausgeschilderte Weg vom Bootssteg zum Vorplatz. [Prüfszene](../scenes/moorlichtglocke.ts)
+
+| Seed | Standort (X / Y / Z) | Ausführung |
+|---|---|---|
+| `leuchtmoor:Moorlichtglocke 1~reich` | 95 / 49 / −45 | drei Nietreihen, Patina, Eisen |
+| `leuchtmoor:Moorlichtglocke 5~reich` | −38 / 47 / −192 | vier Nietreihen, Kupfer, Teerholz |
+
+| Über den Baumkronen | Vorplatz und Reglerhaus |
+|---|---|
+| ![Grüne Metallglocke mit kupfernen Nietreihen zwischen acht grauen Ständern mit Laufring über einem dichten Moorwald](szenenbilder/moorlichtglocke/fernsicht.webp) | ![Hohe Kupferglocke in einem dunklen Holzgerüst, davor ein Ziegelhaus mit Patinadach, Laternenpfosten und Beerenbeet](szenenbilder/moorlichtglocke/vorplatz.webp) |
+
+| Nachts am Becken | In der Glocke |
+|---|---|
+| ![Glocke bei Nacht unter Polarlicht, grünes Licht aus dem Beckenrand streift Blech und Ständer](szenenbilder/moorlichtglocke/nacht.webp) | ![Dunkler runder Blechraum mit Wasser in der Mitte, einem Gitterrohr mit leuchtenden Schaugläsern und einer Truhe](szenenbilder/moorlichtglocke/glocke.webp) |
+
+## Sternendach der Steuerleute
+
+Auf der Südsee steht an der Küste das **Sternendach**, eine große Versammlungshalle ohne Wände. Das Strohdach ruht auf niedrigen Korallenplatten und reicht auf allen Seiten fast bis zu ihnen herab. An beiden Firstenden ragt ein dunkler Mangrovenkiel auf. Zum Meer hin liegt ein gefächerter Vorplatz mit Windrose, Terrakottalinien und paarweise gesetzten Peilsteinen. Dazwischen führt eine Treppe vom Strand hinauf. Unter dem Dach stehen Hocker auf Matten, und auf den Latten zwischen den Sparren liegen Muscheln. Die kleine Schale aus der Geschichte hängt am dritten Sparren von der Seeseite. Eine zwei Blöcke breite Treppe steigt zum Boden der Steuerleute mit Kartentisch und Truhe. Darunter liegt ein Plankenboot.
+
+Der Seed wählt das Dachende als Vollwalm oder mit offener Giebelluke aus Bambus, drei oder vier Paare Peilsteine und Bodenmatten aus Weidengeflecht oder Bambuslamellen. Er bestimmt auch, auf welchen Latten Muscheln liegen. Auf **Oval, 768 × 768** führt auf fast allen gemessenen Inseln ein ausgeschilderter Weg vom Bootssteg zum Vorplatz. [Prüfszene](../scenes/sternendach.ts)
+
+| Seed | Standort (X / Y / Z) | Ausführung |
+|---|---|---|
+| `suedsee:Sternendach 0~reich` | −217 / 41 / 12 | Vollwalm, drei Paare, Weidengeflecht |
+| `suedsee:Sternendach 1~reich` | 191 / 38 / 155 | Giebelluke, vier Paare, Weidengeflecht |
+
+| Vom Meer, mit Giebelluke | Peilhof vor dem Vollwalm |
+|---|---|
+| ![Strohdach mit zwei Kielen auf einem Korallensockel zwischen Palmen, davor Peilsteine und Treppe zum Strand](szenenbilder/sternendach/ferne.webp) | ![Drei Paare Peilsteine mit Terrakottalinien auf dem Vorplatz, dahinter das Walmdach auf niedrigen Platten](szenenbilder/sternendach/peilhof.webp) |
+
+[Halle mit Sparren, Muscheln und Treppe](szenenbilder/sternendach/halle.webp) · [Boden der Steuerleute unter der Giebelluke](szenenbilder/sternendach/firstboden.webp)
+
+## Zählhaus am Windturm
+
+In der Perlenlagune steht auf einer Wiese das **Zählhaus**, ein Hofhaus mit hellen Kalkpfeilern und einem hohen Windturm an einer hinteren Ecke. Vier Flügel umschließen einen Hof mit Palme und Brunnen. Auf der Turmseite liegt die Siebstube mit Sieben, Waage und Sortiertischen. Sie öffnet sich zum Fuß des Windturms, dessen acht Schlitze oben auf allen vier Seiten offen sind. Dort steht auch der Schrank mit der Abrechnung aus der Geschichte. Gegenüber liegt das Lager. Aus der Loggia hinter dem Hof führt eine Marmortreppe aufs Dach und von dort in den Empfangsraum über dem Eingang. Über seinen Fenstern sitzen zwei Blöcke hohe farbige Scheiben, innen stehen Polsterbänke, Tische und die Truhe.
+
+Der Seed wählt Wandfelder aus Stuckputz, Perlmuttstein oder Elfenbeinfliese, ein Glasband in Bernstein, Grün oder Violett und den Windturm links oder rechts hinten. Mit dem Turm tauschen auch Siebstube, Lager und Treppe die Seite. Auf **Oval, 768 × 768** führt ein ausgeschilderter Weg vom Bootssteg zum Eingang. [Prüfszene](../scenes/zaehlhaus.ts)
+
+| Seed | Standort (X / Y / Z) | Ausführung |
+|---|---|---|
+| `perlenlagune:Zählhaus 8~reich` | −133 / 44 / 109 | Elfenbeinfliese, Bernstein, Windturm rechts |
+| `perlenlagune:Zählhaus 10~reich` | −195 / 39 / −29 | Stuckputz, Bernstein, Windturm links |
+
+| Über den Palmen, Windturm rechts | Eingang, Windturm links |
+|---|---|
+| ![Helles Hofhaus mit Empfangsraum und hohem Windturm auf einer Wiese zwischen Palmen](szenenbilder/zaehlhaus/ferne.webp) | ![Fassade mit Kalkpfeilern, Marmorstufen und farbigen Scheiben im Obergeschoss, dahinter der Windturm](szenenbilder/zaehlhaus/eingang.webp) |
+
+[Siebstube mit Blick zum Turmfuß](szenenbilder/zaehlhaus/siebstube.webp) · [Empfangsraum unter den farbigen Scheiben](szenenbilder/zaehlhaus/empfang.webp)
+
+## Schwesternwarft über dem Watt
+
+Im Schlamm liegt auf einem aufgeschütteten Hügel die **Schwesternwarft über dem Watt**: ein langes Reetdachhaus mit Spitzgiebel über der Tür, eine Kate und ein Fluchtspeicher auf Steinpfeilern, dessen Mast mit Laterne alles überragt. Eine Ziegeltreppe führt die Böschung hinauf zum Fething, dem Teich in der Mitte, auf dem Wassernüsse schwimmen. Im Langhaus liegen Stube, Küche und Stall unter einem Dach, eine Leiter führt auf den Heuboden. An der Hauswand fängt der Sood das Regenwasser vom Dach auf. Neben der Tür lehnen die Stelzen des Boten, in der Kate steht der Koffer seiner Schwester. Über eine Außentreppe erreicht man die Kammer des Speichers mit zwei Polsterbänken und der Truhe mit Haferkeksen, Hafer und Fliesen.
+
+Der Seed wählt Mauern aus Schlickziegel, Kalkschlämme oder Rotstein, einen Warftfuß aus Steindecke, Grassoden oder Muschelkalk und die Seite des Fluchtspeichers. Kate und Speicher tauschen dabei die Plätze. Auf **Oval, 768 × 768** führt der ausgeschilderte Weg vom Bootssteg zur Warfttreppe. [Prüfszene](../scenes/schwesternwarft.ts)
+
+| Seed | Standort (X / Y / Z) | Ausführung |
+|---|---|---|
+| `schlamm:Schwesternwarft 1~reich` | −123 / 44 / 65 | Schlickziegel, Steindecke, Speicher links |
+| `schlamm:Schwesternwarft 2~reich` | 99 / 47 / −16 | Kalkschlämme, Muschelkalk, Speicher links |
+| `schlamm:Schwesternwarft 4~reich` | −108 / 48 / −23 | Schlickziegel, Grassoden, Speicher rechts |
+
+| Warft aus der Ferne | Aufgang zum Fething |
+|---|---|
+| ![Grüner Hügel mit hellem Fuß über braunem Schlick, darauf helle Häuser mit gelben Reetdächern und ein Speicherturm mit Mast](szenenbilder/schwesternwarft/ferne.webp) | ![Ziegeltreppe auf eine Warft mit grauem Steinfuß, oben ein Teich zwischen Langhaus, Kate und einem Speicher auf Steinpfeilern](szenenbilder/schwesternwarft/aufgang.webp) |
+
+| Am Fething | In der Stube |
+|---|---|
+| ![Teich mit Wassernüssen vor einem Backsteinhaus mit Spitzgiebel, rechts die Außentreppe des Speichers](szenenbilder/schwesternwarft/fething.webp) | ![Backsteinstube mit freistehenden Holzpfosten, Bett, Polsterbänken, Tisch, Laterne und Bücherregal](szenenbilder/schwesternwarft/doens.webp) |
+
+## Riegelgasse im Kreidehang
+
+Auf der Landseite der Kreidewände liegt die **Riegelgasse**, eine Straße aus sechs Kammern in zwei Stufen. Von oben sieht man eine Grasfläche mit vier Ziegelschloten und einem Beet Felsenfenchel. Am einen Ende führen fünf Stufen durch die Felswand in die obere Gasse, am anderen eine offene Treppe weiter in die untere. Das Dach der unteren Reihe ist der Weg der oberen. Zehn Türen stehen unter den Zedernvordächern, vier davon sind mit Rötel auf den Fels gemalt. Hinter den echten liegen Wächterkammer, Kreidestube und Taubenschlag, darunter Backhöhle, Keller und Riegelkammer mit der Truhe. Geschlossene Türen lassen sich öffnen. Innen sitzt links neben jeder Tür der eiserne Riegel.
+
+Der Seed wählt Türfassungen aus Zeder, Feuerstein oder Ziegel, die Treppenseite Ost oder West und als Dachzeichen ein Glockentürmchen oder einen hohen Backschlot. Die Höhe der Wiese richtet sich nach dem Hang: Auf mäßigem Gefälle liegt die untere Gasse leicht im Boden, auf steilem steht ihre Brüstung auf einer Kreidewand mit Feuersteinlagen. Ebenes Gelände wählt der Generator nicht. Auf **Oval, 768 × 768** führt der ausgeschilderte Weg vom Bootssteg zur Dachwiese. [Prüfszene](../scenes/riegelgasse.ts)
+
+| Seed | Standort (X / Y / Z) | Ausführung |
+|---|---|---|
+| `kreidebruch:Riegelgasse 1~reich` | −40 / 79 / 35 | Zeder, Treppe Ost, hoher Backschlot |
+| `kreidebruch:Riegelgasse 7~reich` | −48 / 75 / −184 | Ziegel, Treppe West, Glockentürmchen |
+
+| Aus 60 Blöcken Entfernung | Schauseite mit Glockentürmchen |
+|---|---|
+| ![Zwei gestaffelte Türreihen unter Zedernvordächern im weißen Hang, darüber Wiese und hoher Ziegelschlot](szenenbilder/riegelgasse/hang-backschlot.webp) | ![Obere und untere Gasse mit offener Treppe, Trockenmauern und Schieferhelm über der Wächterkammer](szenenbilder/riegelgasse/schauseite-glockentuermchen.webp) |
+
+[Gemalte und echte Tür nebeneinander](szenenbilder/riegelgasse/gemalte-tuer.webp) · [Wächterkammer mit Glockenseil und Riegel](szenenbilder/riegelgasse/waechterkammer.webp)
+
+## Horchmauer am zweiten Ruf
+
+Auf den Gipsdünen steht die **Horchmauer am zweiten Ruf**, eine lange weiße Wand ohne Fenster, die sich wie ein liegendes Segel zum Tal öffnet, mit einem Band aus grünem Kupfer am Fuß und einem an der Krone. Daneben steht eine runde Horchschale aus hellem Marmor aufrecht auf einem Gipsblock, gefasst in einen Ring aus grünem Kupfer. Vor ihrer Mitte trägt ein eiserner Mast das Hörrohr. Der Weg kommt von der Dünenseite und führt zwischen Wand und Schale hindurch auf das Vorfeld. Dort steht im Brennpunkt der Wand der Rufstein in einem Ring aus Mosaik. Ein schmaler Schlitz in der Wandmitte öffnet sich zur Horchstube, die unter einem Segeltuchdach zwischen zwei Streben sitzt, mit Bett, Büchern und Kessel. Hinter der Wand stehen dreieckige Streben mit Durchgängen. Eine Treppe führt auf den Laufgang der Wandkrone, zwei Stufen führen hinab in die Rufkammer unter der Schale. Dort steht die Truhe mit Proviant, Zinn und Segeltuch.
+
+Der Seed wählt die Seite der Horchschale, eine Wand von 23 oder 19 Blöcken Länge und eine Wandhaut aus Kalkschlämme, Elfenbeinfliesen oder verwittertem Putz mit Sandwehen am Fuß. Auf **Oval, 768 × 768** führt der ausgeschilderte Weg vom Bootssteg zur Terrasse hinter der Wand. [Prüfszene](../scenes/horchmauer.ts)
+
+| Seed | Standort (X / Y / Z) | Ausführung |
+|---|---|---|
+| `gipsduenen:Horchmauer 2~reich` | 204 / 40 / −12 | Elfenbeinfliesen, 19 Blöcke, Schale rechts |
+| `gipsduenen:Horchmauer 3~reich` | 176 / 44 / −10 | verwitterter Putz, 23 Blöcke, Schale links |
+| `gipsduenen:Horchmauer 8~reich` | 166 / 41 / 52 | Elfenbeinfliesen, 19 Blöcke, Schale rechts |
+
+| Wand und Schale aus der Ferne | Vorfeld mit Rufstein |
+|---|---|
+| ![Gebogene helle Wand mit zwei grünen Kupferbändern und daneben eine runde helle Schale im grünen Kupferring, beide über einem Strand vor einer Düne](szenenbilder/horchmauer/ferne.webp) | ![Wand aus hellen Fliesen über einem gepflasterten Vorfeld mit Rufstein und Salzlaternen, rechts die kreisrunde Schale mit Mast auf ihrem Block](szenenbilder/horchmauer/vorfeld.webp) |
+
+| Streben, Stube und Kronentreppe | In der Rufkammer |
+|---|---|
+| ![Rückseite der Wand mit abgestuften Streben, einem Anbau unter Segeltuch und einer Treppe zur Krone, links die Schale auf zwei hohen Scheiben](szenenbilder/horchmauer/strebengang.webp) | ![Kammer aus Gips mit Parkett, Truhe, Krug, Bücherregal und Tisch unter einer Laterne, in der Decke ein Kupfergitter](szenenbilder/horchmauer/rufkammer.webp) |
+
+## Glashaus der stillen Steine
+
+An den Hängen des Kristallhochlands steht das **Glashaus der stillen Steine**, das Zunfthaus der Kristallsammler. Auf einem runden Granitsockel, der talseitig bis zum Boden reicht, sitzt eine achteckige Trommel mit einer spitzen Kuppel aus farbigem Bleiglas. Zwei Marmortreppen führen vom Vorplatz auf die Terrasse mit dem Stand der Sammler. Im Kuppelsaal hängen zwölf Funde an Fäden von der Kuppel, zwischen Quarz, Amethyst und Sonnenlinsen auch ein Blechknopf. Zwei schmale Treppen führen beiderseits einer beleuchteten Wassertreppe in den Raum im Sockel hinab. Dort liegen das Waschbecken, eine Waage, Schafwolle, ein Bett, ein Schreibtisch und die Truhe. Eine Tür führt von dort ebenerdig zurück auf den Vorplatz.
+
+Der Seed wählt violettes, bernsteinfarbenes oder grünes Glas, die Kuppel als schlanke Knospe oder bauchige Zwiebel und Rippen aus Patina, Kupfer oder Zinn. Die Beispiele liegen auf **Oval, 768 × 768**. [Prüfszene](../scenes/glashaus-der-stillen-steine.ts)
+
+| Seed | Standort (X / Y / Z) | Ausführung |
+|---|---|---|
+| `kristallhochland:Glashaus 0~reich` | −103 / 64 / −155 | Violett, Knospe, Zinn |
+| `kristallhochland:Glashaus 6~reich` | −122 / 94 / 71 | Grün, Zwiebel, Patina |
+| `kristallhochland:Glashaus 10~reich` | −85 / 69 / −153 | Bernstein, Knospe, Patina |
+
+| Am Hang | Vorplatz mit beiden Treppen |
+|---|---|
+| ![Spitze Glaskuppel mit grauen Rippen auf einem hohen runden Granitsockel zwischen violetten Hängen und gelben Lärchen](szenenbilder/glashaus-der-stillen-steine/fernsicht.webp) | ![Bernsteinfarbene Glaskuppel mit grünen Rippen, davor zwei Marmortreppen und dazwischen die Tür in den Sockel](szenenbilder/glashaus-der-stillen-steine/front.webp) |
+
+| Unter der Kuppel | Nachts |
+|---|---|
+| ![Blick in die Kuppel mit Laternenkrone, Quarz, Amethyst und Sonnenlinsen an Fäden](szenenbilder/glashaus-der-stillen-steine/kuppelsaal.webp) | ![Glaskuppel bei Nacht, Laternen scheinen durch Gitter und Scheiben auf die Terrasse](szenenbilder/glashaus-der-stillen-steine/nacht.webp) |
+
 ## Appenzeller Höfe und Almhütten
 
 Auf den tiefer gelegenen Wiesen der Alpen stehen zwei Appenzeller Hoftypen. Beim **Kreuzfirsthof** schaut der hohe Wohngiebel ins Tal, die lange Scheune schließt mit quer laufendem First an. Beim **Heidenhaus** liegen Stube und Stall nebeneinander unter einer langen Traufe. An den hell gerahmten Fensterreihen erkennst du den Wohnteil. Vom Hofweg gelangst du durch die Stube in die Tenne und über eine Holztreppe zur Schlafkammer mit Vorratstruhe.
