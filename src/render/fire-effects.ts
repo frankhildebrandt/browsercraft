@@ -1,3 +1,5 @@
+import { FireMotes } from 'slop3.js/geometry/fire-motes'
+import { EmitterList } from 'slop3.js/lighting/emitters'
 import { fireColorGlsl, fireParticleGlsl } from 'slop3.js/webgl/fire-particles'
 import { LightSlots, litRank } from 'slop3.js/lighting/slots'
 import { BufferAttribute, BufferGeometry, DynamicDrawUsage, PointLight, Points, ShaderMaterial } from 'three'
@@ -17,19 +19,26 @@ const FIRE_DETAIL_DISTANCE = 34
 const lightSlots = (lightLimit: number) => Math.max(0, Math.min(LIGHT_CAPACITY, lightLimit))
 
 /** A light source in the point-light budget, with a stable key and its own flicker phase. */
-type Lamp = FireSource & { key: string; location: Vec3; phase: number }
+type Lamp = FireSource & { key: string; location: Vec3; phase: number; reach: number; particles: boolean }
 const lampKey = ({ cell, kind }: FireSource) => `${cell.join(',')}:${kind}`
-const PARTICLES_PER_FIRE = 17
-const MAX_PARTICLES = VISIBLE_PARTICLE_SOURCES * PARTICLES_PER_FIRE
+
+function lamp(source: FireSource): Lamp {
+  return {
+    ...source, key: lampKey(source), location: lightPosition(source), phase: hashAt(...source.cell, 347) * Math.PI * 2,
+    reach: source.light.reach, particles: isFlame(source.kind) || Boolean(source.light.particles),
+  }
+}
 
 export class FireEffects {
   private readonly geometry = new BufferGeometry()
-  private readonly positions = new BufferAttribute(new Float32Array(MAX_PARTICLES * 3), 3).setUsage(DynamicDrawUsage)
-  private readonly shapes = new BufferAttribute(new Float32Array(MAX_PARTICLES * 4), 4).setUsage(DynamicDrawUsage)
-  private readonly moteColors = new BufferAttribute(new Float32Array(MAX_PARTICLES * 3), 3).setUsage(DynamicDrawUsage)
+  private readonly emitters = new EmitterList<Lamp>(FIRE_DETAIL_DISTANCE, VISIBLE_PARTICLE_SOURCES)
+  private readonly motes = new FireMotes(VISIBLE_PARTICLE_SOURCES, hashAt)
+  private readonly positions = new BufferAttribute(this.motes.positions, 3).setUsage(DynamicDrawUsage)
+  private readonly shapes = new BufferAttribute(this.motes.shapes, 4).setUsage(DynamicDrawUsage)
+  private readonly moteColors = new BufferAttribute(this.motes.colors, 3).setUsage(DynamicDrawUsage)
   private readonly clock = { value: 0 }
   private readonly pixelScale = { value: 540 }
-  private sources: readonly FireSource[] = []
+  private sources: Lamp[] = []
   private viewRefresh = false
   private lastCenter: Vec3 = [NaN, NaN, NaN]
   private horizon = 0
@@ -127,7 +136,7 @@ export class FireEffects {
   }
 
   update(sources: readonly FireSource[]) {
-    this.sources = sources
+    this.sources = sources.map(lamp)
     this.layoutDirty = true
   }
 
@@ -147,51 +156,28 @@ export class FireEffects {
   private layout(focus: Vec3, horizon: number, lightLimit: number, snap: boolean) {
     // Budget lights by distance from the player. Screen clipping belongs to the GPU.
     const visibility = this.occluders && new LightVisibility(this.occluders, focus)
-    const [x, y, z] = visibility?.center ?? focus
-    const candidates = []
-    for (const source of this.sources) {
-      const location = lightPosition(source)
-      const distance = (location[0] - x) ** 2 + (location[1] - y) ** 2 + (location[2] - z) ** 2
-      const lightsTerrain = distance < (horizon + source.light.reach) ** 2
-      const particles = (isFlame(source.kind) || Boolean(source.light.particles)) && distance < FIRE_DETAIL_DISTANCE ** 2
-      if (lightsTerrain || particles) candidates.push({ ...source, location, distance, lightsTerrain, particles })
-    }
-    candidates.sort((a, b) => a.distance - b.distance)
-
-    const sources = candidates.filter(source => source.particles).slice(0, VISIBLE_PARTICLE_SOURCES)
-    let cursor = 0
-    for (let index = sources.length - 1; index >= 0; index--) {
-      const { cell: [x, y, z], kind: sourceKind, flame, light } = sources[index]
-      const torch = sourceKind === 'torch'
-      const campfire = sourceKind === 'campfire'
-      const drift = light.particles
-      const trail = drift?.motion === 'trail' ? drift : undefined
-      const driftKind = trail ? 5 : drift?.motion === 'mist' ? 4 : 3
-      const count = trail ? 15 : drift ? 8 : torch ? 7 : PARTICLES_PER_FIRE
-      for (let particle = count - 1; particle >= 0; particle--) {
-        const kind = drift ? driftKind : torch ? (particle >= 5 ? 2 : 0) : particle >= 14 ? 1 : particle >= 11 ? 2 : 0
-        const seed = hashAt(x, y * 31 + particle, z, 921)
-        const angle = trail?.heading ?? hashAt(x, y * 31 + particle, z, 631) * Math.PI * 2
-        const height = drift ? light.height : torch ? .71 : campfire ? .20 : .74
-        this.positions.setXYZ(cursor, x + (flame?.[0] ?? .5), y + (flame?.[1] ?? height) + (kind === 1 ? .59 : 0),
-          z + (flame?.[2] ?? .5))
-        this.shapes.setXYZW(cursor, seed, angle, kind, torch ? 2 : Number(campfire))
-        if (drift) this.moteColors.setXYZ(cursor, ...drift.color)
-        cursor++
-      }
-    }
-    this.geometry.setDrawRange(0, cursor)
-    this.positions.needsUpdate = this.shapes.needsUpdate = this.moteColors.needsUpdate = cursor > 0
-    this.object.visible = cursor > 0
-    const lamps = candidates.filter(source => source.lightsTerrain)
-      .map(source => ({ ...source, key: lampKey(source), phase: hashAt(...source.cell, 347) * Math.PI * 2 }))
-      .map(lamp => ({ lamp, rank: litRank(this.slots, lamp.key, lamp.distance) }))
-      .sort((a, b) => a.rank - b.rank).map(({ lamp }) => lamp)
-    const selected = pickLocalLights(lamps, Math.min(LIGHT_CAPACITY, lightLimit),
+    this.emitters.select(this.sources, visibility?.center ?? focus, horizon,
+      (source, squared) => litRank(this.slots, source.key, squared))
+    this.layoutMotes(this.emitters.particles)
+    const selected = pickLocalLights(this.emitters.lights, Math.min(LIGHT_CAPACITY, lightLimit),
       ({ cell, location, light }) => !visibility || visibility.illuminates(cell, location, light.reach), this.spreadLights)
     const slots = lightSlots(lightLimit)
     this.slots.assign(selected, slots, snap)
     for (const [index, light] of this.lights.entries()) light.visible = index < slots
+  }
+
+  private layoutMotes(sources: readonly Lamp[]) {
+    const { motes } = this
+    motes.clear()
+    for (let i = sources.length - 1; i >= 0; i--) {
+      const { cell, kind, flame, light } = sources[i]
+      const style = kind === 'torch' || kind === 'campfire' ? kind : 'fire'
+      const drift = light.particles && { ...light.particles, height: light.height }
+      motes.add(cell, style, flame, drift)
+    }
+    this.geometry.setDrawRange(0, motes.count)
+    this.positions.needsUpdate = this.shapes.needsUpdate = this.moteColors.needsUpdate = motes.count > 0
+    this.object.visible = motes.count > 0
   }
 
   /** Lay out flames and point lights and animate their flicker; `daylight` (0–1) dims the lamps against the sun. */

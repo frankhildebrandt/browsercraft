@@ -1,16 +1,14 @@
+import { bladeGeometry } from 'slop3.js/three/blades'
 import { windGrassGlsl } from 'slop3.js/webgl/wind-grass'
-import {
-  DoubleSide, Float32BufferAttribute, InstancedBufferGeometry, InstancedInterleavedBuffer, InterleavedBufferAttribute,
-  Mesh, MeshLambertMaterial, Sphere, Vector2, Vector3,
-} from 'three'
+import { DoubleSide, Mesh, MeshLambertMaterial, Sphere, Vector2, Vector3 } from 'three'
 import { SIZE } from '../world/grid'
-import { GRASS_STRIDE } from '../world/grass-data'
 import type { FireflyClusters } from './firefly-clusters'
 import { snowRoofShader } from './ground-snow'
 import type { GroundSnow } from './ground-snow'
 import type { TerrainFog } from './terrain-fog'
 
 const segments = 4
+const bladeBounds = new Sphere(new Vector3(SIZE / 2, SIZE / 2, SIZE / 2), Math.sqrt(3) * SIZE / 2 + 1)
 
 export const grassRange = (detailed: boolean) => detailed ? 31 : 16
 
@@ -73,29 +71,7 @@ export class GrassRenderer {
   }
 
   create(blades: Float32Array) {
-    const geometry = new InstancedBufferGeometry()
-    const vertices: number[] = []
-    const normals: number[] = []
-    const faces: number[] = []
-    for (let row = 0; row <= segments; row++) {
-      const t = row / segments
-      const width = (1 - t) ** .66
-      vertices.push(-width, t, 0, width, t, 0)
-      normals.push(0, 0, 1, 0, 0, 1)
-      if (row === segments) continue
-      const a = row * 2
-      faces.push(a, a + 1, a + 3, a, a + 3, a + 2)
-    }
-    geometry.setAttribute('position', new Float32BufferAttribute(vertices, 3))
-    geometry.setAttribute('normal', new Float32BufferAttribute(normals, 3))
-    geometry.setIndex(faces)
-    const instances = new InstancedInterleavedBuffer(blades, GRASS_STRIDE)
-    geometry.setAttribute('grassRoot', new InterleavedBufferAttribute(instances, 3, 0))
-    geometry.setAttribute('grassShape', new InterleavedBufferAttribute(instances, 3, 3))
-    geometry.setAttribute('grassType', new InterleavedBufferAttribute(instances, 1, 6))
-    geometry.instanceCount = blades.length / GRASS_STRIDE
-    geometry.boundingSphere = new Sphere(new Vector3(SIZE / 2, SIZE / 2, SIZE / 2), Math.sqrt(3) * SIZE / 2 + 1)
-    const mesh = new Mesh(geometry, this.material)
+    const mesh = new Mesh(bladeGeometry(blades, segments, bladeBounds), this.material)
     this.meshes.add(mesh)
     return mesh
   }

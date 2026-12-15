@@ -1,5 +1,556 @@
 # Abnahme
 
+## Wetter, Meer und Licht in slop3.js
+
+Am 15. Dezember 2026 übernahm [slop3.js 0.29.0](https://github.com/frankhildebrandt/slop3.js/commit/daa1a26a537871e15835e465636cfca35023a598) 20 Module für Niederschlag, Wolken, Meer, Lichtquellen und den Austausch von Lichtfeldern. Die Vergleichsbasis ist derselbe Browsercraft-Arbeitsstand mit [0.28.0](https://github.com/frankhildebrandt/slop3.js/commit/cf40905f32c6964e0f817b8a39f562ea04ffdff3). Beide Versionen nutzen die gleichen Spielregeln und Grafikprofile. Browsercraft importiert nun 266 der 279 öffentlichen Module direkt.
+
+### Rechenzeit für Wetter, Meer und Beleuchtung
+
+Auf dem gleichen Apple-Silicon-Rechner liefen für jede Laufzeit acht Paare aus frischen Prozessen. Die Startreihenfolge wechselte nach jedem Paar. Ein minifizierter Vite-Build verwendete die Renderklassen aus Browsercraft. Jeder Prozess wärmte jede Aufgabe siebenmal auf und ermittelte dann den Median aus 21 Messblöcken. Angegeben ist der Median der acht Prozessmediane in Mikrosekunden pro Aufruf, zuerst für 0.28.0 und dann für 0.29.0. Die Prozentangabe vergleicht diese beiden Mediane. Die nächste Spalte zählt die schnelleren Messpaare in Electron. Nach der Anpassung der Bereichsprüfung wurden die drei Lichtfeldmessungen für beide Versionen mit längeren Blöcken wiederholt. Die Tabelle enthält diese abschließenden Werte. Bei einem weiteren Durchlauf mit der letzten Version stimmten die Rückgabesummen aller 14 Aufgaben mit der ersten Messreihe überein.
+
+| Arbeit pro Aufruf | Electron in µs | Änderung | Schneller | WebKit in µs | Node.js in µs |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Regen, feste Kamera bei 60 Hz | 7,62 → 0,25 | -96,7 % | 8/8 | 8,75 → 0,24 | 7,11 → 0,21 |
+| Regen, Sprung um 3 Zellen | 115,6 → 13,3 | -88,5 % | 8/8 | 134,8 → 37,1 | 108,7 → 11,5 |
+| Glühwürmchen, Sprung um 3 Zellen | 166,6 → 27,0 | -83,8 % | 8/8 | 201,2 → 43,0 | 153,5 → 22,6 |
+| Regen, Sprung um 24 Zellen | 103,1 → 67,6 | -34,5 % | 8/8 | 117,2 → 93,8 | 98,3 → 61,3 |
+| Meeresrand bei 1.089 festen Spalten | 8,07 → 0,26 | -96,8 % | 8/8 | 3,60 → 0,33 | 6,73 → 0,25 |
+| Meeresrand mit neuer Grenzbestimmung | 8,06 → 8,13 | +0,9 % | 4/8 | 3,42 → 3,42 | 6,74 → 6,93 |
+| Auswahl unter 128 Wolkenstraßen | 7,56 → 2,16 | -71,4 % | 8/8 | 8,30 → 1,95 | 7,23 → 1,94 |
+| Auswahl aus 512 Lichtquellen | 207,8 → 99,6 | -52,1 % | 8/8 | 550,8 → 109,4 | 247,0 → 97,1 |
+| 512 Quellen mit erneuter Übergabe | 204,7 → 160,9 | -21,4 % | 8/8 | 546,9 → 203,1 | 245,5 → 169,7 |
+| Lichtfeld mit 144 unveränderten Quellen prüfen | 15,5 → 9,91 | -36,0 % | 8/8 | 17,1 → 10,7 | 15,7 → 8,62 |
+| 4.096 Blockabfragen im Lichtfeld | 17,4 → 18,0 | +3,7 % | 0/8 | 62,5 → 61,8 | 18,4 → 16,8 |
+| 128 Lichtplätze für WebGPU unverändert packen | 5,82 → 0,73 | -87,5 % | 8/8 | 1,56 → 0,67 | 6,11 → 0,62 |
+| 128 Lichtplätze für WebGPU, ein Licht wechselt | 5,61 → 0,52 | -90,8 % | 8/8 | 1,40 → 0,49 | 5,92 → 0,42 |
+| 64³ Lichtzellen mit 143 und 144 Fackeln neu berechnen | 2.740,0 → 2.380,0 | -13,1 % | 8/8 | 3.350,0 → 3.200,0 | 2.294,0 → 2.124,4 |
+
+Bei ruhender Kamera lief der Regen mit 60 simulierten Schritten pro Sekunde. In den anderen Wetterfällen wechselte die Kamera alle 0,31 Sekunden zwischen zwei festen Positionen. Die Messung umfasst den Nebelboden und das Wetterprofil *Ultra*. Für die kürzesten Aufgaben enthielt ein Messblock 24.576 Aufrufe, damit die Zeitauflösung von WebKit auch im Stand ausreicht. Bei den Wolken wechselte der Blickpunkt zwischen zwei Positionen, während 128 Wolkenstraßen zur Auswahl standen. Beim Meer lagen dieselben 1.089 Spalten vor. Für die zweite Messung wurden die Grenzen bei jedem Aufruf neu bestimmt.
+
+Der Lampentest verglich die Auswahl aus 512 Quellen bei Kamerabewegung und bei vollständiger Erneuerung der Quellenliste. Für das WebGPU-Datenformat liefen 128 Lichtplätze mit 85 aktiven Lichtern. Die zweite Variante änderte die Intensität eines Lichts pro Schritt. Beim vollständigen Neuaufbau wechselte die Szene zwischen 143 und 144 Fackeln. Der Test prüfte für alle Berechnungen den Versionswechsel der 3D-Textur. Diese CPU-Zeiten enthalten weder die Übertragung auf die GPU noch das Zeichnen oder das Warten auf Worker.
+
+Die isolierten 4.096 Blockabfragen dauerten in Electron 18,0 statt 17,4 µs. Liegt das ganze Lichtfeld innerhalb der Welt, genügen beim Einrichten des Fensters zwei Grenzprüfungen. Beim synchronen Neuaufbau des gesamten Lichtfelds sank der Median in Electron um 13 % und in WebKit um 4 %. In jeder der drei Laufzeiten war der Neuaufbau in allen acht Messpaaren schneller. Beim Neuberechnen der Meeresgrenzen gab es in Electron keinen klaren Vorteil. Die Ersparnis entsteht vor allem dann, wenn der Renderer die zuletzt ermittelten Grenzen weiterverwenden kann.
+
+### Spielbilder und Übertragungen
+
+Für 28 Szenenvarianten liefen in WebKit auf der Apple-GPU jeweils zwei Grafikprofile mit 64 Aufwärmbildern und 48 Messbildern in 1.920 × 1.080. Der Test verglich innerhalb jeder Engine denselben Spielstand mit 0.28.0 und einer frischen Installation von 0.29.0. Er fixierte Zufallsfolgen, Zeit und das Budget der Spiegelungen, wartete auf asynchrone Ressourcen und zeichnete die Bilder einzeln auf. Bei *Grünes Dach* diente in beiden Durchläufen dieselbe Insel mit dem Seed `temperate:Dach 24~reich` als Motiv. Die 5.376 Referenzbilder enthielten 5.282 verschiedene RGBA-Prüfsummen. Der Stollen blieb auf beiden Grafikpfaden im Normalprofil für 48 Bilder unverändert. Aus den einzeln aufgezeichneten Bildern lässt sich keine Bildrate ableiten.
+
+| Pfad | Bilder | Pixelgleich | Abweichende Pixel | Zeichenbefehle | Uniform-Schreibvorgänge |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| WebGL 2 | 2.688 | 2.688 | 0 | 224.550 | 785.893 |
+| WebGPU mit nativem Gelände | 2.688 | 2.687 | 1 | 103.346 | 55.039 |
+
+Alle 768 Aufnahmen mit 512er-Texturen, Parallaxe und Umgebungslicht stimmten überein. Auch die protokollierten Zeichenbefehle, Uniformdaten, GPU-Pufferinhalte und 241 unterschiedlichen WGSL-Quellen stimmten überein. Der Vergleich beruht auf den SHA-256-Werten der unkomprimierten RGBA-Bilder. Bei jeder Abweichung wurden die betroffenen Pixel einzeln ausgelesen.
+
+Bei [LOD am Meer](../scenes/lod-meer.ts) mit niedriger Detailstufe im Normalprofil wich Bild 33 auf WebGPU am Pixel (1.646, 656) ab. Rot ging von 102 auf 101, Grün von 129 auf 128. Die ganze Folge von 96 Bildern stimmte mit beiden Wiederholungen des Endstands und mit 10 von 16 Läufen der Version 0.28.0 überein. Zwischen den Läufen der Vorversion schwankten einzelne Pixel. In einem Kontrolllauf vor der letzten Optimierung des Lichtfelds wechselte in Bild 39 das Pixel (1.441, 744) um bis zu elf Stufen. Beide Prüfsummen dieses Bildes wurden bereits in der vorherigen Messreihe aufgezeichnet. Die genaue Ursache ist offen. Die Wiederholungen gehen nicht in die Zahl der pixelgleichen Messbilder ein.
+
+In 18 der 28 WebGPU-Fälle entfielen zusammen 82 erneute Schreibvorgänge für unveränderte 40 × 40 große Texturen. In diesen Fällen sank die Zahl der Wetterübertragungen von 1.118 auf 1.036. Die 748 Übertragungen mit geändertem Inhalt blieben in derselben Reihenfolge erhalten. Über alle 28 Fälle änderte sich die Gesamtzahl der Texturübertragungen während der Messbilder von 1.498 auf 1.416. Die Nutzdaten sanken um 1.100.800 B. Außerhalb der Messbilder entfielen weitere 203 Übertragungen mit 2.700.800 B.
+
+### Übergabe des Lichtfelds und bewegte Effekte
+
+Ein eigener Vergleich unter Electron 45.5.0 lud den kompilierten Licht-Worker aus der Desktop-Ausgabe. Für gemäßigte Inseln, Südsee, Nadelwald, Winterlande, Alpen und Mondseen wurden erst 0.28.0 und dann 0.29.0 ausgeführt. Im zweiten Durchgang kehrte sich die Reihenfolge um. Geprüft wurden Kamerabewegung, umsortierte Lichtquellen, Blockänderungen, das Entfernen und erneute Laden von Spalten, Dunkelheit und die erneute Beleuchtung. Während laufender Aufträge wechselten Größe und Welt.
+
+In allen 66 Zuständen pro Durchlauf stimmten die RGBA-Daten mit der synchronen Berechnung und der Vorversion überein. Auch Ursprung, Aktivierung und alle 66 Aufträge pro Version waren gleich. Bei 888 benötigten Spalten übertrug der Sender 306 vollständige Datensätze. Der Worker erhielt bei 48 Anfragen den vorherigen Anzeigepuffer als Arbeitspuffer. Sämtliche übertragenen Puffer waren beim Absender freigegeben. Die angezeigte Textur blieb verfügbar. [Weitere Tests](../tests/light-field-worker.test.ts) prüfen verspätete Antworten, fehlerhafte Puffer und den Wechsel zur synchronen Berechnung, wenn der Versand scheitert.
+
+Ein zweiter Vergleich durchlief 384 wechselnde Kamerapositionen und Effekte mit den vier Wetterprofilen und allen 93 Lichtprofilen. Die zehn Partikelgeometrien, aktive Partikeldaten, Wolkenvolumen, Meeresränder, Lampen und die gepackten WebGPU-Werte stimmten überein. Separat wurden 10.404 Rasterverschiebungen mit vollständigen Neuberechnungen verglichen. Nur 8.826.228 von 11.477.097 Zellen verlangten eine Höhenabfrage. Dazu kamen 12.000 Prüfungen der Flächenaufteilung und 238.145 Spaltenabfragen innerhalb und außerhalb der Fenster.
+
+### Paket und Spielausgabe
+
+Die [Modulübersicht](ARCHITECTURE.md#slop3js) ordnet alle 20 Importe den Verwendungsstellen im Renderer und im Worker zu. Alle 21 benannten Exporte wurden mit einem kleinen Vite-Einstieg einzeln gebündelt. Die Zeilen zeigen jeweils das minifizierte Beispiel mit allen Laufzeitexporten des Moduls. Three.js bleibt bei den vier Adaptern extern. Die Einzelgrößen enthalten gemeinsam genutzten Code und lassen sich deshalb nicht zur Größenänderung des Spiels addieren.
+
+| Unterpfad von `slop3.js` | Minifiziert | gzip | Interaktives Beispiel |
+| --- | ---: | ---: | --- |
+| `animation/drift` | 289 B | 224 B | [Drift](https://frankhildebrandt.github.io/slop3.js/snippets/animation/drift/) |
+| `render/sample-window` | 662 B | 398 B | [SampleWindow](https://frankhildebrandt.github.io/slop3.js/snippets/render/sample-window/) |
+| `terrain/weather-grid` | 824 B | 538 B | [WeatherGrid](https://frankhildebrandt.github.io/slop3.js/snippets/terrain/weather-grid/) |
+| `three/particle-quads` | 606 B | 386 B | [particleQuads](https://frankhildebrandt.github.io/slop3.js/snippets/three/particle-quads/) |
+| `animation/cloud-decks` | 551 B | 347 B | [CloudDecks](https://frankhildebrandt.github.io/slop3.js/snippets/animation/cloud-decks/) |
+| `geometry/strip-distance` | 164 B | 139 B | [stripDistance](https://frankhildebrandt.github.io/slop3.js/snippets/geometry/strip-distance/) |
+| `render/nearest` | 454 B | 325 B | [Nearest](https://frankhildebrandt.github.io/slop3.js/snippets/render/nearest/) |
+| `three/volume-box` | 410 B | 286 B | [VolumeBox](https://frankhildebrandt.github.io/slop3.js/snippets/three/volume-box/) |
+| `animation/sea-state` | 369 B | 298 B | [seaState](https://frankhildebrandt.github.io/slop3.js/snippets/animation/sea-state/) |
+| `voxel/submersion` | 257 B | 211 B | [liquidSurface](https://frankhildebrandt.github.io/slop3.js/snippets/voxel/submersion/) |
+| `terrain/border-strips` | 1.073 B | 561 B | [BorderStrips](https://frankhildebrandt.github.io/slop3.js/snippets/terrain/border-strips/) |
+| `three/ocean-plane` | 565 B | 327 B | [oceanPlane](https://frankhildebrandt.github.io/slop3.js/snippets/three/ocean-plane/) |
+| `lighting/emitters` | 814 B | 468 B | [EmitterList](https://frankhildebrandt.github.io/slop3.js/snippets/lighting/emitters/) |
+| `geometry/fire-motes` | 937 B | 559 B | [FireMotes](https://frankhildebrandt.github.io/slop3.js/snippets/geometry/fire-motes/) |
+| `three/point-sprites` | 1.336 B | 677 B | [PointSprites](https://frankhildebrandt.github.io/slop3.js/snippets/three/point-sprites/) |
+| `lighting/packed-lights` | 964 B | 503 B | [PackedLights](https://frankhildebrandt.github.io/slop3.js/snippets/lighting/packed-lights/) |
+| `voxel/column-window` | 495 B | 334 B | [columnWindow](https://frankhildebrandt.github.io/slop3.js/snippets/voxel/column-window/) |
+| `render/residency` | 515 B | 324 B | [Residency, applyResidency](https://frankhildebrandt.github.io/slop3.js/snippets/render/residency/) |
+| `render/exchange` | 696 B | 369 B | [Exchange](https://frankhildebrandt.github.io/slop3.js/snippets/render/exchange/) |
+| `lighting/field-plan` | 1.207 B | 634 B | [FieldPlan](https://frankhildebrandt.github.io/slop3.js/snippets/lighting/field-plan/) |
+
+Bei `render/residency` blieben beim Einzelimport von `Residency` 270 B gzip und beim Import von `applyResidency` 126 B gzip. Getrennte Testprojekte führten 16 Beispiele ohne Three.js und vier mit Three.js r183 aus. Alle Beispiele bestanden auch die strenge TypeScript-Prüfung.
+
+| Summe der 17 JavaScript-Dateien | 0.28.0 gzip | 0.29.0 gzip | Änderung |
+| --- | ---: | ---: | ---: |
+| Web | 4.156.982 B | 4.159.453 B | +2.471 B |
+| Desktop | 4.156.980 B | 4.159.445 B | +2.465 B |
+
+Vite meldet bei beiden Versionen JavaScript-Dateien über 500 kB nach der Minifizierung. Die zufällige Build-ID beeinflusst die Kompression geringfügig. Mit fester ID wuchs der Web-Build um 2.463 B und der Desktop-Build um 2.473 B. Die neuen Importe sind jeweils in den vorgesehenen Anwendungsdateien und im Licht-Worker enthalten. Galerie, Beispielprogramme und Shader-Compiler fehlen in beiden Spielausgaben. Eine zweite saubere Installation reproduzierte alle Nutzdaten. Unterschiede beschränkten sich auf die Build-ID und davon abhängige Dateinamen. Der gebündelte Inselserver war bytegleich und beantwortete `/healthz` und `/api/online` nach einer Installation ohne Entwicklungsabhängigkeiten.
+
+Das Paket umfasst 964 Dateien. Das lokal gepackte Archiv und das aus dem Git-Commit heruntergeladene Archiv stimmten byteweise überein. Weil npm bei Git-Abhängigkeiten die Integritätsprüfung überspringen kann, wurde SHA-512 unabhängig mit [package-lock.json](../package-lock.json) verglichen. Zusätzlich wurden Inhalt und Ausführungsrechte aller installierten Paketdateien geprüft. npm wies auf das bisher unbestätigte Installationsskript von `fsevents` 2.3.3 hin. Die Skriptfreigaben blieben unverändert.
+
+### Galerie und Geräteprüfung
+
+Die [Werkstatt](werkstatt.md#wetter-meer-und-licht-ausprobieren) zeigt fünf Szenen für die 20 Module. Ein Chromium-Test auf der Apple-GPU prüfte alle 67 Szenen mit WebGPU und WebGL 2, einschließlich Scrollsteuerung, Pause, reduzierter Bewegung und Wiederherstellung nach Geräteverlust. Dazu kamen 38 numerische WebGPU-Prüfungen, 297 WebGL-2-Prüfungen und alle 279 Beispiele mit Quelltext und Fallback. Bei den neuen Beispielen lösten alle 39 Regler eine sichtbare Änderung aus.
+
+Bei den fünf neuen Szenen wurden beide Engines in sieben Kombinationen aus Bildformat und Scrollposition verglichen. Die 210 Bildpaare umfassten die Ausgangsansicht, die vier Regler und einen weiteren Animationszustand. Pro Paar betrug die mittlere absolute Abweichung maximal 0,00485 von 255 je Farbkanal. Einzelne Bildpunkte wichen stärker ab. Im ungünstigsten Bildpaar lagen 0,0231 % aller RGB-Kanalwerte um mehr als acht Stufen auseinander. Der größte einzelne Kanalunterschied betrug 242 und trat in *Amethyst Express* auf. Für die Veröffentlichung auf [GitHub Pages](https://github.com/frankhildebrandt/slop3.js/actions/runs/49518780106) wurden 116 Seiten und Dateien per HTTPS mit der lokalen Ausgabe verglichen. Alle stimmten byteweise überein.
+
+In Browsercraft bestanden `npm run typecheck`, 196 gezielt ausgewählte Tests, die gesamte Suite mit 2.377 Tests sowie `npm run build` und `npm run build:desktop`. Im Framework bestanden 1.226 Tests in zwei Installationen, die Paketgrößenprüfung, `npm pack --dry-run`, der Demobuild und die Prüfung aller 284 erzeugten Seiten.
+
+## Chunk-Streaming und Voxelnetze in slop3.js
+
+Am 15. Dezember 2026 übernahm [slop3.js 0.28.0](https://github.com/frankhildebrandt/slop3.js/commit/cf40905f32c6964e0f817b8a39f562ea04ffdff3) 20 weitere Module aus Browsercraft. Das Spiel importiert jetzt [246 der 259 Module](ARCHITECTURE.md#slop3js) direkt. Die Basisklasse `SurfaceGeometry` kommt über `TerrainGeometry` ins Spiel. Daher wächst die Zahl der direkten Importe um 19. Als Referenz diente derselbe Browsercraft-Arbeitsstand vor diesem Schritt mit slop3.js 0.27.0.
+
+### Rechenzeit im Gelände
+
+Die Desktop-Worker benötigten für 36 Spalten im Median 76,30 ms statt 136,15 ms. Das sind 44,0 % weniger Zeit. Für den ersten Durchgang mit Oberfläche und Höhenband der Kamera betrug die Ersparnis 33,8 %. Der Vergleich misst die Bearbeitungszeit der Aufträge. Die Bildrate hängt zusätzlich von der Parallelität der Worker und der Grafiklast ab.
+
+Electron 45.5.0 auf einem Apple-Silicon-Mac verwendete die unveränderten Worker-Dateien der beiden Desktop-Builds. Gemessen wurde vom Vorbereiten der Nachricht bis zur Rückgabe der Netze. Pro Biom waren die Spalten mitsamt ihren acht Nachbarn bereits erzeugt. Für jede der 36 Spalten forderte der Test zuerst die Oberfläche an und bei Bedarf danach die tieferen Schichten. Zusammen waren das 66 seriell verarbeitete Nachrichten. Die Welterzeugung und das Zeichnen liegen außerhalb des Messfensters.
+
+Vier Programmstarts mit je vier Aufwärmrunden und 14 Messpaaren ergaben 56 Vergleiche. Die Reihenfolge der Versionen wechselte. Jede Zeile zeigt den Median der jeweiligen Zeit über alle Paare. Die Zeiten der Untergruppen lassen sich daher nur näherungsweise addieren. Pro Biom wurden sechs Spalten gemessen.
+
+| Strecke | 0.27.0 | 0.28.0 | Zeitersparnis | 0.28.0 schneller |
+| --- | ---: | ---: | ---: | ---: |
+| Alle 36 Spalten | 136,15 ms | 76,30 ms | 44,0 % | 56 / 56 |
+| Davon erster Durchgang | 68,90 ms | 45,60 ms | 33,8 % | 56 / 56 |
+| 24 Spalten im Inselinneren | 61,80 ms | 40,00 ms | 35,3 % | 56 / 56 |
+| 12 Spalten am Rand | 74,40 ms | 36,05 ms | 51,5 % | 56 / 56 |
+| Gemäßigt | 32,50 ms | 15,60 ms | 52,0 % | 56 / 56 |
+| Südsee | 30,60 ms | 14,95 ms | 51,1 % | 56 / 56 |
+| Nadelwald | 17,75 ms | 10,80 ms | 39,2 % | 56 / 56 |
+| Winterlande | 20,95 ms | 12,40 ms | 40,8 % | 56 / 56 |
+| Alpen | 12,30 ms | 8,10 ms | 34,1 % | 56 / 56 |
+| Mondseen | 20,90 ms | 13,55 ms | 35,2 % | 55 / 56 |
+
+Der Test verglich in der ersten und letzten Runde jedes Programmstarts die Ergebnisse beider Worker. Die 1.046 typisierten Arrays mit zusammen 9.936.419 Bytes stimmten pro Durchgang überein. Im Wasserobjekt steht `skylight` jetzt hinter den Wasserattributen. Der Vergleich ordnete die Felder nach Namen und behielt die Reihenfolge aller Werte in den Puffern bei.
+
+Ein getrennter CPU-Test führte dieselben Funktionen ohne Worker-Transport in acht wechselnden Prozesspaaren aus. Je Prozess folgten auf sieben Aufwärmrunden 21 Messungen. Die Tabelle zeigt den Median der acht Prozessmediane in Electron. Beim Verschieben des Ladefensters blieben Größe, relative Kameraposition und Bewegungsrichtung konstant. Das ist der Fall, in dem `TileOrder` die Reihenfolge wiederverwenden kann.
+
+| Aufgabe | 0.27.0 in µs | 0.28.0 in µs | 0.28.0 schneller |
+| --- | ---: | ---: | ---: |
+| Sechs vollständige Spalten | 33.900,0 | 15.800,0 | 8 / 8 |
+| Wasser | 1.300,0 | 712,5 | 8 / 8 |
+| Stollen | 750,0 | 400,0 | 8 / 8 |
+| Eis, Wiese und Wasser | 887,5 | 550,0 | 8 / 8 |
+| Tiefer Meeresboden | 2.033,3 | 1.066,7 | 8 / 8 |
+| 4.096 Zellen unter einer künstlichen Baumkrone | 587,5 | 512,5 | 8 / 8 |
+| Schichten priorisieren | 14,75 | 5,00 | 8 / 8 |
+| 1.089 Spalten neu einordnen | 102,1 | 7,25 | 8 / 8 |
+| Spalte aus dem Cache laden | 18,75 | 16,88 | 8 / 8 |
+| Neun bekannte Revisionen | 0,204 | 0,208 | 0 / 8 |
+| 1.764 Schichten auf Sichtbarkeit prüfen | 8,98 | 9,18 | 3 / 8 |
+
+Die größte relative Ersparnis ergab sich beim wiederholten Verschieben des Ladefensters. Das Erstellen der Netze für sechs vollständige Spalten sparte in Electron 53,4 % der Rechenzeit. Zwei kleine Aufgaben dauerten im Median etwas länger. Die Vorbereitung von neun bekannten Revisionen kostete rund 4 ns zusätzlich, die Sichtbarkeitsprüfung aller 1.764 Schichten rund 0,20 µs zusätzlich.
+
+Der CPU-Test mit sechs vollständigen Spalten lief zusätzlich unter Node.js 24.22.3 und WebKit. Unter Node sank die Zeit von 42,97 ms auf 17,12 ms, bei WebKit von 168,00 ms auf 36,00 ms. Die Tests erlauben einen Vergleich innerhalb derselben Laufzeitumgebung.
+
+Ein erster Test unter einer künstlichen Baumkrone zeigte einen kleinen Mehraufwand beim Nebel. Deshalb verwendet der Adapter jetzt die Spalte der unmittelbar vorhergehenden Niederschlagsabfrage. Beim Entladen verwirft `World` den Verweis. Der [Regressionstest](../tests/ground-mist.test.ts) prüft beide Fälle. Die folgenden Zeiten umfassen das Niederschlagsdach und den Nebelboden für 4.096 Zellen auf der erzeugten Insel Morgenbucht. Die drei Varianten liefen in allen sechs möglichen Reihenfolgen unter Electron.
+
+| Wetterraster | 0.27.0 | 0.28.0 | Zeitersparnis |
+| --- | ---: | ---: | ---: |
+| Bodennebel | 0,238 ms | 0,141 ms | 40,8 % |
+| Volumennebel | 0,363 ms | 0,263 ms | 27,6 % |
+| Glühwürmchen | 0,481 ms | 0,388 ms | 19,5 % |
+
+### Gleiche Daten im Spiel
+
+Die Referenzprüfung verglich 119 Spalten aus sechs Biomen und gezielt aufgebauten Grenzfällen, darunter Inselränder, Hohlräume, tiefe Meeresböden und nachträgliche Änderungen. Reihenfolge, lokale Grenzen und die typisierten Arrays aller 577 Abschnitte stimmten überein. Enthalten waren 595.044 Dreiecke, 109.346 Wassereckpunkte, 1.152 Glaseckpunkte, 1.190.034 Lichtwerte und 26.681 Grashalme. Auch 83 gespeicherte Spalten und 108 übertragene Puffer in 100 Worker-Nachrichten ergaben dieselben Werte.
+
+Eine unabhängige Prüfung verglich 2.160.000 Flächenmasken mit sechs einzelnen Nachbarabfragen und die Reihenfolge von 1.159.014 Kacheln in 2.400 Ladefenstern mit der bisherigen Distanzfunktion. Weitere Stichproben prüften 720 Kompressionsrundläufe, 5.000 Worker-Nachrichten mit wechselnden Speichergrenzen und 5.000 Cachezugriffe.
+
+### Spielbilder und GPU-Daten
+
+WebKit zeichnete auf der Apple-GPU 20 Fälle pro Grafikpfad mit je zwei Profilen und 48 Bildern zu 1.920 × 1.080 Pixeln. Jeder Vergleich verwendet denselben Renderer vor und nach der Änderung. Alle 672 Bilder mit 512-Pixel-Texturen waren pixelgleich.
+
+| Grafikpfad | Bilder | Pixelgleich | Abweichende Pixel gesamt | Zeichenaufrufe | Uniform-Schreibvorgänge |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| WebGL 2 | 1.920 | 1.920 | 0 | 186.936 | 640.101 |
+| WebGPU mit nativem Gelände | 1.920 | 1.918 | 35 | 81.006 | 41.341 |
+
+Im vollständigen Vergleich mit der fest eingebundenen Git-Version waren 3.838 von 3.840 Bildern pixelgleich. Beim Regenflug im Normalprofil wichen 34 Pixel um höchstens 7 von 255 Stufen ab, an der Küste ein Pixel um höchstens 11 Stufen. Bei drei Wiederholungen mit 0.27.0 entstanden für beide Szenen exakt die Bildfolgen aus dem vollständigen Lauf mit 0.28.0. Damit traten diese Unterschiede auch bei unverändertem Code auf.
+
+In einem zusätzlichen Kontrolllauf mit 0.28.0 änderte sich in der Küstenszene im 35. Bild der Rotwert eines weiteren Pixels von 165 auf 166. Bei zwei weiteren Durchläufen pro Version blieb er bei 165. Die Ursache dieser einmaligen Abweichung ist offen. Diese Kontrollläufe zählen getrennt von den 3.840 Vergleichsbildern.
+
+Die erfassten Zeichenbefehle und Uniformdaten stimmten in allen Bildern überein. Bei WebGPU waren auch die 216 verschiedenen WGSL-Quellen und die Daten der 162.847 erfassten Puffer- und Texturschreibvorgänge vor und während der Aufnahmen gleich. Die Messung mit Bildrücklesung dient der Qualitätsprüfung und erlaubt keine Aussage zur Bildrate.
+
+### Paketgrößen und Einzelimporte
+
+Vite bündelte beide Versionen mit derselben Build-ID. Die Zahlen summieren die einzeln komprimierten JavaScript-Dateien einschließlich der Worker. Beide Zielplattformen behalten je 17 Dateien. Die Galerie, die Beispiele und der Shader-Compiler bleiben außerhalb des Spiels.
+
+| Build | 0.27.0 gzip | 0.28.0 gzip | Änderung |
+| --- | ---: | ---: | ---: |
+| Web | 4.154.923 B | 4.156.983 B | +2.060 B |
+| Desktop | 4.154.925 B | 4.156.977 B | +2.052 B |
+
+Der [Größentest](https://github.com/frankhildebrandt/slop3.js/blob/cf40905f32c6964e0f817b8a39f562ea04ffdff3/tools/check-bundles.mjs) misst jedes Modul mit allen Laufzeitexporten in einem eigenen kleinen Programm. Three.js bleibt als optionale Abhängigkeit extern. Die 20 Importe liegen zwischen 347 und 753 B gzip. Alle 24 benannten Exporte wurden auch einzeln gebündelt. Bei `render/snapshots` kann Vite Sender und Empfänger getrennt entfernen.
+
+| Modul unter `slop3.js/` | Minifiziert | gzip | Interaktives Beispiel |
+| --- | ---: | ---: | --- |
+| `render/tile-order` | 589 B | 409 B | [Spalten nach Entfernung und Bewegungsrichtung sortieren](https://frankhildebrandt.github.io/slop3.js/snippets/render/tile-order/) |
+| `render/publication` | 803 B | 371 B | [Angrenzende Meshes gemeinsam einblenden](https://frankhildebrandt.github.io/slop3.js/snippets/render/publication/) |
+| `render/snapshots` | 1.356 B | 663 B | [Bekannte Revisionen für einen Worker wiederverwenden](https://frankhildebrandt.github.io/slop3.js/snippets/render/snapshots/) |
+| `render/cache` | 805 B | 378 B | [Einträge nach Zugriff und Bytezahl verdrängen](https://frankhildebrandt.github.io/slop3.js/snippets/render/cache/) |
+| `voxel/packing` | 866 B | 454 B | [Folgen gleicher Blockwerte komprimieren](https://frankhildebrandt.github.io/slop3.js/snippets/voxel/packing/) |
+| `voxel/layers` | 868 B | 480 B | [Dichte und bearbeitete Schichten zusammenführen](https://frankhildebrandt.github.io/slop3.js/snippets/voxel/layers/) |
+| `voxel/skyline` | 689 B | 444 B | [Höhenprofil und Kameraband zuerst bearbeiten](https://frankhildebrandt.github.io/slop3.js/snippets/voxel/skyline/) |
+| `voxel/neighborhood` | 595 B | 385 B | [Zellen in der Spalte und den acht Nachbarspalten lesen](https://frankhildebrandt.github.io/slop3.js/snippets/voxel/neighborhood/) |
+| `voxel/occlusion` | 760 B | 460 B | [Leere und vollständig verdeckte Abschnitte überspringen](https://frankhildebrandt.github.io/slop3.js/snippets/voxel/occlusion/) |
+| `voxel/face-mask` | 523 B | 347 B | [Verdeckte Würfelseiten vor dem Flächenaufbau filtern](https://frankhildebrandt.github.io/slop3.js/snippets/voxel/face-mask/) |
+| `voxel/block-faces` | 1.307 B | 702 B | [Blockflächen mit Höhen und Atlaspositionen erzeugen](https://frankhildebrandt.github.io/slop3.js/snippets/voxel/block-faces/) |
+| `voxel/water-vertices` | 1.560 B | 753 B | [Höhe, Strömung und Tiefe an Wasserecken teilen](https://frankhildebrandt.github.io/slop3.js/snippets/voxel/water-vertices/) |
+| `voxel/water-mesh` | 1.332 B | 660 B | [Wasserflächen und ihre Attribute gemeinsam aufbauen](https://frankhildebrandt.github.io/slop3.js/snippets/voxel/water-mesh/) |
+| `lighting/mesh` | 659 B | 394 B | [Himmelslicht als Byte je Eckpunkt ausgeben](https://frankhildebrandt.github.io/slop3.js/snippets/lighting/mesh/) |
+| `lighting/sky-cache` | 1.241 B | 584 B | [Lichtprofile und gemeinsam genutzte Wasserecken speichern](https://frankhildebrandt.github.io/slop3.js/snippets/lighting/sky-cache/) |
+| `terrain/mist-floor` | 1.017 B | 558 B | [Bodennebel unter Baumkronen platzieren](https://frankhildebrandt.github.io/slop3.js/snippets/terrain/mist-floor/) |
+| `three/column` | 788 B | 424 B | [Geländeschichten nach Sichtweite einblenden](https://frankhildebrandt.github.io/slop3.js/snippets/three/column/) |
+| `three/section-view` | 1.256 B | 544 B | [Abschnitte zwischen Three.js und nativem Gelände wechseln](https://frankhildebrandt.github.io/slop3.js/snippets/three/section-view/) |
+| `three/terrain-geometry` | 1.298 B | 571 B | [Gepackte Flächen für Three.js und WebGPU aufbereiten](https://frankhildebrandt.github.io/slop3.js/snippets/three/terrain-geometry/) |
+| `three/instance-storage` | 1.092 B | 523 B | [Feste Instanzdaten bis zum letzten Modell teilen](https://frankhildebrandt.github.io/slop3.js/snippets/three/instance-storage/) |
+
+### Build, Geräte und Veröffentlichung
+
+Browsercraft bestand `npm run typecheck`, 293 gezielte Tests und alle 2.369 Tests. `npm run build` und `npm run build:desktop` erzeugten Web-, Desktop- und Serverdateien. Zwei unabhängige Installationen mit `npm ci` lieferten dasselbe Git-Paket. Von den 135 im Manifest aufgeführten Dateien stimmten für Web und Desktop jeweils 132 byteweise mit dem lokalen Build überein. In drei Skripten sowie in `index.html` und `client-release.json` unterschieden sich nur die Build-ID und die davon abhängigen Dateinamen. Der Lizenztext war bytegleich. Das Server-Bundle war identisch. Mit `npm ci --omit=dev` startete die Simulation ohne installiertes slop3.js und antwortete auf `/healthz` und `/api/online` mit HTTP 200.
+
+Im Framework bestanden `npm run check` mit 1.145 Tests, `npm run build:demo`, `npm run art:site`, `npm run check:site` und `npm run test:site`. Das mit `npm pack` erzeugte Archiv enthielt 902 Dateien und war bytegleich zum neu gepackten Git-Paket. 16 CPU-Beispiele liefen ohne Three.js und Shader-Compiler, vier Adapter mit Three.js r183. Die isolierte Prüfung der Pufferfreigabe verwendete ein simuliertes Backend.
+
+Chromium auf Apple Metal prüfte 62 Szenen unter WebGPU und WebGL 2 sowie 259 eingebettete Beispiele. Getestet wurden auch Geräteverlust, Zurückschalten, reduzierte Bewegung und statische Vorschaubilder. Alle 37 Regler der 20 neuen Beispiele veränderten das Bild.
+
+Die [Werkstatt](werkstatt.md#chunk-streaming-und-voxelnetze-ausprobieren) führt durch [Pocket Orbit](https://frankhildebrandt.github.io/slop3.js/#scene-orbiter), [Opal Springs](https://frankhildebrandt.github.io/slop3.js/#scene-cenote), [Gilded Current](https://frankhildebrandt.github.io/slop3.js/#scene-koi), [Path of Fireflies](https://frankhildebrandt.github.io/slop3.js/#scene-cypress) und [Pulse Array](https://frankhildebrandt.github.io/slop3.js/#scene-prism). Über fünf Bildschirmformate und 150 Bildpaare betrug die mittlere absolute Abweichung zwischen den Grafikpfaden 0,00015 von 255 Stufen. 452 von 248.853.150 Farbkanälen wichen um mehr als acht Stufen ab, der höchste Einzelwert war 249. Nach der [Veröffentlichung](https://github.com/frankhildebrandt/slop3.js/actions/runs/49496900767) stimmten alle 116 geprüften Seiten, Skripte, Vorschaubilder, Beispiele und Agentenrezepte byteweise mit dem lokalen Build überein.
+
+## Vegetation und Voxelbauten in slop3.js
+
+Am 15. Dezember 2026 übernahm [slop3.js 0.27.0](https://github.com/frankhildebrandt/slop3.js/commit/5ef02ed0491b2d77e82e8bef394c5a629c9efae6) zehn bisher im Spiel implementierte Aufgaben. Browsercraft importiert jetzt 227 der 239 Module direkt. Die [Architektur](ARCHITECTURE.md#slop3js) ordnet jedem Import seine Aufrufer zu. Die [Werkstatt](werkstatt.md#vegetation-und-voxelbauten-ausprobieren) führt durch die zehn Beispiele.
+
+### Bäume, Gräser und Gebäude
+
+Als Referenz diente der lokale Browsercraft-Stand vor der Auslagerung mit slop3.js 0.26.0. Der Vergleich umfasste alle fünf Detailstufen auf Morgenbucht, einer Südseeinsel, einem Nadelwald, einer Winterinsel und der 10.000 × 6.144 Blöcke großen Alpeninsel Hochgrat. Für 26.546 Bäume in 211 Gruppen stimmten Instanzdaten, Matrizen, Farbtöne, Sichtbarkeitskugeln sowie Positionen, Normalen und Farben der Modelle bytegenau überein. Auf 25.600 Bodenflächen lieferten die vier Grasarten dieselben 135.108 Halme. Alle 16.384 Sichtbarkeitsentscheidungen stimmten überein. Der [Test für die vier Grasarten](../tests/webgl-landscape.test.ts) prüft zudem Dichte, Höhe und Shader-Typ für Wiese, Steppe, Dschungel und Alpenrasen.
+
+Bei 7.840 Blockänderungen in vier Gebieten mit positiven und negativen Koordinaten waren 256 Worker-Pakete mit 122.062 Einträgen und alle sechs Ausgabepuffer für 290.644 Dreiecke identisch. Der [Worker-Test](../tests/distant-constructions.test.ts) führt den Code des Gebäude-Workers aus und überträgt die `ArrayBuffer` über einen simulierten Nachrichtenkanal. Auf dem alten Stand führte eine doppelte, inzwischen veraltete Antwort dazu, dass das aktuelle Netz fehlte. Die Warteschlange verwirft die doppelte Antwort. Der Renderer zeigt anschließend das aktuelle Netz an.
+
+Eine unabhängige Referenzprüfung zerlegte die zusammengefassten Rechtecke von 384 Kacheln wieder in 183.180 Einzelflächen. Jede Fläche erschien genau einmal mit passender Ausrichtung und Materialnummer, einschließlich der Atlasnummer 65.535. Bei 11.200 weiteren Änderungen stimmten 349 Randbereiche mit einer direkten Abstandsprüfung überein. Bei 480 Baumformen lagen alle 433.296 geprüften Punkte innerhalb der Sichtbarkeitskugeln.
+
+### Spielbilder bei 1.920 × 1.080 Pixeln
+
+WebKit auf der Apple-GPU zeichnete pro Grafikpfad 15 Fälle in je zwei Profilen mit je 48 Bildern. Die Fälle umfassten Palmen, Waldarbeit, begrünte Dächer, fünf Detailstufen, Küsten und Alpen. Je nach Fall kamen HiRes-Texturen, Parallaxe, Regen, Schnee, Schatten, indirektes Licht oder zeitliche Effekte hinzu. In der Testkopie hatte die Waldszene den Startwert 19. Mit dem Startwert 24 lag das begrünte Dach im Sichtfeld der Kamera. Zufall, Zeit, Reflexionsbudget und das Laden der Modelle waren für die Vergleiche festgelegt.
+
+| Grafikpfad | Bilder | Pixelgleich | Abweichende Pixel gesamt | Zeichenaufrufe | Uniform-Schreibvorgänge |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| WebGL 2 | 1.440 | 1.440 | 0 | 157.116 | 530.129 |
+| WebGPU mit nativem Gelände | 1.440 | 1.439 | 4 | 70.963 | 34.037 |
+
+Im ersten vollständigen Vergleich der Git-Installation waren 2.879 von 2.880 Bildern pixelgleich. Im WebGPU-Küstenflug mit dem Profil „normal“ wichen im 27. Bild vier benachbarte Pixel um höchstens eine Farbstufe ab. Auf jedem Grafikpfad stimmten die aufgezeichneten Zeichenbefehle und Uniformdaten vor und nach der Auslagerung überein. Auch die WebGPU-Shader waren identisch.
+
+Bei vier Wiederholungen der Küstenszene mit 0.27.0 passte ein Lauf zur aktuellen Referenz und drei passten vollständig zur archivierten 0.26.0-Messung. Die beiden Referenzen unterschieden sich an einem Pixel im 39. Bild. Eine zusätzliche Messung verglich die Daten von `writeBuffer`, `writeTexture` und den in JavaScript beschriebenen GPU-Speicherbereichen. Alle 7.563 Schreibvorgänge mit insgesamt 124.474.811 Byte waren in beiden Versionen identisch. Dabei wich 0.26.0 selbst in zwei Bildern von der Referenz ab, 0.27.0 in keinem. Die Ursache der vereinzelten Unterschiede ist offen.
+
+### CPU-Zeit für den Datenaufbau
+
+Auf dem Entwicklungsrechner liefen acht Messpaare unter Node.js 24 in wechselnder Reihenfolge. Jeder Prozess durchlief sieben Aufwärmrunden und 21 Messrunden. Die Tabelle nennt den Median der acht Prozessmediane in Mikrosekunden je Aufbau. Die rechte Spalte zählt die Paare mit kürzerer Laufzeit für die neue Fassung. Die Messung umfasst weder GPU-Zeit noch vollständige Spielbilder.
+
+| Aufgabe | 0.26.0 in µs | 0.27.0 in µs | Kürzer mit 0.27.0 |
+| --- | ---: | ---: | ---: |
+| Gras auf 256 Bodenflächen | 59,5 | 61,7 | 0 von 8 |
+| Dichte Mauerstruktur | 2.279,4 | 1.773,5 | 8 von 8 |
+| 256 einzelne Blöcke | 2.434,2 | 709,8 | 8 von 8 |
+| 1.024 Palmen mit vorhandenem Modell | 55,7 | 51,2 | 8 von 8 |
+| 1.024 Palmen mit neuem Modell | 76,3 | 70,2 | 8 von 8 |
+
+Die Bauminstanzen und beide Gebäudenetze waren in allen acht Messpaaren schneller aufgebaut. Für 256 gemischt bewachsene Bodenflächen benötigte die Grasberechnung im Median 2,2 µs mehr. Zwei Varianten, die Flächen ohne Halme vor dem Aufruf von `grassPatch` aussortieren, brachten in getrennten Testprozessen nur auf reinem Steppenboden einen verlässlichen Vorteil. Browsercraft verwendet deshalb den direkten Aufruf.
+
+### Einzelimporte und Anwendungspakete
+
+Der [Größentest](https://github.com/frankhildebrandt/slop3.js/blob/5ef02ed0491b2d77e82e8bef394c5a629c9efae6/tools/check-bundles.mjs) bündelte jedes Modul einzeln mit Vite und ließ Three.js als externe Abhängigkeit stehen. Zwei frische Testprojekte prüften die Beispiele mit und ohne Three.js r183. Wer nur `treeStride` oder `grassStride` importiert, erhält die Konstante ohne den zugehörigen Generator.
+
+| Import unter `slop3.js/` | Minifiziert | gzip | Beispiel mit Quelltext |
+| --- | ---: | ---: | --- |
+| `terrain/anchors` | 979 B | 605 B | [Baumstandorte je Rasterzelle auswählen](https://frankhildebrandt.github.io/slop3.js/snippets/terrain/anchors/) |
+| `terrain/grove` | 603 B | 388 B | [Bauminstanzen nach Gebiet und Modell gruppieren](https://frankhildebrandt.github.io/slop3.js/snippets/terrain/grove/) |
+| `geometry/canopy` | 1.395 B | 754 B | [Stämme, Kronen und Palmwedel triangulieren](https://frankhildebrandt.github.io/slop3.js/snippets/geometry/canopy/) |
+| `three/trees` | 1.242 B | 658 B | [Bäume mit gemeinsamem Modell am Boden verankern](https://frankhildebrandt.github.io/slop3.js/snippets/three/trees/) |
+| `terrain/grass` | 605 B | 406 B | [Halme paarweise auf einer Bodenfläche verteilen](https://frankhildebrandt.github.io/slop3.js/snippets/terrain/grass/) |
+| `three/blades` | 918 B | 533 B | [Halmgeometrie mit dem Instanzpuffer verbinden](https://frankhildebrandt.github.io/slop3.js/snippets/three/blades/) |
+| `voxel/edits` | 1.409 B | 709 B | [Blockänderungen und Nachbarschichten sammeln](https://frankhildebrandt.github.io/slop3.js/snippets/voxel/edits/) |
+| `voxel/greedy` | 1.247 B | 722 B | [Benachbarte Blockflächen zu Rechtecken verbinden](https://frankhildebrandt.github.io/slop3.js/snippets/voxel/greedy/) |
+| `voxel/atlas-mesh` | 1.577 B | 745 B | [Flächen und Detailformen mit Atlasfarben zusammenführen](https://frankhildebrandt.github.io/slop3.js/snippets/voxel/atlas-mesh/) |
+| `render/jobs` | 892 B | 456 B | [Geänderte Abschnitte nach Entfernung einplanen](https://frankhildebrandt.github.io/slop3.js/snippets/render/jobs/) |
+
+Die folgenden Werte umfassen je 17 JavaScript-Dateien einschließlich der sieben Worker bei identischer Build-Kennung. Standortwahl und Baumgruppen liegen im Gelände-Worker, die Grashalme im Chunk-Worker und beide Verfahren für die Netzerzeugung im Gebäude-Worker. Der übrige Code verteilt sich auf die Anwendung und die Renderstufen. Die Beispiele und Galerieszenen bleiben außerhalb der Spielpakete.
+
+| Build | Vorher | Nachher | gzip vorher | gzip nachher | Differenz gzip |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Web | 13.674.898 B | 13.680.954 B | 4.153.145 B | 4.154.923 B | +1.778 B |
+| Desktop | 13.674.894 B | 13.680.950 B | 4.153.146 B | 4.154.925 B | +1.779 B |
+
+### Galerie und Freigabe
+
+Bei [Amber Atoll](https://frankhildebrandt.github.io/slop3.js/#scene-atoll), [Monarch Meadow](https://frankhildebrandt.github.io/slop3.js/#scene-monarch) und [Skybound Citadel](https://frankhildebrandt.github.io/slop3.js/#scene-citadel) wurden je sechs Zustände in fünf Formaten unter WebGPU und WebGL 2 verglichen. In 90 Bildpaaren wichen 3.873 von 129.316.014 Farbkanalwerten ab. Der mittlere absolute Unterschied lag bei 0,00034 von 255, das Maximum bei 199. Die beiden APIs liefern in der Galerie daher keine durchgehend pixelgleichen Bilder.
+
+Chromium auf Apple Metal prüfte alle 57 Szenen mit beiden Grafikpfaden und alle 239 eingebetteten Beispiele. Abgedeckt waren manuelle Umschaltung und automatischer Rückfall, reduzierte Bewegung, Scrollsteuerung, Geräteverlust und mobile Ersatzbilder. Die 23 Bedienelemente der zehn neuen Beispiele veränderten jeweils die Vorschau.
+
+Browsercraft bestand `npm run typecheck`, 69 gezielte und alle 2.367 Vitest-Tests sowie die Builds für Web, Desktop und Node-Server. Mit ausschließlich produktiven Abhängigkeiten antworteten `/healthz` und `/api/online` erfolgreich. Der Server läuft ohne separat installiertes Framework.
+
+Im Framework bestanden alle 1.048 Tests und die Prüfungen für die Paketgröße, die Demos und die Website auch nach einer Neuinstallation. Zwei unabhängige npm-Caches lieferten die gleiche SHA-512-Prüfsumme und alle 840 Dateien des lokalen Pakets. Nach der [Veröffentlichung](https://github.com/frankhildebrandt/slop3.js/actions/runs/49417302882) waren alle 1.760 öffentlichen Dateien bytegleich mit dem lokalen Build.
+
+## Gelände und Detailstufen in slop3.js
+
+Am 14. Dezember 2026 übernahm [slop3.js 0.26.0](https://github.com/frankhildebrandt/slop3.js/commit/7f46953e24bd20718cdded477ad60c82b5f89c93) die Berechnung der Geländeübersicht, die Übergänge zwischen den Detailstufen und zwei Three.js-Adapter. [Browsercraft](ARCHITECTURE.md#slop3js) importiert 217 der 229 Module direkt. Die [Werkstatt](werkstatt.md#gelände-und-detailstufen-ausprobieren) verknüpft die zehn neuen Beispiele mit den zugehörigen Szenen.
+
+### Geländedaten und Sichtbarkeit
+
+Als Referenz diente der lokale Quellcode vor dieser Auslagerung mit slop3.js 0.25.0. Die Prüfung erstellte für Morgenbucht (256 × 256), die Mondseen (512 × 512) und Hochgrat (10.000 × 6.144) je eine Übersicht auf den fünf Stufen von `low` bis `cinematic`. Alle zehn übertragenen Puffer, die Reihenfolge der Indizes, die Bereichsgrenzen und die Hüllkugeln stimmten für alle 15 Übersichten überein. Das waren 607.484 Vertices, 1.204.622 Dreiecke und 171 Zeichenbereiche.
+
+Auf 20 weiteren Rastern lieferten 500 Aktualisierungen der Abdeckung dieselben Übergangsflächen mit insgesamt 3.968 Teilflächen und 966.946 Dreiecken. Auch die Masken, die Farben und 50.000 Abfragen der Sichtgrenzen stimmten überein. Der [Integrationstest](../tests/lod-transition.test.ts) prüft den Transfer an den Hauptthread, geteilte Puffer und eine zunächst wegen Zeitmangels vertagte Aktualisierung. Geometrie und Maske erscheinen zusammen. Entladen entfernt beide.
+
+Eine unabhängige Prüfung untersuchte 800 rechteckige Raster mit wechselnder Auflösung. Alle 398.460 Dreiecke hatten eine nach oben gerichtete Vorderseite. Jede der 576.309 Innenkanten kam genau zweimal mit umgekehrter Richtung vor. Alle 1.265.598 Höhenproben entlang der Kanten passten zur linearen Interpolation. Ein [Regressionstest](https://github.com/frankhildebrandt/slop3.js/blob/7f46953e24bd20718cdded477ad60c82b5f89c93/tests/terrain-mesh.test.ts) deckt die Float32-Rundung an gebrochenen Ursprüngen ab.
+
+Bei Hochgrat dauerte die erste Höhenabfrage einschließlich der [Wegeplanung](../src/world/terrain.ts) in je zwei Messungen pro Version 4,18 bis 4,85 Sekunden. Nach Abzug der 241.395 Höhenabfragen und der Waldbedeckung blieben für alle übrigen Arbeiten an der Übersicht rund 57 bis 63 ms mit 0.25.0 und 52 bis 61 ms mit 0.26.0. Diese vier Läufe dienen der Eingrenzung des Testzeitlimits. Sie belegen keinen Geschwindigkeitsgewinn.
+
+### Spielbilder bei 1.920 × 1.080 Pixeln
+
+WebKit auf der Apple-GPU zeichnete pro Grafikpfad zwölf Fälle in je zwei Profilen mit je 48 Bildern. Die Fälle decken alle fünf Detailstufen, den Übergang am Wald und am Meer, Start und Hochgebirge ab. Neben dem Normalprofil kamen je nach Fall unter anderem Regen, Schnee, HiRes 512, Spiegelungen, dynamisches Licht oder zeitliche Kantenglättung zum Einsatz. Verglichen wurde jeweils dieselbe Grafik-API vor und nach dem Wechsel.
+
+| Grafikpfad | Bilder | Pixelgleich | Abweichende Pixel gesamt | Zeichenaufrufe | Uniform-Schreibvorgänge |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| WebGL 2 | 1.152 | 1.152 | 0 | 118.080 | 410.003 |
+| WebGPU mit nativem Gelände | 1.152 | 1.151 | 1 | 60.575 | 28.684 |
+
+Gegenüber dem ersten Referenzlauf waren 2.303 von 2.304 Bildern der frischen Git-Installation pixelgleich. Die aufgezeichneten Zeichenbefehle, die Uniform-Daten und alle 188 unterschiedlichen WGSL-Quelltexte stimmten überein. Die Prüfung las alle 2.308 unterschiedlichen RGBA-Puffer erneut ein und bestätigte ihre SHA-256-Werte. Der Vergleich nutzt einen festen Zufallsstart, eine kontrollierte Animationsuhr und eine konstante gemeldete Dauer der Spiegelung von 1 ms. Die Aufzeichnung synchronisiert jedes Bild mit der GPU. Daraus lässt sich keine Bildrate ableiten.
+
+Im ersten Vergleich des lokalen Entwurfs mit 0.25.0 wich beim WebGPU-Küstenflug im Normalprofil in zwei Bildern je ein Pixel ab. Der größte Unterschied betrug 11 von 255 pro Farbkanal. Mit unverändertem 0.25.0 lieferte der zweite Kontrolllauf über alle 96 Bilder genau dieselben Werte wie der Entwurf und zwei Wiederholungen mit den neuen Modulen. Bei der frischen Git-Installation und zwei Wiederholungen fiel auf dem Küstenflug nur der Grünwert des Pixels (302, 708) von 156 auf 155. Jedes dieser Einzelbilder kam an derselben Stelle in mindestens einem der fünf Läufe mit 0.25.0 vor. Keiner der fünf Läufe entsprach der gesamten Folge der frischen Git-Installation. Die Tabelle verwendet durchgehend den ersten Referenzlauf.
+
+### Einzelimporte und Anwendungspakete
+
+Der [Größentest](https://github.com/frankhildebrandt/slop3.js/blob/7f46953e24bd20718cdded477ad60c82b5f89c93/tools/check-bundles.mjs) bündelte die öffentlichen Exporte jedes Moduls mit Vite für ES2022 und behandelte Three.js als externe Abhängigkeit. Alle acht `terrain/`-Rezepte bestanden Typprüfung und Laufzeittest in einem Projekt ohne Three.js oder Shader-Compiler. Die beiden Adapter wurden mit Three.js r183 geprüft. Bei den 13 einzeln importierten Funktionen und Klassen blieben die ungenutzten Nachbarexporte aus dem jeweiligen Paket.
+
+| Import unter `slop3.js/` | Minifiziert | gzip | Beispiel mit Quelltext |
+| --- | ---: | ---: | --- |
+| `terrain/mesh` | 2.416 B | 1.233 B | [Gelände als adaptives Dreiecksnetz aufbauen](https://frankhildebrandt.github.io/slop3.js/snippets/terrain/mesh/) |
+| `terrain/edges` | 1.492 B | 785 B | [Höhe an der gezeichneten Außenkante bestimmen](https://frankhildebrandt.github.io/slop3.js/snippets/terrain/edges/) |
+| `terrain/surface-map` | 1.735 B | 861 B | [Höhen und Farben im selben Raster speichern](https://frankhildebrandt.github.io/slop3.js/snippets/terrain/surface-map/) |
+| `terrain/ring` | 1.687 B | 729 B | [Übergangszellen um geladene Abschnitte bestimmen](https://frankhildebrandt.github.io/slop3.js/snippets/terrain/ring/) |
+| `terrain/blend` | 581 B | 379 B | [Nahe und ferne Höhen gewichten](https://frankhildebrandt.github.io/slop3.js/snippets/terrain/blend/) |
+| `terrain/skirts` | 810 B | 468 B | [Höhenlücken mit senkrechten Flächen schließen](https://frankhildebrandt.github.io/slop3.js/snippets/terrain/skirts/) |
+| `terrain/tiles` | 1.424 B | 629 B | [Geänderte Kacheln über mehrere Bilder verteilen](https://frankhildebrandt.github.io/slop3.js/snippets/terrain/tiles/) |
+| `terrain/detail` | 1.320 B | 589 B | [Detailbereiche anhand der Kamera auswählen](https://frankhildebrandt.github.io/slop3.js/snippets/terrain/detail/) |
+| `three/regions` | 856 B | 553 B | [Bereiche mit gemeinsamen Vertexdaten zeichnen](https://frankhildebrandt.github.io/slop3.js/snippets/three/regions/) |
+| `three/coverage` | 1.155 B | 501 B | [Abdeckung und Übergangsband als Texturen aktualisieren](https://frankhildebrandt.github.io/slop3.js/snippets/three/coverage/) |
+
+Die folgende Tabelle erfasst alle 17 JavaScript-Dateien pro Build einschließlich der sieben Worker. Für den Vergleich erhielten beide Versionen dieselbe Build-Kennung. Die komprimierte Größe stieg im Web um 1.945 B und auf dem Desktop um 1.945 B. Nur der Gelände-Worker benötigt `terrain/mesh`. `terrain/edges` und `terrain/surface-map` haben getrennte Ein- und Ausgabefunktionen für Worker und Hauptprogramm. Die übrigen sieben Module befinden sich ausschließlich im Hauptprogramm. Der Code der Galerie bleibt außerhalb der Spielpakete.
+
+| Build | Vorher | Nachher | gzip vorher | gzip nachher | Differenz gzip |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Web | 13.669.443 B | 13.674.898 B | 4.151.200 B | 4.153.145 B | +1.945 B |
+| Desktop | 13.669.439 B | 13.674.894 B | 4.151.201 B | 4.153.146 B | +1.945 B |
+
+### Galerie und Freigabe
+
+Für [Petals on the Peak](https://frankhildebrandt.github.io/slop3.js/#scene-sakura), [The Silk Falls](https://frankhildebrandt.github.io/slop3.js/#scene-ravine) und [Abyss Survey](https://frankhildebrandt.github.io/slop3.js/#scene-sonar) wurden je sechs Zustände in fünf Formaten mit beiden Grafik-APIs verglichen. In 90 Bildpaaren wichen 4.806 von 129.316.014 RGB-Kanalwerten ab. Der mittlere absolute Fehler betrug 0,0000603 von 255. Bei 43 Werten lag der Unterschied über 8, der höchste Einzelwert war 199. In allen zehn neuen Vorschauen änderten die insgesamt 22 Bedienelemente das Bild.
+
+Chromium auf Apple Metal prüfte alle 54 Szenen unter WebGPU und WebGL 2, alle 229 eingebetteten Beispiele, manuelle Umschaltung, Geräteverlust, Tastatur, Scrollen, reduzierte Bewegung und mobile Ansichten. Die [Pages-Veröffentlichung](https://github.com/frankhildebrandt/slop3.js/actions/runs/49404690738) war erfolgreich. Alle 1.670 öffentlich abgerufenen Dateien waren bytegleich zum lokalen Build.
+
+Browsercraft bestand `npm run typecheck`, 58 gezielte und alle 2.364 Vitest-Tests sowie die Builds für Web, Desktop und Inselserver. Während mehrerer paralleler Builds überschritt ein Test für die große Insel das Fünf-Sekunden-Limit. Alle 58 gezielten Tests bestanden bei der Wiederholung mit drei Prozessen und unverändertem Limit. Der [Hochgrat-Test](../tests/regional-islands.test.ts) prüft jetzt zusätzlich, ob Kanten und Oberflächenkarten auf beiden Achsen gleich weit reichen und die Maske beide Inselmaße übernimmt. Er hat wie andere Alpentests ein Zeitlimit von zehn Sekunden. Für die vollständige Suite liefen fünf Prozesse mit je 60 Sekunden Zeitlimit pro Test. Eine zweite Installation lieferte bis auf Build-Kennungen und abhängige Dateinamen identische Clients. Der Server war bytegleich und beantwortete mit reinen Produktionsabhängigkeiten `/healthz` und `/api/online` mit HTTP 200.
+
+Im Framework bestanden alle 997 Tests, die Größenprüfung sowie Demo- und Website-Build auch aus einem frischen Commit-Archiv. Da npm die Integritätsprüfung für Git-Abhängigkeiten überspringt, prüfte ein separater Vergleich den SHA-512-Wert der Git-Archive aus zwei frischen npm-Installationen gegen die Lockdatei und die SHA-256-Werte aller 810 Paketdateien gegen das lokale Archiv. Die Lockdatei änderte ausschließlich slop3.js.
+
+## Licht und Sichtbarkeit in slop3.js
+
+Am 14. Dezember 2026 übernahm [slop3.js 0.25.0](https://github.com/frankhildebrandt/slop3.js/commit/f7b57046129eb6af9300b08b3ed77acb4dd47b3c) zehn weitere Verfahren aus Browsercraft. [Browsercraft](ARCHITECTURE.md#slop3js) importiert jetzt 207 der 219 öffentlichen Pfade. Acht neue Module arbeiten auf der CPU ohne Three.js oder Grafikgerät. Zwei Adapter bedienen die Sonnenkamera und die Wasserspiegelung. WebGPU und WebGL 2 verwenden dieselben Entscheidungen.
+
+### Lichtquellen und Sichtprüfung
+
+Der vorherige [Katalog](../src/blocks/catalog.ts) erfasste nur die Grundtypen. Bei 66 Blockzuständen fehlte deshalb mindestens eine Zuordnung, unter anderem beim aktiven Sporenweiser. Der Lichtauftrag brach im [Lichterhain](../scenes/lichterhain.ts) mit `Unknown light palette` ab. Der Katalog berücksichtigt jetzt alle registrierten Zustände. Die Zahl der eingetragenen Lichtprofile steigt von 38 auf 93. Die größte Reichweite bleibt bei 25 Blöcken.
+
+Der [Palettentest](../tests/terrain-light-field.test.ts) prüft jede Zuordnung und die Farbkanäle aller vier aktiven Sporenweiser. Bei [null Lichtplätzen](../tests/light-rendering.test.ts) entfallen auch bei räumlicher Verteilung alle Sichtprüfungen. Die [Spiegelung](../tests/webgpu-reflection.test.ts) behält bei einer auf null geschrumpften Zeichenfläche mindestens ein Pixel je Achse.
+
+Gegenüber dem lokalen Stand mit slop3.js 0.24.0 blieben 20.480 Sichtentscheidungen, 80 Lichtfelder, 1.792 Lampenauswahlen, neun Gruppen ferner Lichter, 512 Schwarmtexturen, 21.600 Schattenzustände und 512 Spiegelgrößen unverändert. Zusätzlich stimmen 30.000 Strahlen mit der bisherigen Blocksuche, 36.000 Erreichbarkeitsabfragen mit einer unabhängigen Breitensuche und 10.000 zufällige Lichtfelder mit einem vollständigen Spaltendurchlauf überein. Bei 50.000 Kameraentscheidungen mit wechselnden Kosten entstanden genau dieselben 5.361 Aufnahmen.
+
+### Spielbilder bei 1.920 × 1.080 Pixeln
+
+WebKit auf der Apple-GPU zeichnete je Grafikpfad elf Fälle mit zwei Profilen und je 48 Bildern. Ein Profil war jeweils „Normal“. Das zweite ergänzte je nach Szene die Beleuchtung, die Kameraeffekte, zeitliche Kantenglättung oder hochauflösende Oberflächen mit Spiegelungen. Die Prüfung umfasst [Lichtspalt](../scenes/lichtspalt.ts) mit offenem und geschlossenem Durchgang, [Fackelgang](../scenes/fackelgang.ts), [Glühwürmchen](../scenes/wetterqualitaet.ts), Lichterhain mit und ohne Spur, [Mondbrunnen](../scenes/mondbrunnen.ts), [Gipfelseilbahn](../scenes/gipfelseilbahn.ts), [Gratoberlicht](../scenes/gratoberlicht.ts), [Wasserlicht](../scenes/wasserlicht.ts) und [Küstentor](../scenes/kuestentor.ts).
+
+Für 1.728 Bilder diente der unveränderte Renderer mit 0.24.0 als Referenz. Für die 384 Bilder im Lichterhain erhielt dieser Renderer ausschließlich die Korrektur im Blockkatalog. Sie ist in `palette-reference.patch` festgehalten. Jede Zeile vergleicht den neuen Client mit demselben Grafikpfad vor der Auslagerung.
+
+| Grafikpfad | Bilder | Pixelgleich | Abweichende Pixel gesamt | Zeichenaufrufe | Uniform-Schreibvorgänge |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| WebGL 2 | 1.056 | 1.056 | 0 | 137.556 | 420.526 |
+| WebGPU mit nativem Gelände | 1.056 | 1.056 | 0 | 30.529 | 22.023 |
+
+Für alle Bilder stimmen die SHA-256-Werte der RGBA-Daten, die aufgezeichneten Zeichenbefehle und die Uniform-Daten überein. Die Prüfung las alle 2.026 unterschiedlichen Bildpuffer erneut ein. Die 118 verschiedenen WGSL-Quelltexte blieben gleich. Für den Bildvergleich waren Zufallsfolgen, Fackelzeit und eine angenommene Spiegelungsdauer von 1 ms festgelegt. Die Tabelle belegt die Bildausgabe. Aussagen über die Bildrate erfordern einen eigenen Zeitvergleich.
+
+### Einzelimporte und Anwendungspakete
+
+Der [Größentest](https://github.com/frankhildebrandt/slop3.js/blob/f7b57046129eb6af9300b08b3ed77acb4dd47b3c/tools/check-bundles.mjs) bündelte die Exporte jedes Pfads einzeln mit Vite für ES2022. Three.js blieb extern. Alle elf benannten Exporte wurden mit dem installierten Paket zusätzlich einzeln geprüft. `captureSize` allein belegt 218 B gzip und lädt weder `CaptureSchedule` noch Three.js.
+
+| Import unter `slop3.js/` | Minifiziert | gzip | Beispiel mit Quelltext |
+| --- | ---: | ---: | --- |
+| `voxel/ray` | 636 B | 420 B | [Erste undurchsichtige Zelle finden](https://frankhildebrandt.github.io/slop3.js/snippets/voxel/ray/) |
+| `voxel/reach` | 1.235 B | 633 B | [Erreichbare Zellen und Wandflächen suchen](https://frankhildebrandt.github.io/slop3.js/snippets/voxel/reach/) |
+| `lighting/visibility` | 974 B | 521 B | [Sichtbare Nachbarzellen einer verdeckten Lampe finden](https://frankhildebrandt.github.io/slop3.js/snippets/lighting/visibility/) |
+| `lighting/budget` | 545 B | 343 B | [Lampen auf begrenzte Plätze verteilen](https://frankhildebrandt.github.io/slop3.js/snippets/lighting/budget/) |
+| `lighting/clusters` | 721 B | 416 B | [Ferne Lichter zusammenfassen](https://frankhildebrandt.github.io/slop3.js/snippets/lighting/clusters/) |
+| `lighting/palette` | 501 B | 352 B | [Lichtfarben nach Entfernung als RGBA8 verpacken](https://frankhildebrandt.github.io/slop3.js/snippets/lighting/palette/) |
+| `lighting/columns` | 920 B | 509 B | [Betroffene Geländespalten bestimmen](https://frankhildebrandt.github.io/slop3.js/snippets/lighting/columns/) |
+| `voxel/scatter` | 947 B | 604 B | [Schwarmstandorte im Höhenfeld verteilen](https://frankhildebrandt.github.io/slop3.js/snippets/voxel/scatter/) |
+| `three/shadow-focus` | 869 B | 482 B | [Schattenkarte ausrichten und Aktualisierung auslösen](https://frankhildebrandt.github.io/slop3.js/snippets/three/shadow-focus/) |
+| `three/capture` | 1.126 B | 564 B | [Bildgröße und Zeitpunkt der nächsten Aufnahme bestimmen](https://frankhildebrandt.github.io/slop3.js/snippets/three/capture/) |
+
+Die folgende Tabelle enthält die JavaScript-Dateien aus den Release-Listen. Die Build-Kennungen sind dabei unterschiedlich. In einem zweiten Vite-Lauf mit identischer Kennung beträgt der Zuwachs 1.820 B gzip im Web und 1.817 B gzip auf dem Desktop. Jeder neue Import steckt genau einmal im jeweiligen Modulgraphen. Galerie, Beispiele und Shader-Compiler bleiben außerhalb der Spielpakete.
+
+| Build | Vorher | Nachher | gzip vorher | gzip nachher | Differenz gzip |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Web | 13.664.439 B | 13.669.443 B | 4.149.253 B | 4.151.194 B | +1.941 B |
+| Desktop | 13.664.435 B | 13.669.439 B | 4.149.257 B | 4.151.194 B | +1.937 B |
+
+### Galerie und Freigabe
+
+Die [Werkstatt](werkstatt.md#licht-und-sichtbarkeit-ausprobieren) zeigt die Bedienung von [The Astral Vault](https://frankhildebrandt.github.io/slop3.js/#scene-orrery), [Mooncap Grove](https://frankhildebrandt.github.io/slop3.js/#scene-mooncap) und [Electric Harbor](https://frankhildebrandt.github.io/slop3.js/#scene-neonport). Die drei Szenen verwenden acht neue CPU-Module. Alle 51 Szenen laufen mit WebGPU und WebGL 2. Chromium prüfte alle 219 eingebetteten Beispiele, die 22 Regler der neuen Vorschauen, Scrollen, Standbilder, Geräteverlust und den Betrieb ohne WebGPU.
+
+Für die drei neuen Szenen verglich die Prüfung die beiden Grafikpfade direkt. Die 90 Bildpaare enthalten je sechs Zustände in fünf Formaten vom Hochformat bis zum Breitbild. Von 137.520.558 RGB-Kanalwerten unterscheiden sich 10.931. Der mittlere absolute Abstand beträgt 0,000115 von 255 Stufen. Bei 194 Werten liegt er über acht Stufen, im Extremfall bei 226.
+
+Browsercraft bestand `npm run typecheck`, alle 2.362 Vitest-Tests und die Builds für Web, Desktop und Inselserver. Eine frische Installation aus dem Lockfile bestätigte die Builds. Der Inselserver beantwortete `/healthz` und `/api/online` auch ohne Entwicklungsabhängigkeiten. Vite weist weiterhin auf JavaScript-Dateien über 500 kB hin.
+
+Im Framework bestanden alle 948 Tests, die Größenprüfung sowie Demo- und Website-Build. npm meldete, dass es die Integritätsprüfung der Git-Abhängigkeit überspringt. Die Archive aus zwei frischen npm-Caches wurden deshalb separat gegen die SHA-512-Prüfsumme im Lockfile geprüft. Die 778 Paketdateien stimmen zwischen lokalem Archiv, Git-Installation und Spiel byteweise überein. Nach der [Veröffentlichung](https://github.com/frankhildebrandt/slop3.js/actions/runs/49394686433) stimmten alle 1.577 geprüften Dateien auf GitHub Pages mit dem lokalen Website-Build überein. Messdaten und Prüfprogramme liegen lokal unter `artifacts/bench/slop3-0.25.0-2026-12-14/`.
+
+## Fahrpläne, Modelle und Partikel in slop3.js
+
+Am 14. Dezember 2026 hat [slop3.js 0.24.0](https://github.com/frankhildebrandt/slop3.js/commit/6014c4f876ca8325db6961fc3218d9a3a397e946) zehn Verfahren aus Browsercraft übernommen. Das [Spiel](ARCHITECTURE.md#slop3js) importiert damit 197 von 209 Modulen direkt. Alle zehn neuen Pfade kommen im Web- und Desktop-Build jeweils einmal vor. Die Galerie und ihr Shader-Compiler bleiben außerhalb des Spiels.
+
+### Fahrplan und Modellvergleich
+
+Der Vergleich mit dem vorherigen Stand umfasst 1.370 Geometrien und ihre Matrizen, 4.132 Seilbahnzustände und 600 Partikelschritte. Die Daten stimmen überein. Bei 50.232 Wagenpositionen blieben auch Ausrichtung und Sitzplätze exakt gleich.
+
+Für 16.744 Zeitpunkte auf drei Netzen wurden beide Fahrpläne verglichen. Zehn Mikrosekunden vor und nach jedem Zeitpunkt lieferten beide Versionen dieselben Türzustände. Genau am Phasenwechsel ordnete der alte Fahrplan 285 Ankünfte und 294 Abfahrten noch der vorigen Phase zu. Bei 196 Abfragen verschob sich die nächste Ankunft dadurch um einen vollen Umlauf.
+
+Der [Fahrplantest](../tests/metro.test.ts) prüft jetzt auch gebrochene Umlaufzeiten. Ankunft, Türstatus und Wagenanzeige wechseln gleichzeitig. Weitere Tests prüfen die [Wiederverwendung der Partikelpuffer](../tests/mining-effects.test.ts) und die [vier Ecken jeder Rauchwolke](../tests/webgpu-motes.test.ts).
+
+Eine ergänzende Stichprobe mit festem Startwert prüfte 10.000 zufällige Fahrprofile mit 390.000 Wegpunkten, je 60.363 Ankünfte und Streckenecken auf positiven und negativen Umläufen sowie 10.000 Partikelschritte mit begrenzter Kapazität. Alle geprüften Bewegungen hielten die vorgegebene Mindestdauer und Höchstgeschwindigkeit ein.
+
+### Bildvergleich bei der Abfahrt
+
+WebKit zeichnete auf der Apple-GPU neun Szenen mit je zwei Grafikprofilen in 1.920 × 1.080 Pixeln. Der Vergleich umfasst zwei Seilbahnstrecken, Bahnsteig, Umstieg, Viadukt, Meerenge, einen Dampfer und zwei Partikelfolgen. Der Test hält Kamera, Uhr, Wetter und Zufallsfolgen je Grafikpfad konstant. Die Spiegelungen laufen in einem festen Takt, die WebGL-Umgebungsverdeckung verwendet einen festen Startwert. Die Bildspalten vergleichen das veröffentlichte Paket mit dem alten Stand. Die Aufrufe und Schreibvorgänge stammen aus dem neuen Stand.
+
+| Grafikpfad | Bilder | Pixelgleich | Abweichende Pixel gesamt | Zeichenaufrufe | Uniform-Schreibvorgänge |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| WebGL 2 | 872 | 871 | 439.501 | 215.050 | 612.493 |
+| WebGPU mit nativem Gelände | 872 | 871 | 396.304 | 70.005 | 28.509 |
+
+In beiden Grafikpfaden weicht genau das fünfte Bild im zweiten Profil der [Umsteigeszene](../scenes/ubahn-umstieg.ts) ab. Die Türen schließen jetzt genau fünf Sekunden nach der Ankunft. Die Zahl der Zeichenaufrufe bleibt gleich. In diesem Bild erfasst der WebGPU-Test elf zusätzliche Schreibvorgänge mit zusammen 704 B.
+
+Zwei Kontrollläufe grenzen die Ursache ein. Mit der bisherigen Zeitberechnung waren nach der Auslagerung alle 1.744 Bilder unverändert. Für den zweiten Vergleich bekam nur die Abfrage des Haltezustands im alten Fahrplan eine Rundungstoleranz von 10⁻¹⁰ Sekunden. Zusammen mit den unveränderten Szenen stimmen alle 1.744 Bilder, Zeichenparameter und Uniform-Daten mit der neuen Version überein. Die Messung erlaubt keine Aussage über die Bildrate.
+
+### Zehn Einzelimporte
+
+Der [Größentest](https://github.com/frankhildebrandt/slop3.js/blob/6014c4f876ca8325db6961fc3218d9a3a397e946/tools/check-bundles.mjs) bündelt je Pfad alle Exporte für ES2022 samt Zuweisung im Testprogramm. Three.js bleibt bei den drei Adaptern extern. Die übrigen sieben Beispiele liefen in einem eigenen Projekt ohne Three.js und ohne Shader-Compiler. Die Adapter liefen mit Three.js r183. Der Test prüfte auch die Freigabe der Geometrien.
+
+| Import ab `slop3.js/` | Minifiziert | gzip | Code und Vorschau |
+| --- | ---: | ---: | --- |
+| `animation/travel` | 843 B | 440 B | [Beschleunigen, gleichmäßig fahren und bremsen](https://frankhildebrandt.github.io/slop3.js/snippets/animation/travel/) |
+| `animation/stop-cycle` | 1.085 B | 606 B | [Haltezeiten, nächste Ziele und Ankünfte auf einem Umlauf berechnen](https://frankhildebrandt.github.io/slop3.js/snippets/animation/stop-cycle/) |
+| `geometry/path` | 831 B | 522 B | [Entlang eines Linienzugs nach Weglänge interpolieren](https://frankhildebrandt.github.io/slop3.js/snippets/geometry/path/) |
+| `geometry/offset-curve` | 579 B | 392 B | [Kurven seitlich und in der Höhe versetzen](https://frankhildebrandt.github.io/slop3.js/snippets/geometry/offset-curve/) |
+| `geometry/chamfer` | 576 B | 388 B | [Geschlossene Prismen mit abgeschrägten Ecken und verjüngtem Boden bauen](https://frankhildebrandt.github.io/slop3.js/snippets/geometry/chamfer/) |
+| `geometry/billboards` | 553 B | 381 B | [Indizierte Vierecke mit versetzten Animationsphasen anlegen](https://frankhildebrandt.github.io/slop3.js/snippets/geometry/billboards/) |
+| `animation/particles` | 865 B | 443 B | [Partikel begrenzen, bewegen und nach Ablauf entfernen](https://frankhildebrandt.github.io/slop3.js/snippets/animation/particles/) |
+| `three/spans` | 888 B | 480 B | [Rundstäbe und Balken zwischen zwei Punkten ausrichten](https://frankhildebrandt.github.io/slop3.js/snippets/three/spans/) |
+| `three/assembly` | 947 B | 509 B | [Einzelteile verbinden und nach Material gruppieren](https://frankhildebrandt.github.io/slop3.js/snippets/three/assembly/) |
+| `three/particle-instances` | 975 B | 552 B | [Matrizen und Farben in bestehende Instanzpuffer schreiben](https://frankhildebrandt.github.io/slop3.js/snippets/three/particle-instances/) |
+
+Alle 14 Klassen und Funktionen wurden zusätzlich einzeln gebündelt. Der Seilbahnimport `cruiseSeconds` benötigt mit gzip 195 B und zieht die Klasse `Travel` nicht mit. Die zehn lokalen Aufrufe von `slop3 show` liefern die gleichen Verträge und Beispiele wie die Agentendateien auf GitHub Pages.
+
+### Installation und Builds
+
+Die [Abhängigkeit](../package.json) und die [Lockdatei](../package-lock.json) verweisen auf denselben HTTPS-Commit. Ein frisches `npm install` und ein separates `npm ci` mit leeren Caches lieferten dieselbe SHA-512-Prüfsumme und dieselben 746 Dateien wie das lokal gepackte Archiv. Nach `npm ci --omit=dev --ignore-scripts` startete der [gebündelte Inselserver](../vite.config.ts) ohne installiertes slop3.js. `/healthz` und `/api/online` antworteten mit HTTP 200.
+
+Die Tabelle summiert die 17 JavaScript-Dateien pro Auslieferung einschließlich der sieben Worker. Jede Datei wurde einzeln komprimiert.
+
+| Build | Vorher | Nachher | gzip vorher | gzip nachher | Änderung gzip |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Web | 13.660.040 B | 13.664.439 B | 4.147.015 B | 4.149.250 B | +2.235 B |
+| Desktop | 13.660.036 B | 13.664.435 B | 4.147.020 B | 4.149.252 B | +2.232 B |
+
+Im separaten Vergleich der zehn Chunks ohne Worker und mit fester Build-ID wächst das komprimierte JavaScript im Web um 2.233 B und auf dem Desktop um 2.232 B. Beim zweiten Build mit frischer Installation ändern sich nur die Build-ID und davon abhängige Dateinamen. Das Server-Bundle ist bytegleich. Vite meldet weiterhin einzelne Chunks über 500 kB.
+
+### Galerie und Abnahme
+
+Die [Werkstatt](werkstatt.md#fahrpläne-modelle-und-partikel-ausprobieren) beschreibt die Regler für [Glacier Express](https://frankhildebrandt.github.io/slop3.js/#scene-viaduct), [The Cloud Clipper](https://frankhildebrandt.github.io/slop3.js/#scene-aether) und [Phoenix Rising](https://frankhildebrandt.github.io/slop3.js/#scene-firebird). Auf der Apple-GPU liefen in Chromium alle 48 Szenen mit WebGPU und WebGL 2. Die Website-Prüfung umfasste alle 209 Codebeispiele, Scrollen, Pause, reduzierte Bewegung, Geräteverlust und den Wechsel auf WebGL 2. Bei den zehn neuen Beispielen änderten alle 29 Regler das Bild.
+
+Für die drei neuen Szenen entstanden 90 Bildpaare aus fünf Formaten und sechs Reglerstellungen. Beim direkten Bildvergleich zwischen WebGPU und WebGL 2 wichen 8.227 der 137.520.558 RGB-Kanalwerte ab. 54 Abweichungen lagen über 8 von 255, die größte bei 53. Nach der [Veröffentlichung](https://github.com/frankhildebrandt/slop3.js/actions/runs/49379988940) stimmten alle 1.485 ausgelieferten Dateien mit dem lokalen Build überein.
+
+Erfolgreich waren `npm run typecheck`, 2.357 Browsercraft-Tests, Web-, Desktop- und Server-Build sowie im Framework `npm run check` mit 900 Tests, `npm run build:demo`, `npm run check:site`, `npm run test:site` und die Paketprüfung.
+
+## Zuschnitt und Bewegung in slop3.js
+
+Am 14. Dezember 2026 hat [slop3.js 0.23.0](https://github.com/frankhildebrandt/slop3.js/commit/39b8bf906a53aaa40729cdf85ab24c2ffcda33fb) zehn Verfahren für Geometrie, Bewegung und Skelettanimation aus Browsercraft übernommen. [Der Renderer](ARCHITECTURE.md#slop3js) importiert 187 der 199 öffentlichen Module direkt. Modellformen, Texturatlas, Ausrüstung und die Bewegungsparameter des Spiels bleiben in Browsercraft.
+
+### Einzelimporte für Zuschnitt und Bewegung
+
+Der [Größentest](https://github.com/frankhildebrandt/slop3.js/blob/39b8bf906a53aaa40729cdf85ab24c2ffcda33fb/tools/check-bundles.mjs) bündelt jeweils alle Exporte eines Pfads mit Vite für ES2022. Die Werte enthalten die Zuweisung der Exporte im Testprogramm. Three.js bleibt eine externe Abhängigkeit der vier Adapter. Die sechs übrigen Module bestanden die Typ- und Laufzeitprüfung mit ihren Beispielen in einem Projekt ohne Three.js und ohne Shadercompiler. Die Adapter wurden einschließlich der Ressourcenfreigabe mit Three.js r183 geprüft.
+
+| Import ab `slop3.js/` | Minifiziert | gzip | Code und Vorschau |
+| --- | ---: | ---: | --- |
+| `geometry/clip` | 706 B | 439 B | [Öffnungen ausschneiden](https://frankhildebrandt.github.io/slop3.js/snippets/geometry/clip/) |
+| `geometry/subdivide` | 670 B | 446 B | [Lange Kanten teilen](https://frankhildebrandt.github.io/slop3.js/snippets/geometry/subdivide/) |
+| `geometry/silhouette` | 441 B | 327 B | [Kontur mit Freiraum](https://frankhildebrandt.github.io/slop3.js/snippets/geometry/silhouette/) |
+| `geometry/tube` | 1.354 B | 766 B | [Röhre mit UV-Naht](https://frankhildebrandt.github.io/slop3.js/snippets/geometry/tube/) |
+| `animation/quadruped` | 505 B | 331 B | [Schritt, Trab und Galopp](https://frankhildebrandt.github.io/slop3.js/snippets/animation/quadruped/) |
+| `animation/rowing` | 386 B | 293 B | [Ruderpaar](https://frankhildebrandt.github.io/slop3.js/snippets/animation/rowing/) |
+| `three/reshape` | 1.523 B | 754 B | [Flächen mit Materialgruppen](https://frankhildebrandt.github.io/slop3.js/snippets/three/reshape/) |
+| `three/bind-bounds` | 1.448 B | 774 B | [Kontur in Bindepose](https://frankhildebrandt.github.io/slop3.js/snippets/three/bind-bounds/) |
+| `three/skin-geometry` | 1.394 B | 698 B | [Weiche Naht](https://frankhildebrandt.github.io/slop3.js/snippets/three/skin-geometry/) |
+| `three/skeleton` | 589 B | 393 B | [Gelenkkette](https://frankhildebrandt.github.io/slop3.js/snippets/three/skeleton/) |
+
+Alle zwölf Funktionen und Klassen wurden auch einzeln gebündelt. Bei `splitPolygon` bleiben 371 B mit gzip, bei `bindSkeleton` 362 B und bei `refreshSkeleton` 105 B. Eine Kontrollmessung ersetzte die jeweils ungenutzte Funktion im selben Modul durch eine Funktion, die beim Aufruf einen Fehler auslöst. Das erzeugte Bundle blieb in allen drei Fällen bytegleich.
+
+Die Agentenrezepte lassen sich mit `npx --no-install slop3 show geometry/clip` und den übrigen Pfaden offline abrufen. Für alle zehn Pfade entsprechen die installierten Verträge und Beispiele den veröffentlichten JSON-Dateien.
+
+### Paket und Größe der Spielclients
+
+[Abhängigkeit](../package.json) und [Lockdatei](../package-lock.json) binden denselben HTTPS-Commit ein. Ein frisches `npm install` und ein unabhängiges `npm ci` mit getrennten leeren Caches lieferten dasselbe Archiv. Die separat geprüfte SHA-512-Summe entspricht der Lockdatei. Alle 714 Dateien aus `npm pack` stimmen in beiden Installationen und in der Arbeitskopie einzeln per SHA-256 überein.
+
+Die folgenden Werte umfassen die 17 JavaScript-Dateien jedes Builds einschließlich der sieben Worker. Die Kompression erfolgt pro Datei. Alle zehn Module erscheinen im jeweiligen Anwendungspaket genau einmal. Die Galerie, die Beispiele und der Shadercompiler bleiben außerhalb der Spielclients.
+
+| Build | Vorher | Nachher | gzip vorher | gzip nachher | Änderung gzip |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Web | 13.656.359 B | 13.660.040 B | 4.144.431 B | 4.147.010 B | +2.579 B |
+| Desktop | 13.656.355 B | 13.660.036 B | 4.144.435 B | 4.147.011 B | +2.576 B |
+
+Mit fester Build-ID beträgt die Änderung minifiziert je 3.681 B, mit gzip im Web +2.585 B und auf dem Desktop +2.593 B. Gegenüber dem jeweiligen frischen Build stimmen 132 der 135 ausgelieferten Dateien direkt überein. Die drei übrigen Dateien sowie `index.html` und `client-release.json` stimmen nach Ersetzen der zufälligen Build-ID und der davon abhängigen Dateinamen überein. Der Server-Build ist bytegleich. Vite meldet weiter vorhandene Pakete über 500 kB.
+
+### Vergleich von Modellen und Bewegungen
+
+Die Prüfreihe umfasst sechs Einhornvarianten, alle 19 Arten des Bestiariums und 77 Ausstattungen der Heldinnen und Helden. Geprüft wurden 9.840 Attributpuffer von 1.963 Meshes mit 2.666.872 Vertices, ihre Indizes und Materialgruppen. Die Prüfsummen stimmen vor und nach der Auslagerung überein. Auch die Knochenmatrizen von 5.504 Posen, die erneute Verwendung der Einhörner und 12.300 Messungen der Ruderwinkel liefern dieselben Werte.
+
+Eine zweite Prüfung verglich 628 Ausstattungen an allen fünf zusammenhängenden Figurenmodellen. Sie umfasst alle acht Körperformen pro Modell. Beim Auerochsenvolk kamen pro Modell alle 54 Kombinationen aus Mähne und Hörnern mit dem Kammhelm hinzu. Die Prüfsummen aller 15.790 Ausrüstungsmeshes mit 22.115.244 Vertices stimmen überein.
+
+Der [Nahttest](../tests/unicorn-model.test.ts) prüft am alpinen Einhorn die Texturkoordinaten, Positionen, Normalen, Gelenkindizes und Gewichte an beiden Rändern der Atlasflächen. [Weitere Tests](../tests/island-unicorns.test.ts) decken die Freigabe und Wiederverwendung der Skelette ab. In 10.000 reproduzierbaren Zufallsfällen blieben die geprüften Abweichungen bei Flächen, linearen Attributen, Röhren und Bewegungen unter 3 × 10⁻¹⁵.
+
+### Bildvergleich im Spiel
+
+WebKit auf der Apple-GPU zeichnete je Grafikpfad 18 Fälle mit zwei Profilen in 1.920 × 1.080 Pixeln. Dazu gehören die sechs Einhornvarianten, das Bestiarium, Laufbewegungen und unterschiedliche Ausrüstungen. Der zweite Durchlauf pro Fall verwendet je nach Szene hochauflösende Texturen und Reflexionen, verändertes Licht oder zeitliche Effekte. Simulationszeit, Zufallsfolge und die Regelung der Reflexionskosten waren für den Vergleich festgelegt. Aus diesem Vergleich lässt sich keine Aussage über die Bildrate ableiten.
+
+| Grafikpfad | Bilder | Pixelgleich | Abweichende Pixel gesamt | Erfasste Zeichenaufrufe | Uniform-Schreibvorgänge |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| WebGL 2 | 1.168 | 1.168 | 0 | 98.939 | 428.105 |
+| WebGPU mit nativem Gelände | 1.168 | 1.167 | 34 | 77.488 | 41.961 |
+
+Von 2.336 Full-HD-Bildern waren 2.335 pixelgleich. Das WebGPU-Bild mit Plattenrüstung wich in 34 Pixeln ab und entsprach exakt der zweiten Referenzaufnahme des alten Stands. Zwei Durchläufe des unveränderten Ausgangsstands unterschieden sich in 3 WebGPU-Bildern mit insgesamt 91 Pixeln. Die maximale Differenz zur ersten Referenz betrug 3 von 255 Stufen in einem Farbkanal. Der Alphakanal blieb unverändert.
+
+Jedes Bild des neuen Stands entspricht mindestens einer der beiden alten Aufnahmen desselben Bildzeitpunkts. Eine Wiederholung mit dem veröffentlichten Paket ergab beim Gehen sowie in der Reise- und Plattenausrüstung 192 von 192 identischen WebGPU-Bildern gegenüber dem ersten Durchlauf des neuen Stands.
+
+Die protokollierten Uniform-Daten und Parameter der Zeichenaufrufe stimmen Bild für Bild überein. Bei den 1.423 erzeugten WGSL-Modulen stimmen die Quelltexte und ihre Häufigkeiten nach Vereinheitlichung der automatisch vergebenen `NodeBuffer_`-Nummern überein. Die Erstellungsreihenfolge blieb beim Vergleich unberücksichtigt. Für einen Shader aus der ersten Bestiariumsaufnahme lag nur der SHA-256-Wert vor. Durch Ersetzen der automatisch vergebenen Puffernummer im Kontrolllauf ließ sich der Quelltext mit genau dieser Prüfsumme rekonstruieren.
+
+### Galerie und Beispiele
+
+In der [Galerie](https://frankhildebrandt.github.io/slop3.js/#scenes) steuert der Bildlauf die Gangart bei [Crown of Dawn](https://frankhildebrandt.github.io/slop3.js/#scene-sunstag), den Ruderschlag bei [Jade Passage](https://frankhildebrandt.github.io/slop3.js/#scene-skiff) und den Drehwinkel bei [Star Lantern](https://frankhildebrandt.github.io/slop3.js/#scene-filigree). Die [Werkstatt](werkstatt.md#zuschnitt-und-bewegung-ausprobieren) beschreibt die Bedienung. Alle 29 Regler der zehn neuen Einzelbeispiele änderten die jeweilige Vorschau.
+
+Auf der Apple-GPU liefen in Chromium alle 45 Szenen mit WebGPU und WebGL 2. Geprüft wurden auch Scrollen, Pause, reduzierte Bewegung, Geräteverlust und Ersatzbilder. Bei den drei neuen Szenen ergaben fünf Bildformate mit je sechs Einstellungen 90 Bildpaare. Von 137.520.558 verglichenen RGB-Kanälen wichen 4.393 ab. Bei 70 davon lag der Abstand über acht von 255 Stufen. Der größte Einzelunterschied lag bei 200 Stufen an der Sternlaterne.
+
+Die 199 eingebetteten Beispiele wurden mit Quelltext und Bedienelementen geprüft, die Grafikbeispiele auch auf das Verhalten ohne WebGPU. Nach der [Veröffentlichung](https://github.com/frankhildebrandt/slop3.js/actions/runs/49366495282) stimmten alle 1.396 Dateien auf GitHub Pages mit dem lokalen Build überein.
+
+Die Typprüfung und alle 2.354 Browsercraft-Tests in 512 Dateien liefen erfolgreich. Die Prüfung von slop3.js umfasst 847 Tests in 83 Dateien, den Paket-Build und den Bau der 204 Seiten. Web-, Desktop- und Server-Build von Browsercraft liefen sowohl lokal als auch in der Neuinstallation durch.
+
 ## Figuren und Stoff in slop3.js
 
 Am 14. Dezember 2026 hat [slop3.js 0.22.0](https://github.com/frankhildebrandt/slop3.js/commit/2859b412b7a80c949a6dbaf98c23954caa422aad) zehn Verfahren für Figurengitter, Materialoberflächen und Bewegung aus Browsercraft übernommen. [Der Renderer](ARCHITECTURE.md#slop3js) nutzt jetzt 177 der 189 öffentlichen Module direkt. Die Spielmodelle, Farbpaletten und Bewegungsparameter sind weiterhin Teil von Browsercraft.

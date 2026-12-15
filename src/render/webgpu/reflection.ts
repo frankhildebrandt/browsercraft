@@ -1,9 +1,10 @@
+import { CaptureSchedule } from 'slop3.js/three/capture'
 import {
-  HalfFloatType, LinearSRGBColorSpace, Matrix4, Quaternion, RenderTarget, Vector3,
+  HalfFloatType, LinearSRGBColorSpace, Matrix4, RenderTarget, Vector3,
 } from 'three/webgpu'
 import type { Node, Object3D, PerspectiveCamera, Scene, WebGPURenderer } from 'three/webgpu'
 import { mix, normalWorldGeometry, positionWorld, renderGroup, smoothstep, texture, uniform, vec2, vec4 } from 'three/tsl'
-import { reflectionDue, reflectionSize, waterMirror, WATER_PLANE, type WaterReflection } from '../reflection'
+import { mirrorTiming, reflectionSize, waterMirror, WATER_PLANE, type WaterReflection } from '../reflection'
 
 /** Match Three's linear HDR framebuffer so switching between mirror and world reuses the same pipelines. */
 export class WebGpuReflection {
@@ -11,11 +12,8 @@ export class WebGpuReflection {
   private readonly reflection = waterMirror()
   private readonly projection = uniform(new Matrix4()).setGroup(renderGroup)
   private readonly visible = uniform(0).setGroup(renderGroup)
-  private readonly lastEye = new Vector3()
-  private readonly lastLook = new Quaternion()
+  private readonly schedule = new CaptureSchedule(mirrorTiming)
   private readonly skyPosition = new Vector3()
-  private updated = -Infinity
-  private lastRenderCost = 0
   private enabled = false
   readonly drawn = { calls: 0, triangles: 0 }
 
@@ -43,7 +41,7 @@ export class WebGpuReflection {
 
   invalidate() {
     this.visible.value = 0
-    this.updated = -Infinity
+    this.schedule.reset()
   }
 
   /** Return true only when the mirror actually drew this frame. Layer zero excludes water, grass and overlays. */
@@ -53,7 +51,7 @@ export class WebGpuReflection {
       this.invalidate()
       return false
     }
-    if (!reflectionDue(camera, this.lastEye, this.lastLook, now - this.updated, this.lastRenderCost, canRefresh)) return false
+    if (!this.schedule.due(camera, now, canRefresh)) return false
     const mirror = this.reflection.update(camera)
     if (!this.reflection.clipWebGPU(.01)) {
       this.invalidate()
@@ -67,7 +65,7 @@ export class WebGpuReflection {
       renderer.setRenderTarget(this.target)
       const start = performance.now()
       renderer.render(scene, mirror)
-      this.lastRenderCost = performance.now() - start
+      this.schedule.record(camera, now, performance.now() - start)
     } finally {
       renderer.setRenderTarget(previous)
       sky.position.copy(this.skyPosition)
@@ -76,9 +74,6 @@ export class WebGpuReflection {
     this.drawn.triangles = renderer.info.render.triangles - triangles
     this.projection.value.multiplyMatrices(mirror.projectionMatrix, mirror.matrixWorldInverse)
     this.visible.value = 1
-    this.updated = now
-    this.lastEye.copy(camera.position)
-    this.lastLook.copy(camera.quaternion)
     return true
   }
 

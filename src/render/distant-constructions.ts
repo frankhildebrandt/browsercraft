@@ -1,3 +1,4 @@
+import { TileJobs } from 'slop3.js/render/jobs'
 import { BufferAttribute, BufferGeometry, Group, Mesh } from 'three'
 import type { MeshLambertMaterial } from 'three'
 import type { ConstructionMesh } from '../world/construction-overview'
@@ -16,13 +17,10 @@ export class DistantConstructions {
   readonly object = new Group()
   private world?: World
   private tiles = new ConstructionTiles()
-  private readonly dirty = new Map<string, number>()
+  private readonly jobs = new TileJobs(CONSTRUCTION_TILE, JOB_INTERVAL)
   private readonly meshes = new Map<string, Mesh>()
   private worker?: Worker
-  private job?: string
   private failed = false
-  private revision = 0
-  private nextJob = 0
 
   constructor(private readonly rock: AlpineRockPalette, private readonly material: MeshLambertMaterial,
     private readonly detail: DetailRange, private readonly coverage: LodCoverage) {}
@@ -31,10 +29,8 @@ export class DistantConstructions {
     if (this.world?.onBlockDelta === this.track) this.world.onBlockDelta = undefined
     this.worker?.terminate()
     this.worker = undefined
-    this.job = undefined
     this.failed = false
-    this.nextJob = 0
-    this.dirty.clear()
+    this.jobs.clear()
     for (const key of this.meshes.keys()) this.remove(key)
     this.world = world
     if (world) world.onBlockDelta = this.track
@@ -44,23 +40,13 @@ export class DistantConstructions {
   /** Prioritize near edits without blocking normal chunk work or queuing duplicate jobs. */
   update(now: number, eye: Vec3, coverageChanged: boolean) {
     if (coverageChanged) for (const mesh of this.meshes.values()) this.updateVisibility(mesh)
-    if (!this.dirty.size || this.failed || this.job || now < this.nextJob) return
-    let nearest = Infinity, key: string | undefined
-    for (const candidate of this.dirty.keys()) {
-      const coord = this.tiles.get(candidate)!.coord
-      const distance = coord.reduce((sum, value, axis) => sum + ((value + .5) * CONSTRUCTION_TILE - eye[axis]) ** 2, 0)
-      if (distance < nearest) {
-        nearest = distance
-        key = candidate
-      }
-    }
-    if (key === undefined) return
-    const tile = this.tiles.get(key)!
-    const request = { coord: tile.coord, revision: this.dirty.get(key)!, cells: this.tiles.payload(tile) }
+    if (this.failed) return
+    const job = this.jobs.next(now, eye)
+    if (!job) return
+    const tile = this.tiles.get(job.key)!
+    const request = { coord: tile.coord, revision: job.revision, cells: this.tiles.payload(tile) }
     try {
       const worker = this.worker ?? this.startWorker()
-      this.job = key
-      this.nextJob = now + JOB_INTERVAL
       worker.postMessage(request satisfies ConstructionRequest, [request.cells.buffer])
     } catch {
       this.stopWorker()
@@ -84,8 +70,8 @@ export class DistantConstructions {
         if (world.dock.voxel(...cellCoordinates(index)) === undefined) this.tiles.set(index, id)
       }
     }
-    for (const key of this.dirty.keys()) {
-      if (!this.tiles.get(key)) this.dirty.delete(key)
+    for (const key of this.jobs.keys()) {
+      if (!this.tiles.get(key)) this.jobs.remove(key)
     }
     for (const key of this.meshes.keys()) {
       if (!this.tiles.get(key)) this.remove(key)
@@ -94,9 +80,10 @@ export class DistantConstructions {
   }
 
   private mark(key: string) {
-    if (this.tiles.get(key)) this.dirty.set(key, ++this.revision)
+    const tile = this.tiles.get(key)
+    if (tile) this.jobs.mark(key, tile.coord)
     else {
-      this.dirty.delete(key)
+      this.jobs.remove(key)
       this.remove(key)
     }
   }
@@ -106,10 +93,8 @@ export class DistantConstructions {
     this.worker = worker
     worker.onmessage = ({ data }: MessageEvent<ConstructionReply>) => {
       if (this.worker !== worker) return
-      const key = this.job
-      this.job = undefined
-      if (key === undefined || this.dirty.get(key) !== data.revision) return
-      this.dirty.delete(key)
+      const key = this.jobs.finish(data.revision)
+      if (key === undefined) return
       this.remove(key)
       if (data.mesh.indices.length) this.install(key, this.tiles.get(key)!.coord, data.mesh)
     }
@@ -123,7 +108,6 @@ export class DistantConstructions {
   private stopWorker() {
     this.worker?.terminate()
     this.worker = undefined
-    this.job = undefined
     this.failed = true
   }
 

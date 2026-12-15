@@ -1,3 +1,4 @@
+import { PackedLights } from 'slop3.js/lighting/packed-lights'
 import { MeshBasicNodeMaterial } from 'three/webgpu'
 import type { DirectionalLight, MeshStandardMaterial, Node, PointLight } from 'three/webgpu'
 import {
@@ -16,8 +17,8 @@ const LIGHT_VECTORS = LIGHT_CAPACITY * 2 + MAX_CARRIED_TORCHES
 /** Use the same terrain field, fading lights and carried torches as WebGL, including in the mirror. */
 export class WebGpuLighting {
   private readonly group = sharedUniformGroup('lamps')
-  private readonly previous = new Float32Array(LIGHT_VECTORS * 4)
-  private readonly lamps = buffer(new Float32Array(LIGHT_VECTORS * 4), 'vec4', LIGHT_VECTORS).setGroup(this.group)
+  private readonly pack = new PackedLights(LIGHT_CAPACITY, MAX_CARRIED_TORCHES)
+  private readonly lamps = buffer(this.pack.data, 'vec4', LIGHT_VECTORS).setGroup(this.group)
   private readonly count = uniform(0).setGroup(renderGroup)
   private readonly decay = uniform(0).setGroup(renderGroup)
   private readonly torchCount = uniform(0).setGroup(renderGroup)
@@ -52,41 +53,13 @@ export class WebGpuLighting {
     this.outdoors.value = settings.terrainLightOutdoors.value
     this.wind.value = settings.terrainWindStrength.value * TERRAIN_WIND_GAIN
     this.daylight.value = settings.terrainDaylight.value
-    const data = this.lamps.value
-    let count = 0
-    for (let i = 0; i < lights.length && count < LIGHT_CAPACITY; i++) {
-      const light = lights[i]
-      if (!light.visible || light.intensity <= 0 || light.distance <= 0) continue
-      const index = count++ * 8
-      light.position.toArray(data, index)
-      data[index + 3] = light.distance
-      const intensity = light.intensity / Math.PI
-      data[index + 4] = light.color.r * intensity
-      data[index + 5] = light.color.g * intensity
-      data[index + 6] = light.color.b * intensity
-      data[index + 7] = settings.terrainPointWeights.value[i]
-      this.decay.value = light.decay
-    }
-    this.count.value = count
     const { carriedTorches, carriedTorchCount } = this.terrain.carried.uniforms
-    this.torchCount.value = carriedTorchCount.value
-    let used = count * 8
-    for (let i = 0; i < carriedTorchCount.value; i++) {
-      carriedTorches.value[i].toArray(data, used)
-      used += 4
-    }
-    this.publish(used)
-  }
-
-  /** Each material may have missed earlier frames, so publish the whole buffer when an active float changes. */
-  private publish(used: number) {
-    const data = this.lamps.value
-    for (let i = 0; i < used; i++) {
-      if (data[i] === this.previous[i]) continue
-      this.previous.set(data)
+    if (this.pack.update(lights, settings.terrainPointWeights.value, carriedTorches.value, carriedTorchCount.value)) {
       this.group.needsUpdate = true
-      return
     }
+    this.count.value = this.pack.count
+    this.decay.value = this.pack.decay
+    this.torchCount.value = this.pack.carried
   }
 
   /** Match Three's distance attenuation and fade the outdoor field out near a direct lamp. */

@@ -5,8 +5,17 @@ import {
 import type { WebGPURenderer } from 'three/webgpu'
 import { vec3 } from 'three/tsl'
 import { expect, test, vi } from 'vitest'
-import { OVERLAY_LAYER, UNMIRRORED_LAYER, WATER_LAYER, WATER_PLANE, WaterReflection } from '../src/render/reflection'
+import {
+  OVERLAY_LAYER, reflectionSize, UNMIRRORED_LAYER, WATER_LAYER, WATER_PLANE, WaterReflection,
+} from '../src/render/reflection'
 import { WebGpuReflection } from '../src/render/webgpu/reflection'
+
+test('a collapsed canvas still has a valid water target at fractional render scale', () => {
+  expect(reflectionSize(640, 480, 0)).toEqual([1, 1])
+  expect(reflectionSize(0, 0, 768)).toEqual([1, 1])
+  expect(reflectionSize(640, 0, 768)).toEqual([320, 1])
+  expect(reflectionSize(0, 480, 768)).toEqual([1, 240])
+})
 
 function coast() {
   const water = new WaterReflection()

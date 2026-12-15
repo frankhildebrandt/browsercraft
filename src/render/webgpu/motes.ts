@@ -1,4 +1,5 @@
-import { Float32BufferAttribute, InstancedBufferAttribute, InstancedBufferGeometry, Mesh, MeshBasicNodeMaterial } from 'three/webgpu'
+import { PointSprites } from 'slop3.js/three/point-sprites'
+import { Mesh, MeshBasicNodeMaterial } from 'three/webgpu'
 import type { Material, Node, Object3D, ShaderMaterial } from 'three/webgpu'
 import {
   attribute, cameraPosition, cameraProjectionMatrix, cameraViewMatrix, mix, positionGeometry, reference, smoothstep,
@@ -60,37 +61,21 @@ function moteMaterial(source: ShaderMaterial, fire: boolean) {
 
 /** Reuse the emitters' float arrays and upload the active range only when their layout changes. */
 class Billboards {
-  private readonly geometry = new InstancedBufferGeometry()
-  private readonly attributes
+  private readonly sprites
   readonly mesh
 
-  constructor(private readonly source: Emitter, fire: boolean) {
-    this.geometry.setAttribute('position', new Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3))
-    this.geometry.setIndex([0, 1, 2, 0, 2, 3])
-    this.attributes = Object.entries(source.geometry.attributes).map(([name, original]) => {
-      if (!('version' in original)) throw new Error('Interleaved point attributes cannot be used as particle instances.')
-      const view = new InstancedBufferAttribute(original.array, original.itemSize)
-      this.geometry.setAttribute(name === 'position' ? 'center' : name, view)
-      return { original, view, version: original.version }
-    })
-    this.mesh = new Mesh(this.geometry, moteMaterial(source.material, fire))
+  constructor(source: Emitter, fire: boolean) {
+    this.sprites = new PointSprites(source.geometry)
+    this.mesh = new Mesh(this.sprites.geometry, moteMaterial(source.material, fire))
   }
 
   update() {
-    const count = this.source.geometry.drawRange.count
-    this.geometry.instanceCount = count
-    for (const attr of this.attributes) {
-      if (attr.original.version === attr.version) continue
-      attr.version = attr.original.version
-      attr.view.clearUpdateRanges()
-      attr.view.addUpdateRange(0, count * attr.view.itemSize)
-      attr.view.needsUpdate = true
-    }
+    this.sprites.sync()
     return this.mesh
   }
 
   dispose() {
-    this.geometry.dispose()
+    this.sprites.dispose()
     this.mesh.material.dispose()
   }
 }

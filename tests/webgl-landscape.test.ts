@@ -18,7 +18,27 @@ import { Precipitation } from '../src/render/precipitation'
 import { TerrainFog } from '../src/render/terrain-fog'
 import { torchFlame } from '../src/render/torch-flame'
 import { UnderwaterView } from '../src/render/underwater'
-import { GRASS_STRIDE } from '../src/world/grass-data'
+import { Block } from '../src/world/block-ids'
+import { GRASS_STRIDE, grassType, growGrass } from '../src/world/grass-data'
+
+test('ground cover selects the blade density, height and shader style at a fixed location', () => {
+  function patch(block: number, x = 0) {
+    const rows: number[] = []
+    growGrass(rows, x, 4, 0, x, 0, grassType[block])
+    return rows
+  }
+
+  const meadow = patch(Block.Meadow)
+  const dry = patch(Block.DryGrass)
+  const tropical = patch(Block.JungleSoil)
+  const alpine = patch(Block.AlpineTurf)
+  expect([meadow, dry, tropical, alpine].map(rows => rows.length / GRASS_STRIDE)).toEqual([8, 4, 8, 8])
+  expect([meadow[6], dry[6], tropical[6], alpine[6]]).toEqual([0, 1, 2, 3])
+  expect(tropical[3]).toBeCloseTo(meadow[3] * 1.45, 6)
+  expect(alpine[3]).toBeCloseTo(meadow[3] * .7, 6)
+  expect(patch(Block.DryGrass, 10)).toEqual([])
+  expect(patch(Block.Meadow, 10)).toHaveLength(3 * GRASS_STRIDE)
+})
 
 test('wind and frost reach the instanced blade shader while terrain fog stays live', () => {
   const rain = new Precipitation()
@@ -27,7 +47,16 @@ test('wind and frost reach the instanced blade shader while terrain fog stays li
   const fog = new TerrainFog(air, new UnderwaterView(), mist)
   const snow = new GroundSnow(rain.ground)
   const grass = new GrassRenderer(snow, fog, rain.fireflies)
-  const blade = grass.create(new Float32Array(GRASS_STRIDE))
+  const blades: number[] = []
+  growGrass(blades, 2, 4, 7, -30, 23, 3)
+  const rows = new Float32Array(blades)
+  const blade = grass.create(rows)
+  expect(blade.geometry.instanceCount).toBeGreaterThan(0)
+  expect(blade.geometry.instanceCount).toBe(rows.length / GRASS_STRIDE)
+  expect(blade.geometry.getAttribute('grassRoot').array).toBe(rows)
+  expect(blade.geometry.getAttribute('grassRoot').getY(0)).toBeCloseTo(5.004)
+  expect(blade.geometry.getAttribute('grassShape').getX(0)).toBeCloseTo(rows[3])
+  expect(blade.geometry.getAttribute('grassType').getX(0)).toBe(3)
   const shader = { ...ShaderLib.lambert, uniforms: { ...ShaderLib.lambert.uniforms } }
   blade.material.onBeforeCompile(shader as Parameters<typeof blade.material.onBeforeCompile>[0], {} as WebGLRenderer)
   grass.update(new Vector3(), 17, .8, true, .39, -.7)

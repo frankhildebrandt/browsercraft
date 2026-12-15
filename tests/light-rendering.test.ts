@@ -149,6 +149,13 @@ test('wind-powered lights brighten in a gust while conventional lights stay stea
   expect(steady.intensity).toBe(glowLight.power)
 })
 
+test.each([true, false])('a zero light budget skips visibility checks (spread %s)', spread => {
+  const torch: FireSource = { cell: [0, 1, 1], kind: 'torch', light: torchLight }
+  let checks = 0
+  expect(pickLocalLights([torch], 0, () => ++checks > 0, spread)).toEqual([])
+  expect(checks).toBe(0)
+})
+
 test('a cluster of nearby torches leaves room for the next area in the lighting budget', () => {
   const cluster: FireSource[] = [0, 1, 2, 3, 4].map(x => ({ cell: [x, 1, 1], kind: 'torch', light: torchLight }))
   const farther: FireSource = { cell: [14, 1, 1], kind: 'campfire', light: campfireLight }

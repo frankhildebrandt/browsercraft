@@ -1,3 +1,4 @@
+import { scatterPatches } from 'slop3.js/voxel/scatter'
 import { Vector2 } from 'three'
 import type { Material } from 'three'
 import { swarmCellsGlsl, fireflyPulseGlsl, fireflyMotionGlsl } from 'slop3.js/webgl/firefly-motion'
@@ -6,6 +7,7 @@ import { hashAt } from '../world/noise'
 import type { MistFloor } from './mist-floor'
 
 const PATCH_SIZE = 7
+const lanes = [12, 37, 53] as const
 const GRID = 8
 const MEMBERS = 12
 export const FIREFLY_CAPACITY = GRID ** 2 * MEMBERS
@@ -44,43 +46,14 @@ export class FireflyClusters {
   constructor(private readonly floor: MistFloor) {}
 
   rebuild(x: number, z: number, seed: number) {
-    const { size, data: terrain } = this.floor
-    const startX = Math.floor(x / PATCH_SIZE), startZ = Math.floor(z / PATCH_SIZE)
-    const habitatIndex = (px: number, pz: number) => {
-      const ix = Math.floor(px) - x, iz = Math.floor(pz) - z
-      return ix < 0 || iz < 0 || ix >= size || iz >= size ? -1 : (ix + iz * size) * 4
-    }
-    this.uniforms.fireflyOrigin.value.set(startX, startZ)
-    this.populated = false
-    for (let row = 0; row < GRID; row++) {
-      for (let col = 0; col < GRID; col++) {
-        const cx = startX + col, cz = startZ + row
-        const rootX = (cx + .29 + .42 * hashAt(cx, 12, cz, seed)) * PATCH_SIZE
-        const rootZ = (cz + .29 + .42 * hashAt(cx, 37, cz, seed)) * PATCH_SIZE
-        let bestX = rootX, bestZ = rootZ, floor = 0, habitat = 0
-        for (const [dx, dz] of offsets) {
-          const px = rootX + dx, pz = rootZ + dz
-          const index = habitatIndex(px, pz)
-          if (index < 0) continue
-          const quality = terrain[index + 1]
-          if (quality <= habitat) continue
-          bestX = px
-          bestZ = pz
-          floor = terrain[index]
-          habitat = quality
-          if (habitat === 1) break
-        }
-        const chance = habitat === 1 ? .87 : habitat === .25 ? .13 : 0
-        const active = hashAt(cx, 53, cz, seed) < chance
-        // Keep channels R and G available for ground height and habitat.
-        const index = (row * GRID + col) * 8
-        terrain[index + 2] = bestX
-        terrain[index + 3] = floor + .72
-        terrain[index + 6] = bestZ
-        terrain[index + 7] = active ? habitat : 0
-        this.populated ||= active
-      }
-    }
+    const { size, data } = this.floor
+    const patches = scatterPatches({ size, data, x, z }, {
+      grid: GRID, spacing: PATCH_SIZE, jitter: .42, lift: .72, offsets,
+      random: (cx, cz, lane) => hashAt(cx, lanes[lane], cz, seed),
+      chance: habitat => habitat === 1 ? .87 : habitat === .25 ? .13 : 0,
+    })
+    this.uniforms.fireflyOrigin.value.set(patches.x, patches.z)
+    this.populated = patches.active > 0
   }
 
   animate(clock: number, strength: number) {

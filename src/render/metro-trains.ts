@@ -1,5 +1,5 @@
+import { Assembly } from 'slop3.js/three/assembly'
 import { BoxGeometry, CanvasTexture, Color, Group, Mesh, MeshStandardMaterial, SRGBColorSpace } from 'three'
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import type { Vec3 } from '../world/grid'
 import { WAGON_LENGTHS, metroWagons } from '../world/metro/network'
 import { metroDoorSide } from '../game/metro-collisions'
@@ -46,13 +46,11 @@ function enamel(style: number) {
 function model(style: number): Model {
   const known = models.get(style)
   if (known) return known
-  const body = new Group(), panel = enamel(style), half = WAGON_LENGTHS[style]
-  const pieces = new Map<MeshStandardMaterial, BoxGeometry[]>()
+  const panel = enamel(style), half = WAGON_LENGTHS[style]
+  const pieces = new Assembly()
   const box = (material: MeshStandardMaterial, x: number, y: number, z: number,
     width: number, height: number, depth: number) => {
-    let boxes = pieces.get(material)
-    if (!boxes) pieces.set(material, boxes = [])
-    boxes.push(new BoxGeometry(width, height, depth).translate(x, y, z))
+    pieces.add(material, new BoxGeometry(width, height, depth).translate(x, y, z))
   }
   box(base, 0, .88, 0, 2.48, .24, half * 2)
   box(trim, 0, ROOF, 0, 2.56, .18, half * 2 + .12)
@@ -78,12 +76,7 @@ function model(style: number): Model {
       box(seat, x * 1.10, 1.56, sign * 1.66, .12, .55, 1.02)
     }
   }
-  for (const [material, boxes] of pieces) {
-    const geometry = mergeGeometries(boxes)!
-    body.add(new Mesh(geometry, material))
-    boxes.forEach(piece => piece.dispose())
-  }
-  const result = { body, panel, door: new BoxGeometry(.13, 1.94, .77) }
+  const result = { body: pieces.build(), panel, door: new BoxGeometry(.13, 1.94, .77) }
   models.set(style, result)
   return result
 }

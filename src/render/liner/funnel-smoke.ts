@@ -1,4 +1,5 @@
-import { BufferGeometry, Float32BufferAttribute, Mesh, ShaderMaterial, Vector2 } from 'three'
+import { billboardQuads } from 'slop3.js/geometry/billboards'
+import { BufferAttribute, BufferGeometry, Mesh, ShaderMaterial, Vector2 } from 'three'
 import { hashAt } from '../../world/noise'
 
 export const FUNNEL_SMOKE = 'Schornsteinrauch'
@@ -58,20 +59,12 @@ const fragmentShader = `
 `
 
 function puffs() {
-  const corner: number[] = [], puff: number[] = [], index: number[] = []
-  for (let i = 0; i < PUFFS; i++) {
-    const seed = hashAt(i, 7, 0, 1912)
-    for (const [x, y] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {
-      corner.push(x, y)
-      puff.push((i + seed * .7) / PUFFS, seed)
-    }
-    index.push(i * 4, i * 4 + 1, i * 4 + 2, i * 4, i * 4 + 2, i * 4 + 3)
-  }
+  const { corners, phases, indices } = billboardQuads(PUFFS, i => hashAt(i, 7, 0, 1912), .7)
   const geometry = new BufferGeometry()
-  geometry.setAttribute('position', new Float32BufferAttribute(new Float32Array(PUFFS * 12), 3))
-  geometry.setAttribute('corner', new Float32BufferAttribute(corner, 2))
-  geometry.setAttribute('puff', new Float32BufferAttribute(puff, 2))
-  geometry.setIndex(index)
+  geometry.setAttribute('position', new BufferAttribute(new Float32Array(PUFFS * 12), 3))
+  geometry.setAttribute('corner', new BufferAttribute(corners, 2))
+  geometry.setAttribute('puff', new BufferAttribute(phases, 2))
+  geometry.setIndex(new BufferAttribute(indices, 1))
   return geometry
 }
 

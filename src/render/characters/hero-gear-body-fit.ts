@@ -1,6 +1,6 @@
 import { loft, type Ring } from 'slop3.js/geometry/loft'
+import { silhouetteSections, type SilhouetteSection as Section } from 'slop3.js/geometry/silhouette'
 import { Vector3 } from 'three'
-import type { Box3 } from 'three'
 import type { Gear, GearSlot } from '../../characters/wardrobe'
 import { dyes } from '../../characters/catalog'
 import type { HeroGearRig } from './hero-gear-rig'
@@ -12,29 +12,13 @@ import { gearMaterial } from '../../characters/wardrobe'
 export type BodySlot = Extract<GearSlot, 'chest' | 'waist' | 'leftLeg' | 'rightLeg' | 'leftFoot' | 'rightFoot'>
 export type Accepts = (x: number, y: number, z: number) => boolean
 
-export interface Section {
-  y: number
-  x: number
-  z: number
-  width: number
-  depth: number
-}
+export type { Section }
 
 /** Read the silhouette at several heights; wider samples bridge sparse, long low-poly faces. */
 export function sections(rig: HeroGearRig, bones: string[], heights: readonly number[], clearance: number,
   accepts?: Accepts): Section[] {
-  return heights.flatMap(y => {
-    const broad = rig.bounds(bones, y - .075, y + .075, accepts)
-    if (!broad) return []
-    const band = rig.bounds(bones, y - .026, y + .026, accepts)
-    const extent = (axis: 'x' | 'z', b: Box3) => b.max[axis] - b.min[axis]
-    const axis = (key: 'x' | 'z') => {
-      const b = band && extent(key, band) >= extent(key, broad) * .78 ? band : broad
-      return [(b.min[key] + b.max[key]) / 2, extent(key, b) + 2 * clearance]
-    }
-    const [x, width] = axis('x'), [z, depth] = axis('z')
-    return [{ y, x, z, width, depth }]
-  })
+  return silhouetteSections(heights, (min, max) => rig.bounds(bones, min, max, accepts),
+    { narrow: .026, broad: .075, clearance })
 }
 
 export function finish(slot: BodySlot, gear: Gear): Finish {

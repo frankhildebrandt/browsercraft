@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import { DepthTexture, DirectionalLight, LessEqualCompare, Vector3, WebGLRenderTarget } from 'three'
-import { cloudLayers } from '../src/render/cloud-layers'
+import { CloudDecks } from 'slop3.js/animation/cloud-decks'
 import { Precipitation } from '../src/render/precipitation'
 import { MAX_VOLUME_STEPS, VolumetricFog } from '../src/render/volumetric-fog'
 import { weatherProfiles } from '../src/render/weather-quality'
@@ -8,8 +8,8 @@ import { clearWeather } from '../src/world/weather'
 import type { World } from '../src/world/world'
 
 test('weather shifts the lower cloud deck and can build cloud cover through 1,000 meters', () => {
-  const [fair, high] = cloudLayers({ ...clearWeather, cloud: .37 })
-  const [storm, upperStorm] = cloudLayers({ ...clearWeather, cloud: 1, rain: .84, storms: .91 })
+  const [fair, high] = new CloudDecks().sample({ ...clearWeather, cloud: .37 })
+  const [storm, upperStorm] = new CloudDecks().sample({ ...clearWeather, cloud: 1, rain: .84, storms: .91 })
   expect(storm.base).toBeLessThan(fair.base - 150)
   expect(storm.thickness).toBeGreaterThan(fair.thickness)
   for (const layer of [high, upperStorm]) {

@@ -1,4 +1,6 @@
-import { Bone, Group, Skeleton, SkinnedMesh, Sphere, Vector3 } from 'three'
+import { Quadruped } from 'slop3.js/animation/quadruped'
+import { bindSkeleton, refreshSkeleton } from 'slop3.js/three/skeleton'
+import { Group, SkinnedMesh, Sphere, Vector3 } from 'three'
 import type { UnicornVariant } from '../world/unicorn-habitats'
 import { unicornColors, unicornMaterial } from './unicorn-coat'
 import { UnicornGeometry } from './unicorn-geometry'
@@ -219,25 +221,14 @@ function build(kind: UnicornVariant) {
 }
 
 const shared = new Map<UnicornVariant, ReturnType<typeof build>>()
-// Offset from diagonal trot for the left fore, left hind, right fore and right hind legs.
-const canterShift = [0, 1.2 - Math.PI, 1.2 - Math.PI, 2.4]
 
 /** Feet on Y=0, facing -Z. Instances share one skinned surface per species. */
 export function createUnicornModel(kind: UnicornVariant) {
   const shape = shared.get(kind) ?? build(kind)
   if (shape.users++ === 0) shared.set(kind, shape)
   const mesh = new SkinnedMesh(shape.geometry, shape.material)
-  const bones = shape.joints.map(({ name }) => { const bone = new Bone(); bone.name = name; return bone })
-  for (const [i, joint] of shape.joints.entries()) {
-    bones[i].position.set(...joint.center)
-    if (i === 0) mesh.add(bones[i])
-    else {
-      const parent = shape.joints[joint.parent].center
-      bones[i].position.sub(new Vector3(...parent))
-      bones[joint.parent].add(bones[i])
-    }
-  }
-  mesh.bind(new Skeleton(bones))
+  const bones = bindSkeleton(mesh, shape.joints)
+  const motion = new Quadruped()
   mesh.boundingSphere = new Sphere(new Vector3(0, 1.25, -.18), 2.2)
   mesh.castShadow = true
   mesh.receiveShadow = true
@@ -254,11 +245,9 @@ export function createUnicornModel(kind: UnicornVariant) {
     pose(time: number, walk: number, graze: number, stride = time * 4.5, gait = 0, lookYaw = 0) {
       const breath = Math.sin(time * 1.53)
       const look = lookYaw * (1 - graze)
-      const trot = Math.min(1, gait), canter = Math.max(0, gait - 1)
-      const diagonalLift = (.018 + .026 * trot) * (1 - Math.cos(2 * stride))
-      const suspension = .13 * Math.max(0, -Math.cos(stride))
-      bones[shape.body].position.y = walk * ((1 - canter) * diagonalLift + canter * suspension)
-      bones[shape.body].rotation.x = -.025 * canter * walk * Math.sin(stride)
+      motion.sample(stride, gait, walk)
+      bones[shape.body].position.y = motion.lift
+      bones[shape.body].rotation.x = motion.pitch
       bones[shape.neck].rotation.x = -1.54 * graze + .026 * breath + walk * .044 * Math.sin(stride * 2)
       bones[shape.neck].rotation.y = .45 * look
       bones[shape.neck].rotation.z = .035 * Math.sin(time * .62) * (1 - walk)
@@ -266,22 +255,16 @@ export function createUnicornModel(kind: UnicornVariant) {
       bones[shape.head].rotation.y = .55 * look + .071 * Math.sin(time * .68) * (1 - graze)
       bones[shape.tail].rotation.x = .056 * Math.cos(time * 1.4) + .09 * walk
       bones[shape.tail].rotation.z = .16 * Math.sin(time * 1.69) + .078 * Math.sin(time * 2.24)
-      // In canter the trailing hind foot lands first, then the diagonal pair, then the leading forefoot.
       for (let i = 0; i < shape.legs.length; i++) {
-        const { upper, lower } = shape.legs[i], fore = i % 2 === 0
-        const sidePhase = i >= 2 ? Math.PI : 0
-        const hindPhase = fore ? 0 : 1.68 + (Math.PI - 1.68) * trot
-        const phase = stride + sidePhase + hindPhase + canterShift[i] * canter
-        bones[upper].rotation.x = Math.sin(phase) * (.27 + .15 * trot + .06 * canter) * walk
-        bones[lower].rotation.x = -Math.max(0, Math.cos(phase)) * ((fore ? .38 : .27) + .18 * trot) * walk
+        const { upper, lower } = shape.legs[i]
+        bones[upper].rotation.x = motion.upper[i]
+        bones[lower].rotation.x = motion.lower[i]
       }
     },
     /** Three caches bone matrices per skeleton and animation frame. A new occupant needs its own first pose. */
     park() {
       object.removeFromParent()
-      const previous = mesh.skeleton
-      mesh.skeleton = previous.clone()
-      previous.dispose()
+      refreshSkeleton(mesh)
     },
     dispose() {
       if (disposed) return

@@ -1,3 +1,4 @@
+import { cruiseSeconds } from 'slop3.js/animation/travel'
 import type { Vec3 } from '../grid'
 import type { MetroRide } from '../metro/network'
 import { CABLEWAY_ROPE_HEIGHT, cablePoint, cablewayOffset, cablewayYaw, type CablewayRoute } from './route'
@@ -76,12 +77,6 @@ export function cablewayArrival(route: CablewayRoute, station: CablewayStation, 
   return { car: undefined, wait }
 }
 
-function cruisingSeconds(elapsed: number, duration: number) {
-  if (elapsed < acceleration) return elapsed ** 2 / (2 * acceleration)
-  if (elapsed <= duration - acceleration) return elapsed - acceleration / 2
-  return duration - acceleration - (duration - elapsed) ** 2 / (2 * acceleration)
-}
-
 function turning(route: CablewayRoute, yaw: number, station: CablewayStation, distance: number): CablewayFrame {
   const mountain = station === 'mountain'
   const { across, along, angle } = terminalRopePoint(mountain ? distance : CABLEWAY_TERMINAL_LENGTH - distance)
@@ -100,7 +95,7 @@ export function cablewayFrame(route: CablewayRoute, time: number, car = 0): Cabl
     const station = descending ? 'mountain' : 'valley'
     return { position: route[station], yaw, station, progress: descending ? 1 : 0, descending }
   }
-  const distance = speed * cruisingSeconds(elapsed, descending ? downhill : uphill)
+  const distance = speed * cruiseSeconds(elapsed, descending ? downhill : uphill, acceleration)
   if (descending && distance < terminalDistance) return turning(route, yaw, 'mountain', distance * terminalSpeedRatio)
   if (descending && distance > terminalDistance + span) {
     return turning(route, yaw, 'valley', (distance - terminalDistance - span) * terminalSpeedRatio)

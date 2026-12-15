@@ -1,3 +1,4 @@
+import { lightPalette } from 'slop3.js/lighting/palette'
 import { VoxelLightField } from 'slop3.js/lighting/voxel-field'
 import { Color } from 'three'
 import { lightEmissions, MAX_LIGHT_REACH } from '../blocks/catalog'
@@ -12,13 +13,9 @@ export const TERRAIN_WIND_GAIN = Math.max(1, ...lightEmissions.map(light => ligh
 /** Prepack each RGBA texel using the same native byte order as the volume's Uint32 view. */
 const palettes = lightEmissions.map(({ color, reach, windGain = 0 }) => {
   const linear = new Color(color)
-  const rgba = new Uint8Array((reach + 1) * 4)
-  for (let level = 1; level <= reach; level++) {
-    const strength = (level / MAX_LIGHT_REACH) ** 2.65 * 255
-    rgba.set([linear.r * strength, linear.g * strength, linear.b * strength, windGain / TERRAIN_WIND_GAIN * 255]
-      .map(Math.round), level * 4)
-  }
-  return new Uint32Array(rgba.buffer)
+  return lightPalette([linear.r, linear.g, linear.b], reach, {
+    range: MAX_LIGHT_REACH, power: 2.65, alpha: windGain / TERRAIN_WIND_GAIN,
+  })
 })
 
 /** Attach the game's block rules and emission catalog to the shared light volume. */

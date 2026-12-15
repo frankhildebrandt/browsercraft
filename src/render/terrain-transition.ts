@@ -1,3 +1,4 @@
+import { TileUpdates } from 'slop3.js/terrain/tiles'
 import { BufferAttribute, BufferGeometry, DataTexture, DoubleSide, Group, Mesh, MeshLambertMaterial, RedFormat } from 'three'
 import type { Texture } from 'three'
 import { Block } from '../world/block-ids'
@@ -27,13 +28,9 @@ export class TerrainTransitionView {
   readonly object = new Group()
   private readonly material = new MeshLambertMaterial({ vertexColors: true, side: DoubleSide })
   private readonly installed = new Map<number, Mesh>()
-  private readonly patches = new Map<number, TransitionPatch>()
-  private readonly pending = new Set<number>()
-  private readonly dirtyTiles = new Set<number>()
+  private tiles?: TileUpdates<TransitionPatch>
   private transition?: TerrainTransition
   private side = 0
-  private rows = 0
-  private tileSide = 0
   private minX = 0
   private minZ = 0
 
@@ -74,20 +71,18 @@ export class TerrainTransitionView {
     transitionActive.value = false
     for (const mesh of this.installed.values()) mesh.geometry.dispose()
     this.installed.clear()
-    this.patches.clear()
-    this.pending.clear()
-    this.dirtyTiles.clear()
+    this.tiles = undefined
     this.object.clear()
     this.object.visible = false
     this.transition = undefined
     if (!world || !overview) return
     const { terrain } = world
     this.side = terrain.width / SIZE
-    this.rows = terrain.depth / SIZE
-    this.tileSide = Math.ceil(this.side / TILE)
+    const rows = terrain.depth / SIZE
+    this.tiles = new TileUpdates(this.side, rows, TILE)
     this.minX = islandMin(terrain.width) / SIZE
     this.minZ = islandMin(terrain.depth) / SIZE
-    transitionCoverage.value = new DataTexture(new Uint8Array(this.side * this.rows), this.side, this.rows, RedFormat)
+    transitionCoverage.value = new DataTexture(new Uint8Array(this.side * rows), this.side, rows, RedFormat)
     transitionCoverage.value.needsUpdate = true
     const surface = (x: number, z: number) => world.overviewSurface(x, z)
     this.transition = new TerrainTransition(terrain.width, overview, this.rock.forBiome(terrain.biome), surface, (x, z, height, block) => {
@@ -113,13 +108,7 @@ export class TerrainTransitionView {
   }
 
   private queue(x: number, z: number, reach: number) {
-    if (!this.transition) return
-    for (let dz = Math.max(0, z - reach); dz <= Math.min(this.rows - 1, z + reach); dz++) {
-      for (let dx = Math.max(0, x - reach); dx <= Math.min(this.side - 1, x + reach); dx++) {
-        const index = dx + dz * this.side
-        if (!this.coverage.columns[index] || this.patches.has(index)) this.pending.add(index)
-      }
-    }
+    this.tiles?.queue(x, z, reach, this.coverage.columns)
   }
 
   update(visible: boolean) {
@@ -143,55 +132,28 @@ export class TerrainTransitionView {
   }
 
   private maskTile(tile: number, mesh?: Mesh) {
-    const x = tile % this.tileSide * TILE, z = Math.floor(tile / this.tileSide) * TILE
     const filled = mesh?.visible ? Number(mesh.userData.transitionColumns) : 0
-    for (let dz = z; dz < Math.min(z + TILE, this.rows); dz++) {
-      for (let dx = x; dx < Math.min(x + TILE, this.side); dx++) {
-        const index = dx + dz * this.side
-        const bit = 1 << (dx - x + (dz - z) * TILE)
-        this.maskColumn(index, filled & bit && !this.coverage.columns[index] ? 255 : 0)
-      }
-    }
+    this.tiles?.forTile(tile, (index, slot) => {
+      this.maskColumn(index, filled & (1 << slot) && !this.coverage.columns[index] ? 255 : 0)
+    })
   }
 
   private flush(transition: TerrainTransition) {
     const deadline = this.budgeted ? performance.now() + FRAME_MS : Infinity
-    const publish = () => {
-      for (const tile of this.dirtyTiles) {
-        if (performance.now() >= deadline) break
-        this.dirtyTiles.delete(tile)
-        this.publish(tile)
-      }
-    }
-    publish()
-    for (const index of this.pending) {
-      if (performance.now() >= deadline) break
-      this.pending.delete(index)
-      const x = index % this.side, z = Math.floor(index / this.side)
-      const patch = transition.patchAt(this.coverage.columns, x, z)
-      if (patch === this.patches.get(index)) continue
-      if (patch) this.patches.set(index, patch)
-      else this.patches.delete(index)
-      this.dirtyTiles.add(Math.floor(x / TILE) + Math.floor(z / TILE) * this.tileSide)
-    }
-    publish()
+    this.tiles?.flush((x, z) => transition.patchAt(this.coverage.columns, x, z),
+      tile => this.publish(tile), () => performance.now() < deadline)
   }
 
   private publish(tile: number) {
-    const x = tile % this.tileSide * TILE, z = Math.floor(tile / this.tileSide) * TILE
     const data = emptyTransitionPatch()
     const cells: number[] = []
     let filled = 0
-    for (let dz = z; dz < Math.min(z + TILE, this.rows); dz++) {
-      for (let dx = x; dx < Math.min(x + TILE, this.side); dx++) {
-        const index = dx + dz * this.side
-        const patch = this.patches.get(index)
-        if (!patch) continue
-        filled |= 1 << (dx - x + (dz - z) * TILE)
-        appendTransitionPatch(data, patch)
-        for (let i = 0; i < patch.tiles.length; i++) cells.push(index)
-      }
-    }
+    this.tiles?.forTile(tile, (index, slot, patch) => {
+      if (!patch) return
+      filled |= 1 << slot
+      appendTransitionPatch(data, patch)
+      for (let i = 0; i < patch.tiles.length; i++) cells.push(index)
+    })
     const previous = this.installed.get(tile)
     previous?.geometry.dispose()
     if (!data.indices.length) {

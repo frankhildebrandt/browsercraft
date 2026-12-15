@@ -190,6 +190,97 @@ Auf der [Startseite von slop3.js](https://frankhildebrandt.github.io/slop3.js/) 
 
 Drei Three.js-Beispiele verwenden direkt den `WebGLRenderer`. Schalte beim [Material](https://frankhildebrandt.github.io/slop3.js/snippets/three/shader-feature/) die Streifen ein und aus. Beobachte beim [Vollbildpass](https://frankhildebrandt.github.io/slop3.js/snippets/three/screen-pass/) mit `RGB separation` die Kanten. Verändere für die [Belichtungsmessung](https://frankhildebrandt.github.io/slop3.js/snippets/three/temporal-value/) bei laufender Animation die Lampenstärke und vergleiche die Reaktion mit verschiedenen Werten für `Eye adaptation`. Diese drei Vorschauen bleiben auch im Modus **Performance** bei WebGL 2.
 
+### Wetter, Meer und Licht ausprobieren
+
+Die ersten fünf Szenen der [Galerie](https://frankhildebrandt.github.io/slop3.js/#scenes) verknüpfen je vier Module. Scrolle langsam durch eine Szene. Der erste Regler folgt deiner Position, bis du ihn selbst bewegst. Mit *Follow scrolling again* aktivierst du die Kopplung erneut. Die Modulnamen führen zu den interaktiven Beispielen neben dem TypeScript-Code.
+
+1. In [Cloud Courier](https://frankhildebrandt.github.io/slop3.js/#scene-courier) kippt der Doppeldecker mit *Bank* in die Kurve. Drehe im Beispiel für das [Wolkenvolumen](https://frankhildebrandt.github.io/slop3.js/snippets/three/volume-box/) den Regler *Heading* und verändere mit *Thickness* die Dicke der Wolkenschicht.
+
+2. In [Rain Check](https://frankhildebrandt.github.io/slop3.js/#scene-puddles) treibt *Wind* den Regen am Schirm des Entenkükens vorbei. Verschiebe im [Wetterraster](https://frankhildebrandt.github.io/slop3.js/snippets/terrain/weather-grid/) die Abtastfläche mit *Sample origin*. Prüfe mit *Snow line*, welche Zellen oberhalb der Schneegrenze liegen.
+
+3. In [Whale Song](https://frankhildebrandt.github.io/slop3.js/#scene-breach) folgst du mit *Leap* dem Sprung des Buckelwals. Stelle beim [Seegang](https://frankhildebrandt.github.io/slop3.js/snippets/animation/sea-state/) *Rain* zunächst auf null. Erhöhe *Wind* und vergleiche die Wellen dann mit und ohne Starkregen.
+
+4. In [Mothlight](https://frankhildebrandt.github.io/slop3.js/#scene-lamplight) bewegen sich die Falter mit *Orbit* um das Licht. Verändere bei der [Auswahl der Lichtquellen](https://frankhildebrandt.github.io/slop3.js/snippets/lighting/emitters/) den *Particle radius*. Nur die Auswahl unten reagiert auf den Partikelradius.
+
+5. In [Amethyst Express](https://frankhildebrandt.github.io/slop3.js/#scene-driftmine) fährt der Maulwurf mit *Journey* durch die Mine. Setze in der [Spaltenübersicht](https://frankhildebrandt.github.io/slop3.js/snippets/render/residency/) *Shift* auf zwei und *Edited key* auf sechs. Der Worker bekommt drei Spalten. Die zwei neuen und die bearbeitete leuchten in Bernstein, die fünf übrigen bleiben mintgrün.
+
+Nach `npm ci` zeigt `npx --no-install slop3 show render/exchange` den Pufferwechsel mit Beispielcode auch offline. Die [Abnahme](VERIFICATION.md#wetter-meer-und-licht-in-slop3js) enthält die zugehörigen Messungen.
+
+### Chunk-Streaming und Voxelnetze ausprobieren
+
+Im oberen Teil der [Galerie](https://frankhildebrandt.github.io/slop3.js/#scenes) nutzt jede der folgenden fünf Szenen vier Module. Beim Scrollen bewegt sich der erste Regler. Sobald du ihn selbst verschiebst, bleibt dein Wert erhalten. Mit *Follow scrolling again* koppelst du ihn wieder an die Seite. Ein Klick auf den Modulnamen öffnet das Beispiel mit dem TypeScript-Code.
+
+1. In [Pocket Orbit](https://frankhildebrandt.github.io/slop3.js/#scene-orbiter) setzt *Assembly* den Raumanzug aus einzelnen Blöcken zusammen. Öffne die [Flächenmaske](https://frankhildebrandt.github.io/slop3.js/snippets/voxel/face-mask/) und schiebe *Layer* von der Mitte zur Außenseite. Im Querschnitt verschwinden die sichtbaren Innenwände, sobald du den Hohlraum verlässt.
+
+2. In [Opal Springs](https://frankhildebrandt.github.io/slop3.js/#scene-cenote) veränderst du mit *Cascade* den Wasserfall. Senke bei den [Wasserecken](https://frankhildebrandt.github.io/slop3.js/snippets/voxel/water-vertices/) den Pegel *Downstream* und beobachte die Strömung an der gemeinsamen Ecke.
+
+3. In [Gilded Current](https://frankhildebrandt.github.io/slop3.js/#scene-koi) löst du mit *Assembly* das Mosaik der beiden Koi auf. Im Beispiel für [Worker-Nachrichten](https://frankhildebrandt.github.io/slop3.js/snippets/render/snapshots/) verschiebt *Window shift* den Ausschnitt. Gold markiert die Daten, die der Sender übertragen muss. Vergleiche die Zahl bei vier und sechzehn Speicherplätzen.
+
+4. In [Path of Fireflies](https://frankhildebrandt.github.io/slop3.js/#scene-cypress) zieht mit *Mist* Nebel über den Waldpfad. Ändere beim [Nebelboden](https://frankhildebrandt.github.io/slop3.js/snippets/terrain/mist-floor/) die Höhe der Baumkrone. Die Anzeige unterscheidet den Boden unter dem Baum vom geschützten Bereich.
+
+5. In [Pulse Array](https://frankhildebrandt.github.io/slop3.js/#scene-prism) verdreht *Twist* die Prismen und ihr Spiegelbild. Im Beispiel für [sichtbare Schichten](https://frankhildebrandt.github.io/slop3.js/snippets/three/section-view/) änderst du die Zahl registrierter Schichten. Die Spirale verwendet die Instanzdaten für beide Ansichten.
+
+Nach `npm ci` liefert `npx --no-install slop3 show render/snapshots` den Vertrag und das Beispiel auch offline. Die [Abnahme](VERIFICATION.md#chunk-streaming-und-voxelnetze-in-slop3js) vergleicht die CPU-Zeiten, die erzeugten Netze und die Spielbilder vor und nach der Umstellung.
+
+### Vegetation und Voxelbauten ausprobieren
+
+Öffne die [Galerie](https://frankhildebrandt.github.io/slop3.js/#scenes) und springe zu den drei Szenen für Vegetation und Bauten. In jeder Szene folgt der erste Regler deiner Scrollposition, bis du ihn selbst verschiebst. Mit *Follow scrolling again* koppelt er sich wieder an die Seite. Über die Modulnamen öffnest du jeweils Vorschau und Code nebeneinander.
+
+1. In [Amber Atoll](https://frankhildebrandt.github.io/slop3.js/#scene-atoll) neigen sich die Palmen mit *Lean* zur Lagune. Erhöhe bei der [Standortauswahl](https://frankhildebrandt.github.io/slop3.js/snippets/terrain/anchors/) den Abstand mit *Spacing*. Ändere anschließend bei den [Baumgruppen](https://frankhildebrandt.github.io/slop3.js/snippets/terrain/grove/) mit *Region size* die Größe der Abschnitte und beobachte die Zahl der Zeichenaufrufe unter *Draws*. Verbreitere eine [Krone](https://frankhildebrandt.github.io/slop3.js/snippets/geometry/canopy/) mit *Spread*. Im [Instanzbeispiel](https://frankhildebrandt.github.io/slop3.js/snippets/three/trees/) verschiebt *Crown offset* die Kronenmitte. *Root X* bleibt dabei auf null.
+
+2. In [Monarch Meadow](https://frankhildebrandt.github.io/slop3.js/#scene-monarch) bestimmt *Breeze*, wie stark der Wind die Halme unter dem Schmetterling biegt. Wähle bei den [Grasbüscheln](https://frankhildebrandt.github.io/slop3.js/snippets/terrain/grass/) eine ungerade Halmzahl pro Feld. Bei der [Halmgeometrie](https://frankhildebrandt.github.io/slop3.js/snippets/three/blades/) kannst du mit *Segments* den Halm feiner unterteilen. Beobachte, wie sich dabei die Zahl der Dreiecke verändert.
+
+3. In [Skybound Citadel](https://frankhildebrandt.github.io/slop3.js/#scene-citadel) lässt *Assembly* die Mauerstücke an ihren Platz schweben. Schiebe bei den [Blockänderungen](https://frankhildebrandt.github.io/slop3.js/snippets/voxel/edits/) mit *Remove row* eine Lücke auf eine Kachelgrenze. Prüfe bei der [Mauer](https://frankhildebrandt.github.io/slop3.js/snippets/voxel/greedy/), wie viele Rechtecke nach dem Zusammenfassen bleiben. Beleuchte die [Stufen](https://frankhildebrandt.github.io/slop3.js/snippets/voxel/atlas-mesh/) mit *Light*. Verschiebe bei den [Arbeitsaufträgen](https://frankhildebrandt.github.io/slop3.js/snippets/render/jobs/) mit *Camera X* den Startpunkt für den Aufbau.
+
+Nach `npm ci` zeigt `npx --no-install slop3 show voxel/greedy` das Beispiel auch offline. Die [Abnahme](VERIFICATION.md#vegetation-und-voxelbauten-in-slop3js) vergleicht Spielbilder, Paketgrößen und beide Grafikpfade.
+
+### Gelände und Detailstufen ausprobieren
+
+Pausiere die [Galerie](https://frankhildebrandt.github.io/slop3.js/#scenes) und springe in der Übersicht zu den folgenden drei Szenen. Wenn du den Regler selbst bewegst, übernimmt er die Steuerung. Mit *Follow scrolling again* folgt er wieder dem Bildlauf. Wähle *Fallback*, um dieselben Szenen mit WebGL 2 zu sehen.
+
+1. Hebe in [Petals on the Peak](https://frankhildebrandt.github.io/slop3.js/#scene-sakura) den Gipfel aus dem Wasser. Verringere im [Dreiecksnetz](https://frankhildebrandt.github.io/slop3.js/snippets/terrain/mesh/) mit *Refine above* die Schwelle für feinere Flächen. Beobachte am Rand, wie grobe und feine Dreiecke eine gemeinsame Kante behalten. Die [Höhenkarte](https://frankhildebrandt.github.io/slop3.js/snippets/terrain/surface-map/) zeigt, wie eine größere Schrittweite die Farbflächen verändert.
+2. Verlängere in [The Silk Falls](https://frankhildebrandt.github.io/slop3.js/#scene-ravine) die Wasserfälle. Folge mit *Crossing* der [gespeicherten Kante](https://frankhildebrandt.github.io/slop3.js/snippets/terrain/edges/). Wechsle bei der [Überblendung](https://frankhildebrandt.github.io/slop3.js/snippets/terrain/blend/) zu *Corner only*. Mit *Open cell* verschiebst du die Lücke in der [senkrechten Verbindung](https://frankhildebrandt.github.io/slop3.js/snippets/terrain/skirts/).
+3. Fahre in [Abyss Survey](https://frankhildebrandt.github.io/slop3.js/#scene-sonar) mit dem U-Boot über den Meeresboden. Ändere den [Sichtradius](https://frankhildebrandt.github.io/slop3.js/snippets/terrain/detail/) und beobachte die [Übergangszellen](https://frankhildebrandt.github.io/slop3.js/snippets/terrain/ring/). Verringere im [Kachelbeispiel](https://frankhildebrandt.github.io/slop3.js/snippets/terrain/tiles/) die Zahl der *Operations* und bewege *Frame* vor und zurück. Die Schritte zum Bauen und Anzeigen teilen sich das Budget.
+
+Vergleiche bei den [Three.js-Bereichen](https://frankhildebrandt.github.io/slop3.js/snippets/three/regions/) die Zahl der Zeichenaufrufe mit der Zahl gemeinsamer Vertices. Vergrößere in der [Abdeckungsmaske](https://frankhildebrandt.github.io/slop3.js/snippets/three/coverage/) das *Edge band*. Nur die mittlere Maske bekommt einen breiteren Übergang.
+
+Nach `npm ci` zeigt `npx --no-install slop3 show terrain/mesh` das erste Rezept auch offline. In der [Abnahme](VERIFICATION.md#gelände-und-detailstufen-in-slop3js) stehen Größen, Ergebnisse des Bildvergleichs und Messverfahren.
+
+### Licht und Sichtbarkeit ausprobieren
+
+Pausiere die [Galerie](https://frankhildebrandt.github.io/slop3.js/#scenes) und scrolle durch die drei Szenen. So ändert sich nur der Regler, der mit dem Bildlauf verbunden ist. Wenn du ihn von Hand bewegst, löst er sich vom Scrollen. Der Rücksetzpfeil verbindet ihn wieder.
+
+1. Lenke in [The Astral Vault](https://frankhildebrandt.github.io/slop3.js/#scene-orrery) den Strahl durch den Gang. Im [Strahlbeispiel](https://frankhildebrandt.github.io/slop3.js/snippets/voxel/ray/) endet das Licht an der ersten Wand. Die gestrichelte Strecke zeigt, wie weit es ohne die Wand käme. Vergleiche das mit der [Ausbreitung um Ecken](https://frankhildebrandt.github.io/slop3.js/snippets/voxel/reach/).
+2. Wecke in [Mooncap Grove](https://frankhildebrandt.github.io/slop3.js/#scene-mooncap) die Glühwürmchen. Im [Höhenfeld](https://frankhildebrandt.github.io/slop3.js/snippets/voxel/scatter/) ändert `Jitter` die Position der Schwärme. Im [Beleuchtungsbeispiel](https://frankhildebrandt.github.io/slop3.js/snippets/lighting/budget/) verteilt `Block size` die knappen Lichtplätze auf verschiedene Bereiche. Stelle den Wert auf null, um nur die nächsten Lampen zu wählen.
+3. Fahre in [Electric Harbor](https://frankhildebrandt.github.io/slop3.js/#scene-neonport) mit dem Zug durch die Stadt. Im [Spaltenraster](https://frankhildebrandt.github.io/slop3.js/snippets/lighting/columns/) markiert Türkis die Geländespalten, die eine Lampe erreichen kann. Schiebe die Lampe über den linken Rand und verkleinere ihre Reichweite.
+
+Für die [Wasserspiegelung](https://frankhildebrandt.github.io/slop3.js/snippets/three/capture/) zeigt jeder hohe Balken eine neue Aufnahme. Erhöhe `Cost ms` und vergleiche die Zahl der Aufnahmen bei gleichem Kamerapfad. Beim [Sonnenschatten](https://frankhildebrandt.github.io/slop3.js/snippets/three/shadow-focus/) markieren die goldenen Punkte die neu berechneten Positionen.
+
+Nach `npm ci` liefert `npx --no-install slop3 show lighting/visibility` das Rezept mit TypeScript-Code auch ohne Netz. Die [Abnahme](VERIFICATION.md#licht-und-sichtbarkeit-in-slop3js) enthält die Messwerte und die Links zu allen zehn Beispielen.
+
+### Fahrpläne, Modelle und Partikel ausprobieren
+
+Pausiere die [Galerie](https://frankhildebrandt.github.io/slop3.js/#scenes) und scrolle langsam durch die drei Szenen. Damit steuerst du eine Größe, während die Uhr der Szene steht. Ziehst du einen Regler selbst, behält er seinen Wert. Der Rücksetzpfeil koppelt ihn wieder an den Bildlauf.
+
+- Beim [Glacier Express](https://frankhildebrandt.github.io/slop3.js/#scene-viaduct) verschiebt `Journey` den Zug entlang seiner Strecke. Erhöhe `Grade` und verfolge, wie sich die Wagen einzeln nach dem Gleis ausrichten. Lass die Uhr wieder laufen und verlängere mit `Dwell` den Halt.
+- Drehe das Luftschiff in [The Cloud Clipper](https://frankhildebrandt.github.io/slop3.js/#scene-aether) mit `Turn`. Achte auf die gebogenen Streben und verändere mit `Cabin` den Umriss der Kabine.
+- Öffne in [Phoenix Rising](https://frankhildebrandt.github.io/slop3.js/#scene-firebird) die Flügel mit `Wings`. Vergleiche `Embers` und `Flares`, während der Vogel vor der verdunkelten Sonne steht.
+
+Am [Pavillon](https://frankhildebrandt.github.io/slop3.js/snippets/three/assembly/) kannst du den Effekt der Materialwahl messen. Stell `Slabs` auf 20 und `Materials` auf 1. Alle Platten bilden zusammen ein Mesh. Erhöhe dann die Zahl der Materialien auf 4 und beobachte die Anzeige `Meshes`.
+
+Die [Abnahme](VERIFICATION.md#fahrpläne-modelle-und-partikel-in-slop3js) verlinkt alle zehn Einzelbeispiele. Mit `npx --no-install slop3 show animation/stop-cycle` bekommst du den Code für die Haltestellen auch offline.
+
+### Zuschnitt und Bewegung ausprobieren
+
+Pausiere die [Galerie](https://frankhildebrandt.github.io/slop3.js/#scenes), um die Regler unabhängig von der Uhr zu testen. Wähle für den zweiten Durchgang *Fallback*. Die Gitter und Gelenkwinkel stammen in beiden Modi aus den gleichen TypeScript-Modulen.
+
+- [Crown of Dawn](https://frankhildebrandt.github.io/slop3.js/#scene-sunstag) zeigt einen Hirsch mit einem aus Röhren aufgebauten Geweih. Stelle im [Gelenkbeispiel](https://frankhildebrandt.github.io/slop3.js/snippets/animation/quadruped/) die Gangart auf 0, 1 und 2. Mit `Stride` kannst du die Schritte einzeln durchgehen. Im Trab bewegen sich diagonal gegenüberliegende Beine gleichzeitig.
+- Bei [Jade Passage](https://frankhildebrandt.github.io/slop3.js/#scene-skiff) verändert das Scrollen die Stärke des Ruderschlags. Im [Ruderbeispiel](https://frankhildebrandt.github.io/slop3.js/snippets/animation/rowing/) steuert `Power` die Auslenkung. Bei null bleiben beide Ruder in ihrer Ruhelage.
+- [Star Lantern](https://frankhildebrandt.github.io/slop3.js/#scene-filigree) dreht die ausgestanzten Metallflächen vor dem leuchtenden Glas. Vergleiche die [Öffnung](https://frankhildebrandt.github.io/slop3.js/snippets/geometry/clip/), die [Dreiecksteilung](https://frankhildebrandt.github.io/slop3.js/snippets/geometry/subdivide/) und die [gemessenen Konturen](https://frankhildebrandt.github.io/slop3.js/snippets/geometry/silhouette/) einzeln.
+- Im [Passformbeispiel](https://frankhildebrandt.github.io/slop3.js/snippets/three/bind-bounds/) verändert `Pose` rechts das bewegte Modell. Links bleibt die markierte Messung in der Bindepose stehen. Mit `Band center` verschiebst du den Messbereich.
+
+Nach der Installation zeigt dir `npx --no-install slop3 show geometry/tube` den Vertrag und ein kurzes Beispiel ohne Internetverbindung. Die [Abnahme](VERIFICATION.md#zuschnitt-und-bewegung-in-slop3js) enthält alle zehn Importpfade.
+
 ### Figuren und Stoff ausprobieren
 
 Pausiere die [Galerie](https://frankhildebrandt.github.io/slop3.js/#scenes), um nur die Wirkung eines Reglers zu sehen. Über den Modulnamen öffnest du die Vorschau mit dem zugehörigen TypeScript-Beispiel.
@@ -203,7 +294,7 @@ Die [Messwerte und Einzelbeispiele](VERIFICATION.md#figuren-und-stoff-in-slop3js
 
 ### WebGL-Effekte in slop3.js prüfen
 
-Alle [42 Szenen](https://frankhildebrandt.github.io/slop3.js/#scenes) laufen mit WebGPU und WebGL 2. Die 22 GLSL-Szenen zeigen 71 interaktive Effektbeispiele. Die Beschriftung an der Szene nennt den aktiven Renderer. Das Modulabzeichen im Beispiel nennt die API des Quellcodes. Beim Scrollen steuerst du jeweils einen Regler. Sobald du ihn selbst bewegst, bleibt dein Wert erhalten. Der Rücksetzpfeil koppelt ihn wieder an die Seite.
+Alle [67 Szenen](https://frankhildebrandt.github.io/slop3.js/#scenes) laufen mit WebGPU und WebGL 2. Die 22 GLSL-Szenen zeigen 71 interaktive Effektbeispiele. Die Beschriftung an der Szene nennt den aktiven Renderer. Das Modulabzeichen im Beispiel nennt die API des Quellcodes. Beim Scrollen steuerst du jeweils einen Regler. Sobald du ihn selbst bewegst, bleibt dein Wert erhalten. Der Rücksetzpfeil koppelt ihn wieder an die Seite.
 
 - Bei [Wind carp](https://frankhildebrandt.github.io/slop3.js/#scene-windfish) steuert der Bildlauf die Wolkendecke. Pausiere die Szene und ziehe `Cloud cover` von null bis zum Anschlag. Öffne dann das [Himmelsbeispiel](https://frankhildebrandt.github.io/slop3.js/snippets/webgl/sky-veils/) und verändere nur `Pearl sky`. So siehst du den farbigen Schleier hinter den Karpfenfahnen.
 - Beim [Eisbrecher](https://frankhildebrandt.github.io/slop3.js/#scene-icebreaker) steuerst du beim Scrollen den Schneefall. Verfolge die Flocken im Scheinwerferlicht. Öffne das [Wellenraster](https://frankhildebrandt.github.io/slop3.js/snippets/webgl/ocean-grid/), setze `Snowfall` auf null und ändere `Swell`. Beobachte die Wasserlinie am Bug.
@@ -237,7 +328,7 @@ Die Tabellen für [Kamera und Licht](VERIFICATION.md#kamera-und-licht-in-slop3js
 
 Auf der [Startseite](https://frankhildebrandt.github.io/slop3.js/) verschiebt der Bildlauf das Wellenraster hinter dem Würfel. Pausiere die Animation oben rechts am Würfel und scrolle ein Stück zurück. Die Welle behält ihre Form, während du den Würfel weiter drehen kannst. Bei reduzierter Bewegung startet die Ansicht pausiert. Ohne WebGPU zeichnet WebGL 2 dieselbe Welle. Erst wenn beide Grafikpfade ausfallen, bleibt das Standbild. Das [Beispiel zum Seegang](https://frankhildebrandt.github.io/slop3.js/snippets/webgpu/ocean-waves/) zeigt die Wellenfunktion mit einstellbaren Parametern.
 
-Über die [Szenenübersicht](https://frankhildebrandt.github.io/slop3.js/#scenes) springst du direkt zu einer der 42 Szenen. Die Nummer in der Szene führt zurück. Beim Scrollen wandert in der [Caldera](https://frankhildebrandt.github.io/slop3.js/#scene-caldera) die Sonne über das Lavagestein. Über dem Meer schwenkt der Blick vom Sonnenhalo zum doppelten Regenbogen und taucht danach durch die Bogenhalle. Im [Lichttunnel](https://frankhildebrandt.github.io/slop3.js/#scene-velocity) verändern sich Kamerarolle und Verschlusszeit. Wer einen gekoppelten Regler selbst bewegt, übernimmt die Steuerung. Der Rücksetzpfeil koppelt ihn wieder an die Seite. Bei reduzierter Bewegung starten die Szenen pausiert.
+Über die [Szenenübersicht](https://frankhildebrandt.github.io/slop3.js/#scenes) springst du direkt zu einer der 67 Szenen. Die Nummer in der Szene führt zurück. Beim Scrollen wandert in der [Caldera](https://frankhildebrandt.github.io/slop3.js/#scene-caldera) die Sonne über das Lavagestein. Über dem Meer schwenkt der Blick vom Sonnenhalo zum doppelten Regenbogen und taucht danach durch die Bogenhalle. Im [Lichttunnel](https://frankhildebrandt.github.io/slop3.js/#scene-velocity) verändern sich Kamerarolle und Verschlusszeit. Wer einen gekoppelten Regler selbst bewegt, übernimmt die Steuerung. Der Rücksetzpfeil koppelt ihn wieder an die Seite. Bei reduzierter Bewegung starten die Szenen pausiert.
 
 Die Effektnamen führen direkt zum Code mit Vorschau. Bei [Polarlicht](https://frankhildebrandt.github.io/slop3.js/snippets/webgpu/aurora/) ändert der erste Regler die Färbung. Bei [Unterwasserlicht](https://frankhildebrandt.github.io/slop3.js/snippets/webgpu/caustics/) bestimmt er den Kontrast der Lichtbänder. Bei [Steinrelief](https://frankhildebrandt.github.io/slop3.js/snippets/webgpu/parallax/) werden die Fugen am Boden bei flachem Blickwinkel sichtbar. Sind beide Grafik-APIs gesperrt, bleibt die gerenderte Ausgangsansicht neben dem Code erhalten.
 

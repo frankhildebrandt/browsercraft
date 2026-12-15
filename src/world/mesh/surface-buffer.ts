@@ -5,7 +5,7 @@ import { ATLAS_TILES, TILE_GUTTER, TILE_RESOLUTION } from '../atlas-layout'
 export { quadUV as UV } from 'slop3.js/voxel/surfaces'
 export { FACES }
 
-const atlas = { tilesPerSide: ATLAS_TILES, tileSize: TILE_RESOLUTION, gutter: TILE_GUTTER }
+export const atlas = { tilesPerSide: ATLAS_TILES, tileSize: TILE_RESOLUTION, gutter: TILE_GUTTER }
 
 /** Share the block catalog's face order, directional shades and padded atlas across all game meshes. */
 export class SurfaceBuffer extends VoxelBuffer {

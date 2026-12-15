@@ -2,6 +2,62 @@
 
 Jeder abgeschlossene Entwicklungsschritt erhält hier einen datierten Eintrag, der die Änderung, ihren Anlass und die durchgeführte Prüfung festhält. Der neueste Eintrag steht oben. Frühere Arbeiten sind thematisch in der [Architektur](ARCHITECTURE.md) und der [Abnahme](VERIFICATION.md) dokumentiert.
 
+## 2026-12-15 · Wetter, Meer und Licht in slop3.js
+
+[slop3.js 0.29.0](https://github.com/frankhildebrandt/slop3.js/commit/daa1a26a537871e15835e465636cfca35023a598) übernimmt 20 weitere Module aus Browsercraft. Ziel war es, wiederkehrende Berechnungen für Wetter, Meer und Beleuchtung zu vermeiden und die Darstellung beizubehalten. Das verschiebbare Wetterraster nutzt überlappende Zellen, das Meer behält die Grenzen der geladenen Spalten und der Licht-Worker erhält nur geänderte Spalten. Innerhalb der Welt prüfen Renderer und Worker die Grenzen einmal pro Lichtfeld. Die [Architektur](ARCHITECTURE.md#slop3js) ordnet die 16 unabhängigen Module und vier Three.js-Adapter ihren Aufrufern zu.
+
+Die [Werkstatt](werkstatt.md#wetter-meer-und-licht-ausprobieren) verbindet fünf neue Szenen mit den 20 interaktiven TypeScript-Beispielen. In Electron kostete das Verschieben des Regenrasters um drei Zellen 89 % weniger CPU-Zeit. Die Auswahl aus 512 Lichtquellen benötigte 52 % weniger CPU-Zeit. Die [Abnahme](VERIFICATION.md#wetter-meer-und-licht-in-slop3js) enthält die Messungen für alle drei Laufzeiten und den Mehraufwand beim isolierten Spaltenzugriff.
+
+Geprüft mit `npm run typecheck`, 196 gezielten und allen 2.377 Browsercraft-Tests sowie Web-, Desktop- und Server-Build. Im Framework bestanden 1.226 Tests. Die Prüfung der Website umfasste 67 Szenen mit beiden Grafikpfaden und 279 Vorschauen. In den Spielaufnahmen waren 5.375 von 5.376 Bildern pixelgleich, darunter alle 768 HiRes-Bilder. Bei einem Pixel im WebGPU-Küstenflug unterschieden sich Rot und Grün um jeweils eine Stufe. Die zweite Variante trat auch mit der Vorversion auf.
+
+## 2026-12-15 · Chunk-Streaming und Voxelnetze in slop3.js
+
+Damit sich große Voxelwelten zügiger laden lassen und andere Projekte die Bausteine einzeln verwenden können, übernimmt [slop3.js 0.28.0](https://github.com/frankhildebrandt/slop3.js/commit/cf40905f32c6964e0f817b8a39f562ea04ffdff3) 16 CPU-Module und vier Three.js-Adapter. Browsercraft verwendet alle 20 direkt. Die [Chunkverwaltung](../src/world/chunk-manager.ts) nutzt die Reihenfolge eines gleich geformten Ladefensters erneut. Der [Mesher](../src/world/mesher.ts) überspringt verdeckte Flächen und bereitet gemischten Meeresboden abschnittsweise auf. Der [Bodennebel](../src/render/mist-floor.ts) verwendet die bereits gefundene Niederschlagsspalte.
+
+Die [Werkstatt](werkstatt.md#chunk-streaming-und-voxelnetze-ausprobieren) zeigt fünf neue Galerieszenen mit Scrollsteuerung. Alle 20 Module lassen sich im Browser zusammen mit ihrem TypeScript-Code ausprobieren und über die lokale Agenten-CLI abrufen.
+
+Geprüft mit `npm run typecheck`, 293 gezielten Tests, allen 2.369 Browsercraft-Tests sowie Web-, Desktop- und Server-Build. Im Framework bestanden 1.145 Tests und die Geräteprüfung für alle 62 Szenen und 259 Beispiele. Die [Abnahme](VERIFICATION.md#chunk-streaming-und-voxelnetze-in-slop3js) erfasst 577 identische Geländeabschnitte, 3.838 von 3.840 pixelgleiche Spielbilder und die Kontrollläufe zu den Abweichungen. Bei 36 Spalten sank die Zeit im Desktop-Worker im Median von 136,15 ms auf 76,30 ms.
+
+## 2026-12-15 · Vegetation und Voxelbauten in slop3.js
+
+Damit sich Vegetation und veränderliche Voxelmodelle auch in anderen 3D-Projekten verwenden lassen, übernimmt [slop3.js 0.27.0](https://github.com/frankhildebrandt/slop3.js/commit/5ef02ed0491b2d77e82e8bef394c5a629c9efae6) acht CPU-Module und zwei Three.js-Adapter. In Browsercraft bleiben Baumarten, Farben, Bewuchs, Blockregeln und das Einbinden der Worker. Die sieben betroffenen Quelldateien sind zusammen 247 Zeilen kürzer.
+
+Die [Bauminstanzen](../src/render/distant-trees.ts) berücksichtigen bei starker Neigung die tatsächliche Ausdehnung des Modells. Die [Gebäudeübersicht](../src/render/distant-constructions.ts) akzeptiert nur Antworten auf den noch gültigen Auftrag. Ein Test reproduziert den früheren Fehler mit einer doppelten Worker-Antwort. Die [Werkstatt](werkstatt.md#vegetation-und-voxelbauten-ausprobieren) zeigt alle zehn Module an einer Lagune, einer Wiese und einer schwebenden Burg.
+
+Die [Abnahme](VERIFICATION.md#vegetation-und-voxelbauten-in-slop3js) bestätigt identische Geometrie- und Instanzdaten. Gegenüber 0.26.0 waren 2.879 von 2.880 Full-HD-Bildern pixelgleich. In einem WebGPU-Bild wichen vier Pixel um höchstens eine Farbstufe ab. Alle vier Wiederholungen der Szene stimmten mit mindestens einem der beiden Referenzläufe überein. Die gzip-Größe steigt bei gleicher Build-Kennung um 1.778 B im Web und 1.779 B auf dem Desktop. Erfolgreich waren der Typecheck, 2.367 Spieltests, 1.048 Framework-Tests, Web-, Desktop- und Server-Build sowie die Website- und Paketprüfungen.
+
+## 2026-12-14 · Gelände und Detailstufen in slop3.js
+
+Damit auch andere 3D-Projekte Gelände in mehreren Auflösungen darstellen können, übernimmt [slop3.js 0.26.0](https://github.com/frankhildebrandt/slop3.js/commit/7f46953e24bd20718cdded477ad60c82b5f89c93) acht einzeln importierbare Geländealgorithmen und zwei Three.js-Adapter. Browsercraft verwendet sie für die Fernansicht, deren Übergänge zu den Blöcken und die Auswahl sichtbarer Abschnitte. Inselgenerator, Qualitätsstufen und Blockfarben bleiben im Spiel.
+
+Die [Werkstatt](werkstatt.md#gelände-und-detailstufen-ausprobieren) erklärt die zehn interaktiven Beispiele anhand eines schneebedeckten Bergs, einer Hängebrücke und eines U-Boots. Im Framework vermeidet der Netzaufbau temporäre Arrays je Kachel und überflüssige Kopien vollständig belegter Puffer. Eine Korrektur der Float32-Grenzen hält auch bei verschobenen Ursprüngen alle Eckpunkte im Zeichenbereich.
+
+Der Test für die große Alpeninsel prüft jetzt auch die rechteckigen Karten und Masken. Sein Zeitlimit beträgt zehn Sekunden, weil schon die erste Höhenabfrage für die Wegeplanung fast fünf Sekunden benötigen kann. Die [Abnahme](VERIFICATION.md#gelände-und-detailstufen-in-slop3js) umfasst Typprüfung, 2.364 Spieltests, 997 Framework-Tests, frische Installationen, die Builds und die veröffentlichte Website. Für 15 Übersichten mit 1.204.622 Dreiecken blieben alle Puffer gleich. Beim ersten WebGPU-Vergleich wichen zwei Pixel ab. Ein Kontrolllauf mit unverändertem 0.25.0 reproduzierte beide Werte. In der frischen Git-Installation waren 2.303 von 2.304 Bildern gegenüber dem ersten Referenzlauf pixelgleich.
+
+## 2026-12-14 · Licht und Sichtbarkeit in slop3.js
+
+Damit WebGL 2, WebGPU und weitere Projekte dieselben Licht- und Kameraentscheidungen nutzen können, übernimmt [slop3.js 0.25.0](https://github.com/frankhildebrandt/slop3.js/commit/f7b57046129eb6af9300b08b3ed77acb4dd47b3c) zehn Verfahren. Das Spiel bestimmt weiterhin die Blockdurchlässigkeit, Helligkeit, Schwarmdichte und Qualitätsstufen. Die [Architektur](ARCHITECTURE.md#slop3js) ordnet die zehn neuen Pfade ihren Aufrufern zu. Die [Werkstatt](werkstatt.md#licht-und-sichtbarkeit-ausprobieren) zeigt die drei neuen Galerieszenen und die Beispiele.
+
+Beim Vergleich brach der Lichterhain ab. Der [Katalog](../src/blocks/catalog.ts) berücksichtigt jetzt die Leuchtprofile aller Blockzustände. Die Lichtauswahl überspringt bei null Plätzen die Sichtprüfung. Spiegelziele bleiben auch für einen kurzzeitig leeren Canvas gültig.
+
+Die [Abnahme](VERIFICATION.md#licht-und-sichtbarkeit-in-slop3js) umfasst Typprüfung, 2.362 Spieltests, 948 Framework-Tests, alle Builds, die frische Git-Installation und die veröffentlichte Website. Alle 2.112 Full-HD-Bilder stimmen mit dem jeweiligen Referenzlauf überein. Bei 384 Bildern im Lichterhain war zuvor die Katalogkorrektur auch im alten Stand nötig.
+
+## 2026-12-14 · Fahrpläne, Modelle und Partikel in slop3.js
+
+Damit Metro, Seilbahn und andere Projekte dieselben Fahrprofile und Bauteile verwenden können, übernimmt [slop3.js 0.24.0](https://github.com/frankhildebrandt/slop3.js/commit/6014c4f876ca8325db6961fc3218d9a3a397e946) zehn Module für Bewegung, Geometrie und Three.js. Browsercraft nutzt alle zehn. Der Inselserver bündelt die Fahrplanberechnung mit. Die [Werkstatt](werkstatt.md#fahrpläne-modelle-und-partikel-ausprobieren) zeigt die neuen Szenen und interaktiven Beispiele.
+
+Beim Vergleich fiel auf, dass die Metro bei gebrochenen Umlaufzeiten einzelne Ankünfte und Abfahrten verspätet erkannte. Türen, Monitor und Fahrplanauskunft wechseln jetzt exakt am vorgesehenen Zeitpunkt.
+
+Die [Abnahme](VERIFICATION.md#fahrpläne-modelle-und-partikel-in-slop3js) umfasst die Typprüfung, 2.357 Spieltests, 900 Framework-Tests, frische Installationen, die drei Builds und die veröffentlichte Galerie. Von 1.744 Bildern blieben 1.742 unverändert. Mit der korrigierten Türentscheidung im Vergleichsstand stimmen alle 1.744 überein.
+
+## 2026-12-14 · Zuschnitt und Bewegung in slop3.js
+
+Damit sich Kleidung an verschiedene Körper anpassen lässt und andere Projekte dieselben Gelenkbewegungen verwenden können, übernimmt [slop3.js 0.23.0](https://github.com/frankhildebrandt/slop3.js/commit/39b8bf906a53aaa40729cdf85ab24c2ffcda33fb) vier Geometrie- und zwei Bewegungsmodule sowie vier Three.js-Adapter. Browsercraft nutzt alle zehn direkt. Die Regeln für Helmöffnungen und Rüstungen, Fellfarben, Gelenkpositionen und der Rudertakt bleiben im Spiel.
+
+Die [Galerie](https://frankhildebrandt.github.io/slop3.js/#scenes) zeigt einen laufenden [Hirsch](https://frankhildebrandt.github.io/slop3.js/#scene-sunstag), einen [Fährmann](https://frankhildebrandt.github.io/slop3.js/#scene-skiff) und eine ausgestanzte [Sternlaterne](https://frankhildebrandt.github.io/slop3.js/#scene-filigree). Alle zehn Beispiele haben eine interaktive Vorschau neben dem Code.
+
+Die [Abnahme](VERIFICATION.md#zuschnitt-und-bewegung-in-slop3js) umfasst die Typprüfung, 2.354 Browsercraft-Tests, 847 Framework-Tests, zwei frische Installationen, alle drei Spiel-Builds und die veröffentlichte Galerie. Geometrie, Gelenkmatrizen und Ruderwinkel lieferten identische Prüfsummen. Von 2.336 Full-HD-Bildern waren 2.335 pixelgleich. Das WebGPU-Bild mit Plattenrüstung wich in 34 Pixeln ab und entsprach exakt der zweiten Referenzaufnahme des alten Stands. Zwei Durchläufe des unveränderten Ausgangsstands unterschieden sich in 3 WebGPU-Bildern mit insgesamt 91 Pixeln.
+
 ## 2026-12-14 · Figuren und Stoff in slop3.js
 
 Damit sich bemalte Modelle und bewegliche Stoffe auch außerhalb des Spiels verwenden lassen, übernimmt [slop3.js 0.22.0](https://github.com/frankhildebrandt/slop3.js/commit/2859b412b7a80c949a6dbaf98c23954caa422aad) zehn Module. Das Framework verarbeitet Palettengitter, erzeugt sieben Materialoberflächen, verformt Stoffe und übergibt Texturen und relative Formänderungen an Three.js. Vier GLSL-Module färben Pigmente, zeichnen Gesichtsmuster und schattieren Falten und Strähnen. Die Auswahl der Modelle, Proportionen, Pigmente und Bewegungen bleibt in Browsercraft.

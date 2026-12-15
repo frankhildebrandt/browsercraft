@@ -663,7 +663,7 @@ export class World {
   }
 
   /** Find a column record, reusing the previous hit because neighbouring voxel reads cluster in one column. */
-  private columnAt(cx: number, cz: number) {
+  columnAt(cx: number, cz: number) {
     const last = this.lastColumn
     if (last?.x === cx && last.z === cz) return last
     const column = this.columns.get(columnKey(cx, cz))

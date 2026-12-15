@@ -23,6 +23,6 @@ Die [Szenenbilder](szenenbilder/) sind nach Schauplatz und, soweit vorhanden, na
 
 Die [Grafikschau](szenenbilder/grafikschau/texturen/) zeigt Mauer und Steinboden mit [Hoch](szenenbilder/grafikschau/texturen/high.png) und [HiRes mit 512 px](szenenbilder/grafikschau/texturen/hires512.png) bei gleicher Kamera und Beleuchtung.
 
-Die [Galerie von slop3.js](https://frankhildebrandt.github.io/slop3.js/#scenes) kombiniert die Verfahren aus dem Spiel. In der [Werkstatt](werkstatt.md#figuren-und-stoff-ausprobieren) kannst du Fellfarbe, Federzeichnung und Stoffbewegung getrennt verändern. Die [Abnahme](VERIFICATION.md#figuren-und-stoff-in-slop3js) verlinkt die zehn Module und dokumentiert den Vergleich der Figuren in beiden Grafikmodi.
+Die [Werkstatt](werkstatt.md#wetter-meer-und-licht-ausprobieren) führt durch die fünf neuen Szenen der [Galerie](https://frankhildebrandt.github.io/slop3.js/#scenes). Steuere den Wind unter einem Regenschirm, die Wellen im Meer oder den Flug der Falter um eine Laterne. Die [Abnahme](VERIFICATION.md#wetter-meer-und-licht-in-slop3js) vergleicht CPU-Zeiten, Texturübertragungen und Spielbilder vor und nach der Auslagerung.
 
 Die [Figurenstudien](character-art/) zeigen die Entwicklung von Gesichtern, Kleidung und Animationen. Der [Konzeptkatalog](character-art/concepts/README.md) beschreibt die Vorlagen der Völker.

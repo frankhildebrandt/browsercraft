@@ -17,6 +17,7 @@ import { LodCoverage } from '../src/render/lod-coverage'
 import { LodGround } from '../src/render/lod-ground'
 import { Precipitation } from '../src/render/precipitation'
 import { TerrainLighting } from '../src/render/terrain-lighting'
+import { MIN_Y } from '../src/world/grid'
 import { ATLAS_TILES } from '../src/world/tiles'
 
 function compile(material: MeshLambertMaterial) {
@@ -45,7 +46,7 @@ test.each(['voxel', 'terrain', 'structure'] as const)('the sun and %s surface sh
   expect(uniforms.lodElevation).toBe(ground.uniforms.lodElevation)
   sun.update(new Vector3(0, 1, 0), 1)
   expect(uniforms.rayStrength.value).toBe(0)
-  ground.setAppearance({ side: 2, rows: 3, spacing: 4, elevation: new Uint8Array(12), albedo: new Uint8Array(24) })
+  ground.setAppearance({ base: MIN_Y, side: 2, rows: 3, spacing: 4, elevation: new Uint8Array(12), albedo: new Uint8Array(24) })
   sun.update(new Vector3(0, 1, 0), .8)
   expect(uniforms.rayStrength.value).toBe(.8)
   expect(uniforms.rayMapSamples.value.toArray()).toEqual([2, 3])

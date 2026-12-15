@@ -46,6 +46,31 @@ test('the arm advances and returns to rest, and instanced debris expires within 
   expect(debris.object.count).toBe(0)
 })
 
+test('updrafts keep their velocity and reuse the same instance buffers after a reset', () => {
+  const particles = new Particles()
+  const { object } = particles
+  const emit = () => particles.updraft([1, 2, 3], [0, 0, 1], { east: 4, up: 2, south: -2 }, 0)
+  emit()
+  emit()
+  particles.update(0)
+  expect(object.count).toBe(3)
+  const { instanceMatrix, instanceColor } = object
+  const initial = instanceMatrix.array.slice(12, 15)
+  particles.update(.5)
+  expect(instanceMatrix.array[12] - initial[0]).toBeCloseTo(.9)
+  expect(instanceMatrix.array[13] - initial[1]).toBeCloseTo(.95)
+  expect(instanceMatrix.array[14] - initial[2]).toBeCloseTo(-.45)
+  particles.clear()
+  expect(object.count).toBe(0)
+  emit()
+  particles.update(0)
+  expect(object.count).toBe(3)
+  expect(object.instanceMatrix).toBe(instanceMatrix)
+  expect(object.instanceColor).toBe(instanceColor)
+  particles.update(1.3)
+  expect(object.count).toBe(0)
+})
+
 test('newly exposed faces are in the same mesh revision that removes the mined block', () => {
   const voxels = new Uint16Array(AREA * SIZE)
   voxels[columnIndex(2, 4, 2)] = Block.Stone

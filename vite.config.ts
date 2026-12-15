@@ -7,6 +7,8 @@ export default defineConfig(({ command, isSsrBuild, mode }) => {
   const proxy = { '/api': gameServer, '/live': { ...gameServer, ws: true }, '/healthz': gameServer }
   return {
     base: './',
+    // The packaged island server installs production dependencies only. Include the shared motion math.
+    ssr: { noExternal: ['slop3.js'] },
     plugins: release ? [release.plugin] : [],
     server: { proxy },
     preview: { proxy },

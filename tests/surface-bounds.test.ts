@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { TerrainGeometry } from '../src/render/terrain-geometry'
+import { TerrainGeometry } from 'slop3.js/three/terrain-geometry'
 import { ATLAS_SIZE, ATLAS_TILES, TILE_GUTTER, TILE_RESOLUTION, TILE_STRIDE } from '../src/world/atlas-layout'
 import { SurfaceBuffer } from '../src/world/mesh/surface-buffer'
 

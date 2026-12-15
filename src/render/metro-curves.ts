@@ -1,45 +1,34 @@
-import { BoxGeometry, Group, Mesh, MeshStandardMaterial, Quaternion, Vector3 } from 'three'
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
+import { offsetCurve, offsetPoint } from 'slop3.js/geometry/offset-curve'
+import { joinParts } from 'slop3.js/three/assembly'
+import { beamBetween } from 'slop3.js/three/spans'
+import { type BoxGeometry, Group, Mesh, MeshStandardMaterial, Vector3 } from 'three'
 import type { Vec3 } from '../world/grid'
 import { openAir, railHeight } from '../world/metro/grades'
 import type { MetroLine, MetroNetwork } from '../world/metro/network'
 import { metroTurnRadius, pointOnTurn, railTurn, type RailTurn } from '../world/metro/rail-turn'
 
 const material = new MeshStandardMaterial({ color: '#3c3d35', roughness: .78, metalness: .36 })
-const xAxis = new Vector3(1, 0, 0)
 const arcSegments = 14
 
 interface Curve { turn: RailTurn; line: MetroLine; height: number; mesh?: Mesh }
 
 function curveMesh({ turn, line, height }: Curve) {
   const [x, z] = turn.pivot
-  const center = (t: number) => {
+  const samples = offsetCurve(t => {
     const [px, pz] = pointOnTurn(turn, t)
-    return new Vector3(px - x, railHeight(line, px - .5, pz - .5) - height, pz - z)
-  }
-  const sample = (t: number) => {
-    const direction = center(Math.min(1, t + .002)).sub(center(Math.max(0, t - .002)))
-    return { at: center(t), normal: new Vector3(-direction.z, 0, direction.x).normalize() }
-  }
-  const geometry = (a: Vector3, b: Vector3, width: number, thickness: number, extension: number) => {
-    const span = b.clone().sub(a)
-    const rotation = new Quaternion().setFromUnitVectors(xAxis, span.clone().normalize())
-    const mid = a.clone().lerp(b, .5)
-    return new BoxGeometry(span.length() + extension, thickness, width)
-      .applyQuaternion(rotation).translate(mid.x, mid.y, mid.z)
-  }
-  const samples = Array.from({ length: arcSegments + 1 }, (_, i) => sample(i / arcSegments))
+    return [px - x, railHeight(line, px - .5, pz - .5) - height, pz - z]
+  }, arcSegments)
   const pieces: BoxGeometry[] = []
   for (const side of [-.275, .275]) {
-    const points = samples.map(({ at, normal }) => at.clone().addScaledVector(normal, side).add(new Vector3(0, .0925, 0)))
-    for (let i = 1; i < points.length; i++) pieces.push(geometry(points[i - 1], points[i], .11, .085, .012))
+    const points = samples.map(sample => new Vector3(...offsetPoint(sample, side, .0925)))
+    for (let i = 1; i < points.length; i++) pieces.push(beamBetween(points[i - 1], points[i], .11, .085, .012))
   }
-  for (const { at, normal } of samples.filter((_, i) => i % 3 === 1)) {
-    at.y += .032
-    pieces.push(geometry(at.clone().addScaledVector(normal, -.45), at.clone().addScaledVector(normal, .45), .21, .064, 0))
+  for (let i = 1; i < samples.length; i += 3) {
+    const left = new Vector3(...offsetPoint(samples[i], -.45, .032))
+    const right = new Vector3(...offsetPoint(samples[i], .45, .032))
+    pieces.push(beamBetween(left, right, .21, .064))
   }
-  const mesh = new Mesh(mergeGeometries(pieces)!, material)
-  pieces.forEach(piece => piece.dispose())
+  const mesh = new Mesh(joinParts(pieces), material)
   mesh.position.set(x, height, z)
   return mesh
 }

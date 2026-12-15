@@ -1,29 +1,12 @@
+import { clusterLights } from 'slop3.js/lighting/clusters'
 import { AdditiveBlending, BufferAttribute, BufferGeometry, DynamicDrawUsage, Points, ShaderMaterial } from 'three'
-import type { Fires, FireSource } from '../game/fire'
+import type { Fires } from '../game/fire'
 import { hashAt } from '../world/noise'
 import type { World } from '../world/world'
 import { lightPosition } from './local-lights'
 import { aerialFogShader, makeFogUniforms } from './aerial-fog'
 
 const MAX_LIGHT_POINTS = 16_384
-
-/** Keep isolated lights and combine exceptionally dense clusters into brighter points. */
-function groupLights(sources: readonly FireSource[]) {
-  if (sources.length <= MAX_LIGHT_POINTS) return sources.map(source => ({ source, count: 1 }))
-  for (let size = 2; ; size *= 2) {
-    const groups = new Map<string, { source: FireSource; count: number }>()
-    for (const source of sources) {
-      const [x, y, z] = source.cell
-      const key = `${Math.floor(x / size)},${Math.floor(y / size)},${Math.floor(z / size)}`
-      const entry = groups.get(key)
-      if (entry) {
-        entry.count++
-        if (y > entry.source.cell[1]) entry.source = source
-      } else groups.set(key, { source, count: 1 })
-    }
-    if (groups.size <= MAX_LIGHT_POINTS) return groups.values()
-  }
-}
 
 export class DistantLights {
   private readonly geometry = new BufferGeometry()
@@ -109,8 +92,8 @@ export class DistantLights {
     this.fireRevision = fire.lightRevision
 
     let count = 0
-    for (const { source, count: group } of
-      groupLights([...world.islandLightBlocks(), ...fire.flames(true)])) {
+    const sources = [...world.islandLightBlocks(), ...fire.flames(true)]
+    for (const { source, count: group } of clusterLights(sources, MAX_LIGHT_POINTS)) {
       const { cell: [x, y, z], light } = source
       this.positions.setXYZ(count, ...lightPosition(source))
       this.sparkle.setXYZ(count, Number(Boolean(light.flicker)), hashAt(x, y, z, 921), Math.min(2.4, 1 + Math.log2(group) * .23))

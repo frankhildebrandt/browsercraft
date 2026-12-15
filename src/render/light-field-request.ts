@@ -1,7 +1,8 @@
+import { columnWindow } from 'slop3.js/voxel/column-window'
 import { lightEmissions } from '../blocks/catalog'
 import type { LightEmission } from '../blocks/light'
 import { columnVoxel, type ColumnVoxels } from '../world/column-voxels'
-import { UNKNOWN, chunkOf, columnIndex, columnKey, inBounds, localOf } from '../world/grid'
+import { SIZE, UNKNOWN, columnIndex, columnKey, inBounds } from '../world/grid'
 import type { BlockReader, Vec3 } from '../world/grid'
 import { oceanBlock } from '../world/ocean'
 import type { Column } from '../world/world'
@@ -34,21 +35,18 @@ export const lightFieldSource = ({ cell, light }: FieldSource): LightFieldSource
 
 type LightColumn = Pick<Column, keyof ColumnVoxels | 'flow'>
 
-/** Index the live or transferred columns once per volume instead of looking up a string key for each voxel. */
-export function lightFieldReader(columns: ReadonlyMap<string, LightColumn>, [ox, , oz]: Vec3, side: number,
-  width: number, depth: number): BlockReader {
-  const firstX = chunkOf(ox), firstZ = chunkOf(oz)
-  const lastX = chunkOf(ox + side - 1), lastZ = chunkOf(oz + side - 1)
-  const stride = lastX - firstX + 1
-  const grid: (LightColumn | undefined)[] = []
-  for (let z = firstZ; z <= lastZ; z++) {
-    for (let x = firstX; x <= lastX; x++) grid.push(columns.get(columnKey(x, z)))
-  }
-  return (x, y, z) => {
-    if (!inBounds(x, y, z, width, depth)) return oceanBlock(y)
-    const column = grid[(chunkOf(z) - firstZ) * stride + chunkOf(x) - firstX]
-    if (!column?.data) return UNKNOWN
-    const lx = localOf(x), lz = localOf(z)
-    return column.flow?.get(columnIndex(lx, y, lz)) ?? columnVoxel(column, lx, y, lz)
-  }
+/**
+ * Index the live or transferred columns once. Supply a height when all reads stay inside the volume.
+ * A volume fully inside the island needs no further world bounds checks.
+ */
+export function lightFieldReader(columns: ReadonlyMap<string, LightColumn>, [ox, oy, oz]: Vec3, side: number,
+  width: number, depth: number, height?: number): BlockReader {
+  const read = columnWindow(SIZE, { x: ox, z: oz, width: side },
+    (x, z) => columns.get(columnKey(x, z)), (column, x, y, z) => {
+      if (!column?.data) return UNKNOWN
+      return column.flow?.get(columnIndex(x, y, z)) ?? columnVoxel(column, x, y, z)
+    })
+  if (height !== undefined && inBounds(ox, oy, oz, width, depth) &&
+    inBounds(ox + side - 1, oy + height - 1, oz + side - 1, width, depth)) return read
+  return (x, y, z) => inBounds(x, y, z, width, depth) ? read(x, y, z) : oceanBlock(y)
 }

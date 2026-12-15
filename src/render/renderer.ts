@@ -82,7 +82,7 @@ import { previewRange, viewRange, weatherRange } from './view-range'
 import { applyWaterLighting } from './water-caustics'
 import { applySkylight } from './skylight-material'
 import { TerrainColumn } from './terrain-column'
-import { TerrainGeometry } from './terrain-geometry'
+import { TerrainGeometry } from 'slop3.js/three/terrain-geometry'
 import { TerrainLighting } from './terrain-lighting'
 import { TerrainFog } from './terrain-fog'
 import { skyExposure } from '../world/skylight'
@@ -561,6 +561,7 @@ export class Renderer {
     if (!column) {
       column = new TerrainColumn(x, z)
       this.columns.set(key, column)
+      this.ocean.invalidateColumns()
     }
     for (const section of sections) {
       const layer = column.addLayer(section)
@@ -623,6 +624,7 @@ export class Renderer {
     }
     this.terrain.remove(column)
     this.columns.delete(key)
+    this.ocean.invalidateColumns()
     this.invalidateShadowsAt(column)
   }
 
@@ -1020,7 +1022,7 @@ export class Renderer {
     stamp = performance.now()
     costs.lights = stamp - mark
     mark = stamp
-    this.ocean.update(this.camera.position, this.terrain.visible ? this.columns.values() : [],
+    this.ocean.update(this.camera.position, this.terrain.visible ? this.columns.values() : undefined,
       extended || this.voyage ? clip + SIZE : undefined, this.distantTerrain.object.visible, sea.swell > 0)
     this.grass.update(this.camera.position, effectsTime, daylight, this.detailedEffects, weather.east, weather.south)
     this.linerWorks.update(effectsTime, daylight, weather.east, weather.south)

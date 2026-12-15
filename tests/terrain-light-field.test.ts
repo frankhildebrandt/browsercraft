@@ -1,6 +1,7 @@
 import { expect, test } from 'vitest'
 import fackelgang from '../scenes/fackelgang'
 import verdeckt from '../scenes/verdeckt'
+import { blocks, lightEmissions } from '../src/blocks/catalog'
 import { torchLight } from '../src/blocks/definitions/basic/torch'
 import { campfireLight } from '../src/blocks/definitions/basic/campfire'
 import windCollector from '../src/blocks/definitions/decoration/light/wind-collector'
@@ -14,6 +15,30 @@ function redAt(field: TerrainLightField, origin: Vec3, [x, y, z]: Vec3) {
   const { width, height } = field
   return field.pixels[(x - origin[0] + (y - origin[1]) * width + (z - origin[2]) * width * height) * 4]
 }
+
+test('the light worker resolves every emissive state, including switched and rotated variants', () => {
+  blocks.forEach(block => {
+    for (const light of [block.light, block.litLight]) {
+      if (!light) continue
+      const { tone } = lightFieldSource({ cell: [0, 0, 0], light })
+      expect(lightEmissions[tone], block.name).toBe(light)
+    }
+  })
+})
+
+test('all four active grove guide states send their colour through the light worker palette', () => {
+  const field = new TerrainLightField(3, 3)
+  const cell: Vec3 = [1, 1, 1]
+  for (let side = 0; side < 4; side++) {
+    const light = blocks[Block.GroveGuide + 4 + side].light!
+    const seed = structuredClone(lightFieldSource({ cell, light }))
+    field.rebuildPacked(() => Block.Air, [0, 0, 0], [seed])
+    const [r, g, b] = field.pixels.subarray(13 * 4, 14 * 4)
+    expect(r).toBeGreaterThan(0)
+    expect(g).toBeGreaterThan(b)
+    expect(b).toBeGreaterThan(r)
+  }
+})
 
 test('voxel lighting reaches the open corner and leaves the chamber dark once it is sealed', () => {
   const field = new TerrainLightField()

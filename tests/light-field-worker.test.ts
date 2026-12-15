@@ -113,3 +113,35 @@ test('only reachable columns trigger a worker build, including when a torch move
     vi.unstubAllGlobals()
   }
 })
+
+test('an invalid reply retries a build and a failed transfer falls back with the displayed buffer still attached', () => {
+  const sent: LightFieldRequest[] = []
+  const terminate = vi.fn()
+  vi.stubGlobal('Worker', class {
+    terminate = terminate
+    onmessage!: (event: { data: LightFieldResult }) => void
+    postMessage(request: LightFieldRequest) {
+      sent.push(request)
+      if (sent.length > 1) throw new Error('closed channel')
+      this.onmessage({ data: { id: request.id, pixels: new Uint8Array(3) } })
+    }
+  })
+  try {
+    const { scene } = fackelgang()
+    const lighting = new TerrainLighting()
+    lighting.runInBackground()
+    lighting.setSources(scene.world, scene.simulation.fire.sources())
+    const draw = () => lighting.prepare(scene.world, [3, 33, 2], 0)
+    draw()
+    draw()
+    expect(terminate).toHaveBeenCalledOnce()
+    expect(sent).toHaveLength(2)
+    expect(sent[1].columns).toEqual([])
+    expect(lighting.uniforms.terrainLightActive.value).toBe(false)
+    draw()
+    expect(lighting.uniforms.terrainLightActive.value).toBe(true)
+    expect(lighting.uniforms.terrainLightField.value.image.data!.byteLength).toBe(64 ** 3 * 4)
+  } finally {
+    vi.unstubAllGlobals()
+  }
+})

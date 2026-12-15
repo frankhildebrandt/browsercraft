@@ -1,5 +1,6 @@
+import { CaptureSchedule, captureSize } from 'slop3.js/three/capture'
 import {
-  Frustum, Matrix4, Plane, Quaternion, Vector3, WebGLRenderTarget,
+  Frustum, Matrix4, Plane, Vector3, WebGLRenderTarget,
 } from 'three'
 import type { Mesh, Object3D, PerspectiveCamera, Scene, WebGLRenderer } from 'three'
 import { PlanarReflection } from 'slop3.js/three/planar-reflection'
@@ -14,9 +15,7 @@ export const OVERLAY_LAYER = 2
  */
 export const UNMIRRORED_LAYER = 3
 export const WATER_PLANE = OCEAN_SURFACE
-const MOVING_INTERVAL = 1 / 20
-const STILL_INTERVAL = 1 / 8
-const MAX_WAIT = 1 / 4
+export const mirrorTiming = { moving: 1 / 20, still: 1 / 8, maxWait: 1 / 4 } as const
 
 const BIAS = new Matrix4().set(
   .5, 0, 0, .5,
@@ -27,16 +26,10 @@ const BIAS = new Matrix4().set(
 
 /** Fit the planar mirror to the viewport and the profile's 16:9 pixel budget. */
 export function reflectionSize(width: number, height: number, limit: number): [number, number] {
-  const scale = Math.min(.66, limit / 1536, limit / width, limit * 9 / (16 * height))
-  return [Math.max(1, Math.floor(width * scale)), Math.max(1, Math.floor(height * scale))]
-}
-
-/** Defer the mirror on shadow frames unless the last capture is already a quarter second old. */
-export function reflectionDue(camera: PerspectiveCamera, lastEye: Vector3, lastLook: Quaternion, age: number,
-  lastRenderCost: number, canRefresh: boolean) {
-  const moved = lastEye.distanceToSquared(camera.position) > .15 ** 2 || Math.abs(lastLook.dot(camera.quaternion)) < .99999
-  const interval = Math.max(moved ? MOVING_INTERVAL : STILL_INTERVAL, Math.min(MAX_WAIT, lastRenderCost * .007))
-  return (canRefresh || age >= MAX_WAIT) && age >= interval
+  if (limit <= 0) return [1, 1]
+  return captureSize(Math.max(1, width), Math.max(1, height), {
+    width: limit, height: limit * 9 / 16, scale: Math.min(.66, limit / 1536),
+  })
 }
 
 /** Both renderers reflect around the same water surface. Layer zero excludes water and overlays. */
@@ -59,26 +52,23 @@ export class WaterReflection {
   private readonly reflection = waterMirror()
   private readonly view = new Matrix4()
   private readonly frustum = new Frustum()
-  private readonly lastEye = new Vector3()
-  private readonly lastLook = new Quaternion()
+  private readonly schedule = new CaptureSchedule(mirrorTiming)
   private readonly clip = [new Plane(new Vector3(0, 1, 0), -WATER_PLANE + .01)]
   private readonly water = new Set<Mesh>()
   private target?: WebGLRenderTarget
-  private updated = -Infinity
-  private lastRenderCost = 0
   readonly matrix = new Matrix4()
   /** Draw calls and triangles of the most recent mirror refresh. */
   readonly drawn = { calls: 0, triangles: 0 }
 
   add(mesh: Mesh) { this.water.add(mesh) }
   remove(mesh: Mesh) { this.water.delete(mesh) }
-  invalidate() { this.updated = -Infinity }
+  invalidate() { this.schedule.reset() }
 
   resize(enabled: boolean, width: number, height: number, limit = 768) {
     if (!enabled || !limit) {
       this.target?.dispose()
       this.target = undefined
-      this.lastRenderCost = 0
+      this.invalidate()
       return
     }
     const [w, h] = reflectionSize(width, height, limit)
@@ -110,7 +100,7 @@ export class WaterReflection {
   capture(renderer: WebGLRenderer, scene: Scene, camera: PerspectiveCamera, sky: Object3D, now: number, canRefresh: boolean) {
     const target = this.target
     if (!target || !this.hasVisibleWater(camera)) return null
-    if (!reflectionDue(camera, this.lastEye, this.lastLook, now - this.updated, this.lastRenderCost, canRefresh)) {
+    if (!this.schedule.due(camera, now, canRefresh)) {
       return { texture: target.texture, refreshed: false }
     }
 
@@ -125,12 +115,9 @@ export class WaterReflection {
       renderer.setRenderTarget(target)
       const start = performance.now()
       renderer.render(scene, mirror)
-      this.lastRenderCost = performance.now() - start
+      this.schedule.record(camera, now, performance.now() - start)
       this.drawn.calls = renderer.info.render.calls
       this.drawn.triangles = renderer.info.render.triangles
-      this.updated = now
-      this.lastEye.copy(camera.position)
-      this.lastLook.copy(camera.quaternion)
     } finally {
       renderer.setRenderTarget(previousTarget)
       renderer.clippingPlanes = previousClipping

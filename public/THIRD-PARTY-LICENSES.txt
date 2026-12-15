@@ -3,7 +3,7 @@ Pixelify Sans (Dialogtitel)
 SIL Open Font License 1.1
 Vollständiger Lizenztext: licenses/PixelifySans-OFL.txt
 
-slop3.js 0.22.0
+slop3.js 0.29.0
 https://github.com/frankhildebrandt/slop3.js
 
 The MIT License

@@ -1,3 +1,4 @@
+import { liquidSurface } from 'slop3.js/voxel/submersion'
 import { Color } from 'three'
 import { WATER_DAYLIGHT_LIMIT, waterDaylight } from '../world/skylight'
 import { isWater } from '../world/water-level'
@@ -22,18 +23,8 @@ export class UnderwaterView {
     this.skyOpen.value = exposure
     if (!submerged) return
 
-    const [x, y, z] = eye
-    const bx = Math.floor(x), bz = Math.floor(z)
-    const start = Math.floor(y)
-    let surface = y
-    if (world) {
-      const max = start + WATER_DAYLIGHT_LIMIT
-      let top = start
-      while (top < max && isWater(world.voxelAt(bx, top + 1, bz))) top++
-      if (isWater(world.voxelAt(bx, top, bz))) surface = top + waterSurfaceAt(world.voxelAt, x, top, z)
-    }
-
-    const depth = Math.max(0, surface - y)
+    const surface = world ? liquidSurface(eye, world.voxelAt, WATER_DAYLIGHT_LIMIT, isWater, waterSurfaceAt) : eye[1]
+    const depth = Math.max(0, surface - eye[1])
     const shade = Math.min(1, depth / 24)
     const transmission = Math.min(exposure, waterDaylight(depth))
     this.haze.copy(this.shallows).lerp(this.deep, shade).lerp(this.night, 1 - daylight)

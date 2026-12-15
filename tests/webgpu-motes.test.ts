@@ -38,6 +38,22 @@ test('hand and avatar torches share two additive layers while retaining their in
   effects.dispose()
 })
 
+test('each funnel puff keeps four corners with one staggered phase and one repeatable seed', () => {
+  const smoke = new FunnelSmoke()
+  const { geometry } = smoke.plume(0, 0, 0)
+  const puff = geometry.getAttribute('puff')
+  expect(geometry.index!.count).toBe(40 * 6)
+  expect(Array.from(geometry.index!.array.slice(-6))).toEqual([156, 157, 158, 156, 158, 159])
+  expect(Array.from(geometry.getAttribute('corner').array.slice(0, 8))).toEqual([-1, -1, 1, -1, 1, 1, -1, 1])
+  expect(puff.count).toBe(40 * 4)
+  expect(smoke.plume(8, 0, 0).geometry.getAttribute('puff').array).toEqual(puff.array)
+  for (let i = 0; i < puff.count; i++) {
+    const index = Math.floor(i / 4)
+    expect(puff.getY(i)).toBe(puff.getY(index * 4))
+    expect(puff.getX(i)).toBeCloseTo((index + puff.getY(i) * .7) / 40, 6)
+  }
+})
+
 test('funnel quads follow the live ship clock, wind and daylight and release their shared material once', () => {
   const effects = new WebGpuMotes(new FireEffects(), new DistantLights())
   const smoke = new FunnelSmoke()
