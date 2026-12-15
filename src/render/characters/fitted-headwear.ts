@@ -1,9 +1,8 @@
+import { loft, type Ring } from 'slop3.js/geometry/loft'
 import type { Gear } from '../../characters/wardrobe'
 import { finishOf, softSwatches } from './fitted-wear'
 import type { HeadwearFit } from './tailored-headwear'
 import { pixelPattern } from './gear-pattern'
-import { loft } from './loft'
-import type { Ring } from './loft'
 import { shade } from './pixel-mesh'
 
 type DomeRow = readonly [y: number, rx: number, rz: number]

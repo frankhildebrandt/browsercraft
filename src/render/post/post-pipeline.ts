@@ -30,6 +30,7 @@ export interface PostFrame {
   shadow: SunShadow | null
   /** Fog and weather haze from 0 to 1; it thickens the volumetric light. */
   mist: number
+  wetness: number
   lens: LensWeatherState
   time: number
 }
@@ -297,7 +298,7 @@ export class PostPipeline {
   }
 
   /** Free every GPU resource while the classic direct path draws. */
-  private release() {
+  release() {
     if (!this.sceneTarget) return
     this.releaseScene()
     for (const target of [...this.hdr, ...this.display, this.equipment]) target.setSize(1, 1)

@@ -1,5 +1,9 @@
-import { Color, DataTexture, FloatType, InstancedBufferAttribute, InstancedBufferGeometry, Mesh, RedFormat,
-  ShaderMaterial, Float32BufferAttribute, Vector2 } from 'three'
+import { Drift } from 'slop3.js/animation/drift'
+import { particleQuads } from 'slop3.js/three/particle-quads'
+import { SampleWindow } from 'slop3.js/render/sample-window'
+import { WeatherGrid } from 'slop3.js/terrain/weather-grid'
+import { weatherWrapGlsl, precipitationMotionGlsl, precipitationShapeGlsl } from 'slop3.js/webgl/weather-particles'
+import { Color, DataTexture, FloatType, Mesh, RedFormat, ShaderMaterial, Vector2 } from 'three'
 import type { Vector3 } from 'three'
 import { OVERLAY_LAYER, WATER_PLANE } from './reflection'
 import { hashAt, seedHash } from '../world/noise'
@@ -7,7 +11,7 @@ import { isLava } from '../world/lava-level'
 import type { WeatherFrame } from '../world/weather'
 import type { World } from '../world/world'
 import { ambientParticles } from './ambient-particles'
-import { FireflyClusters, FIREFLY_CAPACITY, FIREFLY_RANGE, fireflyParticles, fireflyPatchSampling } from './firefly-clusters'
+import { FireflyClusters, FIREFLY_CAPACITY, FIREFLY_RANGE, fireflyMotion, fireflyParticles } from './firefly-clusters'
 import { MistFloor } from './mist-floor'
 import { rainSplash } from './rain-splash'
 import { densestWeather } from './weather-quality'
@@ -43,7 +47,9 @@ const vertex = `
   varying vec2 grain;
   uniform sampler2D fireflyHabitat;
   uniform bool fireflies;
-  ${fireflyPatchSampling(PRECIPITATION_GRID)}
+  ${fireflyMotion}
+  ${weatherWrapGlsl}
+  ${precipitationMotionGlsl}
 
   float coastNear(vec2 uv) {
     const float stepUV = 4.0 / ${PRECIPITATION_GRID}.0;
@@ -62,17 +68,11 @@ const vertex = `
     bool ambient = kind == 4.0;
     bool splash = kind == 5.0;
     bool rain = kind == 0.0;
-    float rate = mix(mix(13.0, 1.35, snow), 1.75, ash) * mix(.76, 1.22, offset.x);
-    if (rain && particleDetail > 0.0) rate = mix(6.5, 19.0, offset.x * offset.x) * (.84 + amount * .24);
     vec3 span = vec3(${RADIUS * 2}.0, 23.0, ${RADIUS * 2}.0);
-    vec3 motion = vec3(drift.x, -clock * rate, drift.y);
-    motion.xz += (snow * .42 + ash * .85) * vec2(sin(clock * 1.65 + offset.x * 80.0), cos(clock * 1.27 + offset.z * 70.0));
-    if (particleDetail > 0.0) {
-      float gust = sin(clock * .81 + offset.z * 14.0) * (.34 + ash * .8 + snow * .55);
-      motion.xz += wind * gust;
-      motion.y += (snow + ash) * sin(clock * 2.1 + offset.y * 27.0) * .30;
-    }
-    vec3 relative = mod(offset * span + motion - cameraPosition + span * .5, span) - span * .5;
+    float rate = s3FallRate(offset.x, snow, ash);
+    if (rain && particleDetail > 0.0) rate = s3RainRate(offset.x, amount);
+    vec3 motion = s3Precipitation(rate, offset, drift, wind, clock, kind, particleDetail);
+    vec3 relative = s3WrapWeather(offset, span, motion, cameraPosition);
     vec3 world = cameraPosition + relative;
     vec2 uv = (floor(world.xz) - origin + .5) / ${PRECIPITATION_GRID}.0;
     float ceiling = texture2D(roof, uv).r;
@@ -141,8 +141,7 @@ const vertex = `
       }
     }
     p.xy += axis * position.y * length + across * position.x * width;
-    float edge = max(max(abs(relative.x) / ${RADIUS}.0, abs(relative.z) / ${RADIUS}.0), abs(relative.y) / 11.5);
-    opacity = (1.0 - smoothstep(.57, 1.0, edge)) * smoothstep(.34, 1.8, -p.z) *
+    opacity = s3WeatherFade(relative, span.xy * .5) * smoothstep(.34, 1.8, -p.z) *
       (splash ? 1.0 : smoothstep(0.02, 0.65, world.y - ceiling)) * amount * brightness * life;
     gl_Position = projectionMatrix * p;
   }
@@ -158,14 +157,9 @@ const fragment = `
   varying float opacity;
   varying float spark;
   varying vec2 grain;
+  ${precipitationShapeGlsl}
   void main() {
-    float streak = (1.0 - smoothstep(.13, 1.0, abs(shape.x))) * (1.0 - smoothstep(.45, 1.0, abs(shape.y)));
     float flake = 1.0 - smoothstep(.22, 1.0, length(shape));
-    float snow = float(kind == 1.0);
-    float ash = float(kind >= 2.0);
-    vec3 color = mix(mix(vec3(.68, .82, .91), vec3(.91, .96, 1.0), snow), vec3(.43, .27, .18), ash);
-    color = mix(color, vec3(.70, .47, .27), sandTint * float(kind == 2.0));
-    color = mix(color, mix(vec3(1.0, .18, .04), vec3(1.0, .62, .18), flake), spark);
     if (kind == 5.0) {
       gl_FragColor = vec4(vec3(.71, .83, .91), opacity * flake * .88);
       #include <colorspace_fragment>
@@ -178,72 +172,41 @@ const fragment = `
       #include <colorspace_fragment>
       return;
     }
-    float mask = mix(streak * .46, flake * .92, max(snow, ash));
-    if (particleDetail > 0.0) {
-      if (kind == 0.0) {
-        float narrow = 1.0 - smoothstep(.07, .96, abs(shape.x) * (1.0 + shape.y * .54));
-        float tail = smoothstep(-1.0, -.44, shape.y) * (1.0 - smoothstep(.16, 1.0, shape.y));
-        float head = exp(-pow((shape.y + .49) * 3.5, 2.0));
-        mask = narrow * (tail * .32 + head * .48);
-        color *= mix(.58, 1.06, grain.x);
-      } else if (kind == 1.0) {
-        float angle = atan(shape.y, shape.x) + grain.y;
-        float lobes = cos(angle * 6.0);
-        float radius = length(shape * vec2(1.0, mix(1.0, 1.8, abs(cos(grain.y)))));
-        float crystal = 1.0 - smoothstep(.49 + lobes * .17, .78 + lobes * .15, radius);
-        mask = mix(flake, crystal, mix(.57, .84, particleDetail - 1.0)) * .92;
-      } else {
-        float radius = length(shape + vec2(sin(grain.y), cos(grain.y)) * .14);
-        mask *= mix(.53, .96, grain.x) * (1.0 - smoothstep(.65, 1.12, radius));
-      }
-    }
-    gl_FragColor = vec4(color, opacity * mask);
+    vec4 shade = s3PrecipitationShape(shape, grain, kind, spark, sandTint, particleDetail);
+    gl_FragColor = vec4(shade.rgb, opacity * shade.a);
     #include <colorspace_fragment>
   }
 `
 
 export class Precipitation {
-  private readonly ceiling = new Float32Array(PRECIPITATION_GRID ** 2)
-  private readonly roof = new DataTexture(this.ceiling, PRECIPITATION_GRID, PRECIPITATION_GRID, RedFormat, FloatType)
-  private readonly hotCells = new Uint8Array(PRECIPITATION_GRID ** 2)
-  private readonly hot = new DataTexture(this.hotCells, PRECIPITATION_GRID, PRECIPITATION_GRID, RedFormat)
+  private readonly window = new SampleWindow(2, .25)
+  private readonly grid = new WeatherGrid(PRECIPITATION_GRID)
+  private readonly roof = new DataTexture(this.grid.ceiling, PRECIPITATION_GRID, PRECIPITATION_GRID, RedFormat, FloatType)
+  private readonly hot = new DataTexture(this.grid.hot, PRECIPITATION_GRID, PRECIPITATION_GRID, RedFormat)
   private hasLava = false
   private readonly origin = new Vector2()
   private readonly mistFloor = new MistFloor(PRECIPITATION_GRID)
   readonly ground = { rainCeiling: { value: this.roof }, rainOrigin: { value: this.origin }, mistFloor: { value: this.mistFloor.texture } }
   private readonly wind = new Vector2()
   readonly fireflies = new FireflyClusters(this.mistFloor)
-  private fireflySeed = 0
   private readonly layers = [this.layer('rain', 2900), this.layer('snow', 1250), this.layer('ash', 1650),
     this.layer('ember', 850), this.layer('ambient', 760), this.layer('splash', densestWeather.splashes)]
   readonly meshes = this.layers.map(layer => layer.mesh)
-  private previousWorld?: World
-  private scanningLava = false
-  private scanningMist = false
-  private scanningVolume = false
-  private scanningFireflies = false
-  private refreshed = -Infinity
-  private previousTime?: number
-  private driftEast = 0
-  private driftSouth = 0
+  private readonly drift = new Drift()
 
   get count() { return this.layers.reduce((total, { mesh, geometry }) => total + (mesh.visible ? geometry.instanceCount : 0), 0) }
 
   private layer(particle: Particle, capacity: number) {
     const kind = particleKinds[particle]
-    const seeds = new Float32Array(Math.ceil(capacity * (particle === 'splash' ? 1 : densestWeather.particles)) * 3)
-    for (let i = 0; i < seeds.length; i++) seeds[i] = hashAt(i, kind, 0, 1739)
-    const geometry = new InstancedBufferGeometry()
-    geometry.setAttribute('position', new Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3))
-    geometry.setAttribute('offset', new InstancedBufferAttribute(seeds, 3))
-    geometry.setIndex([0, 2, 1, 0, 3, 2])
-    geometry.instanceCount = 0
+    const count = particle === 'splash' ? capacity : Math.ceil(capacity * densestWeather.particles)
+    const geometry = particleQuads(count, i => hashAt(i, kind, 0, 1739))
     const uniforms = { kind: { value: kind }, amount: { value: 0 }, embers: { value: 0 }, brightness: { value: 1 },
       clock: { value: 0 }, drift: { value: new Vector2() }, wind: { value: this.wind }, particleDetail: { value: 0 },
       ambientColor: { value: new Color() }, ambientDirection: { value: 0 }, ambientGlow: { value: 0 },
       ambientLow: { value: 0 }, ambientCoast: { value: 0 }, ambientScale: { value: 1 }, sandTint: { value: 0 },
       roof: { value: this.roof }, hot: { value: this.hot }, origin: { value: this.origin },
-      fireflyHabitat: { value: this.mistFloor.texture }, fireflies: { value: false }, ...this.fireflies.uniforms }
+      fireflyHabitat: { value: this.mistFloor.texture }, fireflies: { value: false },
+      fireflyClock: this.fireflies.uniforms.fireflyClock }
     const material = new ShaderMaterial({ uniforms, vertexShader: vertex, fragmentShader: fragment,
       depthWrite: false, transparent: true, toneMapped: false })
     const mesh = new Mesh(geometry, material)
@@ -263,45 +226,30 @@ export class Precipitation {
     const fireflies = weather.effect.id === 'fireflies' && ambientAmount > .015
     const volumetric = groundMist && profile.volumeSteps > 0
     const active = outsideWater && Math.max(weather.rain, weather.snow, weather.ash) > .015
-    const x = Math.floor(eye.x) - HALF, z = Math.floor(eye.z) - HALF
-    if (world && !submerged && (active || wonderStrength(weather) > .015 || volcanic || ambientAmount > .015 || Math.max(weather.wetness, weather.snowCover) > .015 || groundMist) &&
-      (world !== this.previousWorld || volcanic !== this.scanningLava || groundMist !== this.scanningMist ||
-        fireflies !== this.scanningFireflies || volumetric !== this.scanningVolume || localTime - this.refreshed > .25 ||
-        Math.abs(x - this.origin.x) > 2 || Math.abs(z - this.origin.y) > 2)) {
-      this.hasLava = false
-      for (let row = 0; row < PRECIPITATION_GRID; row++) {
-        for (let col = 0; col < PRECIPITATION_GRID; col++) {
-          const index = col + row * PRECIPITATION_GRID
-          const roof = world.precipitationCeiling(x + col, z + row)
-          this.ceiling[index] = roof
-          if (groundMist || fireflies) this.mistFloor.write(index, world, x + col, z + row, roof, fireflies, volumetric)
-          if (!volcanic) continue
-          const lava = Math.abs(roof - eye.y) < 14 && isLava(world.voxelAt(x + col, roof - 1, z + row))
-          this.hotCells[index] = lava ? 255 : 0
-          this.hasLava ||= lava
-        }
+    const needed = active || wonderStrength(weather) > .015 || volcanic || ambientAmount > .015 ||
+      Math.max(weather.wetness, weather.snowCover) > .015 || groundMist
+    if (world && outsideWater && needed) {
+      const mode = Number(volcanic) | Number(groundMist) << 1 | Number(fireflies) << 2 | Number(volumetric) << 3
+      const area = this.window.advance(world, Math.floor(eye.x) - HALF, Math.floor(eye.z) - HALF, localTime, mode,
+        world.voxelRevision, volcanic ? eye.y : 0)
+      if (area) {
+        const floor = groundMist || fireflies
+        this.hasLava = this.grid.scan(area, (x, z) => world.precipitationCeiling(x, z),
+          volcanic ? (x, z, roof) => Math.abs(roof - eye.y) < 14 && isLava(world.voxelAt(x, roof - 1, z)) : undefined,
+          floor ? {
+            data: this.mistFloor.data,
+            write: (i, x, z, roof) => this.mistFloor.write(i, world, x, z, roof, fireflies, volumetric),
+          } : undefined)
+        this.origin.set(area.x, area.z)
+        if (fireflies) this.fireflies.rebuild(area.x, area.z, seedHash(world.seed))
+        this.roof.needsUpdate = true
+        if (volcanic) this.hot.needsUpdate = true
+        if (floor) this.mistFloor.texture.needsUpdate = true
       }
-      this.origin.set(x, z)
-      if (fireflies) {
-        if (world !== this.previousWorld || !this.scanningFireflies) this.fireflySeed = seedHash(world.seed)
-        this.fireflies.rebuild(x, z, this.fireflySeed)
-      }
-      this.previousWorld = world
-      this.scanningLava = volcanic
-      this.scanningMist = groundMist
-      this.scanningVolume = volumetric
-      this.scanningFireflies = fireflies
-      this.refreshed = localTime
-      this.roof.needsUpdate = true
-      if (volcanic) this.hot.needsUpdate = true
-      if (groundMist || fireflies) this.mistFloor.texture.needsUpdate = true
     }
     this.fireflies.animate(localTime, outsideWater && fireflies ? ambientAmount : 0)
     this.wind.set(weather.east, weather.south)
-    const dt = Math.max(0, Math.min(.1, localTime - (this.previousTime ?? localTime)))
-    this.previousTime = localTime
-    this.driftEast += weather.east * dt
-    this.driftSouth += weather.south * dt
+    this.drift.update(localTime, weather.east, weather.south)
     const enhanced = profile.detail > 0
     this.layers.forEach(({ particle, mesh, geometry, uniforms, capacity }) => {
       const ember = particle === 'ember'
@@ -325,8 +273,8 @@ export class Precipitation {
       uniforms.particleDetail.value = profile.detail
       uniforms.brightness.value = ember ? 1 : Math.max(ambient ? style?.glow ?? 0 : 0, .32 + daylight * .58) + weather.flash * .28
       const scale = ambient ? 1.65 : particle === 'ash' ? 8 : particle === 'snow' ? 2.5 : 5
-      uniforms.drift.value.set((enhanced ? this.driftEast : east) * scale % (RADIUS * 2),
-        (enhanced ? this.driftSouth : south) * scale % (RADIUS * 2))
+      uniforms.drift.value.set((enhanced ? this.drift.east : east) * scale % (RADIUS * 2),
+        (enhanced ? this.drift.south : south) * scale % (RADIUS * 2))
       const density = enhanced ? profile.particles : detailed ? 1 : .4
       const budget = splash ? profile.splashes : capacity * density
       geometry.instanceCount = uniforms.fireflies.value

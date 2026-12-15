@@ -69,16 +69,27 @@ const handVariants: Record<string, Partial<GraphicsSettings>> = {
   'hand-kino-msaa': { quality: 'cinema', antialiasing: 'msaa4' },
 }
 
+const textures = ['high', 'detail1024', 'hires256', 'hires512', 'hires1024'] as const
+
+function cameraViews(camera: Omit<SceneView, 'name'>, only: string): SceneView[] {
+  if (only === 'texturen') {
+    return textures.map(textureQuality => ({
+      ...camera, name: textureQuality, graphics: { quality: 'normal', parallax: 'on', textureQuality },
+    }))
+  }
+  if (only === 'hand') {
+    return Object.entries(handVariants).map(([name, graphics]) => ({ ...camera, name, graphics, hand: Block.Log }))
+  }
+  const names = only === 'alle' ? Object.keys(variants) : only === 'profile' ? ['realistisch', 'ultra', 'kino'] : [only]
+  return names.map(name => ({ ...camera, name, graphics: variants[name] }))
+}
+
 export default defineScene(parameters => {
   const camera = cameras[parameters.choice('kamera', 'gegenlicht', Object.keys(cameras) as (keyof typeof cameras)[])]
-  const only = parameters.choice('varianten', 'alle', ['alle', 'profile', 'hand', ...Object.keys(variants)])
-  const names = only === 'alle' ? Object.keys(variants) : only === 'profile' ? ['realistisch', 'ultra', 'kino'] : [only]
-  const views: SceneView[] = only === 'hand'
-    ? Object.entries(handVariants).map(([name, graphics]) => ({ ...camera, name, graphics, hand: Block.Log }))
-    : names.map(name => ({ ...camera, name, graphics: variants[name] }))
+  const only = parameters.choice('varianten', 'alle', ['alle', 'profile', 'hand', 'texturen', ...Object.keys(variants)])
   return {
     chunks: { x: [-2, 1], z: [-2, 1] },
-    views,
+    views: cameraViews(camera, only),
     build(scene) {
       scene.fill([-9, floor, -9], [10, floor, 13], Block.CutStone)
       scene.fill([2, floor + 1, -9], [8, floor + 4, -4], Block.Stone)

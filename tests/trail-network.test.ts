@@ -175,12 +175,17 @@ test('Frostfjord has a walkable slate route and can link major buildings when th
 
 test('the expedition can reach a ruin over a seeded mix of moss and old cobbles', () => {
   const terrain = new Terrain('nadelwald:Kronen 0~reich', undefined, 768, 'wild')
-  const ruin = terrain.accessRoutes.find(route => route.name === 'Efeutreppe')!
-  expect(ruin.overgrown).toBe(true)
-  const surfaces = new Set(ruin.cells.map(cell => cell.surface))
-  expect(surfaces.has(Block.Moss)).toBe(true)
-  expect(surfaces.has(Block.MossCobble)).toBe(true)
-  walk(ruin.cells.map(floor), voxels(terrain))
+  const ruins = new Set(terrain.prefabs.filter(p => p.design.family === 'woodland-ruin').map(p => p.design.name))
+  const routes = terrain.accessRoutes.filter(route => route.kind === 'building' && ruins.has(route.name))
+  expect(routes.length).toBeGreaterThan(0)
+  const read = voxels(terrain)
+  for (const route of routes) {
+    expect(route.overgrown, route.name).toBe(true)
+    const surfaces = new Set(route.cells.map(cell => cell.surface))
+    expect(surfaces.has(Block.Moss), route.name).toBe(true)
+    expect(surfaces.has(Block.MossCobble), route.name).toBe(true)
+    walk(route.cells.map(floor), read)
+  }
 })
 
 test.each([
@@ -248,15 +253,21 @@ test('masonry crosses a short shallow stream while a deep gorge needs suspension
   expect(gorge.every(cell => !cell.columnSupport)).toBe(true)
 })
 
-test('a generated dryland bridge has its stone deck and matching sandstone parapet', () => {
+function grauweiteCrossing(work: 'deck' | 'tunnel') {
   const seed = 'grauweite:Landweg 6~reich'
   const terrain = new Terrain(seed, SHARED_TRAILS_GENERATOR_VERSION, 768, 'oval')
-  const route = terrain.accessRoutes.find(({ name }) => name === 'Schalenhof der Grauweite')!
+  const [route] = terrain.accessRoutes.map(({ cells }) => ({ cells, section: cells.filter(cell => cell.work === work) }))
+    .sort((a, b) => b.section.length - a.section.length)
+  return { seed, terrain, route }
+}
+
+test('a generated dryland bridge has its stone deck and matching sandstone parapet', () => {
+  const { seed, terrain, route } = grauweiteCrossing('deck')
   const { stone } = trailMaterials(terrain.biome, seedHash(islandLayoutSeed(seed, terrain.version)), route.cells.at(-1)!.at)
   const read = voxels(terrain)
-  const bridge = route.cells.filter(cell => cell.work === 'deck' && cell.surface === stone)
+  const bridge = route.section
   expect(bridge.length).toBeGreaterThan(10)
-  expect(bridge.every(({ at }) => read(...at) === stone)).toBe(true)
+  expect(bridge.every(({ at, surface }) => surface === stone && read(...at) === stone)).toBe(true)
   expect(bridge.some(({ at: [x, y, z] }) => [read(x + 1, y + 1, z), read(x - 1, y + 1, z),
     read(x, y + 1, z + 1), read(x, y + 1, z - 1)].includes(Block.SandstoneBridgeParapet))).toBe(true)
 })
@@ -298,11 +309,10 @@ test('Frostfjord shares more built infrastructure and signs branches back to the
 })
 
 test('an ascending tunnel stays clear below its roof and can be walked both ways', () => {
-  const terrain = new Terrain('grauweite:Landweg 6~reich', SHARED_TRAILS_GENERATOR_VERSION, 768, 'oval')
-  const route = terrain.accessRoutes.find(({ name }) => name === 'Schalenhof der Grauweite')!
+  const { terrain, route } = grauweiteCrossing('tunnel')
   const read = voxels(terrain)
   const cells = new Map(route.cells.map(cell => [[cell.at[0], cell.at[2]].join(), cell]))
-  const steps = route.cells.filter(cell => cell.work === 'tunnel' && cell.stair !== undefined)
+  const steps = route.section.filter(cell => cell.stair !== undefined)
   expect(steps.length).toBeGreaterThan(3)
   for (const cell of steps) {
     const [x, y, z] = cell.at
@@ -336,10 +346,11 @@ test.each([CONNECTED_PREFABS_GENERATOR_VERSION, SHARED_TRAILS_GENERATOR_VERSION]
   const island = new Terrain('f5b0a716daf33de2~reich', version, 1024, 'wild', 'frostfjord')
   const route = island.accessRoutes.find(route => route.name.includes('Gletscherkai'))!
   expect(route.cells.some(cell => cell.work === 'suspension')).toBe(true)
-  if (version === CONNECTED_PREFABS_GENERATOR_VERSION) {
-    const read = voxels(island)
-    expect(read(212, 33, -316)).toBe(Block.LarchLog)
-    expect(read(212, 32, -316)).toBe(Block.LarchBoards)
+  const read = voxels(island)
+  const [x, y, z] = route.cells.at(-2)!.at
+  for (const side of [-1, 1]) {
+    expect(read(x + side, y + 1, z)).toBe(Block.LarchLog)
+    expect(read(x + side, y, z)).toBe(Block.LarchBoards)
   }
   const work = new Map([...island.trailWorkBlocks()].map(([at, block]) => [at.join(), block]))
   const cable = (id: number | undefined) => id === undefined ? undefined : architectureStates.get(id)?.block.design.faces

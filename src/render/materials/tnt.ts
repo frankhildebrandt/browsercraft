@@ -1,5 +1,5 @@
-import { field, fraction, noise, shade, smooth } from './pattern'
-import type { RGB, Sample } from './pattern'
+import { field, fraction, noise, shade, smooth } from 'slop3.js/materials/patterns'
+import type { RGB, Sample } from 'slop3.js/materials/patterns'
 import { tntInk } from './tnt-lettering'
 
 const STAINED_WOOD: RGB = [92, 62, 42]

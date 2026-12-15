@@ -1,8 +1,8 @@
+import { cavityPaintGlsl } from 'slop3.js/webgl/cavity-paint'
+import { detailTextures } from 'slop3.js/three/detail-textures'
 import { Color, MeshStandardMaterial, Vector2 } from 'three'
-import { paintedShading } from './painted-shading'
-import { hairSheen } from './hair-sheen'
-import { bakeSurface, surfaceResponse } from './surface-detail'
-import type { Finish } from './surface-detail'
+import { withHairSheen } from './hair-sheen'
+import { finishes, type Finish } from './surface-detail'
 
 // How strongly creases are painted and the warm shadow color they are painted with.
 const paint: Record<Finish, readonly [strength: number, crease: number]> = {
@@ -15,8 +15,9 @@ const paint: Record<Finish, readonly [strength: number, crease: number]> = {
  * from the per-vertex cavity, and for hair a stylized strand highlight.
  */
 export function surfaceMaterial(finish: Finish) {
-  const { normalScale, roughness, metalness } = surfaceResponse(finish)
-  const { map, normalMap } = bakeSurface(finish)
+  const tile = finishes[finish]()
+  const { normalScale, roughness, metalness } = tile
+  const { map, normalMap } = detailTextures(tile)
   const material = new MeshStandardMaterial({ vertexColors: true, roughness, metalness, map, normalMap,
     normalScale: new Vector2(normalScale, normalScale) })
   material.name = `Figur ${finish}`
@@ -28,10 +29,16 @@ export function surfaceMaterial(finish: Finish) {
       .replace('#include <common>', '#include <common>\nattribute float paintCavity;\nvarying float vPaintCavity;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvPaintCavity = paintCavity;')
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', '#include <common>\nvarying float vPaintCavity;\nuniform float paintStrength;\nuniform vec3 paintCrease;')
-      .replace('#include <lights_physical_fragment>', `${paintedShading}\n#include <lights_physical_fragment>`)
-    if (finish === 'hair') shader.fragmentShader = shader.fragmentShader
-      .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>\n${hairSheen}`)
+      .replace('#include <common>', `#include <common>
+        ${cavityPaintGlsl}
+        varying float vPaintCavity;
+        uniform float paintStrength;
+        uniform vec3 paintCrease;`)
+      .replace('#include <lights_physical_fragment>', `
+        float paintUp = dot(normal, normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz));
+        diffuseColor.rgb *= s3CavityPaint(vPaintCavity, paintStrength, paintCrease, paintUp);
+        #include <lights_physical_fragment>`)
+    if (finish === 'hair') shader.fragmentShader = withHairSheen(shader.fragmentShader)
   }
   material.customProgramCacheKey = () => `figure-${finish}`
   return material

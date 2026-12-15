@@ -1,13 +1,16 @@
 import { Vector2 } from 'three'
 import type { Texture, WebGLRenderer } from 'three'
-import { ScreenPainter, screenMaterial, screenNoiseShader, textureSlot } from './screen-pass'
+import { filmGrainGlsl } from 'slop3.js/webgl/film-grain'
+import { sharpenGlsl } from 'slop3.js/webgl/sharpen'
+import { ScreenPainter, screenMaterial, textureSlot } from './screen-pass'
 
 export type SharpenLevel = 'off' | 'light' | 'strong'
 
 const sharpness: Record<SharpenLevel, number> = { off: 0, light: .45, strong: .9 }
 
 const fragmentShader = /* glsl */ `
-  ${screenNoiseShader}
+  ${sharpenGlsl}
+  ${filmGrainGlsl}
   uniform sampler2D tColor;
   uniform vec2 texel;
   uniform float sharpness;
@@ -21,24 +24,13 @@ const fragmentShader = /* glsl */ `
     vec3 south = texture2D(tColor, vUv - vec2(0.0, texel.y)).rgb;
     vec3 east = texture2D(tColor, vUv + vec2(texel.x, 0.0)).rgb;
     vec3 west = texture2D(tColor, vUv - vec2(texel.x, 0.0)).rgb;
-    vec3 low = min(center, min(min(north, south), min(east, west)));
-    vec3 high = max(center, max(max(north, south), max(east, west)));
-    vec3 amplitude = sqrt(clamp(min(low, 1.0 - high) / max(high, 1e-4), 0.0, 1.0));
-    vec3 lobe = -amplitude / mix(8.0, 5.0, sharpness);
-    return clamp((center + (north + south + east + west) * lobe) / (1.0 + 4.0 * lobe), 0.0, 1.0);
-  }
-
-  /** Film grain strongest in the mid tones; it also dithers away banding in skies and fog. */
-  vec3 addGrain(vec3 color) {
-    float luminance = dot(color, vec3(0.2126, 0.7152, 0.0722));
-    float noise = screenNoise(gl_FragCoord.xy + fract(time * 7.31) * 113.0) - 0.5;
-    return color + noise * grain * (0.35 + 4.0 * luminance * (1.0 - luminance));
+    return s3Sharpen(center, north, south, east, west, sharpness);
   }
 
   void main() {
     vec3 color = texture2D(tColor, vUv).rgb;
     if (sharpness > 0.0) color = sharpen(color);
-    color = addGrain(color);
+    color = s3FilmGrain(color, gl_FragCoord.xy, time, grain);
     gl_FragColor = vec4(color, 1.0);
   }
 `

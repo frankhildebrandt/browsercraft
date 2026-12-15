@@ -1,3 +1,4 @@
+import { flickerEmissionGlsl } from 'slop3.js/webgl/emissive-tiles'
 import type { Material } from 'three'
 import { Block } from '../../world/block-ids'
 import { faceTile } from '../../world/tiles'
@@ -10,15 +11,10 @@ export function animateFurnaceFire(material: Material, clock: { value: number })
   material.onBeforeCompile = (shader, renderer) => {
     compile.call(material, shader, renderer)
     shader.uniforms.furnaceClock = clock
-    shader.fragmentShader = 'uniform float furnaceClock;\n' + shader.fragmentShader.replace('#include <emissivemap_fragment>', `
+    shader.fragmentShader = flickerEmissionGlsl + 'uniform float furnaceClock;\n' + shader.fragmentShader.replace('#include <emissivemap_fragment>', `
       #include <emissivemap_fragment>
       #ifdef USE_EMISSIVEMAP
-        vec2 furnaceUv = (vEmissiveMapUv - vec2(${left}, ${bottom})) / ${right - left};
-        if (all(greaterThanEqual(furnaceUv, vec2(-0.001))) && all(lessThanEqual(furnaceUv, vec2(1.001)))) {
-          float draught = sin(furnaceClock * 5.3 + furnaceUv.x * 17.0) * sin(furnaceClock * 3.1 - furnaceUv.y * 11.0);
-          float breath = sin(furnaceClock * 1.7 + floor(furnaceUv.x * 3.0) * 2.1);
-          totalEmissiveRadiance *= 1.05 + .3 * draught + .22 * breath;
-        }
+        totalEmissiveRadiance *= s3FlickerEmission(vEmissiveMapUv, vec3(${left}, ${bottom}, ${right - left}), furnaceClock);
       #endif
     `)
   }

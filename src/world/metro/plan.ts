@@ -6,6 +6,7 @@ import { planDockAccess } from './dock-access'
 import type { MetroLine, MetroNetwork, MetroStop, RailPoint } from './network'
 import { METRO_SHAFT_SHIFT, REGIONAL_METRO_HEIGHT, stationFootprint, WIDE_METRO_PLATFORM_END, WIDE_METRO_SHAFT, WIDE_METRO_TRACKS } from './network'
 import { clearsMetroEntrances } from './station-access'
+import { prefabOn } from './surface-site'
 import { coastalBend } from './coastal-bend'
 import { dockTerminalClearsHarbor, harborBend, METRO_TERMINAL_RUN, trackClearsHarbor } from './harbor-clearance'
 import { wetTunnelCeiling } from './water-clearance'
@@ -75,8 +76,7 @@ export function option(terrain: Terrain, sites: Iterable<RailPoint>, axis: 0 | 1
     if (wide && terrain.dock.reserves(frontX - 4, frontX + 4, frontZ - 4, frontZ + 4)) continue
     const height = trail ? trail[1] : dryEntrance(terrain, frontX + Number(dual && axis === 0), frontZ + Number(dual && axis === 1))
     const reach = dual ? 11 : 4
-    if (height === undefined || [...terrain.nearbySurfacePrefabs(x, z, reach)].some(prefab =>
-      x + reach >= prefab.minX && x - reach <= prefab.maxX && z + reach >= prefab.minZ && z - reach <= prefab.maxZ)) continue
+    if (height === undefined || prefabOn(terrain, [x - reach, z - reach, x + reach, z + reach])) continue
     if (trail && !openTrailPavilion(terrain, x, z, frontX, frontZ, axis, side, trail)) continue
     if (terrain.version >= METRO_RIGHT_OF_WAY_GENERATOR_VERSION) {
       const length = WIDE_METRO_PLATFORM_END + 1
@@ -109,11 +109,14 @@ function* dockSites(terrain: Terrain, points: Iterable<RailPoint>, axis: 0 | 1, 
   }
 }
 
+/** The station builds the approach floor up to the last row before the existing trail. */
 function openTrailPavilion(terrain: Terrain, x: number, z: number, frontX: number, frontZ: number, axis: 0 | 1,
   side: -1 | 1, [tx, height, tz]: Vec3) {
   if (terrain.reservesDock(frontX - 5, frontX + 5, frontZ - 5, frontZ + 5) ||
     Math.abs(height - terrain.surface(frontX, frontZ)) > 10) return false
   const end = axis === 0 ? tx - x : tz - z
+  if (terrain.version >= METRO_RIGHT_OF_WAY_GENERATOR_VERSION && end > 11 &&
+    prefabOn(terrain, stationFootprint({ rail: [x, 0, z], axis, side }, 11, end - 1, 1, 3))) return false
   for (let u = 5; u <= end; u++) for (let v = u <= 9 ? -2 : 1; v <= (u <= 9 ? 6 : 3); v++) {
     const px = x + (axis === 0 ? u : side * v), pz = z + (axis === 1 ? u : side * v)
     const existing = terrain.dockTrailAt(px, pz)

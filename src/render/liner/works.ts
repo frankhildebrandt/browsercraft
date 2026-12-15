@@ -1,3 +1,4 @@
+import { sliderCrank } from 'slop3.js/animation/slider-crank'
 import { Mesh, MeshStandardMaterial, type BufferGeometry } from 'three'
 import type { BlockTextureAtlas } from '../block-texture-atlas'
 import { CRANK_THROW, ROD_LENGTH, SHAFT_HEIGHT, connectingRod, crankWebs, crosshead } from './crank-gear'
@@ -6,6 +7,7 @@ import { FunnelSmoke } from './funnel-smoke'
 
 /** Radians a second at the slow turns of an engine warming through in port. */
 const TURNING = 2.3
+const pin = sliderCrank(CRANK_THROW, ROD_LENGTH)
 
 /**
  * The moving machinery of the ocean liner: crank webs, connecting rods and crossheads above every crank bearing,
@@ -40,11 +42,10 @@ export class LinerWorks {
     const webs = mesh(crankWebs()), rod = mesh(connectingRod()), head = mesh(crosshead())
     const spin = across ? 'x' : 'z'
     const pose = (angle: number) => {
-      const reach = CRANK_THROW * Math.cos(angle), lift = CRANK_THROW * Math.sin(angle)
-      const height = lift + Math.sqrt(ROD_LENGTH ** 2 - reach ** 2)
+      const { reach, lift, height, tilt } = pin(angle)
       webs.rotation[spin] = angle
       rod.position.set(across ? x : x + reach, y + lift, across ? z - reach : z)
-      rod.rotation[spin] = Math.atan2(reach, height - lift)
+      rod.rotation[spin] = tilt
       head.position.y = y + height
     }
     pose(phase)

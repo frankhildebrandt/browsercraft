@@ -1,5 +1,6 @@
-import { AdditiveBlending, Float32BufferAttribute, InstancedBufferAttribute, InstancedBufferGeometry, Mesh, NormalBlending,
-  ShaderMaterial, Vector2 } from 'three'
+import { Drift } from 'slop3.js/animation/drift'
+import { particleQuads } from 'slop3.js/three/particle-quads'
+import { AdditiveBlending, Mesh, NormalBlending, ShaderMaterial, Vector2 } from 'three'
 import type { Texture } from 'three'
 import { hashAt } from '../world/noise'
 import type { WeatherFrame } from '../world/weather'
@@ -28,9 +29,7 @@ export class WeatherWonders {
   private readonly layers
   readonly meshes
   private readonly wind = new Vector2()
-  private previousTime?: number
-  private driftEast = 0
-  private driftSouth = 0
+  private readonly drift = new Drift()
 
   constructor(ground: Ground) {
     this.layers = (Object.keys(wonderKinds) as Wonder[]).map(wonder => this.layer(wonder, ground))
@@ -41,13 +40,8 @@ export class WeatherWonders {
 
   private layer(wonder: Wonder, ground: Ground) {
     const kind = wonderKinds[wonder]
-    const seeds = new Float32Array(Math.ceil(capacities[wonder] * densestWeather.particles) * 3)
-    for (let i = 0; i < seeds.length; i++) seeds[i] = hashAt(i, kind, 7, 2113)
-    const geometry = new InstancedBufferGeometry()
-    geometry.setAttribute('position', new Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3))
-    geometry.setAttribute('offset', new InstancedBufferAttribute(seeds, 3))
-    geometry.setIndex([0, 2, 1, 0, 3, 2])
-    geometry.instanceCount = 0
+    const count = Math.ceil(capacities[wonder] * densestWeather.particles)
+    const geometry = particleQuads(count, i => hashAt(i, kind, 7, 2113))
     const uniforms = { kind: { value: kind }, amount: { value: 0 }, brightness: { value: 1 }, clock: { value: 0 },
       wind: { value: this.wind }, drift: { value: new Vector2() }, ...ground }
     const material = new ShaderMaterial({ uniforms, vertexShader: wonderVertex, fragmentShader: wonderFragment,
@@ -62,10 +56,7 @@ export class WeatherWonders {
 
   /** Follow the camera, wind and strengths of the current weather; hidden under water or away from an island. */
   update(time: number, weather: WeatherFrame, daylight: number, profile: WeatherProfile, outside: boolean) {
-    const dt = Math.max(0, Math.min(.1, time - (this.previousTime ?? time)))
-    this.previousTime = time
-    this.driftEast += weather.east * dt
-    this.driftSouth += weather.south * dt
+    this.drift.update(time, weather.east, weather.south)
     this.wind.set(weather.east, weather.south)
     const density = Math.max(.4, profile.particles)
     for (const { wonder, geometry, mesh, uniforms } of this.layers) {
@@ -73,7 +64,7 @@ export class WeatherWonders {
       uniforms.amount.value = amount
       uniforms.clock.value = time
       uniforms.brightness.value = .3 + daylight * .7 + weather.flash * .3
-      uniforms.drift.value.set(this.driftEast * windDrift[wonder] % SPAN, this.driftSouth * windDrift[wonder] % SPAN)
+      uniforms.drift.value.set(this.drift.east * windDrift[wonder] % SPAN, this.drift.south * windDrift[wonder] % SPAN)
       geometry.instanceCount = amount > .015 ? Math.round(capacities[wonder] * density * Math.sqrt(amount)) : 0
       mesh.visible = geometry.instanceCount > 0
     }

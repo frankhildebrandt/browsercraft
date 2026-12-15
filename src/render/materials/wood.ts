@@ -1,5 +1,5 @@
-import { field, fraction, mix, noise, shade, smooth, tint } from './pattern'
-import type { RGB, Sample } from './pattern'
+import { field, fraction, mix, noise, shade, smooth, tint } from 'slop3.js/materials/patterns'
+import type { RGB, Sample } from 'slop3.js/materials/patterns'
 
 export function bark(u: number, v: number): Sample {
   const warp = field(u, v, 5, 6, 441)

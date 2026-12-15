@@ -1,68 +1,32 @@
-import type { BlockReader, Vec3 } from '../grid'
-import { SIZE } from '../grid'
+import { BlockFaces } from 'slop3.js/voxel/block-faces'
+import { WaterMesh } from 'slop3.js/voxel/water-mesh'
+import { WaterVertices } from 'slop3.js/voxel/water-vertices'
+import { MIN_Y, SIZE, type BlockReader } from '../grid'
+import { WATERLINE } from '../ocean'
 import { floodedReefOrnament } from '../reef-water'
-import { FALLING_WATER, isWater, waterHeight } from '../water-level'
-import { waterCorner } from '../water-surface'
+import { FALLING_WATER, waterHeight } from '../water-level'
+import { openSwellCorner, waterCorner } from '../water-surface'
+import { atlas, SurfaceBuffer } from './surface-buffer'
 
-interface WaterVertex { height: number; depth: number; flow: Vec3 }
-
-const CORNER_SIDE = SIZE + 1
-const CELL_SIDE = SIZE + 2
-const OPTICAL_DEPTH = 36
-
-function slope(first: number, second: number) {
-  return first && second ? first - second : 0
+const faces = new BlockFaces(atlas)
+const water = {
+  size: SIZE, minY: MIN_Y, maxDepth: 36, height: waterHeight, falling: FALLING_WATER,
+  flooded: floodedReefOrnament, corner: waterCorner,
 }
 
-/** Share height, optical depth and current between all faces meeting at a lattice corner. */
-export class WaterVertices {
-  private readonly corners = new Map<number, WaterVertex>()
-  private readonly depths = new Map<number, number>()
+/** Share a column's optical samples and keep the swell continuous at the ocean backdrop. */
+export class ColumnWater extends WaterVertices {
+  private readonly swellCorners = new Uint8Array((SIZE + 1) ** 2)
 
-  constructor(private readonly read: BlockReader) {}
+  constructor(read: BlockReader, private readonly ocean: BlockReader) { super(read, water) }
 
-  at(x: number, y: number, z: number): WaterVertex {
-    const key = x + z * CORNER_SIDE + y * CORNER_SIDE ** 2
-    let corner = this.corners.get(key)
-    if (corner) return corner
-
-    const nw = this.read(x - 1, y, z - 1)
-    const ne = this.read(x, y, z - 1)
-    const sw = this.read(x - 1, y, z)
-    const se = this.read(x, y, z)
-    const a = waterHeight(nw), b = waterHeight(ne), c = waterHeight(sw), d = waterHeight(se)
-    const wet = Number(a > 0) + Number(b > 0) + Number(c > 0) + Number(d > 0)
-    const height = waterCorner(this.read, x, y, z)
-    if (wet && height === 0) {
-      const lower = this.at(x, y - 1, z)
-      corner = { ...lower, height }
-      this.corners.set(key, corner)
-      return corner
-    }
-    const depth = (this.depth(x - 1, y, z - 1, a) + this.depth(x, y, z - 1, b) +
-      this.depth(x - 1, y, z, c) + this.depth(x, y, z, d)) / (wet || 1)
-    const vx = slope(a, b) + slope(c, d)
-    const vz = slope(a, c) + slope(b, d)
-    const speed = Math.max(1, Math.hypot(vx, vz))
-    const falling = Number(nw === FALLING_WATER) + Number(ne === FALLING_WATER) +
-      Number(sw === FALLING_WATER) + Number(se === FALLING_WATER)
-    corner = { height, depth, flow: [vx / speed, vz / speed, falling / (wet || 1)] }
-    this.corners.set(key, corner)
-    return corner
+  private swell = (x: number, z: number) => {
+    const index = x + z * (SIZE + 1)
+    const corner = this.swellCorners[index] ||= openSwellCorner(this.ocean, x, z) ? 255 : 1
+    return corner === 255 ? 255 : 0
   }
 
-  private depth(x: number, y: number, z: number, height: number) {
-    if (!height) return 0
-    const key = x + 1 + (z + 1) * CELL_SIDE + y * CELL_SIDE ** 2
-    let depth = this.depths.get(key)
-    if (depth !== undefined) return depth
-    depth = height
-    for (let below = y - 1; depth < OPTICAL_DEPTH; below--) {
-      const block = this.read(x, below, z)
-      if (!isWater(block) && !floodedReefOrnament(block, this.read, x, below, z)) break
-      depth++
-    }
-    this.depths.set(key, depth)
-    return depth
+  section(base: number) {
+    return new WaterMesh(new SurfaceBuffer(), faces, this, { base, waterline: WATERLINE, swell: this.swell })
   }
 }

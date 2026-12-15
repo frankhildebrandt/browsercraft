@@ -1,3 +1,4 @@
+import { TileOrder } from 'slop3.js/render/tile-order'
 import { chunkOf, columnKey } from './grid'
 import type { Vec3 } from './grid'
 import { applyReply } from './jobs'
@@ -37,6 +38,7 @@ export class ChunkManager {
   private readonly terrainCache = new GeneratedColumns()
   private readonly depth = new Map<Column, DepthWork>()
   private depthIdle = false
+  private readonly order = new TileOrder()
   private desired: Column[] = []
   private focus: Vec3 = [0, 0, 0]
   private signature = ''
@@ -132,21 +134,14 @@ export class ChunkManager {
         this.sink.removeColumn(column.x, column.z)
         this.publication.unload(column)
       }
-      this.desired = []
       const { minX, minZ, maxX, maxZ } = this.world.terrain
-      for (let wz = Math.max(chunkOf(minZ), cz - radius); wz <= Math.min(chunkOf(maxZ), cz + radius); wz++) {
-        for (let wx = Math.max(chunkOf(minX), cx - radius); wx <= Math.min(chunkOf(maxX), cx + radius); wx++) {
-          this.desired.push(this.world.request(wx, wz))
-        }
+      const left = Math.max(chunkOf(minX), cx - radius), right = Math.min(chunkOf(maxX), cx + radius)
+      const top = Math.max(chunkOf(minZ), cz - radius), bottom = Math.min(chunkOf(maxZ), cz + radius)
+      const columns: Column[] = []
+      for (let wz = top; wz <= bottom; wz++) {
+        for (let wx = left; wx <= right; wx++) columns.push(this.world.request(wx, wz))
       }
-      const travel = ax ** 2 + az ** 2
-      const distance = (column: Column) => {
-        const dx = column.x - cx, dz = column.z - cz
-        if (travel < 1) return dx ** 2 + dz ** 2
-        const t = Math.max(0, Math.min(1, (dx * ax + dz * az) / travel))
-        return (dx - ax * t) ** 2 + (dz - az * t) ** 2 + travel * t * t * .14
-      }
-      this.desired.sort((a, b) => distance(a) - distance(b))
+      this.desired = columns.length ? this.order.arrange(columns, { x: left - cx, z: top - cz, width: right - left + 1 }, ax, az) : []
     }
   }
 

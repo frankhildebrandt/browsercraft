@@ -1,3 +1,5 @@
+import { BlockSurfaceDetail } from '../../src/render/block-surface-detail'
+import { hiresPixels } from '../../src/render/materials/hires-pixels'
 import { SIMULATION_STEP } from '../../src/game/island-simulation'
 import { readGraphics } from '../../src/render/graphics-quality'
 import { Renderer } from '../../src/render/renderer'
@@ -42,7 +44,10 @@ export class SceneStage {
     this.canvas.style.width = width + 'px'
     this.canvas.style.height = height + 'px'
     document.body.append(this.canvas)
-    this.renderer = new Renderer(this.canvas, built.lod ? (world, palette, quality) => islandOverview(world.terrain, palette, quality) : undefined)
+    const detail = new BlockSurfaceDetail({ bake: hiresPixels })
+    this.renderer = new Renderer(this.canvas, detail, built.lod
+      ? (world, palette, quality) => islandOverview(world.terrain, palette, quality)
+      : undefined)
     this.renderer.setMooring(world.dock.moored)
     if (built.lod) {
       this.renderer.setLodQuality(built.lod)

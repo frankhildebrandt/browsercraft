@@ -1,4 +1,4 @@
-import { fraction, noise, shade, tint } from './pattern'
+import { fraction, noise, shade, tint } from 'slop3.js/materials/patterns'
 import type { DecorationFinish } from './expedition-finishes'
 
 const seam = (p: number) => Math.min(fraction(p), 1 - fraction(p))

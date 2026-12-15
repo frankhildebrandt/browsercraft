@@ -1,10 +1,10 @@
 import { expect, test } from 'vitest'
+import { halton } from 'slop3.js/three/temporal-camera'
 import { resolveEffects } from '../src/render/graphics-effects'
 import { readGraphics } from '../src/render/graphics-quality'
 import { occlusionScale } from '../src/render/post/ambient-occlusion'
 import { focusSamples } from '../src/render/post/depth-of-field'
 import { msaaSamples, planStages } from '../src/render/post/post-stages'
-import { halton } from '../src/render/post/temporal-aa'
 
 const plan = (value: Parameters<typeof readGraphics>[0]) => planStages(readGraphics(value))
 

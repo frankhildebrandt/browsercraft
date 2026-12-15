@@ -1,5 +1,5 @@
+import { field, fraction, shade, tint, type RGB } from 'slop3.js/materials/patterns'
 import type { DecorationFinish } from './expedition-finishes'
-import { field, fraction, shade, tint, type RGB } from './pattern'
 
 const charcoal: RGB = [61, 44, 37]
 const turquoise: RGB = [79, 163, 153]

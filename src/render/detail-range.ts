@@ -1,59 +1,28 @@
+import { DetailSphere } from 'slop3.js/terrain/detail'
 import { Vector3 } from 'three'
 import type { Box3 } from 'three'
 import { SIZE } from '../world/grid'
 import type { Vec3 } from '../world/grid'
 
-function axisGap(eye: number, min: number, max: number) {
-  return Math.max(min - eye, eye - max, 0)
-}
-
-/** Select whole sections by the nearest point of their box to the actual render camera. */
-export class DetailRange {
+/** Feed the same camera and radius to the CPU tests and shader uniforms. */
+export class DetailRange extends DetailSphere {
   readonly uniforms = { detailEye: { value: new Vector3() }, detailRadius: { value: 0 } }
-  private active = false
-  private radiusSquared = 0
 
-  update([x, y, z]: Vec3, radius: number, active: boolean) {
-    const { detailEye, detailRadius } = this.uniforms
-    const eye = detailEye.value
-    const changed = active !== this.active || active && (radius !== detailRadius.value || eye.x !== x || eye.y !== y || eye.z !== z)
-    this.active = active
-    detailRadius.value = radius
-    eye.set(x, y, z)
-    this.radiusSquared = radius * radius
+  constructor() { super(SIZE) }
+
+  override update(eye: Vec3, radius: number, active = true) {
+    const changed = super.update(eye, radius, active)
+    this.uniforms.detailRadius.value = radius
+    this.uniforms.detailEye.value.set(...eye)
     return changed
   }
 
-  intersects(x: number, y: number, z: number, width = SIZE, height = SIZE, depth = SIZE) {
-    if (!this.active) return true
-    const eye = this.uniforms.detailEye.value
-    const dx = axisGap(eye.x, x, x + width)
-    const dy = axisGap(eye.y, y, y + height)
-    const dz = axisGap(eye.z, z, z + depth)
-    return dx * dx + dy * dy + dz * dz <= this.radiusSquared
-  }
-
-  containsCube(x: number, y: number, z: number, size: number) {
-    if (!this.active) return true
-    const eye = this.uniforms.detailEye.value
-    const half = size / 2
-    const dx = Math.abs(eye.x - (x + half)) + half
-    const dy = Math.abs(eye.y - (y + half)) + half
-    const dz = Math.abs(eye.z - (z + half)) + half
-    return dx * dx + dy * dy + dz * dz <= this.radiusSquared
-  }
-
   /** Only cull an overview tile on the CPU when the shader would discard every point. */
-  containsOverviewInterior({ min, max }: Box3) {
-    if (!this.active) return false
+  containsOverviewInterior(bounds: Box3) {
     const radius = this.uniforms.detailRadius.value
     const blend = radius - Math.min(64, Math.max(12, radius * .28))
     const interior = Math.max(radius * .43, blend - SIZE)
-    const eye = this.uniforms.detailEye.value
-    const x = Math.max(Math.abs(min.x - eye.x), Math.abs(max.x - eye.x))
-    const y = Math.max(Math.abs(min.y - eye.y), Math.abs(max.y - eye.y))
-    const z = Math.max(Math.abs(min.z - eye.z), Math.abs(max.z - eye.z))
-    return x * x + y * y + z * z < interior * interior
+    return this.containsInterior(bounds, interior)
   }
 }
 
@@ -87,11 +56,5 @@ export const detailRangeShader = /* glsl */ `
 
   float detailTransitionWeight(float edgeDistance) {
     return 1.0 - smoothstep(0.0, ${2 * SIZE}.0, edgeDistance);
-  }
-`
-
-export const detailGrainShader = /* glsl */ `
-  float detailGrain() {
-    return fract(52.9829189 * fract(dot(floor(gl_FragCoord.xy), vec2(0.06711056, 0.00583715))));
   }
 `

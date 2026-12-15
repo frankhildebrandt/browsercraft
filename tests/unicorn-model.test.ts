@@ -1,5 +1,6 @@
 import { Box3, SkinnedMesh, Vector3 } from 'three'
 import { expect, test } from 'vitest'
+import { coatUv } from '../src/render/unicorn-coat'
 import { createUnicornModel } from '../src/render/unicorn-model'
 
 test.each(['alpine', 'steppe', 'grassland', 'woodland', 'summit', 'snow'] as const)('%s moves within the clearance of its pasture', kind => {
@@ -29,6 +30,31 @@ test.each(['alpine', 'steppe', 'grassland', 'woodland', 'summit', 'snow'] as con
     if (graze) expect(muzzle).toBeLessThan(.2)
     else expect(muzzle).toBeGreaterThan(1.4)
   }
+  model.dispose()
+})
+
+test('every coat seam spans its atlas tile and shares the same shading and joint blend', () => {
+  const model = createUnicornModel('alpine')
+  const { geometry } = model.object.children[0] as SkinnedMesh
+  const { position, normal, uv, skinIndex, skinWeight } = geometry.attributes
+  const left = [coatUv('fur', 0, 0)[0], coatUv('mane', 0, 0)[0]]
+  const span = coatUv('fur', 1, 0)[0] - left[0]
+  let seams = 0
+  for (let i = 0; i < uv.count; i++) {
+    if (!left.includes(uv.getX(i))) continue
+    let end = i + 1
+    while (end < uv.count && uv.getX(end) < uv.getX(i) + span) end++
+    expect(end).toBeLessThan(uv.count)
+    expect(uv.getX(end) - uv.getX(i)).toBe(span)
+    expect(uv.getY(i)).toBe(uv.getY(end))
+    expect(new Vector3().fromBufferAttribute(position, i).distanceTo(new Vector3().fromBufferAttribute(position, end))).toBeLessThan(1e-6)
+    for (const attr of [normal, skinIndex, skinWeight]) {
+      for (let c = 0; c < attr.itemSize; c++) expect(attr.getComponent(i, c)).toBe(attr.getComponent(end, c))
+    }
+    seams++
+    i = end
+  }
+  expect(seams).toBeGreaterThan(0)
   model.dispose()
 })
 

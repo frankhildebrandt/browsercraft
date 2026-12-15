@@ -1,10 +1,14 @@
-import { BackSide, BoxGeometry, Data3DTexture, Group, LinearFilter, Mesh, RedFormat, RepeatWrapping, ShaderMaterial, Vector2, Vector3 } from 'three'
+import { CloudDecks } from 'slop3.js/animation/cloud-decks'
+import { stripDistance } from 'slop3.js/geometry/strip-distance'
+import { Nearest } from 'slop3.js/render/nearest'
+import { VolumeBox } from 'slop3.js/three/volume-box'
+import { BackSide, BoxGeometry, Data3DTexture, Group, LinearFilter, Mesh, RedFormat, RepeatWrapping, ShaderMaterial, Vector3 } from 'three'
+import { cloudNoise } from 'slop3.js/webgl/volumetric-clouds'
 import { STREET_HALF_LENGTH, STREET_HALF_WIDTH, type CloudStreet } from '../game/cloud-streets'
 import type { Vec3 } from '../world/grid'
 import { hashAt } from '../world/noise'
 import type { WeatherFrame } from '../world/weather'
 import type { Atmosphere } from './environment'
-import { cloudLayers } from './cloud-layers'
 import { cloudVolumeFragment, cloudVolumeVertex } from './cloud-volumes-shader'
 
 const DECK_RANGE = 3800
@@ -19,10 +23,7 @@ export interface CloudSunlight {
 
 function noiseVolume() {
   const size = 64
-  const bytes = new Uint8Array(size ** 3)
-  for (let z = 0; z < size; z++) for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
-    bytes[x + size * (y + z * size)] = Math.floor(hashAt(x, y, z, 71391) * 256)
-  }
+  const bytes = cloudNoise((x, y, z) => hashAt(x, y, z, 71391))
   const texture = new Data3DTexture(bytes, size, size, size)
   texture.format = RedFormat
   texture.minFilter = texture.magFilter = LinearFilter
@@ -32,11 +33,12 @@ function noiseVolume() {
 }
 
 class CloudBox {
+  private readonly box = new VolumeBox()
   private readonly uniforms = {
     cloudNoise: { value: noise ??= noiseVolume() },
-    cloudCenter: { value: new Vector3() },
-    cloudHalfSize: { value: new Vector3() },
-    cloudAxis: { value: new Vector2(1, 0) },
+    cloudCenter: { value: this.box.center },
+    cloudHalfSize: { value: this.box.halfSize },
+    cloudAxis: { value: this.box.axis },
     cloudStreet: { value: false },
     cloudCover: { value: 0 },
     cloudWeight: { value: 0 },
@@ -61,22 +63,12 @@ class CloudBox {
     const { mesh, uniforms: u } = this
     mesh.visible = weight > .03 && cover > .025
     if (!mesh.visible) return
-    mesh.position.set(x, base + thickness / 2, z)
-    mesh.scale.set(street ? STREET_HALF_LENGTH : DECK_RANGE, thickness / 2, street ? STREET_HALF_WIDTH : DECK_RANGE)
-    mesh.rotation.y = street ? Math.atan2(-street.south, street.east) : 0
-    u.cloudAxis.value.set(street?.east ?? 1, street?.south ?? 0)
-    u.cloudCenter.value.copy(mesh.position)
-    u.cloudHalfSize.value.copy(mesh.scale)
+    this.box.place(mesh, x, z, base, thickness, street ? STREET_HALF_LENGTH : DECK_RANGE,
+      street ? STREET_HALF_WIDTH : DECK_RANGE, street)
     u.cloudCover.value = cover
     u.cloudWeight.value = weight
     u.cloudOffset.value = offset
   }
-}
-
-function distanceToStreet({ x, z, ceiling, east, south }: CloudStreet, [px, py, pz]: Vec3) {
-  const dx = px - x, dz = pz - z
-  return Math.hypot(Math.max(0, Math.abs(dx * east + dz * south) - STREET_HALF_LENGTH * .8),
-    py - ceiling - 16, Math.max(0, Math.abs(dz * east - dx * south) - STREET_HALF_WIDTH * .7))
 }
 
 /** Share a small number of ray-marched cloud volumes across the game and its mirror view. */
@@ -87,6 +79,8 @@ export class VolumetricClouds {
     solarCloudDeck: { value: new Vector3() },
   }
   private readonly steps = { value: 5 }
+  private readonly layers = new CloudDecks()
+  private readonly nearest = new Nearest<CloudStreet>(STREET_LIMIT)
   private readonly decks: CloudBox[]
   private readonly streets: CloudBox[] = []
 
@@ -105,18 +99,21 @@ export class VolumetricClouds {
       return
     }
     this.steps.value = detail > 1 ? 12 : detail > 0 ? 8 : 5
-    const layers = cloudLayers(weather)
+    const layers = this.layers.sample(weather)
     const lower = layers[0]
     this.sunlight.solarCloudDeck.value.set(lower.base, lower.thickness, lower.cover)
-    for (const [i, { base, thickness, cover, weight }] of layers.entries()) {
+    for (let i = 0; i < layers.length; i++) {
+      const { base, thickness, cover, weight } = layers[i]
       this.decks[i].set(x, z, base, thickness, cover, weight, i * 21.29)
     }
   }
 
-  setStreets(streets: readonly CloudStreet[], eye: Vec3) {
-    const nearby = streets.map(street => ({ street, distance: distanceToStreet(street, eye) }))
-      .filter(({ distance }) => distance < 1600).sort((a, b) => a.distance - b.distance).slice(0, STREET_LIMIT)
-    for (const [i, { street, distance }] of nearby.entries()) {
+  setStreets(streets: readonly CloudStreet[], [xEye, yEye, zEye]: Vec3) {
+    const nearby = this.nearest.select(streets, street =>
+      stripDistance(xEye - street.x, yEye - street.ceiling - 16, zEye - street.z, street,
+        STREET_HALF_LENGTH * .8, STREET_HALF_WIDTH * .7), 1600)
+    for (let i = 0; i < nearby.length; i++) {
+      const { item: street, distance } = nearby[i]
       let volume = this.streets[i]
       if (!volume) {
         volume = new CloudBox(this.air, this.steps, true)

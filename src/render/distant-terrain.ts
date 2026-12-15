@@ -12,7 +12,8 @@ import type { IslandOverview, TerrainOverview } from '../world/terrain-overview'
 import type { OverviewReply, OverviewRequest } from '../world/terrain-overview.worker'
 import type { World } from '../world/world'
 import type { AlpineRockPalette } from './alpine-rock-palette'
-import { detailGrainShader, detailRangeShader } from './detail-range'
+import { terrainGrainGlsl } from 'slop3.js/webgl/terrain-blend'
+import { detailRangeShader } from './detail-range'
 import type { DetailRange } from './detail-range'
 import { DistantForest } from './distant-trees'
 import { distantLand } from './distant-land'
@@ -116,7 +117,7 @@ export class DistantTerrain {
                 texture2D(transitionCoverage, uv + dz).r > 0.5;
             }
           ` : ''}
-          ${tree ? `${detailGrainShader}\nvarying vec3 treePosition; uniform sampler2D treeLodEdge;` : ''}
+          ${tree ? `${terrainGrainGlsl}\nvarying vec3 treePosition; uniform sampler2D treeLodEdge;` : ''}
         ` + shader.fragmentShader.replace('#include <clipping_planes_fragment>', `
           #include <clipping_planes_fragment>
           vec2 coverageUV = (islandPosition.xz - islandOrigin) / islandSize;
@@ -130,7 +131,7 @@ export class DistantTerrain {
             float visibility = residentColumn && inDetailSection(islandPosition)
               ? detailFade(distanceToTree)
               : 1.0 - 0.18 * edgeWeight * (1.0 - smoothstep(0.0, 0.14, outside));
-            if (visibility < 1.0 && detailGrain() >= visibility) discard;
+            if (visibility < 1.0 && s3TerrainGrain(gl_FragCoord.xy) >= visibility) discard;
           ` : ''}
         `)
       }
@@ -150,7 +151,12 @@ export class DistantTerrain {
   get preparing() { return !this.ready && Boolean(this.worker || this.pendingSurvey || this.pendingTerrain) }
   get coastDepth() { return this.depth ?? null }
   get projection() { return this.coverage.projection }
+  get columnMask() { return this.coverage.mask.value }
   get waterMask() { return this.coverage.water.value }
+  get transitionMask() { return this.transition.uniforms.transitionCoverage.value }
+  get detailEye() { return this.detail.uniforms.detailEye.value }
+  get showBlockTextures() { return this.textured.value }
+  get rockPalette() { return this.rock.uniforms }
 
   setSource(world?: World) {
     this.surveyTime = 0

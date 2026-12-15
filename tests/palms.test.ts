@@ -1,11 +1,14 @@
+import { Matrix4, MeshLambertMaterial, Vector3 } from 'three'
 import { expect, test } from 'vitest'
+import { DistantForest } from '../src/render/distant-trees'
 import { Block } from '../src/world/block-ids'
-import { forestOverview, TREE_INSTANCE_STRIDE } from '../src/world/forest-overview'
+import { forestOverview, TREE_INSTANCE_STRIDE, TREE_LOD_ROOT_DEPTH } from '../src/world/forest-overview'
 import { AREA, SIZE } from '../src/world/grid'
 import { palmTip } from '../src/world/palm-shape'
 import { PrefabColumn } from '../src/world/prefabs/prefab-column'
 import { TreePrefab } from '../src/world/prefabs/tree'
 import { Terrain } from '../src/world/terrain'
+import { ATLAS_TILES } from '../src/world/tiles'
 import { trunkHeight } from '../src/world/tree-crowns'
 import type { TreeAnchor } from '../src/world/tree-crowns'
 import { World } from '../src/world/world'
@@ -47,4 +50,25 @@ test('distant palms carry the same crown offsets as the generated trees', () => 
     directions.add(`${Math.sign(dx)}:${Math.sign(dz)}`)
   }
   expect(directions.size).toBeGreaterThan(3)
+})
+
+test('distant palm draws share their model and keep the roots fixed under different crown offsets', () => {
+  const palette = new Uint8Array(ATLAS_TILES ** 2 * 3).fill(200)
+  const material = new MeshLambertMaterial()
+  const forest = new DistantForest(palette, material, 8)
+  const palm = { kind: 'palm', log: Block.Log, leaves: Block.PalmLeaves, snow: false } as const
+  const west = forest.create({ ...palm, instances: Float32Array.of(-5, 14, 8, 10, 1, .8, -2, 3) })
+  const east = forest.create({ ...palm, instances: Float32Array.of(6, 20, 3, 10, 1, .9, 2, 0) })
+  expect(west.geometry).toBe(east.geometry)
+  expect(west.instanceMatrix.array.buffer).not.toBe(east.instanceMatrix.array.buffer)
+  const pose = new Matrix4()
+  west.getMatrixAt(0, pose)
+  const root = new Vector3(0, TREE_LOD_ROOT_DEPTH / 10, 0).applyMatrix4(pose)
+  const frond = new Vector3(0, .94, 0).applyMatrix4(pose)
+  expect(root.distanceTo(new Vector3(-5, 16.5, 8))).toBeLessThan(.00001)
+  expect(frond.distanceTo(new Vector3(-7, 23.4, 11))).toBeLessThan(.00001)
+  west.dispose()
+  east.dispose()
+  west.geometry.dispose()
+  material.dispose()
 })

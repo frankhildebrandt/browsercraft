@@ -1,4 +1,5 @@
 import { expect, test } from 'vitest'
+import showcase from '../scenes/grafikschau'
 import { StoneArch } from '../scenes/prefabs/stone-arch'
 import torbogen from '../scenes/torbogen'
 import ferrywoman from '../scenes/wegmensch-frau'
@@ -81,4 +82,13 @@ test('a failed measurement keeps the scene and cameras available for recording t
   const { views, report } = run()
   expect(report.differences).toEqual([{ name: 'boden', expected: Block.Glow, actual: Block.Meadow }])
   expect(views[0].name).toBe('boden')
+})
+
+test('the texture showcase changes only the resolution in the selected shot', () => {
+  const { views } = showcase({ kamera: 'mauer', varianten: 'texturen' })
+  expect(views.map(view => view.name)).toEqual(['high', 'detail1024', 'hires256', 'hires512', 'hires1024'])
+  for (const view of views) {
+    expect(view.eye).toEqual(views[0].eye)
+    expect(view.graphics).toEqual({ quality: 'normal', parallax: 'on', textureQuality: view.name })
+  }
 })

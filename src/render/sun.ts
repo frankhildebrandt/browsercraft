@@ -1,3 +1,4 @@
+import { ShadowFocus } from 'slop3.js/three/shadow-focus'
 import { Color, DirectionalLight, Frustum, HemisphereLight, Vector3 } from 'three'
 import type { Box3, PerspectiveCamera } from 'three'
 
@@ -39,13 +40,8 @@ export class SkyLighting {
   private readonly daylightGround = new Color(0xb8a386)
   private readonly nightGround = new Color(0x6c789a)
   private readonly ahead = new Vector3()
-  private readonly right = new Vector3()
-  private readonly up = new Vector3()
-  private readonly previousPosition = new Vector3()
-  private readonly previousSun = new Vector3()
+  private readonly shadowFocus = new ShadowFocus(SHADOW_INTERVAL)
   private radius = 55
-  private updated = -Infinity
-  private dirty = true
   /** The shadow camera's volume at the last redraw, or undefined before the first one. */
   private coverage?: Frustum
 
@@ -64,11 +60,8 @@ export class SkyLighting {
     const shadow = this.sun.shadow
     this.sun.castShadow = enabled
     shadow.radius = softness
-    if (shadow.map && (!enabled || shadow.mapSize.x !== size)) {
-      shadow.map.dispose()
-      shadow.map = null
-    }
-    if (!shadow.map) this.updated = -Infinity
+    if (!enabled || shadow.mapSize.x !== size) this.releaseMap()
+    if (!shadow.map) this.shadowFocus.reset()
     this.coverage = undefined
     shadow.mapSize.set(size, size)
     this.radius = radius
@@ -79,26 +72,21 @@ export class SkyLighting {
     this.invalidate()
   }
 
-  invalidate() { this.dirty = true }
+  invalidate() { this.shadowFocus.invalidate() }
+
+  /** Drop the WebGL depth target when changing engines or resizing the map. */
+  releaseMap() {
+    this.sun.shadow.map?.dispose()
+    this.sun.shadow.map = null
+    this.shadowFocus.reset()
+  }
 
   /** Mark the map stale only if the changed `box` lies inside the volume the last shadow map was drawn from. */
   invalidateWithin(box: Box3) {
-    if (!this.coverage || this.coverage.intersectsBox(box)) this.dirty = true
+    if (!this.coverage || this.coverage.intersectsBox(box)) this.shadowFocus.invalidate()
   }
 
-  /**
-   * Whether the current shadow map was drawn at least once. Without one, the terrain materials sample an empty
-   * placeholder and draw as plain fog, so an island entered at night draws its map once with the sun below.
-   */
-  private get hasMap() { return this.updated > -Infinity }
-
-  /**
-   * Fit the shadow volume around the player and snap it to the light-space texel grid.
-   * Return whether the shadow map needs a redraw: at most every SHADOW_INTERVAL, while the sun is below the horizon
-   * only if no map exists yet, and only after the focus moved past its drift budget, the scene changed inside the
-   * shadow volume or the sun turned past its
-   * tolerance.
-   */
+  /** Keep the sun aligned to whole shadow texels, even on frames that reuse the previous map. */
   update(camera: PerspectiveCamera, direction: Vector3, daylight: number, now: number, cloud: number, flash: number) {
     const sunHeight = Math.max(0, direction.y)
     this.sun.intensity = .075 + Math.pow(sunHeight, .75) * 2.88 * (1 - cloud * .83) + flash * 1.45
@@ -113,21 +101,10 @@ export class SkyLighting {
     focus.x += this.ahead.x * 17
     focus.z += this.ahead.z * 17
     focus.y = Math.max(26, focus.y - 7)
-    this.right.set(0, 1, 0).cross(direction).normalize()
-    this.up.crossVectors(direction, this.right)
-    const texel = 2 * this.radius / this.sun.shadow.mapSize.x
-    const x = focus.dot(this.right)
-    const y = focus.dot(this.up)
-    focus.addScaledVector(this.right, Math.round(x / texel) * texel - x)
-    focus.addScaledVector(this.up, Math.round(y / texel) * texel - y)
+    this.shadowFocus.snap(focus, direction, 2 * this.radius / this.sun.shadow.mapSize.x)
     this.sun.position.copy(focus).addScaledVector(direction, SUN_DISTANCE)
-    if (!this.sun.castShadow || (direction.y <= 0 && this.hasMap) || now - this.updated < SHADOW_INTERVAL) return false
-    const wandered = focus.distanceTo(this.previousPosition) >= focusDrift(this.radius)
-    if (!this.dirty && !this.sunTurned(direction) && !wandered) return false
-    this.updated = now
-    this.previousPosition.copy(focus)
-    this.previousSun.copy(direction)
-    this.dirty = false
+    if (!this.sun.castShadow) return false
+    if (!this.shadowFocus.refresh(focus, direction, now, focusDrift(this.radius), sunTurnTolerance(direction.y))) return false
     this.rememberCoverage()
     return true
   }
@@ -138,9 +115,5 @@ export class SkyLighting {
     this.sun.target.updateMatrixWorld()
     this.sun.shadow.updateMatrices(this.sun)
     this.coverage = (this.coverage ?? new Frustum()).copy(this.sun.shadow.getFrustum())
-  }
-
-  private sunTurned(direction: Vector3) {
-    return direction.angleTo(this.previousSun) > sunTurnTolerance(direction.y)
   }
 }

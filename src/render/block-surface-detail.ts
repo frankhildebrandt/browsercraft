@@ -1,8 +1,13 @@
-import { DataTexture, LinearFilter, LinearMipmapLinearFilter, RepeatWrapping, ShaderChunk } from 'three'
+import { TextureCache } from 'slop3.js/materials/cache'
+import { DataTexture, LinearFilter, LinearMipmapLinearFilter, RepeatWrapping } from 'three'
 import type { Material } from 'three'
 import { blockRegistry } from '../blocks/catalog'
 import type { AudioMaterial } from '../blocks/block-audio'
-import { ATLAS_SIZE, ATLAS_TILES, TILE_GUTTER, TILE_RESOLUTION, TILE_STRIDE, faceTile } from '../world/tiles'
+import { ATLAS_TILES, faceTile } from '../world/tiles'
+import { applyBlockDetail } from './block-detail-shader'
+import { hiresFamilies } from './materials/hires-families'
+import { hiresSide } from './materials/hires-layout'
+import type { hiresPixels } from './materials/hires-pixels'
 import type { DetailResolution } from './graphics-quality'
 import { detailPixels, type DetailRequest } from './materials/detail-pixels'
 
@@ -23,113 +28,88 @@ function tileFamilies() {
   return families
 }
 
-const sampling = /* glsl */ `
-  uniform sampler2D blockDetail;
-  uniform float blockDetailSize;
+type DetailSource = { version: string } | { bake: typeof hiresPixels }
+type Pixels = Uint8Array<ArrayBuffer>
 
-  float detailGrainValue(vec2 uv, vec2 dx, vec2 dy, int family) {
-    vec3 grain = textureGrad(blockDetail, uv, dx, dy).rgb;
-    return grain[family - 1] - 0.5;
-  }
-`
+const imageKey = (size: number, hires: boolean) => (hires ? 'hires' : 'grain') + size
 
-const surface = (pbr: boolean) => /* glsl */ `
-  #include <map_fragment>
-  ${pbr ? 'vec2 microNormal = vec2(0.0);' : ''}
-  #ifdef USE_MAP
-    if (blockDetailSize > 0.0) {
-      vec2 atlasUV = vec2(vMapUv.x, 1.0 - vMapUv.y);
-      ivec2 tile = ivec2(floor(atlasUV * ${ATLAS_TILES}.0));
-      vec2 uv = (atlasUV * ${ATLAS_SIZE}.0 - vec2(tile) * ${TILE_STRIDE}.0 - ${TILE_GUTTER}.0) / ${TILE_RESOLUTION}.0;
-      vec2 dx = dFdx(atlasUV) * ${(ATLAS_SIZE / TILE_RESOLUTION).toFixed(3)};
-      vec2 dy = dFdy(atlasUV) * ${(ATLAS_SIZE / TILE_RESOLUTION).toFixed(3)};
-      float weight = 1.0 - smoothstep(0.009, 0.045, max(length(dx), length(dy)));
-      if (weight > 0.0) {
-        int family = int(texelFetch(blockDetail, tile, 0).a * 255.0 + 0.5);
-        if (family > 0 && family <= 3) {
-          float grain = detailGrainValue(uv, dx, dy, family);
-          diffuseColor.rgb *= 1.0 + grain * weight * 0.45;
-          ${pbr ? `
-            vec2 offset = vec2(1.0 / blockDetailSize, 0.0);
-            float right = detailGrainValue(uv + offset, dx, dy, family);
-            float upper = detailGrainValue(uv - offset.yx, dx, dy, family);
-            microNormal = (vec2(grain - right, grain - upper)) * weight * 1.7;
-          ` : ''}
-        }
-      }
-    }
-  #endif
-`
-
-const packedNormal = ShaderChunk.normal_fragment_maps.replace(
-  'vec3 mapN = texture2D( normalMap, vNormalMapUv ).xyz * 2.0 - 1.0;',
-  `vec2 slope = packedBlockSurface.rg * 2.0 - 1.0;
-   vec3 mapN = vec3(slope + microNormal, sqrt(max(0.0, 1.0 - dot(slope, slope))));`,
-)
-
-/** Share one optional detail texture without adding a sampler to the PBR texture budget. */
+/** Keep the small maps in RAM. The 1024 px HiRes atlas lives only as long as its active texture. */
 export class BlockSurfaceDetail {
+  private readonly images = new TextureCache<{ pixels: Pixels }>(30 * 1024 ** 2)
   private readonly blockDetail = { value: null as DataTexture | null }
   private readonly blockDetailSize = { value: 0 }
-  private requested: DetailResolution = 0
+  onChange?: () => void
+  private requested = ''
   private worker?: Worker
   private anisotropy = 4
 
-  constructor(private readonly background: boolean) {}
+  constructor(private readonly source: DetailSource) {}
 
+  get texture() { return this.blockDetail.value }
   get resolution() { return this.blockDetailSize.value }
+  get highResolution() { return (this.texture?.image.width ?? 0) > this.resolution }
+  get pending() { return !!this.worker }
 
-  select(size: DetailResolution, anisotropy: number) {
+  select(size: DetailResolution, anisotropy: number, hires = false) {
+    const key = imageKey(size, hires)
     this.anisotropy = anisotropy
-    if (size === this.requested) {
-      const texture = this.blockDetail.value
-      if (texture && texture.anisotropy !== anisotropy) {
-        texture.anisotropy = anisotropy
-        texture.needsUpdate = true
-      }
-      return
+    if (key !== this.requested) {
+      this.requested = key
+      this.request(size, hires)
+    } else if (this.texture && this.texture.anisotropy !== anisotropy) {
+      this.texture.anisotropy = anisotropy
+      this.texture.needsUpdate = true
     }
-    this.requested = size
-    this.worker?.terminate()
-    this.worker = undefined
-    this.blockDetail.value?.dispose()
+    this.onChange?.()
+  }
+
+  private request(size: DetailResolution, hires: boolean) {
+    this.stop()
+    this.texture?.dispose()
     this.blockDetail.value = null
     this.blockDetailSize.value = 0
     if (!size) return
-    const request = { size, tiles: ATLAS_TILES, families: tileFamilies() } satisfies DetailRequest
-    if (!this.background || typeof Worker === 'undefined') {
-      this.install(detailPixels(request), size)
-      return
+    const hit = this.images.get(this.requested)
+    if (hit) return this.install(hit.pixels, size, hires)
+    const families = hires ? hiresFamilies() : tileFamilies()
+    const request = { size, tiles: ATLAS_TILES, families } satisfies DetailRequest
+    if ('bake' in this.source) {
+      const pixels = hires ? this.source.bake(size, ATLAS_TILES, families) : detailPixels(request)
+      return this.install(pixels, size, hires)
     }
     try {
       const worker = this.worker = new Worker(new URL('./materials/detail-texture.worker.ts', import.meta.url), { type: 'module' })
-      worker.onmessage = ({ data }: MessageEvent<Uint8Array<ArrayBuffer>>) => {
+      const finish = (pixels?: Pixels) => {
         if (this.worker !== worker) return
-        worker.terminate()
-        this.worker = undefined
-        this.install(data, size)
+        this.stop()
+        if (pixels instanceof Uint8Array && pixels.length === 4 * (hires ? hiresSide(size) : size) ** 2) {
+          this.install(pixels, size, hires)
+        } else this.fallback()
+        this.onChange?.()
       }
-      worker.onerror = worker.onmessageerror = () => {
-        if (this.worker !== worker) return
-        worker.terminate()
-        this.worker = undefined
-        this.fallback()
-      }
-      worker.postMessage(request, [request.families.buffer])
+      worker.onmessage = event => finish(event.data)
+      worker.onerror = worker.onmessageerror = () => finish()
+      worker.postMessage({ ...request, hires, version: this.source.version }, [families.buffer])
     } catch {
-      this.worker?.terminate()
-      this.worker = undefined
+      this.stop()
       this.fallback()
     }
   }
 
-  private fallback() {
-    const pixels = detailPixels({ size: 256, tiles: ATLAS_TILES, families: tileFamilies() })
-    this.install(pixels, 256)
+  private stop() {
+    this.worker?.terminate()
+    this.worker = undefined
   }
 
-  private install(pixels: Uint8Array<ArrayBuffer>, size: number) {
-    const texture = new DataTexture(pixels, size, size)
+  private fallback() {
+    const pixels = detailPixels({ size: 256, tiles: ATLAS_TILES, families: tileFamilies() })
+    this.install(pixels, 256, false)
+  }
+
+  private install(pixels: Pixels, size: number, hires: boolean) {
+    this.images.set(imageKey(size, hires), { pixels })
+    const side = hires ? hiresSide(size) : size
+    const texture = new DataTexture(pixels, side, side)
     texture.wrapS = texture.wrapT = RepeatWrapping
     texture.magFilter = LinearFilter
     texture.minFilter = LinearMipmapLinearFilter
@@ -141,19 +121,6 @@ export class BlockSurfaceDetail {
   }
 
   apply(material: Material, pbr: boolean) {
-    const compile = material.onBeforeCompile
-    const key = material.customProgramCacheKey.bind(material)
-    material.customProgramCacheKey = () => `${key()}|block-detail-${pbr ? 'pbr' : 'classic'}`
-    material.onBeforeCompile = (shader, renderer) => {
-      compile.call(material, shader, renderer)
-      Object.assign(shader.uniforms, { blockDetail: this.blockDetail, blockDetailSize: this.blockDetailSize })
-      shader.fragmentShader = sampling + shader.fragmentShader.replace('#include <map_fragment>', surface(pbr))
-      if (pbr) {
-        shader.fragmentShader = shader.fragmentShader
-          .replace('#include <roughnessmap_fragment>', `vec3 packedBlockSurface = texture2D(normalMap, vNormalMapUv).rgb;
-            float roughnessFactor = roughness * packedBlockSurface.b;`)
-          .replace('#include <normal_fragment_maps>', packedNormal)
-      }
-    }
+    applyBlockDetail(material, pbr, this.blockDetail, this.blockDetailSize)
   }
 }

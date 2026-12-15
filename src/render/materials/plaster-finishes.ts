@@ -1,6 +1,6 @@
+import { fraction, noise, shade } from 'slop3.js/materials/patterns'
 import { Block as B } from '../../world/block-ids'
 import type { DecorationFinish } from './expedition-finishes'
-import { fraction, noise, shade } from './pattern'
 
 /** Carve an eight-pointed star through the lime coat into the warm iron ground. */
 function star(x: number, y: number, radius: number) {

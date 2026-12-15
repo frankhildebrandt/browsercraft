@@ -1,7 +1,8 @@
+import { meteringGlsl } from 'slop3.js/webgl/auto-exposure'
 import { HalfFloatType, LinearFilter, LinearMipmapLinearFilter, WebGLRenderTarget } from 'three'
 import type { Texture, WebGLRenderer } from 'three'
 import { ScreenPainter, screenMaterial, textureSlot } from './screen-pass'
-import { TemporalValue } from './temporal-value'
+import { TemporalValue } from 'slop3.js/three/temporal-value'
 
 const GRID = 64
 /** Scene luminance that keeps the classic exposure; brighter and darker frames move away from it. */
@@ -11,24 +12,22 @@ const ADAPTATION = .62
 
 /** Log luminance weighted toward the frame center, averaged by the mip chain. */
 const luminanceShader = /* glsl */ `
+  ${meteringGlsl}
   uniform sampler2D tColor;
   varying vec2 vUv;
 
   void main() {
     vec3 color = texture2D(tColor, vUv).rgb;
-    float luminance = dot(color, vec3(0.2126, 0.7152, 0.0722));
-    vec2 offset = vUv - 0.5;
-    float weight = mix(1.0, 0.3, smoothstep(0.1, 0.5, length(offset)));
-    gl_FragColor = vec4(log(max(luminance, 1e-4)) * weight, weight, 0.0, 1.0);
+    gl_FragColor = vec4(s3Meter(color, vUv), 0.0, 1.0);
   }
 `
 
 const measureShader = /* glsl */ `
+  ${meteringGlsl}
   uniform sampler2D tLuminance;
   float measureTarget() {
     vec2 sums = textureLod(tLuminance, vec2(0.5), ${Math.log2(GRID).toFixed(1)}).rg;
-    float average = exp(sums.r / max(sums.g, 1e-4));
-    return clamp(pow(${REFERENCE_LUMINANCE} / average, ${ADAPTATION}), 0.45, 1.8);
+    return s3Exposure(sums, ${REFERENCE_LUMINANCE}, ${ADAPTATION}, vec2(0.45, 1.8));
   }
 `
 
@@ -40,7 +39,7 @@ export class AutoExposure {
   })
   private readonly luminanceUniforms = { tColor: textureSlot() }
   private readonly luminancePass = screenMaterial('luminance', luminanceShader, this.luminanceUniforms)
-  private readonly exposure = new TemporalValue('exposure adaptation', measureShader,
+  private readonly exposure = new TemporalValue('Browsercraft exposure adaptation', measureShader,
     { tLuminance: { value: this.luminance.texture } }, .9, 2.6)
 
   /** Exposure multiplier in the red channel of a 1×1 texture. */

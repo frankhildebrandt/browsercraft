@@ -1,3 +1,4 @@
+import { loft } from 'slop3.js/geometry/loft'
 import { Vector3 } from 'three'
 import { dyes } from '../../characters/catalog'
 import { shoulderCatalog } from '../../characters/shoulder-catalog'
@@ -6,7 +7,6 @@ import type { Vec3 } from '../../world/grid'
 import { isSoftShoulder } from './fitted-shoulders'
 import { gearPart } from './gear-mesh'
 import type { HeroGearRig } from './hero-gear-rig'
-import { loft } from './loft'
 import { PixelMesh, shade } from './pixel-mesh'
 
 /** Seat the armored plate against a shaped leather pad which follows the slope of the deltoid. */

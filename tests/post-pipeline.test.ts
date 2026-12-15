@@ -23,7 +23,7 @@ function pipeline() {
     draws.length = 0
     post.begin(gl, camera, {
       sun: { color: new Color(), strength: 1, direction: new Vector3(0, 0, -1) },
-      shadow: null, mist: 0, time: 1, lens: { rain: 0, frost: 0, underwater: 0 },
+      shadow: null, mist: 0, time: 1, wetness: 0, lens: { rain: 0, frost: 0, underwater: 0 },
     })
     post.endWorld(gl, camera)
     post.finish(gl)

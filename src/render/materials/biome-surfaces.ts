@@ -1,8 +1,8 @@
+import { cells, field, fraction, noise, shade, smooth, tint } from 'slop3.js/materials/patterns'
+import type { Sample } from 'slop3.js/materials/patterns'
 import { terrainBlocks } from '../../blocks/definitions/terrain/catalog'
 import type { TerrainBlock } from '../../blocks/families/terrain-block'
 import { biomeTile } from '../../world/tiles'
-import { cells, field, fraction, noise, shade, smooth, tint } from './pattern'
-import type { Sample } from './pattern'
 import { paint } from './surface'
 import type { Surface } from './surface'
 

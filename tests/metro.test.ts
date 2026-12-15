@@ -282,6 +282,25 @@ test('three cars stop together and curved rail heads replace the protruding stra
   expect(read(x, Math.round(railHeight(line, x, z)), z)).toBe(Block.Air)
 })
 
+test('station clocks, doors and monitors agree at exact arrivals and departures on fractional laps', () => {
+  const table = metroTimetable({
+    id: 1, name: 'Test', style: 0, height: 15,
+    track: [[0, 0], [693, 0], [693, 124], [207, 124], [-85, 124], [-85, 0], [0, 0]],
+    stops: [{ id: 0, point: 0 }, { id: 1, point: 3 }],
+  })
+  for (let car = 0; car < table.cars; car++) {
+    for (const lap of [-2, 0, 3, 50]) {
+      const arrival = table.arrival(car, 1, lap * table.period)
+      expect(table.frame(car, arrival - .00001).stop).toBeUndefined()
+      expect(table.frame(car, arrival).stop).toBe(1)
+      expect(table.journey(car, arrival)).toMatchObject({ previous: 1, atStation: true })
+      expect(table.arrival(car, 1, arrival)).toBe(arrival)
+      expect(table.frame(car, arrival + 5).stop).toBeUndefined()
+      expect(table.journey(car, arrival + 5).atStation).toBe(false)
+    }
+  }
+})
+
 test('the passenger display follows the timetable through a turnaround', () => {
   const { lines: [line] } = terrainFor().metro!.network
   const table = metroTimetable(line)

@@ -1,8 +1,7 @@
+import { loft, type Ring } from 'slop3.js/geometry/loft'
 import { Group } from 'three'
 import type { Mesh } from 'three'
 import { oak, woodVariantOf } from '../world/wood-species'
-import { loft } from './characters/loft'
-import type { Ring } from './characters/loft'
 import { PixelMesh, shade } from './characters/pixel-mesh'
 import { torchFlame } from './torch-flame'
 

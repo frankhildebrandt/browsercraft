@@ -1,4 +1,5 @@
 import { antialiasingAuto, pick, readEffects, type EffectSettings, type GradeSettings } from './graphics-effects'
+import { hiresSide } from './materials/hires-layout'
 import { readWeatherQuality, type WeatherQuality } from './weather-quality'
 
 export const graphicsProfiles = {
@@ -62,6 +63,8 @@ export const textureQualities = {
   low: { label: 'Niedrig', mip: 2, detail: 0 },
   detail256: { label: 'Nahdetails', mip: 0, detail: 256 }, detail512: { label: 'Nahdetails', mip: 0, detail: 512 },
   detail1024: { label: 'Nahdetails', mip: 0, detail: 1024 },
+  hires256: { label: 'HiRes', mip: 0, detail: 256 }, hires512: { label: 'HiRes', mip: 0, detail: 512 },
+  hires1024: { label: 'HiRes', mip: 0, detail: 1024 },
 } as const
 export const textureFilters = [4, 8, 16] as const
 export type TextureQuality = keyof typeof textureQualities
@@ -116,9 +119,15 @@ const graphicsKeys = new Set<string>(Object.keys(readGraphics({})))
 /** Whether a preference belongs to the graphics settings, so changing it has to reconfigure the renderer. */
 export function isGraphicsSetting(key: string) { return graphicsKeys.has(key) }
 
+export function highResolution(quality: TextureQuality): boolean {
+  return quality.startsWith('hires')
+}
+
+/** Fit the complete texture, including the borders around each material in the HiRes atlas. */
 export function detailResolution(quality: TextureQuality, maxSize: number): DetailResolution {
   const { detail } = textureQualities[quality]
-  return ([1024, 512, 256] as const).find(size => size <= detail && size <= maxSize) ?? 0
+  const hires = highResolution(quality)
+  return ([1024, 512, 256] as const).find(size => size <= detail && (hires ? hiresSide(size) : size) <= maxSize) ?? 0
 }
 
 /** Whether the direct canvas path smooths edges with FXAA after drawing. */

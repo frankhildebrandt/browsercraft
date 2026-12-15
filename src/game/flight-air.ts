@@ -9,7 +9,7 @@ import type { WeatherFrame } from '../world/weather'
 import { cloudStreets, streetLift, type CloudStreet } from './cloud-streets'
 import { stillAir, type FlightAir } from './glider'
 import type { IslandMoment } from './island-clock'
-import { mix, smooth } from './voyage-camera'
+import { mix, smooth } from './interpolation'
 
 type AirTerrain = Pick<Terrain, 'minX' | 'maxX' | 'minZ' | 'maxZ' | 'surface' | 'waterlineAt' | 'naturalSurfaceBlock'>
 interface Ground { height: number; water: number; heat: number }

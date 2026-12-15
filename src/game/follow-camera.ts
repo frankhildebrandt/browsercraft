@@ -1,3 +1,4 @@
+import { CameraBoom } from 'slop3.js/camera/boom'
 import { isSolid } from '../blocks/catalog'
 import { solidOverlapsCell } from '../world/collision-shape'
 import type { BlockReader, Vec3 } from '../world/grid'
@@ -29,31 +30,14 @@ export function cameraClear([x, y, z]: Vec3, read: BlockReader) {
 }
 
 export class FollowCamera {
-  private extension = 1
+  private readonly boom = new CameraBoom({ distance: BOOM, shoulder: SHOULDER, lift: LIFT, step: STEP, minimum: MIN_DISTANCE })
 
-  reset() {
-    this.extension = 1
-  }
+  reset() { this.boom.reset() }
 
   /** Sweep from the eyes without putting the camera through walls or across a waterline. */
   position(eye: Vec3, direction: Vec3, yaw: number, read: BlockReader, elapsed: number, submerged?: Submersion): Vec3 | null {
-    const delta: Vec3 = [
-      -direction[0] * BOOM + Math.cos(yaw) * SHOULDER,
-      -direction[1] * BOOM + LIFT,
-      -direction[2] * BOOM - Math.sin(yaw) * SHOULDER,
-    ]
-    const at = (t: number): Vec3 => [eye[0] + delta[0] * t, eye[1] + delta[1] * t, eye[2] + delta[2] * t]
-    const length = Math.hypot(...delta)
-    const steps = Math.ceil(length / STEP)
     const wetsEyes = submerged?.(...eye)
-    let limit = 1
-    for (let step = 1; step <= steps; step++) {
-      const candidate = at(step / steps)
-      if (submerged?.(...candidate) === wetsEyes && cameraClear(candidate, read)) continue
-      limit = (step - 1) / steps
-      break
-    }
-    this.extension = Math.min(limit, this.extension + elapsed * 3)
-    return length * this.extension >= MIN_DISTANCE ? at(this.extension) : null
+    return this.boom.position(eye, direction, yaw, elapsed,
+      point => submerged?.(...point) === wetsEyes && cameraClear(point, read))
   }
 }

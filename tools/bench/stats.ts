@@ -1,5 +1,7 @@
 export interface Summary { mean: number; p50: number; p95: number; p99: number; max: number }
 export interface ProfileResult { profile: string; frame: Summary; cpu: Summary }
+interface Run { batch?: number; profiles: readonly ProfileResult[] }
+interface PixelProfile { profile: string; width: number; height: number; hashes: readonly string[] }
 export interface ComparedMetric { profile: string; metric: 'frame' | 'cpu'; mean: number; p50: number; p95: number; p99: number }
 
 const round = (value: number) => Math.round(value * 100) / 100
@@ -23,13 +25,27 @@ function change(before: number, after: number) {
 }
 
 /** Relative change in percent for every profile both runs measured; negative values are faster. */
-export function compareRuns(before: { profiles: readonly ProfileResult[] }, after: { profiles: readonly ProfileResult[] }) {
+export function compareRuns(before: Run, after: Run) {
+  if ((before.batch ?? 1) !== (after.batch ?? 1)) throw new Error('Für einen Vergleich müssen beide Läufe dieselbe Blockgröße (--batch) verwenden.')
   return before.profiles.flatMap(old => {
     const current = after.profiles.find(entry => entry.profile === old.profile)
     if (!current) return []
     return (['frame', 'cpu'] as const).map((metric): ComparedMetric => ({ profile: old.profile, metric,
       mean: change(old[metric].mean, current[metric].mean), p50: change(old[metric].p50, current[metric].p50), p95: change(old[metric].p95, current[metric].p95),
       p99: change(old[metric].p99, current[metric].p99) }))
+  })
+}
+
+/** Compare every frame in order, including repeated profiles. Report one-based frame numbers. */
+export function comparePixels(reference: readonly PixelProfile[], current: readonly PixelProfile[], frames: number) {
+  if (!reference.length || reference.length !== current.length) throw new Error('Die Anzahl der Grafikprofile stimmt nicht überein.')
+  return current.map((result, index) => {
+    const other = reference[index]
+    if (result.profile !== other.profile || result.width !== other.width || result.height !== other.height ||
+      result.hashes.length !== frames || other.hashes.length !== frames) {
+      throw new Error(`Profil, Auflösung oder Bildanzahl weichen bei ${result.profile} ab.`)
+    }
+    return result.hashes.flatMap((hash, frame) => hash === other.hashes[frame] ? [] : [frame + 1])
   })
 }
 

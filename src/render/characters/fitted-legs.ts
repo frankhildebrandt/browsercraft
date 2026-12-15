@@ -1,7 +1,6 @@
+import { loft, type Ring } from 'slop3.js/geometry/loft'
 import type { Gear } from '../../characters/wardrobe'
 import { finishOf, softSwatches } from './fitted-wear'
-import { loft } from './loft'
-import type { Ring } from './loft'
 import { shade } from './pixel-mesh'
 import type { PixelColor, PixelMesh } from './pixel-mesh'
 

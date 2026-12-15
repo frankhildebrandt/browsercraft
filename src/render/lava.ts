@@ -1,3 +1,4 @@
+import { flowEmissionGlsl } from 'slop3.js/webgl/emissive-tiles'
 import type { Material } from 'three'
 import { Block } from '../world/block-ids'
 import { ATLAS_SIZE, ATLAS_TILES, TILE_GUTTER, TILE_RESOLUTION, TILE_STRIDE, geologyTile } from '../world/tiles'
@@ -13,15 +14,11 @@ export function animateLava(material: Material, clock: { value: number }, rift: 
   material.onBeforeCompile = shader => {
     shader.uniforms.lavaClock = clock
     shader.uniforms.riftLava = rift
-    shader.fragmentShader = 'uniform float lavaClock; uniform float riftLava;\n' + shader.fragmentShader.replace('#include <emissivemap_fragment>', `
+    shader.fragmentShader = flowEmissionGlsl + 'uniform float lavaClock; uniform float riftLava;\n' + shader.fragmentShader.replace('#include <emissivemap_fragment>', `
       #include <emissivemap_fragment>
       #ifdef USE_EMISSIVEMAP
-        vec2 lavaUv = (vEmissiveMapUv - vec2(${x}, ${y})) / ${size};
-        if (all(greaterThanEqual(lavaUv, vec2(-0.001))) && all(lessThanEqual(lavaUv, vec2(1.001)))) {
-          float heat = sin(lavaClock * 1.4 + lavaUv.x * 6.28318) * sin(lavaClock * 0.8 - lavaUv.y * 6.28318);
-          totalEmissiveRadiance *= 1.22 + 0.28 * heat;
-          totalEmissiveRadiance *= mix(vec3(1.0), vec3(1.02, 0.55, 0.26), riftLava);
-        }
+        totalEmissiveRadiance = s3FlowEmission(totalEmissiveRadiance, vEmissiveMapUv,
+          vec3(${x}, ${y}, ${size}), lavaClock, riftLava);
       #endif
     `)
   }

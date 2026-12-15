@@ -1,4 +1,5 @@
 import { Color, DataTexture, RGBAFormat } from 'three'
+import { tileTintGlsl } from 'slop3.js/webgl/atlas-tiles'
 import { alpineRockColors, alpineSnowyRockColor } from '../world/alpine-rock-colors'
 import type { IslandBiome } from '../world/biomes'
 import { Block } from '../world/block-ids'
@@ -8,15 +9,14 @@ import type { Material } from 'three'
 const luma = [.2126, .7152, .0722] as const
 
 export const alpineRockShader = /* glsl */ `
+  ${tileTintGlsl}
   uniform bool alpineRockActive;
   uniform sampler2D alpineRockLookup;
 
   vec3 alpineRockColor(vec3 color, vec2 cell) {
     if (!alpineRockActive) return color;
     vec4 grade = texture2D(alpineRockLookup, (cell + 0.5) / ${ATLAS_TILES}.0);
-    if (grade.a <= 0.0) return color;
-    float grain = dot(color, vec3(${luma.join(', ')})) / grade.a;
-    return grade.rgb * mix(1.0, clamp(grain, 0.0, 4.5), 0.82);
+    return s3TileTint(color, grade);
   }
 `
 

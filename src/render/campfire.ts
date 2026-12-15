@@ -1,9 +1,9 @@
+import { joinParts } from 'slop3.js/three/assembly'
 import {
   Color, CylinderGeometry, DodecahedronGeometry, Float32BufferAttribute, InstancedMesh, Matrix4, MeshLambertMaterial,
 } from 'three'
 import type { BufferGeometry } from 'three'
 import type { Vec3 } from '../world/grid'
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { campfireLogProfile, campfireLogs, campfireRocks } from '../blocks/definitions/basic/campfire'
 import { woods } from '../world/wood-species'
 
@@ -43,9 +43,7 @@ export class CampfireModels {
         .translate(...center)
       return paint(log, timber ? timber.clone().multiplyScalar(shade).getHex() : color)
     })
-    const parts = [...rocks, ...logs]
-    const geometry = mergeGeometries(parts)!
-    for (const part of parts) part.dispose()
+    const geometry = joinParts([...rocks, ...logs])
     this.geometries.set(species, geometry)
     return geometry
   }

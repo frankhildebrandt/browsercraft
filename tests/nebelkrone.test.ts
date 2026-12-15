@@ -11,6 +11,7 @@ import { GENERATOR_VERSION, RIFT_GENERATOR_VERSION, chunkOf } from '../src/world
 import type { Vec3 } from '../src/world/grid'
 import { timeForSky } from '../src/world/night-sky'
 import { seedHash } from '../src/world/noise'
+import { islandPrefabCatalog } from '../src/world/prefabs/island/catalog'
 import sunkenCrypt from '../src/world/prefabs/island/definitions/nebelkrone/crypt'
 import suspendedAbbey from '../src/world/prefabs/island/definitions/nebelkrone/suspended-abbey'
 import { IslandPrefab } from '../src/world/prefabs/island/island-prefab'
@@ -62,7 +63,8 @@ test('Nebelkrone can be discovered normally and keeps starter resources availabl
 
 test('the elevated abbey holds after gravity settles, and its staircase can be walked without flight', () => {
   const world = groundWorld()
-  const features = world.terrain.prefabs.filter(p => p.design.landmark && p.design.family !== 'regional')
+  const landmarks = islandPrefabCatalog.regionalFor('nebelkrone')
+  const features = world.terrain.prefabs.filter(p => p.design.landmark && landmarks.includes(p.design))
   expect(features.every(p => p.design.id.startsWith('nebelkrone-'))).toBe(true)
   expect(features.map(p => p.design.family).sort()).toEqual(['necropolis-abbey', 'necropolis-crypt', 'necropolis-ossuary', 'necropolis-watch'])
   const abbey = features.find(p => p.design.family === 'necropolis-abbey')!

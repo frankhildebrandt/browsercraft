@@ -1,7 +1,7 @@
 import { HEIGHT, type Vec3 } from '../world/grid'
 import { hashAt } from '../world/noise'
 import type { WeatherFrame } from '../world/weather'
-import { smooth } from './voyage-camera'
+import { smooth } from './interpolation'
 
 export const STREET_HALF_LENGTH = 270
 export const STREET_HALF_WIDTH = 47

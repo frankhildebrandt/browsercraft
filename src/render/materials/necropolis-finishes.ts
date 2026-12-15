@@ -1,4 +1,4 @@
-import { noise, shade, tint } from './pattern'
+import { noise, shade, tint } from 'slop3.js/materials/patterns'
 import type { DecorationFinish } from './expedition-finishes'
 
 export const necropolisFinishes = {

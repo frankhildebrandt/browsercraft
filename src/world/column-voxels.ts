@@ -40,7 +40,7 @@ export function columnVoxel(column: Partial<Pick<ColumnVoxels, 'data' | 'geology
 }
 
 /** Materialize the same natural rock, seabed and water as unmodifiedVoxel, a section at a time. */
-function fillUnderground(section: Voxels, startY: number, { geology, oceanFloor }: ColumnVoxels) {
+export function fillUnderground(section: Voxels, startY: number, { geology, oceanFloor }: ColumnVoxels) {
   const endY = startY + SIZE
   section.fill(Block.Stone)
   if (startY <= MIN_Y) section.fill(Block.Base, 0, (MIN_Y - startY + 1) * AREA)

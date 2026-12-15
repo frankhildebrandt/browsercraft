@@ -1,5 +1,5 @@
 import { Color, MeshLambertMaterial, ShaderLib, UniformsUtils, Vector2 } from 'three'
-import { expect, test } from 'vitest'
+import { expect, test, vi } from 'vitest'
 import { BiomeLook } from '../src/render/biome-look'
 import { DistantLights } from '../src/render/distant-lights'
 import { makeAtmosphere } from '../src/render/environment'
@@ -84,6 +84,26 @@ test('mist and fireflies use the natural floor under trees and avoid building in
   expect(world.set(x, ground - 1, z, Block.Water)).toBe(true)
   mist.write(0, world, x, z, ground, true)
   expect(mist.texture.image.data?.[1]).toBe(0)
+})
+
+test('mist reuses the rain column and drops it when the world unloads it', () => {
+  const world = new World('mist-reload', 'temperate:Test', [], undefined, false)
+  const mist = new MistFloor(1)
+  const x = -2, z = -4
+  const ground = 1 + Math.max(world.terrain.surface(x, z), world.terrain.waterlineAt(x, z))
+  const column = world.request(-1, -1)
+  const data = new Uint16Array(AREA * ground).fill(Block.Stone)
+  world.acceptData(-1, -1, column.revision, data, null, new Map())
+  const ceiling = world.precipitationCeiling(x, z)
+  const lookup = vi.spyOn(world.columns, 'get')
+  mist.write(0, world, x, z, ceiling)
+  expect(mist.data[0]).toBe(ground)
+  expect(lookup).not.toHaveBeenCalled()
+  lookup.mockRestore()
+  world.remove(-1, -1)
+  mist.write(0, world, x, z, ceiling)
+  expect(mist.data[0]).toBe(HEIGHT)
+  mist.texture.dispose()
 })
 
 test('terrain fog hands the post pipeline the surface share in front of the haze only when asked', () => {

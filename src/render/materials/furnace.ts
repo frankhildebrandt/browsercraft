@@ -1,5 +1,5 @@
-import { noise, shade, smooth, tint } from './pattern'
-import type { RGB, Sample } from './pattern'
+import { noise, shade, smooth, tint } from 'slop3.js/materials/patterns'
+import type { RGB, Sample } from 'slop3.js/materials/patterns'
 
 export function furnaceSurface(u: number, v: number, top = false): Sample {
   const grain = noise(u, v, 29, 741)

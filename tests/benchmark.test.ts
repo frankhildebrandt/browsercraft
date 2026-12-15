@@ -40,6 +40,8 @@ test('a comparison lists the relative change of each profile measured in both ru
     { profile: 'normal', metric: 'cpu', mean: 0, p50: 0, p95: 0, p99: 0 },
   ])
   expect(compareRuns(run(20), { profiles: [] })).toEqual([])
+  expect(compareRuns(run(20), { ...run(15), batch: 1 })).toEqual(compareRuns(run(20), run(15)))
+  expect(() => compareRuns(run(20), { ...run(15), batch: 16 })).toThrow(/--batch/)
 })
 
 test('phase totals report the mean CPU time per frame of each renderer phase', () => {

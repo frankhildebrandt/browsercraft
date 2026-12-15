@@ -1,17 +1,13 @@
-import { MathUtils, Mesh } from 'three'
+import { blinkClosure as closure, blinkTrack } from 'slop3.js/animation/blink'
+import { Mesh } from 'three'
 import type { Object3D } from 'three'
 import type { Appearance } from '../../characters/appearance'
 
-const closeTime = .100
-const reopenAt = .122
-const openTime = .220
-const starts = [2.21, 5.67, 8.31, 12.43]
+const timing = { closing: .1, hold: .022, opening: .22 }
 const period = 15.72
+const sample = blinkTrack(period, [2.21, 5.67, 8.31, 12.43], timing)
 
-export function blinkClosure(elapsed: number) {
-  if (elapsed < closeTime) return MathUtils.smoothstep(elapsed, 0, closeTime)
-  return 1 - MathUtils.smoothstep(elapsed, reopenAt, reopenAt + openTime)
-}
+export const blinkClosure = (elapsed: number) => closure(elapsed, timing)
 
 export function blinkOffset({ folk, head, eyes }: Appearance['features']) {
   return .030 * folk + .021 * head + .024 * eyes
@@ -42,9 +38,7 @@ export function followBlink(root: Object3D, offset = 0) {
         breath = (breath + seconds) % 2.8
         gillWeights[0] = .5 - .5 * Math.cos(breath * Math.PI / 1.4)
       }
-      const start = starts.find(time => clock >= time && clock < time + reopenAt + openTime)
-      const amount = start === undefined ? 0 : blinkClosure(clock - start)
-      close(amount)
+      close(sample(clock))
     },
     reset() {
       clock = offset

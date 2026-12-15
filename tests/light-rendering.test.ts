@@ -1,3 +1,4 @@
+import { LIGHT_FADE_SECONDS } from 'slop3.js/lighting/slots'
 import { PerspectiveCamera } from 'three'
 import { campfireLight } from '../src/blocks/definitions/basic/campfire'
 import { glowLight } from '../src/blocks/definitions/basic/glow'
@@ -77,6 +78,22 @@ test('light sources reach farther and keep the point-light budget in both qualit
   expect(fire.lights.filter(light => light.visible && light.intensity === 0).every(light => light.distance === 0)).toBe(true)
 })
 
+test('point lights and the terrain uniform share the same fade when a lamp moves', () => {
+  const camera = new PerspectiveCamera(69, 16 / 9, .055, 80)
+  const fire = new FireEffects()
+  const weights = fire.slots.weights
+  fire.update([{ cell: [0, 0, -4], kind: 'glow', light: glowLight }])
+  fire.animate(0, 540, camera, 50, 4)
+  fire.update([{ cell: [4, 0, -4], kind: 'glow', light: glowLight }])
+  fire.animate(LIGHT_FADE_SECONDS / 2, 540, camera, 50, 4)
+  expect(fire.slots.weights).toBe(weights)
+  expect([...weights.slice(0, 2)]).toEqual([.5, .5])
+  expect(fire.lights.slice(0, 2).map(light => light.intensity)).toEqual([glowLight.power / 2, glowLight.power / 2])
+  fire.animate(LIGHT_FADE_SECONDS, 540, camera, 50, 4)
+  expect([...weights.slice(0, 2)]).toEqual([0, 1])
+  expect(fire.lights[1].position.x).toBe(4.5)
+})
+
 test('the scene always shows the full point-light budget, so lamps coming and going never change the shader', () => {
   const camera = new PerspectiveCamera(69, 16 / 9, .055, 174)
   camera.updateMatrixWorld()
@@ -130,6 +147,13 @@ test('wind-powered lights brighten in a gust while conventional lights stay stea
   effects.animate(2, 540, camera, 50, 8, undefined, undefined, .75)
   expect(windLight.intensity).toBe(12.5)
   expect(steady.intensity).toBe(glowLight.power)
+})
+
+test.each([true, false])('a zero light budget skips visibility checks (spread %s)', spread => {
+  const torch: FireSource = { cell: [0, 1, 1], kind: 'torch', light: torchLight }
+  let checks = 0
+  expect(pickLocalLights([torch], 0, () => ++checks > 0, spread)).toEqual([])
+  expect(checks).toBe(0)
 })
 
 test('a cluster of nearby torches leaves room for the next area in the lighting budget', () => {

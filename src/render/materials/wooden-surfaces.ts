@@ -1,7 +1,7 @@
+import { hexColor } from 'slop3.js/materials/patterns'
 import { otherWoods } from '../../world/wood-species'
 import { WoodTile, woodTile } from '../../world/tiles'
 import { chest } from './construction'
-import { hexColor } from './pattern'
 import { paint } from './surface'
 import type { Surface } from './surface'
 import { lantern, planks } from './wood'

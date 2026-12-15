@@ -1,9 +1,24 @@
-import { expect, test } from 'vitest'
+import { MeshLambertMaterial, Texture, type Mesh } from 'three'
+import { expect, test, vi } from 'vitest'
+import { AlpineRockPalette } from '../src/render/alpine-rock-palette'
+import { DetailRange } from '../src/render/detail-range'
+import { distantLand } from '../src/render/distant-land'
+import { makeAtmosphere } from '../src/render/environment'
+import { GroundMist } from '../src/render/ground-mist'
+import { GroundSnow } from '../src/render/ground-snow'
+import { LodGround } from '../src/render/lod-ground'
+import { Precipitation } from '../src/render/precipitation'
+import { TerrainFog } from '../src/render/terrain-fog'
+import { TerrainTransitionView } from '../src/render/terrain-transition'
+import { UnderwaterView } from '../src/render/underwater'
+import type { OverviewReply, OverviewRequest } from '../src/world/terrain-overview.worker'
 import { lodBoundary, LodCoverage } from '../src/render/lod-coverage'
-import { MIN_Y, SIZE } from '../src/world/grid'
+import { GENERATOR_VERSION, MIN_Y, SIZE } from '../src/world/grid'
 import { Block } from '../src/world/block-ids'
 import { SUBMERGED_EDGE, overviewEdgeHeight, overviewEdges } from '../src/world/overview-edges'
 import { terrainAppearance } from '../src/world/terrain-appearance'
+import { terrainOverview } from '../src/world/terrain-overview'
+import { World } from '../src/world/world'
 import { TerrainTransition } from '../src/world/terrain-transition'
 import { ATLAS_TILES } from '../src/world/tiles'
 
@@ -106,4 +121,88 @@ test('coverage changes only invalidate transition patches in their own neighborh
   covered[1] = covered[1 + 8] = 0
   expect(transition.patchAt(covered, 2, 0)).toBeUndefined()
   expect(transition.patchAt(covered, 6, 5)).toBe(distant)
+})
+
+test('the overview worker transfers shared terrain ranges and the height reference for the next level', async () => {
+  const received: OverviewReply[] = []
+  const worker = {
+    onmessage: undefined as ((event: { data: OverviewRequest }) => void) | undefined,
+    postMessage(reply: OverviewReply, transfer: ArrayBuffer[]) {
+      received.push(structuredClone(reply, { transfer }))
+      expect(transfer.every(buffer => buffer.byteLength === 0)).toBe(true)
+    },
+  }
+  vi.stubGlobal('self', worker)
+  try {
+    await import('../src/world/terrain-overview.worker')
+    worker.onmessage!({ data: { seed: 'Morgenbucht', generator: GENERATOR_VERSION, width: 256, depth: 256,
+      shape: 'oval', biome: 'temperate', palette: new Uint8Array(ATLAS_TILES ** 2 * 3), quality: 'high',
+      boot: false, survey: false } })
+  } finally {
+    vi.unstubAllGlobals()
+  }
+  expect(received).toHaveLength(1)
+  const data = received[0].terrain!
+  expect(data.appearance.base).toBe(MIN_Y)
+  expect(data.edges.span).toBe(SIZE)
+  expect(data.edges.floor).toBe(SUBMERGED_EDGE)
+  const material = new MeshLambertMaterial()
+  const land = distantLand(data, material)
+  const meshes = land.children as Mesh[]
+  expect(meshes.length).toBeGreaterThan(1)
+  expect(meshes).toHaveLength(data.regions.length)
+  for (const [i, mesh] of meshes.entries()) {
+    const geometry = mesh.geometry
+    const region = data.regions[i]
+    expect(geometry.getAttribute('position').array).toBe(data.positions)
+    expect(geometry.getIndex()!.array.buffer).toBe(data.indices.buffer)
+    expect(geometry.getIndex()!.count).toBe(region.end - region.start)
+    expect(geometry.boundingBox!.min.y).toBe(region.minY - 3)
+  }
+  for (const mesh of meshes) mesh.geometry.dispose()
+  material.dispose()
+})
+
+test('a deferred transition publishes geometry and coverage together and withdraws them on unload', () => {
+  const world = new World('test', 'Morgenbucht', [], GENERATOR_VERSION, false, undefined, 256)
+  const palette = new Uint8Array(ATLAS_TILES ** 2 * 3)
+  const coverage = new LodCoverage(), detail = new DetailRange()
+  const atmosphere = makeAtmosphere(), { ground } = new Precipitation()
+  const fog = new TerrainFog(atmosphere, new UnderwaterView(), new GroundMist(ground, atmosphere.mistColor))
+  const atlas = new Texture()
+  const shadows = new LodGround(coverage, palette, detail).rayShadows
+  const view = new TerrainTransitionView(new AlpineRockPalette(palette), atlas, { value: 1 },
+    detail, coverage, new GroundSnow(ground), fog, shadows, true)
+  coverage.reset(256)
+  coverage.setColumn(0, 0, true)
+  view.setSource(world, terrainOverview(world.terrain, palette))
+  const mask = view.uniforms.transitionCoverage.value!.image.data!
+  const clock = vi.spyOn(performance, 'now').mockReturnValueOnce(0).mockReturnValue(5)
+  try {
+    view.update(true)
+    expect(view.object.children).toHaveLength(0)
+    expect(mask.some(Boolean)).toBe(false)
+    view.update(true)
+    const meshes = view.object.children as Mesh[]
+    expect(meshes.length).toBeGreaterThan(0)
+    const visible = new Set(meshes.flatMap(mesh => Array.from(mesh.geometry.getAttribute('transitionColumn').array)))
+    expect(Array.from(mask, (_, i) => visible.has(i) ? 255 : 0)).toEqual(Array.from(mask))
+    detail.update([500, 100, 500], 1)
+    view.update(true)
+    expect(mask.some(Boolean)).toBe(false)
+    detail.update([0, 0, 0], 256)
+    view.update(true)
+    expect(mask.some(Boolean)).toBe(true)
+    coverage.setColumn(0, 0, false)
+    view.coverageChanged(0, 0)
+    view.update(true)
+    expect(view.object.children).toHaveLength(0)
+    expect(view.uniforms.transitionActive.value).toBe(false)
+    expect(mask.some(Boolean)).toBe(false)
+  } finally {
+    clock.mockRestore()
+    view.setSource()
+    coverage.reset()
+    atlas.dispose()
+  }
 })

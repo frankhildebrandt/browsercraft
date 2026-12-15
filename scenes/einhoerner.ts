@@ -10,7 +10,7 @@ const sites = {
   grassland: { biome: 'temperate',  at: [28.5, 35, 20.5],   eye: [25.4, 36.35, 23.86], time: 146, clock: 18 },
   woodland:  { biome: 'birkenhain', at: [-12.5, 55, 24.5],  eye: [-9.4, 56.35, 23.14], time: 86, clock: 2.25 },
   summit:    { biome: 'tafelkrone', at: [26.5, 122, -26.5], eye: [27.42, 123.53, -29.4], time: 138, clock: 30 },
-  snow:      { biome: 'winterlande', at: [-20.5, 42, -6.5], eye: [-17.85, 43.32, -6.8], time: 84, clock: 3 },
+  snow:      { biome: 'winterlande', at: [-36.5, 33, -41.5], eye: [-34.7, 34.36, -38.46], time: 84, clock: 3 },
 } as const
 
 export default defineScene(parameters => {

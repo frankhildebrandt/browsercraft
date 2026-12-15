@@ -3,7 +3,7 @@ import { blendWeather } from '../world/weather'
 import type { WeatherFrame } from '../world/weather'
 import type { IslandMoment } from './island-clock'
 import type { Voyage } from './voyage'
-import { smooth } from './voyage-camera'
+import { smooth } from './interpolation'
 
 export type VoyageClock = Pick<Voyage, 'departureEnvironment' | 'departureWeather' | 'seconds' | 'phase'>
 

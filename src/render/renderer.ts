@@ -4,14 +4,14 @@ import type { CablewayRoute } from '../world/cableway/route'
 import { cablewayFrame, cablewaySeat, isCablewayRide } from '../world/cableway/service'
 import type { MetroNetwork } from '../world/metro/network'
 import {
-  ACESFilmicToneMapping, AgXToneMapping, Box3, BufferAttribute, BufferGeometry, Color, Fog,
+  ACESFilmicToneMapping, AgXToneMapping, Box3, BufferGeometry, Color, Fog,
   Group, InstancedMesh, MathUtils, Mesh, MeshLambertMaterial, MeshStandardMaterial,
-  NeutralToneMapping, PerspectiveCamera, Scene, Sphere, Vector3, WebGLRenderer,
+  NeutralToneMapping, PerspectiveCamera, Scene, Vector3, WebGLRenderer,
 } from 'three'
 import { SIZE, WIDTH, columnKey } from '../world/grid'
 import type { BlockReader, Vec3 } from '../world/grid'
 import type { Hit } from '../world/raycast'
-import type { SectionMesh, SurfaceMesh } from '../world/mesher'
+import type { SectionMesh } from '../world/mesher'
 import type { Fires } from '../game/fire'
 import type { CrossingView } from '../game/voyage'
 import type { IslandMoment } from '../game/island-clock'
@@ -34,7 +34,7 @@ import { GrassRenderer } from './grass'
 import { applyGroundRain } from './ground-rain'
 import { GroundSnow } from './ground-snow'
 import {
-  activeShader, activeWeather, detailResolution, graphicsProfiles, lightSetup, readGraphics, renderPixelRatio, renderSize, shadowSetup,
+  activeShader, activeWeather, detailResolution, graphicsProfiles, highResolution, lightSetup, readGraphics, renderPixelRatio, renderSize, shadowSetup,
   useAntialiasing,
 } from './graphics-quality'
 import type { GraphicsSettings } from './graphics-quality'
@@ -45,6 +45,7 @@ import { CARRIED_TORCH_REACH, MAX_CARRIED_TORCHES, carriedTorchPosition } from '
 import type { Pose } from '../game/player'
 import { ImageAntialiasing } from './image-antialiasing'
 import { animateLava } from './lava'
+import { LandSections } from './land-sections'
 import { OceanRenderer } from './ocean'
 import { Particles } from './particles'
 import { PrimedCharges } from './primed-charges'
@@ -60,7 +61,9 @@ import type { NpcFigure } from '../game/npcs/npc-roster'
 import type { Avatar, Peer } from '../multiplayer/protocol'
 import { hideBelowMirror, OVERLAY_LAYER, UNMIRRORED_LAYER, WATER_LAYER, WATER_PLANE, WaterReflection } from './reflection'
 import { SkyLighting } from './sun'
-import { makeAtlas, makeIcons } from './textures'
+import { makeAtlas, type BlockAtlas } from './materials/atlas'
+import { loadAtlas } from './materials/atlas-cache'
+import { makeIcons } from './textures'
 import { makeWater } from './water'
 import { weatherProfiles } from './weather-quality'
 import { SEA_WAVE_HEIGHT, SeaMotion } from './sea-state'
@@ -78,6 +81,8 @@ import { UnderwaterView } from './underwater'
 import { previewRange, viewRange, weatherRange } from './view-range'
 import { applyWaterLighting } from './water-caustics'
 import { applySkylight } from './skylight-material'
+import { TerrainColumn } from './terrain-column'
+import { TerrainGeometry } from 'slop3.js/three/terrain-geometry'
 import { TerrainLighting } from './terrain-lighting'
 import { TerrainFog } from './terrain-fog'
 import { skyExposure } from '../world/skylight'
@@ -91,25 +96,15 @@ import { resolveEffects } from './graphics-effects'
 import { EnvironmentLighting } from './environment-lighting'
 import { ScreenReflections } from './screen-reflections'
 import { ParallaxRelief } from './parallax-relief'
+import type { WebGpuOptions } from './webgpu/options'
+import type { WebGpuView } from './webgpu/view'
 
 const MAX_SHADOW_RADIUS = 135
 const toneMapping = { filmic: ACESFilmicToneMapping, natural: AgXToneMapping, neutral: NeutralToneMapping }
 
-function geometry(surface: SurfaceMesh) {
-  const result = new BufferGeometry()
-  result.setAttribute('position', new BufferAttribute(surface.positions, 3))
-  result.setAttribute('normal', new BufferAttribute(surface.normals, 3))
-  result.setAttribute('color', new BufferAttribute(surface.colors, 3, true))
-  result.setAttribute('uv', new BufferAttribute(surface.uv, 2))
-  if (surface.skylight) result.setAttribute('skylight', new BufferAttribute(surface.skylight, 1, true))
-  result.setIndex(new BufferAttribute(surface.indices, 1))
-  const [x, y, z, radius] = surface.sphere
-  result.boundingSphere = new Sphere(new Vector3(x, y, z), radius)
-  return result
-}
-
 export class Renderer {
   private readonly gl: WebGLRenderer
+  private gpu?: WebGpuView
   private readonly scene = new Scene()
   private readonly camera = new PerspectiveCamera(69, 1, .055, 174)
   private readonly terrain = new Group()
@@ -126,7 +121,7 @@ export class Renderer {
   private readonly detail = new DetailRange()
   private readonly alpineRock: AlpineRockPalette
   private readonly distantTerrain: DistantTerrain
-  private readonly columns = new Map<string, Group>()
+  private readonly columns = new Map<string, TerrainColumn>()
   private readonly openSeaMeshes = new Set<Mesh>()
   private commonSea = false
   private readonly fog = new Fog(0xb7d9d4, 40, 88)
@@ -183,11 +178,10 @@ export class Renderer {
   private readonly previewLand: MeshLambertMaterial
   private readonly startup?: RenderStartup
   private readonly blockTextures: BlockTextureAtlas
-  private readonly blockSurfaceDetail: BlockSurfaceDetail
   private readonly previewSample: Mesh
   private readonly simpleSample: Mesh
   private readonly detailedSample: Mesh
-  private readonly landMeshes = new Set<Mesh>()
+  private readonly landSections = new LandSections(mesh => this.styleLand(mesh))
   private readonly selection = new BlockOutline(1.012, 0xfff1c5, .9)
   private readonly placement = new BlockOutline(1.02, 0x96ffe4, .66)
   private readonly cracks: BlockCracks
@@ -219,20 +213,31 @@ export class Renderer {
   readonly charges: PrimedCharges
   readonly icon: (id: number) => string
 
-  constructor(readonly canvas: HTMLCanvasElement, buildOverview?: BuildOverview, staggerStartup = false) {
+  private static context(canvas: HTMLCanvasElement) {
     const context = canvas.getContext('webgl2', { alpha: false, antialias: false, powerPreference: 'high-performance' })
     if (!context) throw new Error('WebGL2 ist hier nicht verfügbar. Browsercraft benötigt einen Desktopbrowser mit aktivierter Hardwarebeschleunigung.')
+    return context
+  }
+
+  /** Check the graphics context before loading or generating the release atlas. */
+  static async forGame(canvas: HTMLCanvasElement, version: string) {
+    const context = Renderer.context(canvas)
+    return new Renderer(canvas, new BlockSurfaceDetail({ version }), undefined, { context, atlas: await loadAtlas(version) })
+  }
+
+  constructor(readonly canvas: HTMLCanvasElement, readonly blockSurfaceDetail: BlockSurfaceDetail, buildOverview?: BuildOverview,
+    startup?: { context: WebGL2RenderingContext; atlas: BlockAtlas }) {
+    const context = startup?.context ?? Renderer.context(canvas)
     this.gl = new WebGLRenderer({ canvas, context, antialias: false })
     skipDarkPointLights()
     this.terrainLighting.uniforms.terrainPointWeights.value = this.fire.slots.weights
     this.gl.toneMapping = ACESFilmicToneMapping
-    if (staggerStartup) {
+    if (startup) {
       this.terrainLighting.runInBackground()
       this.startup = new RenderStartup(this.gl, this.scene, this.camera)
       canvas.addEventListener('webglcontextrestored', () => this.startup?.reset())
     }
-    const atlas = makeAtlas()
-    this.blockSurfaceDetail = new BlockSurfaceDetail(staggerStartup)
+    const atlas = startup?.atlas ?? makeAtlas()
     this.blockTextures = new BlockTextureAtlas(atlas)
     this.millDrives = new MillDrives(this.blockTextures)
     this.linerWorks = new LinerWorks(this.blockTextures)
@@ -250,7 +255,7 @@ export class Renderer {
       map, emissiveMap: this.blockTextures.light, emissive: 0xffffff, emissiveIntensity: 1.1,
       alphaTest: .5, vertexColors: true,
     }
-    this.cracks = new BlockCracks(base.map, geometry, () => this.campfires.miningGeometry())
+    this.cracks = new BlockCracks(base.map, surface => new TerrainGeometry(surface), () => this.campfires.miningGeometry())
     this.simpleLand = new MeshLambertMaterial(base)
     this.previewLand = new MeshLambertMaterial({ map, alphaTest: .5, vertexColors: true })
     this.alpineRock.apply(this.previewLand)
@@ -306,6 +311,46 @@ export class Renderer {
       ...this.precipitation.meshes, ...this.wonders.meshes)
   }
 
+  get engine(): 'webgpu' | 'webgl' { return this.gpu ? 'webgpu' : 'webgl' }
+  get nativeTerrain() { return Boolean(this.gpu?.native) }
+  get webGpuDevice() { return this.gpu?.device }
+  get output() { return this.gpu?.canvas ?? this.canvas }
+
+  /** Keep the running WebGL renderer available until the new backend is ready. */
+  async useWebGpu(failed: (error: unknown) => void, options?: WebGpuOptions) {
+    if (this.gpu) return
+    const { WebGpuView } = await import('./webgpu/view')
+    this.gpu = await WebGpuView.create(this.canvas, {
+      ...options,
+      scene: this.scene, atmosphere: this.atmosphere, cracks: this.cracks, terrainLighting: this.terrainLighting,
+      fog: this.terrainFog.uniforms, voyageVisibility: this.voyageVisibility,
+      groundMist: this.groundMist, clouds: this.clouds, precipitation: this.precipitation, wonders: this.wonders,
+      fire: this.fire, distantLights: this.distantLights, snow: this.snow, wetness: this.groundWetness,
+      underwater: this.underwater, detail: this.blockSurfaceDetail, rift: this.riftLava,
+      atlas: this.blockTextures, sun: this.lighting.sun, reflection: this.reflection,
+      sections: this.landSections.visible,
+      isDetailed: () => this.previewRadius === undefined && activeShader(this.graphics) === 'pbr',
+      land: [this.simpleLand, this.previewLand], detailedLand: this.detailedLand, glass: this.glass,
+      sky: this.sky, water: this.water, ocean: this.ocean.object, distant: this.distantTerrain,
+    }, failed)
+    this.landSections.setNative(this.gpu.native)
+    this.post.release()
+    this.imageAntialiasing.resize(false, 1, 1)
+    this.environmentLighting.configure(false)
+    this.lighting.releaseMap()
+    this.reflection.resize(false, 1, 1)
+    this.resize(this.graphics, this.detailRadius / SIZE)
+  }
+
+  useWebGl() {
+    const gpu = this.gpu
+    if (!gpu) return
+    this.gpu = undefined
+    this.landSections.setNative()
+    gpu.dispose()
+    this.resize(this.graphics, this.detailRadius / SIZE)
+  }
+
   /**
    * Compile the loaded scene for every pass that draws it, the world target (the HDR target or the canvas) and the
    * water mirror, so the first frames of play never wait for the GPU driver. Call it each loading frame of `load`
@@ -313,6 +358,7 @@ export class Renderer {
    * change starts it over.
    */
   warmShaders(load: object) {
+    if (this.gpu) return true
     if (this.warmedLoad !== load) this.shaderWarmup = undefined
     this.warmedLoad = load
     if (this.shaderWarmup === 'done') return true
@@ -356,20 +402,24 @@ export class Renderer {
 
   /** Point lights to light the scene with: the graphics setting, capped by what this GPU's shaders can hold. */
   private get lightBudget() {
+    if (this.gpu) return lightSetup(this.graphics).count
     return Math.min(lightSetup(this.graphics).count, supportedPointLights(this.gl.capabilities.maxFragmentUniforms))
   }
 
   get stats() {
-    return { triangles: this.gl.info.render.triangles, calls: this.gl.info.render.calls,
-      geometries: this.gl.info.memory.geometries, width: this.canvas.width, height: this.canvas.height,
-      textures: this.gl.info.memory.textures, programs: this.gl.info.programs?.length ?? 0,
-      shadows: this.renderedShadows, reflection: this.renderedReflection, mirror: this.reflection.drawn, overviewWork: this.overviewWork,
-      shader: activeShader(this.graphics), rayShadows: this.distantTerrain.ground.rayShadows.active,
-      imageLook: this.graphics.imageLook, antialiasing: this.imageAntialiasing.active, textureResolution: this.blockTextures.resolution,
+    const info = (this.gpu?.renderer ?? this.gl).info
+    return { engine: this.engine, triangles: info.render.triangles, calls: this.gpu?.renderer.info.render.drawCalls ?? this.gl.info.render.calls,
+      geometries: info.memory.geometries, width: this.output.width, height: this.output.height,
+      textures: info.memory.textures, programs: this.gpu ? 0 : this.gl.info.programs?.length ?? 0,
+      shadows: this.renderedShadows, reflection: this.renderedReflection, mirror: this.activeReflection.drawn, overviewWork: this.overviewWork,
+      shader: this.nativeTerrain ? 'WGSL + TSL' : this.gpu ? 'TSL' : activeShader(this.graphics),
+      rayShadows: this.distantTerrain.ground.rayShadows.active,
+      imageLook: this.graphics.imageLook, antialiasing: this.gpu?.post.antialiasing ?? this.imageAntialiasing.active, textureResolution: this.blockTextures.resolution,
       detailTextureResolution: this.blockSurfaceDetail.resolution,
-      weatherQuality: activeWeather(this.graphics), weatherParticles: this.precipitation.count + this.wonders.count, post: this.post.ran.join(' '),
-      renderTimes: this.renderTimes, startupStage: this.startup?.stage, surveyMs: this.distantTerrain.surveyTime,
-      shaderWarmupMs: this.shaderWarmupMs }
+      hires: this.blockSurfaceDetail.highResolution, detailPending: this.blockSurfaceDetail.pending,
+      weatherQuality: activeWeather(this.graphics), weatherParticles: this.precipitation.count + this.wonders.count,
+      post: (this.gpu?.post ?? this.post).ran.join(' '), renderTimes: this.renderTimes, startupStage: this.gpu ? undefined : this.startup?.stage,
+      surveyMs: this.distantTerrain.surveyTime, shaderWarmupMs: this.gpu ? 0 : this.shaderWarmupMs }
   }
 
   resize(graphics: GraphicsSettings, distance: number) {
@@ -377,9 +427,10 @@ export class Renderer {
     const height = Math.max(1, this.canvas.clientHeight)
     const { quality, shader, textureFilter } = graphics
     const ratio = renderPixelRatio(graphics, width, height, devicePixelRatio)
-    if (ratio !== this.gl.getPixelRatio()) this.gl.setPixelRatio(ratio)
-    if (this.canvas.width !== Math.floor(width * ratio) || this.canvas.height !== Math.floor(height * ratio)) {
-      this.gl.setSize(width, height, false)
+    const renderer = this.gpu?.renderer ?? this.gl
+    if (ratio !== renderer.getPixelRatio()) renderer.setPixelRatio(ratio)
+    if (this.output.width !== Math.floor(width * ratio) || this.output.height !== Math.floor(height * ratio)) {
+      renderer.setSize(width, height, false)
     }
     this.detailRadius = distance * SIZE
     this.fogNear = Math.max(17, this.detailRadius - 21)
@@ -390,63 +441,72 @@ export class Renderer {
     this.graphics = readGraphics(graphics)
     const changed = previous.quality !== quality || previous.shader !== shader ||
       shadowSetup(previous).size > 0 !== shadowSetup(this.graphics).size > 0
-    this.gl.toneMapping = toneMapping[this.graphics.imageLook]
-    this.gl.toneMappingExposure = 2 ** this.graphics.exposure
-    if (JSON.stringify(previous) !== JSON.stringify(this.graphics)) this.shaderWarmup = undefined
-    this.post.configure(this.gl, this.graphics, this.scene, this.camera, this.canvas.width, this.canvas.height,
-      this.gl.getPixelRatio())
-    this.terrainFog.separateSurface(this.post.active)
-    this.imageAntialiasing.resize(useAntialiasing(this.graphics) && !this.post.active, this.canvas.width, this.canvas.height)
-    this.configureMaterialEffects()
+    if (changed) this.landSections.restyle()
     const { field } = lightSetup(this.graphics)
     this.terrainLighting.configure(field.width, field.height, field.outdoors)
     this.fire.spreadOverAreas(!field.outdoors)
     this.fire.reserve(this.lightBudget)
-    if (this.blockTextures.select(this.graphics.textureQuality, this.gl.capabilities.maxTextureSize)) this.startup?.reset()
+    const { textureQuality } = this.graphics
+    const maxSize = this.gpu?.device.limits.maxTextureDimension2D ?? this.gl.capabilities.maxTextureSize
+    if (this.blockTextures.select(textureQuality, maxSize)) this.startup?.reset()
     const anisotropy = Math.min(textureFilter, this.gl.capabilities.getMaxAnisotropy()) || 1
-    this.blockSurfaceDetail.select(detailResolution(this.graphics.textureQuality, this.gl.capabilities.maxTextureSize), anisotropy)
+    this.blockSurfaceDetail.select(detailResolution(textureQuality, maxSize), anisotropy, highResolution(textureQuality))
     const { color, normal } = this.blockTextures
     for (const texture of [color, normal]) {
       if (texture.anisotropy === anisotropy) continue
       texture.anisotropy = anisotropy
       texture.needsUpdate = true
     }
+    if (this.gpu) {
+      this.gpu.configure(this.graphics)
+    } else {
+      this.gl.toneMapping = toneMapping[this.graphics.imageLook]
+      this.gl.toneMappingExposure = 2 ** this.graphics.exposure
+      if (JSON.stringify(previous) !== JSON.stringify(this.graphics)) this.shaderWarmup = undefined
+      this.post.configure(this.gl, this.graphics, this.scene, this.camera, this.canvas.width, this.canvas.height,
+        this.gl.getPixelRatio())
+      this.terrainFog.separateSurface(this.post.active)
+      this.imageAntialiasing.resize(useAntialiasing(this.graphics) && !this.post.active, this.canvas.width, this.canvas.height)
+      this.configureMaterialEffects()
+    }
     this.configurePasses()
-    if (changed) for (const mesh of this.landMeshes) this.styleLand(mesh)
   }
 
-  /** Switch the shader features of the detailed material; they need the PBR shader, reflections the post pipeline. */
   /** The drawing buffer size the canvas would get with `settings` at its current CSS size. */
   renderSize(settings: GraphicsSettings) {
     return renderSize(settings, Math.max(1, this.canvas.clientWidth), Math.max(1, this.canvas.clientHeight), devicePixelRatio)
   }
 
-  /** The graphics chip as WebGL reports it, unmasked where the browser allows it. */
+  /** Prefer the active adapter name, falling back to the WebGL chip when the browser hides it. */
   get gpuName() {
+    const model = this.webGpuDevice?.adapterInfo?.description
+    if (model) return model
     const context = this.gl.getContext()
     const info = context.getExtension('WEBGL_debug_renderer_info')
     return String(context.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : context.RENDERER) ?? '')
   }
 
-  /**
-   * Render with `settings` through `draw` and return the mean milliseconds per frame. Each frame waits for the GPU
-   * by reading a pixel, so vsync does not cap the result; warm-up frames compile shaders and fill caches first.
-   */
-  measureFrames(settings: GraphicsSettings, distance: number, draw: () => void, frames = 8, warmup = 3) {
+  /** Time the active device after shader warm-up, restoring the profile even when a device is lost. */
+  async measureFrames(settings: GraphicsSettings, distance: number, draw: () => void, frames = 8, warmup = 3) {
     const previous = this.graphics
+    const queue = this.webGpuDevice?.queue
     const context = this.gl.getContext()
     const pixel = new Uint8Array(4)
-    const frame = () => {
-      draw()
-      context.readPixels(0, 0, 1, 1, context.RGBA, context.UNSIGNED_BYTE, pixel)
+    try {
+      this.resize(settings, distance)
+      let started = 0
+      for (let i = -warmup; i < frames; i++) {
+        if (i === 0) started = performance.now()
+        draw()
+        if (queue) {
+          await queue.onSubmittedWorkDone()
+          if (this.webGpuDevice?.queue !== queue) throw new Error('WebGPU-Messung unterbrochen.')
+        } else context.readPixels(0, 0, 1, 1, context.RGBA, context.UNSIGNED_BYTE, pixel)
+      }
+      return (performance.now() - started) / frames
+    } finally {
+      this.resize(previous, distance)
     }
-    this.resize(settings, distance)
-    for (let index = 0; index < warmup; index++) frame()
-    const started = performance.now()
-    for (let index = 0; index < frames; index++) frame()
-    const milliseconds = (performance.now() - started) / frames
-    this.resize(previous, distance)
-    return milliseconds
   }
 
   /**
@@ -457,11 +517,12 @@ export class Renderer {
     const previous = this.graphics
     this.resize(settings, distance)
     draw()
-    const photo = new Promise<Blob | null>(resolve => this.canvas.toBlob(resolve, 'image/png'))
+    const photo = new Promise<Blob | null>(resolve => this.output.toBlob(resolve, 'image/png'))
     this.resize(previous, distance)
     return photo
   }
 
+  /** The detailed material supports PBR features. Screen reflections also require a post-processing pass. */
   private configureMaterialEffects() {
     const effects = resolveEffects(this.graphics)
     const pbr = activeShader(this.graphics) === 'pbr'
@@ -470,16 +531,18 @@ export class Renderer {
     this.parallax.set(pbr && effects.parallax === 'on')
   }
 
+  private get activeReflection() { return this.gpu?.reflection ?? this.reflection }
+
   private configurePasses() {
     const { reflectionWidth } = graphicsProfiles[this.graphics.quality]
     const shadow = shadowSetup(this.graphics)
     const playingWorld = this.previewRadius === undefined
     const shade = shadow.size > 0 && playingWorld
-    this.gl.shadowMap.enabled = shade
+    this.gl.shadowMap.enabled = !this.gpu && shade
     this.gl.shadowMap.autoUpdate = false
     this.lighting.configure(shade, Math.max(32, Math.min(MAX_SHADOW_RADIUS, this.detailRadius / SIZE * 13.5)), shadow.size || undefined,
       shadow.radius || undefined)
-    this.reflection.resize(shade, this.canvas.width, this.canvas.height, reflectionWidth)
+    this.activeReflection.resize(shade, this.output.width, this.output.height, reflectionWidth)
     this.distantTerrain.ground.rayShadows.configure(playingWorld && this.graphics.rayTracing)
   }
 
@@ -496,32 +559,24 @@ export class Renderer {
     const key = columnKey(x, z)
     let column = this.columns.get(key)
     if (!column) {
-      column = new Group()
-      column.position.set(x * SIZE, 0, z * SIZE)
+      column = new TerrainColumn(x, z)
       this.columns.set(key, column)
-      this.terrain.add(column)
+      this.ocean.invalidateColumns()
     }
     for (const section of sections) {
-      const layer = new Group()
-      layer.position.y = section.y
-      layer.visible = this.detail.intersects(column.position.x, section.y, column.position.z)
-      column.add(layer)
-      if (section.land) {
-        const mesh = new Mesh(geometry(section.land))
-        this.styleLand(mesh)
-        this.landMeshes.add(mesh)
-        layer.add(mesh)
-      }
+      const layer = column.addLayer(section)
+      if (section.land) this.landSections.add(column, layer, section.land)
       if (section.glass) {
-        const pane = new Mesh(geometry(section.glass), this.glass)
+        const pane = new Mesh(new TerrainGeometry(section.glass), this.glass)
         layer.add(pane)
       }
       if (section.water) {
-        const surface = geometry(section.water)
-        surface.setAttribute('waterDepth', new BufferAttribute(section.water.depth, 1))
-        surface.setAttribute('waterFlow', new BufferAttribute(section.water.flow, 3))
-        surface.setAttribute('waterSwell', new BufferAttribute(section.water.swell, 1, true))
-        if (section.y <= WATER_PLANE && WATER_PLANE < section.y + SIZE) surface.boundingSphere!.radius += SEA_WAVE_HEIGHT
+        const surface = new TerrainGeometry(section.water)
+        if (section.y <= WATER_PLANE && WATER_PLANE < section.y + SIZE) {
+          surface.boundingSphere!.radius += SEA_WAVE_HEIGHT
+          surface.boundingBox!.min.y -= SEA_WAVE_HEIGHT
+          surface.boundingBox!.max.y += SEA_WAVE_HEIGHT
+        }
         const mesh = new Mesh(surface, this.water)
         if (section.openSea) {
           this.openSeaMeshes.add(mesh)
@@ -545,6 +600,7 @@ export class Renderer {
       }
       hideBelowMirror(layer)
     }
+    column.updateVisibility(this.detail, this.terrain)
     column.updateMatrixWorld(true)
     this.invalidateShadowsAt(column)
   }
@@ -555,8 +611,8 @@ export class Renderer {
     const column = this.columns.get(key)
     if (!column) return
     for (const layer of column.children) {
+      this.landSections.remove(layer)
       for (const child of layer.children as Mesh[]) {
-        this.landMeshes.delete(child)
         this.openSeaMeshes.delete(child)
         this.reflection.remove(child)
         this.grass.remove(child)
@@ -568,6 +624,7 @@ export class Renderer {
     }
     this.terrain.remove(column)
     this.columns.delete(key)
+    this.ocean.invalidateColumns()
     this.invalidateShadowsAt(column)
   }
 
@@ -599,7 +656,7 @@ export class Renderer {
   /** Draw the first-person hand with its item; `bite` is the progress of a bite while eating. */
   renderHeldItem(id: number, avatar: Avatar, now: number, elapsed: number, walkingSpeed: number, offhandTorch?: number, bite?: number) {
     const local = this.fire.illuminationAt(this.camera.position)
-    this.heldItem.render(this.gl, id, avatar, this.camera.aspect, now, this.atmosphere.daylight.value,
+    this.heldItem.render(this.gpu?.renderer ?? this.gl, id, avatar, this.camera.aspect, now, this.atmosphere.daylight.value,
       this.underwater.active.value, Math.min(1, this.underwater.skyOpen.value + local + (offhandTorch === undefined ? 0 : .7)),
       elapsed, walkingSpeed, offhandTorch, bite)
   }
@@ -688,10 +745,12 @@ export class Renderer {
     this.previewRadius = previewRadius
     if (changed) {
       this.configurePasses()
-      for (const mesh of this.landMeshes) this.styleLand(mesh)
+      this.landSections.restyle()
     }
     this.presented = !world
     this.backdropVisible = false
+    this.activeReflection.invalidate()
+    this.lighting.invalidate()
     this.distantTerrain.setSource(world)
   }
 
@@ -703,7 +762,7 @@ export class Renderer {
 
   setVoyage(view?: CrossingView, avatar?: Avatar) {
     if (view) this.clouds.clearStreets()
-    if (view?.seaFrame && !this.voyage?.seaFrame) this.reflection.invalidate()
+    if (view?.seaFrame && !this.voyage?.seaFrame) this.activeReflection.invalidate()
     this.voyage = view && avatar ? { ...view, avatar } : undefined
   }
 
@@ -725,7 +784,7 @@ export class Renderer {
   }
 
   prepareStartup() {
-    if (!this.startup) return true
+    if (this.gpu || !this.startup) return true
     const costs = this.renderTimes
     costs.startup = 0
     const preview = this.previewRadius !== undefined
@@ -906,13 +965,7 @@ export class Renderer {
     this.terrain.visible = land > 0
     this.distantTerrain.object.visible = extended && this.terrain.visible
     const rangeChanged = this.detail.update(eye, this.detailRadius, this.distantTerrain.object.visible)
-    if (rangeChanged) {
-      for (const column of this.columns.values()) {
-        for (const layer of column.children) {
-          layer.visible = this.detail.intersects(column.position.x, layer.position.y, column.position.z)
-        }
-      }
-    }
+    if (rangeChanged) for (const column of this.columns.values()) column.updateVisibility(this.detail, this.terrain)
     stamp = performance.now()
     costs.scene = stamp - mark
     mark = stamp
@@ -958,7 +1011,7 @@ export class Renderer {
     this.mobs.object.visible = !this.voyage
     if (!this.voyage) this.mobs.update(elapsed, this.camera.position)
     this.charges.update(effectsTime, animation)
-    const pixelScale = this.canvas.height * this.camera.projectionMatrix.elements[5] * .5
+    const pixelScale = this.output.height * this.camera.projectionMatrix.elements[5] * .5
     this.distantLights.animate(effectsTime, pixelScale, daylight, land)
     const lightX = Math.floor(lightFocus[0]), lightZ = Math.floor(lightFocus[2])
     const lightRoof = lightX === x && lightZ === z ? column?.roof : world?.skyColumn(lightX, lightZ).roof
@@ -969,7 +1022,7 @@ export class Renderer {
     stamp = performance.now()
     costs.lights = stamp - mark
     mark = stamp
-    this.ocean.update(this.camera.position, this.terrain.visible ? this.columns.values() : [],
+    this.ocean.update(this.camera.position, this.terrain.visible ? this.columns.values() : undefined,
       extended || this.voyage ? clip + SIZE : undefined, this.distantTerrain.object.visible, sea.swell > 0)
     this.grass.update(this.camera.position, effectsTime, daylight, this.detailedEffects, weather.east, weather.south)
     this.linerWorks.update(effectsTime, daylight, weather.east, weather.south)
@@ -995,7 +1048,34 @@ export class Renderer {
     this.environmentLighting.balance(this.lighting.ambient)
     stamp = performance.now()
     costs.effects = stamp - mark
-    mark = stamp
+    if (this.gpu) {
+      try {
+        const reflect = this.presented && !submerged && exposure > 0
+        const frame = this.postFrame(fogSun, Math.min(1, fog + groundMist), weather, submerged, exposure, animation)
+        if (this.gpu.native) this.landSections.refresh(this.terrain)
+        const passes = this.gpu.render(this.camera, this.detailRadius, animation, updateShadow, reflect, frame, drawEquipment)
+        costs.post = passes.postMs
+        this.renderedReflection = passes.reflected
+        this.renderedShadows = passes.shaded
+        costs.reflection = passes.reflectionMs
+      } catch (error) {
+        this.gpu.failed(error)
+        return false
+      }
+      costs.antialiasing = costs.startup = 0
+      costs.draw = performance.now() - stamp - costs.reflection - costs.post
+    } else this.drawWebGl(updateShadow, fogSun, Math.min(1, fog + groundMist), weather, submerged, exposure, animation, drawEquipment)
+    this.presented ||= this.islandPrepared
+    this.backdropVisible = this.distantTerrain.object.visible && exposure > 0
+    return true
+  }
+
+  /** Draw the WebGL-only light probe, mirror, world and post-processing passes. */
+  private drawWebGl(updateShadow: boolean, fogSun: number, mist: number, weather: WeatherFrame, submerged: boolean,
+    exposure: number, animation: number, drawEquipment?: () => void) {
+    const costs = this.renderTimes
+    const light = this.lighting.sun
+    let mark = performance.now()
     this.environmentLighting.update(this.gl, this.camera.position, animation)
     this.post.history.suspend()
     const reflection = this.previewRadius !== undefined || !this.presented || submerged || exposure === 0 || (light.castShadow && !light.shadow.map)
@@ -1009,11 +1089,10 @@ export class Renderer {
     this.renderedReflection = Boolean(reflection?.refreshed)
     this.renderedShadows = updateShadow && !shadowDeferred
     this.gl.shadowMap.needsUpdate = this.renderedShadows
-    stamp = performance.now()
+    let stamp = performance.now()
     costs.reflection = stamp - mark
     mark = stamp
-    if (this.post.active) this.post.begin(this.gl, this.camera, this.postFrame(fogSun, Math.min(1, fog + groundMist), weather,
-      submerged, exposure, animation))
+    if (this.post.active) this.post.begin(this.gl, this.camera, this.postFrame(fogSun, mist, weather, submerged, exposure, animation))
     this.gl.render(this.scene, this.camera)
     this.post.endWorld(this.gl, this.camera)
     if (drawEquipment) {
@@ -1027,9 +1106,6 @@ export class Renderer {
     mark = performance.now()
     this.post.finish(this.gl)
     costs.post = this.post.active ? performance.now() - mark : 0
-    this.presented ||= this.islandPrepared
-    this.backdropVisible = this.distantTerrain.object.visible && exposure > 0
-    return true
   }
 
   /**
@@ -1046,7 +1122,7 @@ export class Renderer {
     const map = light.castShadow ? light.shadow.map?.depthTexture : undefined
     const dry = submerged ? 0 : 1
     return {
-      sun, mist, time,
+      sun, mist, time, wetness: this.groundWetness.value,
       shadow: map ? { map, matrix: light.shadow.matrix } : null,
       lens: { rain: weather.rain * Math.min(1, skyOpen) * dry, frost: Math.max(weather.snow, weather.snowCover * .6) * dry, underwater: 1 - dry },
     }

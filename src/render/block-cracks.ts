@@ -1,7 +1,7 @@
 import { isCampfire } from '../blocks/catalog'
 import { DataTexture, DoubleSide, Mesh, ShaderMaterial } from 'three'
 import type { BufferGeometry, Texture } from 'three'
-import { miningSurfaces } from '../world/mesher'
+import { miningSurfaces } from '../world/mesh/details'
 import type { SurfaceMesh } from '../world/mesher'
 import type { Hit } from '../world/raycast'
 import type { BlockReader } from '../world/grid'

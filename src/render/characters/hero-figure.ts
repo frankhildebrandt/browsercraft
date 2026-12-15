@@ -186,7 +186,7 @@ function attachFigureHair(figure: FigureName, source: Asset, root: Group, body: 
 const hands = new Map<string, BufferGeometry>()
 
 /** Pose the hand from the painted body atlas around the first-person wrist. */
-export async function heroViewHand(appearance: Appearance, mirror: number, pose: HandPose) {
+export async function heroViewHand(appearance: Appearance, mirror: number, pose: HandPose): Promise<Mesh<BufferGeometry, MeshStandardMaterial>> {
   const figure = heroFigureName(appearance)!
   const source = await asset(figure, folk[appearance.features.folk].anatomy)
   const key = [figure, mirror, pose].join('/')

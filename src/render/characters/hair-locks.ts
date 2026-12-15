@@ -1,9 +1,8 @@
+import { loft } from 'slop3.js/geometry/loft'
+import { sweep, type Station } from 'slop3.js/geometry/sweep'
 import type { Vec3 } from '../../world/grid'
 import type { HeadShape } from './folk-shapes'
-import { loft } from './loft'
 import { shade } from './pixel-mesh'
-import { sweep } from './sweep'
-import type { Station } from './sweep'
 
 /** Ellipsoid that approximates the skull, so locks can be laid over any folk's head. */
 interface Skull { center: Vec3; radius: Vec3 }

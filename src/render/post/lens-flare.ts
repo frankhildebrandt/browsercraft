@@ -1,52 +1,28 @@
+import { anamorphicStreakGlsl } from 'slop3.js/webgl/anamorphic-streak'
+import { flareBrightGlsl, lensGhostsGlsl } from 'slop3.js/webgl/lens-ghosts'
 import { Color, DataTexture, LinearFilter, RGBAFormat, Vector2 } from 'three'
 import type { Texture, WebGLRenderer, WebGLRenderTarget } from 'three'
 import type { FrameView } from './frame-view'
 import { ScreenPainter, hdrTarget, screenMaterial, textureSlot } from './screen-pass'
 
 const DIRT_SIZE = 256
-const GHOSTS = 6
-const STREAK_TAPS = 12
 
-/**
- * Only glaring light feeds the lens: the sun, open flames and lava, not a lamp-lit wall. The excess is compressed, so the sun disk,
- * which can be a hundred times brighter than white, does not drown the frame in ghosts.
- */
+/** Only glaring sources above the HDR threshold feed the flare passes. */
 const brightShader = /* glsl */ `
   uniform sampler2D tColor;
   varying vec2 vUv;
+  ${flareBrightGlsl}
   void main() {
-    vec3 excess = max(texture2D(tColor, vUv).rgb - 3.0, 0.0);
-    gl_FragColor = vec4(excess / (1.0 + max(excess.r, max(excess.g, excess.b))), 1.0);
+    gl_FragColor = vec4(s3FlareBright(texture2D(tColor, vUv).rgb, 3.0), 1.0);
   }
 `
 
-/** Ghosts mirrored through the lens center with chromatic spread, plus a ring halo (John Chapman's pseudo flare). */
 const ghostShader = /* glsl */ `
   uniform sampler2D tBright;
   varying vec2 vUv;
-
-  vec3 spread(vec2 uv, vec2 direction) {
-    return vec3(texture2D(tBright, uv + direction * 0.006).r, texture2D(tBright, uv).g, texture2D(tBright, uv - direction * 0.006).b);
-  }
-
-  vec3 tint(float position) {
-    return 0.6 + 0.4 * cos(6.2831853 * (position + vec3(0.0, 0.33, 0.67)));
-  }
-
+  ${lensGhostsGlsl}
   void main() {
-    vec2 mirrored = vec2(1.0) - vUv;
-    vec2 ghostStep = (vec2(0.5) - mirrored) * 0.34;
-    vec2 direction = normalize(ghostStep + 1e-5);
-    vec3 result = vec3(0.0);
-    for (int i = 0; i < ${GHOSTS}; i++) {
-      vec2 uv = fract(mirrored + ghostStep * float(i));
-      float weight = pow(1.0 - length(vec2(0.5) - uv) / 0.7071, 8.0);
-      result += spread(uv, direction) * weight * tint(float(i) / ${GHOSTS}.0);
-    }
-    vec2 halo = fract(mirrored + direction * 0.42);
-    float ring = pow(1.0 - length(vec2(0.5) - halo) / 0.7071, 6.0);
-    result += spread(halo, direction) * ring * vec3(0.6, 0.75, 1.0);
-    gl_FragColor = vec4(result, 1.0);
+    gl_FragColor = vec4(s3LensGhosts(tBright, vUv), 1.0);
   }
 `
 
@@ -55,13 +31,9 @@ const streakShader = /* glsl */ `
   uniform sampler2D tBright;
   uniform vec2 stride;
   varying vec2 vUv;
+  ${anamorphicStreakGlsl}
   void main() {
-    vec3 sum = vec3(0.0);
-    for (int i = -${STREAK_TAPS}; i <= ${STREAK_TAPS}; i++) {
-      float weight = exp(-abs(float(i)) * 0.18);
-      sum += texture2D(tBright, vUv + stride * float(i)).rgb * weight;
-    }
-    gl_FragColor = vec4(sum * 0.09, 1.0);
+    gl_FragColor = vec4(s3Streak(tBright, vUv, stride), 1.0);
   }
 `
 

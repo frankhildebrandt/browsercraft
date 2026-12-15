@@ -1,11 +1,10 @@
+import { sweep, type Station } from 'slop3.js/geometry/sweep'
 import { Mesh, Raycaster, Vector3 } from 'three'
 import { dyes } from '../../characters/catalog'
 import type { Vec3 } from '../../world/grid'
 import type { HeroGearRig } from './hero-gear-rig'
 import { PixelMesh, shade } from './pixel-mesh'
 import { chestPivotHeight } from './rig-dimensions'
-import { sweep } from './sweep'
-import type { Station } from './sweep'
 
 /** Trace a leather harness over the dressed chest and over each shoulder to the fastener on the back. */
 export function attachBackStraps(rig: HeroGearRig, width: number, depth: number) {

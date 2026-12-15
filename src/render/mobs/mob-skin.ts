@@ -1,6 +1,6 @@
 import { DataTexture, LinearFilter, LinearMipmapLinearFilter, MeshStandardMaterial, SRGBColorSpace, Vector2 } from 'three'
 import type { MobLook, MobSkin } from '../../game/combat/bestiary'
-import { hairSheen } from '../characters/hair-sheen'
+import { withHairSheen } from '../characters/hair-sheen'
 
 const SIZE = 256, TILE = SIZE / 2, TAU = 2 * Math.PI
 /** Side of the neutral corner swatch that eyes and glowing cores are mapped to. */
@@ -216,16 +216,12 @@ export function mobMaterial(name: string, look: MobLook, upright: boolean) {
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
         totalEmissiveRadiance *= diffuseColor.rgb * (0.84 + 0.16 * sin(mobPulse * 3.1 + vMapUv.y * 19.0 + vMapUv.x * 7.0));`)
       .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
-        ${sheen ? `if (!(${hard})) {
-          vec3 plainSpecular = reflectedLight.directSpecular;
-          ${hairSheen}
-          reflectedLight.directSpecular = plainSpecular + (reflectedLight.directSpecular - plainSpecular) * ${sheen.toFixed(2)};
-        }` : ''}
         ${rim ? `{
           float outline = pow(1.0 - clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0), 3.0);
           reflectedLight.indirectDiffuse *= 1.0 + outline * ${(rim * 3).toFixed(2)};
           totalEmissiveRadiance += diffuseColor.rgb * outline * ${(rim * (look.glow ?? 0) * .6).toFixed(3)};
         }` : ''}`)
+    if (sheen) shader.fragmentShader = withHairSheen(shader.fragmentShader, `!(${hard})`, sheen)
   }
   // Materials of different skins share the text of the hook above, so the program cache needs to tell them apart.
   material.customProgramCacheKey = () => `mob-${look.skin}-${(look.glow ?? 0).toFixed(2)}`

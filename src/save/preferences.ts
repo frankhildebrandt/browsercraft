@@ -7,6 +7,7 @@ import type { LodQuality } from '../world/lod-quality'
 import { optimalGoals, type OptimalGoal } from '../render/optimal-graphics'
 
 export interface Preferences extends GraphicsSettings, AudioSettings {
+  engine: 'webgl' | 'webgpu'
   sensitivity: number
   distance: number
   lodQuality: LodQuality
@@ -17,7 +18,7 @@ export interface Preferences extends GraphicsSettings, AudioSettings {
 }
 
 const defaults: Preferences = {
-  ...readGraphics({}), sensitivity: .22, distance: 4, lodQuality: 'standard', view: 'first', volume: .55,
+  ...readGraphics({}), engine: 'webgl', sensitivity: .22, distance: 4, lodQuality: 'standard', view: 'first', volume: .55,
   audioLevels: readAudioLevels(undefined), muted: false, tutorial: true, debug: false, optimalTarget: 'balanced',
 }
 
@@ -32,6 +33,7 @@ export function readPreferences(): Preferences {
     const value = JSON.parse(localStorage.getItem('wuerfelwild.preferences') ?? 'null')
     if (!value || typeof value !== 'object') return defaultPreferences()
     return {
+      engine: value.engine === 'webgpu' ? 'webgpu' : defaults.engine,
       sensitivity: within(value.sensitivity, .06, .65, defaults.sensitivity),
       distance: Math.round(within(value.distance, MIN_VIEW_DISTANCE, MAX_VIEW_DISTANCE, defaults.distance)),
       ...readGraphics(value),

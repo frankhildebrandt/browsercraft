@@ -162,7 +162,8 @@ export class IslandView {
     const detail = stats.detailTextureResolution ? ` + ${stats.detailTextureResolution} px nah` : ''
     this.hud.debug([
       `${fps} FPS · ${stats.width} × ${stats.height}`,
-      `Shader ${stats.shader === 'pbr' ? 'PBR' : 'Klassisch'} · Geländestrahlen ${stats.rayShadows ? 'aktiv' : 'inaktiv'}`,
+      stats.engine === 'webgpu' ? 'WebGPU (Prototyp) · TSL' :
+        `WebGL 2 · Shader ${stats.shader === 'pbr' ? 'PBR' : 'Klassisch'} · Geländestrahlen ${stats.rayShadows ? 'aktiv' : 'inaktiv'}`,
       `Bildlook ${stats.imageLook} · ${stats.antialiasing ? 'FXAA' : 'Kantenglättung aus'} · Texturen ${stats.textureResolution} px${detail}`,
       `Wetterqualität ${stats.weatherQuality} · ${stats.weatherParticles} Wetterpartikel`,
       `Max. ${longestMs} ms · ${slowFrames} Frames über 33 ms`,

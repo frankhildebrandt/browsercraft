@@ -13,6 +13,7 @@ import { ARCHITECTURE_VERSION, CROWN_GENERATOR_VERSION, EXPEDITION_GENERATOR_VER
   NECROPOLIS_GENERATOR_VERSION, REGIONAL_ISLANDS_VERSION, RIFT_GENERATOR_VERSION, SNOW_MINERALS_VERSION, STEPPE_GENERATOR_VERSION, URBAN_REGION_VERSION, cellIndex } from '../src/world/grid'
 import { Terrain } from '../src/world/terrain'
 import { packBlockDelta } from '../src/world/voxel-delta'
+import { World } from '../src/world/world'
 
 const directories: string[] = []
 const account = 'a'.repeat(64)
@@ -176,10 +177,13 @@ test.each(['disk', 'S3'] as const)('recovers a damaged %s island once and retain
   }
   const otherCode = 'B234567'
   const link = { cell: [1, -2], parent: otherCode }
+  const fresh = new World(record.code, record.seed, [], GENERATOR_VERSION, true, undefined, 512, 'oval')
+  const chests = fresh.chests.snapshot()
+  expect(chests.length).toBeGreaterThan(0)
   const progress = record.players![account]
   const inventory = progress.inventory.slice()
   inventory[1] = { id: 65535, count: 1 }
-  await put(record.code + '.json', { ...record, format: 1, islandRevision: 7, width: 512, shape: 'oval', location: link,
+  await put(record.code + '.json', { ...record, format: 1, islandRevision: 7, width: 512, shape: 'oval', location: link, chests: [],
     players: { [account]: { ...progress, inventory } }, deltas: [...record.deltas, packBlockDelta(cellIndex(1, 32, 1), 65535)] })
   await put(otherCode + '.json', { ...record, code: otherCode, format: 1, island: 'Nebeninsel' })
   const store = new RoomStore(path, bucket)
@@ -188,7 +192,7 @@ test.each(['disk', 'S3'] as const)('recovers a damaged %s island once and retain
   expect(store.wasRecovered(record.code)).toBe(true)
   expect(store.wasRecovered(otherCode)).toBe(false)
   expect(restored).toMatchObject({ seed: record.seed, island: 'Lotsenholm', location: link, width: 512, shape: 'oval',
-    islandRevision: 8, deltas: [], fires: [], chests: [], players: record.players })
+    islandRevision: 8, deltas: [], fires: [], chests, players: record.players })
   expect(restored.positions).toBeUndefined()
   const room = new Room(restored, store.wasRecovered(record.code))
   const welcome = room.join('test', { name: 'Mira', avatar: 'mira' }, () => {}, account,
@@ -200,6 +204,6 @@ test.each(['disk', 'S3'] as const)('recovers a damaged %s island once and retain
 
   const restarted = new RoomStore(bucket ? directory() : path, bucket)
   await restarted.open()
-  expect(restarted.read(record.code)?.islandRevision).toBe(8)
+  expect(restarted.read(record.code)).toMatchObject({ islandRevision: 8, chests })
   expect(restarted.wasRecovered(record.code)).toBe(false)
 })

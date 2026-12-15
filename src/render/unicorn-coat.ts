@@ -1,6 +1,6 @@
 import { DataTexture, LinearFilter, LinearMipmapLinearFilter, MeshStandardMaterial, SRGBColorSpace, Vector2 } from 'three'
 import type { UnicornVariant } from '../world/unicorn-habitats'
-import { hairSheen } from './characters/hair-sheen'
+import { withHairSheen } from './characters/hair-sheen'
 
 export const unicornColors = {
   alpine:    { coat: 0x879aab, marking: 0xf1f1db, mane: 0x476879, lock: 0xc3e7df, horn: 0xc4e8ec, hoof: 0x394857, gem: 0x58bcb7 },
@@ -142,9 +142,9 @@ export function unicornMaterial(kind: UnicornVariant) {
   const material = new MeshStandardMaterial({ vertexColors: true, map, normalMap, normalScale: new Vector2(.48, .48), roughness: .8 })
   material.name = `Einhornfell ${kind}`
   material.onBeforeCompile = shader => {
-    shader.fragmentShader = shader.fragmentShader
+    const coat = shader.fragmentShader
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nif (vMapUv.x > 0.5) roughnessFactor = 0.48;')
-      .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>\nif (vMapUv.x > 0.5 && vMapUv.y < 0.5) {\n${hairSheen}\n}`)
+    shader.fragmentShader = withHairSheen(coat, 'vMapUv.x > 0.5 && vMapUv.y < 0.5')
   }
   return material
 }

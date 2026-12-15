@@ -10,6 +10,15 @@ const middle = WIDE_METRO_TRACKS / 2
 export const overlaps = ([x, z, tx, tz]: MetroCrossing, [a, b, c, d]: MetroCrossing, margin = 0) =>
   x <= c + margin && tx >= a - margin && z <= d + margin && tz >= b - margin
 
+export function prefabOn(terrain: Terrain, area: MetroCrossing, margin = 0) {
+  const [x, z, tx, tz] = area
+  const reach = Math.max(tx - x, tz - z) / 2 + margin
+  for (const p of terrain.nearbySurfacePrefabs((x + tx) / 2, (z + tz) / 2, reach)) {
+    if (overlaps(area, [p.minX, p.minZ, p.maxX, p.maxZ], margin)) return true
+  }
+  return false
+}
+
 export function surfaceSite(terrain: Terrain, stop: SurfaceStop, end: number) {
   const direction = Math.sign(end)
   const [x, , z] = surfaceStationCell(stop, end, 0, middle)
@@ -22,8 +31,7 @@ export function surfaceSite(terrain: Terrain, stop: SurfaceStop, end: number) {
     const [a, b, c, d] = box
     if (inStarterClearing(terrain, a, b, c, d)) return
     if (terrain.edgeDistance(a, b) < 2 || terrain.edgeDistance(c, d) < 2 || terrain.dock.reserves(a, c, b, d)) return
-    if ([...terrain.nearbySurfacePrefabs((a + c) / 2, (b + d) / 2, Math.max(c - a, d - b) / 2 + 2)].some(prefab =>
-      overlaps(box, [prefab.minX, prefab.minZ, prefab.maxX, prefab.maxZ], 1))) return
+    if (prefabOn(terrain, box, 1)) return
   }
   const safe = (along: number, across: number, clearance: number, joinsPath: boolean) => {
     const [px, , pz] = surfaceStationCell(stop, along, floor, across)

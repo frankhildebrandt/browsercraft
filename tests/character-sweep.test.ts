@@ -1,28 +1,35 @@
+import { sweep } from 'slop3.js/geometry/sweep'
 import { expect, test } from 'vitest'
-import { Vector3 } from 'three'
-import { loft } from '../src/render/characters/loft'
-import { sweep } from '../src/render/characters/sweep'
-import type { MeshTemplate } from '../src/render/characters/pixel-mesh'
+import { PixelMesh } from '../src/render/characters/pixel-mesh'
 
-/** Every face of a closed convex shape points away from its center. */
-function facesOutward({ points, triangles }: MeshTemplate, center: Vector3) {
-  const at = (i: number) => new Vector3(points[i * 3], points[i * 3 + 1], points[i * 3 + 2])
-  for (let i = 0; i < triangles.length; i += 4) {
-    const a = at(triangles[i]), b = at(triangles[i + 1]), c = at(triangles[i + 2])
-    const normal = b.clone().sub(a).cross(c.clone().sub(a))
-    if (normal.lengthSq() < 1e-12) continue
-    const middle = a.add(b).add(c).divideScalar(3)
-    if (normal.dot(middle.sub(center)) <= 0) return false
-  }
-  return true
-}
-
-test('lofted rings and swept strands face outward', () => {
-  expect(facesOutward(loft([{ y: -1, radius: [1, 1] }, { y: 1, radius: [1, 1] }], 12), new Vector3())).toBe(true)
+test('swept bands and end caps use the joint palette after mirroring', () => {
+  const mesh = new PixelMesh()
   const strand = sweep([
-    { center: [0, -1, 0], facing: [0, 0, 1], width: .4, thickness: .2 },
-    { center: [0, 0, 0], facing: [0, 0, 1], width: .4, thickness: .2 },
-    { center: [0, 1, 0], facing: [0, 0, 1], width: .4, thickness: .2 },
-  ], 10)
-  expect(facesOutward(strand, new Vector3())).toBe(true)
+    { center: [0, 0, 0], facing: [0, 0, 1], width: 1, thickness: .5, swatch: 1 },
+    { center: [0, 1, 0], facing: [0, 0, 1], width: 1, thickness: .5 },
+  ], 4)
+  mesh.sculpt(strand, [2, 0, 0], [-1, 1, 1], [0xff0000, 0x00ff00], 'hair')
+  const { geometry } = mesh.mesh()
+  const color = geometry.getAttribute('color'), normal = geometry.getAttribute('normal')
+  expect(color.count).toBe(36)
+  expect(color.getY(0)).toBe(1)
+  expect(color.getX(35)).toBe(1)
+  expect(normal.getX(0)).toBeLessThan(0)
+  expect(normal.getY(35)).toBe(1)
+  geometry.dispose()
+})
+
+test('a plate keeps its flat normals and model-space UVs within a mixed joint', () => {
+  const mesh = new PixelMesh()
+  mesh.box(0, 0, 0, 1, 1, 1, 0xffffff, 'cloth')
+  mesh.plate([
+    [[0, 0, 0], [4, 0, 0], [0, 4, 0]],
+    [[0, 0, 1], [3, 0, 1], [0, 3, 1]],
+  ], 0xffffff)
+  const { geometry } = mesh.mesh()
+  expect(geometry.groups[1]).toMatchObject({ start: 36, count: 24, materialIndex: 1 })
+  expect(geometry.getAttribute('normal').getZ(36)).toBe(1)
+  expect(geometry.getAttribute('normal').getZ(39)).toBe(-1)
+  expect(Array.from(geometry.getAttribute('uv').array.slice(72, 78))).toEqual([0, 0, 3, 0, 0, 3])
+  geometry.dispose()
 })

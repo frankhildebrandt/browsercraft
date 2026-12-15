@@ -1,5 +1,5 @@
-import { cells, fraction, mix, noise, shade, smooth, tint } from './pattern'
-import type { RGB, Sample } from './pattern'
+import { cells, fraction, mix, noise, shade, smooth, tint } from 'slop3.js/materials/patterns'
+import type { RGB, Sample } from 'slop3.js/materials/patterns'
 
 export function soil(u: number, v: number): Sample {
   const clay = noise(u, v, 6, 101)

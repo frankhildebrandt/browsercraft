@@ -1,5 +1,5 @@
+import { noise, shade, tint } from 'slop3.js/materials/patterns'
 import type { DecorationFinish } from './expedition-finishes'
-import { noise, shade, tint } from './pattern'
 
 export const citadelFinishes = {
   blackfrostPlate: ({ u, v, id, color, edge }) => {

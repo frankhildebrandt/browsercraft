@@ -1,7 +1,7 @@
 import { CubeCamera, HalfFloatType, LightProbe, Mesh, Scene, WebGLCubeRenderTarget } from 'three'
 import type { HemisphereLight, Vector3, WebGLProgramParametersWithUniforms, WebGLRenderer } from 'three'
-import { ShaderFeature } from './shader-feature'
-import { projectCubeFaces } from './sky-harmonics'
+import { projectCubeFaces } from 'slop3.js/three/sky-harmonics'
+import { ShaderFeature } from 'slop3.js/three/shader-feature'
 
 const CUBE_SIZE = 16
 /** Seconds between two sky captures; the sky changes slowly, weather and time of day included. */

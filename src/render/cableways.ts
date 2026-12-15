@@ -1,10 +1,11 @@
+import { joinParts } from 'slop3.js/three/assembly'
+import { rodBetween } from 'slop3.js/three/spans'
 import { Group, Mesh, MeshStandardMaterial, Vector3 } from 'three'
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { cablePoint, cablewayOffset, cablewayYaw, spanPoint, type CablewayRoute } from '../world/cableway/route'
 import { CABLEWAY_STRANDS, CABLEWAY_TERMINAL_LENGTH, CABLEWAY_TURN_RADIUS } from '../world/cableway/rope-loop'
 import { CABLEWAY_CARS, cablewayFrame, cablewayTimetable, type CablewayFrame } from '../world/cableway/service'
 import { towerHead } from '../world/cableway/tower-head'
-import { cableRod, cablewayCabin } from './cableway-cabin'
+import { cablewayCabin } from './cableway-cabin'
 import { cablewayTerminal } from './cableway-terminal'
 
 const wire = new MeshStandardMaterial({ color: '#333a3c', metalness: .36, roughness: .55 })
@@ -19,20 +20,18 @@ function suspendedRopes(route: CablewayRoute) {
       let last = new Vector3(...a)
       for (let i = 1; i <= count; i++) {
         const next = new Vector3(...spanPoint(a, b, i / count))
-        pieces.push(cableRod(last, next, .067))
+        pieces.push(rodBetween(last, next, .067))
         last = next
       }
     }
     for (let i = 1; i < route.nodes.length - 1; i++) {
       const [x, y, z] = route.nodes[i], shoe = new Vector3(...cablewayOffset([x, y + .17, z], yaw, across))
       const clamp = new Vector3(...cablewayOffset([x, y + .22, z], yaw, across - .32))
-      pieces.push(cableRod(new Vector3(clamp.x, towerHead(route, i) + 1.15, clamp.z), clamp, .072),
-        cableRod(clamp, shoe, .17, 10))
+      pieces.push(rodBetween(new Vector3(clamp.x, towerHead(route, i) + 1.15, clamp.z), clamp, .072),
+        rodBetween(clamp, shoe, .17, 10))
     }
   }
-  const geometry = mergeGeometries(pieces)!
-  pieces.forEach(piece => piece.dispose())
-  return new Mesh(geometry, wire)
+  return new Mesh(joinParts(pieces), wire)
 }
 
 function carriagePitch(route: CablewayRoute, span: number, { progress, station, descending }: CablewayFrame) {

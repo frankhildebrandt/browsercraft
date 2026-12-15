@@ -49,6 +49,7 @@ import { chooseStage, gpuTier, targetFrameTime } from '../render/optimal-graphic
 import { measureRefreshRate, nextFrame } from './display-refresh'
 import { savePhoto } from '../ui/save-photo'
 import { GameDiagnostics } from './diagnostics'
+import { GraphicsEngine } from './graphics-engine'
 import { Fires } from './fire'
 import { InputManager } from './input'
 import { InteractionSystem } from './interaction'
@@ -96,7 +97,7 @@ export class App {
   private readonly view: IslandView
   private readonly blockEffects: BlockEffects
   private readonly blastEffects: BlastEffects
-  private readonly renderer: Renderer
+  private readonly engine: GraphicsEngine
   private readonly ui: UI
   private readonly updates: ClientUpdates
   private readonly input: InputManager
@@ -119,7 +120,7 @@ export class App {
       [`GPU vorbereiten (${startupStage ?? 'Start'})`, renderTimes.startup],
       ['Fernansicht übernehmen', renderTimes.overview], ['Szene', renderTimes.scene], ['LOD-Sichtbarkeit', renderTimes.lod], ['LOD-Nähte', renderTimes.seams],
       ['Licht', renderTimes.lights], ['Effekte', renderTimes.effects], ['Spiegelung', renderTimes.reflection],
-      ['WebGL-Aufruf', renderTimes.draw], ['Kantenglättung', renderTimes.antialiasing],
+      ['Zeichenaufruf', renderTimes.draw], ['Kantenglättung', renderTimes.antialiasing],
     ].flatMap(([name, ms]) => Number(ms) >= 1 ? [`${name} ${Math.round(Number(ms))} ms`] : [])
     const terrain = chunks ? ` · Chunks ${chunks.loaded} geladen / ${chunks.pending} offen · Mesh-Transfer ${(chunks.meshInputBytes / 1048576).toFixed(1)} MiB gesamt` : ''
     const survey = surveyMs >= 1 ? ` · Inselplan im Worker ${Math.round(surveyMs)} ms` : ''
@@ -173,8 +174,12 @@ export class App {
   private lastState: State = 'home'
   private recoveringPose = false
 
-  constructor(canvas: HTMLCanvasElement, root: HTMLElement, private onFirstPaint?: () => void) {
-    this.renderer = new Renderer(canvas, undefined, true)
+  static async start(canvas: HTMLCanvasElement, root: HTMLElement, onFirstPaint?: () => void) {
+    return new App(await Renderer.forGame(canvas, CLIENT_VERSION), root, onFirstPaint)
+  }
+
+  private constructor(private readonly renderer: Renderer, root: HTMLElement, private onFirstPaint?: () => void) {
+    const { canvas } = renderer
     // Preview of the painted Wegmensch figures until they replace the modular ones: ?heldenfiguren
     this.renderer.useHeroFigures(new URLSearchParams(location.search).has('heldenfiguren'))
     this.blockEffects = new BlockEffects(this.renderer, this.audio)
@@ -210,6 +215,9 @@ export class App {
       graphicsOptimal: () => void this.optimizeGraphics(),
       renderSize: settings => this.renderer.renderSize(settings),
     }, this.avatar)
+    const detail = renderer.blockSurfaceDetail
+    detail.onChange = () => this.ui.textureStatus(this.prefs.textureQuality, detail)
+    this.engine = new GraphicsEngine(this.renderer, this.prefs, this.ui, this.diagnostics)
     this.view = new IslandView(this.renderer, this.ui.hud, this.audio, this.prefs, () => this.avatar)
     this.blastEffects = new BlastEffects(this.renderer, this.audio, amount => this.view.shake(amount))
     this.combat = new CombatControl({
@@ -331,6 +339,7 @@ export class App {
       else this.openHome()
     })
     this.resize()
+    void this.engine.select(this.prefs.engine)
     this.openHome()
     this.updates.start()
     this.continueAfterUpdate()
@@ -1405,6 +1414,10 @@ export class App {
   }
 
   private setting<K extends keyof Preferences>(key: K, value: Preferences[K]) {
+    if (key === 'engine') {
+      if (!this.optimizing && (value === 'webgpu' || value === 'webgl')) void this.engine.select(value)
+      return
+    }
     this.prefs[key] = value
     writePreferences(this.prefs)
     this.ui.preferences(this.prefs)
@@ -1449,7 +1462,7 @@ export class App {
         const { label } = graphicsPresets[index]
         this.ui.optimalStatus(`${chip} · misst ${label} …`, true)
         await nextFrame()
-        const milliseconds = this.renderer.measureFrames(applyPreset(this.prefs, index), this.prefs.distance,
+        const milliseconds = await this.renderer.measureFrames(applyPreset(this.prefs, index), this.prefs.distance,
           () => this.draw(performance.now(), 0, 0))
         results.push(`${label} ${milliseconds.toFixed(1)} ms`)
         return milliseconds
@@ -1457,6 +1470,9 @@ export class App {
       this.applyGraphics(applyPreset(this.prefs, stage))
       this.ui.optimalStatus(`Optimal: ${graphicsPresets[stage].label} für ${Math.round(1000 / budget)} fps auf ${chip}. ` +
         `Gemessen: ${results.join(' · ')}.`, false)
+    } catch (error) {
+      this.diagnostics.error('Grafikautomatik', error)
+      this.ui.optimalStatus('Die Grafikstufe konnte nicht ermittelt werden.', false)
     } finally {
       this.optimizing = false
     }
@@ -1579,7 +1595,7 @@ export class App {
     requestAnimationFrame(this.frame)
     const elapsed = this.lastFrame ? (now - this.lastFrame) / 1000 : 0
     this.lastFrame = now
-    if (document.hidden || this.contextLost) return
+    if (document.hidden || this.contextLost || this.optimizing) return
     this.diagnostics.begin(this.state, elapsed * 1000, performance.now(), now)
     try {
       this.draw(now, Math.min(.1, elapsed), elapsed)
@@ -1592,12 +1608,16 @@ export class App {
   }
 
   private diagnosticText() {
-    const { width, height, shader, imageLook, antialiasing, textureResolution, detailTextureResolution, weatherQuality } = this.renderer.stats
+    const { width, height, shader, imageLook, antialiasing, textureResolution, detailTextureResolution, hires, detailPending, weatherQuality } = this.renderer.stats
     const { lodQuality, quality, distance, muted, rayTracing, textureFilter } = this.prefs
     const world = this.active?.session.world
     const island = world ? ` | Serverinsel · ${biomeName(world.terrain.biome)} · ${world.width} × ${world.depth}` : ''
-    const detail = detailTextureResolution ? ` + ${detailTextureResolution} px Nahdetails` : ''
-    return this.diagnostics.text(`Client ${CLIENT_VERSION || 'Entwicklung'} | ${width} × ${height} | Grafik ${quality} · Shader ${shader} · Wetterqualität ${weatherQuality} · Geländestrahlen ${rayTracing ? 'an' : 'aus'} · Texturen ${textureResolution} px${detail} · Filter ${textureFilter}× · ${imageLook} · FXAA ${antialiasing ? 'an' : 'aus'} · LOD ${lodQuality} · Detail ${distance} · Ton ${muted ? 'stumm' : 'an'}${island}`)
+    const detail = detailPending ? ' + Textur wird erstellt' :
+      detailTextureResolution ? ` + ${detailTextureResolution} px ${hires ? 'HiRes' : 'Nahdetails'}` : ''
+    const engine = this.renderer.nativeTerrain ? 'WebGPU (natives Gelände)' :
+      this.renderer.engine === 'webgpu' ? 'WebGPU (Prototyp)' : 'WebGL 2'
+    const graphics = `${engine} · Grafik ${quality} · Shader ${shader} · Wetterqualität ${weatherQuality} · Geländestrahlen ${rayTracing ? 'an' : 'aus'} · Texturen ${textureResolution} px${detail} · Filter ${textureFilter}× · ${imageLook} · Kantenglättung ${antialiasing ? 'an' : 'aus'}`
+    return this.diagnostics.text(`Client ${CLIENT_VERSION || 'Entwicklung'} | ${width} × ${height} | ${graphics} · LOD ${lodQuality} · Detail ${distance} · Ton ${muted ? 'stumm' : 'an'}${island}`)
   }
 
   /** Advance and render one frame; a `photo` frame leaves out hands, tools and block markers. */

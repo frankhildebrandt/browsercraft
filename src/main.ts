@@ -25,7 +25,7 @@ async function start() {
   const { App } = await import('./game/app')
   // Give the document a paint before constructing the renderer and texture atlas.
   await new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve())))
-  new App(canvas, root, revealInterface)
+  await App.start(canvas, root, revealInterface)
 }
 
 void start().catch(error => {

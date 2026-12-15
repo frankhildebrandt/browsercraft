@@ -1,10 +1,11 @@
+import { subdivideTriangle } from 'slop3.js/geometry/subdivide'
+import { reshapeGeometry } from 'slop3.js/three/reshape'
 import { Vector3 } from 'three'
 import { bodyGearVariant } from '../../characters/body-gear-catalog'
 import type { Gear } from '../../characters/wardrobe'
 import type { Vec3 } from '../../world/grid'
 import type { HeroGearRig } from './hero-gear-rig'
 import { gearPart } from './gear-mesh'
-import { divideWideFaces } from './hero-gear-body-curve'
 import type { BodySlot, Section } from './hero-gear-body-fit'
 import { neckline } from './hero-gear-body-neckline'
 import { PixelMesh, type Finish, type PixelColor } from './pixel-mesh'
@@ -34,7 +35,9 @@ export function catalogue(rig: HeroGearRig, slot: BodySlot, gear: Gear, rows: Se
   if (curve) {
     const authored = slot === 'chest' && isTailoredChest(bodyGearVariant('chest', gear.piece)?.id)
     const span = authored ? .30 : slot === 'chest' && gear.piece === 3 ? .185 : .145
-    part.geometry = divideWideFaces(part.geometry, width * span)
+    const source = part.geometry
+    part.geometry = reshapeGeometry(source, face => subdivideTriangle(face, width * span, { axes: 'xy' }))
+    source.dispose()
   }
   const attr = part.geometry.attributes.position, normals = part.geometry.attributes.normal
   const normal = new Vector3()

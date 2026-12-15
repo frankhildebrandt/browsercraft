@@ -1,14 +1,11 @@
 import { Block, Item } from '../world/block-ids'
 import { blocks } from '../blocks/catalog'
-import { ATLAS_SIZE, ATLAS_TILES, TILE_GUTTER, TILE_RESOLUTION, TILE_STRIDE, Tile, TreeTile, faceTile, forageTile } from '../world/tiles'
+import { ATLAS_TILES, TILE_GUTTER, TILE_RESOLUTION, TILE_STRIDE, TreeTile, faceTile, forageTile } from '../world/tiles'
 import { doorStates } from '../world/construction'
 import { architectureStates } from '../world/architecture-blocks'
 import { foodByItem } from '../world/foods'
 import { saplings } from '../world/tree-seeds'
 import { minerals } from '../world/geology-materials'
-import { makeSurfaces } from './materials'
-import { pixel } from './materials/surface'
-import type { Surface } from './materials/surface'
 import { toolAsset } from './tool-assets'
 import { metalIcon } from './metal-icons'
 import { expeditionIcon } from './expedition-icons'
@@ -21,83 +18,6 @@ function canvas(width: number, height = width) {
   image.width = width
   image.height = height
   return image
-}
-
-function channelAtlas() {
-  const image = canvas(ATLAS_SIZE)
-  const context = image.getContext('2d')!
-  return { image, context, buffer: context.createImageData(ATLAS_SIZE, ATLAS_SIZE) }
-}
-
-function reliefNormal(surface: Surface, tile: number, x: number, y: number): [number, number] {
-  const scale = tile === Tile.Bark ? 2.8 : tile === Tile.Sand ? .9 : 1.9
-  const height = surface.heights
-  const dx = (height[pixel(x - 1, y)] - height[pixel(x + 1, y)]) * scale
-  const dy = (height[pixel(x, y + 1)] - height[pixel(x, y - 1)]) * scale
-  const length = Math.hypot(dx, dy, 1)
-  return [127.5 * (1 + dx / length), 127.5 * (1 + dy / length)]
-}
-
-function averageTile(surface: Surface, palette: Uint8Array, tile: number) {
-  const sums = [0, 0, 0]
-  let count = 0
-  for (let y = 0; y < TILE_RESOLUTION; y += 4) {
-    for (let x = 0; x < TILE_RESOLUTION; x += 4) {
-      const index = (x + y * TILE_RESOLUTION) * 4
-      if (surface.colors[index + 3] < 128) continue
-      for (let channel = 0; channel < 3; channel++) {
-        const srgb = surface.colors[index + channel] / 255
-        sums[channel] += srgb <= .04045 ? srgb / 12.92 : ((srgb + .055) / 1.055) ** 2.4
-      }
-      count++
-    }
-  }
-  for (let channel = 0; channel < 3; channel++) palette[tile * 3 + channel] = Math.round(255 * sums[channel] / Math.max(1, count))
-}
-
-/** Whether parallax may displace a surface: cutouts such as leaves, plants and glass keep their flat silhouette. */
-function opaque(surface: Surface) {
-  for (let index = 3; index < surface.colors.length; index += 4) if (surface.colors[index] < 255) return false
-  return true
-}
-
-/** Lowest alpha of the packed relief height; canvases premultiply alpha, so low values would erode the normals. */
-const RELIEF_FLOOR = 128
-
-/**
- * Paint every block surface into the color, packed normal/roughness/relief and light atlases. The normal alpha
- * stores the parallax height from RELIEF_FLOOR (deepest) to 255 (surface); cutout surfaces stay at the surface.
- */
-export function makeAtlas() {
-  const color = channelAtlas()
-  const normal = channelAtlas()
-  const light = channelAtlas()
-  const palette = new Uint8Array(ATLAS_TILES ** 2 * 3)
-  for (const [id, surface] of Object.entries(makeSurfaces())) {
-    const tile = Number(id)
-    averageTile(surface, palette, tile)
-    const flat = !opaque(surface)
-    const left = tile % ATLAS_TILES * TILE_STRIDE
-    const top = Math.floor(tile / ATLAS_TILES) * TILE_STRIDE
-    const [red, green, blue] = surface.emissionTint ?? [255, 199, 110]
-    for (let py = 0; py < TILE_STRIDE; py++) {
-      for (let px = 0; px < TILE_STRIDE; px++) {
-        const x = px - TILE_GUTTER
-        const y = py - TILE_GUTTER
-        const source = pixel(x, y)
-        const index = 4 * (left + px + (top + py) * ATLAS_SIZE)
-        const offset = source * 4
-        color.buffer.data.set(surface.colors.subarray(offset, offset + 4), index)
-        const [nx, ny] = reliefNormal(surface, tile, x, y)
-        const relief = flat ? 255 : RELIEF_FLOOR + Math.round(Math.min(1, Math.max(0, surface.heights[source])) * (255 - RELIEF_FLOOR))
-        normal.buffer.data.set([nx, ny, surface.roughness[source], relief], index)
-        const glow = surface.emission[source] / 255
-        light.buffer.data.set([glow * red, glow * green, glow * blue, 255], index)
-      }
-    }
-  }
-  for (const channel of [color, normal, light]) channel.context.putImageData(channel.buffer, 0, 0)
-  return { image: color.image, normal: normal.image, light: light.image, palette }
 }
 
 /** Stop downsampling while each tile still has a full texel of its own padding. */

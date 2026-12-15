@@ -1,5 +1,4 @@
 import type { BufferGeometry } from 'three'
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { faceTile } from '../world/tiles'
 import { atlasRect } from './atlas-rect'
 
@@ -11,9 +10,4 @@ export function finish(geometry: BufferGeometry, block: number, top = false) {
   return geometry
 }
 
-/** Batch finished parts into one geometry and release the parts. */
-export function join(parts: BufferGeometry[]) {
-  const model = mergeGeometries(parts)!
-  for (const part of parts) part.dispose()
-  return model
-}
+export { joinParts as join } from 'slop3.js/three/assembly'

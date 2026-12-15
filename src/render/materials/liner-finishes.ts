@@ -1,6 +1,6 @@
+import { field, fraction, noise, shade, smooth, tint } from 'slop3.js/materials/patterns'
+import type { RGB, Sample } from 'slop3.js/materials/patterns'
 import type { DecorationFace, DecorationFinish } from './expedition-finishes'
-import { field, fraction, noise, shade, smooth, tint } from './pattern'
-import type { RGB, Sample } from './pattern'
 
 const brass: RGB = [201, 160, 74]
 const iron: RGB = [52, 54, 58]

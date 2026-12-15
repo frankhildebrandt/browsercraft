@@ -1,4 +1,6 @@
-import { Float32BufferAttribute, MathUtils } from 'three'
+import { hemOffsets } from 'slop3.js/animation/drape'
+import { setRelativeMorphs } from 'slop3.js/three/morph-targets'
+import { MathUtils } from 'three'
 import type { Mesh } from 'three'
 import { bodyGearVariant } from '../../characters/body-gear-catalog'
 import type { Gear } from '../../characters/wardrobe'
@@ -85,17 +87,7 @@ function fitFastening(straps: MeshTemplate, front: number, rearAt: (y: number) =
 }
 
 function addHemFlex(mesh: Mesh, width: number) {
-  const { geometry } = mesh
-  const { position } = geometry.attributes
-  const trailing = new Float32Array(position.count * 3), sideways = new Float32Array(position.count * 3)
-  for (let i = 0; i < position.count; i++) {
-    const flex = MathUtils.smoothstep(1.20 - position.getY(i), 0, .390)
-    if (!flex) continue
-    const x = position.getX(i) / width
-    trailing.set([x * .022 * flex, .036 * flex, -.101 * flex], i * 3)
-    sideways.set([width * .149 * flex, x * .035 * flex, x * .054 * flex], i * 3)
-  }
-  geometry.morphTargetsRelative = true
-  geometry.morphAttributes.position = [new Float32BufferAttribute(trailing, 3), new Float32BufferAttribute(sideways, 3)]
+  const cut = { width, pinY: 1.20, drop: .390 }
+  setRelativeMorphs(mesh.geometry, (x, y) => hemOffsets(x, y, cut), 0)
   mesh.updateMorphTargets()
 }

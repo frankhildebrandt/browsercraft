@@ -1,4 +1,5 @@
-import { Bone, Group, Skeleton, SkinnedMesh, Sphere, Vector3 } from 'three'
+import { bindSkeleton, type Joint } from 'slop3.js/three/skeleton'
+import { type Bone, Group, SkinnedMesh, Sphere, Vector3 } from 'three'
 import type { BufferGeometry, MeshStandardMaterial } from 'three'
 import { mobBody, mobSizes, species } from '../../game/combat/bestiary'
 import type { MobFamily, MobKind, MobLook, MobSpecies, MobTrait } from '../../game/combat/bestiary'
@@ -6,7 +7,6 @@ import { mobHover } from '../../game/combat/mob-aim'
 import type { Vec3 } from '../../world/grid'
 import type { CoatTile } from '../unicorn-coat'
 import { UnicornGeometry } from '../unicorn-geometry'
-import type { Joint } from '../unicorn-geometry'
 import { disposeMobMaterial, mobMaterial } from './mob-skin'
 
 /** What a mob is doing at one moment, for its bones. */
@@ -404,17 +404,8 @@ export function createMobModel(kind: MobKind) {
   const { size, look }: MobSpecies = species(kind)
   const scale = mobSizes[size].scale
   const mesh = new SkinnedMesh(shape.geometry, shape.material)
-  const bones = shape.joints.map(({ name }) => { const bone = new Bone(); bone.name = name; return bone })
-  const rest = shape.joints.map(({ center, parent }, index): Vec3 => {
-    const origin = index ? shape.joints[parent].center : [0, 0, 0]
-    return [center[0] - origin[0], center[1] - origin[1], center[2] - origin[2]]
-  })
-  for (const [index, joint] of shape.joints.entries()) {
-    bones[index].position.set(...rest[index])
-    if (index === 0) mesh.add(bones[index])
-    else bones[joint.parent].add(bones[index])
-  }
-  mesh.bind(new Skeleton(bones))
+  const bones = bindSkeleton(mesh, shape.joints)
+  const rest = bones.map(bone => bone.position.toArray())
   // Skinning moves the surface, so the mesh is culled by a sphere that holds every pose.
   mesh.boundingSphere = new Sphere(new Vector3(0, .8, -.1), 2.4)
   mesh.castShadow = true

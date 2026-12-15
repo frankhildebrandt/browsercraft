@@ -1,10 +1,23 @@
+import { recolorGlsl } from 'slop3.js/webgl/color-remap'
 import { Color, MeshStandardMaterial } from 'three'
-import type { Texture } from 'three'
+import type { MeshStandardMaterialParameters, Texture } from 'three'
 import type { Appearance } from '../../characters/appearance'
 import { baseClothingColors } from '../../characters/base-clothing'
 import { folk, hairColors, skinColors } from '../../characters/catalog'
+import type { FacePaint } from './hero-face-paint'
 
 interface FigureTextures { shade: Texture; regions: Texture; detail: Texture }
+
+type HeroPaint = { regions: Texture; tints: Color[] } & ({ selected: Color[] } | { stubble: number })
+
+/** Keep the editor's linear colours and region mask available to both rendering backends. */
+export class PaintedHeroMaterial extends MeshStandardMaterial {
+  face?: FacePaint
+
+  constructor(parameters: MeshStandardMaterialParameters, readonly paint: HeroPaint) {
+    super(parameters)
+  }
+}
 
 /** Editor colors for the four tintable regions: skin, hair, tunic and trousers. */
 export function heroColors(appearance: Appearance) {
@@ -31,29 +44,21 @@ export function heroPaintRatios(appearance: Appearance) {
   })
 }
 
-const paintedTint = `
-    vec3 paint = shade.rgb;
-    vec3 gain = max(tint, vec3(0.001));
-    vec3 shifted = paint * gain / (1.0 - paint + paint * gain);
-    float strength = clamp(length(log2(gain)) * 0.4, 0.0, 1.0);
-    vec3 target = weights.r * selectedColors[0] + weights.g * selectedColors[1]
-                + weights.b * selectedColors[2] + weights.a * selectedColors[3];
-    float light = dot(shifted, vec3(0.2126, 0.7152, 0.0722));
-    vec3 toned = target * light / max(dot(target, vec3(0.2126, 0.7152, 0.0722)), 0.001);
-    diffuseColor.rgb *= mix(shifted, toned, strength * 0.9);
-`
-
 export function heroMaterial({ shade, regions, detail }: FigureTextures, appearance: Appearance) {
-  const material = new MeshStandardMaterial({ map: shade, roughness: .86, normalMap: detail })
   const colors = heroColors(appearance)
   const selected = colors.map(hex => new Color(hex))
   const tints = heroPaintRatios(appearance)
+  const material = new PaintedHeroMaterial({ map: shade, roughness: .86, normalMap: detail }, { regions, selected, tints })
   material.onBeforeCompile = shader => {
     shader.uniforms.regionMap = { value: regions }
     shader.uniforms.selectedColors = { value: selected }
     shader.uniforms.regionColors = { value: tints }
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', '#include <common>\nuniform sampler2D regionMap;\nuniform vec3 regionColors[4];\nuniform vec3 selectedColors[4];')
+      .replace('#include <common>', `#include <common>
+        ${recolorGlsl}
+        uniform sampler2D regionMap;
+        uniform vec3 regionColors[4];
+        uniform vec3 selectedColors[4];`)
       .replace('#include <map_fragment>', `
         vec4 shade = texture2D(map, vMapUv);
         vec4 region = texture2D(regionMap, vMapUv);
@@ -61,7 +66,9 @@ export function heroMaterial({ shade, regions, detail }: FigureTextures, appeara
         vec4 weights = vec4(region.rgb, 1.0 - region.a);
         vec3 tint = weights.r * regionColors[0] + weights.g * regionColors[1] + weights.b * regionColors[2] + weights.a * regionColors[3];
         tint += max(0.0, 1.0 - dot(weights, vec4(1.0)));
-        ${paintedTint}
+        vec3 target = weights.r * selectedColors[0] + weights.g * selectedColors[1]
+                    + weights.b * selectedColors[2] + weights.a * selectedColors[3];
+        diffuseColor.rgb *= s3Recolor(shade.rgb, tint, target);
       `)
   }
   material.customProgramCacheKey = () => 'hero-painted'

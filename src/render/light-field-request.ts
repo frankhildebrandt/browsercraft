@@ -1,9 +1,11 @@
+import { columnWindow } from 'slop3.js/voxel/column-window'
 import { lightEmissions } from '../blocks/catalog'
 import type { LightEmission } from '../blocks/light'
 import { columnVoxel, type ColumnVoxels } from '../world/column-voxels'
-import { UNKNOWN, chunkOf, columnKey, inBounds, localOf } from '../world/grid'
+import { SIZE, UNKNOWN, columnIndex, columnKey, inBounds } from '../world/grid'
 import type { BlockReader, Vec3 } from '../world/grid'
 import { oceanBlock } from '../world/ocean'
+import type { Column } from '../world/world'
 
 /** A light source in the light field: where it sits and how it shines. */
 export interface FieldSource { cell: Vec3; light: LightEmission }
@@ -28,15 +30,23 @@ export interface LightFieldResult { id: number; pixels: Uint8Array<ArrayBuffer> 
 
 const tones = new Map(lightEmissions.map((light, index) => [light, index]))
 
-/** Light emissions are shared objects; the worker receives their catalog index and looks up its own copy. */
+/** The renderer and the worker index their color palettes in catalog order. */
 export const lightFieldSource = ({ cell, light }: FieldSource): LightFieldSource => ({ cell, tone: tones.get(light)! })
-export const fieldSource = ({ cell, tone }: LightFieldSource): FieldSource => ({ cell, light: lightEmissions[tone] })
 
-/** Read voxels from column snapshots the way the world does: ocean outside the island, unknown where unloaded. */
-export function snapshotReader(columns: ReadonlyMap<string, ColumnVoxels>, width: number, depth: number): BlockReader {
-  return (x, y, z) => {
-    if (!inBounds(x, y, z, width, depth)) return oceanBlock(y)
-    const column = columns.get(columnKey(chunkOf(x), chunkOf(z)))
-    return column ? columnVoxel(column, localOf(x), y, localOf(z)) : UNKNOWN
-  }
+type LightColumn = Pick<Column, keyof ColumnVoxels | 'flow'>
+
+/**
+ * Index the live or transferred columns once. Supply a height when all reads stay inside the volume.
+ * A volume fully inside the island needs no further world bounds checks.
+ */
+export function lightFieldReader(columns: ReadonlyMap<string, LightColumn>, [ox, oy, oz]: Vec3, side: number,
+  width: number, depth: number, height?: number): BlockReader {
+  const read = columnWindow(SIZE, { x: ox, z: oz, width: side },
+    (x, z) => columns.get(columnKey(x, z)), (column, x, y, z) => {
+      if (!column?.data) return UNKNOWN
+      return column.flow?.get(columnIndex(x, y, z)) ?? columnVoxel(column, x, y, z)
+    })
+  if (height !== undefined && inBounds(ox, oy, oz, width, depth) &&
+    inBounds(ox + side - 1, oy + height - 1, oz + side - 1, width, depth)) return read
+  return (x, y, z) => inBounds(x, y, z, width, depth) ? read(x, y, z) : oceanBlock(y)
 }
