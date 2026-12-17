@@ -1,4 +1,4 @@
-import type { MountainPoint } from './mountain-spine'
+import type { MountainPoint } from 'slop3.js/terrain/ridge'
 
 /** Three glacial faces meet in a summit and extend down the mountain as arêtes. */
 export class AlpineHorn {

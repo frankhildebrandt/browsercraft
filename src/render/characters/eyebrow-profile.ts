@@ -1,7 +1,7 @@
 import type { HeadShape } from './folk-shapes'
 import type { PixelColor } from './pixel-mesh'
 import { faceDecal } from './portrait-relief'
-import type { FacePoint } from './portrait-surface'
+import type { FacePoint } from 'slop3.js/geometry/drape'
 
 // Each cross-section runs from the inner brow to the tip and preserves its taper.
 const profiles = [

@@ -6,7 +6,7 @@ import { METRO_TERMINAL_RUN } from './harbor-clearance'
 import { METRO_SHAFT_SHIFT, stationFootprint, WIDE_METRO_SHAFT, WIDE_METRO_TRACKS,
   type MetroCrossing, type MetroLine, type MetroStop, type RailPoint } from './network'
 import { pairedRuns, trackCrossings } from './track-crossings'
-import { insertStop } from './track-distance'
+import { insertStop } from './insert-stop'
 import { canStackPlatforms } from './platform-stair'
 import { INTERCHANGE_LEVEL, LANDING_LENGTH, STRAIGHT_STAIR_START } from './stairs'
 

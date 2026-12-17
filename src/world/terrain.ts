@@ -23,7 +23,7 @@ import { forageSpot } from './forage'
 import { springMoisture } from './steppe-biome'
 import { starterFuel, visitVeins } from './geology'
 import type { Geology } from './geology'
-import { IslandShape } from './island-shape'
+import { IslandShape } from 'slop3.js/terrain/islands'
 import { IslandFlora } from './island-flora'
 import { islandDimensions, validIslandSize } from './island-size'
 import type { IslandWidth } from './island-size'
@@ -56,7 +56,7 @@ import { TreePrefab } from './prefabs/tree'
 import { placeUplandLakes } from './upland-lakes'
 import type { UplandLake } from './upland-lakes'
 
-import { OCEAN_FLOOR, WATERLINE, deepOceanFloor, islandCoastHeight, islandSeabed } from './ocean'
+import { OCEAN_FLOOR, WATERLINE, shore } from './ocean'
 
 export { WATERLINE } from './ocean'
 type StarterTree = readonly [x: number, z: number, kind: TreeKind]
@@ -403,7 +403,7 @@ export class Terrain {
     const clearing = Math.max(0, 1 - Math.hypot(x, z) / 20)
     const shoulder = 37 + x * .08 + z * .13
     const inland = Math.max(12, natural * (1 - clearing) + shoulder * clearing)
-    const height = islandCoastHeight(coast, inland)
+    const height = shore.coast(coast, inland)
     return Math.floor(Math.min(REGIONAL_TERRAIN_HEIGHT - SIZE, height))
   }
 
@@ -413,9 +413,9 @@ export class Terrain {
     if (distance < -17) {
       const shelf = outline.offshoreShelf(x, z)
       const bank = shelf > 0 ? 2 - noise(x / 39, z / 42, this.seed + 1117) * 21 : 0
-      return islandSeabed(distance / Math.sqrt(outline.scale), edge, shelf, bank)
+      return shore.bed(distance / Math.sqrt(outline.scale), edge, shelf, bank)
     }
-    return deepOceanFloor(distance, edge)
+    return shore.floor(distance, edge)
   }
 
   /** Store one seabed height per horizontal cell instead of allocating deep water voxels. */

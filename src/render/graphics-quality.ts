@@ -1,3 +1,4 @@
+import { captureRatio } from 'slop3.js/three/capture'
 import { antialiasingAuto, pick, readEffects, type EffectSettings, type GradeSettings } from './graphics-effects'
 import { hiresSide } from './materials/hires-layout'
 import { readWeatherQuality, type WeatherQuality } from './weather-quality'
@@ -157,11 +158,13 @@ export function activeShader({ quality, shader }: GraphicsSettings) {
 export function renderPixelRatio(settings: GraphicsSettings, width: number, height: number, deviceRatio: number) {
   const { quality, renderScale } = settings
   if (renderScale !== 'auto') {
-    return Math.min(deviceRatio * Number(renderScale) / 100, MAX_RENDER_SIZE / width, MAX_RENDER_SIZE / height)
+    return captureRatio(width, height, {
+      width: MAX_RENDER_SIZE, height: MAX_RENDER_SIZE, scale: deviceRatio * Number(renderScale) / 100,
+    })
   }
   const profile = graphicsProfiles[quality]
   const scale = quality === 'reduced' || quality === 'normal' ? Math.min(deviceRatio, profile.scale) : profile.scale
-  return Math.min(scale, profile.width / width, profile.height / height)
+  return captureRatio(width, height, { width: profile.width, height: profile.height, scale })
 }
 
 /** The drawing buffer size in pixels for a CSS size, as the canvas will be sized for these settings. */

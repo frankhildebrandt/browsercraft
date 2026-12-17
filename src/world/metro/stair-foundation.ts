@@ -1,4 +1,4 @@
-import type { VoxelBrush } from '../prefabs/voxel-brush'
+import type { VoxelBrush } from 'slop3.js/voxel/brush'
 import type { MetroStop } from './network'
 import { stairCell } from './stairs'
 

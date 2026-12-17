@@ -3,7 +3,7 @@ import { blendWeather } from '../world/weather'
 import type { WeatherFrame } from '../world/weather'
 import type { IslandMoment } from './island-clock'
 import type { Voyage } from './voyage'
-import { smooth } from './interpolation'
+import { smooth } from 'slop3.js/animation/interpolation'
 
 export type VoyageClock = Pick<Voyage, 'departureEnvironment' | 'departureWeather' | 'seconds' | 'phase'>
 

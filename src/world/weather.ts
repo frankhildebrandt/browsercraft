@@ -1,3 +1,7 @@
+import { stormFlash } from 'slop3.js/simulation/lightning'
+import { PhaseChoices } from 'slop3.js/simulation/phase-choices'
+import { rainbowStrength, surfaceCover } from 'slop3.js/simulation/precipitation'
+import { mix, smooth } from 'slop3.js/animation/interpolation'
 import type { IslandBiome } from './biomes'
 import { splitExpeditionSeed } from './expedition-density'
 import { hashAt, seedHash } from './noise'
@@ -33,35 +37,9 @@ export const clearWeather: WeatherFrame = {
 }
 export const WEATHER_PHASE = 384
 export const WEATHER_BLEND = 56
-const GROUND_DRY_SECONDS = 48
 /** How often a liner port lies under coal smoke island-wide, as a weight beside the weather of its biome. */
 const HARBOUR_HAZE_WEIGHT = 16
-const SNOW_SETTLE_SECONDS = 52
-const SNOW_MELT_SECONDS = WEATHER_BLEND + 64
-const LIGHTNING_INTERVAL = 8
-const SHEET_INTERVAL = 5
-/** How white and how wet hail leaves the ground while it falls. */
-const HAIL_COVER = .36
-const HAIL_WETNESS = .62
-
-/**
- * Strength of a rainbow: it needs falling rain, sunlight through a broken sky and a sun neither below the horizon
- * nor too high, since the bow stands 42° opposite the sun.
- */
-export function rainbowStrength({ rain, cloud, fog }: Conditions, dayTime: number) {
-  const sun = Math.sin(dayTime / DAY_LENGTH * Math.PI * 2)
-  const height = smooth(.02, .14, sun) * (1 - smooth(.55, .75, sun))
-  return smooth(.08, .3, rain) * (1 - smooth(.42, .7, cloud)) * (1 - smooth(.3, .6, fog)) * height
-}
-
-function smooth(edge0: number, edge1: number, value: number) {
-  const t = Math.min(1, Math.max(0, (value - edge0) / (edge1 - edge0)))
-  return t * t * (3 - 2 * t)
-}
-const phaseBlend = (time: number, seconds = WEATHER_BLEND) => {
-  const t = Math.min(1, (time % WEATHER_PHASE) / seconds)
-  return t * t * (3 - 2 * t)
-}
+const phaseBlend = (time: number) => smooth((time % WEATHER_PHASE) / WEATHER_BLEND)
 
 export const validWeatherTime = (time: unknown): time is number =>
   typeof time === 'number' && Number.isFinite(time) && time >= 0 && time < 1e12
@@ -95,8 +73,7 @@ export function blendWeather(from: WeatherFrame, to: WeatherFrame, alpha: number
 
 export class IslandWeather {
   private readonly seed: number
-  private readonly choices: [PatternId, number][]
-  private readonly total: number
+  private readonly choices: PhaseChoices<PatternId>
   readonly atmosphere: BiomeAtmosphere
   private phase = -1
   private start = { ...clearWeather }
@@ -109,9 +86,9 @@ export class IslandWeather {
     const { base, linerPort } = splitExpeditionSeed(seed)
     this.seed = seedHash(base)
     this.atmosphere = atmosphereForBiome(biome)
-    this.choices = Object.entries(this.atmosphere.weather) as [PatternId, number][]
-    if (linerPort) this.choices.push(['harbourHaze', HARBOUR_HAZE_WEIGHT])
-    this.total = this.choices.reduce((total, [, weight]) => total + weight, 0)
+    const choices = Object.entries(this.atmosphere.weather) as [PatternId, number][]
+    if (linerPort) choices.push(['harbourHaze', HARBOUR_HAZE_WEIGHT])
+    this.choices = new PhaseChoices(choices, this.seed)
   }
 
   get override() { return this.forced }
@@ -126,50 +103,21 @@ export class IslandWeather {
     this.prepare(time)
     const blend = phaseBlend(time)
     const frame = blend === 1 || this.start === this.end ? { ...this.end } : blendWeather(this.start, this.end, blend)
-    frame.wetness = Math.max(frame.rain, this.start.rain * (1 - phaseBlend(time, GROUND_DRY_SECONDS)))
-    // Recover accumulation directly from the shared weather clock, including on a late join.
-    const snowBlend = phaseBlend(time, this.end.snow >= this.start.snow ? SNOW_SETTLE_SECONDS : SNOW_MELT_SECONDS)
-    frame.snowCover = Math.max(frame.snow * .24, this.start.snow + (this.end.snow - this.start.snow) * snowBlend,
-      frame.hail * HAIL_COVER)
-    frame.wetness = Math.max(frame.wetness, frame.hail * HAIL_WETNESS)
+    Object.assign(frame, surfaceCover(this.start, this.end, frame, time % WEATHER_PHASE))
     const sky = nightSky(this.seed, time, dayTime, frame.cloud, frame.fog, this.atmosphere.sky, this.skyOverride)
     const effect = sampleEffect(this.atmosphere.effects, this.effectOverride, this.seed, time, dayTime, frame)
     const skyLabel = sky.strength > .25 ? skyPresets[sky.effect].label : sky.stars > .75 ? 'Sternennacht' : undefined
     const label = skyLabel ? `${frame.label} · ${skyLabel}` : frame.label
-    const strikes = Math.floor(time / LIGHTNING_INTERVAL)
-    const strikeTime = strikes * LIGHTNING_INTERVAL + 1.1 + 3.4 * hashAt(strikes, 13, 0, this.seed)
-    const strikeAge = time - strikeTime
-    const delay = .65 + hashAt(strikes, 14, 0, this.seed) * 1.45
-    // The eight-second lightning slots divide the weather phase exactly.
-    const storms = this.start.storms + (this.end.storms - this.start.storms) * phaseBlend(strikeTime)
-    const lightning = storms > .28 && hashAt(strikes, 15, 0, this.seed) < storms * .73
-    if (lightning && strikeAge >= 0 && strikeAge < .3) {
-      frame.flash = Math.exp(-strikeAge * 13) * storms
-      frame.lightningBearing = hashAt(strikes, 20, 0, this.seed) * Math.PI * 2
-    }
-    if (lightning && strikeAge >= delay && strikeAge < delay + .45) frame.thunder = strikes
-    else if (!lightning) this.sheetLightning(frame, time)
-    frame.rainbow = rainbowStrength(frame, dayTime)
+    Object.assign(frame, stormFlash(this.seed, time, this.stormsAt, this.sheetAt))
+    frame.rainbow = rainbowStrength(frame, Math.sin(dayTime / DAY_LENGTH * Math.PI * 2))
     frame.sky = sky
     frame.effect = effect
     frame.label = label
     return frame
   }
 
-  /**
-   * Light distant clouds from within, without thunder, while sheet lightning plays on the horizon. Each discharge
-   * flickers in two quick pulses through the cloud bank.
-   */
-  private sheetLightning(frame: WeatherFrame, time: number) {
-    const slot = Math.floor(time / SHEET_INTERVAL)
-    const start = slot * SHEET_INTERVAL + .4 + 2.6 * hashAt(slot, 31, 0, this.seed)
-    const age = time - start
-    const sheet = this.start.sheet + (this.end.sheet - this.start.sheet) * phaseBlend(start)
-    if (sheet < .2 || hashAt(slot, 32, 0, this.seed) > sheet * .8 || age < 0 || age > .9) return
-    const pulse = Math.exp(-age * 9) + .6 * Math.exp(-Math.abs(age - .32) * 18)
-    frame.flash = Math.max(frame.flash, pulse * sheet * .62)
-    frame.lightningBearing = hashAt(slot, 33, 0, this.seed) * Math.PI * 2
-  }
+  private readonly stormsAt = (time: number) => mix(this.start.storms, this.end.storms, phaseBlend(time))
+  private readonly sheetAt = (time: number) => mix(this.start.sheet, this.end.sheet, phaseBlend(time))
 
   windAt(time: number): WindTravel {
     this.prepare(time)
@@ -192,31 +140,8 @@ export class IslandWeather {
     this.start = phase ? this.atPhase(phase - 1) : this.end
   }
 
-  private draw(phase: number, skip?: PatternId, other?: PatternId): PatternId {
-    let total = this.total
-    if (skip) {
-      for (const [key, weight] of this.choices) if (key === skip || key === other) total -= weight
-      if (total <= 0) return skip
-    }
-    let chance = total * hashAt(phase, skip ? 199 : 197, 0, this.seed)
-    for (const [key, weight] of this.choices) {
-      if (key === skip || key === other) continue
-      chance -= weight
-      if (chance < 0) return key
-    }
-    return 'clear'
-  }
-
-  /** Even phases are fixed. Resolve repeats only in the gaps, so a late join needs no weather history. */
-  private automatic(phase: number) {
-    const chosen = this.draw(phase)
-    if (phase % 2 === 0) return chosen
-    const before = this.draw(phase - 1), after = this.draw(phase + 1)
-    return chosen === before || chosen === after ? this.draw(phase, before, after) : chosen
-  }
-
   private atPhase(phase: number): WeatherFrame {
-    const selected = patterns[this.forced ?? this.automatic(phase)]
+    const selected = patterns[this.forced ?? this.choices.at(phase)]
     const heading = hashAt(phase, 198, 0, this.seed) * Math.PI * 2
     return { ...clearWeather, ...selected, east: Math.sin(heading) * selected.wind, south: Math.cos(heading) * selected.wind }
   }

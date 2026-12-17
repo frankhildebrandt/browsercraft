@@ -1,3 +1,4 @@
+import { SnapshotPair } from 'slop3.js/simulation/snapshots'
 import { cellIndex } from '../world/grid'
 import type { UnicornPasture, UnicornVariant } from '../world/unicorn-habitats'
 import { blendUnicornPose, type UnicornPose } from './unicorn-motion'
@@ -17,33 +18,27 @@ export function unicornSample(pasture: UnicornPasture, pose: UnicornPose): Unico
 
 type ReceivedPose = UnicornPose & { kind: UnicornVariant }
 
+function interpolate(earlier: ReceivedPose, latest: ReceivedPose, t: number) {
+  return earlier.kind === latest.kind ? blendUnicornPose(earlier, latest, t) : latest
+}
+
 /** Interpolate adjacent room snapshots, including stride and heading when either crosses a full turn. */
 export class UnicornSnapshots {
-  private previous = new Map<number, ReceivedPose>()
-  private current = new Map<number, ReceivedPose>()
-  private time = 0
-  private interval = 0
+  private readonly poses = new SnapshotPair<number, ReceivedPose>(.3)
 
   receive(time: number, samples: readonly UnicornSample[] = []) {
-    const spare = this.previous
-    this.previous = this.current
-    this.current = spare
-    this.current.clear()
+    const current = this.poses.receive(time)
     for (const [home, kind, x, y, z, yaw, walk, gait, graze, stride, lookYaw] of samples) {
-      this.current.set(home, { kind, position: [x, y, z], yaw, walk, gait, graze, stride, lookYaw })
+      current.set(home, { kind, position: [x, y, z], yaw, walk, gait, graze, stride, lookYaw })
     }
-    this.interval = time - this.time
-    this.time = time
   }
 
   pose(pasture: UnicornPasture, time: number): UnicornPose | undefined {
-    if (!this.current.size) return
-    const id = homeCell(pasture), latest = this.current.get(id)
-    if (latest?.kind !== pasture.variant) return
-    const earlier = this.previous.get(id)
-    const pose = earlier?.kind === latest.kind && this.interval > 0 && this.interval < .3
-      ? blendUnicornPose(earlier, latest, Math.max(0, Math.min(1, (time - this.time) / this.interval)))
-      : latest
+    if (!this.poses.size) return
+    const id = homeCell(pasture)
+    if (this.poses.latest(id)?.kind !== pasture.variant) return
+    const pose = this.poses.sample(id, time, interpolate)
+    if (!pose) return
     const bounds = pasture.bounds
     const [x, , z] = pose.position
     // A block edit can shrink the local clearing before the next room snapshot arrives.

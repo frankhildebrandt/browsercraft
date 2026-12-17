@@ -4,7 +4,7 @@ import { hashAt } from '../noise'
 import { crownLayers, trunkHeight } from '../tree-crowns'
 import type { TreeAnchor } from '../tree-crowns'
 import { stampPalm } from './palm'
-import type { VoxelBrush, VoxelPrefab } from './voxel-brush'
+import type { VoxelBrush, VoxelPrefab } from 'slop3.js/voxel/brush'
 
 export class TreePrefab implements VoxelPrefab {
   constructor(private readonly tree: TreeAnchor, private readonly seed: number) {}

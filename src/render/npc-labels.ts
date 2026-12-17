@@ -1,4 +1,4 @@
-import { CanvasTexture, Sprite, SpriteMaterial, SRGBColorSpace } from 'three'
+import { canvasSprite, wrapText } from 'slop3.js/three/canvas-sprite'
 import type { NpcIcon } from '../game/npcs/npc-roles'
 import { drawNpcIcon } from './npc-icons'
 
@@ -14,20 +14,7 @@ const INK = '#3b2a1c'
 const BUBBLE_FONT = '500 27px system-ui'
 const ICON_SCALE = 1.25
 
-function canvasSprite(canvas: HTMLCanvasElement, scale: number) {
-  const texture = new CanvasTexture(canvas)
-  texture.colorSpace = SRGBColorSpace
-  const sprite = new Sprite(new SpriteMaterial({ map: texture, transparent: true, alphaTest: 0.01, depthWrite: true, toneMapped: false }))
-  sprite.center.set(.5, 0)
-  sprite.scale.set(canvas.width * scale, canvas.height * scale, 1)
-  return sprite
-}
-
-/** Release the texture and material of a label sprite. */
-export function disposeLabel(sprite: Sprite) {
-  sprite.material.map?.dispose()
-  sprite.material.dispose()
-}
+export { disposeLabel } from 'slop3.js/three/canvas-sprite'
 
 /** A warm parchment name tag with the role icon, the name and the job title, standing on its bottom edge. */
 export function npcNameplate(name: string, title: string, icon: NpcIcon) {
@@ -59,23 +46,12 @@ export function npcNameplate(name: string, title: string, icon: NpcIcon) {
   return canvasSprite(canvas, PLATE_SCALE)
 }
 
-/** Break `text` into lines that fit `width` pixels with the context's current font. */
-function wrap(context: CanvasRenderingContext2D, text: string, width: number) {
-  const lines: string[] = []
-  for (const word of text.split(' ')) {
-    const line = lines.length ? `${lines[lines.length - 1]} ${word}` : word
-    if (lines.length && context.measureText(line).width <= width) lines[lines.length - 1] = line
-    else lines.push(word)
-  }
-  return lines
-}
-
 /** A white speech bubble with a tail pointing down at the speaker, standing on the tip of its tail. */
 export function speechBubble(text: string) {
   const canvas = document.createElement('canvas')
   const context = canvas.getContext('2d')!
   context.font = BUBBLE_FONT
-  const lines = wrap(context, text, BUBBLE_WIDTH - BUBBLE_PADDING * 2)
+  const lines = wrapText(context, text, BUBBLE_WIDTH - BUBBLE_PADDING * 2)
   canvas.width = BUBBLE_WIDTH
   canvas.height = lines.length * BUBBLE_LINE + BUBBLE_PADDING * 2 + BUBBLE_TAIL + 4
   const bottom = canvas.height - BUBBLE_TAIL - 2

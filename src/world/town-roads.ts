@@ -1,6 +1,6 @@
 import { Block } from './block-ids'
-import type { IslandShape } from './island-shape'
-import { smoothRelief } from './island-relief'
+import type { IslandShape } from 'slop3.js/terrain/islands'
+import { smoothRelief } from 'slop3.js/terrain/relief'
 import { WATERLINE } from './ocean'
 import { STREET_GRID, type UrbanDistrict } from './urban-layout'
 

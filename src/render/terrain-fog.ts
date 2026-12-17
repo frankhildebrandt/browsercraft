@@ -5,7 +5,7 @@ import type { Atmosphere } from './environment'
 import { volumetricGroundMistShader } from './ground-mist'
 import type { GroundMist } from './ground-mist'
 import type { UnderwaterView } from './underwater'
-import { materialVolumeSun } from './volumetric-fog'
+import { materialVolumeSun } from 'slop3.js/webgl/volume-fog'
 
 /** A shared haze pass for the detailed world, low-poly terrain and distant structures. */
 export class TerrainFog {

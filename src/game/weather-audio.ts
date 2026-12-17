@@ -1,5 +1,5 @@
 import type { WeatherFrame } from '../world/weather'
-import { AmbientLoop } from './sound/ambient-loop'
+import { AmbientLoop } from 'slop3.js/audio/ambient'
 import { IceChimes } from './sound/ice-chimes'
 import type { Mix, SampleBank } from './sound/sample-bank'
 import { ambientClips, type AmbientClip, type Clip } from './sound/samples'
@@ -21,7 +21,7 @@ export class WeatherAudio {
 
   constructor(context: AudioContext, output: AudioNode, samples: SampleBank,
     private readonly event: (clip: Clip, mix: Mix) => void) {
-    const entries = ambientClips.map(clip => [clip, new AmbientLoop(context, output, samples, clip)] as const)
+    const entries = ambientClips.map(clip => [clip, new AmbientLoop(context, output, () => samples.load(clip))] as const)
     this.loops = Object.fromEntries(entries) as Record<AmbientClip, AmbientLoop>
     this.ice = new IceChimes(context, output)
   }

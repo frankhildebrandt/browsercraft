@@ -14,6 +14,8 @@ npm run scene -- ubahn-abzweig --size 1280x720
 npm run scene -- ubahn-umstieg --size 960x540
 ```
 
+Beim Zusammenführen mit slop3.js 0.30.0 bestanden die vier U-Bahn-Szenen sowie beide Varianten von [Säulen am Ufer](../scenes/saeulen-am-ufer.ts) und alle drei Varianten der [Sporenlichtung](../scenes/sporenlichtung.ts) mit `--check`. Die fünf Inselvarianten prüfen die Fundorte und die begehbaren Wege mit dem aktuellen Generator.
+
 ### Netze, Bahnsteige und Zugänge
 
 Am 17. Dezember 2026 wurden 1.790 Inseln mit bis zu 10.000 Blöcken Kantenlänge erzeugt. Ein Bahnhof zählt einmal, auch wenn sich an ihm vier Richtungsgleise schneiden oder drei Linien halten. Die Zahl der Bahnsteige zählt die Halte der beteiligten Linien, jeweils für Hin- und Rückfahrt zusammen.
@@ -73,6 +75,58 @@ npm run scene -- feldstudie --set ort=warte
 ```
 
 In der Szenenwerkstatt liefen 296 Szenen mit Standardwerten und 446 ausgewählte Varianten ohne Abweichung im Prüfbericht. Zusätzlich wurden 112 regionale Entwürfe über `biom-fundorte` und alle 14 Ansichten von `feldstudie` geprüft. Die Berichte prüfen Spielzustände und Messwerte. Für die Bildsammlungen wurden ausgewählte Ansichten gerendert und einzeln angesehen.
+
+## Spielsysteme und Grafikadapter
+
+Am 17. Dezember 2026 wurde [Browsercraft vor der Auslagerung](https://github.com/frankhildebrandt/browsercraft/commit/4c6a46295abeb5383050aa1ffc604047b346c0ad) mit der Umstellung auf [slop3.js 0.30.0](https://github.com/frankhildebrandt/slop3.js/commit/9232d0d4b647d0448609a05cc07fdc2133c33d82) verglichen. Die [Modulübersicht](slop3.md) verknüpft die 121 neuen Einstiegspunkte mit den Aufrufern im Spiel.
+
+### Paket und Tests
+
+Das aus dem öffentlichen Git-Commit bezogene Paket und das lokal geprüfte Archiv hatten dieselbe SHA-512-Prüfsumme. Ein frisches `npm ci` in Browsercraft installierte denselben Inhalt. Alle 400 öffentlichen Importe und ihre Beispiele ließen sich aus dem separat installierten Paket auflösen. Das Paket enthält die Quelltexte für die portable Kernprüfung, die Galerie bleibt auf der Website.
+
+Im Framework liefen `npm run check` mit 1.600 Tests in 297 Dateien und den Größenprüfungen, `npm run check:site` mit 405 Seiten und `npm run test:site` auf einer Apple-GPU. Der Browser prüfte alle 79 Szenen mit WebGPU und WebGL 2, die 400 eingebetteten Beispiele, den Ersatzpfad bei fehlendem WebGPU, Geräteverlust, reduzierte Bewegung, Tastatur und Ziehen. Weitere Prüfungen umfassten 38 numerische WebGPU-Proben und 297 WebGL-Proben. Die [Hörproben](werkstatt.md#spielsysteme-in-slop3js-ausprobieren) der elf Audio-Beispiele starten erst nach einer Eingabe.
+
+In Browsercraft liefen unter Node.js 24 die folgenden Befehle. Der Typcheck schließt die [Grenzen der Simulation](slop3.md#grenzen-der-simulation) ein. Alle 2.442 Tests in 532 Dateien bestanden.
+
+```sh
+npm ci
+npm run typecheck
+npm test -- --maxWorkers=4 --testTimeout=60000 --hookTimeout=60000
+npm run build
+npm run build:desktop
+```
+
+### Gleiche Eingaben in beiden Spielständen
+
+Separate Messläufe speisten beide Stände mit denselben Startwerten und Eingaben. Die Prüfsummen der Ergebnisse stimmten zeilenweise überein. Diese Stichproben ergänzen die Regressionstests im Repository.
+
+| Bereich | Geprüfte Daten |
+| --- | --- |
+| Bewegung | 48.000 Schritte mit wechselnden Zeitschritten, darunter 959 im Gleitflug und 16.262 im Wasser. Verglichen wurden Position, Blickrichtung, Fortbewegungszustand und interpolierte Pose. |
+| Wegsuche | 1.280 Paare aus Zielsuche und freiem Umhergehen sowie 640 Suchen nach geneigten Wegen mit unterschiedlichem Restbudget. Auch unerreichbare Ziele gingen in den Vergleich ein. |
+| Inventar | 24.000 Vorgänge mit zwei Behältern, einschließlich Tauschen, Stapeln, Herstellen und fehlgeschlagener Änderungen. |
+| Gelände | 15 Inselformen mit 245.760 Abfragen zu Höhe, Wasserlinie und Oberflächenblock. Hinzu kamen die Bauwerkslisten sowie 120 generierte Spalten mit Meeresboden und 41 zusätzlichen Abschnitten. |
+| Wetter und Flug | 229.376 Wetterproben aus 56 Biomprofilen und 81.664 Windproben mit Hangwind, Lee, Thermik und Wolkenstraßen. |
+| Figuren | 960 Animationsclips, 17.280 Spuren und 3.072.951 Zahlenwerte. |
+| Audio | 96 erzeugte Signale bei 22.050, 44.100, 48.000 und 96.000 Hz. Verglichen wurden die Sampledaten vor der Ausgabe. |
+
+### Bildvergleich
+
+In WebKit liefen 28 Szenenvarianten mit je zwei Engines und den Profilen Normal und Ultra bei einer Ansichtsgröße von 1.280 × 720 Pixeln. Normal lieferte 1.280 × 720 und Ultra 1.792 × 1.007 Bildpunkte. Eine Variante des Messflugs verwendete HiRes-Texturen mit 512 Pixeln. Nach je 32 Aufwärm- und 32 Beruhigungsbildern wurden pro Kombination 32 Bilder erfasst. Der Test fixierte Zeit, Zufallsfolge und das Zeitbudget der Spiegelung in beiden Messfassungen und synchronisierte das Auslesen der Himmelsprobe. Er prüft Bildinhalt, Zeichenbefehle und Dreiecke. Daraus lässt sich keine Aussage zur Bildrate ableiten.
+
+Den bisherigen Testinseln für [Sporenlichtung](../scenes/sporenlichtung.ts) und [Säulen am Ufer](../scenes/saeulen-am-ufer.ts) fehlten die gesuchten Bauwerke bereits im Ausgangsstand. Außerdem scheiterte der WebGPU-Profilwechsel in der Tiefsee an einer veralteten Texturbindung. Für vergleichbare Aufnahmen erhielten beide Messfassungen dieselben vier korrigierten Szenenschlüssel und die Freigabe der Spiegeltextur bei Größenänderungen. Der [Spiegeltest](../tests/webgpu-reflection.test.ts) deckt den Fall ab, dass nach dem Umschalten kein Spiegelbild gezeichnet wird. Der [Wassertest](../tests/ice-water.test.ts) sichert die Reihenfolge aller acht Nachbarzellen an der Oberfläche ab.
+
+Von 3.584 Bildpaaren hatten 3.581 dieselbe Prüfsumme. Alle Zähler für Zeichenbefehle und Dreiecke stimmten überein. Drei abweichende Prüfsummen entfielen auf [LOD am Meer](../scenes/lod-meer.ts). In zusätzlichen Durchläufen wurden die betreffenden Bilder direkt als Farbwerte ausgelesen. Unter WebGL 2 variierte im Profil Normal ein Pixel um höchstens zwei von 255 Stufen. Unter WebGPU war eines der beiden Ultra-Bilder in allen neun Wiederholungen identisch. Beim anderen zeigten schon die sechs Kontrollläufe des Ausgangsstands untereinander bis zu zehn abweichende Pixel. Beim Vergleich mit den drei Wiederholungen des neuen Stands waren es bis zu acht. Die stärkste Abweichung war jeweils eine Farbstufe. Die Werte beziehen sich auf die Wiederholungen, da der vollständige Lauf nur Prüfsummen und Zeichenstatistiken speicherte.
+
+### Auslieferung
+
+Beide Web-Builds enthalten 17 JavaScript-Dateien. Die Summe der mit Node.js `gzipSync` einzeln komprimierten Dateien aus `client-release.json` wuchs von 4.309.660 auf 4.318.183 Bytes (+0,20 %). Das umfasst auch Worker und später geladene Module. Die Medienkennung blieb gleich. Vite weist weiterhin auf große Ausgabedateien hin.
+
+In einem leeren Verzeichnis installierte `npm ci --offline --omit=dev --ignore-scripts` nur die Produktionspakete. Der Inselserver startete ohne separat installiertes slop3.js. Startseite, Zustandsprüfung, Online-API, Lizenzdatei, JavaScript-Einstieg und Versionsliste waren erreichbar. Alle 135 Listeneinträge waren vorhanden. Einstieg, Lizenzen und Versionsliste stimmten bytegenau mit dem Build überein. Das Protokoll war 90. Der Server beendete sich nach dem Trennen des IPC-Kanals regulär.
+
+Auch der öffentliche Server bestand die sechs Tests aus `cargo test --locked --manifest-path server-rust/Cargo.toml`. Für den Integrationstest lief das Rust-Programm auf der Loopback-Adresse mit einem leeren Datenverzeichnis und derselben gebündelten TypeScript-Simulation. Zwei WebSocket-Clients betraten gemeinsam eine neue Sammelinsel und empfingen jeweils beide Figuren. Nach dem Speichern, Beenden und erneuten Starten lieferte der Server beim Wiederbeitritt dieselbe Insel mit unveränderten Generatorangaben, Geld und Inventar.
+
+Der [Desktop-Pakettest](../tools/check-desktop.mjs) lief mit der lokal signierten macOS-App für Apple Silicon und dem Soundtrack-Commit aus dem [Workflow](../.github/workflows/desktop.yml). Ohne Node im Suchpfad startete der lokale Server und lieferte das Spiel, sechs Alpentitel im Katalog und den angeforderten 64-Byte-Ausschnitt einer MP3-Datei aus. `actionlint` prüfte den Desktop-Workflow. Die separate Entpackzeile verwendet die jeweilige Standardshell des Runners, damit Windows sein mitgeliefertes `tar` für ZIP-Dateien aufruft. Das Entpacken wurde lokal mit je einem ZIP- und tar.gz-Testarchiv geprüft.
 
 ## Gemeinsame Prüfung von Grafik und Biom-Bauwerken
 
@@ -1039,7 +1093,7 @@ Chromium prüfte die 144 eingebetteten Beispiele, Maus- und Tastatureingaben, Pa
 
 Die erste Referenz war eine Kopie des lokalen Browsercraft-Arbeitsstands unmittelbar vor der Auslagerung. WebKit zeichnete auf der Apple-GPU pro Lauf 6.688 RGBA-Bilder mit 1.920 × 1.080 Pixeln. Die Prüfung verglich die SHA-256-Werte der vollständigen Bilder. WebGL 2 umfasste 49 Fälle mit 82 Profilen und 3.568 Bildern. WebGPU umfasste 34 Fälle mit 62 Profilen und 3.120 Bildern. Für den [Bildvergleich](../tools/bench/measure.ts) fixierte die Testumgebung den Zufallsstartwert der WebGL-Umgebungsverdeckung, die Fackeluhr und die Kostenangabe für die adaptive Spiegelung. Bei WebGL-Umgebungslicht wartete sie vor dem nächsten Bild auf die ausstehende Himmelsmessung.
 
-Im ersten Entwurf änderte sich bei zwei Tauchfahrten in Bild 31 an der Position (700, 522) jeweils ein Blauwert von 103 auf 104. Die [Spiegelung im Spiel](../src/render/screen-reflections.ts) verwendet jetzt über `S3_REFLECTION_MATRIX` direkt die vorhandene Uniform `reflectionReproject`. Nach dieser Änderung entsprachen beide Tauchprofile mit zusammen 128 Bildern wieder der ersten Referenz.
+Im ersten Entwurf änderte sich bei zwei Tauchfahrten in Bild 31 an der Position (700, 522) jeweils ein Blauwert von 103 auf 104. Die [Spiegelung im Spiel](https://github.com/frankhildebrandt/browsercraft/blob/4c6a46295abeb5383050aa1ffc604047b346c0ad/src/render/screen-reflections.ts) verwendet jetzt über `S3_REFLECTION_MATRIX` direkt die vorhandene Uniform `reflectionReproject`. Nach dieser Änderung entsprachen beide Tauchprofile mit zusammen 128 Bildern wieder der ersten Referenz.
 
 Die Tabelle zählt exakte Treffer gegen die erste Aufnahme mit 0.16.0. Weitere Kontrollaufnahmen ändern die Zähler nicht. Für die beiden Git-Läufe wurde der veröffentlichte Commit mit einer frischen Installation des Spiels geprüft.
 
@@ -1368,7 +1422,7 @@ Die Tabelle zeigt den Platzbedarf je einzeln gebündeltem Import mit allen öffe
 
 **Bildvergleich im Spiel.** In WebKit auf der Apple-GPU haben wir slop3.js 0.11.1 und 0.12.0 in 18 Fällen mit 39 Profilen verglichen. Jede Version zeichnete 2.192 WebGPU- und 128 WebGL-Bilder mit 1.920 × 1.080 Pixeln. Beide Durchläufe verwendeten pro Profil denselben Geländepfad, dieselbe Aufwärmphase und dieselbe Kamera. Nur in der temporären Testseite erhielt die adaptive Spiegelungssteuerung feste Kosten von einer Millisekunde. Alle 2.320 SHA-256-Werte der RGBA-Bilder stimmten überein. Der Test misst Bildtreue, keine Bildrate.
 
-Eine frühere Variante mit drei separaten WGSL-Aufrufen veränderte in der Glutszene Bild 6 und 13. Der [Objektivpass](../src/render/webgpu/post/lens.ts) verwendet deshalb die Module in der gemeinsamen Funktion mit unveränderter Reihenfolge. Die [drei zusätzlichen Prüfungen](werkstatt.md#webgpu-effekte-in-slop3js-prüfen) mit `--check-pixels` verglichen die direkte WebGPU-Ausgabe und Vertex Pulling in der Grafikschau. Bei Glut, Regen und Gegenlicht stimmten je 48 von 48 Bildern überein.
+Eine frühere Variante mit drei separaten WGSL-Aufrufen veränderte in der Glutszene Bild 6 und 13. Der [Objektivpass](https://github.com/frankhildebrandt/browsercraft/blob/4c6a46295abeb5383050aa1ffc604047b346c0ad/src/render/webgpu/post/lens.ts) verwendet deshalb die Module in der gemeinsamen Funktion mit unveränderter Reihenfolge. Die [drei zusätzlichen Prüfungen](werkstatt.md#webgpu-effekte-in-slop3js-prüfen) mit `--check-pixels` verglichen die direkte WebGPU-Ausgabe und Vertex Pulling in der Grafikschau. Bei Glut, Regen und Gegenlicht stimmten je 48 von 48 Bildern überein.
 
 Mit der regulären Zeitmessung unterschieden sich in einem separaten Vergleich drei Bilder. Betroffen waren die ersten beiden Bilder des WebGL-Messflugs und Bild 13 im Blütensturm. Beim Wiedergeben der 138 aufgezeichneten Spiegelungsaktualisierungen in der jeweils anderen Version stimmten alle 320 Bilder überein. Sechs verschiedene Zeitpunkte für die letzte Spiegelung der Aufwärmphase ergaben weitere 18 gleiche Bilder. Der Unterschied von 2/60 Sekunden zwischen den Schritten 90 und 92 reproduzierte die beiden beobachteten Flugsequenzen.
 

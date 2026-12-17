@@ -1,6 +1,6 @@
 import type { Terrain } from '../../terrain'
 import { ALPINE_EXPEDITIONS_GENERATOR_VERSION, BRIDGED_SUMMITS_GENERATOR_VERSION, type Vec3 } from '../../grid'
-import type { MountainPoint } from '../../mountain-spine'
+import type { MountainPoint } from 'slop3.js/terrain/ridge'
 import { Block } from '../../block-ids'
 import { WATERLINE } from '../../ocean'
 import { bridgeName } from '../../summit-name'

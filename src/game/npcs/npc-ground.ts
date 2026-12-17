@@ -1,3 +1,4 @@
+import { ringStand, supportHeight } from 'slop3.js/navigation/footing'
 import { blocks } from '../../blocks/catalog'
 import { blockShapes } from '../../world/collision-shape'
 import { UNKNOWN } from '../../world/grid'
@@ -8,7 +9,6 @@ import { bodyClear } from '../player'
 
 /** Largest height difference an NPC climbs or descends between neighbouring cells. */
 export const NPC_STEP = 1
-const TOLERANCE = .01
 
 /** Top height of the block in cell (`x`, `y`, `z`), or undefined when it cannot carry a walker. */
 function supportTop(read: BlockReader, x: number, y: number, z: number): number | undefined {
@@ -31,11 +31,8 @@ function soaked(read: BlockReader, x: number, feet: number, z: number) {
  * floor. Undefined where every floor in reach is flooded, lacks headroom or is not loaded.
  */
 export function standHeight(read: BlockReader, x: number, z: number, nearY: number, reach = NPC_STEP): number | undefined {
-  for (let y = Math.floor(nearY + reach); y >= Math.floor(nearY - reach) - 1; y--) {
-    const top = supportTop(read, x, y, z)
-    if (top === undefined || Math.abs(top - nearY) > reach + TOLERANCE) continue
-    if (!soaked(read, x, top, z) && bodyClear([x + .5, top, z + .5], read)) return top
-  }
+  return supportHeight(nearY, reach, y => supportTop(read, x, y, z),
+    top => !soaked(read, x, top, z) && bodyClear([x + .5, top, z + .5], read))
 }
 
 /** Whether a walker can keep standing at `position`: its floor, headroom and dry feet are all still there. */
@@ -49,18 +46,6 @@ export function safeStand(read: BlockReader, [x, y, z]: Vec3) {
  * up to `rise` blocks above or below it, so an NPC rather waits beside a fountain than on top of it.
  */
 export function findStand(read: BlockReader, anchor: Vec3, radius = 4, rise = 4): Vec3 | undefined {
-  return ringStand(read, anchor, radius, NPC_STEP) ?? ringStand(read, anchor, radius, rise)
-}
-
-function ringStand(read: BlockReader, [ax, ay, az]: Vec3, radius: number, reach: number): Vec3 | undefined {
-  const cx = Math.floor(ax), cz = Math.floor(az)
-  for (let ring = 0; ring <= radius; ring++) {
-    for (let dz = -ring; dz <= ring; dz++) {
-      for (let dx = -ring; dx <= ring; dx++) {
-        if (Math.max(Math.abs(dx), Math.abs(dz)) !== ring) continue
-        const feet = standHeight(read, cx + dx, cz + dz, ay, reach)
-        if (feet !== undefined) return [cx + dx + .5, feet, cz + dz + .5]
-      }
-    }
-  }
+  const search = (reach: number) => ringStand(anchor, radius, (x, z) => standHeight(read, x, z, anchor[1], reach))
+  return search(NPC_STEP) ?? search(rise)
 }

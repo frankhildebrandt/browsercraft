@@ -1,3 +1,4 @@
+import { workBatch, DeferredWork } from 'slop3.js/simulation/work'
 import { Block } from './block-ids'
 import { AREA, MIN_Y, SIZE, UNKNOWN, cellCoordinates, cellIndex, chunkOf, columnKey, compareCells } from './grid'
 import type { Vec3 } from './grid'
@@ -13,7 +14,7 @@ const CONTACTS: readonly Vec3[] = [[0, -1, 0], [0, 1, 0], ...CARDINALS.map(([x, 
 export class LavaFlow {
   private readonly pending = new Set<number>()
   private readonly cooling = new Map<number, number>()
-  private readonly waiting = new Map<string, Set<number>>()
+  private readonly waiting = new DeferredWork<string, number>()
   private elapsed = 0
   private rotation = 0
 
@@ -26,8 +27,7 @@ export class LavaFlow {
 
   columnLoaded(cx: number, cz: number, data: Uint16Array, baseY = 0) {
     const key = columnKey(cx, cz)
-    for (const address of this.waiting.get(key) ?? []) this.queue(...cellCoordinates(address))
-    this.waiting.delete(key)
+    for (const address of this.waiting.take(key)) this.queue(...cellCoordinates(address))
     for (let index = data.indexOf(Block.Lava); index >= 0; index = data.indexOf(Block.Lava, index + 1)) {
       this.queue(cx * SIZE + index % SIZE, baseY + Math.floor(index / AREA), cz * SIZE + Math.floor(index / SIZE) % SIZE)
     }
@@ -43,15 +43,11 @@ export class LavaFlow {
     if (this.elapsed + 1e-9 < STEP) return cooled
     this.elapsed -= STEP
     this.rotation = (this.rotation + 1) % CARDINALS.length
-    const ready: number[] = []
-    for (const address of this.pending) {
-      if (ready.length >= BUDGET) break
-      this.pending.delete(address)
-      ready.push(address)
-    }
+    const ready = workBatch(BUDGET, compareCells, this.pending)
+    for (const address of ready) this.pending.delete(address)
     let changed = cooled
     const movedInto = new Set<number>()
-    for (const address of ready.sort(compareCells)) {
+    for (const address of ready) {
       const cell = cellCoordinates(address)
       if (this.cooling.has(address) || movedInto.has(address)) continue
       const level = this.world.voxelAt(...cell)
@@ -125,8 +121,6 @@ export class LavaFlow {
 
   private wait(x: number, z: number, source: Vec3) {
     const key = columnKey(chunkOf(x), chunkOf(z))
-    let cells = this.waiting.get(key)
-    if (!cells) this.waiting.set(key, cells = new Set())
-    cells.add(cellIndex(...source))
+    this.waiting.add(key, cellIndex(...source))
   }
 }

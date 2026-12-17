@@ -1,3 +1,4 @@
+import { wrapAngle } from 'slop3.js/animation/interpolation'
 import type { CustomAvatar } from '../../characters/appearance'
 import type { Vec3 } from '../../world/grid'
 import { choreActivity, WALKING } from './npc-chores'
@@ -13,14 +14,9 @@ export type NpcPose = [id: number, x: number, y: number, z: number, yaw: number,
 
 const hundredths = (value: number) => Math.round(value * 100) / 100
 
-/** Bring a yaw into (-π, π] so its rounded value only changes when the facing does. */
-function wrapYaw(yaw: number) {
-  return Math.atan2(Math.sin(yaw), Math.cos(yaw))
-}
-
 export function npcPose(id: number, [x, y, z]: Vec3, yaw: number, motion: NpcMotion, chore?: NpcChore): NpcPose {
   const activity = motion === 'Walk' ? WALKING : chore ? choreActivity(chore) : 0
-  return [id, hundredths(x), hundredths(y), hundredths(z), hundredths(wrapYaw(yaw)), activity]
+  return [id, hundredths(x), hundredths(y), hundredths(z), hundredths(wrapAngle(yaw)), activity]
 }
 
 export const samePose = (a: NpcPose, b: NpcPose) => a.every((value, index) => value === b[index])

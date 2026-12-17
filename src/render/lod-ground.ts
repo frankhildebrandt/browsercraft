@@ -15,7 +15,7 @@ import { ATLAS_TILES, faceTile, forageTile } from '../world/tiles'
 import type { LodCoverage } from './lod-coverage'
 import { detailRangeShader } from './detail-range'
 import type { DetailRange } from './detail-range'
-import { TerrainRayShadows } from './terrain-ray-shadows'
+import { TerrainRayShadows } from 'slop3.js/three/height-shadows'
 
 function materialColors(palette: Uint8Array) {
   const pixels = new Uint8Array(ATLAS_TILES ** 2 * 4)
@@ -71,7 +71,7 @@ export class LodGround {
     }
     const { lodElevation, islandOrigin, islandSize, lodSamples, lodSpacing } = this.uniforms
     this.rayShadows = new TerrainRayShadows({ lodElevation, rayMapOrigin: islandOrigin,
-      rayMapSize: islandSize, rayMapSamples: lodSamples, rayMapSpacing: lodSpacing })
+      rayMapSize: islandSize, rayMapSamples: lodSamples, rayMapSpacing: lodSpacing }, MIN_Y, 'voxelDaylight')
   }
 
   get radius() { return this.uniforms.lodGroundActive.value ? this.detail.uniforms.detailRadius.value : 0 }

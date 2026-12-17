@@ -1,14 +1,6 @@
 import { GradedTrail, trailKey, type TrailCell, type TrailGround } from './graded-trail'
 import type { Vec3 } from './grid'
-import { TrailFrontier } from './trail-frontier'
-
-interface Node {
-  readonly point: Vec3
-  readonly cost: number
-  readonly priority: number
-  readonly previous?: Node
-  readonly leg?: readonly TrailCell[]
-}
+import { weightedPath } from 'slop3.js/navigation/weighted-path'
 
 const distance = (a: Vec3, b: Vec3) => Math.abs(a[0] - b[0]) + Math.abs(a[2] - b[2])
 const address = ([x, , z]: Vec3) => trailKey(x, z)
@@ -42,36 +34,29 @@ export function searchTrail(start: Vec3, end: Vec3, ground: TrailGround, spacing
   const margin = Math.max(84, Math.min(420, Math.floor(distance(start, end) * .2)))
   const xs = lanes(start[0], end[0], spacing, margin), zs = lanes(start[2], end[2], spacing, margin)
   const xIndex = new Map(xs.map((x, i) => [x, i])), zIndex = new Map(zs.map((z, i) => [z, i]))
-  const frontier = new TrailFrontier<Node>()
-  const best = new Map<number, number>([[address(start), 0]])
-  frontier.push({ point: start, cost: 0, priority: distance(start, end) })
-  for (let attempt = 0; attempt < 720 && budget.remaining > 0; attempt++, budget.remaining--) {
-    const node = frontier.pop()
-    if (!node) return
-    const [x, y, z] = node.point
-    if (best.get(address(node.point)) !== node.cost) continue
-    if (x === end[0] && z === end[2]) {
-      if (y !== end[1]) return
-      const legs: (readonly TrailCell[])[] = []
-      for (let cursor: Node | undefined = node; cursor?.leg; cursor = cursor.previous) legs.push(cursor.leg.slice(1))
-      return [{ at: start, nativeY: ground(start[0], start[2])![1] }, ...legs.reverse().flat()]
-    }
-    const xi = xIndex.get(x)!, zi = zIndex.get(z)!
-    for (const [nx, nz] of [[xs[xi - 1], z], [xs[xi + 1], z], [x, zs[zi - 1]], [x, zs[zi + 1]]]) {
-      if (nx === undefined || nz === undefined) continue
-      const next = nx === end[0] && nz === end[2] ? end : ground(nx, nz)
-      if (!next) continue
-      const baseCost = node.cost + distance(node.point, next) + Math.abs(next[1] - y) * 1.5
-      const knownCost = best.get(address(next)) ?? Infinity
-      if (baseCost >= knownCost) continue
-      const graded = link(node.point, next, ground)
-      const natural = graded && (!options?.valid || graded.every(options.valid)) ? graded : undefined
-      const leg = natural ?? options?.engineered?.(node.point, next)
-      if (!leg) continue
-      const cost = natural ? baseCost : baseCost + 12 + leg.filter(cell => cell.work).length * 3
-      if (cost >= knownCost) continue
-      best.set(address(next), cost)
-      frontier.push({ point: next, cost, priority: cost + distance(next, end) * 1.45, previous: node, leg })
-    }
-  }
+  const path = weightedPath<Vec3, readonly TrailCell[]>(start, {
+    attempts: 720, budget, key: address, estimate: at => distance(at, end) * 1.45,
+    goal: ([x, , z]) => x === end[0] && z === end[2],
+    expand({ at, cost: previous }, offer, bestCost) {
+      const [x, y, z] = at
+      const xi = xIndex.get(x)!, zi = zIndex.get(z)!
+      for (const [nx, nz] of [[xs[xi - 1], z], [xs[xi + 1], z], [x, zs[zi - 1]], [x, zs[zi + 1]]]) {
+        if (nx === undefined || nz === undefined) continue
+        const next = nx === end[0] && nz === end[2] ? end : ground(nx, nz)
+        if (!next) continue
+        const baseCost = previous + distance(at, next) + Math.abs(next[1] - y) * 1.5
+        const knownCost = bestCost(next)
+        if (baseCost >= knownCost) continue
+        const graded = link(at, next, ground)
+        const natural = graded && (!options?.valid || graded.every(options.valid)) ? graded : undefined
+        const leg = natural ?? options?.engineered?.(at, next)
+        if (!leg) continue
+        const cost = natural ? baseCost : baseCost + 12 + leg.filter(cell => cell.work).length * 3
+        offer(next, cost, leg)
+      }
+    },
+  })
+  if (!path || path.at(-1)!.at[1] !== end[1]) return
+  const first = { at: start, nativeY: ground(start[0], start[2])![1] }
+  return [first, ...path.flatMap(node => node.leg?.slice(1) ?? [])]
 }

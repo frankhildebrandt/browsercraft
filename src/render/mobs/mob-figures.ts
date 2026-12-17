@@ -1,3 +1,4 @@
+import { angleDifference, smooth } from 'slop3.js/animation/interpolation'
 import {
   AdditiveBlending, BufferGeometry, CircleGeometry, CylinderGeometry, DoubleSide, Float32BufferAttribute, Group, IcosahedronGeometry, Mesh,
   MeshBasicMaterial, RingGeometry, SphereGeometry, Vector3,
@@ -48,7 +49,6 @@ const boltColors: Readonly<Record<BoltLook, number>> = {
   arrow: 0x8a6a45, stone: 0x8d8a83, fire: 0xff8a3c, frost: 0x9fdcff, storm: 0xfff07a, ley: 0xc79bff, venom: 0x9fe05a,
 }
 
-const smooth = (value: number) => { const t = Math.min(1, Math.max(0, value)); return t * t * (3 - 2 * t) }
 
 interface Shown {
   figure: MobFigure
@@ -292,7 +292,7 @@ export class MobFigures {
     if (!root.visible) return
     const scale = model.object.scale.x
     shown.stride += moved * STRIDE / scale
-    shown.yaw += Math.atan2(Math.sin(figure.yaw - shown.yaw), Math.cos(figure.yaw - shown.yaw)) * Math.min(1, dt * 12)
+    shown.yaw += angleDifference(shown.yaw, figure.yaw) * Math.min(1, dt * 12)
     model.object.rotation.y = shown.yaw
     const dead = figure.motion === MOB_MOTION.dead
     const pace = dead ? 0 : figure.motion === MOB_MOTION.walk ? 1 : figure.motion === MOB_MOTION.run || figure.motion === MOB_MOTION.evade ? 2 : 0

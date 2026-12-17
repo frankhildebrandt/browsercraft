@@ -116,8 +116,13 @@ test('the water shader gets a new texture binding even when the resized mirror s
   expect(capture(1)).toBe(true)
   const { target } = render.mock.results[0].value
   const previous = target.texture.version
+  const release = vi.fn()
+  target.texture.addEventListener('dispose', release)
+  reflection.resize(true, 1920, 1080)
+  expect(release).not.toHaveBeenCalled()
   reflection.resize(false, 1920, 1080)
   expect(capture(2)).toBe(false)
+  expect(release).toHaveBeenCalledTimes(1)
   expect(target.width).toBe(1)
   expect(target.texture.version).toBeGreaterThan(previous)
   reflection.resize(true, 1920, 1080)

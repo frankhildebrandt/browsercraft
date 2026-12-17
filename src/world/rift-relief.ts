@@ -1,11 +1,11 @@
+import { mix as blend } from 'slop3.js/animation/interpolation'
 import { Block } from './block-ids'
-import { rockTerraces, smoothRelief } from './island-relief'
-import type { IslandShape } from './island-shape'
+import { rockTerraces, smoothRelief } from 'slop3.js/terrain/relief'
+import type { IslandShape } from 'slop3.js/terrain/islands'
 import { hashAt, noise } from './noise'
 import { WATERLINE } from './ocean'
 import type { PrefabSite } from './prefabs/island/prefab-design'
 
-const blend = (a: number, b: number, t: number) => a + (b - a) * t
 
 export class RiftRelief {
   readonly lavaY: number

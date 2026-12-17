@@ -1,7 +1,7 @@
 import {
   Color, DepthTexture, HalfFloatType, LinearSRGBColorSpace, Matrix4, RenderTarget, Vector2, Vector3, WebGPUCoordinateSystem,
 } from 'three/webgpu'
-import type { Node, PerspectiveCamera, Scene, WebGPURenderer } from 'three/webgpu'
+import type { PerspectiveCamera, Scene, WebGPURenderer } from 'three/webgpu'
 import { float, sampler, texture, uniform, uv, vec3, vec4 } from 'three/tsl'
 import { bloom } from 'three/addons/tsl/display/BloomNode.js'
 import { fxaa } from 'three/addons/tsl/display/FXAANode.js'
@@ -12,11 +12,11 @@ import { antialiasingAuto, resolveEffects, usesPostPipeline } from '../graphics-
 import { activeShader, type GraphicsSettings } from '../graphics-quality'
 import type { PostFrame } from '../post/post-pipeline'
 import { msaaSamples, planStages, type PostStage } from '../post/post-stages'
-import { curves, grade, present } from './post/grading'
-import { optics, wetLens } from './post/lens'
-import { combineLight, localLight, sunLens } from './post/light'
-import { adapt, temporal } from './post/temporal'
-import { ScreenLight } from './screen-light'
+import { curves, grade, present } from 'slop3.js/post/webgpu-grading'
+import { optics, wetLens } from 'slop3.js/post/webgpu-lens'
+import { combineLight, localLight, sunLens } from 'slop3.js/post/webgpu-light'
+import { adaptExposure, resolveTemporal } from 'slop3.js/post/webgpu-temporal'
+import { ScreenLight } from 'slop3.js/post/webgpu-atmosphere'
 
 /** The direct path has no extra target, no fullscreen shader and no history. */
 export class WebGpuPost {
@@ -128,11 +128,7 @@ class PostChain {
       lit = lit.add(vec3(sunLens(fx)(raw, depth, uv(), this.sunUv, this.radiance)))
     }
     let image = lit === original ? raw : passes.write(lit)
-    if (aa === 'taa') {
-      const history = passes.buffer()
-      image = passes.write(temporal(image, texture(history.texture), sampler(image), uv(), depth.r, this.reprojection, this.valid))
-      passes.pass(image, history)
-    }
+    if (aa === 'taa') image = resolveTemporal(passes, image, depth.r, this.reprojection, this.valid)
     if (fx.motionBlur !== 'off' || fx.depthOfField !== 'off' || fx.heatHaze !== 'off') {
       image = passes.write(optics(fx)(image, sampler(image), depth, uv(), this.range, this.reprojection, this.shutter, this.clock))
     }
@@ -141,13 +137,7 @@ class PostChain {
       this.resources.push(glow)
       image = passes.write(image.rgb.add(glow.rgb))
     }
-    let exposure: Node<'float'> = float(1)
-    if (fx.autoExposure === 'on') {
-      const history = passes.buffer(1, 1)
-      const value = passes.write(vec3(adapt(image, texture(history.texture).r, this.elapsed, this.valid)), passes.buffer(1, 1))
-      passes.pass(value, history)
-      exposure = value.r
-    }
+    const exposure = fx.autoExposure === 'on' ? adaptExposure(passes, image, this.elapsed, this.valid) : float(1)
     const hand = this.hand && texture(this.hand.texture)
     image = passes.write(grade(image, hand, settings, fx, width / height, exposure))
     if (fx.lensWeather === 'on') image = passes.write(wetLens(image, width / height, this.clock, this.weather))

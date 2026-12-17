@@ -7,7 +7,7 @@ import { seedHash } from './noise'
 import { splitExpeditionSeed } from './expedition-density'
 import { OCEAN_FLOOR, OCEAN_SURFACE, WATERLINE } from './ocean'
 import type { DockSite } from './dock-site'
-import type { VoxelBrush, VoxelPrefab } from './prefabs/voxel-brush'
+import type { VoxelBrush, VoxelPrefab } from 'slop3.js/voxel/brush'
 
 export const DOCK_POSITION: Vec3 = [.5, DECK + 1, 121.5]
 const MOORED_BOAT_HEIGHT = OCEAN_SURFACE + .03

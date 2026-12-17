@@ -1,3 +1,4 @@
+import { orientedOverlap, pathClear } from 'slop3.js/physics/obstacles'
 import type { BlockReader, Vec3 } from '../world/grid'
 import { WAGON_HALF_WIDTH, WAGON_LENGTHS, metroWagonGap, metroWagons } from '../world/metro/network'
 import type { MetroNetwork, MetroStop } from '../world/metro/network'
@@ -47,29 +48,12 @@ export function nearMetroDoor(position: Vec3, stop: MetroStop, returning = false
 
 /** Check each section of the walk through the doorway using the same body clearance as normal movement. */
 export function metroPathClear(read: BlockReader, ...points: Vec3[]) {
-  for (let i = 1; i < points.length; i++) {
-    const from = points[i - 1], to = points[i]
-    const steps = Math.max(1, Math.ceil(Math.hypot(to[0] - from[0], to[1] - from[1], to[2] - from[2]) / .15))
-    for (let step = 0; step <= steps; step++) {
-      const t = step / steps
-      if (!bodyClear([from[0] + (to[0] - from[0]) * t, from[1] + (to[1] - from[1]) * t,
-        from[2] + (to[2] - from[2]) * t], read)) return false
-    }
-  }
-  return true
+  return pathClear(points, .15, p => bodyClear(p, read))
 }
 
-export function vehicleOverlaps([cx, cy, cz]: Vec3, yaw: number, width: number, halfLength: number,
-  bottom: number, roof: number, [x, y, z]: Vec3) {
-  const [lo, hi] = bodyBounds([x, y, z])
-  if (hi[1] <= cy + bottom || lo[1] >= cy + roof) return false
-  const dx = x - cx, dz = z - cz, radius = hi[0] - x
-  const cos = Math.cos(yaw), sin = Math.sin(yaw)
-  const a = Math.abs(cos), b = Math.abs(sin)
-  if (Math.abs(dx) >= radius + a * width + b * halfLength ||
-    Math.abs(dz) >= radius + b * width + a * halfLength) return false
-  const padding = radius * (a + b)
-  return Math.abs(dx * cos - dz * sin) < width + padding && Math.abs(dx * sin + dz * cos) < halfLength + padding
+export function vehicleOverlaps(center: Vec3, yaw: number, width: number, halfLength: number,
+  bottom: number, roof: number, position: Vec3) {
+  return orientedOverlap(center, yaw, width, halfLength, bottom, roof, position, bodyBounds(position))
 }
 
 function wagonContains(frame: MetroFrame, halfLength: number, position: Vec3) {

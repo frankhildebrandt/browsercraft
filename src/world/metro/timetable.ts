@@ -1,11 +1,11 @@
 import { StopCycle } from 'slop3.js/animation/stop-cycle'
 import { Travel } from 'slop3.js/animation/travel'
-import { Path2 } from 'slop3.js/geometry/path'
+import { GridTrack } from 'slop3.js/geometry/grid-track'
 import type { Vec3 } from '../grid'
 import type { MetroLine, MetroRide } from './network'
 import { metroWagonGap } from './network'
 import { railHeight } from './grades'
-import { metroTurnRadius, pointOnTurn, railTurn, type RailTurn } from './rail-turn'
+import { metroTurnRadius } from './rail-turn'
 
 const DWELL = 5
 const MAX_SPEED = 72
@@ -21,17 +21,15 @@ const limits = { speed: MAX_SPEED, acceleration: ACCELERATION, minimumDuration: 
 export class MetroTimetable {
   readonly period: number
   readonly cars: number
-  private readonly path: Path2
+  private readonly path: GridTrack
   private readonly cycle: StopCycle<number>
   private readonly legs: Travel[]
-  private readonly corners: (RailTurn | undefined)[]
   private readonly primaryCars: number
   private readonly reverse?: MetroTimetable
 
   constructor(readonly line: MetroLine) {
     const { track, stops } = line
-    this.path = new Path2(track)
-    this.corners = track.map((_, i) => railTurn(track, i, metroTurnRadius(line.threeWagons)))
+    this.path = new GridTrack(track, metroTurnRadius(line.threeWagons))
     const { offsets, length } = this.path
     this.legs = stops.map(({ point }, i) => {
       const end = offsets[stops[i + 1]?.point] ?? length
@@ -71,18 +69,7 @@ export class MetroTimetable {
 
   private shift(car: number) { return car * this.period / this.primaryCars + this.line.id * 7 }
 
-  private point(distance: number) {
-    const { index, distance: d, x, y } = this.path.at(distance, true)
-    const before = this.corners[index], after = this.corners[index + 1]
-    if (before && d - this.path.offsets[index] < before.radius) return this.corner(before, index, d)
-    if (after && this.path.offsets[index + 1] - d < after.radius) return this.corner(after, index + 1, d)
-    return [x + .5, y + .5]
-  }
-
-  /** Round each corner inside its tunnel without shifting the waiting points on straight platforms. */
-  private corner(turn: RailTurn, i: number, distance: number) {
-    return pointOnTurn(turn, (distance - this.path.offsets[i] + turn.radius) / (2 * turn.radius))
-  }
+  private point(distance: number) { return this.path.at(distance, true) }
 }
 
 const timetables = new WeakMap<MetroLine, MetroTimetable>()

@@ -1,3 +1,4 @@
+import { smooth } from 'slop3.js/animation/interpolation'
 import { hashAt } from './noise'
 
 export const DAY_LENGTH = 480
@@ -51,10 +52,6 @@ export const calmSky: SkyFrame = { stars: 0, effect: 'quiet', strength: 0, beari
 
 const dusk = DAY_LENGTH / 2 - 5
 const midnight = DAY_LENGTH * .75
-const smooth = (x: number) => {
-  const t = Math.min(1, Math.max(0, x))
-  return t * t * (3 - 2 * t)
-}
 
 function evening(effect: SkyPreset) { return effect === 'sunset' || effect === 'goldSunset' }
 

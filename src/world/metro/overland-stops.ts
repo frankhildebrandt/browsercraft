@@ -6,7 +6,7 @@ import { lookoutName } from '../trail-lookout'
 import type { MetroLine, MetroStop, RailPoint } from './network'
 import { WIDE_METRO_TRACKS } from './network'
 import { trySurfaceStation } from './surface-stations'
-import { insertStop } from './track-distance'
+import { insertStop } from './insert-stop'
 
 /** Search a straight run on both directions of an already surfaced corridor. */
 function overlandStop(terrain: Terrain, lines: MetroLine[], stops: MetroStop[], line: MetroLine) {

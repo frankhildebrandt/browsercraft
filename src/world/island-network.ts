@@ -1,5 +1,6 @@
+import { Neighborhood } from 'slop3.js/navigation/neighbors'
 import { ISLAND_SEPARATION, SAILING_RANGE, boatReach, linerReach,
-  cellKey, chartDistance, chartPosition, islandPosition, locationAt, pointOnCourse, validChartCell, validCourse } from './sea-chart'
+  cellKey, chartPosition, islandPosition, locationAt, pointOnCourse, validChartCell, validCourse } from './sea-chart'
 import type { ChartCell, ChartPoint, IslandLocation, SailingReach } from './sea-chart'
 import type { ChartIsland, ChartNetwork, SeaChart } from './sea-chart'
 import { allocateIslandName, islandNameKey } from './island-names'
@@ -11,7 +12,7 @@ const SEARCH_ATTEMPTS = 48
 export class IslandNetwork {
   private readonly islands = new Map<string, ChartIsland>()
   private readonly occupied = new Map<string, ChartIsland>()
-  private readonly neighborhoods = new Map<string, ChartIsland[]>()
+  private readonly neighborhoods = new Neighborhood<ChartIsland>(SAILING_RANGE)
   private readonly names = new Set<string>()
   private readonly linerLinks = new Map<string, Set<string>>()
   private nextRoot = 0
@@ -45,9 +46,7 @@ export class IslandNetwork {
     if (this.names.has(name)) throw new Error('Der Inselname ist bereits vergeben.')
     this.islands.set(island.code, island)
     this.occupied.set(key, island)
-    const bucket = cellKey(this.bucket(point))
-    if (!this.neighborhoods.has(bucket)) this.neighborhoods.set(bucket, [])
-    this.neighborhoods.get(bucket)!.push(island)
+    this.neighborhoods.add(point, island)
     this.names.add(name)
     const { liner, parent } = island.location
     if (liner && parent) this.linkLinerPorts(island.code, parent)
@@ -99,22 +98,8 @@ export class IslandNetwork {
     return this.nearby(islandPosition(origin.location), SAILING_RANGE).filter(island => island.code !== origin.code)
   }
 
-  private bucket([x, z]: ChartPoint): ChartCell {
-    return [Math.floor(x / SAILING_RANGE), Math.floor(z / SAILING_RANGE)]
-  }
-
-  private nearby(point: ChartPoint, range: number): ChartIsland[] {
-    const result: ChartIsland[] = []
-    const [x, z] = this.bucket(point)
-    const reach = Math.ceil(range / SAILING_RANGE)
-    for (let dz = -reach; dz <= reach; dz++) {
-      for (let dx = -reach; dx <= reach; dx++) {
-        for (const island of this.neighborhoods.get(cellKey([x + dx, z + dz])) ?? []) {
-          if (chartDistance(point, islandPosition(island.location)) <= range) result.push(island)
-        }
-      }
-    }
-    return result
+  private nearby(point: ChartPoint, range: number) {
+    return this.neighborhoods.nearby(point, range)
   }
 
   private connectedNetwork(origin: ChartIsland, withCount: (island: ChartIsland) => ChartIsland): ChartNetwork {

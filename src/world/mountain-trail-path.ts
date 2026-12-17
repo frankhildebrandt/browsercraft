@@ -1,5 +1,5 @@
 import type { Vec3 } from './grid'
-import type { MountainPoint } from './mountain-spine'
+import type { MountainPoint } from 'slop3.js/terrain/ridge'
 
 type Ground = (x: number, z: number) => Vec3 | undefined
 const joins = (a: Vec3, b?: Vec3) => b !== undefined && Math.abs(a[1] - b[1]) <= 1

@@ -1,7 +1,7 @@
 import type { Vec3 } from '../../world/grid'
 import { folkMeshes } from './folk-mesh-data'
 import type { MeshTemplate } from './pixel-mesh'
-import { faceSurface } from './portrait-surface'
+import { faceSurface } from 'slop3.js/geometry/drape'
 
 const cattle = { broad: false, eyeX: .352, eyeY: .651, mouthY: .121, padWidth: .80 } as const
 const buffalo = { broad: true, eyeX: .337, eyeY: .639, mouthY: .128, padWidth: .90 } as const

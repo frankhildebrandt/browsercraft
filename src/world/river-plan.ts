@@ -1,6 +1,6 @@
 import type { IslandBiome } from './biomes'
 import type { Vec3 } from './grid'
-import type { IslandShape } from './island-shape'
+import type { IslandShape } from 'slop3.js/terrain/islands'
 import { hashAt, noise } from './noise'
 import { WATERLINE } from './ocean'
 import { RiverChannel } from './river-channel'

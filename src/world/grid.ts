@@ -1,3 +1,5 @@
+import { CellLattice } from 'slop3.js/voxel/lattice'
+
 export const SIZE = 16
 export const WIDTH = 256
 export const LEGACY_ISLAND_WIDTH = 2048
@@ -116,7 +118,8 @@ export function insideIsland(x: number, z: number, width: number = WIDTH, depth 
 export const inBounds = (x: number, y: number, z: number, width: number = WIDTH, depth = width) =>
   insideIsland(x, z, width, depth) && y >= MIN_Y && y < HEIGHT
 
-export const columnIndex = (x: number, y: number, z: number) => x + z * SIZE + y * AREA
+const column = new CellLattice(SIZE)
+export const columnIndex = (x: number, y: number, z: number) => column.index(x, y, z)
 export const OUTER_CELL_START = HEIGHT * WIDTH ** 2
 const OUTER_RADIUS = LEGACY_ISLAND_WIDTH / 2
 const OUTER_PLANE = LEGACY_ISLAND_WIDTH ** 2
@@ -125,35 +128,20 @@ const EXTENDED_MIN = islandMin(MAX_ISLAND_WIDTH)
 export const EXTENDED_CELL_START = OUTER_CELL_START + OUTER_PLANE * (HEIGHT - MIN_Y)
 export const EXTENDED_CELL_COUNT = EXTENDED_PLANE * (HEIGHT - MIN_Y)
 
-/** Keep all legacy addresses and give outer cells a separate, size-independent address range. */
+const center = new CellLattice(WIDTH, WIDTH, [MIN, 0, MIN])
+const outer = new CellLattice(LEGACY_ISLAND_WIDTH, LEGACY_ISLAND_WIDTH, [-OUTER_RADIUS, MIN_Y, -OUTER_RADIUS], OUTER_CELL_START)
+const extended = new CellLattice(MAX_ISLAND_WIDTH, MAX_ISLAND_WIDTH, [EXTENDED_MIN, MIN_Y, EXTENDED_MIN], EXTENDED_CELL_START)
+
+/** Keep the three save-format address ranges stable regardless of the current island size. */
 export function cellIndex(x: number, y: number, z: number) {
-  if (insideIsland(x, z)) return x - MIN + WIDTH * (z - MIN + WIDTH * y)
-  if (insideIsland(x, z, LEGACY_ISLAND_WIDTH)) return OUTER_CELL_START + (x + OUTER_RADIUS) +
-    LEGACY_ISLAND_WIDTH * (z + OUTER_RADIUS + LEGACY_ISLAND_WIDTH * (y - MIN_Y))
-  return EXTENDED_CELL_START + (x - EXTENDED_MIN) +
-    MAX_ISLAND_WIDTH * (z - EXTENDED_MIN + MAX_ISLAND_WIDTH * (y - MIN_Y))
+  if (insideIsland(x, z)) return center.index(x, y, z)
+  if (insideIsland(x, z, LEGACY_ISLAND_WIDTH)) return outer.index(x, y, z)
+  return extended.index(x, y, z)
 }
 
-export function cellCoordinates(index: number): Vec3 {
-  if (index >= EXTENDED_CELL_START) {
-    const offset = index - EXTENDED_CELL_START
-    const layer = offset % EXTENDED_PLANE
-    return [layer % MAX_ISLAND_WIDTH + EXTENDED_MIN, MIN_Y + Math.floor(offset / EXTENDED_PLANE),
-      Math.floor(layer / MAX_ISLAND_WIDTH) + EXTENDED_MIN]
-  }
-  if (index >= OUTER_CELL_START) {
-    const offset = index - OUTER_CELL_START
-    const layer = offset % OUTER_PLANE
-    return [layer % LEGACY_ISLAND_WIDTH - OUTER_RADIUS, MIN_Y + Math.floor(offset / OUTER_PLANE),
-      Math.floor(layer / LEGACY_ISLAND_WIDTH) - OUTER_RADIUS]
-  }
-  const y = Math.floor(index / WIDTH ** 2)
-  const layer = index - y * WIDTH ** 2
-  return [layer % WIDTH + MIN, y, Math.floor(layer / WIDTH) + MIN]
-}
-
-const cellHeight = (index: number) => index >= EXTENDED_CELL_START ? MIN_Y + Math.floor((index - EXTENDED_CELL_START) / EXTENDED_PLANE) :
-  index < OUTER_CELL_START ? Math.floor(index / WIDTH ** 2) : MIN_Y + Math.floor((index - OUTER_CELL_START) / OUTER_PLANE)
+const layer = (index: number) => index < OUTER_CELL_START ? center : index < EXTENDED_CELL_START ? outer : extended
+export const cellCoordinates = (index: number): Vec3 => layer(index).coordinates(index)
+const cellHeight = (index: number) => layer(index).height(index)
 export const compareCells = (a: number, b: number) => cellHeight(a) - cellHeight(b) || a - b
 
 export function validCellIndex(index: unknown, width: number = MAX_ISLAND_WIDTH, depth = width): index is number {
@@ -162,8 +150,4 @@ export function validCellIndex(index: unknown, width: number = MAX_ISLAND_WIDTH,
   return y > MIN_Y && inBounds(x, y, z, width, depth) && cellIndex(x, y, z) === index
 }
 
-export function columnCoordinates(index: number): Vec3 {
-  const y = Math.floor(index / AREA)
-  const layer = index - y * AREA
-  return [layer % SIZE, y, Math.floor(layer / SIZE)]
-}
+export const columnCoordinates = (index: number): Vec3 => column.coordinates(index)

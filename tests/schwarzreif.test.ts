@@ -4,7 +4,7 @@ import { SIMULATION_STEP } from '../src/game/island-simulation'
 import { Block, Item } from '../src/world/block-ids'
 import { columnVoxel } from '../src/world/column-voxels'
 import { chunkOf, columnKey, localOf, type Vec3 } from '../src/world/grid'
-import { IslandShape } from '../src/world/island-shape'
+import { IslandShape } from 'slop3.js/terrain/islands'
 import { chooseCitadelRidge } from '../src/world/prefabs/ice-citadel/ridge'
 import { Terrain } from '../src/world/terrain'
 

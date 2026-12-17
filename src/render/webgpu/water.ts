@@ -12,7 +12,7 @@ import {
   waterTransmission, waterTravel,
 } from './water-optics'
 import { columnDepth, seaPosition, seaSlope, windCrests } from './sea-waves'
-import { renderFloat, renderVector } from './uniforms'
+import { renderFloat, renderVector } from 'slop3.js/three/render-uniforms'
 
 /** Share waves and scattered light across both sides of the surface, including the alpha channel. */
 export function buildWater(material: MeshBasicNodeMaterial, mirror: WebGpuReflection, air: Atmosphere,

@@ -1,5 +1,6 @@
 import { expect, test } from 'vitest'
-import { angleDifference, unicornPose } from '../src/game/unicorn-motion'
+import { angleDifference } from 'slop3.js/animation/interpolation'
+import { unicornPose } from '../src/game/unicorn-motion'
 import { UnicornMind } from '../src/game/unicorn-mind'
 import { Block } from '../src/world/block-ids'
 import { UNKNOWN } from '../src/world/grid'

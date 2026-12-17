@@ -1,6 +1,6 @@
 import type { MetroCrossing, MetroLine, MetroRise, MetroStop, RailPoint } from './network'
 import { surfaceStationCell, WIDE_METRO_PLATFORM_END, WIDE_METRO_TRACKS } from './network'
-import { profileDistance, profileHeight, trackProfile } from './rail-profile'
+import { profileDistance, profileHeight, trackProfile } from 'slop3.js/navigation/track-profile'
 
 export const CROSSING_SEPARATION = 14
 const STATION_CLEARANCE = 30

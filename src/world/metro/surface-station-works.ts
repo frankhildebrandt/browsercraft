@@ -1,6 +1,6 @@
 import { Block } from '../block-ids'
 import { architectureDirections } from '../../blocks/geometry'
-import type { VoxelBrush } from '../prefabs/voxel-brush'
+import type { VoxelBrush } from 'slop3.js/voxel/brush'
 import type { MetroStop } from './network'
 import { SURFACE_PLATFORM_END, surfaceStationCell, VIADUCT_PIER_ROWS, VIADUCT_PIER_SIDES, WIDE_METRO_PLATFORM_END, WIDE_METRO_TRACKS } from './network'
 

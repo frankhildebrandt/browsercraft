@@ -1,6 +1,6 @@
 import type { Pose } from '../game/player'
 import type { World } from '../world/world'
-import { ChartViewport } from './chart-viewport'
+import { ChartViewport } from 'slop3.js/navigation/viewport'
 import { by } from './elements'
 import type { IslandMapSource } from './island-map-source'
 import { drawMapDock } from './map-dock'

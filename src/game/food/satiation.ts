@@ -1,3 +1,5 @@
+import { DepletingMeter } from 'slop3.js/simulation/meter'
+
 export const MAX_SATIATION = 100
 /** From this level on a character refuses further food. */
 export const SATED = 98
@@ -23,46 +25,17 @@ export function hungerWarning(before: number, after: number) {
   return before >= HUNGRY && after < HUNGRY
 }
 
-/** How full a survival character's stomach is: it drains over time, faster under exertion, and food refills it. */
-export class Satiation {
-  value = MAX_SATIATION
-  private starving = 0
-
+/** Keep the food thresholds and exertion rules of a survival character. */
+export class Satiation extends DepletingMeter {
   constructor(saved?: number) {
-    this.restore(saved)
+    super(MAX_SATIATION, CALM_SECONDS, STARVATION_INTERVAL, saved)
   }
 
-  /** Restore a saved level; saves from before hunger existed have none and start full. */
-  restore(saved = MAX_SATIATION) {
-    this.value = saved
-  }
-
+  restore(saved = MAX_SATIATION) { this.value = saved }
   get sated() { return this.value >= SATED }
   get canSprint() { return this.value >= EXHAUSTED }
 
-  /**
-   * Drain the stomach so a full one lasts forty minutes of calm play; sprinting, swimming and mining (`exerting`)
-   * drain twice as fast. Returns whether the shown whole percent changed.
-   */
-  advance(dt: number, exerting: boolean): boolean {
-    const shown = Math.ceil(this.value)
-    this.value = Math.max(0, this.value - dt * MAX_SATIATION / CALM_SECONDS * (exerting ? 2 : 1))
-    return Math.ceil(this.value) !== shown
-  }
-
-  /** Whole health points lost to starvation within `dt`: one every four seconds while the stomach is empty. */
-  starvation(dt: number): number {
-    if (this.value > 0) {
-      this.starving = 0
-      return 0
-    }
-    this.starving += dt
-    const points = Math.floor(this.starving / STARVATION_INTERVAL)
-    this.starving -= points * STARVATION_INTERVAL
-    return points
-  }
-
-  eat(nutrition: number) {
-    this.value = Math.min(MAX_SATIATION, this.value + nutrition)
-  }
+  advance(dt: number, exerting: boolean) { return this.drain(dt, exerting ? 2 : 1) }
+  starvation(dt: number) { return this.emptyTicks(dt) }
+  eat(nutrition: number) { this.fill(nutrition) }
 }

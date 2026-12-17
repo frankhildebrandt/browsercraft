@@ -1,5 +1,5 @@
 import type { IslandBiome } from './biomes'
-import { rockTerraces, smoothRelief } from './island-relief'
+import { rockTerraces, smoothRelief } from 'slop3.js/terrain/relief'
 import { hashAt, noise } from './noise'
 
 type Form = 'hills' | 'terraces' | 'ravines' | 'mesas' | 'dunes' | 'channels' | 'lagoons' | 'karst' | 'fjords' | 'caldera'

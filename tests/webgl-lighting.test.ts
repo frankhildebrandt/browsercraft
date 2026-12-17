@@ -4,9 +4,9 @@ import { bounceCompositeGlsl, indirectLightGlsl } from 'slop3.js/webgl/indirect-
 import { volumeMarchGlsl, volumePhaseGlsl } from 'slop3.js/webgl/volumetric-light'
 import { Matrix4, Vector3 } from 'three'
 import { expect, test } from 'vitest'
-import { IndirectLight } from '../src/render/post/indirect-light'
-import { ScreenShading } from '../src/render/post/screen-shading'
-import { VolumetricLight } from '../src/render/post/volumetric-light'
+import { IndirectLight } from 'slop3.js/post/indirect-light'
+import { ScreenShading } from 'slop3.js/post/screen-shading'
+import { VolumetricLight } from 'slop3.js/post/volumetric-light'
 import { capturePost } from './post-capture'
 
 test('contact shadows reuse scene depth and can run alongside ambient occlusion', () => {

@@ -1,3 +1,4 @@
+import { LinearSamplers } from 'slop3.js/webgpu/samplers'
 import { RenderPipelines, type PipelineTarget } from 'slop3.js/webgpu/render-pipelines'
 import { TextureBindings, type TextureResources } from 'slop3.js/webgpu/texture-bindings'
 import { frameLayout, type TerrainFrame } from './frame'
@@ -22,12 +23,11 @@ const channels = {
   floorMap: 'unfilterable-float', pattern: '2d', detail: '2d', probe: 'cube',
 } as const
 
-function atlasFilters(device: GPUDevice, anisotropy: number) {
-  const filter = { magFilter: 'linear', minFilter: 'linear', mipmapFilter: 'linear', maxAnisotropy: anisotropy } as const
+function atlasFilters(samplers: LinearSamplers, anisotropy: number) {
   return {
-    atlasSampler: device.createSampler(filter),
-    detailSampler: device.createSampler({ ...filter, addressModeU: 'repeat', addressModeV: 'repeat' }),
-    glowSampler: device.createSampler({ ...filter, maxAnisotropy: 4 }),
+    atlasSampler: samplers.get({ anisotropy }),
+    detailSampler: samplers.get({ anisotropy, repeat: true }),
+    glowSampler: samplers.get({ anisotropy: 4 }),
   }
 }
 
@@ -59,6 +59,7 @@ export class TerrainProgram {
   private readonly pipelines
   private filters?: ReturnType<typeof atlasFilters>
   private anisotropy = 0
+  private readonly cache
   private readonly samplers
   private lampVersion = -1
 
@@ -73,11 +74,11 @@ export class TerrainProgram {
     this.surface = new TextureBindings(device, { group: 2, uniform: this.lamps, bindings: {
       shadowSampler: 'comparison', linearSampler: 'sampler', repeatSampler: 'sampler', ...channels,
     } })
-    const filtering = { minFilter: 'linear', magFilter: 'linear', mipmapFilter: 'linear' } as const
+    this.cache = new LinearSamplers(device)
     this.samplers = {
-      shadowSampler: device.createSampler({ ...filtering, compare: 'less-equal' }),
-      linearSampler: device.createSampler(filtering),
-      repeatSampler: device.createSampler({ ...filtering, addressModeU: 'repeat', addressModeV: 'repeat' }),
+      shadowSampler: this.cache.get({ compare: 'less-equal' }),
+      linearSampler: this.cache.get(),
+      repeatSampler: this.cache.get({ repeat: true }),
     }
     const bindings = this.camera.wgsl + '\n' + this.surface.wgsl
     const module = device.createShaderModule({ label: 'Native terrain', code: terrainShader(bindings, shared, lightVectors, vertices) })
@@ -90,7 +91,7 @@ export class TerrainProgram {
     const { atlas, anisotropy, lamps, lampVersion, images } = textures
     device.queue.writeBuffer(this.frame, 0, frame.block.data)
     if (!this.filters || this.anisotropy !== anisotropy) {
-      this.filters = atlasFilters(device, anisotropy)
+      this.filters = atlasFilters(this.cache, anisotropy)
       this.anisotropy = anisotropy
     }
     const { encoder } = pass
@@ -105,6 +106,7 @@ export class TerrainProgram {
   }
 
   dispose() {
+    this.cache.clear()
     this.camera.clear()
     this.surface.clear()
     this.frame.destroy()

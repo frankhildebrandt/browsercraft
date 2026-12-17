@@ -2,7 +2,7 @@ import NodeUniform from 'three/src/nodes/core/NodeUniform.js'
 import { NumberNodeUniform } from 'three/src/renderers/common/nodes/NodeUniform.js'
 import UniformsGroup from 'three/src/renderers/common/UniformsGroup.js'
 import { expect, test, vi } from 'vitest'
-import { renderFloat } from '../src/render/webgpu/uniforms'
+import { renderFloat } from 'slop3.js/three/render-uniforms'
 import { batchUniformUploads } from 'slop3.js/three/uniform-uploads'
 
 function binding(bytes: number, ranges: number, isUniformsGroup = true) {

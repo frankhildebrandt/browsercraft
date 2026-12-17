@@ -14,7 +14,7 @@ import { distantBlockTextures } from './distant-block-textures'
 import type { GroundSnow } from './ground-snow'
 import type { LodCoverage } from './lod-coverage'
 import type { TerrainFog } from './terrain-fog'
-import type { TerrainRayShadows } from './terrain-ray-shadows'
+import type { TerrainRayShadows } from 'slop3.js/three/height-shadows'
 import { fadeVoyageLand } from './voyage-fade'
 
 const TILE = 4

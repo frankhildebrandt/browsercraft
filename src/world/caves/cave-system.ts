@@ -1,9 +1,9 @@
 import { chunkOf, columnKey, type Vec3 } from '../grid'
 import { hashAt } from '../noise'
-import type { VoxelBrush } from '../prefabs/voxel-brush'
+import type { VoxelBrush } from 'slop3.js/voxel/brush'
 import { caveLiquid, type CaveStyle } from './cave-biomes'
 import { CaveLandmark } from './cave-landmark'
-import { CaveVolume, caveTube, type CaveRoof } from './cave-volume'
+import { CaveVolume, caveTube, type CaveRoof } from 'slop3.js/voxel/caves'
 
 interface PassageColumn { volumes: CaveVolume[]; landmarks: CaveLandmark[] }
 

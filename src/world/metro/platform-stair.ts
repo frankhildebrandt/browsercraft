@@ -1,7 +1,7 @@
 import { architectureDirections } from '../../blocks/geometry'
 import { Block } from '../block-ids'
 import type { Vec3 } from '../grid'
-import type { VoxelBrush } from '../prefabs/voxel-brush'
+import type { VoxelBrush } from 'slop3.js/voxel/brush'
 import { areaGap, trackBounds } from './grades'
 import { stationFootprint, WIDE_METRO_PLATFORM_END, type MetroLine, type MetroStop } from './network'
 

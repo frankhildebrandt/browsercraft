@@ -1,3 +1,4 @@
+import { wrapAngle } from 'slop3.js/animation/interpolation'
 import type { Vec3 } from '../../world/grid'
 import type { AbilityId, AuraId } from './abilities'
 import type { MobKind } from './bestiary'
@@ -28,7 +29,7 @@ const hundredths = (value: number) => Math.round(value * 100) / 100
 export function mobPose(id: number, [x, y, z]: Vec3, yaw: number, motion: MobMotion, healthShare: number): MobPose {
   // A living mob never shows an empty bar, however little is left.
   const health = healthShare <= 0 ? 0 : Math.max(1, Math.round(healthShare * 1000))
-  return [id, hundredths(x), hundredths(y), hundredths(z), hundredths(Math.atan2(Math.sin(yaw), Math.cos(yaw))), motion, health]
+  return [id, hundredths(x), hundredths(y), hundredths(z), hundredths(wrapAngle(yaw)), motion, health]
 }
 
 export const sameMobPose = (a: MobPose, b: MobPose) => a.every((value, index) => value === b[index])

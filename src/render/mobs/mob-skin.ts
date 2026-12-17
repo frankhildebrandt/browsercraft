@@ -1,6 +1,7 @@
+import { mix, smooth } from 'slop3.js/animation/interpolation'
 import { DataTexture, LinearFilter, LinearMipmapLinearFilter, MeshStandardMaterial, SRGBColorSpace, Vector2 } from 'three'
 import type { MobLook, MobSkin } from '../../game/combat/bestiary'
-import { withHairSheen } from '../characters/hair-sheen'
+import { withHairSheen } from 'slop3.js/three/surface-paint'
 
 const SIZE = 256, TILE = SIZE / 2, TAU = 2 * Math.PI
 /** Side of the neutral corner swatch that eyes and glowing cores are mapped to. */
@@ -9,8 +10,6 @@ const SWATCH = 12
 const EYE_SHINE = .45
 
 const clamp = (value: number) => Math.min(1, Math.max(0, value))
-const smooth = (value: number) => { const t = clamp(value); return t * t * (3 - 2 * t) }
-const mix = (a: number, b: number, t: number) => a + (b - a) * t
 const fraction = (value: number) => value - Math.floor(value)
 const hash = (x: number, y: number, seed: number) => fraction(Math.sin(x * 127.1 + y * 311.7 + seed * 74.7) * 43758.5453)
 

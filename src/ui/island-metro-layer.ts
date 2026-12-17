@@ -1,6 +1,6 @@
 import type { MetroNetwork, MetroStop } from '../world/metro/network'
 import type { ChartPoint } from '../world/sea-chart'
-import type { ChartViewport } from './chart-viewport'
+import type { ChartViewport } from 'slop3.js/navigation/viewport'
 import { button, by } from './elements'
 import { metroLineColors, metroTransferLines } from './metro-wayfinding'
 

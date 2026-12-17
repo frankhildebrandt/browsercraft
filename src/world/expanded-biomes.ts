@@ -1,3 +1,4 @@
+import type { Relief } from 'slop3.js/terrain/relief'
 import { Block } from './block-ids'
 import type { Biome } from './biomes'
 import { aquaticBiomes } from './aquatic-biomes'
@@ -9,11 +10,10 @@ import { necropolisBiome } from './necropolis-biome'
 import { steppeBiome } from './steppe-biome'
 import { crownBiome } from './crown-biome'
 
-type Relief = 'grove' | 'ridge' | 'basin' | 'delta' | 'dune' | 'karst' | 'canyon'
 
 export interface ExpandedBiome extends Biome {
   log: number
-  relief: readonly [base: number, broad: number, hills: number, detail: number, shape: Relief, strength: number]
+  relief: Relief
   accent: number
   minerals: readonly [number, number]
   frozen?: true

@@ -1,7 +1,7 @@
 import { architectureDirections } from '../../blocks/geometry'
 import { Block } from '../block-ids'
 import { chunkOf, columnKey, type Vec3 } from '../grid'
-import type { VoxelBrush } from '../prefabs/voxel-brush'
+import type { VoxelBrush } from 'slop3.js/voxel/brush'
 import { cablePoint, cablewayYaw, type CablewayRoute } from './route'
 import { CablewayOverview } from './overview'
 import { CABLEWAY_MAST_OFFSET } from './rope-loop'

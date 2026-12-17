@@ -25,6 +25,7 @@ test('the first sky capture and later asynchronous updates illuminate the same p
     lighting.balance(ambient)
     expect(probe.visible).toBe(false)
     lighting.update(gl, position, 0)
+    expect(probe.visible).toBe(false)
     lighting.balance(ambient)
     expect(probe.visible).toBe(true)
     expect(renderer.readRenderTargetPixels).toHaveBeenCalledTimes(6)

@@ -15,7 +15,7 @@ import { folkMeshes } from './folk-mesh-data'
 import { portraitMeshes } from './portrait-mesh-data'
 import { portraitSkin } from './portrait-relief'
 import { graveEars } from './grave-profile'
-import { faceSurface } from './portrait-surface'
+import { faceSurface } from 'slop3.js/geometry/drape'
 import { hornfolkDetails } from './hornfolk-profile'
 import { shapedEars, sporeDetails } from './spore-stone-profile'
 

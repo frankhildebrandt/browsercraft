@@ -39,7 +39,7 @@
     "@types/ws": "8.18.1",
     "electron": "45.5.0",
     "fake-indexeddb": "6.2.5",
-    "slop3.js": "git+https://github.com/frankhildebrandt/slop3.js.git#daa1a26a537871e15835e465636cfca35023a598",
+    "slop3.js": "git+https://github.com/frankhildebrandt/slop3.js.git#9232d0d4b647d0448609a05cc07fdc2133c33d82",
     "typescript": "5.9.3",
     "vite": "8.1.6",
     "vitest": "4.1.12"

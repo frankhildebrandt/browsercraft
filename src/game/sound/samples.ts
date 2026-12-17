@@ -1,3 +1,4 @@
+import { VariationPicker } from 'slop3.js/simulation/selection'
 import type { AudioMaterial, WetFootstep } from '../../blocks/block-audio'
 import { mediaUrl } from '../../update/version'
 
@@ -28,15 +29,9 @@ export const preloadOrder = [...new Set<Clip>(['menu', ...surfaceClips.wood, ...
 export const sampleUrl = (clip: Clip) => mediaUrl(`audio/${clip}.mp3`)
 
 export class SampleSelection {
-  private readonly last = new Map<SoundSurface, number>()
+  private readonly picker = new VariationPicker<SoundSurface>(() => Math.random())
 
   surface(material: SoundSurface): Clip {
-    const options = surfaceClips[material]
-    const previous = this.last.get(material)
-    const next = options.length < 2 ? 0 : previous === undefined
-      ? Math.floor(Math.random() * options.length)
-      : (previous + 1 + Math.floor(Math.random() * (options.length - 1))) % options.length
-    this.last.set(material, next)
-    return options[next]
+    return this.picker.pick<Clip>(material, surfaceClips[material])
   }
 }

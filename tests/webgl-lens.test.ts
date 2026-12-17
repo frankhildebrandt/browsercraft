@@ -2,8 +2,8 @@ import { adaptationGlsl, meteringGlsl } from 'slop3.js/webgl/auto-exposure'
 import { autofocusGlsl, viewDepthGlsl } from 'slop3.js/webgl/autofocus'
 import { circleOfConfusionGlsl, depthOfFieldGlsl } from 'slop3.js/webgl/depth-of-field'
 import { expect, test } from 'vitest'
-import { AutoExposure } from '../src/render/post/auto-exposure'
-import { DepthOfField } from '../src/render/post/depth-of-field'
+import { AutoExposure } from 'slop3.js/post/auto-exposure'
+import { DepthOfField } from 'slop3.js/post/depth-of-field'
 import { capturePost } from './post-capture'
 
 test('focus tracks scene depth in alternating textures while pixel density controls the gather', () => {
