@@ -10,9 +10,9 @@ import { Terrain } from '../src/world/terrain'
 import { defineScene } from '../tools/scenes/scene'
 
 const examples = [
-  ['birkenhain', 26],
-  ['birkenhain', 11],
-  ['herbstwald', 7],
+  ['birkenhain', 1],
+  ['birkenhain', 44],
+  ['herbstwald', 28],
 ] as const
 
 /** Follow the lichen aisle and stop once the body has passed the hedges. */

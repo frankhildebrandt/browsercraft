@@ -13,7 +13,7 @@ export function terraces(p: PrefabBuilder) {
       for (const z of [cz - breadth, cz + breadth]) {
         p.cell(x, y + 1, z, B.IronFence)
         p.cell(x, y - 1, z, B.StormCopper)
-        if (d < 11) p.cell(x, y - 1 - (11 - d), z, B.StormCopper)
+        if (d < 11) p.box(x, y - 1 - (11 - d), z, x, y - (11 - d), z, B.StormCopper)
       }
     }
     p.box(side * 12, y + 1, cz - 2, side * 12, y + 1, cz + 2, B.IronFence)

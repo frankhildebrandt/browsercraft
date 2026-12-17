@@ -10,7 +10,7 @@ import { metroStairs, metroTransferLevel, stairCell } from '../src/world/metro/s
 import { MetroWorks } from '../src/world/metro/works'
 import { PrefabColumn } from '../src/world/prefabs/prefab-column'
 import { Terrain } from '../src/world/terrain'
-import { terrainReader, walk, walkable, walkStairs } from './metro-walk'
+import { platformSteps, terrainReader, walk, walkable, walkStairs } from './metro-walk'
 
 function platform(id: number, x: number, z: number, height = 12): MetroStop {
   const rail: Vec3 = [x + .5, height, z + .5]
@@ -98,7 +98,18 @@ test.each([
   const transfers = stops.filter(stop => stop.transfer)
   expect(transfers.length).toBeGreaterThan(0)
   if (biome === 'tafelkrone') expect(transfers.every(stop => (stop.transferLevel ?? 0) > 24)).toBe(true)
-  for (const stop of transfers) {
+  for (const stop of transfers.filter(s => s.platformStair !== undefined)) {
+    const peer = stops[stop.platformStair!]
+    expect(peer.interchange).toBe(stop.interchange)
+    expect(peer.platformStair).toBe(stop.id)
+    const steps = stop.platform[1] > peer.platform[1] ? platformSteps(stop, peer) : platformSteps(peer, stop).reverse()
+    expect(walk(read, steps)[1]).toBeCloseTo(peer.platform[1], 0)
+    if (stop.sharedEntrance === undefined) {
+      walkStairs(read, stop, false)
+      walkStairs(read, stop, true)
+    }
+  }
+  for (const stop of transfers.filter(s => s.platformStair === undefined)) {
     const level = metroTransferLevel(stop), { port, rows } = metroStairs(stop)
     const hallway = walkable(read, port!, level)
     const landing = rows.find(row => row.y + 1 === level && row.low === -1 && row.high === 5)!

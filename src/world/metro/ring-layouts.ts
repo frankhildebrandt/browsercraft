@@ -12,7 +12,7 @@ function rectangle(west: number, north: number, east: number, south: number): Ra
 
 /** Try a shared straight edge before the conventional crossing with the east-west line. */
 export function* ringLayouts(eastWest: readonly MetroStop[], center: RailPoint, bounds: number[][],
-  tracksApart: number, spacing: number, allowParallel: boolean): Generator<RingLayout> {
+  tracksApart: number, spacing: number, allowParallel: boolean, alternatives = false): Generator<RingLayout> {
   const [rx, rz] = bounds.map(([min, max]) => (max - min) * .29)
   const [cx, cz] = center
   if (allowParallel) {
@@ -27,10 +27,12 @@ export function* ringLayouts(eastWest: readonly MetroStop[], center: RailPoint, 
       yield { corners: rectangle(west, Math.min(end, pz), east, Math.max(end, pz)), interchange: stop, parallel: [px, pz] }
     }
   }
-  const rim = eastWest.filter(stop => Math.abs(stop.rail[0] - cx) > rx * .72)
-    .sort((a, b) => Math.abs(Math.abs(a.rail[0] - cx) - rx) - Math.abs(Math.abs(b.rail[0] - cx) - rx))[0]
-  if (!rim) return
-  const west = rim.rail[0] < cx ? Math.floor(rim.rail[0]) : Math.round(cx - rx)
-  const east = rim.rail[0] > cx ? Math.floor(rim.rail[0]) : Math.round(cx + rx)
-  yield { corners: rectangle(west, Math.round(cz - rz), east, Math.round(cz + rz)), interchange: rim }
+  const rims = eastWest.filter(stop => Math.abs(stop.rail[0] - cx) > rx * .72)
+    .sort((a, b) => Math.abs(Math.abs(a.rail[0] - cx) - rx) - Math.abs(Math.abs(b.rail[0] - cx) - rx))
+  for (const scale of alternatives ? [1, .8, .6] : [1]) for (const rim of rims) {
+    const west = rim.rail[0] < cx ? Math.floor(rim.rail[0]) : Math.round(cx - rx * scale)
+    const east = rim.rail[0] > cx ? Math.floor(rim.rail[0]) : Math.round(cx + rx * scale)
+    yield { corners: rectangle(west, Math.round(cz - rz * scale), east, Math.round(cz + rz * scale)), interchange: rim }
+    if (!alternatives) return
+  }
 }

@@ -1,28 +1,23 @@
 import { Block } from '../../../../../block-ids'
 import { definePrefab } from '../../../prefab-design'
-import { prefabProfiles } from '../../../prefab-profile'
-import { ellipse } from '../../../ellipse'
+import { colony, pearlPocket } from '../../../parts/reef-bank'
 
 export default definePrefab({
   lore: { stories: [
     'Als das Boot keine Beute heimbrachte, beschrieb das jüngste Besatzungsmitglied die Tiefenblüte so genau, dass die Mannschaft wieder hinausfuhr. Diesmal nahmen sie Zeichentafeln mit.',
   ] },
   id: 'reef-8', name: 'Tiefenblüte', family: 'reef', site: 'reef',
-  profile: prefabProfiles.grand, trimOffset: 7,
-}, prefab => {
-  const { width: w, length: l, height: h } = prefab
-  ellipse(w + 2, l + 2, (x, z, distance) => {
-    const ridge = Math.sin(x * 9 * .47 + z * .65) > .18
-    if (prefab.roll(11, x, z) < .46 && !ridge)
-      return
-    const rise = Math.floor((1 - distance * .7) * (1 + prefab.roll(3, x, z) * h * .48))
-    const top = Math.min(0, prefab.ground(x, z) + 1 + rise)
-    prefab.post(x, top - 1, z, prefab.palette.stone)
-    const coral = ridge ? prefab.palette.growth : prefab.palette.trim
-    prefab.cell(x, top, z, coral)
-    if (prefab.roll(19, x, z) > .59) {
-      const growth = !ridge ? Block.PearlShell : (x + z + 7) % 3 === 0 ? Block.TubeCoral : Block.FanCoral
-      prefab.cell(x, top + 1, z, growth)
-    }
-  })
+  profile: { width: 7, length: 7, height: 6, groundProbeReach: 7, waterBody: 'ocean' }, trimOffset: 7,
+}, p => {
+  const petals = p.appearance('Blütenblätter', [4, 5, 6])
+  const bloom = p.appearance('Blütenstand', ['Knospe', 'Offen']) === 'Knospe'
+  const r = bloom ? 4 : 7
+  for (let x = -r; x <= r; x++) for (let z = -r; z <= r; z++) {
+    const d = Math.hypot(x, z)
+    const edge = r * (.72 + .28 * Math.cos(petals * Math.atan2(z, x)))
+    if (d < 1 || d > edge) continue
+    const h = 1 + Math.round((bloom ? 3 : 2) * (d / edge) ** 2)
+    colony(p, x, z, h, Block.VioletTuff, d > edge - 1 ? Block.Lanternweed : Block.TideBlossom)
+  }
+  pearlPocket(p, 0, 0)
 })

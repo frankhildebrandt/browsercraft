@@ -1,4 +1,4 @@
-import { blocks } from '../src/blocks/catalog'
+import { blocks, isSolid } from '../src/blocks/catalog'
 import { InteractionSystem } from '../src/game/interaction'
 import { SIMULATION_STEP } from '../src/game/island-simulation'
 import { bodyClear, type PlayerController } from '../src/game/player'
@@ -60,7 +60,7 @@ export default defineScene(parameters => {
       x: chunkWindow(cx, terrain.minX, terrain.maxX), z: chunkWindow(cz, terrain.minZ, terrain.maxZ),
     },
     expected: {
-      zugang: true, tor: true, torGeoeffnet: sealed, fund: true, leuchtmoos: true, rueckweg: true,
+      zugang: true, tor: true, torGeoeffnet: sealed, fund: true, leuchtmoos: true, mast: true, rueckweg: true,
     },
     build(scene) {
       const { world, simulation } = scene
@@ -109,6 +109,7 @@ export default defineScene(parameters => {
       return {
         zugang: route.length > 2, tor: pier, torGeoeffnet: opened, fund: found,
         leuchtmoos: Boolean(blocks[moss]?.light?.particles), rueckweg: back,
+        mast: isSolid(world.read(...p.world(2, 2, -1))),
         varianten: Array.from(p.configuration, ([key, value]) => `${key} ${value}`).join(' · '),
       }
     },

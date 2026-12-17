@@ -27,8 +27,8 @@ test('the drowned court keeps a south gallery and a ruby cache', () => {
     expect(p.accessPoints.length).toBeGreaterThan(0)
     for (let x = -half; x <= half; x++) {
       if (x === -half && sealed) continue
-      expect(at(x, 1, half)).toBe(Block.Air)
-      expect(at(x, 2, half)).toBe(Block.Air)
+      expect(at(x, 1, half)).toBe(Block.Water)
+      expect(at(x, 2, half)).toBe(Block.Water)
     }
     expect(at(-half, 2, 0)).toBe(stone)
     expect(at(0, 4, half)).toBe(Block.SlateRoof)

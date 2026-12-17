@@ -11,9 +11,9 @@ import { Terrain } from '../src/world/terrain'
 import { defineScene } from '../tools/scenes/scene'
 
 const examples = [
-  ['smaragdtal', 5],
+  ['smaragdtal', 7],
   ['windnadeln', 25],
-  ['windnadeln', 29],
+  ['windnadeln', 6],
 ] as const
 
 /** Walk past the three cairns and stop at the chest. */
@@ -97,6 +97,10 @@ export default defineScene(parameters => {
       }
       player.teleport({ position: [...entrance], yaw: 0, pitch: 0 })
       let arrived = bodyClear(entrance, world.read)
+      const gate = at(0, course[0].deck + 1, course[0].z)
+      if (Math.hypot(gate[0] - entrance[0], gate[2] - entrance[2]) > 1) {
+        arrived &&= go(at(0, course[0].deck + 1, course[0].z + 1))
+      }
       let opened = false
       for (const step of course) {
         if (!arrived) break

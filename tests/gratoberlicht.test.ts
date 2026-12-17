@@ -23,7 +23,7 @@ test('the glacier lodge supplements both historic Graubünden sites', () => {
 })
 
 test.each([
-  { seed: 'Gratlicht 41', at: [160, 125, 127, 2], form: 'Einzelklinge' },
+  { seed: 'Firnglas 69', at: [6, 166, -141, 1], form: 'Einzelklinge' },
   { seed: 'Firnglas 288', at: [189, 248, 21, 0], form: 'Doppelfalte' },
 ])('a visitor climbs from the trail, thaws and rings the bell and returns on island $seed', ({ seed, at, form }) => {
   const world = new World('lodge', `alpen:${seed}~reich`, [], undefined, true, undefined, 768, 'oval')

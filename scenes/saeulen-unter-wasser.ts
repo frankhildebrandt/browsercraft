@@ -10,8 +10,8 @@ import { Terrain } from '../src/world/terrain'
 import { defineScene } from '../tools/scenes/scene'
 
 const examples = [
-  ['suedsee', 23],
-  ['suedsee', 108],
+  ['suedsee', 47],
+  ['suedsee', 50],
 ] as const
 
 /** Walk the aisle between the drowned columns and stop beside the chest. */

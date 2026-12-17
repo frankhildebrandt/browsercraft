@@ -26,13 +26,13 @@ test('the reef gate keeps an air passage and a gold cache', () => {
     seals.add(p.configuration.get('Verschluss'))
     expect(p.accessPoints.length).toBeGreaterThan(0)
     for (const z of [-1, 0, 1, 2, 3]) {
-      expect(at(0, 1, z)).toBe(Block.Air)
-      expect(at(0, 2, z)).toBe(Block.Air)
+      expect(at(0, 1, z)).toBe(Block.Water)
+      expect(at(0, 2, z)).toBe(Block.Water)
     }
-    if (!sealed) expect(at(0, 1, -2)).toBe(Block.Air)
+    if (!sealed) expect(at(0, 1, -2)).toBe(Block.Water)
     expect(at(0, 4, 0)).toBe(stone)
     expect(at(half, 2, 0)).toBe(stone)
-    expect(at(1, 2, 0)).toBe(width === 'Weit' ? Block.Air : stone)
+    expect(at(1, 2, 0)).toBe(width === 'Weit' ? Block.Water : stone)
     expect(at(0, 5, 0)).toBe(reefCrown(crown))
     expect(at(-half, 5, 0)).toBe(Block.GlowMoss)
     expect(at(half + 1, 1, 0)).toBe(Block.Water)

@@ -65,6 +65,19 @@ export class IslandPrefab extends PrefabBuilder implements VoxelPrefab {
   get configuration(): ReadonlyMap<string, string | number> { return this.settings }
   get bearing() { return prefabBearings[this.rotation] }
 
+  /** Keep all three local axes together for scene waypoints and interaction checks. */
+  describePoint(label: string, x: number, y: number, z: number) {
+    this.describe(label + 'X', x)
+    this.describe(label + 'Y', y)
+    this.describe(label + 'Z', z)
+  }
+
+  /** Record a visible patch for the scene at the same time as placing it. */
+  glowMoss(x: number, y: number, z: number) {
+    this.cell(x, y, z, Block.GlowMoss)
+    this.describePoint('Moos', x, y, z)
+  }
+
   /** Original draw commands, shared with the chunk index without expanding or copying geometry. */
   get volumes(): readonly Box[] { return this.boxes }
 

@@ -1,28 +1,26 @@
-import { Block } from '../../../../../block-ids'
+import { Block, Item } from '../../../../../block-ids'
 import { definePrefab } from '../../../prefab-design'
-import { prefabProfiles } from '../../../prefab-profile'
-import { arch } from '../../../parts/arch'
-import { ellipse } from '../../../ellipse'
+import { drownedPortico } from '../../../parts/drowned-portico'
 
 export default definePrefab({
   lore: { stories: [
     'Der Wächter des Perlentors verlangte von jedem Gast eine Perle. Seine Tochter ließ Bedürftige für eine Muschelschale durch. Im alten Kassenkrug liegen beide noch durcheinander.',
   ] },
   id: 'sunken-sanctuary-5', name: 'Tor der Perlen', family: 'sunken-sanctuary', site: 'reef',
-  profile: prefabProfiles.deep, trimOffset: 4,
-}, prefab => {
-  const w = prefab.width + 1, l = prefab.length + 1
-  ellipse(w, l, (x, z, distance) => {
-    if (distance < .68 || Math.abs(x) <= 1)
-      prefab.post(x, 0, z, prefab.palette.stone)
-    else
-      prefab.post(x, 1, z, prefab.palette.trim)
-  })
-  prefab.place(arch, [0, 0, -l + 1], { halfWidth: prefab.width, height: 2 })
-  prefab.place(arch, [0, 0, l - 1], { halfWidth: prefab.width, height: 2 })
-  for (const x of [-prefab.width + 1, prefab.width - 1]) {
-    prefab.post(x, 1, 0, prefab.palette.stone)
-    prefab.cell(x, 2, 0, Block.Starwort)
+  profile: { width: 5, length: 5, height: 6, groundProbeReach: 5, maxGroundRelief: 7 }, trimOffset: 4,
+}, p => {
+  const width = p.appearance('Torweite', [2, 3, 4])
+  const broken = p.appearance('Seitentor', ['Gebrochen', 'Intakt']) === 'Gebrochen'
+  p.foundation(width + 1, 5, Block.TideLimestone)
+  p.box(-1, 1, -5, 1, 2, 5, Block.Water)
+  for (const z of [-4, 0, 4]) {
+    p.place(drownedPortico, [0, 0, z], { width, broken: broken && z === -4 })
+    if (!broken || z !== -4) p.cell(0, 4, z, Block.DriftPearl)
+    p.cell(0, 0, z, Block.ShellRelief)
   }
-  prefab.cell(0, 0, 0, Block.CompassMosaic)
+  for (const x of [-width, width]) {
+    p.cell(x, 1, 2, Block.TideLimestone)
+    p.cell(x, 2, 2, Block.PearlClam)
+  }
+  p.treasure(width, 1, -2, [{ id: Item.BrinePearl, count: 2 }, { id: Block.ShellRelief, count: 1 }])
 })

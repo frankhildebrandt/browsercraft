@@ -28,15 +28,15 @@ test('the pottery yard keeps an aisle between the jars and a garnet cache', () =
     expect(p.accessPoints.length).toBeGreaterThan(0)
     for (let z = -half; z <= half; z++) {
       if (z === -half && sealed) continue
-      expect(at(0, 1, z)).toBe(Block.Air)
-      expect(at(0, 2, z)).toBe(Block.Air)
+      expect(at(0, 1, z)).toBe(Block.Water)
+      expect(at(0, 2, z)).toBe(Block.Water)
     }
     expect(at(2, 1, zs[0])).toBe(clay)
     expect(at(2, 2, zs[0])).toBe(jarStands(broken, 0) ? Block.CeramicJug : undefined)
     expect(at(2, 2, zs[1])).toBe(jarStands(broken, 1) ? Block.CeramicJug : undefined)
     if (broken === 'Scherben') expect(at(3, 1, 0)).toBe(Block.RedClay)
     else expect(at(3, 1, 0)).toBeUndefined()
-    expect(at(-2, 3, zs[0])).toBe(Block.GlowMoss)
+    expect(at(-2, jarStands(broken, 0) ? 3 : 2, zs[0])).toBe(Block.GlowMoss)
     expect(at(4, 1, 0)).toBe(Block.Water)
     expect(p.chests[0].loot).toContainEqual(expect.objectContaining({ id: Item.Garnet }))
   }

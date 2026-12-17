@@ -10,9 +10,9 @@ import { Terrain } from '../src/world/terrain'
 import { defineScene } from '../tools/scenes/scene'
 
 const examples = [
-  ['klippen', 78],
-  ['klippen', 54],
-  ['klippen', 99],
+  ['klippen', 1],
+  ['klippen', 13],
+  ['klippen', 41],
 ] as const
 
 /** Walk across the open-pit floor and stop at the chest. */

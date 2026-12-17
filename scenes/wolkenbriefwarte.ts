@@ -8,7 +8,7 @@ import { Terrain } from '../src/world/terrain'
 import { defineScene } from '../tools/scenes/scene'
 
 export default defineScene(parameters => {
-  const seed = parameters.integer('seed', 8, 0, 1000)
+  const seed = parameters.integer('seed', 11, 0, 1000)
   const printed = parameters.choice('brief', 'gesiegelt', ['leer', 'gesiegelt']) === 'gesiegelt'
   const island = { seed: `alpen:Wolkenpost ${seed}~reich`, width: 768, shape: 'oval' } as const
   const p = new Terrain(island.seed, undefined, island.width, island.shape).prefabs.find(p => p.design.id === 'alpen-wolkenbriefwarte')

@@ -1,28 +1,25 @@
 import { Block } from '../../../../../block-ids'
 import { definePrefab } from '../../../prefab-design'
-import { prefabProfiles } from '../../../prefab-profile'
-import { ellipse } from '../../../ellipse'
+import { beachFind } from '../../../parts/beach-find'
 
 export default definePrefab({
   lore: { stories: [
     'Auf den Spanten erkannte eine Zimmerin ihre eigenen Beilspuren. Sie wusste, von welchem Schiff sie stammten, und schickte die Suche am richtigen Ufer entlang.',
   ] },
   id: 'drift-5', name: 'Angespülte Spanten', family: 'drift', site: 'shore',
-  profile: prefabProfiles.deep, trimOffset: 4,
-}, prefab => {
-  const { width: w, length: l } = prefab
-  ellipse(w + 1, l + 2, (x, z, distance) => {
-    if (prefab.roll(12, x, z) < .72 || distance < .25)
-      return
-    const dX = prefab.roll(14, x, z) > .45 ? 1 : 0
-    const dZ = 1 - dX
-    prefab.post(x, 0, z, prefab.palette.beam)
-    prefab.box(x - dX, 0, z - dZ, x + dX, 0, z + dZ, prefab.palette.beam)
-    if (prefab.roll(8, x, z) > .5)
-      prefab.cell(x, 1, z, Block.Driftwood)
-    else
-      prefab.cell(x, 1, z, Block.PearlShell)
-  })
-  prefab.post(0, 1, 0, prefab.palette.beam)
-  prefab.box(-w, 1, 0, w, 1, 0, prefab.palette.wood)
+  profile: { width: 4, length: 3, height: 4, groundProbeReach: 5,
+    maxGroundRelief: 5, waterBody: 'ocean', faceWater: 'coast', requiresAccess: true }, trimOffset: 4,
+}, p => {
+  const { side, timber } = beachFind(p)
+  const ribs = p.appearance('Spantenpaare', [2, 3, 4])
+  for (let z = 0; z <= ribs * 2; z++) {
+    p.post(0, 0, z, timber)
+    if (z % 2 === 0) continue
+    const width = Math.min(z + 1, 3, ribs * 2 - z + 1)
+    p.box(-width, 0, z, width, 0, z, p.palette.wood)
+    p.box(side * width, 1, z, side * width, 2, z, timber)
+    p.cell(-side * width, 1, z, Block.Driftwood)
+  }
+  p.cell(0, 1, ribs * 2, Block.BuoyCleat + p.rotation)
+  p.treasure(side, 1, -1, [{ id: Block.BuoyCleat, count: 1 }, { id: p.palette.wood, count: ribs }])
 })

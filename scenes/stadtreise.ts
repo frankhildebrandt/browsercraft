@@ -15,8 +15,8 @@ const buildings = {
 export default defineScene(parameters => {
   const id = parameters.choice('bau', 'hamburger-rathaus', Object.keys(buildings) as (keyof typeof buildings)[])
   const { seed, exterior, interior } = buildings[id]
-  const island = { seed, generator: 84, width: 768, shape: 'oval' } as const
-  const terrain = new Terrain(seed, island.generator, island.width, island.shape)
+  const island = { seed, width: 768, shape: 'oval' } as const
+  const terrain = new Terrain(seed, undefined, island.width, island.shape)
   const prefab = terrain.prefabs.find(p => p.design.id === id)
   if (!prefab) throw new Error(`Fundort fehlt: ${id} auf ${seed}`)
   const worldPoint = ([x, y, z]: readonly [number, number, number]): Vec3 => {

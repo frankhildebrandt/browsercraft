@@ -1,4 +1,4 @@
-import { MIN_Y } from '../grid'
+import { METRO_INTERCHANGE_GENERATOR_VERSION, MIN_Y } from '../grid'
 import { trailKey } from '../graded-trail'
 import type { Terrain } from '../terrain'
 import { distanceTo, openAir, railHeight } from './grades'
@@ -8,6 +8,8 @@ import { measureCircuit } from './track-distance'
 import { METRO_WATER_BRIDGE_CLEARANCE, METRO_WATER_TUNNEL_COVER } from './water-clearance'
 import { CLEARING_TUNNEL_COVER, inStarterClearing } from './clearing'
 import type { CoveredStation } from './viaduct-stations'
+import { lowerStairPlatform, lowerSubmergedTransfers } from './submerged-transfers'
+import { crossingCeilings } from './track-crossings'
 
 interface Ground extends Sounding {
   bed: number
@@ -78,7 +80,7 @@ function waterRuns(points: readonly Point[]) {
 }
 
 function planWaterCircuit(line: MetroLine, track: RailPoint[], stations: readonly MetroStop[],
-  ground: (x: number, z: number) => Ground, force = false): WaterCircuit | undefined {
+  ground: (x: number, z: number) => Ground, force = false, limits?: ReadonlyMap<number, number>): WaterCircuit | undefined {
   const radius = line.style === 2 ? 5 : 4
   const { seabed, offsets } = soundings(track, radius, ground)
   if (!force && seabed.every(point => point.deck === -Infinity)) return
@@ -93,7 +95,11 @@ function planWaterCircuit(line: MetroLine, track: RailPoint[], stations: readonl
   })
   const runs = waterRuns(points)
   if (!force && runs.every(run => run.every(i => points[i].open ? points[i].height >= points[i].deck : points[i].height <= points[i].roof))) return
-  const ceiling = rampEnvelope(points, points.map(point => point.station?.rail[1] ?? Infinity), 'ceiling')
+  const ceiling = rampEnvelope(points, points.map(point => {
+    const limit = limits?.get(trailKey(point.x, point.z)) ?? Infinity
+    point.roof = Math.min(point.roof, limit)
+    return Math.min(point.station?.rail[1] ?? Infinity, limit)
+  }), 'ceiling')
   const floor = rampEnvelope(points, points.map(point => point.station?.rail[1] ?? -Infinity), 'floor')
   const tunnel = new Set<number>()
   const bridges = new Set<number>()
@@ -131,18 +137,25 @@ function planWaterCircuit(line: MetroLine, track: RailPoint[], stations: readonl
 }
 
 /** Lower the whole platform when there isn't enough track to descend into a required tunnel. */
-function lowerCoastalPlatforms(circuits: readonly WaterCircuit[], covered: ReadonlyMap<MetroStop, CoveredStation>) {
+function lowerCoastalPlatforms(circuits: readonly WaterCircuit[], covered: ReadonlyMap<MetroStop, CoveredStation>,
+  stops: readonly MetroStop[], transfers?: Set<MetroStop>) {
   const platforms = new Map<MetroStop, number>()
   for (const { points, bridges } of circuits) {
     const ceiling = rampEnvelope(points, points.map((point, i) => bridges.has(i) ? Infinity : point.roof), 'ceiling')
     for (const [i, point] of points.entries()) {
       const { station } = point
-      if (!station || (station.surface && !covered.has(station)) || station.straightStairs || station.sharedPlatform || station.transfer) continue
+      if (!station || (station.surface && !covered.has(station)) || station.straightStairs || station.sharedPlatform) continue
+      if (station.transfer && !transfers) continue
       const height = Math.floor(Math.max(MIN_Y + 2, ceiling[i]))
       if (height < (platforms.get(station) ?? station.rail[1])) platforms.set(station, height)
     }
   }
   for (const [station, limit] of platforms) {
+    if (station.platformStair !== undefined && transfers) {
+      lowerStairPlatform(station, stops[station.platformStair], limit, transfers)
+      platforms.set(station, station.rail[1])
+      continue
+    }
     const original = covered.get(station)
     const height = original ? Math.min(limit, original.height) : limit
     if (original) {
@@ -209,6 +222,7 @@ function waterProfile({ track, offsets, points, bridges }: WaterCircuit, ground:
 /** Fit tunnels and bridges around water and the starter clearing with the same grade limits. */
 export function finishWaterGrades(terrain: Terrain, lines: MetroLine[], stops: readonly MetroStop[],
   covered: ReadonlyMap<MetroStop, CoveredStation>) {
+  const transfers = terrain.version >= METRO_INTERCHANGE_GENERATOR_VERSION ? lowerSubmergedTransfers(terrain, stops) : undefined
   for (const line of lines) {
     const cells = new Map<number, Ground>()
     const ground = (x: number, z: number) => {
@@ -227,14 +241,18 @@ export function finishWaterGrades(terrain: Terrain, lines: MetroLine[], stops: r
     }
     const stations = stops.filter(stop => stop.line === line.id)
     const tracks = [line.track, ...(line.reverse ? [line.reverse.track] : [])]
-    const circuits = tracks.flatMap(track => planWaterCircuit(line, track, stations, ground) ?? [])
+    const moved = stations.filter(stop => transfers?.has(stop))
+    const crossings = transfers && crossingCeilings(line, lines.slice(0, line.id))
+    const force = moved.length > 0 || crossings?.adjust
+    const circuits = tracks.flatMap(track => planWaterCircuit(line, track, stations, ground, force, crossings?.limits) ?? [])
     if (!circuits.length) continue
-    const lowered = lowerCoastalPlatforms(circuits, covered)
+    const lowered = lowerCoastalPlatforms(circuits, covered, stops, transfers)
+    for (const stop of moved) lowered.set(stop, stop.rail[1])
     // Both directions must use the relocated platform height, even if only one approach meets the water.
     if (lowered.size && circuits.length < tracks.length) {
       for (const track of tracks) {
         if (circuits.some(circuit => circuit.track === track)) continue
-        const circuit = planWaterCircuit(line, track, stations, ground, true)
+        const circuit = planWaterCircuit(line, track, stations, ground, true, crossings?.limits)
         if (circuit) circuits.push(circuit)
       }
     }

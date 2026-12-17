@@ -1,25 +1,25 @@
 import { Block } from '../../../../../block-ids'
 import { definePrefab } from '../../../prefab-design'
-import { prefabProfiles } from '../../../prefab-profile'
+import { sunkenQuay } from '../../../parts/sunken-quay'
 
 export default definePrefab({
   lore: { stories: [
     'Am alten Reusenplatz stellte ein Fischer die letzte Falle offen ab. Als er zurückkehrte, schwammen darin Jungfische im Schutz der Weidenruten. Er ließ sie offen.',
   ] },
   id: 'drowned-berth-2', name: 'Alter Reusenplatz', family: 'drowned-berth', site: 'reef',
-  profile: prefabProfiles.shallow, trimOffset: 1,
-}, prefab => {
-  const w = prefab.width, l = prefab.length + 2
-  for (let z = -l; z <= l; z += 2) {
-    for (const x of [-w, w]) {
-      const top = 1 + Math.floor(prefab.roll(24, x, z) * (prefab.height / 2 + 1))
-      prefab.post(x, top, z, prefab.palette.beam)
-      if (prefab.roll(27, x, z) > .48)
-        prefab.cell(x, top + 1, z, Block.PearlShell)
+  profile: { width: 5, length: 5, height: 6, groundProbeReach: 5, maxGroundRelief: 8 }, trimOffset: 1,
+}, p => {
+  const { side, beam } = sunkenQuay(p, Block.DryingNet)
+  const count = p.appearance('Reusen', [2, 3, 4])
+  for (let i = 0; i < count; i++) {
+    const sign = i % 2 ? side : -side
+    const z = i < 2 ? -3 : 1
+    for (const x of [2, 4]) {
+      p.post(sign * x, 2, z, beam)
+      p.post(sign * x, 2, z + 2, beam)
     }
-    if (prefab.roll(26, 0, z) > .35) {
-      prefab.box(-w, 0, z, w, 0, z, Block.Driftwood)
-    }
+    for (const end of [z, z + 2]) p.box(3 * sign, 1, end, 3 * sign, 2, end, Block.DryingNet)
+    p.box(4 * sign, 1, z, 4 * sign, 2, z + 2, Block.RootWicker)
+    p.cell(2 * sign, 3, z, Block.RopeCoil)
   }
-  prefab.box(-w, 1, l, w, 1, l, prefab.palette.beam)
 })

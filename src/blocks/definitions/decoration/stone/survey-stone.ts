@@ -5,7 +5,7 @@ export default new DecorativeBlock(Block.SurveyStone, 'Vermessungsstein', '#8887
   category: 'stone', pattern: 'relief', top: 'compass',
   shape: [
     [[.14, 0, .14], [.86, .19, .86]],
-    [[.27, .19, .27], [.73, .73, .73]],
-    [[.24, .73, .24], [.76, .84, .76]],
+    [[.27, .19, .27], [.73, .86, .73]],
+    [[.24, .86, .24], [.76, 1, .76]],
   ],
 })

@@ -2,6 +2,66 @@
 
 Jeder abgeschlossene Entwicklungsschritt erhält hier einen datierten Eintrag, der die Änderung, ihren Anlass und die durchgeführte Prüfung festhält. Der neueste Eintrag steht oben. Frühere Arbeiten sind thematisch in der [Architektur](ARCHITECTURE.md) und der [Abnahme](VERIFICATION.md) dokumentiert.
 
+## 2026-12-17 · Vom Zug zum Anschlussgleis
+
+Bei beidseitig geöffneten Türen verwendete der Server noch die Blickrichtung vom Einsteigen. Mit Protokoll 91 sendet der Client beim Aussteigen den aktuellen Blick mit. Der Server prüft den Wert und wählt selbst eine freie Tür und einen sicheren Platz auf dem Bahnsteig. Die Anzeige im Wagen hilft beim Umdrehen. An der Bahnsteigkante stehen Linie, Gleis und nächster Halt schon vor der Einfahrt.
+
+An der direkten Treppe zeigen die Schilder zur Anschlusslinie und auf der Rückseite die Fahrtrichtung. In längeren Gängen verbinden Messingstreifen die Treppen. Bei zwei dicht aufeinanderfolgenden Abzweigen fehlte am ersten Schild eine Linie. Jetzt stehen am Treppenabsatz beide Linien mit ihren Richtungspfeilen.
+
+Die [Fahrgasttests](../tests/metro-passengers.test.ts) prüfen über den Spielserver den Wechsel von U1 zu U3 über die Treppe und von U3 zu U2 über den gemeinsamen Bahnsteig. Die [Tests zu den Verbindungsgängen](../tests/metro-passages.test.ts) prüfen den Abzweig im Smaragdtal und den Weg in Nordhöhe mit der Spielfigur in beiden Richtungen. In der [Prüfszene im Smaragdtal](../scenes/ubahn-abzweig.ts) zeigten die Pfeile aus Richtung U2 aufeinander zu. Die Schilder ordnen die Ziele jetzt von links nach rechts an. Die Szenen `ubahn-kreuzung`, `ubahn-verbindung`, `ubahn-abzweig` und `ubahn-umstieg` wurden aus Fahrgastsicht geprüft. Acht neue [Spielbilder](inselwelt.md#an-einer-linienkreuzung-umsteigen) zeigen die Wege.
+
+Die Nachprüfung auf 1.790 Inseln bestätigte die Fußwege an 7.414 Umsteigebahnhöfen und die Ziele an 10.261 Treppenabsätzen. Die 51 zuvor unvollständigen Schilder nannten beide Anschlüsse. Zum Abschluss bestanden `npm run typecheck`, die 97 U-Bahn-Tests, der vollständige Vitest-Lauf mit 2.719 Tests in 544 Dateien, der zusätzliche Kataloglauf mit 501 Fundorten auf 94 Inseln, `npm run build`, `npm run build:server` und `git diff --check`. Vite meldete beim Client-Build Chunks über 500 kB.
+
+## 2026-12-17 · Bahnhöfe an Linienkreuzungen
+
+Bisher konnte die Ringlinie unter einer anderen Linie hindurchfahren, ohne dass dort ein Wechsel möglich war. Generator 95 sucht nach der Streckenplanung die Kreuzungen beider Richtungsgleise, nutzt passende Halte in der Nähe und ergänzt fehlende Bahnsteige in beiden Fahrtrichtungen. Übereinanderliegende Bahnsteige bekommen nach Möglichkeit eine direkte Treppe mit Durchgang zu beiden Gleisen. Versetzte Bahnsteige teilen sich einen Verbindungsgang. Reine Umsteigebahnhöfe erscheinen auf der Karte ohne erfundenen Straßenausgang.
+
+An Küsten und unter Seen konnten Rampen in den Haltebereich ragen. Die Höhenplanung hält alle drei Wagen am Bahnsteig auf einer Höhe und berücksichtigt den Gewässergrund, die darüberliegende Strecke und die Länge der Treppe. Die [Kreuzungstests](../tests/metro-crossings.test.ts) prüfen unter anderem Nordrücken und Südkamm auf der Stadtinsel `urban:Kiesel`. Die [Wassertests](../tests/metro-water.test.ts) prüfen auch ein enges Archipel und einen Bogen über einem tieferliegenden Bahnhof. Die [Abnahme](VERIFICATION.md#umsteigen-an-u-bahn-kreuzungen-mit-generator-95) beschreibt die Inselstichproben.
+
+## 2026-12-17 · Wege zu den neuen Fundorten
+
+Bei der Suche nach einem Anschluss prüfte die Wegplanung für jede Brücken- und Tunnelvariante erneut denselben Untergrund. Während der Planung merkt sie sich nun neben der begehbaren Oberfläche auch die Höhe für Fundamente. Auf Eis und im Wasser bleiben die beiden Werte getrennt. Die Bauplatzsuche bricht die Messung ab, sobald der Höhenunterschied zu groß ist.
+
+Auf 112 dicht erschlossenen Inseln blieben nach der Änderung der Wegplanung alle 309.487 Wegzellen und die Positionen, Drehungen und Höhen von 1.787 Bauwerken gleich. Die Zahl der Aufrufe von `Terrain.surface` sank von 27.711.889 auf 5.394.874. Die [Abnahme](VERIFICATION.md#insel-prefabs-mit-generator-94) beschreibt den Vergleich.
+
+Zum Abschluss bestanden `npm run typecheck`, alle 2.689 Vitest-Tests in 541 Dateien, der zusätzliche Kataloglauf über 94 Inseln, `npm run build`, `npm run build:server` und `git diff --check`. Vite meldete beim Client-Build Chunks über 500 kB. Beim erneuten Vergleich aller 336 Inseln in drei Dichten blieben die Fundorte nach der Optimierung unverändert.
+
+## 2026-12-17 · Prüfszenen und Fundorte für Generator 94
+
+Nach der Neuverteilung blieben alte Prüfszenen teils vor leeren Bauplätzen stehen. Die Szenen verwenden wieder Inseln mit den gesuchten Entwürfen. Die [Kamera für regionale Bauten](../tools/scenes/prefab-view.ts) sucht einen freien Blick um Stämme und Felswände herum. Das [Verzeichnis](prefab-katalog.md) führt alle 501 Entwürfe mit Namen, ID, Biom, Seed, Größe, Form und Koordinaten auf. Die Bildreihen zu den [regionalen Bauformen](prefab-toolkit.md#regionale-bauformen) und zur [Zweiradmühle](inselwelt.md#zweiradmühle-am-klopfstein) zeigen die aktuellen Inseln.
+
+Geprüft mit der Szenenwerkstatt und dem [Katalogtest](../tests/prefab-atlas.test.ts). Auf 94 Inseln aus 56 Biomen stimmten alle 501 Einträge. 506 Zugänge, 353 Truhen und 263 Arbeitsplätze blieben im erzeugten Gelände erhalten. Beide Mühlenvarianten ließen sich mit Korn aus der Truhe betreiben. Der [Prüfbericht](VERIFICATION.md#insel-prefabs-mit-generator-94) trennt die Kontrollen im Gelände von den Modelltests.
+
+## 2026-12-17 · Möbel, Vorräte und Wasser um Bauteile
+
+Krüge standen auf Truhendeckeln, Geschirr schwebte über halben Regalbrettern und in breiten Zeltlagern ersetzte ein Hering den Sockel des Wasserkrugs. Die Vorräte stehen jetzt auf passenden Arbeitsplatten, Kisten und Borden. In der Brandungsgalerie bleibt der Laufgang frei. Im Riff erzeugen vollständig umspülte, durchlässige Bauteile keine trockenen Taschen im Wassernetz mehr.
+
+Geprüft mit den [Möbeltests](../tests/prefab-furniture.test.ts), den Tests für [Zeltlager](../tests/wayside-camp.test.ts), Brandungsgalerie, Mühle, Weberei, Hospiz und [Riffwasser](../tests/reef-water.test.ts) sowie Aufnahmen der [Innenräume](prefab-toolkit.md#sitzgruppen-und-bewohnte-räume). Eine gesonderte Prüfung der Auflageflächen in 132 Aufbauten je Entwurf fand nur die absichtlich über der Bank hängende Glocke des Uferpavillons.
+
+## 2026-12-17 · Regionale Bauformen und Häuser am Hang
+
+Viele Bauwerke unterschieden sich fast nur durch die regionalen Materialien. 106 von 112 regionalen Entwürfen erhalten je nach Nutzung eigene Dächer, Stuben, Terrassen, Ofenanlagen, Höfe oder Anleger. Auch Bergunterkünfte, Warten, Steinbögen und Waldlichtungen wurden überarbeitet. An steilen Hängen gliedern Pfeiler und tiefer liegende Mauerfelder die hohen Sockel. Zwei begehbare Aussichtsebenen ergänzen die Berghütten.
+
+Geprüft mit den Tests für [Bauformen](../tests/prefab-shapes.test.ts), [Treppen und Fundamente](../tests/prefab-approaches.test.ts), [begehbare Routen](../tests/prefab-routes.test.ts) und [Bauteile](../tests/prefab-support.test.ts). Die 112 regionalen Entwürfe waren in der Szene `biom-fundorte` zu finden. Die [Kleine Almhütte](szenenbilder/almhuette/3/huette.webp) zeigt die Pfeiler am Steilhang.
+
+## 2026-12-16 · Bauplätze im fertigen Gelände geprüft
+
+Ein Olivenbaum am Bogenhof versperrte die Treppe und eine oberirdische U-Bahn-Zufahrt schnitt durch das Wanderermal. Baumkronen halten jetzt die eingetragenen Zugänge frei. Der Stationsbau berücksichtigt die Strecke, die ein Zug bis unter das nächste Fundament zum Abtauchen braucht. Die Windwehr meldet ihren Zugang erst vor dem erhöhten Hof an. Leuchtmoos und sein Prüfpunkt entstehen in einem Schritt, damit beim Versetzen weder eine Stütze noch der Fundort verloren geht.
+
+Geprüft an Bogenhof, Wanderermal und Windwehr mit den [Zugangstests](../tests/prefab-clearance.test.ts), über alle Bauarten mit dem [Halt der Bauteile](../tests/prefab-support.test.ts) und auf den 94 Inseln im [Katalog](prefab-katalog.md). An allen 501 Beispielen blieben die festen Bauteile, 353 Truhen, 263 Arbeitsplätze und die damals 495 eingetragenen Zugänge erhalten.
+
+## 2026-12-16 · Außenposten, Ufer und Tauchplätze neu gebaut
+
+Alle 50 [Außenposten](../src/world/prefabs/island/definitions/field/outpost/plans) erhielten eigene Bauformen, Ortsgeschichten und Vorräte. Zuvor wiederholten sich acht Grundmuster und dieselbe Geschichte. 63 Küsten- und Wasserentwürfe ohne eigene Varianten erhielten neue Baupläne. Stufen und Stützen folgen dem Ufer, Riffe wachsen vom Grund und in den Ruinen kann man durch geflutete Gänge schwimmen. Weitere Arbeiten betrafen Leitern, Dächer, Stege, Arbeitsplätze der Bewohner und ursprünglich schwebende Bauteile.
+
+Geprüft mit `npm run typecheck`, den Vitest-Prüfungen für Außenposten, Küstentreppen, Leitern, Wracks, Tauchwege und Bewohner sowie dem Vergleich aller 128 Bauarten in acht Aufbauten je Entwurf. Die Spielsteuerung erreichte die Aussichtsebenen der Küstenwarten und durchschwamm die Gassen der acht versunkenen Anleger. Die [Feldstudie](prefab-katalog.md#feldstudie) zeigt 14 Fundorte mit ihrem Gelände.
+
+## 2026-12-16 · Fundorte auf den Inseln verteilt
+
+Generator 94 gewichtet die [Bauarten pro Standort](inselwelt.md#zwischen-inseln-reisen), sucht länger nach geeignetem Land und schließt doppelte gewöhnliche Entwürfe aus. Spätere Einträge regionaler Listen erhalten auch bei normaler Dichte eine Chance. Zufallsstädte und Gipfelziele konnten vorher die Wahl eines einzelnen Fundorts übergehen. Auch die Höhe fertiger Riffe zählt jetzt bei der Standortprüfung.
+
+Geprüft mit `npm run typecheck`, Vitest für Platzierung, Inseln, Expeditionen und Wege sowie je zwei Inseln in allen 56 Biomen. In der Stichprobe mit `~vereinzelt` hatten danach alle 112 Inseln genau einen regionalen Fundort. Der Vergleich der Wegsteigungen verwendet die beiden betroffenen Generatorstände 88 und 89, damit sich die Ziele zwischen den Messungen nicht verschieben.
+
 ## 2026-12-15 · Grafik und neue Biom-Bauwerke zusammengeführt
 
 Vor der nächsten Auslagerung wurden die Grafikänderungen mit den vierzehn neuen [Biom-Bauwerken](inselwelt.md#glockenturm-im-lavastrom) zusammengeführt. Der [Spielstandtest](../tests/s3-save.test.ts) prüft die Inhalte der Truhen sowohl nach einem Generatorwechsel als auch nach der Wiederherstellung einer beschädigten Insel.

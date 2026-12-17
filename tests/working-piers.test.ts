@@ -3,6 +3,9 @@ import { blocks } from '../src/blocks/catalog'
 import { recipes } from '../src/game/crafting'
 import { Block } from '../src/world/block-ids'
 import { ladderSupported } from '../src/world/collision-shape'
+import { npcRoles } from '../src/game/npcs/npc-roles'
+import { safeStand } from '../src/game/npcs/npc-ground'
+import { islandPrefabCatalog } from '../src/world/prefabs/island/catalog'
 import { seedHash } from '../src/world/noise'
 import netLoft from '../src/world/prefabs/island/definitions/shallows/stilt-house/netztrocknerei'
 import driftwoodShed from '../src/world/prefabs/island/definitions/shallows/stilt-house/schwemmholzschuppen'
@@ -65,4 +68,18 @@ test('water surrounds the submerged rungs and leaves the upper landing dry', () 
   const read = (x: number, y: number, z: number) => x === 0 && z === 0 ? ladder : y < 31 ? Block.Water : Block.Air
   expect(floodedReefOrnament(ladder, read, 0, 30, 0)).toBe(true)
   expect(floodedReefOrnament(ladder, read, 0, 31, 0)).toBe(false)
+})
+
+test('every navigation light and inhabited pier has a mooring, supported rungs and a safe duty station', () => {
+  for (const design of islandPrefabCatalog.forSite('shallows').filter(d => d.residents?.length)) {
+    for (const p of piers(design).slice(0, 12)) {
+      const read = (x: number, y: number, z: number) => p.writtenBlock([x, y, z]) ?? (y < 31 ? Block.Water : Block.Air)
+      expect(p.chests.length, design.name).toBeGreaterThan(0)
+      for (const role of design.residents!) {
+        const station = p.workspots.find(w => npcRoles[role].chores.includes(w.chore))
+        expect(station && safeStand(read, station.at), design.name).toBe(true)
+      }
+      supportedLanding(p)
+    }
+  }
 })

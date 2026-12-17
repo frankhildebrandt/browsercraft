@@ -10,9 +10,9 @@ import { Terrain } from '../src/world/terrain'
 import { defineScene } from '../tools/scenes/scene'
 
 const examples = [
-  ['savanne', 47],
-  ['steppe', 47],
-  ['savanne', 0],
+  ['savanne', 5],
+  ['steppe', 25],
+  ['savanne', 35],
 ] as const
 
 /** Follow the glass yard and stop once the body has passed the landing. */

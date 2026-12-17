@@ -11,9 +11,9 @@ import { Terrain } from '../src/world/terrain'
 import { defineScene } from '../tools/scenes/scene'
 
 const examples = [
-  ['klippen', 0],
-  ['klippen', 12],
-  ['smaragdtal', 51],
+  ['klippen', 7],
+  ['klippen', 24],
+  ['smaragdtal', 14],
 ] as const
 
 /** Walk into the lantern hut and stop at the chest. */

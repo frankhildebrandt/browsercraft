@@ -10,8 +10,8 @@ import { Terrain } from '../src/world/terrain'
 import { defineScene } from '../tools/scenes/scene'
 
 const examples = [
-  ['suedsee', 152],
   ['suedsee', 18],
+  ['suedsee', 29],
 ] as const
 
 /** Walk the covered gallery and stop beside the chest. */

@@ -11,9 +11,9 @@ import { Terrain } from '../src/world/terrain'
 import { defineScene } from '../tools/scenes/scene'
 
 const examples = [
-  ['klippen', 91],
-  ['klippen', 83],
-  ['klippen', 99],
+  ['klippen', 6],
+  ['klippen', 103],
+  ['klippen', 92],
 ] as const
 
 /** Walk into the rope-post mouth and stop at the chest. */

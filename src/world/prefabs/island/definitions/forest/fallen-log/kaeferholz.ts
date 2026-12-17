@@ -1,23 +1,17 @@
 import { Block, Item } from '../../../../../block-ids'
 import { hollowTimber } from '../../../parts/fallen-timber'
+import type { IslandPrefab } from '../../../island-prefab'
 import { definePrefab } from '../../../prefab-design'
 
 const spans = [11, 13, 15] as const
 const galleries = ['Wenige Löcher', 'Viele Löcher', 'Seitenkammer'] as const
 const keeps = ['Links', 'Rechts'] as const
 
-/** Stack the beetle-wood cache so later gallery finds can be added to one list. */
-function furnishCache(p: {
-  treasure: (x: number, y: number, z: number, loot: readonly { id: number; count: number }[]) => void
-  cell: (x: number, y: number, z: number, block: number) => void
-  roll: (tag: number, x?: number, z?: number) => number
-  palette: { food: { item: number } }
-}, x: number, y: number, z: number) {
+function furnishCache(p: IslandPrefab, x: number, y: number, z: number) {
   p.treasure(x, y, z, [
     { id: Item.Dewcaps, count: 1 + Math.floor(p.roll(61, x, z) * 2) },
     { id: p.palette.food.item, count: 1 },
   ])
-  p.cell(x, y + 1, z, Block.FreightCrate)
 }
 
 export default definePrefab({
@@ -44,6 +38,24 @@ export default definePrefab({
   const chestX = chamber ? side * 2 : -side
   const chestZ = chamber ? 0 : -2
   if (chamber) p.box(side * 2, walk, 0, side * 2, walk + 1, 0, Block.Air)
+  const bark = Block.Deadwood + p.rotation % 2
+  for (let z = 2 - l; z <= l - 2; z += 3) {
+    const x = side * (z % 2 === 0 ? 1 : -1)
+    p.cell(x, walk + 2, z, Block.Air)
+    p.cell(x, walk + 3, z, Block.Air)
+    p.cell(x * 2, walk + 2, z, Block.ShelfFungus)
+    p.cell(-x, walk + 3, z, Block.MossCarpet)
+  }
+  for (const sign of [-1, 1]) {
+    const x = sign * side
+    const z = sign < 0 ? 1 - l : l - 2
+    p.post(x * 3, walk, z, bark)
+    p.box(x * 2, walk + 1, z, x * 3, walk + 1, z, bark)
+    p.box(x * 3, walk + 2, z, x * 3, walk + 4, z, Block.Log)
+    p.cell(x * 3, walk + 3, z + 1, Block.ShelfFungus)
+    p.cell(x * 3, walk + 5, z, Block.MossCarpet)
+  }
+  p.post(4, floor, 1, bark)
   if (sealed) p.cell(0, walk, l, Block.OakGate + p.rotation % 2)
   p.cell(4, walk, 1, Block.GlowMoss)
   furnishCache(p, chestX, walk, chestZ)
@@ -53,13 +65,7 @@ export default definePrefab({
   p.describe('LaufY', walk)
   p.describe('KammerX', chamber ? side * 2 : 0)
   p.describe('Räume', gallery === 'Wenige Löcher' ? 1 : 2)
-  p.describe('TürX', 0)
-  p.describe('TürY', walk)
-  p.describe('TürZ', l)
-  p.describe('StandX', chamber ? side : 0)
-  p.describe('StandY', walk)
-  p.describe('StandZ', chestZ)
-  p.describe('KistenX', chestX)
-  p.describe('KistenY', walk)
-  p.describe('KistenZ', chestZ)
+  p.describePoint('Tür', 0, walk, l)
+  p.describePoint('Stand', chamber ? side : 0, walk, chestZ)
+  p.describePoint('Kisten', chestX, walk, chestZ)
 })

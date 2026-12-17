@@ -5,7 +5,10 @@ import type { VoxelBrush } from '../prefabs/voxel-brush'
 import type { MetroStop, RailPoint } from './network'
 
 export const TRANSFER_LEVEL = 5
-export const metroTransferLevel = (stop: MetroStop) => stop.transferLevel ?? (stop.interchange === undefined ? TRANSFER_LEVEL : 24)
+export const INTERCHANGE_LEVEL = 24
+export const LANDING_LENGTH = 8
+export const STRAIGHT_STAIR_START = 6
+export const metroTransferLevel = (stop: MetroStop) => stop.transferLevel ?? (stop.interchange === undefined ? TRANSFER_LEVEL : INTERCHANGE_LEVEL)
 const RISERS = 8
 const materials = [
   { wall: Block.GraniteAshlar, floor: Block.SlateMosaic, step: Block.StoneStairs, lamp: Block.QuartzLantern, roof: Block.CopperPanel, rail: Block.IronFence },
@@ -23,15 +26,25 @@ export function stairCell(stop: MetroStop, u: number, y: number, v: number): Vec
 
 export function metroStairs(stop: MetroStop) {
   const level = metroTransferLevel(stop)
+  const passage = stop.transfer && stop.platformStair === undefined
   const belowStreet = stop.sharedEntrance !== undefined
   const bottom = stop.platform[1], top = belowStreet ? level : stop.entrance[1]
   if (stop.straightStairs) {
     const ascent = stop.axis === 0 ? 3 : 0
     const rows: Row[] = Array.from({ length: top - bottom }, (_, i) =>
-      ({ u: 6 + i, y: bottom + i, low: -1, high: 1, ascent, light: i % 4 === 1 ? true : undefined }))
-    return { rows, port: undefined, bottom: stairCell(stop, 5, bottom, 0) }
+      ({ u: STRAIGHT_STAIR_START + i, y: bottom + i, low: -1, high: 1, ascent, light: i % 4 === 1 ? true : undefined }))
+    let port: RailPoint | undefined
+    if (belowStreet && passage) {
+      const end = rows.at(-1)!.u
+      for (let i = 1; i <= LANDING_LENGTH; i++) {
+        rows.push({ u: end + i, y: top - 1, low: -1, high: 1, transfer: true, light: i === 3 ? true : undefined })
+      }
+      const [x, , z] = stairCell(stop, end + LANDING_LENGTH, top, 0)
+      port = [x, z]
+    }
+    return { rows, port, bottom: stairCell(stop, 5, bottom, 0) }
   }
-  const shared = stop.transfer && !belowStreet ? [level, bottom] : [bottom]
+  const shared = passage && !belowStreet ? [level, bottom] : [bottom]
   let u = 5, y = top, dir = -1, port: RailPoint | undefined
   let expected = top
   const flights = shared.reduce((total, end) => {
@@ -42,9 +55,9 @@ export function metroStairs(stop: MetroStop) {
   let lane = flights % 2 === 0 ? 4 : 0
   const rows: Row[] = []
   function addPort(direction: number) {
-    const [x, , z] = stairCell(stop, u + direction * 8, y, 2)
+    const [x, , z] = stairCell(stop, u + direction * LANDING_LENGTH, y, 2)
     port = [x, z]
-    for (let length = 1; length <= 8; length++) {
+    for (let length = 1; length <= LANDING_LENGTH; length++) {
       rows.push({ u: u + direction * length, y: y - 1, low: 1, high: 3, transfer: true, light: length % 5 === 0 ? true : undefined })
     }
   }
@@ -70,7 +83,7 @@ export function metroStairs(stop: MetroStop) {
           rows.push({ u: u + dir * depth, y: y - 1, low: -1, high: 5, ...(depth === 3 && { cap: true as const }) })
         }
       }
-      if (stop.transfer && y === level) addPort(dir)
+      if (passage && y === level) addPort(dir)
       lane = 4 - lane
       dir *= -1
     }
@@ -92,8 +105,9 @@ export function stampMetroStairs(brush: VoxelBrush, stop: MetroStop, rows: reado
     const last = rows.at(-1)!
     const u = stop.straightStairs ? 5 : last.u + Math.sign(last.u - rows[rows.length - 2].u)
     const floor = stop.platform[1] - 1
-    box(u, floor, -3, u, floor, 7, kit.floor)
-    box(u, floor + 1, -3, u, floor + 3, 7, Block.Air)
+    const farSide = stop.straightStairs && stop.sharedEntrance !== undefined ? 3 : 7
+    box(u, floor, -3, u, floor, farSide, kit.floor)
+    box(u, floor + 1, -3, u, floor + 3, farSide, Block.Air)
     for (const { u, y, low, high, light, cap } of rows) if (light && !cap) {
       brush.write(...stairCell(stop, u, y + 4, Math.floor((low + high) / 2)), Block.MetroCeilingLight, existing => existing === kit.wall)
     }
@@ -110,10 +124,12 @@ export function stampMetroStairs(brush: VoxelBrush, stop: MetroStop, rows: reado
   }
 }
 
-/** Reopen the shared doorway where a passage collar overlaps the stair tower. */
-export function openTransferPort(brush: VoxelBrush, stop: MetroStop, rows: readonly Row[]) {
+/** Reopen the shared doorway and carry the passage inlay right up to the stair landing. */
+export function openTransferPort(brush: VoxelBrush, stop: MetroStop, rows: readonly Row[], marked: boolean) {
   for (const { u, y, low, high, transfer } of rows) {
-    if (transfer) brush.fill(stairCell(stop, u, y + 1, low), stairCell(stop, u, y + 3, high), Block.Air)
+    if (!transfer) continue
+    brush.fill(stairCell(stop, u, y + 1, low), stairCell(stop, u, y + 3, high), Block.Air)
+    if (marked) brush.write(...stairCell(stop, u, y, (low + high) / 2), Block.BrassPanel)
   }
 }
 

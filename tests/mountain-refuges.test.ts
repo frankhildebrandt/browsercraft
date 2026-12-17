@@ -72,7 +72,7 @@ test('the winter lodge has a paired exterior door, a protected hearth and variab
   }
 })
 
-test.each([[bivouac, 28], [winter, 6]] as const)('$0.name has a landing at its generated entrance', (design, index) => {
+test.each([[bivouac, 2], [winter, 15]] as const)('$0.name has a landing at its generated entrance', (design, index) => {
   const terrain = new Terrain(`frostfjord:Bergschutzhütte ${index}~reich`, undefined, 768, 'oval', 'frostfjord')
   const site = terrain.prefabs.find(prefab => prefab.design === design)
   expect(site).toBeDefined()

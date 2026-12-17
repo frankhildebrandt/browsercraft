@@ -11,7 +11,7 @@ import { defineScene } from '../tools/scenes/scene'
 
 const examples = [
   ['suedsee', 41],
-  ['suedsee', 13],
+  ['suedsee', 11],
 ] as const
 
 /** Walk into the spring temple and stop beside the chest. */

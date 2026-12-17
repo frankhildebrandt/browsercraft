@@ -1,4 +1,5 @@
 import { Block, Item } from '../../../../../block-ids'
+import { hillsideFooting } from '../../../parts/hillside-footing'
 import { approach } from '../../../parts/regional/fittings'
 import { definePrefab } from '../../../prefab-design'
 
@@ -31,7 +32,7 @@ export default definePrefab({
   const glass = watchGlass(glassName)
   const stone = p.palette.stone
   const door = 3
-  p.foundation(w, door + 1, stone, -1)
+  hillsideFooting(p, w, door + 1, stone)
   p.box(-w, 1, -2, w, 6, door + 1, Block.Air)
   p.box(-w, 0, -2, w, 0, door, Block.SlateAshlar)
   p.box(-w, 1, -2, w, 4, -2, stone)
@@ -47,6 +48,7 @@ export default definePrefab({
     const slit = roofName === 'Kuppel' ? 1 : 0
     p.box(-slit, 5, -1, slit, 5, 1, Block.Air)
     if (roofName === 'Kuppel') {
+      for (const z of [-2, 2]) p.box(-1, 6, z, 1, 6, z, Block.SlateAshlar)
       p.box(-1, 6, -1, 1, 6, -1, Block.SlateAshlar)
       p.box(-1, 6, 1, 1, 6, 1, Block.SlateAshlar)
       p.box(-1, 6, 0, -1, 6, 0, Block.SlateAshlar)
@@ -55,7 +57,7 @@ export default definePrefab({
   }
   p.box(0, 1, -1, 0, 2, -1, stone)
   p.cell(0, 3, -1, glass)
-  p.cell(1 - w, 2, 0, Block.GlowMoss)
+  p.glowMoss(1 - w, 2, 0)
   if (sealed) p.cell(0, 1, door, Block.OakGate + p.rotation % 2)
   p.box(-1, 0, door + 1, 1, 0, door + 1, stone)
   approach(p, door + 2)
@@ -63,7 +65,8 @@ export default definePrefab({
     { id: Item.Crystal, count: span === 7 ? 2 : 1 },
     { id: p.palette.food.item, count: 1 },
   ])
-  p.cell(w - 1, 2, 0, Block.FreightCrate)
+  p.cell(w - 1, 1, -1, Block.ChartPlinth)
+  p.workspot('study', w - 1, 1, [0, -1], 1)
 
   p.describe('Hofbreite', span)
   p.describe('Hoflänge', door + 3)
@@ -71,16 +74,7 @@ export default definePrefab({
   p.describe('ZielY', 1)
   p.describe('Steigung', 0)
   p.describe('Räume', 1)
-  p.describe('TürX', 0)
-  p.describe('TürY', 1)
-  p.describe('TürZ', door)
-  p.describe('StandX', w - 1)
-  p.describe('StandY', 1)
-  p.describe('StandZ', 1)
-  p.describe('KistenX', w - 1)
-  p.describe('KistenY', 1)
-  p.describe('KistenZ', 0)
-  p.describe('MoosX', 1 - w)
-  p.describe('MoosY', 2)
-  p.describe('MoosZ', 0)
+  p.describePoint('Tür', 0, 1, door)
+  p.describePoint('Stand', w - 1, 1, 1)
+  p.describePoint('Kisten', w - 1, 1, 0)
 })

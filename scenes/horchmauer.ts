@@ -3,7 +3,7 @@ import { Terrain } from '../src/world/terrain'
 import { defineScene } from '../tools/scenes/scene'
 
 export default defineScene(parameters => {
-  const seed = parameters.integer('seed', 0, 0, 1000)
+  const seed = parameters.integer('seed', 2, 0, 1000)
   const island = { seed: `gipsduenen:Horchmauer ${seed}~reich`, width: 768, shape: 'oval', biome: 'gipsduenen' } as const
   const terrain = new Terrain(island.seed, undefined, island.width, island.shape, island.biome)
   const p = terrain.prefabs.find(site => site.design.id === 'expedition-echo-wall')

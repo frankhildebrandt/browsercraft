@@ -1,23 +1,18 @@
 import { Block, Item } from '../../../../../block-ids'
+import { pairedSteps } from '../../../parts/entrance-steps'
+import type { IslandPrefab } from '../../../island-prefab'
 import { definePrefab } from '../../../prefab-design'
 
 const courses = ['Kurz', 'Lang'] as const
 const keeps = ['Links', 'Rechts'] as const
 
-/** Stack the spring cache so later vessels can be added to one list. */
-function furnishCache(p: {
-  treasure: (x: number, y: number, z: number, loot: readonly { id: number; count: number }[]) => void
-  cell: (x: number, y: number, z: number, block: number) => void
-  roll: (tag: number, x?: number, z?: number) => number
-  palette: { food: { item: number } }
-}, x: number, z: number) {
+function furnishCache(p: IslandPrefab, x: number, z: number) {
   p.treasure(x, 1, z, [
     { id: Block.CeramicJug, count: 1 },
     { id: p.palette.food.item, count: 2 + Math.floor(p.roll(61, x, z) * 3) },
     { id: Item.Rod, count: 1 },
   ])
-  p.cell(x, 2, z, Block.FreightCrate)
-  p.cell(x, 3, z, Block.PaperLantern)
+  p.cell(x + Math.sign(x), 1, z, Block.StonePlanter)
 }
 
 export default definePrefab({
@@ -61,34 +56,14 @@ export default definePrefab({
   else p.box(doorX, 1, doorZ, doorX, 2, doorZ, Block.Air)
   p.cell(1, 1, 2, Block.GlowMoss)
   furnishCache(p, chestX, chestZ)
+  p.workspot('water', 0, 3, [0, 0], 1)
 
   p.describe('Hofbreite', p.width)
   p.describe('Hoflänge', outerZ)
   p.describe('QuellX', spring)
   p.describe('Räume', 2)
-  p.describe('TürX', doorX)
-  p.describe('TürY', 1)
-  p.describe('TürZ', doorZ)
-  p.describe('StandX', doorX)
-  p.describe('StandY', 1)
-  p.describe('StandZ', doorZ)
-  p.describe('KistenX', chestX)
-  p.describe('KistenY', 1)
-  p.describe('KistenZ', chestZ)
-  const stairs = Block.StoneStairs + (p.rotation + 2) % 4
-  let step = 0
-  for (let z = outerZ + 1; z <= outerZ + 10; z++) {
-    const low = Math.min(p.ground(0, z), p.ground(1, z))
-    if (low >= step) {
-      for (const x of [0, 1]) p.box(x, low + 1, z, x, low + 4, z, Block.Air)
-      p.access(0, z)
-      break
-    }
-    for (const x of [0, 1]) {
-      if (p.ground(x, z) < step) p.post(x, step - 1, z, stone)
-      p.cell(x, step, z, stairs)
-      p.box(x, step + 1, z, x, step + 4, z, Block.Air)
-    }
-    step -= 1
-  }
+  p.describePoint('Tür', doorX, 1, doorZ)
+  p.describePoint('Stand', doorX, 1, doorZ)
+  p.describePoint('Kisten', chestX, 1, chestZ)
+  p.place(pairedSteps, [0, 0, outerZ], { footing: stone, tread: Block.StoneStairs, reach: 10 })
 })

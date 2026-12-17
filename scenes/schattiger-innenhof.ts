@@ -10,9 +10,9 @@ import { Terrain } from '../src/world/terrain'
 import { defineScene } from '../tools/scenes/scene'
 
 const examples = [
-  ['steppe', 7],
-  ['steppe', 44],
-  ['kronenfall', 6],
+  ['steppe', 35],
+  ['steppe', 109],
+  ['kronenfall', 77],
 ] as const
 
 /** Follow the gallery paving without stepping into the pool. */

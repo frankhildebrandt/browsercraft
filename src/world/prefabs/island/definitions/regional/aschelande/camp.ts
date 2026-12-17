@@ -1,6 +1,6 @@
 import { Block } from '../../../../../block-ids'
 import { defineRegionalSite } from '../../../parts/regional/design'
-import { camp } from '../../../parts/regional/landmarks'
+import { camp } from '../../../parts/regional/camp'
 
 export default defineRegionalSite({
   id: 'aschelande-camp', biome: 'aschelande', name: 'Schutzlager an der Bimswand', site: 'field',
@@ -9,4 +9,4 @@ export default defineRegionalSite({
   ] },
   profile: { width: 4, length: 4, height: 4, groundProbeReach: 6 },
   furnishing: Block.FreightCrate,
-}, camp)
+}, camp('Steinwand'))

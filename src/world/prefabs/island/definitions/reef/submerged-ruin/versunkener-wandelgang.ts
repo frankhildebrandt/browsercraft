@@ -49,6 +49,7 @@ function galleryCourse(p: IslandPrefab, left: number, right: number, z: number, 
   }
   if (Math.abs(z) === length || z === 0) return
   if (vault === 'Kassettendecke' || (vault === 'Durchbrochen' && Math.abs(z) > 1 && p.roll(67, 0, z) > .55)) {
+    for (const x of [left, right]) p.cell(x, 2, z, p.palette.trim)
     p.box(left, 3, z, right, 3, z, z % 2 === 0 ? p.palette.trim : p.palette.stone)
   }
 }

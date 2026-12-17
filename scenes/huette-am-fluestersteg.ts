@@ -10,8 +10,8 @@ import { Terrain } from '../src/world/terrain'
 import { defineScene } from '../tools/scenes/scene'
 
 const examples = [
-  ['suedsee', 114],
   ['suedsee', 165],
+  ['suedsee', 35],
 ] as const
 
 /** Walk the porch and the dock, staying on the flat boards. */

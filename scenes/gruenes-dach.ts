@@ -10,9 +10,9 @@ import { Terrain } from '../src/world/terrain'
 import { defineScene } from '../tools/scenes/scene'
 
 const examples = [
-  ['temperate', 4],
-  ['nadelwald', 13],
-  ['herbstwald', 3],
+  ['temperate', 14],
+  ['nadelwald', 57],
+  ['herbstwald', 7],
 ] as const
 
 /** Follow the shelter and stop once the body has passed under the roof. */

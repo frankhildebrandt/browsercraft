@@ -20,5 +20,5 @@ export function toolshed(p: PrefabBuilder, long: boolean) {
   p.cell(2, 1, 0, B.HayBale)
   p.cell(2, 2, 0, B.RopeCoil)
   p.treasure(-2, 1, 0, [{ id: B.MilkChurn, count: 1 }, { id: Item.Shovel, count: 1 }])
-  p.cell(-2, 3, -end + 1, B.CopperLantern)
+  p.cell(-1, 2, -end + 1, B.CopperLantern)
 }

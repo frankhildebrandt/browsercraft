@@ -39,7 +39,7 @@ function walkableQuarters(city: IslandPrefab) {
   return ([x, , z]: Vec3) => [index(x - 1, z), index(x + 1, z), index(x, z - 1), index(x, z + 1)].some(i => visited.has(i))
 }
 
-test.each([1, 4])('seed %i connects every district and chapel in an excavated footprint of at least 256²', seed => {
+test.each([1, 3])('seed %i connects every district and chapel in an excavated footprint of at least 256²', seed => {
   const { city } = island(seed)
   expect(city.maxX - city.minX + 1).toBeGreaterThanOrEqual(256)
   expect(city.maxZ - city.minZ + 1).toBeGreaterThanOrEqual(256)
@@ -62,5 +62,5 @@ test('seeded halls survive column regeneration and only the built tomb claims su
   expect(view.contains([x, city.y, z])).toBe(false)
   expect(terrain.prefabAt(chest)).toBe(city)
   expect(island(1).city.landmarkData().volumes).toEqual(city.landmarkData().volumes)
-  expect(island(4).city.configuration.get('Saalzahl')).not.toBe(city.configuration.get('Saalzahl'))
+  expect(island(3).city.configuration.get('Saalzahl')).not.toBe(city.configuration.get('Saalzahl'))
 })

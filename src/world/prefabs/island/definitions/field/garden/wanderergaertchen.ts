@@ -38,4 +38,5 @@ export default definePrefab({
   p.cell(-3, 1, l, Block.CeramicJug)
   p.treasure(2, 1, l, [{ id: food.item, count: worn ? 2 : 4 }, { id: Item.Hoe, count: 1 }])
   approach(p, l + 1)
+  p.workspot('harvest', -1, 1, [-2, 1], 1)
 })

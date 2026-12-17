@@ -1,23 +1,25 @@
-import { Block } from '../../../../../block-ids'
+import { Block, Item } from '../../../../../block-ids'
 import { definePrefab } from '../../../prefab-design'
-import { prefabProfiles } from '../../../prefab-profile'
-import { ellipse } from '../../../ellipse'
+import { beaconLanding } from '../../../parts/beacon-landing'
 
 export default definePrefab({
   lore: { stories: [
     'Zwei Schwestern hüteten je eines der Feuer. Bei Nebel zündete jede erst an, wenn sie die andere rufen hörte. Einmal blieb der Ruf aus und gerade das rettete ein Leben.',
   ] },
   id: 'beacon-5', name: 'Zwillingsfeuer', family: 'beacon', residents: ['warden'], site: 'shallows',
-  profile: prefabProfiles.deep, trimOffset: 4,
-}, prefab => {
-  const w = Math.max(1, Math.floor(prefab.width / 2))
-  const { stone, trim, beam } = prefab.palette
-  const h = prefab.height
-  ellipse(w + 1, w + 1, (x, z) => prefab.post(x, 0, z, stone))
-  prefab.box(-w, 1, -w, w, 1, w, trim)
-  for (const x of [-1, 1]) {
-    prefab.box(x, 2, 0, x, h - 1, 0, beam)
-    prefab.cell(x, h, 0, Block.SeaBeacon)
-    prefab.cell(x, h + 1, 0, trim)
+  profile: { width: 4, length: 3, height: 9, groundProbeReach: 6, faceWater: true, minimumWaterDepth: 2 }, trimOffset: 4,
+}, p => {
+  const w = p.appearance('Feuerabstand', [2, 3, 4])
+  const lead = p.appearance('Hohes Feuer', ['Links', 'Rechts']) === 'Links' ? -w : w
+  beaconLanding(p, w, -2, 3, p.palette.wood)
+  for (const x of [-w, w]) {
+    const h = x === lead ? 7 : 4
+    p.post(x, h, -1, Block.LimestoneAshlar)
+    p.box(x, h - 2, -1, x, h - 1, -1, x === lead ? Block.CoralCeramic : Block.GreenCeramic)
+    p.cell(x, h + 1, -1, Block.SeaBeacon)
+    p.cell(x, h + 2, -1, Block.BrassPanel)
   }
+  p.box(-w, 1, -2, w, 1, -2, Block.IronFence)
+  p.cell(-1, 1, 1, Block.ShipBell)
+  p.treasure(1, 1, 1, [{ id: Item.Glass, count: 2 }, { id: Block.RopeCoil, count: 1 }])
 })

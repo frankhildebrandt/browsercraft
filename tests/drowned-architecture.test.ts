@@ -5,6 +5,8 @@ import { Block } from '../src/world/block-ids'
 import type { Vec3 } from '../src/world/grid'
 import { seedHash } from '../src/world/noise'
 import walk from '../src/world/prefabs/island/definitions/reef/submerged-ruin/versunkener-wandelgang'
+import berths from '../src/world/prefabs/island/definitions/underwater/drowned-berth'
+import shrines from '../src/world/prefabs/island/definitions/underwater/sunken-sanctuary'
 import baths from '../src/world/prefabs/island/definitions/underwater/sunken-sanctuary/versunkenes-badehaus'
 import { IslandPrefab } from '../src/world/prefabs/island/island-prefab'
 import { prefabPalette } from '../src/world/prefabs/island/palette'
@@ -61,5 +63,27 @@ test('the drowned walkway admits a swimmer through every layout and leaves room 
     expect(cells.filter(([, id]) => id === Block.PearlClam)).toHaveLength(1)
     expect(cells.some(([, id]) => id === Block.Lanternweed)).toBe(true)
     swimmer(site, [0, 1, l])([0, 1, 0], [bend, 1, 0], [bend, 1, -l])
+  }
+})
+
+test('drowned harbors leave a two-block swimming lane alongside their cargo', () => {
+  for (const design of berths) for (const site of ruins(design)) {
+    expect(site.chests.length, design.name).toBeGreaterThan(0)
+    for (let z = -4; z <= 4; z++) for (const y of [1, 2]) {
+      expect(site.writtenBlock(site.world(0, y, z)), design.name).toBe(Block.Water)
+    }
+    const [x, y, z] = site.chests[0].at
+    expect(site.writtenBlock([x, y - 1, z]), design.name).toBeDefined()
+    expect(site.writtenBlock([x, y + 1, z]), design.name).toBe(Block.Water)
+    swimmer(site, [0, 1, -4])([0, 1, 0], [0, 1, 4])
+  }
+})
+
+test('temple courts have a flooded entrance and a recoverable offering', () => {
+  for (const design of shrines) for (const site of ruins(design)) {
+    expect(site.chests.length, design.name).toBeGreaterThan(0)
+    for (const [from, to, block] of site.volumes) {
+      expect(block, design.name + ' ' + from + ' ' + to).not.toBe(Block.Air)
+    }
   }
 })

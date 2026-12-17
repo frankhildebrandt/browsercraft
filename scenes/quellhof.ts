@@ -10,9 +10,9 @@ import { Terrain } from '../src/world/terrain'
 import { defineScene } from '../tools/scenes/scene'
 
 const examples = [
-  ['kronenfall', 17],
-  ['temperate', 7],
-  ['hafermark', 5],
+  ['kronenfall', 2],
+  ['temperate', 38],
+  ['hafermark', 1],
 ] as const
 
 /** Follow the spring court and stop once the body has passed the landing. */

@@ -9,15 +9,16 @@ function crown(p: PrefabBuilder, x: number, y: number, z: number, r: number) {
   for (let dz = -reach; dz <= reach; dz++) for (let dx = -reach; dx <= reach; dx++) {
     const radius = Math.hypot(dx, dz)
     const spoke = Math.min(Math.abs(dx), Math.abs(dz), Math.abs(Math.abs(dx) - Math.abs(dz)))
-    const edge = reach - Math.min(2.4, spoke * 1.3)
+    const edge = reach - Math.min(2, spoke * .85)
     if (radius > edge + .2) continue
     if (spoke === 0 && radius >= r * .54 && radius < r - .2) {
       p.box(x + dx, y, z + dz, x + dx, y + 1, z + dz, B.CopperPanel)
     }
     const cap = y + 2 + Number(radius < r * .48)
-    p.cell(x + dx, cap, z + dz, spoke === 0 ? B.BrassPanel : B.BeatenCopper)
-    if (radius >= r - .25 && spoke === 0) p.cell(x + dx, cap - 1, z + dz, B.CopperPanel)
+    p.box(x + dx, y + 2, z + dz, x + dx, cap, z + dz, spoke === 0 ? B.BrassPanel : B.BeatenCopper)
+    if (radius >= r - .25 && spoke === 0) p.cell(x + dx, y + 1, z + dz, B.CopperPanel)
   }
+  p.cell(x, y + 1, z, B.BrassPanel)
   p.cell(x, y, z, B.QuartzLantern)
 }
 

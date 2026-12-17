@@ -52,7 +52,7 @@ test('the red torso keeps a clear walk and varies the statue, the find and the g
     expect(p.chests[0].loot).toContainEqual(expect.objectContaining({ id: Block.Terracotta }))
     expect(p.chests[0].loot).toContainEqual(expect.objectContaining({ id: Item.Crystal }))
     expect(at(chestX, chestY, chestZ)).toBe(Block.Chest)
-    expect(at(chestX, chestY + 1, chestZ)).toBe(Block.FreightCrate)
+    expect(at(chestX, chestY + 1, chestZ) ?? Block.Air).toBe(Block.Air)
     expect(at(1, 1, 3)).toBe(Block.GlowMoss)
     if (p.configuration.get('Erhaltung') !== 'Gepflegt') expect(at(width, 1, 2)).toBe(Block.MossCobble)
     expect([2, 3]).toContain(Number(p.configuration.get('Räume')))

@@ -10,8 +10,8 @@ import { Terrain } from '../src/world/terrain'
 import { defineScene } from '../tools/scenes/scene'
 
 const examples = [
-  ['suedsee', 24],
   ['suedsee', 40],
+  ['suedsee', 61],
 ] as const
 
 /** Walk the tide arcade and stop beside the chest. */

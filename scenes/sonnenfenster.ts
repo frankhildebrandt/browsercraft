@@ -12,8 +12,8 @@ import { defineScene } from '../tools/scenes/scene'
 
 const examples = [
   ['klippen', 25],
-  ['windnadeln', 2],
-  ['klippen', 42],
+  ['windnadeln', 57],
+  ['klippen', 58],
 ] as const
 
 /** Walk through the sun window and stop at the chest. */

@@ -22,7 +22,7 @@ export function parlor(p: PrefabBuilder) {
   p.cell(-5, 1, 3, B.DiningTable)
   p.cell(-5, 2, 3, B.PlaceSetting)
   p.cell(-7, 3, 3, B.CopperLantern)
-  p.workspot('study', -4, 1, [-7, 1], 1)
+  p.workspot('stoke', -4, 1, [-5, -1], 1)
 }
 
 /** The Sulèr stays cart-wide past the living quarters and enters the hay barn at the same level. */

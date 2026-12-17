@@ -10,7 +10,7 @@ export default defineScene(parameters => {
   const kind = parameters.choice('ort', 'schuppen', ['schuppen', 'koehler'])
   const biome = parameters.choice('biom', 'temperate', ['temperate', 'nadelwald'])
   const shed = kind === 'schuppen'
-  const seed = parameters.integer('seed', biome === 'temperate' ? shed ? 4 : 30 : shed ? 8 : 27, 0, 64)
+  const seed = parameters.integer('seed', biome === 'temperate' ? shed ? 3 : 7 : shed ? 5 : 3, 0, 64)
   const light = !shed && parameters.choice('feuer', 'an', ['an', 'aus']) === 'an'
   const island = { seed: `${biome}:Waldarbeit ${seed}~reich`, biome, width: 768, shape: 'oval' } as const
   const terrain = new Terrain(island.seed, undefined, island.width, island.shape, island.biome)

@@ -29,7 +29,7 @@ test('every seed of the reed hall leads past the hearth to the chest at the far 
       for (const [key, value] of p.configuration) seen.set(key, (seen.get(key) ?? new Set()).add(value))
       expect(p.accessPoints).toHaveLength(1)
       expect(p.chests).toHaveLength(1)
-      expect(p.workspots).toHaveLength(1)
+      expect(p.workspots.map(spot => spot.chore)).toEqual(['stock', 'hammer'])
       const read = prefabReader(p, ground)
       const start = accessStart(p)
       expect(bodyClear(center(start), read)).toBe(true)

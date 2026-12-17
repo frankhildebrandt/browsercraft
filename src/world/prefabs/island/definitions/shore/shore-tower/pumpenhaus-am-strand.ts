@@ -45,4 +45,5 @@ export default definePrefab({
   p.treasure(-drain, 1, rear - 1, [{ id: Block.RopeCoil, count: 1 }, { id: Item.CopperIngot, count: 1 + Math.floor(p.roll(25) * 3) }])
   p.cell(drain, 1, rear - 2, Block.OxidizedCopper)
   p.cell(drain, 2, rear - 2, Block.CopperFence)
+  p.workspot('watch', side, rear - 1, [drain, rear], 1)
 })

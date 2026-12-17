@@ -1,3 +1,4 @@
+import { Slab } from '../../../../architecture-blocks'
 import { Block as B } from '../../../../block-ids'
 import type { PrefabBuilder } from '../../prefab-builder'
 
@@ -25,7 +26,7 @@ export function passKitchen(p: PrefabBuilder) {
   p.box(-12, 1, -4, -8, 1, -3, B.GraniteAshlar)
   p.cell(-9, 1, -2, B.Furnace)
   p.cell(-9, 2, -3, B.CeramicJug)
-  p.box(-12, 3, -3, -10, 3, -3, B.LarchHalf)
+  p.box(-12, 3, -3, -10, 3, -3, B.LarchHalf + Slab.Upper)
   p.box(-12, 4, -3, -11, 4, -3, B.PlaceSetting)
   p.cell(-10, 4, -3, B.PotionBottles)
   p.cell(-12, 1, 2, B.FreightCrate)

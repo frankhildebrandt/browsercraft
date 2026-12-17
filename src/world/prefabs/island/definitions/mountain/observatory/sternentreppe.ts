@@ -1,4 +1,5 @@
 import { Block, Item } from '../../../../../block-ids'
+import { hillsideFooting } from '../../../parts/hillside-footing'
 import { approach } from '../../../parts/regional/fittings'
 import { definePrefab } from '../../../prefab-design'
 
@@ -32,7 +33,7 @@ export default definePrefab({
     'Jede Stufe hieß nach einem Stern, damit die Kinder im Dunkeln zählen konnten. Wer oben ankam, hatte den halben Nachthimmel aufsagen gelernt.',
   ] },
   id: 'observatory-7', name: 'Sternentreppe', family: 'observatory', residents: ['stargazer'], site: 'mountain',
-  profile: { width: 4, length: 10, height: 8, groundProbeReach: 8, maxGroundRelief: 9, faceUphill: 'back', requiresAccess: true },
+  profile: { width: 4, length: 10, height: 10, groundProbeReach: 8, maxGroundRelief: 9, faceUphill: 'back', requiresAccess: true },
   trimOffset: 0,
 }, p => {
   const flight = p.appearance('Stufen', counts)
@@ -43,45 +44,49 @@ export default definePrefab({
   const stone = stairStone(rock)
   const steps = stairSteps(rock) + (p.rotation + 2) % 4
   const star = starBlock(markName)
-  p.foundation(2, count + 1, p.palette.stone, -1)
-  p.box(-1, 1, -1, 2, count + 3, count + 1, Block.Air)
+  const gate = count + 1
+  const landing = count + 1
+  hillsideFooting(p, 2, gate, stone)
+  p.box(-2, 0, -2, 2, count + 4, gate, Block.Air)
+  p.box(-1, 0, gate, 2, 0, gate, stone)
+  for (const x of [-1, 1]) p.box(x, 1, gate, x, 2, gate, Block.GraniteColumn)
+  if (sealed) p.cell(0, 1, gate, Block.OakGate + p.rotation % 2)
+  approach(p, gate + 1)
+
   for (let i = 0; i < count; i++) {
     const z = count - i
-    p.box(0, 0, z, 1, 0, z, steps)
-    p.box(0, 1, z, 1, 3, z, Block.Air)
-    p.box(-1, 1, z, -1, 1 + i, z, stone)
-    p.cell(-1, 2 + i, z, star)
+    p.box(-1, 0, z, 2, i, z, stone)
+    p.box(0, i + 1, z, 1, i + 1, z, steps)
+    p.cell(-1, i + 1, z, p.palette.trim)
+    p.cell(-1, i + 2, z, star)
+    p.cell(2, i + 1, z, Block.StoneFence)
   }
-  p.box(-1, 0, 0, 2, 0, 0, stone)
-  p.box(0, 0, -1, 0, 0, -1, stone)
-  p.box(0, 1, -1, 1, 3, 0, Block.Air)
-  p.cell(0, 1, -1, star)
-  p.cell(-1, 1, 0, stone)
-  p.cell(-1, 2, 0, Block.GlowMoss)
-  if (sealed) p.cell(0, 1, count, Block.OakGate + p.rotation % 2)
-  approach(p, count + 1)
-  p.treasure(1, 1, 1, [
+  for (const x of [-2, 2]) for (const z of [-2, 0]) {
+    p.box(x, 0, z, x, count, z, Block.GraniteColumn)
+    p.cell(x, landing, z, Block.StoneFence)
+  }
+  p.box(-2, count - 1, -2, 2, count, 0, stone)
+  p.cell(0, landing, -1, star)
+  p.cell(-1, landing, 0, stone)
+  p.glowMoss(-1, landing + 1, 0)
+  for (const x of [-1, 1]) {
+    p.box(x, landing, -2, x, landing + 2, -2, p.palette.trim)
+    p.cell(x, landing + 3, -2, star)
+  }
+  p.cell(0, landing + 2, -2, Block.Sunlens)
+  p.treasure(1, landing, 0, [
     { id: Item.Crystal, count: count === 6 ? 2 : 1 },
     { id: p.palette.food.item, count: 1 },
   ])
-  p.cell(1, 2, 1, Block.FreightCrate)
+  p.workspot('study', 0, 0, [0, -1], landing)
 
-  p.describe('Hofbreite', 3)
+  p.describe('Hofbreite', 5)
   p.describe('Hoflänge', count + 2)
   p.describe('LaufY', 1)
-  p.describe('ZielY', 1)
-  p.describe('Steigung', 0)
+  p.describe('ZielY', landing)
+  p.describe('Steigung', count)
   p.describe('Räume', 1)
-  p.describe('TürX', 0)
-  p.describe('TürY', 1)
-  p.describe('TürZ', count)
-  p.describe('StandX', 0)
-  p.describe('StandY', 1)
-  p.describe('StandZ', 1)
-  p.describe('KistenX', 1)
-  p.describe('KistenY', 1)
-  p.describe('KistenZ', 1)
-  p.describe('MoosX', -1)
-  p.describe('MoosY', 2)
-  p.describe('MoosZ', 0)
+  p.describePoint('Tür', 0, 1, gate)
+  p.describePoint('Stand', 0, landing, 0)
+  p.describePoint('Kisten', 1, landing, 0)
 })

@@ -44,6 +44,7 @@ test('the hillside beds keep a stair and vary terraces, age and wear', () => {
     for (let level = 0; level < count; level++) {
       const edge = 2 - 3 * level
       const path = stairSide(p.configuration.get('Treppe'), level) * (w - 1)
+      for (let x = 1 - w; x < w; x++) expect(at(x, level + 1, edge)).toBe(Block.Air)
       for (let z = edge - 1; z <= edge; z++) {
         const floor = at(path, level + 1, z)
         if (sealed && path === doorX && level + 1 === doorY && z === doorZ) {
@@ -62,7 +63,7 @@ test('the hillside beds keep a stair and vary terraces, age and wear', () => {
     expect(p.chests[0].loot).toContainEqual(expect.objectContaining({ id: Item.Hoe }))
     expect(p.chests[0].loot).toContainEqual(expect.objectContaining({ id: Block.CeramicJug }))
     expect(at(chestX, chestY, chestZ)).toBe(Block.Chest)
-    expect(at(chestX, chestY + 1, chestZ)).toBe(Block.FreightCrate)
+    expect(at(chestX, chestY + 1, chestZ) ?? Block.Air).toBe(Block.Air)
     expect(at(0, 1, 1)).toBe(Block.GlowMoss)
     if (p.configuration.get('Baualter') === 'Junger Putz' && p.configuration.get('Erhaltung') !== 'Verwildert') {
       expect(at(w, 1, 0)).toBe(Block.Limestone)

@@ -11,9 +11,9 @@ import { Terrain } from '../src/world/terrain'
 import { defineScene } from '../tools/scenes/scene'
 
 const examples = [
-  ['klippen', 51],
-  ['klippen', 52],
-  ['klippen', 41],
+  ['klippen', 1],
+  ['klippen', 44],
+  ['klippen', 21],
 ] as const
 
 /** Walk into the quartz working and stop at the chest. */

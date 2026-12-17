@@ -10,9 +10,9 @@ import { Terrain } from '../src/world/terrain'
 import { defineScene } from '../tools/scenes/scene'
 
 const examples = [
-  ['klippen', 3],
-  ['klippen', 9],
-  ['klippen', 33],
+  ['klippen', 8],
+  ['klippen', 13],
+  ['klippen', 30],
 ] as const
 
 /** Walk onto the sun wheel and stop beside the chest. */

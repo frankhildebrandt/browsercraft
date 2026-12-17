@@ -1,4 +1,5 @@
 import { Block, Item } from '../../../../../block-ids'
+import { hillsideFooting } from '../../../parts/hillside-footing'
 import { approach } from '../../../parts/regional/fittings'
 import { definePrefab } from '../../../prefab-design'
 
@@ -42,7 +43,7 @@ export default definePrefab({
   const device = mastDevice(deviceName)
   const w = 2
   const door = 3
-  p.foundation(w, door + 1, p.palette.stone, -1)
+  hillsideFooting(p, w, door + 1, p.palette.stone)
   p.box(-w, 1, -1, w, 4, door + 1, Block.Air)
   p.box(-w, 0, -1, w, 0, door, Block.SlateAshlar)
   p.box(-w, 1, -1, w, 3, -1, stone)
@@ -55,14 +56,15 @@ export default definePrefab({
   p.box(w, 1, -1, w, rise, -1, stone)
   p.cell(w, rise + 1, -1, device)
   p.cell(1 - w, 1, 0, stone)
-  p.cell(1 - w, 2, 0, Block.GlowMoss)
+  p.glowMoss(1 - w, 2, 0)
   if (sealed) p.cell(0, 1, door, Block.OakGate + p.rotation % 2)
   approach(p, door + 1)
   p.treasure(1, 1, 1, [
     { id: Item.StormRivet, count: riseName === 'Hoch' ? 2 : 1 },
     { id: p.palette.food.item, count: 1 },
   ])
-  p.cell(1, 2, 1, Block.FreightCrate)
+  p.cell(1, 1, 2, Block.CeramicJug)
+  p.workspot('study', 0, 1, [0, -1], 1)
 
   p.describe('Hofbreite', w * 2 + 1)
   p.describe('Hoflänge', door + 2)
@@ -70,16 +72,7 @@ export default definePrefab({
   p.describe('ZielY', 1)
   p.describe('Steigung', 0)
   p.describe('Räume', 1)
-  p.describe('TürX', 0)
-  p.describe('TürY', 1)
-  p.describe('TürZ', door)
-  p.describe('StandX', 0)
-  p.describe('StandY', 1)
-  p.describe('StandZ', 1)
-  p.describe('KistenX', 1)
-  p.describe('KistenY', 1)
-  p.describe('KistenZ', 1)
-  p.describe('MoosX', 1 - w)
-  p.describe('MoosY', 2)
-  p.describe('MoosZ', 0)
+  p.describePoint('Tür', 0, 1, door)
+  p.describePoint('Stand', 0, 1, 1)
+  p.describePoint('Kisten', 1, 1, 1)
 })

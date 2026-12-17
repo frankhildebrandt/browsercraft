@@ -1,20 +1,22 @@
+import { Block } from '../../../../../block-ids'
 import { definePrefab } from '../../../prefab-design'
-import { prefabProfiles } from '../../../prefab-profile'
-import { shelter } from '../../../parts/shelter'
+import { shoreTerrace, timberBay } from '../../../parts/shore-terrace'
+import { counter, houseRoof } from '../../../parts/toolkit'
 
 export default definePrefab({
   lore: { stories: [
     'Als der Fischer erkrankte, legten die Kunden Münzen auf seinen leeren Stand. Der erste Fang nach der Genesung ging in kleinen Päckchen an ihre Türen.',
   ] },
   id: 'shore-pavilion-6', name: 'Leerer Fischstand', family: 'shore-pavilion', site: 'shore',
-  profile: prefabProfiles.roomy, trimOffset: 5,
-}, prefab => {
-  const w = prefab.width, l = prefab.length, h = Math.max(4, prefab.height - 1)
-  prefab.foundation(w, l + 1, prefab.palette.stone)
-  prefab.place(shelter, [0, 0, 0], { halfWidth: w, halfLength: l, height: h, slope: 1 })
-  prefab.box(-w + 1, 1, -l + 1, w - 1, 1, -l + 1, prefab.palette.trim)
-  for (const x of [-w, w]) {
-    prefab.post(x, 0, l + 2, prefab.palette.wood)
-    prefab.lantern(x, 1, l + 2)
-  }
+  profile: { width: 4, length: 3, height: 9, groundProbeReach: 6,
+    maxGroundRelief: 6, waterBody: 'ocean', faceWater: 'coast', requiresAccess: true }, trimOffset: 5,
+}, p => {
+  shoreTerrace(p, 4, 3)
+  const side = p.appearance('Auslage', ['Links', 'Rechts']) === 'Links' ? -1 : 1
+  p.place(timberBay, [side * 2, 0, 0], { w: 1, l: 2, height: 3 })
+  p.place(houseRoof, [side * 2, 4, 0], { halfWidth: 1, halfLength: 2, form: 'shed', covering: 'canvas' })
+  p.place(counter, [side, 1, -1], { length: 3, finish: 'market', object: 'scale' }, 1)
+  p.cell(-2 * side, 1, 1, Block.FreightCrate)
+  p.cell(-2 * side, 2, 1, Block.RopeCoil)
+  p.treasure(3 * side, 1, -1, [{ id: Block.DryingNet, count: 1 }, { id: Block.RopeCoil, count: 3 }])
 })

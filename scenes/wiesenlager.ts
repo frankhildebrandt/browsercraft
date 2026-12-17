@@ -10,8 +10,8 @@ import { Terrain } from '../src/world/terrain'
 import { defineScene } from '../tools/scenes/scene'
 
 const examples = [
-  ['steppe', 7],
-  ['steppe', 9],
+  ['steppe', 0],
+  ['steppe', 26],
 ] as const
 
 /** Walk the meadow between the tent and the wagon. */

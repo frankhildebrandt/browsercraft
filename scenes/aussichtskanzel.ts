@@ -12,7 +12,7 @@ import { defineScene } from '../tools/scenes/scene'
 const examples = [
   ['klippen', 7],
   ['klippen', 27],
-  ['klippen', 34],
+  ['klippen', 2],
 ] as const
 
 /** Walk onto the lookout and stop beside the chest. */

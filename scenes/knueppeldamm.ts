@@ -10,9 +10,9 @@ import { Terrain } from '../src/world/terrain'
 import { defineScene } from '../tools/scenes/scene'
 
 const examples = [
-  ['nebelwald', 1],
-  ['nebelwald', 15],
-  ['nebelwald', 8],
+  ['nebelwald', 4],
+  ['nebelwald', 23],
+  ['nebelwald', 13],
 ] as const
 
 /** Follow the broken corduroy and stop once the body has passed the landing. */

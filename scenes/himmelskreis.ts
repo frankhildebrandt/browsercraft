@@ -10,9 +10,9 @@ import { Terrain } from '../src/world/terrain'
 import { defineScene } from '../tools/scenes/scene'
 
 const examples = [
-  ['klippen', 18],
-  ['klippen', 56],
-  ['klippen', 83],
+  ['klippen', 10],
+  ['klippen', 15],
+  ['klippen', 82],
 ] as const
 
 /** Walk into the sky circle and stop at the chest. */

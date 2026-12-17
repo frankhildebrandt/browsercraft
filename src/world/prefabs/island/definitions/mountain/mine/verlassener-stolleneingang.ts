@@ -82,16 +82,13 @@ export default definePrefab({
   }
   if (spoil === 'Erz') p.cell(w + 1, 2, l, ore)
   if (sealed) p.cell(0, 1, l, Block.OakGate + p.rotation % 2)
-  for (let z = l + 2; z <= l + 8; z++) {
-    const tread = l + 2 - z
-    for (const x of [0, 1]) p.box(x, tread + 1, z, x, tread + 4, z, Block.Air)
-  }
   approach(p, l + 2)
   p.treasure(1, 1, -1, [
     { id: veinItem(vein), count: 1 },
     { id: p.palette.food.item, count: 1 },
   ])
-  p.cell(1, 2, -1, Block.FreightCrate)
+  p.cell(1, 1, -2, Block.FreightCrate)
+  p.workspot('mine', 0, 1 - l, [0, -l], 1)
 
   p.describe('Hofbreite', span === 'Breit' ? 7 : 5)
   p.describe('Hoflänge', l * 2 + 1)
@@ -99,13 +96,7 @@ export default definePrefab({
   p.describe('ZielY', 1)
   p.describe('Steigung', 0)
   p.describe('Räume', 1)
-  p.describe('TürX', 0)
-  p.describe('TürY', 1)
-  p.describe('TürZ', l)
-  p.describe('StandX', 0)
-  p.describe('StandY', 1)
-  p.describe('StandZ', 0)
-  p.describe('KistenX', 1)
-  p.describe('KistenY', 1)
-  p.describe('KistenZ', -1)
+  p.describePoint('Tür', 0, 1, l)
+  p.describePoint('Stand', 0, 1, 0)
+  p.describePoint('Kisten', 1, 1, -1)
 })

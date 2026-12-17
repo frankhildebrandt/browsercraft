@@ -1,6 +1,7 @@
 import { Block } from '../../../../block-ids'
 import { definePrefab } from '../../prefab-design'
 import { entranceSteps } from '../../parts/entrance-steps'
+import { hillsideFooting } from '../../parts/hillside-footing'
 import { terraceSteps } from '../../parts/terrace-steps'
 import { terraceBath } from '../../parts/terrace-villa/court'
 import { terraceRoom, type InnRoom } from '../../parts/terrace-villa/room'
@@ -25,7 +26,7 @@ export default definePrefab({
   const stone = age === 'Alter Kalkhof' ? Block.TideLimestone : Block.LimestoneAshlar
   const roofTile = age === 'Alter Kalkhof' ? Block.SlateAshlar : Block.CedarBoards
   const front = (row: number) => l - 5 * row
-  p.foundation(w, l, stone, -1)
+  hillsideFooting(p, w, l, stone)
   for (let row = 0; row < levels; row++) {
     const y = row * rise, z = front(row), back = z - (row === last ? 7 : 4)
     p.box(-w, 0, back, w, y, z, stone)
@@ -64,7 +65,7 @@ export default definePrefab({
     const y = row * rise, z = front(row) - 2, x = side * (w - 3)
     p.box(side * 3, y, z, x, y, z, Block.GardenPaving)
     p.place(terraceRoom, [x, y, z], { use: uses[i], glass, stone, roofTile, mossed: condition !== 'Gepflegt', herb }, side < 0 ? 3 : 1)
-    if (condition !== 'Offene Lauben') p.cell(side * 3, y + 4, z, Block.WindCloth)
+    if (condition !== 'Offene Lauben') p.box(side * 3, y + 4, z, x - side * 2, y + 4, z, Block.WindCloth)
   }
   p.place(terraceBath, [0, last * rise, front(last) - 6], { halfPool, mossed: condition !== 'Gepflegt' })
   p.place(entranceSteps, [-1, 0, l], { width: 2 })

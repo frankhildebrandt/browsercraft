@@ -53,6 +53,7 @@ function rootedPortal(p: PrefabBuilder, { span, stone, root, broken }: { span: n
   }
   if (broken) {
     p.box(2, 5, 0, span, 7, 0, Block.Air)
+    p.box(2, 0, 1, 3, 0, 1, stone)
     p.cell(2, 1, 1, Block.MossedAshlar)
     p.cell(3, 1, 1, Block.StoneHalf)
   } else {

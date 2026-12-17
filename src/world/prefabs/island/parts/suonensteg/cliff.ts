@@ -37,7 +37,7 @@ export function cliffFlume(p: PrefabBuilder, high: boolean) {
   for (const x of [-16, -12, -8, -4, 0]) {
     p.box(x, 5, -7, x, 5, 1, B.LarchLog)
     p.box(x, 2, -7, x, 2, -3, B.LarchLog)
-    for (let i = 0; i < 4; i++) p.cell(x, 2 + i, -3 + i, B.TarredTimber)
+    for (let i = 0; i < 4; i++) p.box(x, 2 + i, -3 + i, x, 3 + i, -3 + i, B.TarredTimber)
     p.cell(x, 6, 1, B.DockCopper)
     if (x < -1) p.cell(x, 7, 1, B.RidgeHandrail)
   }
@@ -52,6 +52,7 @@ export function cliffFlume(p: PrefabBuilder, high: boolean) {
     for (let z = -4; z <= 2; z++) {
       const y = 10 + Math.floor((2 - z) / 2)
       p.box(-16, y, z, -2, y, z, B.CedarBoards)
+      if (z % 2 === 0) p.box(-16, y - 1, z, -2, y - 1, z, B.LarchLog)
       if (z % 2 === 0) p.box(-16, y + 1, z, -2, y + 1, z, B.CedarRoof + (p.rotation + 2) % 4)
     }
   }

@@ -1,12 +1,12 @@
 import { Block, Item } from '../../../../../block-ids'
-import { approach } from '../../../parts/regional/fittings'
+import { diveAccess, drownedGate } from '../../../parts/drowned-portico'
 import { definePrefab } from '../../../prefab-design'
 
 const sizes = ['Klein', 'Mittel', 'Gross'] as const
 const stones = ['Kalk', 'Travertin', 'Basalt'] as const
 const gifts = ['Muschel', 'Tang', 'Laterne'] as const
 
-/** How far the air path runs past the altar. */
+/** Length of the swim along the altar, measured from its centre. */
 export function altarHalf(size: typeof sizes[number]) {
   if (size === 'Gross') return 5
   if (size === 'Mittel') return 4
@@ -52,16 +52,16 @@ export default definePrefab({
   p.box(slab.x0, 1, slab.z0, slab.x1, 1, slab.z1, stone)
   p.cell(1, 2, 0, altarGift(gift))
   p.box(-3, 1, 0, -3, 2, 0, stone)
-  p.box(4, 1, -half, 4, 3, half, Block.Air)
-  p.cell(-3, 3, 0, Block.GlowMoss)
+  p.box(4, 1, -half, 4, 3, half, Block.Water)
+  p.glowMoss(-3, 3, 0)
   p.cell(6, 1, 0, Block.Water)
-  if (sealed) p.cell(4, 1, -half, Block.OakGate + p.rotation % 2)
-  approach(p, half + 1, 0, 4)
+  if (sealed) drownedGate(p, -half, 4)
+  diveAccess(p, half + 1, 4)
   p.treasure(3, 1, 1, [
     { id: Item.Opal, count: half - 2 },
     { id: p.palette.food.item, count: 1 },
   ])
-  p.cell(3, 2, 1, Block.FreightCrate)
+  p.cell(3, 1, 2, Block.CeramicJug)
 
   p.describe('Hofbreite', 10)
   p.describe('Hoflänge', half * 2 + 1)
@@ -69,16 +69,7 @@ export default definePrefab({
   p.describe('ZielY', 1)
   p.describe('Steigung', 0)
   p.describe('Räume', 1)
-  p.describe('TürX', 4)
-  p.describe('TürY', 1)
-  p.describe('TürZ', -half)
-  p.describe('StandX', 4)
-  p.describe('StandY', 1)
-  p.describe('StandZ', 1)
-  p.describe('KistenX', 3)
-  p.describe('KistenY', 1)
-  p.describe('KistenZ', 1)
-  p.describe('MoosX', -3)
-  p.describe('MoosY', 3)
-  p.describe('MoosZ', 0)
+  p.describePoint('Tür', 4, 1, -half)
+  p.describePoint('Stand', 4, 1, 1)
+  p.describePoint('Kisten', 3, 1, 1)
 })

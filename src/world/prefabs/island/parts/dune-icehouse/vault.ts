@@ -46,6 +46,7 @@ function moonFinial(p: PrefabBuilder) {
     p.box(left, row + 2, 0, right, row + 2, 0, B.OxidizedCopper)
     if (row === 1 || row === 7) p.cell(right, row + 2, 0, B.BrassPanel)
   }
+  p.cell(1, 4, 0, B.BrassPanel)
   p.cell(1, 5, 0, B.QuartzLantern)
 }
 

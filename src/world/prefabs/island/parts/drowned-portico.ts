@@ -14,3 +14,17 @@ export function drownedPortico(p: PrefabBuilder, { width, broken = false }: { wi
   p.box(1 - width, 3, 0, width - 1, 3, 0, stone)
   p.cell(0, 3, 0, Block.ShellRelief)
 }
+
+/** Join the swimming lane to open water at its floor level. */
+export function diveAccess(p: PrefabBuilder, z: number, x = 0) {
+  p.post(x, 0, z, Block.TideLimestone)
+  p.box(x, 1, z, x, 3, z, Block.Water)
+  p.access(x, z, 0)
+}
+
+/** A timber surround holds the gate in the flooded stonework. */
+export function drownedGate(p: PrefabBuilder, z: number, x = 0) {
+  for (const jamb of [x - 1, x + 1]) p.box(jamb, 1, z, jamb, 3, z, Block.TarredTimber)
+  p.cell(x, 3, z, Block.TarredTimber)
+  p.cell(x, 1, z, Block.OakGate + p.rotation % 2)
+}

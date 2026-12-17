@@ -10,9 +10,9 @@ import { Terrain } from '../src/world/terrain'
 import { defineScene } from '../tools/scenes/scene'
 
 const examples = [
-  ['steppe', 5],
-  ['kronenfall', 4],
-  ['kronenfall', 21],
+  ['steppe', 8],
+  ['kronenfall', 27],
+  ['kronenfall', 1],
 ] as const
 
 /** Stay on the gravel cross so the beds are not trampled. */

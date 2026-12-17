@@ -11,36 +11,62 @@ const interchangeFacade = new PlaneGeometry(3.48, 3.48 * 144 / 512)
 const hanger = new BoxGeometry(.075, 1, .075)
 const iron = new MeshBasicMaterial({ color: '#344247' })
 
-function placard({ position, line, title, subtitle, yaw, transfers = [], direct }: MetroSignSpec): Placard {
+function lineBadge(ctx: CanvasRenderingContext2D, line: number, x: number) {
+  ctx.fillStyle = metroLineColors[line]
+  ctx.fillRect(x - 41, 24, 82, 96)
+  ctx.font = 'bold 48px system-ui'
+  ctx.fillStyle = '#172c28'
+  ctx.textAlign = 'center'
+  ctx.fillText(`U${line + 1}`, x, 90)
+}
+
+function direction(ctx: CanvasRenderingContext2D, arrow: string, x: number) {
+  ctx.fillStyle = '#f9efce'
+  ctx.textAlign = 'center'
+  ctx.font = 'bold 88px system-ui'
+  ctx.fillText(arrow, x, 101, 80)
+}
+
+function lettering(ctx: CanvasRenderingContext2D, { line, title, subtitle, arrow, branches, transfers = [], direct }: MetroSignSpec) {
+  if (branches) {
+    const width = 512 / branches.length
+    for (const [i, branch] of branches.entries()) {
+      const center = (i + .5) * width
+      const offset = branch.arrow === '←' ? -43 : 43
+      lineBadge(ctx, branch.line, center - offset)
+      direction(ctx, branch.arrow, center + offset)
+    }
+    return
+  }
+  lineBadge(ctx, line, 59)
+  const width = arrow ? 283 : 378
+  if (arrow) direction(ctx, arrow, 452)
+  ctx.fillStyle = '#f9efce'
+  ctx.textAlign = 'left'
+  ctx.font = 'bold 40px system-ui'
+  ctx.fillText(title, 116, transfers.length ? 54 : 72, width)
+  ctx.fillStyle = metroLineColors[line]
+  ctx.font = arrow ? 'bold 29px system-ui' : '600 23px system-ui'
+  ctx.fillText(subtitle, 116, transfers.length ? 89 : 108, width)
+  drawMetroTransfers(ctx, transfers, 116, 122, direct ? 'Direkt gegenüber' : 'Umstieg')
+}
+
+function placard(spec: MetroSignSpec): Placard {
   const canvas = document.createElement('canvas')
   canvas.width = 512
   canvas.height = 144
   const ctx = canvas.getContext('2d')!
-  const accent = metroLineColors[line]
   ctx.fillStyle = '#172c28'
   ctx.fillRect(0, 0, 512, 144)
-  ctx.strokeStyle = accent
+  ctx.strokeStyle = spec.branches ? '#f9efce' : metroLineColors[spec.line]
   ctx.lineWidth = 6
   ctx.strokeRect(3, 3, 506, 138)
-  ctx.fillStyle = accent
-  ctx.fillRect(18, 24, 82, 96)
-  ctx.font = 'bold 48px system-ui'
-  ctx.fillStyle = '#172c28'
-  ctx.textAlign = 'center'
-  ctx.fillText(`U${line + 1}`, 59, 90)
-  ctx.fillStyle = '#f9efce'
-  ctx.textAlign = 'left'
-  ctx.font = 'bold 40px system-ui'
-  ctx.fillText(title, 116, transfers.length ? 54 : 72, 378)
-  ctx.fillStyle = accent
-  ctx.font = '600 23px system-ui'
-  ctx.fillText(subtitle, 116, transfers.length ? 89 : 108, 378)
-  drawMetroTransfers(ctx, transfers, 116, 122, direct ? 'Direkt gegenüber' : 'Umstieg')
+  lettering(ctx, spec)
   const map = new CanvasTexture(canvas)
   map.colorSpace = SRGBColorSpace
-  const sign = new Mesh(transfers.length ? interchangeFacade : facade, new MeshBasicMaterial({ map, toneMapped: false }))
-  sign.position.set(...position)
-  sign.rotation.y = yaw
+  const sign = new Mesh(spec.transfers?.length ? interchangeFacade : facade, new MeshBasicMaterial({ map, toneMapped: false }))
+  sign.position.set(...spec.position)
+  sign.rotation.y = spec.yaw
   return sign
 }
 

@@ -10,9 +10,9 @@ import { Terrain } from '../src/world/terrain'
 import { defineScene } from '../tools/scenes/scene'
 
 const examples = [
-  ['kronenfall', 8],
-  ['kronenfall', 13],
-  ['kronenfall', 40],
+  ['kronenfall', 1],
+  ['kronenfall', 12],
+  ['kronenfall', 2],
 ] as const
 
 /** Follow the copper cistern and stop once the body has passed the landing. */

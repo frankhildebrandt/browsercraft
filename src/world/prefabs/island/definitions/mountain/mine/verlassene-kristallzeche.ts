@@ -36,4 +36,5 @@ export default definePrefab({
   placeChamber(side, far, width, true)
   if (count >= 2) placeChamber(-side, far, width, false)
   if (count === 3) placeChamber(side, 0, 2, false)
+  p.workspot('mine', 0, far, [-side * 2, far], floor + 1)
 })

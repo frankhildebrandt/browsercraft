@@ -8,8 +8,8 @@ import { Terrain } from '../src/world/terrain'
 import { defineScene } from '../tools/scenes/scene'
 
 const examples = {
-  riff: [['suedsee', 0], ['suedsee', 12], ['mediterran', 11]],
-  wrack: [['mediterran', 18], ['mediterran', 11], ['perlenlagune', 13]],
+  riff: [['suedsee', 0], ['suedsee', 28], ['mediterran', 38]],
+  wrack: [['mediterran', 11], ['mediterran', 3], ['perlenlagune', 13]],
 } as const
 
 function aim(session: Session, position: Vec3, cell: Vec3, height: number) {

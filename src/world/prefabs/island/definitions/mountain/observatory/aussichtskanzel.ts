@@ -1,4 +1,5 @@
 import { Block, Item } from '../../../../../block-ids'
+import { hillsideFooting } from '../../../parts/hillside-footing'
 import { approach } from '../../../parts/regional/fittings'
 import { definePrefab } from '../../../prefab-design'
 
@@ -39,7 +40,7 @@ export default definePrefab({
   const view = viewBlock(viewName)
   const stone = p.palette.stone
   const door = 4
-  p.foundation(w, door + 1, stone, -1)
+  hillsideFooting(p, w, door + 1, stone)
   p.box(-w, 1, -1, w, 4, door + 1, Block.Air)
   p.box(-w, 0, -1, w, 0, door, Block.SlateAshlar)
   p.box(-w, 1, -1, w, 3, -1, stone)
@@ -51,7 +52,7 @@ export default definePrefab({
   p.cell(0, 4, -1, view)
   p.cell(-2, 1, 2, Block.UpholsteredBench)
   p.cell(1 - w, 1, 0, stone)
-  p.cell(1 - w, 2, 0, Block.GlowMoss)
+  p.glowMoss(1 - w, 2, 0)
   if (sealed) p.cell(0, 1, door, Block.OakGate + p.rotation % 2)
   p.box(-1, 0, door + 1, 1, 0, door + 1, stone)
   approach(p, door + 2)
@@ -59,7 +60,8 @@ export default definePrefab({
     { id: Item.Sunprism, count: span === 7 ? 2 : 1 },
     { id: p.palette.food.item, count: 1 },
   ])
-  p.cell(w - 1, 2, 2, Block.FreightCrate)
+  p.cell(w - 1, 1, 3, Block.WoodenSeat)
+  p.workspot('study', 0, 2, [0, -3], 1)
 
   p.describe('Hofbreite', span)
   p.describe('Hoflänge', door + 2)
@@ -67,16 +69,7 @@ export default definePrefab({
   p.describe('ZielY', 1)
   p.describe('Steigung', 0)
   p.describe('Räume', 1)
-  p.describe('TürX', 0)
-  p.describe('TürY', 1)
-  p.describe('TürZ', door)
-  p.describe('StandX', 0)
-  p.describe('StandY', 1)
-  p.describe('StandZ', 2)
-  p.describe('KistenX', w - 1)
-  p.describe('KistenY', 1)
-  p.describe('KistenZ', 2)
-  p.describe('MoosX', 1 - w)
-  p.describe('MoosY', 2)
-  p.describe('MoosZ', 0)
+  p.describePoint('Tür', 0, 1, door)
+  p.describePoint('Stand', 0, 1, 2)
+  p.describePoint('Kisten', w - 1, 1, 2)
 })

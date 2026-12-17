@@ -10,9 +10,9 @@ import { Terrain } from '../src/world/terrain'
 import { defineScene } from '../tools/scenes/scene'
 
 const examples = [
-  ['birkenhain', 58],
-  ['nadelwald', 55],
-  ['nadelwald', 51],
+  ['birkenhain', 10],
+  ['nadelwald', 28],
+  ['nadelwald', 6],
 ] as const
 
 /** Follow the hide and stop once the body is at the viewing slit. */

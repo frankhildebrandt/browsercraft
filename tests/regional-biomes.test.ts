@@ -81,3 +81,17 @@ test.each(['mediterran', 'alpen', 'perlenlagune', 'mondseen'] as const)('generat
     if (biome === 'mondseen') expect(level).toBeGreaterThan(WATERLINE)
   }
 })
+
+test('the mountain hut aligns pitched slate edges and shutters with its entrance in every orientation', () => {
+  const design = islandPrefabCatalog.signaturesFor('alpen').find(s => s.id.endsWith('-refuge'))!
+  const palette = prefabPalette('alpen', design, 0)
+  for (let rotation = 0; rotation < 4; rotation++) {
+    const p = new IslandPrefab(design, [0, 52, 0], 0, palette, () => 51, undefined, rotation)
+    const blocks = new Set([...p.overview()].map(([, id]) => id))
+    for (const side of [1, 3]) expect(blocks).toContain(Block.SlateRoof + (rotation + side) % 4)
+    for (const x of [-2, 2]) {
+      expect(p.writtenBlock(p.world(x, 2, p.length))).toBe(Block.AlpineShutterWindow + rotation % 2)
+    }
+    for (const x of [0, 1]) expect(p.writtenBlock(p.world(x, 2, p.length))).toBe(Block.Air)
+  }
+})

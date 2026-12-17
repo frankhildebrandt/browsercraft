@@ -1,5 +1,5 @@
 import { Block, Item } from '../../../../../block-ids'
-import { approach } from '../../../parts/regional/fittings'
+import { beaconLanding } from '../../../parts/beacon-landing'
 import { definePrefab } from '../../../prefab-design'
 
 const spans = ['Nah', 'Weit'] as const
@@ -34,17 +34,17 @@ export default definePrefab({
   const sealed = p.appearance('Verschluss', ['Offen', 'Eichentor']) === 'Eichentor'
   const outer = span === 'Weit' ? 3 : 2
 
-  p.box(-3, 0, -2, 3, 0, 3, stone)
+  beaconLanding(p, 3, -2, 3, stone)
   p.box(0, 1, -1, 0, 3, 3, Block.Air)
   p.box(1, 1, 2, 1, 3, 2, Block.Air)
   for (const x of [-2, 2]) p.box(x, 1, -1, x, tall, -1, stone)
   if (outer === 3) for (const x of [-3, 3]) p.box(x, 1, -1, x, tall - 1, -1, stone)
   p.cell(2, tall + 1, -1, Block.SeaBeacon)
   if (twin) p.cell(-2, tall + 1, -1, Block.SeaBeacon)
-  p.cell(2, 2, -1, Block.GlowMoss)
+  p.glowMoss(2, 1, 0)
+  for (const x of [-1, 1]) p.cell(x, 1, -2, Block.OakFence)
   if (sealed) p.cell(0, 1, -2, Block.OakGate + p.rotation % 2)
   else p.cell(0, 1, -2, Block.Air)
-  approach(p, 4)
   p.treasure(2, 1, 2, [
     { id: Item.Glass, count: twin ? 2 : 1 },
     { id: p.palette.food.item, count: 1 },
@@ -56,16 +56,7 @@ export default definePrefab({
   p.describe('ZielY', 1)
   p.describe('Steigung', 0)
   p.describe('Räume', 1)
-  p.describe('TürX', 0)
-  p.describe('TürY', 1)
-  p.describe('TürZ', -2)
-  p.describe('StandX', 1)
-  p.describe('StandY', 1)
-  p.describe('StandZ', 2)
-  p.describe('KistenX', 2)
-  p.describe('KistenY', 1)
-  p.describe('KistenZ', 2)
-  p.describe('MoosX', 2)
-  p.describe('MoosY', 2)
-  p.describe('MoosZ', -1)
+  p.describePoint('Tür', 0, 1, -2)
+  p.describePoint('Stand', 1, 1, 2)
+  p.describePoint('Kisten', 2, 1, 2)
 })

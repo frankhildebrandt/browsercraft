@@ -1,5 +1,79 @@
 # Abnahme
 
+## Umsteigen an U-Bahn-Kreuzungen mit Generator 95
+
+Auf der Stadtinsel `urban:Kiesel` (3.072 × 3.072, organische Küste) halten U1 und U3 am **Nordrücken** und am **Südkamm**. Die [Kreuzungstests](../tests/metro-crossings.test.ts) prüfen beide Umlaufrichtungen, die Gleisschilder und den Weg von jeder Bahnsteigkante zur Treppe. Der [Fahrgasttest](../tests/metro-passengers.test.ts) fährt mit der U1 bis Nordrücken, steigt aus, läuft vier Treppenläufe hinunter und steigt in den Gegenumlauf der U3. Auf der Kreideinsel `Wechsel 61~wild` (4.096 × 4.096, oval) dreht sich der Fahrgast im Wagen um und wechselt von der U3 über den gemeinsamen Bahnsteig zur U2. Beide Fälle verwenden den Spielraum mit Fahrplan, Kollision und Sitzplatzvergabe.
+
+Die [Prüfszene am Nordrücken](../scenes/ubahn-kreuzung.ts) zeigt den Abgang, den Durchgang am Fuß der Treppe und den Anschlusszug. Die [Szene im Smaragdtal](../scenes/ubahn-abzweig.ts) prüft die Reihenfolge der Pfeile aus zwei Blickrichtungen. [Bilder und Wegbeschreibung](inselwelt.md#an-einer-linienkreuzung-umsteigen)
+
+```sh
+npm test -- tests/metro*.test.ts tests/online-client.test.ts --testTimeout=90000 --maxWorkers=4
+npm run scene -- ubahn-kreuzung --size 1280x720
+npm run scene -- ubahn-verbindung --size 1280x720
+npm run scene -- ubahn-abzweig --size 1280x720
+npm run scene -- ubahn-umstieg --size 960x540
+```
+
+### Netze, Bahnsteige und Zugänge
+
+Am 17. Dezember 2026 wurden 1.790 Inseln mit bis zu 10.000 Blöcken Kantenlänge erzeugt. Ein Bahnhof zählt einmal, auch wenn sich an ihm vier Richtungsgleise schneiden oder drei Linien halten. Die Zahl der Bahnsteige zählt die Halte der beteiligten Linien, jeweils für Hin- und Rückfahrt zusammen.
+
+| Auswahl | Inseln | Mit Kreuzung | Mit Umstieg | Umsteigebahnhöfe | Davon mit direkter Treppe | Bahnsteige am Umstieg |
+|---|---:|---:|---:|---:|---:|---:|
+| Vergleichsinseln und wechselnde Seeds | 950 | 906 | 914 | 3.464 | 1.069 | 7.271 |
+| 56 Biome × 15 Inselformen | 840 | 832 | 833 | 3.950 | 1.500 | 8.128 |
+| Gesamt | 1.790 | 1.738 | 1.747 | 7.414 | 2.569 | 15.399 |
+
+An jedem Schnittpunkt quer verlaufender Gleise gab es einen gemeinsamen Bahnhof der beiden Linien. Der größte Abstand vom Schnittpunkt zur weiter entfernten Bahnsteigmitte betrug 103,6 Blöcke im Grundriss. Die Länge des Fußwegs hängt von Treppen und Gängen ab. Auch parallele Linien können einen Bahnsteig teilen. Deshalb gibt es mehr Inseln mit Umstieg als mit Kreuzung.
+
+Auf allen 15.399 Umsteigebahnsteigen wurden die Türen beider Richtungen, die Schienen unter jedem Wagen, die Wege zu beiden Bahnsteigkanten und der Zugang zu den Partnerlinien im erzeugten Gelände geprüft. Die Spielfigur durchlief die Treppen in beiden Richtungen. Auf 30 ausgewählten Inseln stimmten an 309 Bahnsteigen die Anzeigen für den nächsten Halt mit dem Fahrplan überein. Alle 1.938 geprüften Türpositionen führten zur richtigen Linie und Seite, davon 84 auf der Seite des gemeinsamen Bahnsteigs.
+
+An 51 Treppenabsätzen fehlte zunächst ein Ziel auf dem ersten Schild, wenn zwei Abzweige dicht hintereinander lagen. Nach der Korrektur nannten alle 10.261 Schilder an den Treppen zu den Verbindungsgängen die passenden Linien. Geprüft wurden auch die letzten acht Blöcke des Messingstreifens an jedem Absatz und der freie Platz für 24.274 Wegweiser an Biegungen und Abzweigen. Die [Tests zu den Verbindungsgängen](../tests/metro-passages.test.ts) prüfen zusätzlich die Pfeile aus beiden Richtungen und den Gang in Nordhöhe mit der Spielfigur.
+
+Die erste Stichprobe enthielt 15 feste Vergleichsinseln sowie `Wechsel 15` bis `Wechsel 949` mit wechselnden Größen, Biomen, Dichten und drei Inselformen. Die zweite kombinierte jedes Biom einschließlich `temperate` mit jeder [Inselform](../src/world/island-outlines.ts) und wechselnden [Inselgrößen](../src/world/island-size.ts). Die [Tests zu Wasser und Höhenprofilen](../tests/metro-water.test.ts) halten besonders enge Fälle fest. Bei der erneuten [Prüfung der 94 Kataloginseln](../tests/prefab-atlas.test.ts) stimmten auch mit Generator 95 alle 501 Fundorte.
+
+## Insel-Prefabs mit Generator 94
+
+Am 17. Dezember 2026 wurden alle 501 Baupläne in 128 Bauarten geprüft. Das [Fundortverzeichnis](prefab-katalog.md) enthält zu jedem Entwurf ein Beispiel im fertig erzeugten Gelände. Die [Bildsammlung](prefab-katalog.md#feldstudie) zeigt eine Auswahl der Orte.
+
+Mit `npm test -- --maxWorkers=4 --testTimeout=90000` bestanden alle 2.689 Tests in 541 Dateien. Der zusätzliche Kataloglauf mit allen Inseln bestand 95 Prüfungen. Auch `npm run typecheck`, `npm run build`, `npm run build:server` und `git diff --check` liefen erfolgreich. Beim Client-Build wies Vite auf JavaScript-Dateien über 500 kB nach der Minifizierung hin.
+
+### Verteilung
+
+Die Stichprobe vergleicht den Stand `4c6a4629` mit Generator 94. Für jedes der 56 Biome wurden je Dichte zwei Inseln erzeugt. Die erste hat den Seed `<Biom>:Feldstudie 0` und die Form Oval. Die zweite hat den Seed `<Biom>:Feldstudie 1` und die Form Organische Küste. Die Dichte steht am Ende des Seeds. Der Vergleich berücksichtigt alle Entwürfe aus dem Inselkatalog einschließlich der Tauchplätze. Für Wiederholungen und den Wasseranteil zählen nur verstreute Fundorte außerhalb der Stadt, ohne regionale Sonderbauten und Wahrzeichen.
+
+| Stichprobe mit 112 Inseln je Zeile | Generator 93 | Generator 94 |
+| --- | ---: | ---: |
+| Verschiedene Entwürfe bei `~reich`, 512 × 512 | 429 | 447 |
+| Inseln mit wiederholtem Entwurf bei `~reich` | 10 | 0 |
+| Höchste Zahl von Außenposten auf einer Insel bei `~reich` | 6 | 2 |
+| Plätze in Flachwasser und Riff bei `~reich` | 684 von 1.126 | 578 von 1.326 |
+| Verschiedene Entwürfe bei `~normal`, 768 × 768 | 391 | 397 |
+| Inseln mit wiederholtem Entwurf bei `~normal` | 4 | 0 |
+| Inseln mit genau einem Fundort bei `~vereinzelt`, 512 × 512 | 103 | 112 |
+
+Die Zahlen gelten für diese Inseln. Größere Inseln können mehr Außenposten aufnehmen. Die [Verteilungstests](../tests/prefab-distribution.test.ts) prüfen unter anderem die Wahl der Bauart, die Mindesttiefe am Riff und das Zusammenspiel mit Städten und Höhenwegen.
+
+### Wegplanung
+
+Ein zweiter Vergleich misst die Geländesuche innerhalb von Generator 94 auf den 112 Inseln mit `~reich`. Dazu wurden die Aufrufe von `Terrain.surface` beim ersten Abruf von `surfacePrefabs` gezählt. Mit getrennt gespeicherten Werten für Gehfläche und Untergrund sank die Zahl von 27.711.889 auf 5.394.874. Der Speicher bleibt auf 65.536 Einträge pro Insel begrenzt und wird am Ende der Planung geleert.
+
+Vor und nach der Änderung stimmten auf jeder Insel die Prüfsummen über alle Wegzellen sowie ID, Position, Drehung und Oberkante aller platzierten Bauwerke überein. Das sind 309.487 Wegzellen und 1.787 Bauwerke einschließlich der Objekte außerhalb des Katalogs.
+
+### Baupläne und Gelände
+
+Der [Formvergleich](../tests/prefab-shapes.test.ts) nimmt die Drehung zurück und vergleicht belegte Zellen über dem Boden ohne Materialfarben. Der [Bauteiltest](../tests/prefab-support.test.ts) prüft in acht Aufbauten pro Entwurf, ob Bauteile Halt haben, Leitern verankert sind und Truhen erreichbar bleiben. Für ausgewählte Steigungen, Leitern und Tauchwege läuft die Spielsteuerung die Route ab.
+
+Der [Katalogtest](../tests/prefab-atlas.test.ts) erzeugt auf Wunsch alle 94 dokumentierten Inseln und liest die Blöcke nach dem Bau von Wegen, Vegetation und Bahn. Dabei stimmten alle 501 Namen, Biome und Koordinaten. Die Prüfung umfasst 506 Zugangspunkte, 353 Truhen und 263 Arbeitsplätze. Sie ersetzt keinen Lauf vom Bootssteg bis zu jedem Bauwerk.
+
+```sh
+PREFAB_ATLAS=all npm test -- tests/prefab-atlas.test.ts
+PREFAB_ATLAS=outpost-15 npm test -- tests/prefab-atlas.test.ts
+npm run scene -- feldstudie --set ort=warte
+```
+
+In der Szenenwerkstatt liefen 296 Szenen mit Standardwerten und 446 ausgewählte Varianten ohne Abweichung im Prüfbericht. Zusätzlich wurden 112 regionale Entwürfe über `biom-fundorte` und alle 14 Ansichten von `feldstudie` geprüft. Die Berichte prüfen Spielzustände und Messwerte. Für die Bildsammlungen wurden ausgewählte Ansichten gerendert und einzeln angesehen.
+
 ## Gemeinsame Prüfung von Grafik und Biom-Bauwerken
 
 Am 15. Dezember 2026 wurden die [Grafikänderungen](ARCHITECTURE.md#slop3js) mit slop3.js 0.29.0 und die vierzehn [Biom-Bauwerke](inselwelt.md#glockenturm-im-lavastrom) von `main` zusammen geprüft. Mit Node.js 24.22.3 bestanden `npm run typecheck`, 2.433 Tests in 531 Dateien sowie `npm run build` und `npm run build:desktop` einschließlich des Inselservers. Vite meldete erneut JavaScript-Dateien über 500 kB.

@@ -1,5 +1,6 @@
 import { Block, Item } from '../../../../../block-ids'
 import { cultivatedBed, gardenSurface } from '../../../parts/cultivated-bed'
+import type { IslandPrefab } from '../../../island-prefab'
 import { definePrefab } from '../../../prefab-design'
 import { masonryWall } from '../../../parts/masonry-wall'
 import { approach } from '../../../parts/regional/fittings'
@@ -14,21 +15,13 @@ function stairSide(climb: (typeof climbs)[number], level: number) {
   return level % 2 === 0 ? 1 : -1
 }
 
-/** Stack the terrace cache so later tools can be added to one list. */
-function furnishCache(p: {
-  treasure: (x: number, y: number, z: number, loot: readonly { id: number; count: number }[]) => void
-  cell: (x: number, y: number, z: number, block: number) => void
-  roll: (tag: number, x?: number, z?: number) => number
-  palette: { food: { item: number } }
-}, x: number, y: number, z: number) {
+function furnishCache(p: IslandPrefab, x: number, y: number, z: number) {
   const loot = [
     { id: p.palette.food.item, count: 2 + Math.floor(p.roll(61, x, z) * 3) },
     { id: Item.Hoe, count: 1 },
     { id: Block.CeramicJug, count: 1 },
   ]
   p.treasure(x, y, z, loot)
-  p.cell(x, y + 1, z, Block.FreightCrate)
-  p.cell(x, y + 2, z, Block.PaperLantern)
 }
 
 export default definePrefab({
@@ -86,6 +79,7 @@ export default definePrefab({
     chestZ = edge - 1
     if (sealed) p.cell(doorX, doorY, doorZ, Block.OakGate + p.rotation % 2)
     furnishCache(p, chestX, chestY, chestZ)
+    p.cell(side * w, level + 2, chestZ, Block.CeramicJug)
   }
 
   const crown = front - 3 * (levels - 1)
@@ -94,20 +88,17 @@ export default definePrefab({
     cornice: age === 'Junger Putz' ? Block.StuccoCornice : p.palette.trim,
   })
   p.cell(0, 1, front - 1, Block.GlowMoss)
+  p.box(-w, 1, front, -w, 4, front, p.palette.beam)
+  p.box(-w, 4, front, -1, 4, front, p.palette.beam)
   p.cell(-1, 3, front, Block.PaperLantern)
   if (condition !== 'Gepflegt') p.cell(w, 1, front, Block.MossCobble)
 
   p.describe('Ebenen', levels)
   p.describe('Räume', levels)
-  p.describe('TürX', doorX)
-  p.describe('TürY', doorY)
-  p.describe('TürZ', doorZ)
-  p.describe('StandX', standX)
-  p.describe('StandY', standY)
-  p.describe('StandZ', standZ)
-  p.describe('KistenX', chestX)
-  p.describe('KistenY', chestY)
-  p.describe('KistenZ', chestZ)
+  p.describePoint('Tür', doorX, doorY, doorZ)
+  p.describePoint('Stand', standX, standY, standZ)
+  p.describePoint('Kisten', chestX, chestY, chestZ)
   p.describe('Halb', w)
   approach(p, front + 1)
+  p.workspot('harvest', 1 - w, front, [2 - w, front - 1], 1)
 })

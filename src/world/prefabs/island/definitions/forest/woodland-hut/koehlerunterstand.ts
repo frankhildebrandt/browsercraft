@@ -24,7 +24,7 @@ export default definePrefab({
   if (count === 2) p.place(charcoalClamp, [-side * 3, 0, 3], { radius: 1, condition: condition === 'Abgedeckt' ? 'Ausgeräumt' : condition })
   p.treasure(side * 4, 1, -2, [{ id: Block.Coal, count: 3 + count }, { id: Block.Flint, count: 2 }, { id: Item.Rod, count: 3 }])
   p.cell(side * 2, 1, -2, Block.Bench)
-  p.lantern(side * 4, 2, -2)
+  p.lantern(side * 4, 1, -1)
   p.post(side * 3, 0, 4, stone)
   p.cell(side * 3, 1, 4, Block.Campfire)
   p.box(side * 5, 1, 1, side * 5, 1, 3, beam)

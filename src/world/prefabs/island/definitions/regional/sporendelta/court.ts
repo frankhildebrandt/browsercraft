@@ -9,4 +9,4 @@ export default defineRegionalSite({
   ] },
   profile: { width: 4, length: 4, height: 5, groundProbeReach: 6 },
   furnishing: Block.VeilMushroom,
-}, court)
+}, court('Pfeiler', 'Beet'))

@@ -4,7 +4,7 @@ import { defineScene } from '../tools/scenes/scene'
 
 export default defineScene(params => {
   const form = params.choice('haus', 'kreuzfirsthof', ['kreuzfirsthof', 'heidenhaus'])
-  const seed = params.integer('seed', 0, 0, 999)
+  const seed = params.integer('seed', 3, 0, 999)
   const island = { seed: `alpen:Appenzellerland ${seed}~reich`, width: 768, shape: 'oval' } as const
   const terrain = new Terrain(island.seed, undefined, island.width, island.shape)
   const farms = terrain.prefabs.filter(site => site.design.id === `appenzell-${form}`)

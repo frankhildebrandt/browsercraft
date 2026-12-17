@@ -1,5 +1,6 @@
 import { Block } from '../../../../block-ids'
 import type { PrefabBuilder } from '../../prefab-builder'
+import { pairedSteps } from '../entrance-steps'
 
 export interface RegionalMaterials {
   accent: number
@@ -9,30 +10,7 @@ export interface RegionalMaterials {
 
 /** Provide a stepped approach to a raised floor, following the ground if it rises. */
 export function approach(p: PrefabBuilder, start: number, elevation = 0, x = 0) {
-  const limit = start + 6
-  for (let z = start; z <= limit; z++) {
-    const y = elevation - (z - start)
-    if (p.ground(x, z) >= y && p.ground(x + 1, z) >= y) {
-      for (const lane of [x, x + 1]) if (p.ground(lane, z) <= y + 1) p.access(lane, z)
-      break
-    }
-    for (const dx of [x, x + 1]) {
-      if (p.ground(dx, z) >= y) continue
-      p.post(dx, y - 1, z, p.palette.stone)
-      p.cell(dx, y, z, Block.StoneStairs + (p.rotation + 2) % 4)
-    }
-  }
-}
-
-/** Connect roof courses for solid voxel silhouettes, with an open interior underneath. */
-export function regionalRoof(p: PrefabBuilder, { width, length, eaves, rise, tile }: {
-  width: number; length: number; eaves: number; rise: number; tile: number
-}) {
-  for (let x = -width; x <= width; x++) {
-    const y = eaves + Math.floor((width - Math.abs(x)) * rise)
-    const outsideY = eaves + Math.floor((width - Math.min(width, Math.abs(x) + 1)) * rise)
-    p.box(x, outsideY, -length, x, y, length, tile)
-  }
+  p.place(pairedSteps, [x, elevation, start - 1], { footing: p.palette.stone, tread: Block.StoneStairs, reach: 7 })
 }
 
 export function railing(p: PrefabBuilder, { minX, maxX, minZ, maxZ, y, fence = Block.OakFence }: {

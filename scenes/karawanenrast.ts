@@ -10,9 +10,9 @@ import { Terrain } from '../src/world/terrain'
 import { defineScene } from '../tools/scenes/scene'
 
 const examples = [
-  ['steppe', 19],
-  ['steppe', 25],
-  ['kronenfall', 3],
+  ['steppe', 93],
+  ['steppe', 132],
+  ['kronenfall', 7],
 ] as const
 
 /** Follow the court paving without jumping or cutting through a chamber wall. */

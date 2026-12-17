@@ -8,8 +8,8 @@ import { Terrain } from '../src/world/terrain'
 import { defineScene } from '../tools/scenes/scene'
 
 const examples = {
-  bad: [['perlenlagune', 26], ['suedsee', 102], ['perlenlagune', 37]],
-  gang: [['suedsee', 4], ['suedsee', 3], ['mediterran', 34]],
+  bad: [['perlenlagune', 26], ['suedsee', 102], ['perlenlagune', 9]],
+  gang: [['suedsee', 4], ['suedsee', 3], ['mediterran', 0]],
 } as const
 
 /** Swim a straight segment at the current height, allowing the player to settle onto the floor. */

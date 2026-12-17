@@ -10,9 +10,9 @@ import { Terrain } from '../src/world/terrain'
 import { defineScene } from '../tools/scenes/scene'
 
 const examples = [
-  ['savanne', 4],
-  ['steppe', 33],
-  ['steppe', 43],
+  ['savanne', 3],
+  ['steppe', 28],
+  ['steppe', 31],
 ] as const
 
 /** Follow the leaf cistern and stop once the body has passed the landing. */

@@ -10,9 +10,9 @@ import { Terrain } from '../src/world/terrain'
 import { defineScene } from '../tools/scenes/scene'
 
 const examples = [
-  ['kronenfall', 22],
-  ['temperate', 11],
-  ['hafermark', 12],
+  ['kronenfall', 6],
+  ['hafermark', 17],
+  ['hafermark', 74],
 ] as const
 
 /** Follow the gabled well and stop once the body has passed the landing. */

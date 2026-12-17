@@ -1,12 +1,13 @@
 import { toggledGate } from '../src/world/architecture-blocks'
 import { Block } from '../src/world/block-ids'
 import { chunkOf, type Vec3 } from '../src/world/grid'
+import { WATERLINE } from '../src/world/ocean'
 import { Terrain } from '../src/world/terrain'
 import { defineScene } from '../tools/scenes/scene'
 
 export default defineScene(parameters => {
   const open = parameters.choice('muschel', 'offen', ['offen', 'geschlossen']) === 'offen'
-  const island = { seed: 'flutgarten:Expedition 0~reich', width: 1024, shape: 'oval', biome: 'flutgarten' } as const
+  const island = { seed: 'flutgarten:Expedition 5~reich', width: 1024, shape: 'oval', biome: 'flutgarten' } as const
   const terrain = new Terrain(island.seed, undefined, island.width, island.shape, island.biome)
   const p = terrain.prefabs.find(prefab => prefab.design.id === 'expedition-pearl-court')
   if (!p) throw new Error('Der Perlenhof fehlt in dieser Szene.')
@@ -19,7 +20,7 @@ export default defineScene(parameters => {
   const storeZ = p.configuration.get('Hofplan') === 'Geteilte Höfe' ? -2 : -3
   const cx = chunkOf(p.x), cz = chunkOf(p.z)
   const views = [
-    { name: 'perlenhof', eye: at(-8, 10, p.length + 6), target: at(0, 1, 0), time: 138, weather: 'clear' as const },
+    { name: 'perlenhof', eye: at(-8, Math.min(10, WATERLINE - p.y - 1), p.length + 6), target: at(0, 1, 0), time: 138, weather: 'clear' as const },
     { name: 'leuchtmuschel', eye: at(.85, floor + 2.4, .5), target: at(2, floor + 1.3, -1), time: 138, weather: 'clear' as const },
     { name: 'bergungslager', eye: at(bank * (p.width - 3.1), floor + 2.4, storeZ),
       target: at(bank * (p.width - 1), floor + 1.7, storeZ), time: 138, weather: 'clear' as const },

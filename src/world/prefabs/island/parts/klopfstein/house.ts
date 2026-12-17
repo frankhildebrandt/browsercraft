@@ -1,3 +1,4 @@
+import { Slab } from '../../../../architecture-blocks'
 import { Block as B, Item } from '../../../../block-ids'
 import { regionalBlockIds } from '../../../../regional-block-ids'
 import type { PrefabBuilder } from '../../prefab-builder'
@@ -41,9 +42,12 @@ export function millingRooms(p: PrefabBuilder) {
     p.cell(x, 2, -3, (x < 0 ? B.MillRunner : B.BarleyStamp) + p.rotation % 2)
     for (const post of [x - 2, x + 2]) p.box(post, 2, -3, post, 6, -3, B.LarchLog)
     p.box(x - 2, 6, -3, x + 2, 6, -3, B.TarredTimber)
-    for (const shelf of [4, 6]) p.box(x - 1, shelf, -9, x + 1, shelf, -9, B.LarchHalf)
+    p.box(x - 1, 4, -9, x + 1, 4, -9, B.LarchHalf + Slab.Upper)
+    p.box(x - 1, 6, -9, x + 1, 6, -9, B.LarchHalf)
     p.cell(x, 5, -9, x < 0 ? B.CeramicJug : B.BarleyMeasure)
     p.cell(x + 1, 5, -9, x < 0 ? B.WindgrainLoaf : B.RopeCoil)
+    p.box(x, 8, -5, x, 8, -3, B.LarchLog)
+    p.cell(x, 7, -3, B.LarchLog)
     p.cell(x, 7, -5, B.HangingLantern)
   }
   p.box(-1, 7, -10, 1, 7, 0, B.LarchLog)
@@ -61,5 +65,5 @@ export function millingRooms(p: PrefabBuilder) {
   p.cell(-7, 2, -7, B.WickerStool)
   p.box(7, 2, -9, 8, 2, -9, B.FreightCrate)
   p.cell(8, 3, -9, B.BarleyMeasure)
-  p.workspot('stock', 0, -6, [0, -8], 2)
+  p.workspot('sweep', 0, -6, [0, -7], 2)
 }

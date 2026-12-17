@@ -10,9 +10,9 @@ import { Terrain } from '../src/world/terrain'
 import { defineScene } from '../tools/scenes/scene'
 
 const examples = [
-  ['klippen', 18],
-  ['klippen', 47],
-  ['klippen', 56],
+  ['klippen', 8],
+  ['klippen', 76],
+  ['klippen', 80],
 ] as const
 
 /** Walk between the copper spoil and stop at the chest. */

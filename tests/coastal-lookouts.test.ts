@@ -5,6 +5,11 @@ import { bodyClear, PlayerController } from '../src/game/player'
 import { Block } from '../src/world/block-ids'
 import type { Vec3 } from '../src/world/grid'
 import { seedHash } from '../src/world/noise'
+import column from '../src/world/prefabs/island/definitions/shore/shore-tower/leuchtsaeule'
+import patrol from '../src/world/prefabs/island/definitions/shore/shore-tower/strandwacht'
+import fish from '../src/world/prefabs/island/definitions/shore/shore-tower/fischfeuer'
+import rampart from '../src/world/prefabs/island/definitions/shore/shore-tower/zinnenleuchte'
+import mast from '../src/world/prefabs/island/definitions/shore/shore-tower/signalstation'
 import tower from '../src/world/prefabs/island/definitions/shore/shore-tower/feuerturm'
 import lookout from '../src/world/prefabs/island/definitions/shore/shore-tower/kleine-lotsenwarte'
 import { IslandPrefab } from '../src/world/prefabs/island/island-prefab'
@@ -55,5 +60,21 @@ test('short pilot lookouts have a walkable lookout and recognisable navigation f
     expect(site.accessPoints).toHaveLength(1)
     expect(site.chests).toHaveLength(1)
     climbFlights(site, 1, 3, Number(site.configuration.get('Deckhöhe')), 4)
+  }
+})
+
+test('each shore signal has an inland approach, a staffed gallery and a usable light', () => {
+  for (const design of [column, patrol, fish, rampart, mast]) {
+    expect(design.profile.faceWater).toBe('coast')
+    for (const site of coast(design).slice(0, 12)) {
+      expect(site.chests, design.name).toHaveLength(1)
+      expect(site.accessPoints.length).toBeGreaterThan(0)
+      const floors = Number(site.configuration.get('Geschosse'))
+      const width = Number(site.configuration.get('Schaftbreite'))
+      const watch = site.workspots.find(w => w.chore === 'watch')!
+      expect(watch.at[1]).toBe(site.y + floors * 4 + 1)
+      expect([...site.overview()].some(([, block]) => block === Block.CoastLens || block === Block.LitCoastLens)).toBe(true)
+      climbFlights(site, floors, width, 4, 4)
+    }
   }
 })

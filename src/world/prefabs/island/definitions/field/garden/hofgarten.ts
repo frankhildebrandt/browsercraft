@@ -1,4 +1,5 @@
 import { Block, Item } from '../../../../../block-ids'
+import type { IslandPrefab } from '../../../island-prefab'
 import { definePrefab } from '../../../prefab-design'
 import { arch } from '../../../parts/arch'
 import { cultivatedBed } from '../../../parts/cultivated-bed'
@@ -9,21 +10,13 @@ import { slateGable } from '../../../parts/slate-gable'
 const forms = ['Parterre', 'Laubengang', 'Pavillon'] as const
 const keeps = ['Links', 'Rechts', 'Nord'] as const
 
-/** Stack the garden cache so later goods can be added to one list. */
-function furnishCache(p: {
-  treasure: (x: number, y: number, z: number, loot: readonly { id: number; count: number }[]) => void
-  cell: (x: number, y: number, z: number, block: number) => void
-  roll: (tag: number, x?: number, z?: number) => number
-  palette: { food: { item: number } }
-}, x: number, z: number) {
+function furnishCache(p: IslandPrefab, x: number, z: number) {
   const loot = [
     { id: p.palette.food.item, count: 2 + Math.floor(p.roll(61, x, z) * 3) },
     { id: Item.Shovel, count: 1 },
     { id: Block.CeramicJug, count: 1 },
   ]
   p.treasure(x, 1, z, loot)
-  p.cell(x, 2, z, Block.FreightCrate)
-  p.cell(x, 3, z, Block.PaperLantern)
   p.cell(x, 1, z + Math.sign(z || 1), Block.CeramicJug)
 }
 
@@ -93,6 +86,7 @@ export default definePrefab({
       }
     }
     if (form === 'Laubengang') {
+      for (const x of [-1, 1]) p.box(x, 4, 3 - outerZ, x, 4, outerZ - 3, p.palette.beam)
       for (let z = -outerZ + 3; z <= outerZ - 3; z++) {
         if (condition === 'Lücke' && Math.abs(z) < 2) continue
         p.cell(0, 4, z, Block.CanvasOchre)
@@ -100,6 +94,9 @@ export default definePrefab({
     }
   }
   if (form === 'Pavillon') {
+    for (const x of [-3, 3]) for (const z of [1 - outerZ, 5 - outerZ]) {
+      p.box(x, 1, z, x, 3, z, Block.GraniteColumn)
+    }
     p.place(slateGable, [0, 0, -outerZ + 3], {
       width: 3, length: 2, eaves: 4, wall: stone, underlay: Block.SlateAshlar,
       tile: Block.SlateRoof, flatCourse: Block.SlateAshlar, breach: condition === 'Lücke',
@@ -123,16 +120,14 @@ export default definePrefab({
   furnishCache(p, chestX, chestZ)
   p.cell(2, 1, 2, Block.StonePlanter)
   if (worn) p.cell(outerX - 1, 1, outerZ - 2, Block.MossCobble)
+  p.workspot('harvest', 0, 1, [-1, 1], 1)
 
   p.describe('Hofbreite', outerX)
   p.describe('Hoflänge', outerZ)
   p.describe('Räume', 3)
-  p.describe('TürX', doorX)
-  p.describe('TürZ', doorZ)
-  p.describe('StandX', standX)
-  p.describe('StandZ', standZ)
-  p.describe('KistenX', chestX)
-  p.describe('KistenZ', chestZ)
+  p.describePoint('Tür', doorX, 1, doorZ)
+  p.describePoint('Stand', standX, 1, standZ)
+  p.describePoint('Kisten', chestX, 1, chestZ)
   p.describe('NordZ', northZ)
   approach(p, outerZ + 1)
 })

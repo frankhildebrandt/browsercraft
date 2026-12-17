@@ -43,17 +43,28 @@ export default definePrefab({
   })
   for (let z = -l; z <= l; z++) for (const x of [-1, 0, 1]) p.cell(x, 0, z, Block.MossCobble)
   for (const cell of courtBeds(l, bed)) {
-    p.cell(cell.x, 0, cell.z, Block.MossCobble)
+    p.post(cell.x, 0, cell.z, Block.MossCobble)
     for (let y = 1; y <= top; y++) p.cell(cell.x, y, cell.z, Block.MossCobble)
     p.cell(cell.x, top + 1, cell.z, coat)
   }
   for (let z = -l; z <= l; z++) p.box(0, 1, z, 0, 2, z, Block.Air)
+  for (const x of [-1, 1]) {
+    p.box(x, 1, l, x, 3, l, Block.RootWicker)
+    p.post(x * 3, 1, l - 1, Block.MossCobble)
+    p.box(x * 3, 1, l - 2, x * 3, 1, 1 - l, Block.MossTrellis)
+    p.box(x * 2, 1, l - 1, x * 2, 1, l, Block.RootWicker)
+    p.cell(x, 4, l, coat)
+  }
+  p.box(-2, 3, l, 2, 3, l, Block.Leaves)
+  p.post(-2, 1, 1 - l, Block.WoodPaneling)
+  p.cell(-2, 2, 1 - l, Block.CeramicJug)
+  p.cell(-1, 1, 1 - l, Block.WickerStool)
   if (sealed) p.cell(0, 1, l, Block.OakGate + p.rotation % 2)
   p.treasure(1, 1, -l, [
     { id: Item.Dewcaps, count: 1 + Math.floor(p.roll(61, 1, -l) * 2) },
     { id: p.palette.food.item, count: 1 },
   ])
-  p.cell(1, 2, -l, Block.FreightCrate)
+  p.cell(1, 1, 1 - l, Block.WickerStool)
   p.post(4, 0, 1, Block.MossCobble)
   p.cell(4, 1, 1, Block.GlowMoss)
 
@@ -61,13 +72,7 @@ export default definePrefab({
   p.describe('Hoflänge', l)
   p.describe('Räume', bed === 'Ecken' ? 4 : bed === 'Beide' ? 2 : 1)
   p.describe('LaufY', 1)
-  p.describe('TürX', 0)
-  p.describe('TürY', 1)
-  p.describe('TürZ', l)
-  p.describe('StandX', 0)
-  p.describe('StandY', 1)
-  p.describe('StandZ', -l)
-  p.describe('KistenX', 1)
-  p.describe('KistenY', 1)
-  p.describe('KistenZ', -l)
+  p.describePoint('Tür', 0, 1, l)
+  p.describePoint('Stand', 0, 1, -l)
+  p.describePoint('Kisten', 1, 1, -l)
 })

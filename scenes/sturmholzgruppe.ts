@@ -10,9 +10,9 @@ import { Terrain } from '../src/world/terrain'
 import { defineScene } from '../tools/scenes/scene'
 
 const examples = [
-  ['nadelwald', 7],
-  ['nadelwald', 33],
-  ['birkenhain', 37],
+  ['nadelwald', 9],
+  ['nadelwald', 14],
+  ['birkenhain', 23],
 ] as const
 
 /** Follow the blowdown and stop once the body has passed the landing. */

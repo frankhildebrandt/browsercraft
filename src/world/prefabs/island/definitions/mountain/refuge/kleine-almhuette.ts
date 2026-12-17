@@ -30,10 +30,6 @@ export default definePrefab({
   p.post(-1, 0, l + 2, p.palette.stone)
   p.workspot('watch', -1, l + 2, [-1, l + 5], 1)
   approach(p, l + 2)
-  for (let z = l + 2; z <= l + 8; z++) {
-    const tread = l + 2 - z
-    for (const x of [0, 1]) p.box(x, tread + 1, z, x, tread + 4, z, Block.Air)
-  }
   if (hearth === 'Ecke') hutHearth(p, 1 - w, 1 - l, eaves)
   else p.cell(1 - w, 1, 1 - l, Block.WoodenSeat)
   if (porch === 'Balken') for (const x of [-w, w]) p.box(x, 1, l + 1, x, 3, l + 1, Block.Boards)
@@ -47,7 +43,6 @@ export default definePrefab({
     { id: Item.AmberApricots, count: 1 },
     { id: p.palette.food.item, count: 1 },
   ])
-  p.cell(1, 2, 0, Block.FreightCrate)
 
   p.describe('Hofbreite', span)
   p.describe('Hoflänge', depth)
@@ -55,13 +50,7 @@ export default definePrefab({
   p.describe('ZielY', 1)
   p.describe('Steigung', 0)
   p.describe('Räume', 1)
-  p.describe('TürX', 0)
-  p.describe('TürY', 1)
-  p.describe('TürZ', l)
-  p.describe('StandX', 0)
-  p.describe('StandY', 1)
-  p.describe('StandZ', 0)
-  p.describe('KistenX', 1)
-  p.describe('KistenY', 1)
-  p.describe('KistenZ', 0)
+  p.describePoint('Tür', 0, 1, l)
+  p.describePoint('Stand', 0, 1, 0)
+  p.describePoint('Kisten', 1, 1, 0)
 })

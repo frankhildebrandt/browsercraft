@@ -13,7 +13,12 @@ export interface MetroStop {
   transfer?: true
   interchange?: number
   transferLevel?: number
-  sharedEntrance?: number
+  /** The stop with the public entrance, or an interchange served only by train. */
+  sharedEntrance?: number | 'underground'
+  /** Partner served directly by the staircase between two perpendicular island platforms. */
+  platformStair?: number
+  /** Turns immediately beyond the threshold, shown on the back of the stair sign. */
+  passageExits?: MetroPassageTurn['exits']
   enclosedStairs?: true
   straightStairs?: true
   wide?: true
@@ -64,10 +69,20 @@ export interface MetroLine {
 }
 
 export type MetroDockCell = TrailCell & { reused?: true }
-export interface MetroNetwork { lines: MetroLine[]; stops: MetroStop[]; dockPath?: MetroDockCell[] }
+export interface MetroPassageTurn {
+  at: Vec3
+  facing: RailPoint
+  exits: { line: number; turn: number }[]
+}
+export interface MetroNetwork {
+  lines: MetroLine[]
+  stops: MetroStop[]
+  dockPath?: MetroDockCell[]
+  passageTurns?: MetroPassageTurn[]
+}
 
 export type MetroAction = { type: 'metro-lift'; stop: number; exit: boolean } |
-  { type: 'metro-board'; stop: number } | { type: 'metro-exit' }
+  { type: 'metro-board'; stop: number } | { type: 'metro-exit'; look?: { yaw: number; pitch: number } }
 export interface MetroRide { line: number; car: number; seat: number; wagon?: number }
 
 export const WAGON_LENGTHS = [3.16, 3.45, 2.93, 2.65] as const

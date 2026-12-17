@@ -29,8 +29,8 @@ test('the drowned columns keep an aisle between uneven shafts and a sapphire cac
     expect(p.accessPoints.length).toBeGreaterThan(0)
     for (let z = -half; z <= half; z++) {
       if (z === -half && sealed) continue
-      expect(at(0, 1, z)).toBe(Block.Air)
-      expect(at(0, 2, z)).toBe(Block.Air)
+      expect(at(0, 1, z)).toBe(Block.Water)
+      expect(at(0, 2, z)).toBe(Block.Water)
     }
     expect(at(-2, 2, zs[0])).toBe(stone)
     expect(at(2, 2, zs[1])).toBe(stone)

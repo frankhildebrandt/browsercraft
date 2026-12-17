@@ -9,7 +9,7 @@ import { Terrain } from '../src/world/terrain'
 import { defineScene } from '../tools/scenes/scene'
 
 const examples = {
-  turm: [['perlenlagune', 60], ['suedsee', 128], ['suedsee', 65]],
+  turm: [['perlenlagune', 1], ['suedsee', 128], ['suedsee', 65]],
   warte: [['klippen', 100], ['suedsee', 123], ['perlenlagune', 42]],
 } as const
 

@@ -10,9 +10,9 @@ import { Terrain } from '../src/world/terrain'
 import { defineScene } from '../tools/scenes/scene'
 
 const examples = [
-  ['steppe', 29],
-  ['savanne', 55],
-  ['kronenfall', 57],
+  ['steppe', 28],
+  ['savanne', 111],
+  ['kronenfall', 1],
 ] as const
 
 /** Follow the hedge passage and stop once the body has passed the landing. */

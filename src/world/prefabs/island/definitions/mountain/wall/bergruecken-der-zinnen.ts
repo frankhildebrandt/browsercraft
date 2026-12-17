@@ -1,4 +1,6 @@
 import { Block, Item } from '../../../../../block-ids'
+import { pairedSteps } from '../../../parts/entrance-steps'
+import type { IslandPrefab } from '../../../island-prefab'
 import { definePrefab } from '../../../prefab-design'
 
 const legs = [18, 26, 34] as const
@@ -9,7 +11,7 @@ const fabrics = ['Ziegel', 'Bruchstein', 'Stampferde'] as const
 
 export interface RidgeStep { x: number, z: number, deck: number, kind: 'gang' | 'stufe' }
 
-/** Lay a long parapet that bends and climbs several metres. */
+/** Keep each landing level until the next rise so both directions can use the same stairs. */
 export function ridgeCourse(leg: number, arm: number, rise: number, bend: typeof bends[number],
   ground: (x: number, z: number) => number): RidgeStep[] {
   const points: [number, number][] = []
@@ -23,29 +25,20 @@ export function ridgeCourse(leg: number, arm: number, rise: number, bend: typeof
   for (let i = 1; i <= rise; i++) climbs.add(Math.round(i * (points.length - 1) / (rise + 1)))
   let deck = ground(0, 0) + 1
   let grade = deck
-  let climbed = 0
   return points.map(([x, z], index) => {
     const before = deck
-    if (climbs.has(index) && climbed < rise) { grade += 1; climbed += 1 }
+    if (climbs.has(index)) grade++
     const target = Math.max(ground(x, z) + 1, grade)
     if (target > deck) deck += 1
-    else if (target < deck) deck -= 1
     return { x, z, deck, kind: deck > before ? 'stufe' : 'gang' }
   })
 }
 
-/** Stack the ridge cache so later frontier goods can be added to one list. */
-function furnishCache(p: {
-  treasure: (x: number, y: number, z: number, loot: readonly { id: number; count: number }[]) => void
-  cell: (x: number, y: number, z: number, block: number) => void
-  roll: (tag: number, x?: number, z?: number) => number
-  palette: { food: { item: number } }
-}, x: number, y: number, z: number) {
+function furnishCache(p: IslandPrefab, x: number, y: number, z: number) {
   p.treasure(x, y, z, [
     { id: Item.StormRivet, count: 1 + Math.floor(p.roll(61, x, z) * 2) },
     { id: p.palette.food.item, count: 1 },
   ])
-  p.cell(x, y + 1, z, Block.FreightCrate)
 }
 
 export default definePrefab({
@@ -69,6 +62,9 @@ export default definePrefab({
   const stairBack = Block.StoneStairs + ((p.rotation + 2) % 4)
   const end = course[course.length - 1]
 
+  const occupied = new Set(course.map(step => `${step.x},${step.z}`))
+  const free = (x: number, z: number) => !occupied.has(`${x},${z}`)
+
   for (let index = 0; index < course.length; index++) {
     const step = course[index]
     const prev = course[index - 1]
@@ -84,6 +80,7 @@ export default definePrefab({
     for (const [dx, dz] of offsets) {
       const x = step.x + dx
       const z = step.z + dz
+      if ((dx || dz) && !free(x, z)) continue
       p.post(x, step.deck - 1, z, stone)
       if (dx === 0 && dz === 0 && step.kind === 'stufe') p.cell(x, step.deck, z, facing)
       else p.cell(x, step.deck, z, stone)
@@ -92,37 +89,22 @@ export default definePrefab({
     if (step.kind === 'gang' && index % 2 === 0) {
       const mx = alongZ ? step.x + 2 : step.x
       const mz = alongX ? step.z + 2 : step.z
-      p.cell(mx, step.deck + 1, mz, stone)
+      if (free(mx, mz)) p.post(mx, step.deck + 1, mz, stone)
     }
   }
   const bendAt = course.find(step => step.x === 1 && step.z === leg) ?? course[leg]
-  const occupied = new Set(course.map(step => `${step.x},${step.z}`))
-  const flank = [[0, 2], [0, -2], [2, 0], [-2, 0]].find(([dx, dz]) => !occupied.has(`${bendAt.x + dx},${bendAt.z + dz}`))
-  if (flank) for (let y = bendAt.deck; y <= bendAt.deck + 2; y++) p.cell(bendAt.x + flank[0], y, bendAt.z + flank[1], stone)
-  p.lantern(bendAt.x, bendAt.deck + 3, bendAt.z)
-  if (sealed) p.cell(0, course[0].deck + 1, 2, Block.OakGate + p.rotation % 2)
+  const flank = bendAt.z + 2
+  p.post(bendAt.x, bendAt.deck + 2, flank, stone)
+  p.lantern(bendAt.x, bendAt.deck + 3, flank)
+  const doorY = course[2].deck + 1
+  if (sealed) p.cell(0, doorY, 2, Block.OakGate + p.rotation % 2)
   const chestX = end.x + (end.x === course[course.length - 2]?.x ? 1 : 0)
   const chestZ = end.z + (end.z === course[course.length - 2]?.z ? 1 : 0)
   furnishCache(p, chestX, end.deck + 1, chestZ)
   p.post(end.x + 3, end.deck, end.z, stone)
   p.cell(end.x + 3, end.deck + 1, end.z, Block.GlowMoss)
 
-  const stairs = Block.StoneStairs + ((p.rotation + 2) % 4)
-  let step = course[0].deck
-  for (let z = -1; z >= -12; z--) {
-    const low = Math.min(p.ground(0, z), p.ground(1, z))
-    if (low >= step) {
-      for (const x of [0, 1]) p.box(x, low + 1, z, x, low + 4, z, Block.Air)
-      p.access(0, z)
-      break
-    }
-    for (const x of [0, 1]) {
-      if (p.ground(x, z) < step) p.post(x, step - 1, z, stone)
-      p.cell(x, step, z, stairs)
-      p.box(x, step + 1, z, x, step + 4, z, Block.Air)
-    }
-    step -= 1
-  }
+  p.place(pairedSteps, [1, course[0].deck, 0], { footing: stone, tread: Block.StoneStairs, reach: 12 }, 2)
 
   p.describe('Hofbreite', p.width)
   p.describe('Hoflänge', leg)
@@ -133,13 +115,7 @@ export default definePrefab({
   p.describe('ZielZ', end.z)
   p.describe('ZielY', end.deck + 1)
   p.describe('Räume', bend === 'Ein Winkel' ? 2 : 3)
-  p.describe('TürX', 0)
-  p.describe('TürY', course[0].deck + 1)
-  p.describe('TürZ', 2)
-  p.describe('StandX', end.x)
-  p.describe('StandY', end.deck + 1)
-  p.describe('StandZ', end.z)
-  p.describe('KistenX', chestX)
-  p.describe('KistenY', end.deck + 1)
-  p.describe('KistenZ', chestZ)
+  p.describePoint('Tür', 0, doorY, 2)
+  p.describePoint('Stand', end.x, end.deck + 1, end.z)
+  p.describePoint('Kisten', chestX, end.deck + 1, chestZ)
 })

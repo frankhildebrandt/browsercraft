@@ -11,9 +11,9 @@ import { Terrain } from '../src/world/terrain'
 import { defineScene } from '../tools/scenes/scene'
 
 const examples = [
-  ['smaragdtal', 30],
-  ['smaragdtal', 49],
-  ['klippen', 85],
+  ['smaragdtal', 35],
+  ['smaragdtal', 66],
+  ['klippen', 22],
 ] as const
 
 /** Walk into the slate shelter and stop at the chest. */

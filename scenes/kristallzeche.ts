@@ -9,7 +9,7 @@ import { chunkOf, type Vec3 } from '../src/world/grid'
 import { Terrain } from '../src/world/terrain'
 import { defineScene } from '../tools/scenes/scene'
 
-const examples = [['klippen', 18], ['klippen', 14], ['klippen', 7]] as const
+const examples = [['klippen', 4], ['klippen', 62], ['klippen', 47]] as const
 
 /** Follow the supported route without building, jumping or entering through another opening. */
 function walkTo(player: PlayerController, [x, y, z]: Vec3) {

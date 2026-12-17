@@ -12,8 +12,8 @@ import { defineScene } from '../tools/scenes/scene'
 
 const examples = [
   ['klippen', 11],
-  ['klippen', 30],
-  ['klippen', 91],
+  ['klippen', 45],
+  ['klippen', 65],
 ] as const
 
 /** Walk through the wind arch and stop at the chest. */

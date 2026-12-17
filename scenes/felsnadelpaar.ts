@@ -11,9 +11,9 @@ import { Terrain } from '../src/world/terrain'
 import { defineScene } from '../tools/scenes/scene'
 
 const examples = [
-  ['klippen', 16],
-  ['klippen', 49],
-  ['klippen', 115],
+  ['klippen', 12],
+  ['klippen', 43],
+  ['klippen', 20],
 ] as const
 
 /** Walk between the rock needles and stop at the chest. */

@@ -44,7 +44,7 @@ function sightRing(p: PrefabBuilder) {
   for (let y = -3; y <= 3; y++) {
     for (let x = -3; x <= 3; x++) {
       const radius = Math.hypot(x, y)
-      if (radius < 2.45 || radius > 3.6) continue
+      if (radius < 2.45 || radius > 3.61) continue
       p.cell(x, 4 + y, 0, x === 0 || y === 0 ? B.GoldFiligree : B.OxidizedCopper)
     }
   }
@@ -53,6 +53,7 @@ function sightRing(p: PrefabBuilder) {
   for (const side of [-1, 1]) {
     p.cell(side * 4, 4, 0, B.BrassPanel)
     p.cell(side * 5, 4, 0, B.SandstoneAshlarHalf)
+    p.cell(side * 3, 6, 0, B.BrassPanel)
     p.cell(side * 3, 7, 0, B.GoldFiligree)
   }
   p.cell(0, 8, 0, B.GoldFiligree)

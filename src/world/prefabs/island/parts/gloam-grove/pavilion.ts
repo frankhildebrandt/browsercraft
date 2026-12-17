@@ -25,7 +25,7 @@ export function grovePavilion(p: PrefabBuilder, { use, old, overgrown, glow }: G
   p.box(-2, eaves, 2, 2, eaves, 2, beam)
   p.place(domeRoof, [0, eaves + 1, 0], { radius: 3, rise: old ? 2 : 1,
     surface: overgrown ? Block.WillowLeaves : Block.RootWicker, rib: beam })
-  if (overgrown) p.cell(0, eaves + 1, 2, glow)
+  if (overgrown) p.cell(0, eaves + 2, 2, glow)
   p.cell(-1, 1, -1, Block.RootWicker)
   p.cell(-1, 2, -1, glow)
   switch (use) {

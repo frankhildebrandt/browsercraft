@@ -55,7 +55,7 @@ test('the stone garden keeps a gravel walk and varies the court, the find and th
     expect(p.chests[0].loot).toContainEqual(expect.objectContaining({ id: Item.StonePick }))
     expect(p.chests[0].loot).toContainEqual(expect.objectContaining({ id: Block.CeramicJug }))
     expect(at(chestX, chestY, chestZ)).toBe(Block.Chest)
-    expect(at(chestX, chestY + 1, chestZ)).toBe(Block.FreightCrate)
+    expect(at(chestX, chestY + 1, chestZ) ?? Block.Air).toBe(Block.Air)
     expect(at(1, 1, 2)).toBe(Block.GlowMoss)
     if (p.configuration.get('Baualter') === 'Junger Putz' && p.configuration.get('Erhaltung') === 'Gepflegt') {
       expect(at(width, 2, 0)).toBe(Block.Limestone)

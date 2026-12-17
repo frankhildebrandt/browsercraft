@@ -1,4 +1,5 @@
 import { Block, Item } from '../../../../../block-ids'
+import type { IslandPrefab } from '../../../island-prefab'
 import { definePrefab } from '../../../prefab-design'
 import { woodlandPlanks } from '../../../parts/woodland-planks'
 
@@ -7,18 +8,11 @@ const breaks = ['Hoher Stumpen', 'Schräger Bruch', 'Krone abgerissen'] as const
 const covers = ['Dünn', 'Verweht', 'Vereist'] as const
 const keeps = ['Links', 'Rechts'] as const
 
-/** Stack the snow-break cache so later winter finds can be added to one list. */
-function furnishCache(p: {
-  treasure: (x: number, y: number, z: number, loot: readonly { id: number; count: number }[]) => void
-  cell: (x: number, y: number, z: number, block: number) => void
-  roll: (tag: number, x?: number, z?: number) => number
-  palette: { food: { item: number } }
-}, x: number, z: number) {
+function furnishCache(p: IslandPrefab, x: number, z: number) {
   p.treasure(x, 1, z, [
     { id: Item.SnowLichen, count: 1 + Math.floor(p.roll(61, x, z) * 2) },
     { id: p.palette.food.item, count: 1 },
   ])
-  p.cell(x, 2, z, Block.FreightCrate)
 }
 
 export default definePrefab({
@@ -54,6 +48,7 @@ export default definePrefab({
   }
   if (cover === 'Verweht') for (let z = 1 - l; z < l; z += 2) p.cell(-side, 1, z, cap)
   if (sealed) p.cell(0, 1, 0, Block.OakGate + p.rotation % 2)
+  p.post(3, 0, 2, Block.Deadwood + p.rotation % 2)
   p.cell(3, 1, 2, Block.GlowMoss)
   furnishCache(p, 1, -l)
 
@@ -61,13 +56,7 @@ export default definePrefab({
   p.describe('Hoflänge', l)
   p.describe('StumpenX', stubX)
   p.describe('Räume', snap === 'Hoher Stumpen' ? 1 : 2)
-  p.describe('TürX', 0)
-  p.describe('TürY', 1)
-  p.describe('TürZ', 0)
-  p.describe('StandX', 0)
-  p.describe('StandY', 1)
-  p.describe('StandZ', -l)
-  p.describe('KistenX', 1)
-  p.describe('KistenY', 1)
-  p.describe('KistenZ', -l)
+  p.describePoint('Tür', 0, 1, 0)
+  p.describePoint('Stand', 0, 1, -l)
+  p.describePoint('Kisten', 1, 1, -l)
 })

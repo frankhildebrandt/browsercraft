@@ -35,10 +35,12 @@ export function postTree(p: PrefabBuilder, height: number, spread: number) {
     const angle = n * 2.40 + .36
     const length = Math.max(3, spread - Math.floor(n * .65))
     const y = height - 14 + n
+    let previousZ = 0
     for (let i = 1; i <= length; i++) {
       const x = Math.round(Math.cos(angle) * i), z = Math.round(Math.sin(angle) * i)
       const rise = Math.round(i * .49)
-      p.box(x, y + rise - 1, z, x + Number(i < 4), y + rise, z, B.RedwoodLog)
+      p.box(x, y + rise - 1, previousZ, x + Number(i < 4), y + rise, z, B.RedwoodLog)
+      previousZ = z
       if (i === length || i === length - 3) {
         spray(p, x, Math.min(height - 3, y + rise + 1), z, i === length ? 3 : 2)
       }

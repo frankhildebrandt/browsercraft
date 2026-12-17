@@ -1,5 +1,5 @@
 import { Block, Item } from '../../../../../block-ids'
-import { approach } from '../../../parts/regional/fittings'
+import { diveAccess, drownedGate } from '../../../parts/drowned-portico'
 import { definePrefab } from '../../../prefab-design'
 
 const counts = [3, 4, 5] as const
@@ -51,16 +51,15 @@ export default definePrefab({
   p.box(0, 4, -half, 2, 4, half, Block.SlateRoof)
   zs.forEach((z, index) => p.box(-1, 1, z, -1, index + 1, z, stone))
   p.cell(-1, count + 1, zs[count - 1], stepMark(mark))
-  p.box(0, 1, -half, 0, 3, half, Block.Air)
-  p.cell(2, 4, 0, Block.GlowMoss)
+  p.box(0, 1, -half, 0, 3, half, Block.Water)
+  p.glowMoss(2, 4, 0)
   p.cell(3, 1, 0, Block.Water)
-  if (sealed) p.cell(0, 1, -half, Block.OakGate + p.rotation % 2)
-  approach(p, half + 1)
+  if (sealed) drownedGate(p, -half)
+  diveAccess(p, half + 1)
   p.treasure(1, 1, 1, [
     { id: Item.Diamond, count: count - 2 },
     { id: p.palette.food.item, count: 1 },
   ])
-  p.cell(1, 2, 1, Block.FreightCrate)
 
   p.describe('Hofbreite', 5)
   p.describe('Hoflänge', half * 2 + 1)
@@ -68,16 +67,7 @@ export default definePrefab({
   p.describe('ZielY', 1)
   p.describe('Steigung', 0)
   p.describe('Räume', 1)
-  p.describe('TürX', 0)
-  p.describe('TürY', 1)
-  p.describe('TürZ', -half)
-  p.describe('StandX', 0)
-  p.describe('StandY', 1)
-  p.describe('StandZ', 1)
-  p.describe('KistenX', 1)
-  p.describe('KistenY', 1)
-  p.describe('KistenZ', 1)
-  p.describe('MoosX', 2)
-  p.describe('MoosY', 4)
-  p.describe('MoosZ', 0)
+  p.describePoint('Tür', 0, 1, -half)
+  p.describePoint('Stand', 0, 1, 1)
+  p.describePoint('Kisten', 1, 1, 1)
 })

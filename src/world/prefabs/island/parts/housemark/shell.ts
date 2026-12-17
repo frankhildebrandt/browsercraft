@@ -59,6 +59,7 @@ export function timberHall(p: PrefabBuilder, half: number, length: number, tall:
     }
     for (const x of [-half + 1, half - 1]) p.box(x, 10, -length + 1, x, 10, length - 1, B.LarchHalf)
   }
+  for (const z of [-length, 0, length]) p.box(-half - 1, eaves, z, half + 1, eaves, z, B.LarchLog)
   p.place(houseRoof, [0, eaves, 0], { halfWidth: half + 1, halfLength: length + 2,
     covering: 'fieldstone', form: 'gable', slope: tall ? .95 : .60 })
   p.box(-1, eaves + 1, length + 2, 1, eaves + 1, length + 2, B.LarchHalf)

@@ -42,6 +42,7 @@ export default definePrefab({
   p.cell(-side * outer, 2, 1, Block.CeramicJug)
   p.cell(side * (outer + 1), 1, l - 1, trim)
   p.cell(side * (outer + 1), 2, l - 1, Block.PaperLantern)
+  p.workspot('water', 0, outer + 1, [0, 0], 1)
 })
 
 /** Fit the pulley and its selected cover over the well while keeping the side landing clear. */

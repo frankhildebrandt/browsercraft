@@ -36,7 +36,7 @@ export function freezingYard(p: PrefabBuilder, { side, basins, front, door }: {
   for (let z = door + 1; z <= end; z++) {
     const cloth = (z - door) % 4 < 2 ? B.CanvasLinen : B.TealHide
     p.cell(inner + side, 4, z, cloth)
-    p.cell(inner + 2 * side, 3, z, cloth)
+    p.box(inner + 2 * side, 3, z, inner + 2 * side, 4, z, cloth)
   }
   p.bed(-7 * side, 1, door + 3, 2)
   p.place(counter, [-6 * side, 1, end], { length: 1, finish: 'market', object: 'jug' })

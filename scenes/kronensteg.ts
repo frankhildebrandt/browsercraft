@@ -10,9 +10,9 @@ import { Terrain } from '../src/world/terrain'
 import { defineScene } from '../tools/scenes/scene'
 
 const examples = [
-  ['birkenhain', 37],
-  ['herbstwald', 52],
-  ['birkenhain', 5],
+  ['birkenhain', 22],
+  ['herbstwald', 51],
+  ['birkenhain', 63],
 ] as const
 
 /** Follow the crown walk and stop once the body has passed the landing. */

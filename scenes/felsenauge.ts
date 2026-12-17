@@ -11,9 +11,9 @@ import { Terrain } from '../src/world/terrain'
 import { defineScene } from '../tools/scenes/scene'
 
 const examples = [
-  ['smaragdtal', 73],
-  ['klippen', 33],
-  ['klippen', 52],
+  ['smaragdtal', 12],
+  ['klippen', 14],
+  ['klippen', 88],
 ] as const
 
 /** Walk through the rock eye and stop at the chest. */

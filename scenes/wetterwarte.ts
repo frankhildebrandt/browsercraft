@@ -10,8 +10,8 @@ import { Terrain } from '../src/world/terrain'
 import { defineScene } from '../tools/scenes/scene'
 
 const examples = [
-  ['klippen', 28],
-  ['klippen', 72],
+  ['klippen', 1],
+  ['klippen', 29],
 ] as const
 
 /** Walk into the weather station and stop beside the chest. */

@@ -28,8 +28,8 @@ test('the stair chamber keeps a flat aisle beside a rising flight and a diamond 
     expect(p.accessPoints.length).toBeGreaterThan(0)
     for (let z = -half; z <= half; z++) {
       if (z === -half && sealed) continue
-      expect(at(0, 1, z)).toBe(Block.Air)
-      expect(at(0, 2, z)).toBe(Block.Air)
+      expect(at(0, 1, z)).toBe(Block.Water)
+      expect(at(0, 2, z)).toBe(Block.Water)
     }
     expect(at(-1, 1, zs[0])).toBe(stone)
     expect(at(-1, 2, zs[0])).toBeUndefined()

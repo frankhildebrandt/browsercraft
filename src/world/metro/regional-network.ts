@@ -1,7 +1,11 @@
 import type { Terrain } from '../terrain'
 import { hashAt } from '../noise'
 import type { Vec3 } from '../grid'
-import { METRO_COVERAGE_GENERATOR_VERSION, METRO_RIGHT_OF_WAY_GENERATOR_VERSION, METRO_SURFACE_STOPS_GENERATOR_VERSION, METRO_WAYPOINT_GENERATOR_VERSION } from '../grid'
+import { METRO_COVERAGE_GENERATOR_VERSION, METRO_INTERCHANGE_GENERATOR_VERSION, METRO_RIGHT_OF_WAY_GENERATOR_VERSION,
+  METRO_SURFACE_STOPS_GENERATOR_VERSION, METRO_WAYPOINT_GENERATOR_VERSION } from '../grid'
+import { connectCrossings } from './crossing-stations'
+import { trackCrossings } from './track-crossings'
+import { clearsBedrock } from './submerged-transfers'
 import { planDockAccess } from './dock-access'
 import { setCrossingGrades } from './grades'
 import { REGIONAL_METRO_HEIGHT, WIDE_METRO_TRACKS, type MetroLine, type MetroNetwork, type MetroStop, type RailPoint } from './network'
@@ -89,7 +93,7 @@ export function planMetroNetwork(terrain: Terrain, seed: number): MetroNetwork {
     if (site) return { ...site, axis, side }
   }
 
-  function stationName(site: Site, namesInUse = usedNames) {
+  function stationName(site: Pick<Site, 'point' | 'trail' | 'hub'> & { entrance?: Vec3 }, namesInUse = usedNames) {
     if (site.hub) return 'Bootssteg'
     if (site.trail?.name && !namesInUse.has(site.trail.name)) return site.trail.name
     const [x, z] = site.point
@@ -99,7 +103,7 @@ export function planMetroNetwork(terrain: Terrain, seed: number): MetroNetwork {
     if (landmarkName && !namesInUse.has(landmarkName)) return landmarkName
     const [dx, dz] = [x - center[0], z - center[1]]
     const direction = Math.abs(dx) > Math.abs(dz) ? (dx < 0 ? 'West' : 'Ost') : (dz < 0 ? 'Nord' : 'Süd')
-    const elevation = site.entrance[1] - terrain.waterlineAt(x, z)
+    const elevation = (site.entrance?.[1] ?? terrain.surface(x, z) + 1) - terrain.waterlineAt(x, z)
     const common = ['hang', 'ufer', 'höhe', 'terrasse', 'pass', 'kamm', 'grund', 'warte', 'bogen', 'feld', 'tal', 'kap',
       'klippe', 'bucht', 'rücken', 'pforte', 'pier']
     const regional = ['gipsduenen', 'wueste', 'salzpfanne', 'sandstein', 'rotbruch'].includes(terrain.biome)
@@ -142,6 +146,7 @@ export function planMetroNetwork(terrain: Terrain, seed: number): MetroNetwork {
       stops: layout.reverse.stops.map(visit => ({ ...visit, id: stations[visit.id].id })) }
     const line: MetroLine = { id, style, height, kind, name: names[kind], track: layout.points, stops: [...visits, ...inbound], reverse,
       ...(wide && { threeWagons: true as const }) }
+    if (terrain.version >= METRO_INTERCHANGE_GENERATOR_VERSION && !clearsBedrock(terrain, line, lines)) return []
     setCrossingGrades(line, lines, stations, !!parallel, distributed)
     if (parallel) {
       const peer = parallel.peer
@@ -381,12 +386,20 @@ export function planMetroNetwork(terrain: Terrain, seed: number): MetroNetwork {
       const archipelago = add(branch.sites, 'islands')
       if (archipelago.length && branch.tunnel) lines[archipelago[0].line].ridgeTunnel = branch.tunnel
       const change = archipelago.find(stop => distance(pointAt(stop), start.point) < 2)
-      if (change) { connect(previous, change); break }
+      if (change) {
+        const crossesHub = terrain.version >= METRO_INTERCHANGE_GENERATOR_VERSION && previous.transfer &&
+          stops.some(stop => stop.interchange === previous.interchange &&
+            trackCrossings(lines[stop.line], lines[change.line]).some(at => distance(at, pointAt(stop)) <= 64))
+        if (!crossesHub) connect(previous, change)
+        break
+      }
     }
   } else if (span >= 2250) {
     const east = stops.filter(stop => lines[stop.line].kind === 'east-west')
     const allowParallel = distributed && hashAt(dockX, 378, dockZ, seed) < .6
-    for (const { corners, interchange: rim, parallel } of ringLayouts(east, center, dryBounds, separation, spacing, allowParallel)) {
+    const layouts = ringLayouts(east, center, dryBounds, separation, spacing, allowParallel,
+      terrain.version >= METRO_INTERCHANGE_GENERATOR_VERSION)
+    for (const { corners, interchange: rim, parallel } of layouts) {
       let transferSite = parallel && find([parallel], rim.axis, rim.side, 24, rim)
       if (parallel && !transferSite) continue
       const sites: Site[] = transferSite ? [transferSite] : []
@@ -429,6 +442,13 @@ export function planMetroNetwork(terrain: Terrain, seed: number): MetroNetwork {
         if (change) { connect(rim, change); break }
       }
     }
+  }
+  if (terrain.version >= METRO_INTERCHANGE_GENERATOR_VERSION) {
+    connectCrossings(terrain, lines, stops, stop => {
+      const name = stationName({ point: pointAt(stop) })
+      usedNames.add(name)
+      return name
+    })
   }
   if (surfaceStops) {
     finishMetroRoutes(terrain, lines, stops, seed)

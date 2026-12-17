@@ -1,6 +1,6 @@
 import { Block } from '../../../../../block-ids'
 import { defineRegionalSite } from '../../../parts/regional/design'
-import { camp } from '../../../parts/regional/landmarks'
+import { camp } from '../../../parts/regional/camp'
 
 export default defineRegionalSite({
   id: 'grauweite-camp', biome: 'grauweite', name: 'Kalkstaub-Karawanenlager', site: 'field',
@@ -9,4 +9,4 @@ export default defineRegionalSite({
   ] },
   profile: { width: 5, length: 5, height: 4, groundProbeReach: 7 },
   furnishing: Block.CeramicJug,
-}, camp)
+}, camp('Packlager'))

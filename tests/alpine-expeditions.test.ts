@@ -94,15 +94,15 @@ test('the Nordwand summit has a continuous approach from the dock over a named p
   walkAscent(route.path, voxels(terrain))
 }, 15000)
 
-test('the Jurakämme archipelago has a signed, dry route from the dock to the Quarzkamm summit', () => {
+test('the Jurakämme archipelago has a signed, dry route from the dock to the Morgenkamm summit', () => {
   const seed = 'f7666373-4364-497d-ab35-1b565c4358bd'
   const terrain = new Terrain(seed, BRIDGED_SUMMITS_GENERATOR_VERSION, 1536, 'archipelago', 'alpen')
-  const name = 'Gipfel Quarzkamm'
+  const name = 'Gipfel Morgenkamm'
   const summit = terrain.accessRoutes.find(route => route.kind === 'summit' && route.name === name)!
   expect(summit.local).toBeUndefined()
   const [x, y, z] = terrain.dock.trailHead
   expect(summit.path[0]).toEqual([x, y, z - 1])
-  expect(summit.path.at(-1)).toEqual([133, 183, -491])
+  expect(summit.path.at(-1)).toEqual([-506, 279, -191])
   expect(summit.path.slice(1).every((at, i) => trailDistance(at, summit.path[i]) === 1)).toBe(true)
   const crossing = terrain.accessRoutes.find(route => route.bridge && route.path.every((at, i) => sameCell(at, summit.path[i])))!
   expect(crossing.local).toBeUndefined()

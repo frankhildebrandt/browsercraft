@@ -42,7 +42,7 @@ export class IslandMetroLayer {
       entry.setAttribute('aria-pressed', 'false')
       return entry
     }))
-    const stops = network.stops.filter(stop => stop.sharedEntrance === undefined)
+    const stops = network.stops.filter(stop => typeof stop.sharedEntrance !== 'number')
       .sort((a, b) => Number(b.hub) - Number(a.hub) || a.line - b.line)
     this.markers = stops.map(stop => {
       const line = network.lines[stop.line]
@@ -55,8 +55,11 @@ export class IslandMetroLayer {
       pin.style.setProperty('--line-color', metroLineColors[stop.line])
       const transfers = metroTransferLines(stop, network.stops).map(id => `U${id + 1}`)
       const connections = transfers.length ? ` · Umstieg ${transfers.join(', ')}` : ''
-      pin.title = `${stop.name} · U${line.id + 1} ${line.name}${stop.surface ? ' · Oberirdisch' : ''}${connections}`
-      pin.setAttribute('aria-label', `${stop.surface ? 'Oberirdischer Halt' : 'U-Bahn-Zugang'} ${pin.title}`)
+      const internal = stop.sharedEntrance === 'underground'
+      const location = internal ? ' · Kein Straßenzugang' : stop.surface ? ' · Oberirdisch' : ''
+      pin.title = `${stop.name} · U${line.id + 1} ${line.name}${location}${connections}`
+      const kind = internal ? 'Umsteigebahnhof' : stop.surface ? 'Oberirdischer Halt' : 'U-Bahn-Zugang'
+      pin.setAttribute('aria-label', `${kind} ${pin.title}`)
       pin.setAttribute('aria-pressed', 'false')
       pin.hidden = true
       return { stop, platforms, pin }
@@ -202,7 +205,9 @@ export class IslandMetroLayer {
       const [x, , z] = stop.entrance
       const platform = marker.platforms.find(other => other.line === this.focused) ?? stop
       const transfers = metroTransferLines(platform, network.stops).map(id => `U${id + 1}`)
-      this.info.textContent = `${stop.name} · ${stop.surface ? 'Oberirdisch · ' : ''}Zugang bei X ${Math.floor(x)}, Z ${Math.floor(z)}${transfers.length ? ` · Umstieg ${transfers.join(', ')}` : ''}`
+      const entrance = stop.sharedEntrance === 'underground' ? 'Kein Straßenzugang' :
+        `${stop.surface ? 'Oberirdisch · ' : ''}Zugang bei X ${Math.floor(x)}, Z ${Math.floor(z)}`
+      this.info.textContent = `${stop.name} · ${entrance}${transfers.length ? ` · Umstieg ${transfers.join(', ')}` : ''}`
     } else if (line) {
       this.info.textContent = line.stops.filter(stop => !stop.returning).map(({ id }) => network.stops[id].name)
         .join(line.kind === 'ring' ? ' · ' : line.stops.some(stop => stop.returning) ? ' ↔ ' : ' → ')

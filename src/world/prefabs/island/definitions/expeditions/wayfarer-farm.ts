@@ -52,6 +52,7 @@ export default definePrefab({
     const fieldX = x - 2
     p.place(farmRows, [fieldX, 0, -l + 1], { length: 4, rows: Math.min(rows, 3), primary: crop, mixed })
     p.place(farmRows, [fieldX, 0, 2], { length: 3, rows, primary: Block.WindgrainPatch, mixed })
+    p.workspot('harvest', bank * (w - 5), 3, [bank * (w - 3), 3], 1)
     p.cell(bank * 3, 1, l - 1, Block.WoodPaneling)
     p.cell(bank * 3, 2, l - 1, Block.CopperLantern)
   }

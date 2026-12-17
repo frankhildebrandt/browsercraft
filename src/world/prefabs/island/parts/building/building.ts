@@ -39,6 +39,6 @@ export function building(p: IslandPrefab, options: BuildingOptions): BuildingPla
   p.place(roofline, [0, storey * floors + (plan.roof === 'Dachgarten' ? 0 : 1), 0], plan)
   p.place(interior, [0, 0, 0], plan)
   p.place(storeys, [0, 0, 0], plan)
-  approach(p, plan)
+  approach(p, { ...plan, l: l + (options.forecourtDepth ?? 0) })
   return plan
 }

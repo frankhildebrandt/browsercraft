@@ -66,7 +66,7 @@ function walkTo(player: PlayerController, destination: Vec3) {
 }
 
 test.each([
-  { seed: 6, origin: [180, 63, -83], petals: 7, form: 'Schalenrose', half: 10 },
+  { seed: 47, origin: [-83, 38, -112], petals: 7, form: 'Schalenrose', half: 10 },
   { seed: 119, origin: [-52, 39, 134], petals: 5, form: 'Kelchrose', half: 8 },
 ])('a visitor descends, lights the mirror, floods the silver marks and walks home on island $seed',
   ({ seed, origin, petals, form, half }) => {

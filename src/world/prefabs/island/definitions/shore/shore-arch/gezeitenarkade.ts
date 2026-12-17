@@ -38,10 +38,11 @@ export default definePrefab({
   p.box(-count, 0, 0, count, 0, 2, Block.SlateAshlar)
   for (const x of pierXs(count)) {
     p.box(x, 1, 0, x, 3, 0, stone)
-    p.box(x, 1, 2, x, 3, 2, stone)
+    if (x !== 1) p.box(x, 1, 2, x, 3, 2, stone)
+    else p.box(x - 1, 3, 2, x + 1, 3, 2, stone)
   }
   p.box(-count, 4, 0, count, 4, 2, Block.SlateRoof)
-  p.cell(-count, 3, 0, Block.GlowMoss)
+  p.glowMoss(-count, 3, 0)
   if (tide === 'Moosig') for (const x of pierXs(count)) p.cell(x, 5, 0, Block.GlowMoss)
   p.box(-count, 1, 1, count, 3, 1, Block.Air)
   if (tide === 'Nass') p.box(-count, 0, 3, count, 0, 3, Block.Water)
@@ -52,7 +53,6 @@ export default definePrefab({
     { id: Item.Saltbeans, count: count - 2 },
     { id: p.palette.food.item, count: 1 },
   ])
-  p.cell(1, 2, 2, Block.FreightCrate)
 
   p.describe('Hofbreite', count * 2 + 1)
   p.describe('Hoflänge', 4)
@@ -60,16 +60,7 @@ export default definePrefab({
   p.describe('ZielY', 1)
   p.describe('Steigung', 0)
   p.describe('Räume', 1)
-  p.describe('TürX', -count)
-  p.describe('TürY', 1)
-  p.describe('TürZ', 1)
-  p.describe('StandX', 1)
-  p.describe('StandY', 1)
-  p.describe('StandZ', 1)
-  p.describe('KistenX', 1)
-  p.describe('KistenY', 1)
-  p.describe('KistenZ', 2)
-  p.describe('MoosX', -count)
-  p.describe('MoosY', tide === 'Moosig' ? 5 : 3)
-  p.describe('MoosZ', 0)
+  p.describePoint('Tür', -count, 1, 1)
+  p.describePoint('Stand', 1, 1, 1)
+  p.describePoint('Kisten', 1, 1, 2)
 })

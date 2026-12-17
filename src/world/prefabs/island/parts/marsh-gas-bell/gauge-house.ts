@@ -64,6 +64,7 @@ export function yard(p: PrefabBuilder) {
   }
   for (const [x, z] of [[8, 15], [7, 15], [8, 16]]) p.cell(x, 1, z, B.FreightCrate)
   p.cell(8, 2, 15, B.CeramicJug)
+  p.workspot('harvest', -7, back + 1, [-7, back + 2], 1)
   p.place(cultivatedBed, [-8, 0, back + 2], { width: 3, depth: 3, worn: false })
   stoneApproach(p, edge + 1, { tread: B.StoneStairs, footing: p.palette.stone })
 }

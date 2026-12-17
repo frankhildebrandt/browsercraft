@@ -1,4 +1,4 @@
-import { craftRecipe, recipes } from '../src/game/crafting'
+import { COAL_HEAT, craftRecipe, recipes } from '../src/game/crafting'
 import { InteractionSystem } from '../src/game/interaction'
 import { INVENTORY_SIZE } from '../src/game/inventory'
 import { SIMULATION_STEP } from '../src/game/island-simulation'
@@ -9,8 +9,8 @@ import { Terrain } from '../src/world/terrain'
 import { defineScene } from '../tools/scenes/scene'
 
 const examples = {
-  toepferei: [['mediterran', 13], ['mediterran', 18], ['hafermark', 0]],
-  ziegelhof: [['mediterran', 16], ['hafermark', 18], ['hafermark', 58]],
+  toepferei: [['mediterran', 13], ['mediterran', 18], ['hafermark', 3]],
+  ziegelhof: [['mediterran', 16], ['hafermark', 18], ['hafermark', 4]],
 } as const
 
 export default defineScene(parameters => {
@@ -74,7 +74,8 @@ export default defineScene(parameters => {
         use(cell)
         if (session.activeStation === 'furnace') used++
       }
-      craftRecipe(session.inventory, firing, 1, session.activeStation)
+      const heat = session.inventory.remove(Block.Coal, 1) ? COAL_HEAT : 0
+      craftRecipe(session.inventory, firing, 1, session.activeStation, heat)
       return { zugang: access, werkbank: workshop, vorrat: stock, ofen: used, gebrannt: session.inventory.count(product),
         varianten: Array.from(p.configuration, ([key, value]) => `${key} ${value}`).join(' · ') }
     },

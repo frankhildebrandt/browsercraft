@@ -34,6 +34,7 @@ export function cloisterHall(p: IslandPrefab, { panes, worn, breach }: Hall) {
     for (const z of [-l + 3, -2, 2]) p.cell(x, 1, z, Block.Bench)
     for (const z of [-l + 2, 0, l - 2]) {
       p.box(x * 2, 1, z, x * 2, h - 2, z, Block.GraniteColumn)
+      p.box(x * 2, h - 2, z, Math.sign(x) * w, h - 2, z, Block.LimeRib)
       p.cell(x * 2 + (x < 0 ? 1 : -1), 4, z, Block.QuartzLantern)
     }
   }

@@ -78,6 +78,7 @@ function turret(p: PrefabBuilder, style: StaveStyle, ridge: number) {
   p.box(-t, base, -t, t, top, t, style.planks)
   p.box(-t + 1, base, -t + 1, t - 1, top, t - 1, B.Air)
   for (const [x, z] of [[0, t], [0, -t], [t, 0], [-t, 0]]) p.cell(x, top, z, B.Air)
+  p.box(-t, top + 1, 0, t, top + 1, 0, p.palette.beam)
   p.cell(0, top, 0, B.HangingLantern)
   const crest = saddleAlongZ(p, style.shingles, { xMin: -t - 1, xMax: t + 1, z0: -t - 1, z1: t + 1, y: top + 1 })
   for (const z of [-t, t]) for (let x = -t + 1; x < t; x++) p.box(x, top + 1, z, x, gableTop(x, -t - 1, t + 1, top + 1), z, style.planks)
@@ -94,7 +95,10 @@ function interior(p: PrefabBuilder) {
   p.box(-1, 1, end, 1, 1, end, B.DiningTable)
   for (const x of [-1, 1]) p.cell(x, 2, end, B.CopperLantern)
   p.treasure(2, 1, end, [{ id: Item.SilverIngot, count: 2 }, { id: Item.FrostSloes, count: 5 }, { id: Item.BrinePearl, count: 1 }])
-  for (const z of [-4, 0, 3]) p.cell(0, wall, z, B.HangingLantern)
+  for (const z of [-4, 0, 3]) {
+    p.box(-3, wall + 1, z, 3, wall + 1, z, p.palette.beam)
+    p.cell(0, wall, z, B.HangingLantern)
+  }
   p.workspot('sweep', 0, -2, [0, -4], 1)
 }
 

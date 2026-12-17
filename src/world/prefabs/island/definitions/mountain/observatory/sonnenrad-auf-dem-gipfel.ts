@@ -1,4 +1,5 @@
 import { Block, Item } from '../../../../../block-ids'
+import { hillsideFooting } from '../../../parts/hillside-footing'
 import { approach } from '../../../parts/regional/fittings'
 import { definePrefab } from '../../../prefab-design'
 
@@ -54,7 +55,7 @@ export default definePrefab({
   const radius = wheelRadius(ring)
   const stone = wheelStone(rock)
   const eight = spokeName === 'Acht'
-  p.foundation(radius, radius + 1, p.palette.stone, -1)
+  hillsideFooting(p, radius, radius + 1, p.palette.stone)
   p.box(-radius, 1, -radius, radius, 4, radius + 1, Block.Air)
   for (let x = -radius; x <= radius; x++) for (let z = -radius; z <= radius; z++) {
     if (Math.hypot(x, z) > radius + .35) continue
@@ -64,7 +65,7 @@ export default definePrefab({
   p.box(0, 1, 0, 0, 2, 0, stone)
   p.cell(0, 3, 0, wheelHub(hubName))
   p.box(0, 1, 1, 0, 3, radius + 1, Block.Air)
-  p.cell(-2, 2, 0, Block.GlowMoss)
+  p.glowMoss(-2, 2, 0)
   if (sealed) p.cell(0, 1, radius, Block.OakGate + p.rotation % 2)
   p.box(-1, 0, radius + 1, 1, 0, radius + 1, stone)
   approach(p, radius + 2)
@@ -72,7 +73,8 @@ export default definePrefab({
     { id: Item.GoldIngot, count: ring === 'Gross' ? 2 : 1 },
     { id: p.palette.food.item, count: 1 },
   ])
-  p.cell(1, 2, 2, Block.FreightCrate)
+  p.cell(-1, 1, 2, Block.SurveyStone)
+  p.workspot('study', 0, 2, [0, 0], 1)
 
   p.describe('Hofbreite', radius * 2 + 1)
   p.describe('Hoflänge', radius * 2 + 1)
@@ -80,16 +82,7 @@ export default definePrefab({
   p.describe('ZielY', 1)
   p.describe('Steigung', 0)
   p.describe('Räume', 1)
-  p.describe('TürX', 0)
-  p.describe('TürY', 1)
-  p.describe('TürZ', radius)
-  p.describe('StandX', 0)
-  p.describe('StandY', 1)
-  p.describe('StandZ', 2)
-  p.describe('KistenX', 1)
-  p.describe('KistenY', 1)
-  p.describe('KistenZ', 2)
-  p.describe('MoosX', -2)
-  p.describe('MoosY', 2)
-  p.describe('MoosZ', 0)
+  p.describePoint('Tür', 0, 1, radius)
+  p.describePoint('Stand', 0, 1, 2)
+  p.describePoint('Kisten', 1, 1, 2)
 })

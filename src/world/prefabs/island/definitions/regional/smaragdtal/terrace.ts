@@ -9,4 +9,4 @@ export default defineRegionalSite({
   ] },
   profile: { width: 5, length: 5, height: 4, groundProbeReach: 7, maxGroundRelief: 12 },
   furnishing: Block.StonePlanter, roof: Block.GreenCeramic,
-}, terrace)
+}, terrace('Pult', 'Quellbecken'))

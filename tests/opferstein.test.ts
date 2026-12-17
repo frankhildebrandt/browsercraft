@@ -28,8 +28,8 @@ test('the drowned altar keeps a path beside the slab and an opal cache', () => {
     expect(p.accessPoints.length).toBeGreaterThan(0)
     for (let z = -half; z <= half; z++) {
       if (z === -half && sealed) continue
-      expect(at(4, 1, z)).toBe(Block.Air)
-      expect(at(4, 2, z)).toBe(Block.Air)
+      expect(at(4, 1, z)).toBe(Block.Water)
+      expect(at(4, 2, z)).toBe(Block.Water)
     }
     expect(at(1, 1, 0)).toBe(stone)
     expect(at(1, 2, 0)).toBe(altarGift(gift))

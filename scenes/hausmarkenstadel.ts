@@ -8,7 +8,7 @@ import { Terrain } from '../src/world/terrain'
 import { defineScene } from '../tools/scenes/scene'
 
 export default defineScene(params => {
-  const name = params.choice('insel', 'Graubünden-3', ['Graubünden-3', 'Mines Tenne 1'])
+  const name = params.choice('insel', 'Graubünden-3', ['Graubünden-3', 'Mines Tenne 1', 'Mines Tenne 2'])
   const done = params.choice('garbe', 'aufgestellt', ['aufgestellt', 'verbucht']) === 'verbucht'
   const island = { seed: 'alpen:' + name + '~reich', width: 768, shape: 'oval' } as const
   const p = new Terrain(island.seed, undefined, island.width, island.shape).prefabs.find(p => p.design.id === 'alpen-hausmarkenstadel')!

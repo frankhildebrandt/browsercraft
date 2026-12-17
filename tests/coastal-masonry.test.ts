@@ -5,6 +5,7 @@ import { Block } from '../src/world/block-ids'
 import type { Vec3 } from '../src/world/grid'
 import { seedHash } from '../src/world/noise'
 import { WATERLINE } from '../src/world/ocean'
+import breakwaters from '../src/world/prefabs/island/definitions/shore/breakwater'
 import quay from '../src/world/prefabs/island/definitions/shore/breakwater/kaimauer-mit-treppe'
 import rubble from '../src/world/prefabs/island/definitions/shore/breakwater/steinschuettung-am-watt'
 import { IslandPrefab } from '../src/world/prefabs/island/island-prefab'
@@ -80,9 +81,20 @@ test('tidal stone banks have a wide toe, a low crest and multiple seeded shapes'
 test('coastal masonry stays off high ground and away from isolated rock pools', () => {
   const high = () => 35
   const pool = (_x: number, z: number) => z >= at[2] + 3 && z <= at[2] + 6 ? 29 : 34
-  for (const design of [quay, rubble]) for (const ground of [high, pool]) {
+  for (const design of breakwaters) for (const ground of [high, pool]) {
     const site = new IslandPrefab(design, at, seedHash('Behind the coast'), prefabPalette('windklamm', design, 0), ground, undefined, 0)
     expect([...site.overview()]).toEqual([])
     expect(site.accessPoints).toEqual([])
+  }
+})
+
+test('every seawall follows real tidal water, with a walk back onto dry land', () => {
+  for (const design of breakwaters) {
+    for (let i = 0; i < 12; i++) {
+      const { site } = shore(design, i)
+      expect(site.accessPoints.length, design.name).toBeGreaterThan(0)
+      expect(site.accessPoints.every(({ at }) => at[1] > WATERLINE), design.name).toBe(true)
+      expect([...site.overview()].some(([[, y]]) => y === WATERLINE), design.name).toBe(true)
+    }
   }
 })

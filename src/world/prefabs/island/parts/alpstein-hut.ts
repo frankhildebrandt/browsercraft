@@ -1,6 +1,7 @@
 import { Block as B } from '../../../block-ids'
 import type { IslandPrefab } from '../island-prefab'
 import type { PrefabBuilder } from '../prefab-builder'
+import { hillsideFooting } from './hillside-footing'
 
 const coverings = {
   Schindeln: { pitch: B.ShinglePitch, deck: B.WeatheredShingles, ridge: B.ShingleRidge },
@@ -39,8 +40,8 @@ export function alpsteinHut(p: IslandPrefab, w: number, l: number) {
   const eaves = form === 'Giebelstube' ? 3 : 4
   const stone = p.palette.stone
 
-  p.foundation(w, l, stone)
-  for (let x = -w; x <= w; x++) p.post(x, 0, l + 1, stone)
+  hillsideFooting(p, w, l, stone, l + 1)
+  p.box(-w, 0, l + 1, w, 0, l + 1, stone)
   p.box(-w, 0, -l, w, 0, l, B.LarchBoards)
   p.box(-w, 1, -l, w, eaves + 2, l + 1, B.Air)
   for (const x of [-w, w]) {

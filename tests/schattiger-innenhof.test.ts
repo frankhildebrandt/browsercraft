@@ -60,7 +60,7 @@ test('the shady court keeps a dry gallery beside the pool and varies shade, nich
     expect(p.chests[0].loot).toContainEqual(expect.objectContaining({ id: Block.CeramicJug }))
     expect(p.chests[0].loot).toContainEqual(expect.objectContaining({ id: Item.AmberApricots }))
     expect(at(chestX, 1, chestZ)).toBe(Block.Chest)
-    expect(at(chestX, 2, chestZ)).toBe(Block.FreightCrate)
+    expect(at(chestX, 2, chestZ) ?? Block.Air).toBe(Block.Air)
     expect(at(1, 1, 0)).toBe(Block.GlowMoss)
     if (p.configuration.get('Schatten') === 'Myrten') expect(at(-1, 1, pool)).toBe(Block.OliveLeaves)
     if (p.configuration.get('Schatten') === 'Laubengang') expect(at(2, 4, pool)).toBe(Block.CanvasOchre)

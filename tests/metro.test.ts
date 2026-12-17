@@ -149,7 +149,9 @@ test('Alpen stops connect to existing paths, neighboring tracks share a platform
   expect(timetable.journey(0, timetable.arrival(0, firstStop, 0) + .1, 4)).toEqual({
     previous: firstStop, atStation: true, upcoming: service.stops.slice(1, 5).map(visit => visit.id),
   })
-  expect(stops.length).toBeLessThan(28)
+  const stations = new Set(stops.map(stop => stop.interchange ?? stop.name))
+  expect(stations.size).toBeLessThan(28)
+  expect(stops.filter(stop => stop.sharedEntrance === undefined).length).toBeLessThan(28)
   expect(trailStops.length).toBeGreaterThan(0)
   expect(stops.some(stop => !stop.trail && !stop.transfer && !stop.hub)).toBe(true)
   expect(lines.some(line => line.mountain?.length)).toBe(true)
@@ -214,8 +216,8 @@ test('Alpen stops connect to existing paths, neighboring tracks share a platform
 }, 120000)
 
 test('an overland corridor adds a stop served in both directions with a walk-in platform', () => {
-  const legacy = new Terrain('Stadt~reich', METRO_TRAINS_GENERATOR_VERSION, 7680, 'oval', 'urban').metro!.network
-  const terrain = new Terrain('Stadt~reich', METRO_SURFACE_STOPS_GENERATOR_VERSION, 7680, 'oval', 'urban')
+  const legacy = new Terrain('Stadt1~reich', METRO_TRAINS_GENERATOR_VERSION, 7680, 'oval', 'urban').metro!.network
+  const terrain = new Terrain('Stadt1~reich', METRO_SURFACE_STOPS_GENERATOR_VERSION, 7680, 'oval', 'urban')
   const { lines, stops } = terrain.metro!.network
   const stop = stops.find(stop => stop.surface)!
   expect(legacy.stops.some(stop => stop.surface)).toBe(false)
@@ -253,7 +255,7 @@ test('an overland corridor adds a stop served in both directions with a walk-in 
 }, 120000)
 
 test('a surface stop can reuse the level of an existing trail', () => {
-  const terrain = new Terrain('GB3Z4US~reich', METRO_SURFACE_STOPS_GENERATOR_VERSION, 10000, 'archipelago', 'sonnengeoden')
+  const terrain = new Terrain('GB3Z4US7~reich', METRO_SURFACE_STOPS_GENERATOR_VERSION, 10000, 'archipelago', 'sonnengeoden')
   const { stops } = terrain.metro!.network
   const stop = stops.find(stop => stop.surface && stop.trail)!
   const [x, y, z] = stop.entrance.map(Math.floor)

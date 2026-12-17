@@ -22,10 +22,9 @@ import { Block } from '../src/world/block-ids'
 import { GENERATOR_VERSION, SIZE, cellIndex, chunkOf, sameCell } from '../src/world/grid'
 import type { Vec3 } from '../src/world/grid'
 import { transitObstacle } from '../src/game/transit-obstacle'
-import { metroDoor, metroDoorOffset, metroDoorSide, metroPathClear } from '../src/game/metro-collisions'
+import { metroDoor, metroDoorOffset, metroExitSides, metroPathClear } from '../src/game/metro-collisions'
 import { cablewayBoarding } from './cableway-boarding'
 import { cablewayFrame, cablewaySeat, isCablewayRide, type CablewayAction, type TransitRide } from '../src/world/cableway/service'
-import { sharedMetroDoor } from '../src/world/metro/shared-platform'
 import { atMetroAccess } from '../src/world/metro/network'
 import type { MetroAction } from '../src/world/metro/network'
 import { metroWagons } from '../src/world/metro/network'
@@ -864,9 +863,8 @@ export class Room {
       const frame = metroTimetable(network.lines[ride.line]).frame(ride.car, time, ride.wagon)
       if (frame.stop === undefined) return notice('Aussteigen ist an der nächsten Haltestelle möglich.')
       const stop = network.stops[frame.stop]
-      const facing = -Math.sin(member.view.pose.yaw - frame.yaw) * metroDoorSide(stop, frame)
-      const sides = sharedMetroDoor(stop, frame.returning) ? (facing > .3 ? [2.14, -2.14] : [-2.14, 2.14]) : [2.14]
-      for (const across of sides) {
+      const { yaw, pitch } = command.look ?? member.view.pose
+      for (const across of metroExitSides(stop, frame, yaw)) {
         const doorway = metroDoor(frame, stop, across)
         this.loadNear(doorway)
         for (const along of [0, .85, -.85]) {
@@ -874,6 +872,7 @@ export class Room {
           if (this.clearTransitLanding(member, landing) &&
             metroPathClear(this.world.read, metroSeat(frame, ride), metroDoor(frame, stop, 0), doorway, landing)) {
             const boardedAt = member.boardedAt
+            member.view.pose = { position, yaw, pitch }
             this.moveByTransit(member, landing, stop.name)
             member.session.achievementTracker?.metroStop(stop, this.islandRevision, boardedAt !== undefined && boardedAt !== stop.id)
             return

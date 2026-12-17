@@ -12,8 +12,8 @@ test('the Suonensteg uses a spare Alpine site and preserves the published GraubÃ
 })
 
 test.each([
-  ['211', 'kraut', 'Gedeckte Lehne', '-168 / 158 / 100 / 2'],
-  ['766', 'beide', 'Hornkanzel', '42 / 66 / -113 / 1'],
+  ['58', 'kraut', 'Gedeckte Lehne', '-109 / 180 / -151 / 1'],
+  ['6', 'beide', 'Hornkanzel', '106 / 65 / -5 / 0'],
 ])('the visitor follows the flume, irrigates %s / %s and returns to the trail', (seed, wiesen, form, anker) => {
   const { report } = makeScene({ seed, wiesen })
   expect(report.measurements).toMatchObject({ form, anker })

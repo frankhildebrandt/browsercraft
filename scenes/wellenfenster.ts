@@ -10,8 +10,8 @@ import { Terrain } from '../src/world/terrain'
 import { defineScene } from '../tools/scenes/scene'
 
 const examples = [
-  ['suedsee', 233],
-  ['suedsee', 115],
+  ['suedsee', 32],
+  ['suedsee', 63],
 ] as const
 
 /** Walk the path in front of the wave screen and stop beside the chest. */

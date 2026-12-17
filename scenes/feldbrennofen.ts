@@ -10,9 +10,9 @@ import { Terrain } from '../src/world/terrain'
 import { defineScene } from '../tools/scenes/scene'
 
 const examples = [
-  ['kronenfall', 98],
-  ['savanne', 99],
+  ['kronenfall', 19],
   ['savanne', 89],
+  ['savanne', 13],
 ] as const
 
 /** Follow the firing yard and stop once the body has passed the landing. */

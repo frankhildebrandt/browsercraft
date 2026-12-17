@@ -11,7 +11,7 @@ import { defineScene } from '../tools/scenes/scene'
 
 const examples = [
   ['suedsee', 101],
-  ['suedsee', 56],
+  ['suedsee', 10],
 ] as const
 
 /** Walk the air passage of the silt gate and stop beside the chest. */

@@ -10,9 +10,9 @@ import { Terrain } from '../src/world/terrain'
 import { defineScene } from '../tools/scenes/scene'
 
 const examples = [
-  ['birkenhain', 6],
   ['birkenhain', 14],
-  ['birkenhain', 35],
+  ['birkenhain', 38],
+  ['birkenhain', 40],
 ] as const
 
 /** Follow the high path and stop once the body has passed the landing. */

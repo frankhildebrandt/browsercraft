@@ -12,6 +12,13 @@ export function metroDoorSide(stop: MetroStop, frame: MetroFrame) {
   return Math.sign((px - x) * Math.cos(frame.yaw) - (pz - z) * Math.sin(frame.yaw))
 }
 
+/** Prefer the transfer island unless the passenger is looking at the regular platform. */
+export function metroExitSides(stop: MetroStop, frame: MetroFrame, yaw: number) {
+  if (!sharedMetroDoor(stop, frame.returning)) return [2.14]
+  const facing = -Math.sin(yaw - frame.yaw) * metroDoorSide(stop, frame)
+  return facing > .3 ? [2.14, -2.14] : [-2.14, 2.14]
+}
+
 export function metroDoor(frame: MetroFrame, stop: MetroStop, across = 2.14, along = 0): Vec3 {
   const [x, y, z] = frame.position
   const cos = Math.cos(frame.yaw), sin = Math.sin(frame.yaw)

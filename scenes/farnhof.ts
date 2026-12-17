@@ -10,9 +10,9 @@ import { Terrain } from '../src/world/terrain'
 import { defineScene } from '../tools/scenes/scene'
 
 const examples = [
-  ['birkenhain', 58],
-  ['birkenhain', 27],
-  ['herbstwald', 31],
+  ['birkenhain', 53],
+  ['birkenhain', 73],
+  ['herbstwald', 6],
 ] as const
 
 /** Follow the fern court and stop once the body has passed the beds. */

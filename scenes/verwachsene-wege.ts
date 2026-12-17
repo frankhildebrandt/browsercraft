@@ -9,8 +9,8 @@ import { Terrain } from '../src/world/terrain'
 import { defineScene } from '../tools/scenes/scene'
 
 const examples = {
-  treppe: [['temperate', 38], ['nebelwald', 49], ['wurzelwildnis', 13]],
-  tor: [['temperate', 30], ['regenwald', 22], ['nebelwald', 88]],
+  treppe: [['temperate', 2], ['nebelwald', 17], ['wurzelwildnis', 13]],
+  tor: [['temperate', 5], ['regenwald', 17], ['nebelwald', 6]],
 } as const
 
 /** Follow a passable segment without relying on jumps or flight. */

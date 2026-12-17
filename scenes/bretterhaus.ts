@@ -11,9 +11,9 @@ import { Terrain } from '../src/world/terrain'
 import { defineScene } from '../tools/scenes/scene'
 
 const examples = [
-  ['birkenhain', 22],
-  ['birkenhain', 24],
-  ['herbstwald', 19],
+  ['birkenhain', 1],
+  ['birkenhain', 19],
+  ['herbstwald', 24],
 ] as const
 
 /** Climb into the canopy house and stop once the body is in the room. */

@@ -3,11 +3,10 @@ import { areaGap, distanceTo, METRO_RAMP_RUN, trackBounds } from './grades'
 import { transferAreas } from './interchange'
 import type { MetroCrossing, MetroLine, MetroStop } from './network'
 import { stationFootprint, WIDE_METRO_PLATFORM_END, WIDE_METRO_TRACKS } from './network'
+import { prefabGradeLimit, tunnelCover } from './prefab-clearance'
 import { railMode } from './open-rail-mode'
 import { protectedGradeLimit } from './transfer-grades'
 import { metroWalkingRoutes } from './trail-stations'
-
-const clearance = 9
 
 function platformArea(stop: MetroStop, margin: number): MetroCrossing {
   const end = WIDE_METRO_PLATFORM_END + margin
@@ -16,9 +15,9 @@ function platformArea(stop: MetroStop, margin: number): MetroCrossing {
 
 /** Place the complete station roof under the hillside and keep both street and platform landings. */
 function shallowHeight(terrain: Terrain, stop: MetroStop, area: MetroCrossing) {
-  let height = stop.entrance[1] - clearance
+  let height = stop.entrance[1] - tunnelCover
   for (let x = area[0]; x <= area[2]; x++) for (let z = area[1]; z <= area[3]; z++) {
-    height = Math.min(height, terrain.surface(x, z) - clearance)
+    height = Math.min(height, terrain.surface(x, z) - tunnelCover)
   }
   return height
 }
@@ -48,11 +47,9 @@ export function raiseShallowStations(terrain: Terrain, lines: MetroLine[], stops
       for (const other of lines) if (other !== line) {
         for (const track of tracks[other.id]) protect(track, 12)
       }
-      for (const prefab of terrain.surfacePrefabs) {
-        lower(prefab.minY - clearance, areaGap(area, [prefab.minX, prefab.minZ, prefab.maxX, prefab.maxZ], 5))
-      }
+      height = Math.min(height, prefabGradeLimit(terrain, area))
       for (const route of walkingRoutes) for (const [x, y, z] of route) {
-        lower(y - clearance, Math.max(0, distanceTo(area, x, z) - 7))
+        lower(y - tunnelCover, Math.max(0, distanceTo(area, x, z) - 7))
       }
       return { stop, area, height: Math.max(floor, height) }
     })

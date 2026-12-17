@@ -1,28 +1,22 @@
 import { Block } from '../../../../../block-ids'
 import { definePrefab } from '../../../prefab-design'
-import { prefabProfiles } from '../../../prefab-profile'
-import { ellipse } from '../../../ellipse'
+import { colony, pearlPocket } from '../../../parts/reef-bank'
 
 export default definePrefab({
   lore: { stories: [
     'Die Taucherin ließ den Ring ihrer Mutter in den Anemonen fallen. Als sie wiederkam, sah sie ein Gelege darin. Den Ring holte sie erst nach dem Schlüpfen zurück.',
   ] },
   id: 'reef-5', name: 'Anemonenkranz', family: 'reef', site: 'reef',
-  profile: prefabProfiles.deep, trimOffset: 4,
-}, prefab => {
-  const { width: w, length: l, height: h } = prefab
-  ellipse(w + 2, l + 2, (x, z, distance) => {
-    const ridge = Math.sin(x * 6 * .47 + z * .65) > .18
-    if (prefab.roll(11, x, z) < .46 && !ridge)
-      return
-    const rise = Math.floor((1 - distance * .7) * (1 + prefab.roll(3, x, z) * h * .48))
-    const top = Math.min(0, prefab.ground(x, z) + 1 + rise)
-    prefab.post(x, top - 1, z, prefab.palette.stone)
-    const coral = ridge ? prefab.palette.growth : prefab.palette.trim
-    prefab.cell(x, top, z, coral)
-    if (prefab.roll(19, x, z) > .59) {
-      const growth = !ridge ? Block.PearlShell : (x + z + 4) % 3 === 0 ? Block.TubeCoral : Block.FanCoral
-      prefab.cell(x, top + 1, z, growth)
-    }
-  })
+  profile: { width: 7, length: 7, height: 6, groundProbeReach: 7, waterBody: 'ocean' }, trimOffset: 4,
+}, p => {
+  const r = p.appearance('Ringweite', [4, 5, 6])
+  const breakAt = p.appearance('Einlass', ['Norden', 'Süden']) === 'Norden' ? -1 : 1
+  for (let x = -r; x <= r; x++) for (let z = -r; z <= r; z++) {
+    if (Math.abs(x) <= 1 && Math.sign(z) === breakAt) continue
+    const d = Math.hypot(x, z)
+    if (Math.abs(d - r) > .85) continue
+    colony(p, x, z, d < r ? 1 : 2, Block.Coral, d < r ? Block.TideBlossom : Block.TubeCoral)
+  }
+  for (const x of [-1, 1]) colony(p, x, 0, 1, Block.CoralSand, Block.PearlShell)
+  pearlPocket(p, 0, 0)
 })

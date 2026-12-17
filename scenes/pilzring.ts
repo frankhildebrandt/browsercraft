@@ -10,9 +10,9 @@ import { Terrain } from '../src/world/terrain'
 import { defineScene } from '../tools/scenes/scene'
 
 const examples = [
-  ['birkenhain', 59],
-  ['birkenhain', 55],
-  ['herbstwald', 6],
+  ['birkenhain', 21],
+  ['birkenhain', 61],
+  ['herbstwald', 4],
 ] as const
 
 /** Follow the mushroom ring and stop once the body has passed the far gap. */

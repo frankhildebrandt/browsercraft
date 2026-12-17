@@ -31,6 +31,7 @@ export default definePrefab({
   const sealed = p.appearance('Verschluss', ['Offen', 'Eichentor']) === 'Eichentor'
   const pole = w + 2
 
+  for (const x of [-w, 0, w]) for (const z of [0, 4]) p.post(x, -1, z, Block.Log)
   p.box(-w - 1, 0, 0, w + 1, 0, 5, Block.Boards)
   p.box(-w, 1, 0, -w, 3, 4, Block.Log)
   p.box(w, 1, 0, w, 3, 4, Block.Log)
@@ -46,7 +47,7 @@ export default definePrefab({
     p.box(x, top, 0, x, top, 4, quarter)
   }
   for (const x of [-pole, pole]) {
-    p.box(x, 1, 5, x, 6, 5, Block.Log)
+    p.post(x, 6, 5, Block.Log)
     if (painted) {
       p.cell(x, 2, 5, Block.FlemishBrick)
       p.cell(x, 4, 5, Block.LimestoneAshlar)
@@ -58,8 +59,9 @@ export default definePrefab({
   p.box(1, 1, 1, 1, 3, 1, Block.Air)
   p.cell(-1, 1, 2, Block.Campfire)
   p.cell(-1, 1, 3, Block.CeramicJug)
+  p.cell(1, 1, 2, Block.Log)
   p.cell(1, 2, 2, Block.PaperLantern)
-  p.cell(pole, 3, 5, Block.GlowMoss)
+  p.glowMoss(pole - 1, 7, 5)
   p.box(0, 1, 0, 0, 2, 0, Block.Air)
   if (sealed) p.cell(0, 1, 0, Block.OakGate + p.rotation % 2)
   approach(p, 6)
@@ -67,6 +69,7 @@ export default definePrefab({
     { id: Item.CinderPods, count: w },
     { id: p.palette.food.item, count: 1 },
   ])
+  p.workspot('sweep', 0, 1, [0, 0], 1)
 
   p.describe('Hofbreite', 1)
   p.describe('Hoflänge', 6)
@@ -74,16 +77,7 @@ export default definePrefab({
   p.describe('ZielY', 1)
   p.describe('Steigung', 0)
   p.describe('Räume', 1)
-  p.describe('TürX', 0)
-  p.describe('TürY', 1)
-  p.describe('TürZ', 0)
-  p.describe('StandX', 0)
-  p.describe('StandY', 1)
-  p.describe('StandZ', 1)
-  p.describe('KistenX', 1)
-  p.describe('KistenY', 1)
-  p.describe('KistenZ', 1)
-  p.describe('MoosX', pole)
-  p.describe('MoosY', 3)
-  p.describe('MoosZ', 5)
+  p.describePoint('Tür', 0, 1, 0)
+  p.describePoint('Stand', 0, 1, 1)
+  p.describePoint('Kisten', 1, 1, 1)
 })

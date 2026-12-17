@@ -25,13 +25,13 @@ test('the silt gate keeps an air passage and a pearl cache', () => {
     seals.add(p.configuration.get('Verschluss'))
     expect(p.accessPoints.length).toBeGreaterThan(0)
     for (const z of [0, 1, 2, 3]) {
-      expect(at(0, 1, z)).toBe(Block.Air)
-      expect(at(0, 2, z)).toBe(Block.Air)
+      expect(at(0, 1, z)).toBe(Block.Water)
+      expect(at(0, 2, z)).toBe(Block.Water)
     }
-    if (!sealed) expect(at(0, 1, -1)).toBe(Block.Air)
+    if (!sealed) expect(at(0, 1, -1)).toBe(Block.Water)
     expect(at(0, 4, 0)).toBe(stone)
     expect(at(2, 2, 0)).toBe(stone)
-    expect(at(1, 2, 0)).toBe(width === 'Weit' ? Block.Air : stone)
+    expect(at(1, 2, 0)).toBe(width === 'Weit' ? Block.Water : stone)
     expect(at(0, 0, 1)).toBe(Block.Sand)
     if (silt === 'Dick') expect(at(2, 1, 2)).toBe(Block.RedClay)
     else expect(at(2, 1, 2)).toBeUndefined()

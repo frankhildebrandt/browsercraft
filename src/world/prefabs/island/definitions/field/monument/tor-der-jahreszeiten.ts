@@ -1,4 +1,5 @@
 import { Block, Item } from '../../../../../block-ids'
+import type { IslandPrefab } from '../../../island-prefab'
 import { definePrefab } from '../../../prefab-design'
 import { arch } from '../../../parts/arch'
 import { masonryWall } from '../../../parts/masonry-wall'
@@ -15,13 +16,7 @@ const portalGlass = {
   Winter: Block.RootAmberGlass,
 } as const
 
-/** Stack the seasonal cache so later offerings can be added to one list. */
-function furnishCache(p: {
-  treasure: (x: number, y: number, z: number, loot: readonly { id: number; count: number }[]) => void
-  cell: (x: number, y: number, z: number, block: number) => void
-  roll: (tag: number, x?: number, z?: number) => number
-  palette: { food: { item: number } }
-}, season: Season, x: number, z: number) {
+function furnishCache(p: IslandPrefab, season: Season, x: number, z: number) {
   const offering = season === 'Frühling' ? p.palette.food.item
     : season === 'Sommer' ? Block.RootAmberGlass
       : season === 'Herbst' ? Block.HayBale
@@ -31,8 +26,6 @@ function furnishCache(p: {
     { id: Item.Crystal, count: 1 },
   ]
   p.treasure(x, 1, z, loot)
-  p.cell(x, 2, z, Block.FreightCrate)
-  p.cell(x, 3, z, Block.PaperLantern)
 }
 
 export default definePrefab({
@@ -104,14 +97,8 @@ export default definePrefab({
   p.describe('Hofbreite', outerX)
   p.describe('Hoflänge', outerZ)
   p.describe('Räume', 2)
-  p.describe('TürX', doorX)
-  p.describe('TürY', 1)
-  p.describe('TürZ', doorZ)
-  p.describe('StandX', doorX)
-  p.describe('StandY', 1)
-  p.describe('StandZ', standZ)
-  p.describe('KistenX', chestX)
-  p.describe('KistenY', 1)
-  p.describe('KistenZ', chestZ)
+  p.describePoint('Tür', doorX, 1, doorZ)
+  p.describePoint('Stand', doorX, 1, standZ)
+  p.describePoint('Kisten', chestX, 1, chestZ)
   approach(p, outerZ + 1)
 })

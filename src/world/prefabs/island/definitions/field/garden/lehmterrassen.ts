@@ -1,4 +1,5 @@
 import { Block, Item } from '../../../../../block-ids'
+import type { IslandPrefab } from '../../../island-prefab'
 import { definePrefab } from '../../../prefab-design'
 import { arch } from '../../../parts/arch'
 import { cultivatedBed } from '../../../parts/cultivated-bed'
@@ -8,21 +9,14 @@ import { approach } from '../../../parts/regional/fittings'
 const forms = ['Graben', 'Damm', 'Becken'] as const
 const keeps = ['Links', 'Rechts', 'Nord'] as const
 
-/** Stack the terrace cache so later tools can be added to one list. */
-function furnishCache(p: {
-  treasure: (x: number, y: number, z: number, loot: readonly { id: number; count: number }[]) => void
-  cell: (x: number, y: number, z: number, block: number) => void
-  roll: (tag: number, x?: number, z?: number) => number
-  palette: { food: { item: number } }
-}, x: number, z: number) {
+function furnishCache(p: IslandPrefab, x: number, z: number) {
   const loot = [
     { id: p.palette.food.item, count: 2 + Math.floor(p.roll(61, x, z) * 3) },
     { id: Item.Hoe, count: 1 },
     { id: Block.CeramicJug, count: 1 },
   ]
   p.treasure(x, 1, z, loot)
-  p.cell(x, 2, z, Block.FreightCrate)
-  p.cell(x, 3, z, Block.PaperLantern)
+  p.cell(x, 1, z + 1, Block.ClayPlanter)
 }
 
 /** Raise a clay bund and leave the center walk open. */
@@ -106,18 +100,13 @@ export default definePrefab({
     p.cell(doorX, 1, doorZ, gate)
   }
   furnishCache(p, chestX, chestZ)
+  p.workspot('harvest', 0, 1, [-1, 1], 1)
 
   p.describe('Hofbreite', outerX)
   p.describe('Hoflänge', outerZ)
   p.describe('Räume', plots)
-  p.describe('TürX', doorX)
-  p.describe('TürY', 1)
-  p.describe('TürZ', doorZ)
-  p.describe('StandX', standX)
-  p.describe('StandY', 1)
-  p.describe('StandZ', standZ)
-  p.describe('KistenX', chestX)
-  p.describe('KistenY', 1)
-  p.describe('KistenZ', chestZ)
+  p.describePoint('Tür', doorX, 1, doorZ)
+  p.describePoint('Stand', standX, 1, standZ)
+  p.describePoint('Kisten', chestX, 1, chestZ)
   approach(p, outerZ + 1)
 })

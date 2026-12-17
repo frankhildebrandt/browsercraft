@@ -3,7 +3,7 @@ import { campCourt, campCourtLevel, sleepingTent } from '../../../parts/wayside-
 
 const pitches = {
   'Um die Feuerstelle': [[-8, 0, 3], [8, 0, 1], [0, -8, 0], [-7, 8, 3]],
-  'Zu beiden Seiten des Wegs': [[-7, -6, 0], [7, -4, 0], [-7, 3, 0], [7, 5, 0]],
+  'Zu beiden Seiten des Wegs': [[-7, -6, 0], [7, -4, 0], [-7, 3, 0], [7, 7, 0]],
   'Im Windschatten': [[-8, -5, 0], [0, -8, 0], [8, -5, 0], [8, 4, 1]],
 } as const
 

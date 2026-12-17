@@ -11,9 +11,9 @@ import { Terrain } from '../src/world/terrain'
 import { defineScene } from '../tools/scenes/scene'
 
 const examples = [
-  ['klippen', 22],
-  ['smaragdtal', 70],
-  ['klippen', 21],
+  ['klippen', 10],
+  ['smaragdtal', 32],
+  ['klippen', 15],
 ] as const
 
 /** Walk into the quarry gallery and stop at the chest. */

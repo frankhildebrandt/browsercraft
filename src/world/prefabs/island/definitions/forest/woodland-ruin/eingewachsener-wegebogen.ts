@@ -27,7 +27,7 @@ export default definePrefab({
   const sealed = p.appearance('Verschluss', ['Offen', 'Eichentor']) === 'Eichentor'
   const l = (span - 1) / 2
   const sites = archSites(l, bow)
-  const coat = growth === 'Efeu' ? Block.WallIvy + p.rotation : growth === 'Wurzeln' ? Block.RootWicker : Block.GlowMoss
+  const coat = growth === 'Wurzeln' ? Block.RootWicker : Block.GlowMoss
 
   p.place(woodlandPlanks, [0, 0, 0], {
     halfWidth: 1, halfLength: l, center: () => 0,
@@ -39,6 +39,10 @@ export default definePrefab({
       p.post(x, 2, z, Block.MossCobble)
       p.cell(x, 3, z, Block.MossCobble)
       p.cell(x, 4, z, coat)
+      if (growth === 'Efeu') {
+        const side = x + Math.sign(x)
+        p.box(side, 1, z, side, 3, z, Block.WallIvy + (p.rotation + (x > 0 ? 1 : 3)) % 4)
+      }
     }
     for (const x of [-1, 0, 1]) p.cell(x, 3, z, Block.MossCobble)
   }
@@ -48,7 +52,7 @@ export default definePrefab({
     { id: Item.Duskberries, count: 1 + Math.floor(p.roll(61, 1, -l) * 2) },
     { id: p.palette.food.item, count: 1 },
   ])
-  p.cell(1, 2, -l, Block.FreightCrate)
+  p.cell(1, 1, 1 - l, Block.StonePlanter)
   p.post(4, 0, 0, Block.MossCobble)
   p.cell(4, 1, 0, Block.GlowMoss)
 
@@ -56,13 +60,7 @@ export default definePrefab({
   p.describe('Hoflänge', l)
   p.describe('Räume', sites.length)
   p.describe('LaufY', 1)
-  p.describe('TürX', 0)
-  p.describe('TürY', 1)
-  p.describe('TürZ', l)
-  p.describe('StandX', 0)
-  p.describe('StandY', 1)
-  p.describe('StandZ', -l)
-  p.describe('KistenX', 1)
-  p.describe('KistenY', 1)
-  p.describe('KistenZ', -l)
+  p.describePoint('Tür', 0, 1, l)
+  p.describePoint('Stand', 0, 1, -l)
+  p.describePoint('Kisten', 1, 1, -l)
 })

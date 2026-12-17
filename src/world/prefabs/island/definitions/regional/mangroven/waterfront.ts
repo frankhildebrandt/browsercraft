@@ -9,4 +9,4 @@ export default defineRegionalSite({
   ] },
   profile: { width: 5, length: 5, height: 4, groundProbeReach: 8 },
   furnishing: Block.RopeCoil, roof: Block.MangroveBoards,
-}, waterfront)
+}, waterfront('Giebel', 'Bootshaus'))

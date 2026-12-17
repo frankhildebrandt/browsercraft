@@ -41,7 +41,7 @@ export function fallenTrunk(p: IslandPrefab, length: number, growth: number, bra
     p.post(0, y, z, bark)
     if (z < length - 1) p.cell(0, y + 1, z, bark)
     if (z < length - 3) for (const x of [-1, 1]) p.post(x, y, z, bark)
-    if (z === 0 || z % 3 === 0 && p.roll(32, z) < .68 && z > 1 - length) p.cell(0, y + 2, z, growth)
+    if (z === 0 || z % 3 === 0 && p.roll(32, z) < .68 && z > 1 - length) p.cell(0, z < length - 1 ? y + 2 : y + 1, z, growth)
   }
   for (let i = 0; i < branches; i++) {
     const z = length - 2 - i * 3
@@ -63,7 +63,7 @@ export function hollowTimber(p: IslandPrefab, length: number, width: number, ope
       if (width === 3 && (Math.abs(z) < length - 1 || p.roll(27, side, z) < .3)) p.cell(side * 3, floor + 1, z, bark)
     }
   }
-  p.box(-1, floor + 3, -length, 1, floor + 3, length, bark)
+  p.box(-2, floor + 3, -length, 2, floor + 3, length, bark)
   p.box(0, floor + 4, -length + 1, 0, floor + 4, length - 2, bark)
   for (const side of [-1, 1]) {
     const z = side < 0 ? 1 - length : length - 3

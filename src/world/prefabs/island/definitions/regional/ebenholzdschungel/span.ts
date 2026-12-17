@@ -9,4 +9,4 @@ export default defineRegionalSite({
   ] },
   profile: { width: 4, length: 7, height: 4, groundProbeReach: 9 },
   furnishing: Block.FreightCrate, roof: Block.EbonyBoards,
-}, span)
+}, span('Hängewerk'))

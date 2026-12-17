@@ -10,9 +10,9 @@ import { Terrain } from '../src/world/terrain'
 import { defineScene } from '../tools/scenes/scene'
 
 const examples = [
-  ['herbstwald', 38],
-  ['herbstwald', 12],
-  ['birkenhain', 29],
+  ['herbstwald', 4],
+  ['herbstwald', 42],
+  ['birkenhain', 64],
 ] as const
 
 /** Cross the overgrown court and stop at the far chest. */

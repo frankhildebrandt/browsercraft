@@ -45,6 +45,7 @@ export default definePrefab({
     p.place(furnishInnRoom, at, { use, w: width, bread: 1 + Math.floor(p.roll(45, x, z) * 3) }, rotation)
   }
   approach(p, l + 1)
+  p.workspot('sweep', 0, 2, [0, 1], 1)
 })
 
 /** Open every room onto the yard, leaving a sheltered common room in each plan. */

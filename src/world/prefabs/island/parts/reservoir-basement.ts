@@ -20,6 +20,7 @@ function descent(p: IslandPrefab, depth: number, x: number) {
   for (let step = 0; step <= depth + 1; step++) {
     p.cell(x, -step, z - step, Block.BasaltStairs + p.rotation)
     p.box(x, -step + 1, z - step, x, -step + 3, z - step, Block.Air)
+    if (step === 3 && p.writtenBlock(p.world(x, 1, z - step)) === Block.BlueCarpet) p.cell(x, 1, z - step, Block.Air)
     if (step < depth) p.box(x, -depth - 1, z - step, x, -step - 1, z - step, Block.RimeShale)
   }
 }

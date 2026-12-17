@@ -1,4 +1,5 @@
 import { Block } from '../../../../../block-ids'
+import type { IslandPrefab } from '../../../island-prefab'
 import { definePrefab } from '../../../prefab-design'
 import { woodlandPlanks } from '../../../parts/woodland-planks'
 
@@ -8,18 +9,11 @@ const widths = ['Schmal', 'Breit'] as const
 const floors = ['Farne', 'Wurzeln', 'Offen'] as const
 const rails = ['Beidseitig', 'Einseitig', 'Offen'] as const
 
-/** Stack the canopy-walk cache so later trail goods can be added to one list. */
-function furnishCache(p: {
-  treasure: (x: number, y: number, z: number, loot: readonly { id: number; count: number }[]) => void
-  cell: (x: number, y: number, z: number, block: number) => void
-  roll: (tag: number, x?: number, z?: number) => number
-  palette: { food: { item: number } }
-}, x: number, y: number, z: number) {
+function furnishCache(p: IslandPrefab, x: number, y: number, z: number) {
   p.treasure(x, y, z, [
     { id: Block.ShelfFungus, count: 1 },
     { id: p.palette.food.item, count: 1 + Math.floor(p.roll(61, x, z) * 2) },
   ])
-  p.cell(x, y + 1, z, Block.FreightCrate)
 }
 
 export default definePrefab({
@@ -49,7 +43,10 @@ export default definePrefab({
     weathered: false,
   })
   if (floor !== 'Offen') for (let z = 1 - l; z < l; z++) p.cell(0, 0, z, growth)
-  for (const side of [-1, 1] as const) p.lantern(side * (w + 1), walk + 1, 0)
+  for (const x of [-w - 1, w + 1]) {
+    p.post(x, walk, 0, p.palette.beam)
+    p.lantern(x, walk + 1, 0)
+  }
   if (sealed) p.cell(0, walk, 0, Block.OakGate + p.rotation % 2)
   p.post(3, 0, 2, p.palette.beam)
   p.cell(3, 1, 2, Block.GlowMoss)
@@ -59,13 +56,7 @@ export default definePrefab({
   p.describe('Hoflänge', l)
   p.describe('LaufY', walk)
   p.describe('Räume', height === 'Niedrig' ? 1 : 2)
-  p.describe('TürX', 0)
-  p.describe('TürY', walk)
-  p.describe('TürZ', 0)
-  p.describe('StandX', 0)
-  p.describe('StandY', walk)
-  p.describe('StandZ', -l)
-  p.describe('KistenX', 1)
-  p.describe('KistenY', walk)
-  p.describe('KistenZ', -l)
+  p.describePoint('Tür', 0, walk, 0)
+  p.describePoint('Stand', 0, walk, -l)
+  p.describePoint('Kisten', 1, walk, -l)
 })

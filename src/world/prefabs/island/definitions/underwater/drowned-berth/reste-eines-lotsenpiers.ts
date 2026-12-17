@@ -1,27 +1,20 @@
 import { Block } from '../../../../../block-ids'
 import { definePrefab } from '../../../prefab-design'
-import { prefabProfiles } from '../../../prefab-profile'
+import { sunkenQuay } from '../../../parts/sunken-quay'
 
 export default definePrefab({
   lore: { stories: [
     'Am Lotsenpier fehlte die äußerste Sprosse. Ein pensionierter Lotse tauchte hinunter und ersetzte sie, obwohl längst kein Schiff mehr anlegte. Den nächsten Taucher wollte er nicht hängen lassen.',
   ] },
   id: 'drowned-berth-7', name: 'Reste eines Lotsenpiers', family: 'drowned-berth', site: 'reef',
-  profile: prefabProfiles.wide, trimOffset: 6,
-}, prefab => {
-  const w = prefab.width, l = prefab.length + 2
-  for (let z = -l; z <= l; z += 2) {
-    for (const x of [-w, w]) {
-      const top = 1 + Math.floor(prefab.roll(24, x, z) * (prefab.height / 2 + 1))
-      prefab.post(x, top, z, prefab.palette.beam)
-      if (prefab.roll(27, x, z) > .48)
-        prefab.cell(x, top + 1, z, Block.PearlShell)
-    }
-    if (prefab.roll(26, 0, z) > .35) {
-      prefab.box(-w, 0, z, w, 0, z, Block.Driftwood)
-      if (z % 3 === 0)
-        prefab.cell(0, 1, z, Block.RopeCoil)
-    }
-  }
-  prefab.box(-w, 1, l, w, 1, l, prefab.palette.beam)
+  profile: { width: 5, length: 5, height: 6, groundProbeReach: 5, maxGroundRelief: 8 }, trimOffset: 6,
+}, p => {
+  const { side, beam } = sunkenQuay(p, Block.ChartPlinth)
+  const height = p.appearance('Leitertiefe', [2, 3, 4])
+  for (const x of [2, 4]) for (const z of [-3, 0, 3]) p.post(-side * x, height, z, beam)
+  p.box(-4 * side, height, -3, -2 * side, height, 3, p.palette.wood)
+  p.cell(-side * 3, height + 1, -2, Block.ChartPlinth)
+  p.box(-side * 2, 1, 4, -side * 2, height, 4, Block.OakLadder + (p.rotation + 2) % 4)
+  p.post(-side * 2, 0, 4, Block.TideLimestone)
+  p.cell(-side * 4, height + 1, 2, Block.MooringBollard + p.rotation)
 })

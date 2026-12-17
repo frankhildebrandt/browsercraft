@@ -1,5 +1,5 @@
 import { Block, Item } from '../../../../../block-ids'
-import { refugeShell } from '../../../parts/mountain-refuge'
+import { describeRefuge, refugeLanding } from '../../../parts/mountain-refuge'
 import { definePrefab } from '../../../prefab-design'
 
 const widths = [5, 7] as const
@@ -34,11 +34,24 @@ export default definePrefab({
   const lamp = lanternBlock(light)
   const left = 1 - w
   const right = w - 1
-  refugeShell(p, { halfWidth: w, halfLength: l, tile: Block.OakRoof, flatCourse: p.palette.wood, timber: true, repaired: light === 'Kupfer' })
-  for (let z = l + 2; z <= l + 8; z++) {
-    const tread = l + 2 - z
-    for (const x of [0, 1]) p.box(x, tread + 1, z, x, tread + 4, z, Block.Air)
+  refugeLanding(p, w, l)
+  const { beam, wood } = p.palette
+  for (const x of [-w, w]) {
+    p.box(x, 1, -l, x, 3, l, wood)
+    p.box(x, 2, 1 - l, x, 2, l - 1, Block.AmberAbbeyWindow + (p.rotation + 1) % 2)
+    for (const z of [-l, l]) p.box(x, 1, z, x, 4, z, beam)
   }
+  p.box(1 - w, 1, -l, w - 1, 3, -l, wood)
+  p.box(-w, 3, l, w, 3, l, beam)
+  for (const side of [-1, 1]) {
+    p.box(side, 1, l, side * (w - 1), 2, l, wood)
+    p.cell(side, 2, l, Block.AmberAbbeyWindow + p.rotation % 2)
+  }
+  p.box(-w - 1, 4, -l, w + 1, 4, l, Block.OxidizedCopper)
+  p.box(-w, 4, -l - 1, w, 4, l + 1, Block.OxidizedCopper)
+  p.box(-1, 4, -1, 1, 5, 1, Block.AmberAbbeyWindow + p.rotation % 2)
+  p.box(-1, 6, -1, 1, 6, 1, Block.CopperPanel)
+  p.box(0, 4, 0, 0, 6, 0, p.palette.beam)
   p.cell(0, 7, 0, lamp)
   if (count !== 'Eine') for (const x of [-1, 1]) p.cell(x, 7, 0, lamp)
   if (count === 'Fünf') for (const z of [-1, 1]) p.cell(0, 7, z, lamp)
@@ -55,21 +68,6 @@ export default definePrefab({
     { id: Item.CopperIngot, count: 1 },
     { id: p.palette.food.item, count: 1 },
   ])
-  p.cell(1, 2, 0, Block.FreightCrate)
 
-  p.describe('Hofbreite', span)
-  p.describe('Hoflänge', depth)
-  p.describe('LaufY', 1)
-  p.describe('ZielY', 1)
-  p.describe('Steigung', 0)
-  p.describe('Räume', 1)
-  p.describe('TürX', 0)
-  p.describe('TürY', 1)
-  p.describe('TürZ', l)
-  p.describe('StandX', 0)
-  p.describe('StandY', 1)
-  p.describe('StandZ', 0)
-  p.describe('KistenX', 1)
-  p.describe('KistenY', 1)
-  p.describe('KistenZ', 0)
+  describeRefuge(p, w, l)
 })

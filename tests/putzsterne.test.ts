@@ -14,7 +14,7 @@ test('the two alpine signatures keep their Graubünden sites', () => {
 })
 
 test.each([
-  { seed: 9, anchor: [-70, 92, 9, 3], mask: 1, oriel: true },
+  { seed: 9, anchor: [79, 161, 71, 2], mask: 4, oriel: true },
   { seed: 19, anchor: [49, 132, -184, 3], mask: 3, oriel: false },
 ])('turn the three stencils and collect the journeyman’s proof on Serainas Kalk $seed', ({ seed, anchor, mask, oriel }) => {
   const visit = alpineVisit('alpen:Serainas Kalk ' + seed + '~reich', 'alpen-putzsterne')

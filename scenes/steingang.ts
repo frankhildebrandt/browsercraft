@@ -10,8 +10,8 @@ import { Terrain } from '../src/world/terrain'
 import { defineScene } from '../tools/scenes/scene'
 
 const examples = [
-  ['suedsee', 15],
-  ['suedsee', 21],
+  ['suedsee', 20],
+  ['suedsee', 31],
 ] as const
 
 /** Walk the stone passage and stop beside the chest. */

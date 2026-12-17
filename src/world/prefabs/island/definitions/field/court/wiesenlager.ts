@@ -23,6 +23,9 @@ export default definePrefab({
   const blaze = p.appearance('Feuerstelle', hearths) === 'Feuer'
   const sealed = p.appearance('Verschluss', ['Offen', 'Eichentor']) === 'Eichentor'
 
+  for (const x of [-6, -3, -1, 1, 3, 6]) for (const z of [-2, 2]) p.post(x, -1, z, p.palette.stone)
+  for (const x of [-1, 1]) p.post(x, 0, -4, Block.Log)
+  for (const z of [-2, 3]) for (const x of [-2, 2]) p.post(x, 0, z, p.palette.stone)
   p.box(-1, 0, -3, 1, 0, 4, Block.Stone)
   p.box(-6, 0, -2, -3, 0, 2, Block.HayBale)
   p.box(3, 0, -2, 6, 0, 2, Block.Boards)
@@ -33,6 +36,8 @@ export default definePrefab({
   p.box(-5, 1, -1, -4, 2, 1, Block.Air)
   p.cell(-3, 1, 0, Block.Air)
   p.cell(-3, 2, 0, Block.Air)
+  for (const z of [-2, 2]) p.box(-5, 1, z, -4, 3, z, cloth)
+  p.box(-5, 3, -1, -4, 3, 1, cloth)
   p.box(3, 1, -1, 6, 1, 1, Block.Boards)
   p.box(4, 1, -1, 5, 1, 1, Block.Air)
   p.cell(3, 1, 0, Block.Air)
@@ -45,7 +50,7 @@ export default definePrefab({
   p.box(1, 1, -4, 1, 3, -4, Block.Log)
   p.box(-1, 3, -4, 1, 3, -4, Block.Boards)
   p.box(0, 1, -2, 0, 3, 4, Block.Air)
-  p.cell(-6, 2, 0, Block.GlowMoss)
+  p.glowMoss(-6, 2, 0)
   if (sealed) p.cell(0, 1, -3, Block.OakGate + p.rotation % 2)
   else p.cell(0, 1, -3, Block.Air)
   approach(p, 5)
@@ -53,6 +58,7 @@ export default definePrefab({
     { id: Item.Windgrain, count: covered ? 2 : 1 },
     { id: p.palette.food.item, count: 1 },
   ])
+  p.workspot('sweep', 0, 2, [0, 1], 1)
 
   p.describe('Hofbreite', 1)
   p.describe('Hoflänge', 8)
@@ -60,16 +66,7 @@ export default definePrefab({
   p.describe('ZielY', 1)
   p.describe('Steigung', 0)
   p.describe('Räume', 1)
-  p.describe('TürX', 0)
-  p.describe('TürY', 1)
-  p.describe('TürZ', -3)
-  p.describe('StandX', 0)
-  p.describe('StandY', 1)
-  p.describe('StandZ', 2)
-  p.describe('KistenX', 1)
-  p.describe('KistenY', 1)
-  p.describe('KistenZ', 2)
-  p.describe('MoosX', -6)
-  p.describe('MoosY', 2)
-  p.describe('MoosZ', 0)
+  p.describePoint('Tür', 0, 1, -3)
+  p.describePoint('Stand', 0, 1, 2)
+  p.describePoint('Kisten', 1, 1, 2)
 })

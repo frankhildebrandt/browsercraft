@@ -69,6 +69,7 @@ function callingStone(p: PrefabBuilder, plan: EchoPlan) {
   }
   p.cell(along(plan, 0), 0, FOCUS, B.ChartPlinth)
   for (const u of [-6, 6]) {
+    p.cell(along(plan, u), 0, PLAN.front + 1, B.IvoryTile)
     p.cell(along(plan, u), 1, PLAN.front + 1, B.SaltLantern)
     p.cell(along(plan, u - Math.sign(u)), 0, FOCUS, B.ClayPlanter)
     p.cell(along(plan, u - Math.sign(u)), 1, FOCUS, B.ThornPearBush)

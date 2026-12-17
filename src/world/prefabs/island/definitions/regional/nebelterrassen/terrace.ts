@@ -9,4 +9,4 @@ export default defineRegionalSite({
   ] },
   profile: { width: 6, length: 6, height: 5, groundProbeReach: 8 },
   furnishing: Block.StonePlanter, roof: Block.GreenCeramic,
-}, terrace)
+}, terrace('Doppelgiebel', 'Laubengang'))

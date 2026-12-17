@@ -10,7 +10,7 @@ import { Terrain } from '../src/world/terrain'
 import { defineScene } from '../tools/scenes/scene'
 
 const examples = [
-  ['klippen', 0],
+  ['klippen', 1],
 ] as const
 
 /** Climb the star stair and stop beside the chest. */
@@ -53,16 +53,8 @@ export default defineScene(parameters => {
     const [wx, wy, wz] = p.world(x, y, z)
     return [wx + .5, wy, wz + .5]
   }
-  const [{ at: [ax, , az] }] = p.accessPoints
-  let fromZ = doorZ + 1
-  let fromX = 0
-  for (let z = doorZ; z <= doorZ + 8; z++) for (const x of [0, 1]) {
-    const [wx, , wz] = p.world(x, 0, z)
-    if (wx === ax && wz === az) {
-      fromZ = z
-      fromX = x
-    }
-  }
+  const [{ at: [x, ground, z] }] = p.accessPoints
+  const entrance: Vec3 = [x + .5, ground + 1, z + .5]
   const eye = at(-5, standY + 6, doorZ + 1)
   eye[1] = Math.max(eye[1], terrain.surface(Math.floor(eye[0]), Math.floor(eye[2])) + 8)
   return {
@@ -99,18 +91,13 @@ export default defineScene(parameters => {
         if (ok) route.push(cell)
         return ok
       }
-      const stepY = (z: number, lane: number) => {
-        if (z <= doorZ + 1) return 1
-        return Math.max(doorZ + 2 - z, p.ground(lane, z)) + 1
-      }
-      const entrance = at(fromX, stepY(fromZ, fromX), fromZ)
       player.teleport({ position: [...entrance], yaw: 0, pitch: 0 })
       let arrived = bodyClear(entrance, world.read)
       let opened = false
-      for (let step = fromZ; step >= standZ && arrived; step--) {
-        const lane = step > doorZ ? fromX : 0
-        if (sealed && step === doorZ) opened = openGate(0, 1, doorZ)
-        arrived = go(at(lane, stepY(step, lane), step))
+      if (arrived) arrived = go(at(0, 1, doorZ + 1))
+      if (arrived && sealed) opened = openGate(0, 1, doorZ)
+      for (let step = doorZ; step > standZ && arrived; step--) {
+        arrived = go(at(0, doorZ - step + 1, step))
       }
       if (arrived) arrived = go(at(standX, standY, standZ))
       const found = arrived && takeChest()

@@ -10,9 +10,9 @@ import { Terrain } from '../src/world/terrain'
 import { defineScene } from '../tools/scenes/scene'
 
 const examples = [
-  ['birkenhain', 0],
-  ['nebelwald', 15],
-  ['birkenhain', 5],
+  ['birkenhain', 15],
+  ['nebelwald', 19],
+  ['birkenhain', 55],
 ] as const
 
 /** Follow the lantern bridge and stop once the body has passed the landing. */
@@ -106,7 +106,7 @@ export default defineScene(parameters => {
       let back = arrived
       for (let index = route.length - 2; index >= 0 && back; index--) back = walkTo(player, route[index])
       back &&= walkTo(player, entrance)
-      const moss = world.read(...p.world(3, 1, 2))
+      const moss = world.read(...p.world(3, 1, 1))
       return {
         zugang: route.length > 1, tor: arrived, torGeoeffnet: opened, fund: found,
         leuchtmoos: Boolean(blocks[moss]?.light?.particles), rueckweg: back,

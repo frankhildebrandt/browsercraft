@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import { Block } from '../src/world/block-ids'
-import { type Vec3 } from '../src/world/grid'
+import { METRO_CLEARING_GENERATOR_VERSION, type Vec3 } from '../src/world/grid'
 import { gradedSegments, openAir, railHeight } from '../src/world/metro/grades'
 import { Terrain } from '../src/world/terrain'
 import { terrainReader, walk } from './metro-walk'
@@ -29,9 +29,9 @@ test('the Auengleis harbor approach stays clear of exposed railway decks', () =>
   }
 })
 
-test('the east-west railway crosses the Gipfel Eisstock trail on a walkable viaduct', () => {
-  const terrain = new Terrain('Wanderfahrt3~reich', undefined, 3072, 'oval', 'alpen')
-  const route = terrain.accessRoutes.find(route => route.name === 'Gipfel Eisstock')!
+test('the east-west railway crosses the Westhang station path on a walkable viaduct', () => {
+  const terrain = new Terrain('Wanderfahrt3~reich', METRO_CLEARING_GENERATOR_VERSION, 3072, 'oval', 'alpen')
+  const route = terrain.accessRoutes.find(route => route.name === 'U-Bahn · Westhang')!
   const line = terrain.metro!.network.lines.find(line => line.kind === 'east-west')!
   const x = -319, z = 264
   const crossing = route.path.filter(([px, , pz]) => px === x && pz >= 256 && pz <= 276)

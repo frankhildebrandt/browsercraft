@@ -1,5 +1,5 @@
 import { Block, Item } from '../../../../../block-ids'
-import { refugeShell } from '../../../parts/mountain-refuge'
+import { describeRefuge, watchDeck } from '../../../parts/mountain-refuge'
 import { definePrefab } from '../../../prefab-design'
 
 const widths = [5, 7] as const
@@ -32,15 +32,29 @@ export default definePrefab({
   const w = bastionHalf(span)
   const l = bastionHalf(depth)
   const stone = bastionStone(stoneName)
-  const tile = stoneName === 'Basalt' ? Block.BasaltRoof : stoneName === 'Schiefer' ? Block.SlateRoof : Block.GraniteAshlar
-  refugeShell(p, { halfWidth: w, halfLength: l, tile, flatCourse: stone, timber: false, repaired: stoneName === 'Granit' })
-  for (let z = l + 2; z <= l + 8; z++) {
-    const tread = l + 2 - z
-    for (const x of [0, 1]) p.box(x, tread + 1, z, x, tread + 4, z, Block.Air)
+  watchDeck(p, w, l, Block.SlateAshlar)
+  for (const x of [-w, w]) {
+    p.box(x, 1, -l, x, 4, l, stone)
+    p.box(x, 2, -1, x, 2, 0, Block.IronWindow + (p.rotation + 1) % 2)
+    for (const z of [-l, l]) {
+      p.box(x, 1, z, x + Math.sign(x), 2, z, stone)
+      p.box(x, 3, z, x, 5, z, stone)
+    }
+    p.box(x, 5, -l, x, 5, l, stone)
+    p.box(Math.sign(x), 1, l, x, 3, l, stone)
+    p.cell(Math.sign(x), 2, l, Block.StoneWindow + p.rotation % 2)
+    p.box(x, 1, l + 1, x, 4, l + 1, stone)
   }
+  for (const z of [-l, l]) {
+    p.box(-w, 5, z, w, 5, z, stone)
+    if (merlon !== 'Keine') for (let x = -w; x <= w; x += 2) p.cell(x, 6, z, stone)
+  }
+  p.box(-w, 4, l + 1, w, 4, l + 1, stone)
+  p.cell(0, 3, l, Block.CarvedKeystone)
+  p.cell(w - 1, 5, l - 1, Block.WoodenSeat)
   if (merlon !== 'Keine') for (const x of [-w, w]) {
     const top = merlon === 'Hoch' ? 7 : 6
-    for (let y = 6; y <= top; y++) p.cell(x, y, l + 1, stone)
+    p.box(x, 4, l + 1, x, top, l + 1, stone)
   }
   if (sealed) p.cell(0, 1, l, Block.OakGate + p.rotation % 2)
   p.cell(w - 1, 2, 1, Block.GlowMoss)
@@ -49,21 +63,7 @@ export default definePrefab({
     { id: Item.IronIngot, count: 1 },
     { id: p.palette.food.item, count: 1 },
   ])
-  p.cell(1, 2, 0, Block.FreightCrate)
+  p.cell(1, 1, -1, Block.FreightCrate)
 
-  p.describe('Hofbreite', span)
-  p.describe('Hoflänge', depth)
-  p.describe('LaufY', 1)
-  p.describe('ZielY', 1)
-  p.describe('Steigung', 0)
-  p.describe('Räume', 1)
-  p.describe('TürX', 0)
-  p.describe('TürY', 1)
-  p.describe('TürZ', l)
-  p.describe('StandX', 0)
-  p.describe('StandY', 1)
-  p.describe('StandZ', 0)
-  p.describe('KistenX', 1)
-  p.describe('KistenY', 1)
-  p.describe('KistenZ', 0)
+  describeRefuge(p, w, l)
 })

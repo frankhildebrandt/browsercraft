@@ -1,11 +1,13 @@
 import { Block } from '../block-ids'
-import { chunkOf, columnKey, METRO_RIGHT_OF_WAY_GENERATOR_VERSION } from '../grid'
+import { chunkOf, columnKey, METRO_INTERCHANGE_GENERATOR_VERSION, METRO_RIGHT_OF_WAY_GENERATOR_VERSION } from '../grid'
 import type { Vec3 } from '../grid'
 import type { VoxelBrush } from '../prefabs/voxel-brush'
 import type { MetroDockCell, MetroLine, MetroNetwork, MetroStop, RailPoint } from './network'
 import { SURFACE_PLATFORM_END, surfaceStationCell, WIDE_METRO_PLATFORM_END, WIDE_METRO_TRACKS } from './network'
-import { metroStairs, metroTransferLevel, openTransferPort, stairCell, stampMetroStairs } from './stairs'
+import { LANDING_LENGTH, metroStairs, metroTransferLevel, openTransferPort, stairCell, stampMetroStairs, STRAIGHT_STAIR_START } from './stairs'
 import { stampInterchange, transferPaths } from './interchange'
+import { passageTurns } from './passage-turns'
+import { stampPlatformStair } from './platform-stair'
 import { gradedSegments, railHeight } from './grades'
 import { metroTurnRadius, railTurn } from './rail-turn'
 import { stampDockAccess, stampDockSign } from './dock-access'
@@ -210,12 +212,12 @@ export class MetroWorks {
       }
       if (line.threeWagons) this.indexCurves(line, track)
     }
-    const portGroups = new Map<number, { points: RailPoint[]; level: number }>()
-    const addPort = (stop: MetroStop, port: RailPoint) => {
+    const portGroups = new Map<number, { ports: Map<RailPoint, MetroStop | undefined>; level: number }>()
+    const addPort = (stop: MetroStop, port: RailPoint, shared = false) => {
       const group = stop.interchange ?? -1
       let entry = portGroups.get(group)
-      if (!entry) portGroups.set(group, entry = { points: [], level: metroTransferLevel(stop) })
-      entry.points.push(port)
+      if (!entry) portGroups.set(group, entry = { ports: new Map(), level: metroTransferLevel(stop) })
+      entry.ports.set(port, shared ? undefined : stop)
     }
     const shared = new Map<number, MetroStop>()
     const reserved: RailPoint[] = []
@@ -231,6 +233,7 @@ export class MetroWorks {
         continue
       }
       if (!stop.oppositeRail) continue
+      if (stop.platformStair !== undefined && stop.sharedEntrance !== undefined) continue
       if (stop.sharedPlatform && stop.interchange !== undefined) {
         const peer = shared.get(stop.interchange)
         if (peer) {
@@ -239,7 +242,7 @@ export class MetroWorks {
           this.index([px, pz], [sx, sz], 11, cell => cell.shared.push([peer, stop]))
           if (peer.sharedEntrance !== undefined || stop.sharedEntrance !== undefined) {
             const access = sharedPlatformAccess(peer, stop)
-            addPort(stop, access.port)
+            addPort(stop, access.port, true)
             reserved.push(...access.reserved)
             this.index(access.reserved[0], access.port, 2, cell => cell.islandStairs.push(access))
           }
@@ -247,21 +250,28 @@ export class MetroWorks {
       }
       const access = metroStairs(stop)
       this.stairs.set(stop.id, access)
-      const extra = stop.straightStairs ? stop.entrance[1] - stop.platform[1] + 11 : stop.trailApproach ? 10 + stop.trailApproach : 9
+      const extra = stop.straightStairs ? access.rows.at(-1)!.u + (access.port ? 0 : 6)
+        : stop.trailApproach ? 10 + stop.trailApproach : 9
       const [sx, , sz] = stairCell(stop, extra, 0, 2)
       if (stop.straightStairs || stop.trailApproach) this.index([x, z], [sx, sz], 10, cell => {
         if (!cell.stops.includes(stop)) cell.stops.push(stop)
       })
       if (access.port) addPort(stop, access.port)
-      for (let u = stop.enclosedStairs ? -7 : -5; u <= extra; u++) for (let v = -2; v <= 6; v++) {
+      const narrow = stop.straightStairs && access.port
+      const shaftStart = narrow ? STRAIGHT_STAIR_START : stop.enclosedStairs ? -7 : -5
+      const shaftEnd = stop.straightStairs ? extra - (narrow ? LANDING_LENGTH : 0) : 9
+      for (let u = shaftStart; u <= shaftEnd; u++) for (let v = -2; v <= (narrow ? 2 : 6); v++) {
         const [sx, , sz] = stairCell(stop, u, 0, v)
         reserved.push([sx, sz])
       }
     }
     const harborBlocked = terrain && terrain.version >= METRO_RIGHT_OF_WAY_GENERATOR_VERSION
       ? (x: number, z: number) => terrain.dock.reserves(x - 2, x + 2, z - 2, z + 2) : undefined
-    for (const { points, level } of portGroups.values()) {
-      for (const point of transferPaths(points, reserved, harborBlocked)) this.index(point, point, 2, cell => cell.passages.push({ point, level }))
+    if (terrain && terrain.version >= METRO_INTERCHANGE_GENERATOR_VERSION) network.passageTurns = []
+    for (const { ports, level } of portGroups.values()) {
+      const cells = transferPaths([...ports.keys()], reserved, harborBlocked)
+      network.passageTurns?.push(...passageTurns(cells, ports, level))
+      for (const point of cells) this.index(point, point, 2, cell => cell.passages.push({ point, level }))
     }
     for (const cell of network.dockPath ?? []) {
       const [x, , z] = cell.at
@@ -362,6 +372,10 @@ export class MetroWorks {
       for (const stop of stops) platform(brush, stop)
     }
     for (const [a, b] of works.shared) stampSharedPlatform(brush, a, b)
+    for (const stop of works.stops) if (stop.platformStair !== undefined) {
+      const upper = this.network.stops[stop.platformStair]
+      if (upper.platform[1] > stop.platform[1]) stampPlatformStair(brush, upper, stop)
+    }
     for (const access of works.islandStairs) access.stamp(brush)
     for (const point of works.curveCells) brush.write(...point, Block.Air,
       existing => existing === Block.MetroRailX || existing === Block.MetroRailZ)
@@ -369,17 +383,22 @@ export class MetroWorks {
       const access = this.stairs.get(stop.id)
       if (stop.surface) stampSurfaceStation(brush, stop, walls[stop.style], tiles[stop.style], lamps[stop.style])
       else if (access) stampMetroStairs(brush, stop, access.rows)
-      else entrance(brush, stop)
+      else if (!stop.oppositeRail) entrance(brush, stop)
     }
+    const marked = this.network.passageTurns !== undefined
     if (works.passages.length) {
       for (const level of new Set(works.passages.map(cell => cell.level))) {
         stampInterchange(brush, works.passages.filter(cell => cell.level === level).map(cell => cell.point), level,
           this.network.lines.some(line => line.threeWagons))
       }
-      for (const stop of works.stops) {
-        if (stop.transfer) openTransferPort(brush, stop, this.stairs.get(stop.id)!.rows)
-      }
+      if (marked) for (const { point: [x, z], level } of works.passages) brush.write(x, level - 1, z, Block.BrassPanel)
       for (const access of works.islandStairs) access.headroom(brush)
+    }
+    if (works.passages.length || marked) {
+      for (const stop of works.stops) {
+        const access = this.stairs.get(stop.id)
+        if (access?.port) openTransferPort(brush, stop, access.rows, marked)
+      }
     }
     stampDockAccess(brush, works.dockPath)
     if (works.dockSign) stampDockSign(brush, works.dockSign.dockAccess!, works.dockSign.dockPosts!)

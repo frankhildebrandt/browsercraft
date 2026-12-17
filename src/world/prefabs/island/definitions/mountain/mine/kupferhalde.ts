@@ -44,20 +44,18 @@ export default definePrefab({
   for (let z = -l; z <= l; z++) for (const x of span === 'Breit' ? [-3, -2, 2, 3] : [-2, 2]) {
     for (let y = 1; y <= rise; y++) p.cell(x, y, z, heapBlock(vein, y, z))
   }
+  p.cell(1, 1, 1, stone)
   p.cell(1, 2, 1, Block.GlowMoss)
   if (sealed) p.cell(0, 1, l, Block.OakGate + p.rotation % 2)
   p.box(-1, 0, l + 1, 1, 0, l + 1, stone)
   p.box(-1, 1, l + 1, 1, 3, l + 1, Block.Air)
-  for (let z = l + 2; z <= l + 8; z++) {
-    const tread = l + 2 - z
-    for (const x of [0, 1]) p.box(x, tread + 1, z, x, tread + 4, z, Block.Air)
-  }
   approach(p, l + 2)
   p.treasure(1, 1, -1, [
     { id: Item.CopperIngot, count: vein === 'Reich' ? 3 : vein === 'Band' ? 2 : 1 },
     { id: p.palette.food.item, count: 1 },
   ])
-  p.cell(1, 2, -1, Block.FreightCrate)
+  p.cell(1, 1, -2, Block.CopperOre)
+  p.workspot('mine', -1, 0, [-2, 0], 1)
 
   p.describe('Hofbreite', outer * 2 + 1)
   p.describe('Hoflänge', l * 2 + 1)
@@ -65,13 +63,7 @@ export default definePrefab({
   p.describe('ZielY', 1)
   p.describe('Steigung', 0)
   p.describe('Räume', 1)
-  p.describe('TürX', 0)
-  p.describe('TürY', 1)
-  p.describe('TürZ', l)
-  p.describe('StandX', 0)
-  p.describe('StandY', 1)
-  p.describe('StandZ', 0)
-  p.describe('KistenX', 1)
-  p.describe('KistenY', 1)
-  p.describe('KistenZ', -1)
+  p.describePoint('Tür', 0, 1, l)
+  p.describePoint('Stand', 0, 1, 0)
+  p.describePoint('Kisten', 1, 1, -1)
 })

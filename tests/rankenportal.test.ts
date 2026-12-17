@@ -32,10 +32,11 @@ test('the vine portal keeps the opening clear', () => {
       expect(at(x, 1, 0)).toBe(jamb)
       expect(at(x, 3, 0)).toBe(jamb)
     }
-    if (vine === 'Lückig') expect(at(-2, 4, 0)).not.toBe(Block.WallIvy + (seed % 4))
-    if (vine === 'Dicht') expect(at(2, 4, 0)).not.toBe(Block.Air)
-    if (vine === 'Vorhang') expect(at(0, 3, 0)).not.toBe(jamb)
-    else expect(at(0, 3, 0)).toBe(jamb)
+    const ivy = Block.WallIvy + p.rotation
+    expect(at(0, 3, 0)).toBe(jamb)
+    expect(at(0, 3, -1) === ivy).toBe(vine === 'Vorhang')
+    expect(at(2, 3, -1) === ivy).toBe(vine !== 'Vorhang')
+    expect(at(-2, 3, -1) === ivy).toBe(vine === 'Dicht')
     expect(p.chests[0].loot).toContainEqual(expect.objectContaining({ id: Item.Glowfigs }))
     expect(at(4, 1, 1)).toBe(Block.GlowMoss)
   }

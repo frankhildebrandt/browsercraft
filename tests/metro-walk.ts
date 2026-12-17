@@ -7,6 +7,28 @@ import { columnVoxel } from '../src/world/column-voxels'
 import type { MetroStop } from '../src/world/metro/network'
 import { metroStairs, metroTransferLevel, stairCell } from '../src/world/metro/stairs'
 
+/** Follow the short flights between crossing tracks without going up to the street concourse. */
+export function platformSteps(upper: MetroStop, lower: MetroStop) {
+  const axis = upper.axis * 2, sign = Math.sign(upper.platform[axis] - lower.platform[axis]) || 1
+  const point = (along: number, across: number, y: number): Vec3 => {
+    const position: Vec3 = [...lower.platform]
+    position[axis] += along * sign
+    position[2 - axis] += across
+    position[1] = y
+    return position
+  }
+  const path = [point(5, -2, upper.platform[1])]
+  let direction = 1
+  for (let y = upper.platform[1]; y > lower.platform[1]; y -= 7) {
+    path.push(point(4 * direction, -2 * direction, y))
+    for (let i = 1; i <= 7; i++) path.push(point((4 - i) * direction, -2 * direction, y - i))
+    path.push(point(-4 * direction, -2 * direction, y - 7))
+    direction = -direction
+  }
+  path.push(point(5, 2, lower.platform[1]))
+  return path
+}
+
 /** Drive the same player movement as the game from tread to tread, including switchback turns. */
 export function walkStairs(read: BlockReader, stop: MetroStop, up: boolean) {
   const { rows, bottom, port } = metroStairs(stop)
@@ -20,7 +42,7 @@ export function walkStairs(read: BlockReader, stop: MetroStop, up: boolean) {
     way.push([x + .5, y, z + .5])
   }
   const landing = stop.straightStairs ? flights[0].u + 2 : 6
-  append(landing, top[1], 2)
+  if (!shared || !stop.straightStairs) append(landing, top[1], 2)
   if (!shared) {
     append(landing, top[1], lane)
     append(landing - 1, top[1], lane)

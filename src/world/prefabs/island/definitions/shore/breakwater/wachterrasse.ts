@@ -1,24 +1,26 @@
+import { Block } from '../../../../../block-ids'
 import { definePrefab } from '../../../prefab-design'
-import { prefabProfiles } from '../../../prefab-profile'
+import { breakwater } from '../../../parts/breakwater'
+import { timberBay } from '../../../parts/shore-terrace'
+import { houseRoof } from '../../../parts/toolkit'
 
 export default definePrefab({
   lore: { stories: [
     'Von der Terrasse sah der Wächter eine ungewöhnlich dunkle Welle. Es war ein Floß aus den Trümmern eines Hauses. Die Familie darauf hörte seine Glocke rechtzeitig.',
   ] },
   id: 'breakwater-7', name: 'Wachterrasse', family: 'breakwater', site: 'shore',
-  profile: prefabProfiles.wide, trimOffset: 6,
-}, prefab => {
-  const { width: w, length: l } = prefab
-  for (let x = -w - 1; x <= w + 1; x++) {
-    const edge = Math.max(1, 1 + Math.round((x / w) ** 2 * l / 2))
-    const height = Math.floor(1 + prefab.roll(21, x) * 4)
-    for (let z = -edge; z <= edge; z++) {
-      const top = Math.max(0, height - Math.abs(z))
-      prefab.post(x, top, z, prefab.palette.stone)
-      if (top > 0)
-        prefab.cell(x, top, z, prefab.palette.trim)
-    }
-  }
-  for (let z = 1; z <= 4; z++)
-    prefab.post(0, 2 - z, z, prefab.palette.stone)
+  profile: { width: 7, length: 6, height: 6, groundProbeReach: 7,
+    maxGroundRelief: 12, waterBody: 'ocean', faceWater: 'coast', requiresAccess: true }, trimOffset: 6,
+}, p => {
+  const span = p.appearance('Terrassenbreite', [4, 5, 6])
+  const wall = breakwater(p, { span, length: 4, stone: Block.GraniteAshlar })
+  if (!wall) return
+  const { y, end } = wall
+  for (let x = -3; x <= 3; x++) for (let z = end - 3; z < end; z++) p.post(x, y, z, Block.SlateAshlar)
+  p.place(timberBay, [0, y, end - 1], { w: 3, l: 2, height: 3 })
+  p.place(houseRoof, [0, y + 4, end - 1], { halfWidth: 3, halfLength: 2, covering: 'patina', form: 'gable' })
+  p.cell(-2, y + 1, end, Block.ChartPlinth)
+  p.cell(-2, y + 1, end - 1, Block.WoodenSeat)
+  p.box(-2, y + 1, end + 1, 2, y + 1, end + 1, Block.RidgeHandrail)
+  p.treasure(2, y + 1, end, [{ id: Block.RescueReel, count: 1 }, { id: Block.RopeCoil, count: 2 }])
 })

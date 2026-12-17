@@ -9,7 +9,7 @@ import { biomes, type IslandBiome } from '../src/world/biomes'
 import { bridgeStyle } from '../src/world/bridge-style'
 import { islandLayoutSeed } from '../src/world/expedition-density'
 import { BIOME_TRAILS_GENERATOR_VERSION, CONNECTED_PREFABS_GENERATOR_VERSION, SHARED_TRAILS_GENERATOR_VERSION, chunkOf, columnIndex, columnKey,
-  TRAIL_NETWORK_GENERATOR_VERSION, LANTERN_TRAILS_GENERATOR_VERSION, METRO_RUNNING_GRADE_GENERATOR_VERSION, localOf, type Vec3 } from '../src/world/grid'
+  TRAIL_NETWORK_GENERATOR_VERSION, LANTERN_TRAILS_GENERATOR_VERSION, METRO_RUNNING_GRADE_GENERATOR_VERSION, WALKING_GRADE_GENERATOR_VERSION, localOf, type Vec3 } from '../src/world/grid'
 import { islandTrailChart } from '../src/world/island-trail-chart'
 import { seedHash } from '../src/world/noise'
 import { PrefabColumn } from '../src/world/prefabs/prefab-column'
@@ -53,14 +53,14 @@ function walk(path: readonly Vec3[], read: ReturnType<typeof voxels>) {
 const floor = ({ at }: TrailCell) => at
 
 test('a gentler approach crosses the Grauweite in a lit tunnel, on fill and over a short bridge', () => {
-  const approach = (version?: number) => {
+  const approach = (version: number) => {
     const terrain = new Terrain('grauweite:Landweg 6~reich', version, 768, 'oval')
     const route = terrain.accessRoutes.find(({ name }) => name === 'Schalenhof der Grauweite')!
     return { terrain, route }
   }
   const elevationChanges = (cells: readonly TrailCell[]) =>
     cells.slice(1).reduce((sum, { at }, i) => sum + Math.abs(at[1] - cells[i].at[1]), 0)
-  const { terrain, route: { cells } } = approach()
+  const { terrain, route: { cells } } = approach(WALKING_GRADE_GENERATOR_VERSION)
   expect(elevationChanges(cells)).toBeLessThan(elevationChanges(approach(METRO_RUNNING_GRADE_GENERATOR_VERSION).route.cells))
   const read = voxels(terrain)
   expect(cells.some(({ at: [x, y, z], nativeY = y, work }) => !work && y >= nativeY + 2 && read(x, y - 1, z) === Block.Stone)).toBe(true)
@@ -254,7 +254,7 @@ test('masonry crosses a short shallow stream while a deep gorge needs suspension
 })
 
 function grauweiteCrossing(work: 'deck' | 'tunnel') {
-  const seed = 'grauweite:Landweg 6~reich'
+  const seed = 'grauweite:Landweg 10~reich'
   const terrain = new Terrain(seed, SHARED_TRAILS_GENERATOR_VERSION, 768, 'oval')
   const [route] = terrain.accessRoutes.map(({ cells }) => ({ cells, section: cells.filter(cell => cell.work === work) }))
     .sort((a, b) => b.section.length - a.section.length)
@@ -292,7 +292,7 @@ test('the island chart draws a fork and a shared stem once regardless of route d
 })
 
 test('Frostfjord shares more built infrastructure and signs branches back to the dock', () => {
-  const seed = 'frostfjord:Efeuwald~reich'
+  const seed = 'frostfjord:Efeuwald 2~reich'
   const previous = new Terrain(seed, CONNECTED_PREFABS_GENERATOR_VERSION, 768, 'wild')
   const island = new Terrain(seed, SHARED_TRAILS_GENERATOR_VERSION, 768, 'wild')
   const built = (terrain: Terrain) => new Set(terrain.accessRoutes.flatMap(route => route.cells.map(cell => cell.at.join()))).size

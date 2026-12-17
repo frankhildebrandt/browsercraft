@@ -32,6 +32,7 @@ export function cascadeRooms(p: PrefabBuilder) {
   p.cell(-2, 10, -4, B.GlacierDamper)
   p.cell(-2, 12, -4, B.FrozenArrivalBell)
   p.box(-3, 13, -5, -1, 13, -4, B.LarchBoards)
+  for (const x of [-3, 1]) p.box(x, 4, 3, x, 8, 3, B.HempBridgeHanger)
   p.box(-3, 2, 3, 1, 2, 3, B.DryingNet + p.rotation % 2)
   p.box(-3, 3, 3, 1, 3, 3, B.LarchBoards)
   for (const x of [-3, 0]) {
@@ -40,6 +41,7 @@ export function cascadeRooms(p: PrefabBuilder) {
   }
   p.cell(-3, 1, 4, B.UpholsteredBench)
   p.cell(-2, 1, 4, B.RopeCoil)
+  p.cell(1, 1, -4, B.LarchLog)
   p.cell(1, 2, -4, B.CopperLantern)
   p.cell(-2, 1, -3, B.Furnace)
   p.cell(3, 3, 1, B.HangingLantern)

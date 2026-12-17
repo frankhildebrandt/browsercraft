@@ -1,4 +1,5 @@
 import { Block, Item } from '../../../../../block-ids'
+import type { IslandPrefab } from '../../../island-prefab'
 import { definePrefab } from '../../../prefab-design'
 import { arch } from '../../../parts/arch'
 import { masonryWall } from '../../../parts/masonry-wall'
@@ -7,21 +8,14 @@ import { approach } from '../../../parts/regional/fittings'
 const forms = ['Kieshof', 'Steinreihe', 'Veranda'] as const
 const keeps = ['Links', 'Rechts', 'Nord'] as const
 
-/** Stack the shrine cache so later tools can be added to one list. */
-function furnishCache(p: {
-  treasure: (x: number, y: number, z: number, loot: readonly { id: number; count: number }[]) => void
-  cell: (x: number, y: number, z: number, block: number) => void
-  roll: (tag: number, x?: number, z?: number) => number
-  palette: { food: { item: number } }
-}, x: number, y: number, z: number) {
+function furnishCache(p: IslandPrefab, x: number, y: number, z: number) {
   const loot = [
     { id: p.palette.food.item, count: 2 + Math.floor(p.roll(61, x, z) * 3) },
     { id: Item.StonePick, count: 1 },
     { id: Block.CeramicJug, count: 1 },
   ]
   p.treasure(x, y, z, loot)
-  p.cell(x, y + 1, z, Block.FreightCrate)
-  p.cell(x, y + 2, z, Block.PaperLantern)
+  p.cell(x + 1, y, z, Block.StonePlanter)
 }
 
 /** Drop a standing stone unless that cell is the walk, the moss, or the cache. */
@@ -109,18 +103,13 @@ export default definePrefab({
   p.cell(1, 1, 2, Block.GlowMoss)
   if (worn) p.cell(outerX, 1, 2, Block.MossCobble)
   if (condition === 'Lücke') p.cell(outerX, 2, 1, Block.Air)
+  p.workspot('water', 0, 1, [1, 1], 1)
 
   p.describe('Hofbreite', outerX)
   p.describe('Hoflänge', outerZ)
   p.describe('Räume', rooms)
-  p.describe('TürX', doorX)
-  p.describe('TürY', feet)
-  p.describe('TürZ', doorZ)
-  p.describe('StandX', standX)
-  p.describe('StandY', feet)
-  p.describe('StandZ', standZ)
-  p.describe('KistenX', chestX)
-  p.describe('KistenY', feet)
-  p.describe('KistenZ', chestZ)
+  p.describePoint('Tür', doorX, feet, doorZ)
+  p.describePoint('Stand', standX, feet, standZ)
+  p.describePoint('Kisten', chestX, feet, chestZ)
   approach(p, outerZ + 1)
 })

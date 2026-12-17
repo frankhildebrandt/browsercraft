@@ -10,9 +10,9 @@ import { Terrain } from '../src/world/terrain'
 import { defineScene } from '../tools/scenes/scene'
 
 const examples = [
-  ['kronenfall', 52],
-  ['kronenfall', 62],
-  ['savanne', 42],
+  ['kronenfall', 7],
+  ['kronenfall', 15],
+  ['savanne', 66],
 ] as const
 
 /** Follow the wind rose and stop once the body has passed the landing. */

@@ -65,7 +65,8 @@ export default definePrefab({
     p.box(towerX - 2, tower, l - 5, towerX + 2, tower, l - 1, Block.CrownPaving)
     p.box(towerX, 1, l - 5, towerX, 3, l - 5, Block.Air)
     p.box(towerX, 1, l - 2, towerX, tower + 1, l - 2, Block.IronLadder + p.rotation)
-    p.cell(towerX, tower + 1, l - 1, Block.WardLantern)
+    p.cell(towerX, tower + 1, l - 1, Block.CrownAshlar)
+    p.cell(towerX, tower + 2, l - 1, Block.WardLantern)
     p.cell(towerX, 4, l, Block.BrambleRelief)
   }
   if (breach) {

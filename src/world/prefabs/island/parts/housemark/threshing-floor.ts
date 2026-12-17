@@ -19,5 +19,5 @@ export function threshingFloor(p: PrefabBuilder, half: number, length: number, f
   p.treasure(-3, 6, length - 1, [{ id: fork ? B.ForkSheaf : B.ArchSheaf, count: 1 }])
   p.cell(3, 6, length - 1, B.FreightCrate)
   p.cell(3, 7, length - 1, B.CeramicJug)
-  p.workspot('sweep', 1, 2, [0, 0], 6)
+  p.workspot('hammer', 1, 2, [half - 1, 2], 6)
 }

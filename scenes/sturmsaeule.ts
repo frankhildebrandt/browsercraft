@@ -11,9 +11,9 @@ import { Terrain } from '../src/world/terrain'
 import { defineScene } from '../tools/scenes/scene'
 
 const examples = [
-  ['smaragdtal', 18],
+  ['smaragdtal', 22],
   ['windnadeln', 23],
-  ['kristallhochland', 25],
+  ['kristallhochland', 134],
 ] as const
 
 /** Walk to the storm column and stop at the chest. */

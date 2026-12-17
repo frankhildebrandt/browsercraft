@@ -11,7 +11,7 @@ import { defineScene } from '../tools/scenes/scene'
 
 const examples = [
   ['suedsee', 118],
-  ['suedsee', 9],
+  ['suedsee', 12],
 ] as const
 
 /** Walk the aisle between the jars and stop beside the chest. */

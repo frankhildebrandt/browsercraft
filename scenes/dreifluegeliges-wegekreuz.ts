@@ -10,9 +10,9 @@ import { Terrain } from '../src/world/terrain'
 import { defineScene } from '../tools/scenes/scene'
 
 const examples = [
-  ['savanne', 88],
-  ['savanne', 115],
-  ['savanne', 136],
+  ['savanne', 10],
+  ['savanne', 54],
+  ['savanne', 91],
 ] as const
 
 /** Follow the crossing and stop once the body has passed the landing. */

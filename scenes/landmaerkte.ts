@@ -9,8 +9,8 @@ import { Terrain } from '../src/world/terrain'
 import { defineScene } from '../tools/scenes/scene'
 
 const examples = {
-  markt: [['mediterran', 9], ['hafermark', 4], ['mediterran', 38]],
-  stand: [['mediterran', 11], ['hafermark', 45], ['hafermark', 42]],
+  markt: [['mediterran', 0], ['hafermark', 37], ['mediterran', 65]],
+  stand: [['mediterran', 13], ['hafermark', 1], ['hafermark', 9]],
 } as const
 
 export default defineScene(parameters => {

@@ -26,13 +26,13 @@ test('the spring temple keeps an aisle to the cella and an emerald cache', () =>
     seals.add(p.configuration.get('Verschluss'))
     expect(p.accessPoints.length).toBeGreaterThan(0)
     for (const z of [0, 1, 2, half]) {
-      expect(at(0, 1, z)).toBe(Block.Air)
-      expect(at(0, 2, z)).toBe(Block.Air)
+      expect(at(0, 1, z)).toBe(Block.Water)
+      expect(at(0, 2, z)).toBe(Block.Water)
     }
-    if (!sealed) expect(at(0, 1, -1)).toBe(Block.Air)
+    if (!sealed) expect(at(0, 1, -1)).toBe(Block.Water)
     expect(at(-2, 2, 0)).toBe(stone)
     expect(at(2, 4, 0)).toBe(Block.SlateRoof)
-    expect(at(0, 4, 0)).toBe(Block.Air)
+    expect(at(0, 4, 0)).toBe(Block.Water)
     if (spring === 'Nass') expect(at(-1, 0, -1)).toBe(Block.Water)
     else expect(at(-1, 0, -1)).toBe(Block.Sand)
     if (spring === 'Moosig') expect(at(-1, 1, -1)).toBe(Block.GlowMoss)

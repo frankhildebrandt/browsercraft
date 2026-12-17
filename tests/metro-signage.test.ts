@@ -2,7 +2,9 @@ import { afterEach, expect, test, vi } from 'vitest'
 import type { Mesh, MeshBasicMaterial, PlaneGeometry } from 'three'
 import { MetroMonitor } from '../src/render/metro-monitor'
 import { MetroSigns } from '../src/render/metro-signs'
+import { stationSigns } from '../src/render/metro-station-signs'
 import { IslandMetroLayer } from '../src/ui/island-metro-layer'
+import { metroExitHint, metroWaitingHint } from '../src/ui/metro-wayfinding'
 import type { MetroLine, MetroStop } from '../src/world/metro/network'
 
 function stop(id: number, line: number, name: string, x: number, z: number, interchange?: number): MetroStop {
@@ -38,6 +40,61 @@ function interchange() {
 }
 
 afterEach(() => vi.unstubAllGlobals())
+
+test('the exit prompt names the connecting line and only promises a direct change on the shared side', () => {
+  const { stops } = interchange()
+  const normal = { position: stops[0].rail, yaw: Math.PI / 2 }
+  const shared = { position: stops[0].oppositeRail!, yaw: -Math.PI / 2, returning: true as const }
+  expect(metroExitHint(stops[0], stops, shared, Math.PI)).toBe('R · Aussteigen · U2 direkt gegenüber')
+  expect(metroExitHint(stops[0], stops, shared, 0)).toBe('R · Aussteigen · Für U2 umdrehen')
+  expect(metroExitHint(stops[0], stops, normal, 0)).toBe('R · Aussteigen · Umstieg U2')
+  expect(metroExitHint(stops[2], stops, normal, 0)).toBe('R · Aussteigen')
+})
+
+test('waiting passengers can distinguish the next stop on either edge, even at a turnaround', () => {
+  const stops = [stop(0, 0, 'Nordtor', 0, 0), stop(1, 0, 'Markt', 80, 0), stop(2, 0, 'Südhafen', 160, 0)]
+  const line: MetroLine = { id: 0, name: 'Stadtlinie', height: 12, style: 0,
+    track: [[0, 0], [80, 0], [160, 0], [184, 0], [184, 16], [160, 16], [80, 16], [0, 16], [-24, 16], [-24, 0], [0, 0]],
+    stops: [0, 1, 2, 2, 1, 0].map((id, i) => i >= 3 ? { id, point: i + 2, returning: true } : { id, point: i }) }
+  const network = { lines: [line], stops }
+  expect(metroWaitingHint(stops[1], network, false)).toContain('Gleis 1 · Nächster Halt Südhafen')
+  expect(metroWaitingHint(stops[1], network, true)).toContain('Gleis 2 · Nächster Halt Nordtor')
+  expect(metroWaitingHint(stops[2], network, false)).toContain('Nächster Halt Markt')
+  const signs = stationSigns(network).filter(sign => sign.title === 'Südhafen' && sign.subtitle.startsWith('Gleis'))
+  expect(signs.map(sign => sign.subtitle)).toEqual(['Gleis 1 · → Markt', 'Gleis 2 · → Nordtor'])
+})
+
+test('a narrow stair is signposted from the platform and from the connecting passage', () => {
+  const network = interchange()
+  const branch = network.stops[1]
+  delete branch.sharedPlatform
+  branch.straightStairs = true
+  branch.enclosedStairs = true
+  const signs = stationSigns(network).filter(s => s.line === branch.line && s.ceiling !== undefined)
+  const lower = signs.find(s => s.position[1] < 18)
+  expect(Math.sin(lower!.yaw)).toBeCloseTo(-1)
+  const upper = signs.find(s => s.title === 'Gleise 1 und 2')
+  expect(Math.sin(upper!.yaw)).toBeCloseTo(1)
+  expect(upper!.position[2]).toBe(branch.shaft[2] + .5)
+  const onward = stationSigns(network).find(s => s.title === 'Umstieg' && s.position[0] === upper!.position[0])
+  expect(onward).toMatchObject({ line: 0, arrow: '↑', subtitle: 'Stadtlinie', position: upper!.position })
+  expect(Math.sin(onward!.yaw)).toBeCloseTo(-1)
+})
+
+test('a passage sign gives each destination a separate line badge and a large direction arrow', () => {
+  recordCanvases()
+  const { lines } = interchange()
+  const signs = new MetroSigns()
+  signs.setNetwork({ stops: [], lines: lines.map(line => ({ ...line, stops: [] })), passageTurns: [
+    { at: [10, 24, 2], facing: [0, -1], exits: [{ line: 1, turn: 1 }] },
+    { at: [24, 24, 2], facing: [0, -1], exits: [{ line: 0, turn: -1 }, { line: 2, turn: 0 }] },
+  ] })
+  signs.update([14, 24, 0])
+  const [single, fork] = signs.object.children.map(sign => labels(sign as Mesh).map(([text]) => text))
+  expect(single).toEqual(expect.arrayContaining(['U2', '→', 'Stadtlinie']))
+  expect(fork).toEqual(['U1', '←', 'U3', '↑'])
+  signs.setNetwork()
+})
 
 test('the wagon marks connections on the current, next and subsequent stops in travel order', () => {
   recordCanvases()
@@ -80,7 +137,7 @@ test('the built entrance and both platform directions advertise only reachable l
   signs.setNetwork()
 })
 
-test('one map pin serves both lines at a common entrance and retains the selected line', () => {
+test.each([true, false])('one map pin serves both lines, street entrance %s', street => {
   class MapElement {
     children: MapElement[] = []
     title = ''
@@ -101,11 +158,15 @@ test('one map pin serves both lines at a common entrance and retains the selecte
     return panel
   } })
   const map = new IslandMetroLayer(() => {})
-  map.load(interchange())
+  const network = interchange()
+  if (!street) network.stops[0].sharedEntrance = 'underground'
+  map.load(network)
   const pins = panels.get('island-map-metro-stations')!.children
   expect(pins).toHaveLength(2)
   expect(pins[0].title).toContain('Umstieg U2')
   panels.get('island-map-metro-lines')!.children[1].click()
   pins[0].click()
-  expect(panels.get('island-map-metro-info')!.textContent).toContain('Zugang bei X 16, Z 8 · Umstieg U1')
+  const info = panels.get('island-map-metro-info')!.textContent
+  expect(info).toContain(street ? 'Zugang bei X 16, Z 8 · Umstieg U1' : 'Kein Straßenzugang · Umstieg U1')
+  if (!street) expect(pins[0].title).toContain('Kein Straßenzugang')
 })

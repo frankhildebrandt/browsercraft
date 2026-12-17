@@ -6,6 +6,7 @@ import { houseRoof } from './roofs'
 export function gothicSpire(p: PrefabBuilder, { radius }: { radius: number }) {
   for (let r = radius; r > 0; r--) {
     const y = 2 * (radius - r)
+    p.box(1 - r, y + 1, 1 - r, r - 1, y + 1, r - 1, B.SlateAshlar)
     for (const side of [-1, 1]) {
       for (const [x, z, bearing] of [[side * r, 0, side > 0 ? 1 : 3], [0, side * r, side > 0 ? 2 : 0]]) {
         const dx = z ? r - 1 : 0, dz = x ? r - 1 : 0

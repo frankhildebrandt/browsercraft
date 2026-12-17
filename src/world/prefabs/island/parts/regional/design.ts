@@ -5,7 +5,7 @@ import { definePrefab, type PrefabDesign, type PrefabSite } from '../../prefab-d
 import type { PrefabProfile } from '../../prefab-profile'
 import type { RegionalMaterials } from './fittings'
 
-type RegionalShape = (prefab: IslandPrefab, materials: RegionalMaterials) => void
+export type RegionalShape = (prefab: IslandPrefab, materials: RegionalMaterials) => void
 interface RegionalDesign {
   lore: PrefabDesign['lore']
   id: string

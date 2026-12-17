@@ -21,4 +21,5 @@ export default definePrefab({
   p.cell(-1, 1, 2, Block.WickerStool)
   p.cell(2, 1, -2, Block.ClayPlanter)
   approach(p, 3)
+  p.workspot('sweep', 0, 1, [0, 0], 1)
 })

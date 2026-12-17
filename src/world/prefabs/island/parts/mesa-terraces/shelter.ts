@@ -10,13 +10,14 @@ export function cliffShelter(p: PrefabBuilder, { store, canopy }: { store: boole
     p.box(side, 1, -1, side, 1, 1, Block.RidgeRope)
   }
   p.place(roof, [0, 4, 0], { halfWidth: 2, halfLength: 2, slope: .58, surface: canopy, gable: Block.LarchBoards })
+  p.cell(-1, 1, -1, Block.FreightCrate)
   p.cell(-1, 2, -1, Block.CopperLantern)
   if (store) {
     p.cell(1, 1, -1, Block.RopeCoil)
     p.treasure(0, 1, -1, [{ id: Block.LarchBoards, count: 5 }, { id: Block.RidgeRope, count: 3 }, { id: Item.IronPick, count: 1 }])
   } else {
     p.cell(0, 1, -1, Block.DiningTable)
-    p.cell(-1, 1, -1, Block.CeramicJug)
+    p.cell(0, 2, -1, Block.CeramicJug)
     p.cell(1, 1, 0, Block.WickerStool)
   }
 }
