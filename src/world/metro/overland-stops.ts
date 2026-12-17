@@ -6,13 +6,7 @@ import { lookoutName } from '../trail-lookout'
 import type { MetroLine, MetroStop, RailPoint } from './network'
 import { WIDE_METRO_TRACKS } from './network'
 import { trySurfaceStation } from './surface-stations'
-
-function insertStop(line: MetroLine, point: RailPoint, before: number, id: number, returning?: true) {
-  line.track.splice(before, 0, point)
-  const index = line.stops.findIndex(visit => visit.point >= before)
-  for (const visit of line.stops) if (visit.point >= before) visit.point++
-  line.stops.splice(index < 0 ? line.stops.length : index, 0, { id, point: before, returning })
-}
+import { insertStop } from './insert-stop'
 
 /** Search a straight run on both directions of an already surfaced corridor. */
 function overlandStop(terrain: Terrain, lines: MetroLine[], stops: MetroStop[], line: MetroLine) {

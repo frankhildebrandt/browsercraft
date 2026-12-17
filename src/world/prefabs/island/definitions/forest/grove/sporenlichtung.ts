@@ -1,4 +1,5 @@
 import { Block, Item } from '../../../../../block-ids'
+import type { IslandPrefab } from '../../../island-prefab'
 import { definePrefab } from '../../../prefab-design'
 import { woodlandPlanks } from '../../../parts/woodland-planks'
 
@@ -6,18 +7,11 @@ const spans = [7, 9, 11] as const
 const spores = ['Taukappen', 'Leuchtend', 'Schleier'] as const
 const spreads = ['Rand', 'Inseln', 'Eine Seite'] as const
 
-/** Stack the spore cache so later clearing finds can be added to one list. */
-function furnishCache(p: {
-  treasure: (x: number, y: number, z: number, loot: readonly { id: number; count: number }[]) => void
-  cell: (x: number, y: number, z: number, block: number) => void
-  roll: (tag: number, x?: number, z?: number) => number
-  palette: { food: { item: number } }
-}, x: number, z: number) {
+function furnishCache(p: IslandPrefab, x: number, z: number) {
   p.treasure(x, 1, z, [
     { id: Item.Dewcaps, count: 1 + Math.floor(p.roll(61, x, z) * 2) },
     { id: p.palette.food.item, count: 1 },
   ])
-  p.cell(x, 2, z, Block.FreightCrate)
 }
 
 export default definePrefab({
@@ -25,7 +19,7 @@ export default definePrefab({
     'Die Lichtung färbte einer Reisenden die Stiefel golden. Ihre Familie folgte den bunten Abdrücken und brachte ihr den vergessenen Proviant nach.',
   ] },
   id: 'grove-8', name: 'Sporenlichtung', family: 'grove', site: 'forest',
-  profile: { width: 5, length: 5, height: 4, groundProbeReach: 8, maxGroundRelief: 5, minimumDryRise: 2, requiresAccess: true },
+  profile: { width: 5, length: 5, height: 6, groundProbeReach: 8, maxGroundRelief: 5, minimumDryRise: 2, requiresAccess: true },
   trimOffset: 5,
 }, p => {
   const span = p.appearance('Hofmaß', spans)
@@ -44,12 +38,28 @@ export default definePrefab({
     const planted = spread === 'Rand' ? Math.abs(z) === l - 1 : z % 2 === 0
     if (!planted) continue
     for (const side of spread === 'Eine Seite' ? [2] : [-2, 2]) {
-      p.cell(side, 0, z, Block.SporeLoam)
+      p.post(side, 0, z, Block.SporeLoam)
       p.cell(side, 1, z, patch)
     }
   }
   for (let z = -l; z <= l; z++) p.box(0, 1, z, 0, 2, z, Block.Air)
-  if (sealed) p.cell(0, 1, 0, Block.OakGate + p.rotation % 2)
+  for (const x of [-3, 3]) {
+    const z = x < 0 ? -1 : 1
+    const height = x < 0 ? 4 : 3
+    p.post(x, height - 1, z, Block.RootWicker)
+    for (let dz = -2; dz <= 2; dz++) {
+      const radius = Math.abs(dz) === 2 ? 1 : 2
+      p.box(x - radius, height, z + dz, x + radius, height, z + dz, Block.SporeLoam)
+    }
+    p.box(x - 1, height + 1, z - 1, x + 1, height + 1, z + 1, Block.VioletTuff)
+    p.cell(x, height + 2, z, patch)
+    for (const dx of [-1, 1]) p.cell(x + dx, height + 1, z + 2, patch)
+    p.cell(x, 2, z + 1, Block.ShelfFungus)
+  }
+  if (sealed) {
+    for (const x of [-1, 1]) p.cell(x, 1, 0, Block.RootWicker)
+    p.cell(0, 1, 0, Block.OakGate + p.rotation % 2)
+  }
   p.post(5, 0, 2, Block.SporeLoam)
   p.cell(5, 1, 2, Block.GlowMoss)
   furnishCache(p, 1, -l)
@@ -57,13 +67,7 @@ export default definePrefab({
   p.describe('Hofbreite', p.width)
   p.describe('Hoflänge', l)
   p.describe('Räume', spread === 'Eine Seite' ? 1 : 2)
-  p.describe('TürX', 0)
-  p.describe('TürY', 1)
-  p.describe('TürZ', 0)
-  p.describe('StandX', 0)
-  p.describe('StandY', 1)
-  p.describe('StandZ', -l)
-  p.describe('KistenX', 1)
-  p.describe('KistenY', 1)
-  p.describe('KistenZ', -l)
+  p.describePoint('Tür', 0, 1, 0)
+  p.describePoint('Stand', 0, 1, -l)
+  p.describePoint('Kisten', 1, 1, -l)
 })

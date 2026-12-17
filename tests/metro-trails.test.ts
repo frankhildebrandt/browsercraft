@@ -27,7 +27,7 @@ test('the walking network charts and signs both stations on a city line', () => 
 })
 
 test('the metro reaches the wind station without replacing its entrance steps', () => {
-  const terrain = new Terrain('windnadeln:Expedition 0~reich', undefined, 1024, 'oval')
+  const terrain = new Terrain('windnadeln:Expedition 4~reich', undefined, 1024, 'oval')
   const wind = terrain.prefabs.find(p => p.design.id === 'expedition-wind-station')!
   const stop = terrain.metro!.network.stops.find(stop => stop.name === wind.design.name)!
   const route = terrain.accessRoutes.find(route => route.name === `U-Bahn · ${stop.name}`)!
@@ -74,7 +74,7 @@ test('pavilion and viaduct approaches meet their entrances while transfers share
 
 test.each([
   ['Bergbogen~wild', 3072, 'archipelago', 'kreidebruch'],
-  ['birkenhain:Expedition 1~reich', 1024, 'oval', 'birkenhain'],
+  ['birkenhain:Expedition 2~reich', 1024, 'oval', 'birkenhain'],
   ['nadelwald:Expedition 0~reich', 1024, 'oval', 'nadelwald'],
   ['kelpkueste:Expedition 0~reich', 1024, 'oval', 'kelpkueste'],
 ] as const)('%s signs walkable local station paths without drawing them from the harbor', (seed, width, shape, biome) => {

@@ -3,10 +3,12 @@ import type { BoxParts } from '../../block-geometry'
 import { BlockType } from '../../block-type'
 import { enclosingBox, transpose } from '../../geometry'
 
-// Three courses taper upwards. The staggered ends show the cuts beneath the eave.
+/** Flat courses let another bundle rest on the pile. Stagger the ends to expose the cuts. */
 const billets: BoxParts = [
-  [[.02, 0, .14], [.33, .22, .97]], [[.35, 0, .09], [.65, .22, .91]], [[.67, 0, .12], [.98, .22, .95]],
-  [[.15, .22, .07], [.47, .44, .94]], [[.49, .22, .11], [.82, .44, .98]], [[.32, .44, .13], [.66, .64, .90]],
+  [[.02, 0, .14], [.33, .25, .97]], [[.35, 0, .09], [.65, .25, .91]], [[.67, 0, .12], [.98, .25, .95]],
+  [[.10, .25, .07], [.47, .5, .94]], [[.49, .25, .11], [.88, .5, .98]],
+  [[.02, .5, .08], [.33, .75, .90]], [[.35, .5, .15], [.65, .75, .96]], [[.67, .5, .1], [.98, .75, .95]],
+  [[.12, .75, .13], [.49, 1, .90]], [[.51, .75, .07], [.90, 1, .95]],
 ]
 const across: BoxParts = [transpose(billets[0]), ...billets.slice(1).map(transpose)]
 

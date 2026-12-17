@@ -46,6 +46,7 @@ export function rockDepot(p: PrefabBuilder, wide: boolean) {
   for (const z of [-3, -7]) {
     p.cell(width - 1, 1, z, B.FreightCrate)
     p.cell(width - 1, 2, z, z === -3 ? B.RopeCoil : B.CeramicJug)
+    p.cell(-width + 1, 4, z, B.HempBridgeHanger)
     p.cell(-width + 1, 3, z, B.CopperLantern)
   }
   p.cell(-width + 1, 1, -9, B.Bench)

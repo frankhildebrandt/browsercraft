@@ -50,7 +50,7 @@ test('the clay terraces keep a dry walk and vary the ditch, the plots and the ga
     expect(p.chests[0].loot).toContainEqual(expect.objectContaining({ id: Item.Hoe }))
     expect(p.chests[0].loot).toContainEqual(expect.objectContaining({ id: Block.CeramicJug }))
     expect(at(chestX, chestY, chestZ)).toBe(Block.Chest)
-    expect(at(chestX, chestY + 1, chestZ)).toBe(Block.FreightCrate)
+    expect(at(chestX, chestY + 1, chestZ) ?? Block.Air).toBe(Block.Air)
     expect(at(1, 1, 4)).toBe(Block.GlowMoss)
     if (p.configuration.get('Baualter') === 'Junger Lehm' && p.configuration.get('Erhaltung') === 'Gepflegt') {
       expect(at(2, 1, 2)).toBe(Block.AmberClay)

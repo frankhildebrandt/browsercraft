@@ -10,7 +10,7 @@ export default defineScene(parameters => {
   const kind = parameters.choice('ort', 'gaertchen', ['gaertchen', 'terrasse'])
   const biome = parameters.choice('biom', 'temperate', ['temperate', 'birkenhain'])
   const garden = kind === 'gaertchen'
-  const defaults = { temperate: [27, 22], birkenhain: [1, 35] }
+  const defaults = { temperate: [12, 3], birkenhain: [53, 11] }
   const seed = parameters.integer('seed', defaults[biome][garden ? 0 : 1], 0, 64)
   const island = { seed: `${biome}:Gartenecke ${seed}~reich`, biome, width: 768, shape: 'oval' } as const
   const terrain = new Terrain(island.seed, undefined, island.width, island.shape, island.biome)

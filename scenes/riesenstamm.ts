@@ -10,9 +10,9 @@ import { Terrain } from '../src/world/terrain'
 import { defineScene } from '../tools/scenes/scene'
 
 const examples = [
-  ['temperate', 4],
-  ['nadelwald', 13],
-  ['temperate', 14],
+  ['temperate', 23],
+  ['nadelwald', 0],
+  ['temperate', 26],
 ] as const
 
 /** Follow the split trunk and stop once the body has passed the landing. */

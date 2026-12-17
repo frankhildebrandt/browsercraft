@@ -1,5 +1,5 @@
 import { expect } from 'vitest'
-import { blocks } from '../../src/blocks/catalog'
+import { architectureStates } from '../../src/world/architecture-blocks'
 import { InteractionSystem } from '../../src/game/interaction'
 import { IslandSimulation, SIMULATION_STEP } from '../../src/game/island-simulation'
 import { headingTo } from '../../src/game/npcs/npc-walker'
@@ -55,8 +55,10 @@ export function alpineVisit(seed: string, id: string) {
     expect(input.hit?.cell, 'Target ' + [x, y, z]).toEqual(site.world(x, y, z))
     input.step({ mine: false, place: true, force: false, interact: true }, .25, site.world(x, y, z))
   }
-  const approach = path.filter(([x, y, z]) => !blocks[world.read(x, y + 1, z)]?.solid)
-    .map(([x, y, z]) => center([x, y + 1, z]))
+  const approach = path.map(([x, y, z]) => {
+    const stair = architectureStates.get(world.read(x, y + 1, z))?.block.form === 'stairs'
+    return center([x, y + (stair ? 2 : 1), z])
+  })
   expect(approach.length).toBeGreaterThan(2)
   player.teleport({ position: [...approach[0]], yaw: 0, pitch: 0 })
   approach.slice(1).forEach(walk)

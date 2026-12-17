@@ -10,9 +10,9 @@ import { Terrain } from '../src/world/terrain'
 import { defineScene } from '../tools/scenes/scene'
 
 const examples = [
-  ['klippen', 64],
-  ['klippen', 101],
-  ['smaragdtal', 26],
+  ['klippen', 26],
+  ['klippen', 62],
+  ['smaragdtal', 6],
 ] as const
 
 /** Walk through the buried silver mine and stop at the chest. */

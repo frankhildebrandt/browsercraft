@@ -1,4 +1,6 @@
 import { Block, Item } from '../../../../../block-ids'
+import { pairedSteps } from '../../../parts/entrance-steps'
+import type { IslandPrefab } from '../../../island-prefab'
 import { definePrefab } from '../../../prefab-design'
 import { slateGable } from '../../../parts/slate-gable'
 import { wellShaft } from '../../../parts/well-shaft'
@@ -6,19 +8,13 @@ import { wellShaft } from '../../../parts/well-shaft'
 const spans = ['Schmal', 'Breit'] as const
 const keeps = ['Links', 'Rechts'] as const
 
-/** Stack the gable-well cache so later tackle can be added to one list. */
-function furnishCache(p: {
-  treasure: (x: number, y: number, z: number, loot: readonly { id: number; count: number }[]) => void
-  cell: (x: number, y: number, z: number, block: number) => void
-  roll: (tag: number, x?: number, z?: number) => number
-}, x: number, z: number) {
+function furnishCache(p: IslandPrefab, x: number, z: number) {
   p.treasure(x, 1, z, [
     { id: Block.RopeCoil, count: 1 },
     { id: Block.CeramicJug, count: 1 },
     { id: Item.Rod, count: 2 + Math.floor(p.roll(61, x, z) * 3) },
   ])
-  p.cell(x, 2, z, Block.FreightCrate)
-  p.cell(x, 3, z, Block.PaperLantern)
+  p.cell(x + Math.sign(x), 1, z, Block.CeramicJug)
 }
 
 export default definePrefab({
@@ -49,6 +45,7 @@ export default definePrefab({
   p.box(1 - p.width, 0, 1 - outerZ, p.width - 1, 0, outerZ - 1, Block.GardenPaving)
   p.box(1 - p.width, 1, 1 - outerZ, p.width - 1, 3, outerZ - 1, Block.Air)
   p.place(wellShaft, [side * 2, 0, 0], { width: 3, depth, stone, rim, rounded: span === 'Schmal' })
+  for (const x of [side * 2 - 2, side * 2 + 2]) p.box(x, 1, -1, x, 4, -1, p.palette.beam)
   p.place(slateGable, [side * 2, 0, 0], {
     width: 2, length: span === 'Breit' ? 2 : 1, eaves: 5, wall: stone,
     tile: worn ? Block.SlateRoof : Block.ClayRoof, breach: condition === 'Lücke',
@@ -63,34 +60,14 @@ export default definePrefab({
   else p.box(doorX, 1, doorZ, doorX, 2, doorZ, Block.Air)
   p.cell(1, 1, 2, Block.GlowMoss)
   furnishCache(p, chestX, chestZ)
+  p.workspot('water', 0, 1, [side * 2, 0], 1)
 
   p.describe('Hofbreite', p.width)
   p.describe('Hoflänge', outerZ)
   p.describe('Schöpfseite', keep)
   p.describe('Räume', 2)
-  p.describe('TürX', doorX)
-  p.describe('TürY', 1)
-  p.describe('TürZ', doorZ)
-  p.describe('StandX', doorX)
-  p.describe('StandY', 1)
-  p.describe('StandZ', doorZ)
-  p.describe('KistenX', chestX)
-  p.describe('KistenY', 1)
-  p.describe('KistenZ', chestZ)
-  const stairs = Block.StoneStairs + (p.rotation + 2) % 4
-  let step = 0
-  for (let z = outerZ + 1; z <= outerZ + 10; z++) {
-    const low = Math.min(p.ground(0, z), p.ground(1, z))
-    if (low >= step) {
-      for (const x of [0, 1]) p.box(x, low + 1, z, x, low + 4, z, Block.Air)
-      p.access(0, z)
-      break
-    }
-    for (const x of [0, 1]) {
-      if (p.ground(x, z) < step) p.post(x, step - 1, z, stone)
-      p.cell(x, step, z, stairs)
-      p.box(x, step + 1, z, x, step + 4, z, Block.Air)
-    }
-    step -= 1
-  }
+  p.describePoint('Tür', doorX, 1, doorZ)
+  p.describePoint('Stand', doorX, 1, doorZ)
+  p.describePoint('Kisten', chestX, 1, chestZ)
+  p.place(pairedSteps, [0, 0, outerZ], { footing: stone, tread: Block.StoneStairs, reach: 10 })
 })

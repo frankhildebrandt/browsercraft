@@ -1,4 +1,4 @@
-import { craftRecipe, recipes } from '../src/game/crafting'
+import { COAL_HEAT, craftRecipe, recipes } from '../src/game/crafting'
 import { InteractionSystem } from '../src/game/interaction'
 import { INVENTORY_SIZE } from '../src/game/inventory'
 import { SIMULATION_STEP } from '../src/game/island-simulation'
@@ -10,8 +10,8 @@ import { Terrain } from '../src/world/terrain'
 import { defineScene } from '../tools/scenes/scene'
 
 const examples = {
-  herberge: [['steppe', 13], ['hafermark', 108], ['mediterran', 9]],
-  werkhof: [['mediterran', 50], ['hafermark', 124], ['mediterran', 128]],
+  herberge: [['steppe', 2], ['hafermark', 2], ['mediterran', 44]],
+  werkhof: [['mediterran', 35], ['hafermark', 0], ['mediterran', 77]],
 } as const
 
 export default defineScene(parameters => {
@@ -71,7 +71,9 @@ export default defineScene(parameters => {
         action.step({ mine: false, place: true, force: false, interact: true }, .25, cell)
       }
       use(chest, .43)
-      const stock = (inn ? [Block.WindgrainLoaf, Item.Firestarter] : recipe.ingredients.map(stack => stack.id)).every(id => {
+      const supplies = inn ? [Block.WindgrainLoaf, Item.Firestarter] : recipe.ingredients.map(stack => stack.id)
+      if (!inn && recipe.station === 'furnace') supplies.push(Block.Coal)
+      const stock = supplies.every(id => {
         const from = session.chestView?.slots.findIndex(stack => stack?.id === id) ?? -1
         const to = session.inventory.slots.findIndex(stack => !stack)
         return from >= 0 && to >= 0 && session.moveChest(INVENTORY_SIZE + from, to)
@@ -83,7 +85,8 @@ export default defineScene(parameters => {
       }
       if (station) {
         use(station, .46)
-        craftRecipe(session.inventory, recipe, 1, session.activeStation)
+        const heat = session.activeStation === 'furnace' && session.inventory.remove(Block.Coal, 1) ? COAL_HEAT : 0
+        craftRecipe(session.inventory, recipe, 1, session.activeStation, heat)
       }
       scene.advance(26)
       return { zugang: access, vorrat: stock, herd: Boolean(hearth && session.fire.has(hearth)),

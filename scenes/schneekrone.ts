@@ -12,8 +12,8 @@ import { defineScene } from '../tools/scenes/scene'
 
 const examples = [
   ['smaragdtal', 2],
-  ['smaragdtal', 14],
-  ['klippen', 93],
+  ['smaragdtal', 60],
+  ['klippen', 81],
 ] as const
 
 /** Walk to the snow crown and stop at the chest. */

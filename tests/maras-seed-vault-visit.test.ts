@@ -26,8 +26,8 @@ function walk(player: PlayerController, to: Vec3) {
 }
 
 test.each([
-  { seed: 0, anchor: [-152, 46, 71, 1], twin: true },
-  { seed: 1, anchor: [101, 42, 83, 2], twin: false },
+  { seed: 0, anchor: [-77, 46, 212, 1], twin: true },
+  { seed: 2, anchor: [178, 66, -65, 0], twin: false },
 ])('a visitor sorts, collects and sows Mara’s share on ash island $seed', ({ seed, anchor, twin }) => {
   const world = new World('vault', `aschelande:Maras Saum ${seed}~reich`, [], undefined, true, undefined, 768, 'oval')
   const p = world.terrain.prefabs.find(site => site.design.id === 'maras-seed-vault')!

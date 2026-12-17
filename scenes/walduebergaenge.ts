@@ -9,7 +9,7 @@ export default defineScene(parameters => {
   const kind = parameters.choice('ort', 'bruecke', ['bruecke', 'farnsteg'])
   const biome = parameters.choice('biom', 'nebelwald', ['nebelwald', 'nadelwald'])
   const bridge = kind === 'bruecke'
-  const defaults = { nebelwald: [3, 23], nadelwald: [4, 13] }
+  const defaults = { nebelwald: [10, 0], nadelwald: [8, 1] }
   const index = parameters.integer('seed', defaults[biome][bridge ? 0 : 1], 0, 64)
   const island = { seed: `${biome}:Walduebergang ${index}~reich`, biome, width: 768, shape: 'oval' } as const
   const terrain = new Terrain(island.seed, undefined, island.width, island.shape, island.biome)

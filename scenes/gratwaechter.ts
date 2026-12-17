@@ -11,9 +11,9 @@ import { Terrain } from '../src/world/terrain'
 import { defineScene } from '../tools/scenes/scene'
 
 const examples = [
-  ['klippen', 14],
-  ['klippen', 23],
-  ['klippen', 40],
+  ['klippen', 46],
+  ['klippen', 106],
+  ['klippen', 120],
 ] as const
 
 /** Walk between the ridge guardians and stop at the chest. */

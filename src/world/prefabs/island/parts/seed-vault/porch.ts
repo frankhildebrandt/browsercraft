@@ -32,7 +32,7 @@ export function vaultEntrance(p: PrefabBuilder) {
       const rim = arch - (z === 10 ? 1 : 0)
       if (z === 8 && Math.abs(x) <= 2) p.box(x, 2, z, x, rim, z, B.Pumice)
       if (Math.abs(x) >= 3) p.box(x, -2, z, x, rim, z, B.TuffBricks)
-      p.cell(x, rim, z, z === 10 ? B.BeatenCopper : B.Pumice)
+      p.box(x, rim, z, x, arch, z, z === 10 ? B.BeatenCopper : B.Pumice)
       if (z === 9) p.cell(x, rim + 1, z, B.OxidizedCopper)
     }
   }

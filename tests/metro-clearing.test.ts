@@ -51,7 +51,7 @@ test('the Birkenhain viaduct spans the starting ground without a pier in the cle
   const terrain = new Terrain('birkenhain:Sommer', METRO_CLEARING_GENERATOR_VERSION)
   const [line] = terrain.metro!.network.lines
   const read = terrainReader(terrain)
-  const z = -3, height = Math.round(railHeight(line, 0, z))
+  const z = 6, height = Math.round(railHeight(line, 0, z))
   expect(openAir(line, 0, z)).toBe(true)
   expect(read(0, height, z)).toBe(Block.MetroRailX)
   // Adjacent sections of the two-block-thick deck overlap by two blocks on each side of a grade change.

@@ -32,7 +32,7 @@ test('the overgrown arches leave the path open', () => {
       expect(at(2, 1, z)).toBe(Block.MossCobble)
       expect(at(-2, 2, z)).toBe(Block.MossCobble)
     }
-    if (p.configuration.get('Bewuchs') === 'Efeu') expect(at(2, 4, archSites(l, bow)[0])).not.toBe(Block.Air)
+    if (p.configuration.get('Bewuchs') === 'Efeu') expect(at(3, 3, archSites(l, bow)[0])).toBe(Block.WallIvy + (p.rotation + 1) % 4)
     if (p.configuration.get('Bewuchs') === 'Wurzeln') expect(at(2, 4, archSites(l, bow)[0])).toBe(Block.RootWicker)
     if (p.configuration.get('Bewuchs') === 'Moos') expect(at(2, 4, archSites(l, bow)[0])).toBe(Block.GlowMoss)
     expect(p.chests[0].loot).toContainEqual(expect.objectContaining({ id: Item.Duskberries }))

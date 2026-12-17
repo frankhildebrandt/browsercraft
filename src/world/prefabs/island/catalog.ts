@@ -16,6 +16,7 @@ export class PrefabCatalog {
   readonly underwater: readonly PrefabDesign[]
   private readonly designsBySite = new Map<PrefabSite, PrefabDesign[]>()
   private readonly landmarksBySite = new Map<PrefabSite, PrefabDesign[]>()
+  private readonly families = new Map<PrefabSite, PrefabDesign[][]>()
 
   constructor(siteDesigns: readonly PrefabDesign[], underwater: readonly PrefabDesign[] = [],
     private readonly regional: Readonly<Partial<Record<IslandBiome, readonly PrefabDesign[]>>> = {},
@@ -30,6 +31,24 @@ export class PrefabCatalog {
       if (pool) pool.push(design)
       else groups.set(design.site, [design])
     }
+    for (const [site, designs] of this.designsBySite) {
+      const families = new Map<string, PrefabDesign[]>()
+      for (const design of designs) {
+        const family = families.get(design.family)
+        if (family) family.push(design)
+        else families.set(design.family, [design])
+      }
+      this.families.set(site, [...families.values()])
+    }
+  }
+
+  /** Give a family one share of a site, independent of how many variants it contains. */
+  pick(site: PrefabSite, roll: number) {
+    const families = this.families.get(site)
+    if (!families) return
+    const index = roll * families.length
+    const group = families[Math.floor(index)]
+    return group[Math.floor((index % 1) * group.length)]
   }
 
   forSite(site: PrefabSite): readonly PrefabDesign[] { return this.designsBySite.get(site) ?? [] }
@@ -48,6 +67,8 @@ const upland = new Set<IslandBiome>(['alpen', 'kristallhochland', 'smaragdtal', 
 const woodland = new Set<IslandBiome>(['temperate', 'nadelwald', 'birkenhain', 'herbstwald', 'mammutwald', 'nebelwald',
   'regenwald', 'ebenholzdschungel', 'mangroven', 'sumpf', 'zedernhochland', 'wurzelwildnis', 'daemmerhain', 'nebelterrassen', 'windklamm'])
 const sitesByBiome = new Map<IslandBiome, readonly PrefabSite[]>()
+
+export function offshoreShare(biome: IslandBiome) { return maritime.has(biome) ? .5 : .3 }
 
 export function prefabSites(biome: IslandBiome): readonly PrefabSite[] {
   let sites = sitesByBiome.get(biome)

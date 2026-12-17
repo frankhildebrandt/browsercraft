@@ -1,4 +1,5 @@
 import { Block, Item } from '../../../../../block-ids'
+import type { IslandPrefab } from '../../../island-prefab'
 import { definePrefab } from '../../../prefab-design'
 import { arch } from '../../../parts/arch'
 import { masonryWall } from '../../../parts/masonry-wall'
@@ -13,27 +14,21 @@ function nicheLine(count: number) {
   return count === 1 ? [0] : [-2, 2]
 }
 
-/** Stack the garden cache so later goods can be added to one list. */
-function furnishCache(p: {
-  treasure: (x: number, y: number, z: number, loot: readonly { id: number; count: number }[]) => void
-  cell: (x: number, y: number, z: number, block: number) => void
-  roll: (tag: number, x?: number, z?: number) => number
-}, x: number, z: number) {
+function furnishCache(p: IslandPrefab, x: number, z: number) {
   const loot = [
     { id: Item.SilverIngot, count: 1 + Math.floor(p.roll(61, x, z) * 2) },
     { id: Block.CeramicJug, count: 1 },
     { id: Item.AmberApricots, count: 2 + Math.floor(p.roll(62, x, z) * 3) },
   ]
   p.treasure(x, 1, z, loot)
-  p.cell(x, 2, z, Block.FreightCrate)
-  p.cell(x, 3, z, Block.PaperLantern)
+  p.cell(x, 1, z - 1, Block.CeramicJug)
   p.cell(x, 1, z + 1, Block.CeramicJug)
 }
 
 /** Leave a seat and a jug in a niche that is not the locked cache. */
 function furnishNiche(p: { cell: (x: number, y: number, z: number, block: number) => void }, x: number, z: number) {
   p.cell(x, 1, z, Block.WoodenSeat)
-  p.cell(x, 2, z, Block.CeramicJug)
+  p.cell(x, 1, z + 1, Block.CeramicJug)
 }
 
 export default definePrefab({
@@ -157,17 +152,15 @@ export default definePrefab({
   p.cell(-1, 1, standZ, Block.CeramicJug)
   p.cell(-1, 1, -outerZ + 1, Block.Bookcase)
   if (worn) p.cell(outerX - 1, 1, outerZ - 2, Block.MossCobble)
+  p.workspot('water', -2, 0, [0, 0], 1)
 
   p.describe('Hofbreite', outerX)
   p.describe('Hoflänge', outerZ)
   p.describe('Räume', niches.length * 2 + 1)
-  p.describe('TürX', doorX)
-  p.describe('TürZ', northFind ? doorZ : findZ)
+  p.describePoint('Tür', doorX, 1, northFind ? doorZ : findZ)
   p.describe('SalonZ', doorZ)
-  p.describe('StandX', standX)
-  p.describe('StandZ', northFind ? standZ : findZ)
-  p.describe('KistenX', chestX)
-  p.describe('KistenZ', chestZ)
+  p.describePoint('Stand', standX, 1, northFind ? standZ : findZ)
+  p.describePoint('Kisten', chestX, 1, chestZ)
   p.describe('Becken', pool)
   approach(p, outerZ + 1)
 })

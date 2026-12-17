@@ -11,9 +11,9 @@ import { Terrain } from '../src/world/terrain'
 import { defineScene } from '../tools/scenes/scene'
 
 const examples = [
-  ['klippen', 17],
   ['klippen', 89],
-  ['klippen', 95],
+  ['klippen', 82],
+  ['klippen', 85],
 ] as const
 
 /** Walk into the abandoned adit and stop at the chest. */

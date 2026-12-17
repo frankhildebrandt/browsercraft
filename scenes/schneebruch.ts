@@ -10,9 +10,9 @@ import { Terrain } from '../src/world/terrain'
 import { defineScene } from '../tools/scenes/scene'
 
 const examples = [
-  ['birkenhain', 4],
-  ['birkenhain', 19],
-  ['temperate', 20],
+  ['birkenhain', 7],
+  ['birkenhain', 38],
+  ['temperate', 42],
 ] as const
 
 /** Follow the snow break and stop once the body has passed the landing. */

@@ -6,7 +6,7 @@ import { flowingWater } from '../src/world/water-level'
 import { World } from '../src/world/world'
 
 const examples = [
-  ['alpen', 'alpine', -39, 3],
+  ['alpen', 'alpine', -36, -21],
   ['steppe', 'steppe', 2, -5],
   ['temperate', 'grassland', 28, 20],
   ['birkenhain', 'woodland', -13, 24],

@@ -10,9 +10,9 @@ import { Terrain } from '../src/world/terrain'
 import { defineScene } from '../tools/scenes/scene'
 
 const examples = [
-  ['steppe', 2],
-  ['steppe', 11],
-  ['temperate', 18],
+  ['steppe', 16],
+  ['steppe', 75],
+  ['steppe', 77],
 ] as const
 
 /** Follow the twin stelae and stop once the body has passed the landing. */

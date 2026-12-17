@@ -1,5 +1,5 @@
 import { Block, Item } from '../../../../../block-ids'
-import { approach } from '../../../parts/regional/fittings'
+import { diveAccess } from '../../../parts/drowned-portico'
 import { definePrefab } from '../../../prefab-design'
 
 const sizes = ['Klein', 'Mittel', 'Gross'] as const
@@ -39,17 +39,17 @@ export default definePrefab({
   p.box(-half, 1, -half, -half, 3, half - 1, stone)
   p.box(half, 1, -half, half, 3, half - 1, stone)
   p.box(-half, 4, half - 1, half, 4, half, Block.SlateRoof)
-  p.box(-half, 1, half, half, 3, half, Block.Air)
+  p.box(-half, 1, half, half, 3, half, Block.Water)
   if (floor === 'Nass') p.box(-1, 0, -1, 1, 0, 1, Block.Water)
   if (floor === 'Moosig') p.cell(0, 1, 0, Block.GlowMoss)
-  p.cell(-half, 4, -half, Block.GlowMoss)
+  p.glowMoss(-half, 4, -half)
   if (sealed) p.cell(-half, 1, half, Block.OakGate + p.rotation % 2)
-  approach(p, half + 1)
+  diveAccess(p, half + 1)
   p.treasure(0, 1, half - 1, [
     { id: Item.Ruby, count: half - 2 },
     { id: p.palette.food.item, count: 1 },
   ])
-  p.cell(0, 2, half - 1, Block.FreightCrate)
+  p.cell(-1, 1, half - 1, Block.FreightCrate)
 
   p.describe('Hofbreite', half * 2 + 1)
   p.describe('Hoflänge', half * 2 + 1)
@@ -57,16 +57,7 @@ export default definePrefab({
   p.describe('ZielY', 1)
   p.describe('Steigung', 0)
   p.describe('Räume', 1)
-  p.describe('TürX', -half)
-  p.describe('TürY', 1)
-  p.describe('TürZ', half)
-  p.describe('StandX', 0)
-  p.describe('StandY', 1)
-  p.describe('StandZ', half)
-  p.describe('KistenX', 0)
-  p.describe('KistenY', 1)
-  p.describe('KistenZ', half - 1)
-  p.describe('MoosX', -half)
-  p.describe('MoosY', floor === 'Moosig' ? 1 : 4)
-  p.describe('MoosZ', floor === 'Moosig' ? 0 : -half)
+  p.describePoint('Tür', -half, 1, half)
+  p.describePoint('Stand', 0, 1, half)
+  p.describePoint('Kisten', 0, 1, half - 1)
 })

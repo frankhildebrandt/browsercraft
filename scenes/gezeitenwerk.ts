@@ -9,7 +9,7 @@ import { defineScene } from '../tools/scenes/scene'
 
 const examples = {
   kai: [['mediterran', 96], ['suedsee', 40], ['suedsee', 140]],
-  watt: [['mediterran', 12], ['mediterran', 74], ['suedsee', 21]],
+  watt: [['mediterran', 74], ['mediterran', 55], ['suedsee', 21]],
 } as const
 
 export default defineScene(parameters => {

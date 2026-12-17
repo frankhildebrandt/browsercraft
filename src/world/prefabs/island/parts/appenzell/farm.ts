@@ -84,6 +84,7 @@ function woodStore(p: IslandPrefab) {
     p.box(x, 0, -5, x, 0, -1, B.LarchBoards)
     p.box(x, 1, -4, x, 1, -2, firewood)
     const y = x + 17
+    for (const z of [-5, -1]) p.cell(x, y - 1, z, B.LarchLog)
     p.box(x, y, -6, x, y, -1, B.ShinglePitch + (p.rotation + 3) % 4)
   }
 }

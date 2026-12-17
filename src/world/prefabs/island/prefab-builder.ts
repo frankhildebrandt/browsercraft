@@ -75,9 +75,9 @@ export class PrefabBuilder {
     return this.surface(wx, wz) - y
   }
 
-  /** Register the public approach at the foot of an entrance. */
-  access(x: number, z: number) {
-    const at = this.world(x, this.ground(x, z), z)
+  /** Register the public approach on natural ground or at an explicit landing elevation. */
+  access(x: number, z: number, y = this.ground(x, z)) {
+    const at = this.world(x, y, z)
     const [nx, , nz] = this.world(x, 0, z + 1)
     this.addAccess?.({ at, outward: [nx - at[0], nz - at[2]] })
   }

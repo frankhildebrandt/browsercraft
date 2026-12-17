@@ -1,27 +1,17 @@
 import { Block } from '../../../../../block-ids'
+import type { IslandPrefab } from '../../../island-prefab'
 import { definePrefab } from '../../../prefab-design'
-import { arch } from '../../../parts/arch'
-import { masonryWall } from '../../../parts/masonry-wall'
-import { approach } from '../../../parts/regional/fittings'
+import { walledYard } from '../../../parts/walled-yard'
 
 const forms = ['Kuppel', 'Randgrube', 'Lehmkammer'] as const
-const keeps = ['Links', 'Rechts', 'Nord'] as const
 
-/** Stack the clay cache so later pots can be added to one list. */
-function furnishCache(p: {
-  treasure: (x: number, y: number, z: number, loot: readonly { id: number; count: number }[]) => void
-  cell: (x: number, y: number, z: number, block: number) => void
-  roll: (tag: number, x?: number, z?: number) => number
-  palette: { food: { item: number } }
-}, x: number, z: number) {
+function furnishCache(p: IslandPrefab, x: number, z: number) {
   const loot = [
     { id: p.palette.food.item, count: 2 + Math.floor(p.roll(61, x, z) * 3) },
     { id: Block.RedClay, count: 4 + Math.floor(p.roll(62, x, z) * 4) },
     { id: Block.CeramicJug, count: 1 },
   ]
   p.treasure(x, 1, z, loot)
-  p.cell(x, 2, z, Block.FreightCrate)
-  p.cell(x, 3, z, Block.PaperLantern)
 }
 
 export default definePrefab({
@@ -32,40 +22,20 @@ export default definePrefab({
   profile: { width: 5, length: 7, height: 6, groundProbeReach: 12, maxGroundRelief: 5, requiresAccess: true },
   trimOffset: 1,
 }, p => {
-  const tight = p.appearance('Zuschnitt', ['Weit', 'Eng']) === 'Eng'
-  const outerX = p.width - Number(tight)
-  const outerZ = p.length - Number(tight)
-  const form = p.appearance('Hof', forms)
-  const keep = p.appearance('Fund', keeps)
-  const age = p.appearance('Baualter', ['Junger Putz', 'Alter Ziegel'])
-  const condition = p.appearance('Erhaltung', ['Gepflegt', 'Verwildert', 'Lücke'])
-  const sealed = p.appearance('Verschluss', ['Offen', 'Eichentor']) === 'Eichentor'
-  const stone = age === 'Junger Putz' ? Block.Limestone : Block.FlemishBrick
-  const cornice = age === 'Junger Putz' ? Block.StuccoCornice : p.palette.trim
-  const worn = condition !== 'Gepflegt'
-  const north = keep === 'Nord'
-  const findSide = keep === 'Links' ? -1 : 1
-  const doorX = north ? 0 : findSide * 2
-  const doorZ = north ? -1 : 0
-  const standZ = north ? -2 : 0
-  const chestX = north ? 1 : doorX
-  const chestZ = north ? -2 : 1
-  const wall = {
-    halfSpan: outerX, height: 3, stone, plinth: Block.CutStone, cornice,
-    weathering: worn ? {
-      stone: Block.MossCobble, chance: condition === 'Verwildert' ? .5 : .28,
-      sample: (x: number, y: number) => p.roll(18, x, y),
-    } : undefined,
+  const { w, l, form, chestX, chestZ } = walledYard(p, forms, 'Hof')
+  const clay = Block.Terracotta
+  p.box(1, 1, -5, 3, 2, -3, Block.RedClay)
+  for (const z of [-5, -4, -3]) p.box(z === -4 ? 1 : 2, 3, z, z === -4 ? 3 : 2, 3, z, clay)
+  p.cell(2, 4, -4, Block.CeramicJug)
+  for (const x of [-w, -2]) {
+    for (const z of [1 - l, -3]) p.box(x, 1, z, x, 4, z, p.palette.beam)
+    p.box(x, 1, 2 - l, x, 1, -4, Block.RedClay)
   }
-
-  p.foundation(outerX, outerZ, stone)
-  p.box(1 - outerX, 0, 1 - outerZ, outerX - 1, 0, outerZ - 1, Block.GardenPaving)
-  p.box(1 - outerX, 1, 1 - outerZ, outerX - 1, 3, outerZ - 1, Block.Air)
-  for (const z of [-outerZ, outerZ]) p.place(masonryWall, [0, 1, z], wall)
-  for (const x of [-outerX, outerX]) p.place(masonryWall, [x, 1, 0], { ...wall, halfSpan: outerZ }, 1)
-  p.place(arch, [0, 0, outerZ], { halfWidth: 1, height: 3, material: stone })
-  p.box(0, 1, outerZ, 0, 2, outerZ, Block.Air)
-  for (const x of [-1, 1]) p.cell(x, 3, outerZ, Block.PaperLantern)
+  p.box(-w, 5, -l, -2, 5, -2, Block.OchreTile)
+  p.box(1 - w, 6, 1 - l, -2, 6, -3, Block.ClayRoofTile)
+  for (let x = 1 - w; x <= -2; x++) p.cell(x, 1, 3, Block.CeramicJug)
+  if (form === 'Randgrube') p.box(w - 1, 0, 2, w - 1, 0, l - 2, Block.RedClay)
+  if (form === 'Lehmkammer') p.box(-w, 1, -l, -2, 4, -l, clay)
 
   p.cell(2, 1, -3, Block.Furnace)
   p.cell(-2, 1, 2, Block.RedClay)
@@ -73,28 +43,7 @@ export default definePrefab({
   if (form === 'Kuppel') p.cell(2, 2, -3, Block.Terracotta)
   if (form === 'Randgrube') p.cell(2, 0, 2, Block.Cinder)
   if (form === 'Lehmkammer') p.cell(2, 1, -2, Block.RedClay)
-  for (let z = Math.min(standZ, 0); z <= outerZ; z++) p.box(0, 1, z, 0, 2, z, Block.Air)
-  for (let x = 1 - outerX; x < outerX; x++) p.box(x, 1, doorZ, x, 2, doorZ, Block.Air)
-  p.cell(1, 1, 3, Block.GlowMoss)
-  if (worn) p.cell(outerX, 1, 2, Block.MossCobble)
-  if (condition === 'Lücke') p.cell(outerX, 2, 1, Block.Air)
-  if (sealed) {
-    const gate = north ? Block.OakGate + p.rotation % 2 : Block.OakGate + (p.rotation + 1) % 2
-    p.cell(doorX, 1, doorZ, gate)
-  }
   furnishCache(p, chestX, chestZ)
-
-  p.describe('Hofbreite', outerX)
-  p.describe('Hoflänge', outerZ)
+  p.workspot('stock', 0, 1, [chestX, chestZ], 1)
   p.describe('Räume', form === 'Lehmkammer' ? 3 : 2)
-  p.describe('TürX', doorX)
-  p.describe('TürY', 1)
-  p.describe('TürZ', doorZ)
-  p.describe('StandX', doorX)
-  p.describe('StandY', 1)
-  p.describe('StandZ', standZ)
-  p.describe('KistenX', chestX)
-  p.describe('KistenY', 1)
-  p.describe('KistenZ', chestZ)
-  approach(p, outerZ + 1)
 })

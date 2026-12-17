@@ -37,6 +37,7 @@ export default definePrefab({
   p.cell(depot * w, 1, l, Block.CopperLantern)
   p.cell(-depot * (w - 1), 1, l - 1, Block.WickerStool)
   approach(p, l + 1)
+  p.workspot('sweep', 0, 2, [0, 1], 1)
 })
 
 /** Put the working station and enough stock for its first operation inside the same wing. */

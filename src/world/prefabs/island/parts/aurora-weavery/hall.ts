@@ -63,9 +63,8 @@ export function weavingRoom(p: PrefabBuilder, { width: w, length: l }: Hall) {
     p.box(x, 1, 0, x, 1, 2, Block.DiningTable)
     p.cell(x, 2, 0, Block.CeramicJug)
     p.cell(x, 2, 2, x < 0 ? Block.RopeCoil : Block.PotionBottles)
+    p.box(x, 1, -l + 1, x, 2, -l + 1, Block.Bookcase)
     p.cell(x, 3, -l + 1, Block.PaperLantern)
-    p.cell(x, 1, -l + 1, Block.Bookcase)
-    p.cell(x, 2, -l + 1, Block.LarchHalf)
   }
   p.workspot('sweep', -w + 3, loom + 1, [-w + 2, loom], 1)
 }

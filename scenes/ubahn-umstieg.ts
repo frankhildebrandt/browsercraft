@@ -11,8 +11,8 @@ export default defineScene(() => {
     generator: METRO_COVERAGE_GENERATOR_VERSION } as const
   const terrain = new Terrain(island.seed, island.generator, island.width, island.shape, island.biome)
   const network = terrain.metro!.network
-  const branch = network.stops.find(stop => stop.sharedPlatform && stop.sharedEntrance !== undefined)
-  if (branch?.sharedEntrance === undefined) throw new Error('Der Archipel benötigt einen Umstieg mit gemeinsamem Eingang.')
+  const branch = network.stops.find(stop => stop.sharedPlatform && typeof stop.sharedEntrance === 'number')
+  if (typeof branch?.sharedEntrance !== 'number') throw new Error('Der Archipel benötigt einen Umstieg mit gemeinsamem Eingang.')
   const stop = network.stops[branch.sharedEntrance], line = network.lines[stop.line]
   const signs = stationSigns(network).filter(sign => sign.line === stop.line && sign.title === stop.name)
   const entrance = signs.find(sign => sign.subtitle.includes('TREPPE'))!

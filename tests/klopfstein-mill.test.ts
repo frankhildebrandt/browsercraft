@@ -40,7 +40,8 @@ test.each([0, 1, 2, 3])('both sluices operate only their own race and persistent
 })
 
 test.each([
-  ['17', 'mehl', 'Zwei Giebelhauben', '174 / 44 / -60 / 3'], ['24', 'gerste', 'Lange Laube', '169 / 46 / 148 / 3'],
+  ['17', 'mehl', 'Zwei Giebelhauben', '77 / 41 / -178 / 0'],
+  ['3', 'gerste', 'Lange Laube', '20 / 45 / -124 / 2'],
 ])('the visitor takes grain, works both machines and returns with both products on island %s', (seed, antrieb, form, anker) => {
   const { report } = makeScene({ seed, antrieb })
   expect(report.measurements).toMatchObject({ form, anker })

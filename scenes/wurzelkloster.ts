@@ -9,7 +9,7 @@ import { rootMonasteryPlan, type RoomUse } from '../src/world/prefabs/island/par
 import { Terrain } from '../src/world/terrain'
 import { defineScene } from '../tools/scenes/scene'
 
-const examples = [['nebelwald', 30], ['wurzelwildnis', 127], ['mammutwald', 63], ['nebelwald', 119], ['nebelwald', 146]] as const
+const examples = [['nebelwald', 146], ['wurzelwildnis', 31], ['mammutwald', 9], ['nebelwald', 12], ['nebelwald', 6]] as const
 
 function centered(p: PrefabBuilder, x: number, y: number, z: number): Vec3 {
   const [wx, wy, wz] = p.world(x, y, z)

@@ -5,13 +5,17 @@ import type { BuildingPlan, Interior } from './plan'
 
 function homes(p: PrefabBuilder, plan: BuildingPlan, kind: Interior, upper: boolean) {
   const { w, l, storey, wall } = plan
+  if (!upper) {
+    if (kind === 'Gasthaus') p.workspot('stock', 0, 2 - l, [1 - w, 2 - l], 1)
+    else p.workspot('sweep', 0, l - 1, [0, l - 2], 1)
+  }
   if (kind !== 'Gasthaus' || upper) {
     for (const x of [1 - w, 2]) p.place(partition, [x, 1, -1], { width: w - 2, height: storey - 1, finish: wall })
     p.bed(2 - w, 1, 2 - l, 2)
     p.cell(-w + 1, 1, -l + 1, Block.Chest)
-    p.cell(-w + 1, 2, -l + 1, Block.CeramicJug)
   }
   p.place(diningSet, [3 - w, 1, 2], { finish: kind === 'Gasthaus' ? 'padded' : 'wicker', paired: true })
+  p.cell(3 - w, 2, 2, Block.CeramicJug)
   p.cell(-w + 1, 1, l - 2, Block.FreightCrate)
   p.cell(-w + 1, 2, l - 2, Block.PaperLantern)
   if (kind === 'Gasthaus' && !upper) {
@@ -27,7 +31,7 @@ function library(p: PrefabBuilder, { w, l }: BuildingPlan) {
   }
   p.box(-w + 2, 1, -l + 1, Math.min(2, w - 4), 2, -l + 1, Block.Bookcase)
   p.cell(-w + 1, 3, -l + 1, Block.PaperLantern)
-  for (const z of [-2, 2]) p.place(diningSet, [-2, 1, z], { finish: 'padded', paired: true })
+  for (const z of [-2, 2]) p.place(diningSet, [-2, 1, z], { finish: 'padded', paired: w > 4 })
   for (let z = -l + 2; z < l - 1; z += 2) p.cell(1, 1, z, Block.BlueCarpet)
 }
 

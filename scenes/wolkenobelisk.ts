@@ -11,9 +11,9 @@ import { Terrain } from '../src/world/terrain'
 import { defineScene } from '../tools/scenes/scene'
 
 const examples = [
-  ['klippen', 31],
-  ['smaragdtal', 34],
-  ['kristallhochland', 31],
+  ['klippen', 9],
+  ['smaragdtal', 43],
+  ['kristallhochland', 14],
 ] as const
 
 /** Walk to the cloud obelisk and stop at the chest. */

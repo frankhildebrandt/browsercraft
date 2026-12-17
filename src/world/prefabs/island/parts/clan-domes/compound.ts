@@ -77,6 +77,7 @@ function chiefHouse(p: PrefabBuilder, hide: number) {
   p.box(x, 1, z - 3, x, 3, z - 3, B.RootTotem)
   p.cell(x, 4, z - 3, B.TotemEye)
   for (const s of [-1, 1]) p.box(x + s * 2, 3, z - 2, x + s * 2, 4, z - 2, hide)
+  p.box(x, 7, z, x, 11, z, B.HempBridgeHanger)
   p.cell(x, 6, z, B.HangingLantern)
 }
 
@@ -84,6 +85,7 @@ function dwelling(p: PrefabBuilder, { x, z, door }: Shell, facing: number) {
   const [dx] = door!
   p.bed(x - dx * 2, 1, z - 1, facing)
   p.cell(x - dx * 2, 1, z + 1, B.CeramicJug)
+  p.box(x, 5, z, x, 8, z, B.HempBridgeHanger)
   p.cell(x, 4, z, B.HangingLantern)
 }
 
@@ -93,7 +95,7 @@ function kitchen(p: PrefabBuilder) {
   p.cell(x, 1, z, B.Campfire)
   p.cell(x - 1, 1, z - 1, B.CeramicJug)
   p.cell(x - 1, 1, z + 1, B.ClayPlanter)
-  p.workspot('stoke', x + 1, z, [x, z], 1)
+  p.workspot('water', x + 1, z, [x - 1, z + 1], 1)
 }
 
 function byre(p: PrefabBuilder) {

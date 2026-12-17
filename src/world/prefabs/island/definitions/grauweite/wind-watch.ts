@@ -44,7 +44,9 @@ export default definePrefab({
     p.box(side * 2, 1, l, side * 2, 3, l, Block.LimeRib)
     p.box(side, storey + 2, l, side * 2, storey + 3, l, window + p.rotation % 2)
   }
-  for (const y of [2, storey + 2]) p.box(-1, y, -l, 1, y + 1, -l, window + p.rotation % 2)
+  for (const y of [2, storey + 2]) for (const x of [-1, 1]) {
+    p.box(x, y, -l, x, y + 1, -l, window + p.rotation % 2)
+  }
   p.box(-2, 4, l, 2, 4, l, trim)
   p.box(-2, storey + 1, l, 2, storey + 1, l, Block.LimeRib)
   p.box(-1, 1, l, 1, 3, l, Block.Air)
@@ -60,6 +62,6 @@ export default definePrefab({
   p.treasure(2 - w, 1, 1, [{ id: Block.SaltLantern, count: 1 }, { id: Item.Glass, count: 2 + Math.floor(p.roll(92) * 4) }])
   p.cell(2 - w, storey + 1, -1, Block.ChartPlinth)
   p.cell(1 - w, storey + 1, 2, Block.WoodenSeat)
-  p.cell(1 - w, storey + 2, 2, Block.SaltLantern)
+  p.cell(1 - w, storey + 1, 3, Block.SaltLantern)
   p.place(windSurveyDeck, [0, height, 0], { w, l, shelter, window, trim, worn })
 })

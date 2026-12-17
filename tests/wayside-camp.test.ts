@@ -48,6 +48,8 @@ test('the walking trail camp varies the number and arrangement of grounded sleep
 test('the campfire and the stocked supply chest sit on a walkable common court', () => {
   for (const site of campSites()) {
     expect(site.writtenBlock(site.world(0, 1, 0))).toBe(Block.Campfire)
+    expect(site.writtenBlock(site.world(3, 0, 3))).toBe(site.palette.stone)
+    expect(site.writtenBlock(site.world(3, 1, 3))).toBe(Block.CeramicJug)
     expect(site.chests).toHaveLength(1)
     expect(site.chests[0].loot.some(({ id }) => id === Item.Firestarter)).toBe(true)
     reachCookingCourt(site)

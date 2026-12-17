@@ -52,7 +52,7 @@ test('the caravan rest keeps a portal aisle and varies court, rooms, age and wea
     expect(p.chests[0].loot).toContainEqual(expect.objectContaining({ id: Item.CopperIngot }))
     expect(p.chests[0].loot).toContainEqual(expect.objectContaining({ id: Block.Torch }))
     expect(at(chestX, 1, chestZ)).toBe(Block.Chest)
-    expect(at(chestX, 2, chestZ)).toBe(Block.FreightCrate)
+    expect(at(chestX, 2, chestZ) ?? Block.Air).toBe(Block.Air)
     const marker = outerZ - 4
     expect(at(2, 1, marker)).toBe(Block.GlowMoss)
     if (p.configuration.get('Hofmitte') === 'Brunnenhof') expect(at(-2, 1, marker)).toBe(Block.Water)

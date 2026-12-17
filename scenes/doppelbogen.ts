@@ -11,9 +11,9 @@ import { Terrain } from '../src/world/terrain'
 import { defineScene } from '../tools/scenes/scene'
 
 const examples = [
-  ['klippen', 54],
-  ['smaragdtal', 7],
-  ['smaragdtal', 20],
+  ['klippen', 5],
+  ['smaragdtal', 62],
+  ['smaragdtal', 47],
 ] as const
 
 /** Walk through both ridge arches and stop at the chest. */

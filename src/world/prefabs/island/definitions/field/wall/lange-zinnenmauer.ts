@@ -1,4 +1,6 @@
 import { Block, Item } from '../../../../../block-ids'
+import { pairedSteps } from '../../../parts/entrance-steps'
+import type { IslandPrefab } from '../../../island-prefab'
 import { definePrefab } from '../../../prefab-design'
 
 const spans = [11, 17, 23] as const
@@ -6,18 +8,11 @@ const fabrics = ['Ziegel', 'Bruchstein', 'Stampferde'] as const
 const watches = ['Ein Turm', 'Zwei Türme', 'Torhaus'] as const
 const states = ['Gepflegt', 'Verwittert', 'Bresche'] as const
 
-/** Stack the wall cache so later frontier goods can be added to one list. */
-function furnishCache(p: {
-  treasure: (x: number, y: number, z: number, loot: readonly { id: number; count: number }[]) => void
-  cell: (x: number, y: number, z: number, block: number) => void
-  roll: (tag: number, x?: number, z?: number) => number
-  palette: { food: { item: number } }
-}, x: number, y: number, z: number) {
+function furnishCache(p: IslandPrefab, x: number, y: number, z: number) {
   p.treasure(x, y, z, [
     { id: Item.StormRivet, count: 1 + Math.floor(p.roll(61, x, z) * 2) },
     { id: p.palette.food.item, count: 1 },
   ])
-  p.cell(x, y + 1, z, Block.FreightCrate)
 }
 
 export default definePrefab({
@@ -50,7 +45,7 @@ export default definePrefab({
     if (towerHere(z) || z % 2 !== 0) continue
     if (state === 'Bresche' && Math.abs(z) < 3) continue
     if (state === 'Verwittert' && z % 4 === 0) continue
-    for (const x of [-2, 2]) p.cell(x, walk, z, stone)
+    for (const x of [-2, 2]) p.post(x, walk, z, stone)
   }
   for (const tower of towers) {
     for (let z = tower - 1; z <= tower + 1; z++) for (const x of [-2, 2]) {
@@ -72,29 +67,8 @@ export default definePrefab({
   p.describe('Hoflänge', l)
   p.describe('LaufY', walk)
   p.describe('Räume', watch === 'Ein Turm' ? 1 : 2)
-  p.describe('TürX', 0)
-  p.describe('TürY', walk)
-  p.describe('TürZ', 0)
-  p.describe('StandX', 0)
-  p.describe('StandY', walk)
-  p.describe('StandZ', far)
-  p.describe('KistenX', 1)
-  p.describe('KistenY', walk)
-  p.describe('KistenZ', far)
-  const stairs = Block.StoneStairs + (p.rotation + 2) % 4
-  let step = deck
-  for (let z = l + 1; z <= l + 12; z++) {
-    const low = Math.min(p.ground(0, z), p.ground(1, z))
-    if (low >= step) {
-      for (const x of [0, 1]) p.box(x, low + 1, z, x, low + 4, z, Block.Air)
-      p.access(0, z)
-      break
-    }
-    for (const x of [0, 1]) {
-      if (p.ground(x, z) < step) p.post(x, step - 1, z, stone)
-      p.cell(x, step, z, stairs)
-      p.box(x, step + 1, z, x, step + 4, z, Block.Air)
-    }
-    step -= 1
-  }
+  p.describePoint('Tür', 0, walk, 0)
+  p.describePoint('Stand', 0, walk, far)
+  p.describePoint('Kisten', 1, walk, far)
+  p.place(pairedSteps, [0, deck, l], { footing: stone, tread: Block.StoneStairs, reach: 12 })
 })

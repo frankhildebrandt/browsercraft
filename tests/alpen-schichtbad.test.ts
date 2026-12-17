@@ -12,7 +12,7 @@ test('the thermal bath belongs to the alpine infill pool', () => {
 })
 
 test.each([
-  { seed: 27, anchor: [-129, 47, -32, 3], side: -1, silent: 2, form: 'Breiter Terrassenflügel' },
+  { seed: 27, anchor: [-156, 45, -42, 3], side: -1, silent: 2, form: 'Breiter Terrassenflügel' },
   { seed: 7, anchor: [113, 48, 53, 1], side: 1, silent: 0, form: 'Hohe Klangwarte' },
 ])('follow the echo to the spring and back on Quellstimme $seed', ({ seed, anchor, side, silent, form }) => {
   const { site, session, tones, notices, point, act, read, walk, depart } = alpineVisit(`alpen:Quellstimme ${seed}~reich`, 'alpen-schichtbad')

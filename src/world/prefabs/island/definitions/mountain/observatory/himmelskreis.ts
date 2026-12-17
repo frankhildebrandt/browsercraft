@@ -1,4 +1,5 @@
 import { Block, Item } from '../../../../../block-ids'
+import { hillsideFooting } from '../../../parts/hillside-footing'
 import { approach } from '../../../parts/regional/fittings'
 import { definePrefab } from '../../../prefab-design'
 
@@ -47,7 +48,7 @@ export default definePrefab({
   const radius = circleRadius(ring)
   const stone = circleStone(rock)
   const mark = skyMark(markName)
-  p.foundation(radius, radius + 1, p.palette.stone, -1)
+  hillsideFooting(p, radius, radius + 1, p.palette.stone)
   p.box(-radius, 1, -radius, radius, 4, radius + 1, Block.Air)
   for (let x = -radius; x <= radius; x++) for (let z = -radius; z <= radius; z++) {
     if (Math.hypot(x, z) <= radius) p.cell(x, 0, z, Block.GardenPaving)
@@ -70,7 +71,8 @@ export default definePrefab({
     { id: Item.Crystal, count: ring === 'Gross' ? 2 : 1 },
     { id: p.palette.food.item, count: 1 },
   ])
-  p.cell(2, 2, 1, Block.FreightCrate)
+  p.cell(3, 1, 1, Block.SurveyStone)
+  p.workspot('study', 1, 1, [0, 0], 1)
 
   p.describe('Hofbreite', radius * 2 + 1)
   p.describe('Hoflänge', radius * 2 + 1)
@@ -78,13 +80,7 @@ export default definePrefab({
   p.describe('ZielY', 1)
   p.describe('Steigung', 0)
   p.describe('Räume', 1)
-  p.describe('TürX', 0)
-  p.describe('TürY', 1)
-  p.describe('TürZ', radius)
-  p.describe('StandX', 1)
-  p.describe('StandY', 1)
-  p.describe('StandZ', 1)
-  p.describe('KistenX', 2)
-  p.describe('KistenY', 1)
-  p.describe('KistenZ', 1)
+  p.describePoint('Tür', 0, 1, radius)
+  p.describePoint('Stand', 1, 1, 1)
+  p.describePoint('Kisten', 2, 1, 1)
 })

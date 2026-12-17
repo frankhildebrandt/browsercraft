@@ -9,7 +9,7 @@ import { defineScene } from '../tools/scenes/scene'
 
 const examples = {
   windwurf: [['nebelwald', 35], ['temperate', 14], ['nebelwald', 10]],
-  hohlbuche: [['nebelwald', 3], ['nebelwald', 8], ['nebelwald', 48]],
+  hohlbuche: [['nebelwald', 3], ['nebelwald', 8], ['nebelwald', 0]],
 } as const
 
 export default defineScene(parameters => {

@@ -12,8 +12,8 @@ import { defineScene } from '../tools/scenes/scene'
 
 const examples = [
   ['herbstwald', 10],
-  ['birkenhain', 12],
   ['birkenhain', 32],
+  ['birkenhain', 17],
 ] as const
 
 /** Climb the watch and stop once the body has reached the tread. */

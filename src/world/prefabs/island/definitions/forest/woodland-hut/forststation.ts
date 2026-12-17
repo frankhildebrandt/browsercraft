@@ -28,7 +28,7 @@ export default definePrefab({
   for (let z = -span; z <= span; z++) for (const x of [-1, 0, 1]) p.cell(x, 0, z, Block.Boards)
   for (let z = -span; z <= span; z++) {
     if (cover) for (const x of [-1, 0, 1]) p.cell(x, 3, z, cover)
-    for (const x of [-2, 2]) p.post(x, 2, z, Block.Log)
+    for (const x of [-2, 2]) p.post(x, cover ? 3 : 2, z, Block.Log)
   }
   const sides = wing === 'Beide' ? [-1, 1] : [office]
   for (const side of sides) for (let z = -1; z <= 1; z++) {
@@ -41,23 +41,18 @@ export default definePrefab({
     { id: Item.Windgrain, count: 1 + Math.floor(p.roll(61, office, 1) * 2) },
     { id: p.palette.food.item, count: 1 },
   ])
-  p.cell(office * 3, 2, 1, Block.FreightCrate)
+  p.cell(office * 3, 1, -1, Block.FreightCrate)
   for (let z = -span; z <= span; z++) p.box(0, 1, z, 0, 2, z, Block.Air)
   if (sealed) p.cell(0, 1, span, Block.OakGate + p.rotation % 2)
   p.post(5, 0, 2, Block.Log)
   p.cell(5, 1, 2, Block.GlowMoss)
+  p.workspot('watch', office * 3, 0, [office * 5, 0], 1)
 
   p.describe('Hofbreite', p.width)
   p.describe('Hoflänge', span)
   p.describe('FlügelX', office)
   p.describe('Räume', wing === 'Beide' ? 3 : 2)
-  p.describe('TürX', 0)
-  p.describe('TürY', 1)
-  p.describe('TürZ', span)
-  p.describe('StandX', office * 3)
-  p.describe('StandY', 1)
-  p.describe('StandZ', 0)
-  p.describe('KistenX', office * 3)
-  p.describe('KistenY', 1)
-  p.describe('KistenZ', 1)
+  p.describePoint('Tür', 0, 1, span)
+  p.describePoint('Stand', office * 3, 1, 0)
+  p.describePoint('Kisten', office * 3, 1, 1)
 })

@@ -46,3 +46,30 @@ export function stoneApproach(p: PrefabBuilder, start: number,
     p.box(-half, 1 - drop, z, half, 3 - drop, z, B.Air)
   }
 }
+
+interface StepMaterials { footing: number; tread: number; reach: number }
+
+/** Cut both lanes to the same grade, even where one crosses a boulder above the other. */
+export function pairedSteps(p: PrefabBuilder, { footing, tread, reach }: StepMaterials) {
+  const stair = tread + (p.rotation + 2) % 4
+  for (let z = 1; z <= reach; z++) {
+    const y = 1 - z
+    const lanes = [p.ground(0, z), p.ground(1, z)]
+    const landing = Math.min(...lanes) >= y
+    if (lanes[0] === y + 1 && lanes[1] === y + 1) {
+      p.access(0, z)
+      return
+    }
+    for (const [x, ground] of lanes.entries()) {
+      if (!landing) {
+        if (ground < y) p.post(x, y - 1, z, footing)
+        p.cell(x, y, z, stair)
+      }
+      if (!landing || ground > y) p.box(x, y + 1, z, x, Math.max(y + 3, ground), z, B.Air)
+    }
+    if (landing) {
+      p.access(0, z, y)
+      return
+    }
+  }
+}

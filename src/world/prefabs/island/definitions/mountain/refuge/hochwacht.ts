@@ -1,5 +1,5 @@
 import { Block, Item } from '../../../../../block-ids'
-import { refugeShell } from '../../../parts/mountain-refuge'
+import { describeRefuge, watchDeck } from '../../../parts/mountain-refuge'
 import { definePrefab } from '../../../prefab-design'
 
 const widths = [5, 7] as const
@@ -39,38 +39,30 @@ export default definePrefab({
   const l = watchHalf(depth)
   const rise = watchRise(watch)
   const signal = signalBlock(signalName)
-  refugeShell(p, {
-    halfWidth: w, halfLength: l, tile: Block.SlateRoof, flatCourse: Block.SlateAshlar,
-    timber: false, repaired: watch === 'Hoch',
-  })
-  for (let z = l + 2; z <= l + 8; z++) {
-    const tread = l + 2 - z
-    for (const x of [0, 1]) p.box(x, tread + 1, z, x, tread + 4, z, Block.Air)
+  watchDeck(p, w, l, p.palette.wood)
+  for (const x of [-w, w]) {
+    p.box(x, 1, -l, x, 2, 0, Block.SlateAshlar)
+    p.box(x, 5, -l, x, 5, l, Block.LarchFence)
+    p.box(x, 5, -l, x, 7, -l, p.palette.beam)
+    p.box(x, 5, 0, x, 7, 0, p.palette.beam)
+    p.box(x, 1, l, x - Math.sign(x), 1, l, p.palette.wood)
   }
+  for (const z of [-l, l]) p.box(-w, 5, z, w, 5, z, Block.LarchFence)
+  p.box(-w, 8, -l, w, 8, 0, Block.BlueSlate)
+  p.box(-w + 1, 5, 1, -1, 5, 1, Block.WoodenSeat)
+  p.cell(w - 1, 5, 0, Block.ChartPlinth)
+  p.cell(0, 2, -l, Block.OakWindow + p.rotation % 2)
   for (let y = 1; y <= rise; y++) p.cell(w, y, l + 1, Block.GraniteAshlar)
   p.cell(w, rise + 1, l + 1, signal)
   if (sealed) p.cell(0, 1, l, Block.OakGate + p.rotation % 2)
+  p.cell(w - 1, 1, 1, Block.WoodPaneling)
   p.cell(w - 1, 2, 1, Block.GlowMoss)
   p.cell(1 - w, 1, 0, Block.SurveyStone)
   p.treasure(1, 1, 0, [
     { id: Item.TitaniumIngot, count: 1 },
     { id: p.palette.food.item, count: 1 },
   ])
-  p.cell(1, 2, 0, Block.FreightCrate)
+  p.cell(1, 1, -1, Block.RopeCoil)
 
-  p.describe('Hofbreite', span)
-  p.describe('Hoflänge', depth)
-  p.describe('LaufY', 1)
-  p.describe('ZielY', 1)
-  p.describe('Steigung', 0)
-  p.describe('Räume', 1)
-  p.describe('TürX', 0)
-  p.describe('TürY', 1)
-  p.describe('TürZ', l)
-  p.describe('StandX', 0)
-  p.describe('StandY', 1)
-  p.describe('StandZ', 0)
-  p.describe('KistenX', 1)
-  p.describe('KistenY', 1)
-  p.describe('KistenZ', 0)
+  describeRefuge(p, w, l)
 })

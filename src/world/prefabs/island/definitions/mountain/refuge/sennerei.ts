@@ -1,5 +1,5 @@
 import { Block, Item } from '../../../../../block-ids'
-import { refugeShell } from '../../../parts/mountain-refuge'
+import { describeRefuge, refugeShell } from '../../../parts/mountain-refuge'
 import { definePrefab } from '../../../prefab-design'
 
 const widths = [5, 7] as const
@@ -32,11 +32,15 @@ export default definePrefab({
   const flat = roof === 'Schiefer' ? Block.SlateAshlar : roof === 'Lärche' ? Block.LarchLog : p.palette.wood
   const left = 1 - w
   const right = w - 1
-  refugeShell(p, { halfWidth: w, halfLength: l, tile, flatCourse: flat, timber, repaired: roof === 'Schindeln' })
-  for (let z = l + 2; z <= l + 8; z++) {
-    const tread = l + 2 - z
-    for (const x of [0, 1]) p.box(x, tread + 1, z, x, tread + 4, z, Block.Air)
+  refugeShell(p, { halfWidth: w, halfLength: l, tile, flatCourse: flat, timber, repaired: roof === 'Schindeln', cross: true })
+  for (const side of [-1, 1]) {
+    p.box(side, 1, l, side * (w - 1), 2, l, p.palette.wood)
+    p.cell(side, 2, l, Block.AlpineShutterWindow + p.rotation % 2)
+    p.cell(side * w, 2, 0, Block.BirchWindow + (p.rotation + 1) % 2)
   }
+  p.box(1 - w, 1, l + 1, -1, 1, l + 1, Block.WoodPaneling)
+  p.cell(-1, 2, l + 1, Block.CeramicJug)
+  p.cell(0, 2, -l, Block.AlpineShutterWindow + p.rotation % 2)
   for (const z of [1 - l, 0, 1]) p.cell(left, 1, z, Block.CeramicJug)
   if (shelf === 'Fünf') for (const z of [1 - l, 0]) p.cell(left, 2, z, Block.CeramicJug)
   if (kettle !== 'Keiner') {
@@ -53,21 +57,7 @@ export default definePrefab({
     { id: Item.GreyBarley, count: 1 },
     { id: p.palette.food.item, count: 1 },
   ])
-  p.cell(1, 2, 0, Block.FreightCrate)
+  p.cell(right, 1, 1, Block.WickerBlock)
 
-  p.describe('Hofbreite', span)
-  p.describe('Hoflänge', depth)
-  p.describe('LaufY', 1)
-  p.describe('ZielY', 1)
-  p.describe('Steigung', 0)
-  p.describe('Räume', 1)
-  p.describe('TürX', 0)
-  p.describe('TürY', 1)
-  p.describe('TürZ', l)
-  p.describe('StandX', 0)
-  p.describe('StandY', 1)
-  p.describe('StandZ', 0)
-  p.describe('KistenX', 1)
-  p.describe('KistenY', 1)
-  p.describe('KistenZ', 0)
+  describeRefuge(p, w, l)
 })

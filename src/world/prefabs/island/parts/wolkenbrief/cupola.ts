@@ -26,6 +26,7 @@ export function observatoryRoof(p: PrefabBuilder, twin: boolean) {
   p.cell(-2, 11, -4, B.BrassPanel)
   p.box(-2, 12, -6, -2, 12, -4, B.TelescopeTube + p.rotation % 2)
   p.cell(-2, 12, -7, B.Sunlens)
+  p.cell(-2, 10, -1, B.GraniteColumn)
   p.cell(-2, 11, -1, B.QuartzLantern)
   if (twin) {
     p.box(-5, 10, 1, -3, 12, 3, B.GraniteAshlar)

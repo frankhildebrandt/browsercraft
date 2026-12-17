@@ -7,7 +7,7 @@ import { waterStrength } from '../src/world/water-level'
 import { defineScene } from '../tools/scenes/scene'
 
 export default defineScene(parameters => {
-  const seed = parameters.integer('seed', 6, 0, 1000)
+  const seed = parameters.integer('seed', 47, 0, 1000)
   const open = parameters.choice('zulauf', 'offen', ['offen', 'zu']) === 'offen'
   const island = { seed: `marmorkarst:Merets Probe ${seed}~reich`, width: 768, shape: 'oval' } as const
   const p = new Terrain(island.seed, undefined, island.width, island.shape).prefabs.find(p => p.design.id === 'mirror-cistern')

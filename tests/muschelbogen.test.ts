@@ -5,7 +5,7 @@ import arch, { shellHalf, shellStone } from '../src/world/prefabs/island/definit
 import { IslandPrefab } from '../src/world/prefabs/island/island-prefab'
 import { prefabPalette } from '../src/world/prefabs/island/palette'
 
-test('the shell arch keeps a walk under the lintel and a pearl cache', () => {
+test('the shell arch keeps a swim under the lintel and a pearl cache', () => {
   const widths = new Set<string>()
   const stones = new Set<string>()
   const shells = new Set<string>()
@@ -26,18 +26,15 @@ test('the shell arch keeps a walk under the lintel and a pearl cache', () => {
     seals.add(p.configuration.get('Verschluss'))
     expect(p.accessPoints.length).toBeGreaterThan(0)
     for (const z of [-1, 0, 1, 2, 3]) {
-      expect(at(0, 1, z)).toBe(Block.Air)
-      expect(at(0, 2, z)).toBe(Block.Air)
+      expect(at(0, 1, z)).toBe(Block.Water)
+      expect(at(0, 2, z)).toBe(Block.Water)
     }
-    if (!sealed) expect(at(0, 1, -2)).toBe(Block.Air)
-    expect(at(half, 2, 0)).toBe(stone)
-    expect(at(1, 2, 0)).toBe(width === 'Weit' ? Block.Air : stone)
-    if (shell === 'Schluss') {
-      expect(at(0, 4, 0)).toBe(stone)
-      expect(at(0, 5, 0)).toBe(Block.PearlShell)
-    } else expect(at(0, 4, 0)).toBe(Block.PearlShell)
-    if (shell === 'Rahmen') expect(at(half, 3, 0)).toBe(Block.PearlShell)
-    else expect(at(half, 3, 0)).toBe(stone)
+    if (!sealed) expect(at(0, 1, -2)).toBe(Block.Water)
+    expect(at(half, 2, 0)).toBe(shell === 'Rahmen' ? Block.ShellRelief : stone)
+    expect(at(1, 2, 0)).toBe(width === 'Weit' ? Block.Water : stone)
+    expect(at(0, 4, 0)).toBe(shell === 'Schluss' ? stone : Block.ShellRelief)
+    expect(at(0, 5, 0)).toBe(Block.PearlShell)
+    expect(at(half, 3, 0)).toBe(shell === 'Rahmen' ? Block.ShellRelief : stone)
     expect(at(-half, 5, 1)).toBe(Block.GlowMoss)
     expect(at(half + 1, 1, 0)).toBe(Block.Water)
     expect(p.chests[0].loot).toContainEqual(expect.objectContaining({ id: Item.BrinePearl }))

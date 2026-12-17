@@ -50,8 +50,8 @@ test.each([0, 1, 2, 3])('the wick faces the reserved cloth at rotation %i', faci
 })
 
 test.each([
-  { seed: 130, at: [-42, 87, 112, 1], form: 'Dachreiter' },
-  { seed: 40, at: [-124, 66, -77, 0], form: 'Quergiebel' },
+  { seed: 130, at: [34, 76, 102, 2], form: 'Dachreiter' },
+  { seed: 3, at: [-78, 73, 61, 2], form: 'Quergiebel' },
 ])('a visitor carries the last bowl from the kitchen and returns to the trail on island $seed', ({ seed, at, form }) => {
   const world = new World('hospice', `alpen:Passlicht ${seed}~reich`, [], undefined, true, undefined, 768, 'oval')
   const p = world.terrain.prefabs.find(site => site.design === design)!

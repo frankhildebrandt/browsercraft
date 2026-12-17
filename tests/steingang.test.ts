@@ -26,10 +26,10 @@ test('the old stone passage keeps a walk under the arches and a silver cache', (
     seals.add(p.configuration.get('Verschluss'))
     expect(p.accessPoints.length).toBeGreaterThan(0)
     for (const z of [-3, -2, -1, 0, 1, 2, 3, 4]) {
-      expect(at(0, 1, z)).toBe(Block.Air)
-      expect(at(0, 2, z)).toBe(Block.Air)
+      expect(at(0, 1, z)).toBe(Block.Water)
+      expect(at(0, 2, z)).toBe(Block.Water)
     }
-    if (!sealed) expect(at(0, 1, -4)).toBe(Block.Air)
+    if (!sealed) expect(at(0, 1, -4)).toBe(Block.Water)
     expect(at(2, 2, zs[0])).toBe(stone)
     expect(at(0, 4, zs[0])).toBe(Block.SlateRoof)
     if (growth === 'Tang') expect(at(2, 4, zs[0])).toBe(Block.RibbonKelp)

@@ -1,25 +1,21 @@
 import { Block } from '../../../../../block-ids'
 import { definePrefab } from '../../../prefab-design'
-import { prefabProfiles } from '../../../prefab-profile'
+import { sunkenQuay } from '../../../parts/sunken-quay'
 
 export default definePrefab({
   lore: { stories: [
     'Zwischen den nackten Pfählen zählte der letzte Hafenwart noch einmal die Liegeplätze ab. Seine Enkelin zeichnete mit. So blieb vom verschwundenen Hafen wenigstens ein Plan.',
   ] },
   id: 'drowned-berth-1', name: 'Pfahlfeld', family: 'drowned-berth', site: 'reef',
-  profile: prefabProfiles.compact, trimOffset: 0,
-}, prefab => {
-  const w = prefab.width, l = prefab.length + 2
-  for (let z = -l; z <= l; z += 2) {
-    for (const x of [-w, w]) {
-      const top = 1 + Math.floor(prefab.roll(24, x, z) * (prefab.height / 2 + 1))
-      prefab.post(x, top, z, prefab.palette.beam)
-      if (prefab.roll(27, x, z) > .48)
-        prefab.cell(x, top + 1, z, Block.PearlShell)
-    }
-    if (prefab.roll(26, 0, z) > .35) {
-      prefab.box(-w, 0, z, w, 0, z, Block.Driftwood)
-    }
+  profile: { width: 5, length: 6, height: 6, groundProbeReach: 6, maxGroundRelief: 8 }, trimOffset: 0,
+}, p => {
+  const { side, beam } = sunkenQuay(p, Block.SurveyStone)
+  const spacing = p.appearance('Pfahlabstand', [2, 3, 4])
+  for (let z = -6; z <= 6; z += spacing) for (const x of [-5, -2, 2, 5]) {
+    const top = 1 + Math.floor(4 * p.roll(12, x, z))
+    p.post(x, top, z, beam)
+    if (top < 3) p.cell(x, top + 1, z, Block.TubeCoral)
   }
-  prefab.box(-w, 1, l, w, 1, l, prefab.palette.beam)
+  p.box(2 * side, 1, -6, 5 * side, 1, -6, p.palette.wood)
+  p.cell(side * 3, 2, -6, Block.SurveyStone)
 })

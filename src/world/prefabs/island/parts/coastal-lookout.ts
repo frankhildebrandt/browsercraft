@@ -53,6 +53,7 @@ export function coastalLookout(p: PrefabBuilder, plan: Lookout) {
     boards: Block.SlateAshlar, roof: 'Dachgarten',
   })
   p.place(lookoutDeck, [0, height, 0], plan)
+  p.workspot('watch', -1, l - 1, [0, l + 4], height + 1)
   p.place(landwardSteps, [0, 0, 0], { run: l + 1 }, 2)
 }
 

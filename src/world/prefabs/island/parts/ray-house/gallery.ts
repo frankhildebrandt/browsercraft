@@ -76,5 +76,5 @@ export function lanternFloat(p: PrefabBuilder) {
   p.box(0, 1, 16, 0, 3, 16, B.CopperFence)
   p.box(0, 4, 15, 0, 4, 16, B.LarchHalf)
   p.cell(0, 4, 16, B.BronzeMedallion)
-  p.post(0, -1, 16, B.HempBridgeHanger)
+  p.post(-1, -2, 16, B.HempBridgeHanger)
 }

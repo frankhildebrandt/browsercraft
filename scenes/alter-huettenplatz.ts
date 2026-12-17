@@ -10,9 +10,9 @@ import { Terrain } from '../src/world/terrain'
 import { defineScene } from '../tools/scenes/scene'
 
 const examples = [
-  ['steppe', 31],
-  ['savanne', 0],
-  ['kronenfall', 32],
+  ['steppe', 58],
+  ['savanne', 25],
+  ['kronenfall', 55],
 ] as const
 
 /** Follow the yard paving and stop once the body has passed the landing. */

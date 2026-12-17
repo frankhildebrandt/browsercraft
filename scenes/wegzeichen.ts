@@ -9,8 +9,8 @@ import { Terrain } from '../src/world/terrain'
 import { defineScene } from '../tools/scenes/scene'
 
 const examples = {
-  tor: [['steppe', 12], ['wueste', 13], ['mediterran', 30]],
-  wanderermal: [['steppe', 9], ['hafermark', 24], ['mediterran', 72]],
+  tor: [['steppe', 9], ['wueste', 28], ['mediterran', 3]],
+  wanderermal: [['steppe', 1], ['hafermark', 3], ['mediterran', 1]],
 } as const
 
 function walkTo(player: PlayerController, [x, y, z]: Vec3) {

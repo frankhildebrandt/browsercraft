@@ -44,5 +44,6 @@ function belfry(f: LaneFrame) {
   f.box(x, opening, z - 1, x, opening + 1, z + 1, B.Air)
   f.cell(x, eaves - 1, z, B.ShipBell)
   f.box(x, LANES.upper + 3, z, x, eaves - 2, z, B.HempBridgeHanger)
+  f.box(x - 2, eaves, z - 2, x + 2, eaves, z + 2, B.SlateAshlar)
   f.place(gothicSpire, [x, eaves + 1, z], { radius: 2 })
 }

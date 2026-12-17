@@ -1,4 +1,5 @@
 import { Block, Item } from '../../../../../block-ids'
+import type { IslandPrefab } from '../../../island-prefab'
 import { definePrefab } from '../../../prefab-design'
 import { woodlandPlanks } from '../../../parts/woodland-planks'
 
@@ -7,18 +8,12 @@ const heights = ['Untere Krone', 'Krone', 'Wipfel'] as const
 const crowns = ['Laubtunnel', 'Offene Krone', 'Herbstkrone'] as const
 const widths = ['Schmal', 'Breit'] as const
 
-/** Stack the crown-walk cache so later canopy goods can be added to one list. */
-function furnishCache(p: {
-  treasure: (x: number, y: number, z: number, loot: readonly { id: number; count: number }[]) => void
-  cell: (x: number, y: number, z: number, block: number) => void
-  roll: (tag: number, x?: number, z?: number) => number
-  palette: { food: { item: number } }
-}, x: number, y: number, z: number) {
+function furnishCache(p: IslandPrefab, x: number, y: number, z: number) {
   p.treasure(x, y, z, [
     { id: Item.CloudHaws, count: 1 + Math.floor(p.roll(61, x, z) * 2) },
     { id: p.palette.food.item, count: 1 },
   ])
-  p.cell(x, y + 1, z, Block.FreightCrate)
+  p.cell(x, y, z + 1, Block.ChartPlinth)
 }
 
 export default definePrefab({
@@ -53,7 +48,9 @@ export default definePrefab({
       p.cell(x, walk, z, beam)
       p.lantern(x, walk + 1, z)
     }
-    if (crown !== 'Offene Krone' && !(crown === 'Herbstkrone' && z === 0)) p.cell(0, walk + 2, z, leaves)
+    if (crown !== 'Offene Krone' && !(crown === 'Herbstkrone' && z === 0)) {
+      p.box(0, walk + 2, z, Math.abs(z) === l || z % 3 === 0 ? x : side, walk + 2, z, leaves)
+    }
     if (crown === 'Laubtunnel' && Math.abs(z) < l) p.cell(x, walk, z, leaves)
   }
   if (sealed) p.cell(0, walk, 0, Block.OakGate + p.rotation % 2)
@@ -65,13 +62,7 @@ export default definePrefab({
   p.describe('Hoflänge', l)
   p.describe('LaufY', walk)
   p.describe('Räume', crown === 'Offene Krone' ? 1 : 2)
-  p.describe('TürX', 0)
-  p.describe('TürY', walk)
-  p.describe('TürZ', 0)
-  p.describe('StandX', 0)
-  p.describe('StandY', walk)
-  p.describe('StandZ', -l)
-  p.describe('KistenX', 1)
-  p.describe('KistenY', walk)
-  p.describe('KistenZ', -l)
+  p.describePoint('Tür', 0, walk, 0)
+  p.describePoint('Stand', 0, walk, -l)
+  p.describePoint('Kisten', 1, walk, -l)
 })

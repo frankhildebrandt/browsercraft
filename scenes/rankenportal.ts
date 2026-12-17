@@ -11,8 +11,8 @@ import { defineScene } from '../tools/scenes/scene'
 
 const examples = [
   ['birkenhain', 25],
-  ['nadelwald', 14],
-  ['birkenhain', 0],
+  ['nadelwald', 48],
+  ['birkenhain', 9],
 ] as const
 
 /** Walk through the vine portal and stop at the far chest. */

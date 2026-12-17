@@ -1,5 +1,6 @@
 import { expect, test } from 'vitest'
 import { Block } from '../src/world/block-ids'
+import { ladderSupported } from '../src/world/collision-shape'
 import { seedHash } from '../src/world/noise'
 import { outpostSpecs, outposts } from '../src/world/prefabs/island/definitions/field/outpost/catalog'
 import { IslandPrefab } from '../src/world/prefabs/island/island-prefab'
@@ -31,10 +32,44 @@ test('fifty outposts keep a clear walk and a themed cache', () => {
         } else expect(at(0, 1, z)).toBe(Block.Air)
       }
       expect(p.chests[0].loot).toContainEqual(expect.objectContaining({ id: spec.loot }))
-      expect(at(4, 1, 1)).toBe(Block.GlowMoss)
+      expect(p.chests).toHaveLength(1)
+      if (spec.kind === 'Turm') {
+        const rungs = [...p.overview()].filter(([, id]) => id >= Block.OakLadder && id < Block.OakLadder + 4)
+        expect(rungs.length).toBeGreaterThanOrEqual(3)
+        for (const [at, id] of rungs) {
+          expect(ladderSupported(id, at, (x, y, z) => p.writtenBlock([x, y, z]) ?? Block.Air)).toBe(true)
+        }
+      }
     }
-    expect(seals.size).toBe(2)
+    if (spec.kind === 'Tor') expect(seals).toEqual(new Set(['Offen', 'Eichentor']))
+    else expect(seals).toEqual(new Set([undefined]))
   }
   expect(kinds.size).toBe(8)
   expect(spans).toEqual(new Set([3, 5, 7]))
+})
+
+test('outposts differ by silhouette and story even without a palette or a quarter turn', () => {
+  for (const seed of [17, 137, 478, 5123]) {
+    const shapes = new Set<string>()
+    for (const d of outposts) {
+      const p = new IslandPrefab(d, [0, 50, 0], seed, prefabPalette('temperate', d, 0), () => 48, undefined, 0)
+      const shape = [...p.overview()].map(([[x, y, z]]) => [Math.abs(x), y, z].join()).sort().join('/')
+      expect(shapes.has(shape), d.name).toBe(false)
+      shapes.add(shape)
+    }
+  }
+  expect(new Set(outposts.map(d => d.lore.stories[0])).size).toBe(outposts.length)
+})
+
+test('the bowers span a slope on timber supports with an open bay under the floor', () => {
+  for (const [i, design] of outposts.entries()) {
+    if (outpostSpecs[i].kind !== 'Laube') continue
+    const site = new IslandPrefab(design, [0, 70, 0], 123, prefabPalette('temperate', design, 0),
+      x => 65 + Math.max(0, x), undefined, 0)
+    const at = (x: number, y: number, z: number) => site.writtenBlock(site.world(x, y, z))
+    expect(at(0, 0, 0)).toBe(outpostSpecs[i].floor)
+    expect(at(0, -3, 0)).toBeUndefined()
+    const footings = [...site.overview()].filter(([[, y], block]) => y === 67 && block === site.palette.beam)
+    expect(footings.length).toBeGreaterThanOrEqual(2)
+  }
 })

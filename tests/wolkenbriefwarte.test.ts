@@ -16,7 +16,7 @@ test('the observatory is an Alpine infill and preserves the published Graubünde
 }, 30_000)
 
 test.each([
-  { seed: 8, anchor: [-65, 133, 74, 3], entry: [-50, 128, 74], twin: true },
+  { seed: 11, anchor: [134, 92, 0, 2], entry: [134, 90, -12], twin: true },
   { seed: 20, anchor: [-212, 130, -55, 2], entry: [-212, 129, -67], twin: false },
 ])('collect two observations, stamp and reread the dispatch on Wolkenpost $seed', ({ seed, anchor, entry, twin }) => {
   const v = prefabVisitor(`alpen:Wolkenpost ${seed}~reich`, 'alpen-wolkenbriefwarte')

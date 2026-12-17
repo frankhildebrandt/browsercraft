@@ -1,7 +1,7 @@
 import { Block } from '../../../../../block-ids'
 import { definePrefab } from '../../../prefab-design'
-import { prefabProfiles } from '../../../prefab-profile'
-import { shelter } from '../../../parts/shelter'
+import { workingPier } from '../../../parts/working-pier'
+import { houseRoof } from '../../../parts/toolkit'
 
 export default definePrefab({
   lore: { stories: [
@@ -9,16 +9,21 @@ export default definePrefab({
     'Beim Hochwasser kam die Hebamme im Boot durchs Fenster. Das Kind lernte später als Erstes rudern.',
   ] },
   id: 'stilt-house-4', name: 'Binsenwarte', family: 'stilt-house', residents: ['fisher'], site: 'shallows',
-  profile: prefabProfiles.broad, trimOffset: 3,
-}, prefab => {
-  const { width: w, length: l, height: h } = prefab
-  const { wood, beam } = prefab.palette
-  for (const x of [-w, 0, w])
-    for (const z of [-l, l])
-      prefab.post(x, 1, z, beam)
-  prefab.box(-w, 1, -l, w, 1, l + 2, wood)
-  prefab.place(shelter, [0, 1, 0], { halfWidth: w, halfLength: l, height: Math.max(4, h - 1), slope: 1 })
-  for (const x of [-w, w])
-    prefab.box(x, 2, l + 1, x, 2, l + 2, beam)
-  prefab.cell(1, 2, l + 1, Block.RopeCoil)
+  profile: { width: 3, length: 4, height: 8, groundProbeReach: 7, faceWater: true, minimumWaterDepth: 2 }, trimOffset: 3,
+}, p => {
+  const worn = p.appearance('Erhaltung', ['Frisch geteert', 'Ausgebessert']) === 'Ausgebessert'
+  workingPier(p, 3, 4, worn)
+  const h = p.appearance('Beobachtungshöhe', [4, 5, 6])
+  for (const x of [-2, 2]) for (const z of [-4, 0]) p.post(x, h + 3, z, p.palette.beam)
+  p.box(-2, h, -4, 2, h, 0, p.palette.wood)
+  for (const x of [-2, 2]) {
+    p.box(x, h + 1, -3, x, h + 1, -1, Block.OakFence)
+    p.box(x, 1, -3, x, 2, -1, Block.BambooSlats)
+  }
+  p.box(-1, h + 1, -4, 1, h + 1, -4, Block.RidgeHandrail)
+  p.box(0, 1, 0, 0, h, 0, p.palette.beam)
+  p.box(0, 1, 1, 0, h, 1, Block.OakLadder + (p.rotation + 2) % 4)
+  p.place(houseRoof, [0, h + 4, -2], { halfWidth: 2, halfLength: 2, form: 'gable', covering: 'thatch' })
+  p.cell(1, h + 1, -2, Block.ChartPlinth)
+  p.treasure(-1, h + 1, -2, [{ id: Block.Reeds, count: 6 }, { id: Block.BambooSlats, count: 2 }])
 })

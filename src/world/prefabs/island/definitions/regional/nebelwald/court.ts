@@ -9,4 +9,4 @@ export default defineRegionalSite({
   ] },
   profile: { width: 4, length: 3, height: 4, groundProbeReach: 6 },
   furnishing: Block.GlowMoss,
-}, court)
+}, court('Bogen', 'Wasserrinne'))

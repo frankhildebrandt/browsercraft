@@ -5,8 +5,9 @@ import { islandPrefabCatalog } from '../src/world/prefabs/island/catalog'
 import { alpineVisit } from './support/alpine-visit'
 
 test.each([
-  { seed: 'Graubünden-3', anchor: [-69, 78, 42, 3], length: 7, fork: false },
-  { seed: 'Mines Tenne 1', anchor: [87, 70, 47, 0], length: 5, fork: true },
+  { seed: 'Graubünden-3', anchor: [-47, 70, 75, 2], length: 5, fork: false },
+  { seed: 'Mines Tenne 2', anchor: [-36, 71, 194, 2], length: 7, fork: false },
+  { seed: 'Mines Tenne 1', anchor: [66, 64, 39, 3], length: 5, fork: true },
 ])('walk the threshing floor and return a marked sheaf on $seed', ({ seed, anchor, length, fork }) => {
   const { site, session, notices, point, read, walk, use, leave } = alpineVisit('alpen:' + seed + '~reich', 'alpen-hausmarkenstadel')
   expect(islandPrefabCatalog.regionalFor('alpen')).toContain(site.design)

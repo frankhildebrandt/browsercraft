@@ -1,4 +1,5 @@
 import { Block, Item } from '../../../../../block-ids'
+import type { IslandPrefab } from '../../../island-prefab'
 import { definePrefab } from '../../../prefab-design'
 import { arch } from '../../../parts/arch'
 import { masonryWall } from '../../../parts/masonry-wall'
@@ -15,21 +16,13 @@ function gapX(pattern: (typeof ways)[number], level: number, half: number) {
   return level % 2 === 0 ? half - 1 : 1 - half
 }
 
-/** Stack the maze cache so later tools can be added to one list. */
-function furnishCache(p: {
-  treasure: (x: number, y: number, z: number, loot: readonly { id: number; count: number }[]) => void
-  cell: (x: number, y: number, z: number, block: number) => void
-  roll: (tag: number, x?: number, z?: number) => number
-  palette: { food: { item: number } }
-}, x: number, z: number) {
+function furnishCache(p: IslandPrefab, x: number, z: number) {
   const loot = [
     { id: p.palette.food.item, count: 2 + Math.floor(p.roll(61, x, z) * 3) },
     { id: Item.Axe, count: 1 },
     { id: Block.CeramicJug, count: 1 },
   ]
   p.treasure(x, 1, z, loot)
-  p.cell(x, 2, z, Block.FreightCrate)
-  p.cell(x, 3, z, Block.PaperLantern)
 }
 
 export default definePrefab({
@@ -94,14 +87,9 @@ export default definePrefab({
   p.describe('Halb', w)
   p.describe('Hecken', count)
   p.describe('Räume', count)
-  p.describe('TürX', doorX)
-  p.describe('TürY', 1)
-  p.describe('TürZ', doorZ)
-  p.describe('StandX', doorX)
-  p.describe('StandY', 1)
-  p.describe('StandZ', standZ)
-  p.describe('KistenX', chestX)
-  p.describe('KistenY', 1)
-  p.describe('KistenZ', standZ)
+  p.describePoint('Tür', doorX, 1, doorZ)
+  p.describePoint('Stand', doorX, 1, standZ)
+  p.describePoint('Kisten', chestX, 1, standZ)
   approach(p, 7)
+  p.workspot('water', 0, 5, [1, 4], 1)
 })

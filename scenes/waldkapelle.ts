@@ -6,7 +6,7 @@ import { chunkOf, type Vec3 } from '../src/world/grid'
 import { Terrain } from '../src/world/terrain'
 import { defineScene } from '../tools/scenes/scene'
 
-const examples = [['wurzelwildnis', 14], ['temperate', 18], ['nebelwald', 20], ['temperate', 19]] as const
+const examples = [['wurzelwildnis', 13], ['temperate', 15], ['nebelwald', 1], ['temperate', 25]] as const
 
 export default defineScene(parameters => {
   const [biome, seed] = examples[parameters.integer('variante', 0, 0, examples.length - 1)]

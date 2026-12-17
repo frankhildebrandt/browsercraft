@@ -1,27 +1,22 @@
 import { Block } from '../../../../../block-ids'
 import { definePrefab } from '../../../prefab-design'
-import { prefabProfiles } from '../../../prefab-profile'
+import { sunkenQuay } from '../../../parts/sunken-quay'
 
 export default definePrefab({
   lore: { stories: [
     'Der abgesackte Fischsteg verschwand zuerst an der Spitze. Die Fische kamen dennoch jeden Morgen dorthin. An ihrem Kreisen erkannten die Ruderer das verdeckte Holz.',
   ] },
   id: 'drowned-berth-6', name: 'Abgesackter Fischsteg', family: 'drowned-berth', site: 'reef',
-  profile: prefabProfiles.roomy, trimOffset: 5,
-}, prefab => {
-  const w = prefab.width, l = prefab.length + 2
-  for (let z = -l; z <= l; z += 2) {
-    for (const x of [-w, w]) {
-      const top = 1 + Math.floor(prefab.roll(24, x, z) * (prefab.height / 2 + 1))
-      prefab.post(x, top, z, prefab.palette.beam)
-      if (prefab.roll(27, x, z) > .48)
-        prefab.cell(x, top + 1, z, Block.PearlShell)
-    }
-    if (prefab.roll(26, 0, z) > .35) {
-      prefab.box(-w, 0, z, w, 0, z, Block.Driftwood)
-      if (z % 3 === 0)
-        prefab.cell(0, 1, z, Block.RopeCoil)
-    }
+  profile: { width: 5, length: 6, height: 6, groundProbeReach: 6, maxGroundRelief: 8 }, trimOffset: 5,
+}, p => {
+  const { side, beam } = sunkenQuay(p, Block.Lanternweed)
+  const drop = p.appearance('Bruchkante', [-2, 0, 2])
+  for (let z = -5; z <= 5; z++) {
+    const h = z > drop ? 0 : 2
+    p.box(-side * 4, h, z, -side * 2, h, z, p.palette.wood)
+    if (z % 2) for (const x of [2, 4]) p.post(-side * x, h + 1, z, beam)
+    if (z % 2 === 0) p.cell(-side * 3, h + 1, z, z < drop ? Block.RopeCoil : Block.TubeCoral)
   }
-  prefab.box(-w, 1, l, w, 1, l, prefab.palette.beam)
+  p.box(-side * 4, 3, -5, -side * 4, 3, -3, Block.DryingNet)
+  p.cell(-side * 4, 4, -5, Block.Lanternweed)
 })

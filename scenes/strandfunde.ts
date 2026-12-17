@@ -8,8 +8,8 @@ import { Terrain } from '../src/world/terrain'
 import { defineScene } from '../tools/scenes/scene'
 
 const examples = {
-  fracht: [['suedsee', 24, 768], ['suedsee', 23, 512], ['suedsee', 47, 768]],
-  floss: [['perlenlagune', 10, 768], ['mediterran', 27, 768], ['suedsee', 31, 768]],
+  fracht: [['suedsee', 24, 768], ['suedsee', 23, 512], ['suedsee', 13, 768]],
+  floss: [['perlenlagune', 9, 768], ['mediterran', 27, 768], ['suedsee', 31, 768]],
 } as const
 
 /** Walk the landward board approach without crossing a break in the deck. */

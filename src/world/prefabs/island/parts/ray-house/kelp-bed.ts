@@ -23,6 +23,7 @@ export function kelpBed(p: PrefabBuilder) {
     p.cell(x, stone + 1, z - 1, B.FanCoral)
     p.box(x, p.ground(x, z - 1), z - 1, x, stone, z - 1, B.TideLimestone)
   }
+  p.box(0, -2, 16, 0, -1, 16, B.HempBridgeHanger)
   p.box(0, -5, 16, 0, -3, 16, B.CoralCeramic)
   p.cell(0, -4, 16, B.IvoryTile)
   p.cell(0, -6, 16, B.DriftPearl)

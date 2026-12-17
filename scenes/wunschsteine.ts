@@ -11,9 +11,9 @@ import { Terrain } from '../src/world/terrain'
 import { defineScene } from '../tools/scenes/scene'
 
 const examples = [
-  ['klippen', 44],
-  ['klippen', 64],
-  ['smaragdtal', 29],
+  ['klippen', 50],
+  ['klippen', 97],
+  ['smaragdtal', 19],
 ] as const
 
 /** Walk past the wish stones and stop at the chest. */

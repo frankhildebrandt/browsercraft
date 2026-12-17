@@ -10,9 +10,9 @@ import { Terrain } from '../src/world/terrain'
 import { defineScene } from '../tools/scenes/scene'
 
 const examples = [
-  ['birkenhain', 60],
+  ['birkenhain', 3],
   ['nadelwald', 3],
-  ['nadelwald', 5],
+  ['nadelwald', 8],
 ] as const
 
 /** Follow the game trail and stop once the body has reached the hut. */

@@ -27,14 +27,16 @@ test('the star stair climbs one tread at a time and keeps the path open', () => 
     expect(p.accessPoints.length).toBeGreaterThan(0)
     for (let i = 0; i < count; i++) {
       const z = count - i
-      if (z === count && p.configuration.get('Verschluss') === 'Eichentor') continue
-      expect(at(0, 0, z)).toBe(steps)
-      expect(at(0, 1, z)).toBe(Block.Air)
-      expect(at(-1, 2 + i, z)).toBe(star)
+      expect(at(0, i + 1, z)).toBe(steps)
+      expect(at(0, i + 2, z)).toBe(Block.Air)
+      expect(at(-1, i + 2, z)).toBe(star)
     }
-    expect(at(0, 0, 0)).toBe(stairStone(rock))
-    expect(at(0, 1, 0)).toBe(Block.Air)
-    expect(at(0, 1, -1)).toBe(star)
+    expect(at(0, count, 0)).toBe(stairStone(rock))
+    expect(at(0, count + 1, 0)).toBe(Block.Air)
+    expect(at(0, count + 1, -1)).toBe(star)
+    expect(p.configuration.get('Steigung')).toBe(count)
+    expect(p.workspots[0].at[1]).toBe(p.y + count + 1)
+    expect(p.chests[0].at).toEqual(p.world(1, count + 1, 0))
     expect(p.chests[0].loot).toContainEqual(expect.objectContaining({ id: Item.Crystal }))
   }
   expect(counts.size).toBe(3)

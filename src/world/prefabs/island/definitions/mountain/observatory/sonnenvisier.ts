@@ -1,4 +1,5 @@
 import { Block, Item } from '../../../../../block-ids'
+import { hillsideFooting } from '../../../parts/hillside-footing'
 import { approach } from '../../../parts/regional/fittings'
 import { definePrefab } from '../../../prefab-design'
 
@@ -45,7 +46,7 @@ export default definePrefab({
   const rise = sightRise(sight)
   const stone = sightBlock(rock)
   const { stone: footing } = p.palette
-  p.foundation(radius, radius + 1, footing, -1)
+  hillsideFooting(p, radius, radius + 1, footing)
   for (let x = -radius; x <= radius; x++) for (let z = -radius; z <= radius; z++) {
     if (Math.hypot(x, z) <= radius) p.cell(x, 0, z, footing)
     if (onRing(x, z, radius)) p.cell(x, 1, z, stone)
@@ -57,20 +58,18 @@ export default definePrefab({
     p.box(2, 1, 0, 2, 2, 0, stone)
     p.cell(2, 3, 0, Block.Sunlens)
   }
+  p.cell(1, 1, 1, footing)
   p.cell(1, 2, 1, Block.GlowMoss)
   if (sealed) p.cell(0, 1, radius, Block.OakGate + p.rotation % 2)
   p.box(-1, 0, radius + 1, 1, 0, radius + 1, footing)
   p.box(-1, 1, radius + 1, 1, 3, radius + 1, Block.Air)
-  for (let z = radius + 2; z <= radius + 8; z++) {
-    const tread = radius + 2 - z
-    for (const x of [0, 1]) p.box(x, tread + 1, z, x, tread + 4, z, Block.Air)
-  }
   approach(p, radius + 2)
   p.treasure(1, 1, 0, [
     { id: Item.Sunprism, count: sight === 'Doppelt' ? 2 : 1 },
     { id: p.palette.food.item, count: 1 },
   ])
-  p.cell(1, 2, -1, Block.FreightCrate)
+  p.cell(1, 1, -1, Block.FreightCrate)
+  p.workspot('study', 0, 0, [0, -radius], 1)
 
   p.describe('Hofbreite', radius * 2 + 1)
   p.describe('Hoflänge', radius * 2 + 1)
@@ -78,13 +77,7 @@ export default definePrefab({
   p.describe('ZielY', 1)
   p.describe('Steigung', 0)
   p.describe('Räume', 1)
-  p.describe('TürX', 0)
-  p.describe('TürY', 1)
-  p.describe('TürZ', radius)
-  p.describe('StandX', 0)
-  p.describe('StandY', 1)
-  p.describe('StandZ', 0)
-  p.describe('KistenX', 1)
-  p.describe('KistenY', 1)
-  p.describe('KistenZ', 0)
+  p.describePoint('Tür', 0, 1, radius)
+  p.describePoint('Stand', 0, 1, 0)
+  p.describePoint('Kisten', 1, 1, 0)
 })

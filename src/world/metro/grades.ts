@@ -47,6 +47,13 @@ export function setCrossingGrades(line: MetroLine, before: readonly MetroLine[],
   }
   if (!boxes.length) return
   line.crossings = boxes
+  settleCrossingPlatforms(line, stations, fullPlatform)
+}
+
+/** Extend the level section under stops added to an existing crossing or its ramps. */
+export function settleCrossingPlatforms(line: MetroLine, stations: readonly MetroStop[], fullPlatform: boolean) {
+  const boxes = line.crossings
+  if (!boxes) return
   const settlePlatform = (stop: MetroStop) => {
     const [x, , z] = stop.rail
     const [rx, , rz] = stop.oppositeRail ?? stop.rail

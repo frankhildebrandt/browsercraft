@@ -53,7 +53,7 @@ test('the ash chamber keeps a clear walk and varies the pit, the find and the ga
     expect(p.chests[0].loot).toContainEqual(expect.objectContaining({ id: Item.Shovel }))
     expect(p.chests[0].loot).toContainEqual(expect.objectContaining({ id: Block.CeramicJug }))
     expect(at(chestX, chestY, chestZ)).toBe(Block.Chest)
-    expect(at(chestX, chestY + 1, chestZ)).toBe(Block.FreightCrate)
+    expect(at(chestX, chestY + 1, chestZ) ?? Block.Air).toBe(Block.Air)
     expect(at(1, 1, 3)).toBe(Block.GlowMoss)
     if (p.configuration.get('Baualter') === 'Junger Putz' && p.configuration.get('Erhaltung') === 'Gepflegt') {
       expect(at(width, 2, 0)).toBe(Block.Limestone)

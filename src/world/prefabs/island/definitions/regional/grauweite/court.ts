@@ -9,4 +9,4 @@ export default defineRegionalSite({
   ] },
   profile: { width: 4, length: 4, height: 5, groundProbeReach: 6 },
   furnishing: Block.FossilRib,
-}, court)
+}, court('Bogen', 'Allee'))

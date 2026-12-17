@@ -11,9 +11,9 @@ import { Terrain } from '../src/world/terrain'
 import { defineScene } from '../tools/scenes/scene'
 
 const examples = [
-  ['klippen', 0],
-  ['klippen', 65],
-  ['windnadeln', 2],
+  ['klippen', 5],
+  ['klippen', 16],
+  ['windnadeln', 10],
 ] as const
 
 /** Walk through the chalk windows and stop at the chest. */

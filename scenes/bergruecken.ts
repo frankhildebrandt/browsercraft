@@ -11,8 +11,8 @@ import { Terrain } from '../src/world/terrain'
 import { defineScene } from '../tools/scenes/scene'
 
 const examples = [
-  ['klippen', 14],
-  ['smaragdtal', 4],
+  ['klippen', 0],
+  ['smaragdtal', 6],
   ['windnadeln', 5],
 ] as const
 

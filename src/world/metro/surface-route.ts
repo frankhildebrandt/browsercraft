@@ -1,7 +1,7 @@
 import type { Terrain } from '../terrain'
-import { railHeight } from './grades'
+import { areaGap, CROSSING_SEPARATION, METRO_RAMP_RUN, railHeight } from './grades'
 import { railMode } from './open-rail-mode'
-import { METRO_COVERAGE_GENERATOR_VERSION, METRO_RIGHT_OF_WAY_GENERATOR_VERSION } from '../grid'
+import { METRO_COVERAGE_GENERATOR_VERSION, METRO_INTERCHANGE_GENERATOR_VERSION, METRO_RIGHT_OF_WAY_GENERATOR_VERSION } from '../grid'
 import { clearsMetroEntrances } from './station-access'
 import type { MetroCrossing, MetroLine, MetroStop } from './network'
 import { stationFootprint } from './network'
@@ -27,6 +27,12 @@ export function finishMetroRoutes(terrain: Terrain, lines: MetroLine[], stops: M
         height - Math.min(...heights) > 32 || railHeight(line, x, z) < line.height ||
         stops.some(stop => Math.hypot(x - stop.rail[0], z - stop.rail[2]) <= influence)) continue
       const area: MetroCrossing = axis === 0 ? [x - 24, z - 14, x + 24, z + 14] : [x - 14, z - 24, x + 14, z + 24]
+      if (terrain.version >= METRO_INTERCHANGE_GENERATOR_VERSION) {
+        const run = (height - line.height + line.id * CROSSING_SEPARATION) * METRO_RAMP_RUN
+        if (line.crossings?.some(crossing => areaGap(area, crossing) < run)) continue
+        if (stops.some(stop => stop.line === line.id &&
+          areaGap(area, stationFootprint(stop)) < (height - stop.rail[1]) * METRO_RAMP_RUN)) continue
+      }
       line.surface = { area, height }
       break
     }

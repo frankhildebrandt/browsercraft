@@ -10,9 +10,9 @@ import { Terrain } from '../src/world/terrain'
 import { defineScene } from '../tools/scenes/scene'
 
 const examples = [
-  ['temperate', 23],
+  ['temperate', 2],
   ['nadelwald', 33],
-  ['temperate', 12],
+  ['temperate', 8],
 ] as const
 
 /** Follow the beetle wood and stop once the body has passed the landing. */

@@ -11,9 +11,9 @@ import { Terrain } from '../src/world/terrain'
 import { defineScene } from '../tools/scenes/scene'
 
 const examples = [
-  ['klippen', 146],
-  ['smaragdtal', 5],
-  ['smaragdtal', 0],
+  ['klippen', 12],
+  ['smaragdtal', 20],
+  ['smaragdtal', 26],
 ] as const
 
 /** Walk into the dairy and stop at the chest. */

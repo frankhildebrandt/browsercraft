@@ -8,9 +8,9 @@ import { Terrain } from '../src/world/terrain'
 import { defineScene } from '../tools/scenes/scene'
 
 const examples = [
-  ['temperate', 1],
+  ['temperate', 0],
   ['mediterran', 8],
-  ['mediterran', 3],
+  ['mediterran', 26],
 ] as const
 
 function walkTo(player: PlayerController, [x, y, z]: Vec3) {

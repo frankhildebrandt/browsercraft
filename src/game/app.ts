@@ -5,6 +5,7 @@ import { nearMetroDoor } from './metro-collisions'
 import { turnWithWagon } from './metro-view'
 import { atMetroAccess } from '../world/metro/network'
 import { metroSeat, metroTimetable } from '../world/metro/timetable'
+import { metroExitHint, metroWaitingHint } from '../ui/metro-wayfinding'
 import type { ActiveIsland, IslandStart } from './active-island'
 import { islandMoment } from './active-island'
 import { IslandView } from '../render/island-view'
@@ -982,7 +983,8 @@ export class App {
     const active = this.active
     if (this.state !== 'playing' || !active?.online.connected) return
     if (active.ride) {
-      active.online.command({ type: isCablewayRide(active.ride) ? 'cableway-exit' : 'metro-exit' })
+      const { yaw, pitch } = active.session.player.pose
+      active.online.command(isCablewayRide(active.ride) ? { type: 'cableway-exit' } : { type: 'metro-exit', look: { yaw, pitch } })
       return
     }
     const position = active.session.player.pose.position
@@ -1052,11 +1054,14 @@ export class App {
     if (!metro) return
     if (ride) {
       const table = metroTimetable(metro.lines[ride.line])
-      return table.frame(ride.car, time).stop === undefined ? 'Aussteigen am nächsten Halt' : 'R · Aussteigen'
+      const frame = table.frame(ride.car, time)
+      return frame.stop === undefined ? 'Aussteigen am nächsten Halt' :
+        metroExitHint(metro.stops[frame.stop], metro.stops, frame, session.player.pose.yaw)
     }
     for (const stop of metro.stops) {
       const line = metro.lines[stop.line]
-      if (nearMetroDoor(position, stop, false, line) || stop.oppositeRail && nearMetroDoor(position, stop, true, line)) {
+      const returning = !!stop.oppositeRail && nearMetroDoor(position, stop, true, line)
+      if (returning || nearMetroDoor(position, stop, false, line)) {
         const table = metroTimetable(line)
         for (let car = 0; car < table.cars; car++) {
           const frame = table.frame(car, time)
@@ -1065,7 +1070,7 @@ export class App {
             return `R · U${stop.line + 1} einsteigen · Nächster Halt ${metro.stops[next].name}`
           }
         }
-        return `U${stop.line + 1} · ${stop.name} · Auf den Zug warten`
+        return metroWaitingHint(stop, metro, returning)
       }
       if (!stop.oppositeRail && (atMetroAccess(position, stop.entrance, 2.3) || atMetroAccess(position, stop.platform, 2.3))) {
         return `R · Aufzug · ${stop.name}`

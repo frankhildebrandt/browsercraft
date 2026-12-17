@@ -10,8 +10,8 @@ import { Terrain } from '../src/world/terrain'
 import { defineScene } from '../tools/scenes/scene'
 
 const examples = [
-  ['steppe', 7],
-  ['steppe', 32],
+  ['steppe', 2],
+  ['steppe', 13],
 ] as const
 
 /** Walk through the longhouse without climbing the totems. */

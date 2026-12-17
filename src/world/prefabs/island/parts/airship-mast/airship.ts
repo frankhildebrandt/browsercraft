@@ -13,19 +13,19 @@ export const hullRadius = (z: number) => {
 }
 
 /**
- * A rigid airship moored nose-first to the mast. The hull is a doped skin one block thick round a hollow frame,
+ * A rigid airship moored nose-first to the mast. Overlapping hoops support the skin near the bow and tail,
  * with four tail fins in a cross and a small gondola slung under the middle.
  */
 export function mooredAirship(p: PrefabBuilder, skin: number, fins: number) {
   const { nose, axis, half, radius } = AIRSHIP
   const tail = nose + 2 * half
-  const inside = (x: number, y: number, z: number) => Math.hypot(x, y - axis) <= hullRadius(z) + .35
-  const r = Math.ceil(radius) + 1
-  for (let z = nose; z <= tail; z++) for (let x = -r; x <= r; x++) for (let y = axis - r; y <= axis + r; y++) {
-    if (!inside(x, y, z)) continue
-    const hollow = inside(x + 1, y, z) && inside(x - 1, y, z) && inside(x, y + 1, z) && inside(x, y - 1, z)
-      && inside(x, y, z + 1) && inside(x, y, z - 1)
-    if (!hollow) p.cell(x, y, z, skin)
+  for (let z = nose; z <= tail; z++) {
+    const outer = hullRadius(z) + .35
+    const inner = Math.min(hullRadius(z - 1), hullRadius(z + 1)) - 1.1
+    for (let x = -radius; x <= radius; x++) for (let y = -radius; y <= radius; y++) {
+      const distance = Math.hypot(x, y)
+      if (distance <= outer && distance >= inner) p.cell(x, axis + y, z, skin)
+    }
   }
   p.cell(0, axis, nose - 1, B.IronCasement)
   for (let z = tail - 4; z <= tail - 1; z++) {

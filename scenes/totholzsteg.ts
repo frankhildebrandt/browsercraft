@@ -10,9 +10,9 @@ import { Terrain } from '../src/world/terrain'
 import { defineScene } from '../tools/scenes/scene'
 
 const examples = [
-  ['birkenhain', 44],
+  ['birkenhain', 0],
   ['nadelwald', 8],
-  ['nebelwald', 35],
+  ['nebelwald', 56],
 ] as const
 
 /** Follow the deadwood walk and stop once the body has passed the landing. */

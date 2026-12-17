@@ -1,4 +1,5 @@
 import { Block, Item } from '../../../../../block-ids'
+import { pairedSteps } from '../../../parts/entrance-steps'
 import { definePrefab } from '../../../prefab-design'
 import { arch } from '../../../parts/arch'
 
@@ -34,6 +35,9 @@ export default definePrefab({
   for (const [index, corner] of corners.slice(0, rooms).entries()) {
     const x = corner.x * (w - 2)
     const z = corner.z * (l - 2)
+    for (const [px, pz] of [[x, z], [corner.x * 2, z], [x, corner.z * 2]]) {
+      p.box(px, 1, pz, px, 3, pz, stone)
+    }
     p.box(corner.x * 2, 4, corner.z * 2, x, 4, z, p.palette.trim)
     if (condition !== 'Intakt' && p.roll(30, corner.x, corner.z) < .4) p.cell(x, 2, z, Block.MossCobble)
     furnish(p, uses[index], corner.x * 2, corner.z * 2)
@@ -50,22 +54,8 @@ export default definePrefab({
   p.cell(2, 2, l - 1, Block.CopperLantern)
   p.cell(-2, 2, l - 1, Block.CopperLantern)
   p.describe('Räume', 1 + rooms)
-  const stairs = Block.StoneStairs + (p.rotation + 2) % 4
-  let step = 0
-  for (let z = l + 1; z <= l + 10; z++) {
-    const low = Math.min(p.ground(0, z), p.ground(1, z))
-    if (low >= step) {
-      for (const x of [0, 1]) p.box(x, low + 1, z, x, low + 4, z, Block.Air)
-      p.access(0, z)
-      break
-    }
-    for (const x of [0, 1]) {
-      if (p.ground(x, z) < step) p.post(x, step - 1, z, stone)
-      p.cell(x, step, z, stairs)
-      p.box(x, step + 1, z, x, step + 4, z, Block.Air)
-    }
-    step -= 1
-  }
+  p.place(pairedSteps, [0, 0, l], { footing: stone, tread: Block.StoneStairs, reach: 10 })
+  p.workspot('sweep', 0, 2, [0, 1], 1)
 })
 
 function furnish(p: { cell: (x: number, y: number, z: number, block: number) => void; treasure: (x: number, y: number, z: number, loot: readonly { id: number; count: number }[]) => void; roll: (tag: number, x?: number, z?: number) => number }, use: typeof uses[number], x: number, z: number) {
@@ -83,8 +73,9 @@ function furnish(p: { cell: (x: number, y: number, z: number, block: number) => 
     return
   }
   if (use === 'Wache') {
-    p.cell(x, 1, z, Block.CopperLantern)
+    p.cell(x, 1, z, Block.BrassPanel)
     p.cell(x, 2, z, Block.MourningBell)
+    p.cell(x, 1, z + Math.sign(z), Block.CopperLantern)
     return
   }
   p.cell(x, 1, z, Block.CeramicJug)

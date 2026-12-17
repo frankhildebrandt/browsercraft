@@ -79,5 +79,7 @@ function furnish(p: PrefabBuilder, style: ReedStyle) {
   for (const z of [back + 3, 0, front - 5]) p.cell(0, archTop(0) - 1, z, B.HangingLantern)
   p.treasure(0, 1, back + 1, [{ id: Item.Saltbeans, count: 4 }, { id: Item.BrinePearl, count: 2 }, { id: Item.CopperIngot, count: 2 }])
   for (const x of [-1, 1]) p.cell(x, 1, back + 1, B.FreightCrate)
-  p.workspot('stoke', 0, hearth - 1, [0, hearth], 1)
+  p.workspot('stock', 0, back + 2, [0, back + 1], 1)
+  p.cell(1, 1, back + 3, B.Bench)
+  p.workspot('hammer', 0, back + 3, [1, back + 3], 1)
 }

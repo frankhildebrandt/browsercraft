@@ -28,7 +28,7 @@ test('the whispering dock hut keeps a walk from the porch to the pier and a barl
       expect(at(0, 2, z)).toBe(Block.Air)
     }
     expect(at(0, 0, -2)).toBe(Block.DockCourseHalf + 2)
-    expect(at(3, 0, -2)).toBe(Block.Water)
+    expect(at(3, 0, -2)).toBe(p.palette.wood)
     expect(at(w, 2, 2)).toBe(Block.AmberAbbeyWindow)
     expect(at(w, 1, 2)).toBe(Block.TimberCourseQuarter + 3)
     expect(at(0, 4, 2)).toBe(shingleHalf(roof) + 2)

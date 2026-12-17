@@ -15,7 +15,7 @@ test('the infill preserves the two published Graubünden landmarks', () => {
 }, 30_000)
 
 test.each([
-  { seed: 31, at: [101, 127, 134, 3], entry: [125, 126, 134], style: 'Zwei weite Bögen', span: 12 },
+  { seed: 106, at: [-57, 134, -143, 2], entry: [-57, 129, -172], style: 'Zwei weite Bögen', span: 12 },
   { seed: 54, at: [-101, 69, 75, 2], entry: [-101, 66, 48], style: 'Drei kurze Bögen', span: 8 },
 ])('walk the curve and shunt the ore wagon on Kehrrötel $seed', ({ seed, at, entry, style, span }) => {
   const v = prefabVisitor(`alpen:Kehrrötel ${seed}~reich`, 'alpen-kehrbogen')

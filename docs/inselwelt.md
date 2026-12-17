@@ -2,6 +2,8 @@
 
 Eine eigenständige Voxel-Sandbox für den Desktopbrowser. Erkunde eine generierte Insel, trage Gelände ab und baue mit echten, kollidierbaren Blöcken. Im Adminmenü stehen 26 quadratische und rechteckige Inselmaße bis 10.000 × 10.000 Blöcke zur Auswahl. Die Maße geben zuerst die Ost-West- und dann die Nord-Süd-Ausdehnung an. Neue und entdeckte Inseln können per Seed eines der 20 regionalen Formate erhalten. Die Bauhöhe reicht von Y=−300 bis Y=1023. Strände gehen in einen Meeresboden über, der auf offener See bis zum Grundgestein bei Y=−300 abfällt. Mit **Q** tauchst du ab. Innerhalb der Baufläche kannst du auf dem Meeresboden bauen.
 
+Im [Verzeichnis aller 501 Fundorte](prefab-katalog.md) findest du zu jedem Entwurf einen geprüften Seed, die Inselmaße und Koordinaten für Generator 94 und 95. Die [Feldstudie](prefab-katalog.md#feldstudie) zeigt 14 davon in ihrer Umgebung. Bei älteren Bildserien mit eigener Versionsangabe gilt der jeweilige Aufnahmestand.
+
 ## Einhörner der Inseln
 
 Wenn du dich einem grasenden Einhorn zu Fuß näherst, hebt es den Kopf und schaut zu dir. Bei freier Sicht kann es dich auf bis zu 14 Meter bemerken. Liegt zwischen euch eine offene Weide, trabt es auf dich zu, fällt in den Schritt und hält etwa drei Meter Abstand. Auf einer schmalen Felsterrasse kann es am Rand stehen bleiben und dir mit dem Kopf folgen.
@@ -103,7 +105,7 @@ Auf **Oval, 768 × 768** kannst du diese Bühnen über den ausgeschilderten Weg 
 | Seed | Standort (X / Y / Z) | Bühnendach |
 |---|---|---|
 | `steppe:Sommerbühne 1~reich` | 129 / 50 / −115 | Safranfarbenes Firstsegel |
-| `mediterran:Sommerbühne 47~reich` | −51 / 56 / −30 | Petrolfarbenes Doppelsegel |
+| `mediterran:Sommerbühne 47~reich` | 84 / 53 / 106 | Petrolfarbenes Doppelsegel |
 | `alpen:Sommerbühne 126~reich` | −11 / 38 / −118 | Zinnoberfarbenes Doppelsegel |
 
 | Steppenbühne vom Mittelgang | Mediterrane Bühne mit Doppelsegel |
@@ -455,12 +457,12 @@ Der Seed wählt Mauern aus Schlickziegel, Kalkschlämme oder Rotstein, einen War
 | Seed | Standort (X / Y / Z) | Ausführung |
 |---|---|---|
 | `schlamm:Schwesternwarft 1~reich` | −123 / 44 / 65 | Schlickziegel, Steindecke, Speicher links |
-| `schlamm:Schwesternwarft 2~reich` | 99 / 47 / −16 | Kalkschlämme, Muschelkalk, Speicher links |
+| `schlamm:Schwesternwarft 2~reich` | −148 / 40 / −14 | Schlickziegel, Grassoden, Speicher rechts |
 | `schlamm:Schwesternwarft 4~reich` | −108 / 48 / −23 | Schlickziegel, Grassoden, Speicher rechts |
 
 | Warft aus der Ferne | Aufgang zum Fething |
 |---|---|
-| ![Grüner Hügel mit hellem Fuß über braunem Schlick, darauf helle Häuser mit gelben Reetdächern und ein Speicherturm mit Mast](szenenbilder/schwesternwarft/ferne.webp) | ![Ziegeltreppe auf eine Warft mit grauem Steinfuß, oben ein Teich zwischen Langhaus, Kate und einem Speicher auf Steinpfeilern](szenenbilder/schwesternwarft/aufgang.webp) |
+| ![Ziegellanghaus und Speicher auf einer grünen Warft hinter dem Holzsteg](szenenbilder/schwesternwarft/ferne.webp) | ![Ziegeltreppe auf eine Warft mit grauem Steinfuß, oben ein Teich zwischen Langhaus, Kate und einem Speicher auf Steinpfeilern](szenenbilder/schwesternwarft/aufgang.webp) |
 
 | Am Fething | In der Stube |
 |---|---|
@@ -491,8 +493,8 @@ Der Seed wählt die Seite der Horchschale, eine Wand von 23 oder 19 Blöcken Lä
 
 | Seed | Standort (X / Y / Z) | Ausführung |
 |---|---|---|
-| `gipsduenen:Horchmauer 2~reich` | 204 / 40 / −12 | Elfenbeinfliesen, 19 Blöcke, Schale rechts |
-| `gipsduenen:Horchmauer 3~reich` | 176 / 44 / −10 | verwitterter Putz, 23 Blöcke, Schale links |
+| `gipsduenen:Horchmauer 2~reich` | 155 / 40 / 227 | Verwitterter Putz, 23 Blöcke, Schale rechts |
+| `gipsduenen:Horchmauer 3~reich` | 205 / 42 / 150 | Elfenbeinfliesen, 23 Blöcke, Schale links |
 | `gipsduenen:Horchmauer 8~reich` | 166 / 41 / 52 | Elfenbeinfliesen, 19 Blöcke, Schale rechts |
 
 | Wand und Schale aus der Ferne | Vorfeld mit Rufstein |
@@ -529,7 +531,7 @@ Auf den tiefer gelegenen Wiesen der Alpen stehen zwei Appenzeller Hoftypen. Beim
 
 Auch derselbe Hoftyp kann mehrfach auf einer Insel stehen. Jeder Bauplatz erhält aus Seed und Lage seine Stalllänge, Fensterteilung, Dachdeckung und Fassung. Du findest etwa einen kreidehellen Hof mit ockergelber Scheune oder eine Lärchenfassade mit salbeigrünem Täfer. Manche Höfe haben eine Heugaube, andere einen seitlichen Holzschopf. Auf Inseln mit verstreuten oder dicht erschlossenen Fundorten sucht der Generator trockene, sanft geneigte Flächen mit Anschluss an einen Weg. Die Anzahl hängt vom verfügbaren Platz ab.
 
-Auf **Oval, 768 × 768** hat `alpen:Appenzellerland 0~reich` drei Kreuzfirsthöfe und drei Heidenhäuser. Beim selben Seed mit `~normal` sind es jeweils zwei. Den ersten Kreuzfirsthof findest du bei **−25 / 42 / −144** (X / Y / Z), das erste Heidenhaus bei **−75 / 42 / −152**. Die Inselkarte und die Wegweiser nummerieren weitere Ziele desselben Namens. [Hofszene mit wählbarem Exemplar](../scenes/appenzellerhoefe.ts)
+Auf **Oval, 768 × 768** hat `alpen:Appenzellerland 3~reich` drei Kreuzfirsthöfe und zwei Heidenhäuser. Mit `~normal` entstehen zwei Kreuzfirsthöfe und ein Heidenhaus. Bei dichter Besiedlung findest du den ersten Kreuzfirsthof bei **82 / 43 / 131** (X / Y / Z), das erste Heidenhaus bei **−63 / 48 / 142**. Die Inselkarte und die Wegweiser nummerieren weitere Ziele desselben Namens. [Hofszene mit wählbarem Exemplar](../scenes/appenzellerhoefe.ts)
 
 | Kreuzfirsthof | Heidenhaus |
 |---|---|
@@ -546,11 +548,11 @@ Weiter oben am ausgeschilderten Gipfelweg liegt die **Almhütte am Wanderweg**. 
 |---|---|
 | ![Wanderhütte mit zurückgesetztem Giebel und eigenem Schopfdach](szenenbilder/almhuette/wander-giebelschopf.webp) | ![Breite Traufseite mit kleinen grünen Fensterläden](szenenbilder/almhuette/wander-traufhuette.webp) |
 
-Die **Kleine Almhütte** hat dieselben regionalen Bauformen. Abmessungen, Herdplatz, Vordach und Eingangstor können wechseln. Bei **−33 / 69 / 28** auf `alpen:Kleine Almhütte 146~reich` (**Oval, 512 × 512**) führt die Treppe zur Fundtruhe mit Bernsteinaprikosen. [Kleine Almhütte von außen](szenenbilder/almhuette/3/huette.webp) · [Blick in die Stube](szenenbilder/almhuette/3/fund.webp) · [Begehbare Prüfszene](../scenes/almhuette.ts)
+Die **Kleine Almhütte** hat dieselben regionalen Bauformen. Abmessungen, Herdplatz, Vordach und Eingangstor können wechseln. Bei **125 / 140 / 34** auf `alpen:Kleine Almhütte 69~reich` (**Oval, 512 × 512**) führt die Treppe zur Fundtruhe mit Bernsteinaprikosen. [Kleine Almhütte von außen](szenenbilder/almhuette/3/huette.webp) · [Blick in die Stube](szenenbilder/almhuette/3/fund.webp) · [Begehbare Prüfszene](../scenes/almhuette.ts)
 
 ## Mit der Bahn durch die Insel
 
-Ab Generator 86 sucht die U-Bahn neben Wanderwegen und Ausflugszielen auch trockenes Land für Halte in bisher unerschlossenen Inselteilen. Der Mindestabstand zwischen aufeinanderfolgenden Stationen richtet sich nach der Inselgröße. Er beträgt auf einer 512er-Insel 128 Meter, auf einer 1.536er-Insel 140 Meter und auf einer 10.000er-Insel 357 Meter. Zwischen zwei Halten fährt der Zug mindestens acht Sekunden.
+Ab Generator 86 sucht die U-Bahn neben Wanderwegen und Ausflugszielen auch trockenes Land für Halte in bisher unerschlossenen Inselteilen. Der Mindestabstand zwischen regulären Stationen richtet sich nach der Inselgröße. Er beträgt auf einer 512er-Insel 128 Meter, auf einer 1.536er-Insel 140 Meter und auf einer 10.000er-Insel 357 Meter. An Kreuzungen können Umsteigebahnhöfe näher beieinanderliegen. Zwischen zwei Halten fährt der Zug mindestens acht Sekunden.
 
 Ab Generator 88 gibt die Höhe der Bahnsteige, Kreuzungen und Meeresquerungen den Verlauf der Gleise vor. Auf freier Strecke berücksichtigt die Planung das Gelände bis zu 160 Meter in jeder Fahrtrichtung. So kann der Zug eine Senke auf einem hohen Viadukt überspannen und auf ähnlicher Höhe in den Gegenhang einfahren. Wo die festen Anschlüsse es zulassen, strebt die Bahn höchstens einen Meter Höhenänderung auf 24 Meter Fahrt an. Zwischen den Pfeilern kannst du unter der Bahn hindurchgehen.
 
@@ -574,6 +576,32 @@ Ab Generator 91 halten Gleise und Bahnbauten den Bootssteg samt Fahrrinne frei. 
 
 Ab Generator 93 kannst du auf der Startlichtung Leuchterz und Braunkohle abbauen, auch wenn die U-Bahn die Lichtung kreuzt. Die Züge fahren dann unter den Vorkommen hindurch oder auf einer Brücke darüber. Bahnhöfe, Treppenzugänge und Pfeiler liegen außerhalb der Lichtung.
 
+### An einer Linienkreuzung umsteigen
+
+Auf Inseln ab Generator 95 halten beide Linien an ihren Kreuzungen. Der Monitor im Wagen zeigt die Anschlüsse. Beim Halt nennt die Anzeige neben **R** die Linien, in die du umsteigen kannst.
+
+1. Öffnet der Zug beide Seiten, achte auf den Hinweis neben **R**. Steht dort etwa „Für U2 umdrehen“, schau zur anderen Tür. Bei „U2 direkt gegenüber“ steigst du mit **R** auf den gemeinsamen Bahnsteig aus und gehst zur anderen Kante.
+2. Kreuzen sich die Gleise auf verschiedenen Ebenen, folge dem farbigen Schild „Umstieg“ zur Treppe. Bei versetzten Bahnsteigen führt ein Messingstreifen im Boden durch den Verbindungsgang. Auf **F6** erkennst du reine Umsteigebahnhöfe am Hinweis „Kein Straßenzugang“.
+3. Wähle die Bahnsteigseite nach Gleisnummer und nächstem Halt. Die Anzeige an der Bahnsteigkante funktioniert schon vor der Einfahrt. Steige an der geöffneten Tür mit **R** ein.
+
+Auf der Stadtinsel `urban:Kiesel` (3.072 × 3.072, organisch) treffen sich U1 und U3 am **Nordrücken** und am **Südkamm**. Am Nordrücken führt die Treppe von der U1 vier Läufe hinunter zur Ringlinie. Durch den Durchgang am Fuß der Treppe erreichst du Gleis 2 der U3 in Richtung Nordbucht. [Prüfszene für die Kreuzung](../scenes/ubahn-kreuzung.ts)
+
+| Von der U1 zur Ringlinie | Durchgang zu Gleis 2 | Anschlusszug der U3 |
+| --- | --- | --- |
+| ![Violettes U3-Schild über dem Treppenabgang](szenenbilder/ubahn-kreuzung/abgang.webp) | ![Gleisnummer und Richtung am Ende des Durchgangs](szenenbilder/ubahn-kreuzung/durchgang.webp) | ![Offene Türen der Ringlinie und Wegweiser zurück zur U1](szenenbilder/ubahn-kreuzung/anschluss.webp) |
+
+An der **Nordhöhe** derselben Insel kommst du von der U1 zur U2. Geh die Treppe hoch, bis am Zwischenpodest das rosa U2-Schild erscheint. Biege dort rechts ab. Folge dem Messingstreifen um die nächste Ecke und geh am Schild „Gleise 1 und 2“ nach unten. An Verzweigungen zeigt jede Liniennummer einen eigenen Pfeil.
+
+| Abzweig auf dem Zwischenpodest | Markierung im Verbindungsgang | Treppe zur U2 |
+| --- | --- | --- |
+| ![Rosa U2-Schild mit Pfeil nach rechts](szenenbilder/ubahn-verbindung/abzweig.webp) | ![Messingstreifen und Wegweiser an der Biegung](szenenbilder/ubahn-verbindung/gang.webp) | ![Abgang zu den beiden Gleisen der Ost-West-Linie](szenenbilder/ubahn-verbindung/gleise.webp) |
+
+Im **Smaragdtal** (`smaragdtal:Station strip~normal`, 6.144 × 6.144, I-Insel) liegen zwei Abzweige nur zwei Blöcke auseinander. Von der U1 kommend nimmst du den ersten Gang links zur U2. Zur U3 gehst du noch zwei Schritte weiter und dann rechts. Aus Richtung U2 liegt die U3 links und die U1 rechts.
+
+| Vom Treppenabsatz der U1 | Aus dem Gang der U2 |
+| --- | --- |
+| ![Links zur U2, rechts zur U3](szenenbilder/ubahn-abzweig/absatz.webp) | ![Links zur U3, rechts zur Treppe der U1](szenenbilder/ubahn-abzweig/gabelung.webp) |
+
 ## Mit der Seilbahn auf den Gipfel
 
 Ab Generator 87 können Berginseln bis zu drei Seilbahnen zu verschiedenen Gipfeln bekommen. Die Planung sucht im Tal einen trockenen Einstieg und oben einen Standort, von dem der Gipfel zu Fuß erreichbar ist. Wanderwege, Bauten und der Durchhang beider Seilstränge bestimmen mit, wo die Stationen und Stützen stehen. Auf der Inselkarte ist jede Strecke gelb eingezeichnet, mit einem Kreis an der Talstation und einem Dreieck an der Bergstation.
@@ -596,7 +624,17 @@ An manchen Küsten liegt die **RMS Titanic** am Ozeankai. Stell dich im Ruderhau
 
 Der Seed bestimmt Landfläche, Küstenform und den Bootssteg. Jede Insel hat einen Hafen mit eigener Plattformform und wechselnden Materialien. Am Zugang stehen Rundbögen, Giebeltore, Tore mit Doppelbalken, Arkaden oder Wachtürme. Manche Anleger tragen Möwen oder Laternenfiguren auf Sockeln. Der Anlegebereich und die Fahrrinne sind vor Bebauung geschützt. Die Durchgänge lassen Platz über den Spielfiguren, und am Spawn bleibt der Deckbereich nach oben frei.
 
-Der Generator wählt aus über 450 Entwürfen für Bauwerke und natürliche Fundorte. Er kann eine Insel unberührt lassen, einen einzelnen Fundort platzieren, mehrere Fundorte verstreuen oder weite Teile erschließen. Auf einer unberührten Insel bleibt der Bootssteg als Zugang erhalten. Starte am Steg eine Expedition oder wähle beim Zurücksetzen in der **Inselverwaltung** die gewünschte **Fundortdichte**. Die Seed-Endungen `~wild`, `~vereinzelt`, `~normal` und `~reich` funktionieren auch beim direkten Erstellen einer Welt. [Prefab-Verzeichnis](../src/world/prefabs/island/definitions)
+Der Generator wählt aus 501 Entwürfen für Bauwerke und natürliche Fundorte. Er kann eine Insel unberührt lassen, einen einzelnen Fundort platzieren, mehrere Fundorte verstreuen oder weite Teile erschließen. Auf einer unberührten Insel bleibt der Bootssteg als Zugang erhalten. Starte am Steg eine Expedition oder wähle beim Zurücksetzen in der **Inselverwaltung** die gewünschte **Fundortdichte**. Die Seed-Endungen `~wild`, `~vereinzelt`, `~normal` und `~reich` funktionieren auch beim direkten Erstellen einer Welt. [Fundorte nach Landschaft](prefab-katalog.md) · [Baupläne im Quellcode](../src/world/prefabs/island/definitions)
+
+Ab Generator 94 zählt bei der Auswahl zuerst die Bauart. So haben auf einem Feld ein Brunnen und ein Außenposten dieselbe Chance, obwohl es viel mehr Außenposten gibt. Bei den verstreuten Fundorten kommt jeder Entwurf höchstens einmal pro Insel vor. Die Suche bevorzugt zunächst unterschiedliche Bauarten. Wo das Gelände wenig Platz lässt, können später andere Varianten derselben Bauart hinzukommen. Stadtquartiere, Brücken und zusammengehörige Bergbauernhöfe folgen ihren eigenen Plänen.
+
+Am Ufer kannst du zum Beispiel den Ladekran mit einer Kiste über dem Wasser, einen Hochsitz oder eine gedeckte Bootshalle finden. In den Bergen liegen die Stufen vor den Türen auf der jeweiligen Geländehöhe. Auf der Talseite tragen Steinpfeiler und zurückgesetzte Wände die höheren Häuser. Die [Bildsammlung zu den regionalen Bauformen](prefab-toolkit.md#regionale-bauformen) zeigt die Unterschiede.
+
+Küstenbiome reservieren bis zur Hälfte der gewöhnlichen Plätze für Flachwasser und Riffe, die übrigen Biome rund ein Drittel. Besondere Tauchplätze kommen in passenden Meeren und Seen hinzu. Bei **Einzelner Fundort** haben regionale Bauten Vorrang. Zufallsstädte und zusätzliche Gipfelziele fallen dort ebenso wie bei **Unberührt** weg. Einen ausdrücklich gewählten Dampferhafen kannst du weiterhin ansteuern.
+
+Die 50 Außenposten haben jeweils einen eigenen Grundriss, eine Geschichte und passenden Proviant. Am schmalen Lesetor steht der Stuhl neben dem Bücherregal, der Wurzelrat versammelt die Familien um einen freien Durchgang und im Sennhof kannst du dich unter dem Schieferdach ausruhen. Die Lauben stehen am Hang auf Balken. Beide Wegenden schließen mit Stufen ans Gelände an, soweit der Hang es zulässt.
+
+Am Ufer kannst du den Zahnwall vom Land aus begehen, an Pfahlhäusern und Signalbaken aus dem Wasser aufsteigen und von den Warten über die Küste schauen. Unter Wasser führen geflutete Bögen in die Ruinen. Zwischen den Pfählen versunkener Anleger bleibt Platz zum Schwimmen. Die Form der Wracks reicht vom geborstenen Rumpf bis zum gekenterten Boot mit Luftblase. [Ansichten der Fundorte](prefab-katalog.md#feldstudie)
 
 In den Flutgärten kannst du zu Perlenhöfen tauchen. Auf Windnadeln und im Nordwerk führen Ausflüge zu Wetterwarten und Speichern. Im Dämmerhain wachsen Glutsporlinge zwischen alten Pfaden, in der Wurzelwildnis führen Holzstufen zu erhöhten Plattformen. Die 13 neuen Biome bringen regionale Nahrung, Materialien und Bauweisen mit. Sonnenlinsen, Perlennester und Kobaltfahnen lassen sich von Hand bergen. Aus den Funden entstehen an der Werkbank neue Linsen, Flutmosaik und Sturmkupferblech. [Expeditionsszene](../scenes/expeditionsfund.ts)
 
@@ -764,7 +802,7 @@ Der Name eines größeren Fundorts erscheint beim Betreten im HUD. Mit **F3** si
 
 Drei große Bauwerke haben eigene begehbare Innenräume. Das Hamburger Rathaus steht in den **Sturmwerften** mit dem Portal zur Wasserseite. In **Kronenfall** führen die Portale unter den Doppeltürmen des Kölner Doms ins Kirchenschiff. Auf **Urban**-Inseln führt im Reichstagsgebäude eine Treppe aus dem Plenarsaal auf die Dachterrasse. Unter der Glaskuppel blickst du von der Galerie zurück in den Saal.
 
-Mit **Oval**, **768 × 768 Blöcken** und dem angegebenen Seed findest du die Bauwerke an diesen Koordinaten. Die Beispiele sind mit Generator 84 geprüft.
+Mit **Oval**, **768 × 768 Blöcken** und dem angegebenen Seed findest du die Bauwerke an diesen Koordinaten. Die Beispiele sind mit Generator 94 geprüft. Die Y-Werte bezeichnen den Standpunkt über dem Boden.
 
 | Bauwerk | Seed | Position (X, Y, Z) | Szenenbilder |
 | --- | --- | --- | --- |
@@ -854,6 +892,12 @@ Ein gemeinsamer Meeresboden verbindet die Teilinseln eines Archipels. Auch Lagun
 
 Im Sammelmodus hältst du beim Anvisieren einer Nahrungspflanze kurz die linke Maustaste gedrückt. Im Ziehmodus verwendest du dazu **J**. Die Ernte landet direkt im Rucksack und reist mit der Figur. Bei vollem Rucksack bleibt die Pflanze stehen. Auf älteren gemäßigten Inseln wachsen Brombeeren.
 
+### Mit Generator 94 auf Entdeckungstour
+
+Auf `alpen:Kehrrötel 106~reich` (Oval, 768 × 768) liegen Stadel, Haus der drei Putzsterne, Kehrbogen, Zweiradmühle, Suonensteg und Wolkenbriefwarte auf derselben Insel. Für das Hospiz zur letzten Schale eignet sich `alpen:Feldstudie 0~reich` (Oval, 1024 × 1024). Maras Saatkammer findest du auf `aschelande:Feldstudie 0~reich` (Oval, 512 × 512) und die Spiegelzisterne auf `marmorkarst:Merets Probe 47~reich` (Oval, 768 × 768).
+
+Die folgenden Bildreihen behalten ihre jeweiligen Generatorstände. Das [Fundortverzeichnis](prefab-katalog.md) nennt die aktuellen Koordinaten. Auch bei gleichem Seed können sich die Bauform und der Weg vom Steg geändert haben.
+
 #### Schichtbad an der Quellfuge
 
 Hinter dem beschilderten Vorplatz stehen drei Nischen aus geschichtetem Quarzit. In zweien kannst du eine Schale anschlagen. Höre auf ihren Ton und schau auf die Höhe der hellen Einlagen. Die trockene Fuge trägt einen farbigen Stein, aber keine Schale. Durch den Seitengang gelangst du ins kleine Bad. Ein flaches Ufer führt ins Wasser, der Ausstieg liegt am Ende der hellen Sitzkante.
@@ -862,7 +906,7 @@ Drei Schalen am Becken greifen die Tonhöhen, Farben und Längen aus dem Klangra
 
 | Natürliche Testinsel | Bauform | Zentrum X / Y / Z | Drehung |
 | --- | --- | --- | --- |
-| `alpen:Quellstimme 27~reich` | Breiter Terrassenflügel, tiefer und mittlerer Ton | −129 / 47 / −32 | R3 |
+| `alpen:Quellstimme 27~reich` | Breiter Terrassenflügel, tiefer und mittlerer Ton | −156 / 45 / −42 | R3 |
 | `alpen:Quellstimme 7~reich` | Hohe Klangwarte, mittlerer und hoher Ton | 113 / 48 / 53 | R1 |
 
 Die Testinseln sind oval, 768 × 768 Blöcke groß und mit Generator 88 erzeugt. Das Bad wird nach der Wegeplanung an seinem Eingang angeschlossen. Mit allen zehn Alpenbauten führen die beiden Inselwege zum selben Terrassenflügel beziehungsweise zur selben Klangwarte. Die Spielaufnahmen lassen sich mit `npm run scene -- schichtbad --set seed=27` oder `--set seed=7` wiederholen. Mit `--set quelle=zu` bleibt die Quellfuge geschlossen. [Prüfszene](../scenes/schichtbad.ts) · [Architektur und Spielvorbild](CLEAN_ROOM.md#schichtbad-an-der-quellfuge)
@@ -897,7 +941,7 @@ Beide Testinseln verwenden Generator **88**, Form **Oval**, **768 × 768** Blöc
 | **Vor dem Öffnen** | **Nach dem Öffnen** |
 | ![Die blau vereiste Glocke hängt über dem geschlossenen Zug](szenenbilder/gratoberlicht/glocke-eis.webp) | ![Freier Bronze-Klöppel über dem herausgezogenen Griff](szenenbilder/gratoberlicht/glocke-warm.webp) |
 
-Die Aufnahmen lassen sich mit `npm run scene -- gratoberlicht --set "insel=Gratlicht 41" --size 1056x660` sowie `--set "insel=Firnglas 288" --set glocke=warm` wiederholen. [Prüfszene](../scenes/gratoberlicht.ts) · [Gestaltungsquellen](CLEAN_ROOM.md#oberlicht-vom-gletschergrat)
+Die aktuelle Prüfszene öffnest du mit `npm run scene -- gratoberlicht --set "insel=Firnglas 69" --size 1056x660`. Die warme Glocke wählst du mit `--set glocke=warm`. [Prüfszene](../scenes/gratoberlicht.ts) · [Gestaltungsquellen](CLEAN_ROOM.md#oberlicht-vom-gletschergrat)
 #### Stadel der verlorenen Hausmarke
 
 Vom Inselweg führt eine hölzerne Stiege über den Luftspalt auf die Tenne. Mine und Andri lagern hier ihre Ernten getrennt. Nimm die Garbe aus der Truhe am Eingang. Ihre Brücken- oder Gabelkerbe wiederholt sich auf einem der beiden Kerbhölzer hinten. Stelle die Garbe auf den Sockel darunter und benutze das Kerbholz. Eine Lampe quittiert die Einlagerung.
@@ -907,7 +951,7 @@ Vom Inselweg führt eine hölzerne Stiege über den Luftspalt auf die Tenne. Min
 | `alpen:Graubünden-3~reich` | −69 / 78 / 42, R3 | Breite Langtenne mit seitlicher Trockengalerie und Brückengarbe |
 | `alpen:Mines Tenne 1~reich` | 87 / 70 / 47, R0 | Hoher Lüfterstadel mit durchbrochenem Dachraum und Gabelgarbe |
 
-Der ausgeschilderte Weg erreicht die Stiege auf „Graubünden-3“ bei −52 / 76 / 42 und auf „Mines Tenne 1“ bei 87 / 66 / 64. Die Langtenne lässt sich mit `npm run scene -- hausmarkenstadel` aufnehmen, der Lüfterstadel nach der Einlagerung mit `npm run scene -- hausmarkenstadel --set "insel=Mines Tenne 1" --set garbe=verbucht`. [Prüfszene](../scenes/hausmarkenstadel.ts) · [Spielertest](../tests/hausmarkenstadel.test.ts)
+Der ausgeschilderte Weg erreicht die Stiege auf „Graubünden-3“ bei −52 / 76 / 42 und auf „Mines Tenne 1“ bei 87 / 66 / 64. Die aktuelle Bauform lässt sich mit `npm run scene -- hausmarkenstadel` aufnehmen, die Einlagerung mit `npm run scene -- hausmarkenstadel --set "insel=Mines Tenne 1" --set garbe=verbucht`. [Prüfszene](../scenes/hausmarkenstadel.ts) · [Spielertest](../tests/hausmarkenstadel.test.ts)
 
 | Langtenne | Lüfterstadel |
 | --- | --- |
@@ -1174,7 +1218,7 @@ Geh am Messbecken vorbei zum grünen Vorratstank. **Rechts auf dem Sockel sitzt 
 | --- | --- |
 | ![Drei silberne Einlagen im Boden des trockenen Messbeckens](szenenbilder/spiegelzisterne/silberaugen-trocken.webp) | ![Unter dem geöffneten Zulauf steht Wasser über den türkis leuchtenden Messmarken](szenenbilder/spiegelzisterne/silberaugen-geflutet.webp) |
 
-Beide Inseln wurden mit Generator 87 und 88 und der Fundortdichte **Dicht erschlossen** geprüft. Die Bilder zeigen Generator 88. Auf beiden Inseln entstehen auch Gratforum und Quellgarten. Die Aufnahmen lassen sich mit `npm run scene -- spiegelzisterne --set seed=6 --size 1200x750` wiederholen. Die hohe Rose erscheint mit `--set seed=119`, das trockene Becken mit `--set zulauf=zu`. [Pegelkrüge und Probenbank](szenenbilder/spiegelzisterne/pegelkruege.webp) · [Prüfszene](../scenes/spiegelzisterne.ts) · [Gestaltungsquellen](CLEAN_ROOM.md#spiegelzisterne-unter-der-karstrose)
+Beide Inseln wurden mit Generator 87 und 88 und der Fundortdichte **Dicht erschlossen** geprüft. Die Bilder zeigen Generator 88. Auf beiden Inseln entstehen auch Gratforum und Quellgarten. Die aktuelle Prüfszene läuft mit `npm run scene -- spiegelzisterne --set seed=47 --size 1200x750`. Mit `--set zulauf=zu` bleibt das Becken trocken. [Pegelkrüge und Probenbank](szenenbilder/spiegelzisterne/pegelkruege.webp) · [Prüfszene](../scenes/spiegelzisterne.ts) · [Gestaltungsquellen](CLEAN_ROOM.md#spiegelzisterne-unter-der-karstrose)
 
 #### Zweiradmühle am Klopfstein
 
@@ -1184,8 +1228,8 @@ Hol Windkorn und Graugerste aus der Truhe unter dem mittleren Fenster. Auf der G
 
 | Natürlicher Seed | Mittelpunkt X, Y, Z | Drehung | Radstube |
 | --- | --- | --- | --- |
-| `alpen:Klopftakt 17~reich` | 174, 44, −60 | R3 | Zwei kupfergedeckte Giebelhauben auf eigenen Stützen, Steindach über den Mahlräumen |
-| `alpen:Klopftakt 24~reich` | 169, 46, 148 | R3 | Lange Laube unter einem Zedernpultdach mit Trockengittern, Ziegeldach über den Mahlräumen |
+| `alpen:Klopftakt 17~reich` | 77, 41, −178 | R0 | Zwei kupfergedeckte Giebelhauben auf eigenen Stützen, Steindach über den Mahlräumen |
+| `alpen:Klopftakt 3~reich` | 20, 45, −124 | R2 | Lange Laube unter einem Zedernpultdach mit Trockengittern, Ziegeldach über den Mahlräumen |
 
 | Zwei Giebelhauben | Lange Laube |
 | --- | --- |
@@ -1195,7 +1239,7 @@ Hol Windkorn und Graugerste aus der Truhe unter dem mittleren Fenster. Auf der G
 | --- | --- |
 | ![Der Trichter steht über dem Läuferstein in einem Lärchenholzrahmen](szenenbilder/zweiradmuehle/mahlgang.webp) | ![Versetzte Stampfhämmer und Arbeitsbank für die geschälte Gerste](szenenbilder/zweiradmuehle/stampfe.webp) |
 
-Beide Inseln messen 768 × 768 Blöcke, sind oval und wurden mit Generator 88 bei dichter Erschließung besucht. Die Mühle erhält ihren Standort, sobald die Inselwege festliegen. Auf beiden Testinseln führen dieselben Wege zur selben Radstube, wenn alle zehn Alpenbauten zur Auswahl stehen. Die Arbeitsgänge lassen sich mit `npm run scene -- zweiradmuehle --set seed=17` und `--set seed=24 --set antrieb=gerste` nachspielen. [Beide Räder an der Brücke](szenenbilder/zweiradmuehle/raeder.webp) · [Schaufeln und Wellenlager](szenenbilder/zweiradmuehle/strauberrad.webp) · [Gerstenmaß an der Schütze](szenenbilder/zweiradmuehle/schuetze.webp) · [Korntruhe und Vorräte](szenenbilder/zweiradmuehle/kornstube.webp) · [Prüfszene](../scenes/zweiradmuehle.ts) · [Gestaltungsquellen](CLEAN_ROOM.md#zweiradmühle-am-klopfstein)
+Die Aufnahmen zeigen zwei ovale Inseln mit 768 × 768 Blöcken und dichter Erschließung in Generator 94. Sobald die Inselwege festliegen, sucht der Generator einen Platz für die Mühle. Mit `npm run scene -- zweiradmuehle --set seed=17` und `npm run scene -- zweiradmuehle --set seed=3 --set antrieb=gerste` kannst du beide Mühlen besuchen und die Arbeitsgänge nachspielen. [Beide Räder an der Brücke](szenenbilder/zweiradmuehle/raeder.webp) · [Schaufeln und Wellenlager](szenenbilder/zweiradmuehle/strauberrad.webp) · [Gerstenmaß an der Schütze](szenenbilder/zweiradmuehle/schuetze.webp) · [Korntruhe und Vorräte](szenenbilder/zweiradmuehle/kornstube.webp) · [Prüfszene](../scenes/zweiradmuehle.ts) · [Gestaltungsquellen](CLEAN_ROOM.md#zweiradmühle-am-klopfstein)
 #### Wolkenbriefwarte
 
 Die Postfrau am Pass konnte die Gipfelglocke im Nebel nicht hören. In der Warte über den Wolken bekommt sie deshalb einen Brief. Vom Inselpfad führt eine steinerne Treppe unter das grüne Vordach. Links in der Wetterstube geht es auf die untere Terrasse zum Schalenmesser. Die Innentreppe führt durch die Kuppel mit Fernrohr zum blauen Spiegel auf der oberen Terrasse.
@@ -1207,7 +1251,7 @@ Benutze beide Instrumente mit **Rechtsklick**. Der Schalenmesser hält die Winds
 | `alpen:Wolkenpost 8~reich` | −65, 133, 74 (R3) | −50, 128, 74 | Doppelhaube mit kupfernem Windtürmchen |
 | `alpen:Wolkenpost 20~reich` | −212, 130, −55 (R2) | −212, 129, −67 | Hohe Meridiankuppel mit Fensterband |
 
-Beide Inseln sind oval, 768 × 768 Blöcke groß und mit Generator 88 dicht erschlossen. Die Warte wird nach dem Wegenetz platziert. Beide Bauanker, Drehungen und Pfadanschlüsse gelten auch mit allen zehn Alpenbauten. Die Prüfszene zeigt mit `npm run scene -- wolkenbriefwarte --set seed=8` die Doppelhaube und mit `--set seed=20` die Meridiankuppel. Die Aufnahmen vom Schreibtisch zeigen auf Wolkenpost 8 das freie Fach (`--view briefpresse --set brief=leer`) und den gedruckten Brief (`--view briefpresse --set brief=gesiegelt`). [Prüfszene](../scenes/wolkenbriefwarte.ts) · [Entwurfsquellen](CLEAN_ROOM.md#wolkenbriefwarte)
+Beide Inseln sind oval, 768 × 768 Blöcke groß und mit Generator 88 dicht erschlossen. Die Warte wird nach dem Wegenetz platziert. Beide Bauanker, Drehungen und Pfadanschlüsse gelten auch mit allen zehn Alpenbauten. Die aktuelle Warte lässt sich mit `npm run scene -- wolkenbriefwarte --set seed=8` prüfen. Die Aufnahmen vom Schreibtisch zeigen auf Wolkenpost 8 das freie Fach (`--view briefpresse --set brief=leer`) und den gedruckten Brief (`--view briefpresse --set brief=gesiegelt`). [Prüfszene](../scenes/wolkenbriefwarte.ts) · [Entwurfsquellen](CLEAN_ROOM.md#wolkenbriefwarte)
 
 | Doppelhaube mit Windtürmchen | Hohe Meridiankuppel |
 | --- | --- |

@@ -1,23 +1,21 @@
 import { Block } from '../../../../../block-ids'
 import { definePrefab } from '../../../prefab-design'
-import { prefabProfiles } from '../../../prefab-profile'
-import { shelter } from '../../../parts/shelter'
+import { workingPier, dryingRack, pierCanopy } from '../../../parts/working-pier'
 
 export default definePrefab({
   lore: { stories: [
     'Der erste Kescher dieser Hütte war aus einer alten Gardine gemacht. Er riss beim größten Fang. Der Fisch entkam, doch die viel feineren Maschen retteten die übrige Brut.',
   ] },
   id: 'stilt-house-1', name: 'Kescherhütte', family: 'stilt-house', residents: ['fisher'], site: 'shallows',
-  profile: prefabProfiles.compact, trimOffset: 0,
-}, prefab => {
-  const { width: w, length: l, height: h } = prefab
-  const { beam } = prefab.palette
-  for (const x of [-w, 0, w])
-    for (const z of [-l, l])
-      prefab.post(x, 1, z, beam)
-  prefab.box(-w, 1, -l, w, 1, l + 2, Block.Driftwood)
-  prefab.place(shelter, [0, 1, 0], { halfWidth: w, halfLength: l, height: Math.max(4, h - 1), slope: .58 })
-  for (const x of [-w, w])
-    prefab.box(x, 2, l + 1, x, 2, l + 2, beam)
-  prefab.cell(1, 2, l + 1, Block.RopeCoil)
+  profile: { width: 3, length: 4, height: 8, groundProbeReach: 7, faceWater: true, minimumWaterDepth: 2 }, trimOffset: 0,
+}, p => {
+  const worn = p.appearance('Erhaltung', ['Frisch geteert', 'Ausgebessert']) === 'Ausgebessert'
+  workingPier(p, 3, 4, worn)
+  const side = p.appearance('Keschergestell', ['Links', 'Rechts']) === 'Links' ? -1 : 1
+  p.place(pierCanopy, [0, 1, -2], { halfWidth: 2, halfLength: 2, wall: -side, steep: true })
+  p.place(dryingRack, [3 * side, 1, 1], { span: 2, weathered: worn }, 1)
+  p.cell(0, 1, -3, Block.Bench)
+  p.cell(1, 1, -3, Block.RopeCoil)
+  p.bed(-side, 1, -2, 0)
+  p.treasure(side, 1, -1, [{ id: Block.DryingNet, count: 2 }, { id: Block.RopeCoil, count: 1 }])
 })

@@ -1,4 +1,5 @@
 import { Block, Item } from '../../../../../block-ids'
+import type { IslandPrefab } from '../../../island-prefab'
 import { definePrefab } from '../../../prefab-design'
 import { arch } from '../../../parts/arch'
 import { cultivatedBed } from '../../../parts/cultivated-bed'
@@ -8,21 +9,13 @@ import { approach } from '../../../parts/regional/fittings'
 const forms = ['Beetreihen', 'Trockenlaube', 'Gewächshaus'] as const
 const keeps = ['Links', 'Rechts', 'Nord'] as const
 
-/** Stack the seed cache so later packets can be added to one list. */
-function furnishCache(p: {
-  treasure: (x: number, y: number, z: number, loot: readonly { id: number; count: number }[]) => void
-  cell: (x: number, y: number, z: number, block: number) => void
-  roll: (tag: number, x?: number, z?: number) => number
-  palette: { food: { item: number } }
-}, x: number, z: number) {
+function furnishCache(p: IslandPrefab, x: number, z: number) {
   const loot = [
     { id: p.palette.food.item, count: 2 + Math.floor(p.roll(61, x, z) * 3) },
     { id: Item.Hoe, count: 1 },
     { id: Block.CeramicJug, count: 1 },
   ]
   p.treasure(x, 1, z, loot)
-  p.cell(x, 2, z, Block.FreightCrate)
-  p.cell(x, 3, z, Block.PaperLantern)
 }
 
 export default definePrefab({
@@ -78,19 +71,22 @@ export default definePrefab({
   }
   if (form === 'Beetreihen') p.cell(0, 4, 0, Block.Air)
   if (form === 'Trockenlaube') {
-    for (const x of [-2, 2]) for (const z of [-2, 2]) p.box(x, 1, z, x, 3, z, Block.GraniteColumn)
+    for (const z of [-2, 2]) {
+      for (const x of [-2, 2]) p.box(x, 1, z, x, 3, z, Block.GraniteColumn)
+      p.box(-2, 4, z, 2, 4, z, p.palette.beam)
+    }
     for (let z = -2; z <= 2; z++) {
       if (condition === 'Lücke' && Math.abs(z) < 2) continue
-      p.cell(0, 4, z, Block.CanvasOchre)
+      p.box(-1, 4, z, 1, 4, z, Block.CanvasOchre)
     }
   }
   if (form === 'Gewächshaus') {
-    for (let z = -outerZ + 2; z <= -2; z++) p.cell(0, 4, z, Block.WeatherGlass)
+    for (let z = -outerZ + 2; z <= -2; z++) p.box(-2, 4, z, 2, 4, z, Block.WeatherGlass)
     for (const x of [-2, 2]) p.box(x, 1, -3, x, 3, -3, Block.GraniteColumn)
   }
   for (let z = Math.min(standZ, 0); z <= outerZ; z++) p.box(0, 1, z, 0, 2, z, Block.Air)
   for (let x = 1 - outerX; x < outerX; x++) p.box(x, 1, doorZ, x, 2, doorZ, Block.Air)
-  if (niches === 2) p.box(-findSide * 2, 1, 2, -findSide * 2, 2, 2, Block.Air)
+  if (niches === 2 && form !== 'Trockenlaube') p.box(-findSide * 2, 1, 2, -findSide * 2, 2, 2, Block.Air)
   p.cell(1, 1, 3, Block.GlowMoss)
   if (worn) p.cell(outerX, 1, 2, Block.MossCobble)
   if (condition === 'Lücke') p.cell(outerX, 2, 1, Block.Air)
@@ -99,18 +95,13 @@ export default definePrefab({
     p.cell(doorX, 1, doorZ, gate)
   }
   furnishCache(p, chestX, chestZ)
+  p.workspot('harvest', 0, 1, [-1, 1], 1)
 
   p.describe('Hofbreite', outerX)
   p.describe('Hoflänge', outerZ)
   p.describe('Räume', rooms)
-  p.describe('TürX', doorX)
-  p.describe('TürY', 1)
-  p.describe('TürZ', doorZ)
-  p.describe('StandX', standX)
-  p.describe('StandY', 1)
-  p.describe('StandZ', standZ)
-  p.describe('KistenX', chestX)
-  p.describe('KistenY', 1)
-  p.describe('KistenZ', chestZ)
+  p.describePoint('Tür', doorX, 1, doorZ)
+  p.describePoint('Stand', standX, 1, standZ)
+  p.describePoint('Kisten', chestX, 1, chestZ)
   approach(p, outerZ + 1)
 })

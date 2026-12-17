@@ -31,6 +31,7 @@ export function terraceRoom(p: PrefabBuilder, { use, glass, stone, roofTile, mos
   p.cell(-1, 2, -1, Block.PaperLantern)
   switch (use) {
     case 'tea':
+      p.workspot('stock', 0, 0, [0, -1], 1)
       p.cell(1, 1, -1, Block.DiningTable)
       p.cell(1, 2, -1, Block.CeramicJug)
       p.treasure(0, 1, -1, [{ id: Block.CeramicJug, count: 2 }, { id: Block.WindgrainLoaf, count: 2 }, { id: Item.Dewcaps, count: 4 }])

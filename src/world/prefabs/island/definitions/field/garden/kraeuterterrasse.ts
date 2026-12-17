@@ -32,4 +32,5 @@ export default definePrefab({
   p.cell(storeSide - Math.sign(storeSide), 1, front, Block.CeramicJug)
   p.cell(storeSide, levels, front - 3 * (levels - 1), Block.StonePlanter)
   approach(p, front + 1, 0, path)
+  p.workspot('harvest', path, front - 1, [path === 1 - w ? path + 2 : path - 1, front - 1], 1)
 })

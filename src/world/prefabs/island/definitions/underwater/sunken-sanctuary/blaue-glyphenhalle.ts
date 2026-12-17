@@ -1,27 +1,28 @@
-import { Block } from '../../../../../block-ids'
+import { Block, Item } from '../../../../../block-ids'
 import { definePrefab } from '../../../prefab-design'
-import { prefabProfiles } from '../../../prefab-profile'
-import { arch } from '../../../parts/arch'
-import { ellipse } from '../../../ellipse'
 
 export default definePrefab({
   lore: { stories: [
     'Die blauen Zeichen galten als Gebet. Eine Töpferin sah darin die Kerben ihrer Messschale. Seitdem wissen wir, wie viel Wasser die Halle bei jeder Flut aufnahm.',
   ] },
   id: 'sunken-sanctuary-3', name: 'Blaue Glyphenhalle', family: 'sunken-sanctuary', site: 'reef',
-  profile: prefabProfiles.square, trimOffset: 2,
-}, prefab => {
-  const w = prefab.width + 1, l = prefab.length + 1
-  ellipse(w, l, (x, z, distance) => {
-    if (distance < .68 || Math.abs(x) <= 1)
-      prefab.post(x, 0, z, prefab.palette.stone)
-    else
-      prefab.post(x, 1, z, prefab.palette.trim)
-  })
-  prefab.place(arch, [0, 0, -l + 1], { halfWidth: prefab.width, height: 2 })
-  for (const x of [-prefab.width + 1, prefab.width - 1]) {
-    prefab.post(x, 1, 0, prefab.palette.stone)
-    prefab.cell(x, 2, 0, Block.Starwort)
+  profile: { width: 4, length: 6, height: 6, groundProbeReach: 6, maxGroundRelief: 7 }, trimOffset: 2,
+}, p => {
+  const rows = p.appearance('Zeilen', [3, 4, 5])
+  const length = rows + 1
+  const glint = p.appearance('Glasur', ['Türkis', 'Kobalt']) === 'Türkis' ? Block.TideMosaic : Block.BlueCeramic
+  p.foundation(4, length, Block.Travertine)
+  p.box(-2, 1, -length, 2, 3, length, Block.Water)
+  for (let i = 0; i < rows; i++) {
+    const z = 2 * i - rows + 1
+    for (const x of [-3, 3]) {
+      p.box(x, 1, z, x, 4, z, Block.TideLimestone)
+      p.cell(x, i % 3 + 1, z, glint)
+      p.cell(x, 4, z, Block.ShellRelief)
+    }
+    p.box(-3, 5, z, 3, 5, z, glint)
+    p.cell(0, 0, z, glint)
   }
-  prefab.cell(0, 0, 0, Block.CompassMosaic)
+  p.cell(-2, 1, 0, Block.CeramicJug)
+  p.treasure(2, 1, 0, [{ id: glint, count: rows }, { id: Item.BrinePearl, count: 1 }])
 })

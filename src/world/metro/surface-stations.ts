@@ -1,4 +1,4 @@
-import { METRO_COVERAGE_GENERATOR_VERSION, METRO_RIGHT_OF_WAY_GENERATOR_VERSION } from '../grid'
+import { METRO_COVERAGE_GENERATOR_VERSION, METRO_RIGHT_OF_WAY_GENERATOR_VERSION, PREFAB_DISTRIBUTION_GENERATOR_VERSION } from '../grid'
 import { clearsMetroEntrances } from './station-access'
 import type { Terrain } from '../terrain'
 import { planDockAccess } from './dock-access'
@@ -6,6 +6,7 @@ import { CROSSING_SEPARATION, distanceTo, METRO_RAMP_RUN, railHeight, trackBound
 import type { MetroCrossing, MetroLine, MetroStop, RailPoint } from './network'
 import { stationFootprint, surfaceStationCell, SURFACE_PLATFORM_END, WIDE_METRO_PLATFORM_END, WIDE_METRO_TRACKS } from './network'
 import { METRO_STATION_GRADE_MARGIN } from './rail-survey'
+import { prefabGradeLimit } from './prefab-clearance'
 import { overlaps, surfaceSite } from './surface-site'
 import { railTrailLevels, TRAIL_VIADUCT_CLEARANCE } from './trail-clearance'
 
@@ -102,6 +103,8 @@ export function trySurfaceStation(terrain: Terrain, lines: readonly MetroLine[],
     const grade = replaces ? { ...line, surface: undefined } : line
     if (endsOfRails.some(([x, , z]) => railHeight(grade, x, z) > height)) continue
     if (!dryApproaches(terrain, corridors[line.id], area, height, line.height)) continue
+    if (terrain.version >= PREFAB_DISTRIBUTION_GENERATOR_VERSION &&
+      height > prefabGradeLimit(terrain, area, corridors[line.id])) continue
     if (stop.hub) {
       const candidate: MetroStop = { ...stop, surface: true, entrance: [...entrance] }
       if (!planDockAccess(terrain, candidate, stops.filter(other => other !== stop),

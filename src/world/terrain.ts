@@ -6,7 +6,8 @@ import { CaveBrush } from './caves/cave-brush'
 import type { ColumnVoxels } from './column-voxels'
 import { ALPINE_HORNS_GENERATOR_VERSION, ALPINE_RANGES_GENERATOR_VERSION, AREA, BIOME_TRAILS_GENERATOR_VERSION,
   CAVE_GENERATOR_VERSION, CITADEL_GENERATOR_VERSION, CONNECTED_PREFABS_GENERATOR_VERSION, CONNECTED_TRAILS_GENERATOR_VERSION, GENERATOR_VERSION, METRO_GENERATOR_VERSION, METRO_NETWORK_GENERATOR_VERSION, METRO_STATIONS_GENERATOR_VERSION, SIZE,
-  CABLEWAY_GENERATOR_VERSION, METRO_COVERAGE_GENERATOR_VERSION, TRAIL_NETWORK_GENERATOR_VERSION,
+  CABLEWAY_GENERATOR_VERSION, METRO_COVERAGE_GENERATOR_VERSION, METRO_INTERCHANGE_GENERATOR_VERSION,
+  PREFAB_DISTRIBUTION_GENERATOR_VERSION, TRAIL_NETWORK_GENERATOR_VERSION,
   VARIED_TRAILS_GENERATOR_VERSION, chunkOf, columnIndex, islandMin, playableGenerator } from './grid'
 import { alpineRange } from './alpine-ranges'
 import type { Vec3 } from './grid'
@@ -421,12 +422,13 @@ export class Terrain {
   underwaterFloors(cx: number, cz: number, surface: Uint16Array) {
     let floors: Int16Array<ArrayBuffer> | undefined
     const hasRail = this.version >= METRO_COVERAGE_GENERATOR_VERSION && this.metro?.has(cx, cz)
+    const useSurface = this.version >= METRO_INTERCHANGE_GENERATOR_VERSION
     for (let index = 0; index < AREA; index++) {
       const waterAtZero = surface[index] === Block.Water
       if (!waterAtZero && !hasRail) continue
       const x = cx * SIZE + index % SIZE, z = cz * SIZE + Math.floor(index / SIZE)
-      const floor = this.seaFloor(x, z)
-      if (floor < 0 && (waterAtZero || this.surface(x, z) < 0)) {
+      const floor = useSurface ? this.surface(x, z) : this.seaFloor(x, z)
+      if (floor < 0 && (waterAtZero || useSurface || this.surface(x, z) < 0)) {
         (floors ??= new Int16Array(AREA))[index] = floor
       }
     }
@@ -531,7 +533,8 @@ export class Terrain {
       const floor = this.seaFloor(x, z, coast)
       const river = this.riverAt(x, z)
       heights[index] = this.surfaceFromBase(x, z, this.landscapeHeight(x, z, coast, floor), river)
-      if (floor < 0) (oceanFloor ??= new Int16Array(AREA))[index] = floor
+      const bed = this.version >= METRO_INTERCHANGE_GENERATOR_VERSION ? heights[index] : floor
+      if (bed < 0) (oceanFloor ??= new Int16Array(AREA))[index] = bed
       water[index] = this.waterline(x, z, river)
       if (riverbedWater && inRiver(river, water[index])) riverbedWater[index] = 1
       peak = Math.max(peak, heights[index], water[index])
@@ -664,6 +667,7 @@ export class Terrain {
       z >= Math.max(this.minZ, minZ) && z <= Math.min(this.maxZ, maxZ)
     const tomb = this.undercity?.prefab
     const profile = this.landscape?.profile
+    const reach = profile?.tree === 'palm' ? PALM_REACH : CROWN_RADIUS
     const leaves = profile?.leaves ?? Block.Leaves
     const log = this.landscape?.expanded?.log ?? Block.Log
     const snow = this.biome === 'winterlande' || Boolean(this.landscape?.expanded?.frozen)
@@ -676,7 +680,9 @@ export class Terrain {
       if (this.landscape ? y <= WATERLINE : this.temperateSurface(x, z, y) !== Block.Meadow) return
       if (this.landscape?.layer(x, z, y)[0] === Block.Lava) return
       if (this.prefabPlan.at(chunkOf(x), chunkOf(z)).some(feature => {
-        const margin = !feature.design.landmark ? 1 : profile?.tree === 'palm' ? PALM_REACH : CROWN_RADIUS
+        if (this.version >= PREFAB_DISTRIBUTION_GENERATOR_VERSION && feature.accessPoints.some(
+          ({ at }) => Math.abs(x - at[0]) <= reach && Math.abs(z - at[2]) <= reach)) return true
+        const margin = feature.design.landmark ? reach : 1
         return x >= feature.minX - margin && x <= feature.maxX + margin && z >= feature.minZ - margin && z <= feature.maxZ + margin
       })) return
       const kind = profile?.tree ?? starter ?? treeKind(y, hashAt(x, 73, z, this.seed))

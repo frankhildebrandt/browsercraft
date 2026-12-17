@@ -1,25 +1,23 @@
 import { Block } from '../../../../../block-ids'
 import { definePrefab } from '../../../prefab-design'
-import { prefabProfiles } from '../../../prefab-profile'
+import { sunkenQuay } from '../../../parts/sunken-quay'
 
 export default definePrefab({
   lore: { stories: [
     'Der Fähranleger sank so langsam, dass der Fährmann jeden Sommer nur eine Stufe höher festmachte. Am Ende band er sein Boot am Dachfirst fest und holte die alten Fahrgäste noch einmal ab.',
   ] },
   id: 'drowned-berth-3', name: 'Versunkener Fähranleger', family: 'drowned-berth', site: 'reef',
-  profile: prefabProfiles.square, trimOffset: 2,
-}, prefab => {
-  const w = prefab.width, l = prefab.length + 2
-  for (let z = -l; z <= l; z += 2) {
-    for (const x of [-w, w]) {
-      const top = 1 + Math.floor(prefab.roll(24, x, z) * (prefab.height / 2 + 1))
-      prefab.post(x, top, z, prefab.palette.beam)
-      if (prefab.roll(27, x, z) > .48)
-        prefab.cell(x, top + 1, z, Block.PearlShell)
-    }
-    if (prefab.roll(26, 0, z) > .35) {
-      prefab.box(-w, 0, z, w, 0, z, Block.Driftwood)
-    }
+  profile: { width: 5, length: 5, height: 6, groundProbeReach: 5, maxGroundRelief: 8 }, trimOffset: 2,
+}, p => {
+  const { side, beam } = sunkenQuay(p, Block.ShipBell)
+  const tiers = p.appearance('Trossenstufen', [2, 3, 4])
+  for (let i = 0; i < tiers; i++) {
+    for (let x = 2; x <= 5; x++) p.post(x * side, i, 1 - i, p.palette.wood)
+    p.cell(2 * side, i + 1, 1 - i, Block.BuoyCleat + p.rotation)
   }
-  prefab.box(-w, 1, l, w, 1, l, prefab.palette.beam)
+  p.post(-side * 3, 4, 0, beam)
+  p.box(-side * 3, 4, 0, -side * 2, 4, 0, beam)
+  p.cell(-side * 2, 3, 0, Block.ShipBell)
+  p.post(-side * 3, 2, 3, beam)
+  p.box(-3 * side, 2, 0, -3 * side, 2, 3, p.palette.wood)
 })

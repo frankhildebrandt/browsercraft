@@ -1,6 +1,6 @@
 import { Block } from '../../../../../block-ids'
 import { defineRegionalSite } from '../../../parts/regional/design'
-import { lookout } from '../../../parts/regional/landmarks'
+import { lookout } from '../../../parts/regional/lookout'
 
 export default defineRegionalSite({
   id: 'zedernhochland-lookout', biome: 'zedernhochland', name: 'Harzpfad-Warte', site: 'forest',
@@ -9,4 +9,4 @@ export default defineRegionalSite({
   ] },
   profile: { width: 3, length: 3, height: 6, groundProbeReach: 5 },
   furnishing: Block.FreightCrate, roof: Block.CedarBoards,
-}, lookout)
+}, lookout('Stube', 'Giebel'))

@@ -10,9 +10,9 @@ import { Terrain } from '../src/world/terrain'
 import { defineScene } from '../tools/scenes/scene'
 
 const examples = [
-  ['nebelwald', 10],
-  ['birkenhain', 10],
-  ['temperate', 13],
+  ['nebelwald', 9],
+  ['birkenhain', 45],
+  ['temperate', 11],
 ] as const
 
 /** Follow the root viaduct and stop once the body has passed the landing. */

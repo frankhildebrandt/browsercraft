@@ -10,9 +10,9 @@ import { Terrain } from '../src/world/terrain'
 import { defineScene } from '../tools/scenes/scene'
 
 const examples = [
-  ['savanne', 0],
-  ['savanne', 6],
-  ['savanne', 18],
+  ['savanne', 12],
+  ['savanne', 72],
+  ['savanne', 63],
 ] as const
 
 /** Follow the season gate and stop once the body has passed the landing. */

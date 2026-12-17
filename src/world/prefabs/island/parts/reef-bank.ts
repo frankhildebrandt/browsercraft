@@ -22,3 +22,18 @@ export function reefBank(p: PrefabBuilder, { width, length, coral, sample }: {
   p.box(-1, clamBed + 1, -1, 1, clamBed + 3, 1, Block.Water)
   p.cell(0, clamBed + 1, 0, Block.PearlClam)
 }
+
+/** Root a colony in the local seabed even where the bank slopes away. */
+export function colony(p: PrefabBuilder, x: number, z: number, rise: number, bed: number, tip: number) {
+  const y = p.ground(x, z) + rise
+  p.post(x, y, z, bed)
+  p.cell(x, y + 1, z, tip)
+}
+
+/** A clear water column lets a diver harvest the clam from above. */
+export function pearlPocket(p: PrefabBuilder, x: number, z: number) {
+  const y = p.ground(x, z) + 1
+  p.post(x, y, z, Block.TideLimestone)
+  p.cell(x, y + 1, z, Block.PearlClam)
+  p.box(x, y + 2, z, x, y + 3, z, Block.Water)
+}

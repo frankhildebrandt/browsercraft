@@ -24,6 +24,7 @@ export function millRace(p: PrefabBuilder) {
       p.box(feedX, level - 1, 4, feedX, level, 6, B.LarchBoards)
       p.cell(feedX, level, 5, B.Water)
     }
+    p.cell(x + 2 * side, 0, 5, B.TarredTimber)
     p.cell(x + 2 * side, 1, 5, B.LarchHalf)
     p.cell(x, 2, 5, B.StrauberAxle + (p.rotation + (side > 0 ? 2 : 0)) % 4)
     p.box(x, 0, 7, x, 2, 7, B.GraniteAshlar)

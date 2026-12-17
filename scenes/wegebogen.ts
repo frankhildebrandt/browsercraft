@@ -10,9 +10,9 @@ import { Terrain } from '../src/world/terrain'
 import { defineScene } from '../tools/scenes/scene'
 
 const examples = [
-  ['birkenhain', 58],
-  ['herbstwald', 24],
   ['birkenhain', 69],
+  ['herbstwald', 45],
+  ['birkenhain', 28],
 ] as const
 
 /** Follow the path under the arches and stop at the far chest. */

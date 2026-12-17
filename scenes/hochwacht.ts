@@ -11,9 +11,9 @@ import { Terrain } from '../src/world/terrain'
 import { defineScene } from '../tools/scenes/scene'
 
 const examples = [
-  ['smaragdtal', 49],
-  ['klippen', 8],
-  ['klippen', 10],
+  ['smaragdtal', 38],
+  ['klippen', 51],
+  ['klippen', 21],
 ] as const
 
 /** Walk into the high watch and stop at the chest. */

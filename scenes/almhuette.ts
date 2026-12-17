@@ -11,10 +11,10 @@ import { Terrain } from '../src/world/terrain'
 import { defineScene } from '../tools/scenes/scene'
 
 const examples = [
-  ['klippen', 91],
-  ['klippen', 54],
-  ['klippen', 111],
-  ['alpen', 146],
+  ['klippen', 28],
+  ['klippen', 30],
+  ['klippen', 47],
+  ['alpen', 69],
 ] as const
 
 /** Walk into the alpine hut and stop at the chest. */

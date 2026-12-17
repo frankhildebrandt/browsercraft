@@ -1,27 +1,23 @@
 import { Block } from '../../../../../block-ids'
 import { definePrefab } from '../../../prefab-design'
-import { prefabProfiles } from '../../../prefab-profile'
+import { sunkenQuay } from '../../../parts/sunken-quay'
 
 export default definePrefab({
   lore: { stories: [
     'Im aufgegebenen Becken baute eine Bootsmacherin ihr erstes Modell. Es sank nicht und fand trotz der gebrochenen Mole den Ausgang. Ihr erstes großes Boot nahm denselben Weg.',
   ] },
   id: 'drowned-berth-8', name: 'Aufgegebenes Hafenbecken', family: 'drowned-berth', site: 'reef',
-  profile: prefabProfiles.grand, trimOffset: 7,
-}, prefab => {
-  const w = prefab.width, l = prefab.length + 2
-  for (let z = -l; z <= l; z += 2) {
-    for (const x of [-w, w]) {
-      const top = 1 + Math.floor(prefab.roll(24, x, z) * (prefab.height / 2 + 1))
-      prefab.post(x, top, z, prefab.palette.beam)
-      if (prefab.roll(27, x, z) > .48)
-        prefab.cell(x, top + 1, z, Block.PearlShell)
-    }
-    if (prefab.roll(26, 0, z) > .35) {
-      prefab.box(-w, 0, z, w, 0, z, Block.Driftwood)
-      if (z % 3 === 0)
-        prefab.cell(0, 1, z, Block.RopeCoil)
-    }
+  profile: { width: 6, length: 6, height: 6, groundProbeReach: 6, maxGroundRelief: 8 }, trimOffset: 7,
+}, p => {
+  const { side, beam } = sunkenQuay(p, Block.ShipWheel)
+  const w = p.appearance('Beckenbreite', [4, 5, 6])
+  for (let z = -5; z <= 5; z++) for (const sign of [-1, 1]) {
+    p.post(sign * w, z < 0 ? 2 : 1, z, Block.MossedAshlar)
+    if (z % 3 === 0) p.post(sign * (w - 1), 3, z, beam)
   }
-  prefab.box(-w, 1, l, w, 1, l, prefab.palette.beam)
+  for (let x = -w; x <= w; x++) p.post(x, 2, -5, Block.GraniteAshlar)
+  p.box(2 * side, 0, -2, 2 * side, 0, 2, Block.Driftwood)
+  p.post(2 * side, 0, 0, beam)
+  p.cell(2 * side, 1, 1, Block.ShipWheel + p.rotation)
+  p.cell(-2 * side, 3, -5, Block.MooringBollard + p.rotation)
 })

@@ -7,8 +7,8 @@ import { Terrain } from '../src/world/terrain'
 import { defineScene } from '../tools/scenes/scene'
 
 const examples = {
-  netze: [['mediterran', 0], ['suedsee', 21], ['frostfjord', 15]],
-  holz: [['frostfjord', 14], ['suedsee', 6]],
+  netze: [['mediterran', 0], ['suedsee', 18], ['frostfjord', 15]],
+  holz: [['frostfjord', 6], ['suedsee', 8]],
 } as const
 
 export default defineScene(parameters => {

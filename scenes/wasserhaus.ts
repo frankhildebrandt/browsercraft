@@ -10,9 +10,9 @@ import { Terrain } from '../src/world/terrain'
 import { defineScene } from '../tools/scenes/scene'
 
 const examples = [
-  ['kronenfall', 0],
-  ['kronenfall', 9],
-  ['hafermark', 11],
+  ['kronenfall', 29],
+  ['kronenfall', 38],
+  ['hafermark', 1],
 ] as const
 
 /** Follow the stone water house and stop once the body has passed the landing. */

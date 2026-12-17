@@ -36,7 +36,7 @@ test('the lantern bridge keeps the deck dry and varies the lamps', () => {
     else expect(at(0, -1, 0)).not.toBe(Block.Water)
     expect(p.chests).toHaveLength(1)
     expect(p.chests[0].loot).toContainEqual(expect.objectContaining({ id: Block.PaperLantern }))
-    expect(at(3, 1, 2)).toBe(Block.GlowMoss)
+    expect(at(3, 1, 1)).toBe(Block.GlowMoss)
   }
   expect(spans).toEqual(new Set([7, 9, 11]))
   expect(widths.size).toBe(2)

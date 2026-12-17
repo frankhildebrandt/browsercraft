@@ -9,4 +9,4 @@ export default defineRegionalSite({
   ] },
   profile: { width: 4, length: 8, height: 5, groundProbeReach: 10 },
   furnishing: Block.ClayPlanter, roof: Block.RedwoodBoards,
-}, span)
+}, span('Laubengang'))

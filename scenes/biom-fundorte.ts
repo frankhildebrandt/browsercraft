@@ -3,7 +3,8 @@ import { chunkOf, type Vec3 } from '../src/world/grid'
 import { islandPrefabCatalog } from '../src/world/prefabs/island/catalog'
 import { regionalBlockIds } from '../src/world/regional-block-ids'
 import { Terrain } from '../src/world/terrain'
-import { defineScene } from '../tools/scenes/scene'
+import { prefabView } from '../tools/scenes/prefab-view'
+import { defineScene, type SceneView } from '../tools/scenes/scene'
 
 const climates = ['temperate', ...Object.keys(biomes)] as IslandBiome[]
 const habitats = ['alle', 'field', 'forest', 'mountain', 'shore', 'shallows', 'reef'] as const
@@ -40,11 +41,12 @@ export default defineScene(parameters => {
     : Math.max(site.y + (site.design.site === 'forest' ? 11 : 5.5), ground + 2.2)
   const eye: Vec3 = [eyeX + .5, eyeY, eyeZ + .5]
   const target = site.world(0, submerged ? 1.6 : Math.min(5, (site.topY - site.y) * .4), 0)
+  const outside: SceneView = { name: 'fundort', eye, target, time: 139, weather: 'clear', cableways: true }
   const cx = chunkOf(site.x), cz = chunkOf(site.z)
   return {
     island: { ...island, seed }, chunks: { x: [cx - 3, cx + 3], z: [cz - 3, cz + 3] }, detailDistance: 5,
     views: [
-      { name: 'fundort', eye, target, time: 139, weather: 'clear' },
+      outside,
       ...(site.configuration.has('Innenraum') && site.design.id.endsWith('-refuge') ? [{
         name: 'wohnraum', eye: site.world(1.5, 2.7, site.length - .2), target: site.world(-1, 1.5, -2),
         time: 139, weather: 'clear' as const,
@@ -53,8 +55,9 @@ export default defineScene(parameters => {
     expected: { material: true },
     build(scene) {
       scene.advance(120)
+      outside.eye = prefabView(scene.world, site, eye, target)
       return {
-        fundort: site.design.name, standort: site.design.site, unterWasser: scene.world.submerged(...eye),
+        fundort: site.design.name, standort: site.design.site, unterWasser: scene.world.submerged(...outside.eye),
         material: [...site.overview()].some(([cell, id]) => id === regionalBlockIds[biome] && scene.world.baseAt(...cell) === id),
         konfiguration: [...site.configuration].map(entry => entry.join(' ')).join(', '),
       }

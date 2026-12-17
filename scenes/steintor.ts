@@ -11,9 +11,9 @@ import { Terrain } from '../src/world/terrain'
 import { defineScene } from '../tools/scenes/scene'
 
 const examples = [
-  ['klippen', 18],
-  ['smaragdtal', 19],
-  ['klippen', 49],
+  ['klippen', 11],
+  ['smaragdtal', 32],
+  ['klippen', 46],
 ] as const
 
 /** Walk through the highland gate and stop at the chest. */

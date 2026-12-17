@@ -10,9 +10,9 @@ import { Terrain } from '../src/world/terrain'
 import { defineScene } from '../tools/scenes/scene'
 
 const examples = [
-  ['kronenfall', 11],
-  ['kronenfall', 14],
-  ['steppe', 5],
+  ['kronenfall', 1],
+  ['kronenfall', 2],
+  ['steppe', 6],
 ] as const
 
 /** Follow the wayfarer trough and stop once the body has passed the landing. */

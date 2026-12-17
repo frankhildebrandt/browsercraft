@@ -12,7 +12,7 @@ import { defineScene } from '../tools/scenes/scene'
 
 const examples = [
   ['herbstwald', 6],
-  ['temperate', 13],
+  ['temperate', 5],
   ['herbstwald', 34],
 ] as const
 

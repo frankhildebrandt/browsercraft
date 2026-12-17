@@ -1,6 +1,6 @@
 import { Block, Item } from '../../../block-ids'
 import type { PrefabBuilder } from '../prefab-builder'
-import { regionalRoof } from './regional/fittings'
+import { regionalRoof } from './regional/roof'
 
 export type CanopyRole = 'landing' | 'lookout' | 'garden' | 'store'
 export type RootCondition = 'Junges Geflecht' | 'Überwachsen' | 'Ausgedünnt'

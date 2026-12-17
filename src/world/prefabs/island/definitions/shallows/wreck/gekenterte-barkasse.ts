@@ -1,33 +1,19 @@
 import { Block } from '../../../../../block-ids'
 import { definePrefab } from '../../../prefab-design'
-import { prefabProfiles } from '../../../prefab-profile'
+import { boatFrame } from '../../../parts/boat-frame'
 
 export default definePrefab({
   lore: { stories: [
     'Unter der gekenterten Barkasse blieb eine Luftblase. Die Feuerwehr hörte jemanden gegen den Rumpf klopfen. Gerettet wurde der Schiffskoch samt seiner angebrannten Pfanne.',
   ] },
   id: 'wreck-5', name: 'Gekenterte Barkasse', family: 'wreck', site: 'shallows',
-  profile: prefabProfiles.deep, trimOffset: 4,
-}, prefab => {
-  const w = prefab.width, l = prefab.length + 3
-  const { wood, beam } = prefab.palette
-  for (let z = -l; z <= l; z++) {
-    const half = Math.max(0, w - Math.floor(Math.abs(z / l) ** 2 * w))
-    const lift = Number(z >= l - 2) + Number(z === l)
-    prefab.post(0, lift, z, beam)
-    for (let x = -half; x <= half; x++) {
-      if (prefab.roll(8, x, z) > .17)
-        prefab.cell(x, lift, z, prefab.roll(13, x, z) > .47 ? Block.Driftwood : wood)
-    }
-    for (const x of [-half, half]) {
-      if (prefab.roll(10, x, z) < .25 + (x > 0 ? .18 : 0))
-        continue
-      prefab.box(x, lift + 1, z, x, lift + 2, z, beam)
-    }
-  }
-  const mast = prefab.height - 1
-  prefab.box(0, 1, -1, 0, mast, -1, beam)
-  prefab.box(-2, mast - 1, -1, 1, mast - 1, -1, wood)
-  prefab.box(-2, mast - 3, -1, -1, mast - 2, -1, prefab.palette.trim)
-  prefab.cell(0, 2, l - 2, Block.RopeCoil)
+  profile: { width: 3, length: 7, height: 9, groundProbeReach: 7, minimumWaterDepth: 4 }, trimOffset: 4,
+}, p => {
+  const { y, side, l } = boatFrame(p, 'capsized', 3, 5)
+  const pocket = p.appearance('Luftblase', ['Im Bug', 'Im Heck']) === 'Im Bug' ? -2 : 2
+  p.box(-1, y + 2, pocket - 1, 1, y + 2, pocket + 1, Block.Air)
+  p.cell(0, y + 1, -pocket, Block.CeramicJug)
+  p.box(0, y + 1, l, 0, y + 3, l, Block.TarredTimber)
+  p.cell(0, y + 4, l, Block.BuoyCleat + p.rotation)
+  p.treasure(-side, y + 1, 0, [{ id: Block.CeramicJug, count: 1 }, { id: Block.PlaceSetting, count: 3 }])
 })

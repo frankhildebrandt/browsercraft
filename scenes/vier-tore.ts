@@ -7,7 +7,7 @@ import { chunkOf, type Vec3 } from '../src/world/grid'
 import { Terrain } from '../src/world/terrain'
 import { defineScene } from '../tools/scenes/scene'
 
-const examples = [4, 21, 29] as const
+const examples = [2, 109, 106] as const
 
 function walkTo(player: PlayerController, [x, y, z]: Vec3) {
   const [sx, , sz] = player.pose.position
@@ -27,6 +27,7 @@ export default defineScene(parameters => {
   const terrain = new Terrain(island.seed, undefined, island.width, island.shape, island.biome)
   const p = terrain.prefabs.find(site => site.design.id === 'court-8')
   if (!p) throw new Error('Der Hof der vier Tore fehlt auf dieser Insel.')
+  const rearShut = p.configuration.get('Verschluss') === 'Hintertor'
   const eastShut = p.configuration.get('Verschluss') === 'Osttor'
   const [cx, cz] = [chunkOf(p.x), chunkOf(p.z)]
   const at = (x: number, y: number, z: number): Vec3 => {
@@ -46,10 +47,11 @@ export default defineScene(parameters => {
       const entrance: Vec3 = [x + .5, ground + 1, z + .5]
       const door = at(0, 1, p.length)
       const center = at(0, 1, 0)
-      const far = at(0, 1, -p.length)
+      const far = at(0, 1, -p.length + Number(rearShut))
       player.teleport({ position: [...entrance], yaw: 0, pitch: 0 })
       const arrived = bodyClear(entrance, world.read) && walkTo(player, door) && walkTo(player, center)
-      const through = arrived && walkTo(player, far) && walkTo(player, center)
+      const through = arrived && walkTo(player, far) &&
+        (!rearShut || world.read(...p.world(0, 1, -p.length)) !== Block.Air) && walkTo(player, center)
       const west = through && walkTo(player, at(-p.width, 1, 0)) && walkTo(player, center)
       const eastCell = p.world(p.width, 1, 0)
       const east = eastShut

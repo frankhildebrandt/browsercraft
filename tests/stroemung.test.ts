@@ -26,13 +26,13 @@ test('the current hall keeps a walk beside the channel and a windgrain cache', (
     seals.add(p.configuration.get('Verschluss'))
     expect(p.accessPoints.length).toBeGreaterThan(0)
     for (const z of [0, 1, 2, half]) {
-      expect(at(0, 1, z)).toBe(Block.Air)
-      expect(at(0, 2, z)).toBe(Block.Air)
+      expect(at(0, 1, z)).toBe(Block.Water)
+      expect(at(0, 2, z)).toBe(Block.Water)
     }
-    if (!sealed) expect(at(0, 1, -half)).toBe(Block.Air)
+    if (!sealed) expect(at(0, 1, -half)).toBe(Block.Water)
     expect(at(-2, 2, 0)).toBe(stone)
     expect(at(0, 4, 1)).toBe(Block.SlateRoof)
-    expect(at(0, 4, 0)).toBe(Block.Air)
+    expect(at(0, 4, 0)).toBe(Block.Water)
     if (current === 'Still') expect(at(2, 0, 0)).toBe(Block.Sand)
     else expect(at(2, 0, 0)).toBe(Block.Water)
     if (current === 'Leuchtend') expect(at(2, 1, 0)).toBe(Block.GlowMoss)

@@ -1,6 +1,7 @@
 import { Block } from '../../../../../block-ids'
 import { definePrefab } from '../../../prefab-design'
 import { entranceSteps } from '../../../parts/entrance-steps'
+import { hillsideFooting } from '../../../parts/hillside-footing'
 import { observatoryExhibit, type ExhibitUse } from '../../../parts/summit-observatory/exhibit'
 import { observationRotunda } from '../../../parts/summit-observatory/rotunda'
 import { terraceSteps } from '../../../parts/terrace-steps'
@@ -30,7 +31,7 @@ export default definePrefab({
   const { width: w, length: l } = p
   const center = 6 - l, entry = center + radius
 
-  p.foundation(w, l + 1, wall, -1)
+  hillsideFooting(p, w, l + 1, wall)
   p.box(-w, 0, -l - 1, w, 0, l, wall)
   p.box(-w, 1, -l - 1, w, 4, l, Block.Air)
   p.box(-1, 0, entry + 1, 1, 0, l, trim)

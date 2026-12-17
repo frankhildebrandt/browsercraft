@@ -10,8 +10,8 @@ import { Terrain } from '../src/world/terrain'
 import { defineScene } from '../tools/scenes/scene'
 
 const examples = [
-  ['suedsee', 4],
   ['suedsee', 10],
+  ['suedsee', 32],
 ] as const
 
 /** Walk through the spray arch and stop beside the chest. */

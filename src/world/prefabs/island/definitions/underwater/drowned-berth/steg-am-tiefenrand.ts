@@ -1,27 +1,21 @@
 import { Block } from '../../../../../block-ids'
 import { definePrefab } from '../../../prefab-design'
-import { prefabProfiles } from '../../../prefab-profile'
+import { sunkenQuay } from '../../../parts/sunken-quay'
 
 export default definePrefab({
   lore: { stories: [
     'Am Tiefenrand maß eine Schülerin mit ihrem Schürzenband. Es reichte nicht bis zum Grund. Die Erwachsenen verbanden ihre Leinen und machten aus dem Versuch die erste verlässliche Tiefenmessung.',
   ] },
   id: 'drowned-berth-5', name: 'Steg am Tiefenrand', family: 'drowned-berth', site: 'reef',
-  profile: prefabProfiles.deep, trimOffset: 4,
-}, prefab => {
-  const w = prefab.width, l = prefab.length + 2
-  for (let z = -l; z <= l; z += 2) {
-    for (const x of [-w, w]) {
-      const top = 1 + Math.floor(prefab.roll(24, x, z) * (prefab.height / 2 + 1))
-      prefab.post(x, top, z, prefab.palette.beam)
-      if (prefab.roll(27, x, z) > .48)
-        prefab.cell(x, top + 1, z, Block.PearlShell)
-    }
-    if (prefab.roll(26, 0, z) > .35) {
-      prefab.box(-w, 0, z, w, 0, z, Block.Driftwood)
-      if (z % 3 === 0)
-        prefab.cell(0, 1, z, Block.RopeCoil)
-    }
-  }
-  prefab.box(-w, 1, l, w, 1, l, prefab.palette.beam)
+  profile: { width: 4, length: 6, height: 6, groundProbeReach: 6, maxGroundRelief: 8 }, trimOffset: 4,
+}, p => {
+  const { side, beam } = sunkenQuay(p, Block.AnchorChain)
+  const depth = p.appearance('Lotleine', [3, 4, 5])
+  for (const z of [-5, -1, 3]) for (const x of [2, 4]) p.post(side * x, 2, z, beam)
+  p.box(side * 2, 2, -5, side * 4, 2, 3, p.palette.wood)
+  p.box(side * 2, 3, -5, side * 2, 3, 1, Block.RidgeRope)
+  p.box(side * 2, 3, 3, side * 2, depth, 3, beam)
+  p.box(side * 2, depth, 3, -side * 2, depth, 3, beam)
+  p.box(-side * 2, 1, 3, -side * 2, depth - 1, 3, Block.AnchorChain)
+  p.cell(-side * 2, 0, 3, Block.SurveyStone)
 })

@@ -1,5 +1,5 @@
 import { Block, Item } from '../../../../../block-ids'
-import { refugeShell } from '../../../parts/mountain-refuge'
+import { describeRefuge, refugeLanding } from '../../../parts/mountain-refuge'
 import { definePrefab } from '../../../prefab-design'
 
 const widths = [5, 7] as const
@@ -28,11 +28,23 @@ export default definePrefab({
   const timber = roof === 'Holz'
   const tile = roof === 'Basalt' ? Block.BasaltRoof : roof === 'Holz' ? Block.OakRoof : Block.SlateRoof
   const flat = roof === 'Basalt' ? Block.BasaltBricks : roof === 'Holz' ? p.palette.wood : Block.SlateAshlar
-  refugeShell(p, { halfWidth: w, halfLength: l, tile, flatCourse: flat, timber, repaired: roof === 'Schiefer' })
-  for (let z = l + 2; z <= l + 8; z++) {
-    const tread = l + 2 - z
-    for (const x of [0, 1]) p.box(x, tread + 1, z, x, tread + 4, z, Block.Air)
+  refugeLanding(p, w, l)
+  const { beam } = p.palette
+  for (let z = -l - 1; z <= l + 1; z++) {
+    const run = z + l + 1
+    const y = 3 + Math.floor(run / 2)
+    const course = run % 2 === 0 ? tile + p.rotation : flat
+    p.box(-w - 1, y - 1, z, w + 1, y - 1, z, beam)
+    p.box(-w - 1, y, z, w + 1, y, z, course)
+    if (z === -l) p.box(-w, 1, z, w, y - 1, z, flat)
+    if (z < -l || z > l) continue
+    for (const x of [-w, w]) {
+      if (z <= 0) p.box(x, 1, z, x, y - 1, z, timber ? beam : flat)
+      if (z === l) p.box(x, 1, z, x, y - 1, z, beam)
+    }
   }
+  p.box(-w, 3, l, w, 3, l, beam)
+  for (const x of [-w, w]) p.cell(x, 2, -1, Block.StoneWindow + (p.rotation + 1) % 2)
   if (screen === 'Links') p.box(1 - w, 1, l, -1, 2, l, Block.SlateAshlar)
   if (screen === 'Rechts') p.box(1, 1, l, w - 1, 2, l, Block.SlateAshlar)
   if (sealed) p.cell(0, 1, l, Block.OakGate + p.rotation % 2)
@@ -43,21 +55,7 @@ export default definePrefab({
     { id: Item.SlopePlums, count: 1 },
     { id: p.palette.food.item, count: 1 },
   ])
-  p.cell(1, 2, 0, Block.FreightCrate)
+  p.cell(1, 1, 1, Block.SplitFirewood)
 
-  p.describe('Hofbreite', span)
-  p.describe('Hoflänge', depth)
-  p.describe('LaufY', 1)
-  p.describe('ZielY', 1)
-  p.describe('Steigung', 0)
-  p.describe('Räume', 1)
-  p.describe('TürX', 0)
-  p.describe('TürY', 1)
-  p.describe('TürZ', l)
-  p.describe('StandX', 0)
-  p.describe('StandY', 1)
-  p.describe('StandZ', 0)
-  p.describe('KistenX', 1)
-  p.describe('KistenY', 1)
-  p.describe('KistenZ', 0)
+  describeRefuge(p, w, l)
 })

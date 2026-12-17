@@ -7,7 +7,7 @@ export default definePrefab({
     'In einem Fass des Frachters lag noch eine Nachricht an den Empfänger. Statt der Ware lieferte der Finder den einzigen trockenen Gruß aus. Dafür bekam er den versprochenen Fuhrlohn.',
   ] },
   id: 'wreck-8', name: 'Frachtsegler auf Grund', family: 'wreck', site: 'shallows',
-  profile: { width: 4, length: 8, height: 8, groundProbeReach: 9 }, trimOffset: 7,
+  profile: { width: 4, length: 8, height: 8, groundProbeReach: 9, minimumWaterDepth: 4 }, trimOffset: 7,
 }, p => {
   const w = (p.appearance('Breite', [7, 9]) - 1) / 2
   const l = (p.appearance('Länge', [11, 15, 17]) - 1) / 2

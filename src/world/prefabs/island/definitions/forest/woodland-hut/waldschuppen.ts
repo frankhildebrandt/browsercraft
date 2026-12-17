@@ -26,7 +26,7 @@ export default definePrefab({
   p.box(stack, 2, 1 - l, stack, 2, Math.min(0, length - l - 1), beam)
   p.cell(-stack, 1, 0, Block.Bench)
   p.treasure(-stack, 1, 1 - l, [{ id: Item.Rod, count: 4 }, { id: wood, count: length + 2 }, { id: Block.RopeCoil, count: 1 }])
-  p.cell(-stack, 2, 1 - l, Block.PaperLantern)
+  p.cell(-stack, 1, 2 - l, Block.PaperLantern)
   if (worn) p.cell(side * w, 1, l - 1, Block.ShelfFungus)
   p.place(entranceSteps, [-1, 0, l + 1], { width: 2 })
 })

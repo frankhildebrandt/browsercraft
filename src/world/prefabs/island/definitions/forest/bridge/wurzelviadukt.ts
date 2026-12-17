@@ -1,4 +1,5 @@
 import { Block, Item } from '../../../../../block-ids'
+import type { IslandPrefab } from '../../../island-prefab'
 import { definePrefab } from '../../../prefab-design'
 import { woodlandBed } from '../../../parts/wet-woodland-bed'
 import { woodlandPlanks } from '../../../parts/woodland-planks'
@@ -8,18 +9,12 @@ const heights = ['Niedrig', 'Bogen'] as const
 const forms = ['Ein Bogen', 'Doppelbogen', 'Wurzelkorb'] as const
 const beds = ['Wasserlauf', 'Kiesrinne', 'Moosbett'] as const
 
-/** Stack the root-bridge cache so later root goods can be added to one list. */
-function furnishCache(p: {
-  treasure: (x: number, y: number, z: number, loot: readonly { id: number; count: number }[]) => void
-  cell: (x: number, y: number, z: number, block: number) => void
-  roll: (tag: number, x?: number, z?: number) => number
-  palette: { food: { item: number } }
-}, x: number, y: number, z: number) {
+function furnishCache(p: IslandPrefab, x: number, y: number, z: number) {
   p.treasure(x, y, z, [
     { id: Item.MistBerries, count: 1 + Math.floor(p.roll(61, x, z) * 2) },
     { id: p.palette.food.item, count: 1 },
   ])
-  p.cell(x, y + 1, z, Block.FreightCrate)
+  p.cell(x, y, z + 1, Block.RopeCoil)
 }
 
 export default definePrefab({
@@ -55,7 +50,7 @@ export default definePrefab({
       p.cell(x, walk, z, Block.RootWicker)
       p.cell(x, walk + 1, z, Block.RootWicker)
     }
-    p.cell(0, walk + 2, z, Block.RootWicker)
+    p.box(-w - 1, walk + 2, z, w + 1, walk + 2, z, Block.RootWicker)
   }
   if (form === 'Wurzelkorb') {
     for (let z = 1 - l; z < l; z++) rootAt(z)
@@ -69,13 +64,7 @@ export default definePrefab({
   p.describe('Hoflänge', l)
   p.describe('LaufY', walk)
   p.describe('Räume', form === 'Ein Bogen' ? 1 : 2)
-  p.describe('TürX', 0)
-  p.describe('TürY', walk)
-  p.describe('TürZ', 0)
-  p.describe('StandX', 0)
-  p.describe('StandY', walk)
-  p.describe('StandZ', -l)
-  p.describe('KistenX', 1)
-  p.describe('KistenY', walk)
-  p.describe('KistenZ', -l)
+  p.describePoint('Tür', 0, walk, 0)
+  p.describePoint('Stand', 0, walk, -l)
+  p.describePoint('Kisten', 1, walk, -l)
 })

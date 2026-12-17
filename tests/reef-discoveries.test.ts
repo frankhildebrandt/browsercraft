@@ -3,7 +3,9 @@ import { SIMULATION_STEP } from '../src/game/island-simulation'
 import { PlayerController } from '../src/game/player'
 import { Block } from '../src/world/block-ids'
 import { seedHash } from '../src/world/noise'
+import reefs from '../src/world/prefabs/island/definitions/reef/reef'
 import reef from '../src/world/prefabs/island/definitions/reef/reef/perlenriff'
+import wrecks from '../src/world/prefabs/island/definitions/shallows/wreck'
 import wreck from '../src/world/prefabs/island/definitions/shallows/wreck/frachtsegler-auf-grund'
 import { IslandPrefab } from '../src/world/prefabs/island/island-prefab'
 import { prefabPalette } from '../src/world/prefabs/island/palette'
@@ -32,13 +34,28 @@ test('the pearl reef has several distinct plans and one supported interactive cl
   }
 })
 
-test('the cargo wreck varies its broken side and lets a diver swim through the breach into the hold', () => {
+test('the cargo wreck varies its broken side, holds and cargo', () => {
   const variants = sites(wreck)
   expect(new Set(variants.map(site => site.configuration.get('Bordöffnung'))).size).toBe(2)
   expect(new Set(variants.map(site => site.configuration.get('Rumpfform'))).size).toBe(2)
   expect(new Set(variants.map(site => site.configuration.get('Länge'))).size).toBe(3)
   expect(new Set(variants.map(site => site.configuration.get('Laderäume')))).toEqual(new Set([1, 2]))
   for (const site of variants) {
+    expect(site.chests).toHaveLength(Number(site.configuration.get('Laderäume')))
+    expect(site.chests.every(chest => chest.loot.length >= 2)).toBe(true)
+  }
+})
+
+test('submerged cargo furniture leaves the water visible right up to its boards', () => {
+  const read = (_x: number, y: number, _z: number) => y < 30 ? Block.Water : Block.Air
+  for (const block of [Block.Chest, Block.FreightCrate]) {
+    expect(floodedReefOrnament(block, read, 0, 15, 0)).toBe(true)
+    expect(floodedReefOrnament(block, read, 0, 31, 0)).toBe(false)
+  }
+})
+
+test('every wreck has a navigable side opening, a keel on the seabed and salvage in the hold', () => {
+  for (const design of wrecks) for (const site of sites(design)) {
     const side = site.configuration.get('Bordöffnung') === 'Steuerbord' ? 1 : -1
     const width = (Number(site.configuration.get('Breite')) - 1) / 2
     const deck = 17 - site.y
@@ -52,16 +69,35 @@ test('the cargo wreck varies its broken side and lets a diver swim through the b
     for (let tick = 0; tick < 260 && !arrived(); tick++) {
       player.step({ forward: 1, strafe: 0, jump: false, descend: false, fast: false }, SIMULATION_STEP)
     }
-    expect(arrived()).toBe(true)
-    expect(site.chests).toHaveLength(Number(site.configuration.get('Laderäume')))
-    expect(site.chests.every(chest => chest.loot.length >= 2)).toBe(true)
+    expect(arrived(), design.name).toBe(true)
+    expect(site.chests.length, design.name).toBeGreaterThan(0)
+    expect(site.writtenBlock(site.world(0, deck, 0)), design.name).not.toBeUndefined()
+    for (let dx = 0; dx <= width; dx++) for (const h of [1, 2]) {
+      expect(site.writtenBlock(site.world(side * dx, deck + h, 0)), design.name).toBe(Block.Water)
+    }
+    for (const { at: [x, y, z] } of site.chests) {
+      expect(site.writtenBlock([x, y - 1, z]), design.name).toBeDefined()
+      expect(site.writtenBlock([x, y + 1, z]), design.name).toBe(Block.Water)
+    }
   }
 })
 
-test('submerged cargo furniture leaves the water visible right up to its boards', () => {
-  const read = (_x: number, y: number, _z: number) => y < 30 ? Block.Water : Block.Air
-  for (const block of [Block.Chest, Block.FreightCrate]) {
-    expect(floodedReefOrnament(block, read, 0, 15, 0)).toBe(true)
-    expect(floodedReefOrnament(block, read, 0, 31, 0)).toBe(false)
+test('every coral formation exposes a harvestable pearl clam with water above it', () => {
+  for (const design of reefs) for (const site of sites(design)) {
+    const clams = [...site.overview()].filter(([, id]) => id === Block.PearlClam)
+    expect(clams.length, design.name).toBeGreaterThan(0)
+    for (const [[x, y, z]] of clams) {
+      expect(site.writtenBlock([x, y - 1, z]), design.name).toBe(Block.TideLimestone)
+      expect(site.writtenBlock([x, y + 1, z]), design.name).toBe(Block.Water)
+    }
+  }
+})
+
+test('the moon arch leaves the full central channel open between two coral piers', () => {
+  for (const site of sites(reefs[3])) {
+    for (const x of [-1, 0, 1]) for (const z of [-1, 0, 1]) for (const y of [0, 1, 2]) {
+      expect(site.writtenBlock(site.world(x, y, z))).toBe(Block.Water)
+    }
+    expect([3, 4, 5].some(y => site.writtenBlock(site.world(0, y, 0)) === Block.TideLimestone)).toBe(true)
   }
 })

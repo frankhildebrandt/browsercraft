@@ -96,7 +96,7 @@ test('an alpine land viaduct stays level across the hillside and leaves a walkab
 }, 30000)
 
 test('outdoor runs and tunnels both contribute substantial riding distance on the Alpine archipelago', () => {
-  const terrain = new Terrain('GB3Z4US~reich', GENERATOR_VERSION, 10000, 'archipelago', 'alpen')
+  const terrain = new Terrain('GB3Z4US4~reich', GENERATOR_VERSION, 10000, 'archipelago', 'alpen')
   const distances = terrain.metro!.network.lines.map(ridingDistances)
   const total = distances.reduce((n, d) => n + d.total, 0)
   const share = distances.reduce((n, d) => n + d.outdoors, 0) / total

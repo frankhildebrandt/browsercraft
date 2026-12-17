@@ -270,10 +270,14 @@ function vector(value: unknown): value is Vec3 {
     finite(value[0], -1_000_000, 1_000_000) && finite(value[1], MIN_Y, HEIGHT) && finite(value[2], -1_000_000, 1_000_000)
 }
 
-export function validPose(value: unknown): value is Pose {
+function validLook(value: unknown): value is Pick<Pose, 'yaw' | 'pitch'> {
   if (!value || typeof value !== 'object') return false
-  const { position, yaw, pitch } = value as Partial<Pose>
-  return vector(position) && finite(yaw, -7, 7) && finite(pitch, -1.55, 1.55)
+  const { yaw, pitch } = value as Partial<Pose>
+  return finite(yaw, -7, 7) && finite(pitch, -1.55, 1.55)
+}
+
+export function validPose(value: unknown): value is Pose {
+  return validLook(value) && 'position' in value && vector(value.position)
 }
 
 function validRest(value: unknown): value is Rest {
@@ -318,7 +322,8 @@ export function readClientMessage(raw: string): ClientMessage | null {
   if (message.type === 'metro-board') return integer(message.stop, 0, 255) ? message : null
   if (message.type === 'cableway-board') return integer(message.line, 0, 255) &&
     (message.station === 'valley' || message.station === 'mountain') ? message : null
-  if (message.type === 'metro-exit' || message.type === 'cableway-exit') return message
+  if (message.type === 'metro-exit') return message.look === undefined || validLook(message.look) ? message : null
+  if (message.type === 'cableway-exit') return message
   if (message.type === 'talk') return integer(message.npc, 0, MAX_NPCS - 1) ? message : null
   if (message.type === 'npc-ask') return integer(message.npc, 0, MAX_NPCS - 1) && (message.topic === 'chat' || message.topic === 'trade' || message.topic === 'book' && integer(message.page, 0, 65535)) ? message : null
   if (message.type === 'quest') return integer(message.npc, 0, MAX_NPCS - 1) && typeof message.quest === 'string' &&

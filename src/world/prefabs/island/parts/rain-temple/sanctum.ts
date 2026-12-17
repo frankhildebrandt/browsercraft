@@ -50,6 +50,7 @@ function roofComb(p: PrefabBuilder, stone: TempleStone, y: number, height: numbe
   const face = z1 + 1
   for (const x of [-1, 1]) {
     p.cell(x, y + 3, z1, B.TotemEye)
+    p.cell(x * 2, y + 4, z1, stone.band)
     p.cell(x * 2, y + 4, face, stone.accent)
   }
   p.box(-1, y + 1, face, 1, y + 1, face, stone.accent)

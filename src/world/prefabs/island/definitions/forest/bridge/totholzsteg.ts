@@ -1,4 +1,5 @@
 import { Block } from '../../../../../block-ids'
+import type { IslandPrefab } from '../../../island-prefab'
 import { definePrefab } from '../../../prefab-design'
 import { woodlandBed } from '../../../parts/wet-woodland-bed'
 import { woodlandPlanks } from '../../../parts/woodland-planks'
@@ -8,19 +9,12 @@ const forms = ['Ein Stamm', 'Zwei Stämme', 'Verstreut'] as const
 const states = ['Frisch', 'Bemoost', 'Zerfallen'] as const
 const beds = ['Wasserlauf', 'Kiesrinne', 'Moosbett'] as const
 
-/** Stack the deadwood cache so later forest finds can be added to one list. */
-function furnishCache(p: {
-  treasure: (x: number, y: number, z: number, loot: readonly { id: number; count: number }[]) => void
-  cell: (x: number, y: number, z: number, block: number) => void
-  roll: (tag: number, x?: number, z?: number) => number
-  palette: { food: { item: number } }
-}, x: number, z: number) {
+function furnishCache(p: IslandPrefab, x: number, z: number) {
   p.treasure(x, 1, z, [
     { id: Block.RootTotem, count: 1 },
     { id: Block.Driftwood, count: 1 + Math.floor(p.roll(61, x, z) * 2) },
     { id: p.palette.food.item, count: 1 },
   ])
-  p.cell(x, 2, z, Block.FreightCrate)
 }
 
 export default definePrefab({
@@ -68,13 +62,7 @@ export default definePrefab({
   p.describe('Hofbreite', p.width)
   p.describe('Hoflänge', l)
   p.describe('Räume', form === 'Ein Stamm' ? 1 : 2)
-  p.describe('TürX', 0)
-  p.describe('TürY', 1)
-  p.describe('TürZ', 0)
-  p.describe('StandX', 0)
-  p.describe('StandY', 1)
-  p.describe('StandZ', -l)
-  p.describe('KistenX', 1)
-  p.describe('KistenY', 1)
-  p.describe('KistenZ', -l)
+  p.describePoint('Tür', 0, 1, 0)
+  p.describePoint('Stand', 0, 1, -l)
+  p.describePoint('Kisten', 1, 1, -l)
 })

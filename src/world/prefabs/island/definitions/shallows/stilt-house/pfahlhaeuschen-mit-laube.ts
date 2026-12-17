@@ -1,25 +1,24 @@
 import { Block } from '../../../../../block-ids'
 import { definePrefab } from '../../../prefab-design'
-import { prefabProfiles } from '../../../prefab-profile'
-import { shelter } from '../../../parts/shelter'
+import { workingPier } from '../../../parts/working-pier'
+import { fishingLodge } from '../../../parts/fishing-lodge'
+import { diningSet } from '../../../parts/toolkit'
 
 export default definePrefab({
   lore: { stories: [
     'In der Laube saßen zwei Fischer, die kein Wort derselben Sprache kannten. Bei Sonnenuntergang hatten sie ein Netz geflickt und kannten beide dasselbe Wort für morgen.',
   ] },
   id: 'stilt-house-6', name: 'Pfahlhäuschen mit Laube', family: 'stilt-house', residents: ['fisher'], site: 'shallows',
-  profile: prefabProfiles.roomy, trimOffset: 5,
-}, prefab => {
-  const { width: w, length: l, height: h } = prefab
-  const { wood, beam } = prefab.palette
-  for (const x of [-w, 0, w])
-    for (const z of [-l, l])
-      prefab.post(x, 1, z, beam)
-  prefab.box(-w, 1, -l, w, 1, l + 2, wood)
-  prefab.place(shelter, [0, 1, 0], { halfWidth: w, halfLength: l, height: Math.max(4, h - 1), slope: 1 })
-  for (const x of [-w, w])
-    prefab.box(x, 2, l + 1, x, 2, l + 2, beam)
-  prefab.cell(1, 2, l + 1, Block.RopeCoil)
-  prefab.box(-w, 1, l + 3, 0, 1, l + 4, wood)
-  prefab.post(-w, 1, l + 4, beam)
+  profile: { width: 5, length: 4, height: 8, groundProbeReach: 7, faceWater: true, minimumWaterDepth: 2 }, trimOffset: 5,
+}, p => {
+  const worn = p.appearance('Erhaltung', ['Frisch geteert', 'Ausgebessert']) === 'Ausgebessert'
+  workingPier(p, 5, 4, worn)
+  const vines = p.appearance('Schattendach', ['Weinlaub', 'Segeltuch']) === 'Weinlaub'
+  p.place(fishingLodge, [-2, 0, -1], { covering: 'cedar', wall: Block.TarredTimber })
+  for (const x of [1, 4]) for (const z of [-1, 2]) p.box(x, 1, z, x, 3, z, p.palette.beam)
+  p.box(1, 4, -1, 4, 4, 2, vines ? Block.WillowLeaves : Block.CanvasLinen)
+  if (vines) p.box(4, 2, 0, 4, 3, 1, Block.MossTrellis)
+  p.place(diningSet, [2, 1, 0], { finish: 'wicker', paired: true })
+  p.cell(2, 2, 0, Block.CeramicJug)
+  p.treasure(1, 1, -2, [{ id: Block.DryingNet, count: 2 }, { id: Block.WickerStool, count: 2 }])
 })

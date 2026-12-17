@@ -1,5 +1,5 @@
 import { Block, Item } from '../../../../../block-ids'
-import { approach } from '../../../parts/regional/fittings'
+import { landwardSteps } from '../../../parts/signal-station/quarters'
 import { definePrefab } from '../../../prefab-design'
 
 const sizes = ['Klein', 'Gross'] as const
@@ -40,11 +40,13 @@ export default definePrefab({
   const half = shingleHalf(roofName)
   const quarter = shingleQuarter(roofName)
 
-  p.box(-w - 1, 0, 1, w + 1, 0, 4, Block.Stone)
+  for (const x of [-w - 1, 0, w + 1]) for (const z of [1, 5]) p.post(x, -1, z, p.palette.beam)
+  for (const x of [-1, 1]) p.post(x, -1, -4, p.palette.beam)
+  p.box(-w - 1, 0, 1, w + 2, 0, 5, p.palette.wood)
   p.box(-1, 0, 4, 1, 0, 4, Block.TimberCourseHalf + 2)
   p.box(-1, 0, -4, 1, 0, 0, Block.DockCourseHalf + 2)
-  p.box(-3, 0, -4, -2, 0, -1, Block.Water)
-  p.box(2, 0, -4, 3, 0, -1, Block.Water)
+  p.box(2, 0, -3, 4, 0, -2, p.palette.wood)
+  p.post(4, -1, -3, p.palette.beam)
 
   p.box(-w, 1, 1, -w, 3, 3, Block.Log)
   p.box(w, 1, 1, w, 3, 3, Block.Log)
@@ -65,8 +67,7 @@ export default definePrefab({
 
   p.box(-w - 1, 1, 3, -w - 1, 1, 5, Block.OakFence)
   for (const z of [-3, -1]) {
-    p.box(-2, 0, z, -2, 2, z, Block.Log)
-    p.box(2, 0, z, 2, 2, z, Block.Log)
+    for (const x of [-2, 2]) p.post(x, 2, z, Block.Log)
   }
   p.box(-2, 1, -4, -2, 1, -2, Block.OakFence)
   p.box(3, 1, -3, 4, 1, -2, Block.Boards)
@@ -76,14 +77,18 @@ export default definePrefab({
 
   p.box(0, 1, -4, 0, 3, 4, Block.Air)
   p.box(1, 1, 4, 1, 3, 4, Block.Air)
-  p.cell(-2, 3, -3, Block.GlowMoss)
+  p.glowMoss(-2, 3, -3)
   p.cell(3, 1, 4, Block.FreightCrate)
   p.cell(3, 1, 5, Block.CeramicJug)
-  if (light === 'Laterne') p.cell(-1, 2, 4, Block.PaperLantern)
+  if (light === 'Laterne') {
+    p.cell(-1, 3, 4, p.palette.beam)
+    p.cell(-1, 2, 4, Block.PaperLantern)
+  }
   if (light === 'Feuer') p.cell(-2, 1, 5, Block.Campfire)
   if (light === 'Fenster') p.cell(w, 2, 1, Block.AmberAbbeyWindow)
   if (sealed) p.cell(0, 1, -4, Block.OakGate + p.rotation % 2)
-  approach(p, 5)
+  for (const x of [-1, 1]) p.cell(x, 1, -4, Block.OakFence)
+  p.place(landwardSteps, [0, 0, 0], { run: 5 }, 2)
   p.treasure(2, 1, 4, [
     { id: Item.GreyBarley, count: w },
     { id: p.palette.food.item, count: 1 },
@@ -95,16 +100,7 @@ export default definePrefab({
   p.describe('ZielY', 1)
   p.describe('Steigung', 0)
   p.describe('Räume', 2)
-  p.describe('TürX', 0)
-  p.describe('TürY', 1)
-  p.describe('TürZ', -4)
-  p.describe('StandX', 1)
-  p.describe('StandY', 1)
-  p.describe('StandZ', 4)
-  p.describe('KistenX', 2)
-  p.describe('KistenY', 1)
-  p.describe('KistenZ', 4)
-  p.describe('MoosX', -2)
-  p.describe('MoosY', 3)
-  p.describe('MoosZ', -3)
+  p.describePoint('Tür', 0, 1, -4)
+  p.describePoint('Stand', 1, 1, 4)
+  p.describePoint('Kisten', 2, 1, 4)
 })

@@ -10,9 +10,9 @@ import { Terrain } from '../src/world/terrain'
 import { defineScene } from '../tools/scenes/scene'
 
 const examples = [
-  ['herbstwald', 2],
-  ['nebelwald', 25],
-  ['birkenhain', 22],
+  ['herbstwald', 19],
+  ['nebelwald', 12],
+  ['birkenhain', 32],
 ] as const
 
 /** Follow the orchard and stop once the body has passed the last trees. */

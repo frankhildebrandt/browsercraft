@@ -1,5 +1,5 @@
 import { Block, Item } from '../../../../../block-ids'
-import { refugeShell } from '../../../parts/mountain-refuge'
+import { refugeLanding } from '../../../parts/mountain-refuge'
 import { definePrefab } from '../../../prefab-design'
 
 export default definePrefab({
@@ -18,8 +18,20 @@ export default definePrefab({
   const repaired = p.appearance('Erhaltungszustand', ['Gepflegt', 'Ausgebessert']) === 'Ausgebessert'
   const mats = p.appearance('Liegeplätze', [1, 2])
   const { stone, wood } = p.palette
-  refugeShell(p, { halfWidth: w, halfLength: l, tile: timber ? Block.OakRoof : Block.SlateRoof,
-    flatCourse: timber ? wood : Block.BlueSlate, timber, repaired })
+  refugeLanding(p, w, l)
+  const pitch = timber ? Block.ShinglePitch : Block.SlateRoof
+  const ridge = timber ? Block.ShingleRidge : Block.SlateRidge
+  for (let x = -w - 1; x <= w + 1; x++) {
+    const y = 2 + w + 1 - Math.abs(x)
+    const type = x === 0 ? ridge + (p.rotation + 1) % 4 : pitch + (p.rotation + (x < 0 ? 3 : 1)) % 4
+    p.box(x, y, -l - 1, x, y, l + 1, type)
+    p.box(x, y - 1, -l - 1, x, y - 1, l + 1, p.palette.beam)
+    if (Math.abs(x) > w) continue
+    p.box(x, 1, -l, x, y - 2, -l, x % 2 ? wood : Block.WeatheredBarnBoards)
+    if (Math.abs(x) === w) p.box(x, 1, -l, x, y - 1, l, stone)
+  }
+  p.cell(0, 2, -l, Block.BirchWindow + p.rotation % 2)
+  if (repaired) p.cell(-w, 2, 1, Block.WeatheredBarnBoards)
   if (screen) p.box(1, 1, l, w - 1, 2, l, stone)
   p.cell(1 - w, 1, 1 - l, Block.WoodenSeat)
   p.cell(1 - w, 1, 0, Block.BlueCarpet)

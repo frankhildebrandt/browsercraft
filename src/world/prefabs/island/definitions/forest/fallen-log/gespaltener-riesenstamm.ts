@@ -1,23 +1,17 @@
 import { Block, Item } from '../../../../../block-ids'
 import { hollowTimber } from '../../../parts/fallen-timber'
+import type { IslandPrefab } from '../../../island-prefab'
 import { definePrefab } from '../../../prefab-design'
 
 const spans = [11, 13, 15] as const
 const splits = ['Schmaler Riss', 'Offener Spalt', 'Auseinandergebrochen'] as const
 const keeps = ['Links', 'Rechts'] as const
 
-/** Stack the split-trunk cache so later forest finds can be added to one list. */
-function furnishCache(p: {
-  treasure: (x: number, y: number, z: number, loot: readonly { id: number; count: number }[]) => void
-  cell: (x: number, y: number, z: number, block: number) => void
-  roll: (tag: number, x?: number, z?: number) => number
-  palette: { food: { item: number } }
-}, x: number, y: number, z: number) {
+function furnishCache(p: IslandPrefab, x: number, y: number, z: number) {
   p.treasure(x, y, z, [
     { id: Item.Glowfigs, count: 1 + Math.floor(p.roll(61, x, z) * 2) },
     { id: p.palette.food.item, count: 1 },
   ])
-  p.cell(x, y + 1, z, Block.FreightCrate)
 }
 
 export default definePrefab({
@@ -41,6 +35,7 @@ export default definePrefab({
   if (split === 'Auseinandergebrochen') p.box(side * 2, walk, -1, side * 2, floor + 2, 1, Block.Air)
   p.cell(-side * 2, floor + 3, l - 2, Block.ShelfFungus)
   if (sealed) p.cell(0, walk, l, Block.OakGate + p.rotation % 2)
+  p.post(3, floor, 0, Block.RootLoam)
   p.cell(3, walk, 0, Block.GlowMoss)
   furnishCache(p, chestX, walk, -2)
 
@@ -49,13 +44,7 @@ export default definePrefab({
   p.describe('Sohlenhöhe', floor)
   p.describe('LaufY', walk)
   p.describe('Räume', split === 'Schmaler Riss' ? 1 : 2)
-  p.describe('TürX', 0)
-  p.describe('TürY', walk)
-  p.describe('TürZ', l)
-  p.describe('StandX', 0)
-  p.describe('StandY', walk)
-  p.describe('StandZ', -2)
-  p.describe('KistenX', chestX)
-  p.describe('KistenY', walk)
-  p.describe('KistenZ', -2)
+  p.describePoint('Tür', 0, walk, l)
+  p.describePoint('Stand', 0, walk, -2)
+  p.describePoint('Kisten', chestX, walk, -2)
 })

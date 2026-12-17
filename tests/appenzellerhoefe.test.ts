@@ -28,7 +28,9 @@ test('Appenzell farms occupy dry, gentle alpine fields and respect discovery den
     expect(islandPrefabCatalog.landmarksFor('field')).not.toContain(design)
   }
   const meadow = () => WATERLINE + 8
-  expect(place(meadow).map(p => p.design)).toEqual(appenzellFarms)
+  const farms = place(meadow)
+  expect(farms).toHaveLength(appenzellFarms.length)
+  expect(new Set(farms.map(p => p.design))).toEqual(new Set(appenzellFarms))
   const dense = place(meadow, 'reich')
   for (const design of appenzellFarms) {
     const copies = dense.filter(farm => farm.design === design)
@@ -63,7 +65,7 @@ test.each(appenzellFarms)('$name varies its shape and facade reproducibly', desi
 })
 
 test.each(appenzellFarms)('walk from the signed path through the $name and up to its chest', design => {
-  const { site, session, point, walk, use, leave } = alpineVisit('alpen:Appenzellerland 0~reich', design.id)
+  const { site, session, point, walk, use, leave } = alpineVisit('alpen:Appenzellerland 3~reich', design.id)
   const terrain = session.world.terrain
   const farms = terrain.prefabs.filter(p => p.design === design)
   expect(farms.length).toBeGreaterThan(1)

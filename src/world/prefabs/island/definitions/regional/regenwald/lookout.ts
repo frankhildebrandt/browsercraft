@@ -1,6 +1,6 @@
 import { Block } from '../../../../../block-ids'
 import { defineRegionalSite } from '../../../parts/regional/design'
-import { lookout } from '../../../parts/regional/landmarks'
+import { lookout } from '../../../parts/regional/lookout'
 
 export default defineRegionalSite({
   id: 'regenwald-lookout', biome: 'regenwald', name: 'Kronenwarte am Farnhang', site: 'forest',
@@ -9,4 +9,4 @@ export default defineRegionalSite({
   ] },
   profile: { width: 4, length: 4, height: 7, groundProbeReach: 6 },
   furnishing: Block.ClayPlanter, roof: Block.BambooSlats,
-}, lookout)
+}, lookout('Stube', 'Baldachin'))

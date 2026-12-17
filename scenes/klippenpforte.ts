@@ -11,7 +11,7 @@ import { defineScene } from '../tools/scenes/scene'
 
 const examples = [
   ['suedsee', 103],
-  ['suedsee', 183],
+  ['suedsee', 36],
 ] as const
 
 /** Walk the cliff passage and stop beside the chest. */

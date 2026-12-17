@@ -10,9 +10,9 @@ import { Terrain } from '../src/world/terrain'
 import { defineScene } from '../tools/scenes/scene'
 
 const examples = [
-  ['kronenfall', 2],
-  ['kronenfall', 6],
-  ['kronenfall', 18],
+  ['kronenfall', 1],
+  ['kronenfall', 14],
+  ['kronenfall', 11],
 ] as const
 
 /** Follow the field well and stop once the body has passed the landing. */

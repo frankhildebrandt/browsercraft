@@ -1,4 +1,6 @@
 import { Block } from '../../../../../block-ids'
+import { pairedSteps } from '../../../parts/entrance-steps'
+import type { IslandPrefab } from '../../../island-prefab'
 import { definePrefab } from '../../../prefab-design'
 
 const roofs = ['Laubdach', 'Lichte Krone', 'Offenes Becken'] as const
@@ -6,18 +8,12 @@ const sizes = ['Klein', 'Groß'] as const
 const keeps = ['Links', 'Rechts'] as const
 const leaves = ['Frisch', 'Herbst', 'Lücke'] as const
 
-/** Stack the cistern cache so later leaf-court goods can be added to one list. */
-function furnishCache(p: {
-  treasure: (x: number, y: number, z: number, loot: readonly { id: number; count: number }[]) => void
-  cell: (x: number, y: number, z: number, block: number) => void
-  roll: (tag: number, x?: number, z?: number) => number
-  palette: { food: { item: number } }
-}, x: number, z: number) {
+function furnishCache(p: IslandPrefab, x: number, z: number) {
   p.treasure(x, 1, z, [
     { id: Block.CeramicJug, count: 1 },
     { id: p.palette.food.item, count: 1 + Math.floor(p.roll(61, x, z) * 2) },
   ])
-  p.cell(x, 2, z, Block.FreightCrate)
+  p.cell(x + Math.sign(x), 1, z, Block.ClayPlanter)
 }
 
 export default definePrefab({
@@ -55,6 +51,8 @@ export default definePrefab({
   for (const dx of [-span, span]) for (const dz of [-span, span]) {
     p.box(tank + dx, 2, dz, tank + dx, 4, dz, beam)
   }
+  for (const dx of [-span, span]) p.box(tank + dx, 4, -span, tank + dx, 4, span, beam)
+  p.box(tank - span, 4, span, tank + span, 4, span, beam)
   if (roof === 'Offenes Becken') p.box(tank - span, 4, 0, tank + span, 4, 0, beam)
   else {
     for (let x = tank - span; x <= tank + span; x++) for (let z = -span; z <= span; z++) {
@@ -72,34 +70,14 @@ export default definePrefab({
   else p.box(doorX, 1, doorZ, doorX, 2, doorZ, Block.Air)
   p.cell(1, 1, 3, Block.GlowMoss)
   furnishCache(p, chestX, chestZ)
+  p.workspot('water', 0, 3, [0, 0], 1)
 
   p.describe('Hofbreite', p.width)
   p.describe('Hoflänge', outerZ)
   p.describe('BeckenX', tank)
   p.describe('Räume', roof === 'Offenes Becken' ? 1 : 2)
-  p.describe('TürX', doorX)
-  p.describe('TürY', 1)
-  p.describe('TürZ', doorZ)
-  p.describe('StandX', doorX)
-  p.describe('StandY', 1)
-  p.describe('StandZ', doorZ)
-  p.describe('KistenX', chestX)
-  p.describe('KistenY', 1)
-  p.describe('KistenZ', chestZ)
-  const stairs = Block.StoneStairs + (p.rotation + 2) % 4
-  let step = 0
-  for (let z = outerZ + 1; z <= outerZ + 10; z++) {
-    const low = Math.min(p.ground(0, z), p.ground(1, z))
-    if (low >= step) {
-      for (const x of [0, 1]) p.box(x, low + 1, z, x, low + 4, z, Block.Air)
-      p.access(0, z)
-      break
-    }
-    for (const x of [0, 1]) {
-      if (p.ground(x, z) < step) p.post(x, step - 1, z, stone)
-      p.cell(x, step, z, stairs)
-      p.box(x, step + 1, z, x, step + 4, z, Block.Air)
-    }
-    step -= 1
-  }
+  p.describePoint('Tür', doorX, 1, doorZ)
+  p.describePoint('Stand', doorX, 1, doorZ)
+  p.describePoint('Kisten', chestX, 1, chestZ)
+  p.place(pairedSteps, [0, 0, outerZ], { footing: stone, tread: Block.StoneStairs, reach: 10 })
 })

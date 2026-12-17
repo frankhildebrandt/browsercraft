@@ -34,7 +34,7 @@ test('the rope posts stand outside a walkable mine mouth', () => {
     if (depth !== 'Lang') expect(at(0, 2, -5)).not.toBe(p.palette.stone)
     for (const z of postRows(count, l)) {
       expect(at(3, 5, z)).toBe(post)
-      expect(at(3, 3, z)).toBe(Block.RopeCoil)
+      expect(at(3, 3, z)).toBe(Block.RootWicker)
       expect(at(3, 6, z)).toBe(Block.RopeCoil)
       expect(at(-3, 5, z)).toBe(post)
     }

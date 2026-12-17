@@ -49,6 +49,7 @@ export default definePrefab({
     }, turn)
   }
   approach(p, l + 1)
+  p.workspot('sweep', 0, 2, [0, 1], 1)
 })
 
 /** Arrange booths around a clear central aisle shared by all three plans. */

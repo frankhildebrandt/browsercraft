@@ -24,6 +24,7 @@ export function marketStall(p: PrefabBuilder, { use, brick, glass, canvas, worn,
     surface: worn ? Block.OxidizedCopper : Block.ClayRoofTile, gable: brick })
   p.cell(-1, 1, -1, Block.WoodPaneling)
   p.cell(-1, 2, -1, Block.CopperLantern)
+  p.workspot('stock', 0, 0, [0, -1], 1)
   switch (use) {
     case 'draper':
       p.cell(1, 1, -1, canvas)

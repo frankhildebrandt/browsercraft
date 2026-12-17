@@ -8,7 +8,7 @@ import { Terrain } from '../src/world/terrain'
 import { waterStrength } from '../src/world/water-level'
 import { defineScene } from '../tools/scenes/scene'
 
-const examples = [['temperate', 14], ['mediterran', 20], ['mediterran', 63]] as const
+const examples = [['temperate', 3], ['mediterran', 0], ['mediterran', 51]] as const
 
 /** Walk to a landing or step sideways onto the ladder while holding descend. */
 function walkTo(player: PlayerController, [x, y, z]: Vec3, mount = false) {

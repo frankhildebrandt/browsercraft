@@ -1,4 +1,5 @@
 import { Block, Item } from '../../../../../block-ids'
+import type { IslandPrefab } from '../../../island-prefab'
 import { definePrefab } from '../../../prefab-design'
 import { woodlandPlanks } from '../../../parts/woodland-planks'
 
@@ -6,18 +7,12 @@ const lengths = [2, 3, 4] as const
 const views = ['Schmal', 'Breit', 'Offen'] as const
 const covers = ['Laub', 'Farn', 'Kahl'] as const
 
-/** Stack the hide cache so later watching finds can be added to one list. */
-function furnishCache(p: {
-  treasure: (x: number, y: number, z: number, loot: readonly { id: number; count: number }[]) => void
-  cell: (x: number, y: number, z: number, block: number) => void
-  roll: (tag: number, x?: number, z?: number) => number
-  palette: { food: { item: number } }
-}, x: number, z: number) {
+function furnishCache(p: IslandPrefab, x: number, z: number) {
   p.treasure(x, 1, z, [
     { id: Item.CloudHaws, count: 1 + Math.floor(p.roll(61, x, z) * 2) },
     { id: p.palette.food.item, count: 1 },
   ])
-  p.cell(x, 2, z, Block.FreightCrate)
+  p.cell(x, 1, z + 1, Block.WoodenSeat)
 }
 
 export default definePrefab({
@@ -51,7 +46,11 @@ export default definePrefab({
     p.cell(x, 2, screen, slit ? Block.Air : Block.Boards)
     p.cell(x, 3, screen, Block.Boards)
   }
-  if (cover === 'Laub') for (let z = -span; z <= span; z++) for (const x of [-1, 0, 1]) p.cell(x, 3, z, Block.Leaves)
+  for (const x of [-2, 2]) p.post(x, 3, screen, p.palette.beam)
+  if (cover === 'Laub') {
+    for (const side of [-2, 2]) p.box(side, 3, -span, side, 3, span, p.palette.beam)
+    p.box(-1, 3, -span, 1, 3, span, Block.Leaves)
+  }
   if (cover === 'Farn') for (const side of [-3, 3]) p.cell(side, 1, 0, Block.BogFern)
   for (let z = -span; z <= span; z++) p.box(0, 1, z, 0, 2, z, Block.Air)
   if (sealed) p.cell(0, 1, 0, Block.OakGate + p.rotation % 2)
@@ -59,17 +58,12 @@ export default definePrefab({
   p.post(5, 0, 2, Block.Boards)
   p.cell(5, 1, 2, Block.GlowMoss)
   furnishCache(p, 1, -span)
+  p.workspot('watch', 0, -span, [0, -span - 4], 1)
 
   p.describe('Hofbreite', p.width)
   p.describe('Hoflänge', span)
   p.describe('Räume', 1)
-  p.describe('TürX', 0)
-  p.describe('TürY', 1)
-  p.describe('TürZ', 0)
-  p.describe('StandX', 0)
-  p.describe('StandY', 1)
-  p.describe('StandZ', -span)
-  p.describe('KistenX', 1)
-  p.describe('KistenY', 1)
-  p.describe('KistenZ', -span)
+  p.describePoint('Tür', 0, 1, 0)
+  p.describePoint('Stand', 0, 1, -span)
+  p.describePoint('Kisten', 1, 1, -span)
 })

@@ -5,7 +5,7 @@ import { Terrain } from '../src/world/terrain'
 import { defineScene, type SceneView } from '../tools/scenes/scene'
 
 const examples = {
-  bergsee: { index: 0, biome: 'alpen', family: 'beacon', offset: [11, 20, -30] },
+  bergsee: { index: 30, biome: 'alpen', family: 'beacon', offset: [11, 20, -30] },
   wald: { index: 4, biome: 'mammutwald', family: 'woodland-hut', offset: [-19, 11, 13] },
   kueste: { index: 10, biome: 'suedsee', family: 'stilt-house', offset: [14, 11, 17] },
   riff: { index: 0, biome: 'suedsee', family: 'reef', offset: [8, 4, 9] },

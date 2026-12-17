@@ -10,9 +10,9 @@ import { Terrain } from '../src/world/terrain'
 import { defineScene } from '../tools/scenes/scene'
 
 const examples = [
-  ['birkenhain', 3],
-  ['temperate', 11],
-  ['temperate', 7],
+  ['birkenhain', 19],
+  ['temperate', 13],
+  ['temperate', 123],
 ] as const
 
 /** Follow the moss path and stop once the body has passed the last island. */

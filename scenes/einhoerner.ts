@@ -5,7 +5,7 @@ import { UnicornHabitats } from '../src/world/unicorn-habitats'
 import { defineScene, type SceneView } from '../tools/scenes/scene'
 
 const sites = {
-  alpine:    { biome: 'alpen',      at: [-38.5, 80, 3.5],   eye: [-41.3, 81.45, 7.7],  time: 160, clock: 0 },
+  alpine:    { biome: 'alpen',      at: [-35.5, 81, -20.5], eye: [-38.3, 82.45, -16.3],  time: 160, clock: 0 },
   steppe:    { biome: 'steppe',     at: [2.5, 37, -4.5],    eye: [-.6, 38.35, -2.83], time: 158, clock: 40.75 },
   grassland: { biome: 'temperate',  at: [28.5, 35, 20.5],   eye: [25.4, 36.35, 23.86], time: 146, clock: 18 },
   woodland:  { biome: 'birkenhain', at: [-12.5, 55, 24.5],  eye: [-9.4, 56.35, 23.14], time: 86, clock: 2.25 },

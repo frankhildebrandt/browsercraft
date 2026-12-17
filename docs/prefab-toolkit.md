@@ -93,11 +93,31 @@ Final Fantasy XIV führt austauschbare Wohnhausdächer aus Holz, Stein und Verbu
 
 `diningSet` setzt einen Tisch mit einem Sitz auf der lokalen positiven X-Seite. Mit `paired: true` kommt ein zweiter Sitz gegenüber hinzu. Über die Drehung von `place` lässt sich die Gruppe an der Wand ausrichten. Lesesaal, Lotsenstube, Gartenpavillon und Terrassenherberge nutzen dieselbe Anordnung. Die Trennwand der Teerholzwerft verwendet den Durchlass von `partition`; Tor und Beschlag setzt die Werft passend zur Raumseite.
 
-In den 19 regionalen Hütten teilen sich Werkbank oder Vorratskisten, Bett und Esstresen den Raum. Ein Wandbord trägt Krug und Licht. Der mittlere Gang verbindet Tür und Arbeitsbereich. Die Aufnahme zeigt die Werkraumvariante der Lärchenjochhütte auf der Insel `alpen:Fundfahrt 0~reich`.
+Die 19 regionalen Hütten haben einen gemeinsamen [Raumplan](../src/world/prefabs/island/parts/regional/room.ts). Das Bett steht am Seitenfenster, der Esstisch quer zum Mittelgang. Eine schmale Hütte erhält einen Sitz, eine breite zwei. Im Werkraum steht eine Waage auf der Arbeitsplatte. Im Vorratsraum nehmen Kisten ihren Platz ein. Der mittlere Gang verbindet Tür und Arbeitsbereich. Die Aufnahme zeigt die Lärchenjochhütte auf `alpen:Fundfahrt 0~reich`.
 
-![Bett unter dem Fenster und Werkbank an der Rückwand der Lärchenjochhütte](szenenbilder/prefab-toolkit/laerchenjochhuette.png)
+![Bett am Seitenfenster, Bücherbord und Werkbank mit Waage in der Lärchenjochhütte](szenenbilder/prefab-toolkit/laerchenjochhuette.png)
 
 Die Ansicht lässt sich mit `npm run scene -- biom-fundorte --set biom=alpen --set bau=regional-alpen-refuge --set seed=0 --view wohnraum` erzeugen.
+
+Für Geschirr, Krüge und Laternen zählt die Oberkante der tatsächlichen Auflage. Bei einem Wandbord unter einem Gegenstand liegt die Brettplatte deshalb in der oberen Hälfte ihrer Zelle (`Slab.Upper`). Der [Möbeltest](../tests/prefab-furniture.test.ts) prüft dafür die Geometrie im fertigen Bau. Truhendeckel und das Feld vor der Truhe bleiben frei.
+
+| Hospiz zur letzten Schale | Polarlicht-Weberei |
+| --- | --- |
+| ![Gedecke auf einem Wandbord über der steinernen Küchenzeile](szenenbilder/prefab-toolkit/pilgerkueche.webp)<br>`letzte-schale --set seed=130 --view kueche` | ![Papierlaterne auf dem Bücherregal links vom Webstuhl](szenenbilder/prefab-toolkit/webstube.webp)<br>`polarlicht-weberei --set fahrt=0 --view webstube` |
+
+## Regionale Bauformen
+
+106 der 112 regionalen Entwürfe verwenden die [gemeinsamen Bauteile](../src/world/prefabs/island/parts/regional). Der Bauplan legt die ortstypische Form und Nutzung fest. Der Seed bestimmt zum Beispiel, auf welcher Seite der Balkon vorspringt, wie viele Züge der Ofen hat oder wie steil das Dach ausfällt. Die Hütten haben Giebel-, Doppelgiebel-, Pult-, Tonnen- oder Walmdächer. [Dach und Giebel](../src/world/prefabs/island/parts/regional/roof.ts) verwenden für jeden Abschnitt dieselbe Höhe. So sitzt auch der Schornstein bei jeder Dachneigung auf dem Dach.
+
+Beim [Hangfundament](../src/world/prefabs/island/parts/hillside-footing.ts) trägt die innere Mauer den Fußboden. Wo das Gelände mindestens sechs Blöcke unter dem Boden liegt, entstehen außen Nischen zwischen Pfeilern. Die Pfeiler an beiden Enden bleiben auch bei ungerader Wandlänge stehen. Die [Kleine Almhütte](szenenbilder/almhuette/3/huette.webp) zeigt die Talseite an einem Treppenweg.
+
+Die folgenden Aufnahmen stammen aus Generator 94. Für die ersten fünf Beispiele wählt `npm run scene -- biom-fundorte --set biom=windklamm --set bau=regional-windklamm-waterfront --set seed=0` mit dem jeweiligen Biom und der angegebenen ID die passende Insel. Die Inseln sind oval und messen 768 × 768 Blöcke. Der Muschelbogen gehört zu den allgemeinen Tauchplätzen.
+
+| An Land | Am und im Wasser |
+| --- | --- |
+| ![Kupfergedeckter Brennofen mit seitlichem Schlot und den Treppen zum Nachbarhof](szenenbilder/prefab-toolkit/kupferwerk.webp)<br>**Kupferwerk am Grünen Tor** · `regional-kupferarkaden-kiln` | ![Am Ende des Krans hängt die Fracht über dem Wasser, weitere Kisten stehen auf dem Deck](szenenbilder/prefab-toolkit/peerkai.webp)<br>**Peerkai der Windklamm** · `regional-windklamm-waterfront` |
+| ![Pflanzreihen und Ahornbaum vor dem überdachten Obstlager](szenenbilder/prefab-toolkit/ahornobstgarten.webp)<br>**Ahornobstgarten** · `regional-herbstwald-terrace` | ![Überdachte Aussichtsplattform über einer hölzernen Wachstube am Uferweg](szenenbilder/prefab-toolkit/ankerwacht.webp)<br>**Ankerwacht bei schwerer See** · `regional-sturmwerften-lookout` |
+| ![Gepolsterte Sitze unter der Hängelaterne und Bücherregal vor dem Fensterband](szenenbilder/prefab-toolkit/quarzgrathaus.webp)<br>**Quarzgrathaus** · `regional-kristallhochland-refuge` · `--view wohnraum` | ![Muscheln auf dem hellen Fries über einem gefluteten Durchgang im Basalt](szenenbilder/prefab-toolkit/muschelbogen.webp)<br>**Muschelbogen** · `npm run scene -- muschelbogen --set variante=0 --view bogen` |
 
 ## Ortsgeschichte
 

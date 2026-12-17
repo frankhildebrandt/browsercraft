@@ -9,4 +9,4 @@ export default defineRegionalSite({
   ] },
   profile: { width: 4, length: 4, height: 5, groundProbeReach: 6, maxGroundRelief: 12 },
   residents: ['villager'], furnishing: Block.DiningTable, roof: Block.TarredTimber,
-}, refuge)
+}, refuge('Pult', 'Laube'))

@@ -10,9 +10,9 @@ import { Terrain } from '../src/world/terrain'
 import { defineScene } from '../tools/scenes/scene'
 
 const examples = [
-  ['klippen', 61],
-  ['klippen', 69],
   ['klippen', 71],
+  ['klippen', 7],
+  ['klippen', 19],
 ] as const
 
 /** Walk into the moon watch and stop beside the chest. */

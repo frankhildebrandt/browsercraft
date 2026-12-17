@@ -34,6 +34,7 @@ function feedShed(p: PrefabBuilder) {
   p.cell(x1 - 1, 1, 1, B.DiningTable)
   p.cell(x1 - 1, 2, 1, B.ScrollCase)
   p.cell(x1 - 1, 1, 0, B.WoodenSeat)
+  p.box(x0, 4, 0, x1, 4, 0, p.palette.beam)
   p.cell(-10, 3, 0, B.HangingLantern)
   p.treasure(x0 + 1, 1, z1 - 1, [{ id: Item.HarborOats, count: 6 }, { id: Item.SilverIngot, count: 2 }])
   p.workspot('stock', -10, -1, [-11, -2], 1)

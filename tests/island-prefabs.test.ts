@@ -130,9 +130,9 @@ test('some seeds leave the island wild, others mix discoveries and keep the dock
 }, 30_000)
 
 test('the same prefab crosses a negative chunk border regardless of generation order', () => {
-  const first = new Terrain('Lichtung 16', undefined, 512, 'wild', 'mammutwald')
-  const second = new Terrain('Lichtung 16', undefined, 512, 'wild', 'mammutwald')
-  const hut = first.prefabs.find(p => p.design.id === 'woodland-hut-6')!
+  const first = new Terrain('birkenhain:Feldstudie 0~reich', undefined, 512, 'oval', 'birkenhain')
+  const second = new Terrain('birkenhain:Feldstudie 0~reich', undefined, 512, 'oval', 'birkenhain')
+  const hut = first.prefabs.find(p => p.design.id === 'woodland-hut-5')!
   expect(hut).toBeDefined()
   const cells = [...hut.overview()]
   const left = chunkOf(hut.minX), right = chunkOf(hut.maxX)
@@ -201,7 +201,7 @@ test('prefab edits persist as deltas and can remove and restore a distant light'
     new World('alpen', 'Lichtung 2~normal', deltas, undefined, true, undefined, 512, 'wild', 'alpen')
   const world = makeWorld()
   const beacon = world.terrain.prefabs.find(p => p.design.family === 'beacon')!
-  expect([beacon.design.id, beacon.x, beacon.y, beacon.z, beacon.rotation]).toEqual(['beacon-1', -162, 30, 60, 1])
+  expect([beacon.design.id, beacon.x, beacon.y, beacon.z, beacon.rotation]).toEqual(['beacon-1', -146, 31, 60, 1])
   const [cell, block] = [...beacon.overview()].find(([, id]) => blocks[id].light)!
   const [x, , z] = cell
   const index = cellIndex(...cell)

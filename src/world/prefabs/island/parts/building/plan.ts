@@ -12,6 +12,7 @@ type Options<T> = readonly [T, ...T[]]
 export interface BuildingOptions {
   levels: number
   fixedLevels?: true
+  forecourtDepth?: number
   storey?: number
   facades: Options<Facade>
   roofs: Options<Roof>

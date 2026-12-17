@@ -10,9 +10,9 @@ import { Terrain } from '../src/world/terrain'
 import { defineScene } from '../tools/scenes/scene'
 
 const examples = [
-  ['savanne', 1],
-  ['kronenfall', 4],
-  ['savanne', 20],
+  ['savanne', 3],
+  ['kronenfall', 33],
+  ['savanne', 33],
 ] as const
 
 /** Follow the gravel and stop once the body has passed the landing. */

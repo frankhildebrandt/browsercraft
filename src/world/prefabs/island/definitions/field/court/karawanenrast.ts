@@ -1,4 +1,5 @@
 import { Block, Item } from '../../../../../block-ids'
+import type { IslandPrefab } from '../../../island-prefab'
 import { definePrefab } from '../../../prefab-design'
 import { arch } from '../../../parts/arch'
 import { masonryWall } from '../../../parts/masonry-wall'
@@ -146,28 +147,26 @@ export default definePrefab({
   } else p.cell(-2, 1, marker, Block.CeramicJug)
   p.cell(2, 1, marker, Block.GlowMoss)
   if (condition === 'Eingestürztes Dach') p.cell(-storeSide * (outerX - 1), 1, outerZ - 2, Block.MossCobble)
+  p.workspot('sweep', 0, 2, [0, 1], 1)
+
   p.describe('Hofbreite', outerX)
   p.describe('Hoflänge', outerZ)
   p.describe('Räume', rooms.length * 2 + Number(backStore))
-  p.describe('TürX', doorX)
-  p.describe('TürZ', doorZ)
-  p.describe('StandX', standX)
-  p.describe('StandZ', standZ)
-  p.describe('KistenX', chestX)
-  p.describe('KistenZ', chestZ)
+  p.describePoint('Tür', doorX, 1, doorZ)
+  p.describePoint('Stand', standX, 1, standZ)
+  p.describePoint('Kisten', chestX, 1, chestZ)
   approach(p, outerZ + 1)
 })
 
-/** Stack the caravan cache so later goods can be added to one list. */
-function furnishStore(p: { treasure: (x: number, y: number, z: number, loot: readonly { id: number; count: number }[]) => void; cell: (x: number, y: number, z: number, block: number) => void; roll: (tag: number, x?: number, z?: number) => number }, x: number, z: number) {
+function furnishStore(p: IslandPrefab, x: number, z: number) {
   const loot = [
     { id: Item.CopperIngot, count: 1 + Math.floor(p.roll(61, x, z) * 3) },
     { id: Block.Torch, count: 2 + Math.floor(p.roll(62, x, z) * 3) },
     { id: Block.CeramicJug, count: 1 },
   ]
   p.treasure(x, 1, z, loot)
-  p.cell(x, 2, z, Block.FreightCrate)
-  p.cell(x, 3, z, Block.CopperLantern)
+  p.cell(x, 1, z - 1, Block.FreightCrate)
+  p.cell(x, 2, z - 1, Block.CopperLantern)
 }
 
 /** Leave hay, a seat and a jug in a bay that is not the locked cache. */

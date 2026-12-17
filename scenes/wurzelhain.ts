@@ -10,9 +10,9 @@ import { Terrain } from '../src/world/terrain'
 import { defineScene } from '../tools/scenes/scene'
 
 const examples = [
-  ['herbstwald', 43],
-  ['nadelwald', 35],
-  ['nadelwald', 30],
+  ['herbstwald', 23],
+  ['nadelwald', 28],
+  ['nadelwald', 8],
 ] as const
 
 /** Follow the root aisle and stop once the body has passed the last knee. */

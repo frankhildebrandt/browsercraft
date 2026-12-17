@@ -9,4 +9,4 @@ export default defineRegionalSite({
   ] },
   profile: { width: 6, length: 6, height: 4, groundProbeReach: 8 },
   furnishing: Block.HayBale, roof: Block.ClayRoofTile,
-}, terrace)
+}, terrace('Giebel', 'Garben'))
