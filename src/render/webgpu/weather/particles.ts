@@ -4,7 +4,7 @@ import {
   attribute, cameraPosition, cameraProjectionMatrix, cameraViewMatrix, float, instanceIndex, positionGeometry,
   reference, uint, vec3, vec4,
 } from 'three/tsl'
-import { dataTexture } from '../uniforms'
+import { dataTexture } from 'slop3.js/three/render-uniforms'
 import { particleFragment, particleVertex } from './particle-shapes'
 
 export function particleMaterial(source: ShaderMaterial, wonder: boolean) {

@@ -8,7 +8,7 @@ import { WATERLINE } from '../../../world/ocean'
 import type { AerialFogUniforms } from '../../aerial-fog'
 import type { Atmosphere } from '../../environment'
 import type { UnderwaterView } from '../../underwater'
-import { renderFloat } from '../uniforms'
+import { renderFloat } from 'slop3.js/three/render-uniforms'
 
 export const aerialTransmissionWgsl = transmission(WATERLINE)
 export const aerialTransmission = wgslFn<Node[]>(aerialTransmissionWgsl)

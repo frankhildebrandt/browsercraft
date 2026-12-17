@@ -1,5 +1,5 @@
 import { Block } from './block-ids'
-import { smoothRelief } from './island-relief'
+import { smoothRelief } from 'slop3.js/terrain/relief'
 import { noise } from './noise'
 import type { ExpandedBiome } from './expanded-biomes'
 

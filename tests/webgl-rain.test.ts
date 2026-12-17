@@ -5,10 +5,10 @@ import { MeshStandardMaterial, ShaderLib, type WebGLRenderer } from 'three'
 import { expect, test } from 'vitest'
 import { makeAtmosphere } from '../src/render/environment'
 import { applyGroundRain } from '../src/render/ground-rain'
-import { FrameHistory } from '../src/render/post/frame-history'
-import { FrameView } from '../src/render/post/frame-view'
+import { FrameHistory } from 'slop3.js/post/frame-history'
+import { FrameView } from 'slop3.js/post/frame-view'
 import { Precipitation } from '../src/render/precipitation'
-import { ScreenReflections } from '../src/render/screen-reflections'
+import { ScreenReflections } from 'slop3.js/three/screen-reflections'
 
 test('puddles keep the rain inputs when history tracing is toggled on and off', () => {
   const material = new MeshStandardMaterial()

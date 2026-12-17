@@ -1,3 +1,4 @@
+import { cablePoint as point, spanPoint as span } from 'slop3.js/geometry/cable'
 import type { Vec3 } from '../grid'
 
 /** Height of the running rope above the cabin floor, including room for the downhill roof corner. */
@@ -26,24 +27,7 @@ export function cablewayOffset([x, y, z]: Vec3, yaw: number, across: number, alo
   return [x + cos * across + sin * along, y, z - sin * across + cos * along]
 }
 
-export function spanPoint(a: Vec3, b: Vec3, t: number): Vec3 {
-  const sag = Math.min(16, Math.hypot(b[0] - a[0], b[2] - a[2]) * .026)
-  return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t - 4 * sag * t * (1 - t), a[2] + (b[2] - a[2]) * t]
-}
+const sag = { ratio: .026, maximum: 16 }
 
-/** Sample the same suspended rope for the cabin, renderer and route survey. */
-export function cablePoint(route: CablewayRoute, progress: number): Vec3 {
-  const { nodes, valley, mountain } = route
-  if (progress <= 0) return [...nodes[0]]
-  if (progress >= 1) return [...nodes[nodes.length - 1]]
-  const total = Math.hypot(mountain[0] - valley[0], mountain[2] - valley[2])
-  const distance = progress * total
-  let start = 0
-  for (let i = 1; i < nodes.length; i++) {
-    const a = nodes[i - 1], b = nodes[i]
-    const end = Math.hypot(b[0] - valley[0], b[2] - valley[2])
-    if (distance <= end || i === nodes.length - 1) return spanPoint(a, b, Math.min(1, (distance - start) / (end - start)))
-    start = end
-  }
-  return [...nodes[0]]
-}
+export const spanPoint = (a: Vec3, b: Vec3, t: number) => span(a, b, t, sag)
+export const cablePoint = (route: CablewayRoute, progress: number) => point(route.nodes, progress, sag)

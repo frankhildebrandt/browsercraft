@@ -14,7 +14,9 @@ const catalog = `
 function checkFixture(files: Record<string, string>) {
   const root = mkdtempSync(join(tmpdir(), 'wuerfelwild-core-'))
   try {
-    symlinkSync(join(project, 'node_modules'), join(root, 'node_modules'), 'junction')
+    if (!Object.keys(files).some(path => path.startsWith('node_modules/'))) {
+      symlinkSync(join(project, 'node_modules'), join(root, 'node_modules'), 'junction')
+    }
     const config = join(root, 'tsconfig.json')
     writeFileSync(config, JSON.stringify({
       extends: join(project, 'tsconfig.core.json'),
@@ -50,6 +52,40 @@ test('the core can use neutral project types and runtime rules behind an alias',
   })
 
   expect(status, output).toBe(0)
+})
+
+test('the core follows portable slop3 source through its actual package export', () => {
+  const { status, output } = checkFixture({
+    'src/game/island.ts': `import { noise } from 'slop3.js/terrain/noise'; export const value = noise(-1, 2, 3)`,
+  })
+  expect(status, output).toBe(0)
+})
+
+test.each([
+  ['browser APIs', 'export const value = document.title', 'document'],
+  ['server adapters', "export { readFile as value } from 'node:fs'", 'node:fs'],
+])('the core checks transitive framework sources for %s', (_, implementation, diagnostic) => {
+  const { status, output } = checkFixture({
+    'src/game/island.ts': "export { value } from 'slop3.js/example'",
+    'node_modules/slop3.js/package.json': JSON.stringify({
+      name: 'slop3.js', type: 'module',
+      exports: { './example': { 'slop3-source': './src/entry.ts', default: './dist/entry.js' } },
+    }),
+    'node_modules/slop3.js/src/entry.ts': "export { value } from './implementation.js'",
+    'node_modules/slop3.js/src/implementation.ts': implementation,
+  })
+  expect(status, output).toBe(1)
+  expect(output).toContain('implementation.ts')
+  expect(output).toContain(diagnostic)
+})
+
+test('the core rejects direct access to private framework files', () => {
+  const { status, output } = checkFixture({
+    'src/game/island.ts': "export { value } from '../../node_modules/slop3.js/src/private'",
+    'node_modules/slop3.js/src/private.ts': 'export const value = 42',
+  })
+  expect(status, output).toBe(1)
+  expect(output).toContain('external or unresolved')
 })
 
 test('an alias and re-exports cannot hide a relative import of a storage adapter', () => {
@@ -89,7 +125,7 @@ test('glob matches receive the same type check as directly imported files', () =
   expect(output).toMatch(/src\/game\/catalog\/forest\/rule\.ts.*Cannot find name 'document'/)
 })
 
-test.each(['three', 'three/addons/math/OBB.js', 'ws', 'fake-indexeddb'])('the core rejects runtime imports of %s', specifier => {
+test.each(['three', 'three/addons/math/OBB.js', 'ws', 'fake-indexeddb', 'slop3.js/three/capture', 'slop3.js/webgpu/batches'])('the core rejects runtime imports of %s', specifier => {
   const { status, output } = checkFixture({ 'src/game/island.ts': `import '${specifier}'` })
 
   expect(status, output).toBe(1)

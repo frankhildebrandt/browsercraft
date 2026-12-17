@@ -1,6 +1,6 @@
 import { Block } from '../block-ids'
 import type { Vec3 } from '../grid'
-import type { VoxelBrush } from '../prefabs/voxel-brush'
+import type { VoxelBrush } from 'slop3.js/voxel/brush'
 import { CABLEWAY_RETURN_OFFSET } from './rope-loop'
 import { CABLEWAY_ROPE_HEIGHT, cablewayYaw, spanPoint, type CablewayRoute } from './route'
 

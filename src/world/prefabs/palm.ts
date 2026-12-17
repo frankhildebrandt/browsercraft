@@ -3,7 +3,7 @@ import { hashAt } from '../noise'
 import { PALM_FROND_REACH, palmOffset, palmProfile } from '../palm-shape'
 import { trunkHeight } from '../tree-crowns'
 import type { TreeAnchor } from '../tree-crowns'
-import type { ReplaceRule, VoxelBrush } from './voxel-brush'
+import type { ReplaceRule, VoxelBrush } from 'slop3.js/voxel/brush'
 
 /** Connect each horizontal step before rising or lowering into the next voxel layer. */
 export function stampPalm(column: VoxelBrush, tree: TreeAnchor, seed: number, replace: ReplaceRule) {

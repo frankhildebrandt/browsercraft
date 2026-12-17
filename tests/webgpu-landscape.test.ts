@@ -24,7 +24,7 @@ import { WebGpuLandscape } from '../src/render/webgpu/landscape'
 import { WebGpuReflection } from '../src/render/webgpu/reflection'
 import { skyMaterial } from '../src/render/webgpu/sky'
 import { WebGpuSurface } from '../src/render/webgpu/surface'
-import { renderFloat } from '../src/render/webgpu/uniforms'
+import { renderFloat } from 'slop3.js/three/render-uniforms'
 
 /** Inspect the live references used by a TSL graph without compiling it on a GPU. */
 function inputs(root: Node) {

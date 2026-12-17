@@ -1,5 +1,5 @@
 import { insideIsland, type Vec3 } from './grid'
-import type { MountainPoint } from './mountain-spine'
+import type { MountainPoint } from 'slop3.js/terrain/ridge'
 import { WATERLINE } from './ocean'
 import type { Terrain } from './terrain'
 

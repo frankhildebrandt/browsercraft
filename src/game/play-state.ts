@@ -1,3 +1,4 @@
+import { FixedStep } from 'slop3.js/simulation/step'
 import type { State } from '../ui/ui'
 import { isEditableTarget } from './input'
 import type { Control } from './input'
@@ -28,7 +29,7 @@ interface PlayEffects {
 
 export class PlayState {
   private current: State = 'home'
-  private remaining = 0
+  private readonly ticks = new FixedStep(STEP, MAX_STEPS)
   private mapFromPause = false
 
   constructor(private mouse: Control, private readonly effects: PlayEffects) {}
@@ -36,7 +37,7 @@ export class PlayState {
   get screen() { return this.current }
   get control() { return this.mouse }
   get needsPointer() { return this.screen === 'playing' && this.control === 'lock' && !this.effects.pointer.active }
-  get frameBlend() { return this.screen === 'playing' ? this.remaining / STEP : 1 }
+  get frameBlend() { return this.screen === 'playing' ? this.ticks.blend : 1 }
 
   get frameMode() {
     if (this.screen === 'island-map') return 'map'
@@ -49,7 +50,7 @@ export class PlayState {
   moveTo(screen: State, keepPointer = false) {
     if (this.screen === 'island-map' && screen !== 'island-map') this.effects.hideMap()
     this.current = screen
-    this.remaining = 0
+    this.ticks.reset()
     this.effects.screenChanged(screen)
     if (screen === 'playing') return
     if (screen !== 'sailing' && !keepPointer) this.effects.pointer.release()
@@ -144,11 +145,7 @@ export class PlayState {
 
   advanceFrame(elapsed: number, step: (dt: number) => void) {
     if (this.screen !== 'playing') return
-    this.remaining = Math.min(this.remaining + elapsed, STEP * MAX_STEPS)
-    for (let index = 0; index < MAX_STEPS && this.remaining >= STEP && this.screen === 'playing'; index++) {
-      this.remaining -= STEP
-      step(STEP)
-    }
+    this.ticks.advance(elapsed, step)
   }
 
   private canResumeScreen() {

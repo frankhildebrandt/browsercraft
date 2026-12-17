@@ -1,3 +1,4 @@
+import { mix } from 'slop3.js/animation/interpolation'
 import { blendGrid } from 'slop3.js/terrain/blend'
 import { TerrainRing, type Neighbours } from 'slop3.js/terrain/ring'
 import { stitchEdge } from 'slop3.js/terrain/skirts'
@@ -51,7 +52,6 @@ export function appendTransitionPatch(target: TransitionPatch, patch: Transition
   target.textureWeights.push(...textureWeights)
 }
 
-const mix = (from: number, to: number, t: number) => from + (to - from) * t
 
 /** Insert one ring of terrain between published voxel columns and the island overview. */
 export class TerrainTransition {

@@ -1,3 +1,4 @@
+import { stereoField } from 'slop3.js/audio/spatial'
 import { blockAudioProfiles } from '../blocks/block-audio'
 import type { IslandBiome } from '../world/biomes'
 import type { Vec3 } from '../world/grid'
@@ -274,10 +275,7 @@ export class Sound {
   }
 
   private spatial({ cell, listener }: Source, hearing = HEARING) {
-    const dx = cell[0] + .5 - listener.position[0], dy = cell[1] + .5 - listener.position[1], dz = cell[2] + .5 - listener.position[2]
-    const distance = Math.hypot(dx, dy, dz)
-    return { gain: Math.max(0, 1 - distance / hearing) ** 1.4,
-      pan: .85 * (dx * Math.cos(listener.yaw) - dz * Math.sin(listener.yaw)) / Math.max(1, Math.hypot(dx, dz)) }
+    return stereoField([cell[0] + .5, cell[1] + .5, cell[2] + .5], listener.position, listener.yaw, hearing)
   }
 
   private trigger(clip: Clip, mix: Mix, channel: AudioChannel, inWorld: boolean, patience = 330) {

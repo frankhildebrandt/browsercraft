@@ -3,7 +3,7 @@ import { gazeAt as look } from 'slop3.js/camera/tracking'
 import type { Terrain } from '../world/terrain'
 import type { Vec3 } from '../world/grid'
 import { WATERLINE } from '../world/ocean'
-import { mix, smooth } from './interpolation'
+import { mix, smooth } from 'slop3.js/animation/interpolation'
 
 export { mixAngle } from 'slop3.js/camera/tracking'
 export const mixPoint = (a: Vec3, b: Vec3, t: number): Vec3 => [mix(a[0], b[0], t), mix(a[1], b[1], t), mix(a[2], b[2], t)]

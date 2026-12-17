@@ -1,6 +1,6 @@
 import { islandMin } from './grid'
-import { smoothRelief } from './island-relief'
-import type { IslandShape } from './island-shape'
+import { smoothRelief } from 'slop3.js/terrain/relief'
+import type { IslandShape } from 'slop3.js/terrain/islands'
 import { hashAt } from './noise'
 import { WATERLINE } from './ocean'
 import { planTownRoad, TownRoads, type RoadPoint } from './town-roads'

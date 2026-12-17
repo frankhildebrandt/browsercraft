@@ -3,7 +3,7 @@ import { cameraPosition, normalWorldGeometry, positionWorld, renderGroup, unifor
 import { swarmGlowWgsl } from 'slop3.js/webgpu/firefly-light'
 import { FIREFLY_RANGE } from '../../firefly-clusters'
 import { PRECIPITATION_GRID, type Precipitation } from '../../precipitation'
-import { dataTexture, renderFloat } from '../uniforms'
+import { dataTexture, renderFloat } from 'slop3.js/three/render-uniforms'
 
 export const glowWgsl = swarmGlowWgsl({ grid: PRECIPITATION_GRID, range: FIREFLY_RANGE })
 const glow = wgslFn<Node[]>(glowWgsl)

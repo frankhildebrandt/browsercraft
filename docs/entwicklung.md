@@ -2,6 +2,16 @@
 
 Jeder abgeschlossene Entwicklungsschritt erhält hier einen datierten Eintrag, der die Änderung, ihren Anlass und die durchgeführte Prüfung festhält. Der neueste Eintrag steht oben. Frühere Arbeiten sind thematisch in der [Architektur](ARCHITECTURE.md) und der [Abnahme](VERIFICATION.md) dokumentiert.
 
+## 2026-12-17 · Spielsysteme und Grafikadapter für slop3.js
+
+Physik, Eingabe, Navigation und Audio sollen sich auch in anderen Spielen einzeln einsetzen lassen. [slop3.js 0.30.0](https://github.com/frankhildebrandt/slop3.js/commit/9232d0d4b647d0448609a05cc07fdc2133c33d82) übernimmt dafür [121 Bausteine](slop3.md), einschließlich Simulation, Gelände, Animation, Voxelverarbeitung und Bildpässen auf WebGL 2 und WebGPU. Die konkreten Regeln für Inseln, Figuren, Gegenstände und Spielstände bleiben bei Browsercraft. Die [Werkstatt](werkstatt.md#spielsysteme-in-slop3js-ausprobieren) führt durch zwölf neue Szenen und die interaktiven Beispiele.
+
+Damit Client und Server dieselbe Simulation ausführen, prüft [der Typcheck](../tools/check-core.ts) auch den erreichbaren portablen Framework-Quelltext ohne Browser- oder Server-APIs. Der Produktionsserver erhält die benötigten Funktionen über den Build. Das native Gelände verwendet die Sampler bei einem Wechsel der Anisotropie erneut.
+
+Der Bildvergleich deckte eine vertauschte Reihenfolge an zwei Wasserecken während der Auslagerung und eine bereits bestehende veraltete WebGPU-Texturbindung beim Profilwechsel auf. Beide Fälle haben Regressionstests. Der WebGPU-Lichtpass erhält bei fehlender Schattenkarte eine Tiefentextur mit einem Sample. Zwei Prüfszenen verwenden aktualisierte Inseln, auf denen ihre Bauwerke wieder vorkommen. Für Windows entpackt der Desktop-Workflow das Paket mit dem vorhandenen Systemprogramm `tar`, weil der vorherige Lauf an fehlendem `unzip` scheiterte.
+
+Die [Abnahme](VERIFICATION.md#spielsysteme-und-grafikadapter) umfasst den Typcheck, 2.442 Browsercraft-Tests, sechs Rust-Tests, 1.600 Framework-Tests und die Web-, Server- und Desktop-Builds. Zusätzlich liefen ein macOS-Pakettest, ein Mehrspielertest mit Neustart, Stichproben zu Simulation und Ton sowie ein Bildvergleich auf beiden Renderern. Die Website bestand die Prüfungen für 79 Szenen und 400 Beispiele.
+
 ## 2026-12-15 · Grafik und neue Biom-Bauwerke zusammengeführt
 
 Vor der nächsten Auslagerung wurden die Grafikänderungen mit den vierzehn neuen [Biom-Bauwerken](inselwelt.md#glockenturm-im-lavastrom) zusammengeführt. Der [Spielstandtest](../tests/s3-save.test.ts) prüft die Inhalte der Truhen sowohl nach einem Generatorwechsel als auch nach der Wiederherstellung einer beschädigten Insel.
@@ -474,7 +484,7 @@ Die Tests prüfen unter anderem 99 aufeinanderfolgende Wechsel je Biom sowie die
 
 ## 2026-12-12 · Schnellere Spaltenerzeugung und kompaktere Inseldaten
 
-Um beim Nachladen weniger Werte mehrfach zu berechnen, verwenden Meeresboden, Biomhöhe und Wege dieselbe Küstenentfernung. Die Geologie ermittelt Erzadern einmal je Rasterzelle und schneidet sie an den Spaltengrenzen ab. Der Cache speichert lange Folgen gleicher Block-IDs platzsparend und hält maximal 16 MiB Nutzdaten in bis zu 4.096 Einträgen. Die Fernansicht liest Wege direkt aus einer übertragbaren Hashtabelle. Die Generatorversion bleibt bei 92. [Architektur](ARCHITECTURE.md) · [Spaltencache](../src/world/generated-columns.ts) · [Wege](../src/world/survey-paths.ts)
+Um beim Nachladen weniger Werte mehrfach zu berechnen, verwenden Meeresboden, Biomhöhe und Wege dieselbe Küstenentfernung. Die Geologie ermittelt Erzadern einmal je Rasterzelle und schneidet sie an den Spaltengrenzen ab. Der Cache speichert lange Folgen gleicher Block-IDs platzsparend und hält maximal 16 MiB Nutzdaten in bis zu 4.096 Einträgen. Die Fernansicht liest Wege direkt aus einer übertragbaren Hashtabelle. Die Generatorversion bleibt bei 92. [Architektur](ARCHITECTURE.md) · [Spaltencache](../src/world/generated-columns.ts) · [Wege](https://github.com/frankhildebrandt/browsercraft/blob/4c6a46295abeb5383050aa1ffc604047b346c0ad/src/world/survey-paths.ts)
 
 Im Vergleich mit `75d3b292` stimmten die Blockdaten aller 3.072 geprüften Spalten einschließlich der Cache-Rückgaben überein. Für die Zeitmessung erzeugte der gebaute Server mit Node 26.13.0 auf vier bereits geplanten ovalen Inseln der Größe 512 × 512 jeweils die Spalten von −8 bis 7 auf beiden Achsen. Die Seeds waren `temperate:Spur`, `alpen:Spur`, `kelpkueste:Spur` und `mangroven:Spur`. Im Median aus fünf abwechselnden Läufen nach dem Aufwärmen sank die Erzeugungszeit der 1.024 Spalten von 717 auf 473 ms, das Speichern von 50 auf 37 ms. Das Auslesen stieg durch das Entpacken von 12 auf 29 ms. Für die vollständige Stichprobe mit 64 MiB Messlimit sanken die Cache-Nutzdaten von 40.386.560 auf 7.727.592 Byte. Bei 100.000 synthetischen Wegepunkten belegte die alte Map rund 10 MB, die neue Tabelle 1,2 MB. Eine Million gemischte Zugriffe dauerten im Median aus 13 Läufen 35,6 bzw. 8,6 ms. Die Messungen erfassen weder die erste Inselplanung noch den gesamten Speicherbedarf des Spiels.
 

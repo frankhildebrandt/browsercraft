@@ -1,7 +1,7 @@
 import { AREA, SIZE, columnIndex } from '../grid'
-import { VoxelBrush } from './voxel-brush'
-import type { ReplaceRule } from './voxel-brush'
-export type { VoxelPrefab } from './voxel-brush'
+import { VoxelBrush } from 'slop3.js/voxel/brush'
+import type { ReplaceRule } from 'slop3.js/voxel/brush'
+export type { VoxelPrefab } from 'slop3.js/voxel/brush'
 
 /** Write a world-space prefab into a single generated column, including over chunk seams. */
 export class PrefabColumn extends VoxelBrush {

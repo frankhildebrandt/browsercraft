@@ -1,6 +1,6 @@
 import { boatReach, courseFrom, pointOnCourse } from '../world/sea-chart'
 import type { ChartPoint, SailingReach } from '../world/sea-chart'
-import { ChartViewport } from './chart-viewport'
+import { ChartViewport } from 'slop3.js/navigation/viewport'
 import { button, by, el } from './elements'
 
 const CURRENT = '#f4edc5'

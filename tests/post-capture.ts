@@ -1,7 +1,7 @@
 import { Texture, WebGLRenderTarget, type WebGLRenderer } from 'three'
 import { onTestFinished, vi } from 'vitest'
-import { FrameView } from '../src/render/post/frame-view'
-import { ScreenPainter } from '../src/render/post/screen-pass'
+import { FrameView } from 'slop3.js/post/frame-view'
+import { ScreenPainter } from 'slop3.js/three/screen-pass'
 
 /** Snapshot the bound textures and values at draw time, before the pass swaps targets. */
 export function capturePost() {

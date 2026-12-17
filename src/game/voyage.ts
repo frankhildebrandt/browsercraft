@@ -1,3 +1,4 @@
+import { steadyLeg, cruiseSpeed, travel } from 'slop3.js/animation/cruise'
 import { MOORED_BOAT } from '../world/dock'
 import { WIDTH } from '../world/grid'
 import type { Vec3 } from '../world/grid'
@@ -7,33 +8,15 @@ import { clearWeather } from '../world/weather'
 import type { WeatherFrame } from '../world/weather'
 import type { Pose } from './player'
 import type { IslandMoment } from './island-clock'
-import { mix, smooth } from './interpolation'
+import { mix, smooth } from 'slop3.js/animation/interpolation'
 import { approachLook, arrivalLook, bowShot, mixAngle, mixPoint } from './voyage-camera'
 
 const BOARD_SECONDS = 1.6
 const BERTH_SECONDS = 3.1
 const DEPARTURE_SHARE = .30
 const SEA_SHARE = .34
-/** Normalized end speeds between which a cubic leg keeps accelerating, or braking, the whole way. */
-const STEADY_LEG = [1.5, 3] as const
 const clamp = (t: number) => Math.min(1, Math.max(0, t))
 const openSea = (width: number) => Math.max(359, width / 2 + 210)
-
-/**
- * Keep a planned leg speed (given its duration) or leg duration (given its speed) as close to the plan as a cubic leg
- * allows without surging past cruise speed or rowing backwards: speed × seconds stays within the steady range.
- */
-function steadyLeg(planned: number, distance: number, given: number) {
-  return Math.min(STEADY_LEG[1] * distance / given, Math.max(STEADY_LEG[0] * distance / given, planned))
-}
-
-/**
- * Raise the planned cruise speed until both coastal legs stay steady, assuming the destination pier lies as far
- * offshore as the departure pier. A farther pier lengthens the approach instead.
- */
-function cruiseSpeed(planned: number, distance: number, departureSeconds: number, approachSeconds: number) {
-  return Math.max(steadyLeg(planned, distance, departureSeconds), steadyLeg(planned, distance, approachSeconds))
-}
 
 export interface BoatFrame {
   position: Vec3
@@ -53,11 +36,6 @@ export interface VoyageView {
 
 /** A view of any crossing. A liner passage carries no boat frame and leaves the rowing boat at its mooring. */
 export type CrossingView = Omit<VoyageView, 'boat'> & Partial<Pick<VoyageView, 'boat'>>
-
-/** A cubic leg with matching speed at the join to the open-sea leg. */
-function travel(t: number, launch: number, finish: number) {
-  return t * (launch + t * (3 - 2 * launch - finish + t * (launch + finish - 2)))
-}
 
 export class Voyage {
   phase: 'departure' | 'sea' | 'arrival' = 'departure'

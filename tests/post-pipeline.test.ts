@@ -34,7 +34,7 @@ function pipeline() {
 
 test('MSAA repairs invalid pixels once, and again when screen lighting modifies the result', () => {
   const { configure, draw } = pipeline()
-  const repairs = () => draw().filter(pass => pass.name === 'Browsercraft sanitize').length
+  const repairs = () => draw().filter(pass => pass.name === 'sanitize').length
   configure({ antialiasing: 'msaa4' })
   expect(repairs()).toBe(1)
   configure({ antialiasing: 'msaa4', contactShadows: 'on' })
@@ -52,7 +52,7 @@ test('changing effects or returning to the canvas releases inactive history and 
   const reduced = new Set<WebGLRenderTarget>()
   for (let frame = 0; frame < 2; frame++) {
     for (const { name, target } of draw()) {
-      if (name === 'Browsercraft temporal antialiasing') histories.add(target!)
+      if (name === 'temporal antialiasing') histories.add(target!)
       if (target && target.width < 1920) reduced.add(target)
     }
   }
@@ -78,7 +78,7 @@ test('switching to FXAA frees the two SMAA targets even if grading remains activ
     expect(targets.map(target => target?.width)).toEqual([1920, 1920])
     configure({ antialiasing: 'fxaa', contrast: 1.1 })
     expect(targets.map(target => target?.width)).toEqual([1, 1])
-    expect(draw().some(pass => pass.name === 'Browsercraft FXAA')).toBe(true)
+    expect(draw().some(pass => pass.name === 'FXAA')).toBe(true)
   } finally {
     vi.unstubAllGlobals()
   }

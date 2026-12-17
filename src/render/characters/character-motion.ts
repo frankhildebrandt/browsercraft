@@ -1,4 +1,5 @@
-import { AnimationClip, Euler, NumberKeyframeTrack, Quaternion, QuaternionKeyframeTrack, Vector3, VectorKeyframeTrack } from 'three'
+import { PoseTracks } from 'slop3.js/three/pose-tracks'
+import { AnimationClip, NumberKeyframeTrack, VectorKeyframeTrack, type KeyframeTrack } from 'three'
 import type { Appearance } from '../../characters/appearance'
 import { folk } from '../../characters/catalog'
 import { bodyGearVariant } from '../../characters/body-gear-catalog'
@@ -58,28 +59,22 @@ function motionDuration(motion: CharacterMotion, p: MotionProfile) {
 function bakeClip(motion: CharacterMotion, profile: MotionProfile, fit: StrideFit, cape: boolean, apron: boolean) {
   const duration = motionDuration(motion, profile)
   const steps = Math.max(14, Math.ceil(duration * 28))
-  const times = Array.from({ length: steps + 1 }, (_, index) => index / steps * duration)
-  const poses = times.map((_, index) => {
+  const samples = new PoseTracks(duration, steps, phase => {
     const pose = neutralPose(profile)
-    poseWriters[motion](pose, profile, index / steps, fit)
+    poseWriters[motion](pose, profile, phase, fit)
     return pose
   })
-  const euler = new Euler()
-  const quaternion = (angles: MotionPose['torso']) => new Quaternion().setFromEuler(euler.set(...angles, 'YXZ'))
-  const rotation = (name: string, channels: (pose: MotionPose) => MotionPose['torso']) =>
-    new QuaternionKeyframeTrack(name + '.quaternion', times, poses.flatMap(pose => quaternion(channels(pose)).toArray()))
-  const pelvis = new Vector3(0, hipsHeight, 0), offset = new Vector3(), rotated = new Vector3()
-  const position = new VectorKeyframeTrack('Koerper.position', times, poses.flatMap(pose =>
-    offset.set(...pose.offset).add(pelvis).sub(rotated.copy(pelvis).applyQuaternion(quaternion(pose.torso))).toArray()))
-  const tracks: (VectorKeyframeTrack | QuaternionKeyframeTrack | NumberKeyframeTrack)[] = [
-    position, rotation('Koerper', p => p.torso), rotation('Oberkoerper', p => p.upperBody), rotation('Kopf', p => p.head),
+  const { times, poses } = samples
+  const tracks: KeyframeTrack[] = [
+    samples.pivot('Koerper', [0, hipsHeight, 0], p => p.offset, p => p.torso),
+    samples.rotation('Koerper', p => p.torso), samples.rotation('Oberkoerper', p => p.upperBody),
+    samples.rotation('Kopf', p => p.head),
   ]
   for (const [index, side] of sideNames.entries()) {
-    // The cap shares the knee bend between the thigh and the shin.
-    tracks.push(rotation(`Arm_${side}`, p => p.limbs[index].arm), rotation(`Unterarm_${side}`, p => p.limbs[index].forearm),
-      rotation(`Hand_${side}`, p => p.limbs[index].hand), rotation(`Bein_${side}`, p => p.limbs[index].thigh),
-      rotation(`Stiefel_${side}`, p => p.limbs[index].shin), rotation(`Knie_${side}`, p => [-p.limbs[index].shin[0] * .42, 0, 0]),
-      rotation(`Fuss_${side}`, p => p.limbs[index].foot))
+    tracks.push(samples.rotation(`Arm_${side}`, p => p.limbs[index].arm), samples.rotation(`Unterarm_${side}`, p => p.limbs[index].forearm),
+      samples.rotation(`Hand_${side}`, p => p.limbs[index].hand), samples.rotation(`Bein_${side}`, p => p.limbs[index].thigh),
+      samples.rotation(`Stiefel_${side}`, p => p.limbs[index].shin), samples.rotation(`Knie_${side}`, p => [-p.limbs[index].shin[0] * .42, 0, 0]),
+      samples.rotation(`Fuss_${side}`, p => p.limbs[index].foot))
   }
   if (cape) tracks.push(new VectorKeyframeTrack(capeTargetName + '.position', times,
     times.flatMap(time => capeGoal(motion, time / duration))))

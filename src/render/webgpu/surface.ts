@@ -20,7 +20,7 @@ import { grain } from './relief'
 import { caustics, coating, fireGlow } from './surface-weather'
 import { terrainVisibility } from './terrain-rays'
 import { fireflyLight } from './weather/fireflies'
-import { dataTexture, renderFloat } from './uniforms'
+import { dataTexture, renderFloat } from 'slop3.js/three/render-uniforms'
 
 export interface SurfaceResources {
   atmosphere: Atmosphere

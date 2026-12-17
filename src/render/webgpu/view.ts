@@ -1,3 +1,4 @@
+import { activeDevice } from 'slop3.js/three/native-pass'
 import { ACESFilmicToneMapping, InstancedMesh, PerspectiveCamera, WebGPUCoordinateSystem, WebGPURenderer } from 'three/webgpu'
 import type { BufferGeometry, DirectionalLight, Material, MeshStandardMaterial, Object3D, Scene } from 'three'
 import { BoxCulling } from 'slop3.js/three/box-culling'
@@ -252,12 +253,4 @@ export class WebGpuView {
     this.shadows.dispose()
     this.renderer.dispose()
   }
-}
-
-/** WebKit can omit getConfiguration. Three's initialized WebGPU backend owns the same device. */
-function activeDevice(renderer: WebGPURenderer, canvas: HTMLCanvasElement): GPUDevice {
-  const device = canvas.getContext('webgpu')?.getConfiguration?.()?.device
-  if (device) return device
-  if ('device' in renderer.backend) return renderer.backend.device as GPUDevice
-  throw new Error('Das aktive WebGPU-Gerät ist nicht zugänglich.')
 }

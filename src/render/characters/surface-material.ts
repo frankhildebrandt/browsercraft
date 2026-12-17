@@ -1,7 +1,6 @@
-import { cavityPaintGlsl } from 'slop3.js/webgl/cavity-paint'
+import { paintCreases, withHairSheen } from 'slop3.js/three/surface-paint'
 import { detailTextures } from 'slop3.js/three/detail-textures'
-import { Color, MeshStandardMaterial, Vector2 } from 'three'
-import { withHairSheen } from './hair-sheen'
+import { MeshStandardMaterial, Vector2 } from 'three'
 import { finishes, type Finish } from './surface-detail'
 
 // How strongly creases are painted and the warm shadow color they are painted with.
@@ -23,21 +22,7 @@ export function surfaceMaterial(finish: Finish) {
   material.name = `Figur ${finish}`
   const [strength, crease] = paint[finish]
   material.onBeforeCompile = shader => {
-    shader.uniforms.paintStrength = { value: strength }
-    shader.uniforms.paintCrease = { value: new Color(crease) }
-    shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', '#include <common>\nattribute float paintCavity;\nvarying float vPaintCavity;')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvPaintCavity = paintCavity;')
-    shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', `#include <common>
-        ${cavityPaintGlsl}
-        varying float vPaintCavity;
-        uniform float paintStrength;
-        uniform vec3 paintCrease;`)
-      .replace('#include <lights_physical_fragment>', `
-        float paintUp = dot(normal, normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz));
-        diffuseColor.rgb *= s3CavityPaint(vPaintCavity, paintStrength, paintCrease, paintUp);
-        #include <lights_physical_fragment>`)
+    paintCreases(shader, strength, crease)
     if (finish === 'hair') shader.fragmentShader = withHairSheen(shader.fragmentShader)
   }
   material.customProgramCacheKey = () => `figure-${finish}`

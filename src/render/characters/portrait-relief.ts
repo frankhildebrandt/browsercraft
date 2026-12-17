@@ -4,8 +4,8 @@ import type { HeadShape } from './folk-shapes'
 import { shade } from './pixel-mesh'
 import type { MeshTemplate, PixelColor } from './pixel-mesh'
 import { portraitMeshes } from './portrait-mesh-data'
-import { faceSurface } from './portrait-surface'
-import type { FacePoint } from './portrait-surface'
+import { faceSurface } from 'slop3.js/geometry/drape'
+import type { FacePoint } from 'slop3.js/geometry/drape'
 
 interface SkullWidths {
   chin: number

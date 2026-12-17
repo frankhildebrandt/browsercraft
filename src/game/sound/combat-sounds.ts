@@ -1,4 +1,4 @@
-import { generator, monoBuffer, normalize, pole } from './synth-noise'
+import { generator, monoBuffer, normalize, pole, sweep } from 'slop3.js/audio/signal'
 
 /**
  * The sounds of a fight, all synthesized: a weapon that lands, a shot leaving the string, a spell that strikes, a hit
@@ -18,13 +18,6 @@ const shapes: Readonly<Record<CombatSound, { readonly length: number; readonly p
 }
 
 const TURN = 2 * Math.PI
-
-/** A sine whose pitch falls or rises from `from` to `to` hertz; `time` runs from 0 and `rate` sets how fast it gets there. */
-function sweep(time: number, from: number, to: number, rate: number) {
-  // The phase is the integral of the pitch, so the glide has no clicks.
-  const glide = (1 - Math.exp(-time * rate)) / rate
-  return Math.sin(TURN * (to * time + (from - to) * glide))
-}
 
 /** Synthesize the combat sound `kind` at `sampleRate`; every sound starts at once and ends in silence. */
 export function combatSamples(kind: CombatSound, sampleRate: number) {

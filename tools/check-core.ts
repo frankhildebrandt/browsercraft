@@ -13,17 +13,17 @@ if (!config || config.errors.length) {
   for (const error of config?.errors ?? []) report(error)
   process.exitCode = 1
 } else {
-  const { files, violations } = inspectRuntimeGraph(configPath, config)
+  const { files, violations, frameworkSource } = inspectRuntimeGraph(configPath, config)
   for (const violation of violations) process.stderr.write(`${violation}\n`)
   if (violations.length) {
     process.exitCode = 1
   } else {
     const program = ts.createProgram([...config.fileNames, ...files], config.options)
-    checkTypes(program, config.fileNames)
+    checkTypes(program, config.fileNames, frameworkSource)
   }
 }
 
-function checkTypes(program: ts.Program, entries: string[]) {
+function checkTypes(program: ts.Program, entries: string[], frameworkSource: (file: string) => boolean) {
   const library = dirname(realpathSync(ts.getDefaultLibFilePath(program.getCompilerOptions())))
   const declarations = new Set(entries
     .filter(file => /\.d\.[cm]?ts$/.test(file) && ts.sys.fileExists(file))
@@ -31,6 +31,7 @@ function checkTypes(program: ts.Program, entries: string[]) {
   const unexpected = program.getSourceFiles().find(source => {
     const file = realpathSync(source.fileName)
     if (dirname(file) === library) return !/^lib\.(?:es\d+|esnext|decorators)(?:\.[a-z0-9]+)*\.d\.ts$/.test(basename(file))
+    if (frameworkSource(file)) return false
     const [directory, ...segments] = relative(dirname(configPath), file).split(sep)
     return !declarations.has(file) && (directory !== 'src' || segments.includes('node_modules'))
   })

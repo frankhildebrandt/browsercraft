@@ -1,12 +1,12 @@
 import { expect, test } from 'vitest'
 import { SIMULATION_STEP } from '../src/game/island-simulation'
 import { Block } from '../src/world/blocks'
-import { AREA, HEIGHT, MAX, SIZE, cellIndex, chunkOf, columnIndex, localOf } from '../src/world/grid'
+import { AREA, HEIGHT, MAX, SIZE, cellCoordinates, cellIndex, chunkOf, columnIndex, localOf } from '../src/world/grid'
 import { meshColumn } from '../src/world/mesher'
 import { WATERLINE } from '../src/world/ocean'
 import { World, validPackedDelta } from '../src/world/world'
 import { FALLING_WATER, WATER_STRENGTH, flowingWater, waterStrength } from '../src/world/water-level'
-import { WaterPressure } from '../src/world/water-pressure'
+import { LiquidPressure } from 'slop3.js/voxel/pressure'
 
 function loadTank(world: World, cx: number) {
   const data = new Uint16Array(AREA * HEIGHT)
@@ -195,7 +195,8 @@ test('a pressure pulse draws from the connected top layer without opening a one-
     const key = cellIndex(x, y, z)
     return edits.get(key) ?? reservoir.get(key) ?? -1
   }
-  new WaterPressure(level).equalize([cellIndex(-1, 4, 8)], edits)
+  const solver = new LiquidPressure({ index: cellIndex, coordinates: cellCoordinates }, WATER_STRENGTH, level)
+  solver.equalize([cellIndex(-1, 4, 8)], edits)
   const remaining = [-3, -2, -1].map(x => level(x, 7, 8))
   expect(Math.min(...remaining)).toBeGreaterThan(WATER_STRENGTH / 2)
   expect(level(1, 4, 8)).toBe(WATER_STRENGTH)

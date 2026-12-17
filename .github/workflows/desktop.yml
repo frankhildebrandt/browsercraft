@@ -48,20 +48,14 @@ jobs:
       - run: npm run desktop:${{ matrix.target }}
         env:
           SOUNDTRACK_CHECKOUT: ${{ github.workspace }}/.soundtrack
+      - name: Extract the archive with the platform tar
+        run: tar -xf "artifacts/desktop/${{ matrix.archive }}" -C "${{ runner.temp }}"
       - name: Start packaged simulation without Node on PATH
+        working-directory: ${{ runner.temp }}
         shell: bash
         env:
           ELECTRON_RUN_AS_NODE: '1'
-        run: |
-          archive="$GITHUB_WORKSPACE/artifacts/desktop/${{ matrix.archive }}"
-          check="$GITHUB_WORKSPACE/tools/check-desktop.mjs"
-          cd "$RUNNER_TEMP"
-          if [[ "$RUNNER_OS" == Windows ]]; then
-            unzip -q "$archive"
-          else
-            tar -xzf "$archive"
-          fi
-          "./${{ matrix.executable }}" "$check"
+        run: '"./${{ matrix.executable }}" "$GITHUB_WORKSPACE/tools/check-desktop.mjs"'
       - uses: actions/upload-artifact@v4
         with:
           name: ${{ matrix.target }}-x64

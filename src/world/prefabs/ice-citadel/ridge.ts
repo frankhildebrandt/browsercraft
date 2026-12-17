@@ -1,6 +1,6 @@
 import type { IslandBiome } from '../../biomes'
 import type { ExpeditionDensity } from '../../expedition-density'
-import type { IslandShape } from '../../island-shape'
+import type { IslandShape } from 'slop3.js/terrain/islands'
 import { WATERLINE } from '../../ocean'
 import { hashAt, noise } from '../../noise'
 

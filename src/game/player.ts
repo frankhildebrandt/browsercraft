@@ -1,16 +1,19 @@
+import { movementAxes, turnLook, viewDirection } from 'slop3.js/input/look'
+import { AxisSweep } from 'slop3.js/physics/sweep'
 import { Block } from '../world/block-ids'
 import { isSolid } from '../blocks/catalog'
-import { boxOverlapsCell } from '../world/construction'
+import { bodyBounds as bounds, boxOverlapsCell, intersectsCells } from 'slop3.js/physics/cells'
 import { solidOverlapsCell } from '../world/collision-shape'
 import type { Box } from '../blocks/geometry'
 import type { BlockReader, Vec3 } from '../world/grid'
 import { isLava } from '../world/lava-level'
-import { climbFrame, findClimb } from './ledge'
-import type { Climb } from './ledge'
-import { ladderContact, ladderVelocity } from './ladder'
-import { PlayerPresentation } from './player-presentation'
+import { climbFrame, findClimb, type Climb } from 'slop3.js/physics/ledge'
+import { ladderVelocity } from 'slop3.js/physics/ladder'
+import { architectureDirections } from '../world/architecture-blocks'
+import { ladderContact } from './ladder'
+import { StepPose } from 'slop3.js/camera/step-pose'
 import { GliderFlight, stillAir, type FlightAir } from './glider'
-import { Knockback } from './knockback'
+import { HorizontalImpulse } from 'slop3.js/physics/impulse'
 import { restEye, type Rest } from './rest'
 
 export const EYE = 1.62
@@ -22,17 +25,12 @@ const JUMP_SPEED = 7.17
 
 export interface Pose { position: Vec3; yaw: number; pitch: number }
 
-/** Write the unit view direction of a pose into `out` and return it. */
-export function viewDirection({ yaw, pitch }: Pick<Pose, 'yaw' | 'pitch'>, out: Vec3): Vec3 {
-  out[0] = -Math.sin(yaw) * Math.cos(pitch)
-  out[1] = Math.sin(pitch)
-  out[2] = -Math.cos(yaw) * Math.cos(pitch)
-  return out
-}
+export { viewDirection }
+
 export interface Movement { forward: number; strafe: number; jump: boolean; descend: boolean; fast: boolean }
 
-export function bodyBounds([x, y, z]: Vec3): [Vec3, Vec3] {
-  return [[x - RADIUS, y, z - RADIUS], [x + RADIUS, y + BODY_HEIGHT, z + RADIUS]]
+export function bodyBounds(position: Vec3) {
+  return bounds(position, RADIUS, BODY_HEIGHT)
 }
 
 export function bodyIntersects(position: Vec3, cell: Vec3, box?: Box): boolean {
@@ -45,23 +43,8 @@ export function bodyIntersectsBlock(position: Vec3, cell: Vec3, block: number, r
   return solidOverlapsCell(block, cell, min, max, read)
 }
 
-function bodyContains(position: Vec3, read: BlockReader, matches: (id: number) => boolean, useShape = false): boolean {
-  const [min, max] = bodyBounds(position)
-  for (let y = Math.floor(min[1] + EPSILON); y <= Math.floor(max[1] - EPSILON); y++) {
-    for (let z = Math.floor(min[2] + EPSILON); z <= Math.floor(max[2] - EPSILON); z++) {
-      for (let x = Math.floor(min[0] + EPSILON); x <= Math.floor(max[0] - EPSILON); x++) {
-        const id = read(x, y, z)
-        if (!matches(id)) continue
-        const cell: Vec3 = [x, y, z]
-        if (!useShape || solidOverlapsCell(id, cell, min, max, read)) return true
-      }
-    }
-  }
-  return false
-}
-
-export const bodyClear = (position: Vec3, read: BlockReader) => !bodyContains(position, read, isSolid, true)
-export const bodyInLava = (position: Vec3, read: BlockReader) => bodyContains(position, read, isLava, true)
+export const bodyClear = (position: Vec3, read: BlockReader) => !intersectsCells(bodyBounds(position), read, isSolid, solidOverlapsCell)
+export const bodyInLava = (position: Vec3, read: BlockReader) => intersectsCells(bodyBounds(position), read, isLava, solidOverlapsCell)
 
 export class PlayerController {
   travel = { walk: 0, climb: 0, swim: 0 }
@@ -74,14 +57,14 @@ export class PlayerController {
   private vertical = 0
   private east = 0
   private south = 0
-  private stairRise = 0
-  private readonly presentation = new PlayerPresentation()
-  private readonly knock = new Knockback()
+  private readonly presentation = new StepPose()
+  private readonly knock = new HorizontalImpulse({ ground: .16, air: .9, rest: .05 })
   private jumpBase?: number
   private climb?: Climb
   private ladder?: number
   private obstruction?: (position: Vec3) => boolean
   private readonly clear = (position: Vec3) => !this.obstruction?.(position) && bodyClear(position, this.read)
+  private readonly sweep = new AxisSweep(this.clear, STEP_UP)
 
   constructor(
     public pose: Pose,
@@ -107,8 +90,7 @@ export class PlayerController {
   }
 
   look(dx: number, dy: number, sensitivity: number) {
-    this.pose.yaw = (this.pose.yaw - dx * sensitivity) % (Math.PI * 2)
-    this.pose.pitch = Math.max(-1.55, Math.min(1.55, this.pose.pitch - dy * sensitivity))
+    turnLook(this.pose, dx, dy, sensitivity)
   }
 
   get walkingSpeed() { return this.grounded && !this.flying && !this.swimming ? this.speed : 0 }
@@ -181,7 +163,7 @@ export class PlayerController {
     const wasGrounded = this.grounded
     const wasGliding = this.gliding
     const climbingBefore = Boolean(this.climb || this.ladder !== undefined)
-    this.stairRise = 0
+    this.sweep.stairRise = 0
     this.obstruction = obstruction
     const moved = this.advance(input, dt, air)
     this.obstruction = undefined
@@ -193,7 +175,7 @@ export class PlayerController {
       swim: this.swimming && !this.flying ? Math.hypot(moved, this.pose.position[1] - before[1]) : 0 }
     const motion = this.grounded && !wasGrounded && (onFoot || wasGliding) ? 'landing'
       : onFoot && !this.grounded ? 'airborne' : 'steady'
-    this.presentation.advance(before, this.pose.position[1] - before[1], this.stairRise, motion, dt)
+    this.presentation.advance(before, this.pose.position[1] - before[1], this.sweep.stairRise, motion, dt)
     return moved
   }
 
@@ -208,13 +190,9 @@ export class PlayerController {
     if (this.climb) return this.advanceClimb(dt)
     const speed = this.flying ? (input.fast ? 15 : 8)
       : (this.swimming ? (input.fast ? 3.7 : 2.6) : input.fast ? 7.5 : 4.7) * this.pace
-    const length = Math.max(1, Math.hypot(input.forward, input.strafe))
-    const forward = input.forward * speed / length
-    const strafe = input.strafe * speed / length
-    const east = strafe * Math.cos(yaw) - forward * Math.sin(yaw)
-    const south = -forward * Math.cos(yaw) - strafe * Math.sin(yaw)
+    const { east, south } = movementAxes(yaw, input, speed)
     const ladder = this.flying ? undefined : ladderContact(position, this.read)
-    const grip = ladder === undefined ? undefined : ladderVelocity(ladder, yaw, input, east, south, this.ladder === ladder)
+    const grip = ladder === undefined ? undefined : ladderVelocity(architectureDirections[ladder], yaw, input, east, south, this.ladder === ladder)
     this.ladder = grip ? ladder : undefined
     if (grip) {
       this.east = east
@@ -242,7 +220,7 @@ export class PlayerController {
     }
 
     const stepUp = this.grounded && this.vertical < 0 && !this.flying && !this.swimming
-    const response = this.flying || this.swimming ? .085 : forward || strafe ? .048 : .031
+    const response = this.flying || this.swimming ? .085 : east || south ? .048 : .031
     const weight = -Math.expm1(-dt / response)
     this.east += (east - this.east) * weight
     this.south += (south - this.south) * weight
@@ -251,7 +229,7 @@ export class PlayerController {
     this.move(2, this.south * dt + knockSouth, stepUp)
     const moved = Math.hypot(position[0] - x, position[2] - z)
     let collided = this.move(1, this.vertical * dt)
-    if (stepUp && moved > EPSILON && !collided) collided = this.settleStep(y)
+    if (stepUp && moved > EPSILON && !collided) collided = this.sweep.settleStep(position, y)
     this.grounded = collided && this.vertical < 0
     if (collided) this.vertical = 0
     return moved
@@ -299,57 +277,7 @@ export class PlayerController {
     return Math.abs(position[axis] - before)
   }
 
-  /** Sweep one axis in substeps and settle against the first obstruction. */
-  private move(axis: number, amount: number, stepUp = false) {
-    const count = Math.ceil(Math.abs(amount) / .18)
-    const position = this.pose.position
-    for (let step = 0; step < count; step++) {
-      const start = position[axis]
-      const increment = amount / count
-      position[axis] += increment
-      if (this.clear(position)) continue
-      if (stepUp && this.stepOver(axis, start)) continue
-      let clear = 0
-      let blocked = 1
-      for (let search = 0; search < 9; search++) {
-        const middle = (clear + blocked) / 2
-        position[axis] = start + increment * middle
-        if (this.clear(position)) clear = middle
-        else blocked = middle
-      }
-      position[axis] = start + increment * clear
-      return true
-    }
-    return false
-  }
-
-  private stepOver(axis: number, start: number) {
-    const position = this.pose.position
-    const end = position[axis]
-    const height = position[1]
-    position[axis] = start
-    position[1] = height + STEP_UP
-    const clearance = this.clear(position)
-    position[axis] = end
-    if (clearance && this.clear(position)) {
-      this.move(1, -STEP_UP)
-      this.stairRise += position[1] - height
-      return true
-    }
-    position[1] = height
-    return false
-  }
-
-  /** Keep contact with the next tread while leaving deeper drops to gravity. */
-  private settleStep(floor: number) {
-    const { position } = this.pose
-    const falling = position[1]
-    const tread = floor - STEP_UP
-    if (tread < falling && this.move(1, tread - falling)) {
-      this.stairRise += position[1] - floor
-      return true
-    }
-    position[1] = falling
-    return false
+  private move(axis: 0 | 1 | 2, amount: number, stepUp = false) {
+    return this.sweep.move(this.pose.position, axis, amount, stepUp)
   }
 }

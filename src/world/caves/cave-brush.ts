@@ -1,6 +1,6 @@
 import { type ColumnVoxels, columnVoxel, writeColumnVoxel } from '../column-voxels'
 import { AREA, MIN_Y, SIZE } from '../grid'
-import { VoxelBrush, type ReplaceRule } from '../prefabs/voxel-brush'
+import { VoxelBrush, type ReplaceRule } from 'slop3.js/voxel/brush'
 
 /** Use the normal voxel representation for rock, so only carved underground sections allocate. */
 export class CaveBrush extends VoxelBrush {

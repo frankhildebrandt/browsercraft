@@ -10,9 +10,9 @@ import { Terrain } from '../src/world/terrain'
 import { defineScene } from '../tools/scenes/scene'
 
 const examples = [
-  ['birkenhain', 44],
-  ['birkenhain', 33],
-  ['herbstwald', 46],
+  ['birkenhain', 86],
+  ['birkenhain', 114],
+  ['herbstwald', 94],
 ] as const
 
 /** Follow the spore clearing and stop once the body has passed the patches. */

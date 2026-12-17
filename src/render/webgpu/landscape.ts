@@ -14,7 +14,7 @@ import type { WebGpuReflection } from './reflection'
 import { reliefUv } from './relief'
 import { skyMaterial } from './sky'
 import type { WebGpuSurface } from './surface'
-import { dataTexture, renderFloat } from './uniforms'
+import { dataTexture, renderFloat } from 'slop3.js/three/render-uniforms'
 import { buildWater } from './water'
 
 type LandscapeAtlas = Pick<BlockTextureAtlas, 'color' | 'normal' | 'light'>

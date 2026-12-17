@@ -1,8 +1,8 @@
 import { islandMin } from './grid'
-import { smoothRelief } from './island-relief'
-import type { IslandShape } from './island-shape'
+import { smoothRelief } from 'slop3.js/terrain/relief'
+import type { IslandShape } from 'slop3.js/terrain/islands'
 import { hashAt, noise } from './noise'
-import { islandCoastHeight, WATERLINE } from './ocean'
+import { shore, WATERLINE } from './ocean'
 
 const profiles = {
   beach: { name: 'Flache Küste', width: 112, inland: 139, core: .49, rise: 12, waves: 4 },
@@ -51,7 +51,7 @@ export class HarborRelief {
     if (!weight) return natural
     const inland = this.shoreZ - z
     const waves = (noise(x / 43, z / 57, this.seed + 2313) - .25) * this.profile.waves
-    const ceiling = islandCoastHeight(coast, WATERLINE + 6 + this.profile.rise * smoothRelief(3, 85, inland) + waves)
+    const ceiling = shore.coast(coast, WATERLINE + 6 + this.profile.rise * smoothRelief(3, 85, inland) + waves)
     return natural - Math.max(0, natural - ceiling) * weight
   }
 }

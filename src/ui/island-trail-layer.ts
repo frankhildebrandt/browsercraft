@@ -2,7 +2,7 @@ import { islandTrailChart } from '../world/island-trail-chart'
 import type { ChartTrailSign } from '../world/island-trail-chart'
 import type { TrailDirection } from '../world/trail-signs'
 import type { World } from '../world/world'
-import type { ChartViewport } from './chart-viewport'
+import type { ChartViewport } from 'slop3.js/navigation/viewport'
 import { by, el } from './elements'
 
 const compass = ['N', 'NO', 'O', 'SO', 'S', 'SW', 'W', 'NW']

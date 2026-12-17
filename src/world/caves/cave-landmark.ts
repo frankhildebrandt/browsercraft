@@ -1,8 +1,8 @@
 import { Block } from '../block-ids'
-import type { VoxelBrush } from '../prefabs/voxel-brush'
+import type { VoxelBrush } from 'slop3.js/voxel/brush'
 import { hashAt } from '../noise'
 import type { CaveStyle } from './cave-biomes'
-import type { CaveVolume } from './cave-volume'
+import type { CaveVolume } from 'slop3.js/voxel/caves'
 
 const usable = (id: number) => id === Block.Air || id === Block.Water || id === Block.Lava
 

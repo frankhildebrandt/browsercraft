@@ -1,6 +1,7 @@
+import { smooth } from 'slop3.js/animation/interpolation'
 import { DataTexture, LinearFilter, LinearMipmapLinearFilter, MeshStandardMaterial, SRGBColorSpace, Vector2 } from 'three'
 import type { UnicornVariant } from '../world/unicorn-habitats'
-import { withHairSheen } from './characters/hair-sheen'
+import { withHairSheen } from 'slop3.js/three/surface-paint'
 
 export const unicornColors = {
   alpine:    { coat: 0x879aab, marking: 0xf1f1db, mane: 0x476879, lock: 0xc3e7df, horn: 0xc4e8ec, hoof: 0x394857, gem: 0x58bcb7 },
@@ -15,7 +16,6 @@ export type CoatTile = 'barrel' | 'fur' | 'mane' | 'horn' | 'plain'
 const size = 256, tile = size / 2, tau = 2 * Math.PI
 const snowStars = [[.25, .52, .11], [.50, .65, .072], [.70, .47, .085]] as const
 const clamp = (n: number) => Math.min(1, Math.max(0, n))
-const smooth = (n: number) => { const t = clamp(n); return t * t * (3 - 2 * t) }
 
 // Each tube unwraps tip-to-root or rump-to-shoulder, with its seam on the underside.
 export function coatUv(surface: CoatTile, u: number, v: number): [number, number] {

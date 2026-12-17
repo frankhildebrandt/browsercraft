@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { ChartViewport } from '../src/ui/chart-viewport'
+import { ChartViewport } from 'slop3.js/navigation/viewport'
 
 test('panning moves map points and zoom keeps the world point under the cursor', () => {
   const viewport = new ChartViewport()

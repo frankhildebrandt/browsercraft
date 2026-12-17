@@ -1,4 +1,5 @@
-import { CanvasTexture, Sprite, SpriteMaterial, SRGBColorSpace } from 'three'
+import { Sprite, SpriteMaterial } from 'three'
+import { canvasSprite } from 'slop3.js/three/canvas-sprite'
 import type { MobTemper } from '../../game/combat/bestiary'
 
 const PLATE_WIDTH = 384
@@ -50,11 +51,7 @@ export function mobNameplate(name: string, level: number, rank: string, temper: 
   context.font = '600 21px system-ui'
   context.fillStyle = text
   context.fillText(detail, PLATE_WIDTH / 2, 68, width - 28)
-  const texture = new CanvasTexture(canvas)
-  texture.colorSpace = SRGBColorSpace
-  const sprite = new Sprite(new SpriteMaterial({ map: texture, transparent: true, alphaTest: .01, depthWrite: false, toneMapped: false }))
-  sprite.center.set(.5, 0)
-  sprite.scale.set(PLATE_WIDTH * PLATE_SCALE, PLATE_HEIGHT * PLATE_SCALE, 1)
+  const sprite = canvasSprite(canvas, PLATE_SCALE, false)
   sprite.renderOrder = 4
   return sprite
 }

@@ -1,18 +1,19 @@
+import { smoothstep as smooth } from 'slop3.js/animation/interpolation'
 import { biomes } from './biomes'
 import type { BiomeId, LegacyBiomeId } from './biomes'
 import { AlpineRelief } from './alpine-relief'
 import { AlpineStrata } from './alpine-strata'
 import type { AlpineRange } from './alpine-ranges'
 import { BiomeVariation, REGIONAL_TERRAIN_HEIGHT } from './biome-variation'
-import type { MountainPoint } from './mountain-spine'
+import type { MountainPoint } from 'slop3.js/terrain/ridge'
 import { expansionProfile } from './expanded-biomes'
 import type { ExpeditionDensity } from './expedition-density'
 import { FjordRelief } from './fjord-relief'
-import { expandedRelief } from './island-relief'
+import { expandedRelief } from 'slop3.js/terrain/relief'
 import { Block } from './block-ids'
 import { HarborRelief } from './harbor-relief'
 import { HEIGHT } from './grid'
-import type { IslandShape } from './island-shape'
+import type { IslandShape } from 'slop3.js/terrain/islands'
 import { hashAt, noise } from './noise'
 import { MountainAscents } from './mountain-ascent'
 import { isMountainBiome } from './mountain-biomes'
@@ -22,14 +23,8 @@ import { steppeHeight, steppeLayer } from './steppe-biome'
 import { necropolisTerrace } from './necropolis-biome'
 import { RiftRelief } from './rift-relief'
 import { coastalSummits } from './mountain-summit'
-import { islandCoastHeight, WATERLINE } from './ocean'
+import { shore, WATERLINE } from './ocean'
 import { UrbanRegion } from './urban-region'
-
-const clamp = (value: number) => Math.min(1, Math.max(0, value))
-const smooth = (min: number, max: number, value: number) => {
-  const t = clamp((value - min) / (max - min))
-  return t * t * (3 - 2 * t)
-}
 
 function snowyRock(height: number, snowline: number, windExposure: number) {
   return height >= snowline - 9 && (height < snowline + 18 || windExposure > .65)
@@ -139,7 +134,7 @@ export class BiomeLandscape {
       if (rim <= 1) return WATERLINE + 9
       if (rim < 1.65) return Math.floor(Math.max(WATERLINE + 10 + (1.65 - rim) * 11, inland))
     }
-    const coastal = islandCoastHeight(landward, inland)
+    const coastal = shore.coast(landward, inland)
     if (this.crown) return this.crown.height(coastal, x, z, coast)
     if (this.id === 'grauweite') return steppeHeight(coastal, x, z, coast, this.seed, this.outline.scale)
     if (this.id === 'nebelkrone') return necropolisTerrace(coastal, x, z, coast, this.seed, this.outline.scale)

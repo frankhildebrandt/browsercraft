@@ -2,8 +2,8 @@ import { motionBlurGlsl, shutterTravelGlsl } from 'slop3.js/webgl/motion-blur'
 import { temporalResolveGlsl } from 'slop3.js/webgl/temporal-resolve'
 import { reprojectionGlsl, viewDepthGlsl } from 'slop3.js/webgl/view-depth'
 import { expect, test } from 'vitest'
-import { MotionBlur } from '../src/render/post/motion-blur'
-import { TemporalAntialiasing } from '../src/render/post/temporal-aa'
+import { MotionBlur } from 'slop3.js/post/motion-blur'
+import { TemporalAntialiasing } from 'slop3.js/post/temporal-aa'
 import { capturePost } from './post-capture'
 
 test('temporal resolve swaps history, invalidates on resize and shares reprojection with camera blur', () => {

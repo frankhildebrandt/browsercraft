@@ -1,6 +1,6 @@
 import { chunkOf } from '../grid'
 import { IslandPrefab } from './island/island-prefab'
-import type { VoxelBrush } from './voxel-brush'
+import type { VoxelBrush } from 'slop3.js/voxel/brush'
 import { PrefabVolumeIndex } from './volume-index'
 
 export class IndexedIslandPrefab extends IslandPrefab {

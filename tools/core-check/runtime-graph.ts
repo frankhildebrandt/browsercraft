@@ -1,5 +1,5 @@
 import { realpathSync } from 'node:fs'
-import { dirname, relative, sep } from 'node:path'
+import { dirname, join, relative, sep } from 'node:path'
 import ts from 'typescript'
 import { expandCatalogGlob, isCatalogGlob } from './catalog-glob.ts'
 
@@ -9,6 +9,9 @@ const adapter = /^(?:src\/(?:ui|render|save|multiplayer)\/|src\/(?:main|world\/c
 
 export function inspectRuntimeGraph(configPath: string, config: ts.ParsedCommandLine) {
   const root = dirname(configPath)
+  const sourceRoot = join(realpathSync(join(root, 'node_modules')), 'slop3.js', 'src') + sep
+  const frameworkSource = (file: string) => file.startsWith(sourceRoot) && sourceExtension.test(file)
+    && !declarationExtension.test(file) && !file.slice(sourceRoot.length).split(sep).includes('node_modules')
   const relativeName = (file: string) => relative(root, file).split(sep).join('/')
   const resolutionCache = ts.createModuleResolutionCache(root, name => name, config.options)
   const files = new Set<string>()
@@ -18,8 +21,8 @@ export function inspectRuntimeGraph(configPath: string, config: ts.ParsedCommand
     const realFile = realpathSync(file)
     const name = relativeName(realFile)
     const trail = [...parents, name]
-    if (!name.startsWith('src/') || /(?:^|\/)node_modules\//.test(name) || adapter.test(name)
-      || !sourceExtension.test(name) || declarationExtension.test(name)) {
+    if (!frameworkSource(realFile) && (!name.startsWith('src/') || /(?:^|\/)node_modules\//.test(name) || adapter.test(name)
+      || !sourceExtension.test(name) || declarationExtension.test(name))) {
       violations.push(`${edge ? `${edge}: ` : ''}runtime dependency crosses the core boundary: ${trail.join(' -> ')}`)
       return
     }
@@ -47,7 +50,10 @@ export function inspectRuntimeGraph(configPath: string, config: ts.ParsedCommand
       }
       const mode = ts.getModeForUsageLocation(source, specifier, config.options)
       const { resolvedModule } = ts.resolveModuleName(specifier.text, realFile, config.options, ts.sys, resolutionCache, undefined, mode)
-      if (resolvedModule && !resolvedModule.isExternalLibraryImport) visit(resolvedModule.resolvedFileName, trail, edge)
+      const file = resolvedModule && realpathSync(resolvedModule.resolvedFileName)
+      const portable = file && frameworkSource(file) && (specifier.text.startsWith('slop3.js/')
+        || (frameworkSource(realFile) && specifier.text.startsWith('.')))
+      if (file && (portable || (!resolvedModule.isExternalLibraryImport && !frameworkSource(file)))) visit(file, trail, edge)
       else violations.push(`${edge}: runtime dependency "${specifier.text}" is external or unresolved (${trail.join(' -> ')})`)
     }
 
@@ -64,7 +70,7 @@ export function inspectRuntimeGraph(configPath: string, config: ts.ParsedCommand
   for (const file of config.fileNames) {
     if (!declarationExtension.test(file) && ts.sys.fileExists(file)) visit(file, [])
   }
-  return { files, violations }
+  return { files, violations, frameworkSource }
 }
 
 /** Only a whole type-only declaration is guaranteed to disappear with verbatim module syntax. */

@@ -1,3 +1,4 @@
+import { wrapAngle } from 'slop3.js/animation/interpolation'
 import type { MetroFrame } from '../world/metro/timetable'
 
 type Look = Pick<MetroFrame, 'yaw' | 'pitch'>
@@ -12,6 +13,6 @@ export function turnWithWagon({ yaw, pitch }: { yaw: number; pitch: number }, pr
   const up = y * Math.cos(tilt) - z * Math.sin(tilt)
   const depth = y * Math.sin(tilt) + z * Math.cos(tilt)
   const heading = Math.atan2(-x, -depth) + next.yaw
-  return { yaw: Math.atan2(Math.sin(heading), Math.cos(heading)),
+  return { yaw: wrapAngle(heading),
     pitch: Math.max(-1.55, Math.min(1.55, Math.atan2(up, Math.hypot(x, depth)))) }
 }

@@ -2,7 +2,7 @@ import { AREA, SIZE, chunkOf, columnIndex, columnKey, type Vec3 } from '../grid'
 import type { IslandPrefab } from './island/island-prefab'
 import type { TerrainHeight } from './island/prefab-builder'
 import { PrefabColumn } from './prefab-column'
-import type { VoxelBrush } from './voxel-brush'
+import type { VoxelBrush } from 'slop3.js/voxel/brush'
 
 type Volume = readonly [Vec3, Vec3, number]
 interface Column { cx: number; cz: number; low: number; high: number; boxes: Volume[] }

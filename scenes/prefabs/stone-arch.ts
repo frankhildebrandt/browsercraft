@@ -1,6 +1,6 @@
 import { Block } from '../../src/world/block-ids'
 import type { Vec3 } from '../../src/world/grid'
-import type { VoxelBrush, VoxelPrefab } from '../../src/world/prefabs/voxel-brush'
+import type { VoxelBrush, VoxelPrefab } from 'slop3.js/voxel/brush'
 
 /** A stepped barrel arch, anchored at the middle of its walkable opening. */
 export class StoneArch implements VoxelPrefab {

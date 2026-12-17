@@ -7,8 +7,7 @@ export const RIVER_WATER = 118
 export const FALLING_WATER = 128
 const FLOW_OFFSET = 16
 
-export const CARDINALS = [[-1, 0], [1, 0], [0, -1], [0, 1]] as const
-export const MESH_NEIGHBORS = [...CARDINALS, [-1, -1], [1, -1], [-1, 1], [1, 1]] as const
+export { cardinalOffsets as CARDINALS, planeOffsets as MESH_NEIGHBORS } from 'slop3.js/voxel/lattice'
 
 export const isFlow = (id: number) => id === FALLING_WATER || (id > FLOW_OFFSET && id <= FLOW_OFFSET + WATER_STRENGTH)
 export const isWater = (id: number) => id === Block.Water || id === RIVER_WATER || isFlow(id)

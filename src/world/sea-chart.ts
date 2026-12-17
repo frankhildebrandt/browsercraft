@@ -2,6 +2,8 @@ import { hashAt } from './noise'
 import type { IslandBiome } from './biomes'
 import type { Mode } from '../game/session'
 
+export { chartDistance, courseFrom, pointOnCourse } from 'slop3.js/navigation/course'
+
 export type ChartCell = [number, number]
 export type ChartPoint = [number, number]
 /** `liner` marks an island with an ocean liner berth, the only kind of port a liner can call at. */
@@ -58,10 +60,6 @@ export function chartPosition([q, r]: ChartCell): [number, number] {
 
 export const islandPosition = (location: IslandLocation): ChartPoint => location.position ?? chartPosition(location.cell)
 
-export function chartDistance([x, z]: ChartPoint, [destinationX, destinationZ]: ChartPoint) {
-  return Math.hypot(destinationX - x, destinationZ - z)
-}
-
 export function locationAt(position: ChartPoint, parent: string): IslandLocation {
   const [east, south] = position
   const r = Math.round(south / (SPACING * Math.sqrt(3) / 2))
@@ -70,13 +68,3 @@ export function locationAt(position: ChartPoint, parent: string): IslandLocation
 
 const compassPoints = ['Norden', 'Nordosten', 'Osten', 'Südosten', 'Süden', 'Südwesten', 'Westen', 'Nordwesten'] as const
 export const courseLabel = (course: number) => compassPoints[Math.round(course / 45) % compassPoints.length]
-
-export function courseFrom([east, south]: ChartPoint) {
-  return (Math.round(Math.atan2(east, -south) * 180 / Math.PI) + 360) % 360
-}
-
-export function pointOnCourse([x, z]: ChartPoint, course: number, distance: number, sideways = 0): ChartPoint {
-  const radians = course * Math.PI / 180
-  const east = Math.sin(radians), north = Math.cos(radians)
-  return [x + east * distance + north * sideways, z - north * distance + east * sideways]
-}
