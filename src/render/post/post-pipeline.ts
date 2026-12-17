@@ -2,26 +2,27 @@ import { Color, DepthTexture, HalfFloatType, LinearFilter, WebGLRenderTarget } f
 import type { PerspectiveCamera, Scene, Texture, WebGLRenderer } from 'three'
 import { antialiasingAuto, resolveEffects, usesPostPipeline, type ResolvedEffects } from '../graphics-effects'
 import type { GraphicsSettings } from '../graphics-quality'
-import { AmbientOcclusion } from './ambient-occlusion'
-import { AutoExposure } from './auto-exposure'
-import { Bloom } from './bloom'
-import { ColorGrade } from './color-grade'
-import { DepthOfField } from './depth-of-field'
-import { EdgeSmoothing } from './edge-smoothing'
-import { FrameHistory } from './frame-history'
-import { FrameView, type PostSun } from './frame-view'
-import { HeatHaze } from './heat-haze'
-import { IndirectLight } from './indirect-light'
-import { LensFlare } from './lens-flare'
-import { LensWeather, type LensWeatherState } from './lens-weather'
-import { LightShafts } from './light-shafts'
-import { MotionBlur } from './motion-blur'
+import { AmbientOcclusion } from 'slop3.js/three/depth-occlusion'
+import { AutoExposure } from 'slop3.js/post/auto-exposure'
+import { Bloom } from 'slop3.js/post/bloom'
+import { ColorGrade } from 'slop3.js/post/color-grade'
+import { DepthOfField } from 'slop3.js/post/depth-of-field'
+import { EdgeSmoothing } from 'slop3.js/post/edge-smoothing'
+import { FrameHistory } from 'slop3.js/post/frame-history'
+import { FrameView, type PostSun } from 'slop3.js/post/frame-view'
+import { HeatHaze } from 'slop3.js/post/heat-haze'
+import { IndirectLight } from 'slop3.js/post/indirect-light'
+import { LensFlare } from 'slop3.js/post/lens-flare'
+import { LensWeather, type LensWeatherState } from 'slop3.js/post/lens-weather'
+import { LightShafts } from 'slop3.js/post/light-shafts'
+import { MotionBlur } from 'slop3.js/post/motion-blur'
 import { msaaSamples, planStages, type PostStage } from './post-stages'
-import { Present } from './present'
-import { ScreenPainter, hdrTarget, screenMaterial, textureSlot } from './screen-pass'
-import { ScreenShading } from './screen-shading'
-import { TemporalAntialiasing } from './temporal-aa'
-import { VolumetricLight, type SunShadow } from './volumetric-light'
+import { Present } from 'slop3.js/post/present'
+import { HdrRepair } from 'slop3.js/post/hdr-repair'
+import { hdrTarget } from 'slop3.js/three/screen-pass'
+import { ScreenShading } from 'slop3.js/post/screen-shading'
+import { TemporalAntialiasing } from 'slop3.js/post/temporal-aa'
+import { VolumetricLight, type SunShadow } from 'slop3.js/post/volumetric-light'
 
 /** What the post passes need to know about the frame beyond the camera and the depth buffer. */
 export interface PostFrame {
@@ -34,34 +35,6 @@ export interface PostFrame {
   lens: LensWeatherState
   time: number
 }
-
-/**
- * Copy with NaN and infinity repaired from the valid direct neighbors. Multisampling shades edge samples outside
- * their triangle, where a few shaders (grass among them) produce invalid values; a single such pixel would turn
- * black, and bloom would spread it over the whole frame.
- */
-const sanitizeShader = /* glsl */ `
-  uniform sampler2D tColor;
-  varying vec2 vUv;
-
-  bool invalid(vec4 color) { return any(isnan(color)) || any(isinf(color)); }
-
-  void main() {
-    vec4 color = texture2D(tColor, vUv);
-    if (!invalid(color)) { gl_FragColor = min(color, vec4(4096.0)); return; }
-    vec2 texel = 1.0 / vec2(textureSize(tColor, 0));
-    vec4 sum = vec4(0.0);
-    float count = 0.0;
-    for (int i = 0; i < 4; i++) {
-      vec2 offset = vec2(i == 0 ? 1.0 : i == 1 ? -1.0 : 0.0, i == 2 ? 1.0 : i == 3 ? -1.0 : 0.0) * texel;
-      vec4 neighbor = texture2D(tColor, vUv + offset);
-      if (invalid(neighbor)) continue;
-      sum += min(neighbor, vec4(4096.0));
-      count += 1.0;
-    }
-    gl_FragColor = count > 0.0 ? sum / count : vec4(0.0, 0.0, 0.0, 1.0);
-  }
-`
 
 function displayTarget() {
   return new WebGLRenderTarget(1, 1, { minFilter: LinearFilter, magFilter: LinearFilter, depthBuffer: false })
@@ -97,9 +70,7 @@ export class PostPipeline {
   private readonly hdr = [hdrTarget(), hdrTarget()] as const
   private readonly display = [displayTarget(), displayTarget()] as const
   private readonly equipment = new WebGLRenderTarget(1, 1, { type: HalfFloatType, minFilter: LinearFilter, magFilter: LinearFilter })
-  private readonly painter = new ScreenPainter()
-  private readonly copyUniforms = { tColor: textureSlot() }
-  private readonly sanitize = screenMaterial('sanitize', sanitizeShader, this.copyUniforms)
+  private readonly repair = new HdrRepair()
   private readonly clearColor = new Color()
   private equipmentDrawn = false
   private settings?: GraphicsSettings
@@ -286,8 +257,7 @@ export class PostPipeline {
    * three.js has already invalidated, and lighting passes do not gather invalid edge samples.
    */
   private sanitizeInto(gl: WebGLRenderer, source: WebGLRenderTarget, target: WebGLRenderTarget) {
-    this.copyUniforms.tColor.value = source.texture
-    this.painter.draw(gl, this.sanitize, target)
+    this.repair.render(gl, source.texture, target)
   }
 
   private releaseScene() {
@@ -303,6 +273,7 @@ export class PostPipeline {
     this.releaseScene()
     for (const target of [...this.hdr, ...this.display, this.equipment]) target.setSize(1, 1)
     this.bloom.dispose()
+    this.repair.dispose()
     this.settings = this.effects = undefined
     this.stages = []
     this.reflections = false

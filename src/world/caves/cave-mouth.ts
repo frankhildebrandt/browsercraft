@@ -3,7 +3,7 @@ import { Block } from '../block-ids'
 import { trailKey } from '../graded-trail'
 import { HEIGHT, type Vec3 } from '../grid'
 import { hashAt } from '../noise'
-import type { VoxelBrush } from '../prefabs/voxel-brush'
+import type { VoxelBrush } from 'slop3.js/voxel/brush'
 
 export interface CaveEntrance {
   readonly name: string

@@ -2,6 +2,7 @@ import { expect, test } from 'vitest'
 import frostfjord from '../scenes/frostfjord'
 import { Block } from '../src/world/block-ids'
 import { AREA, SIZE, columnIndex } from '../src/world/grid'
+import { meshColumnAt } from '../src/world/mesh/neighborhood'
 import { meshColumn } from '../src/world/mesher'
 import { World } from '../src/world/world'
 import { flowingWater, MESH_NEIGHBORS, waterHeight, waterStrength } from '../src/world/water-level'
@@ -79,6 +80,15 @@ test('shore ice stays afloat on partial water and resurfacing preserves a stored
   expect(7 + waterSurfaceAt(world.voxelAt, 8.5, 7, 8.5)).toBe(8)
   expect(world.gravity.advance(.1)).toBe(false)
   expect(world.read(7, 7, 8)).toBe(Block.Ice)
+})
+
+test('the water mesh reads the correct neighbor at every chunk corner', () => {
+  const columns = MESH_NEIGHBORS.map(([x, z]) => Uint16Array.of(4 + x + z * 3))
+  const center = Uint16Array.of(4)
+  for (const x of [-1, 0, 1]) for (const z of [-1, 0, 1]) {
+    const column = meshColumnAt(center, columns, x * SIZE, z * SIZE)
+    expect(column).toEqual(Uint16Array.of(4 + x + z * 3))
+  }
 })
 
 test('a trench in Frostfjord has a single waterline at the ice and across chunks', () => {

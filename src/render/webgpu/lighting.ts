@@ -10,7 +10,7 @@ import type { Atmosphere } from '../environment'
 import { DAYLIGHT_DIMMING, LIGHT_CAPACITY } from '../local-lights'
 import { TERRAIN_WIND_GAIN } from '../terrain-light-field'
 import { OUTDOOR_GAIN, type TerrainLighting } from '../terrain-lighting'
-import { renderFloat } from './uniforms'
+import { renderFloat } from 'slop3.js/three/render-uniforms'
 
 const LIGHT_VECTORS = LIGHT_CAPACITY * 2 + MAX_CARRIED_TORCHES
 

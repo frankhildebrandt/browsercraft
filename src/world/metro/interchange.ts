@@ -1,5 +1,5 @@
 import { Block } from '../block-ids'
-import type { VoxelBrush } from '../prefabs/voxel-brush'
+import type { VoxelBrush } from 'slop3.js/voxel/brush'
 import type { MetroCrossing, MetroStop, RailPoint } from './network'
 
 const directions: RailPoint[] = [[1, 0], [0, 1], [-1, 0], [0, -1]]

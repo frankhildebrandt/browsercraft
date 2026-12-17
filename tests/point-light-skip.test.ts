@@ -1,6 +1,6 @@
 import { ShaderChunk } from 'three'
 import { expect, test } from 'vitest'
-import { skipDarkPointLights } from '../src/render/point-light-skip'
+import { skipDarkPointLights } from 'slop3.js/three/shader-feature'
 
 test('point lights without contribution skip the lighting model, other light types stay untouched', () => {
   const before = ShaderChunk.lights_fragment_begin

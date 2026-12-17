@@ -4,11 +4,11 @@ import { flareBrightGlsl, lensGhostsGlsl } from 'slop3.js/webgl/lens-ghosts'
 import { lightShaftsGlsl, shaftMaskGlsl } from 'slop3.js/webgl/light-shafts'
 import { Texture, WebGLRenderTarget, type WebGLRenderer } from 'three'
 import { expect, onTestFinished, test, vi } from 'vitest'
-import { FrameView } from '../src/render/post/frame-view'
-import { HeatHaze } from '../src/render/post/heat-haze'
-import { LensFlare } from '../src/render/post/lens-flare'
-import { LightShafts } from '../src/render/post/light-shafts'
-import { ScreenPainter } from '../src/render/post/screen-pass'
+import { FrameView } from 'slop3.js/post/frame-view'
+import { HeatHaze } from 'slop3.js/post/heat-haze'
+import { LensFlare } from 'slop3.js/post/lens-flare'
+import { LightShafts } from 'slop3.js/post/light-shafts'
+import { ScreenPainter } from 'slop3.js/three/screen-pass'
 
 /** Inspect the textures at draw time because the blur passes reuse the same uniforms. */
 function capture() {

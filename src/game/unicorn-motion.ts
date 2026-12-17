@@ -1,3 +1,4 @@
+import { angleDifference, mix, smooth as ease } from 'slop3.js/animation/interpolation'
 import type { Vec3 } from '../world/grid'
 import { hashAt } from '../world/noise'
 import type { UnicornPasture } from '../world/unicorn-habitats'
@@ -21,21 +22,12 @@ const TURN_SECONDS = 2
 const TAU = 2 * Math.PI
 const heading = (a: Vec3, b: Vec3) => Math.atan2(a[0] - b[0], a[2] - b[2])
 const distance = (a: Vec3, b: Vec3) => Math.hypot(a[0] - b[0], a[2] - b[2])
-export const angleDifference = (from: number, to: number) => Math.atan2(Math.sin(to - from), Math.cos(to - from))
-
-function ease(value: number) {
-  const t = Math.max(0, Math.min(1, value))
-  return t * t * (3 - 2 * t)
-}
-
 export function grazingBounds({ from, to, bounds }: GrazingPlace) {
   return bounds ?? {
     minX: Math.min(from[0], to[0]), maxX: Math.max(from[0], to[0]),
     minZ: Math.min(from[2], to[2]), maxZ: Math.max(from[2], to[2]),
   }
 }
-
-const mix = (a: number, b: number, t: number) => a + (b - a) * t
 
 /** Blend positions and animation channels, following the shortest turn between the two headings and leg phases. */
 export function blendUnicornPose(a: UnicornPose, b: UnicornPose, t: number): UnicornPose {

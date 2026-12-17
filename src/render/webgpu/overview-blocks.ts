@@ -4,7 +4,7 @@ import { atlasTilesWgsl } from 'slop3.js/webgpu/atlas-tiles'
 import { ATLAS_TILES, TILE_GUTTER, TILE_RESOLUTION } from '../../world/atlas-layout'
 import type { DistantTerrain } from '../distant-terrain'
 import { rockColor } from './ground'
-import { dataTexture, renderFloat } from './uniforms'
+import { dataTexture, renderFloat } from 'slop3.js/three/render-uniforms'
 
 const sample = wgslFn<Node[]>(atlasTilesWgsl({
   columns: ATLAS_TILES, tile: TILE_RESOLUTION, gutter: TILE_GUTTER,

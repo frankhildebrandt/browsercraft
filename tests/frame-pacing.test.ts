@@ -1,9 +1,9 @@
 import { expect, test, vi } from 'vitest'
 import { Mesh, Object3D, PerspectiveCamera, PlaneGeometry, Scene, Texture, Vector3 } from 'three'
 import type { WebGLRenderer } from 'three'
-import { FrameStats } from '../src/game/fps'
+import { FrameStats } from 'slop3.js/render/pacing'
 import { WATER_PLANE, WaterReflection } from '../src/render/reflection'
-import { RenderStartup } from '../src/render/render-startup'
+import { RenderStartup } from 'slop3.js/three/startup'
 
 test('a single slow frame remains visible even when the FPS average is close to 60', () => {
   const stats = new FrameStats()

@@ -7,7 +7,7 @@ import { bladeWgsl } from 'slop3.js/webgpu/wind-grass'
 import type { DirectionalShadows } from 'slop3.js/three/directional-shadows'
 import { PRECIPITATION_GRID } from '../precipitation'
 import type { WebGpuSurface } from './surface'
-import { dataTexture, renderFloat } from './uniforms'
+import { dataTexture, renderFloat } from 'slop3.js/three/render-uniforms'
 
 const blade = wgslFn<Node[]>(bladeWgsl(PRECIPITATION_GRID))
 

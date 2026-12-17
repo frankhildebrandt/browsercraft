@@ -179,13 +179,16 @@ test('changing atlas filtering keeps the current texture view and the surface gr
   textures.anisotropy = 8
   draw(sections)
   draw(sections)
-  expect(device.createSampler).toHaveBeenCalledTimes(3)
+  expect(device.createSampler).toHaveBeenCalledTimes(2)
   expect(device.createBindGroup).toHaveBeenCalledOnce()
   expect(textures.atlas.createView).toHaveBeenCalledOnce()
   textures.atlas = { createView: vi.fn() } as unknown as GPUTexture
   draw(sections)
   expect(textures.atlas.createView).toHaveBeenCalledOnce()
-  expect(device.createSampler).toHaveBeenCalledTimes(3)
+  expect(device.createSampler).toHaveBeenCalledTimes(2)
   expect(device.createBindGroup).toHaveBeenCalledTimes(2)
   expect(device.createRenderPipeline).toHaveBeenCalledOnce()
+  textures.anisotropy = 1
+  draw(sections)
+  expect(device.createSampler).toHaveBeenCalledTimes(2)
 })

@@ -1,5 +1,5 @@
 import type { CablewayRoute } from '../world/cableway/route'
-import type { ChartViewport } from './chart-viewport'
+import type { ChartViewport } from 'slop3.js/navigation/viewport'
 
 /** Draw the lift alignment and distinguish the upper terminal with a summit marker. */
 export function drawCableways(ctx: CanvasRenderingContext2D, view: ChartViewport, routes: readonly CablewayRoute[]) {

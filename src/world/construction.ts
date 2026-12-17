@@ -1,7 +1,5 @@
 import { doorKinds } from '../blocks/definitions/doors/catalog'
 import type { DoorBlock } from '../blocks/families/door-block'
-import type { Box } from '../blocks/geometry'
-import type { Vec3 } from './grid'
 
 export { doorKinds }
 
@@ -21,7 +19,4 @@ function indexDoorPanels() {
 
 export const doorStates: ReadonlyArray<ReturnType<DoorBlock['panel']> | undefined> = indexDoorPanels()
 
-export function boxOverlapsCell(min: Vec3, max: Vec3, cell: Vec3, box?: Box) {
-  return cell.every((value, axis) => max[axis] > value + (box?.[0][axis] ?? 0) + 1e-5 &&
-    min[axis] < value + (box?.[1][axis] ?? 1) - 1e-5)
-}
+export { boxOverlapsCell } from 'slop3.js/physics/cells'

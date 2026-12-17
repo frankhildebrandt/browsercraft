@@ -4,7 +4,7 @@ import type { HeadShape } from './folk-shapes'
 import type { MeshTemplate } from './pixel-mesh'
 import { PixelMesh, shade } from './pixel-mesh'
 import { fitFacialRelief } from './portrait-relief'
-import { faceSurface } from './portrait-surface'
+import { faceSurface } from 'slop3.js/geometry/drape'
 
 const reef = { reptile: false, skull: 'reefSkull', eyeX: .225, eyeY: .569, mouthY: .225, mouthWidth: 1.14,
   noseY: .433, nose: [.96, .89, .84] } as const

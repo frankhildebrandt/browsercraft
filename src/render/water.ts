@@ -23,7 +23,7 @@ import type { AerialFogUniforms } from './aerial-fog'
 import type { GroundMist } from './ground-mist'
 import { terrainLightSampling } from './terrain-lighting'
 import type { TerrainLighting } from './terrain-lighting'
-import { standaloneVolumeSun } from './volumetric-fog'
+import { standaloneVolumeSun } from 'slop3.js/webgl/volume-fog'
 import { SEA_GRID_RADIUS, seaDisplacement, seaSwellShader } from './sea-state'
 
 const coastSampling = `

@@ -10,7 +10,7 @@ import { Terrain } from '../src/world/terrain'
 import { defineScene } from '../tools/scenes/scene'
 
 const examples = [
-  ['suedsee', 122],
+  ['suedsee', 19],
   ['suedsee', 68],
 ] as const
 

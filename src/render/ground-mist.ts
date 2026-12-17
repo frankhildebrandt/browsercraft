@@ -2,9 +2,12 @@ import { groundMistGlsl } from 'slop3.js/webgl/ground-mist'
 import { noiseTile } from 'slop3.js/materials/tile-noise'
 import { DataTexture, LinearFilter, RedFormat, RepeatWrapping, Vector2 } from 'three'
 import type { Color } from 'three'
+import { HEIGHT } from '../world/grid'
+import { OCEAN_SURFACE } from '../world/ocean'
 import { PRECIPITATION_GRID } from './precipitation'
 import type { Precipitation } from './precipitation'
-import { VolumetricFog, volumeFogShader } from './volumetric-fog'
+import { VolumetricFog } from 'slop3.js/three/volume-fog'
+import { volumeFogShader } from 'slop3.js/webgl/volume-fog'
 
 const TILE_PERIOD = 128
 const WIND_SCALE = 2.2
@@ -40,7 +43,7 @@ export const groundMistShader = `
   }
 `
 
-export const volumetricGroundMistShader = groundMistShader + volumeFogShader(PRECIPITATION_GRID, TILE_PERIOD)
+export const volumetricGroundMistShader = groundMistShader + volumeFogShader(PRECIPITATION_GRID, TILE_PERIOD, OCEAN_SURFACE, HEIGHT)
 
 /** Sample short view rays over the natural floor, excluding covered cells. */
 export class GroundMist {

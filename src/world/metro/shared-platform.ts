@@ -1,6 +1,6 @@
 import { Block } from '../block-ids'
 import type { Vec3 } from '../grid'
-import type { VoxelBrush } from '../prefabs/voxel-brush'
+import type { VoxelBrush } from 'slop3.js/voxel/brush'
 import type { MetroStop, RailPoint } from './network'
 import { metroTransferLevel } from './stairs'
 

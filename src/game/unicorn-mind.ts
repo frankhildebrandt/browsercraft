@@ -3,7 +3,8 @@ import { Block } from '../world/block-ids'
 import { UNKNOWN, type BlockReader, type Vec3 } from '../world/grid'
 import { hashAt } from '../world/noise'
 import { raycast } from '../world/raycast'
-import { angleDifference, blendUnicornPose, grazingBounds, unicornPose, type GrazingPlace, type UnicornPose } from './unicorn-motion'
+import { angleDifference } from 'slop3.js/animation/interpolation'
+import { blendUnicornPose, grazingBounds, unicornPose, type GrazingPlace, type UnicornPose } from './unicorn-motion'
 
 export const UNICORN_NOTICE_DISTANCE = 14
 const COMFORT_DISTANCE = 2.7

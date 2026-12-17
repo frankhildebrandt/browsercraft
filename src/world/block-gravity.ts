@@ -1,3 +1,5 @@
+import { faceOffsets } from 'slop3.js/voxel/lattice'
+import { workBatch, DeferredWork } from 'slop3.js/simulation/work'
 import { Block } from './block-ids'
 import { blocks, isTreeFoliage, isTreeTrunk } from '../blocks/catalog'
 import { AREA, MIN_Y, SIZE, UNKNOWN, cellCoordinates, cellIndex, chunkOf, columnKey, compareCells } from './grid'
@@ -14,7 +16,6 @@ const TICK = .10
 const CHECKS_PER_TICK = 512
 const MOVES_PER_TICK = 256
 const CANOPY_DRIFT = .48
-const CONNECTIONS: readonly Vec3[] = [...CARDINALS.map(([x, z]): Vec3 => [x, 0, z]), [0, 1, 0], [0, -1, 0]]
 /** Lamps, lanterns and other glowing fixtures, which hang from a block above or hold on to one beside them. */
 export const isLightFixture = (id: number) => blocks[id]?.light?.kind === 'glow'
 
@@ -26,7 +27,7 @@ export const floatsOn = (block: number, below: number) =>
 export class BlockGravity {
   private readonly pending = new Set<number>()
   private readonly natural = new Set<number>()
-  private readonly waiting = new Map<string, Set<number>>()
+  private readonly waiting = new DeferredWork<string, number>()
   private readonly scatterSeed: number
   private elapsed = 0
 
@@ -43,8 +44,7 @@ export class BlockGravity {
 
   columnLoaded(cx: number, cz: number, data: Uint16Array) {
     const key = columnKey(cx, cz)
-    for (const index of this.waiting.get(key) ?? []) this.schedule(index)
-    this.waiting.delete(key)
+    for (const index of this.waiting.take(key)) this.schedule(index)
     for (let address = AREA; address < data.length; address++) {
       const block = data[address]
       if (!canFall(block)) continue
@@ -69,16 +69,7 @@ export class BlockGravity {
     this.elapsed += dt
     if (this.elapsed + 1e-9 < TICK) return false
     this.elapsed = Math.max(0, this.elapsed - TICK)
-    const pending: number[] = []
-    // Fresh edits should still react while a newly streamed forest settles.
-    for (const queue of [this.pending, this.natural]) {
-      const batch: number[] = []
-      for (const index of queue) {
-        if (pending.length + batch.length >= CHECKS_PER_TICK) break
-        batch.push(index)
-      }
-      pending.push(...batch.sort(compareCells))
-    }
+    const pending = workBatch(CHECKS_PER_TICK, compareCells, this.pending, this.natural)
     const visited = new Set<number>()
     let movement = 0
     for (const index of pending) {
@@ -179,7 +170,7 @@ export class BlockGravity {
         if (this.supported(x, y - 1, z)) return []
         if (!this.mounted(x, y, z)) component.push([x, y, z])
       }
-      for (const [dx, dy, dz] of CONNECTIONS) {
+      for (const [dx, dy, dz] of faceOffsets) {
         const nx = x + dx, ny = y + dy, nz = z + dz
         if (ny < bottom || !this.world.inBounds(nx, ny, nz)) continue
         const block = this.world.baseAt(nx, ny, nz)
@@ -203,9 +194,7 @@ export class BlockGravity {
 
   private waitForColumn(index: number, x: number, z: number) {
     const key = columnKey(chunkOf(x), chunkOf(z))
-    let waiting = this.waiting.get(key)
-    if (!waiting) this.waiting.set(key, waiting = new Set())
-    waiting.add(index)
+    this.waiting.add(key, index)
   }
 
   private schedule(index: number) {

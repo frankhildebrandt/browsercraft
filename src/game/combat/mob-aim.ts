@@ -1,3 +1,4 @@
+import { cylinderEntry } from 'slop3.js/geometry/intersections'
 import type { BlockReader, Vec3 } from '../../world/grid'
 import { mobBody, mobSizes, species } from './bestiary'
 import type { MobSpecies } from './bestiary'
@@ -35,28 +36,7 @@ export function mobCenter(figure: Pick<MobFigure, 'kind' | 'position'>): Vec3 {
 export function mobEntry(eye: Vec3, direction: Vec3, figure: Pick<MobFigure, 'kind' | 'position'>): number | undefined {
   const hull = mobHull(figure)
   const radius = Math.max(MIN_RADIUS, hull.radius) + AIM_SLACK
-  const ox = eye[0] - hull.x, oz = eye[2] - hull.z
-  const [dx, dy, dz] = direction
-  let near = 0, far = Infinity
-  const a = dx * dx + dz * dz, c = ox * ox + oz * oz - radius * radius
-  if (a < 1e-9) {
-    if (c > 0) return
-  } else {
-    const b = ox * dx + oz * dz
-    const root = b * b - a * c
-    if (root < 0) return
-    const width = Math.sqrt(root)
-    near = Math.max(near, (-b - width) / a)
-    far = Math.min(far, (-b + width) / a)
-  }
-  if (Math.abs(dy) < 1e-9) {
-    if (eye[1] < hull.low || eye[1] > hull.high) return
-  } else {
-    const first = (hull.low - eye[1]) / dy, second = (hull.high - eye[1]) / dy
-    near = Math.max(near, Math.min(first, second))
-    far = Math.min(far, Math.max(first, second))
-  }
-  return far >= near ? near : undefined
+  return cylinderEntry(eye, direction, hull, radius)
 }
 
 /**

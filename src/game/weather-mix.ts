@@ -1,14 +1,10 @@
+import { smoothstep as smooth } from 'slop3.js/animation/interpolation'
 import type { WeatherFrame } from '../world/weather'
 import type { AmbientClip } from './sound/samples'
 import type { AcousticSpace } from './weather-audio'
 
 /** Target gain and low-pass cutoff in hertz of one ambient loop. */
 export interface LoopMix { level: number; cutoff: number }
-
-const smooth = (from: number, to: number, value: number) => {
-  const t = Math.min(1, Math.max(0, (value - from) / (to - from)))
-  return t * t * (3 - 2 * t)
-}
 
 /**
  * Shares of the light, medium and heavy rain recordings at a rain strength. They always add up to one, so their

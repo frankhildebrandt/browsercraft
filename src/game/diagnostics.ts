@@ -1,9 +1,10 @@
+import { FrameTimes } from 'slop3.js/render/frame-times'
+
 const FRAME_GAP_MS = 35
 const CPU_DRAW_MS = 28
 const MAX_ENTRIES = 120
 
 const phases = ['Chunks', 'Speichern', 'Simulation', 'Vorbereitung', 'Renderer'] as const
-type Phase = typeof phases[number]
 
 interface Entry { at: number; lastAt: number; type: string; group: string; text: string; duration: number; count: number }
 
@@ -15,45 +16,25 @@ function safeMessage(reason: unknown) {
 }
 
 /** Record samples locally without collecting account, world or network payloads. */
-export class GameDiagnostics {
+export class GameDiagnostics extends FrameTimes<typeof phases[number]> {
   private readonly entries: Entry[] = []
-  private readonly phases = new Float64Array(phases.length)
-  private state?: string
-  private started = 0
-  private lastMark = 0
-  private cpu = 0
-  private finished = 0
-  private peakGap = 0
-  private peakCpu = 0
 
-  constructor(private readonly scene: () => string) {}
-
-  begin(state: string, gap: number, now = performance.now(), frameTime?: number) {
-    if (this.state) this.peakGap = Math.max(this.peakGap, gap)
-    if (this.state && (gap >= FRAME_GAP_MS || this.cpu >= CPU_DRAW_MS)) {
-      const parts = phases.flatMap((phase, index) => this.phases[index] >= 1 ? [`${phase} ${Math.round(this.phases[index])} ms`] : [])
-      const detail = parts.length ? ` | ${parts.join(', ')}` : ''
-      const wait = this.finished && now - this.finished >= FRAME_GAP_MS ? ` · seit Frame-Ende ${Math.round(now - this.finished)} ms` : ''
-      const callback = frameTime !== undefined && now - frameTime >= FRAME_GAP_MS ? ` · rAF-Aufruf +${Math.round(now - frameTime)} ms` : ''
-      this.add('Frame', `${this.state} | Abstand ${Math.round(gap)} ms | Frame-CPU ${Math.round(this.cpu)} ms${wait}${callback}${detail} | ${this.scene()}`,
-        Math.max(gap, this.cpu), now, this.state)
-    }
-    this.state = state
-    this.started = this.lastMark = now
-    this.phases.fill(0)
+  constructor(private readonly scene: () => string) {
+    super(phases, FRAME_GAP_MS, CPU_DRAW_MS)
   }
 
-  mark(phase: Phase, now = performance.now()) {
-    this.phases[phases.indexOf(phase)] += now - this.lastMark
-    this.lastMark = now
+  override begin(state: string, gap: number, now = performance.now(), frameTime?: number) {
+    const sample = super.begin(state, gap, now, frameTime)
+    if (!sample) return
+    const { phases: costs, cpu, idle, delay } = sample
+    const parts = phases.flatMap((phase, index) => costs[index] >= 1 ? [`${phase} ${Math.round(costs[index])} ms`] : [])
+    const detail = parts.length ? ` | ${parts.join(', ')}` : ''
+    const wait = idle >= FRAME_GAP_MS ? ` · seit Frame-Ende ${Math.round(idle)} ms` : ''
+    const callback = delay >= FRAME_GAP_MS ? ` · rAF-Aufruf +${Math.round(delay)} ms` : ''
+    this.add('Frame', `${sample.state} | Abstand ${Math.round(gap)} ms | Frame-CPU ${Math.round(cpu)} ms${wait}${callback}${detail} | ${this.scene()}`,
+      Math.max(gap, cpu), now, sample.state)
+    return sample
   }
-
-  done(now = performance.now()) {
-    this.finished = now
-    this.cpu = now - this.started
-    this.peakCpu = Math.max(this.peakCpu, this.cpu)
-  }
-  breakFrameSequence() { this.state = undefined }
 
   error(source: string, reason: unknown) {
     const message = safeMessage(reason)

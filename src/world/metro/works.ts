@@ -1,7 +1,7 @@
 import { Block } from '../block-ids'
 import { chunkOf, columnKey, METRO_RIGHT_OF_WAY_GENERATOR_VERSION } from '../grid'
 import type { Vec3 } from '../grid'
-import type { VoxelBrush } from '../prefabs/voxel-brush'
+import type { VoxelBrush } from 'slop3.js/voxel/brush'
 import type { MetroDockCell, MetroLine, MetroNetwork, MetroStop, RailPoint } from './network'
 import { SURFACE_PLATFORM_END, surfaceStationCell, WIDE_METRO_PLATFORM_END, WIDE_METRO_TRACKS } from './network'
 import { metroStairs, metroTransferLevel, openTransferPort, stairCell, stampMetroStairs } from './stairs'

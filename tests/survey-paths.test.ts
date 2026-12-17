@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest'
 import { trailKey } from '../src/world/graded-trail'
 import { HEIGHT, MAX_ISLAND_WIDTH, MIN_Y } from '../src/world/grid'
-import { packPaths, pathAt } from '../src/world/survey-paths'
+import { packPaths, pathAt } from 'slop3.js/terrain/path-table'
 
 test('the survey keeps zero, negative coordinates, signed heights and every block bit after transfer', () => {
   expect(pathAt(packPaths([]), 0)).toBeUndefined()

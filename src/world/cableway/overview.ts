@@ -1,6 +1,6 @@
 import { Block } from '../block-ids'
 import { AREA, HEIGHT, SIZE, type Vec3 } from '../grid'
-import { VoxelBrush } from '../prefabs/voxel-brush'
+import { VoxelBrush } from 'slop3.js/voxel/brush'
 
 /** Resolve overlapping station, approach and tower blocks for one distant terrain chunk. */
 export class CablewayOverview extends VoxelBrush {

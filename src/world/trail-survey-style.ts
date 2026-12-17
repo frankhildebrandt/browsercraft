@@ -1,6 +1,6 @@
 import { Block } from './block-ids'
 import type { Vec3 } from './grid'
-import type { MountainPoint } from './mountain-spine'
+import type { MountainPoint } from 'slop3.js/terrain/ridge'
 import { hashAt } from './noise'
 import { larch, woodVariant } from './wood-species'
 

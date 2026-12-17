@@ -2,7 +2,7 @@ import { folkMeshes } from './folk-mesh-data'
 import type { HeadShape } from './folk-shapes'
 import { shade } from './pixel-mesh'
 import type { PixelColor, MeshTemplate } from './pixel-mesh'
-import type { FacePoint } from './portrait-surface'
+import type { FacePoint } from 'slop3.js/geometry/drape'
 import { fittedSkull } from './portrait-relief'
 
 export function graveSkin(skin: number) {

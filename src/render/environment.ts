@@ -12,7 +12,7 @@ import { volumetricGroundMistShader } from './ground-mist'
 import type { GroundMist } from './ground-mist'
 import { solarHorizonShader } from './solar-horizon'
 import { sunShaftsShader } from './sun-shafts-shader'
-import { standaloneVolumeSun } from './volumetric-fog'
+import { standaloneVolumeSun } from 'slop3.js/webgl/volume-fog'
 import type { CloudSunlight } from './volumetric-clouds'
 import { weatherSkyShader } from './weather-sky'
 

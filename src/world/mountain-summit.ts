@@ -1,5 +1,5 @@
-import type { IslandShape } from './island-shape'
-import type { MountainPoint } from './mountain-spine'
+import type { IslandShape } from 'slop3.js/terrain/islands'
+import type { MountainPoint } from 'slop3.js/terrain/ridge'
 
 type Height = (x: number, z: number) => number
 

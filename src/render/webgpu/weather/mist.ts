@@ -6,7 +6,7 @@ import { HEIGHT } from '../../../world/grid'
 import { OCEAN_SURFACE } from '../../../world/ocean'
 import type { GroundMist } from '../../ground-mist'
 import { PRECIPITATION_GRID } from '../../precipitation'
-import { dataTexture, renderFloat } from '../uniforms'
+import { dataTexture, renderFloat } from 'slop3.js/three/render-uniforms'
 
 export const mistWgsl = groundMistWgsl({ grid: PRECIPITATION_GRID, ceiling: HEIGHT, waterline: OCEAN_SURFACE })
 const mist = wgslFn<Node[]>(mistWgsl)

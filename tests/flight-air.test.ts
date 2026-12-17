@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { streetLift } from '../src/game/cloud-streets'
+import { streetLift } from 'slop3.js/physics/cloud-streets'
 import { IslandFlightAir } from '../src/game/flight-air'
 import { GliderFlight, type FlightAir } from '../src/game/glider'
 import { advanceIslandMoment } from '../src/game/island-clock'

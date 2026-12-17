@@ -1,4 +1,4 @@
-import { smoothRelief } from './island-relief'
+import { smoothRelief } from 'slop3.js/terrain/relief'
 import { hashAt } from './noise'
 
 interface Range {

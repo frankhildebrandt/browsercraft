@@ -1,7 +1,7 @@
 import type { Vec3 } from '../../grid'
 import { Block } from '../../block-ids'
 import { hashAt, seedHash } from '../../noise'
-import type { VoxelBrush, VoxelPrefab } from '../voxel-brush'
+import type { VoxelBrush, VoxelPrefab } from 'slop3.js/voxel/brush'
 import type { PrefabDesign } from './prefab-design'
 import { prefabBearings, type LandmarkData } from './landmark-view'
 import { PrefabBuilder, type PrefabAccess, type PrefabChest, type PrefabPalette, type TerrainHeight } from './prefab-builder'

@@ -2,7 +2,8 @@
   "extends": "./tsconfig.json",
   "compilerOptions": {
     "lib": ["ES2022"],
-    "types": []
+    "types": [],
+    "customConditions": ["slop3-source"]
   },
   "files": [
     "tools/core-check/globals.d.ts",

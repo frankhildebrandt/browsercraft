@@ -1,3 +1,4 @@
+import { angleDifference } from 'slop3.js/animation/interpolation'
 import type { Vec3 } from '../world/grid'
 import type { TransitRide } from '../world/cableway/service'
 import { AnimationMixer, CanvasTexture, Group, LoopOnce, Quaternion, Sprite, SpriteMaterial, SRGBColorSpace, Vector3 } from 'three'
@@ -207,8 +208,7 @@ export class Avatars {
       if (rider) puppet.node.position.set(...rider)
       else if (puppet.node.position.distanceToSquared(puppet.target) > 36) puppet.node.position.copy(puppet.target)
       else puppet.node.position.lerp(puppet.target, weight)
-      const angle = puppet.yaw - puppet.node.rotation.y
-      puppet.node.rotation.y += Math.atan2(Math.sin(angle), Math.cos(angle)) * weight
+      puppet.node.rotation.y += angleDifference(puppet.node.rotation.y, puppet.yaw) * weight
       const distance = puppet.node.position.distanceToSquared(eye)
       if (puppet.label) puppet.label.visible = this.labelShown(puppet, distance)
       if (this.options.hideBeyond !== undefined) puppet.node.visible = distance < this.options.hideBeyond ** 2

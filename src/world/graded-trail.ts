@@ -1,7 +1,7 @@
 import { architectureDirections } from '../blocks/geometry'
 import { Block } from './block-ids'
 import type { Vec3 } from './grid'
-import type { MountainPoint } from './mountain-spine'
+import type { MountainPoint } from 'slop3.js/terrain/ridge'
 import { surveyTrailStyle, trailCurve, TRAIL_STYLE_LENGTH } from './trail-survey-style'
 import { connectedTrail, trailWidths } from './trail-width'
 
