@@ -1,8 +1,8 @@
-import type { ChunkRequest, ChunkReply, Reply, TerrainJob } from './jobs'
+import type { ChunkRequest, ChunkReply, Reply } from './jobs'
 import { homePreview } from '../game/home-preview'
 import { meshColumn } from './mesher'
 import { meshLayers } from './mesh/priority'
-import { Terrain } from './terrain'
+import { Terrain, type TerrainLayout } from './terrain'
 import { columnBuffers } from './column-voxels'
 import { MeshSnapshotReceiver } from './mesh-snapshots'
 
@@ -11,11 +11,11 @@ let terrain: Terrain
 let seed: string | undefined
 const meshSnapshots = new MeshSnapshotReceiver()
 
-function terrainFor(job: TerrainJob) {
-  if (seed !== job.seed || terrain.version !== job.generator || terrain.width !== job.width || terrain.depth !== (job.islandDepth ?? job.width) ||
+function terrainFor(job: TerrainLayout) {
+  if (seed !== job.seed || terrain.version !== job.generator || terrain.width !== job.width || terrain.depth !== job.depth ||
     terrain.shape !== job.shape || terrain.worldBiome !== job.biome) {
     seed = job.seed
-    terrain = new Terrain(seed, job.generator, job.width, job.shape, job.biome, job.islandDepth)
+    terrain = Terrain.fromLayout(job)
   }
   return terrain
 }

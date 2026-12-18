@@ -2,6 +2,12 @@
 
 Jeder abgeschlossene Entwicklungsschritt erhält hier einen datierten Eintrag, der die Änderung, ihren Anlass und die durchgeführte Prüfung festhält. Der neueste Eintrag steht oben. Frühere Arbeiten sind thematisch in der [Architektur](ARCHITECTURE.md) und der [Abnahme](VERIFICATION.md) dokumentiert.
 
+## 2026-12-18 · Mondgelände beim Spielen
+
+Auf einem Mond mit Glutgräben erschienen Wasser, Bäume und die Titanic. Die Karte zeigte das richtige Biom, doch der Client übergab dem [Chunk-Worker](../src/world/chunk.worker.ts) die Inselpalette für das Vulkanbiom. Vorschau, Karte, Fernansicht und begehbare Blöcke verwenden jetzt dieselben [Geländedaten](../src/world/terrain.ts). Auf Monden überspringt das Spiel die Suche nach Inselbauwerken. Beim Erstellen und Zurücksetzen einer Insel lassen sich keine Mondbiome vorgeben.
+
+Der [Regressionstest](../tests/chunk-streaming.test.ts) fand vor der Korrektur Rumpfplatten im Kratermeer. Jetzt bleibt der Dampfer bei gleichem Seed auf der Erde. In der macOS-App wurden alle fünf Biome, die frühere Fehlerstelle, der Hin- und Rückflug und der Start mit leerem Spielstand geprüft. Erfolgreich waren auch `npm run typecheck`, die Builds für Web, Desktop und Server, der Pakettest sowie alle 2.763 Vitest-Tests in 552 Dateien. [Ablauf der Prüfung](VERIFICATION.md#mondreisen-mit-generator-96)
+
 ## 2026-12-18 · Schneller Start mit gespeicherten Inseln
 
 Nach **Lokal spielen** blieb das Menü bei elf gespeicherten Inseln fast zwei Minuten sichtbar. Der Server erzeugte für die Kistenprüfung schon vor dem Öffnen des Spielfensters Gelände auf jeder Insel. Der [Spielspeicher](../server/room-store.ts) der Desktop-App baut das Verzeichnis jetzt aus den Insel- und Charakterdaten auf. Beim Betreten prüft er die Kisten der gewählten Insel. Haben sich mehrere Kisten verschoben, nutzt die [Prüfung](../src/save/saved-chests.ts) die einmal erzeugten Geländespalten weiter.

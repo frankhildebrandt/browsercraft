@@ -6,6 +6,7 @@ import { AREA, SIZE } from '../src/world/grid'
 import type { ChunkReply, ChunkRequest } from '../src/world/jobs'
 import { nearMeshHeight } from '../src/world/mesh/priority'
 import { MeshSnapshotReceiver } from '../src/world/mesh-snapshots'
+import { moonBiomes, type MoonBiome } from '../src/world/moon/biomes'
 import { World } from '../src/world/world'
 
 class ChunkWorker {
@@ -47,6 +48,40 @@ function settle(tick: () => void, done: () => boolean, check?: (job: ChunkReques
 afterEach(() => {
   vi.unstubAllGlobals()
   ChunkWorker.requests = []
+})
+
+test('the same seed streams a liner on Earth and only lunar ground in each moon biome', async () => {
+  vi.stubGlobal('Worker', ChunkWorker)
+  let worker: ChunkWorker
+  const scope = {
+    onmessage: (_event: { data: ChunkRequest }) => {},
+    postMessage(data: ChunkReply) { worker.onmessage?.({ data }) },
+  }
+  vi.stubGlobal('self', scope)
+  await import('../src/world/chunk.worker')
+
+  function streamBerth(biome: 'vulkan' | MoonBiome) {
+    const world = new World(biome, 'Meerestrasse~wild~liner', [], undefined, false, undefined, 512, 'oval', biome)
+    const stream = new ChunkManager(world, { setColumn() {}, removeColumn() {} }, () => {}, () => false)
+    stream.update([120, 60, 40], 0)
+    const request = ChunkWorker.requests.shift()!
+    worker = request[0]
+    scope.onmessage({ data: request[1] })
+    stream.update(undefined, 0)
+    stream.dispose()
+    return world
+  }
+
+  expect(streamBerth('vulkan').columnAt(7, 2)!.data!.includes(Block.HullPlate)).toBe(true)
+  for (const biome of Object.keys(moonBiomes) as MoonBiome[]) {
+    const world = streamBerth(biome)
+    const data = world.columnAt(7, 2)!.data!
+    expect(data.includes(Block.HullPlate), biome).toBe(false)
+    expect(data.includes(Block.Water), biome).toBe(false)
+    const [height, surface] = world.terrain.sampleSurface(120, 40)
+    expect(world.read(120, height, 40), biome).toBe(surface)
+    expect(world.read(120, height + 1, 40), biome).toBe(Block.Air)
+  }
 })
 
 test('world entry publishes surfaces and defers deep geometry until the player descends', () => {

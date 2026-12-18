@@ -634,6 +634,8 @@ Der Flug dauert gut 16 Sekunden. Braucht das Gelände länger zum Laden, bleibt 
 
 ### Die fünf Mondbiome
 
+Kratermeer, Eisnadeln, Glutgräben, Prismenhain und Rostplateaus gibt es ausschließlich auf Monden. Inseln behalten ihre eigenen Biome, auch wenn sie eine Raketenstation haben. Auf dem Mond steht die Raumstation im Zentrum. Inselhäfen, Schiffe, Städte, Wälder und das U-Bahn-Netz bleiben auf der Erde.
+
 Jeder Mond hat **ein Biom** und eine Fläche von 512 × 512 Blöcken. Mit **M** oder **F6** öffnest du die Mondkarte. Der Seed bestimmt das Relief, die Anordnung der Kuppeln und Solarfelder, die Höhe des Kontrollturms und die Farbstreifen. Auf dem Dach steht je nach Station ein Antennenmast oder eine Empfangsschüssel. Die rot-weiße Rakete steht immer auf der zentralen Plattform. Die Station und der Startkorridor sind geschützt. Außerhalb kannst du Gestein abbauen und selbst bauen.
 
 | Kratermeer | Eisnadeln |

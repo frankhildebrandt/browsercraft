@@ -89,11 +89,10 @@ export class ChunkManager {
   requestPreview(ready: (view: PreviewView) => void) {
     const slot = this.slots[0]
     if (!slot || slot.busy || this.stopped || this.failed) return
-    const { id, seed, terrain } = this.world
+    const { id, terrain } = this.world
     this.previewReady = ready
     slot.busy = 'preview'
-    slot.worker.postMessage({ kind: 'preview', world: id, seed, width: terrain.width, islandDepth: terrain.depth,
-      shape: terrain.shape, biome: terrain.worldBiome, generator: terrain.version } satisfies ChunkRequest)
+    slot.worker.postMessage({ kind: 'preview', world: id, ...terrain.layout } satisfies ChunkRequest)
   }
 
   update(position: Vec3 | undefined, radius: number, ahead?: Vec3) {
@@ -210,12 +209,11 @@ export class ChunkManager {
       const column = depth ? depth.column : surface
       if (!column) return
       const { x, z, revision } = column
-      const key = { world: this.world.id, x, z, revision, width: this.world.width, islandDepth: this.world.depth, generator: this.world.terrain.version }
+      const key = { world: this.world.id, x, z, revision }
       slot.busy = columnKey(x, z)
       slot.depth = depth ? depth.layers : undefined
       if (!column.data) {
-        const { shape, biome } = this.world.terrain
-        const job: Job = { ...key, kind: 'generate', seed: this.world.seed, shape, biome }
+        const job: Job = { ...key, kind: 'generate', ...this.world.terrain.layout }
         slot.worker.postMessage(job)
         continue
       }
@@ -225,7 +223,7 @@ export class ChunkManager {
       else if (this.sink.appendColumn) pass = { kind: 'surface', eyeY: this.focus[1] }
       else this.depth.delete(column)
       const { buffers, ...snapshots } = slot.snapshots.prepare(this.world, [column, ...neighbors])
-      const job: Job = { ...key, kind: 'mesh', ...snapshots, pass }
+      const job: Job = { ...key, kind: 'mesh', width: this.world.width, islandDepth: this.world.depth, ...snapshots, pass }
       for (const buffer of buffers) this.meshTransfer += buffer.byteLength
       slot.worker.postMessage(job, buffers)
     }

@@ -1,7 +1,4 @@
-import { Terrain } from './terrain'
-import type { IslandOutline } from './island-outlines'
-import type { IslandWidth } from './island-size'
-import type { WorldBiome } from './biomes'
+import { Terrain, type TerrainLayout } from './terrain'
 import type { LodQuality } from './lod-quality'
 import { forestOverview } from './forest-overview'
 import type { ForestBatch } from './forest-overview'
@@ -10,13 +7,7 @@ import type { TerrainOverview } from './terrain-overview'
 import { LEGACY_ISLAND_WIDTH } from './grid'
 import { surveyIsland, type IslandSurveyData } from './island-survey'
 
-export interface OverviewRequest {
-  seed: string
-  generator: number
-  width: IslandWidth
-  depth: IslandWidth
-  shape: IslandOutline
-  biome: WorldBiome
+export interface OverviewRequest extends TerrainLayout {
   palette: Uint8Array
   quality: LodQuality
   boot: boolean
@@ -40,8 +31,9 @@ function publish(mesh: TerrainOverview | undefined, final: boolean, forest?: For
     [...transfer, ...(forest ?? []).map(batch => batch.instances.buffer)])
 }
 
-scope.onmessage = ({ data: { seed, generator, width, depth, shape, biome, palette, quality, boot, survey } }: MessageEvent<OverviewRequest>) => {
-  const terrain = new Terrain(seed, generator, width, shape, biome, depth)
+scope.onmessage = ({ data: request }: MessageEvent<OverviewRequest>) => {
+  const { width, depth, palette, quality, boot, survey } = request
+  const terrain = Terrain.fromLayout(request)
   if (survey) {
     const started = performance.now()
     const data = surveyIsland(terrain)
