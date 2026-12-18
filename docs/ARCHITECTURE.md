@@ -769,6 +769,8 @@ Beim [Flug](../src/game/rocket-flight.ts) steigt die Kamera mit dem Schiff auf. 
 
 ## Kisten und Türen
 
+Beim lokalen Spiel und beim Hosten im LAN liest der [Desktop-Server](../server/index.ts) für das [Inselverzeichnis](../server/room-store.ts) zunächst Insel- und Charakterdaten. Die [Vorprüfung](../server/room-record.ts) gibt keine Kisteninhalte frei. Die vollständige Prüfung läuft beim Laden des Raums. Für nicht mehr spielbare Generatoren und beschädigte Inseldaten bleibt die Wiederherstellung beim Start erhalten. Die [Prüfung der Kistenstandorte](../src/save/saved-chests.ts) gruppiert die Positionen nach Geländespalte und merkt sich auch nach einem fehlenden Block die Ergebnisse der übrigen Positionen.
+
 Beim erstmaligen [Befüllen einer Bauwerktruhe](../src/game/prefab-chests.ts) bestimmen Bauwerksseed und Zellkoordinaten die Beigabe. Bei 20 % der Würfe kommt eine [regionale Speise](../src/game/food/provisions.ts) hinzu, bei weiteren 15 % die Zutaten für eine Portion, wenn sie noch fehlen. Die vorgesehenen Funde behalten Vorrang. Leere Truhen bleiben leer, gespeicherte Inventare werden unverändert übernommen.
 
 Die Blockzustände speichern Holzart, Ausrichtung, Öffnung und Türhälfte. Beide Hälften werden gemeinsam platziert, entfernt und durch die Schwerkraft verschoben. Meshing, Zielstrahl und Kollision nutzen dieselben Quadermaße. Block-IDs ab 256 nutzen einen zusätzlichen Bereich exakt darstellbarer Ganzzahlen in den Voxel-Deltas. Die bisherigen Kodierungen bleiben lesbar. [Blockzustände](../src/world/construction.ts) · [Voxel-Deltas](../src/world/voxel-delta.ts)

@@ -207,6 +207,36 @@ test('a stray chest leaves the other chests, block edits and players of a server
   expect(server.read(code)).toMatchObject({ islandRevision: 1, deltas: record.deltas, chests: record.chests, players })
 })
 
+test('the desktop lobby lists saved islands without generating any terrain and checks chests on entry', async () => {
+  const generate = smallTerrain()
+  const path = storeDirectory()
+  const record = roomRecord(filledIsland())
+  const stray = [cellIndex(7, 40, -515), record.chests![0][1]] as ChestRecord
+  const saves = new RoomStore(path)
+  saves.write({ ...record, location: { cell: [0, 0] }, chests: [...record.chests!, stray] })
+  saves.write({ ...record, location: { cell: [1, 0] }, code: 'B234567', seed: 'Nebeninsel' })
+  generate.mockClear()
+
+  const store = new RoomStore(path)
+  await store.open({ deferTerrain: true })
+  expect(store.list().map(site => site.code).sort()).toEqual([code, 'B234567'])
+  expect(generate).not.toHaveBeenCalled()
+  expect(store.read(code)).toMatchObject({ chests: record.chests, deltas: record.deltas })
+  expect(generate).toHaveBeenCalledTimes(1)
+  expect(store.wasRecovered(code)).toBe(false)
+})
+
+test('repair checks each affected column once even when the first two chests moved', () => {
+  const generate = smallTerrain()
+  const record = roomRecord(filledIsland())
+  const store = new RoomStore(storeDirectory())
+  const moved = [7, 9].map(x => [cellIndex(x, 40, -515), record.chests![0][1]] as ChestRecord)
+  store.write({ ...record, chests: [...moved, ...record.chests!] })
+  generate.mockClear()
+  expect(store.read(code)?.chests).toEqual(record.chests)
+  expect(generate).toHaveBeenCalledTimes(1)
+})
+
 test('a restarted server room opens both saved chests with their contents', async () => {
   const generate = smallTerrain()
   const path = storeDirectory()

@@ -115,14 +115,25 @@ function withoutStrayChests(room: RoomRecord, checks?: GeneratedChestChecks): Ro
   return kept.length === chests.length ? undefined : { ...room, chests: kept }
 }
 
+function parseRoom(code: string, body: string) {
+  const saved = JSON.parse(body) as RoomRecord & { format: number }
+  if (!saved || !validIdentity(code, saved)) throw new Error('Der Raumspielstand ist beschädigt oder inkompatibel.')
+  return saved
+}
+
+/** List the island and its characters without generating terrain. Only a full read may supply chest contents. */
+export function roomForIndex(code: string, body: string) {
+  const { chests, ...record } = parseRoom(code, body)
+  if (playableGenerator(record.generator) && validState(record)) return record
+}
+
 /**
  * Validate the island identity independently of the data that can be rebuilt. A save whose only fault is a stray
  * chest inventory loads without it (`repaired`); any other fault regenerates the island (`recovered`).
  */
 export function decodeRoom(code: string, body: string, cached?: { verified: boolean; chestChecks: GeneratedChestChecks }):
   { record: RoomRecord; recovered: boolean; repaired?: boolean } {
-  const saved = JSON.parse(body) as RoomRecord & { format: number }
-  if (!saved || !validIdentity(code, saved)) throw new Error('Der Raumspielstand ist beschädigt oder inkompatibel.')
+  const saved = parseRoom(code, body)
   if (cached?.verified || validState(saved, cached?.chestChecks)) return { record: saved, recovered: false }
   const repaired = withoutStrayChests(saved, cached?.chestChecks)
   if (repaired && validState(repaired, cached?.chestChecks)) return { record: repaired, recovered: false, repaired: true }

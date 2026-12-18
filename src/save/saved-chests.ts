@@ -28,7 +28,7 @@ function everyChestExists(saved: SavedChests, size: IslandDimensions, indices: I
   return true
 }
 
-/** Cache immutable generated positions while validating editable cells on every save. */
+/** Check all unknown positions together so a repair can reuse the same terrain for the remaining chests. */
 export class GeneratedChestChecks {
   private readonly worlds = new Map<string, Map<number, boolean>>()
 
@@ -39,15 +39,13 @@ export class GeneratedChestChecks {
     this.worlds.set(key, checked)
     if (this.worlds.size > 8) this.worlds.delete(this.worlds.keys().next().value!)
     const unknown = [...indices].filter(index => !checked.has(index))
-    let valid = ![...indices].some(index => checked.get(index) === false)
-    if (valid && unknown.length) {
+    if (unknown.length) {
       for (const [index, present] of generatedChestPresence(saved, size, unknown)) {
         checked.set(index, present)
-        if (!present) { valid = false; break }
       }
     }
     if (checked.size > 2048) this.worlds.delete(key)
-    return valid
+    return [...indices].every(index => checked.get(index))
   }
 }
 
