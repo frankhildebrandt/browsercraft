@@ -2,7 +2,8 @@ import { stormFlash } from 'slop3.js/simulation/lightning'
 import { PhaseChoices } from 'slop3.js/simulation/phase-choices'
 import { rainbowStrength, surfaceCover } from 'slop3.js/simulation/precipitation'
 import { mix, smooth } from 'slop3.js/animation/interpolation'
-import type { IslandBiome } from './biomes'
+import type { WorldBiome } from './biomes'
+import { isMoonBiome } from './moon/biomes'
 import { splitExpeditionSeed } from './expedition-density'
 import { hashAt, seedHash } from './noise'
 import { advanceDaylight, blendSky, calmSky, DAY_LENGTH, nightSky, skyPresets } from './night-sky'
@@ -34,6 +35,9 @@ export interface WeatherFrame extends Conditions {
 export type WindTravel = [east: number, south: number]
 export const clearWeather: WeatherFrame = {
   ...patterns.clear, wetness: 0, snowCover: 0, east: .12, south: .07, flash: 0, sky: calmSky, effect: noEffect, rainbow: 0,
+}
+export const orbitalWeather: WeatherFrame = {
+  ...clearWeather, east: 0, south: 0, wind: 0, cloud: 0, label: 'Sternenhimmel', sky: { ...calmSky, stars: 1 },
 }
 export const WEATHER_PHASE = 384
 export const WEATHER_BLEND = 56
@@ -82,10 +86,14 @@ export class IslandWeather {
   skyOverride: SkyPreset | null = null
   effectOverride: EffectId | null = null
 
-  constructor(seed: string, biome: IslandBiome) {
+  private readonly lunar: boolean
+
+  constructor(seed: string, biome: WorldBiome) {
     const { base, linerPort } = splitExpeditionSeed(seed)
     this.seed = seedHash(base)
-    this.atmosphere = atmosphereForBiome(biome)
+    this.lunar = isMoonBiome(biome)
+    this.atmosphere = isMoonBiome(biome) ? { name: orbitalWeather.label, weather: { clear: 1 }, effects: ['none'], sky: {},
+      palette: [0x020415, 0x18223d, 0xf8f2ec, 0x7890b5, 1] } : atmosphereForBiome(biome)
     const choices = Object.entries(this.atmosphere.weather) as [PatternId, number][]
     if (linerPort) choices.push(['harbourHaze', HARBOUR_HAZE_WEIGHT])
     this.choices = new PhaseChoices(choices, this.seed)
@@ -100,6 +108,7 @@ export class IslandWeather {
   }
 
   sample(time: number, dayTime = advanceDaylight(78, time)): WeatherFrame {
+    if (this.lunar) return { ...orbitalWeather }
     this.prepare(time)
     const blend = phaseBlend(time)
     const frame = blend === 1 || this.start === this.end ? { ...this.end } : blendWeather(this.start, this.end, blend)
@@ -120,6 +129,7 @@ export class IslandWeather {
   private readonly sheetAt = (time: number) => mix(this.start.sheet, this.end.sheet, phaseBlend(time))
 
   windAt(time: number): WindTravel {
+    if (this.lunar) return [0, 0]
     this.prepare(time)
     const blend = phaseBlend(time)
     return [this.start.east + (this.end.east - this.start.east) * blend,

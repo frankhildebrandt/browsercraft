@@ -32,7 +32,7 @@ export class AchievementTracker {
 
   constructor(private readonly world: World, readonly global: AchievementProgress, readonly island: AchievementProgress,
     private readonly update: (view: AchievementView, unlocked: Unlock[]) => void) {
-    this.biome = world.terrain.biome
+    this.biome = world.terrain.worldBiome
     this.sight = new BlockSight(world.read, id => this.saw(id))
   }
 

@@ -1,5 +1,5 @@
 import { hashAt } from './noise'
-import type { IslandBiome } from './biomes'
+import type { WorldBiome } from './biomes'
 import type { Mode } from '../game/session'
 
 export { chartDistance, courseFrom, pointOnCourse } from 'slop3.js/navigation/course'
@@ -7,20 +7,24 @@ export { chartDistance, courseFrom, pointOnCourse } from 'slop3.js/navigation/co
 export type ChartCell = [number, number]
 export type ChartPoint = [number, number]
 /** `liner` marks an island with an ocean liner berth, the only kind of port a liner can call at. */
-export interface IslandLocation { cell: ChartCell; position?: ChartPoint; parent?: string; liner?: true }
+export interface IslandLocation { cell: ChartCell; position?: ChartPoint; parent?: string; liner?: true; moon?: string }
 export interface Island {
   code: string
   name: string
   mode: Mode
   count: number
   location?: IslandLocation
-  biome?: IslandBiome
+  biome?: WorldBiome
 }
 export type ChartIsland = Island & { location: IslandLocation }
 export interface ChartNetwork { islands: ChartIsland[]; links: [string, string][] }
 export interface SeaChart { origin: ChartIsland; routes: ChartIsland[]; network: ChartNetwork }
 /** A destination marked `liner` is reached aboard the ocean liner instead of the rowing boat. */
 export type Destination = ({ code: string; name: string; location: IslandLocation } | { explore: number }) & { liner?: true }
+
+/** The first flight from a pad discovers its destination on the server. */
+export type FlightDestination = { rocket: true; code?: string; name?: string }
+export type TravelDestination = Destination | FlightDestination
 
 export const ISLAND_NAME_LIMIT = 42
 export const validIslandName = (name: unknown): name is string =>

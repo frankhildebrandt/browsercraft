@@ -239,6 +239,7 @@ export const Block = {
   // Sixty-four combinations in four bearings, then the open door on either axis.
   SafeDoor: 18336,
   BrassPlaque: 18600,
+  Rocket: 18900, SolarPanel: 18901,
 } as const
 
 export const Item = {

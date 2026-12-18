@@ -1,4 +1,4 @@
-import { biomes } from '../world/biomes'
+import { validWorldBiome } from '../world/biomes'
 import { ISLAND_NAME_LIMIT, validChartCell } from '../world/sea-chart'
 import type { ChartIsland } from '../world/sea-chart'
 
@@ -19,7 +19,7 @@ function chartIsland(value: unknown): value is ChartIsland {
     (island.mode === 'free' || island.mode === 'collect') && island.count === 0 &&
     Boolean(site && validChartCell(site.cell) && (site.position === undefined || validChartCell(site.position)) &&
       (site.parent === undefined || (typeof site.parent === 'string' && site.parent !== island.code))) &&
-    (island.biome === 'temperate' || (typeof island.biome === 'string' && Object.hasOwn(biomes, island.biome)))
+    validWorldBiome(island.biome)
 }
 
 export function validExpedition(value: unknown, root: string, name: string, mode: string): value is ExpeditionRecord {

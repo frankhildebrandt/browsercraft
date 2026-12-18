@@ -33,7 +33,7 @@ export class IslandMapSource {
         signal.onabort = () => reject(signal.reason)
         worker.onmessage = ({ data }: MessageEvent<IslandMapData>) => resolve(data)
         worker.onerror = worker.onmessageerror = () => reject(new Error('Die Karte konnte nicht geladen werden.'))
-        const { version, width, depth, biome, shape } = terrain
+        const { version, width, depth, worldBiome: biome, shape } = terrain
         worker.postMessage({ seed, generator: version, width, depth, biome, shape } satisfies IslandMapRequest)
       })
     } finally {

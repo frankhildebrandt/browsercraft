@@ -1,6 +1,6 @@
 import { isChest } from '../blocks/catalog'
 import { validChests } from '../game/chest-storage'
-import type { IslandBiome } from '../world/biomes'
+import type { WorldBiome } from '../world/biomes'
 import { cellCoordinates, cellIndex, chunkOf, columnIndex, columnKey, localOf, playableGenerator } from '../world/grid'
 import type { Vec3 } from '../world/grid'
 import type { IslandOutline } from '../world/island-outlines'
@@ -12,7 +12,7 @@ interface SavedChests {
   seed: string
   generator: number
   shape?: IslandOutline
-  biome?: IslandBiome
+  biome?: WorldBiome
   chests?: unknown
   deltas: Iterable<number>
 }

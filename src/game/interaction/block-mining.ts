@@ -37,6 +37,10 @@ export class BlockMining {
     if (this.target !== key) this.progress = 0
     this.target = key
     if (this.cooldown) return false
+    if (world.dock.station?.voxel(...hit.cell) !== undefined) {
+      this.noticeMine('Die Raketenstation ist geschützt.')
+      return false
+    }
     if (isChest(hit.block) && world.chests.hasItems(hit.cell)) {
       this.noticeMine('Leere die Kiste zuerst.')
       return false

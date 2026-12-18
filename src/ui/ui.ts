@@ -17,7 +17,7 @@ import type { AchievementData } from '../game/achievements/journal'
 import { layout } from './layout'
 import { OnlineLobby } from './online-lobby'
 import { ROOM_SIZE } from '../multiplayer/protocol'
-import type { ChestCommand, Connect, Destination } from '../multiplayer/protocol'
+import type { ChestCommand, Connect, TravelDestination } from '../multiplayer/protocol'
 import type { ChartPoint } from '../world/sea-chart'
 import type { IslandAdminCommand } from '../world/island-admin'
 import { IslandAdminView } from './island-admin'
@@ -69,7 +69,7 @@ interface Actions {
   islandMapOpen(): void
   islandMapClose(): void
   applyUpdate(): void
-  sail(destination: Destination, origin: ChartPoint): void
+  sail(destination: TravelDestination, origin?: ChartPoint): void
   skipVoyage(): void
   setting<K extends keyof Preferences>(key: K, value: Preferences[K]): void
   graphicsPreset(index: number): void
@@ -225,7 +225,8 @@ export class UI {
 
   pause(session: Session, avatar: Avatar, title: string, detail: string, control: Control, pointerAvailable: boolean,
     pointerHeld: boolean, fullscreenAvailable: boolean, admin: boolean) {
-    this.dom.text('pause-mode', `${session.name} · ${biomeName(session.world.terrain.biome)} · ${session.temporaryCreative ? 'Temporäres Creative' : modeName(session.mode)}`)
+    this.dom.text('open-island-map', session.world.terrain.moon ? 'Mondkarte' : 'Inselkarte')
+    this.dom.text('pause-mode', `${session.name} · ${biomeName(session.world.terrain.worldBiome)} · ${session.temporaryCreative ? 'Temporäres Creative' : modeName(session.mode)}`)
     this.dom.text('pause-title', title)
     this.dom.text('pause-character-name', avatarName(avatar))
     this.dom.text('pause-detail', pointerHeld ? 'Esc setzt das Spiel mit Mausfang fort. Mit Tab wählst du eine Menüaktion.' : detail)

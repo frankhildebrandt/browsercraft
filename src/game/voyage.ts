@@ -6,6 +6,7 @@ import { ISLAND_SEPARATION, SAILING_RANGE, SEARCH_END, SEARCH_START, chartDistan
 import type { ChartPoint, Destination } from '../world/sea-chart'
 import { clearWeather } from '../world/weather'
 import type { WeatherFrame } from '../world/weather'
+import type { RocketFrame } from './rocket-flight'
 import type { Pose } from './player'
 import type { IslandMoment } from './island-clock'
 import { mix, smooth } from 'slop3.js/animation/interpolation'
@@ -34,8 +35,8 @@ export interface VoyageView {
   rider?: { pose: Pose; motion: 'Jump' | 'Idle'; visible: boolean }
 }
 
-/** A view of any crossing. A liner passage carries no boat frame and leaves the rowing boat at its mooring. */
-export type CrossingView = Omit<VoyageView, 'boat'> & Partial<Pick<VoyageView, 'boat'>>
+/** The rowing boat stays moored when travelling by liner or rocket. */
+export type CrossingView = Omit<VoyageView, 'boat'> & { boat?: BoatFrame; rocket?: RocketFrame }
 
 export class Voyage {
   phase: 'departure' | 'sea' | 'arrival' = 'departure'
@@ -81,6 +82,13 @@ export class Voyage {
 
   get title() { return 'name' in this.destination ? this.destination.name : 'Unkartierte Gewässer' }
   get berthing() { return this.phase === 'arrival' && this.elapsed > this.approachSeconds }
+
+  label(source: string) {
+    if (this.phase === 'departure') return `Abfahrt von ${source}`
+    if (this.phase === 'sea') return this.exploring ? 'Horizont absuchen' : 'Auf offener See'
+    if (this.berthing) return 'Anlegen'
+    return this.failure ? 'Rückkehr zum Bootssteg' : this.exploring ? 'Land in Sicht' : 'Anfahrt zum Bootssteg'
+  }
 
   advance(dt: number, ready: boolean, landing: Vec3 = this.source, width: number = WIDTH, focus?: () => Vec3): 'transfer' | 'landed' | undefined {
     const previous = this.elapsed

@@ -1,8 +1,9 @@
+import type { WorldBiome } from './biomes'
 import type { IslandLayout } from './island-admin'
 import { islandMapData } from './island-map-data'
 import { Terrain } from './terrain'
 
-export type IslandMapRequest = IslandLayout & { generator: number }
+export type IslandMapRequest = Omit<IslandLayout, 'biome'> & { biome: WorldBiome; generator: number }
 
 const scope = self as DedicatedWorkerGlobalScope
 scope.onmessage = ({ data }: MessageEvent<IslandMapRequest>) => {

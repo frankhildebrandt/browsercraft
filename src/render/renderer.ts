@@ -20,6 +20,8 @@ import { BiomeLook } from './biome-look'
 import { BlockSurfaceDetail } from './block-surface-detail'
 import { BlockTextureAtlas } from './block-texture-atlas'
 import { Boat } from './boat'
+import { OrbitalSky } from './orbital-sky'
+import { Rocket } from './rocket'
 import { MillDrives } from './klopfstein/drives'
 import { animateFurnaceFire } from './liner/furnace-fire'
 import { LinerWorks } from './liner/works'
@@ -170,6 +172,11 @@ export class Renderer {
   private readonly reflection = new WaterReflection()
   private readonly ocean: OceanRenderer
   private readonly boat = new Boat()
+  private rocket?: Rocket
+  private orbit?: OrbitalSky
+  private readonly orbitalLight = new Vector3(.66, .64, .45).normalize()
+  private readonly spaceTop = new Color(0x030615)
+  private readonly spaceHorizon = new Color(0x273652)
   private readonly seaMotion = new SeaMotion()
   private readonly voyageVisibility = { value: 1 }
   private voyage?: CrossingView & { avatar: Avatar }
@@ -836,7 +843,12 @@ export class Renderer {
     const effectsTime = environment?.weatherTime ?? animation
     const [windEast, windSouth] = environment?.windTravel ?? [weather.east * animation, weather.south * animation]
     const angle = time / DAY_LENGTH * Math.PI * 2
-    this.direction.set(Math.cos(angle) * .73, Math.sin(angle), -.54).normalize()
+    const lunar = Boolean(world?.terrain.moon)
+    const altitude = this.voyage?.rocket?.space ?? 0
+    const space = lunar ? 1 : altitude
+    if (lunar) this.direction.set(Math.cos(angle), .56 + .4 * Math.sin(angle), .52).normalize()
+    else this.direction.set(Math.cos(angle) * .73, Math.sin(angle), -.54).normalize()
+    if (altitude) this.direction.lerp(this.orbitalLight, altitude).normalize()
     const daylight = Math.min(1, Math.max(0, (this.direction.y + .16) * 2.35))
     const dusk = Math.max(0, 1 - Math.abs(this.direction.y) * 4.8) * .55
     const air = this.atmosphere
@@ -849,7 +861,7 @@ export class Renderer {
     const land = this.voyage?.land ?? 1
     const biome = world?.terrain.biome
     this.alpineRock.uniforms.alpineRockActive.value = biome === 'alpen'
-    this.look.update(biome, land)
+    this.look.update(lunar ? undefined : biome, land)
     const seaMist = this.voyage?.seaMist ?? 0
     const fog = Math.max(this.look.fogDensity(weather.fog, eye[1] - WATER_PLANE), seaMist * .88)
     air.sunDirection.value.copy(this.direction)
@@ -901,6 +913,10 @@ export class Renderer {
     if (eclipse > 0) {
       air.topColor.value.lerp(this.eclipseSky, eclipse * .92)
       air.horizon.value.lerp(this.eclipseHorizon, eclipse * .83)
+    }
+    if (space) {
+      air.topColor.value.lerp(this.spaceTop, space)
+      air.horizon.value.lerp(this.spaceHorizon, space)
     }
     air.daylight.value = daylight * (1 - eclipse * .76)
     air.clock.value = effectsTime
@@ -987,7 +1003,14 @@ export class Renderer {
     this.camera.position.set(...eye)
     this.camera.rotation.set(pitch, yaw, 0)
     this.camera.updateMatrixWorld()
-    this.boat.update(this.voyage?.boat, animation, sea, eye, seaFrame)
+    this.boat.object.visible = space < 1
+    if (this.boat.object.visible) this.boat.update(this.voyage?.boat, animation, sea, eye, seaFrame)
+    const station = world?.dock.station
+    if (station && !this.rocket) {
+      this.rocket = new Rocket()
+      this.scene.add(this.rocket.object)
+    }
+    this.rocket?.update(land || this.voyage?.rocket ? station : undefined, this.voyage?.rocket, animation)
     if (this.voyage) {
       const { avatar, rider } = this.voyage
       if (rider) this.avatars.setLocal(rider.visible ? { avatar, pose: rider.pose, motion: rider.motion, strike: 0 } : undefined)
@@ -1022,12 +1045,13 @@ export class Renderer {
     stamp = performance.now()
     costs.lights = stamp - mark
     mark = stamp
-    this.ocean.update(this.camera.position, this.terrain.visible ? this.columns.values() : undefined,
+    this.ocean.object.visible = space < 1
+    if (this.ocean.object.visible) this.ocean.update(this.camera.position, this.terrain.visible ? this.columns.values() : undefined,
       extended || this.voyage ? clip + SIZE : undefined, this.distantTerrain.object.visible, sea.swell > 0)
     this.grass.update(this.camera.position, effectsTime, daylight, this.detailedEffects, weather.east, weather.south)
     this.linerWorks.update(effectsTime, daylight, weather.east, weather.south)
     const mistSteps = this.detailedEffects ? 6 : 3
-    this.clouds.update(eye, weather, weatherProfile.detail, !submerged)
+    this.clouds.update(eye, weather, weatherProfile.detail, !submerged && space < 1)
     this.groundMist.update(groundMist, windEast, windSouth, mistSteps)
     const volumeSteps = groundMist > .01 ? weatherProfile.volumeSteps : 0
     this.groundMist.volume.update(volumeSteps, exposure)
@@ -1035,8 +1059,14 @@ export class Renderer {
     const nearbyLava = land > .05 && (weather.effect.id === 'embers' || weather.embers > .015) &&
       (lavaLevel === undefined || Math.abs(eye[1] - lavaLevel) < 17)
     this.precipitation.update(this.camera.position, effectsTime, animation, windEast, windSouth,
-      weather, daylight, this.detailedEffects, weatherProfile, submerged, world, groundMist > .01, nearbyLava)
-    this.wonders.update(animation, weather, daylight, weatherProfile, Boolean(world && !submerged))
+      weather, daylight, this.detailedEffects, weatherProfile, submerged || space === 1, world, groundMist > .01, nearbyLava)
+    this.wonders.update(animation, weather, daylight, weatherProfile, Boolean(world && !submerged && space < 1))
+    if (space && !this.orbit) {
+      this.orbit = new OrbitalSky()
+      this.scene.add(this.orbit.object)
+    }
+    this.orbit?.update(this.camera.position, clip, submerged ? 0 : space)
+    this.sky.visible = submerged || space < 1
     this.sky.position.copy(this.camera.position)
     const updateShadow = this.lighting.update(this.camera, this.direction, daylight, animation, weather.cloud, weather.flash)
     this.look.lighting(this.lighting.sun.color, this.lighting.ambient.color, daylight)

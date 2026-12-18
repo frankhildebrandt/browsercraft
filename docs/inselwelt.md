@@ -614,6 +614,40 @@ Auf der ovalen Alpeninsel `Hochgrat~wild` (1.024 × 1.024) bringt dich die Bahn 
 | --- | --- |
 | ![Zwei gelbe Gondeln begegnen sich neben einer Stütze, die beide Seilstränge trägt](szenenbilder/gipfelseilbahn/schattengrat.webp) | ![Eine rote Gondel wechselt unter der Umlenkrolle auf den Rückstrang](szenenbilder/gipfelseilbahn/umlenkung.webp) |
 
+## Mit der Rakete zum Mond
+
+Auf rund 28 Prozent der neu erzeugten Inseln führt ein heller Seitensteg vom Bootsanleger zu einer **Raketenstation**. Auf der Inselkarte und der Minimap erkennst du sie an einer korallroten Rakete. Geh bis zur gestreiften Fläche vor der Rakete und drücke **T**. Beim ersten Besuch steht im Flugplan **Unbekannter Mond**. Mit **Starten** entdeckst du das Ziel.
+
+| Seitensteg am Bootsanleger | Nach der Landung im Prismenhain |
+| --- | --- |
+| ![Heller Seitensteg zwischen dem Bootsanleger und der Startplattform](szenenbilder/mondreise/seitensteg.webp) | ![Rot-weiße Rakete vor violetten Kristallen und einem blauen Planeten](szenenbilder/mondreise/ankunft.webp) |
+
+Der erste Flug im Inselnetz entdeckt immer einen neuen Mond. Sind bereits Monde mit freien Plätzen bekannt, führt ein Erstflug mit 45 Prozent Wahrscheinlichkeit zu einem davon und mit 55 Prozent zu einem neuen. **Jede Raketenstation behält danach ihr Ziel.** Du siehst bei späteren Flügen den Namen, das Biom und die Belegung. Ein volles Ziel bleibt im Plan und ist mit **Belegt** markiert.
+
+Auf dem Mond führt dich der Richtungspfeil zur **Raumstation** in der Mitte. Öffne dort mit **T** den **Rückflug**. Du kannst jede Insel wählen, deren Raketenstation diesen Mond schon angeflogen hat. Das gilt auch für Verbindungen, die Mitspieler entdeckt haben. So kann ein Mond zwei weit voneinander entfernte Inseln verbinden. Die Routen bleiben nach einem Neustart erhalten. Auf der Seekarte erscheinen nur Inseln.
+
+| Abflug an der Küste | Im Orbit | Landeanflug im Eis |
+| --- | --- | --- |
+| ![Triebwerksstrahl und Rauch über der Startrampe am Meer](szenenbilder/mondreise/abflug.webp) | ![Die Rakete zieht vor einem blauen Planeten durch den Sternenhimmel](szenenbilder/mondreise/orbit.webp) | ![Die Rakete bremst über der beleuchteten Plattform zwischen Eisnadeln](szenenbilder/mondreise/landung.webp) |
+
+Der Flug dauert gut 16 Sekunden. Braucht das Gelände länger zum Laden, bleibt die Rakete bis dahin im Orbit. Die **Leertaste** überspringt die Kamerafahrt. Bei aktivierter Bewegungseinschränkung im System verkürzt das Spiel den Flug automatisch.
+
+### Die fünf Mondbiome
+
+Jeder Mond hat **ein Biom** und eine Fläche von 512 × 512 Blöcken. Mit **M** oder **F6** öffnest du die Mondkarte. Der Seed bestimmt das Relief, die Anordnung der Kuppeln und Solarfelder, die Höhe des Kontrollturms und die Farbstreifen. Auf dem Dach steht je nach Station ein Antennenmast oder eine Empfangsschüssel. Die rot-weiße Rakete steht immer auf der zentralen Plattform. Die Station und der Startkorridor sind geschützt. Außerhalb kannst du Gestein abbauen und selbst bauen.
+
+| Kratermeer | Eisnadeln |
+| --- | --- |
+| ![Raumstation mit Empfangsschüssel vor hellen Kraterrändern und dunklen Becken](szenenbilder/mondreise/kratermeer.webp) | ![Die Raumstation liegt zwischen Spitzen aus Reifglas und Eis](szenenbilder/mondreise/eisnadeln.webp) |
+| Helle Schutthänge umgeben dunkle Schieferbecken und überlappende Einschlagkrater. | Aus verschneiten Senken ragen schmale Grate aus Eis und Reifglas. |
+
+| Glutgräben | Prismenhain | Rostplateaus |
+| --- | --- | --- |
+| ![Dunkle Basaltebene mit rot durchzogenen Gräben](szenenbilder/mondreise/glutgraeben.webp) | ![Amethystpfeiler mit hellen Spitzen rings um Solarpaneele und Kontrollturm](szenenbilder/mondreise/prismenhain.webp) | ![Rostrote Tafelberge mit steilen Stufen](szenenbilder/mondreise/rostplateaus.webp) |
+| In tiefen Rissen zwischen Basalt und Obsidian liegt orangefarbenes Glutgestein. | Violette Amethystpfeiler mit Quarzspitzen stehen zwischen blauen Schieferflächen. | Terrassen aus rostrotem Gestein, Ton und rotem Sand führen auf hohe Tafelberge. |
+
+Für eine Testinsel mit garantierter Raketenstation kannst du ab Generator 96 die Seed-Endung `~rakete` verwenden, etwa `Himmelsbrücke~rakete`. Der Zusatz lässt das Relief unverändert. [Prüfszene für alle fünf Monde](../scenes/mondreise.ts) · [Aufnahmen nachstellen](werkstatt.md#szenenwerkstatt)
+
 ## Zwischen Inseln reisen
 
 Jede Insel hat einen unzerstörbaren Bootssteg an der Südküste. Im Einzel- und Mehrspieler zeigt der Richtungspfeil zum Anleger. Drücke dort **T**, um die Weltkarte zu öffnen. Verschiebe die Karte durch Ziehen oder mit den Pfeiltasten und zoome mit dem Mausrad oder **+/−**. **Gesamtes Netz** zeigt die bereits entdeckten Inseln und ihre Verbindungen. **Aktuelle Insel** bringt dich zurück zum Anleger. Jede bekannte Insel innerhalb des äußeren Kreises von 660 Metern ist direkt per Klick oder über **Ablegen** in der Liste erreichbar. Weiter entfernte Ziele erreichst du über Zwischenstopps.

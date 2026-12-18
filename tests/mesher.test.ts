@@ -213,3 +213,10 @@ test('a free-standing campfire produces a model position without a full terrain 
   expect(section.campfires).toEqual(new Uint8Array([15, 5, 6, 0]))
   expect(section.land).toBeUndefined()
 })
+
+test('the rocket collision hull leaves no static terrain mesh behind at launch', () => {
+  const data = new Uint16Array(AREA * SIZE * 3)
+  const before = meshColumn({ data, sections: new Map() }, [])
+  data[columnIndex(7, 37, 7)] = Block.Rocket
+  expect(meshColumn({ data, sections: new Map() }, [])).toEqual(before)
+})

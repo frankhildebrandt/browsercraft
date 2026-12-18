@@ -70,6 +70,7 @@ function outlyingSettlements(terrain: Terrain, inhabited: readonly Inhabited[]):
 
 /** Every settlement of a generated island, starting with the dock that every island has. */
 export function npcSettlements(terrain: Terrain): NpcSettlement[] {
+  if (terrain.moon) return []
   const inhabited = terrain.prefabs.flatMap(prefab => {
     const sites = residentSites(prefab)
     return sites.length ? [{ prefab, sites }] : []

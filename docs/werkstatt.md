@@ -18,6 +18,16 @@ Mit `npm run scene -- grafikschau --webgpu --set kamera=regen --set varianten=pr
 
 Mit `npm run scene -- grafikschau --set kamera=mauer --set varianten=texturen --size 1280x720` zeichnest du dieselbe Mauer mit „Hoch“, „Nahdetails · 1024 px“ und allen drei HiRes-Stufen. Für die [Beispielbilder](szenenbilder/grafikschau/texturen/) wurde `--webgpu` verwendet. Mit `--view hires512` erhältst du nur diese Stufe. Die Werkstatt erzeugt die Texturen vor der Aufnahme synchron und verwendet den Bildcache des Spiels nicht.
 
+Die [Szene Mondreise](../scenes/mondreise.ts) stellt die [Stationen und Flugbilder](inselwelt.md#mit-der-rakete-zum-mond) nach. Für `temperate` steht die Rakete am Seitensteg von `Himmelsbrücke~rakete`. Bei einem Mond erzeugt `seed=13` den Seed `Selene-13`. Wähle `kratermeer` (7), `eisnadeln` (52), `glutgraeben` (22), `prismenhain` (13) oder `rostplateaus` (18) für die abgebildeten Varianten. Die Kameras heißen `station`, `basis`, `umgebung`, `ankunft`, `orbit` sowie `start` auf der Insel und `landung` auf dem Mond.
+
+```sh
+npm run scene -- mondreise --set biom=temperate --view start --size 1280x720
+npm run scene -- mondreise --set biom=eisnadeln --set seed=52 --view landung --size 1280x720
+npm run scene -- mondreise --set biom=prismenhain --set seed=13 --view ankunft --webgpu
+```
+
+Weitere Beispiele für die Szenenwerkstatt
+
 ```sh
 npm run scene
 npm run scene -- torbogen --set breite=11 --set material=basalt --view gesamt

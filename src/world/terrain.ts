@@ -14,8 +14,10 @@ import type { Vec3 } from './grid'
 import { BiomeLandscape } from './biome-landscape'
 import { BiomeVariation, REGIONAL_TERRAIN_HEIGHT } from './biome-variation'
 import { islandBiome } from './biomes'
-import { expeditionDensity, islandLayoutSeed, splitExpeditionSeed, type ExpeditionDensity } from './expedition-density'
-import type { IslandBiome } from './biomes'
+import { expeditionDensity, hasRocketPort, islandLayoutSeed, splitExpeditionSeed, type ExpeditionDensity } from './expedition-density'
+import type { IslandBiome, WorldBiome } from './biomes'
+import { isMoonBiome } from './moon/biomes'
+import { MoonLandscape } from './moon/landscape'
 import { foodForBiome } from './foods'
 import { DockLayout } from './dock'
 import { chooseDockSite } from './dock-site'
@@ -67,6 +69,9 @@ const inRiver = (sample: RiverSample | undefined, level: number) =>
   sample !== undefined && sample.distance <= sample.width && sample.level === level
 
 export class Terrain {
+  readonly moon?: MoonLandscape
+  readonly worldBiome: WorldBiome
+  /** Terrestrial palette for island-only systems, including the soundtrack. */
   readonly biome: IslandBiome
   readonly width: IslandWidth
   readonly depth: IslandWidth
@@ -100,22 +105,31 @@ export class Terrain {
   private readonly citadelRidge?: CitadelRidge
 
   constructor(seed: string, readonly version = GENERATOR_VERSION, width?: IslandWidth, shape?: IslandOutline,
-    readonly biomeOverride?: IslandBiome, depth = width) {
+    readonly biomeOverride?: WorldBiome, depth = width) {
     if (!playableGenerator(version)) throw new Error('Die Insel muss mit dem aktuellen Generator neu erzeugt werden.')
     if (width !== undefined && !validIslandSize(width, depth, version)) throw new Error('Diese Inselgröße ist nicht verfügbar.')
     const layoutSeed = islandLayoutSeed(seed, version)
     this.sourceSeed = seed
     this.seed = seedHash(layoutSeed)
-    this.discoveryDensity = expeditionDensity(seed)
-    this.linerPort = splitExpeditionSeed(seed).linerPort
+    this.discoveryDensity = isMoonBiome(biomeOverride) ? 'wild' : expeditionDensity(seed)
+    this.linerPort = !isMoonBiome(biomeOverride) && splitExpeditionSeed(seed).linerPort
     const dimensions = islandDimensions(seed, version, width, depth)
     this.width = dimensions.width
     this.depth = dimensions.depth
     this.shape = islandOutline(seed, version, shape)
     this.outline = new IslandShape(this.seed, this.width, this.shape, this.depth)
-    this.biome = biomeOverride ?? islandBiome(seed, version)
+    this.worldBiome = biomeOverride ?? islandBiome(seed, version)
+    if (isMoonBiome(this.worldBiome)) {
+      this.moon = new MoonLandscape(this.worldBiome, this.seed, this.width)
+      this.biome = this.moon.palette
+      this.uplandLakes = []
+      this.riverChannels = []
+      this.cableRoutes = []
+      this.buriedCity = null
+      this.trailsPrepared = this.metroTrailsPrepared = true
+    } else this.biome = this.worldBiome
     this.flora = new IslandFlora(this.biome, this.seed)
-    if (this.biome !== 'temperate') this.landscape = new BiomeLandscape(this.biome, this.seed, this.outline, this.discoveryDensity,
+    if (!this.moon && this.biome !== 'temperate') this.landscape = new BiomeLandscape(this.biome, this.seed, this.outline, this.discoveryDensity,
       version >= ALPINE_HORNS_GENERATOR_VERSION,
       this.biome === 'alpen' && version >= ALPINE_RANGES_GENERATOR_VERSION ? alpineRange(layoutSeed, this.seed) : undefined)
     this.geology = { seed: this.seed, minerals: this.landscape?.expanded?.minerals }
@@ -124,7 +138,7 @@ export class Terrain {
     if (this.biome === 'temperate') {
       this.regional = new BiomeVariation(this.biome, this.seed, this.outline.scale, this.ridge)
     }
-    if (version >= CITADEL_GENERATOR_VERSION) {
+    if (!this.moon && version >= CITADEL_GENERATOR_VERSION) {
       this.citadelRidge = chooseCitadelRidge(this.biome, this.discoveryDensity, this.outline,
         this.seed, (x, z) => this.landscapeHeight(x, z))
     }
@@ -160,13 +174,15 @@ export class Terrain {
       const site = this.coastalDock
         ? chooseDockSite(this.seed, this.width, this.maxZ, surface,
           (x, z) => this.outline.inlandDistance(x, z) >= -9) : undefined
-      this.dockLayout = new DockLayout(this.sourceSeed, surface, this.depth, site, this.version >= CONNECTED_TRAILS_GENERATOR_VERSION)
+      this.dockLayout = new DockLayout(this.sourceSeed, surface, this.depth, site, this.version >= CONNECTED_TRAILS_GENERATOR_VERSION,
+        this.moon ? 'moon' : hasRocketPort(this.sourceSeed, this.version) ? 'island' : undefined)
     }
     return this.dockLayout
   }
 
   reservesDock(minX: number, maxX: number, minZ: number, maxZ: number) {
-    return this.coastalDock && this.dock.reserves(minX, maxX, minZ, maxZ)
+    return this.coastalDock ? this.dock.reserves(minX, maxX, minZ, maxZ) :
+      this.dock.station?.reserves(minX, maxX, minZ, maxZ) ?? false
   }
 
   regionalPrefabSite(site: PrefabSite, attempt: number, seed: number) {
@@ -267,7 +283,7 @@ export class Terrain {
   dockTrailAt(x: number, z: number) { return this.trailPlan.dockAccessAt(x, z) }
 
   get metro(): MetroWorks | undefined {
-    if (this.version < METRO_GENERATOR_VERSION) return
+    if (this.moon || this.version < METRO_GENERATOR_VERSION) return
     if (this.metroWorks) return this.metroWorks
     // Station placement reads the base walking network. The station paths are added once placement is final.
     this.planningMetro = true
@@ -351,11 +367,12 @@ export class Terrain {
   }
 
   surface(x: number, z: number): number {
+    if (this.moon) return this.moon.sample(x, z)[0]
     return this.surfaceFromBase(x, z, this.landscapeHeight(x, z), this.riverAt(x, z))
   }
 
   naturalSurfaceBlock(x: number, z: number, height = this.surface(x, z)) {
-    return this.surfaceLayer(x, z, height)[0]
+    return this.moon?.sample(x, z)[1] ?? this.surfaceLayer(x, z, height)[0]
   }
 
   /** Return the surface of natural ice only where the column actually generates an ice cap. */
@@ -382,7 +399,7 @@ export class Terrain {
     return this.citadelRidge?.surface(x, z, natural) ?? natural
   }
 
-  waterlineAt(x: number, z: number) { return this.waterline(x, z, this.riverAt(x, z)) }
+  waterlineAt(x: number, z: number) { return this.moon ? 0 : this.waterline(x, z, this.riverAt(x, z)) }
 
   private waterline(x: number, z: number, river: RiverSample | undefined) {
     return this.lakes.find(lake => lake.covers(x, z))?.level ??
@@ -444,6 +461,7 @@ export class Terrain {
   }
 
   sampleSurface(x: number, z: number): [height: number, block: number] {
+    if (this.moon) return this.sampleSurveyedSurface(x, z)
     this.prepareTrails()
     return this.sampleSurveyedSurface(x, z, this.trailPlan.caves?.surface(x, z), this.trailPlan.surface(x, z))
   }
@@ -452,6 +470,10 @@ export class Terrain {
   surveyedCuts() { this.prepareTrails(); return this.trailPlan.caves?.surfaceCuts() ?? [] }
 
   sampleSurveyedSurface(x: number, z: number, cut?: number, trail?: [number, number]): [height: number, block: number] {
+    if (this.moon) {
+      const [height, block] = this.moon.sample(x, z)
+      return [height, block]
+    }
     if (cut !== undefined) return [cut, this.landscape?.mountainRock ?? Block.Stone]
     const river = this.riverAt(x, z)
     const height = this.surfaceFromBase(x, z, this.landscapeHeight(x, z), river)
@@ -466,7 +488,7 @@ export class Terrain {
 
   /** Estimate the visible canopy from the same density and treeline as the voxel trees. */
   forestCoverage(x: number, z: number, height: number, block: number) {
-    if (height <= this.waterlineAt(x, z) || block === Block.Lava || block === Block.Water || this.trailPlan.hasSurfaceTrail(x, z) ||
+    if (this.moon || height <= this.waterlineAt(x, z) || block === Block.Lava || block === Block.Water || this.trailPlan.hasSurfaceTrail(x, z) ||
       this.trailPlan.caves?.surface(x, z) !== undefined ||
       (!this.landscape && block !== Block.Meadow)) return 0
     return this.treeChance(x, z, height) * Math.min(1, Math.max(0, (Math.hypot(x, z) - 14) / 8))
@@ -500,7 +522,7 @@ export class Terrain {
   /** Rebuild sparse natural sections when a caller supplies only the dense surface. */
   generateSubsurface(cx: number, cz: number, data: ColumnVoxels['data'], oceanFloor?: ColumnVoxels['oceanFloor']) {
     const sections: ColumnVoxels['sections'] = new Map()
-    if (this.version < CAVE_GENERATOR_VERSION) return sections
+    if (this.moon || this.version < CAVE_GENERATOR_VERSION) return sections
     this.prepareTrails()
     const caves = this.trailPlan.caves
     const floor = new Map<number, number>()
@@ -518,6 +540,7 @@ export class Terrain {
 
   /** Generate the dense surface, seabed and only the deep sections touched by caves. */
   generateColumn(cx: number, cz: number) {
+    if (this.moon) return this.moon.column(cx, cz, this.geology)
     const startX = cx * SIZE
     const startZ = cz * SIZE
     const heights = new Int16Array(AREA)
@@ -662,6 +685,7 @@ export class Terrain {
 
   /** Enumerate natural trunk anchors independently of the loaded columns. */
   visitTrees(minX: number, minZ: number, maxX: number, maxZ: number, visit: (tree: TreeAnchor) => void) {
+    if (this.moon) return
     this.prepareTrails()
     const inside = (x: number, z: number) => x >= Math.max(this.minX, minX) && x <= Math.min(this.maxX, maxX) &&
       z >= Math.max(this.minZ, minZ) && z <= Math.min(this.maxZ, maxZ)

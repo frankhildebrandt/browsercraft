@@ -29,7 +29,7 @@ import { generatedConstructions, IslandSurvey, type IslandSurveyData } from './i
 import { doorId, doorStates } from './construction'
 import type { IslandWidth } from './island-size'
 import type { IslandOutline } from './island-outlines'
-import type { IslandBiome } from './biomes'
+import type { WorldBiome } from './biomes'
 import { torchMount } from './torch-mount'
 import { wallTorchDirection } from './torch-state'
 import { floodedReefOrnament } from './reef-water'
@@ -101,7 +101,7 @@ export class World {
   private readonly leafSeed: number
 
   constructor(readonly id: string, readonly seed: string, deltas: Iterable<number> = [], generator?: number,
-    private readonly authoritative = true, chests?: ChestRecord[], width?: IslandWidth, shape?: IslandOutline, biome?: IslandBiome, depth = width) {
+    private readonly authoritative = true, chests?: ChestRecord[], width?: IslandWidth, shape?: IslandOutline, biome?: WorldBiome, depth = width) {
     this.terrain = new Terrain(seed, generator, width, shape, biome, depth)
     this.gravity = new BlockGravity(this)
     this.growth = new TreeGrowth(this)
@@ -233,7 +233,7 @@ export class World {
   onBlockDelta?: (index?: number, block?: number) => void
 
   baseAt(x: number, y: number, z: number): number {
-    if (!this.inBounds(x, y, z)) return oceanBlock(y)
+    if (!this.inBounds(x, y, z)) return this.terrain.moon ? Block.Base : oceanBlock(y)
     const column = this.columnAt(chunkOf(x), chunkOf(z))
     return column?.data ? columnVoxel(column, localOf(x), y, localOf(z)) : UNKNOWN
   }
@@ -260,7 +260,7 @@ export class World {
   }
 
   voxelAt = (x: number, y: number, z: number): number => {
-    if (!this.inBounds(x, y, z)) return oceanBlock(y)
+    if (!this.inBounds(x, y, z)) return this.terrain.moon ? Block.Base : oceanBlock(y)
     const column = this.columnAt(chunkOf(x), chunkOf(z))
     if (!column?.data) return UNKNOWN
     const lx = localOf(x), lz = localOf(z)
@@ -341,6 +341,9 @@ export class World {
       if (!this.changes.get(columnKey(chunkOf(x), chunkOf(z)))?.has(index)) {
         yield blockLight([x, y, z], id, blocks[id].rootsOnPlanter ? this.knownConstructionAt : undefined)
       }
+    }
+    if (this.dock.station) for (const [index, id] of this.dock.station.constructionBlocks()) {
+      if (emitsLight(id)) yield blockLight(cellCoordinates(index), id)
     }
     for (const cell of this.dock.torchCells()) {
       if (this.inBounds(...cell)) yield blockLight(cell, Block.DockTorch)

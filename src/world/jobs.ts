@@ -4,12 +4,12 @@ import type { World } from './world'
 import type { ColumnVoxels } from './column-voxels'
 import type { IslandWidth } from './island-size'
 import type { IslandOutline } from './island-outlines'
-import type { IslandBiome } from './biomes'
+import type { WorldBiome } from './biomes'
 import type { PreviewView } from '../game/home-preview'
 import type { MeshSnapshots } from './mesh-snapshots'
 
 interface JobKey { world: string; x: number; z: number; revision: number }
-export interface TerrainJob { seed: string; generator: number; width: IslandWidth; islandDepth?: IslandWidth; shape: IslandOutline; biome: IslandBiome }
+export interface TerrainJob { seed: string; generator: number; width: IslandWidth; islandDepth?: IslandWidth; shape: IslandOutline; biome: WorldBiome }
 export type MeshPass = { kind: 'surface'; eyeY: number } | { kind: 'depth'; layers: readonly number[] }
 export type Job = JobKey & { width: IslandWidth; islandDepth?: IslandWidth; generator: number } & (
   { kind: 'generate' } & TerrainJob |

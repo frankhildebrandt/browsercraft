@@ -94,6 +94,7 @@ export function meshColumn(data: MeshColumn, neighbors: NeighborData, cx = 0, cz
       if (id === Block.Air) continue
       const block = blocks[id]
       const kind = block?.render
+      if (kind === 'empty') continue
       if (id >= Block.StrauberAxle && id < Block.BarleyStamp + 4) millDrives.push(x, row, z, id - Block.StrauberAxle)
       const works = linerWorksKind(id)
       if (works !== undefined) linerWorks.push(x, row, z, works)

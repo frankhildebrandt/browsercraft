@@ -1,9 +1,10 @@
 import type { Session } from '../game/session'
 import { ROOM_SIZE } from '../multiplayer/protocol'
 import { chartDistance, courseLabel, islandPosition, reachOf } from '../world/sea-chart'
-import type { ChartIsland, ChartPoint, Destination, IslandLocation, SeaChart } from '../world/sea-chart'
+import type { ChartIsland, ChartPoint, Destination, Island, IslandLocation, SeaChart, TravelDestination } from '../world/sea-chart'
 import { biomeName } from '../world/biomes'
 import { button, by, el } from './elements'
+import { flightBoard } from './flight-board'
 import { SeaChartMap } from './sea-chart-map'
 
 export class Harbor {
@@ -22,9 +23,11 @@ export class Harbor {
   private readonly coordinates = by('harbor-coordinates')
   private chart?: SeaChart
   private liner = false
+  private rocket = false
+  private lunar = false
   private course?: number
 
-  constructor(private readonly sail: (destination: Destination, origin: ChartPoint) => void, close: () => void, skip: () => void) {
+  constructor(private readonly sail: (destination: TravelDestination, origin?: ChartPoint) => void, close: () => void, skip: () => void) {
     by('close-harbor').addEventListener('click', close)
     this.skip.addEventListener('click', skip)
     this.explore.addEventListener('click', () => {
@@ -32,18 +35,29 @@ export class Harbor {
     })
   }
 
-  /** Show the chart for the rowing boat at the dock, or with `liner` for the ocean liner at her wheel. */
-  open(session: Session, liner = false) {
-    this.liner = liner
-    this.origin.textContent = `${liner ? 'Kommandobrücke' : 'Bootssteg'} · ${session.name} · ${biomeName(session.world.terrain.biome)}`
+  open(session: Session, vessel: 'boat' | 'liner' | 'rocket') {
+    this.liner = vessel === 'liner'
+    this.rocket = vessel === 'rocket'
+    this.lunar = Boolean(session.world.terrain.moon)
+    by('harbor').classList.toggle('flight-board', this.rocket)
+    by('sailing').classList.toggle('space-flight', this.rocket)
+    by('harbor-title').textContent = this.rocket ? this.lunar ? 'Rückflug' : 'Mondflug' : 'Weltkarte'
+    by('harbor-routes-title').textContent = this.rocket ? this.lunar ? 'Verbundene Inseln' : 'Flugziel' : 'Direkte Routen'
+    const site = this.lunar ? 'Raumstation' : this.rocket ? 'Raketenstation' : this.liner ? 'Kommandobrücke' : 'Bootssteg'
+    this.origin.textContent = `${site} · ${session.name} · ${biomeName(session.world.terrain.worldBiome)}`
     this.list.replaceChildren()
-    this.status.textContent = 'Inselkarte wird geladen …'
+    this.status.textContent = this.rocket ? 'Flugplan wird geladen …' : 'Inselkarte wird geladen …'
+    this.skip.textContent = `${this.rocket ? 'Flug' : 'Überfahrt'} überspringen · Leertaste`
     this.chart = undefined
     this.course = undefined
     this.explore.disabled = true
     this.explore.textContent = 'Erkunden'
     this.mapView.hide()
     this.coordinates.hidden = true
+  }
+
+  flights(routes: Island[]) {
+    flightBoard(this.list, this.status, routes, this.lunar, destination => this.sail(destination))
   }
 
   destinations(chart: SeaChart, online = true) {
@@ -116,7 +130,8 @@ export class Harbor {
   }
 
   unavailable() {
-    this.status.textContent = 'Die Inselkarte ist gerade nicht erreichbar. Öffne den Anleger erneut, um es noch einmal zu versuchen.'
+    this.status.textContent = this.rocket ? 'Der Flugplan ist gerade nicht erreichbar. Öffne die Station erneut.' :
+      'Die Inselkarte ist gerade nicht erreichbar. Öffne den Anleger erneut, um es noch einmal zu versuchen.'
   }
 
   voyage(name: string, phase: string, progress: number, skipping = false) {
@@ -126,18 +141,24 @@ export class Harbor {
     this.skip.disabled = skipping
   }
 
-  /** Point to the dock, or offer the chart at the dock and with `atHelm` at the wheel of the liner. */
+  /** Guide the pilot back to the central station or the sailor to the nearest transport. */
   compass(session: Session, atHelm = false) {
     this.guide.hidden = false
     const { position, yaw } = session.player.pose
-    const near = atHelm || session.world.dock.atLanding(position)
+    const { dock } = session.world
+    const { station } = dock
+    const launch = station?.atLanding(position)
+    const near = launch || atHelm || dock.atLanding(position)
     this.direction.hidden = near
     if (!near) {
-      const [x, , z] = session.world.dock.position
+      const [x, , z] = dock.position
       const dx = x - position[0]
       const dz = z - position[2]
       this.direction.style.transform = `rotate(${yaw - Math.atan2(-dx, -dz)}rad)`
-      this.label.textContent = `Bootssteg · ${Math.max(1, Math.round(Math.hypot(dx, dz)))} m`
-    } else this.label.textContent = atHelm ? 'T · Kurs des Dampfers setzen' : 'T · Inselkarte öffnen'
+      const target = station?.lunar ? 'Raumstation' : 'Bootssteg'
+      this.label.textContent = `${target} · ${Math.max(1, Math.round(Math.hypot(dx, dz)))} m`
+    } else if (launch) this.label.textContent = station?.lunar ? 'T · Rückflug wählen' : 'T · Mondflug wählen'
+    else if (atHelm) this.label.textContent = 'T · Kurs des Dampfers setzen'
+    else this.label.textContent = station ? 'T · Weltkarte · Rakete am Seitensteg' : 'T · Weltkarte öffnen'
   }
 }

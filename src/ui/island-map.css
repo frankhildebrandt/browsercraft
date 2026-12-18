@@ -119,6 +119,7 @@
 }
 .island-map-legend [data-marker='player'] { --marker: #ffd27f; }
 .island-map-legend [data-marker='peer'] { --marker: #a9ccff; }
+.island-map-legend [data-marker='rocket'] { --marker: #ff9478; }
 .island-map-legend [data-marker='dock'] { --marker: #9af4db; }
 .island-map-legend [data-marker='lake'] { --marker: #3787b5; }
 .island-map-legend [data-marker='trail'] { --marker: #ffbc78; }

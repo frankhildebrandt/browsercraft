@@ -1,4 +1,5 @@
 import { showsEquipment } from './equipment-visibility'
+import type { RocketFrame } from '../game/rocket-flight'
 import type { ActiveIsland } from '../game/active-island'
 import type { Sound } from '../game/audio'
 import { cameraClear, FollowCamera } from '../game/follow-camera'
@@ -84,7 +85,7 @@ export class IslandView {
     this.fireRefresh = now + 120
   }
 
-  weatherSound(weather: WeatherFrame, session: Session, eye: Vec3, animation: number, atSea = false) {
+  weatherSound(weather: WeatherFrame, session: Session, eye: Vec3, animation: number, atSea = false, rocket?: RocketFrame) {
     if (this.prefs.muted || animation < this.weatherAudioRefresh || document.hidden) return
     this.weatherAudioRefresh = animation + .12
     const { world, fire } = session
@@ -93,6 +94,7 @@ export class IslandView {
     const roof = atSea ? 0 : world.precipitationCeiling(Math.floor(x), Math.floor(z)) - y
     this.audio.weather(weather, {
       submerged, covered: roof > .08, deep: roof > 10,
+      vacuum: Boolean(world.terrain.moon) || rocket?.space === 1, thrust: rocket?.thrust,
       shore: atSea ? 1 : this.shore(world, eye),
       fire: atSea ? 0 : (1 - fire.distanceTo(eye, 9) / 9) ** 2,
     }, world.id)
@@ -119,7 +121,7 @@ export class IslandView {
     const { position: steady, yaw, pitch, third, avatarPose } = this.playerCamera(session, elapsed, frame.blend, !!active.ride)
     const position = this.shaken(steady, elapsed, frame.reducedMotion)
     const submerged = world.submerged(...position)
-    if (submerged) {
+    if (submerged || world.terrain.moon) {
       this.renderer.clouds.clearStreets()
       this.cloudRefresh = 0
     } else if (frame.now >= this.cloudRefresh) {
@@ -156,7 +158,7 @@ export class IslandView {
     const player = session.player.pose.position
     const position = player.map(value => value.toFixed(1)).join(' / ')
     const { terrain } = session.world
-    const { width, depth, version, shape, biome, harborProfile, alpineRange, urban } = terrain
+    const { width, depth, version, shape, worldBiome: biome, harborProfile, alpineRange, urban } = terrain
     const prefab = session.world.prefabAt(player)
     const town = urban?.districtAt(player[0], player[2])
     const detail = stats.detailTextureResolution ? ` + ${stats.detailTextureResolution} px nah` : ''

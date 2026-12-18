@@ -2,6 +2,30 @@
 
 Jeder abgeschlossene Entwicklungsschritt erhält hier einen datierten Eintrag, der die Änderung, ihren Anlass und die durchgeführte Prüfung festhält. Der neueste Eintrag steht oben. Frühere Arbeiten sind thematisch in der [Architektur](ARCHITECTURE.md) und der [Abnahme](VERIFICATION.md) dokumentiert.
 
+## 2026-12-18 · Mondreisen im Spielbetrieb
+
+Bei einem beschädigten Mondspielstand verweist die Meldung jetzt auf die Raumstation. Der [Wiederherstellungstest](../tests/rocket-travel.test.ts) prüft, dass Seed, Biom und die Verbindung der Insel erhalten bleiben und man sofort zurückfliegen kann. Im Webclient wurden Seekarte, Flugplan, Mondkarte, Abflug, Landung und ein übersprungener Rückflug geprüft. Die [Abnahme](VERIFICATION.md#mondreisen-mit-generator-96) hält auch die Prüfung mit zwei gleichzeitig reisenden Spielern fest.
+
+`npm run typecheck`, die Builds für Web, Desktop und Server, alle 2.758 Vitest-Tests in 552 Dateien und die sechs Rust-Tests waren erfolgreich. Die 66 Tests rund um Gelände, Stationen, Flug, Karten und Netzwerk liefen zusätzlich separat. Vite weist weiterhin auf Pakete über 500 kB hin.
+
+## 2026-12-18 · Abflug, Orbit und Landung
+
+Die [Rakete](../src/render/rocket.ts) hebt mit Triebwerksstrahl und Staub aus der Spielwelt ab. Der [Flug](../src/game/rocket-flight.ts) überbrückt das Laden mit einem Kameraschwenk im Orbit und endet mit dem Abbremsen über der Zielrampe. Der [Triebwerksklang](../src/game/sound/rocket-engine.ts) folgt dem Schub. An Bord lässt sich die Kamerafahrt per Leertaste überspringen. Der Flugplan und die Karten helfen beim Auffinden der Station und beim Auswählen des Rückwegs.
+
+Beim Start neben dem Gerüst konnte die Kamera durch Stationsblöcke laufen. Für solche Blickwinkel beginnt die Fahrt am freien Zugang. Die [Kameraprüfung](VERIFICATION.md#mondreisen-mit-generator-96) über 2.898 Startpositionen ergab danach keine Kollisionen. Eine zusätzliche Aufnahme der Bootsfahrt zeigte, dass das Ausblenden der Küste auch das Ruderboot ausgeblendet hatte. Nach der Korrektur blieben Boot und Figur auf offener See sichtbar. Geprüft mit den [Flugtests](../tests/rocket-flight.test.ts), WebGL 2, WebGPU und einem vollständigen Hin- und Rückflug im gebauten Webclient. [Bilder der Reise](inselwelt.md#mit-der-rakete-zum-mond)
+
+## 2026-12-18 · Fünf Mondbiome und Stationen
+
+Generator 96 baut auf einem Teil der Inseln einen geschützten Seitensteg. Jeder Mond erhält genau eines der [fünf neuen Biome](../src/world/moon/landscape.ts). Die zentrale [Raumstation](../src/world/moon/lunar-base.ts) variiert Kuppeln, Antennen, Turm, Farben und Solarfelder nach Seed. Die Rakete behält überall dasselbe Modell. Die [Asset-Herkunft](CLEAN_ROOM.md) und die [Prüfszene](../scenes/mondreise.ts) dokumentieren die neuen Inhalte.
+
+Für einen sicheren Zugang wurden die Wege auf 840 Inseln und die Standplätze für acht Personen geprüft. Eigene Tests vergleichen die fünf Höhenprofile und Oberflächen mit der Karte, prüfen die Anordnung der Solarpaneele und verhindern, dass die Schwerkraft die Kollisionshülle löst oder der Renderer sie als Blöcke zeichnet. [Ergebnisse](VERIFICATION.md#mondreisen-mit-generator-96)
+
+## 2026-12-18 · Dauerhafte Flugverbindungen
+
+Damit mehrere Inseln dasselbe Ziel entdecken können, speichert das [Reisenetz](../src/world/island-network.ts) pro Insel genau eine Verbindung und liest sie für Rückflüge in Gegenrichtung. Protokoll 92 ergänzt den Start mit und ohne bekannten Zielcode. Der Server prüft Standplatz, Route und Belegung. Er sichert den ersten Zielcode vor dem Laden des neuen Raums, damit gleichzeitige Starts dieselbe Verbindung nutzen.
+
+Die [Routentests](../tests/moon-routes.test.ts) und [Spielraumtests](../tests/rocket-travel.test.ts) prüfen Erstflüge, gespeicherte Ziele, unzulässige Routen, freie Plätze, den Start unmittelbar nach einer Bewegung und den Erhalt der Verbindung beim Zurücksetzen der Insel. Zwei Clients am lokalen Rust-Server erreichten denselben Mond. Nach dem Neustart wurden beide Rückflugziele mit einer zweiten gespeicherten Verbindung geprüft.
+
 ## 2026-12-17 · Inselfundorte und Umstiege mit slop3.js 0.30.0 zusammengeführt
 
 Während die neuen Umstiege entstanden, zog die Streckenberechnung nach slop3.js um. Die [Halteplanung](../src/world/metro/insert-stop.ts) fügt die Besuche für Hin- und Rückfahrt weiterhin in Browsercraft ein. Die Bahnsteigtreppen verwenden jetzt denselben Voxel-Pinsel wie die übrigen Bahnbauten. Für die Säulen am Ufer und die Sporenlichtung gelten die Fundorte aus dem überarbeiteten Inselkatalog.

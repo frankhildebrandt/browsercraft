@@ -1,7 +1,7 @@
 import { Terrain } from './terrain'
 import type { IslandOutline } from './island-outlines'
 import type { IslandWidth } from './island-size'
-import type { IslandBiome } from './biomes'
+import type { WorldBiome } from './biomes'
 import type { LodQuality } from './lod-quality'
 import { forestOverview } from './forest-overview'
 import type { ForestBatch } from './forest-overview'
@@ -16,7 +16,7 @@ export interface OverviewRequest {
   width: IslandWidth
   depth: IslandWidth
   shape: IslandOutline
-  biome: IslandBiome
+  biome: WorldBiome
   palette: Uint8Array
   quality: LodQuality
   boot: boolean

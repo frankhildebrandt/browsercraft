@@ -73,10 +73,10 @@ export const layout = `
       ${diagnosticsPanel}
     </div>
   </section>
-  <section id="harbor" class="screen centered" aria-label="Weltkarte" hidden>
+  <section id="harbor" class="screen centered" aria-labelledby="harbor-title" hidden>
     <div class="panel harbor-panel">
       <header class="panel-head">
-        <div><p class="eyebrow" id="harbor-origin"></p><h2 tabindex="-1">Weltkarte</h2></div>
+        <div><p class="eyebrow" id="harbor-origin"></p><h2 id="harbor-title" tabindex="-1">Weltkarte</h2></div>
         <button type="button" id="close-harbor">Schließen</button>
       </header>
       <div class="harbor-content">
@@ -95,18 +95,18 @@ export const layout = `
         <aside class="harbor-routes" aria-labelledby="harbor-routes-title">
           <div><h3 id="harbor-routes-title">Direkte Routen</h3><p class="muted" id="harbor-coordinates" hidden></p></div>
           <p class="muted" id="harbor-status" role="status"></p>
-          <ul id="harbor-islands" aria-label="Zielinseln"></ul>
+          <ul id="harbor-islands" aria-label="Reiseziele"></ul>
           <div class="actions"><button class="primary" id="harbor-explore" type="button" disabled>Erkunden</button></div>
         </aside>
       </div>
     </div>
   </section>
   ${islandMapLayout}
-  <section id="sailing" class="screen" aria-label="Überfahrt" hidden>
+  <section id="sailing" class="screen" aria-label="Reise" hidden>
     <div class="voyage-card">
       <p class="eyebrow" id="sailing-phase" role="status"></p>
       <h2 id="sailing-name" tabindex="-1"></h2>
-      <progress max="1" value="0" id="sailing-progress" aria-label="Fortschritt der Überfahrt"></progress>
+      <progress max="1" value="0" id="sailing-progress" aria-label="Fortschritt der Reise"></progress>
       <button id="sailing-skip" type="button" aria-keyshortcuts="Space">Überfahrt überspringen · Leertaste</button>
     </div>
   </section>

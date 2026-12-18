@@ -16,7 +16,7 @@ import { BlockEffects } from '../render/block-effects'
 import { BlastEffects } from '../render/blast-effects'
 import { Block } from '../world/block-ids'
 import { Renderer } from '../render/renderer'
-import { OnlineClient, islands, multiplayerAccount, multiplayerProtocol } from '../multiplayer/client'
+import { OnlineClient, flights, islands, multiplayerAccount, multiplayerProtocol } from '../multiplayer/client'
 import type { OnlineStatus } from '../multiplayer/client'
 import type { Avatar } from '../characters/appearance'
 import { avatarName } from '../characters/appearance'
@@ -32,14 +32,14 @@ import { UI } from '../ui/ui'
 import type { CharacterTarget, State } from '../ui/ui'
 import { biomeName } from '../world/biomes'
 import { ChunkManager } from '../world/chunk-manager'
-import type { ChartPoint, Destination } from '../world/sea-chart'
+import type { ChartPoint, Destination, TravelDestination } from '../world/sea-chart'
 import type { IslandAdminCommand } from '../world/island-admin'
 import { SIZE, chunkOf, columnKey, sameCell } from '../world/grid'
 import type { Vec3 } from '../world/grid'
 import { World } from '../world/world'
 import { IslandClock } from './island-clock'
 import type { IslandMoment } from './island-clock'
-import type { WeatherFrame } from '../world/weather'
+import { blendWeather, orbitalWeather, type WeatherFrame } from '../world/weather'
 import { DAY_LENGTH } from '../world/night-sky'
 import { Sound } from './audio'
 import { InventoryCommands } from './inventory-commands'
@@ -61,6 +61,7 @@ import { PlayState } from './play-state'
 import { Pointer } from './pointer'
 import { Session } from './session'
 import { Voyage } from './voyage'
+import { RocketFlight } from './rocket-flight'
 import { LinerPassage } from './liner-passage'
 import { linerAtHelm } from '../world/liner-port'
 import { readAchievements, type AchievementView, type Unlock } from './achievements/journal'
@@ -78,6 +79,8 @@ import { PlayerQuests } from './quests/player-quests'
 import type { QuestView } from './quests/quest-types'
 import { CombatControl } from './combat/combat-control'
 import type { CombatStand } from './combat/combat-control'
+
+type Journey = Voyage | LinerPassage | RocketFlight
 
 /** Chunk radius that must be meshed before the loading screen compiles the scene's shaders for every pass. */
 const SHADER_WARMUP_RADIUS = 3
@@ -161,7 +164,7 @@ export class App {
   private updateTimer?: number
   private blockedUpdate?: string
   private islandList?: AbortController
-  private voyage?: Voyage | LinerPassage
+  private voyage?: Journey
   private lastStrike = 0
   private arrivalNotice?: { title: string; detail: string }
   private preview?: HomeShowcase
@@ -588,7 +591,7 @@ export class App {
     }
     this.updatePeers([])
     this.clearNpcs()
-    if (this.voyage && !this.voyage.accepted) this.voyage.failure = 'Die Verbindung wurde während der Überfahrt unterbrochen.'
+    if (this.voyage && !this.voyage.accepted) this.voyage.failure = 'Die Verbindung wurde während der Reise unterbrochen.'
     if (status === 'upgrade') {
       this.ui.network('Client-Update für den Mehrspieler erforderlich.')
       void this.updates.check()
@@ -654,7 +657,9 @@ export class App {
       this.showQuests(message.quests ?? [], message.questOffers ?? [])
       this.begin(session, { online: connection, clock, legacyPending: message.legacyPending, islandRevision, metro: message.metro })
       this.showCharges(message, session)
-      if (message.recovered) this.noticeIslandRecovery()
+      if (message.recovered) this.arrivalNotice = world.terrain.moon ?
+        { title: 'An der Raumstation', detail: 'Der Mond wurde wegen eines beschädigten Spielstands neu erzeugt.' } :
+        { title: 'Am Bootssteg', detail: 'Die Insel wurde wegen eines beschädigten Spielstands neu erzeugt.' }
       else if (reset) this.arrivalNotice = { title: 'Am Bootssteg', detail: 'Die Insel wurde neu erzeugt.' }
       this.ui.room(1, session.mode)
       return
@@ -887,7 +892,7 @@ export class App {
     this.ui.room()
     this.diagnostics.task('Inselwechsel', performance.now() - started)
     if (this.voyage) return
-    this.ui.loading('Landschaft entsteht', `${biomeName(session.world.terrain.biome)} · Seed ${session.seed}`)
+    this.ui.loading('Landschaft entsteht', `${biomeName(session.world.terrain.worldBiome)} · Seed ${session.seed}`)
     this.playState.moveTo('loading')
   }
 
@@ -1205,7 +1210,7 @@ export class App {
     const { session } = active
     const { biome, width, depth, shape } = session.world.terrain
     this.ui.admin.show(session.name, { seed: session.seed, biome, width, depth, shape }, session.island.environment,
-      session.mode === 'collect' ? session.temporaryCreative : undefined)
+      session.mode === 'collect' ? session.temporaryCreative : undefined, Boolean(session.world.terrain.moon))
     this.ui.admin.players.update(this.peers)
     this.ui.admin.allowTalerGrant(active.online.serverAdmin)
     this.playState.moveTo('admin')
@@ -1278,20 +1283,29 @@ export class App {
     const active = this.active
     if (this.state !== 'playing' || !active) return
     const { session } = active
+    const { dock } = session.world
+    const { position } = session.player.pose
+    const rocket = dock.station?.atLanding(position)
     const liner = atHelm(session)
-    if (!liner && !session.world.dock.atLanding(session.player.pose.position)) {
-      this.ui.feedback('Geh zum Ende des Bootsstegs an der Südküste.')
+    if (!rocket && !liner && !dock.atLanding(position)) {
+      this.ui.feedback(dock.station?.lunar ? 'Geh zur Rakete in der Mitte des Mondes.' :
+        dock.station ? 'Geh zum Bootssteg oder zur Rakete am Seitensteg.' : 'Geh zum Ende des Bootsstegs an der Südküste.')
       return
     }
     session.station = null
-    this.ui.harbor.open(session, liner)
+    this.ui.harbor.open(session, rocket ? 'rocket' : liner ? 'liner' : 'boat')
     this.playState.moveTo('harbor')
     this.audio.play('ui')
     const list = new AbortController()
     this.islandList = list
     try {
-      const chart = await islands(active.online.code, list.signal, liner)
-      if (!list.signal.aborted) this.ui.harbor.destinations(chart)
+      if (rocket) {
+        const routes = await flights(active.online.code, list.signal)
+        if (!list.signal.aborted) this.ui.harbor.flights(routes)
+      } else {
+        const chart = await islands(active.online.code, list.signal, liner)
+        if (!list.signal.aborted) this.ui.harbor.destinations(chart)
+      }
     } catch {
       if (!list.signal.aborted) this.ui.harbor.unavailable()
     }
@@ -1301,29 +1315,38 @@ export class App {
     if (this.state === 'harbor') this.playState.pause()
   }
 
-  private startVoyage(destination: Destination, origin: ChartPoint) {
+  private startVoyage(destination: TravelDestination, origin?: ChartPoint) {
     const active = this.active
     if (this.state !== 'harbor' || !active) return
     if ('code' in destination && destination.code === active.online.code) return
     if (!active.online.connected) {
-      this.ui.feedback('Die Überfahrt wartet auf die Verbindung zur Insel.')
+      this.ui.feedback('Die Reise wartet auf die Serververbindung.')
       return
     }
-    const { session } = active
-    const { dock, terrain } = session.world
-    const { time, weatherTime, windTravel } = islandMoment(active, performance.now())
-    const weather = session.localWeather(weatherTime, time)
-    const departureWeather = { ...weather, flash: 0, thunder: undefined }
-    const departure = { time, weatherTime, windTravel: [...windTravel] as [number, number] }
-    this.voyage = destination.liner ? new LinerPassage(destination, origin, departureWeather, departure) :
-      new Voyage(destination, time, dock.moored, origin, departureWeather, Math.max(terrain.width, terrain.depth), departure,
-        islandFocus(terrain, dock.moored), this.view.playerCamera(session, 0))
+    if ('rocket' in destination) {
+      this.voyage = new RocketFlight(destination)
+      this.voyage.skipping = this.reducedMotion.matches
+    } else {
+      if (!origin) return
+      this.voyage = this.seaPassage(active, destination, origin)
+    }
     this.renderer.setLocalAvatar()
     this.renderer.setPeers([])
     this.renderer.particles.clear()
-    this.ui.harbor.voyage(this.voyage.title, 'Ablegen', 0)
+    this.ui.harbor.voyage(this.voyage.title, this.voyage.label(active.session.name), 0)
     this.playState.depart()
     this.audio.play('ui')
+  }
+
+  private seaPassage(active: ActiveIsland, destination: Destination, origin: ChartPoint) {
+    const { session } = active
+    const { dock, terrain } = session.world
+    const { time, weatherTime, windTravel } = islandMoment(active, performance.now())
+    const weather = { ...session.localWeather(weatherTime, time), flash: 0, thunder: undefined }
+    const departure = { time, weatherTime, windTravel: [...windTravel] as [number, number] }
+    if (destination.liner) return new LinerPassage(destination, origin, weather, departure)
+    return new Voyage(destination, time, dock.moored, origin, weather, Math.max(terrain.width, terrain.depth), departure,
+      islandFocus(terrain, dock.moored), this.view.playerCamera(session, 0))
   }
 
   private skipVoyage() {
@@ -1615,7 +1638,7 @@ export class App {
     const { width, height, shader, imageLook, antialiasing, textureResolution, detailTextureResolution, hires, detailPending, weatherQuality } = this.renderer.stats
     const { lodQuality, quality, distance, muted, rayTracing, textureFilter } = this.prefs
     const world = this.active?.session.world
-    const island = world ? ` | Serverinsel · ${biomeName(world.terrain.biome)} · ${world.width} × ${world.depth}` : ''
+    const island = world ? ` | Serverinsel · ${biomeName(world.terrain.worldBiome)} · ${world.width} × ${world.depth}` : ''
     const detail = detailPending ? ' + Textur wird erstellt' :
       detailTextureResolution ? ` + ${detailTextureResolution} px ${hires ? 'HiRes' : 'Nahdetails'}` : ''
     const engine = this.renderer.nativeTerrain ? 'WebGPU (natives Gelände)' :
@@ -1699,44 +1722,52 @@ export class App {
     if (this.state === 'loading' && !this.applyingUpdate) this.ui.loadingLandscape(this.renderer.hasIslandBackdrop)
   }
 
-  private drawVoyage(active: ActiveIsland, voyage: Voyage | LinerPassage, now: number, elapsed: number, realElapsed: number) {
+  private drawVoyage(active: ActiveIsland, voyage: Journey, now: number, elapsed: number, realElapsed: number) {
     const destinationReady = voyage.accepted || Boolean(voyage.failure)
     const { session } = active
     const { dock, terrain } = session.world
-    const liner = voyage instanceof LinerPassage
-    const berth = liner ? session.player.pose.position : dock.position
-    if (voyage.phase !== 'sea' || destinationReady) active.chunks.update(berth, this.prefs.distance)
+    const rocket = voyage instanceof RocketFlight
+    const berth = voyage instanceof Voyage ? dock.position : session.player.pose.position
+    if (voyage.phase === 'departure' || destinationReady) active.chunks.update(berth, this.prefs.distance)
     this.diagnostics.mark('Chunks')
     const ready = destinationReady && (voyage.skipping || this.renderer.islandPrepared) &&
       this.ready(active, berth, !voyage.skipping && !voyage.failure)
-    const next = liner ? voyage.advance(realElapsed, ready) :
-      voyage.advance(realElapsed, ready, dock.moored, Math.max(terrain.width, terrain.depth), () => islandFocus(terrain, dock.moored))
+    const next = voyage instanceof Voyage ?
+      voyage.advance(realElapsed, ready, dock.moored, Math.max(terrain.width, terrain.depth), () => islandFocus(terrain, dock.moored)) :
+      voyage.advance(realElapsed, ready)
     if (next === 'landed' && voyage.skipping) return this.finishVoyage(active, voyage)
-    const shot = liner ? voyage.view(this.view.playerCamera(session, elapsed)) : voyage.berthing
-      ? voyage.islandFrame(this.view.playerCamera(session, elapsed), session.player.pose)
-      : voyage.islandFrame()
+    const camera = () => this.view.playerCamera(session, elapsed)
+    const shot = rocket ? dock.station && voyage.view(camera(), dock.station) :
+      voyage instanceof LinerPassage ? voyage.view(camera()) :
+      voyage.berthing ? voyage.islandFrame(camera(), session.player.pose) : voyage.islandFrame()
+    if (!shot) {
+      voyage.failure = 'Die Raketenstation ist nicht mehr verfügbar.'
+      return this.finishVoyage(active, voyage)
+    }
     const { eye, yaw, pitch, progress, arrivalProgress } = shot
     if (next === 'transfer') {
-      if (!voyage.failure && !active.online.sail(voyage.destination)) voyage.failure = 'Die Verbindung zur Zielinsel ist nicht verfügbar.'
+      if (!voyage.failure && !active.online.sail(voyage.destination)) voyage.failure = 'Die Verbindung zum Ziel ist nicht verfügbar.'
     }
     const name = destinationReady ? active.session.name : voyage.title
-    const phase = liner ? voyage.label(session.name) : voyage.phase === 'departure' ? `Abfahrt von ${session.name}` : voyage.phase === 'sea' ?
-      voyage.exploring ? 'Horizont absuchen' : 'Auf offener See' : voyage.berthing ? 'Anlegen' :
-        voyage.failure ? 'Rückkehr zum Bootssteg' : voyage.exploring ? 'Land in Sicht' : 'Anfahrt zum Bootssteg'
-    this.ui.harbor.voyage(name, voyage.skipping ? `${liner ? 'Ozeankai' : 'Bootssteg'} wird geladen …` : phase, progress, voyage.skipping)
+    const port = rocket ? 'Raketenstation' : voyage instanceof LinerPassage ? 'Ozeankai' : 'Bootssteg'
+    const phase = voyage.skipping ? `${port} wird geladen …` : voyage.label(session.name)
+    this.ui.harbor.voyage(name, phase, progress, voyage.skipping)
     this.renderer.setVoyage(shot, active.online.avatar)
     const scene = islandMoment(active, now)
-    const { weather, environment } = voyageEnvironment(voyage, arrivalProgress, scene,
-      () => session.localWeather(scene.weatherTime, scene.time))
+    const engine = 'rocket' in shot ? shot.rocket : undefined
+    const localWeather = () => session.localWeather(scene.weatherTime, scene.time)
+    const { weather, environment } = rocket ?
+      { weather: engine?.space ? blendWeather(localWeather(), orbitalWeather, engine.space) : localWeather(), environment: scene } :
+      voyageEnvironment(voyage, arrivalProgress, scene, localWeather)
     this.view.lightSources(session, now)
-    this.view.weatherSound(weather, session, eye, this.animation, !voyage.berthing)
+    this.view.weatherSound(weather, session, eye, this.animation, !rocket && !voyage.berthing, engine)
     this.diagnostics.mark('Vorbereitung')
     this.renderer.render(eye, yaw, pitch, environment.time, this.animation, false, elapsed, weather, session.world, environment)
     this.diagnostics.mark('Renderer')
     if (next === 'landed') this.finishVoyage(active, voyage)
   }
 
-  private finishVoyage(active: ActiveIsland, voyage: Voyage | LinerPassage) {
+  private finishVoyage(active: ActiveIsland, voyage: Journey) {
     if (voyage instanceof Voyage) this.renderer.setMooring(active.session.world.dock.moored, voyage.skipping && voyage.failure ? 0 : Math.PI)
     this.clearVoyage()
     if (active.online.connected) this.playState.arrive()
@@ -1748,10 +1779,6 @@ export class App {
       (active.legacyPending ? LEGACY_INVENTORY : `Angekommen auf ${active.session.name}`)
     this.arrivalNotice = undefined
     this.ui.feedback(arrival)
-  }
-
-  private noticeIslandRecovery() {
-    this.arrivalNotice = { title: 'Am Bootssteg', detail: 'Die Insel wurde wegen eines beschädigten Spielstands neu erzeugt.' }
   }
 
   /** The use action talks to the aimed NPC instead of building or operating the block behind it. */

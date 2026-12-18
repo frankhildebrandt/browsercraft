@@ -150,3 +150,18 @@ test('network diagnostics probe supported game sockets and stop probing when clo
     vi.unstubAllGlobals()
   }
 })
+
+test('a flight locks out duplicate launches until the server accepts or refuses the transfer', () => {
+  const { client, socket } = connectedClient()
+  try {
+    expect(client.sail({ rocket: true })).toBe(true)
+    expect(readClientMessage(socket.send.mock.lastCall![0])).toMatchObject({ type: 'launch' })
+    expect(client.sail({ rocket: true })).toBe(false)
+    socket.dispatchEvent(new MessageEvent('message', { data: JSON.stringify({ type: 'sail-refused', message: 'Belegt' }) }))
+    expect(client.sail({ rocket: true, code: 'M234567', name: 'Lumion' })).toBe(true)
+    expect(readClientMessage(socket.send.mock.lastCall![0])).toMatchObject({ type: 'launch', code: 'M234567' })
+  } finally {
+    client.close()
+    vi.unstubAllGlobals()
+  }
+})

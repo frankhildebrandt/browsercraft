@@ -95,7 +95,7 @@ export class UnicornHabitats {
   constructor(private readonly world: World) {
     this.seed = seedHash(world.seed + ':unicorns')
     const terrain = world.terrain
-    this.variant = habitats[terrain.biome]
+    this.variant = terrain.moon ? undefined : habitats[terrain.biome]
     const mountains = this.variant === 'alpine' || this.variant === 'summit'
     this.peaks = (mountains ? terrain.summitHints : []).map(([x, z]) => {
       const rise = terrain.surface(Math.round(x), Math.round(z)) + 1 - WATERLINE
