@@ -9,7 +9,7 @@ import { World } from '../world/world'
 import { discoverIslandDimensions } from '../world/island-size'
 import type { IslandWidth } from '../world/island-size'
 import type { IslandOutline } from '../world/island-outlines'
-import type { IslandBiome } from '../world/biomes'
+import type { WorldBiome } from '../world/biomes'
 import type { PatternId, WeatherFrame, WindTravel } from '../world/weather'
 import { HAZE_REACH, harbourHaze, underHarbourHaze } from '../world/liner-weather'
 import type { SkyPreset } from '../world/night-sky'
@@ -63,11 +63,16 @@ export interface SessionData {
   width?: IslandWidth
   depth?: IslandWidth
   shape?: IslandOutline
-  biome?: IslandBiome
+  biome?: WorldBiome
 }
 
 /** The island start point: on the dock, looking inland or, on alpine islands, up toward the landmark peak. */
-export function startPose(world: World): Pose {
+export function startPose(world: World, rocket = Boolean(world.terrain.moon)): Pose {
+  if (rocket) {
+    const station = world.dock.station
+    if (!station) throw new Error('Am Ziel ist keine Raketenstation vorhanden.')
+    return station.arrival()
+  }
   const position = world.dock.position
   return { position: [...position], ...world.terrain.lookFrom(position) ?? { yaw: 0, pitch: -.12 } }
 }

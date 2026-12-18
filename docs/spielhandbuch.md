@@ -34,14 +34,16 @@ Im Sammelmodus gibt der Hafenmeister Aufträge zu den Schauplätzen des Buchs. S
 | **C** | Klassenbogen öffnen und schließen, auch über **Klasse** im Pausenmenü |
 | **V** | Zwischen Ego- und Drittpersonansicht wechseln |
 | **G** | Fackel in die linke Hand nehmen oder wegstecken, im Sammelmodus aus dem Inventar |
-| **T** | Am Bootssteg die Weltkarte öffnen, im Ruderhaus eines Ozeandampfers die Seekarte für [Fernreisen](inselwelt.md#zwischen-inseln-reisen) |
+| **T** | Am Bootssteg die Weltkarte öffnen, im Ruderhaus die Seekarte für [Fernreisen](inselwelt.md#zwischen-inseln-reisen), an der Rakete den [Flugplan](inselwelt.md#mit-der-rakete-zum-mond) |
 | **R** | Am Bahnsteig in die U-Bahn oder die wartende Seilbahngondel einsteigen. Beim Halt wieder aussteigen. Auf älteren Inseln bedient R auch den Aufzug. |
 | **E**, **Esc** | Inventar oder Katalog öffnen. Mit Esc pausieren und fortsetzen. |
 | **F3** | Leistungsdaten, Insel- und Prefab-Konfiguration ein- oder ausblenden |
 | **F5** | Temporäres Creative mit Insel-Adminrechten umschalten |
-| **F6** oder **M** | Draufsicht der aktuellen Insel öffnen und schließen. Auch im Pausenmenü verfügbar |
+| **F6** oder **M** | Inselkarte oder Mondkarte öffnen und schließen. Auch im Pausenmenü verfügbar |
 
-Die **Minimap** unten links zeigt beim Spielen das Gelände um dich herum. Norden ist oben. Der goldene Pfeil in der Mitte zeigt deine Blickrichtung. Eine türkisfarbene Raute markiert den Bootssteg, sobald er im Ausschnitt liegt.
+Die **Minimap** unten links zeigt beim Spielen das Gelände um dich herum. Norden ist oben. Der goldene Pfeil in der Mitte zeigt deine Blickrichtung. Eine türkisfarbene Raute markiert den Bootssteg und eine korallrote Rakete die Station.
+
+**Zum Mond und zurück.** Siehst du am Bootssteg den Hinweis „Rakete am Seitensteg“, geh über den hellen Steg zur gestreiften Plattform. Drücke bei **Mondflug wählen** die Taste **T** und wähle **Starten**. Beim ersten Flug erfährst du, zu welchem Mond diese Station führt. Das Ziel bleibt für alle Spieler gleich. Auf dem Mond weist dir der Richtungspfeil den Weg zur Raumstation in der Mitte. An der Rakete öffnet **T** die Liste der verbundenen Inseln. Mit der **Leertaste** überspringst du die Animation in beiden Richtungen. [Die fünf Mondbiome und der Flug in Bildern](inselwelt.md#mit-der-rakete-zum-mond)
 
 Mit **M** oder **F6** öffnest du die Karte der ganzen Insel. Sie zeigt Gelände, Bergseen, sichtbare Bauten, Bootssteg und deinen Standort. Auf erschlossenen Inseln zeigt sie auch die U-Bahn-Linien und ihre Zugänge. Im Mehrspieler siehst du außerdem Namen und aktuelle Positionen der verbundenen Mitspieler auf der Insel. Mit Mausrad oder **+/−** zoomst du, mit Ziehen oder den Pfeiltasten verschiebst du die Karte. **Ganze Insel** stellt die Übersicht wieder her.
 

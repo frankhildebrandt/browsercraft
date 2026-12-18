@@ -10,6 +10,7 @@ import { forageSurfaces } from './forage-surfaces'
 import { treeSpriteSurfaces } from './tree-sprite-surfaces'
 import { geologySurfaces } from './geology-surfaces'
 import { furnaceSurface } from './furnace'
+import { solarCells } from './solar-cells'
 import { constructionSurfaces } from './construction'
 import { decorationSurfaces } from './decorations'
 import { woodenSurfaces } from './wooden-surfaces'
@@ -40,6 +41,7 @@ export function makeSurfaces(): Record<number, Surface> {
     [Tile.Ore]: paint((u, v) => rock(u, v, 'ore')),
     [Tile.FurnaceSide]: paint((u, v) => furnaceSurface(u, v)),
     [Tile.FurnaceTop]: paint((u, v) => furnaceSurface(u, v, true)),
+    [Tile.SolarCells]: paint(solarCells),
     [Tile.Glow]: paint((u, v) => lantern(u, v)),
     [Tile.Bedrock]: paint((u, v) => rock(u, v, 'bedrock')),
     [Tile.Water]: paint((u, v) => ({

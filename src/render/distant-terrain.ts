@@ -233,7 +233,7 @@ export class DistantTerrain {
       worker.onerror = worker.onmessageerror = () => {
         if (complete() && world.needsSurvey && !this.pendingSurvey) this.surveyFallback = true
       }
-      const { width, depth, shape, biome, version: generator } = world.terrain
+      const { width, depth, shape, worldBiome: biome, version: generator } = world.terrain
       worker.postMessage({ seed: world.seed, width, depth, shape, biome, generator, palette, quality,
         boot: !this.ready, survey: world.needsSurvey && !this.pendingSurvey } satisfies OverviewRequest)
     } catch {

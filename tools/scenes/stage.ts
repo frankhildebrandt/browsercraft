@@ -53,7 +53,7 @@ export class SceneStage {
       this.renderer.setLodQuality(built.lod)
       this.renderer.setIsland(world)
     }
-    this.weather = new IslandWeather(world.seed, world.terrain.biome)
+    this.weather = new IslandWeather(world.seed, world.terrain.worldBiome)
     this.renderer.setNpcs(built.npcs?.figures ?? [])
     for (const { npc, text } of built.npcs?.speech ?? []) this.renderer.npcSay(npc, text)
     const mobs = built.mobs
@@ -78,6 +78,7 @@ export class SceneStage {
       this.previewRadius = view.previewRadius
       renderer.setIsland(this.previewRadius === undefined && lod ? world : undefined, this.previewRadius)
     }
+    renderer.setVoyage(view.voyage, view.avatar ?? 'runa')
     renderer.setMetro(view.metro ? world.terrain.metro?.network : undefined)
     renderer.setCablewaySource(view.cableways ? world : undefined)
     renderer.resize(readGraphics(view.graphics ?? {}), detailDistance)

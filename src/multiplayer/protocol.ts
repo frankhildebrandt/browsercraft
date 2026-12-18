@@ -29,7 +29,7 @@ import type { IslandWidth } from '../world/island-size'
 import type { IslandOutline } from '../world/island-outlines'
 import type { SkyPreset } from '../world/night-sky'
 import type { EffectId } from '../world/island-effects'
-import type { IslandBiome } from '../world/biomes'
+import type { WorldBiome } from '../world/biomes'
 import type { AchievementData, AchievementView, Unlock } from '../game/achievements/journal'
 import type { QuestState, QuestView } from '../game/quests/quest-types'
 import { MAX_NPCS } from '../game/npcs/npc-census'
@@ -47,7 +47,7 @@ import type { CombatEvent, CombatState, MobCard, MobPose } from '../game/combat/
 export { AVATARS } from '../characters/appearance'
 export type { Avatar } from '../characters/appearance'
 export { ISLAND_NAME_LIMIT, validIslandName } from '../world/sea-chart'
-export type { ChartIsland, ChartNetwork, Destination, Island, SeaChart } from '../world/sea-chart'
+export type { ChartIsland, ChartNetwork, Destination, FlightDestination, Island, SeaChart, TravelDestination } from '../world/sea-chart'
 
 export const MOTIONS = ['Idle', 'Walk', 'Run', 'Jump', 'Swim', 'Fly'] as const
 export type Motion = typeof MOTIONS[number]
@@ -76,6 +76,7 @@ export interface Profile { name: string; avatar: Avatar }
 export type Connect = Profile & { key?: string; protocol?: number; account?: 'watchyt' } &
   ({ type: 'enter' } | { type: 'host'; seed: string; mode?: Mode; island?: string } |
     { type: 'join'; code: string; legacyKey?: string; resume?: Pose; islandRevision?: number })
+export type Launch = { type: 'launch'; code?: string }
 /** `liner` asks for a passage aboard the ocean liner from her wheelhouse instead of the rowing boat at the dock. */
 export type Sail = ({ type: 'sail'; code: string; legacyKey?: string } | { type: 'explore'; course: number }) & { liner?: true }
 export type ChestCommand = { type: 'chest-move'; from: number; to: number } |
@@ -104,7 +105,7 @@ export type QuestCommand = { type: 'quest'; npc: number; quest: string; action: 
 export type Trade = { type: 'trade'; npc: number; item: number; side: TradeSide; count: number }
 export type AppearanceChange = { type: 'appearance'; avatar: Avatar }
 export type Ping = { type: 'ping'; id: number }
-export type ClientMessage = Connect | AppearanceChange | Ping | ((Input | Command | Sail | IslandAdminCommand) & { islandRevision?: number })
+export type ClientMessage = Connect | AppearanceChange | Ping | ((Input | Command | Sail | Launch | IslandAdminCommand) & { islandRevision?: number })
 
 export function isConnectMessage(message: ClientMessage): message is Connect {
   return message.type === 'enter' || message.type === 'host' || message.type === 'join'
@@ -131,7 +132,7 @@ export interface RoomRecord {
   width?: IslandWidth
   depth?: IslandWidth
   shape?: IslandOutline
-  biome?: IslandBiome
+  biome?: WorldBiome
   time: number
   weatherTime?: number
   weatherOverride?: PatternId | null
@@ -336,6 +337,8 @@ export function readClientMessage(raw: string): ClientMessage | null {
   if (message.type === 'combat-use') return integer(message.slot, 0, ABILITY_SLOTS - 1) &&
     (message.mob === undefined || integer(message.mob, 0, MAX_MOB_ID)) &&
     (message.ally === undefined || typeof message.ally === 'string' && /^[\w-]{1,64}$/.test(message.ally)) ? message : null
+  if (message.type === 'launch') return (message.code === undefined || validCode(message.code)) &&
+    !('course' in message || 'liner' in message) ? message : null
   if (message.type === 'sail') return validCode(message.code) && optionalKey(message.legacyKey) && optionalFlag(message.liner) ? message : null
   if (message.type === 'explore') return validCourse(message.course) && optionalFlag(message.liner) ? message : null
   if (message.type === 'move') return integer(message.from, 0, INVENTORY_SIZE - 1) &&
@@ -357,7 +360,7 @@ export function readClientMessage(raw: string): ClientMessage | null {
     return validCode(message.code) && optionalKey(message.legacyKey) &&
       (message.resume === undefined || validPose(message.resume)) ? message : null
   }
-  return validSeed(message.seed) &&
+  return !('lunar' in message || 'location' in message) && validSeed(message.seed) &&
     (message.island === undefined || validIslandName(message.island)) &&
     (message.mode === undefined || validMode(message.mode)) ? message : null
 }

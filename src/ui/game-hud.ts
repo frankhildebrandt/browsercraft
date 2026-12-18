@@ -93,7 +93,7 @@ export class GameHud {
     }
     const mode = session.temporaryCreative ? ' · Creative' : ''
     const { terrain } = world
-    const place = outside ? 'Offenes Meer' : biomeName(terrain.biome)
+    const place = outside ? 'Offenes Meer' : biomeName(terrain.worldBiome)
     const landmark = outside ? undefined : world.prefabAt(session.player.pose.position)
     const landmarkName = landmark?.configuration.get('Gipfelname') ?? landmark?.configuration.get('Brückenname') ??
       (landmark?.design.landmark ? landmark.design.name : undefined)
@@ -131,7 +131,8 @@ export class GameHud {
       const use = control === 'lock' ? 'Rechtsklick' : 'K'
       const burning = session.fire.has(hit.cell)
       const directions = isTrailSign(hit.block) ? world.trailDirections(hit.cell) : undefined
-      if (directions) {
+      if (world.dock.station?.voxel(...hit.cell) !== undefined) detail = 'Geschützte Raketenstation'
+      else if (directions) {
         const visible = directions.slice(0, 6).map(direction => trailHint(direction, session.player.pose.yaw))
         if (directions.length > visible.length) visible.push(`${directions.length - visible.length} weitere Ziele auf der Inselkarte (F6 / M)`)
         detail = visible.join('\n')

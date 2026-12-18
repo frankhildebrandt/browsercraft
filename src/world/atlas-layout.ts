@@ -38,7 +38,7 @@ const WOOD_TILES = 6
 const treeTiles = decorTops.end + otherWoods.length * WOOD_TILES
 
 export const TILE_RESOLUTION = 128
-export const ATLAS_TILES = Math.ceil(Math.sqrt(treeTiles + 6))
+export const ATLAS_TILES = Math.ceil(Math.sqrt(treeTiles + 7))
 // Eight texels leave one padded texel at the third mip level and fit 28 rows within 4096.
 export const TILE_GUTTER = 8
 export const TILE_STRIDE = TILE_RESOLUTION + TILE_GUTTER * 2
@@ -49,6 +49,7 @@ export const Tile = {
   Leaves: 7, Boards: 8, Slabs: 9, Bench: 10, BenchTop: 11, Ore: 12, Glow: 13, Bedrock: 14, Water: 15, Furrows: 16,
   FurnaceSide: furnace, FurnaceTop: furnace + 1, ChestSide: chest, ChestTop: chest + 1,
   TntSide: tnt, TntTop: tnt + 1, TntBottom: tnt + 2,
+  SolarCells: treeTiles + 6,
 } as const
 
 export const biomeTile = (id: number) => terrain.tile(id)

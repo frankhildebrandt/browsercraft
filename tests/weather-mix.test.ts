@@ -56,3 +56,9 @@ test('thunder alternates between close cracks and distant rolls', () => {
   expect(kinds).toEqual(new Set([true, false]))
   expect(distantThunder(7)).toBe(distantThunder(7))
 })
+
+test('the lunar landing has no wind or surf even next to a station built above the old water line', () => {
+  const mix = weatherMix(frame({ wind: 0 }), { ...outside, shore: 1, vacuum: true })
+  expect(mix.wind.level).toBe(0)
+  expect(mix.surf.level).toBe(0)
+})

@@ -1,7 +1,7 @@
 import { ADMIN_TALER_GRANT } from '../game/wallet/rewards'
 import { atmosphereForBiome } from '../world/biome-atmosphere'
 import { biomes, validIslandBiome } from '../world/biomes'
-import { expeditionDensities, expeditionDensity, splitExpeditionSeed } from '../world/expedition-density'
+import { expeditionDensities, expeditionDensity, ROCKET_PORT_SUFFIX, splitExpeditionSeed } from '../world/expedition-density'
 import { ISLAND_SEED_LIMIT, validIslandSeed } from '../world/island-admin'
 import type { IslandAdminCommand, IslandEnvironment, IslandLayout } from '../world/island-admin'
 import { islandSizes, validIslandSize, validIslandWidth } from '../world/island-size'
@@ -156,7 +156,8 @@ export class IslandAdminView {
     this.confirmation.addEventListener('change', this.refreshReset)
   }
 
-  show(name: string, layout: IslandLayout, environment: IslandEnvironment, creative?: boolean) {
+  show(name: string, layout: IslandLayout, environment: IslandEnvironment, creative?: boolean, lunar = false) {
+    for (const id of ['weather', 'sky', 'effect', 'reset']) by(`admin-${id}-form`).hidden = lunar
     by('admin-island').textContent = name
     by('admin-creative-setting').hidden = creative === undefined
     this.setCreative(creative ?? false)
@@ -196,7 +197,7 @@ export class IslandAdminView {
 
   private fillLayout({ seed, biome, width, depth = width, shape }: IslandLayout) {
     const selection = splitExpeditionSeed(seed)
-    this.seed.value = selection.base
+    this.seed.value = selection.base + (selection.rocketPort ? ROCKET_PORT_SUFFIX : '')
     this.density.value = selection.density ?? ''
     this.updateDensity()
     this.biome.value = biome

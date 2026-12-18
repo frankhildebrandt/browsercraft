@@ -10,7 +10,7 @@ import { IslandTrailLayer } from './island-trail-layer'
 import { IslandMetroLayer } from './island-metro-layer'
 import { drawCableways } from './island-cableway-layer'
 import type { IslandMapSource } from './island-map-source'
-import { drawMapDock } from './map-dock'
+import { drawMapPorts } from './map-dock'
 
 export class IslandMap {
   private readonly map = by('island-map-viewport')
@@ -90,8 +90,14 @@ export class IslandMap {
       by('island-map-history-title').textContent = `Ortschronik lesen · ${site.name}`
       by('island-map-history-text').replaceChildren(...site.lore.stories.map(story => el('p', '', story)))
     }
+    const lunar = Boolean(terrain.moon)
+    by('island-map-label').textContent = lunar ? 'Mondkarte' : 'Inselkarte'
+    by('island-map-fit').textContent = lunar ? 'Ganzer Mond' : 'Ganze Insel'
+    by('island-map-dock-key').hidden = by('island-map-lake-key').hidden = lunar
+    by('island-map-rocket-key').hidden = !world.dock.station
+    by('island-map-rocket-key').textContent = lunar ? 'Raumstation' : 'Raketenstation'
     by('island-map-title').textContent = session.name
-    by('island-map-detail').textContent = `${biomeName(terrain.biome)} · X ${x} · Y ${y} · Z ${z}`
+    by('island-map-detail').textContent = `${biomeName(terrain.worldBiome)} · X ${x} · Y ${y} · Z ${z}`
     this.fit()
     const opening = this.opening
     this.status.textContent = 'Karte wird gezeichnet …'
@@ -196,8 +202,7 @@ export class IslandMap {
     drawCableways(context, view, cableways)
     this.metro.draw(context, view)
 
-    const [dockX, , dockZ] = session.world.dock.position
-    drawMapDock(context, view.project([dockX, dockZ]))
+    drawMapPorts(context, view, session.world.dock)
     this.drawSelf(session)
     this.drawPeers()
   }

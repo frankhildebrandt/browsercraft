@@ -3,7 +3,7 @@ import type { World } from '../world/world'
 import { ChartViewport } from 'slop3.js/navigation/viewport'
 import { by } from './elements'
 import type { IslandMapSource } from './island-map-source'
-import { drawMapDock } from './map-dock'
+import { drawMapPorts } from './map-dock'
 
 const LOCAL_SPAN = 192
 const MIN_RASTER_SAMPLES = 48
@@ -65,8 +65,7 @@ export class Minimap {
     const { terrain, dock } = this.island.world
     const [left, top] = view.project([terrain.minX, terrain.minZ])
     context.drawImage(this.island.raster, left, top, terrain.width * view.scale, terrain.depth * view.scale)
-    const [dockX, , dockZ] = dock.position
-    drawMapDock(context, view.project([dockX, dockZ]))
+    drawMapPorts(context, view, dock)
     this.panel.hidden = false
   }
 }

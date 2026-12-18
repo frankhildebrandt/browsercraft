@@ -4,7 +4,7 @@ import { MAX_SATIATION, validSatiation } from '../src/game/food/satiation'
 import { validCombatProgress } from '../src/game/combat/progress'
 import { validCode, validIslandName, validPose } from '../src/multiplayer/protocol'
 import type { RoomRecord, StoredPlayer } from '../src/multiplayer/protocol'
-import { validIslandBiome } from '../src/world/biomes'
+import { validWorldBiome } from '../src/world/biomes'
 import { playableGenerator, validSavedGenerator } from '../src/world/grid'
 import { validIslandRevision, validIslandSeed } from '../src/world/island-admin'
 import { upgradedLayout } from '../src/world/island-layout-upgrade'
@@ -45,6 +45,7 @@ function validIdentity(code: string, value: RoomRecord & { format: number }) {
     (location === undefined || location && validChartCell(location.cell) &&
       (location.position === undefined || validChartCell(location.position)) &&
       (location.parent === undefined || validCode(location.parent) && location.parent !== code) &&
+      (location.moon === undefined || validCode(location.moon) && location.moon !== code) &&
       (location.liner === undefined || location.liner === true))
 }
 
@@ -52,7 +53,7 @@ function validState(room: RoomRecord, chestChecks?: GeneratedChestChecks) {
   const { seed, generator, width, depth, shape, biome, time, weatherTime, weatherOverride, skyOverride, effectOverride, windTravel,
     deltas, fires, players, positions, mode, islandRevision } = room
   if (!validSavedSize(width, depth, generator) || !validSavedOutline(shape, generator) ||
-    biome !== undefined && !validIslandBiome(biome) || !Array.isArray(deltas)) return false
+    biome !== undefined && !validWorldBiome(biome) || !Array.isArray(deltas)) return false
   const size = islandDimensions(seed, generator, width, depth)
   return validTime(time) && (weatherTime === undefined || validWeatherTime(weatherTime)) &&
     (weatherOverride === undefined || validWeatherOverride(weatherOverride)) && (skyOverride === undefined || validSkyOverride(skyOverride)) &&
@@ -86,7 +87,7 @@ export function resetRoom(room: RoomRecord, recover: boolean): RoomRecord {
     skyOverride, effectOverride, windTravel, islandRevision, players } = room
   const size = validSavedSize(width, depth, generator) ? { width, depth } : {}
   const layout = upgradedLayout({ seed, generator, ...size,
-    shape: validSavedOutline(shape, generator) ? shape : undefined, biome: validIslandBiome(biome) ? biome : undefined })
+    shape: validSavedOutline(shape, generator) ? shape : undefined, biome: validWorldBiome(biome) ? biome : undefined })
   const terrain = new Terrain(layout.seed, layout.generator, layout.width, layout.shape, layout.biome, layout.depth)
   return {
     ...layout, code, island, location, mode, owner, administrators: room.administrators, time: validTime(time) ? time : 78,

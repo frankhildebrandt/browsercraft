@@ -56,3 +56,25 @@ test('an interrupted load cannot hide the chart after re-entering the island', a
   map.render({ position: [0, 40, 0], yaw: 0 })
   expect(panel.hidden).toBe(false)
 })
+
+test('the minimap marks both berths on the island and only the central rocket on a moon', async () => {
+  for (const biome of ['temperate', 'kratermeer'] as const) {
+    const world = new World('map', 'Westwind~rakete', [], undefined, false, undefined, 256, 'oval', biome)
+    const { map, context } = mountMinimap(async () => mapData(256, 256))
+    await map.load(world)
+    map.render({ position: world.dock.station!.rocket, yaw: 0 })
+    expect(context.translate).toHaveBeenCalledWith(96, 96)
+    expect(context.translate).toHaveBeenCalledTimes(biome === 'temperate' ? 2 : 1)
+  }
+})
+
+test('the station and the pier stay distinguishable on a zoomed-out chart', async () => {
+  const world = new World('map', 'Westwind~rakete', [], undefined, false, undefined, 4096, 'oval', 'temperate')
+  const { map, context } = mountMinimap(async () => mapData(256, 256))
+  await map.load(world)
+  map.render({ position: world.dock.position, yaw: 0 })
+  const [[x, y], [pierX, pierZ]] = context.translate.mock.calls
+  expect([pierX, pierZ]).toEqual([96, 96])
+  expect(Math.hypot(x - pierX, y - pierZ)).toBeGreaterThanOrEqual(18)
+  expect(Math.sign(x - pierX)).toBe(Math.sign(world.dock.station!.x - world.dock.centerX))
+})

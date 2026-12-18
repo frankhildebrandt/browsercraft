@@ -624,6 +624,8 @@ Auf Y=1 bis Y=159 behalten [Voxel-Deltas](../src/world/voxel-delta.ts) ihre bish
 
 ## Mehrspieler
 
+Protokoll 92 ergänzt den [Raketenstart](../src/multiplayer/protocol.ts). Der Client sendet beim Erstflug `launch` ohne Zielcode, bei bekannten Verbindungen den ausgewählten Code. Der [Spielraum](../server/room.ts) prüft den Standplatz vor und nach dem Laden des Ziels. Der [Server](../server/index.ts) prüft die Route und die Belegung, übernimmt den Charakter wie bei einer Überfahrt und setzt ihn bei der Rakete ab.
+
 Protokoll 91 setzt die gleichen Stationsdaten für Umsteigetreppen und Bahnhöfe ohne Straßeneingang auf Client und Server voraus. Während der Fahrt verarbeitet der [Spielraum](../server/room.ts) keine normalen Bewegungseingaben. Deshalb sendet der Client beim Aussteigen die aktuelle Blickrichtung mit. Bei zwei offenen Seiten bevorzugen [Anzeige und Simulation](../src/game/metro-collisions.ts) den gemeinsamen Bahnsteig, außer der Fahrgast schaut zur anderen Tür. Die Simulation prüft Tür, Gehweg und Standplatz und kann bei einem belegten Ausgang auf die andere offene Tür ausweichen. [Fahrgasttests](../tests/metro-passengers.test.ts)
 
 Seit Protokoll 90 verwenden beide Seiten den gemeinsamen Katalog mit den Speise-IDs 18700–18708 und den zusätzlichen Wettermustern. Die [Eingaben](../src/multiplayer/client.ts) bleiben bei Bewegung und gehaltenen Aktionen im 50-ms-Takt. Bei identischer Ruhemeldung sendet der Browser nach einer Sekunde erneut. Ziel, Blickrichtung, Auswahl und Revisionen gehören zum Vergleich. Nach dem Wiederverbinden oder Fortsetzen sendet er den ersten Stand wieder regulär.
@@ -756,6 +758,14 @@ Jedes Inselnetz reserviert normalisierte Anzeigenamen. Automatische Namen nutzen
 
 
 Bei einer [Überfahrt](../src/game/voyage.ts) verlässt das Boot den Sichtbereich der Ausgangsinsel. Im Mehrspieler prüft der Server Anleger, Verbindung und Erkundungsversuch. Auf See wechselt der Browser zur Zielwelt und richtet die Ansicht am neuen Steg aus. Die Fahrt bleibt im Koordinatenrahmen des Boots vorwärtsgerichtet, während die Kamera schwenkt. Bei einer erfolglosen Fahrt lädt der Browser den ursprünglichen Anleger. Die Nutzeraktion zum Ablegen aktiviert bei Bedarf den Mausfang. Die Spielfigur nimmt Eingaben erst nach dem Anlegen wieder an. Ist der Mausfang nicht verfügbar, beginnt die Bewegung mit Ziehsteuerung.
+
+### Mondreisen
+
+Ab Generator 96 entscheidet der [Insel-Seed](../src/world/expedition-density.ts) über den Seitensteg. Auf einem Mond ersetzt die zentrale [Raumstation](../src/world/moon/rocket-station.ts) den Bootssteg. Die Stationsblöcke nutzen dieselben Schutz- und Kollisionsregeln wie der Hafen. Eine unsichtbare Hülle hält den Platz für das bewegliche Raketenmodell frei. Die [Landschaft](../src/world/moon/landscape.ts) liefert das Höhenprofil für Detailspalten, Fernansicht und Karte aus derselben Funktion. `worldBiome` bezeichnet das tatsächlich gespeicherte Biom. Für Gesteinsfarben und Soundtrack greift jeder Mond auf eine passende Inselpalette zurück.
+
+Das [Reisenetz](../src/world/island-network.ts) führt Monde außerhalb der Seekarte. Die [Flugliste](../src/ui/flight-board.ts) kommt über `GET /api/islands?from=CODE&vessel=rocket`. Die erste Zuordnung steht im Feld `location.moon` der Ausgangsinsel. Der Server speichert sie vor dem ersten asynchronen Ladeschritt, damit gleichzeitige Starts dasselbe Ziel erhalten. Die Rückliste liest diese Verbindung in Gegenrichtung. Ein Mond braucht dadurch keine zweite Kopie der Inselcodes. Ein Zurücksetzen der Insel erhält die Verbindung und ihre Startrampe.
+
+Beim [Flug](../src/game/rocket-flight.ts) steigt die Kamera mit dem Schiff auf. Im Orbit wechselt die Welt, während die Kamera relativ zur Rakete ausgerichtet bleibt. Die [Reisesteuerung](../src/game/passage.ts) wartet auf Serverantwort und Gelände. Bei einer Ablehnung führt der Landeanflug zurück zum Ausgangspunkt. Auch ein übersprungener Flug wartet auf einen begehbaren Zielbereich.
 
 ## Kisten und Türen
 

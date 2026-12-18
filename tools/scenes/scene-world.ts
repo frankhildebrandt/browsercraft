@@ -1,7 +1,7 @@
 import { blocks } from '../../src/blocks/catalog'
 import { IslandSimulation, SIMULATION_STEP } from '../../src/game/island-simulation'
 import { Block } from '../../src/world/block-ids'
-import type { IslandBiome } from '../../src/world/biomes'
+import type { WorldBiome } from '../../src/world/biomes'
 import { AREA, HEIGHT, MIN_Y, SIZE, WIDTH } from '../../src/world/grid'
 import type { IslandOutline } from '../../src/world/island-outlines'
 import type { IslandWidth } from '../../src/world/island-size'
@@ -13,7 +13,7 @@ import { WATER_STRENGTH, waterStrength } from '../../src/world/water-level'
 import { World } from '../../src/world/world'
 
 export interface SceneArea { x: [number, number]; z: [number, number] }
-export interface SceneIsland { seed: string; width?: IslandWidth; depth?: IslandWidth; generator?: number; shape?: IslandOutline; biome?: IslandBiome }
+export interface SceneIsland { seed: string; width?: IslandWidth; depth?: IslandWidth; generator?: number; shape?: IslandOutline; biome?: WorldBiome }
 export const FLAT_FLOOR_Y = WATERLINE + 1
 const unoccupied = () => false
 

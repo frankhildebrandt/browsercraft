@@ -13,7 +13,7 @@ const meshSnapshots = new MeshSnapshotReceiver()
 
 function terrainFor(job: TerrainJob) {
   if (seed !== job.seed || terrain.version !== job.generator || terrain.width !== job.width || terrain.depth !== (job.islandDepth ?? job.width) ||
-    terrain.shape !== job.shape || terrain.biome !== job.biome) {
+    terrain.shape !== job.shape || terrain.worldBiome !== job.biome) {
     seed = job.seed
     terrain = new Terrain(seed, job.generator, job.width, job.shape, job.biome, job.islandDepth)
   }

@@ -132,3 +132,36 @@
   pointer-events: auto;
   border-radius: 0;
 }
+
+.flight-board .harbor-panel { width: min(100%, 550px); }
+.flight-board .harbor-content { grid-template-columns: minmax(0, 1fr); }
+.flight-board .harbor-routes > .actions { display: none; }
+.flight-board #harbor-islands { grid-template-columns: minmax(0, 1fr); }
+.flight-destination > div { flex: 1; min-width: 0; }
+.flight-destination::before {
+  content: '';
+  flex: 0 0 2.45rem;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(circle at 30% 35%, #152b2b44 9%, transparent 10%),
+    radial-gradient(circle at 45% 60%, #152b2b55 12%, transparent 13%),
+    radial-gradient(circle at 24% 28%, #fff, var(--globe, #9aa8bb) 46%, #213448 71%);
+  box-shadow: inset 1px 1px 1px #fff9, 0 0 1rem #8acbff30;
+}
+.flight-destination[data-biome='glutgraeben'] { --globe: #f27b48; }
+.flight-destination[data-biome='eisnadeln'] { --globe: #98e3ff; }
+.flight-destination[data-biome='prismenhain'] { --globe: #bd90f8; }
+.flight-destination[data-biome='rostplateaus'] { --globe: #c38a61; }
+@media (max-width: 390px) { .flight-destination::before { display: none; } }
+
+#sailing.space-flight { justify-items: start; }
+.space-flight .voyage-card {
+  width: min(36vw, 320px);
+  min-width: min(100%, 208px);
+  padding: .8rem 1rem;
+  background: #0e1e33eb;
+  border-color: #b0daff55;
+  text-align: left;
+}
+.space-flight h2 { font-size: clamp(1.05rem, 2.4vw, 1.65rem); }
+.space-flight #sailing-skip { width: 100%; padding: .45rem; font-size: .85rem; border-radius: .5rem; }

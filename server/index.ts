@@ -3,11 +3,12 @@ import { existsSync } from 'node:fs'
 import { createServer } from 'node:http'
 import type { ServerResponse } from 'node:http'
 import { join, resolve } from 'node:path'
-import { PROTOCOL, isConnectMessage, readClientMessage, validCode } from '../src/multiplayer/protocol'
+import { PROTOCOL, ROOM_SIZE, isConnectMessage, readClientMessage, validCode } from '../src/multiplayer/protocol'
 import type { AccountInfo, Avatar, Connect, RoomRecord, ServerMessage } from '../src/multiplayer/protocol'
 import { GENERATOR_VERSION } from '../src/world/grid'
 import { isIslandAdminCommand } from '../src/world/island-admin'
 import { islandBiome } from '../src/world/biomes'
+import { isMoonBiome, moonIdentity } from '../src/world/moon/biomes'
 import { discoverIslandDimensions } from '../src/world/island-size'
 import { linerPortSeed } from '../src/world/expedition-density'
 import { linerPortDimensions } from '../src/world/liner-port'
@@ -74,22 +75,32 @@ function loadIsland(code: string): Room {
   return room
 }
 
-function createIsland(seed: string, owner: string, name?: string, location?: IslandLocation, mode: Mode = 'collect'): Room {
+interface NewRoom {
+  seed?: string
+  island?: string
+  location?: IslandLocation
+  mode?: Mode
+  lunar?: true
+}
+
+function createRoom(owner: string, { seed = '', island: name, location, mode = 'collect', lunar }: NewRoom = {}): Room {
   if (rooms.size >= MAX_ROOMS) throw new Error('Der Server betreibt gerade zu viele Inseln.')
   let code: string
   do {
     code = Array.from({ length: 7 }, () => alphabet[randomInt(alphabet.length)]).join('')
   } while (rooms.has(code) || store.has(code))
   const site = location ?? { cell: network.root() }
-  const island = network.allocateName(name)
   const worldSeed = seed.trim() || (site.liner ? linerPortSeed(code) : code)
+  const moon = lunar ? moonIdentity(worldSeed) : undefined
+  const island = network.allocateName(moon?.name ?? name)
   const dimensions = site.liner ? linerPortDimensions : discoverIslandDimensions
+  const layout = moon ? { width: 512, depth: 512, shape: 'oval', biome: moon.biome } as const :
+    { ...dimensions(worldSeed, GENERATOR_VERSION), shape: islandOutline(worldSeed, GENERATOR_VERSION) }
   const record: RoomRecord = { code, seed: worldSeed, generator: GENERATOR_VERSION, time: 78, deltas: [], fires: [],
-    ...dimensions(worldSeed, GENERATOR_VERSION), shape: islandOutline(worldSeed, GENERATOR_VERSION),
-    mode, island, owner, location: site, weatherOverride: null, skyOverride: null, effectOverride: null }
+    ...layout, mode, island, owner, location: site, weatherOverride: null, skyOverride: null, effectOverride: null }
   store.write(record)
   network.add({ code, name: island, mode, count: 0, location: site,
-    biome: islandBiome(record.seed, record.generator) })
+    biome: record.biome ?? islandBiome(record.seed, record.generator) })
   const room = new Room(record, false, Boolean(ipcDirectory))
   rooms.set(code, room)
   return room
@@ -104,9 +115,9 @@ function openLinerPort(room: Room) {
 
 function getRoom(message: Connect, owner: string, savedIsland?: string): Room {
   if (message.type === 'join') return loadIsland(message.code)
-  if (message.type === 'host') return createIsland(message.seed, owner, message.island, undefined, message.mode)
+  if (message.type === 'host') return createRoom(owner, { seed: message.seed, island: message.island, mode: message.mode })
   const destination = savedIsland && network.has(savedIsland) ? savedIsland : network.startCode
-  return destination ? loadIsland(destination) : createIsland('', owner)
+  return destination ? loadIsland(destination) : createRoom(owner)
 }
 
 function releaseEmptyRoom(room: Room) {
@@ -116,10 +127,13 @@ function releaseEmptyRoom(room: Room) {
   })
 }
 
-function listIslands(from?: string, liner = false) {
+function listIslands(from?: string, vessel?: string) {
   const count = (code: string) => rooms.get(code)?.size ?? 0
-  if (from !== undefined) return validCode(from) ? network.chart(from, count, liner) : undefined
-  return store.list().map(island => ({ ...island, count: count(island.code) }))
+  if (from !== undefined) {
+    if (!validCode(from) || !network.has(from)) return
+    return vessel === 'rocket' ? network.flights(from, count) : network.chart(from, count, vessel === 'liner')
+  }
+  return store.list().filter(site => !isMoonBiome(site.biome)).map(island => ({ ...island, count: count(island.code) }))
 }
 
 const hashKey = (key: string) => createHash('sha256').update(key).digest('hex')
@@ -259,36 +273,46 @@ function connectGame(socket: GameConnection, cookie: string | undefined, verifie
       room?.input(id, message)
       return
     }
-    if (message.type === 'sail' || message.type === 'explore') {
+    if (message.type === 'sail' || message.type === 'explore' || message.type === 'launch') {
       const source = room
       if (!source || !account || travelling) return
       travelling = true
       const revision = source.revision
       let target: Room | undefined
-      const liner = message.liner
-      const departure = () => liner ? source.linerDeparture(id) : source.departure(id)
+      const rocket = message.type === 'launch' ? true : undefined
+      const liner = message.type === 'launch' ? undefined : message.liner
+      const departure = () => rocket ? source.rocketDeparture(id) : liner ? source.linerDeparture(id) : source.departure(id)
       try {
         departure()
-        let destination: string | IslandLocation
-        if (message.type === 'sail') {
+        if (message.type === 'launch') {
+          const flight = network.flightTarget(source.code, message.code, {
+            available: code => (rooms.get(code)?.size ?? 0) < ROOM_SIZE,
+          })
+          target = 'code' in flight ? loadIsland(flight.code) : createRoom(account, { location: { cell: flight.orbit }, lunar: true })
+          if (target.size >= ROOM_SIZE) throw new Error('Das Flugziel ist gerade voll.')
+          if (!source.lunar) {
+            source.linkMoon(target.code, record => store.writeCheckpoint(record))
+            network.linkMoon(source.code, target.code)
+          }
+        } else if (message.type === 'sail') {
           if (!network.canSail(source.code, message.code, liner)) throw new Error('Zu dieser Insel führt von hier keine bekannte Route.')
-          destination = message.code
+          target = loadIsland(message.code)
         } else {
           const now = Date.now()
           if (now - lastExploration < 8_000) throw new Error('Die letzte Erkundungsfahrt ist noch nicht abgeschlossen.')
           lastExploration = now
-          destination = liner ? network.exploreByLiner(source.code, message.course) :
+          const destination = liner ? network.exploreByLiner(source.code, message.course) :
             network.explore(source.code, message.course, () => randomInt(100))
+          target = typeof destination === 'string' ? loadIsland(destination) : createRoom(account, { location: destination })
         }
         if (liner) openLinerPort(source)
-        target = typeof destination === 'string' ? loadIsland(destination) : createIsland('', account, undefined, destination)
         await target.prepareArrival()
         if (stopping || !socket.open) return
-        if (source.revision !== revision) throw new Error('Die Ausgangsinsel wurde während der Überfahrt zurückgesetzt.')
+        if (source.revision !== revision) throw new Error('Die Ausgangsinsel wurde während der Reise zurückgesetzt.')
         const profile = departure()
         if (!persist(source, true)) throw new Error('Die Ausgangsinsel konnte nicht gespeichert werden.')
         const legacyKey = !authenticated && message.type === 'sail' ? message.legacyKey : undefined
-        const welcome = target.join(id, profile, send, account, { dock: true, liner, rememberPosition: persistentProfile, admin: isAdmin(account),
+        const welcome = target.join(id, profile, send, account, { dock: rocket ? undefined : true, rocket, liner, rememberPosition: persistentProfile, admin: isAdmin(account),
           progress: characterArrival(target, account, legacyKey), achievementGlobal: store.achievementProgress(account),
           wallet: store.wallet(account), quests: store.quests(account) })
         room = target
@@ -298,7 +322,7 @@ function connectGame(socket: GameConnection, cookie: string | undefined, verifie
         send(welcome)
         desktopHost?.connection(target, profile.name, true)
       } catch (error) {
-        send({ type: 'sail-refused', message: error instanceof Error ? error.message : 'Die Überfahrt war nicht möglich.' })
+        send({ type: 'sail-refused', message: error instanceof Error ? error.message : 'Die Reise war nicht möglich.' })
       } finally {
         travelling = false
         if (target && !target.size) releaseEmptyRoom(target)

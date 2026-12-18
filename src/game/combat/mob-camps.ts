@@ -89,6 +89,7 @@ export class MobCamps {
 
   /** Camps whose anchor lies within `radius` blocks of (`x`, `z`), lairs among them. */
   near(x: number, z: number, radius: number): MobCamp[] {
+    if (this.terrain.moon) return []
     const { minX, minZ } = this.terrain
     const found: MobCamp[] = []
     const first = (value: number, min: number) => Math.max(0, Math.floor((value - radius - min) / CELL))
@@ -104,6 +105,7 @@ export class MobCamps {
 
   /** Lairs within `radius` blocks of (`x`, `z`), nearest first. */
   lairsNear(x: number, z: number, radius: number): MobCamp[] {
+    if (this.terrain.moon) return []
     const { minX, minZ } = this.terrain
     const distance = ({ anchor }: MobCamp) => Math.hypot(anchor[0] - x, anchor[2] - z)
     const found: MobCamp[] = []

@@ -7,7 +7,7 @@ export const controls = `
   <span><kbd>Leertaste</kbd> Springen und klettern</span>
   <span><kbd>E</kbd> Inventar</span>
   <span><kbd>G</kbd> Fackel in der linken Hand</span>
-  <span><kbd>T</kbd> Weltkarte am Steg</span>
+  <span><kbd>T</kbd> Steg oder Rakete nutzen</span>
   <span><kbd>F6</kbd> oder <kbd>M</kbd> Inselkarte</span>
   <span><kbd>F7</kbd> Erfolge</span>
   <span><kbd>F2</kbd> Foto aufnehmen</span>

@@ -93,7 +93,7 @@ export class ChunkManager {
     this.previewReady = ready
     slot.busy = 'preview'
     slot.worker.postMessage({ kind: 'preview', world: id, seed, width: terrain.width, islandDepth: terrain.depth,
-      shape: terrain.shape, biome: terrain.biome, generator: terrain.version } satisfies ChunkRequest)
+      shape: terrain.shape, biome: terrain.worldBiome, generator: terrain.version } satisfies ChunkRequest)
   }
 
   update(position: Vec3 | undefined, radius: number, ahead?: Vec3) {

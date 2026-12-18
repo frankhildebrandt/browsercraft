@@ -2,7 +2,7 @@ import { HOTBAR_SIZE, Inventory, validSlot } from '../game/inventory'
 import { initialPrefabChests } from '../game/prefab-chests'
 import { DEFAULT_BAR } from '../game/session'
 import { isCreativeItem } from '../items/catalog'
-import { validIslandBiome } from '../world/biomes'
+import { validWorldBiome } from '../world/biomes'
 import { dockArrival } from '../world/island-admin'
 import { upgradedLayout } from '../world/island-layout-upgrade'
 import { validOutline } from '../world/island-outlines'
@@ -37,7 +37,7 @@ export function recoverIsland(value: unknown, id: string): SaveRecord {
     width: validIslandWidth(record.width) ? record.width : undefined,
     depth: validIslandWidth(record.depth) ? record.depth : undefined,
     shape: validOutline(record.shape) ? record.shape : undefined,
-    biome: validIslandBiome(record.biome) ? record.biome : expedition?.islands.find(island => island.code === expedition.current)?.biome,
+    biome: validWorldBiome(record.biome) ? record.biome : expedition?.islands.find(island => island.code === expedition.current)?.biome,
   })
   const keepCharacter = playableGenerator(generator)
   const { revision, inventory, selected, bar, tutorial, time, weatherTime, windTravel, weatherOverride, skyOverride, effectOverride } = record

@@ -1,5 +1,22 @@
 # Abnahme
 
+## Mondreisen mit Generator 96
+
+Am 18. Dezember 2026 wurde für jedes der 56 Inselbiome einschließlich `temperate` jede der 15 Inselformen mit einer Raketenstation erzeugt. Die Stichprobe umfasste 840 Inseln von 256 × 256 bis 1.024 × 2.048 Blöcken, davon 76 mit zusätzlichem Dampferhafen. Auf 390 Inseln lag die Rakete westlich, auf 450 östlich des Anlegers. An allen 16.800 geprüften Positionen zwischen Boot und Rakete hatte die Figur Boden und Kopffreiheit. An der Rakete selbst griff die Kollision. Unter den 10.000 Seeds `Mondhafen0` bis `Mondhafen9999` ohne Zusatz erhielten 2.845 eine Station.
+
+Die [Stationstests](../tests/rocket-station.test.ts) prüfen begehbare Übergänge über Chunkgrenzen, freie Landeplätze, geschützte Bauten und den wiederholbaren Aufbau aus dem Seed. Die [Geländetests](../tests/moon-terrain.test.ts) vergleichen das Gelände mit den Kartendaten in allen fünf Biomen. Für die [Startkamera](../tests/rocket-flight.test.ts) wurden zusätzlich 2.898 Ausgangsplätze auf jeweils sieben Insel- und Mondplattformen abgetastet. Nach der Korrektur berührte die Kamera dort keinen Stationsblock.
+
+In einer isolierten Sitzung mit dem gebauten Rust-Server und zwei WebSocket-Clients führte ein gleichzeitiger Erstflug zum selben Mond und zu zwei freien Standplätzen. Abflug vom Bootssteg, eine unbekannte Rückroute und die Bootsfahrt vom Mond wurden abgelehnt. Nach dem Neustart blieben der Zielcode, der Seed und das Biom erhalten. Mit einer zweiten gespeicherten Verbindung gelang der Flug vom Mond zu beiden Inseln und von der zweiten Insel wieder zum selben Mond. Die Tests für [Reiseziele](../tests/moon-routes.test.ts) und [Spielräume](../tests/rocket-travel.test.ts) decken auch volle Ziele und das Zurücksetzen einer verbundenen Insel ab.
+
+Im gebauten Webclient öffnete **T** am Boot die Seekarte und am Seitensteg den Flugplan. Beim Erstflug blieben die Anzeigen neben der Rakete. Nach der Landung auf **Elys** im Biom **Eisnadeln** zeigte die Mondkarte die Raumstation im Zentrum. Die **Leertaste** übersprang die Animation des Rückflugs zur **Kometenbucht**. Dort nannte der Flugplan wieder Elys. Die [Szenenwerkstatt](werkstatt.md#szenenwerkstatt) stellt die [Bildsammlung der Mondreise](inselwelt.md#mit-der-rakete-zum-mond) unabhängig von diesem zufällig entdeckten Ziel nach.
+
+```sh
+npm test -- tests/moon-*.test.ts tests/rocket-*.test.ts tests/minimap.test.ts tests/online-client.test.ts tests/mesher.test.ts tests/weather-mix.test.ts --testTimeout=60000 --maxWorkers=4
+npm run scene -- mondreise --set biom=temperate --view start
+npm run scene -- mondreise --set biom=prismenhain --set seed=13 --view ankunft
+npm run scene -- mondreise --set biom=kratermeer --set seed=7 --view basis --webgpu
+```
+
 ## Umsteigen an U-Bahn-Kreuzungen mit Generator 95
 
 Auf der Stadtinsel `urban:Kiesel` (3.072 × 3.072, organische Küste) halten U1 und U3 am **Nordrücken** und am **Südkamm**. Die [Kreuzungstests](../tests/metro-crossings.test.ts) prüfen beide Umlaufrichtungen, die Gleisschilder und den Weg von jeder Bahnsteigkante zur Treppe. Der [Fahrgasttest](../tests/metro-passengers.test.ts) fährt mit der U1 bis Nordrücken, steigt aus, läuft vier Treppenläufe hinunter und steigt in den Gegenumlauf der U3. Auf der Kreideinsel `Wechsel 61~wild` (4.096 × 4.096, oval) dreht sich der Fahrgast im Wagen um und wechselt von der U3 über den gemeinsamen Bahnsteig zur U2. Beide Fälle verwenden den Spielraum mit Fahrplan, Kollision und Sitzplatzvergabe.

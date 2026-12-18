@@ -54,6 +54,7 @@ export class BlockPlacement {
   private placeCellReason(cell: Vec3, placed: number, dry: boolean, replaces?: number): string {
     const { world, selectedId, player } = this.session
     if (!world.inBounds(...cell)) return 'Hier endet die Welt.'
+    if (world.dock.station?.voxel(...cell) !== undefined) return 'Der Startplatz bleibt frei.'
     if (world.dock.voxel(...cell) !== undefined) return 'Der Bootssteg bleibt frei.'
     const existing = world.read(...cell)
     if (existing === UNKNOWN) return 'Der Bereich lädt noch.'

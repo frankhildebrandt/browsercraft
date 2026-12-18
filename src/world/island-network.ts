@@ -5,12 +5,20 @@ import type { ChartCell, ChartPoint, IslandLocation, SailingReach } from './sea-
 import type { ChartIsland, ChartNetwork, SeaChart } from './sea-chart'
 import { allocateIslandName, islandNameKey } from './island-names'
 import type { IslandBiome } from './biomes'
+import { isMoonBiome } from './moon/biomes'
 
 export const DISCOVERY_CHANCE = 65
 const SEARCH_ATTEMPTS = 48
+const KNOWN_MOON_CHANCE = .45
+
+interface FlightDiscovery {
+  random?: () => number
+  available?: (code: string) => boolean
+}
 
 export class IslandNetwork {
   private readonly islands = new Map<string, ChartIsland>()
+  private readonly moons = new Map<string, ChartIsland>()
   private readonly occupied = new Map<string, ChartIsland>()
   private readonly neighborhoods = new Neighborhood<ChartIsland>(SAILING_RANGE)
   private readonly names = new Set<string>()
@@ -40,14 +48,19 @@ export class IslandNetwork {
     const point = islandPosition(island.location)
     const key = cellKey(point)
     const name = islandNameKey(island.name)
-    if (this.islands.has(island.code) || this.occupied.has(key)) {
+    const moon = isMoonBiome(island.biome)
+    if (this.has(island.code) || (!moon && this.occupied.has(key))) {
       throw new Error('Der Kartenplatz einer Insel ist doppelt belegt.')
     }
     if (this.names.has(name)) throw new Error('Der Inselname ist bereits vergeben.')
+    this.names.add(name)
+    if (moon) {
+      this.moons.set(island.code, island)
+      return
+    }
     this.islands.set(island.code, island)
     this.occupied.set(key, island)
     this.neighborhoods.add(point, island)
-    this.names.add(name)
     const { liner, parent } = island.location
     if (liner && parent) this.linkLinerPorts(island.code, parent)
   }
@@ -68,7 +81,40 @@ export class IslandNetwork {
     if (island) island.location = { ...island.location, liner: true }
   }
 
-  has(code: string) { return this.islands.has(code) }
+  has(code: string) { return this.islands.has(code) || this.moons.has(code) }
+
+  /** Each island saves one edge. Read it backwards for the moon's return board. */
+  flights(from: string, count: (code: string) => number) {
+    const moon = this.moons.get(this.islands.get(from)?.location.moon ?? '')
+    const routes = this.moons.has(from) ? [...this.islands.values()].filter(site => site.location.moon === from) :
+      moon ? [moon] : []
+    return routes.map(({ code, name, biome, mode }) => ({ code, name, biome, mode, count: count(code) }))
+  }
+
+  /** Only a first, untargeted launch can discover a moon. An orbit reserves no space on the sea chart. */
+  flightTarget(from: string, to?: string, { random = Math.random, available }: FlightDiscovery = {}): { code: string } | { orbit: ChartCell } {
+    const island = this.islands.get(from)
+    if (island) {
+      const { moon, cell } = island.location
+      if (moon && this.moons.has(moon) && (!to || to === moon)) return { code: moon }
+      if (!moon && !to) {
+        if (this.moons.size && random() < KNOWN_MOON_CHANCE) {
+          const known = [...this.moons.keys()].filter(code => !available || available(code))
+          if (known.length) return { code: known[Math.floor(random() * known.length)] }
+        }
+        return { orbit: cell }
+      }
+    } else if (this.moons.has(from) && to && this.islands.get(to)?.location.moon === from) return { code: to }
+    throw new Error('Zu diesem Ziel ist keine Flugverbindung bekannt.')
+  }
+
+  linkMoon(code: string, moon: string) {
+    const island = this.islands.get(code)
+    if (!island || !this.moons.has(moon) || island.location.moon && island.location.moon !== moon) {
+      throw new Error('Diese Flugverbindung ist nicht möglich.')
+    }
+    island.location = { ...island.location, moon }
+  }
 
   setBiome(code: string, biome: IslandBiome) {
     const island = this.islands.get(code)

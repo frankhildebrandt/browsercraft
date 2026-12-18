@@ -36,7 +36,8 @@ import { inheritInventory, isCharacter } from './character-progress'
 import { accountKey, MAX_ISLAND_ADMINS } from './room-record'
 import { teleportLanding } from '../src/game/teleport-landing'
 import { LINER_ID, linerAtHelm, linerHelm } from '../src/world/liner-port'
-import { atmosphereEdit, creativeStatus, dockArrival } from '../src/world/island-admin'
+import { hasRocketPort, ROCKET_PORT_SUFFIX } from '../src/world/expedition-density'
+import { atmosphereEdit, creativeStatus, dockArrival, validIslandSeed } from '../src/world/island-admin'
 import type { IslandAdminCommand, IslandResetSettings } from '../src/world/island-admin'
 import { AchievementProgress } from '../src/game/achievements/journal'
 import { AchievementTracker } from '../src/game/achievements/tracker'
@@ -92,6 +93,7 @@ const QUIET = { mine: false, place: false, force: false }
 interface ArrivalProgress { current?: CharacterProgress; legacyPending?: true }
 interface Arrival {
   dock?: true
+  rocket?: true
   /** Step off in the wheelhouse of the liner moored here instead of at the dock. */
   liner?: true
   resume?: Pose
@@ -252,9 +254,9 @@ export class Room {
     const positionKey = options.rememberPosition ? account : undefined
     const savedPose = positionKey ? this.positions.get(positionKey) : undefined
     const resume = (options.islandRevision ?? 0) === this.islandRevision ? options.resume : undefined
-    const atDock = options.dock || (this.islandRevision > 0 && !resume && !savedPose)
+    const atDock = options.dock || options.rocket || (this.islandRevision > 0 && !resume && !savedPose)
     const pose = options.liner ? this.wheelhouse() ?? this.spawn(session) :
-      atDock ? this.spawn(session) : this.arrivalPose(session, resume ?? savedPose)
+      atDock ? this.spawn(session, options.rocket) : this.arrivalPose(session, resume ?? savedPose)
     session.player.teleport(pose)
     const view: Peer = { ...profile, id, pose, motion: 'Idle', strike: 0 }
     if (account && accountKey(account)) view.canReceiveAdmin = true
@@ -380,6 +382,31 @@ export class Room {
     const member = this.members.get(id)
     if (!member || !this.world.dock.atLanding(member.view.pose.position)) throw new Error('Du kannst nur am Anleger ablegen.')
     const { name, avatar } = member.view
+    return { name, avatar }
+  }
+
+  get lunar() { return Boolean(this.world.terrain.moon) }
+
+  /** Commit the first binding before another client can pick a different destination. */
+  linkMoon(moon: string, write: (record: RoomRecord) => void) {
+    if (this.location?.moon === moon) return
+    if (!this.location || this.location.moon || this.lunar || !this.world.dock.station) {
+      throw new Error('Diese Station kann keine neue Verbindung öffnen.')
+    }
+    const location = { ...this.location, moon }
+    write({ ...this.snapshot(), location })
+    this.location = location
+  }
+
+  rocketDeparture(id: string): Profile {
+    if (this.resetting) throw new Error('Die Raketenstation wird gerade neu aufgebaut.')
+    const member = this.members.get(id)
+    if (!member || member.view.ride || !this.world.dock.station?.atLanding(member.view.pose.position)) {
+      throw new Error('Du kannst nur an der Raketenstation starten.')
+    }
+    const { name, avatar, pose } = member.view
+    this.loadNear(pose.position)
+    if (!this.standable(pose.position)) throw new Error('Stell dich zum Starten auf die Plattform.')
     return { name, avatar }
   }
 
@@ -518,6 +545,7 @@ export class Room {
     if (!member) return
     const reject = (message: string) => member.send({ type: 'admin-result', success: false, message })
     if (!member.view.adminRole) return reject('Du hast keine Adminrechte für diese Insel.')
+    if (this.lunar) return reject('Eine Raumstation kann nicht durch eine Insel ersetzt werden.')
     if (this.resetting) return reject('Die neue Insel wird bereits vorbereitet.')
     this.resetting = true
     try {
@@ -548,6 +576,7 @@ export class Room {
     if (command.type === 'taler-grant') return this.grantTaler(member, reply)
     try {
       if (command.type === 'island-reset') {
+        if (this.lunar) return reply(false, 'Eine Raumstation kann nicht durch eine Insel ersetzt werden.')
         this.resetIsland(command, write, preparedWorld ?? this.resetWorld(command))
       } else if (command.type === 'player-admin' || command.type === 'player-teleport') {
         const target = this.members.get(command.target)
@@ -563,6 +592,7 @@ export class Room {
           reply(true, command.direction === 'go' ? `Zu ${target.view.name} teleportiert.` : `${target.view.name} wurde zu dir teleportiert.`)
         }
       } else {
+        if (this.lunar && command.type !== 'island-time') return reply(false, 'Auf dem Mond gibt es keine Atmosphäre.')
         const [changes, detail] = atmosphereEdit(command, this.island.moment.time)
         write({ ...this.snapshot(), ...changes })
         this.island.applyAtmosphere(changes)
@@ -660,11 +690,16 @@ export class Room {
   }
 
   private resetWorld({ seed, biome, width, depth = width, shape }: IslandResetSettings) {
+    if (this.location?.moon && !hasRocketPort(seed, GENERATOR_VERSION)) {
+      seed += ROCKET_PORT_SUFFIX
+      if (!validIslandSeed(seed)) throw new Error('Für den Erhalt der Raketenstation ist der Seed zu lang.')
+    }
     return new World(this.code, seed, [], GENERATOR_VERSION, true, undefined, width, shape, biome, depth)
   }
 
-  private resetIsland({ seed, biome, width, depth = width, shape, environment }: IslandResetSettings,
+  private resetIsland({ biome, width, depth = width, shape, environment }: IslandResetSettings,
     write: (record: RoomRecord) => void, world: World) {
+    const { seed } = world
     const island = new IslandSimulation(world, undefined, { ...this.island.environment, ...environment })
     this.island.explosives.clear()
     const positions = new Map([...this.positions.keys()].map(key => [key, dockArrival(world.dock.position)] as const))
@@ -1127,8 +1162,8 @@ export class Room {
    * Spawn at the island start point on the dock, beside players already standing there, on solid footing and clear
    * of anything built over it. Without such a place, fall back to a dry spot near the island center.
    */
-  private spawn(session: Session): Pose {
-    const start = startPose(this.world)
+  private spawn(session: Session, rocket?: true): Pose {
+    const start = startPose(this.world, rocket)
     this.loadNear(start.position)
     const [x, y, z] = start.position
     for (const dz of [0, -1, 1]) {

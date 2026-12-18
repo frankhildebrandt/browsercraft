@@ -1,0 +1,72 @@
+import { expect, test } from 'vitest'
+import { IslandSimulation } from '../src/game/island-simulation'
+import { World } from '../src/world/world'
+import { MobCamps } from '../src/game/combat/mob-camps'
+import { npcSettlements } from '../src/game/npcs/npc-sites'
+import { Block } from '../src/world/block-ids'
+import { AREA, GENERATOR_VERSION, SIZE } from '../src/world/grid'
+import { moonBiomes, type MoonBiome } from '../src/world/moon/biomes'
+import { Terrain } from '../src/world/terrain'
+
+const biomes = Object.keys(moonBiomes) as MoonBiome[]
+const moon = (biome: MoonBiome, seed = 'Antares') => new Terrain(seed, GENERATOR_VERSION, 512, 'oval', biome)
+
+test('each of the five moon landscapes has its own dry relief and the same surface in a chunk and on the map', () => {
+  const profiles = new Set<string>()
+  const surfaces = new Set<string>()
+  expect(biomes).toHaveLength(5)
+  for (const biome of biomes) {
+    const terrain = moon(biome)
+    expect(terrain.worldBiome).toBe(biome)
+    const heights: number[] = []
+    const materials = new Set<number>()
+    for (const [cx, cz] of [[-5, -2], [2, 4], [6, -7], [0, 0]]) {
+      const column = terrain.generate(cx, cz)
+      expect(column.includes(Block.Water)).toBe(false)
+      for (let i = 0; i < AREA; i += 5) {
+        const x = cx * SIZE + i % SIZE, z = cz * SIZE + Math.floor(i / SIZE)
+        const [height, block] = terrain.sampleSurface(x, z)
+        expect(column[height * AREA + i]).toBe(block)
+        expect(column[(height + 1) * AREA + i]).toBe(Block.Air)
+        expect(terrain.forestCoverage(x, z, height, block)).toBe(0)
+        heights.push(height)
+        materials.add(block)
+      }
+    }
+    expect(Math.max(...heights) - Math.min(...heights)).toBeGreaterThan(5)
+    expect(materials.size).toBeGreaterThan(1)
+    profiles.add(heights.join())
+    surfaces.add([...materials].sort().join())
+  }
+  expect(profiles.size).toBe(5)
+  expect(surfaces.size).toBe(5)
+})
+
+test('a lunar survey has no sea, forest, island buildings, transit network or terrestrial residents', () => {
+  const terrain = moon('eisnadeln')
+  expect(terrain.metro).toBeUndefined()
+  expect(terrain.cableways).toEqual([])
+  expect(terrain.lakes).toEqual([])
+  expect(terrain.rivers).toEqual([])
+  expect(terrain.prefabs).toEqual([])
+  expect(terrain.caveEntrances).toEqual([])
+  expect(terrain.accessRoutes).toEqual([])
+  const trees: unknown[] = []
+  terrain.visitTrees(-60, -60, 60, 60, tree => trees.push(tree))
+  expect(trees).toEqual([])
+  expect(npcSettlements(terrain)).toEqual([])
+  expect(new MobCamps(terrain, 'Antares').near(0, 0, 512)).toEqual([])
+})
+
+test('lunar weather stays still and starry, with a solid boundary instead of offshore water', () => {
+  for (const biome of biomes) {
+    const world = new World(biome, 'Antares', [], GENERATOR_VERSION, true, undefined, 512, 'oval', biome)
+    const { weather } = new IslandSimulation(world)
+    for (const time of [0, 100, 561, 2854]) {
+      expect(weather.sample(time, 90)).toMatchObject({ cloud: 0, wind: 0, rain: 0, snow: 0, fog: 0, sky: { stars: 1 } })
+      expect(weather.windAt(time)).toEqual([0, 0])
+    }
+    expect(world.read(world.max + 1, 25, 0)).toBe(Block.Base)
+    expect(world.submerged(world.max + 1, 25, 0)).toBe(false)
+  }
+})

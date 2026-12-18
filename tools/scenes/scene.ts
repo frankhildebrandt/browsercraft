@@ -7,6 +7,7 @@ import type { LodQuality } from '../../src/world/lod-quality'
 import type { GraphicsSettings } from '../../src/render/graphics-quality'
 import type { GearSlot } from '../../src/characters/wardrobe'
 import type { Avatar, Motion } from '../../src/multiplayer/protocol'
+import type { CrossingView } from '../../src/game/voyage'
 import type { Rest } from '../../src/game/rest'
 import type { NpcFigure } from '../../src/game/npcs/npc-roster'
 import type { CombatEvent } from '../../src/game/combat/combat-wire'
@@ -32,6 +33,7 @@ export interface SceneView {
   target: Vec3
   time?: number
   weatherTime?: number
+  voyage?: CrossingView
   metro?: true
   cableways?: true
   weather?: PatternId | null
@@ -114,7 +116,7 @@ export function defineScene(recipe: (parameters: SceneParameters) => SceneRecipe
     const { world } = scene
     const report = {
       ground: island ? 'island' : 'flat', seed: world.seed, generator: world.terrain.version, chunks,
-      ...(island && { width: world.width, depth: world.depth, biome: world.terrain.biome, shape: world.terrain.shape, lod, detailDistance }),
+      ...(island && { width: world.width, depth: world.depth, biome: world.terrain.worldBiome, shape: world.terrain.shape, lod, detailDistance }),
       parameters: parameters.values, ticks: scene.ticks, columns: world.columns.size, measurements, differences, views,
     }
     return { scene, views, report, lod, detailDistance, npcs: people, charges: burning, mobs: wildlife }

@@ -22,7 +22,7 @@ export class IslandSimulation {
   constructor(readonly world: World, readonly fire: Fires = new Fires(world), environment: Partial<Environment> = {}) {
     this.moment = { time: environment.time ?? 78, weatherTime: environment.weatherTime ?? 0,
       windTravel: environment.windTravel ? [...environment.windTravel] : [0, 0] }
-    this.weather = new IslandWeather(world.seed, world.terrain.biome)
+    this.weather = new IslandWeather(world.seed, world.terrain.worldBiome)
     this.explosives = new Explosives(world, fire, () => this.moment.weatherTime)
     this.applyAtmosphere(environment)
   }

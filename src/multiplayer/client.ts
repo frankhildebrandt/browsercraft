@@ -1,7 +1,7 @@
 import { validAvatar } from '../characters/appearance'
 import type { Avatar } from '../characters/appearance'
 import { PROTOCOL } from './protocol'
-import type { AccountInfo, Command, Connect, Destination, Input, Sail, SeaChart, ServerMessage } from './protocol'
+import type { AccountInfo, Command, Connect, Input, Island, Launch, Sail, SeaChart, ServerMessage, TravelDestination } from './protocol'
 import type { Pose } from '../game/player'
 import type { IslandAdminCommand } from '../world/island-admin'
 import { NetworkStats } from './network-stats'
@@ -55,10 +55,18 @@ export async function multiplayerAccount(): Promise<AccountInfo> {
 }
 
 /** The sea chart of an island: the rowing routes, or with `liner` the liner ports in reach of the ocean liner. */
-export async function islands(from: string, signal: AbortSignal, liner = false): Promise<SeaChart> {
+export function islands(from: string, signal: AbortSignal, liner = false): Promise<SeaChart> {
+  return routes(from, signal, liner ? 'liner' : undefined)
+}
+
+export function flights(from: string, signal: AbortSignal): Promise<Island[]> {
+  return routes(from, signal, 'rocket')
+}
+
+async function routes(from: string, signal: AbortSignal, vessel?: 'liner' | 'rocket') {
   const url = new URL('api/islands', document.baseURI)
   url.searchParams.set('from', from)
-  if (liner) url.searchParams.set('vessel', 'liner')
+  if (vessel) url.searchParams.set('vessel', vessel)
   const response = await fetch(url, { signal })
   if (!response.ok) throw new Error('Die Inselkarte ist gerade nicht erreichbar.')
   return response.json()
@@ -266,14 +274,14 @@ export class OnlineClient {
     return true
   }
 
-  sail(destination: Destination): boolean {
+  sail(destination: TravelDestination): boolean {
     const socket = this.socket
     if (!this.id || this.transferring || socket?.readyState !== WebSocket.OPEN) return false
-    const request: Sail = 'code' in destination ? {
+    const request: Sail | Launch = 'rocket' in destination ? { type: 'launch', code: destination.code } : 'code' in destination ? {
       type: 'sail', code: destination.code,
       legacyKey: this.profile.account ? undefined : savedKey(legacyAddress(destination.code, this.profile.name)),
     } : { type: 'explore', course: destination.explore }
-    if (destination.liner) request.liner = true
+    if (request.type !== 'launch' && 'liner' in destination && destination.liner) request.liner = true
     this.transferring = true
     this.waitForIsland(socket)
     this.send(socket, { ...request, islandRevision: this.islandRevision })

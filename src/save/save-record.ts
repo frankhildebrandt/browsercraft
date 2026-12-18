@@ -8,11 +8,11 @@ import { validFires } from '../game/fire'
 import type { Mode, SessionData } from '../game/session'
 import { validOffshore } from '../game/offshore'
 import { validSatiation } from '../game/food/satiation'
-import { islandBiome, validIslandBiome } from '../world/biomes'
+import { islandBiome, validWorldBiome } from '../world/biomes'
 import { validWeatherOverride, validWeatherTime, validWindTravel } from '../world/weather'
 import { DAY_LENGTH, validSkyOverride } from '../world/night-sky'
 import { validEffectOverride } from '../world/island-effects'
-import type { IslandBiome } from '../world/biomes'
+import type { WorldBiome } from '../world/biomes'
 import { validExpedition } from './expedition-record'
 import type { ExpeditionRecord } from './expedition-record'
 import { validSavedChests } from './saved-chests'
@@ -28,7 +28,7 @@ export interface SaveRecord extends SessionData {
   expedition?: ExpeditionRecord
 }
 
-export interface WorldEntry { id: string; name: string; seed: string; mode: Mode; updated: number; biome?: IslandBiome; unsaved?: boolean }
+export interface WorldEntry { id: string; name: string; seed: string; mode: Mode; updated: number; biome?: WorldBiome; unsaved?: boolean }
 
 interface SaveIdentity extends Pick<SaveRecord, 'id' | 'name' | 'seed' | 'mode' | 'generator' | 'expedition'> {
   record: Record<string, unknown>
@@ -78,7 +78,7 @@ export function parseRecord(value: unknown, id: string, allowObsolete = false, c
   const saved = value as SaveRecord
   if (!validSavedSize(record.width, record.depth, generator) ||
       !validSavedOutline(record.shape, generator) ||
-      (record.biome !== undefined && !validIslandBiome(record.biome)) ||
+      (record.biome !== undefined && !validWorldBiome(record.biome)) ||
       !integer(record.revision, 1, Number.MAX_SAFE_INTEGER) || !finite(record.updated, 0, Number.MAX_SAFE_INTEGER) ||
       !finite(record.time, 0, DAY_LENGTH) || (record.weatherTime !== undefined && !validWeatherTime(record.weatherTime)) ||
       (record.weatherOverride !== undefined && !validWeatherOverride(record.weatherOverride)) ||
@@ -110,7 +110,7 @@ export function entryOf(key: IDBValidKey, value: unknown): WorldEntry {
       typeof record.name === 'string' ? record.name : 'Beschädigte Welt').slice(0, 42),
     seed: typeof record.seed === 'string' ? record.seed.slice(0, 80) : 'Unbekannt',
     mode: record.mode === 'collect' ? 'collect' : 'free',
-    biome: validIslandBiome(record.biome) ? record.biome :
+    biome: validWorldBiome(record.biome) ? record.biome :
       typeof record.seed === 'string' && typeof record.generator === 'number' ? islandBiome(record.seed, record.generator) : undefined,
     updated: typeof record.updated === 'number' && Number.isFinite(record.updated) ? record.updated : 0,
   }

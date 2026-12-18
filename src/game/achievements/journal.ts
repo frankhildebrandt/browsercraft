@@ -1,4 +1,4 @@
-import type { IslandBiome } from '../../world/biomes'
+import type { WorldBiome } from '../../world/biomes'
 import { BlockLedger, readKinds } from './block-ledger'
 import { isBlockKind, kindGroup } from './block-kinds'
 import {
@@ -18,7 +18,7 @@ export interface MetroAchievements { stations: number; surface: boolean }
 export interface AchievementView {
   global: AchievementData
   island?: AchievementData
-  biome?: IslandBiome
+  biome?: WorldBiome
   summitHeight?: number
   metro?: MetroAchievements
 }
@@ -55,7 +55,7 @@ export function achievementValue(data: AchievementData, entry: Achievement) {
   return entry.biome ? data.seen.filter(key => key.startsWith(`site:${entry.biome}:`)).length : data.totals[entry.metric] ?? 0
 }
 
-export function achievementAvailable(entry: Achievement, biome?: IslandBiome, summitHeight = 0, metro?: MetroAchievements) {
+export function achievementAvailable(entry: Achievement, biome?: WorldBiome, summitHeight = 0, metro?: MetroAchievements) {
   if (entry.scope === 'global') return true
   if (entry.metric === 'metroStops') return entry.goal <= (metro?.stations ?? 0)
   if (entry.metric === 'metroSurface') return metro?.surface === true
@@ -115,7 +115,7 @@ export class AchievementProgress {
     this.byBiome.set(biome, (this.byBiome.get(biome) ?? 0) + 1)
   }
 
-  check(scope: Scope, biome?: IslandBiome, now = Date.now(), summitHeight?: number, metro?: MetroAchievements): Unlock[] {
+  check(scope: Scope, biome?: WorldBiome, now = Date.now(), summitHeight?: number, metro?: MetroAchievements): Unlock[] {
     if (!this.changed) return []
     this.changed = false
     const unlocked: Unlock[] = []

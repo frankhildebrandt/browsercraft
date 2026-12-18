@@ -13,6 +13,7 @@ import { BIOME_GENERATOR_VERSION, FLORA_GENERATOR_VERSION, GEOLOGY_GENERATOR_VER
   STEPPE_GENERATOR_VERSION, CROWN_GENERATOR_VERSION } from './grid'
 import { hashAt, seedHash } from './noise'
 import { mountainBiomes } from './mountain-biomes'
+import { isMoonBiome, moonBiomes, type MoonBiome } from './moon/biomes'
 import type { TreeKind } from './tree-crowns'
 
 export interface Biome {
@@ -58,8 +59,10 @@ export const biomes = { ...establishedBiomes, ...aquaticBiomes, ...mountainBiome
 export type LegacyBiomeId = keyof typeof legacyBiomes
 export type BiomeId = keyof typeof biomes
 export type IslandBiome = BiomeId | 'temperate'
+export type WorldBiome = IslandBiome | MoonBiome
 export const validBiome = (value: unknown): value is BiomeId => typeof value === 'string' && Object.hasOwn(biomes, value)
 export const validIslandBiome = (value: unknown): value is IslandBiome => value === 'temperate' || validBiome(value)
+export const validWorldBiome = (value: unknown): value is WorldBiome => validIslandBiome(value) || isMoonBiome(value)
 const ids = Object.keys(establishedBiomes) as BiomeId[]
 const aquaticIds = Object.keys(aquaticBiomes) as BiomeId[]
 const mountainIds = Object.keys(mountainBiomes) as BiomeId[]
@@ -102,4 +105,4 @@ export function islandBiome(seed: string, generator: number): IslandBiome {
   return pool[Math.floor(hashAt(0, 253, 0, hash) * pool.length)]
 }
 
-export const biomeName = (id: IslandBiome) => id === 'temperate' ? 'Gemäßigte Insel' : biomes[id].name
+export const biomeName = (id: WorldBiome) => isMoonBiome(id) ? moonBiomes[id] : id === 'temperate' ? 'Gemäßigte Insel' : biomes[id].name
