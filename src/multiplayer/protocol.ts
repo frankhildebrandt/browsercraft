@@ -360,7 +360,7 @@ export function readClientMessage(raw: string): ClientMessage | null {
     return validCode(message.code) && optionalKey(message.legacyKey) &&
       (message.resume === undefined || validPose(message.resume)) ? message : null
   }
-  return !('lunar' in message || 'location' in message) && validSeed(message.seed) &&
+  return !('lunar' in message || 'location' in message || 'biome' in message) && validSeed(message.seed) &&
     (message.island === undefined || validIslandName(message.island)) &&
     (message.mode === undefined || validMode(message.mode)) ? message : null
 }

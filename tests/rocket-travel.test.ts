@@ -2,6 +2,7 @@ import { expect, test } from 'vitest'
 import { Room } from '../server/room'
 import { decodeRoom } from '../server/room-record'
 import { GENERATOR_VERSION } from '../src/world/grid'
+import { moonBiomes } from '../src/world/moon/biomes'
 import { readClientMessage, ROOM_SIZE, type RoomRecord } from '../src/multiplayer/protocol'
 
 test('a launch carries either no destination or one valid room code, never a sailing course', () => {
@@ -20,6 +21,10 @@ test('only the server selects a lunar room and its first route', () => {
   expect(host({})?.type).toBe('host')
   expect(host({ lunar: true })).toBeNull()
   expect(host({ location: { cell: [0, 0], moon: 'M234567' } })).toBeNull()
+  for (const biome of Object.keys(moonBiomes)) {
+    expect(host({ biome })).toBeNull()
+    expect(readClientMessage(JSON.stringify({ type: 'island-reset', seed: 'Hafen', width: 512, shape: 'oval', biome }))).toBeNull()
+  }
 })
 
 const port: RoomRecord = { code: 'A234567', seed: 'Himmelsbrücke~rakete', generator: GENERATOR_VERSION,

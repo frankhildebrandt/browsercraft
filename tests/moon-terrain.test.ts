@@ -4,12 +4,37 @@ import { World } from '../src/world/world'
 import { MobCamps } from '../src/game/combat/mob-camps'
 import { npcSettlements } from '../src/game/npcs/npc-sites'
 import { Block } from '../src/world/block-ids'
+import { validIslandBiome } from '../src/world/biomes'
 import { AREA, GENERATOR_VERSION, SIZE } from '../src/world/grid'
+import { surveyIsland } from '../src/world/island-survey'
 import { moonBiomes, type MoonBiome } from '../src/world/moon/biomes'
 import { Terrain } from '../src/world/terrain'
 
 const biomes = Object.keys(moonBiomes) as MoonBiome[]
 const moon = (biome: MoonBiome, seed = 'Antares') => new Terrain(seed, GENERATOR_VERSION, 512, 'oval', biome)
+
+test('a lunar name in an island seed never turns the island or its rocket pier into a moon', () => {
+  for (const biome of biomes) {
+    expect(validIslandBiome(biome)).toBe(false)
+    const island = new Terrain(biome + ':Antares~rakete', GENERATOR_VERSION, 512, 'oval')
+    expect(validIslandBiome(island.worldBiome)).toBe(true)
+    expect(island.moon).toBeUndefined()
+    expect(island.dock.station?.lunar).toBe(false)
+    expect(island.dock.atLanding(island.dock.position)).toBe(true)
+  }
+})
+
+test('even a seed forcing a liner and dense island sites leaves only the lunar station on a moon', () => {
+  for (const biome of biomes) {
+    const terrain = moon(biome, 'vulkan:Antares~reich~liner~rakete')
+    expect(terrain.dock.station).toMatchObject({ lunar: true, x: 0, z: 0 })
+    expect(terrain.dock.atLanding(terrain.dock.position)).toBe(false)
+    expect(terrain.nearbyPrefabs(0, 0, 512).size).toBe(0)
+    expect(surveyIsland(terrain)).toMatchObject({
+      landmarks: [], chests: [], constructions: [], entrances: [], signs: [], cableways: [],
+    })
+  }
+})
 
 test('each of the five moon landscapes has its own dry relief and the same surface in a chunk and on the map', () => {
   const profiles = new Set<string>()

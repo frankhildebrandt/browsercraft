@@ -10,6 +10,10 @@ Die [Tests für gespeicherte Kisten](../tests/generated-chest-save.test.ts) prü
 
 ## Mondreisen mit Generator 96
 
+Der [Streamingtest](../tests/chunk-streaming.test.ts) schickt die Aufträge des Spiels an den echten Gelände-Worker. Beim Seed `Meerestrasse~wild~liner` trägt die Spalte (7, 2) auf der Vulkaninsel Rumpfplatten der Titanic. Mit demselben Seed prüft der Test für jedes der fünf Mondbiome, dass die Spalte frei von Rumpfplatten und Wasser ist und Boden und Kopffreiheit zur Kartenhöhe passen. Die [Geländetests](../tests/moon-terrain.test.ts) prüfen zusätzlich die Übersicht mit erzwungenem Dampferhafen und dichter Bebauung sowie Insel-Seeds mit Mondbiomnamen.
+
+Bei der Prüfung am 18. Dezember 2026 starteten die bisherige und die korrigierte macOS-App mit getrennten Kopien desselben Spielstands und derselben Blickrichtung. Am früheren Kai im Biom Glutgräben waren nach der Korrektur Basalt und Glutgestein zu sehen. Im Spiel führte ein vollständiger Hin- und Rückflug von der Raketenstation im Dämmerhain über die Raumstation zurück zur selben Insel.
+
 Am 18. Dezember 2026 wurde für jedes der 56 Inselbiome einschließlich `temperate` jede der 15 Inselformen mit einer Raketenstation erzeugt. Die Stichprobe umfasste 840 Inseln von 256 × 256 bis 1.024 × 2.048 Blöcken, davon 76 mit zusätzlichem Dampferhafen. Auf 390 Inseln lag die Rakete westlich, auf 450 östlich des Anlegers. An allen 16.800 geprüften Positionen zwischen Boot und Rakete hatte die Figur Boden und Kopffreiheit. An der Rakete selbst griff die Kollision. Unter den 10.000 Seeds `Mondhafen0` bis `Mondhafen9999` ohne Zusatz erhielten 2.845 eine Station.
 
 Die [Stationstests](../tests/rocket-station.test.ts) prüfen begehbare Übergänge über Chunkgrenzen, freie Landeplätze, geschützte Bauten und den wiederholbaren Aufbau aus dem Seed. Die [Geländetests](../tests/moon-terrain.test.ts) vergleichen das Gelände mit den Kartendaten in allen fünf Biomen. Für die [Startkamera](../tests/rocket-flight.test.ts) wurden zusätzlich 2.898 Ausgangsplätze auf jeweils sieben Insel- und Mondplattformen abgetastet. Nach der Korrektur berührte die Kamera dort keinen Stationsblock.

@@ -61,6 +61,7 @@ import type { UplandLake } from './upland-lakes'
 import { OCEAN_FLOOR, WATERLINE, shore } from './ocean'
 
 export { WATERLINE } from './ocean'
+export type TerrainLayout = Terrain['layout']
 type StarterTree = readonly [x: number, z: number, kind: TreeKind]
 const TREES: readonly StarterTree[] = [[1, 7, 'oak'], [7, 1, 'poplar'], [-7, 3, 'willow'], [9, -5, 'spruce']]
 const TREE_GRID = 5
@@ -144,6 +145,16 @@ export class Terrain {
     }
     const look = this.landscape?.spawnLook
     this.starterTrees = look ? alpineStarterTrees(look.yaw) : TREES
+  }
+
+  /** All terrain workers must recreate the world from its actual biome, including on moons. */
+  get layout() {
+    const { sourceSeed: seed, version: generator, width, depth, shape, worldBiome: biome } = this
+    return { seed, generator, width, depth, shape, biome }
+  }
+
+  static fromLayout({ seed, generator, width, shape, biome, depth }: TerrainLayout) {
+    return new Terrain(seed, generator, width, shape, biome, depth)
   }
 
   get minX() { return islandMin(this.width) }
@@ -318,11 +329,13 @@ export class Terrain {
   }
 
   get surfacePrefabs() {
+    if (this.moon) return []
     if (this.version >= CONNECTED_PREFABS_GENERATOR_VERSION) this.prepareBaseTrails()
     return this.prefabPlan.features
   }
 
   prefabAt(position: Vec3) {
+    if (this.moon) return
     if (this.version >= CONNECTED_PREFABS_GENERATOR_VERSION) this.prepareBaseTrails()
     const surface = this.prefabPlan.featureAt(position)
     if (surface) return surface
@@ -338,8 +351,9 @@ export class Terrain {
   }
 
   nearbySurfacePrefabs(x: number, z: number, reach: number) {
-    this.prepareBaseTrails()
     const found = new Set<IslandPrefab>()
+    if (this.moon) return found
+    this.prepareBaseTrails()
     for (let cz = chunkOf(z - reach); cz <= chunkOf(z + reach); cz++) {
       for (let cx = chunkOf(x - reach); cx <= chunkOf(x + reach); cx++) {
         for (const feature of this.prefabPlan.at(cx, cz)) found.add(feature)
