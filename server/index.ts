@@ -55,9 +55,10 @@ if (!existsSync(resolve(ROOT, 'index.html'))) throw new Error('Erzeuge zuerst de
 const objects = s3SaveObjects(process.env)
 const store = new RoomStore(resolve(process.env.WUERFELWILD_DATA ?? '.multiplayer'), objects,
   ipcDirectory ? new RustSaveDisk(Number(process.env.WUERFELWILD_STORE_FD)) : undefined)
-await store.open()
+const desktop = process.env.WUERFELWILD_DESKTOP === '1'
+await store.open({ deferTerrain: desktop })
 const network = new IslandNetwork(store)
-const desktopHost = process.env.WUERFELWILD_DESKTOP === '1' && process.env.WUERFELWILD_DESKTOP_SHARED === '1' && process.connected
+const desktopHost = desktop && process.env.WUERFELWILD_DESKTOP_SHARED === '1' && process.connected
   ? new DesktopHost(() => rooms.values(), record => store.writeCheckpoint(record), snapshot => {
     if (process.connected) process.send?.(snapshot, error => { if (error && process.connected) console.error(error) })
   })
@@ -371,7 +372,7 @@ function connectGame(socket: GameConnection, cookie: string | undefined, verifie
         return
       }
       authenticated = Boolean(identity)
-      persistentProfile = authenticated || process.env.WUERFELWILD_DESKTOP === '1'
+      persistentProfile = authenticated || desktop
       const savedProfile = persistentProfile ? store.profile(character) : undefined
       const connect = persistentProfile
         ? followSavedIsland(message, code => network.has(code), savedProfile, network.startCode) : message

@@ -1,5 +1,13 @@
 # Abnahme
 
+## Start mit gespeicherten Inseln
+
+Am 18. Dezember 2026 dauerte es bei elf lokalen Inseln mit Generator 92 und 93 rund 118 Sekunden, bis der eingebettete Server erreichbar war. Der Start mit leerem Datenverzeichnis hatte diese Verzögerung verdeckt. Mit der gleichen Kopie der Inseln und der neuen Prüfung lieferte `/api/online` nach 184 ms Protokoll 92 und die Inselliste nach 186 ms alle elf Einträge. Die Bestätigung des Beitritts zur 6.144 × 7.680 Blöcke großen Insel lag nach 3,83 Sekunden vor. Die Zeiten sind Einzelmessungen auf demselben Mac.
+
+Für den zweiten Test durchlief ein separates Electron-Profil mit einer Kopie der Inseln das Spielmenü der installierten App. Zwischen **Lokal spielen** und dem Laden des Spielfensters lagen 267 ms. Anschließend wurden die Lobby, **Beitreten**, das Laden der Landschaft und der Shader und **Mit Ziehen spielen** geprüft. Die Spielanzeigen erschienen nach gut 14 Sekunden. Die Signatur, 135 Clientdateien, das Serverpaket und die 336 Musikstücke wurden zusätzlich kontrolliert.
+
+Die [Tests für gespeicherte Kisten](../tests/generated-chest-save.test.ts) prüfen, dass das Desktop-Inselverzeichnis ohne Geländespalten auskommt, beim Laden des Raums nur die passenden Kisten erhalten bleiben und mehrere verschobene Kisten in derselben Spalte keine weitere Erzeugung auslösen.
+
 ## Mondreisen mit Generator 96
 
 Am 18. Dezember 2026 wurde für jedes der 56 Inselbiome einschließlich `temperate` jede der 15 Inselformen mit einer Raketenstation erzeugt. Die Stichprobe umfasste 840 Inseln von 256 × 256 bis 1.024 × 2.048 Blöcken, davon 76 mit zusätzlichem Dampferhafen. Auf 390 Inseln lag die Rakete westlich, auf 450 östlich des Anlegers. An allen 16.800 geprüften Positionen zwischen Boot und Rakete hatte die Figur Boden und Kopffreiheit. An der Rakete selbst griff die Kollision. Unter den 10.000 Seeds `Mondhafen0` bis `Mondhafen9999` ohne Zusatz erhielten 2.845 eine Station.

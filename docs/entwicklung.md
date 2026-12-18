@@ -2,6 +2,12 @@
 
 Jeder abgeschlossene Entwicklungsschritt erhält hier einen datierten Eintrag, der die Änderung, ihren Anlass und die durchgeführte Prüfung festhält. Der neueste Eintrag steht oben. Frühere Arbeiten sind thematisch in der [Architektur](ARCHITECTURE.md) und der [Abnahme](VERIFICATION.md) dokumentiert.
 
+## 2026-12-18 · Schneller Start mit gespeicherten Inseln
+
+Nach **Lokal spielen** blieb das Menü bei elf gespeicherten Inseln fast zwei Minuten sichtbar. Der Server erzeugte für die Kistenprüfung schon vor dem Öffnen des Spielfensters Gelände auf jeder Insel. Der [Spielspeicher](../server/room-store.ts) der Desktop-App baut das Verzeichnis jetzt aus den Insel- und Charakterdaten auf. Beim Betreten prüft er die Kisten der gewählten Insel. Haben sich mehrere Kisten verschoben, nutzt die [Prüfung](../src/save/saved-chests.ts) die einmal erzeugten Geländespalten weiter.
+
+Mit einer Kopie desselben Spielstands antwortete der Server nach weniger als einer Sekunde. Über das Spielmenü gelang der Beitritt auf eine Insel mit 6.144 × 7.680 Blöcken bis zur steuerbaren Figur. Geprüft mit `npm run typecheck`, den [Regressionstests](../tests/generated-chest-save.test.ts), dem signierten macOS-Paket und dem [Pakettest](../tools/check-desktop.mjs). [Messwerte und Ablauf](VERIFICATION.md#start-mit-gespeicherten-inseln)
+
 ## 2026-12-18 · Mondreisen im Spielbetrieb
 
 Bei einem beschädigten Mondspielstand verweist die Meldung jetzt auf die Raumstation. Der [Wiederherstellungstest](../tests/rocket-travel.test.ts) prüft, dass Seed, Biom und die Verbindung der Insel erhalten bleiben und man sofort zurückfliegen kann. Im Webclient wurden Seekarte, Flugplan, Mondkarte, Abflug, Landung und ein übersprungener Rückflug geprüft. Die [Abnahme](VERIFICATION.md#mondreisen-mit-generator-96) hält auch die Prüfung mit zwei gleichzeitig reisenden Spielern fest.

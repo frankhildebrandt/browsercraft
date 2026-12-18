@@ -6,7 +6,7 @@ import { playableGenerator } from '../src/world/grid'
 import { isCharacter } from './character-progress'
 import { islandBiome } from '../src/world/biomes'
 import { islandName } from './island-name'
-import { accountKey, decodeRoom, resetRoom } from './room-record'
+import { accountKey, decodeRoom, resetRoom, roomForIndex } from './room-record'
 import type { IslandIndexRecord, SaveDisk } from './save-disk'
 import { SaveFiles } from './save-files'
 import type { SaveObjects } from './save-files'
@@ -29,16 +29,26 @@ export class RoomStore {
     this.files = new SaveFiles(directory, objects, disk)
   }
 
-  async open() {
+  async open({ deferTerrain = false } = {}) {
     await this.files.open((key, body) => {
       if (key.startsWith('profiles/')) this.parseProfile(body)
       else if (key.startsWith('achievements/')) JSON.parse(body)
       else this.decode(key.slice(0, -5), body)
     })
+    if (deferTerrain) this.islands = new Map()
     let upgraded = false
     for (const file of this.files.keys()) {
       if (file.includes('/')) continue
-      const saved = this.decode(file.slice(0, -5), this.files.read(file)!)
+      const code = file.slice(0, -5)
+      const body = this.files.read(file)!
+      if (deferTerrain && this.islands) {
+        const record = roomForIndex(code, body)
+        if (record) {
+          this.index(this.islands, record)
+          continue
+        }
+      }
+      const saved = this.decode(code, body)
       if (saved.recovered) {
         this.saveRecovery(saved.record)
         upgraded = true
