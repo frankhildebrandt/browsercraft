@@ -125,6 +125,8 @@ export class Avatars {
   private cockpit?: GliderView
   private readonly gripRotation = new Quaternion()
   private heroFigures = false
+  /** Share of the island gravity; a jump clip stretches with the time the figures stay in the air. */
+  gravity = 1
 
   constructor(private readonly torches?: HandTorchModels, private readonly options: AvatarOptions = {}) {}
 
@@ -278,6 +280,7 @@ export class Avatars {
       next.time = ((puppet.rowing.phase + .25) % 1) * next.getClip().duration
     } else if (next && sitsAtOars(puppet)) next.setEffectiveTimeScale(0)
     else if (next && puppet.pace !== undefined) next.setEffectiveTimeScale(puppet.pace)
+    else if (next && next === puppet.clips?.get('Jump')) next.setEffectiveTimeScale(this.gravity)
     puppet.mixer?.update(dt)
     puppet.cape?.(dt)
     puppet.blink?.advance(dt)

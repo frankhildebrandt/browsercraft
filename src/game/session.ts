@@ -122,7 +122,8 @@ export class Session {
       true, saved?.chests, dimensions?.width, saved?.shape, saved?.biome, dimensions?.depth)
     this.island = realm instanceof IslandSimulation ? realm :
       new IslandSimulation(world, realm?.fire ?? new Fires(world, saved?.fires), saved)
-    this.player = new PlayerController(saved ? structuredClone(saved.pose) : startPose(this.world), this.world.read, this.world.submerged)
+    this.player = new PlayerController(saved ? structuredClone(saved.pose) : startPose(this.world), this.world.read, this.world.submerged,
+      this.world.terrain.gravity)
     this.character = new PlayerCharacter(saved?.inventory, saved?.offshore, saved?.satiation)
     this.islandAchievements = new AchievementProgress(saved?.achievements)
     this.bar = saved?.bar.slice() ?? DEFAULT_BAR.slice()

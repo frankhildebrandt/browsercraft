@@ -6,7 +6,7 @@ import { CaveBrush } from './caves/cave-brush'
 import type { ColumnVoxels } from './column-voxels'
 import { ALPINE_HORNS_GENERATOR_VERSION, ALPINE_RANGES_GENERATOR_VERSION, AREA, BIOME_TRAILS_GENERATOR_VERSION,
   CAVE_GENERATOR_VERSION, CITADEL_GENERATOR_VERSION, CONNECTED_PREFABS_GENERATOR_VERSION, CONNECTED_TRAILS_GENERATOR_VERSION, GENERATOR_VERSION, METRO_GENERATOR_VERSION, METRO_NETWORK_GENERATOR_VERSION, METRO_STATIONS_GENERATOR_VERSION, SIZE,
-  CABLEWAY_GENERATOR_VERSION, METRO_COVERAGE_GENERATOR_VERSION, METRO_INTERCHANGE_GENERATOR_VERSION,
+  CABLEWAY_GENERATOR_VERSION, METRO_COVERAGE_GENERATOR_VERSION, METRO_INTERCHANGE_GENERATOR_VERSION, MOON_SITES_GENERATOR_VERSION,
   PREFAB_DISTRIBUTION_GENERATOR_VERSION, TRAIL_NETWORK_GENERATOR_VERSION,
   VARIED_TRAILS_GENERATOR_VERSION, chunkOf, columnIndex, islandMin, playableGenerator } from './grid'
 import { alpineRange } from './alpine-ranges'
@@ -17,6 +17,7 @@ import { islandBiome } from './biomes'
 import { expeditionDensity, hasRocketPort, islandLayoutSeed, splitExpeditionSeed, type ExpeditionDensity } from './expedition-density'
 import type { IslandBiome, WorldBiome } from './biomes'
 import { isMoonBiome } from './moon/biomes'
+import { LUNAR_GRAVITY } from './moon/gravity'
 import { MoonLandscape } from './moon/landscape'
 import { foodForBiome } from './foods'
 import { DockLayout } from './dock'
@@ -121,7 +122,7 @@ export class Terrain {
     this.outline = new IslandShape(this.seed, this.width, this.shape, this.depth)
     this.worldBiome = biomeOverride ?? islandBiome(seed, version)
     if (isMoonBiome(this.worldBiome)) {
-      this.moon = new MoonLandscape(this.worldBiome, this.seed, this.width)
+      this.moon = new MoonLandscape(this.worldBiome, this.seed, this.width, version >= MOON_SITES_GENERATOR_VERSION)
       this.biome = this.moon.palette
       this.uplandLakes = []
       this.riverChannels = []
@@ -329,15 +330,13 @@ export class Terrain {
   }
 
   get surfacePrefabs() {
-    if (this.moon) return []
     if (this.version >= CONNECTED_PREFABS_GENERATOR_VERSION) this.prepareBaseTrails()
-    return this.prefabPlan.features
+    return this.sites.features
   }
 
   prefabAt(position: Vec3) {
-    if (this.moon) return
     if (this.version >= CONNECTED_PREFABS_GENERATOR_VERSION) this.prepareBaseTrails()
-    const surface = this.prefabPlan.featureAt(position)
+    const surface = this.sites.featureAt(position)
     if (surface) return surface
     const city = this.undercity?.prefab
     return city?.contains(position) ? city : undefined
@@ -352,15 +351,20 @@ export class Terrain {
 
   nearbySurfacePrefabs(x: number, z: number, reach: number) {
     const found = new Set<IslandPrefab>()
-    if (this.moon) return found
     this.prepareBaseTrails()
     for (let cz = chunkOf(z - reach); cz <= chunkOf(z + reach); cz++) {
       for (let cx = chunkOf(x - reach); cx <= chunkOf(x + reach); cx++) {
-        for (const feature of this.prefabPlan.at(cx, cz)) found.add(feature)
+        for (const feature of this.sites.at(cx, cz)) found.add(feature)
       }
     }
     return found
   }
+
+  /** Pull on bodies and loose blocks as a share of the pull on an island. */
+  get gravity() { return this.moon ? LUNAR_GRAVITY : 1 }
+
+  /** Built places of this world: lunar finds on a moon, the island plan anywhere else. */
+  private get sites() { return this.moon?.sites ?? this.prefabPlan }
 
   private get prefabPlan() {
     if (!this.islandPrefabs) {
