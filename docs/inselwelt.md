@@ -650,7 +650,7 @@ Jeder Mond hat **ein Biom** und eine Fläche von 512 × 512 Blöcken. Mit **M** 
 
 ### Springen mit weniger Schwerkraft
 
-Auf allen Monden zieht die Schwerkraft nur mit 30 Prozent der Stärke, die du von den Inseln kennst. Ein Sprung trägt dich knapp vier Blöcke hoch statt gut einen und dauert rund zwei Sekunden. Mauern mit drei Blöcken Höhe springst du direkt hinauf. Aus der Höhe sinkst du langsamer zu Boden. Auch lose Blöcke fallen gemächlicher, und die Splitter beim Abbauen fliegen in weiteren Bögen.
+Auf allen Monden zieht die Schwerkraft nur mit 30 Prozent der Stärke, die du von den Inseln kennst. Ein Sprung trägt dich knapp vier Blöcke hoch statt gut einen und dauert rund zwei Sekunden. Mauern mit drei Blöcken Höhe springst du direkt hinauf. Aus der Höhe sinkst du langsamer zu Boden. Auch lose Blöcke fallen gemächlicher, und die Splitter beim Abbauen fliegen in weiteren Bögen. Der Gleitschirm bleibt auf Monden geschlossen, denn dort gibt es keine Luft, die ihn trägt.
 
 ### Fundorte auf den Monden
 

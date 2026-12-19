@@ -21,7 +21,7 @@ Im Sammelmodus gibt der Hafenmeister Aufträge zu den Schauplätzen des Buchs. S
 | --- | --- |
 | **W A S D**, Maus | Bewegen und umsehen |
 | **Leertaste**, **Shift** | Eine Blockstufe springen, beim Anlaufen an einer Kante bis zu zwei Blöcke klettern oder schwimmen. Mit Shift schneller bewegen. |
-| **F** | Gleitschirm in der Luft öffnen oder einklappen |
+| **F** | Gleitschirm in der Luft öffnen oder einklappen. Auf Monden fehlt dafür die Luft. |
 | **W**, **S**, **A/D** im Gleitflug | W beschleunigt den Sinkflug. S richtet den Schirm auf und bremst. A/D lenken links und rechts. |
 | **2× Leertaste** | Flug im freien Bauen ein- oder ausschalten |
 | **Leertaste**, **Q** im Flug oder Wasser | Steigen oder sinken |

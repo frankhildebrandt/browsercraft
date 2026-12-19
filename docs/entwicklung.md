@@ -2,11 +2,17 @@
 
 Jeder abgeschlossene Entwicklungsschritt erhält hier einen datierten Eintrag, der die Änderung, ihren Anlass und die durchgeführte Prüfung festhält. Der neueste Eintrag steht oben. Frühere Arbeiten sind thematisch in der [Architektur](ARCHITECTURE.md) und der [Abnahme](VERIFICATION.md) dokumentiert.
 
+## 2026-12-19 · Gleitschirm bleibt auf Monden geschlossen
+
+Durch die hohen Sprünge ließ sich der Gleitschirm auf Monden vom flachen Boden aus öffnen, obwohl es dort keine Luft gibt. Damit kam man so schnell voran, dass die Sprünge selbst kaum zählten. Auf Franks Entscheidung hin lässt die [Spielerphysik](../src/game/player.ts) ihn dort jetzt geschlossen. Wer **F** drückt, erfährt den Grund, und der Tastenhinweis am Bildschirmrand entfällt. Die Inselerfolge fürs Gleiten wären auf Monden nicht mehr erreichbar. Das [Journal](../src/game/achievements/journal.ts) blendet sie dort aus.
+
+Geprüft mit `npm run typecheck`, den Builds für Web und Server und allen 2.852 Vitest-Tests in 559 Dateien. Neu sind ein [Schwerkrafttest](../tests/moon-gravity.test.ts), der den Schirm über Insel und Mond öffnet, und ein [Erfolgstest](../tests/achievements.test.ts). Im laufenden Spiel wurde die Sperre noch nicht ausprobiert. [Ergebnisse](VERIFICATION.md#mondfundorte-mit-generator-97)
+
 ## 2026-12-19 · Schwerkraft auf den Monden
 
 Frank wünschte sich, dass man auf den Monden höher springt und langsamer fällt. Alle Monde haben jetzt [30 Prozent der Inselschwerkraft](../src/world/moon/gravity.ts). Ein Sprung steigt knapp vier Blöcke hoch und dauert rund zwei Sekunden. Mit einem echten Sechstel der Schwerkraft wären es fast sieben Blöcke gewesen. Damit käme man über die Mauern vieler Fundorte und direkt in obere Stockwerke. Auch lose Blöcke, Splitter und die Sprungbewegung der Figuren folgen dem neuen Wert. Inseln bleiben unverändert.
 
-Die [Schwerkrafttests](../tests/moon-gravity.test.ts) vergleichen Insel und Mond. Die Rundgänge durch die Mondfundorte laufen jetzt ebenfalls mit Mondschwerkraft. Durch die höheren Sprünge lässt sich der Gleitschirm auf Monden auch vom flachen Boden aus öffnen. [Ergebnisse](VERIFICATION.md#mondfundorte-mit-generator-97) · [Aufbau](ARCHITECTURE.md)
+Die [Schwerkrafttests](../tests/moon-gravity.test.ts) vergleichen Insel und Mond. Die Rundgänge durch die Mondfundorte laufen jetzt ebenfalls mit Mondschwerkraft. [Ergebnisse](VERIFICATION.md#mondfundorte-mit-generator-97) · [Aufbau](ARCHITECTURE.md)
 
 ## 2026-12-19 · Fundorte für die fünf Mondbiome
 

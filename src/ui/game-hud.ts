@@ -102,9 +102,10 @@ export class GameHud {
     const meal = selected && !free && foodByItem.has(selected.id) ? ` · ${control === 'lock' ? 'Rechts' : 'K'} halten zum Essen` : ''
     this.dom.text('selection-name', selected ? `${itemInfo(selected.id)!.name} · ${free ? '∞' : selected.count}${meal}` : 'Hand')
     const edge = !outside && world.terrain.edgeDistance(x, z) < .8
+    const glider = terrain.airless ? '' : ' · F Gleitschirm'
     const hint = player.gliding ? 'W abtauchen · S bremsen · A/D lenken · F einklappen'
-      : control === 'lock' ? 'Links abbauen · Rechts bauen · E Inventar · Esc Pause · F Gleitschirm'
-      : 'Ziehen zum Umsehen · J abbauen · K bauen · E Inventar · Esc Pause · F Gleitschirm'
+      : control === 'lock' ? `Links abbauen · Rechts bauen · E Inventar · Esc Pause${glider}`
+      : `Ziehen zum Umsehen · J abbauen · K bauen · E Inventar · Esc Pause${glider}`
     this.dom.text('play-hint', needsPointer ? 'Klicke ins Spiel, um die Maus wieder zu fangen.'
       : transit ?? `${edge ? 'Baugrenze · ' : ''}${hint} · V Kamera${free ? '' : ' · C Klasse'}`)
     const { health, exposure } = session.offshore

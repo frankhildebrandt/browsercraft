@@ -14,7 +14,7 @@ Am 19. Dezember 2026 wurden die Monde `Selene-0` bis `Selene-39` in allen fünf 
 
 Die [Fundorttests](../tests/moon-prefabs.test.ts) prüfen auf acht Monden je Biom Platz, Abstand und Erreichbarkeit, auf drei davon auch Truheninhalte, Kopffreiheit am Eingang und den Abgleich von Fernansicht und Geländespalten. Für jeden der 20 Entwürfe laufen auf drei Monden acht Sekunden lang Blockschwerkraft und Wasser. Danach darf sich keine Zelle verändert haben. Vor der Überarbeitung fielen bei 15 Entwürfen noch Teile herunter, oder Wasser lief aus. Eigene Tests je Biom führen die Spielfigur mit Mondschwerkraft und ohne Sprung zu den Truhen und Aussichtsplätzen.
 
-Die [Schwerkrafttests](../tests/moon-gravity.test.ts) vergleichen Sprunghöhe, Flugzeit, Weite und freien Fall mit der Insel. Ein Sprung auf eine drei Blöcke hohe Mauer gelingt nur auf dem Mond. Sand fällt in einer Sekunde fünf statt zehn Blöcke. Die Figur behält die Sprunghaltung während der ganzen Flugzeit. Im laufenden Spiel wurde die neue Schwerkraft noch nicht ausprobiert.
+Die [Schwerkrafttests](../tests/moon-gravity.test.ts) vergleichen Sprunghöhe, Flugzeit, Weite und freien Fall mit der Insel. Ein Sprung auf eine drei Blöcke hohe Mauer gelingt nur auf dem Mond. Sand fällt in einer Sekunde fünf statt zehn Blöcke. Die Figur behält die Sprunghaltung während der ganzen Flugzeit. Der Gleitschirm öffnet sich über einer Insel, über einem Mond bleibt er geschlossen. Die [Erfolgstests](../tests/achievements.test.ts) prüfen, dass die Inselerfolge fürs Gleiten auf Monden nicht in der Liste stehen. Im laufenden Spiel wurden Schwerkraft und Gleitschirmsperre noch nicht ausprobiert.
 
 ```sh
 npx vitest run tests/moon- tests/player.test.ts tests/block-gravity.test.ts --testTimeout=120000

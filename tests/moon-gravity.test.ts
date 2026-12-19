@@ -52,6 +52,16 @@ test('every moon pulls with the same weaker gravity and passes it on to its visi
   expect(100 - player.pose.position[1]).toBeLessThan(fall * 1.05)
 })
 
+test('the glider opens above an island but stays packed on a moon without air', () => {
+  const results = (['temperate', 'kratermeer'] as const).map(biome => {
+    const place = openWorld(biome)
+    const { player } = new Session('glider', 'Gleitschirm', 'Antares', 'free', undefined, { world: place, fire: new Fires(place) })
+    player.teleport({ position: [136.5, 100, 136.5], yaw: 0, pitch: 0 })
+    return [player.toggleGlider(), player.gliding]
+  })
+  expect(results).toEqual([['opened', true], ['airless', false]])
+})
+
 test('a jump on a moon rises more than three blocks, floats about two seconds and carries farther', () => {
   const home = land(playerOn(1), { jump: true, forward: 1, fast: true })
   const moon = land(playerOn(LUNAR_GRAVITY), { jump: true, forward: 1, fast: true })
