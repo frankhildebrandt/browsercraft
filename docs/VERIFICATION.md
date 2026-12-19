@@ -8,6 +8,19 @@ Für den zweiten Test durchlief ein separates Electron-Profil mit einer Kopie de
 
 Die [Tests für gespeicherte Kisten](../tests/generated-chest-save.test.ts) prüfen, dass das Desktop-Inselverzeichnis ohne Geländespalten auskommt, beim Laden des Raums nur die passenden Kisten erhalten bleiben und mehrere verschobene Kisten in derselben Spalte keine weitere Erzeugung auslösen.
 
+## Mondfundorte mit Generator 97
+
+Am 19. Dezember 2026 wurden die Monde `Selene-0` bis `Selene-39` in allen fünf Biomen geplant, für die Rostplateaus zusätzlich `Probe-0` bis `Probe-149`. Auf allen 350 Monden standen alle sechs Fundorte. Im Kratermeer, in den Eisnadeln, den Glutgräben und im Prismenhain war jeder Eingang von der Raumstation aus zu Fuß erreichbar, mit Stufen von höchstens zwei Blöcken und auch auf dem Rückweg. Auf den 190 Rostplateaus galt das für 1.131 von 1.140 Fundorten und für jedes Wahrzeichen. Die Planung dauerte je Biom im Mittel 128 bis 156 ms je Mond, im langsamsten Fall 247 ms. Zwischen den Fundorten eines Mondes lagen mindestens 15 Blöcke, im Median über 40.
+
+Die [Fundorttests](../tests/moon-prefabs.test.ts) prüfen auf acht Monden je Biom Platz, Abstand und Erreichbarkeit, auf drei davon auch Truheninhalte, Kopffreiheit am Eingang und den Abgleich von Fernansicht und Geländespalten. Für jeden der 20 Entwürfe laufen auf drei Monden acht Sekunden lang Blockschwerkraft und Wasser. Danach darf sich keine Zelle verändert haben. Vor der Überarbeitung fielen bei 15 Entwürfen noch Teile herunter, oder Wasser lief aus. Eigene Tests je Biom führen die Spielfigur mit Mondschwerkraft und ohne Sprung zu den Truhen und Aussichtsplätzen.
+
+Die [Schwerkrafttests](../tests/moon-gravity.test.ts) vergleichen Sprunghöhe, Flugzeit, Weite und freien Fall mit der Insel. Ein Sprung auf eine drei Blöcke hohe Mauer gelingt nur auf dem Mond. Sand fällt in einer Sekunde fünf statt zehn Blöcke. Die Figur behält die Sprunghaltung während der ganzen Flugzeit. Im laufenden Spiel wurde die neue Schwerkraft noch nicht ausprobiert.
+
+```sh
+npx vitest run tests/moon- tests/player.test.ts tests/block-gravity.test.ts --testTimeout=120000
+npm run scene -- mondfundorte --set biom=eisnadeln --set seed=3 --set fundort=0 --view fern
+```
+
 ## Mondreisen mit Generator 96
 
 Der [Streamingtest](../tests/chunk-streaming.test.ts) schickt die Aufträge des Spiels an den echten Gelände-Worker. Beim Seed `Meerestrasse~wild~liner` trägt die Spalte (7, 2) auf der Vulkaninsel Rumpfplatten der Titanic. Mit demselben Seed prüft der Test für jedes der fünf Mondbiome, dass die Spalte frei von Rumpfplatten und Wasser ist und Boden und Kopffreiheit zur Kartenhöhe passen. Die [Geländetests](../tests/moon-terrain.test.ts) prüfen zusätzlich die Übersicht mit erzwungenem Dampferhafen und dichter Bebauung sowie Insel-Seeds mit Mondbiomnamen.

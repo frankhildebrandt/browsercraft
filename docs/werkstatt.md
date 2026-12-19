@@ -26,6 +26,14 @@ npm run scene -- mondreise --set biom=eisnadeln --set seed=52 --view landung --s
 npm run scene -- mondreise --set biom=prismenhain --set seed=13 --view ankunft --webgpu
 ```
 
+Die [Szene Mondfundorte](../scenes/mondfundorte.ts) zeigt einen einzelnen [Fundort auf einem Mond](inselwelt.md#fundorte-auf-den-monden). `biom` und `seed` wählen den Mond wie bei der Mondreise, `fundort` zählt die sechs Bauten von 0 bis 5 durch. Die 0 ist immer das Wahrzeichen, 3 bis 5 sind die drei Exemplare des kleinsten Entwurfs. Die Ausgabe nennt Anker, Ausrichtung und gewählte Varianten. Jeder Fundort hat die Ansichten `schraeg`, `front` und `rueckseite`, dazu kommen [eigene Kameras je Entwurf](../scenes/moon-views/). Steht ein Pfeiler im Bild, hebt die Szene die Kamera an oder rückt sie näher heran.
+
+```sh
+npm run scene -- mondfundorte --set biom=kratermeer --set seed=5 --set fundort=0 --view erde --size 1280x720
+npm run scene -- mondfundorte --set biom=prismenhain --set seed=2 --set fundort=0 --view ankunft --size 1280x720
+npm run scene -- mondfundorte --set biom=rostplateaus --set seed=3 --set fundort=2 --view abgrund --size 1280x720
+```
+
 Weitere Beispiele für die Szenenwerkstatt
 
 ```sh

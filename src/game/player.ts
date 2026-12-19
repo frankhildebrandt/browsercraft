@@ -22,6 +22,8 @@ const RADIUS = .3
 const EPSILON = 1e-5
 const STEP_UP = .51
 const JUMP_SPEED = 7.17
+const GRAVITY = 23
+const FALL_SPEED_LIMIT = 24
 
 export interface Pose { position: Vec3; yaw: number; pitch: number }
 
@@ -71,6 +73,8 @@ export class PlayerController {
     private readonly read: BlockReader,
     private readonly submerged = (x: number, y: number, z: number) =>
       read(Math.floor(x), Math.floor(y), Math.floor(z)) === Block.Water,
+    /** Share of the island gravity; below 1 the same jump rises higher and the fall takes longer. */
+    private readonly gravity = 1,
   ) {}
 
   /** Share of the walking and swimming speed left under a slow, a root or a stun from a fight. */
@@ -216,7 +220,7 @@ export class PlayerController {
       }
       if (this.grounded) this.jumpBase = input.jump ? y : undefined
       if (input.jump && (this.grounded || wasSwimming)) this.vertical = wasSwimming ? 7.65 : JUMP_SPEED
-      this.vertical = Math.max(-24, this.vertical - 23 * dt)
+      this.vertical = Math.max(-FALL_SPEED_LIMIT, this.vertical - GRAVITY * this.gravity * dt)
     }
 
     const stepUp = this.grounded && this.vertical < 0 && !this.flying && !this.swimming

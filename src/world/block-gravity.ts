@@ -29,10 +29,13 @@ export class BlockGravity {
   private readonly natural = new Set<number>()
   private readonly waiting = new DeferredWork<string, number>()
   private readonly scatterSeed: number
+  /** Seconds a loose block takes to fall by one cell. */
+  private readonly tick: number
   private elapsed = 0
 
   constructor(private readonly world: World) {
     this.scatterSeed = seedHash(world.seed + ':falling-leaves')
+    this.tick = TICK / Math.sqrt(world.terrain.gravity)
   }
 
   wake(x: number, y: number, z: number) {
@@ -67,8 +70,8 @@ export class BlockGravity {
       return false
     }
     this.elapsed += dt
-    if (this.elapsed + 1e-9 < TICK) return false
-    this.elapsed = Math.max(0, this.elapsed - TICK)
+    if (this.elapsed + 1e-9 < this.tick) return false
+    this.elapsed = Math.max(0, this.elapsed - this.tick)
     const pending = workBatch(CHECKS_PER_TICK, compareCells, this.pending, this.natural)
     const visited = new Set<number>()
     let movement = 0

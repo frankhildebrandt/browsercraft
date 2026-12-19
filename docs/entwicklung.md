@@ -2,6 +2,20 @@
 
 Jeder abgeschlossene Entwicklungsschritt erhält hier einen datierten Eintrag, der die Änderung, ihren Anlass und die durchgeführte Prüfung festhält. Der neueste Eintrag steht oben. Frühere Arbeiten sind thematisch in der [Architektur](ARCHITECTURE.md) und der [Abnahme](VERIFICATION.md) dokumentiert.
 
+## 2026-12-19 · Schwerkraft auf den Monden
+
+Frank wünschte sich, dass man auf den Monden höher springt und langsamer fällt. Alle Monde haben jetzt [30 Prozent der Inselschwerkraft](../src/world/moon/gravity.ts). Ein Sprung steigt knapp vier Blöcke hoch und dauert rund zwei Sekunden. Mit einem echten Sechstel der Schwerkraft wären es fast sieben Blöcke gewesen. Damit käme man über die Mauern vieler Fundorte und direkt in obere Stockwerke. Auch lose Blöcke, Splitter und die Sprungbewegung der Figuren folgen dem neuen Wert. Inseln bleiben unverändert.
+
+Die [Schwerkrafttests](../tests/moon-gravity.test.ts) vergleichen Insel und Mond. Die Rundgänge durch die Mondfundorte laufen jetzt ebenfalls mit Mondschwerkraft. Durch die höheren Sprünge lässt sich der Gleitschirm auf Monden auch vom flachen Boden aus öffnen. [Ergebnisse](VERIFICATION.md#mondfundorte-mit-generator-97) · [Aufbau](ARCHITECTURE.md)
+
+## 2026-12-19 · Fundorte für die fünf Mondbiome
+
+Die neuen Monde waren bis auf die Raumstation leer. Auf Franks Wunsch hat Generator 97 jetzt [20 Entwürfe](../src/world/moon/prefabs/catalog.ts), vier je Biom. Jeder Mond trägt ein Wahrzeichen, zwei größere Bauten und drei Formen eines kleinen Fundorts. Die [Stillen und die Expedition der Wanderstern](inselwelt.md#fundorte-auf-den-monden) verbinden alle Monde zu einer Geschichte.
+
+Die ersten Fassungen zeigten Schwächen. Auf zwei Rostplateaus fehlte der Sternwal, weil kein Gelände eben genug war. Etwa die Hälfte der Fundorte dort war zu Fuß nicht zu erreichen. Bei 15 Entwürfen fielen Teile herunter, sobald die Blockschwerkraft lief. Eine [Vermessung des ganzen Mondes](../src/world/moon/prefabs/survey.ts) lenkt die Platzierung jetzt auf erreichbares Gelände, und alle Entwürfe bleiben stehen. In drei Bauten konnte man in eine Grube ohne Ausweg geraten. Das ist behoben.
+
+Geprüft mit den [Fundorttests](../tests/moon-prefabs.test.ts), je einem Testlauf pro Biom, Aufnahmen aller Fundorte aus der [Prüfszene](../scenes/mondfundorte.ts) und zwei unabhängigen Durchsichten. `npm run typecheck`, die Builds für Web und Server und alle 2.850 Vitest-Tests in 559 Dateien waren erfolgreich, auch mit der neuen Mondschwerkraft. Mit voller Parallelität riss ein bestehender Inseltest sein Zeitlimit von zehn Sekunden, einzeln braucht er rund sechs, genau wie vor der Änderung. [Messwerte](VERIFICATION.md#mondfundorte-mit-generator-97) · [Herkunft](CLEAN_ROOM.md)
+
 ## 2026-12-18 · Mondgelände beim Spielen
 
 Auf einem Mond mit Glutgräben erschienen Wasser, Bäume und die Titanic. Die Karte zeigte das richtige Biom, doch der Client übergab dem [Chunk-Worker](../src/world/chunk.worker.ts) die Inselpalette für das Vulkanbiom. Vorschau, Karte, Fernansicht und begehbare Blöcke verwenden jetzt dieselben [Geländedaten](../src/world/terrain.ts). Auf Monden überspringt das Spiel die Suche nach Inselbauwerken. Beim Erstellen und Zurücksetzen einer Insel lassen sich keine Mondbiome vorgeben.

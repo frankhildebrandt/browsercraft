@@ -7,9 +7,13 @@ import { chestInventory } from './chest-storage'
 import type { ChestRecord } from './chest-storage'
 import { validSlot } from './inventory'
 
-/** Seed untouched prefab chests once, before their first saved inventory snapshot. */
+/**
+ * Seed untouched prefab chests once, before their first saved inventory snapshot. Wild islands hold none; lunar finds
+ * stand on every moon, whatever the density of discoveries.
+ */
 export function initialPrefabChests(terrain: Terrain, present: (cell: Vec3) => boolean = () => true): ChestRecord[] {
-  if (terrain.version < PREFAB_LOOT_GENERATOR_VERSION || terrain.discoveryDensity === 'wild') return []
+  const barren = terrain.discoveryDensity === 'wild' && !terrain.moon
+  if (barren || terrain.version < PREFAB_LOOT_GENERATOR_VERSION) return []
   const dish = islandDish(terrain.biome)
   const records = new Map<number, ChestRecord>()
   for (const prefab of terrain.prefabs) {

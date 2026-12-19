@@ -844,6 +844,7 @@ export class Renderer {
     const [windEast, windSouth] = environment?.windTravel ?? [weather.east * animation, weather.south * animation]
     const angle = time / DAY_LENGTH * Math.PI * 2
     const lunar = Boolean(world?.terrain.moon)
+    this.particles.gravity = this.avatars.gravity = world?.terrain.gravity ?? 1
     const altitude = this.voyage?.rocket?.space ?? 0
     const space = lunar ? 1 : altitude
     if (lunar) this.direction.set(Math.cos(angle), .56 + .4 * Math.sin(angle), .52).normalize()

@@ -648,6 +648,76 @@ Jeder Mond hat **ein Biom** und eine Fläche von 512 × 512 Blöcken. Mit **M** 
 | ![Dunkle Basaltebene mit rot durchzogenen Gräben](szenenbilder/mondreise/glutgraeben.webp) | ![Amethystpfeiler mit hellen Spitzen rings um Solarpaneele und Kontrollturm](szenenbilder/mondreise/prismenhain.webp) | ![Rostrote Tafelberge mit steilen Stufen](szenenbilder/mondreise/rostplateaus.webp) |
 | In tiefen Rissen zwischen Basalt und Obsidian liegt orangefarbenes Glutgestein. | Violette Amethystpfeiler mit Quarzspitzen stehen zwischen blauen Schieferflächen. | Terrassen aus rostrotem Gestein, Ton und rotem Sand führen auf hohe Tafelberge. |
 
+### Springen mit weniger Schwerkraft
+
+Auf allen Monden zieht die Schwerkraft nur mit 30 Prozent der Stärke, die du von den Inseln kennst. Ein Sprung trägt dich knapp vier Blöcke hoch statt gut einen und dauert rund zwei Sekunden. Mauern mit drei Blöcken Höhe springst du direkt hinauf. Aus der Höhe sinkst du langsamer zu Boden. Auch lose Blöcke fallen gemächlicher, und die Splitter beim Abbauen fliegen in weiteren Bögen.
+
+### Fundorte auf den Monden
+
+Auf jedem neuen Mond stehen sechs Fundorte aus vier Entwürfen, die es nur in seinem Biom gibt. Einer davon ist ein Wahrzeichen in höchstens 150 Blöcken Entfernung von der Raumstation. Der kleinste Entwurf kommt dreimal vor, jedes Mal in anderer Form. Fast alle Fundorte haben eine Truhe. Zwei Geschichten ziehen sich durch alle Monde: Die **Stillen** hatten keine Stimme und hinterließen auf jedem Mond einen anderen Sinn. Die Expedition der Rakete **Wanderstern** mit Ilva Sorn, Tamo Reck, Nele Ambros und Jorin Falk kam viel später und hat überall etwas stehen lassen.
+
+#### Kratermeer, das Ohr
+
+| Das Ohr der Stille | Wrack der Wanderstern |
+| --- | --- |
+| ![Drei helle Rippen treffen sich über einer runden Stufenschale, dahinter stehen die Erde und die Rakete der Station](szenenbilder/mondfundorte/ohr-der-stille.webp) | ![Die zerbrochene rot-weiße Rakete liegt unter der Erde, zwischen Bug und Heck klafft die Bruchstelle](szenenbilder/mondfundorte/wanderstern-wrack.webp) |
+| Fünf Terrassen führen in einen Krater hinab. Über der Mitte hängt an Ketten ein leuchtender Empfängerstein, unter der Bühne liegt eine verborgene Kammer mit Klangschalen. | Vom Eingang blickst du durch die Bruchstelle. Auf der einen Seite liegt der Frachtraum, auf der anderen das Cockpit. Oben auf dem Rumpf wartet ein Liegestuhl mit Blick zur Erde. |
+
+| Heimwehgarten | Messpunkt der Wanderstern |
+| --- | --- |
+| ![Unter der Glaskuppel steht eine Birke mit Laternen an den Ästen zwischen Beeten, Sitzplätzen und einem Teich](szenenbilder/mondfundorte/heimwehgarten.webp) | ![Mondwagen mit großen dunklen Rädern und runder Antennenschüssel neben Probenkisten und einer Fahne](szenenbilder/mondfundorte/messpunkt.webp) |
+| Hinter der Luftschleuse wächst unter Glas ein Baum von zu Hause, dazu Gras, Beete und ein kleiner Teich. | Dreimal je Mond: ein Mondwagen, ein Seismometer und ein Bohrgerät. Fußspuren und eine schiefe Fahne weisen den Weg. |
+
+#### Eisnadeln, das Gedächtnis
+
+| Archiv der gefrorenen Stimmen | Tiefenbohrung Sorn |
+| --- | --- |
+| ![Eine dunkle gerippte Eisnadel mit leuchtenden Spuren in den Wänden ragt neben der Erde auf](szenenbilder/mondfundorte/stimmenarchiv.webp) | ![Blick vom Treppenabsatz auf einen See unter dem Eis, an dessen Grund ein heller Wal liegt](szenenbilder/mondfundorte/tiefenbohrung.webp) |
+| In den Wänden des rund 80 Blöcke hohen Turms leuchten eingefrorene Stimmen wie Tonspuren. Eine Wendeltreppe führt zu vier Balkonen. | Unter dem Bohrturm geht es 35 Blöcke tief durch die Schichten des Eises. Am Grund des Sees leuchtet ein Sternwal. |
+
+| Die Windharfe | Biwak im Reif |
+| --- | --- |
+| ![Eine dunkle Harfe mit violetten Lichtsaiten steht auf einer runden Bühne, davor Klangschalen](szenenbilder/mondfundorte/windharfe.webp) | ![Eine eingesunkene Landekapsel mit verkohltem Hitzeschild, daneben ein rot-weißer Fallschirm](szenenbilder/mondfundorte/reifbiwak.webp) |
+| Die über 30 Blöcke hohe Harfe hat acht Saiten aus Licht. Die Klangschalen auf der Bühne kannst du anschlagen. | Dreimal je Mond: ein geflicktes Schneehaus, eine Landekapsel mit Fallschirm und eine ausgehöhlte Eisnadel. |
+
+#### Glutgräben, die Hand
+
+| Die Schmiede über dem Riss | Wärmefänger |
+| --- | --- |
+| ![Zwei riesige Steinhände halten an Ketten eine runde Werkstatt über einer glühenden Spalte](szenenbilder/mondfundorte/risschmiede.webp) | ![Gerippte Turbinenhalle mit beleuchteter Tür zwischen rot-weißen Kühltürmen](szenenbilder/mondfundorte/waermefaenger.webp) |
+| Zwei Steinhände halten die Werkstatt an Ketten über der Glut. Eine Treppe führt hinab zur Galerie. Wer tiefer fällt, klettert an Leitern zurück. | Dicke Rohre holen Wärme aus einem Bohrschacht. In der geflickten Halle stehen Kessel, Turbine und Tamo Recks Messgeräte, darüber liegt der Leitstand. |
+
+| Garten aus Glas | Gluthüter |
+| --- | --- |
+| ![Haushohe türkise Glasblume mit violetten Spitzen, daneben eine Glastulpe vor der Erde](szenenbilder/mondfundorte/glasgarten.webp) | ![Eine riesige offene Steinhand hinter einem kleinen Feuer, daneben die Erde](szenenbilder/mondfundorte/gluthueter.webp) |
+| Haushohe Blumen aus glattem Glas stehen um einen Pavillon, in dem der Ofen noch brennt. Jede Blüte hat ein warmes Licht im Herzen. | Dreimal je Mond: eine kniende Figur, ein bis zu den Wangen versunkener Kopf und eine einzelne offene Hand. Alle wärmen sich an einem Feuer im Boden. |
+
+#### Prismenhain, das Auge
+
+| Das Auge im Hain | Haus in der Geode |
+| --- | --- |
+| ![Ein gepflasterter Weg führt zwischen farbigen Kristallen auf ein hohes Auge mit leuchtenden Wimpern zu](szenenbilder/mondfundorte/auge-im-hain.webp) | ![In einer aufgebrochenen Geode mit blauem Band und hellen Kristallen steht eine Holzfront mit Treppe](szenenbilder/mondfundorte/geodenhaus.webp) |
+| Aus der Linse fällt ein Lichtstrahl auf ein Prisma und teilt sich in sieben Farben. Die Kammer dahinter zeigt wie eine Lochkamera die Erde auf dem Kopf. | In der größeren Hälfte wohnte Jorin Falk mit Stube, Gesteinssammlung und Schlafboden. Die kleinere ist ein warmes Bad. |
+
+| Das Labyrinth der Spiegel | Klangprisma |
+| --- | --- |
+| ![Außenwand des Labyrinths aus gerahmten hellblauen Spiegeln, dahinter eine goldene Lichtsäule](szenenbilder/mondfundorte/spiegellabyrinth.webp) | ![Hohe goldfarbene Kristalle mit leuchtenden Spitzen umgeben ein dunkles Ei mit einem Riss aus Licht](szenenbilder/mondfundorte/klangprisma.webp) |
+| Der Weg zur Mitte ist auf jedem Mond ein anderer. Vom Turm neben dem Tor sieht alles ganz einfach aus. | Dreimal je Mond: eine Stimmgabel, ein schwebender Obelisk und ein Kristallnest, jedes Mal mit drei Klangschalen. |
+
+#### Rostplateaus, das Herz
+
+| Das Gerippe des Sternwals | Die Planetenuhr |
+| --- | --- |
+| ![Das helle Gerippe eines Wals mit Schädel, Rippen und Rückenkamm liegt vor roten Felswänden](szenenbilder/mondfundorte/sternwal.webp) | ![Eine kleine Erde aus Blöcken schwebt vor der echten Erde, darüber leuchtet die Sonne der Planetenuhr](szenenbilder/mondfundorte/planetenuhr.webp) |
+| Der Weg führt durch das Maul in ein Schiff aus Rippen. Über einem Altar hängt dort das leuchtende Herz der Stillen. | Vier Planeten kreisen um eine hohe Spindel. Darunter greifen in der Räderkammer zwei große Zahnräder ineinander. |
+
+| Erzkriecher | Rostbogen |
+| --- | --- |
+| ![Eine weiße Bergbaumaschine auf Raupenketten streckt ihre Fräswalze über eine Felskante](szenenbilder/mondfundorte/erzkriecher.webp) | ![Ein Windbogen aus geschichtetem Fels mit hellen Zeichen, davor ein kleiner Opferplatz](szenenbilder/mondfundorte/rostbogen.webp) |
+| Die aufgegebene Maschine hängt über einer Abbruchkante. Von der Heckrampe kommst du bis in die Fahrerkabine und auf den Steg des Auslegers. | Dreimal je Mond: ein Windbogen, ein Pilzfelsen und ein Wackelstein. Davor liegt ein Opferplatz mit Klangschale und Truhe. |
+
+Farben, Materialien, Schäden und Grundrisse wechseln mit dem Seed. Beim Platzieren sucht der Generator für jeden Entwurf passendes Gelände, das du von der Station aus zu Fuß erreichst. Auf sehr zerklüfteten Rostplateaus bleibt selten ein Fundort übrig, für den du klettern, bauen oder graben musst. Monde aus älteren Spielständen bleiben leer. [Prüfszene für alle Fundorte](../scenes/mondfundorte.ts) · [Aufnahmen nachstellen](werkstatt.md#szenenwerkstatt)
+
 Für eine Testinsel mit garantierter Raketenstation kannst du ab Generator 96 die Seed-Endung `~rakete` verwenden, etwa `Himmelsbrücke~rakete`. Der Zusatz lässt das Relief unverändert. [Prüfszene für alle fünf Monde](../scenes/mondreise.ts) · [Aufnahmen nachstellen](werkstatt.md#szenenwerkstatt)
 
 ## Zwischen Inseln reisen

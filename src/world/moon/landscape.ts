@@ -5,7 +5,11 @@ import type { ColumnVoxels } from '../column-voxels'
 import { AREA, SIZE } from '../grid'
 import { visitVeins, type Geology } from '../geology'
 import { hashAt, noise } from '../noise'
+import { PrefabColumn } from '../prefabs/prefab-column'
 import type { MoonBiome } from './biomes'
+import { moonPrefabs } from './prefabs/catalog'
+import { lunarPalette } from './prefabs/palette'
+import { LunarSites } from './prefabs/placement'
 
 export const LUNAR_GROUND = 60
 
@@ -30,12 +34,25 @@ function crater(x: number, z: number, size: number, seed: number) {
 /** The same sampler drives the walking surface, the distant mesh and the survey map. */
 export class MoonLandscape {
   readonly palette: IslandBiome
+  private plan?: LunarSites
 
-  constructor(readonly biome: MoonBiome, private readonly seed: number, private readonly width: number) {
+  constructor(readonly biome: MoonBiome, private readonly seed: number, private readonly width: number,
+    private readonly settled: boolean) {
     this.palette = palettes[biome]
   }
 
+  /** Finds are planned once from the untouched relief. Moons of earlier generators stay empty. */
+  get sites() {
+    return this.plan ??= new LunarSites((x, z) => this.natural(x, z)[0], this.width / 2, this.seed,
+      lunarPalette(this.biome, this.palette), this.settled ? moonPrefabs[this.biome] : [])
+  }
+
   sample(x: number, z: number): Profile {
+    const [height, ...layers] = this.natural(x, z)
+    return [this.sites.surface(x, z, height), ...layers]
+  }
+
+  private natural(x: number, z: number): Profile {
     const { seed } = this
     const broad = noise(x / 56, z / 56, seed)
     const detail = noise(x / 11, z / 11, seed + 1)
@@ -89,7 +106,8 @@ export class MoonLandscape {
   column(cx: number, cz: number, geology: Geology) {
     const left = cx * SIZE, north = cz * SIZE
     const profiles = Array.from({ length: AREA }, (_, i) => this.sample(left + i % SIZE, north + Math.floor(i / SIZE)))
-    const peak = Math.max(...profiles.map(([height]) => height), LUNAR_GROUND + 24)
+    const sites = this.sites.at(cx, cz)
+    const peak = Math.max(...profiles.map(([height]) => height), ...sites.map(site => site.columnTop(cx, cz)), LUNAR_GROUND + 24)
     const data = new Uint16Array(Math.ceil((peak + 2) / SIZE) * SIZE * AREA)
     for (let i = 0; i < AREA; i++) {
       const [height, top, fill, rock] = profiles[i]
@@ -98,6 +116,8 @@ export class MoonLandscape {
     visitVeins(geology, left, north, 1, peak, (i, y, block) => {
       if (y < profiles[i][0] - 4) data[i + y * AREA] = block
     })
+    const brush = new PrefabColumn(data, cx, cz)
+    for (const site of sites) brush.place(site)
     const sections: ColumnVoxels['sections'] = new Map()
     return { data, sections, oceanFloor: null }
   }

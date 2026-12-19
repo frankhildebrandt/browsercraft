@@ -5,6 +5,7 @@ import type { Vec3 } from '../world/grid'
 import type { FlightAir } from '../game/glider'
 
 const LIMIT = 128
+const CHIP_GRAVITY = 9
 interface Chip extends Particle {
   axis: Vec3
   size: number
@@ -16,8 +17,10 @@ const thermalColor = new Color('#def7dc')
 const smokeColor = new Color('#8a8580')
 
 export class Particles {
-  private readonly chips = new ParticlePool<Chip>(LIMIT, 9)
+  private readonly chips = new ParticlePool<Chip>(LIMIT)
   private liftDelay = 0
+  /** Share of the island gravity that pulls down the chips of broken blocks. */
+  gravity = 1
   readonly object = new InstancedMesh(new BoxGeometry(), new MeshLambertMaterial(), LIMIT)
 
   private readonly instances = new ParticleInstances(this.object, { spinOffset: .15, shrinkRate: 7 })
@@ -54,6 +57,7 @@ export class Particles {
         lifetime: (placed ? .21 : .32) + Math.random() * .35,
         size: (placed ? .038 : .053) + Math.random() * (placed ? .045 : .085),
         color: base.clone().multiplyScalar(.72 + Math.random() * .65),
+        gravity: CHIP_GRAVITY * this.gravity,
       })
     }
     this.update(0)
@@ -70,6 +74,7 @@ export class Particles {
         velocity: [offset[0] / length * speed, 3 + Math.random() * 5, offset[2] / length * speed],
         axis: [scatter(14), scatter(14), scatter(14)], age: 0, lifetime: .8 + Math.random() * .8,
         size: .09 + Math.random() * .13, color: new Color(color).multiplyScalar(.7 + Math.random() * .5),
+        gravity: CHIP_GRAVITY * this.gravity,
       })
     }
   }

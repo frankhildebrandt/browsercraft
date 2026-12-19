@@ -8,6 +8,7 @@ import { validIslandBiome } from '../src/world/biomes'
 import { AREA, GENERATOR_VERSION, SIZE } from '../src/world/grid'
 import { surveyIsland } from '../src/world/island-survey'
 import { moonBiomes, type MoonBiome } from '../src/world/moon/biomes'
+import { moonPrefabs } from '../src/world/moon/prefabs/catalog'
 import { Terrain } from '../src/world/terrain'
 
 const biomes = Object.keys(moonBiomes) as MoonBiome[]
@@ -24,15 +25,16 @@ test('a lunar name in an island seed never turns the island or its rocket pier i
   }
 })
 
-test('even a seed forcing a liner and dense island sites leaves only the lunar station on a moon', () => {
+test('even a seed forcing a liner and dense island sites leaves only lunar finds and the station on a moon', () => {
   for (const biome of biomes) {
     const terrain = moon(biome, 'vulkan:Antares~reich~liner~rakete')
     expect(terrain.dock.station).toMatchObject({ lunar: true, x: 0, z: 0 })
     expect(terrain.dock.atLanding(terrain.dock.position)).toBe(false)
-    expect(terrain.nearbyPrefabs(0, 0, 512).size).toBe(0)
-    expect(surveyIsland(terrain)).toMatchObject({
-      landmarks: [], chests: [], constructions: [], entrances: [], signs: [], cableways: [],
-    })
+    const lunar = new Set(moonPrefabs[biome].map(({ design }) => design.id))
+    expect([...terrain.nearbyPrefabs(0, 0, 512)].filter(site => !lunar.has(site.design.id))).toEqual([])
+    const survey = surveyIsland(terrain)
+    expect(survey.landmarks.filter(site => !lunar.has(site.design.id))).toEqual([])
+    expect(survey).toMatchObject({ entrances: [], signs: [], cableways: [] })
   }
 })
 
@@ -47,10 +49,11 @@ test('each of the five moon landscapes has its own dry relief and the same surfa
     const materials = new Set<number>()
     for (const [cx, cz] of [[-5, -2], [2, 4], [6, -7], [0, 0]]) {
       const column = terrain.generate(cx, cz)
-      expect(column.includes(Block.Water)).toBe(false)
+      if (!terrain.nearbyPrefabs(cx * SIZE + 8, cz * SIZE + 8, 8).size) expect(column.includes(Block.Water)).toBe(false)
       for (let i = 0; i < AREA; i += 5) {
         const x = cx * SIZE + i % SIZE, z = cz * SIZE + Math.floor(i / SIZE)
         const [height, block] = terrain.sampleSurface(x, z)
+        if (terrain.prefabs.some(site => x >= site.minX && x <= site.maxX && z >= site.minZ && z <= site.maxZ)) continue
         expect(column[height * AREA + i]).toBe(block)
         expect(column[(height + 1) * AREA + i]).toBe(Block.Air)
         expect(terrain.forestCoverage(x, z, height, block)).toBe(0)
@@ -67,13 +70,12 @@ test('each of the five moon landscapes has its own dry relief and the same surfa
   expect(surfaces.size).toBe(5)
 })
 
-test('a lunar survey has no sea, forest, island buildings, transit network or terrestrial residents', () => {
+test('a lunar survey has no sea, forest, transit network or terrestrial residents', () => {
   const terrain = moon('eisnadeln')
   expect(terrain.metro).toBeUndefined()
   expect(terrain.cableways).toEqual([])
   expect(terrain.lakes).toEqual([])
   expect(terrain.rivers).toEqual([])
-  expect(terrain.prefabs).toEqual([])
   expect(terrain.caveEntrances).toEqual([])
   expect(terrain.accessRoutes).toEqual([])
   const trees: unknown[] = []

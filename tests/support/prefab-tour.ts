@@ -12,10 +12,11 @@ export const prefabReader = (p: IslandPrefab, ground: number) =>
 
 /**
  * Walk a player from `start` through local waypoints given as [x, feet, z] and return 'angekommen',
- * or the first waypoint it cannot reach with the position where it got stuck.
+ * or the first waypoint it cannot reach with the position where it got stuck. `gravity` is the share of the island pull.
  */
-export function tour(p: IslandPrefab, read: (x: number, y: number, z: number) => number, start: Vec3, stops: readonly Vec3[]) {
-  const player = new PlayerController({ position: center(start), yaw: 0, pitch: 0 }, read)
+export function tour(p: IslandPrefab, read: (x: number, y: number, z: number) => number, start: Vec3, stops: readonly Vec3[],
+  gravity = 1) {
+  const player = new PlayerController({ position: center(start), yaw: 0, pitch: 0 }, read, undefined, gravity)
   for (const [x, y, z] of stops) {
     const [tx, ty, tz] = center(p.world(x, y, z))
     const gap = () => Math.hypot(player.pose.position[0] - tx, player.pose.position[2] - tz)
