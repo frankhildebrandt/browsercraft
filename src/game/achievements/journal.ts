@@ -1,8 +1,9 @@
 import type { WorldBiome } from '../../world/biomes'
+import { isMoonBiome } from '../../world/moon/biomes'
 import { BlockLedger, readKinds } from './block-ledger'
 import { isBlockKind, kindGroup } from './block-kinds'
 import {
-  achievementById, achievements, counters, isBlockMetric, type Achievement, type BlockMetric, type Counter, type Scope,
+  achievementById, achievements, counters, isBlockMetric, type Achievement, type BlockMetric, type Counter, type Metric, type Scope,
 } from './catalog'
 
 export interface AchievementData {
@@ -25,6 +26,7 @@ export interface AchievementView {
 export interface Unlock { id: string; at: number }
 const MAX_SEEN = 8192
 const COUNTER_LIMIT = 1e9
+const glideMetrics = new Set<Metric>(['longGlide', 'thermals', 'cloudGlide', 'ridgeGlide'])
 const catalog = { global: achievements.filter(item => item.scope === 'global'), island: achievements.filter(item => item.scope === 'island') }
 const record = (value: unknown): value is Record<string, unknown> => value !== null && typeof value === 'object' && !Array.isArray(value)
 
@@ -55,8 +57,10 @@ export function achievementValue(data: AchievementData, entry: Achievement) {
   return entry.biome ? data.seen.filter(key => key.startsWith(`site:${entry.biome}:`)).length : data.totals[entry.metric] ?? 0
 }
 
+/** Tell whether a goal can be reached in this world; station goals need a metro, glides need air. */
 export function achievementAvailable(entry: Achievement, biome?: WorldBiome, summitHeight = 0, metro?: MetroAchievements) {
   if (entry.scope === 'global') return true
+  if (biome && isMoonBiome(biome) && glideMetrics.has(entry.metric)) return false
   if (entry.metric === 'metroStops') return entry.goal <= (metro?.stations ?? 0)
   if (entry.metric === 'metroSurface') return metro?.surface === true
   return (!entry.biome || entry.biome === biome) && (entry.metric !== 'summit' || entry.goal <= summitHeight)

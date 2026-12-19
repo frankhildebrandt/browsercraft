@@ -75,6 +75,8 @@ export class PlayerController {
       read(Math.floor(x), Math.floor(y), Math.floor(z)) === Block.Water,
     /** Share of the island gravity; below 1 the same jump rises higher and the fall takes longer. */
     private readonly gravity = 1,
+    /** Without air the glider stays packed. */
+    private readonly airless = false,
   ) {}
 
   /** Share of the walking and swimming speed left under a slow, a root or a stun from a fight. */
@@ -105,11 +107,13 @@ export class PlayerController {
     return this.glider ? { air: this.air, vertical: this.vertical, groundSpeed: this.speed } : undefined
   }
 
-  toggleGlider(): 'opened' | 'closed' | 'unavailable' {
+  /** Fold an open glider, or open it where there is air to carry it and enough room around the player. */
+  toggleGlider(): 'opened' | 'closed' | 'unavailable' | 'airless' {
     if (this.glider) {
       this.foldGlider()
       return 'closed'
     }
+    if (this.airless) return 'airless'
     const [x, y, z] = this.pose.position
     if (this.swimming || this.grounded || this.climb || this.ladder !== undefined ||
       this.submerged(x, y + .1, z) || !this.clear([x, y - 1.25, z]) ||

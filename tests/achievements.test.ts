@@ -131,6 +131,14 @@ test('the island journal hides station milestones that its metro network cannot 
   expect(achievementAvailable(surface, 'urban', 0, { stations: 4, surface: true })).toBe(true)
 })
 
+test('the journal of a moon hides glides, which need air', () => {
+  const thermals = achievementById.get('island-thermals-1')!
+  expect(achievementAvailable(thermals, 'alpen')).toBe(true)
+  expect(achievementAvailable(thermals, 'kratermeer')).toBe(false)
+  expect(achievementAvailable(achievementById.get('global-glide-1')!, 'kratermeer')).toBe(true)
+  expect(achievementAvailable(achievementById.get('island-walk-1')!, 'kratermeer')).toBe(true)
+})
+
 test('landmarks count from nearby clear sight, including a biome-specific named landmark only once', () => {
   const world = flat()
   const design = definePrefab({ lore: { stories: ['Eine Geschichte vom Prüfstand.'] }, id: 'gipfelmal', name: 'Prüfmal', site: 'mountain', family: 'test',

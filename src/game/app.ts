@@ -1421,6 +1421,10 @@ export class App {
     if (!this.active) return
     const { player } = this.active.session
     const result = player.toggleGlider()
+    if (result === 'airless') {
+      this.ui.feedback('Ohne Luft trägt dich der Gleitschirm nicht.')
+      return
+    }
     if (result === 'unavailable') {
       this.ui.feedback('Öffne den Schirm in der Luft mit etwas Platz um dich herum.')
       return

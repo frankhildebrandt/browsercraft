@@ -363,6 +363,9 @@ export class Terrain {
   /** Pull on bodies and loose blocks as a share of the pull on an island. */
   get gravity() { return this.moon ? LUNAR_GRAVITY : 1 }
 
+  /** Moons have no air, so nothing carries a glider there. */
+  get airless() { return this.moon !== undefined }
+
   /** Built places of this world: lunar finds on a moon, the island plan anywhere else. */
   private get sites() { return this.moon?.sites ?? this.prefabPlan }
 
