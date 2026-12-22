@@ -1,4 +1,5 @@
 import { expect, test } from 'vitest'
+import { aura } from '../src/game/combat/abilities'
 import { mobStats } from '../src/game/combat/bestiary'
 import { CombatClient, threatOf } from '../src/game/combat/combat-client'
 import { CombatControl } from '../src/game/combat/combat-control'
@@ -116,22 +117,47 @@ test('the target frame shows a mob with its health, rank, threat and the cast it
   expect([threatOf(1, 10), threatOf(7, 10), threatOf(9, 10), threatOf(12, 10), threatOf(14, 10)]).toEqual(['trivial', 'easy', 'even', 'hard', 'deadly'])
 })
 
+test('a lucky effect makes its ability free and ready, and the range of the target shows on the buttons', () => {
+  const client = new CombatClient()
+  client.receive(state({ resource: 0, cooldowns: [0, 5, 0, 0, 0, 0], auras: [['kindled', 10]] }), 0)
+  const [spark, lance, frost] = client.view(1)!.buttons
+  expect(lance).toMatchObject({ id: 'ember-lance', empowered: true, affordable: true, wait: 0 })
+  expect(frost).toMatchObject({ empowered: false, affordable: false })
+  expect(spark).toMatchObject({ empowered: false, inRange: true })
+  // Without a target nothing is out of range; far away every spell on an enemy is.
+  expect(client.view(1, 60)!.buttons.slice(0, 3).map(({ inRange }) => inRange)).toEqual([false, false, false])
+  // The effect wears off and the lance waits again.
+  expect(client.view(11)!.buttons[1]).toMatchObject({ empowered: false, affordable: false })
+})
+
+test('the target frame counts the effects on a mob down and forgets them when it dies', () => {
+  const client = new CombatClient(), mob = figure(5, 'dusk-wolf', [0, 0, 0])
+  client.receive(state(), 0)
+  client.observe(['aura', 5, 'smoulder'], 1)
+  client.observe(['aura', 6, 'dazed'], 1)
+  const [burning] = client.targetView(mob, 3).auras
+  expect(client.targetView(mob, 3).auras).toHaveLength(1)
+  expect(burning).toEqual({ id: 'smoulder', left: aura('smoulder').duration - 2 })
+  client.observe(['die', 5], 4)
+  expect(client.targetView(mob, 4).auras).toEqual([])
+})
+
 /** A stage that records what the combat control does. */
-function stage(survival = true) {
-  const sent: CombatCommand[] = [], notices: string[] = [], sounds: [CombatSound, Vec3 | undefined][] = [], floats: string[] = [], banners: string[] = []
-  const logs: string[] = [], pushes: Vec3[] = []
-  let swings = 0, fanfares = 0, selected: number | null | undefined, rendered: Parameters<CombatDisplay['render']>[0] | undefined
-  const scene: CombatScene = { sync: () => {}, select: id => { selected = id }, focus: () => {}, top: id => [id, 3, 0], event: () => {}, clear: () => {} }
+function stage(survival = true, flight = 0) {
+  const sent: CombatCommand[] = [], notices: string[] = [], sounds: [CombatSound, Vec3 | undefined, boolean | undefined][] = [], floats: string[] = [], banners: string[] = []
+  const logs: string[] = [], pushes: Vec3[] = [], jolts: number[] = []
+  let armed: string | undefined, swings = 0, fanfares = 0, selected: number | null | undefined, rendered: Parameters<CombatDisplay['render']>[0] | undefined
+  const scene: CombatScene = { sync: () => {}, select: id => { selected = id }, focus: () => {}, top: id => [id, 3, 0], event: ([kind]) => kind === 'hit' || kind === 'miss' ? flight : 0, arm: id => { armed = id }, clear: () => {} }
   const display: CombatDisplay = {
     render: input => { rendered = input }, float: (text, tone) => floats.push(`${tone}:${text}`), floatOnSelf: (text, tone) => floats.push(`self ${tone}:${text}`),
     banner: text => banners.push(text), log: text => logs.push(text), clear: () => {},
   }
   const fake: CombatStage = {
     scene, display, send: command => { sent.push(command); return true }, self: () => 'me', survival: () => survival,
-    locate: player => player === 'me' ? [0, 1, 0] : undefined, notice: text => notices.push(text), sound: (kind, at) => sounds.push([kind, at]),
-    swing: () => { swings++ }, push: velocity => pushes.push(velocity), fanfare: () => { fanfares++ },
+    locate: player => player === 'me' ? [0, 1, 0] : undefined, notice: text => notices.push(text), sound: (kind, at, critical) => sounds.push([kind, at, critical]),
+    swing: () => { swings++ }, push: velocity => pushes.push(velocity), jolt: strength => jolts.push(strength), fanfare: () => { fanfares++ },
   }
-  return { fake, sent, notices, sounds, floats, banners, logs, pushes, get swings() { return swings }, get fanfares() { return fanfares },
+  return { fake, sent, notices, sounds, floats, banners, logs, pushes, jolts, get armed() { return armed }, get swings() { return swings }, get fanfares() { return fanfares },
     get selected() { return selected }, get rendered() { return rendered } }
 }
 
@@ -223,9 +249,10 @@ test('what happens in a fight is shown as floating numbers, banners and sounds',
   control.events(events, 0)
   expect(recorded.floats).toEqual(['crit:31', 'miss:Verfehlt', 'self taken:−9', 'small:4', 'self taken small:−2', 'self heal:+15',
     'self note harm:Benommen', 'note:Frostfessel'])
-  expect(recorded.sounds.map(([kind]) => kind)).toEqual(['spell', 'hurt', 'mend', 'quake'])
+  expect(recorded.sounds.map(([kind]) => kind)).toEqual(['fire', 'whiff', 'blow', 'hurt', 'mend', 'quake', 'fall'])
   expect(recorded.sounds[0][1]).toEqual(mobCenter(figure(7, 'dusk-wolf', [0, 0, -6])))
-  expect(recorded.swings).toBe(2)
+  expect(recorded.sounds.filter(([, , critical]) => critical).map(([kind]) => kind)).toEqual(['fire'])
+  expect(recorded.swings).toBe(1)
   expect(recorded.banners).toEqual(['Urkeiler: Der Urkeiler ruft seine Rotte!', 'Stufe 5 erreicht'])
   expect(recorded.fanfares).toBe(1)
   expect(recorded.notices).toEqual(['Neue Fähigkeit: Leywoge'])
@@ -233,4 +260,19 @@ test('what happens in a fight is shown as floating numbers, banners and sounds',
   expect(recorded.logs).toEqual(['+46 EP · +4 Taler · 1 × Leuchtkristall'])
   // The selected mob died: the client lets go of it.
   expect(recorded.sent).toEqual([{ type: 'combat-target', mob: null }])
+})
+
+test('a shot is heard and counted when it arrives, not when it is fired', () => {
+  const recorded = stage(true, .4)
+  const control = new CombatControl(recorded.fake)
+  wolf(control)
+  control.state(state({ target: 7, fighting: true }), 0)
+  expect(recorded.armed).toBe('weaver')
+  control.events([['hit', 'me', 7, 'ember-lance', 31, 0], ['die', 7]], 0)
+  control.show(.2, 100)
+  expect(recorded.floats).toEqual([])
+  control.show(.45, 100)
+  expect(recorded.floats).toEqual(['plain:31'])
+  control.show(.9, 100)
+  expect(recorded.floats).toHaveLength(1)
 })

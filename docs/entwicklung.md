@@ -2,6 +2,34 @@
 
 Jeder abgeschlossene Entwicklungsschritt erhält hier einen datierten Eintrag, der die Änderung, ihren Anlass und die durchgeführte Prüfung festhält. Der neueste Eintrag steht oben. Frühere Arbeiten sind thematisch in der [Architektur](ARCHITECTURE.md) und der [Abnahme](VERIFICATION.md) dokumentiert.
 
+## 2026-12-22 · Kämpfe mit mehr Wucht
+
+Das Kampfsystem wirkte auf Frank noch nicht richtig, die Effekte waren ihm zu schwach. Als Vorbild nannte er World of Warcraft. Im alten Stand zauberte die Figur mit hängenden Armen und ohne Waffe, ihr Rücken verdeckte den Gegner, und Schaden erschien, bevor das Geschoss ankam.
+
+**Figuren.** Jede Klasse zieht im Kampf ihre [Waffen](../src/render/combat/class-weapons.ts), auch in der Ich-Sicht. [Hiebe, Schüsse und Zauber](../src/render/characters/fight-poses.ts) bewegen den Oberkörper, die Beine laufen weiter. Die [Kamera](../src/game/follow-camera.ts) rückt im Kampf nach hinten, oben und zur Seite.
+
+**Effekte.** Jede Schadensart hat eigene [Farben und Formen](../src/render/combat/ability-looks.ts): Schweife, Bögen, Bodenringe, Blitze, Eis, Licht auf der Umgebung. Zauber sammeln sichtbar Kraft. Brand, Frost, Ranken und Schilde bleiben am Ziel, solange sie wirken. Zahl, Klang und Zucken folgen erst beim Einschlag. Feuer, Frost, Sturm, Gift, Klinge und Bogen [klingen](../src/game/sound/combat-sounds.ts) verschieden.
+
+**Ablauf.** Treffer mit dem Grundangriff schenken manchmal einen [Glücksmoment](spielhandbuch.md#klassen-und-kämpfe), der eine starke Fähigkeit kostenlos und sofort macht. Der Raum beantwortet eine gedrückte Taste sofort statt mit dem nächsten Schritt. Dafür steigt das Protokoll auf 93.
+
+**Anzeige.** Die Tasten tragen die Farbe ihrer Schadensart, leuchten bei Glück und färben sich rot, wenn das Ziel zu weit weg ist. Der Zielrahmen zählt Effekte herunter. Die Werkzeugleiste steht im Kampf klein in der Ecke, damit die Figur frei bleibt.
+
+Alle vier Klassen wurden im laufenden Spiel in beiden Ansichten gegen Wölfe ausprobiert, Klingenwächter und Leyweber auch gegen den Urkeiler. Dabei fielen ein unsichtbarer Bogen, zu flache Klingenbögen und eine überladene Leiste auf, alle drei sind behoben. `npm run typecheck` und die Builds für Web und Server waren erfolgreich, ebenso 2.896 Vitest-Tests in 565 Dateien. Zwei Inseltests rissen auf dem stark belasteten Rechner ihr festes Zeitlimit und bestanden in einem weiteren Lauf, einer davon erst mit längerem Limit. Neu sind Tests für [Effekte](../tests/fight-effects.test.ts) und [Haltungen](../tests/fight-poses.test.ts). Klang und Bildrate wurden nicht beurteilt, weil die GPU anderweitig belegt war. [Herkunft](CLEAN_ROOM.md)
+
+## 2026-12-22 · Schnellerer Start, mehr Klang und Spielgefühl
+
+Frank bat um kürzere Lade- und Renderzeiten sowie Feinschliff an Geräuschen und Gameplay.
+
+**Laden.** Vier [Worker](../src/render/materials/atlas.worker.ts) malen den Blockatlas gemeinsam und neu nur noch, wenn sich eine Oberfläche ändert. Vorher hielt er den Browser bei jedem ersten Start nach einem Update über zwei Sekunden an. Der [Web-Build](../tools/precompress.ts) legt gzip-Fassungen ab, Three.js und die Figurennetze liegen in eigenen Dateien. Beim Laden wartet das Spiel auf den Grafiktreiber, bevor es ein Bild zeichnet ([ShaderGate](../src/render/shader-gate.ts)). Die Shader der Wasserspiegelung entstanden bisher doppelt. Hinter dem Ladebildschirm übernimmt der [ChunkManager](../src/world/chunk-manager.ts) mehrere Netze je Bild. Neue Mobs [erscheinen](../src/render/arrivals.ts) erst, wenn ihre Shader fertig sind.
+
+**Klang.** Beim Abbauen klingt jeder Schlag nach dem Material und löst kleine Splitter. Kampfgeräusche schwanken leicht in der Tonhöhe, kritische Treffer klingen schwerer. Schläge ins Leere, besiegte Mobs, Absprung, Gleitschirm, Fahrtwind, Kisten, Platzwechsel und Aufträge haben eigene Geräusche.
+
+**Spielgefühl.** Ein Sprung zählt auch [knapp hinter einer Kante oder kurz vor der Landung](../src/game/jump-timing.ts). Das [Sichtfeld](../src/game/view-feel.ts) weitet sich mit dem Tempo, und harte Landungen federn nach. Bei reduzierter Bewegung entfällt beides. Verlorenes Leben färbt den Bildrand rot.
+
+Nebenbei fiel auf, dass der Client Releases mit mehr als 128 Dateien [verwarf](../src/update/release.ts). Der Build hatte schon 135, die Update-Meldung im Spiel blieb deshalb aus. Die Grenze liegt jetzt bei 1.024.
+
+Eine Weltgenerierung auf der GPU wurde geprüft und verworfen. Geprüft mit `npm run typecheck`, den Builds für Web, Desktop und Server, 2.872 Vitest-Tests in 563 Dateien und Läufen im Browser. Zwei Inseltests rissen unter hoher Rechnerlast ihr Zeitlimit und bestanden jeweils in einem weiteren Lauf. Kampf, Aufträge und Gleitschirm wurden nicht von Hand durchgespielt. [Messwerte](VERIFICATION.md#start-klang-und-spielgefühl)
+
 ## 2026-12-19 · Gleitschirm bleibt auf Monden geschlossen
 
 Durch die hohen Sprünge ließ sich der Gleitschirm auf Monden vom flachen Boden aus öffnen, obwohl es dort keine Luft gibt. Damit kam man so schnell voran, dass die Sprünge selbst kaum zählten. Auf Franks Entscheidung hin lässt die [Spielerphysik](../src/game/player.ts) ihn dort jetzt geschlossen. Wer **F** drückt, erfährt den Grund, und der Tastenhinweis am Bildschirmrand entfällt. Die Inselerfolge fürs Gleiten wären auf Monden nicht mehr erreichbar. Das [Journal](../src/game/achievements/journal.ts) blendet sie dort aus.

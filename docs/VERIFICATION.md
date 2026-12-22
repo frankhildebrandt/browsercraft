@@ -1,5 +1,21 @@
 # Abnahme
 
+## Start, Klang und Spielgefühl
+
+Am 22. Dezember 2026 liefen alter und neuer Web-Build abwechselnd in Microsoft Edge ohne Fenster auf einem Apple M5 Pro, 1600 × 900 Pixel, jeweils mit leerem Browserprofil. Die ersten vier Zeilen sind Mittelwerte aus je drei Läufen, die letzte je ein Lauf. Dafür erhielt jeder Shader eine einmalige Konstante, damit der Treiber ihn neu übersetzen musste.
+
+| Messung | Vorher | Nachher |
+| --- | --- | --- |
+| Seitenaufruf bis Startansicht | 4,15 s | 2,13 s |
+| Längste Blockade beim Start | 2.405 ms | 104 ms |
+| Übertragenes JavaScript bis zur Startansicht | 8,2 MiB | 2,5 MiB |
+| Beitritt bis spielbereit | 3,82 s | 2,33 s |
+| Beitritt mit unbekannten Shadern | 10,35 s | 2,23 s |
+
+Beim Laufen erreichten beide Builds 60 Bilder pro Sekunde, solange kein anderes Programm die GPU belegte. Die mittlere Bildzeit hat sich nicht messbar geändert. Der längste Hänger beim Auftauchen neuer Mobs lag vor der Umstellung auf vorbereitete Shader bei 222 bis 433 ms, danach bei 100 bis 180 ms. Es bleiben Schattenshader, die Three.js erst beim Zeichnen übersetzt.
+
+Für die Frage nach einer Weltgenerierung auf der GPU wurde die Erzeugung auf sechs Seeds in Node.js gemessen. Die Inselplanung mit Wegen, U-Bahn und Fundorten dauerte 63 bis 1.021 ms, im Mittel 546 ms. Das Füllen einer Geländespalte brauchte 0,44 ms, für 81 Spalten zusammen rund 36 ms. Nur dieser kleine Teil ließe sich auf die GPU verlagern. Außerdem muss der Server exakt dieselben Blöcke erzeugen, und Gleitkommaergebnisse unterscheiden sich je nach Grafikkarte.
+
 ## Start mit gespeicherten Inseln
 
 Am 18. Dezember 2026 dauerte es bei elf lokalen Inseln mit Generator 92 und 93 rund 118 Sekunden, bis der eingebettete Server erreichbar war. Der Start mit leerem Datenverzeichnis hatte diese Verzögerung verdeckt. Mit der gleichen Kopie der Inseln und der neuen Prüfung lieferte `/api/online` nach 184 ms Protokoll 92 und die Inselliste nach 186 ms alle elf Einträge. Die Bestätigung des Beitritts zur 6.144 × 7.680 Blöcke großen Insel lag nach 3,83 Sekunden vor. Die Zeiten sind Einzelmessungen auf demselben Mac.

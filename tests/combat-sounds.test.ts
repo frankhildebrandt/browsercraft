@@ -38,4 +38,6 @@ test('the sounds of a fight are told apart by their brightness: the quake rumble
   expect(brightness('hurt')).toBeLessThan(brightness('spell'))
   expect(brightness('blow')).toBeLessThan(brightness('shot'))
   expect(brightness('hurt')).toBeLessThan(brightness('mend'))
+  expect(brightness('fall')).toBeLessThan(brightness('blow'))
+  expect(brightness('fall')).toBeLessThan(brightness('whiff'))
 })

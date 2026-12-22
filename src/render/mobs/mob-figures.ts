@@ -1,20 +1,15 @@
 import { angleDifference, smooth } from 'slop3.js/animation/interpolation'
-import {
-  AdditiveBlending, BufferGeometry, CircleGeometry, CylinderGeometry, DoubleSide, Float32BufferAttribute, Group, IcosahedronGeometry, Mesh,
-  MeshBasicMaterial, RingGeometry, SphereGeometry, Vector3,
-} from 'three'
-import type { Sprite } from 'three'
-import { ability } from '../../game/combat/abilities'
-import type { AbilityDefinition, AbilityId, BoltLook } from '../../game/combat/abilities'
+import { AdditiveBlending, DoubleSide, Group, Mesh, MeshBasicMaterial, RingGeometry, Vector3 } from 'three'
+import type { Object3D, Sprite } from 'three'
 import { mobRanks, species } from '../../game/combat/bestiary'
 import type { MobSpecies } from '../../game/combat/bestiary'
-import { MOB_MOTION } from '../../game/combat/combat-wire'
+import { HIT_CRITICAL, MOB_MOTION } from '../../game/combat/combat-wire'
 import type { CombatEvent } from '../../game/combat/combat-wire'
-import { damageKinds } from '../../game/combat/damage'
 import type { FighterRef } from '../../game/combat/fighter'
 import { mobAlive } from '../../game/combat/mob-roster'
 import type { MobFigure } from '../../game/combat/mob-roster'
 import type { Vec3 } from '../../world/grid'
+import type { FighterBody } from '../combat/fighter-body'
 import { disposeLabel, speechBubble } from '../npc-labels'
 import { PLATE_RISE, mobHealthBar, mobNameplate, temperColors } from './mob-labels'
 import type { MobHealthBar } from './mob-labels'
@@ -29,6 +24,8 @@ const SNAP_DISTANCE = 8
 /** Radians of the gait per block walked at medium size. */
 const STRIDE = 4
 const PLATE_RANGE = 12
+/** Closer than this many blocks labels shrink, so they stay as large on the screen and leave the fight in view. */
+const PLATE_NEAR = 4.5
 /** Beyond this distance bones keep their last pose; beyond `HIDE_BEYOND` a mob is not drawn. */
 const POSE_RANGE = 60
 const HIDE_BEYOND = 96
@@ -40,15 +37,9 @@ const SINK_AFTER = 3.4
 const SINK_SPEED = .4
 const BUBBLE_SECONDS = 5
 const BUBBLE_FADE = .6
-const BURST_SECONDS = .45
-/** Blocks a second a shot or spell flies; it is drawn after the hit is decided, so it is quick. */
-const BOLT_SPEED = 46
-const DANGER = 0xff5533
-
-const boltColors: Readonly<Record<BoltLook, number>> = {
-  arrow: 0x8a6a45, stone: 0x8d8a83, fire: 0xff8a3c, frost: 0x9fdcff, storm: 0xfff07a, ley: 0xc79bff, venom: 0x9fe05a,
-}
-
+/** Blocks a heavy blow throws a body back, and how fast it comes forward again. */
+const RECOIL = .28
+const RECOIL_RATE = 9
 
 interface Shown {
   figure: MobFigure
@@ -70,51 +61,26 @@ interface Shown {
   plate?: Sprite
   bar?: MobHealthBar
   bubble?: { readonly sprite: Sprite; age: number }
+  /** A blow on its way: the seconds until it arrives, how hard it throws the body back and from which heading it comes. */
+  blow?: { left: number; readonly force: number; readonly away: readonly [number, number] }
+  readonly recoil: Vector3
 }
 
-interface Telegraph { readonly owner: FighterRef; readonly group: Group; readonly fill: Mesh; readonly wall: Mesh; readonly start: number; readonly until: number; readonly radius: number }
-interface Burst { readonly mesh: Mesh<BufferGeometry, MeshBasicMaterial>; readonly radius: number; age: number }
-interface Bolt { readonly mesh: Mesh<BufferGeometry, MeshBasicMaterial>; readonly from: Vector3; readonly to: Vector3; readonly duration: number; age: number }
-
-/** A wall of light around the unit circle that fades towards its upper edge. */
-function lightWall(segments = 48) {
-  const positions: number[] = [], colors: number[] = [], faces: number[] = []
-  for (let segment = 0; segment <= segments; segment++) {
-    const angle = segment / segments * Math.PI * 2
-    positions.push(Math.cos(angle), 0, Math.sin(angle), Math.cos(angle), 1, Math.sin(angle))
-    colors.push(1, 1, 1, .55, 1, 1, 1, 0)
-    if (segment < segments) faces.push(segment * 2, segment * 2 + 1, segment * 2 + 2, segment * 2 + 1, segment * 2 + 3, segment * 2 + 2)
-  }
-  const geometry = new BufferGeometry()
-  geometry.setAttribute('position', new Float32BufferAttribute(positions, 3))
-  geometry.setAttribute('color', new Float32BufferAttribute(colors, 4))
-  geometry.setIndex(faces)
-  return geometry
-}
-
-const flat = <T extends BufferGeometry>(geometry: T) => geometry.rotateX(-Math.PI / 2)
-const glow = (color: number, opacity: number) => new MeshBasicMaterial({ color, transparent: true, opacity, depthWrite: false, side: DoubleSide,
-  blending: AdditiveBlending, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })
+const flatRing = new RingGeometry(.84, 1, 48).rotateX(-Math.PI / 2)
 
 /**
- * The mobs of an island in the scene: skinned models that glide between the positions the server confirms, name tags
- * and health bars, a ring under the selected mob, and the effects of a fight: the area a mob is about to hit, shots
- * and spells on their way, and rings where an area ability lands.
+ * The mobs of an island in the scene: skinned models that glide between the positions the server confirms, strike and
+ * flinch in a fight, with name tags, health bars and a ring under the selected mob.
  */
 export class MobFigures {
   readonly object = new Group()
+  /** Receives the model of every mob that enters, before it is drawn for the first time. */
+  onEnter?: (model: Object3D) => void
+  /** Hears of every mob that leaves the scene. */
+  onLeave?: (id: number) => void
   private readonly shown = new Map<number, Shown>()
-  private readonly telegraphs: Telegraph[] = []
-  private readonly bursts: Burst[] = []
-  private readonly bolts: Bolt[] = []
-  private readonly disc = flat(new CircleGeometry(1, 48))
-  private readonly rim = flat(new RingGeometry(.93, 1, 64))
-  private readonly wall = lightWall()
-  private readonly wave = flat(new RingGeometry(.8, 1, 64))
-  private readonly orb = new SphereGeometry(.13, 10, 8)
-  private readonly shaft = new CylinderGeometry(.03, .03, 1, 6).rotateX(Math.PI / 2)
-  private readonly rock = new IcosahedronGeometry(.17, 0)
-  private readonly ring = new Mesh(flat(new RingGeometry(.84, 1, 48)), glow(0xffffff, .8))
+  private readonly ring = new Mesh(flatRing, new MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: .8, depthWrite: false,
+    side: DoubleSide, blending: AdditiveBlending, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }))
   private readonly scratch = new Vector3()
   private clock = 0
   private selected?: number
@@ -148,12 +114,13 @@ export class MobFigures {
   /** Show the name tag of the mob the player aims at, whatever its distance. */
   focus(id?: number) { this.focused = id }
 
-  /** The middle of the body of mob `id` as it is drawn, where shots arrive. */
-  center(id: number): Vec3 | undefined {
+  /** Where mob `id` is drawn and how big it is; undefined while it is not in the scene. */
+  body(id: number): FighterBody | undefined {
     const shown = this.shown.get(id)
     if (!shown) return
-    const { x, y, z } = shown.root.position
-    return [x, y + shown.model.height * .55, z]
+    const { root: { position: { x, y, z } }, model: { height, radius }, yaw } = shown
+    const reach = radius * .95 + .1
+    return { feet: [x, y, z], height, radius, yaw, hands: [[x - Math.sin(yaw) * reach, y + height * .62, z - Math.cos(yaw) * reach]] }
   }
 
   /** A place just above the head of mob `id`, for text that floats up from it. */
@@ -164,41 +131,30 @@ export class MobFigures {
     return [x, y + shown.model.height + .2, z]
   }
 
-  /**
-   * Show what a fight event looks like: strikes, flinches, casts with the area they announce, shots on their way and
-   * the ring of an area ability that lands. `locate` gives the chest of a player.
-   */
-  event(event: CombatEvent, locate: (player: string) => Vec3 | undefined) {
-    const where = (fighter: FighterRef) => typeof fighter === 'number' ? this.center(fighter) : locate(fighter)
+  /** Let mobs act out a fight event: strikes, casts, and flinches `delay` seconds later, when a shot arrives. */
+  event(event: CombatEvent, delay = 0) {
     const mob = (fighter: FighterRef) => typeof fighter === 'number' ? this.shown.get(fighter) : undefined
     if (event[0] === 'hit' || event[0] === 'miss') {
-      const [type, from, to, id] = event
-      const definition: AbilityDefinition = ability(id)
-      const attacker = mob(from)
-      if (attacker && attacker.attack <= 0) attacker.attack = attacker.cast ? .45 : .01
-      if (attacker) attacker.cast = undefined
-      const victim = mob(to)
-      if (victim && type === 'hit') victim.hurt = 1
-      const start = where(from), end = where(to)
-      if (definition.bolt && !definition.radius && start && end) this.shoot(definition.bolt, start, end, type === 'miss')
-    } else if (event[0] === 'cast') {
-      const [, from, id, seconds, , center] = event
-      const caster = mob(from)
-      if (caster) caster.cast = { start: this.clock, until: this.clock + seconds }
-      const { radius }: AbilityDefinition = ability(id)
-      if (center && radius && typeof from === 'number') this.announce(from, center, radius, seconds)
-    } else if (event[0] === 'burst') {
-      const [, from, id, center] = event
-      const caster = mob(from)
-      if (caster) {
-        caster.attack = .45
-        caster.cast = undefined
+      const attacker = mob(event[1]), victim = mob(event[2])
+      if (attacker) {
+        if (attacker.attack <= 0) attacker.attack = attacker.cast ? .45 : .01
+        attacker.cast = undefined
       }
-      this.land(from, id, center, where(from))
+      if (victim && event[0] === 'hit') {
+        const yaw = victim.figure.yaw
+        victim.blow = { left: delay, force: event[5] & HIT_CRITICAL ? 1.7 : 1, away: [Math.sin(yaw), Math.cos(yaw)] }
+      }
+    } else if (event[0] === 'cast') {
+      const caster = mob(event[1])
+      if (caster) caster.cast = { start: this.clock, until: this.clock + event[3] }
+    } else if (event[0] === 'burst') {
+      const caster = mob(event[1])
+      if (!caster) return
+      caster.attack = .45
+      caster.cast = undefined
     } else if (event[0] === 'stop' || event[0] === 'die' || event[0] === 'evade') {
       const caster = mob(event[1])
       if (caster) caster.cast = undefined
-      this.withdraw(event[1])
     } else if (event[0] === 'say') this.say(event[1], event[2])
   }
 
@@ -228,14 +184,11 @@ export class MobFigures {
       this.ring.rotation.y = this.clock * .6
       this.ring.material.color.set(temperColors[behaviour.temper].bar)
     }
-    this.effects(dt)
   }
 
-  /** Remove every mob and effect, as when the island changes. */
+  /** Remove every mob, as when the island changes. */
   clear() {
     for (const shown of [...this.shown.values()]) this.remove(shown)
-    for (const telegraph of this.telegraphs.splice(0)) this.dropTelegraph(telegraph)
-    for (const { mesh } of [...this.bursts.splice(0), ...this.bolts.splice(0)]) this.dropMesh(mesh)
     this.selected = this.focused = undefined
     this.ring.visible = false
   }
@@ -246,12 +199,13 @@ export class MobFigures {
     root.position.set(...figure.position)
     model.object.rotation.y = figure.yaw
     labels.position.y = model.height + .18
-    labels.scale.setScalar(Math.min(2.2, .85 + .2 * model.object.scale.x))
     root.add(model.object, labels)
     this.object.add(root)
+    this.onEnter?.(model.object)
     const dead = !mobAlive(figure)
     this.shown.set(figure.id, { figure, model, root, labels, from: root.position.clone(), to: root.position.clone(), blend: 1, yaw: figure.yaw,
-      stride: figure.id * 1.7, gait: 0, attack: 0, hurt: 0, fall: dead ? 1 : 0, deadFor: dead ? SINK_AFTER : 0 })
+      stride: figure.id * 1.7, gait: 0, attack: 0, hurt: 0, fall: dead ? 1 : 0, deadFor: dead ? SINK_AFTER : 0,
+      recoil: new Vector3() })
   }
 
   private move(shown: Shown, figure: MobFigure) {
@@ -271,7 +225,7 @@ export class MobFigures {
     shown.bar?.dispose()
     shown.model.dispose()
     shown.root.removeFromParent()
-    this.withdraw(shown.figure.id)
+    this.onLeave?.(shown.figure.id)
   }
 
   private silence(shown: Shown) {
@@ -294,14 +248,16 @@ export class MobFigures {
     shown.stride += moved * STRIDE / scale
     shown.yaw += angleDifference(shown.yaw, figure.yaw) * Math.min(1, dt * 12)
     model.object.rotation.y = shown.yaw
-    const dead = figure.motion === MOB_MOTION.dead
+    this.flinch(shown, dt)
+    // The blow that kills a mob is seen to arrive before it falls.
+    const dead = figure.motion === MOB_MOTION.dead && !shown.blow
     const pace = dead ? 0 : figure.motion === MOB_MOTION.walk ? 1 : figure.motion === MOB_MOTION.run || figure.motion === MOB_MOTION.evade ? 2 : 0
     shown.gait += (pace - shown.gait) * Math.min(1, dt * 8)
     if (shown.attack > 0) shown.attack = shown.attack + dt / ATTACK_SECONDS >= 1 ? 0 : shown.attack + dt / ATTACK_SECONDS
     shown.hurt = Math.max(0, shown.hurt - dt / HURT_SECONDS)
     shown.deadFor = dead ? shown.deadFor + dt : 0
     shown.fall = dead ? Math.min(1, shown.fall + dt / FALL_SECONDS) : 0
-    model.object.position.y = -Math.max(0, shown.deadFor - SINK_AFTER) * SINK_SPEED
+    model.object.position.copy(shown.recoil).y = -Math.max(0, shown.deadFor - SINK_AFTER) * SINK_SPEED
     if (shown.cast && (dead || this.clock > shown.cast.until + .4)) shown.cast = undefined
     // A mob seen in the middle of a cast that was never announced still winds up.
     const cast = shown.cast ? smooth((this.clock - shown.cast.start) / (shown.cast.until - shown.cast.start))
@@ -318,9 +274,21 @@ export class MobFigures {
     }
   }
 
+  /** Let a blow that arrives throw the body back for a moment; bigger bodies hardly move. */
+  private flinch(shown: Shown, dt: number) {
+    const { recoil, blow, model } = shown
+    recoil.multiplyScalar(Math.exp(-dt * RECOIL_RATE))
+    if (!blow || (blow.left -= dt) > 0) return
+    shown.blow = undefined
+    shown.hurt = Math.min(1.5, blow.force)
+    const force = RECOIL * blow.force / Math.max(1, model.radius * 1.6)
+    recoil.set(blow.away[0] * force, 0, blow.away[1] * force)
+  }
+
   /** Show the name tag near the player and for mobs in a fight, and the health bar once a mob is hurt or chosen. */
   private label(shown: Shown, distance: number) {
-    const { figure, labels } = shown
+    const { figure, labels, model } = shown
+    labels.scale.setScalar(Math.min(2.2, .85 + .2 * model.object.scale.x) * Math.min(1, distance / PLATE_NEAR))
     const alive = mobAlive(figure)
     const chosen = figure.id === this.selected || figure.id === this.focused
     const showBar = alive && (chosen || figure.health < 1)
@@ -339,107 +307,6 @@ export class MobFigures {
     if (shown.bar) {
       shown.bar.back.visible = showBar
       shown.bar.set(figure.health)
-    }
-  }
-
-  /** Mark the circle an ability of `owner` will hit: it fills from the middle as the cast runs out. */
-  private announce(owner: FighterRef, center: Vec3, radius: number, seconds: number) {
-    this.withdraw(owner)
-    const group = new Group()
-    group.position.set(center[0], center[1] + .07, center[2])
-    const area = new Mesh(this.disc, glow(DANGER, .14)), edge = new Mesh(this.rim, glow(DANGER, .9))
-    const fill = new Mesh(this.disc, glow(DANGER, .3))
-    const wall = new Mesh(this.wall, glow(DANGER, .7))
-    wall.material.vertexColors = true
-    area.scale.setScalar(radius)
-    edge.scale.setScalar(radius)
-    wall.scale.set(radius, 1.4, radius)
-    fill.position.y = .02
-    group.add(area, edge, fill, wall)
-    group.renderOrder = 1
-    this.object.add(group)
-    this.telegraphs.push({ owner, group, fill, wall, start: this.clock, until: this.clock + seconds, radius })
-  }
-
-  /** Take back the announcement of `owner`, whose cast ended. */
-  private withdraw(owner: FighterRef) {
-    for (let index = this.telegraphs.length - 1; index >= 0; index--) {
-      if (this.telegraphs[index].owner === owner) this.dropTelegraph(this.telegraphs.splice(index, 1)[0])
-    }
-  }
-
-  private dropTelegraph({ group }: Telegraph) {
-    group.removeFromParent()
-    for (const child of group.children) ((child as Mesh).material as MeshBasicMaterial).dispose()
-  }
-
-  private dropMesh(mesh: Mesh<BufferGeometry, MeshBasicMaterial>) {
-    mesh.removeFromParent()
-    mesh.material.dispose()
-  }
-
-  /** An area ability lands: its announcement goes, a ring runs outward, and what was thrown arrives from `from`. */
-  private land(owner: FighterRef, id: AbilityId, center: Vec3, from?: Vec3) {
-    this.withdraw(owner)
-    const definition: AbilityDefinition = ability(id)
-    const strike = definition.effects.find(effect => effect.kind === 'damage')
-    const color = strike?.kind === 'damage' ? Number.parseInt(damageKinds[strike.type].color.slice(1), 16) : 0xffffff
-    const mesh = new Mesh(this.wave, glow(color, .85))
-    mesh.position.set(center[0], center[1] + .1, center[2])
-    this.object.add(mesh)
-    this.bursts.push({ mesh, radius: definition.radius ?? 3, age: 0 })
-    if (definition.bolt && from && definition.center === 'target') this.shoot(definition.bolt, [from[0], from[1] + 1, from[2]], center, false)
-  }
-
-  /** Send a shot or spell from `from` to `to`; a miss flies past above its target. */
-  private shoot(look: BoltLook, from: Vec3, to: Vec3, miss: boolean) {
-    const solid = look === 'arrow' || look === 'stone'
-    const material = solid ? new MeshBasicMaterial({ color: boltColors[look], toneMapped: false })
-      : new MeshBasicMaterial({ color: boltColors[look], transparent: true, opacity: .95, depthWrite: false, blending: AdditiveBlending, toneMapped: false })
-    const mesh = new Mesh(look === 'arrow' ? this.shaft : look === 'stone' ? this.rock : this.orb, material)
-    const start = new Vector3(...from), end = new Vector3(...to)
-    if (miss) end.add(new Vector3(.6, .9, .6))
-    mesh.position.copy(start)
-    mesh.lookAt(end)
-    // Spells stretch into a streak along their flight.
-    if (!solid) mesh.scale.set(1, 1, 3.2)
-    this.object.add(mesh)
-    this.bolts.push({ mesh, from: start, to: end, age: 0, duration: Math.min(.4, Math.max(.07, start.distanceTo(end) / BOLT_SPEED)) })
-  }
-
-  private effects(dt: number) {
-    for (let index = this.telegraphs.length - 1; index >= 0; index--) {
-      const telegraph = this.telegraphs[index]
-      const { fill, wall, start, until, radius } = telegraph
-      // A cast that neither landed nor was called off is over shortly after its time.
-      if (this.clock > until + .5) {
-        this.dropTelegraph(this.telegraphs.splice(index, 1)[0])
-        continue
-      }
-      const progress = Math.min(1, (this.clock - start) / Math.max(.05, until - start))
-      fill.scale.setScalar(Math.max(.02, radius * progress))
-      const flicker = .75 + .25 * Math.sin(this.clock * (8 + 10 * progress));
-      (wall.material as MeshBasicMaterial).opacity = .35 + .45 * progress * flicker
-    }
-    for (let index = this.bursts.length - 1; index >= 0; index--) {
-      const burst = this.bursts[index]
-      burst.age += dt
-      const progress = burst.age / BURST_SECONDS
-      if (progress >= 1) {
-        this.dropMesh(this.bursts.splice(index, 1)[0].mesh)
-        continue
-      }
-      burst.mesh.scale.setScalar(burst.radius * (.25 + .75 * smooth(progress)))
-      burst.mesh.material.opacity = .85 * (1 - progress)
-    }
-    for (let index = this.bolts.length - 1; index >= 0; index--) {
-      const bolt = this.bolts[index]
-      bolt.age += dt
-      if (bolt.age >= bolt.duration) {
-        this.dropMesh(this.bolts.splice(index, 1)[0].mesh)
-        continue
-      }
-      bolt.mesh.position.lerpVectors(bolt.from, bolt.to, bolt.age / bolt.duration)
     }
   }
 }

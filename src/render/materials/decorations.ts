@@ -18,8 +18,7 @@ import { hideFinishes } from './hide-finishes'
 import { plasterFinishes } from './plaster-finishes'
 import { ruralFinishes } from './rural-finishes'
 import { linerFinishes } from './liner-finishes'
-import { paint } from './surface'
-import type { Surface } from './surface'
+import { paint, type Recipes } from './surface'
 
 const seam = (x: number) => Math.min(fraction(x), 1 - fraction(x))
 
@@ -209,11 +208,11 @@ const finishes: Record<DecorationPattern, DecorationFinish> = {
   },
 }
 
-export function decorationSurfaces(): Record<number, Surface> {
-  const textures: Record<number, Surface> = {}
+export function decorationSurfaces(): Recipes {
+  const recipes: Recipes = {}
   for (const { id, color, pattern, top, light } of decorativeBlocks) {
     const base = hexColor(color)
-    const surface = (name: DecorationPattern) => {
+    const surface = (name: DecorationPattern) => () => {
       const tile = paint((u, v) => {
         const grit = (noise(u, v, 66, id) - .5) * 14 + (noise(u, v, 7, id + 37) - .5) * 22
         return finishes[name]({ u, v, id, color: shade(base, grit), edge: Math.min(u, v, 1 - u, 1 - v) })
@@ -226,8 +225,8 @@ export function decorationSurfaces(): Record<number, Surface> {
       else if (light?.tintSurface) tile.emissionTint = tint(base, [255, 255, 255], .20)
       return tile
     }
-    textures[decorativeTile(id)!] = surface(pattern)
-    if (top) textures[decorativeTile(id, true)!] = surface(top)
+    recipes[decorativeTile(id)!] = surface(pattern)
+    if (top) recipes[decorativeTile(id, true)!] = surface(top)
   }
-  return textures
+  return recipes
 }

@@ -160,6 +160,24 @@ test('a guardian selects a mob, fights it down with its abilities and earns expe
   expect(state()).toMatchObject({ target: null, attacking: false, fighting: false })
 })
 
+test('a lucky hit opens a free heavy blow, and a pressed key is answered before the next step', () => {
+  const fight = joined('collect', { class: 'guardian', level: 6, xp: 0 })
+  const { room, wait, state, events } = fight
+  const boar = fight.summon('bristle-boar', 9, 2.2)
+  // Every hit is lucky, but none is critical or misses.
+  vi.mocked(Math.random).mockReturnValue(.15)
+  room.command('a', { type: 'combat-target', mob: boar, attack: true })
+  wait(.3, boar)
+  expect(named(events(), 'aura')).toContainEqual(['aura', 'a', 'opening'])
+  expect(state().auras.map(([id]) => id)).toContain('opening')
+  const resource = state().resource
+  expect(resource).toBeLessThan(25)
+  room.command('a', { type: 'combat-use', slot: 1 })
+  expect(named(events(), 'hit').some(([, from, , ability]) => from === 'a' && ability === 'heavy-blow')).toBe(true)
+  expect(state().resource).toBe(resource)
+  expect(state().auras.map(([id]) => id)).not.toContain('opening')
+})
+
 test('wounds do not close during a fight and heal once it is over', () => {
   const fight = joined('collect', { class: 'guardian', level: 4, xp: 0 }, 50)
   const { room, wait, state } = fight

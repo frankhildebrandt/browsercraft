@@ -57,6 +57,7 @@ import { Avatars } from './avatars'
 import type { AvatarFrame } from './avatars'
 import { NpcFigures } from './npc-figures'
 import { IslandUnicorns } from './island-unicorns'
+import { FightScene } from './combat/fight-scene'
 import { MobFigures } from './mobs/mob-figures'
 import type { QuestMark } from '../game/quests/quest-marks'
 import type { NpcFigure } from '../game/npcs/npc-roster'
@@ -64,7 +65,7 @@ import type { Avatar, Peer } from '../multiplayer/protocol'
 import { hideBelowMirror, OVERLAY_LAYER, UNMIRRORED_LAYER, WATER_LAYER, WATER_PLANE, WaterReflection } from './reflection'
 import { SkyLighting } from './sun'
 import { makeAtlas, type BlockAtlas } from './materials/atlas'
-import { loadAtlas } from './materials/atlas-cache'
+import { loadAtlas } from './materials/atlas-loader'
 import { makeIcons } from './textures'
 import { makeWater } from './water'
 import { weatherProfiles } from './weather-quality'
@@ -90,6 +91,8 @@ import { TerrainFog } from './terrain-fog'
 import { skyExposure } from '../world/skylight'
 import { caveDaylight } from '../world/cave-daylight'
 import { fadeVoyageLand } from './voyage-fade'
+import { Arrivals } from './arrivals'
+import { ShaderGate, type LinkedProgram } from './shader-gate'
 import { RenderStartup } from 'slop3.js/three/startup'
 import { skipDarkPointLights } from 'slop3.js/three/shader-feature'
 import { supportedPointLights } from './local-lights'
@@ -111,10 +114,10 @@ export class Renderer {
   private readonly camera = new PerspectiveCamera(69, 1, .055, 174)
   private readonly terrain = new Group()
   private readonly columnBounds = new Box3()
-  /** Loading warm-up of the scene's shaders: running, finished, or not started since the last graphics change. */
-  private shaderWarmup?: Promise<void> | 'done'
-  private warmedLoad?: object
-  private shaderWarmupMs = 0
+  private readonly shaders = new ShaderGate(() => this.compileScene(), () => this.linkedPrograms)
+  private readonly arrivals = new Arrivals(new ShaderGate(() => { if (!this.gpu) this.compileScene() }, () => this.linkedPrograms))
+  /** The island or preview is still loading behind an opaque screen, so frames may wait for their shaders. */
+  private covered = false
   private readonly columnCorner = new Vector3()
   private readonly metro = new MetroTrains()
   private readonly cableCars = new CablewayRenderer()
@@ -159,8 +162,11 @@ export class Renderer {
   private readonly avatars: Avatars
   private readonly npcs = new NpcFigures()
   readonly unicorns = new IslandUnicorns()
-  /** The mobs of the island with the effects of their fights. */
-  readonly mobs = new MobFigures()
+  private readonly mobs = new MobFigures()
+  /** The mobs of the island and the fights with them. */
+  readonly fights: FightScene
+  /** Hears how strongly the ground trembles under a fight at a place, 1 for a heavy blow. */
+  onTremble?: (at: Vec3, strength: number) => void
   private peers: readonly Peer[] = []
   private readonly projected = new Vector3()
   private readonly millDrives: MillDrives
@@ -229,7 +235,7 @@ export class Renderer {
   /** Check the graphics context before loading or generating the release atlas. */
   static async forGame(canvas: HTMLCanvasElement, version: string) {
     const context = Renderer.context(canvas)
-    return new Renderer(canvas, new BlockSurfaceDetail({ version }), undefined, { context, atlas: await loadAtlas(version) })
+    return new Renderer(canvas, new BlockSurfaceDetail({ version }), undefined, { context, atlas: await loadAtlas(Boolean(version)) })
   }
 
   constructor(readonly canvas: HTMLCanvasElement, readonly blockSurfaceDetail: BlockSurfaceDetail, buildOverview?: BuildOverview,
@@ -240,6 +246,7 @@ export class Renderer {
     this.terrainLighting.uniforms.terrainPointWeights.value = this.fire.slots.weights
     this.gl.toneMapping = ACESFilmicToneMapping
     if (startup) {
+      this.mobs.onEnter = model => this.arrivals.add(model)
       this.terrainLighting.runInBackground()
       this.startup = new RenderStartup(this.gl, this.scene, this.camera)
       canvas.addEventListener('webglcontextrestored', () => this.startup?.reset())
@@ -251,6 +258,9 @@ export class Renderer {
     const torches = new HandTorchModels()
     this.heldItem = new HeldItem(torches, this.blockTextures)
     this.avatars = new Avatars(torches)
+    this.fights = new FightScene(this.mobs, this.avatars, this.camera, {
+      flash: (at, flash) => this.fire.flare(at, flash), tremble: (at, strength) => this.onTremble?.(at, strength),
+    })
     const map = this.blockTextures.color
     this.charges = new PrimedCharges(map)
     this.alpineRock = new AlpineRockPalette(atlas.palette)
@@ -314,7 +324,7 @@ export class Renderer {
     this.scene.add(this.sky, this.terrain, this.distantTerrain.object, this.ocean.object, sun, sun.target, ambient,
       ...this.selection.lines, ...this.placement.lines, ...this.cracks.meshes, this.particles.object, this.fire.object, this.clouds.object,
       this.distantLights.object, ...this.fire.lights,
-      this.avatars.object, this.npcs.object, this.unicorns.object, this.mobs.object, this.charges.object, this.boat.object, this.metro.object, this.cableCars.object,
+      this.avatars.object, this.npcs.object, this.unicorns.object, this.mobs.object, this.fights.effects.object, this.charges.object, this.boat.object, this.metro.object, this.cableCars.object,
       ...this.precipitation.meshes, ...this.wonders.meshes)
   }
 
@@ -359,45 +369,30 @@ export class Renderer {
   }
 
   /**
-   * Compile the loaded scene for every pass that draws it, the world target (the HDR target or the canvas) and the
-   * water mirror, so the first frames of play never wait for the GPU driver. Call it each loading frame of `load`
-   * (any object naming the load, e.g. the island); returns whether the warm-up has finished. A new load or a graphics
-   * change starts it over.
+   * Whether every pass that draws the loaded scene, the world target (the HDR target or the canvas) and the water
+   * mirror, has its shaders, so the first visible frames never wait for the GPU driver. Call it each frame once the
+   * scene is complete; after it is true, frames draw without asking again.
    */
-  warmShaders(load: object) {
-    if (this.gpu) return true
-    if (this.warmedLoad !== load) this.shaderWarmup = undefined
-    this.warmedLoad = load
-    if (this.shaderWarmup === 'done') return true
-    if (!this.shaderWarmup) {
-      const warmup: Promise<void> = this.compileScene().catch(() => {}).then(() => {
-        if (this.shaderWarmup === warmup) this.shaderWarmup = 'done'
-      })
-      this.shaderWarmup = warmup
-    }
-    return false
+  warmShaders() {
+    if (!this.gpu && !this.shaders.open()) return false
+    this.covered = false
+    return true
   }
 
-  /** Compile the scene and the active land material into the world target, then the scene for the mirror. */
+  /** Start linking the scene and the active land material for the world target, then the scene for the mirror. */
   private compileScene() {
-    const started = performance.now()
     const previous = this.gl.getRenderTarget()
     const land = activeShader(this.graphics) === 'pbr' ? this.detailedSample : this.simpleSample
-    let world: Promise<unknown>
     const restoreWeather = this.revealWeather()
     try {
       this.gl.setRenderTarget(this.post.worldTarget)
-      world = Promise.all([
-        this.gl.compileAsync(this.scene, this.camera),
-        this.gl.compileAsync(land, this.camera, this.scene),
-      ])
+      this.gl.compile(this.scene, this.camera)
+      this.gl.compile(land, this.camera, this.scene)
     } finally {
       this.gl.setRenderTarget(previous)
       restoreWeather()
     }
-    return Promise.all([world, this.reflection.warm(this.gl, this.scene)]).then(() => {
-      this.shaderWarmupMs = performance.now() - started
-    })
+    this.reflection.compile(this.gl, this.scene)
   }
 
   /** Show the hidden weather particle layers so a warm-up compiles them; returns how to hide them again. */
@@ -426,7 +421,7 @@ export class Renderer {
       hires: this.blockSurfaceDetail.highResolution, detailPending: this.blockSurfaceDetail.pending,
       weatherQuality: activeWeather(this.graphics), weatherParticles: this.precipitation.count + this.wonders.count,
       post: (this.gpu?.post ?? this.post).ran.join(' '), renderTimes: this.renderTimes, startupStage: this.gpu ? undefined : this.startup?.stage,
-      surveyMs: this.distantTerrain.surveyTime, shaderWarmupMs: this.gpu ? 0 : this.shaderWarmupMs }
+      surveyMs: this.distantTerrain.surveyTime, shaderWarmupMs: this.gpu ? 0 : this.shaders.waitedMs }
   }
 
   resize(graphics: GraphicsSettings, distance: number) {
@@ -469,7 +464,6 @@ export class Renderer {
     } else {
       this.gl.toneMapping = toneMapping[this.graphics.imageLook]
       this.gl.toneMappingExposure = 2 ** this.graphics.exposure
-      if (JSON.stringify(previous) !== JSON.stringify(this.graphics)) this.shaderWarmup = undefined
       this.post.configure(this.gl, this.graphics, this.scene, this.camera, this.canvas.width, this.canvas.height,
         this.gl.getPixelRatio())
       this.terrainFog.separateSurface(this.post.active)
@@ -665,7 +659,7 @@ export class Renderer {
     const local = this.fire.illuminationAt(this.camera.position)
     this.heldItem.render(this.gpu?.renderer ?? this.gl, id, avatar, this.camera.aspect, now, this.atmosphere.daylight.value,
       this.underwater.active.value, Math.min(1, this.underwater.skyOpen.value + local + (offhandTorch === undefined ? 0 : .7)),
-      elapsed, walkingSpeed, offhandTorch, bite)
+      elapsed, walkingSpeed, offhandTorch, bite, this.fights.drawn)
   }
 
   updateFireSources(world: World, fire: Fires) {
@@ -755,6 +749,8 @@ export class Renderer {
       this.landSections.restyle()
     }
     this.presented = !world
+    this.covered = Boolean(this.startup) && !this.voyage
+    this.shaders.reset()
     this.backdropVisible = false
     this.activeReflection.invalidate()
     this.lighting.invalidate()
@@ -1032,8 +1028,11 @@ export class Renderer {
     })
     this.npcs.update(elapsed, this.camera.position)
     this.unicorns.update(eye, effectsTime, this.detailRadius, !this.voyage)
-    this.mobs.object.visible = !this.voyage
-    if (!this.voyage) this.mobs.update(elapsed, this.camera.position)
+    this.mobs.object.visible = this.fights.effects.object.visible = !this.voyage
+    if (!this.voyage) {
+      this.mobs.update(elapsed, this.camera.position)
+      this.fights.update(elapsed)
+    }
     this.charges.update(effectsTime, animation)
     const pixelScale = this.output.height * this.camera.projectionMatrix.elements[5] * .5
     this.distantLights.animate(effectsTime, pixelScale, daylight, land)
@@ -1080,6 +1079,7 @@ export class Renderer {
     stamp = performance.now()
     costs.effects = stamp - mark
     if (this.gpu) {
+      this.arrivals.reveal()
       try {
         const reflect = this.presented && !submerged && exposure > 0
         const frame = this.postFrame(fogSun, Math.min(1, fog + groundMist), weather, submerged, exposure, animation)
@@ -1095,11 +1095,23 @@ export class Renderer {
       }
       costs.antialiasing = costs.startup = 0
       costs.draw = performance.now() - stamp - costs.reflection - costs.post
-    } else this.drawWebGl(updateShadow, fogSun, Math.min(1, fog + groundMist), weather, submerged, exposure, animation, drawEquipment)
+    } else if (this.holdsFrame()) {
+      this.presented ||= this.islandPrepared
+      return false
+    } else {
+      this.arrivals.reveal()
+      this.drawWebGl(updateShadow, fogSun, Math.min(1, fog + groundMist), weather, submerged, exposure, animation, drawEquipment)
+    }
     this.presented ||= this.islandPrepared
     this.backdropVisible = this.distantTerrain.object.visible && exposure > 0
     return true
   }
+
+  /** Three's type declarations leave out `isReady`, which asks the driver without waiting for it. */
+  private get linkedPrograms() { return (this.gl.info.programs ?? []) as unknown as LinkedProgram[] }
+
+  /** Skip loading frames nobody can see yet, and those that would make the driver link shaders one after another. */
+  private holdsFrame() { return this.covered && !(this.islandPrepared && this.shaders.open()) }
 
   /** Draw the WebGL-only light probe, mirror, world and post-processing passes. */
   private drawWebGl(updateShadow: boolean, fogSun: number, mist: number, weather: WeatherFrame, submerged: boolean,

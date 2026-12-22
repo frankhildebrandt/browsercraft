@@ -1,4 +1,4 @@
-import { GLOBAL_COOLDOWN, ability } from './abilities'
+import { GLOBAL_COOLDOWN, RANGE_SLACK, ability, aura } from './abilities'
 import type { AbilityDefinition, AbilityId, AuraId } from './abilities'
 import { mobRanks, mobStats, species } from './bestiary'
 import type { MobSpecies, MobTemper } from './bestiary'
@@ -21,6 +21,10 @@ export interface AbilityButton {
   readonly wait: number
   readonly span: number
   readonly affordable: boolean
+  /** The target is close enough; true without a target and for abilities that need none. */
+  readonly inRange: boolean
+  /** A stroke of luck makes it free, instant and ready at once. */
+  readonly empowered: boolean
   /** The repeating basic attack is switched on. */
   readonly active: boolean
 }
@@ -41,7 +45,7 @@ export interface CombatView {
   readonly attacking: boolean
   readonly fighting: boolean
   readonly cast?: CastView
-  readonly auras: readonly { readonly id: AuraId; readonly left: number }[]
+  readonly auras: readonly AuraView[]
   readonly buttons: readonly AbilityButton[]
 }
 
@@ -62,7 +66,12 @@ export interface TargetView {
   readonly health: number
   readonly maxHealth: number
   readonly cast?: CastView & { readonly name: string }
+  /** Lasting effects on the mob, in the order they were applied. */
+  readonly auras: readonly AuraView[]
 }
+
+/** A lasting effect with the seconds it still holds. */
+export interface AuraView { readonly id: AuraId; readonly left: number }
 
 /** How a mob of `level` compares to a character of `playerLevel`. */
 export function threatOf(level: number, playerLevel: number): Threat {
@@ -80,6 +89,8 @@ export class CombatClient {
   private state?: CombatState
   private at = 0
   private readonly casts = new Map<FighterRef, RunningCast>()
+  /** When each aura on a mob runs out. */
+  private readonly curses = new Map<FighterRef, Map<AuraId, number>>()
 
   /** Take over the state the server reported at `now`, in seconds. */
   receive(state: CombatState, now: number) {
@@ -87,15 +98,31 @@ export class CombatClient {
     this.at = now
   }
 
-  /** Remember the casts that begin and forget those that end, for the cast bar of the target. */
+  /** Remember the casts and effects that begin and forget those that end, for the frame of the target. */
   observe(event: CombatEvent, now: number) {
     if (event[0] === 'cast') this.casts.set(event[1], { ability: event[2], start: now, until: now + event[3] })
+    else if (event[0] === 'aura') this.curse(event[1], event[2], now)
     else if (event[0] === 'stop' || event[0] === 'die' || event[0] === 'evade') this.casts.delete(event[1])
+    if (event[0] === 'die' || event[0] === 'evade') this.curses.delete(event[1])
+  }
+
+  private curse(bearer: FighterRef, id: AuraId, now: number) {
+    let borne = this.curses.get(bearer)
+    if (!borne) this.curses.set(bearer, borne = new Map())
+    borne.set(id, now + aura(id).duration)
+  }
+
+  private aurasOf(bearer: FighterRef, now: number): AuraView[] {
+    const borne = this.curses.get(bearer)
+    if (!borne) return []
+    for (const [id, until] of borne) if (until <= now) borne.delete(id)
+    return [...borne].map(([id, until]) => ({ id, left: until - now }))
   }
 
   clear() {
     this.state = undefined
     this.casts.clear()
+    this.curses.clear()
   }
 
   /** Whether the server has reported the character's combat state yet. */
@@ -119,8 +146,8 @@ export class CombatClient {
     return { ability: cast.ability, left: cast.until - now, total: cast.until - cast.start }
   }
 
-  /** The state at `now`, or undefined before the server reported one. */
-  view(now: number): CombatView | undefined {
+  /** The state at `now` with the target `gap` blocks away, or undefined before the server reported one. */
+  view(now: number, gap = 0): CombatView | undefined {
     const { state } = this
     if (!state) return
     const passed = Math.max(0, now - this.at)
@@ -130,11 +157,12 @@ export class CombatClient {
     const gcd = left(state.gcd)
     const buttons = classAbilities(classId, state.level).map(({ ability: id, level, learnt }, slot): AbilityButton => {
       const definition: AbilityDefinition = ability(id)
-      const own = left(state.cooldowns[slot] ?? 0)
+      const empowered = state.auras.some(([borne, seconds]) => left(seconds) > 0 && aura(borne).empowers === id)
+      const own = empowered ? 0 : left(state.cooldowns[slot] ?? 0)
       const blocked = definition.auto || !learnt ? 0 : Math.max(own, gcd)
       return {
         slot, id, definition, level, learnt, wait: blocked, span: own >= gcd ? Math.max(own, definition.cooldown) : GLOBAL_COOLDOWN,
-        affordable: state.resource >= definition.cost, active: Boolean(definition.auto) && state.attacking,
+        affordable: empowered || state.resource >= definition.cost, inRange: definition.aim !== 'enemy' || gap <= definition.range + RANGE_SLACK, empowered, active: Boolean(definition.auto) && state.attacking,
       }
     })
     const cast = state.cast && left(state.cast[1]) > 0 ? { ability: state.cast[0], left: left(state.cast[1]), total: state.cast[2] } : undefined
@@ -154,6 +182,7 @@ export class CombatClient {
     return {
       id: figure.id, name, level: figure.level, rank: mobRanks[rank].name, temper: behaviour.temper,
       threat: threatOf(figure.level, playerLevel), share: figure.health, health: Math.ceil(figure.health * maxHealth), maxHealth,
+      auras: this.aurasOf(figure.id, now),
       ...(cast && { cast: { ...cast, name: (ability(cast.ability) as AbilityDefinition).name } }),
     }
   }

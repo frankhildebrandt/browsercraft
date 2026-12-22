@@ -1,4 +1,4 @@
-import { GLOBAL_COOLDOWN, ability, aura } from '../src/game/combat/abilities'
+import { GLOBAL_COOLDOWN, RANGE_SLACK, ability, aura } from '../src/game/combat/abilities'
 import type { AbilityDefinition, AbilityId, AuraDefinition, AuraId } from '../src/game/combat/abilities'
 import { isMobKind, mobBody, mobStats, mobXp, species } from '../src/game/combat/bestiary'
 import type { MobKind, MobSpecies } from '../src/game/combat/bestiary'
@@ -305,6 +305,8 @@ export class RoomMobs {
       return
     }
     this.use(champion, command.slot, command.mob, command.ally)
+    // A pressed key is answered at once instead of with the next step.
+    this.tell([...this.champions.values()])
   }
 
   // Members
@@ -963,7 +965,7 @@ export class RoomMobs {
     if (mob.state === 'dead') return 'Dein Ziel ist besiegt.'
     if (mob.state === 'evade') return 'Dein Ziel entkommt.'
     const { position, yaw } = champion.foe.pose
-    if (this.gap(position, mob) > definition.range * slack + .4) return 'Zu weit entfernt.'
+    if (this.gap(position, mob) > definition.range * slack + RANGE_SLACK) return 'Zu weit entfernt.'
     const center = this.centerOf(mob)
     const east = center[0] - position[0], south = center[2] - position[2]
     const flat = Math.hypot(east, south)
@@ -996,9 +998,10 @@ export class RoomMobs {
       champion.queued = { slot, mob: named, ally, until: this.now + QUEUE_WINDOW }
       return
     }
-    if (!champion.fighter.isReady(id, this.now)) return this.notice(champion, `${definition.name} ist noch nicht bereit.`)
+    const boon = champion.fighter.boon(id)
+    if (!boon && !champion.fighter.isReady(id, this.now)) return this.notice(champion, `${definition.name} ist noch nicht bereit.`)
     const resource = this.resourceOf(champion)
-    if (champion.resource < definition.cost) return this.notice(champion, `Nicht genug ${resource?.name ?? 'Kraft'}.`)
+    if (!boon && champion.resource < definition.cost) return this.notice(champion, `Nicht genug ${resource?.name ?? 'Kraft'}.`)
     if (definition.aim === 'enemy') {
       const refusal = this.outOfReach(champion, definition, mob!)
       if (refusal) return this.notice(champion, refusal)
@@ -1007,7 +1010,8 @@ export class RoomMobs {
     const friend = definition.aim === 'ally' ? this.friend(champion, definition, ally) : undefined
     this.stopCast(champion)
     champion.gcdUntil = this.now + GLOBAL_COOLDOWN
-    if (definition.cast <= 0) return this.resolve(champion, id, mob, friend)
+    if (boon) champion.fighter.lose(boon)
+    if (boon || definition.cast <= 0) return this.resolve(champion, id, mob, friend, Boolean(boon))
     this.startCast(champion, id, definition, mob, friend)
   }
 
@@ -1063,12 +1067,12 @@ export class RoomMobs {
     this.resolve(champion, id, mob)
   }
 
-  /** Let an ability of `champion` land: pay for it, start its cooldown and apply its effects. */
-  private resolve(champion: Champion, id: AbilityId, mob?: Mob, friend?: Champion) {
+  /** Let an ability of `champion` land: pay for it unless it is `free`, start its cooldown and apply its effects. */
+  private resolve(champion: Champion, id: AbilityId, mob?: Mob, friend?: Champion, free = false) {
     const definition: AbilityDefinition = ability(id)
     const { foe, fighter } = champion
     const resource = this.resourceOf(champion)
-    champion.resource = Math.min(resource?.max ?? 0, Math.max(0, champion.resource - definition.cost + (definition.gain ?? 0)))
+    champion.resource = Math.min(resource?.max ?? 0, Math.max(0, champion.resource - (free ? 0 : definition.cost) + (definition.gain ?? 0)))
     if (definition.cooldown > 0 && !definition.auto) fighter.startCooldown(id, this.now, definition.cooldown)
     champion.lastBlow = this.now
     const power = fighter.stats.power[definition.delivery]
@@ -1093,6 +1097,7 @@ export class RoomMobs {
           const { amount, critical } = strikeDamage(effect, power, fighter, victim.fighter, this.roll)
           const flags = (critical ? HIT_CRITICAL : 0) | (amount >= victim.health ? HIT_KILL : 0)
           this.emit(['hit', foe.id, victim.id, id, amount, flags], victim.position)
+          if (definition.luck && (critical || this.roll() < definition.luck.chance)) this.favour(champion, definition.luck.aura)
           this.damage(victim, amount, foe.id, amount)
         }
       } else if (effect.kind === 'aura') {
@@ -1109,6 +1114,15 @@ export class RoomMobs {
         if (!mob.species.unshakable) mob.threat.taunt(foe.id, this.now + effect.seconds)
       }
     }
+  }
+
+  /** Luck strikes: the next use of an ability of `champion` is free and instant. */
+  private favour(champion: Champion, id: AuraId) {
+    if (champion.fighter.has(id)) return
+    const empowered = (classInfo(champion.classId) as ClassDefinition).abilities.find(entry => entry.ability === aura(id).empowers)
+    if (!empowered || champion.level < empowered.level) return
+    champion.fighter.gain(id, this.now, 0, champion.level, champion.foe.id)
+    this.emit(['aura', champion.foe.id, id], champion.foe.pose.position)
   }
 
   /** Put a harmful aura on a mob; bosses shrug off whatever would stop or slow them. */
@@ -1146,13 +1160,20 @@ export class RoomMobs {
       card: { id: mob.id, kind: mob.kind, level: mob.level },
       pose: mobPose(mob.id, mob.position, mob.yaw, mob.state === 'dead' ? MOB_MOTION.dead : mob.motion, mob.health / mob.fighter.stats.maxHealth),
     }))
+    for (const { foe } of champions) {
+      const update = this.audience.update(foe.id, foe.pose.position, present)
+      if (update) foe.send(update)
+    }
+    this.tell(champions)
+  }
+
+  /** Send members the events they can perceive and their own state. */
+  private tell(champions: readonly Champion[]) {
     const events = this.events
     this.events = []
     for (const champion of champions) {
       const { foe } = champion
       const { position } = foe.pose
-      const update = this.audience.update(foe.id, position, present)
-      if (update) foe.send(update)
       const heard = events.filter(({ at, only }) => only === undefined ? at !== undefined && horizontal(at, position) <= EVENT_RANGE : only === foe.id)
       if (heard.length) foe.send({ type: 'combat-events', events: heard.map(({ event }) => event) })
       this.report(champion)

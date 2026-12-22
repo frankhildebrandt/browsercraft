@@ -59,3 +59,17 @@ test('the tracker shares counts across deliveries and reuses unchanged views and
   player.update([], [])
   expect(player.display(stock)).toEqual({ quests: [], marks: new Map() })
 })
+
+test('a new or finished quest is news, a paid one a reward, and giving up is neither', () => {
+  const player = new PlayerQuests()
+  const quest = delivery(2, 0)
+  expect(player.advanced([quest])).toBe(true)
+  player.update([quest], [])
+  expect(player.advanced([quest])).toBe(false)
+  expect(player.advanced([{ ...quest, state: 'ready' }])).toBe(true)
+  expect(player.advanced([])).toBe(false)
+  expect(player.rewarded(quest)).toBe(false)
+  expect(player.rewarded({ ...quest, state: 'done' })).toBe(true)
+  player.update([], [])
+  expect(player.rewarded({ ...quest, state: 'done' })).toBe(false)
+})

@@ -14,6 +14,8 @@ export interface AcousticSpace {
   fire: number
   vacuum?: boolean
   thrust?: number
+  /** Strength from 0 to 1 of the air rushing past a falling or gliding listener. */
+  rush?: number
 }
 
 /** Ambient loops, thunder and synthesised ice pings that follow the weather around the listener. */

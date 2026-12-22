@@ -143,8 +143,10 @@ export const layout = `
         <header><strong id="combat-target-name"></strong><span id="combat-target-level"></span></header>
         <div class="unit-bar health"><i id="combat-target-fill"></i><span id="combat-target-text"></span></div>
         <div class="unit-bar cast" id="combat-target-cast" hidden><i id="combat-target-cast-fill"></i><span id="combat-target-cast-text"></span></div>
+        <ul id="combat-target-auras" class="aura-list" aria-label="Effekte auf dem Ziel"></ul>
       </section>
     </div>
+    <div id="combat-wound" aria-hidden="true"></div>
     <div id="combat-text" aria-hidden="true"></div>
     <p id="combat-banner" role="status" hidden></p>
     <aside id="quest-tracker" aria-label="Aufträge" hidden></aside>

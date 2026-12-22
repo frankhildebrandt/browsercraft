@@ -15,6 +15,15 @@ export class PlayerQuests {
   private readonly goods = new Map<number, { item: number; required: number; count: number }>()
   private dirty = false
 
+  /** Whether `quests` hold a new quest, or one that became ready to hand in, compared to the ones known so far. */
+  advanced(quests: readonly QuestView[]) {
+    const known = new Map(this.quests.map(({ id, state }) => [id, state]))
+    return quests.some(({ id, state }) => !known.has(id) || state === 'ready' && known.get(id) !== 'ready')
+  }
+
+  /** Whether an NPC just paid out a quest that was under way. */
+  rewarded({ id, state }: QuestView) { return state === 'done' && this.quests.some(quest => quest.id === id) }
+
   update(quests: readonly QuestView[], offers: readonly number[]) {
     this.quests = quests
     this.offers = offers

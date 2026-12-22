@@ -31,6 +31,8 @@ export function chunkWorkerCount(cores: number | undefined) {
   return Math.min(MAX_WORKERS, Math.max(MIN_WORKERS, cores - RESERVED_CORES))
 }
 const FRAME_BUDGET_MS = 4
+/** Nobody plays behind the loading screen, so meshes may take most of a frame there. */
+const LOADING_BUDGET_MS = 12
 
 export class ChunkManager {
   private readonly slots: WorkerSlot[] = []
@@ -95,9 +97,10 @@ export class ChunkManager {
     slot.worker.postMessage({ kind: 'preview', world: id, ...terrain.layout } satisfies ChunkRequest)
   }
 
-  update(position: Vec3 | undefined, radius: number, ahead?: Vec3) {
+  /** Accept finished work and hand out new jobs. During play at most one column mesh arrives per frame. */
+  update(position: Vec3 | undefined, radius: number, ahead?: Vec3, loading = false) {
     if (this.stopped || this.failed) return
-    const deadline = performance.now() + FRAME_BUDGET_MS
+    const deadline = performance.now() + (loading ? LOADING_BUDGET_MS : FRAME_BUDGET_MS)
     if (position) this.moveFocus(position, radius, ahead)
     let meshed = false
     const first = this.nextReplySlot
@@ -110,7 +113,7 @@ export class ChunkManager {
       this.receive(slot, reply)
       this.timing?.(performance.now() - start)
       this.nextReplySlot = (index + 1) % this.slots.length
-      meshed ||= reply.kind === 'mesh'
+      meshed ||= !loading && reply.kind === 'mesh'
       if (performance.now() >= deadline) return
     }
     this.pump(deadline)

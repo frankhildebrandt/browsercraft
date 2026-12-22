@@ -21,7 +21,7 @@ import type { OnlineStatus } from '../multiplayer/client'
 import type { Avatar } from '../characters/appearance'
 import { avatarName } from '../characters/appearance'
 import { readAvatar, writeAvatar } from '../save/character-preference'
-import type { Connect, NpcTrade, Peer, ServerMessage, TntExplode, Welcome } from '../multiplayer/protocol'
+import type { Connect, NpcTrade, Peer, QuestTracker, ServerMessage, TntExplode, Welcome } from '../multiplayer/protocol'
 import { readPreferences, writePreferences } from '../save/preferences'
 import type { Preferences } from '../save/preferences'
 import { ClientUpdates } from '../update/release'
@@ -77,6 +77,7 @@ import { aimNpc } from './npcs/npc-aim'
 import { DialogueFlow } from './dialogue/dialogue-flow'
 import { PlayerQuests } from './quests/player-quests'
 import type { QuestView } from './quests/quest-types'
+import { shakeFor } from './camera-shake'
 import { CombatControl } from './combat/combat-control'
 import type { CombatStand } from './combat/combat-control'
 
@@ -86,6 +87,8 @@ type Journey = Voyage | LinerPassage | RocketFlight
 const SHADER_WARMUP_RADIUS = 3
 const LEGACY_INVENTORY = 'Dein früheres Inselinventar wartet hier. Mach Platz und tritt der Insel erneut bei, um es zu übernehmen.'
 const UPDATE_ATTEMPT = 'wuerfelwild.client-update-attempt'
+/** Blocks a heavy blow shakes the camera. */
+const FIGHT_SHAKE = .07
 
 function id() {
   if (typeof crypto.randomUUID === 'function') return crypto.randomUUID()
@@ -223,19 +226,24 @@ export class App {
     this.engine = new GraphicsEngine(this.renderer, this.prefs, this.ui, this.diagnostics)
     this.view = new IslandView(this.renderer, this.ui.hud, this.audio, this.prefs, () => this.avatar)
     this.blastEffects = new BlastEffects(this.renderer, this.audio, amount => this.view.shake(amount))
+    this.renderer.onTremble = (at, strength) => {
+      const [x, y, z] = this.active?.session.player.pose.position ?? at
+      this.view.shake(shakeFor(Math.hypot(at[0] - x, at[1] - y, at[2] - z)) * strength * .3)
+    }
     this.combat = new CombatControl({
-      scene: this.renderer.mobs, display: this.ui.combat,
+      scene: this.renderer.fights, display: this.ui.combat,
       send: command => Boolean(this.active?.online.command(command)),
       self: () => this.connection?.id ?? '',
       survival: () => Boolean(this.active && !this.active.session.creative),
       locate: player => this.chestOf(player),
       notice: text => { if (this.state === 'playing' || this.state === 'classes') this.ui.feedback(text) },
-      sound: (kind, at) => {
+      sound: (kind, at, critical) => {
         const listener = this.active?.session.player.pose
-        if (listener && this.state === 'playing') this.audio.combat(kind, at && { cell: at, listener })
+        if (listener && this.state === 'playing') this.audio.combat(kind, at && { cell: at, listener }, critical)
       },
       swing: () => { if (this.state === 'playing') this.view.swing(this.animation) },
       push: velocity => this.active?.session.player.push(velocity),
+      jolt: strength => this.view.shake(strength * FIGHT_SHAKE),
       fanfare: () => this.audio.achievement(1),
     })
     this.updates = new ClientUpdates(CLIENT_VERSION, release => {
@@ -795,8 +803,11 @@ export class App {
       this.npcs.apply(message)
       this.renderer.setNpcs(this.npcs.figures)
       this.keepStall(session)
-    } else if (message.type === 'npc-dialogue' || message.type === 'npc-quest') this.dialogue.receive(message)
-    else if (message.type === 'quests') this.showQuests(message.quests, message.offers)
+    } else if (message.type === 'npc-dialogue' || message.type === 'npc-quest') {
+      if (message.type === 'npc-quest' && this.quests.rewarded(message.quest)) this.audio.achievement(1)
+      this.dialogue.receive(message)
+    }
+    else if (message.type === 'quests') this.questNews(message)
     else if (message.type === 'npc-trade') this.receiveTrade(session, message)
   }
 
@@ -965,6 +976,12 @@ export class App {
     else if (close === 'achievements') this.closeAchievements()
     else if (close === 'dialogue') this.closeDialogue()
     else if (close === 'classes') this.closeClasses()
+  }
+
+  /** Take over quests that changed during play and announce a new or finished one. */
+  private questNews({ quests, offers }: QuestTracker) {
+    if (this.quests.advanced(quests)) this.audio.action('quest')
+    this.showQuests(quests, offers)
   }
 
   /** Track the quests under way and mark the NPCs with quests over their heads. */
@@ -1396,7 +1413,8 @@ export class App {
     session.advance(3)
     this.playState.moveTo('inventory')
     this.ui.showInventory(session, this.control, this.visit)
-    this.audio.play('ui')
+    if (chest) this.audio.play('open', session.world.read(...chest))
+    else this.audio.play('ui')
   }
 
   /** A number key or the wheel: an ability while the ability bar is active, otherwise a slot of the hotbar. */
@@ -1409,7 +1427,9 @@ export class App {
   private select(value: number, relative: boolean) {
     if (!this.active) return
     const { session, interaction } = this.active
-    session.select(relative ? session.selected + value : value)
+    const before = session.selected
+    session.select(relative ? before + value : value)
+    if (session.selected !== before) this.audio.action('tick')
     interaction.stopMining()
     if (this.state === 'inventory') this.ui.updateInventory(session)
     else this.updateHud()
@@ -1429,6 +1449,7 @@ export class App {
       this.ui.feedback('Öffne den Schirm in der Luft mit etwas Platz um dich herum.')
       return
     }
+    this.audio.action(result === 'opened' ? 'unfold' : 'fold')
     this.ui.feedback(result === 'opened' ? 'Gleitschirm geöffnet.' : 'Gleitschirm eingeklappt.')
     this.updateHud()
   }
@@ -1551,10 +1572,10 @@ export class App {
     const { session } = active
     const { world, player } = session
     const position = player.pose.position
-    active.chunks.update(position, this.prefs.distance)
+    active.chunks.update(position, this.prefs.distance, undefined, true)
     if (!this.renderer.islandPresented || !this.ready(active, position)) return
     if (!this.ready(active, position, true, Math.min(SHADER_WARMUP_RADIUS, this.prefs.distance)) ||
-      !this.renderer.warmShaders(active)) {
+      !this.renderer.warmShaders()) {
       this.ui.loading('Shader werden vorbereitet',
         'Beim ersten Start mit diesen Grafikeinstellungen dauert das etwas länger.')
       return
@@ -1714,13 +1735,15 @@ export class App {
         this.playAtmosphereCue(session, scene.time, weather.label)
       }
     }
-    this.renderer.setViewZoom(this.dialogue.frame(elapsed, player.pose, player.eye))
+    this.renderer.setViewZoom(this.dialogue.frame(elapsed, player.pose, player.eye) *
+      this.view.speedZoom(elapsed, ride ? 0 : player.travelSpeed, this.reducedMotion.matches))
     this.diagnostics.mark('Vorbereitung')
     this.view.draw(active, scene, weather, { now, elapsed, animation: this.animation, playing: this.state === 'playing',
       blend: this.playState.frameBlend, reducedMotion: this.reducedMotion.matches, photo,
       bite: this.state === 'playing' ? this.meal.bite : undefined,
       frames: freshStats && this.prefs.debug ? this.fps : undefined })
     this.diagnostics.mark('Renderer')
+    this.view.fight(this.combat.engaged)
     if (this.state === 'playing') this.combat.show(now / 1000, session.offshore.health)
     this.ui.combat.frame(elapsed, point => this.renderer.onScreen(point))
     if (this.state === 'loading' && !this.applyingUpdate) this.ui.loadingLandscape(this.renderer.hasIslandBackdrop)
@@ -1796,6 +1819,7 @@ export class App {
     const { player } = session
     const moved = player.step(movement, dt, transitObstacle(metro, session.world.cableways, player.pose.position, scene.weatherTime), air)
     this.audio.move(player, session.world, movement.fast)
+    if (player.landing) this.view.land(player.landing)
     this.view.motion = player.flying ? 'Fly' : player.swimming ? 'Swim' : !player.grounded ? 'Jump'
       : moved > .005 ? movement.fast ? 'Run' : 'Walk' : 'Idle'
     session.moved(moved)
@@ -1830,7 +1854,9 @@ export class App {
       interaction.stopMining()
     }
     if (this.meal.step(session, dt, this.input.useHeld && npc === undefined, hit?.block)) actions.place = actions.interact = false
-    if (actions.mine || actions.interact) this.view.swing(this.animation)
+    if ((actions.mine || actions.interact) && this.view.swing(this.animation) && actions.mine && hit && !session.creative) {
+      this.blockEffects.chip(session, hit)
+    }
     active.online.step(dt, { ...actions, eat: this.meal.eating, held: session.creative ? undefined : actions.held,
       slot: session.selected, pose: player.pose, item: session.selectedId, motion: this.view.motion,
       glide: player.glidePose, rest: player.rest, offhandTorch: session.offhandTorch, target: hit?.cell ?? null })

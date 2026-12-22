@@ -3,8 +3,7 @@ import type { Sample } from 'slop3.js/materials/patterns'
 import { terrainBlocks } from '../../blocks/definitions/terrain/catalog'
 import type { TerrainBlock } from '../../blocks/families/terrain-block'
 import { biomeTile } from '../../world/tiles'
-import { paint } from './surface'
-import type { Surface } from './surface'
+import { recipe, type Recipes } from './surface'
 
 function sample(definition: TerrainBlock, u: number, v: number): Sample {
   const { id: block, palette, render } = definition
@@ -81,7 +80,7 @@ function sample(definition: TerrainBlock, u: number, v: number): Sample {
   }
 }
 
-export function biomeSurfaces(): Record<number, Surface> {
+export function biomeSurfaces(): Recipes {
   return Object.fromEntries(terrainBlocks.map(block =>
-    [biomeTile(block.id), paint((u, v) => sample(block, u, v))]))
+    [biomeTile(block.id), recipe((u, v) => sample(block, u, v))]))
 }

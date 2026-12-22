@@ -11,7 +11,14 @@ import type { Hit } from '../world/raycast'
 import type { Renderer } from './renderer'
 
 export class BlockEffects {
-  constructor(private readonly renderer: Pick<Renderer, 'particles'>, private readonly audio: Pick<Sound, 'play' | 'resonate'>) {}
+  constructor(private readonly renderer: Pick<Renderer, 'particles'>, private readonly audio: Pick<Sound, 'play' | 'resonate' | 'chip'>) {}
+
+  /** Sound one stroke at the block the player works on, and knock a few chips off it unless it is indestructible. */
+  chip(session: Session, hit: Hit) {
+    const { color, hardness } = blocks[hit.block]
+    if (Number.isFinite(hardness)) this.renderer.particles.chip(this.impactPoint(session, hit), hit.face, color)
+    this.audio.chip(hit.block, { cell: hit.cell, listener: session.player.pose })
+  }
 
   remote(session: Session, change: BlockChange, previous: number, hit: Hit | null, playing: boolean) {
     const { cell, block } = change

@@ -20,7 +20,7 @@ Im Sammelmodus gibt der Hafenmeister Aufträge zu den Schauplätzen des Buchs. S
 | Eingabe | Aktion |
 | --- | --- |
 | **W A S D**, Maus | Bewegen und umsehen |
-| **Leertaste**, **Shift** | Eine Blockstufe springen, beim Anlaufen an einer Kante bis zu zwei Blöcke klettern oder schwimmen. Mit Shift schneller bewegen. |
+| **Leertaste**, **Shift** | Eine Blockstufe springen, beim Anlaufen an einer Kante bis zu zwei Blöcke klettern oder schwimmen. Knapp hinter einer Kante oder kurz vor der Landung zählt der Tastendruck noch. Mit Shift schneller bewegen. |
 | **F** | Gleitschirm in der Luft öffnen oder einklappen. Auf Monden fehlt dafür die Luft. |
 | **W**, **S**, **A/D** im Gleitflug | W beschleunigt den Sinkflug. S richtet den Schirm auf und bremst. A/D lenken links und rechts. |
 | **2× Leertaste** | Flug im freien Bauen ein- oder ausschalten |
@@ -148,11 +148,25 @@ Im Sammelmodus leben auf den Inseln **Mobs**: vom handgroßen Moosling bis zum t
 
 Die vier Attribute **Kraft**, **Geschick**, **Einsicht** und **Ausdauer** wachsen mit jeder Stufe. Sie bestimmen Leben, Angriffskraft im Nahkampf, im Fernkampf und für Zauber, die Chance auf kritische Treffer und die Rüstung. Heilungen des Quellhüters treffen den Mitspieler, den du ansiehst, sonst dich selbst.
 
-**Kämpfen.** Klicke einen Mob an oder drücke **J**, während du ihn anvisierst. Damit wählst du ihn als Ziel, und deine Figur wiederholt den Grundangriff ihrer Klasse, solange das Ziel in Reichweite und in Sicht ist und du es ansiehst. **Tab** wählt ein Ziel nur aus. Sobald du ein Ziel hast oder ein Mob dich angreift, erscheint die **Kampfleiste** unten im Bild. Dann lösen **1–6** die Fähigkeiten aus, und die Werkzeugleiste wartet, bis der Kampf vorbei ist oder du mit **X** umschaltest. Eine Fähigkeit gegen Gegner ohne Ziel nimmt den nächsten Mob vor dir.
+**Kämpfen.** Klicke einen Mob an oder drücke **J**, während du ihn anvisierst. Damit wählst du ihn als Ziel, und deine Figur wiederholt den Grundangriff ihrer Klasse, solange das Ziel in Reichweite und in Sicht ist und du es ansiehst. **Tab** wählt ein Ziel nur aus. Sobald du ein Ziel hast oder ein Mob dich angreift, erscheint die **Kampfleiste** unten im Bild. Dann lösen **1–6** die Fähigkeiten aus, und die Werkzeugleiste wartet klein unten rechts, bis der Kampf vorbei ist oder du mit **X** umschaltest. Deine Figur zieht dabei die Waffen ihrer Klasse: Schwert und Schild, Bogen oder Stab. In der Außenansicht rückt die Kamera ein Stück zurück und nach oben, damit sie den Gegner nicht verdeckt. Eine Fähigkeit gegen Gegner ohne Ziel nimmt den nächsten Mob vor dir.
 
-Jede Fähigkeit hat eine Abklingzeit, und nach jeder Fähigkeit folgt eine kurze gemeinsame Pause. Ein dunkler Schatten läuft dann wie ein Uhrzeiger über die Taste. Fähigkeiten mit Zauberzeit brechen ab, wenn du dich bewegst. Drückst du eine Taste während einer Zauberzeit oder Pause, folgt die Fähigkeit gleich danach.
+Jede Fähigkeit hat eine Abklingzeit, und nach jeder Fähigkeit folgt eine kurze gemeinsame Pause. Ein dunkler Schatten läuft dann wie ein Uhrzeiger über die Taste. Fähigkeiten mit Zauberzeit brechen ab, wenn du dich bewegst. Drückst du eine Taste während einer Zauberzeit oder Pause, folgt die Fähigkeit gleich danach. Jede Taste trägt die Farbe ihrer Schadensart. Rot überzogen ist das Ziel zu weit weg, grau fehlt dir Kraft.
 
-Oben links zeigt dein Rahmen Leben, Kraftquelle, Erfahrung und laufende Effekte, rechts daneben der Rahmen des Ziels Leben, Stufe, Rang und eine Zauberleiste, wenn der Mob etwas vorbereitet. Die Farbe der Stufe im Zielrahmen verrät, wie gefährlich ein Mob für dich ist: grün leicht, gelb ebenbürtig, orange schwer, rot tödlich. Schaden steigt als Zahl über dem Getroffenen auf, eingefärbt nach Schadensart. Kritische Treffer erscheinen größer.
+**Glückstreffer.** Trifft dein Grundangriff, schenkt er dir in einem von fünf Fällen einen Glücksmoment, ein kritischer Treffer immer. Zehn Sekunden lang leuchtet dann eine Taste golden. Ihre nächste Anwendung kostet nichts, braucht keine Zauberzeit und achtet nicht auf die Abklingzeit. Die Fähigkeit musst du bereits beherrschen.
+
+| Klasse | Glücksmoment | Kostenlos und sofort |
+|---|---|---|
+| Klingenwächter | Blöße | Wuchtschlag |
+| Fährtenleser | Ruhige Hand | Zielschuss |
+| Leyweber | Glutfunke | Glutlanze |
+| Quellhüter | Überquellen | Quellsegen |
+
+| Klingenwächter | Leyweber |
+|---|---|
+| ![Der Klingenwächter führt einen Hieb gegen einen Dämmerwolf, ein heller Bogen folgt der Klinge](szenenbilder/kampf/klingenhieb.webp) | ![Glutlanze aus der Ich-Sicht: Der Leyweber stößt den Stab vor, der Wolf steht in Flammen](szenenbilder/kampf/glutlanze.webp) |
+| ![Standhaft legt eine goldene Hülle um den Klingenwächter](szenenbilder/kampf/standhaft.webp) | ![Die Leywoge läuft als violetter Ring über den Boden](szenenbilder/kampf/leywoge.webp) |
+
+Oben links zeigt dein Rahmen Leben, Kraftquelle, Erfahrung und laufende Effekte, rechts daneben der Rahmen des Ziels Leben, Stufe, Rang, die Effekte auf ihm mit ihrer Restzeit und eine Zauberleiste, wenn der Mob etwas vorbereitet. Die Farbe der Stufe im Zielrahmen verrät, wie gefährlich ein Mob für dich ist: grün leicht, gelb ebenbürtig, orange schwer, rot tödlich. Schaden steigt als Zahl über dem Getroffenen auf, eingefärbt nach Schadensart, bei Pfeilen und Zaubern erst beim Einschlag. Kritische Treffer erscheinen größer.
 
 **Schadensarten.** Es gibt **Wucht**, **Klinge**, **Stich**, **Feuer**, **Frost**, **Sturm**, **Gift** und **Ley**. Rüstung hält nur Wucht, Klinge und Stich ab. Viele Mobs widerstehen einzelnen Arten oder sind empfindlich dagegen: Dornkäfer lassen Klingen abgleiten und knacken unter Wucht, Reifwölfe frieren nicht, brennen aber leicht. Gegner höherer Stufe weichst du öfter aus, und sie weichen öfter dir aus.
 
@@ -160,7 +174,7 @@ Oben links zeigt dein Rahmen Leben, Kraftquelle, Erfahrung und laufende Effekte,
 
 **Elite und Bosse.** Elitemobs halten ein Vielfaches aus. Bosse sind für eine Gruppe oder eine viel stärkere Figur gedacht. Sie kämpfen in Phasen: Bei etwa zwei Dritteln und einem Drittel ihres Lebens rufen sie etwas aus, holen Helfer herbei, wechseln ihre Angriffe oder geraten in Raserei. Vor großen Flächenangriffen leuchtet ein Kreis auf dem Boden auf. Verlasse den Kreis, bevor er sich füllt. Bosse lassen sich weder betäuben noch verlangsamen. Wer zu lange braucht, erlebt sie entfesselt.
 
-**Leben, Niederlage und Belohnung.** Im Kampf schließen sich Wunden nicht. Sobald dich kein Mob mehr verfolgt und der letzte Schlag sechs Sekunden zurückliegt, erholst du dich wieder. Wer besiegt wird, wacht mit seinem Inventar am Startpunkt auf. Ein besiegter Mob gibt allen, die gegen ihn gekämpft haben, Erfahrung, Taler und manchmal Beute. Mobs weit unter deiner Stufe bringen kaum noch Erfahrung. Mit genug Erfahrung steigst du eine Stufe auf, bis Stufe 15. Dann füllt sich dein Leben, und auf den Stufen 2, 3, 5 und 7 lernst du eine neue Fähigkeit. Besiegte Mobs kehren nach einer Weile in ihr Lager zurück.
+**Leben, Niederlage und Belohnung.** Verlierst du Leben, färbt sich der Bildrand kurz rot. Unter einem Viertel bleibt er es. Im Kampf schließen sich Wunden nicht. Sobald dich kein Mob mehr verfolgt und der letzte Schlag sechs Sekunden zurückliegt, erholst du dich wieder. Wer besiegt wird, wacht mit seinem Inventar am Startpunkt auf. Ein besiegter Mob gibt allen, die gegen ihn gekämpft haben, Erfahrung, Taler und manchmal Beute. Mobs weit unter deiner Stufe bringen kaum noch Erfahrung. Mit genug Erfahrung steigst du eine Stufe auf, bis Stufe 15. Dann füllt sich dein Leben, und auf den Stufen 2, 3, 5 und 7 lernst du eine neue Fähigkeit. Besiegte Mobs kehren nach einer Weile in ihr Lager zurück.
 
 **Jagden und Kopfgelder.** Förster, Bauern, Fischer, Bergleute, Gärtner und Wächter bitten oft darum, drei bis sechs Mobs einer Art zu besiegen, die in ihrer Gegend lebt. Der Auftragstracker zählt mit. Wächter setzen ein Kopfgeld auf ein Elitetier in ihrer Gegend aus, der Hafenmeister auf den nächsten Boss. Jagden zahlen Taler und Erfahrung, Kopfgelder dazu Edelsteine.
 

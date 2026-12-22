@@ -1,4 +1,4 @@
-import { open } from 'node:fs/promises'
+import { open, type FileHandle } from 'node:fs/promises'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { extname, resolve, sep } from 'node:path'
 import { pipeline } from 'node:stream/promises'
@@ -15,6 +15,17 @@ const TYPES: Record<string, string> = {
   '.mp3': 'audio/mpeg',
   '.txt': 'text/plain; charset=utf-8',
   '.json': 'application/json; charset=utf-8',
+}
+
+/** File types the client build also stores compressed. */
+const PACKED = new Set(['.js', '.css', '.glb'])
+
+const acceptsGzip = (request: IncomingMessage) => /\bgzip\b(?!\s*;\s*q=0(\.0*)?\s*(,|$))/.test(String(request.headers['accept-encoding'] ?? ''))
+
+/** Open the gzip copy of the client build if the browser takes it and the build wrote one, otherwise the file itself. */
+async function openAsset(file: string, gzip: boolean): Promise<{ handle?: FileHandle; packed: boolean }> {
+  const packed = gzip ? await open(file + '.gz').catch(() => undefined) : undefined
+  return packed ? { handle: packed, packed: true } : { handle: await open(file).catch(() => undefined), packed: false }
 }
 
 export async function serve(root: string, request: IncomingMessage, response: ServerResponse,
@@ -48,7 +59,8 @@ export async function serve(root: string, request: IncomingMessage, response: Se
     response.writeHead(404).end()
     return
   }
-  const handle = await open(file).catch(() => undefined)
+  const compressible = PACKED.has(extname(file))
+  const { handle, packed } = await openAsset(file, compressible && acceptsGzip(request))
   if (!handle) {
     response.writeHead(404).end()
     return
@@ -64,6 +76,8 @@ export async function serve(root: string, request: IncomingMessage, response: Se
     response.writeHead(200, {
       'Content-Type': TYPES[extname(file)] ?? 'application/octet-stream',
       'Content-Length': metadata.size,
+      ...(compressible && { Vary: 'Accept-Encoding' }),
+      ...(packed && { 'Content-Encoding': 'gzip' }),
       'Cache-Control': pathname.startsWith('/assets/') ? `${privateCache ? 'private' : 'public'}, max-age=31536000, immutable` :
         privateCache ? 'no-store' : 'no-cache',
     })

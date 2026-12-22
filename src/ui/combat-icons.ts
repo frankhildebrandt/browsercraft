@@ -1,4 +1,7 @@
-import type { AbilityIcon } from '../game/combat/abilities'
+import type { AbilityIcon, AbilityId, AuraId } from '../game/combat/abilities'
+import { abilityLook, schoolLooks } from '../render/combat/ability-looks'
+import type { School } from '../render/combat/ability-looks'
+import { auraSchool } from '../render/combat/aura-looks'
 
 /** The pictures on the ability buttons, drawn as outlines on a 24-unit grid. */
 const drawings: Readonly<Record<AbilityIcon, string>> = {
@@ -34,3 +37,16 @@ export function abilityIcon(icon: AbilityIcon) {
   return `<svg class="ability-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" ` +
     `stroke-linejoin="round" aria-hidden="true">${drawings[icon]}</svg>`
 }
+
+const css = (color: number) => `#${color.toString(16).padStart(6, '0')}`
+
+/** Paint `node` in the colours of a school: its icon in the bright one, the ground behind it in the deep one. */
+function tint(node: HTMLElement, school: School) {
+  node.style.setProperty('--core', css(schoolLooks[school].core))
+  node.style.setProperty('--glow', css(schoolLooks[school].glow))
+}
+
+/** Colour what stands for ability `id` like its effects in the world. */
+export const tintAbility = (node: HTMLElement, id: AbilityId) => tint(node, abilityLook(id).school)
+/** Colour what stands for aura `id` like its effects in the world. */
+export const tintAura = (node: HTMLElement, id: AuraId) => tint(node, auraSchool(id))

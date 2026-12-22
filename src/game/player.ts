@@ -15,6 +15,7 @@ import { StepPose } from 'slop3.js/camera/step-pose'
 import { GliderFlight, stillAir, type FlightAir } from './glider'
 import { HorizontalImpulse } from 'slop3.js/physics/impulse'
 import { restEye, type Rest } from './rest'
+import { JumpTiming } from './jump-timing'
 
 export const EYE = 1.62
 export const BODY_HEIGHT = 1.78
@@ -50,6 +51,9 @@ export const bodyInLava = (position: Vec3, read: BlockReader) => intersectsCells
 
 export class PlayerController {
   travel = { walk: 0, climb: 0, swim: 0 }
+  /** Whether the last step pushed off into a jump, and the fall speed it landed with, if it landed. */
+  takeoff = false
+  landing?: number
   flying = false
   grounded = false
   swimming = false
@@ -61,6 +65,7 @@ export class PlayerController {
   private south = 0
   private readonly presentation = new StepPose()
   private readonly knock = new HorizontalImpulse({ ground: .16, air: .9, rest: .05 })
+  private readonly jumping = new JumpTiming()
   private jumpBase?: number
   private climb?: Climb
   private ladder?: number
@@ -100,6 +105,10 @@ export class PlayerController {
   }
 
   get walkingSpeed() { return this.grounded && !this.flying && !this.swimming ? this.speed : 0 }
+  /** Horizontal speed in blocks per second, on foot, in the water or in the air. */
+  get travelSpeed() { return this.speed }
+  /** Speed of the air rushing past while falling or gliding; zero with support, in water and in creative flight. */
+  get airspeed() { return this.grounded || this.flying || this.swimming ? 0 : Math.hypot(this.speed, this.vertical) }
   get gliding() { return this.glider !== undefined }
   get glidePose() { return this.glider?.pose }
   get glideSpeed() { return this.glider?.speed ?? 0 }
@@ -122,6 +131,7 @@ export class PlayerController {
     this.flying = false
     this.vertical = Math.min(-1.5, Math.max(-6.5, this.vertical))
     this.climb = this.jumpBase = undefined
+    this.jumping.reset()
     return 'opened'
   }
 
@@ -146,6 +156,7 @@ export class PlayerController {
   push([east, up, south]: Vec3) {
     this.foldGlider()
     this.climb = this.jumpBase = undefined
+    this.jumping.reset()
     this.ladder = undefined
     this.knock.push(east, south)
     if (up > 0) {
@@ -156,6 +167,9 @@ export class PlayerController {
 
   teleport(pose: Pose) {
     this.knock.reset()
+    this.jumping.reset()
+    this.takeoff = false
+    this.landing = undefined
     this.pose = pose
     this.flying = false
     this.foldGlider()
@@ -172,6 +186,8 @@ export class PlayerController {
     const wasGliding = this.gliding
     const climbingBefore = Boolean(this.climb || this.ladder !== undefined)
     this.sweep.stairRise = 0
+    this.takeoff = false
+    this.landing = undefined
     this.obstruction = obstruction
     const moved = this.advance(input, dt, air)
     this.obstruction = undefined
@@ -194,7 +210,10 @@ export class PlayerController {
     this.swimming = this.submerged(x, y + .1, z)
     if (this.flying || this.swimming) this.foldGlider()
     if (this.glider) return this.advanceGlider(this.glider, input, dt, air)
-    if (this.flying || this.swimming) this.jumpBase = this.climb = undefined
+    if (this.flying || this.swimming) {
+      this.jumpBase = this.climb = undefined
+      this.jumping.reset()
+    }
     if (this.climb) return this.advanceClimb(dt)
     const speed = this.flying ? (input.fast ? 15 : 8)
       : (this.swimming ? (input.fast ? 3.7 : 2.6) : input.fast ? 7.5 : 4.7) * this.pace
@@ -212,6 +231,7 @@ export class PlayerController {
         (grip[1] === 0 && !this.clear([position[0], position[1] - .02, position[2]]))
       this.vertical = 0
       this.jumpBase = undefined
+      this.jumping.reset()
       return Math.hypot(position[0] - x, position[2] - z)
     }
     if (this.flying) this.vertical = (Number(input.jump) - Number(input.descend)) * speed
@@ -222,8 +242,10 @@ export class PlayerController {
         this.climb = findClimb(position, base, east, south, this.clear)
         if (this.climb) return this.advanceClimb(dt)
       }
-      if (this.grounded) this.jumpBase = input.jump ? y : undefined
-      if (input.jump && (this.grounded || wasSwimming)) this.vertical = wasSwimming ? 7.65 : JUMP_SPEED
+      this.takeoff = this.jumping.step(input.jump, this.grounded, dt)
+      if (this.grounded || this.takeoff) this.jumpBase = this.takeoff ? y : undefined
+      if (this.takeoff) this.vertical = JUMP_SPEED
+      if (input.jump && wasSwimming) this.vertical = 7.65
       this.vertical = Math.max(-FALL_SPEED_LIMIT, this.vertical - GRAVITY * this.gravity * dt)
     }
 
@@ -238,7 +260,9 @@ export class PlayerController {
     const moved = Math.hypot(position[0] - x, position[2] - z)
     let collided = this.move(1, this.vertical * dt)
     if (stepUp && moved > EPSILON && !collided) collided = this.sweep.settleStep(position, y)
-    this.grounded = collided && this.vertical < 0
+    const supported = collided && this.vertical < 0
+    if (supported && !this.grounded) this.landing = -this.vertical
+    this.grounded = supported
     if (collided) this.vertical = 0
     return moved
   }

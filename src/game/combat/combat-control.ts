@@ -4,8 +4,8 @@ import type { BlockReader, Vec3 } from '../../world/grid'
 import type { CombatSound } from '../sound/combat-sounds'
 import { formatTaler } from '../wallet/taler-format'
 import { ability, aura } from './abilities'
-import type { AbilityDefinition, AuraDefinition } from './abilities'
-import { species } from './bestiary'
+import type { AbilityDefinition, AbilityId, AuraDefinition } from './abilities'
+import { mobBody, species } from './bestiary'
 import type { MobSpecies } from './bestiary'
 import { ABILITY_SLOTS, classAbilities } from './classes'
 import type { ClassId } from './classes'
@@ -28,7 +28,10 @@ export interface CombatScene {
   focus(id?: number): void
   /** A place just above the head of a mob, for text that floats up from it. */
   top(id: number): Vec3 | undefined
-  event(event: CombatEvent, locate: (player: string) => Vec3 | undefined): void
+  /** Show what an event looks like; `self` is the own character. Returns the seconds until a blow is felt, if it flies. */
+  event(event: CombatEvent, self: string): number
+  /** Let the own character draw the weapons of its class, or put them away. */
+  arm(id?: ClassId): void
   clear(): void
 }
 
@@ -55,12 +58,14 @@ export interface CombatStage {
   /** The chest of a player in view, the own one included. */
   locate(player: string): Vec3 | undefined
   notice(text: string): void
-  /** Play a sound of the fight at a place in the world, or at the own character. */
-  sound(kind: CombatSound, at?: Vec3): void
+  /** Play a sound of the fight at a place in the world, or at the own character; a critical hit sounds heavier. */
+  sound(kind: CombatSound, at?: Vec3, critical?: boolean): void
   /** Swing the arm of the own figure. */
   swing(): void
   /** Throw the own figure with a velocity in blocks per second. */
   push(velocity: Vec3): void
+  /** Shake the view a little, 1 for a heavy blow. */
+  jolt(strength: number): void
   /** Celebrate a new level. */
   fanfare(): void
 }
@@ -83,12 +88,33 @@ export interface CharacterSheet {
   readonly fighting: boolean
 }
 
+/** Something that is seen, heard and counted only once its shot has arrived. */
+interface Pending { readonly event: CombatEvent; readonly at: number }
+
 const NO_TARGET = 'Kein Ziel in Sicht.'
 
 /** The kind of damage an ability deals first, which colours its numbers. */
 function strikeColor({ effects }: AbilityDefinition) {
   const strike = effects.find(effect => effect.kind === 'damage')
   return strike?.kind === 'damage' ? damageKinds[strike.type].color : undefined
+}
+
+/** What a blow of `definition` sounds like where it lands: its material for weapons, its element for spells. */
+function strikeSound({ effects, delivery }: AbilityDefinition): CombatSound {
+  const strike = effects.find(effect => effect.kind === 'damage')
+  if (strike?.kind !== 'damage') return 'spell'
+  switch (strike.type) {
+    case 'blade': return 'cut'
+    case 'ley': return 'spell'
+    case 'blunt': case 'pierce': return delivery === 'ranged' ? 'thud' : 'blow'
+    default: return strike.type
+  }
+}
+
+/** What an area ability sounds like where it lands: the ground shakes under blows, spells sound like their element. */
+function burstSound(id: AbilityId): CombatSound {
+  const definition: AbilityDefinition = ability(id), sound = strikeSound(definition)
+  return sound === 'cut' ? 'whiff' : sound === 'blow' ? 'quake' : sound
 }
 
 /**
@@ -103,7 +129,8 @@ export class CombatControl {
   private readonly roster = new MobRoster()
   private readonly client = new CombatClient()
   private bar = false
-  private engaged = false
+  private drawn = false
+  private pending: Pending[] = []
 
   constructor(private readonly stage: CombatStage) {}
 
@@ -112,6 +139,8 @@ export class CombatControl {
   /** Whether the number keys trigger abilities. */
   get barActive() { return this.bar && this.stage.survival() }
   get fighting() { return this.client.fighting }
+  /** Whether the character has a target or is in a fight, and its weapons are drawn. */
+  get engaged() { return this.drawn }
   /** Share of its walking speed the own character has left. */
   get pace() { return this.client.pace }
 
@@ -126,16 +155,21 @@ export class CombatControl {
     this.client.receive(state, now)
     this.stage.scene.select(state.target)
     const engaged = state.target !== null || state.fighting
-    if (engaged !== this.engaged) this.bar = engaged
-    this.engaged = engaged
+    if (engaged !== this.drawn) this.bar = engaged
+    this.drawn = engaged
+    this.stage.scene.arm(engaged ? this.client.classId : undefined)
   }
 
   /** Show and sound what happened in the fights around the player. */
   events(events: readonly CombatEvent[], now: number) {
     for (const event of events) {
       this.client.observe(event, now)
-      this.stage.scene.event(event, this.stage.locate)
-      this.tell(event)
+      const delay = this.stage.scene.event(event, this.stage.self())
+      if (event[0] === 'cast') this.windUp(event)
+      if (delay > 0) {
+        this.pending.push({ event, at: now + delay })
+        this.launch(event)
+      } else this.tell(event)
     }
   }
 
@@ -143,7 +177,8 @@ export class CombatControl {
   clear() {
     this.roster.clear()
     this.client.clear()
-    this.bar = this.engaged = false
+    this.bar = this.drawn = false
+    this.pending = []
     const { scene, display } = this.stage
     scene.clear()
     display.clear()
@@ -214,9 +249,28 @@ export class CombatControl {
 
   /** Draw the combat displays for the moment `now`; `health` is the character's health in percent. A free builder sees none. */
   show(now: number, health: number) {
-    const view = this.stage.survival() ? this.client.view(now) : undefined
-    const target = view && this.target
-    this.stage.display.render({ view, health, target: target && this.client.targetView(target, now), active: this.bar && Boolean(view) })
+    this.arrive(now)
+    const target = this.stage.survival() ? this.target : undefined
+    const view = this.stage.survival() ? this.client.view(now, target && this.gap(target)) : undefined
+    this.stage.display.render({ view, health, target: view && target && this.client.targetView(target, now), active: this.bar && Boolean(view) })
+  }
+
+  /** Tell the blows whose shots have arrived by `now`. */
+  private arrive(now: number) {
+    if (!this.pending.length) return
+    const due = this.pending.filter(({ at }) => at <= now)
+    if (!due.length) return
+    this.pending = this.pending.filter(({ at }) => at > now)
+    for (const { event } of due) this.tell(event)
+  }
+
+  /** Blocks from the own character to the edge of the body of `figure`, as the range of an ability counts them. */
+  private gap(figure: MobFigure) {
+    const chest = this.stage.locate(this.stage.self())
+    if (!chest) return
+    const { radius, height } = mobBody(figure.kind), [x, y, z] = figure.position
+    const rise = chest[1] - Math.min(y + height, Math.max(y, chest[1]))
+    return Math.hypot(Math.max(0, Math.hypot(chest[0] - x, chest[2] - z) - radius), rise)
   }
 
   /** The living mob the character has selected. */
@@ -229,7 +283,7 @@ export class CombatControl {
   private take(mob: number, attack?: true) {
     if (!this.stage.survival() || !this.stage.send({ type: 'combat-target', mob, ...(attack && { attack }) })) return
     // A character that was already engaged gets its abilities back at once; otherwise the server's answer brings them.
-    if (this.engaged) this.bar = true
+    if (this.drawn) this.bar = true
   }
 
   private next({ position, yaw, eye, read }: CombatStand) {
@@ -248,6 +302,20 @@ export class CombatControl {
     if (top) this.stage.display.float(text, tone, top, color)
   }
 
+  /** A spell or shot is being prepared: its power is heard to gather. */
+  private windUp([, from, id]: Extract<CombatEvent, ['cast', ...unknown[]]>) {
+    const definition: AbilityDefinition = ability(id)
+    this.stage.sound(definition.delivery === 'ranged' ? 'draw' : 'charge', from === this.stage.self() ? undefined : this.where(from))
+  }
+
+  /** A shot or spell leaves its user; what it does is told when it arrives. */
+  private launch(event: CombatEvent) {
+    if (event[0] !== 'hit' && event[0] !== 'miss') return
+    const [, from, , id] = event, definition: AbilityDefinition = ability(id)
+    if (from === this.stage.self()) this.stage.swing()
+    this.stage.sound(definition.delivery === 'ranged' ? 'shot' : 'cast', from === this.stage.self() ? undefined : this.where(from))
+  }
+
   private tell(event: CombatEvent) {
     const { stage } = this
     const { display } = stage
@@ -256,19 +324,23 @@ export class CombatControl {
       const [type, from, to, id] = event
       const definition: AbilityDefinition = ability(id)
       const landed = type === 'hit'
-      if (from === self) stage.swing()
-      if (to === self) {
-        if (landed) stage.sound('hurt')
-      } else if (landed || definition.delivery !== 'melee') {
-        stage.sound(definition.delivery === 'melee' ? 'blow' : definition.delivery === 'ranged' ? 'shot' : 'spell', this.where(to))
+      const flown = Boolean(definition.bolt)
+      if (from === self && !flown) stage.swing()
+      const critical = event[0] === 'hit' && Boolean(event[5] & HIT_CRITICAL)
+      const place = to === self ? undefined : this.where(to)
+      if (!landed) {
+        if (!flown) stage.sound('whiff', place)
+      } else {
+        stage.sound(strikeSound(definition), place, critical)
+        if (to === self) stage.sound('hurt', undefined, critical)
       }
+      if (landed && (critical && from === self || to === self)) stage.jolt(critical ? 1 : .45)
       if (event[0] === 'miss') {
         if (to === self) display.floatOnSelf('Verfehlt', 'miss')
         else if (from === self) this.over(to, 'Verfehlt', 'miss')
         return
       }
-      const [, , , , amount, flags] = event
-      const critical = Boolean(flags & HIT_CRITICAL)
+      const [, , , , amount] = event
       if (to === self) display.floatOnSelf(`−${amount}`, critical ? 'taken crit' : 'taken')
       else if (from === self) this.over(to, String(amount), critical ? 'crit' : 'plain', strikeColor(definition))
     } else if (event[0] === 'tick') {
@@ -287,11 +359,15 @@ export class CombatControl {
       }
     } else if (event[0] === 'aura') {
       const [, to, id] = event
-      const { name, harmful }: AuraDefinition = aura(id)
-      if (to === self) display.floatOnSelf(name, harmful ? 'note harm' : 'note')
+      const { name, harmful, empowers }: AuraDefinition = aura(id)
+      if (to === self) {
+        display.floatOnSelf(name, empowers ? 'note proc' : harmful ? 'note harm' : 'note')
+        if (empowers) stage.sound('proc')
+      }
       else if (to === this.client.target) this.over(to, name, 'note')
-    } else if (event[0] === 'burst') stage.sound('quake', event[3])
+    } else if (event[0] === 'burst') stage.sound(burstSound(event[2]), event[3])
     else if (event[0] === 'die') {
+      stage.sound('fall', this.where(event[1]))
       // The fight with it is over; the next target is the player's choice.
       if (event[1] === this.client.target) stage.send({ type: 'combat-target', mob: null })
     } else if (event[0] === 'evade') this.over(event[1], 'Entkommt', 'miss')

@@ -5,7 +5,7 @@ import type { Attributes, ClassDefinition, ClassId } from '../game/combat/classe
 import type { CharacterSheet } from '../game/combat/combat-control'
 import { damageKinds } from '../game/combat/damage'
 import { MAX_LEVEL } from '../game/combat/progress'
-import { abilityIcon } from './combat-icons'
+import { abilityIcon, tintAbility } from './combat-icons'
 import { button, by, el } from './elements'
 
 export const classSheetLayout = `
@@ -97,6 +97,7 @@ export class ClassSheet {
       const item = el('li', learnt ? 'learnt' : 'locked')
       const icon = el('span', 'ability-picture')
       icon.innerHTML = abilityIcon(definition.icon)
+      tintAbility(icon, abilityId)
       const text = el('div')
       const title = el('strong', '', definition.name)
       if (!learnt) title.append(el('small', '', ` ab Stufe ${needed}`))

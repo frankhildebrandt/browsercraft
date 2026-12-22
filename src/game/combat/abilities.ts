@@ -24,10 +24,16 @@ export interface AuraDefinition {
   readonly haste?: number
   /** The bearer can neither move nor act. */
   readonly stun?: true
+  /** The next use of this ability costs nothing, takes no time and ignores its cooldown; it uses the aura up. */
+  readonly empowers?: string
 }
 
 export const auras = {
   // Player effects
+  'opening': { name: 'Blöße', harmful: false, duration: 10, empowers: 'heavy-blow' },
+  'steady-hand': { name: 'Ruhige Hand', harmful: false, duration: 10, empowers: 'aimed-shot' },
+  'kindled': { name: 'Glutfunke', harmful: false, duration: 10, empowers: 'ember-lance' },
+  'overflow': { name: 'Überquellen', harmful: false, duration: 10, empowers: 'spring-blessing' },
   'steadfast': { name: 'Standhaft', harmful: false, duration: 8, taken: .6 },
   'dazed': { name: 'Benommen', harmful: true, duration: 2.5, stun: true },
   'venom-arrow': { name: 'Pfeilgift', harmful: true, duration: 12, tick: { every: 2, damage: { type: 'venom', base: 2, scale: .34 } } },
@@ -110,6 +116,8 @@ export interface AbilityDefinition {
   /** The user charges to the edge of the area it hits. */
   readonly dash?: true
   readonly bolt?: BoltLook
+  /** A hit may give the user the aura with this chance; a critical hit always does. */
+  readonly luck?: { readonly aura: AuraId; readonly chance: number }
   readonly effects: readonly AbilityEffect[]
 }
 
@@ -128,7 +136,7 @@ export const abilities = {
 
   // Klingenwächter
   'slash': { ...melee, name: 'Klingenhieb', icon: 'sword', cooldown: 1.8, cost: 0, gain: 9, auto: true,
-    text: 'Dein Grundangriff. Jeder Treffer baut Schwung auf.', effects: [{ kind: 'damage', type: 'blade', base: 4, scale: .9 }] },
+    text: 'Dein Grundangriff. Jeder Treffer baut Schwung auf und kann eine Blöße für einen freien Wuchtschlag öffnen.', luck: { aura: 'opening', chance: .2 }, effects: [{ kind: 'damage', type: 'blade', base: 4, scale: .9 }] },
   'heavy-blow': { ...melee, name: 'Wuchtschlag', icon: 'hammer', cooldown: 6, cost: 25,
     text: 'Ein schwerer Schlag, der Rüstungen eindrückt.', effects: [{ kind: 'damage', type: 'blunt', base: 10, scale: 1.9 }] },
   'shield-bash': { ...melee, name: 'Schildstoß', icon: 'shield', cooldown: 14, cost: 15,
@@ -143,7 +151,7 @@ export const abilities = {
 
   // Fährtenleser
   'arrow': { ...shot, range: 30, name: 'Pfeilschuss', icon: 'arrow', cooldown: 2, cost: 0, auto: true, bolt: 'arrow',
-    text: 'Dein Grundangriff aus der Ferne.', effects: [{ kind: 'damage', type: 'pierce', base: 4, scale: .95 }] },
+    text: 'Dein Grundangriff aus der Ferne. Treffer schenken dir manchmal einen sofortigen Zielschuss.', luck: { aura: 'steady-hand', chance: .2 }, effects: [{ kind: 'damage', type: 'pierce', base: 4, scale: .95 }] },
   'aimed-shot': { delivery: 'ranged', aim: 'enemy', range: 34, cast: 1.6, name: 'Zielschuss', icon: 'mark', cooldown: 8, cost: 30, bolt: 'arrow',
     text: 'Ein ruhig gezielter Schuss mit großer Wucht.', effects: [{ kind: 'damage', type: 'pierce', base: 14, scale: 2.4 }] },
   'venom-arrow': { ...shot, range: 30, name: 'Giftpfeil', icon: 'drop', cooldown: 10, cost: 20, bolt: 'venom',
@@ -159,7 +167,7 @@ export const abilities = {
 
   // Leyweber
   'ley-spark': { ...spell, range: 28, cast: 1.5, name: 'Leyfunke', icon: 'spark', cooldown: 0, cost: 0, auto: true, bolt: 'ley',
-    text: 'Dein Grundangriff: ein Funke gebündelter Leykraft.', effects: [{ kind: 'damage', type: 'ley', base: 6, scale: 1.25 }] },
+    text: 'Dein Grundangriff: ein Funke gebündelter Leykraft. Manchmal entzündet er eine sofortige Glutlanze.', luck: { aura: 'kindled', chance: .2 }, effects: [{ kind: 'damage', type: 'ley', base: 6, scale: 1.25 }] },
   'ember-lance': { ...spell, range: 30, cast: 2.2, name: 'Glutlanze', icon: 'flame', cooldown: 6, cost: 30, bolt: 'fire',
     text: 'Eine Lanze aus Glut, die ihr Ziel weiterschwelen lässt.',
     effects: [{ kind: 'damage', type: 'fire', base: 14, scale: 2.3 }, { kind: 'aura', aura: 'smoulder' }] },
@@ -176,7 +184,7 @@ export const abilities = {
 
   // Quellhüter
   'thorn-toss': { ...spell, range: 26, cast: 1.4, name: 'Dornenwurf', icon: 'thorn', cooldown: 0, cost: 0, auto: true, bolt: 'venom',
-    text: 'Dein Grundangriff: ein Bündel giftiger Dornen.', effects: [{ kind: 'damage', type: 'venom', base: 5, scale: 1.05 }] },
+    text: 'Dein Grundangriff: ein Bündel giftiger Dornen. Manchmal fließt dir ein sofortiger Quellsegen zu.', luck: { aura: 'overflow', chance: .2 }, effects: [{ kind: 'damage', type: 'venom', base: 5, scale: 1.05 }] },
   'spring-blessing': { delivery: 'spell', aim: 'ally', range: 28, cast: 1.8, name: 'Quellsegen', icon: 'spring', cooldown: 0, cost: 25,
     text: 'Heilt dich oder die Figur, die du ansiehst.', effects: [{ kind: 'heal', base: 22, scale: 2.2 }] },
   'vine-grasp': { ...spell, range: 26, cast: 0, name: 'Rankengriff', icon: 'vine', cooldown: 12, cost: 20,
@@ -251,3 +259,6 @@ export const isAbilityId = (value: unknown): value is AbilityId => typeof value 
 
 /** Seconds after an ability during which a player cannot start another one. */
 export const GLOBAL_COOLDOWN = 1.2
+
+/** Blocks beyond the range of an ability at which it still reaches, since both sides may move. */
+export const RANGE_SLACK = .4

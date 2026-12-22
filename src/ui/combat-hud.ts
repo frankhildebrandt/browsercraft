@@ -2,9 +2,9 @@ import { aura } from '../game/combat/abilities'
 import type { AuraDefinition } from '../game/combat/abilities'
 import { classInfo } from '../game/combat/classes'
 import type { ClassDefinition } from '../game/combat/classes'
-import type { AbilityButton, CombatView, TargetView } from '../game/combat/combat-client'
+import type { AbilityButton, AuraView, CombatView, TargetView } from '../game/combat/combat-client'
 import type { Vec3 } from '../world/grid'
-import { abilityIcon } from './combat-icons'
+import { abilityIcon, tintAbility, tintAura } from './combat-icons'
 import { by, el } from './elements'
 
 /** What the combat displays show at one moment. */
@@ -24,6 +24,8 @@ interface Floater {
   readonly at?: Vec3
   readonly screen?: readonly [number, number]
   readonly life: number
+  /** Where it drifts to: percent of the screen to the side at the end of its life. */
+  readonly drift: number
   age: number
 }
 
@@ -31,8 +33,17 @@ const FLOAT_SECONDS = 1.3
 /** Blocks a text rises above the place it started at. */
 const FLOAT_RISE = 1.1
 const MOST_FLOATERS = 28
+/** Percent of the screen a number drifts sideways, so a quick series fans out. */
+const FLOAT_DRIFT = 2.6
+/** Columns to the side of the figure for what happens to it, in percent: damage on the left, everything else on the right. */
+const TAKEN_AT = 39
+const GAINED_AT = 61
 const BANNER_SECONDS = 4.5
 const LOG_SECONDS = 3.2
+/** Loss in percent of the full health that reddens the edge of the view at once, and the health below which it stays red. */
+const WOUND_LOSS = 1
+const CRITICAL_HEALTH = 25
+const WOUND_MS = 420
 
 const clamp = (value: number) => Math.min(1, Math.max(0, value))
 const whole = new Intl.NumberFormat('de', { maximumFractionDigits: 0 })
@@ -50,6 +61,19 @@ function show(node: HTMLElement, visible: boolean) {
   if (node.hidden === visible) node.hidden = !visible
 }
 
+/** Play the one-shot animation `name` on `node`, from the start if it is still running. */
+function flash(node: HTMLElement, name: string) {
+  node.classList.remove(name)
+  void node.offsetWidth
+  node.classList.add(name)
+}
+
+/** Flash a button that became ready again, and press one in whose ability was just used. */
+function answer(node: HTMLElement, before: string | undefined, state: string) {
+  if (before === 'wait' && state === 'ready') flash(node, 'done')
+  else if (before === 'ready' && state === 'wait') flash(node, 'pressed')
+}
+
 /** Seconds left as a button shows them: whole seconds, and tenths in the last second. */
 const countdown = (seconds: number) => seconds >= 1 ? String(Math.ceil(seconds)) : seconds.toFixed(1).replace('.', ',')
 
@@ -64,6 +88,8 @@ export class CombatHud {
   private readonly cast = by('combat-cast')
   private readonly bar = by('combat-bar')
   private readonly auras = by('combat-auras')
+  private readonly targetAuras = by('combat-target-auras')
+  private readonly wound = by('combat-wound')
   private readonly floatLayer = by('combat-text')
   private readonly bannerNode = by('combat-banner')
   private readonly logNode = by('combat-log')
@@ -71,11 +97,12 @@ export class CombatHud {
   private readonly barHint = el('span', 'ability-hint')
   private readonly nodes = new Map<string, HTMLElement>()
   private buttons: { readonly node: HTMLElement; readonly wait: HTMLElement }[] = []
+  private readonly auraKeys = new Map<HTMLElement, string>()
   private barKey = ''
-  private auraKey = ''
   private bannerTimer?: number
   private logTimer?: number
   private spread = 0
+  private health = 100
 
   private node(id: string) {
     let node = this.nodes.get(id)
@@ -87,6 +114,7 @@ export class CombatHud {
   render({ view, health, target, active }: CombatHudInput) {
     show(this.frames, Boolean(view))
     show(this.bar, Boolean(view))
+    this.renderWound(view ? health : 100)
     if (!view) {
       show(this.cast, false)
       return
@@ -111,7 +139,7 @@ export class CombatHud {
     write(this.node('combat-xp-text'), view.xpNeeded ? `${whole.format(view.xp)} / ${whole.format(view.xpNeeded)} EP` : 'Höchste Stufe')
     const hint = this.node('combat-hint')
     show(hint, view.classId === 'wanderer')
-    this.renderAuras(view)
+    this.renderAuras(this.auras, view.auras)
     this.renderTarget(target)
     show(this.cast, Boolean(view.cast))
     if (view.cast) {
@@ -121,18 +149,29 @@ export class CombatHud {
     this.renderBar(view, active)
   }
 
-  private renderAuras({ auras }: CombatView) {
+  /** Redden the edge of the view after a loss of health, the more the harder, and keep it red while little is left. */
+  private renderWound(health: number) {
+    const loss = this.health - health
+    this.health = health
+    this.wound.classList.toggle('critical', health > 0 && health < CRITICAL_HEALTH)
+    if (loss < WOUND_LOSS) return
+    this.wound.animate([{ opacity: clamp(.35 + loss / 30) }, { opacity: 0 }], { duration: WOUND_MS, easing: 'ease-out' })
+  }
+
+  /** List lasting effects with the seconds they still hold; the nodes are rebuilt only when an effect comes or goes. */
+  private renderAuras(list: HTMLElement, auras: readonly AuraView[]) {
     const key = auras.map(({ id }) => id).join()
-    if (key !== this.auraKey) {
-      this.auraKey = key
-      this.auras.replaceChildren(...auras.map(({ id }) => {
-        const { name, harmful }: AuraDefinition = aura(id)
-        const item = el('li', harmful ? 'aura harmful' : 'aura')
+    if (key !== (this.auraKeys.get(list) ?? '')) {
+      this.auraKeys.set(list, key)
+      list.replaceChildren(...auras.map(({ id }) => {
+        const { name, harmful, empowers }: AuraDefinition = aura(id)
+        const item = el('li', empowers ? 'aura lucky' : harmful ? 'aura harmful' : 'aura')
+        tintAura(item, id)
         item.append(el('span', '', name), el('b'))
         return item
       }))
     }
-    auras.forEach(({ left }, index) => write(this.auras.children[index].lastElementChild as HTMLElement, left > 600 ? '' : countdown(left)))
+    auras.forEach(({ left }, index) => write(list.children[index].lastElementChild as HTMLElement, left > 600 ? '' : countdown(left)))
   }
 
   private renderTarget(target?: TargetView) {
@@ -144,6 +183,7 @@ export class CombatHud {
     write(this.node('combat-target-level'), `Stufe ${target.level}${target.rank ? ` · ${target.rank}` : ''}`)
     fill(this.node('combat-target-fill'), target.share)
     write(this.node('combat-target-text'), `${whole.format(target.health)} / ${whole.format(target.maxHealth)}`)
+    this.renderAuras(this.targetAuras, target.auras)
     const cast = this.node('combat-target-cast')
     show(cast, Boolean(target.cast))
     if (target.cast) {
@@ -163,9 +203,13 @@ export class CombatHud {
     write(this.barHint, active ? 'X · Werkzeugleiste' : 'X · Kampfleiste')
     buttons.forEach((button, index) => {
       const { node, wait } = this.buttons[index]
+      const before = node.dataset.state
       const state = !button.learnt ? 'locked' : button.wait > 0 ? 'wait' : button.affordable ? 'ready' : 'poor'
-      if (node.dataset.state !== state) node.dataset.state = state
+      if (before !== state) node.dataset.state = state
+      answer(node, before, state)
       node.classList.toggle('repeating', button.active)
+      node.classList.toggle('lucky', button.empowered)
+      node.classList.toggle('far', !button.inRange)
       const share = button.wait > 0 ? clamp(button.wait / Math.max(.05, button.span)) : 0
       const sweep = share.toFixed(3)
       if (node.style.getPropertyValue('--wait') !== sweep) node.style.setProperty('--wait', sweep)
@@ -173,9 +217,10 @@ export class CombatHud {
     })
   }
 
-  private button({ slot, definition }: AbilityButton) {
+  private button({ slot, id, definition }: AbilityButton) {
     const node = el('div', 'ability')
     node.title = definition.name
+    tintAbility(node, id)
     node.innerHTML = abilityIcon(definition.icon)
     const wait = el('span', 'ability-wait')
     node.append(el('i', 'ability-sweep'), el('span', 'ability-key', String(slot + 1)), wait)
@@ -185,14 +230,19 @@ export class CombatHud {
 
   /** Let `text` rise from the place `at` in the world; `tone` names its style and `color` overrides its colour. */
   float(text: string, tone: string, at: Vec3, color?: string) {
-    this.spread = (this.spread + 1) % 5
-    this.addFloater({ node: this.floaterNode(text, tone, color), at: [at[0] + (this.spread - 2) * .12, at[1], at[2]], life: FLOAT_SECONDS, age: 0 })
+    this.addFloater({ node: this.floaterNode(text, tone, color), at, life: FLOAT_SECONDS, drift: this.fan(), age: 0 })
   }
 
   /** Let `text` rise in front of the player, for what happens to the own character. */
   floatOnSelf(text: string, tone: string, color?: string) {
+    const column = tone.startsWith('taken') ? TAKEN_AT : GAINED_AT
+    this.addFloater({ node: this.floaterNode(text, tone, color), screen: [column, 60 + this.spread * 1.6], life: FLOAT_SECONDS, drift: this.fan() * .4, age: 0 })
+  }
+
+  /** The sideways drift of the next text: left and right by turns, wider and narrower. */
+  private fan() {
     this.spread = (this.spread + 1) % 5
-    this.addFloater({ node: this.floaterNode(text, tone, color), screen: [50 + (this.spread - 2) * 3.5, 66], life: FLOAT_SECONDS, age: 0 })
+    return (this.spread - 2) * FLOAT_DRIFT
   }
 
   private floaterNode(text: string, tone: string, color?: string) {
@@ -225,7 +275,7 @@ export class CombatHud {
         node.style.opacity = '0'
         continue
       }
-      node.style.left = `${place[0].toFixed(2)}%`
+      node.style.left = `${(place[0] + floater.drift * progress).toFixed(2)}%`
       node.style.top = `${place[1].toFixed(2)}%`
       node.style.opacity = String(progress < .7 ? 1 : Math.max(0, (1 - progress) / .3))
     }

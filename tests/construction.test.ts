@@ -13,6 +13,7 @@ import { packBlockDelta, unpackDelta, validPackedDelta } from '../src/world/voxe
 import { makeRecord, parseRecord } from '../src/save/save-record'
 import { recipes } from '../src/game/crafting'
 import { constructionSurfaces } from '../src/render/materials/construction'
+import { paintAll } from '../src/render/materials/surface'
 import { decorationSurfaces } from '../src/render/materials/decorations'
 import { faceTile } from '../src/world/tiles'
 import { meshColumn } from '../src/world/mesher'
@@ -120,7 +121,7 @@ test('a door falls as a pair across section boundaries', () => {
 })
 
 test('construction catalog entries resolve to atlas surfaces and workshop recipes', () => {
-  const surfaces = { ...constructionSurfaces(), ...decorationSurfaces() }
+  const surfaces = paintAll({ ...constructionSurfaces(), ...decorationSurfaces() })
   for (const { id } of [...doorKinds, { id: Block.Chest }]) {
     expect(recipes.some(recipe => recipe.station === 'bench' && recipe.result.id === id)).toBe(true)
     expect(surfaces[faceTile(id, 0)].colors[3]).toBe(255)

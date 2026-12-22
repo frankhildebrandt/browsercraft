@@ -3,38 +3,53 @@ import { afterEach, expect, test, vi } from 'vitest'
 import { TextureStore } from 'slop3.js/materials/cache'
 import { hiresPixels } from '../src/render/materials/hires-pixels'
 import { BlockSurfaceDetail } from '../src/render/block-surface-detail'
-import { readAtlas, saveAtlas } from '../src/render/materials/atlas-store'
+import { atlasPixels, partBytes } from '../src/render/materials/atlas'
+import { AtlasStore } from '../src/render/materials/atlas-store'
 
 afterEach(() => vi.unstubAllGlobals())
 
-const pixels = {
-  color: new Uint8ClampedArray([215, 0, 34, 0, 49, 8, 42, 255]),
-  normal: new Uint8ClampedArray([137, 126, 75, 200, 131, 124, 99, 164]),
-  emissive: new Uint8ClampedArray([0, 0, 0, 255, 255, 199, 110, 255]),
-  palette: new Uint8Array([153, 17, 1]),
+const PARTS = 28
+
+function flatPart(value: number) {
+  const { channel, palette } = partBytes(3, PARTS)
+  return { color: new Uint8ClampedArray(channel).fill(value), normal: new Uint8ClampedArray(channel).fill(137),
+    emissive: new Uint8ClampedArray(channel).fill(255), palette: new Uint8Array(palette).fill(17) }
 }
 
-test('cached atlas bytes survive a release reload and never cross a version or layout change', async () => {
-  vi.stubGlobal('indexedDB', new IDBFactory())
-  expect(await readAtlas('a', 8, 3)).toBeUndefined()
-  expect(await saveAtlas({ version: 'a', pixels })).toBe(true)
-  expect(await readAtlas('a', 8, 3)).toEqual(pixels)
-  expect(await readAtlas('a', 8, 4)).toBeUndefined()
-  expect(await readAtlas('a', 4, 3)).toBeUndefined()
-  expect(await readAtlas('b', 8, 3)).toBeUndefined()
-  expect(await saveAtlas({ version: 'b', pixels })).toBe(true)
-  expect(await readAtlas('a', 8, 3)).toBeUndefined()
-  expect(await readAtlas('b', 8, 3)).toEqual(pixels)
+test('a part paints the same pixels for its tile rows no matter how many workers share the atlas', () => {
+  const alone = atlasPixels(1, PARTS)
+  const shared = atlasPixels(1, PARTS / 2)
+  expect(shared.color.length).toBe(2 * alone.color.length)
+  for (const channel of ['color', 'normal', 'emissive', 'palette'] as const) {
+    expect(Buffer.from(shared[channel].buffer, 0, alone[channel].length).equals(Buffer.from(alone[channel].buffer))).toBe(true)
+  }
+  expect(alone.color.some(Boolean)).toBe(true)
 })
 
-test('corrupt compressed data or unavailable storage trigger a cache miss', async () => {
+test('saved atlas parts survive a reload and never cross a revision or another division', async () => {
   vi.stubGlobal('indexedDB', new IDBFactory())
-  const store = new TextureStore('browsercraft/blocks', 100)
-  await store.save('corrupt', { color: new Uint8Array([12]) })
-  expect(await readAtlas('corrupt', 8, 3)).toBeUndefined()
+  const store = (revision: string, part = 3) => new AtlasStore(part, PARTS, revision)
+  expect(await store('a').load()).toBeUndefined()
+  expect(await store('a').save(flatPart(8))).toBe(true)
+  expect((await store('a').load())?.color[5]).toBe(8)
+  expect(await store('a', 4).load()).toBeUndefined()
+  expect(await store('b').load()).toBeUndefined()
+  expect(await store('b').save(flatPart(9))).toBe(true)
+  expect(await store('a').load()).toBeUndefined()
+  expect((await store('b').load())?.color[5]).toBe(9)
+})
+
+test('incomplete or corrupt parts and unavailable storage trigger a cache miss', async () => {
+  vi.stubGlobal('indexedDB', new IDBFactory())
+  const store = new AtlasStore(3, PARTS, 'a')
+  const saved = new TextureStore(`browsercraft/blocks/3-${PARTS}`, 100)
+  await saved.save('a', { color: new Uint8Array([12]) })
+  expect(await store.load()).toBeUndefined()
+  await store.save({ ...flatPart(8), palette: new Uint8Array(4) })
+  expect(await store.load()).toBeUndefined()
   vi.stubGlobal('indexedDB', undefined)
-  expect(await readAtlas('a', 8, 3)).toBeUndefined()
-  expect(await saveAtlas({ version: 'a', pixels })).toBe(false)
+  expect(await store.load()).toBeUndefined()
+  expect(await store.save(flatPart(8))).toBe(false)
 })
 
 test('switching detail levels reuses CPU pixels and recreates disposed GPU textures', () => {

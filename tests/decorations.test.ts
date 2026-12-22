@@ -11,6 +11,7 @@ import { World } from '../src/world/world'
 import { decorativeTile, faceTile } from '../src/world/tiles'
 import { packBlockDelta, unpackDelta, validPackedDelta } from '../src/world/voxel-delta'
 import { decorationSurfaces } from '../src/render/materials/decorations'
+import { paintAll } from '../src/render/materials/surface'
 
 test('decorations have individual names, buildable IDs and recipes where ingredients are defined', () => {
   expect(decorativeBlocks.length).toBeGreaterThanOrEqual(58)
@@ -58,7 +59,7 @@ test('a submerged coral occupies the reef without an artificial cube of water fa
 })
 
 test('decorative top and side tiles have their own atlas entries', () => {
-  const surfaces = decorationSurfaces()
+  const surfaces = paintAll(decorationSurfaces())
   expect(new Set(decorativeBlocks.map(spec => decorativeTile(spec.id))).size).toBe(decorativeBlocks.length)
   for (const { id, top } of decorativeBlocks) {
     expect(surfaces[faceTile(id, 0)]).toBeDefined()

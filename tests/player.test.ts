@@ -249,3 +249,59 @@ test('the jump camera eases off both contacts while the collider jumps and lands
   step(player, {}, 24)
   expect(player.renderPose(1).eye[1]).toBeCloseTo(player.eye[1], 3)
 })
+
+const ledge: BlockReader = (_x, y, z) => y < 1 && z >= 0 ? Block.Stone : Block.Air
+
+test('a jump still counts just after running off an edge, but only once', () => {
+  const runner = () => {
+    const player = new PlayerController({ position: [.5, 1, .2], yaw: 0, pitch: 0 }, ledge)
+    step(player)
+    while (player.grounded) step(player, { forward: 1 })
+    return player
+  }
+  const late = runner()
+  step(late, { forward: 1 }, 3)
+  step(late, { forward: 1, jump: true })
+  expect(late.takeoff).toBe(true)
+  step(late, { forward: 1 }, 4)
+  const height = late.pose.position[1]
+  step(late, { forward: 1, jump: true })
+  expect(late.takeoff).toBe(false)
+  expect(height).toBeGreaterThan(1)
+
+  const tooLate = runner()
+  step(tooLate, { forward: 1 }, 12)
+  step(tooLate, { forward: 1, jump: true })
+  expect(tooLate.takeoff).toBe(false)
+})
+
+test('a tap shortly before landing jumps from the ground, an early one is forgotten', () => {
+  const falling = (ticksBefore: number) => {
+    const player = new PlayerController({ position: [.5, 3, .5], yaw: 0, pitch: 0 }, floor)
+    const fall = new PlayerController({ position: [.5, 3, .5], yaw: 0, pitch: 0 }, floor)
+    let ticks = 0
+    while (!fall.grounded) { step(fall); ticks++ }
+    expect(fall.landing).toBeGreaterThan(6)
+    step(player, {}, ticks - ticksBefore)
+    step(player, { jump: true })
+    let jumped = false
+    for (let index = 0; index < ticksBefore + 5; index++) {
+      step(player)
+      jumped ||= player.takeoff
+    }
+    return jumped
+  }
+  expect(falling(4)).toBe(true)
+  expect(falling(20)).toBe(false)
+})
+
+test('air rushes past only without support', () => {
+  const player = playerAt()
+  step(player, { forward: 1 }, 20)
+  expect(player.airspeed).toBe(0)
+  const falling = new PlayerController({ position: [.5, 40, .5], yaw: 0, pitch: 0 }, floor)
+  step(falling, {}, 40)
+  expect(falling.airspeed).toBeGreaterThan(10)
+  falling.teleport({ ...falling.pose })
+  expect(falling.airspeed).toBe(0)
+})

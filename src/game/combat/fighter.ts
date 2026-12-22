@@ -56,6 +56,15 @@ export class Fighter {
 
   has(id: AuraId) { return this.auras.some(active => active.id === id) }
 
+  /** The aura that makes the next use of `ability` free and instant, if the fighter bears one. */
+  boon(ability: AbilityId) { return this.auras.find(({ id }) => aura(id).empowers === ability)?.id }
+
+  /** Use up aura `id`. */
+  lose(id: AuraId) {
+    const index = this.auras.findIndex(active => active.id === id)
+    if (index >= 0) this.auras.splice(index, 1)
+  }
+
   /** Apply aura `id` at time `now`, or refresh it when the fighter already bears it. */
   gain(id: AuraId, now: number, power: number, level: number, source: FighterRef) {
     const { duration, tick } = auras[id] as (typeof auras)[AuraId] & { tick?: { every: number } }
