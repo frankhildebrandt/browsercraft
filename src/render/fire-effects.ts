@@ -10,7 +10,8 @@ import type { BlockReader, Vec3 } from '../world/grid'
 import { LightVisibility } from './light-visibility'
 import { LIGHT_CAPACITY, daylightDimming, isFlame, lightPosition, pickLocalLights } from './local-lights'
 import { aerialFogShader, makeFogUniforms } from './aerial-fog'
-import { FLARE_COLOR, FLARE_POWER, FLARE_REACH, flareLevel } from './blast-flare'
+import { blastFlash, flareLevel } from './blast-flare'
+import type { Flash } from './blast-flare'
 
 const VISIBLE_PARTICLE_SOURCES = 36
 const FIRE_DETAIL_DISTANCE = 34
@@ -50,7 +51,7 @@ export class FireEffects {
   /** Point-light slots with their lamps and fades; `weights` lets the terrain shader hand over to the light field. */
   readonly slots = new LightSlots<Lamp>(LIGHT_CAPACITY)
   private lastAnimation?: number
-  private flash?: { location: Vec3; start?: number }
+  private flash?: { location: Vec3; start?: number } & Flash
   private laidOut = false
   readonly object = new Points(this.geometry, new ShaderMaterial({
     transparent: true,
@@ -130,9 +131,14 @@ export class FireEffects {
     this.layoutDirty = true
   }
 
-  /** Flash the light of a blast at `location`; it briefly borrows the last point-light slot of the budget. */
-  flare(location: Vec3) {
-    this.flash = { location }
+  /**
+   * Flash a light at `location`, that of a blast unless told otherwise; it briefly borrows the last point-light slot
+   * of the budget. A weaker flash does not outshine a stronger one that is still bright.
+   */
+  flare(location: Vec3, flash: Flash = blastFlash) {
+    const { start, power = 0 } = this.flash ?? {}
+    const level = this.flash ? power * (start === undefined ? 1 : flareLevel(this.clock.value - start)) : 0
+    if (flash.power >= level) this.flash = { location, ...flash }
   }
 
   update(sources: readonly FireSource[]) {
@@ -226,9 +232,9 @@ export class FireEffects {
     if (index < 0) return
     const light = this.lights[index]
     light.position.set(...flash.location)
-    light.color.setHex(FLARE_COLOR)
-    light.distance = FLARE_REACH
-    light.intensity = FLARE_POWER * level
+    light.color.setHex(flash.color)
+    light.distance = flash.reach
+    light.intensity = flash.power * level
     this.slots.weights[index] = 1
   }
 

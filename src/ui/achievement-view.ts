@@ -18,6 +18,8 @@ export class AchievementBook {
   private view?: AchievementView
   private readonly queue: Achievement[] = []
   private noticeTimer?: number
+  private shown?: Achievement
+  private held = false
 
   constructor(close: () => void, private readonly chime?: (tier: Achievement['tier']) => void) {
     by('achievement-close').addEventListener('click', close)
@@ -50,22 +52,36 @@ export class AchievementBook {
     if (this.noticeTimer === undefined) this.next()
   }
 
+  /** Keep the announcements back while `held`, as in a fight they would cover; the one on show starts over afterwards. */
+  hold(held: boolean) {
+    if (held === this.held) return
+    this.held = held
+    if (held && this.shown) this.queue.unshift(this.shown)
+    window.clearTimeout(this.noticeTimer)
+    this.next()
+  }
+
   clear() {
     window.clearTimeout(this.noticeTimer)
     this.noticeTimer = undefined
     this.queue.length = 0
+    this.hide()
+  }
+
+  private hide() {
     this.popup.hidden = true
     this.popup.replaceChildren()
+    this.shown = undefined
   }
 
   private next() {
-    const entry = this.queue.shift()
+    const entry = this.held ? undefined : this.queue.shift()
     if (!entry) {
-      this.popup.hidden = true
-      this.popup.replaceChildren()
+      this.hide()
       this.noticeTimer = undefined
       return
     }
+    this.shown = entry
     this.popup.replaceChildren(celebration(entry))
     this.popup.hidden = false
     this.chime?.(entry.tier)

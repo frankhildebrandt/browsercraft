@@ -2,9 +2,8 @@ import { field, fraction, hexColor, noise, shade } from 'slop3.js/materials/patt
 import type { RGB, Sample } from 'slop3.js/materials/patterns'
 import { doorKinds } from '../../world/construction'
 import { Tile, doorTile } from '../../world/tiles'
-import { paint } from './surface'
+import { recipe, type Recipes } from './surface'
 import { tntCap, tntSide } from './tnt'
-import type { Surface } from './surface'
 
 function wood(base: RGB, u: number, v: number) {
   return shade(base, (field(u, v, 74, 5, 833) - .5) * 27 + (noise(u, v, 110, 31) - .5) * 9)
@@ -38,17 +37,17 @@ function door(base: RGB, u: number, v: number, upper: boolean): Sample {
   return { color, height: handle || bolt ? .91 : frame ? .69 : bevel ? .45 : .29, roughness: handle ? .28 : .62 }
 }
 
-export function constructionSurfaces(): Record<number, Surface> {
+export function constructionSurfaces(): Recipes {
   return {
-    [Tile.ChestSide]: paint((u, v) => chest(u, v, false)),
-    [Tile.ChestTop]: paint((u, v) => chest(u, v, true)),
-    [Tile.TntSide]: paint(tntSide),
-    [Tile.TntTop]: paint((u, v) => tntCap(u, v, true)),
-    [Tile.TntBottom]: paint((u, v) => tntCap(u, v, false)),
+    [Tile.ChestSide]: recipe((u, v) => chest(u, v, false)),
+    [Tile.ChestTop]: recipe((u, v) => chest(u, v, true)),
+    [Tile.TntSide]: recipe(tntSide),
+    [Tile.TntTop]: recipe((u, v) => tntCap(u, v, true)),
+    [Tile.TntBottom]: recipe((u, v) => tntCap(u, v, false)),
     ...Object.fromEntries(doorKinds.flatMap(kind => {
       if (kind.finish !== undefined) return []
       const base = hexColor(kind.color)
-      return [false, true].map(upper => [doorTile(kind.index, upper), paint((u, v) => door(base, u, v, upper))])
+      return [false, true].map(upper => [doorTile(kind.index, upper), recipe((u, v) => door(base, u, v, upper))])
     })),
   }
 }

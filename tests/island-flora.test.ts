@@ -2,6 +2,7 @@ import { expect, test } from 'vitest'
 import wasserlicht from '../scenes/wasserlicht'
 import { blocks } from '../src/blocks/catalog'
 import { decorationSurfaces } from '../src/render/materials/decorations'
+import { paintAll } from '../src/render/materials/surface'
 import { LIGHT_FIELD_SIDE, TerrainLightField } from '../src/render/terrain-light-field'
 import { Block } from '../src/world/block-ids'
 import { islandBiome } from '../src/world/biomes'
@@ -47,7 +48,7 @@ test('a generated moon lake has submerged architecture and persistent blue plant
 })
 
 test('botanical emission is colored, and the light plants can be picked without a tool', () => {
-  const surfaces = decorationSurfaces()
+  const surfaces = paintAll(decorationSurfaces())
   for (const id of [Block.Lanternweed, Block.Starwort, Block.Moonbell, Block.VeilMushroom, Block.GlowMoss]) {
     const block = blocks[id]
     const surface = surfaces[faceTile(id, 0)]

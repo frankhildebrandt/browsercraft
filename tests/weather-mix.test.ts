@@ -62,3 +62,13 @@ test('the lunar landing has no wind or surf even next to a station built above t
   expect(mix.wind.level).toBe(0)
   expect(mix.surf.level).toBe(0)
 })
+
+test('rushing air drowns out a calm wind, even below a roof, but never under water', () => {
+  const calm = frame({ wind: 0 })
+  const falling = weatherMix(calm, { ...outside, rush: 1 }).wind
+  expect(falling.level).toBeGreaterThan(weatherMix(calm, outside).wind.level * 5)
+  expect(falling.cutoff).toBeGreaterThan(weatherMix(calm, outside).wind.cutoff)
+  expect(weatherMix(calm, { ...sheltered, rush: 1 }).wind.level).toBe(falling.level)
+  expect(weatherMix(calm, { ...outside, submerged: true, rush: 1 }).wind.level).toBe(0)
+  expect(weatherMix(calm, { ...outside, vacuum: true, rush: 1 }).wind.level).toBe(0)
+})

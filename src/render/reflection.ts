@@ -1,7 +1,7 @@
 import { captureSize } from 'slop3.js/three/capture'
 import { WebGLMirror } from 'slop3.js/three/webgl-mirror'
-import { Frustum, Matrix4, Plane, Vector3 } from 'three'
-import type { Mesh, Object3D, PerspectiveCamera, Scene, WebGLRenderer } from 'three'
+import { Frustum, Matrix4, Plane, Scene, Vector3, WebGLRenderTarget } from 'three'
+import type { Mesh, Object3D, PerspectiveCamera, WebGLRenderer } from 'three'
 import { SIZE } from '../world/grid'
 import { OCEAN_SURFACE } from '../world/ocean'
 
@@ -43,6 +43,8 @@ export class WaterReflection extends WebGLMirror {
   private readonly view = new Matrix4()
   private readonly frustum = new Frustum()
   private readonly water = new Set<Mesh>()
+  private readonly emptyScene = new Scene()
+  private readonly scratch = new WebGLRenderTarget(1, 1)
 
   constructor() { super(waterPlane(), mirrorTiming) }
 
@@ -52,6 +54,27 @@ export class WaterReflection extends WebGLMirror {
   resize(enabled: boolean, width: number, height: number, limit = 768) {
     if (enabled && limit > 0) this.setSize(...reflectionSize(width, height, limit))
     else this.dispose()
+  }
+
+  /**
+   * Start linking the scene's shaders for the mirror pass. Three.js compiles for the clip planes of its last draw, so
+   * an empty draw applies one plane first and another removes it again afterwards.
+   */
+  compile(renderer: WebGLRenderer, scene: Scene) {
+    this.drawNothing(renderer, [waterPlane()])
+    void this.warm(renderer, scene)
+    this.drawNothing(renderer, renderer.clippingPlanes)
+  }
+
+  /** Make `planes` the renderer's current clip planes without touching any visible target. */
+  private drawNothing(renderer: WebGLRenderer, planes: Plane[]) {
+    const { clippingPlanes } = renderer
+    const target = renderer.getRenderTarget()
+    renderer.clippingPlanes = planes
+    renderer.setRenderTarget(this.scratch)
+    renderer.render(this.emptyScene, this.camera)
+    renderer.setRenderTarget(target)
+    renderer.clippingPlanes = clippingPlanes
   }
 
   override capture(renderer: WebGLRenderer, scene: Scene, camera: PerspectiveCamera, sky: Object3D, now: number, canRefresh: boolean) {

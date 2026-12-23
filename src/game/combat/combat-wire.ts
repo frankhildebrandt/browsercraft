@@ -45,10 +45,15 @@ export const HIT_KILL = 2
  * - `mend`: healing of `to`
  * - `cast`: `from` begins an ability that takes `seconds`; an area ability names the centre of the circle it will hit
  * - `burst`: an area ability of `from` lands around `center`
- * - `stop`: the cast of `from` was interrupted
+ * - `stop`: the cast of `from` ended early, broken off by an ability of `by` when one is named
+ * - `rouse`: a mob begins a fight with `foe`
+ * - `turn`: a mob now attacks `foe`, and before that `from` if it was already fighting someone
  * - `aura`: `to` gained an effect
+ * - `rush`: `from` charges at a mob
  * - `die`, `evade`, `say`: a mob died, gave up the fight and walks home, or calls something out
- * - `reward`, `level` and `push`: only for the receiving player, whom a `push` throws with the given velocity
+ * - `level`: player `who` reached a new level
+ * - `reward`, `refuse` and `push`: only for the receiving player; `refuse` says why an ability could not be used,
+ *   and a `push` throws the player with the given velocity
  */
 export type CombatEvent =
   ['hit', from: FighterRef, to: FighterRef, ability: AbilityId, amount: number, flags: number] |
@@ -57,13 +62,17 @@ export type CombatEvent =
   ['mend', to: FighterRef, amount: number] |
   ['cast', from: FighterRef, ability: AbilityId, seconds: number, to: FighterRef | null, center: Vec3 | null] |
   ['burst', from: FighterRef, ability: AbilityId, center: Vec3] |
-  ['stop', from: FighterRef] |
+  ['stop', from: FighterRef, by?: FighterRef] |
+  ['rouse', mob: number, foe: FighterRef] |
+  ['turn', mob: number, foe: FighterRef, from: FighterRef | null] |
   ['aura', to: FighterRef, aura: AuraId] |
+  ['rush', from: FighterRef, mob: number] |
   ['die', mob: number] |
   ['evade', mob: number] |
   ['say', mob: number, text: string] |
   ['reward', xp: number, taler: number, items: [item: number, count: number][]] |
-  ['level', level: number] |
+  ['level', who: string, level: number] |
+  ['refuse', reason: string] |
   ['push', east: number, up: number, south: number]
 
 /** The combat side of the player's own character as the server sees it; all times are seconds left. */
@@ -83,6 +92,8 @@ export interface CombatState {
   /** Cooldown left of the ability on every button. */
   readonly cooldowns: readonly number[]
   readonly cast?: readonly [ability: AbilityId, left: number, total: number]
+  /** The button whose ability follows as soon as the current one lets it. */
+  readonly queued?: number
   readonly auras: readonly (readonly [id: AuraId, left: number])[]
   /** Share of the walking speed the character has left under slows, roots and stuns. */
   readonly pace: number

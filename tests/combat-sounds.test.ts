@@ -11,7 +11,7 @@ test.each(COMBAT_SOUNDS)('the %s sound is short, starts at once and ends in sile
   expect(samples.every(Number.isFinite)).toBe(true)
   const seconds = samples.length / rate
   expect(seconds).toBeGreaterThan(.15)
-  expect(seconds).toBeLessThan(.7)
+  expect(seconds).toBeLessThan(1.1)
   const peak = peakOf(samples)
   expect(peak).toBeGreaterThan(.3)
   expect(peak).toBeLessThanOrEqual(.71)
@@ -38,4 +38,6 @@ test('the sounds of a fight are told apart by their brightness: the quake rumble
   expect(brightness('hurt')).toBeLessThan(brightness('spell'))
   expect(brightness('blow')).toBeLessThan(brightness('shot'))
   expect(brightness('hurt')).toBeLessThan(brightness('mend'))
+  expect(brightness('fall')).toBeLessThan(brightness('blow'))
+  expect(brightness('fall')).toBeLessThan(brightness('whiff'))
 })

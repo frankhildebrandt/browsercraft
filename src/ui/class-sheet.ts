@@ -1,11 +1,11 @@
-import { MELEE_RANGE, ability, aura } from '../game/combat/abilities'
-import type { AbilityDefinition, AuraDefinition } from '../game/combat/abilities'
+import { ability } from '../game/combat/abilities'
+import type { AbilityDefinition } from '../game/combat/abilities'
 import { CLASS_IDS, attributeNames, classAbilities, classAttributes, classInfo, classStats } from '../game/combat/classes'
 import type { Attributes, ClassDefinition, ClassId } from '../game/combat/classes'
 import type { CharacterSheet } from '../game/combat/combat-control'
-import { damageKinds } from '../game/combat/damage'
 import { MAX_LEVEL } from '../game/combat/progress'
-import { abilityIcon } from './combat-icons'
+import { abilityFacts } from './ability-facts'
+import { abilityIcon, tintAbility } from './combat-icons'
 import { button, by, el } from './elements'
 
 export const classSheetLayout = `
@@ -21,30 +21,6 @@ export const classSheetLayout = `
     </div>
   </section>
 `
-
-const seconds = new Intl.NumberFormat('de', { maximumFractionDigits: 1 })
-
-/** The facts of an ability in a few words: reach, cast time, cooldown, cost and the kinds of damage it deals. */
-function facts(definition: AbilityDefinition, resource?: string) {
-  const parts: string[] = []
-  if (definition.aim !== 'self') parts.push(definition.range <= MELEE_RANGE + 1 ? 'Nahkampf' : `${definition.range} m`)
-  if (definition.radius) parts.push(`Umkreis ${seconds.format(definition.radius)} m`)
-  parts.push(definition.cast ? `${seconds.format(definition.cast)} s Wirkzeit` : 'Sofort')
-  if (definition.cooldown && !definition.auto) parts.push(`${seconds.format(definition.cooldown)} s Abklingzeit`)
-  if (definition.auto) parts.push('wiederholt sich')
-  if (definition.cost) parts.push(`${definition.cost} ${resource ?? 'Kraft'}`)
-  if (definition.gain) parts.push(`+${definition.gain} ${resource ?? 'Kraft'}`)
-  const kinds = new Set<string>()
-  for (const effect of definition.effects) {
-    if (effect.kind === 'damage') kinds.add(damageKinds[effect.type].name)
-    else if (effect.kind === 'aura') {
-      const { tick }: AuraDefinition = aura(effect.aura)
-      if (tick?.damage) kinds.add(damageKinds[tick.damage.type].name)
-    }
-  }
-  if (kinds.size) parts.push(`Schaden: ${[...kinds].join(', ')}`)
-  return parts.join(' · ')
-}
 
 /**
  * The screen on which a player reads about the classes and chooses one: every class with its attributes at the
@@ -97,10 +73,11 @@ export class ClassSheet {
       const item = el('li', learnt ? 'learnt' : 'locked')
       const icon = el('span', 'ability-picture')
       icon.innerHTML = abilityIcon(definition.icon)
+      tintAbility(icon, abilityId)
       const text = el('div')
       const title = el('strong', '', definition.name)
       if (!learnt) title.append(el('small', '', ` ab Stufe ${needed}`))
-      text.append(title, el('p', '', definition.text), el('small', 'muted', facts(definition, info.resource?.name)))
+      text.append(title, el('p', '', definition.text), el('small', 'muted', abilityFacts(definition, info.resource?.name)))
       item.append(icon, text)
       skills.append(item)
     }

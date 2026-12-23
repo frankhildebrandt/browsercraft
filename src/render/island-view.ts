@@ -4,6 +4,7 @@ import type { ActiveIsland } from '../game/active-island'
 import type { Sound } from '../game/audio'
 import { cameraClear, FollowCamera } from '../game/follow-camera'
 import { CameraShake } from '../game/camera-shake'
+import { ViewFeel } from '../game/view-feel'
 import type { FrameStats } from 'slop3.js/render/pacing'
 import type { IslandMoment } from '../game/island-clock'
 import type { Pose } from '../game/player'
@@ -27,6 +28,10 @@ import type { Renderer } from './renderer'
 
 const COAST_PROBES = [[0, 0], [6, 0], [-6, 0], [0, 6], [0, -6], [14, 0], [-14, 0], [0, 14], [0, -14]] as const
 
+/** Air speed at which the rushing air becomes audible, and the extra speed that makes it loudest. */
+const QUIET_AIRSPEED = 8
+const LOUD_AIRSPEED = 16
+
 type FrameSample = Pick<FrameStats, 'fps' | 'longestMs' | 'slowFrames'>
 
 interface ViewFrame {
@@ -47,6 +52,7 @@ interface ViewFrame {
 export class IslandView {
   private readonly follow = new FollowCamera()
   private readonly tremble = new CameraShake()
+  private readonly feel = new ViewFeel()
   private strikes = 0
   motion: Motion = 'Idle'
   private fireRefresh = 0
@@ -59,14 +65,31 @@ export class IslandView {
   resetCamera() { this.follow.reset() }
   beginIsland() {
     this.resetCamera()
+    this.feel.reset()
     this.strikes = 0
     this.weatherAudioRefresh = 0
     this.cloudRefresh = 0
   }
+  /** Move the camera behind the figure back while it fights, so the figure does not hide its foe. */
+  fight(fighting: boolean) { this.follow.fighting = fighting }
   invalidateLights() { this.fireRefresh = 0 }
   /** Shake the camera after a blast with the largest offset `amount` in blocks. */
   shake(amount: number) { this.tremble.kick(amount) }
-  swing(animation: number) { if (this.renderer.swingHeldItem(animation)) this.strikes++ }
+  /** Let the view sink after a landing at `speed` blocks per second. */
+  land(speed: number) { this.feel.land(speed) }
+
+  /** Start a swing unless the last one is still under way; returns whether it started. */
+  swing(animation: number) {
+    const started = this.renderer.swingHeldItem(animation)
+    if (started) this.strikes++
+    return started
+  }
+
+  /** How much a frame at `speed` blocks per second zooms the view; reduced motion keeps its width. */
+  speedZoom(elapsed: number, speed: number, reducedMotion: boolean) {
+    this.feel.advance(elapsed, speed)
+    return reducedMotion ? 1 : this.feel.zoom
+  }
 
   playerCamera({ player, world }: Session, elapsed: number, blend = 1, cabin = false): Pose & { third: boolean; avatarPose: Pose } {
     const { yaw, pitch } = player.pose
@@ -94,16 +117,17 @@ export class IslandView {
     const roof = atSea ? 0 : world.precipitationCeiling(Math.floor(x), Math.floor(z)) - y
     this.audio.weather(weather, {
       submerged, covered: roof > .08, deep: roof > 10,
+      rush: atSea ? 0 : Math.min(1, Math.max(0, (session.player.airspeed - QUIET_AIRSPEED) / LOUD_AIRSPEED)),
       vacuum: Boolean(world.terrain.moon) || rocket?.space === 1, thrust: rocket?.thrust,
       shore: atSea ? 1 : this.shore(world, eye),
       fire: atSea ? 0 : (1 - fire.distanceTo(eye, 9) / 9) ** 2,
     }, world.id)
   }
 
-  /** The camera position moved by the current blast tremble, unless the player prefers reduced motion. */
+  /** The camera position moved by the current blast tremble and the last landing, unless the player prefers reduced motion. */
   private shaken(position: Vec3, elapsed: number, reducedMotion: boolean): Vec3 {
     const offset = this.tremble.offset(elapsed)
-    return reducedMotion ? position : [position[0] + offset[0], position[1] + offset[1], position[2] + offset[2]]
+    return reducedMotion ? position : [position[0] + offset[0], position[1] + offset[1] - this.feel.dip, position[2] + offset[2]]
   }
 
   private shore(world: World, [x, y, z]: Vec3) {

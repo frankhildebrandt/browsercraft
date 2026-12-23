@@ -14,6 +14,8 @@ import type { BlockTextureAtlas } from './block-texture-atlas'
 import { woodBase, woodVariantOf } from '../world/wood-species'
 import { foodByItem } from '../world/foods'
 import { foodModel } from './food-model'
+import { heldWeapon } from './combat/class-weapons'
+import type { ClassId } from '../game/combat/classes'
 
 const SWING_SECONDS = .32
 const basis = new Matrix4()
@@ -84,6 +86,7 @@ export class HeldItem {
   private readonly fill = new HemisphereLight(0xfff2db, 0x879daf)
   private readonly key = new DirectionalLight(0xfff3dd)
   private readonly models = new Map<number, Group | null>()
+  private readonly weapons = new Map<ClassId, Object3D | null>()
   private lastStrike = -Infinity
   private gait = 0
   private gaitWeight = 0
@@ -119,10 +122,10 @@ export class HeldItem {
     this.gait = this.gaitWeight = 0
   }
 
-  /** Render the arm and any equipment after clearing the world's depth buffer. */
+  /** Render the arm and any equipment after clearing the world's depth buffer; in a fight the weapon of the class `fightsAs`. */
   render(gl: WebGLRenderer | WebGPURenderer, id: number, avatar: Avatar, aspect: number, now: number, daylight: number,
-    underwater: boolean, exposure: number, elapsed: number, walkingSpeed: number, offhandTorch?: number, bite?: number) {
-    const model = this.model(id)
+    underwater: boolean, exposure: number, elapsed: number, walkingSpeed: number, offhandTorch?: number, bite?: number, fightsAs?: ClassId) {
+    const model = (fightsAs && this.weapon(fightsAs)) ?? this.model(id)
     if (this.tool.children[0] !== (model ?? undefined)) {
       this.tool.clear()
       if (model) this.tool.add(model)
@@ -187,6 +190,12 @@ export class HeldItem {
       gl.autoClear = autoClear
       gl.info.autoReset = autoReset
     }
+  }
+
+  private weapon(id: ClassId) {
+    let weapon = this.weapons.get(id)
+    if (weapon === undefined) this.weapons.set(id, weapon = heldWeapon(id) ?? null)
+    return weapon ?? undefined
   }
 
   private holdBlock(id?: number) {

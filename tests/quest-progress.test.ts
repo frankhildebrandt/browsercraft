@@ -38,6 +38,9 @@ test('the view counts the goods in the backpack and says what fits the state', (
     { label: expect.stringContaining('8 × '), current: 3, required: 8, item: Block.Torch },
     { label: 'Besuche Stollen', current: 0, required: 1 },
   ])
+  // Once handed in, the goods are gone, but the quest still shows as fulfilled.
+  log.complete('q2')
+  expect(questView(quest, 'Ole', log.record('q2'), new Inventory()).objectives.map(({ current }) => current)).toEqual([8, 1])
 })
 
 test('handing over takes the goods and gives the reward items, all or nothing', () => {

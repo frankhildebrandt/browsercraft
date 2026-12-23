@@ -61,6 +61,8 @@ test('the release manifest only accepts local immutable asset paths', () => {
   expect(parseRelease(release)).toEqual(release)
   expect(parseRelease({ ...release, files: ['assets/../../api/online'] })).toBeUndefined()
   expect(parseRelease({ ...release, files: ['https://invalid.example/index.js'] })).toBeUndefined()
+  const media = Array.from({ length: 300 }, (_, index) => `assets/media/${index}.glb`)
+  expect(parseRelease({ ...release, files: media })?.files).toHaveLength(300)
 })
 
 test('a retired island redirects automatic resumptions without reusing their pose or redirecting manual joins', () => {

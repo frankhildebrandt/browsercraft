@@ -47,6 +47,9 @@ export function pickMove(moves: readonly MobMove[], phase: number, situation: Mo
   })
 }
 
+/** Whether a mob holds on to casting ability `id`: nothing stops a boss that winds up a blow on the ground, only its calls and bolts. */
+export const holdsCast = ({ unshakable }: MobSpecies, id: AbilityId) => Boolean(unshakable && (ability(id) as AbilityDefinition).radius)
+
 /** Blocks at which a hostile mob of `mobLevel` notices a character of `playerLevel`: weaker characters are seen from farther away. */
 export function noticeRange(sight: number, mobLevel: number, playerLevel: number) {
   return sight * Math.min(1.5, Math.max(.4, 1 + .1 * (mobLevel - playerLevel)))

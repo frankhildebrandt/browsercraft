@@ -14,7 +14,7 @@ function objectiveView(objective: QuestObjective, reached: boolean, stock: Stock
     return { label: `Bringe ${goodsLabel(item, count)}`, current: Math.min(count, stock.count(item)), required: count, item }
   }
   if (objective.kind === 'slay') {
-    return { label: `Besiege ${objective.name}`, current: Math.min(objective.count, slain), required: objective.count }
+    return { label: `Besiege ${objective.name}`, current: Math.min(objective.count, slain), required: objective.count, mob: objective.mob }
   }
   const label = objective.kind === 'visit' ? `Besuche ${objective.place}` : `Richte ${objective.name} Grüße aus`
   return { label, current: Number(reached), required: 1 }
@@ -22,11 +22,13 @@ function objectiveView(objective: QuestObjective, reached: boolean, stock: Stock
 
 /**
  * Every objective of `quest` with how far the player got: goods count from the backpack, places and errands once
- * reached, mobs as they are defeated.
+ * reached, mobs as they are defeated. A quest that was handed in stays fulfilled, though its goods are gone.
  */
 export function objectiveViews(quest: QuestDefinition, record: QuestRecord | undefined, stock: Stock): ObjectiveView[] {
-  return quest.objectives.map((objective, index) =>
-    objectiveView(objective, record?.marks.includes(index) ?? false, stock, record?.tally?.[index]))
+  return quest.objectives.map((objective, index) => {
+    const view = objectiveView(objective, record?.marks.includes(index) ?? false, stock, record?.tally?.[index])
+    return record?.status === 'done' ? { ...view, current: view.required } : view
+  })
 }
 
 /** Where the player stands with `quest`, given its record in the player's log and the goods the player carries. */

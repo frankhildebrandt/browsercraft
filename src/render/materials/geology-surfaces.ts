@@ -3,8 +3,7 @@ import type { RGB, Sample } from 'slop3.js/materials/patterns'
 import { Block } from '../../world/block-ids'
 import { geologyMaterials, woodSpecies } from '../../world/geology-materials'
 import { geologyTile, speciesRingsTile } from '../../world/tiles'
-import { paint } from './surface'
-import type { Surface } from './surface'
+import { recipe, type Recipes } from './surface'
 import { rings } from './wood'
 
 function mineralSurface(id: number, color: RGB, gem: boolean, u: number, v: number): Sample {
@@ -56,11 +55,11 @@ function bark(id: number, color: RGB, u: number, v: number): Sample {
     height: .22 + .56 * ridge - marks * .12, roughness: .87 }
 }
 
-export function geologySurfaces(): Record<number, Surface> {
-  const result: Record<number, Surface> = {}
+export function geologySurfaces(): Recipes {
+  const result: Recipes = {}
   for (const { id, color, finish } of geologyMaterials) {
     const tintColor = hexColor(color)
-    result[geologyTile(id)] = paint((u, v) => {
+    result[geologyTile(id)] = recipe((u, v) => {
       switch (finish) {
         case 'lava': return lava(u, v)
         case 'ore': case 'gem': return mineralSurface(id, tintColor, finish === 'gem', u, v)
@@ -72,7 +71,7 @@ export function geologySurfaces(): Record<number, Surface> {
   }
   for (const { id, color } of woodSpecies) {
     const wood = tint(hexColor(color), [239, 200, 139], .5)
-    result[speciesRingsTile(id)] = paint((u, v) => {
+    result[speciesRingsTile(id)] = recipe((u, v) => {
       const original = rings(u, v)
       const distance = Math.hypot(u - .48, v - .52)
       const fiber = fraction(distance * (17 + id % 8))

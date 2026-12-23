@@ -8,6 +8,7 @@ import { npcRoles, npcTitle } from '../game/npcs/npc-roles'
 import { NPC_WALK_SPEED } from '../game/npcs/npc-walker'
 import { Avatars } from './avatars'
 import type { AvatarPeer } from './avatars'
+import { sizeLabel } from './label-size'
 import { disposeLabel, npcNameplate, speechBubble } from './npc-labels'
 
 /** Walking speed of a player, whose stride the walk clips are made for. */
@@ -23,6 +24,8 @@ const GOLDEN = .618
 const MARK_LIFT = .5
 const MARK_BOB = .06
 const MARK_BOB_SPEED = 2.2
+/** How fast the quest marks shrink away when a fight begins and come back after it. */
+const HUSH_RATE = 7
 
 interface Bubble { readonly sprite: Sprite; age: number }
 
@@ -36,6 +39,9 @@ export class NpcFigures {
   private readonly swings = new Map<string, number>()
   private marks: ReadonlyMap<number, QuestMark> = new Map()
   private readonly markSprites = new Map<number, Sprite>()
+  /** Whether the player fights, so that signs over peaceful heads would cover its foes. */
+  hushed = false
+  private presence = 1
   private clock = 0
   private readonly avatars: Avatars
   private focused?: string
@@ -44,7 +50,7 @@ export class NpcFigures {
   constructor() {
     this.avatars = new Avatars(undefined, {
       nameplate: id => this.nameplate(id),
-      showLabel: (id, distanceSquared) => id === this.focused || distanceSquared < LABEL_RANGE ** 2,
+      showLabel: (id, distanceSquared) => id === this.focused || !this.hushed && distanceSquared < LABEL_RANGE ** 2,
       hideBeyond: HIDE_BEYOND,
     })
   }
@@ -103,12 +109,17 @@ export class NpcFigures {
   update(dt: number, eye: Vector3) {
     this.work(dt)
     this.clock += dt
+    this.presence += (Number(!this.hushed) - this.presence) * Math.min(1, dt * HUSH_RATE)
     for (const [id, sprite] of this.markSprites) {
       sprite.position.y = sprite.userData.base + Math.sin(this.clock * MARK_BOB_SPEED + id) * MARK_BOB
+      sizeLabel(sprite, eye)
+      sprite.scale.multiplyScalar(this.presence)
+      sprite.visible = this.presence > .03
     }
     this.avatars.update(dt, eye)
     for (const [id, bubble] of this.bubbles) {
       bubble.age += dt
+      if (bubble.sprite.parent) sizeLabel(bubble.sprite, eye)
       bubble.sprite.material.opacity = Math.min(1, (BUBBLE_SECONDS - bubble.age) / BUBBLE_FADE)
       if (bubble.age >= BUBBLE_SECONDS || !bubble.sprite.parent) this.silence(id)
     }

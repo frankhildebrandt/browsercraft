@@ -16,7 +16,8 @@ import { isLeafLitter, saplings } from '../world/tree-seeds'
 import { isTrailSign, type TrailDirection } from '../world/trail-signs'
 import type { ElementCache } from './element-cache'
 import { slot } from './elements'
-import { renderSatiation } from './satiation-meter'
+import { PlaceBanner } from './place-banner'
+import { SatiationMeter } from './satiation-meter'
 
 const directionArrows = ['↑', '↖', '←', '↙', '↓', '↘', '→', '↗']
 function directionArrow(dx: number, dz: number, yaw: number) {
@@ -35,6 +36,8 @@ const altitude = new Intl.NumberFormat('de', { maximumFractionDigits: 0 })
 export class GameHud {
   private previousBar = ''
   private aimPosition = '50% 50%'
+  private readonly place = new PlaceBanner()
+  private readonly satiation = new SatiationMeter()
 
   constructor(private readonly dom: ElementCache, private readonly icon: (id: number) => string) {}
 
@@ -98,6 +101,8 @@ export class GameHud {
     const landmarkName = landmark?.configuration.get('Gipfelname') ?? landmark?.configuration.get('Brückenname') ??
       (landmark?.design.landmark ? landmark.design.name : undefined)
     this.dom.text('hud-world', `${session.name} · ${place}${landmarkName ? ` · ${landmarkName}` : ''}${mode}${movement}${sighting ? ` · ${sighting}` : ''}`)
+    if (landmarkName) this.place.enter(String(landmarkName), session.name)
+    else if (!outside) this.place.enter(session.name, place)
     const selected = stacks[session.selected]
     const meal = selected && !free && foodByItem.has(selected.id) ? ` · ${control === 'lock' ? 'Rechts' : 'K'} halten zum Essen` : ''
     this.dom.text('selection-name', selected ? `${itemInfo(selected.id)!.name} · ${free ? '∞' : selected.count}${meal}` : 'Hand')
@@ -119,7 +124,7 @@ export class GameHud {
       this.dom.get<HTMLProgressElement>('offshore-health').value = health
       this.dom.text('offshore-value', `${Math.ceil(health)} %`)
     }
-    renderSatiation(this.dom, session)
+    this.satiation.render(this.dom, session)
     const hit = interaction.hit
     this.dom.get('target-tag').hidden = !hit
     if (hit) {

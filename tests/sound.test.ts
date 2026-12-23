@@ -29,7 +29,7 @@ test('surface sounds follow material states and actual foot contact', () => {
 test('foley tracks travel, ignores flight and blocked input, and plays a single landing or splash', () => {
   const footsteps = new Footsteps()
   const player = { pose: { position: [.5, 1, .5] as Vec3, yaw: 0, pitch: 0 }, grounded: true, swimming: false,
-    flying: false, travel: { walk: 0, swim: 0, climb: 0 } }
+    flying: false, takeoff: false, travel: { walk: 0, swim: 0, climb: 0 } }
   const read = (_: number, y: number) => y === 0 ? Block.Snow : Block.Air
   for (let i = 0; i < 15; i++) expect(footsteps.update(player, read, true)).toBeUndefined()
   player.travel.walk = .6
@@ -50,6 +50,13 @@ test('foley tracks travel, ignores flight and blocked input, and plays a single 
   player.flying = true
   player.travel.swim = 20
   expect(footsteps.update(player, read, true)).toBeUndefined()
+})
+
+test('a jump pushes off from the ground it leaves', () => {
+  const player = { pose: { position: [.5, 1.11, .5] as Vec3, yaw: 0, pitch: 0 }, grounded: false, swimming: false,
+    flying: false, takeoff: true, travel: { walk: 0, swim: 0, climb: 0 } }
+  expect(new Footsteps().update(player, (_, y) => y === 0 ? Block.Boards : Block.Air, false))
+    .toMatchObject({ event: 'step', ground: { id: Block.Boards } })
 })
 
 test('all sound variants ship locally and alternate rather than repeating the same take', () => {

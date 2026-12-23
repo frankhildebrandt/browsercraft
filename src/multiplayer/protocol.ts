@@ -41,6 +41,7 @@ import type { TntFuse } from '../game/tnt/explosives'
 import type { BlastCell } from '../game/tnt/blast'
 import { ABILITY_SLOTS, CLASS_IDS } from '../game/combat/classes'
 import type { ClassId } from '../game/combat/classes'
+import type { AllyCard } from '../game/combat/ally-wire'
 import { MAX_MOB_ID } from '../game/combat/combat-wire'
 import type { CombatEvent, CombatState, MobCard, MobPose } from '../game/combat/combat-wire'
 
@@ -211,6 +212,7 @@ export type ServerMessage = Welcome | AppearanceChange |
   MobUpdate |
   CombatUpdate |
   CombatEvents |
+  AllyUpdate |
   TntPrimed |
   TntExplode |
   { type: 'error'; message: string; retry?: true; upgrade?: true }
@@ -245,6 +247,8 @@ export type MobUpdate = { type: 'mobs'; enter?: MobCard[]; poses?: MobPose[]; le
 export type CombatUpdate = { type: 'combat' } & CombatState
 /** What happened in the fights near the receiving player since the last message. */
 export type CombatEvents = { type: 'combat-events'; events: CombatEvent[] }
+/** How all other fighting characters on the island are. */
+export type AllyUpdate = { type: 'allies'; allies: AllyCard[] }
 
 /** NPCs coming into a player's view, new poses of known ones and NPCs leaving the view. */
 export type NpcUpdate = { type: 'npcs'; enter?: NpcCard[]; poses?: NpcPose[]; leave?: number[] }

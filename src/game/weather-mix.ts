@@ -26,6 +26,7 @@ export function weatherMix(weather: WeatherFrame, space: AcousticSpace): Record<
   const { submerged, covered, deep, shore, fire } = space
   const shelter = openAir(space)
   const { rain, wind, snow, ash } = weather
+  const rush = submerged ? 0 : space.rush ?? 0
   const gusts = Math.min(1, wind * .72 + snow * .18 + ash * .16)
   const rainfall = smooth(0, .22, rain) * (.3 + .32 * rain)
   const shares = rainShares(rain)
@@ -41,7 +42,8 @@ export function weatherMix(weather: WeatherFrame, space: AcousticSpace): Record<
     hail: { level: Math.min(.6, weather.hail * .6) * (onRoof ? .7 : shelter), cutoff: muffled ? 2_400 : 7_000 },
     leaves: { level: weather.petals * .46 * shelter, cutoff: muffled ? 900 : 8_000 },
     chimes: { level: weather.glimmer * .36 * (submerged ? 0 : covered ? .5 : 1), cutoff: deep ? 1_600 : 9_000 },
-    wind: { level: space.vacuum ? 0 : (.045 + gusts ** 1.45 * .52) * shelter, cutoff: covered ? 480 : 940 + gusts * 3_600 },
+    wind: { level: space.vacuum ? 0 : Math.max((.045 + gusts ** 1.45 * .52) * shelter, rush * .5),
+      cutoff: Math.max(covered ? 480 : 940 + gusts * 3_600, rush * 4_200) },
     surf: { level: space.vacuum ? 0 : submerged ? .16 : shore * (.17 + Math.min(1, gusts + .4 * rain) * .28) * (covered ? .18 : 1),
       cutoff: submerged ? 290 : covered ? 760 : 3_600 + gusts * 3_800 },
     cave: { level: deep && !submerged ? .16 : 0, cutoff: 2_800 },

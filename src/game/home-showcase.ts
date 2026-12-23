@@ -43,7 +43,7 @@ export class HomeShowcase {
     const switchAt = this.shown ? this.shownAt + INTERVAL : now
     if (!this.next && now >= this.retryAt && switchAt - now <= PREFETCH_LEAD) this.next = this.prepare()
     const next = this.next
-    next?.chunks.update(next.view?.eye, RADIUS)
+    next?.chunks.update(next.view?.eye, RADIUS, undefined, !this.shown)
     if (next?.view && next.chunks.loaded > 0 && next.chunks.pendingSurface === 0 && now >= switchAt) {
       this.shown?.chunks.dispose()
       this.shown = next
@@ -74,7 +74,7 @@ export class HomeShowcase {
     const tilt = weather.sky.strength > .25 ? .085 : 0
     beforeRender()
     const drawn = this.renderer.render(eye, yaw + drift, pitch + tilt, scene.time, animation, false, elapsed, weather, scene.world, scene)
-    if (!drawn || this.painted || scene.meshes.size) return false
+    if (!drawn || this.painted || scene.meshes.size || !this.renderer.warmShaders()) return false
     this.painted = true
     return true
   }

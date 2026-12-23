@@ -2,8 +2,7 @@ import { hexColor, shade } from 'slop3.js/materials/patterns'
 import type { RGB } from 'slop3.js/materials/patterns'
 import { foods } from '../../world/foods'
 import { forageTile } from '../../world/tiles'
-import { paint } from './surface'
-import type { Surface } from './surface'
+import { recipe, type Recipes } from './surface'
 
 const sprites = {
   brush: [
@@ -35,13 +34,13 @@ const sprites = {
 const leaves: RGB = [50, 106, 57]
 const highlight: RGB = [102, 152, 64]
 
-export function forageSurfaces(): Record<number, Surface> {
+export function forageSurfaces(): Recipes {
   return Object.fromEntries(foods.map(food => {
     const sprite = sprites[food.shape]
     const fruit = hexColor(food.color)
     const stem: RGB = food.shape === 'mushroom' ? [219, 194, 147] : [112, 91, 54]
     const palette: Record<string, RGB> = { g: leaves, l: highlight, s: stem, f: fruit, F: shade(fruit, 39) }
-    return [forageTile(food.block), paint((u, v) => {
+    return [forageTile(food.block), recipe((u, v) => {
       const color = palette[sprite[Math.floor(v * sprite.length)][Math.floor(u * 12)]]
       return { color: color ?? leaves, alpha: Number(Boolean(color)), height: .52, roughness: .82 }
     })]

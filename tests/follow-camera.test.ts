@@ -42,3 +42,18 @@ test('the shoulder camera stops at the same waterline as the eyes', () => {
   expect(dryCamera[1]).toBeGreaterThanOrEqual(2.46)
   expect(dryCamera[2]).toBeGreaterThan(1)
 })
+
+test('in a fight the camera eases back and up, and returns once it is over', () => {
+  const camera = new FollowCamera(), open = () => Block.Air
+  const calm = camera.position(eye, forward, 0, open, .016)!
+  camera.fighting = true
+  const start = camera.position(eye, forward, 0, open, .016)!
+  expect(start[2] - calm[2]).toBeLessThan(.3)
+  for (let frame = 0; frame < 200; frame++) camera.position(eye, forward, 0, open, .016)
+  const fighting = camera.position(eye, forward, 0, open, .016)!
+  expect(fighting[2]).toBeGreaterThan(calm[2] + 2)
+  expect(fighting[1]).toBeGreaterThan(calm[1] + .5)
+  camera.fighting = false
+  for (let frame = 0; frame < 200; frame++) camera.position(eye, forward, 0, open, .016)
+  expect(camera.position(eye, forward, 0, open, .016)![2]).toBeCloseTo(calm[2], 1)
+})

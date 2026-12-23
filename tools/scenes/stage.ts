@@ -58,17 +58,10 @@ export class SceneStage {
     for (const { npc, text } of built.npcs?.speech ?? []) this.renderer.npcSay(npc, text)
     const mobs = built.mobs
     if (mobs) {
-      this.renderer.mobs.sync(mobs.figures)
-      this.renderer.mobs.select(mobs.selected)
-      for (const event of mobs.events ?? []) this.renderer.mobs.event(event, player => this.chest(player))
+      this.renderer.fights.sync(mobs.figures)
+      this.renderer.fights.select(mobs.selected)
+      for (const event of mobs.events ?? []) this.renderer.fights.event(event, '')
     }
-  }
-
-  /** The chest of the scene figure `figur-<index>` of the first view that has it, where shots at it arrive. */
-  private chest(player: string): Vec3 | undefined {
-    const index = Number(player.replace('figur-', ''))
-    const figure = this.built.views.find(view => view.figures?.[index])?.figures?.[index]
-    return figure && [figure.position[0], figure.position[1] + 1.1, figure.position[2]]
   }
 
   /** Apply the island preview, metro, graphics profile and mesh stage a view asks for. */

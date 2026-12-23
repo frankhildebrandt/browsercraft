@@ -54,7 +54,7 @@ export const classes = {
     armor: 46, armorPerLevel: 10,
     resource: { name: 'Schwung', color: '#e0a04a', max: 100, start: 0, perSecond: 0, atRest: -4 },
     abilities: [{ ability: 'slash', level: 1 }, { ability: 'heavy-blow', level: 1 }, { ability: 'shield-bash', level: 2 },
-      { ability: 'challenge', level: 3 }, { ability: 'whirl', level: 5 }, { ability: 'steadfast', level: 7 }],
+      { ability: 'charge', level: 3 }, { ability: 'whirl', level: 5 }, { ability: 'steadfast', level: 7 }],
   },
   tracker: {
     name: 'Fährtenleser', role: 'Fernkampf · Bogen, Gift und Fallen', color: '#8fbf5a',

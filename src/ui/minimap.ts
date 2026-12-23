@@ -1,3 +1,4 @@
+import type { MapMark } from '../game/combat/combat-control'
 import type { Pose } from '../game/player'
 import type { World } from '../world/world'
 import { ChartViewport } from 'slop3.js/navigation/viewport'
@@ -15,6 +16,7 @@ export class Minimap {
   private readonly player = by('minimap-player')
   private readonly view = new ChartViewport()
   private island?: MappedIsland
+  private shown = ''
 
   constructor(private readonly source: Pick<IslandMapSource, 'load'>) {}
 
@@ -51,12 +53,14 @@ export class Minimap {
     this.island = undefined
   }
 
-  /** Keep north fixed as the player turns and scroll the terrain underneath their arrow. */
-  render({ position: [x, , z], yaw }: Pick<Pose, 'position' | 'yaw'>) {
+  /** Keep north fixed as the player turns and scroll the terrain and the `marks` on it underneath their arrow. */
+  render({ position: [x, , z], yaw }: Pick<Pose, 'position' | 'yaw'>, marks: readonly MapMark[] = []) {
     if (!this.island?.raster) return
     this.player.style.setProperty('--heading', `${-yaw}rad`)
     const view = this.view
-    if (!this.panel.hidden && x === view.center[0] && z === view.center[1]) return
+    const shown = marks.map(mark => `${mark.x.toFixed(1)},${mark.z.toFixed(1)}${mark.sought ? '!' : ''}`).join()
+    if (!this.panel.hidden && x === view.center[0] && z === view.center[1] && shown === this.shown) return
+    this.shown = shown
     const context = this.canvas.getContext('2d')
     if (!context) return
     view.center = [x, z]
@@ -66,6 +70,29 @@ export class Minimap {
     const [left, top] = view.project([terrain.minX, terrain.minZ])
     context.drawImage(this.island.raster, left, top, terrain.width * view.scale, terrain.depth * view.scale)
     drawMapPorts(context, view, dock)
+    for (const mark of marks) drawMark(context, view.project([mark.x, mark.z]), mark)
     this.panel.hidden = false
+  }
+}
+
+function drawMark(context: CanvasRenderingContext2D, [x, y]: readonly [number, number], { color, large, sought }: MapMark) {
+  const radius = large ? 6 : 3.4
+  if (sought) drawTarget(context, x, y, radius + 3.6)
+  context.beginPath()
+  context.arc(x, y, radius, 0, Math.PI * 2)
+  context.fillStyle = color
+  context.strokeStyle = '#1a0d0a'
+  context.lineWidth = 2
+  context.fill()
+  context.stroke()
+}
+
+/** A golden ring around the prey of a quest. */
+function drawTarget(context: CanvasRenderingContext2D, x: number, y: number, radius: number) {
+  context.beginPath()
+  context.arc(x, y, radius, 0, Math.PI * 2)
+  for (const [strokeStyle, lineWidth] of [['#1a0d0a', 4.5], ['#ffd34a', 2.2]] as const) {
+    Object.assign(context, { strokeStyle, lineWidth })
+    context.stroke()
   }
 }

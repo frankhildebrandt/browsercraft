@@ -131,22 +131,19 @@ export const layout = `
       <div><progress id="offshore-health" max="100" value="100" aria-label="Leben"></progress><span id="offshore-value"></span></div>
     </div>
     <div id="combat-frames" hidden>
-      <section id="combat-player" class="unit-frame" aria-label="Deine Figur">
-        <header><strong id="combat-class"></strong><span id="combat-level"></span></header>
-        <div class="unit-bar health"><i id="combat-health-fill"></i><span id="combat-health-text"></span></div>
-        <div class="unit-bar resource" id="combat-resource"><i id="combat-resource-fill"></i><span id="combat-resource-text"></span></div>
-        <div class="unit-bar experience"><i id="combat-xp-fill"></i><span id="combat-xp-text"></span></div>
-        <ul id="combat-auras" class="aura-list" aria-label="Effekte"></ul>
-        <p id="combat-hint" class="unit-hint" hidden><kbd>C</kbd> Klasse wählen</p>
-      </section>
-      <section id="combat-target" class="unit-frame" aria-label="Ziel" hidden>
-        <header><strong id="combat-target-name"></strong><span id="combat-target-level"></span></header>
-        <div class="unit-bar health"><i id="combat-target-fill"></i><span id="combat-target-text"></span></div>
-        <div class="unit-bar cast" id="combat-target-cast" hidden><i id="combat-target-cast-fill"></i><span id="combat-target-cast-text"></span></div>
-      </section>
+      <section id="combat-player" class="unit-frame" aria-label="Deine Figur"><p id="combat-hint" class="unit-hint" hidden><kbd>C</kbd> Klasse wählen</p></section>
+      <section id="combat-target" class="unit-frame" aria-label="Ziel" hidden></section>
+      <div id="combat-allies" aria-label="Mitspieler" hidden></div>
     </div>
+    <div id="combat-wound" aria-hidden="true"></div>
+    <div id="foe-pointers" aria-hidden="true"></div>
     <div id="combat-text" aria-hidden="true"></div>
+    <div id="place-banner" role="status" hidden><strong id="place-name"></strong><span id="place-detail"></span></div>
     <p id="combat-banner" role="status" hidden></p>
+    <p id="quest-progress" role="status" hidden></p>
+    <p id="quest-finished" role="status" hidden></p>
+    <p id="combat-refusal" role="status" hidden></p>
+    <ul id="loot-feed" role="status" aria-label="Beute"></ul>
     <aside id="quest-tracker" aria-label="Aufträge" hidden></aside>
     <p id="debug-panel" hidden></p>
     <section id="metro-journey" aria-label="U-Bahn-Fahrt" hidden>
@@ -163,13 +160,14 @@ export const layout = `
         <span class="minimap-north">N</span>
       </div>
       <div id="satiation-meter" hidden><span>Sättigung</span><progress id="satiation-bar" max="100" value="100" aria-label="Sättigung"></progress><span id="satiation-value"></span></div>
-      <p id="combat-log" role="status" hidden></p>
-      <div id="combat-cast" class="unit-bar cast" hidden><i id="combat-cast-fill"></i><span id="combat-cast-text"></span></div>
+      <div id="combat-cast" class="unit-bar cast" hidden></div>
       <div id="combat-bar" class="ability-bar" aria-label="Fähigkeiten" hidden></div>
       <div id="selection-name"></div>
       <div id="hotbar" class="slots hotbar"></div>
+      <div id="combat-xp" class="unit-bar experience" hidden><i id="combat-xp-fill"></i><span id="combat-xp-text"></span></div>
       <div id="play-hint"></div>
     </div>
   </section>
   <div id="toast" role="status" hidden></div>
+  <div id="defeat" role="status" hidden><strong id="defeat-title"></strong><em id="defeat-foe"></em><span>Du erwachst am Startpunkt. Dein Inventar ist bei dir.</span></div>
 `

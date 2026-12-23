@@ -55,6 +55,7 @@ export class DialoguePanel {
     this.highlight = Math.max(0, this.entries.findIndex(entry => entry.primary))
     this.quest.replaceChildren(...(page.kind === 'quest' ? this.questDetails(page.quest) : []))
     this.quest.hidden = page.kind !== 'quest'
+    this.quest.classList.toggle('finished', page.kind === 'quest' && page.quest.state === 'done')
     this.speak(page.kind === 'quest' ? page.quest.text : page.text, instant)
   }
 

@@ -119,7 +119,7 @@ test('remote effects play edits normally and animate lateral gravity without edi
   session.player.teleport({ position: [8.5, 4, 8.5], yaw: 0, pitch: 0 })
   const particles = new Particles()
   const sounds: string[] = []
-  const effects = new BlockEffects({ particles }, { play: sound => sounds.push(sound), resonate: () => {} })
+  const effects = new BlockEffects({ particles }, { play: sound => sounds.push(sound), chip() {}, resonate: () => {} })
   const changes: BlockChange[] = [
     { kind: 'growth', cell, block: Block.Log },
     { kind: 'pickup', cell, block: Block.Air },
@@ -150,7 +150,7 @@ test('remote tuning plays the new pitch once without treating the bowl as a plac
   const cell: Vec3 = [8, 4, 8]
   session.player.teleport({ position: [8.5, 4, 9.5], yaw: 0, pitch: 0 })
   const particles = new Particles(), sounds: string[] = [], tones: number[] = []
-  const effects = new BlockEffects({ particles }, { play: sound => sounds.push(sound), resonate: tone => tones.push(tone) })
+  const effects = new BlockEffects({ particles }, { play: sound => sounds.push(sound), chip() {}, resonate: tone => tones.push(tone) })
   const tuned: BlockChange = { kind: 'edit', cell, block: Block.ResonanceBowl + 1 }
   effects.remote(session, tuned, Block.ResonanceBowl, null, false)
   effects.remote(session, tuned, Block.ResonanceBowl, null, true)

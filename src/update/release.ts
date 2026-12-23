@@ -1,3 +1,6 @@
+/** Bounds a damaged manifest. The game itself ships about 140 files. */
+const MAX_FILES = 1024
+
 export interface ClientRelease {
   version: string
   protocol: number
@@ -9,7 +12,7 @@ export function parseRelease(value: unknown): ClientRelease | undefined {
   const { version, protocol, files } = value as Partial<ClientRelease>
   if (typeof version !== 'string' || !/^[a-f0-9-]{36}$/.test(version) || typeof protocol !== 'number' ||
     !Number.isSafeInteger(protocol) || protocol < 1 ||
-    !Array.isArray(files) || !files.length || files.length > 128 || !files.every(file =>
+    !Array.isArray(files) || !files.length || files.length > MAX_FILES || !files.every(file =>
       typeof file === 'string' && /^assets\/[\w./-]+$/.test(file) && !file.split('/').some(part => part === '..' || part === '.'))) return
   return { version, protocol, files }
 }

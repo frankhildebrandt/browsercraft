@@ -12,6 +12,9 @@ interface Chip extends Particle {
   color: Color
 }
 
+/** How many chips fly how far apart, how long they live at least, and their smallest size and its spread. */
+interface Scatter { count: number; spread: number; lifetime: number; size: number; growth: number }
+
 const scatter = (width: number) => (Math.random() - .5) * width
 const thermalColor = new Color('#def7dc')
 const smokeColor = new Color('#8a8580')
@@ -44,9 +47,18 @@ export class Particles {
   }
 
   burst(cell: Vec3, face: Vec3, color: string, placed: boolean, impact?: Vec3) {
-    const count = placed ? 7 : 19
     const spread = placed ? .45 : impact ? .58 : .82
     const center = impact ?? cell.map((value, axis) => value + .5 + face[axis] * (placed ? .48 : .16)) as Vec3
+    this.scatterChips(center, face, color, placed ? { count: 7, spread, lifetime: .21, size: .038, growth: .045 }
+      : { count: 19, spread, lifetime: .32, size: .053, growth: .085 })
+  }
+
+  /** Knock a few small chips off a block at `impact`. */
+  chip(impact: Vec3, face: Vec3, color: string) {
+    this.scatterChips(impact, face, color, { count: 4, spread: .16, lifetime: .2, size: .03, growth: .04 })
+  }
+
+  private scatterChips(center: Vec3, face: Vec3, color: string, { count, spread, lifetime, size, growth }: Scatter) {
     const base = new Color(color)
     for (let index = 0; index < count; index++) {
       this.chips.add({
@@ -54,8 +66,8 @@ export class Particles {
         velocity: [scatter(3.8) + face[0] * 1.2, Math.random() * 2.8 + .5, scatter(3.8) + face[2] * 1.2],
         axis: [scatter(15), scatter(15), scatter(15)],
         age: 0,
-        lifetime: (placed ? .21 : .32) + Math.random() * .35,
-        size: (placed ? .038 : .053) + Math.random() * (placed ? .045 : .085),
+        lifetime: lifetime + Math.random() * .35,
+        size: size + Math.random() * growth,
         color: base.clone().multiplyScalar(.72 + Math.random() * .65),
         gravity: CHIP_GRAVITY * this.gravity,
       })

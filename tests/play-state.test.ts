@@ -204,3 +204,20 @@ test('a dialogue keeps the world drawn like a menu, Escape asks to end it and it
   expect(state.screen).toBe('playing')
   expect(calls).toContain('playing')
 })
+
+test('after a defeat play goes on without a click, unless the mouse was let go meanwhile', () => {
+  const held = setup('lock', true)
+  held.state.moveTo('loading', true)
+  held.state.revive('Besiegt', 'Zurück')
+  expect(held.state.screen).toBe('playing')
+  expect(held.calls).not.toContain('release')
+  const lost = setup('lock', true)
+  lost.state.moveTo('loading', true)
+  lost.pointer.active = false
+  lost.state.revive('Besiegt', 'Zurück')
+  expect(lost.state.screen).toBe('pause')
+  const drag = setup('drag')
+  drag.state.moveTo('loading', true)
+  drag.state.revive('Besiegt', 'Zurück')
+  expect(drag.state.screen).toBe('playing')
+})

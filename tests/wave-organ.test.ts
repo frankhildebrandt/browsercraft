@@ -18,7 +18,7 @@ test('both strokes of each organ key sound the same pipe on the action channel',
   const cell: Vec3 = [4, 20, 7]
   const effects = new BlockEffects({ particles: new Particles() }, {
     play: () => { throw new Error('an organ key played a block placement sound') },
-    resonate: (frequency, _source, voice) => tones.push([frequency, voice]),
+    chip() {}, resonate: (frequency, _source, voice) => tones.push([frequency, voice]),
   })
   for (const key of [Block.OrganBassKey, Block.OrganThirdKey, Block.OrganFifthKey]) {
     effects.remote(session, { kind: 'edit', cell, block: key + 1 }, key, null, true)

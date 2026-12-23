@@ -1,11 +1,26 @@
-import { aura } from '../game/combat/abilities'
-import type { AuraDefinition } from '../game/combat/abilities'
+import { ability } from '../game/combat/abilities'
 import { classInfo } from '../game/combat/classes'
-import type { ClassDefinition } from '../game/combat/classes'
-import type { AbilityButton, CombatView, TargetView } from '../game/combat/combat-client'
+import type { ClassId } from '../game/combat/classes'
+import type { AllyView } from '../game/combat/allies'
+import type { CastView, CombatView, TargetView } from '../game/combat/combat-client'
+import { CRITICAL_HEALTH } from '../game/combat/heartbeat'
+import type { Pointer } from '../game/combat/bearings'
+import type { MobKind } from '../game/combat/bestiary'
+import type { QuestView } from '../game/quests/quest-types'
 import type { Vec3 } from '../world/grid'
-import { abilityIcon } from './combat-icons'
-import { by, el } from './elements'
+import { AbilityBar } from './ability-bar'
+import { AllyFrames } from './ally-frames'
+import { CastBar } from './cast-bar'
+import { CombatText } from './combat-text'
+import { by } from './elements'
+import { FoePointers } from './foe-pointers'
+import { clampShare, fill, flash, show, write } from './hud-writes'
+import { LootFeed } from './loot-feed'
+import { Notice } from './notice'
+import { PlayNews } from './play-news'
+import { classCrest, mobPortrait, portraitRank } from './portraits'
+import { UnitFrame } from './unit-frame'
+import type { UnitView } from './unit-frame'
 
 /** What the combat displays show at one moment. */
 export interface CombatHudInput {
@@ -14,248 +29,154 @@ export interface CombatHudInput {
   /** Health of the character in percent of its full health. */
   readonly health: number
   readonly target?: TargetView
+  /** Whom the target attacks, as the player reads it. */
+  readonly foe?: string
+  /** The other fighting characters on the island. */
+  readonly allies: readonly AllyView[]
+  /** Where foes outside the view stand. */
+  readonly pointers: readonly Pointer[]
   /** The number keys trigger abilities instead of choosing a hotbar slot. */
   readonly active: boolean
 }
 
-interface Floater {
-  readonly node: HTMLElement
-  /** The place in the world it rises from, or a place on the screen in percent. */
-  readonly at?: Vec3
-  readonly screen?: readonly [number, number]
-  readonly life: number
-  age: number
-}
-
-const FLOAT_SECONDS = 1.3
-/** Blocks a text rises above the place it started at. */
-const FLOAT_RISE = 1.1
-const MOST_FLOATERS = 28
 const BANNER_SECONDS = 4.5
-const LOG_SECONDS = 3.2
+const REFUSAL_SECONDS = 1.8
+const PROGRESS_SECONDS = 3.2
+const FINISHED_SECONDS = 4.4
+/** Loss in percent of the full health that reddens the edge of the view at once. */
+const WOUND_LOSS = 1
+const WOUND_MS = 420
 
-const clamp = (value: number) => Math.min(1, Math.max(0, value))
 const whole = new Intl.NumberFormat('de', { maximumFractionDigits: 0 })
+const named = ({ ability: id, left, total }: CastView) => ({ name: ability(id).name, left, total })
 
-function write(node: HTMLElement, text: string) {
-  if (node.textContent !== text) node.textContent = text
-}
+const ownUnit = (view: CombatView, health: number): UnitView => ({
+  portrait: view.classId, name: classInfo(view.classId).name, level: view.level, detail: view.fighting ? 'Im Kampf' : '',
+  health: Math.ceil(health / 100 * view.maxHealth), maxHealth: view.maxHealth, auras: view.auras, resource: view.resource,
+})
 
-function fill(node: HTMLElement, share: number) {
-  const width = `${Math.round(clamp(share) * 1000) / 10}%`
-  if (node.style.width !== width) node.style.width = width
-}
-
-function show(node: HTMLElement, visible: boolean) {
-  if (node.hidden === visible) node.hidden = !visible
-}
-
-/** Seconds left as a button shows them: whole seconds, and tenths in the last second. */
-const countdown = (seconds: number) => seconds >= 1 ? String(Math.ceil(seconds)) : seconds.toFixed(1).replace('.', ',')
+const targetUnit = ({ kind, name, level, rank, health, maxHealth, auras, cast }: TargetView): UnitView => ({
+  portrait: kind, name, level, detail: rank, health, maxHealth, auras, ...(cast && { cast: { ...named(cast), firm: cast.firm } }),
+})
 
 /**
- * The combat displays of the play screen: the frame of the character with health, class resource, experience and
- * effects, the frame of the selected mob with its cast, the character's own cast bar, the ability bar with cooldowns,
- * and the text that floats up where something is hit.
+ * The combat displays of the play screen: the frames of the character and of the selected mob, the character's cast
+ * bar, the ability bar, the experience bar below it, and the text that floats up where something is hit.
  */
 export class CombatHud {
   private readonly frames = by('combat-frames')
-  private readonly target = by('combat-target')
-  private readonly cast = by('combat-cast')
-  private readonly bar = by('combat-bar')
-  private readonly auras = by('combat-auras')
-  private readonly floatLayer = by('combat-text')
-  private readonly bannerNode = by('combat-banner')
-  private readonly logNode = by('combat-log')
-  private readonly floaters: Floater[] = []
-  private readonly barHint = el('span', 'ability-hint')
-  private readonly nodes = new Map<string, HTMLElement>()
-  private buttons: { readonly node: HTMLElement; readonly wait: HTMLElement }[] = []
-  private barKey = ''
-  private auraKey = ''
-  private bannerTimer?: number
-  private logTimer?: number
-  private spread = 0
+  private readonly player = new UnitFrame(by('combat-player'), id => classCrest(id as ClassId))
+  private readonly target = new UnitFrame(by('combat-target'), kind => mobPortrait(kind as MobKind))
+  private readonly allies = new AllyFrames(by('combat-allies'))
+  private readonly pointers = new FoePointers(by('foe-pointers'))
+  private readonly cast = new CastBar(by('combat-cast'))
+  private readonly barNode = by('combat-bar')
+  private readonly bar = new AbilityBar(this.barNode, slot => this.onAbility?.(slot))
+  private readonly hint = by('combat-hint')
+  private readonly experience = by('combat-xp')
+  private readonly experienceFill = by('combat-xp-fill')
+  private readonly experienceText = by('combat-xp-text')
+  private readonly wound = by('combat-wound')
+  private readonly text = new CombatText(by('combat-text'))
+  private readonly bannerLine = new Notice(by('combat-banner'), BANNER_SECONDS)
+  private readonly refusal = new Notice(by('combat-refusal'), REFUSAL_SECONDS)
+  private readonly progressLine = new Notice(by('quest-progress'), PROGRESS_SECONDS)
+  private readonly finishedLine = new Notice(by('quest-finished'), FINISHED_SECONDS)
+  private readonly news = new PlayNews()
+  private readonly loot: LootFeed
+  private health = 100
 
-  private node(id: string) {
-    let node = this.nodes.get(id)
-    if (!node) this.nodes.set(id, node = by(id))
-    return node
-  }
+  /** Hears of a click on ability `slot`. */
+  onAbility?: (slot: number) => void
+
+  constructor(icon: (id: number) => string) { this.loot = new LootFeed(by('loot-feed'), icon) }
 
   /** Draw the frames, the cast bars and the ability bar; cheap enough to call every frame. */
-  render({ view, health, target, active }: CombatHudInput) {
+  render({ view, health, target, foe, allies, pointers, active }: CombatHudInput) {
     show(this.frames, Boolean(view))
-    show(this.bar, Boolean(view))
-    if (!view) {
-      show(this.cast, false)
-      return
-    }
-    const info: ClassDefinition = classInfo(view.classId)
-    const title = this.node('combat-class')
-    write(title, info.name)
-    if (title.style.color !== info.color) title.style.color = info.color
-    write(this.node('combat-level'), `Stufe ${view.level}`)
-    fill(this.node('combat-health-fill'), health / 100)
-    write(this.node('combat-health-text'), `${whole.format(Math.ceil(health / 100 * view.maxHealth))} / ${whole.format(view.maxHealth)}`)
+    show(this.barNode, Boolean(view))
+    show(this.experience, Boolean(view))
+    this.renderWound(view ? health : 100)
+    this.pointers.render(pointers)
+    this.cast.render(view?.cast && named(view.cast))
+    if (!view) return
+    this.player.render(ownUnit(view, health))
+    this.player.node.classList.toggle('critical', health < CRITICAL_HEALTH)
     this.frames.classList.toggle('fighting', view.fighting)
-    const resource = this.node('combat-resource')
-    show(resource, Boolean(view.resource))
-    if (view.resource) {
-      const meter = this.node('combat-resource-fill')
-      fill(meter, view.resource.value / view.resource.max)
-      if (meter.style.background !== view.resource.color) meter.style.background = view.resource.color
-      write(this.node('combat-resource-text'), `${view.resource.name} ${whole.format(view.resource.value)}`)
-    }
-    fill(this.node('combat-xp-fill'), view.xpNeeded ? view.xp / view.xpNeeded : 1)
-    write(this.node('combat-xp-text'), view.xpNeeded ? `${whole.format(view.xp)} / ${whole.format(view.xpNeeded)} EP` : 'Höchste Stufe')
-    const hint = this.node('combat-hint')
-    show(hint, view.classId === 'wanderer')
-    this.renderAuras(view)
-    this.renderTarget(target)
-    show(this.cast, Boolean(view.cast))
-    if (view.cast) {
-      fill(this.node('combat-cast-fill'), 1 - view.cast.left / Math.max(.05, view.cast.total))
-      write(this.node('combat-cast-text'), `${nameOf(view.cast.ability, view.buttons)} · ${countdown(view.cast.left)} s`)
-    }
-    this.renderBar(view, active)
+    show(this.hint, view.classId === 'wanderer')
+    this.renderTarget(target, foe)
+    this.allies.render(allies)
+    fill(this.experienceFill, view.xpNeeded ? view.xp / view.xpNeeded : 1)
+    write(this.experienceText, view.xpNeeded ? `Stufe ${view.level} · ${whole.format(view.xp)} / ${whole.format(view.xpNeeded)} EP` : 'Höchste Stufe')
+    this.bar.render(view, active)
   }
 
-  private renderAuras({ auras }: CombatView) {
-    const key = auras.map(({ id }) => id).join()
-    if (key !== this.auraKey) {
-      this.auraKey = key
-      this.auras.replaceChildren(...auras.map(({ id }) => {
-        const { name, harmful }: AuraDefinition = aura(id)
-        const item = el('li', harmful ? 'aura harmful' : 'aura')
-        item.append(el('span', '', name), el('b'))
-        return item
-      }))
-    }
-    auras.forEach(({ left }, index) => write(this.auras.children[index].lastElementChild as HTMLElement, left > 600 ? '' : countdown(left)))
-  }
-
-  private renderTarget(target?: TargetView) {
-    show(this.target, Boolean(target))
+  private renderTarget(target?: TargetView, foe?: string) {
+    this.target.render(target && { ...targetUnit(target), ...(foe && { foe: `greift ${foe} an` }) })
+    this.target.node.classList.toggle('on-me', foe === 'dich')
     if (!target) return
-    this.target.dataset.temper = target.temper
-    this.target.dataset.threat = target.threat
-    write(this.node('combat-target-name'), target.name)
-    write(this.node('combat-target-level'), `Stufe ${target.level}${target.rank ? ` · ${target.rank}` : ''}`)
-    fill(this.node('combat-target-fill'), target.share)
-    write(this.node('combat-target-text'), `${whole.format(target.health)} / ${whole.format(target.maxHealth)}`)
-    const cast = this.node('combat-target-cast')
-    show(cast, Boolean(target.cast))
-    if (target.cast) {
-      fill(this.node('combat-target-cast-fill'), 1 - target.cast.left / Math.max(.05, target.cast.total))
-      write(this.node('combat-target-cast-text'), target.cast.name)
-    }
+    const { dataset } = this.target.node
+    dataset.temper = target.temper
+    dataset.threat = target.threat
+    dataset.rank = portraitRank(target.kind)
   }
 
-  private renderBar({ classId, buttons }: CombatView, active: boolean) {
-    const key = `${classId}:${buttons.map(({ learnt }) => Number(learnt)).join('')}`
-    if (key !== this.barKey) {
-      this.barKey = key
-      this.buttons = buttons.map(button => this.button(button))
-      this.bar.replaceChildren(...this.buttons.map(({ node }) => node), this.barHint)
-    }
-    this.bar.classList.toggle('active', active)
-    write(this.barHint, active ? 'X · Werkzeugleiste' : 'X · Kampfleiste')
-    buttons.forEach((button, index) => {
-      const { node, wait } = this.buttons[index]
-      const state = !button.learnt ? 'locked' : button.wait > 0 ? 'wait' : button.affordable ? 'ready' : 'poor'
-      if (node.dataset.state !== state) node.dataset.state = state
-      node.classList.toggle('repeating', button.active)
-      const share = button.wait > 0 ? clamp(button.wait / Math.max(.05, button.span)) : 0
-      const sweep = share.toFixed(3)
-      if (node.style.getPropertyValue('--wait') !== sweep) node.style.setProperty('--wait', sweep)
-      write(wait, button.learnt ? button.wait > 0 ? countdown(button.wait) : '' : `St. ${button.level}`)
+  /** Redden the edge of the view after a loss of health, the more the harder, and keep it red while little is left. */
+  private renderWound(health: number) {
+    const loss = this.health - health
+    this.health = health
+    this.wound.classList.toggle('critical', health > 0 && health < CRITICAL_HEALTH)
+    if (loss < WOUND_LOSS) return
+    this.wound.animate([{ opacity: clampShare(.35 + loss / 30) }, { opacity: 0 }], { duration: WOUND_MS, easing: 'ease-out' })
+  }
+
+  /** Let the button of a pressed key go down; a `refusal` says in red why nothing happens. */
+  press(slot: number, refusal?: string) {
+    this.bar.press(slot, refusal !== undefined)
+    if (refusal !== undefined) this.refuse(refusal)
+  }
+
+  /** Say in red why something cannot be done. */
+  refuse(reason: string) { this.refusal.say(reason) }
+
+  /** The own cast was broken off. */
+  breakCast() { this.cast.fail() }
+
+  float(text: string, tone: string, at: Vec3, color?: string) { this.text.float(text, tone, at, color) }
+  floatOnSelf(text: string, tone: string, color?: string) { this.text.floatOnSelf(text, tone, color) }
+  frame(dt: number, project: (point: Vec3) => readonly [number, number] | undefined) { this.text.frame(dt, project) }
+
+  /** Call something out across the screen: a boss that changes its fight, or a new level. */
+  banner(text: string) { this.news.tell(() => this.bannerLine.say(text)) }
+
+  /** Keep big news back while a menu covers the play screen. */
+  hold(held: boolean) { this.news.hold(held) }
+
+  /** Celebrate a quest that was handed in, together with what it paid. */
+  finished({ title, reward: { xp = 0, taler, items } }: Pick<QuestView, 'title' | 'reward'>) {
+    this.news.tell(() => {
+      this.finishedLine.say(title)
+      this.reward(xp, taler, items.map(({ id, count }) => [id, count]))
     })
   }
 
-  private button({ slot, definition }: AbilityButton) {
-    const node = el('div', 'ability')
-    node.title = definition.name
-    node.innerHTML = abilityIcon(definition.icon)
-    const wait = el('span', 'ability-wait')
-    node.append(el('i', 'ability-sweep'), el('span', 'ability-key', String(slot + 1)), wait)
-    if (definition.cost) node.append(el('span', 'ability-cost', String(definition.cost)))
-    return { node, wait }
-  }
+  /** Say how much further the player got with its quests. */
+  progress(gains: readonly string[]) { if (gains.length) this.progressLine.say(gains.join(' · ')) }
 
-  /** Let `text` rise from the place `at` in the world; `tone` names its style and `color` overrides its colour. */
-  float(text: string, tone: string, at: Vec3, color?: string) {
-    this.spread = (this.spread + 1) % 5
-    this.addFloater({ node: this.floaterNode(text, tone, color), at: [at[0] + (this.spread - 2) * .12, at[1], at[2]], life: FLOAT_SECONDS, age: 0 })
-  }
-
-  /** Let `text` rise in front of the player, for what happens to the own character. */
-  floatOnSelf(text: string, tone: string, color?: string) {
-    this.spread = (this.spread + 1) % 5
-    this.addFloater({ node: this.floaterNode(text, tone, color), screen: [50 + (this.spread - 2) * 3.5, 66], life: FLOAT_SECONDS, age: 0 })
-  }
-
-  private floaterNode(text: string, tone: string, color?: string) {
-    const node = el('span', `combat-float ${tone}`, text)
-    if (color) node.style.color = color
-    return node
-  }
-
-  private addFloater(floater: Floater) {
-    if (this.floaters.length >= MOST_FLOATERS) this.floaters.shift()!.node.remove()
-    floater.node.style.opacity = '0'
-    this.floatLayer.append(floater.node)
-    this.floaters.push(floater)
-  }
-
-  /** Move the floating texts; `project` gives the place of a point of the world on the screen in percent. */
-  frame(dt: number, project: (point: Vec3) => readonly [number, number] | undefined) {
-    for (let index = this.floaters.length - 1; index >= 0; index--) {
-      const floater = this.floaters[index]
-      floater.age += dt
-      const progress = floater.age / floater.life
-      if (progress >= 1) {
-        floater.node.remove()
-        this.floaters.splice(index, 1)
-        continue
-      }
-      const { at, screen, node } = floater
-      const place = at ? project([at[0], at[1] + FLOAT_RISE * progress, at[2]]) : [screen![0], screen![1] - 9 * progress] as const
-      if (!place) {
-        node.style.opacity = '0'
-        continue
-      }
-      node.style.left = `${place[0].toFixed(2)}%`
-      node.style.top = `${place[1].toFixed(2)}%`
-      node.style.opacity = String(progress < .7 ? 1 : Math.max(0, (1 - progress) / .3))
+  /** Show what a won fight or a quest paid: experience, Taler and items. */
+  reward(xp: number, taler: number, items: readonly (readonly [item: number, count: number])[]) {
+    if (xp) {
+      this.text.floatOnSelf(`+${whole.format(xp)} EP`, 'xp')
+      flash(this.experience, 'gained')
     }
-  }
-
-  /** Call something out across the screen: a boss that changes its fight, or a new level. */
-  banner(text: string) {
-    window.clearTimeout(this.bannerTimer)
-    this.bannerNode.textContent = text
-    this.bannerNode.hidden = false
-    this.bannerTimer = window.setTimeout(() => { this.bannerNode.hidden = true }, BANNER_SECONDS * 1000)
-  }
-
-  /** Note what a fight paid: experience, Taler and loot. */
-  log(text: string) {
-    window.clearTimeout(this.logTimer)
-    this.logNode.textContent = text
-    this.logNode.hidden = false
-    this.logTimer = window.setTimeout(() => { this.logNode.hidden = true }, LOG_SECONDS * 1000)
+    this.loot.add(taler, items)
   }
 
   /** Remove everything that floats or fades, as when the island changes. */
   clear() {
-    for (const { node } of this.floaters.splice(0)) node.remove()
-    window.clearTimeout(this.bannerTimer)
-    window.clearTimeout(this.logTimer)
-    this.bannerNode.hidden = this.logNode.hidden = true
+    this.text.clear()
+    this.loot.clear()
+    this.news.clear()
+    for (const line of [this.bannerLine, this.refusal, this.progressLine, this.finishedLine]) line.hide()
   }
-}
-
-function nameOf(id: string, buttons: readonly AbilityButton[]) {
-  return buttons.find(button => button.id === id)?.definition.name ?? ''
 }

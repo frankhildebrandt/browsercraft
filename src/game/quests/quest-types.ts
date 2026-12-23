@@ -38,8 +38,14 @@ export interface QuestDefinition {
 /** Where a player stands with a quest: offered, under way, done and waiting to be handed in, or completed. */
 export type QuestState = 'available' | 'active' | 'ready' | 'done'
 
-/** One objective as a player sees it: a label with how much of it is done, and the goods it counts if any. */
-export interface ObjectiveView { readonly label: string; readonly current: number; readonly required: number; readonly item?: number }
+/** One objective as a player sees it: a label with how much of it is done, and the goods or the mobs it counts if any. */
+export interface ObjectiveView {
+  readonly label: string
+  readonly current: number
+  readonly required: number
+  readonly item?: number
+  readonly mob?: MobKind
+}
 
 /** A quest as the client shows it in the dialogue and in the quest tracker. */
 export interface QuestView {

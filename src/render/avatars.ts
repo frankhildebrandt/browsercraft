@@ -20,6 +20,8 @@ import type { RowingPose } from './rowing-pose'
 import type { Rest } from '../game/rest'
 import { GliderView } from './glider-view'
 import type { HandTorchModels } from './hand-torch-model'
+import { FightingFigure } from './combat/fighting-figure'
+import { sizeLabel } from './label-size'
 
 export type AvatarFrame = Pick<Peer, 'avatar' | 'pose' | 'strike' | 'glide' | 'offhandTorch'> & {
   motion: Motion | 'Row'
@@ -70,6 +72,7 @@ interface Puppet {
   glider?: GliderView
   torchGrip?: Group
   torchId?: number
+  fight?: FightingFigure
 }
 
 function nameplate(name: string) {
@@ -134,6 +137,12 @@ export class Avatars {
   anchor(id: string): { node: Group; top: number } | undefined {
     const puppet = this.puppets.get(id)
     return puppet && { node: puppet.node, top: puppet.label?.position.y ?? 1.97 }
+  }
+
+  /** The figure `id` as it stands in the scene, or the own one without an `id`; undefined while it is not drawn. */
+  figure(id?: string): { readonly node: Group; readonly fight?: FightingFigure } | undefined {
+    const puppet = id === undefined ? this.local : this.puppets.get(id)
+    return puppet?.node.visible ? puppet : undefined
   }
 
   /** Switch Wegmenschen between the modular figures and the painted hero figures; puppets are rebuilt. */
@@ -212,7 +221,10 @@ export class Avatars {
       else puppet.node.position.lerp(puppet.target, weight)
       puppet.node.rotation.y += angleDifference(puppet.node.rotation.y, puppet.yaw) * weight
       const distance = puppet.node.position.distanceToSquared(eye)
-      if (puppet.label) puppet.label.visible = this.labelShown(puppet, distance)
+      if (puppet.label) {
+        puppet.label.visible = this.labelShown(puppet, distance)
+        sizeLabel(puppet.label, eye)
+      }
       if (this.options.hideBeyond !== undefined) puppet.node.visible = distance < this.options.hideBeyond ** 2
       if (puppet.node.visible) this.animate(puppet, dt)
     }
@@ -228,6 +240,7 @@ export class Avatars {
     this.object.remove(puppet.node)
     puppet.mixer?.stopAllAction()
     puppet.glider?.dispose()
+    puppet.fight?.dispose()
     puppet.torchGrip?.removeFromParent()
     if (puppet.customModel) disposeCharacter(puppet.customModel)
     if (puppet.heroModel) disposeHeroFigure(puppet.heroModel)
@@ -260,7 +273,9 @@ export class Avatars {
     if (puppet) this.swing(puppet)
   }
 
+  /** An armed figure strikes as its fight tells, everyone else swings a tool. */
   private swing(puppet: Puppet) {
+    if (puppet.fight?.armed) return
     puppet.work = .43
     if (puppet.clips?.get('Work') === puppet.current) puppet.current?.reset().play()
   }
@@ -282,6 +297,7 @@ export class Avatars {
     else if (next && puppet.pace !== undefined) next.setEffectiveTimeScale(puppet.pace)
     else if (next && next === puppet.clips?.get('Jump')) next.setEffectiveTimeScale(this.gravity)
     puppet.mixer?.update(dt)
+    puppet.fight?.apply(dt)
     puppet.cape?.(dt)
     puppet.blink?.advance(dt)
     puppet.glider?.update(dt)
@@ -345,6 +361,7 @@ export class Avatars {
   private animateModel(puppet: Puppet, model: Group, animations: readonly AnimationClip[]) {
     if (puppet.node.parent !== this.object) return
     puppet.hands = rowingHands(model)
+    puppet.fight = new FightingFigure(model)
     if (this.torches) {
       const hand = model.getObjectByName('Hand_right')
       const socket = hand ?? model.getObjectByName('Unterarm_right')

@@ -32,7 +32,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .dialogue-panel { animation: none; }
+  .dialogue-panel, #dialogue-quest.finished, #dialogue-quest.finished::after, #dialogue-quest.finished .dialogue-reward > *, .tracked-quest.new { animation: none !important; }
 }
 
 .dialogue-head { display: flex; align-items: center; gap: .8rem; margin-bottom: .55rem; }
@@ -64,8 +64,20 @@
 .dialogue-goals li.done::before { content: '◆'; color: #3f7a3c; }
 .dialogue-goals li > span:first-child { flex: 1; }
 .dialogue-goal-count { font-variant-numeric: tabular-nums; font-weight: 700; }
+#dialogue-quest.finished { position: relative; border-color: #c98a00; background: radial-gradient(90% 160% at 100% 0%, #ffd9668c, #fff8e44d 60%); animation: quest-finished .7s ease-out; }
+#dialogue-quest.finished::after {
+  content: 'Auftrag abgeschlossen'; position: absolute; top: .7rem; right: .9rem; padding: .16rem .7rem;
+  color: #fff6d8; background: linear-gradient(#d79a1c, #a86c08); border-radius: 99px; box-shadow: inset 0 0 0 1px #ffe39a99, 0 2px 0 #6e4704;
+  font-size: .78rem; font-weight: 800; animation: quest-stamp .38s cubic-bezier(.3, 1.6, .5, 1) backwards .12s;
+}
+#dialogue-quest.finished .dialogue-reward > * { animation: quest-paid .5s cubic-bezier(.3, 1.6, .5, 1) backwards .35s; }
+#dialogue-quest.finished .dialogue-reward > :nth-child(2) { animation-delay: .5s; }
+#dialogue-quest.finished .dialogue-reward > :nth-child(n + 3) { animation-delay: .65s; }
+@keyframes quest-finished { from { box-shadow: 0 0 0 3px #ffd34a, 0 0 34px 8px #ffc83dcc; } }
+@keyframes quest-stamp { from { opacity: 0; scale: 1.7; } }
+@keyframes quest-paid { from { opacity: 0; translate: 0 .5rem; scale: 1.25; } }
 .dialogue-reward { display: flex; flex-wrap: wrap; gap: .4rem .9rem; margin-top: .25rem; align-items: center; font-weight: 650; }
-.dialogue-xp { color: #c9b6ff; }
+.dialogue-xp { color: #6a45b8; }
 .dialogue-taler, .dialogue-item { display: inline-flex; align-items: center; gap: .35rem; }
 .dialogue-taler .taler-icon { width: 18px; height: 18px; }
 .dialogue-item .item-icon { width: 24px; height: 24px; image-rendering: pixelated; }
@@ -122,6 +134,8 @@
 }
 #quest-tracker .eyebrow { font-size: .68rem; }
 .tracked-quest strong { display: block; color: var(--accent); font-size: .9rem; }
+.tracked-quest.new { animation: quest-tracked 2.2s ease-out; }
+@keyframes quest-tracked { 0%, 30% { background: #ffd34a4d; box-shadow: 0 0 0 .3rem #ffd34a4d; } }
 .tracked-quest ul { margin: .15rem 0 0; padding: 0; list-style: none; display: grid; gap: .1rem; font-size: .8rem; color: #dfe8df; }
 .tracked-quest li::before { content: '– '; color: var(--muted); }
 .tracked-quest li.done { color: var(--mint); }
