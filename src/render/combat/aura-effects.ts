@@ -12,27 +12,38 @@ import type { BodyOf, FighterBody } from './fighter-body'
 /** Puffs a second an aura gives off. */
 const RATE = 16
 const STARS = 4
+const RAGE = 0xff2a14
 
 interface Shown { readonly bearer: FighterRef; readonly id: AuraId; until: number; puff: number; readonly mesh?: Mesh | Sprite }
 
 const BUBBLE_SIZE = 256
 
-/** A thin bubble as seen from any side: clear in the middle, bright at its rim, with a glint at the upper left. */
-function bubble() {
+/** White light of varying strength from the middle to the edge of a round patch at `x`, `y`, in shares of half the picture. */
+interface Patch { readonly x: number; readonly y: number; readonly radius: number; readonly stops: readonly (readonly [at: number, light: number])[] }
+
+/** A picture of light that sprites tint in the colour of their aura. */
+function lightPicture(patches: readonly Patch[]) {
   const canvas = document.createElement('canvas')
   canvas.width = canvas.height = BUBBLE_SIZE
   const context = canvas.getContext('2d')!
-  const paint = (x: number, y: number, radius: number, stops: readonly (readonly [number, number])[]) => {
-    const gradient = context.createRadialGradient(x, y, 0, x, y, radius)
+  const half = BUBBLE_SIZE / 2
+  for (const { x, y, radius, stops } of patches) {
+    const gradient = context.createRadialGradient(x * half, y * half, 0, x * half, y * half, radius * half)
     for (const [at, light] of stops) gradient.addColorStop(at, `rgba(255, 255, 255, ${light})`)
     context.fillStyle = gradient
     context.fillRect(0, 0, BUBBLE_SIZE, BUBBLE_SIZE)
   }
-  const half = BUBBLE_SIZE / 2
-  paint(half, half, half, [[0, .05], [.55, .09], [.82, .3], [.93, .85], [.965, .5], [1, 0]])
-  paint(half * .62, half * .5, half * .3, [[0, .5], [.4, .16], [1, 0]])
   return new CanvasTexture(canvas)
 }
+
+/** A thin bubble as seen from any side: clear in the middle, bright at its rim, with a glint at the upper left. */
+const bubble = () => lightPicture([
+  { x: 1, y: 1, radius: 1, stops: [[0, .05], [.55, .09], [.82, .3], [.93, .85], [.965, .5], [1, 0]] },
+  { x: .62, y: .5, radius: .3, stops: [[0, .5], [.4, .16], [1, 0]] },
+])
+
+/** A soft glow that surrounds the outline of the body standing in it. */
+const halo = () => lightPicture([{ x: 1, y: 1, radius: 1, stops: [[0, .9], [.45, .6], [.75, .18], [1, 0]] }])
 
 /** Three ropes that wind around a unit body from the ground to its chest. */
 function ropes() {
@@ -52,6 +63,7 @@ export class AuraEffects {
   readonly object = new Group()
   private readonly shown: Shown[] = []
   private readonly bubble = bubble()
+  private readonly halo = halo()
   private readonly strands = ropes()
   private clock = 0
 
@@ -98,11 +110,12 @@ export class AuraEffects {
   private build(id: AuraId) {
     const { clings, school } = auraLooks[id]
     const { glow } = schoolLooks[school]
-    if (clings === 'shell') {
-      const shell = new Sprite(new SpriteMaterial({ map: this.bubble, color: glow, depthWrite: false, blending: AdditiveBlending, toneMapped: false }))
-      shell.renderOrder = 2
-      this.object.add(shell)
-      return shell
+    if (clings === 'shell' || clings === 'rage') {
+      const light = clings === 'rage' ? { map: this.halo, color: RAGE } : { map: this.bubble, color: glow }
+      const sprite = new Sprite(new SpriteMaterial({ ...light, depthWrite: false, blending: AdditiveBlending, toneMapped: false }))
+      sprite.renderOrder = 2
+      this.object.add(sprite)
+      return sprite
     }
     if (clings !== 'roots') return
     const mesh = this.tangle(school === 'venom' ? 0x4a7a2c : 0x8a6a45)
@@ -133,6 +146,12 @@ export class AuraEffects {
       const breath = 1 + .025 * Math.sin(this.clock * 5)
       mesh.position.set(feet[0], feet[1] + height * .52, feet[2])
       mesh.scale.set((radius + .62) * 2 * breath * left, height * 1.42 * breath * left, 1)
+      return
+    }
+    if (auraLooks[id].clings === 'rage') {
+      const beat = 1 + .07 * Math.sin(this.clock * 7)
+      mesh.position.set(feet[0], feet[1] + height * .5, feet[2])
+      mesh.scale.set((radius * 3.4 + .6) * beat * left, height * 1.6 * beat * left, 1)
       return
     }
     mesh.position.set(...feet)
@@ -167,7 +186,7 @@ export class AuraEffects {
       const turn = this.clock * 3
       this.glow.spray([x + Math.cos(turn) * .6, y + height * .95, z + Math.sin(turn) * .6], { count: 1, color: glow, size: .13, life: .5 })
     } else if (clings === 'rage') {
-      this.glow.spray(beside, { count: 1, color: 0xff2a14, bright: .8, size: .3 + radius * .2, last: .05, life: .6, drift: [0, 1.4, 0] })
+      this.glow.spray(beside, { count: Math.ceil(radius), color: RAGE, bright: 1.1, size: .3 + radius * .2, last: .05, life: .7, spread: radius * .5, drift: [0, 1.8, 0] })
     }
   }
 

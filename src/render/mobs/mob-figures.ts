@@ -1,8 +1,8 @@
 import { angleDifference, smooth } from 'slop3.js/animation/interpolation'
 import { AdditiveBlending, DoubleSide, Group, Mesh, MeshBasicMaterial, RingGeometry, Vector3 } from 'three'
-import type { Object3D, Sprite } from 'three'
-import { mobRanks, species } from '../../game/combat/bestiary'
-import type { MobSpecies } from '../../game/combat/bestiary'
+import type { Object3D, PerspectiveCamera } from 'three'
+import { species } from '../../game/combat/bestiary'
+import type { MobKind, MobSpecies } from '../../game/combat/bestiary'
 import { HIT_CRITICAL, MOB_MOTION } from '../../game/combat/combat-wire'
 import type { CombatEvent } from '../../game/combat/combat-wire'
 import type { FighterRef } from '../../game/combat/fighter'
@@ -10,12 +10,13 @@ import { mobAlive } from '../../game/combat/mob-roster'
 import type { MobFigure } from '../../game/combat/mob-roster'
 import type { Vec3 } from '../../world/grid'
 import type { FighterBody } from '../combat/fighter-body'
-import { disposeLabel, speechBubble } from '../npc-labels'
-import { PLATE_RISE, mobHealthBar, mobNameplate, temperColors } from './mob-labels'
-import type { MobHealthBar } from './mob-labels'
+import { temperColors } from './mob-labels'
 import { createMobModel } from './mob-model'
 import type { MobModel } from './mob-model'
 import { mobPulse } from './mob-skin'
+import { MobTag, TAG_RISE } from './mob-tag'
+import { clearance, tagHeight } from './tag-place'
+import { stackTags } from './tag-stack'
 
 /** Seconds over which a mob glides from one confirmed position to the next; the server sends ten a second. */
 const BLEND_SECONDS = .12
@@ -24,8 +25,21 @@ const SNAP_DISTANCE = 8
 /** Radians of the gait per block walked at medium size. */
 const STRIDE = 4
 const PLATE_RANGE = 12
-/** Closer than this many blocks labels shrink, so they stay as large on the screen and leave the fight in view. */
+/** The mobs a quest asks for are named from farther away. */
+const PREY_RANGE = 28
+/**
+ * Labels keep their size on the screen up to a distance and only then get smaller: that of the chosen mob, whose
+ * health and spells must stay readable across a whole fight, much farther than the others.
+ */
 const PLATE_NEAR = 4.5
+const PLATE_FAR = 7
+const CHOSEN_FAR = 16
+const PLATE_RATE = 10
+/** Space between the head of a mob and its tag, and how fast a tag makes room for another. */
+const TAG_LIFT = .3
+const STACK_RATE = 9
+/** How far arms, horns and antlers stand out from the body, as a multiple of its radius. */
+const BODY_REACH = 1.6
 /** Beyond this distance bones keep their last pose; beyond `HIDE_BEYOND` a mob is not drawn. */
 const POSE_RANGE = 60
 const HIDE_BEYOND = 96
@@ -35,8 +49,6 @@ const FALL_SECONDS = .7
 /** A corpse starts to sink into the ground after this many seconds. */
 const SINK_AFTER = 3.4
 const SINK_SPEED = .4
-const BUBBLE_SECONDS = 5
-const BUBBLE_FADE = .6
 /** Blocks a heavy blow throws a body back, and how fast it comes forward again. */
 const RECOIL = .28
 const RECOIL_RATE = 9
@@ -46,10 +58,14 @@ interface Shown {
   readonly model: MobModel
   /** Where the mob stands; the model below it turns and is scaled, the labels are not. */
   readonly root: Group
-  readonly labels: Group
+  readonly tag: MobTag
   readonly from: Vector3
   readonly to: Vector3
   blend: number
+  /** Distance up to which the labels keep their size on the screen right now. */
+  reach: number
+  /** Blocks the tag is lifted to leave another one free. */
+  lift: number
   yaw: number
   stride: number
   gait: number
@@ -58,9 +74,6 @@ interface Shown {
   fall: number
   deadFor: number
   cast?: { readonly start: number; readonly until: number }
-  plate?: Sprite
-  bar?: MobHealthBar
-  bubble?: { readonly sprite: Sprite; age: number }
   /** A blow on its way: the seconds until it arrives, how hard it throws the body back and from which heading it comes. */
   blow?: { left: number; readonly force: number; readonly away: readonly [number, number] }
   readonly recoil: Vector3
@@ -85,6 +98,7 @@ export class MobFigures {
   private clock = 0
   private selected?: number
   private focused?: number
+  private prey: ReadonlySet<MobKind> = new Set()
 
   constructor() {
     this.object.name = 'Mobs'
@@ -114,6 +128,9 @@ export class MobFigures {
   /** Show the name tag of the mob the player aims at, whatever its distance. */
   focus(id?: number) { this.focused = id }
 
+  /** Mark every mob of these species as prey of a quest. */
+  seek(prey: ReadonlySet<MobKind>) { this.prey = prey }
+
   /** Where mob `id` is drawn and how big it is; undefined while it is not in the scene. */
   body(id: number): FighterBody | undefined {
     const shown = this.shown.get(id)
@@ -123,12 +140,12 @@ export class MobFigures {
     return { feet: [x, y, z], height, radius, yaw, hands: [[x - Math.sin(yaw) * reach, y + height * .62, z - Math.cos(yaw) * reach]] }
   }
 
-  /** A place just above the head of mob `id`, for text that floats up from it. */
+  /** A place just above the name tag of mob `id`, for text that floats up from it. */
   top(id: number): Vec3 | undefined {
     const shown = this.shown.get(id)
     if (!shown) return
-    const { x, y, z } = shown.root.position
-    return [x, y + shown.model.height + .2, z]
+    const { root: { position }, tag: { object: tag } } = shown, { x, y, z } = this.scratch.addVectors(position, tag.position)
+    return [x, y + TAG_RISE * tag.scale.y, z]
   }
 
   /** Let mobs act out a fight event: strikes, casts, and flinches `delay` seconds later, when a shot arrives. */
@@ -146,7 +163,9 @@ export class MobFigures {
       }
     } else if (event[0] === 'cast') {
       const caster = mob(event[1])
-      if (caster) caster.cast = { start: this.clock, until: this.clock + event[3] }
+      if (!caster) return
+      caster.cast = { start: this.clock, until: this.clock + event[3] }
+      caster.tag.winds(event[2])
     } else if (event[0] === 'burst') {
       const caster = mob(event[1])
       if (!caster) return
@@ -155,25 +174,15 @@ export class MobFigures {
     } else if (event[0] === 'stop' || event[0] === 'die' || event[0] === 'evade') {
       const caster = mob(event[1])
       if (caster) caster.cast = undefined
-    } else if (event[0] === 'say') this.say(event[1], event[2])
+    } else if (event[0] === 'rouse') this.shown.get(event[1])?.tag.startle()
   }
 
-  /** Let mob `id` call out `text` in a bubble above it. */
-  say(id: number, text: string) {
-    const shown = this.shown.get(id)
-    if (!shown) return
-    this.silence(shown)
-    const sprite = speechBubble(text)
-    sprite.position.y = PLATE_RISE + .3
-    sprite.renderOrder = 6
-    shown.labels.add(sprite)
-    shown.bubble = { sprite, age: 0 }
-  }
-
-  update(dt: number, eye: Vector3) {
+  update(dt: number, camera: PerspectiveCamera) {
+    const eye = camera.position
     this.clock += dt
     mobPulse.value = this.clock
     for (const shown of this.shown.values()) this.animate(shown, dt, eye)
+    this.stack(dt, camera)
     const target = this.selected === undefined ? undefined : this.shown.get(this.selected)
     this.ring.visible = Boolean(target && mobAlive(target.figure))
     if (target && this.ring.visible) {
@@ -186,6 +195,27 @@ export class MobFigures {
     }
   }
 
+  /** Put every tag over the head of its mob or lower to stay in view, free of the body, and those that would cover each other above one another. */
+  private stack(dt: number, camera: PerspectiveCamera) {
+    const eye = camera.position
+    const tagged = [...this.shown.values()].filter(({ root, tag }) => root.visible && tag.extent)
+    const boxes = tagged.map(({ figure, root, model, tag }) => {
+      const { width, above, below } = tag.extent!, scale = tag.object.scale.x
+      const rest = tagHeight(camera, root.position, model.height, model.height + TAG_LIFT, above * scale)
+      const place = root.position.clone().setY(root.position.y + rest)
+      return { place, width: width * scale, above: above * scale, below: below * scale, chosen: figure.id === this.selected }
+    })
+    const lifts = stackTags(boxes, eye)
+    tagged.forEach((shown, index) => {
+      shown.lift += (lifts[index] - shown.lift) * Math.min(1, dt * STACK_RATE)
+      const { place } = boxes[index], { tag: { object: tag }, root, model } = shown
+      place.y += shown.lift
+      const nearer = clearance(place, eye, model.radius * BODY_REACH)
+      tag.position.copy(place).lerp(eye, nearer).sub(root.position)
+      tag.scale.multiplyScalar(1 - nearer)
+    })
+  }
+
   /** Remove every mob, as when the island changes. */
   clear() {
     for (const shown of [...this.shown.values()]) this.remove(shown)
@@ -195,15 +225,15 @@ export class MobFigures {
 
   private add(figure: MobFigure) {
     const model = createMobModel(figure.kind)
-    const root = new Group(), labels = new Group()
+    const root = new Group(), tag = new MobTag(figure)
     root.position.set(...figure.position)
     model.object.rotation.y = figure.yaw
-    labels.position.y = model.height + .18
-    root.add(model.object, labels)
+    tag.object.position.y = model.height + TAG_LIFT
+    root.add(model.object, tag.object)
     this.object.add(root)
     this.onEnter?.(model.object)
     const dead = !mobAlive(figure)
-    this.shown.set(figure.id, { figure, model, root, labels, from: root.position.clone(), to: root.position.clone(), blend: 1, yaw: figure.yaw,
+    this.shown.set(figure.id, { figure, model, root, tag, from: root.position.clone(), to: root.position.clone(), blend: 1, reach: PLATE_FAR, lift: 0, yaw: figure.yaw,
       stride: figure.id * 1.7, gait: 0, attack: 0, hurt: 0, fall: dead ? 1 : 0, deadFor: dead ? SINK_AFTER : 0,
       recoil: new Vector3() })
   }
@@ -220,19 +250,10 @@ export class MobFigures {
 
   private remove(shown: Shown) {
     this.shown.delete(shown.figure.id)
-    this.silence(shown)
-    if (shown.plate) disposeLabel(shown.plate)
-    shown.bar?.dispose()
+    shown.tag.dispose()
     shown.model.dispose()
     shown.root.removeFromParent()
     this.onLeave?.(shown.figure.id)
-  }
-
-  private silence(shown: Shown) {
-    if (!shown.bubble) return
-    shown.bubble.sprite.removeFromParent()
-    disposeLabel(shown.bubble.sprite)
-    shown.bubble = undefined
   }
 
   private animate(shown: Shown, dt: number, eye: Vector3) {
@@ -266,12 +287,7 @@ export class MobFigures {
       model.pose({ time: this.clock + figure.id * .37, stride: shown.stride, gait: shown.gait, attack: shown.attack, cast, hurt: shown.hurt,
         fall: smooth(shown.fall) })
     }
-    this.label(shown, distance)
-    if (shown.bubble) {
-      shown.bubble.age += dt
-      shown.bubble.sprite.material.opacity = Math.min(1, (BUBBLE_SECONDS - shown.bubble.age) / BUBBLE_FADE)
-      if (shown.bubble.age >= BUBBLE_SECONDS) this.silence(shown)
-    }
+    this.label(shown, distance, dt)
   }
 
   /** Let a blow that arrives throw the body back for a moment; bigger bodies hardly move. */
@@ -285,28 +301,15 @@ export class MobFigures {
     recoil.set(blow.away[0] * force, 0, blow.away[1] * force)
   }
 
-  /** Show the name tag near the player and for mobs in a fight, and the health bar once a mob is hurt or chosen. */
-  private label(shown: Shown, distance: number) {
-    const { figure, labels, model } = shown
-    labels.scale.setScalar(Math.min(2.2, .85 + .2 * model.object.scale.x) * Math.min(1, distance / PLATE_NEAR))
+  /** Show the name near the player and for mobs in a fight, and the health once a mob is hurt, casts or is chosen. */
+  private label(shown: Shown, distance: number, dt: number) {
+    const { figure, tag, model, cast } = shown
+    shown.reach += ((figure.id === this.selected ? CHOSEN_FAR : PLATE_FAR) - shown.reach) * Math.min(1, dt * PLATE_RATE)
+    tag.object.scale.setScalar(Math.min(2.2, .85 + .2 * model.object.scale.x) * Math.min(distance, shown.reach) / PLATE_NEAR)
     const alive = mobAlive(figure)
-    const chosen = figure.id === this.selected || figure.id === this.focused
-    const showBar = alive && (chosen || figure.health < 1)
-    const showPlate = alive && (showBar || distance < PLATE_RANGE)
-    if (showPlate && !shown.plate) {
-      const { name, rank, behaviour }: MobSpecies = species(figure.kind)
-      shown.plate = mobNameplate(name, figure.level, mobRanks[rank].name, behaviour.temper)
-      shown.plate.position.y = .12
-      labels.add(shown.plate)
-    }
-    if (shown.plate) shown.plate.visible = showPlate
-    if (showBar && !shown.bar) {
-      shown.bar = mobHealthBar((species(figure.kind) as MobSpecies).behaviour.temper)
-      labels.add(shown.bar.back, shown.bar.fill)
-    }
-    if (shown.bar) {
-      shown.bar.back.visible = showBar
-      shown.bar.set(figure.health)
-    }
+    const casting = alive && cast ? Math.min(1, (this.clock - cast.start) / (cast.until - cast.start)) : undefined
+    const health = alive && (casting !== undefined || figure.id === this.selected || figure.id === this.focused || figure.health < 1)
+    const prey = this.prey.has(figure.kind)
+    tag.update({ name: alive && (health || distance < (prey ? PREY_RANGE : PLATE_RANGE)), health, cast: casting, prey }, figure.health, dt)
   }
 }

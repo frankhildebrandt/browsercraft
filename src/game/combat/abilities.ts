@@ -71,8 +71,12 @@ export type AbilityEffect =
   { readonly kind: 'aura'; readonly aura: AuraId; readonly self?: true } |
   /** Force the target to attack the user for `seconds`, taking the lead in its threat table. */
   { readonly kind: 'taunt'; readonly seconds: number } |
+  /** Break off the spell the target is casting, unless it holds on to it. */
+  { readonly kind: 'interrupt' } |
   /** Extra threat on top of the damage dealt. */
   { readonly kind: 'threat'; readonly amount: number } |
+  /** Carry the user to the side of the target. */
+  { readonly kind: 'rush' } |
   /** Throw the hit players `force` blocks per second away from the user. */
   { readonly kind: 'knockback'; readonly force: number } |
   /** Call `count` helpers of species `mob` to the side of the user. */
@@ -81,7 +85,7 @@ export type AbilityEffect =
 /** Picture on the button of an ability. */
 export type AbilityIcon = 'sword' | 'hammer' | 'shield' | 'horn' | 'whirl' | 'guard' | 'arrow' | 'mark' | 'drop' | 'snare' |
   'volley' | 'eye' | 'spark' | 'flame' | 'frost' | 'bolt' | 'surge' | 'ward' | 'thorn' | 'spring' | 'vine' | 'rain' | 'swarm' |
-  'leaf' | 'fist'
+  'leaf' | 'fist' | 'charge'
 
 /** How a thrown or shot ability looks on its way. */
 export type BoltLook = 'arrow' | 'stone' | 'fire' | 'frost' | 'storm' | 'ley' | 'venom'
@@ -140,10 +144,11 @@ export const abilities = {
   'heavy-blow': { ...melee, name: 'Wuchtschlag', icon: 'hammer', cooldown: 6, cost: 25,
     text: 'Ein schwerer Schlag, der Rüstungen eindrückt.', effects: [{ kind: 'damage', type: 'blunt', base: 10, scale: 1.9 }] },
   'shield-bash': { ...melee, name: 'Schildstoß', icon: 'shield', cooldown: 14, cost: 15,
-    text: 'Stößt den Gegner benommen und zieht seinen Zorn auf dich.',
-    effects: [{ kind: 'damage', type: 'blunt', base: 6, scale: .8 }, { kind: 'aura', aura: 'dazed' }, { kind: 'threat', amount: 60 }] },
-  'challenge': { delivery: 'melee', aim: 'enemy', range: 20, cast: 0, name: 'Herausforderung', icon: 'horn', cooldown: 10, cost: 0,
-    text: 'Zwingt den Gegner für einige Sekunden, dich anzugreifen.', effects: [{ kind: 'taunt', seconds: 4 }] },
+    text: 'Unterbricht einen Zauber, stößt den Gegner benommen und zieht seinen Zorn auf dich.',
+    effects: [{ kind: 'damage', type: 'blunt', base: 6, scale: .8 }, { kind: 'interrupt' }, { kind: 'aura', aura: 'dazed' }, { kind: 'threat', amount: 60 }] },
+  'charge': { delivery: 'melee', aim: 'enemy', range: 20, cast: 0, name: 'Ansturm', icon: 'charge', cooldown: 12, cost: 0, gain: 20,
+    text: 'Du stürmst zum Gegner, bringst ihn aus dem Tritt und zwingst ihn, dich anzugreifen. Der Anlauf gibt dir Schwung.',
+    effects: [{ kind: 'rush' }, { kind: 'aura', aura: 'stagger' }, { kind: 'taunt', seconds: 4 }] },
   'whirl': { delivery: 'melee', aim: 'self', range: 0, cast: 0, name: 'Wirbelklinge', icon: 'whirl', cooldown: 10, cost: 35, radius: 4.5, center: 'self',
     text: 'Trifft alle Gegner um dich herum.', effects: [{ kind: 'damage', type: 'blade', base: 8, scale: 1.3 }] },
   'steadfast': { ...selfCast, delivery: 'melee', name: 'Standhaft', icon: 'guard', cooldown: 45, cost: 0,
@@ -158,7 +163,7 @@ export const abilities = {
     text: 'Vergiftet das Ziel für zwölf Sekunden.',
     effects: [{ kind: 'damage', type: 'pierce', base: 3, scale: .5 }, { kind: 'aura', aura: 'venom-arrow' }] },
   'snare': { ...shot, range: 24, name: 'Fußangel', icon: 'snare', cooldown: 18, cost: 20,
-    text: 'Hält das Ziel vier Sekunden an Ort und Stelle fest.', effects: [{ kind: 'aura', aura: 'snared' }] },
+    text: 'Reißt das Ziel aus seinem Zauber und hält es vier Sekunden an Ort und Stelle fest.', effects: [{ kind: 'aura', aura: 'snared' }, { kind: 'interrupt' }] },
   'arrow-rain': { delivery: 'ranged', aim: 'enemy', range: 30, cast: 1.2, name: 'Pfeilhagel', icon: 'volley', cooldown: 16, cost: 40,
     radius: 5, center: 'target', text: 'Pfeile regnen auf alle Gegner rund um dein Ziel.',
     effects: [{ kind: 'damage', type: 'pierce', base: 8, scale: 1.4 }] },
@@ -175,7 +180,8 @@ export const abilities = {
     text: 'Verlangsamt das Ziel sechs Sekunden lang.',
     effects: [{ kind: 'damage', type: 'frost', base: 5, scale: .8 }, { kind: 'aura', aura: 'frost-bind' }] },
   'storm-strike': { ...spell, range: 26, cast: 0, name: 'Sturmschlag', icon: 'bolt', cooldown: 14, cost: 25, bolt: 'storm',
-    text: 'Ein Blitz aus heiterem Himmel.', effects: [{ kind: 'damage', type: 'storm', base: 12, scale: 1.8 }] },
+    text: 'Ein Blitz aus heiterem Himmel. Er unterbricht einen Zauber des Ziels.',
+    effects: [{ kind: 'damage', type: 'storm', base: 12, scale: 1.8 }, { kind: 'interrupt' }] },
   'ley-surge': { delivery: 'spell', aim: 'self', range: 0, cast: 0, name: 'Leywoge', icon: 'surge', cooldown: 20, cost: 35, radius: 6, center: 'self',
     text: 'Eine Woge aus Leykraft trifft alle Gegner um dich herum.', effects: [{ kind: 'damage', type: 'ley', base: 10, scale: 1.5 }] },
   'ley-ward': { ...selfCast, delivery: 'spell', name: 'Leyschild', icon: 'ward', cooldown: 40, cost: 20,
@@ -186,9 +192,10 @@ export const abilities = {
   'thorn-toss': { ...spell, range: 26, cast: 1.4, name: 'Dornenwurf', icon: 'thorn', cooldown: 0, cost: 0, auto: true, bolt: 'venom',
     text: 'Dein Grundangriff: ein Bündel giftiger Dornen. Manchmal fließt dir ein sofortiger Quellsegen zu.', luck: { aura: 'overflow', chance: .2 }, effects: [{ kind: 'damage', type: 'venom', base: 5, scale: 1.05 }] },
   'spring-blessing': { delivery: 'spell', aim: 'ally', range: 28, cast: 1.8, name: 'Quellsegen', icon: 'spring', cooldown: 0, cost: 25,
-    text: 'Heilt dich oder die Figur, die du ansiehst.', effects: [{ kind: 'heal', base: 22, scale: 2.2 }] },
+    text: 'Heilt die Figur, die du ansiehst, sonst die am schwersten verletzte in der Nähe oder dich.', effects: [{ kind: 'heal', base: 22, scale: 2.2 }] },
   'vine-grasp': { ...spell, range: 26, cast: 0, name: 'Rankengriff', icon: 'vine', cooldown: 12, cost: 20,
-    text: 'Ranken halten das Ziel fest und vergiften es.', effects: [{ kind: 'aura', aura: 'vine-grasp' }] },
+    text: 'Ranken unterbrechen einen Zauber, halten das Ziel fest und vergiften es.',
+    effects: [{ kind: 'aura', aura: 'vine-grasp' }, { kind: 'interrupt' }] },
   'dew-rain': { delivery: 'spell', aim: 'ally', range: 28, cast: 0, name: 'Tauregen', icon: 'rain', cooldown: 8, cost: 20,
     text: 'Heilt zwölf Sekunden lang nach und nach.', effects: [{ kind: 'aura', aura: 'dew-rain' }] },
   'nettle-swarm': { delivery: 'spell', aim: 'enemy', range: 26, cast: 0, name: 'Nesselschwarm', icon: 'swarm', cooldown: 15, cost: 35,

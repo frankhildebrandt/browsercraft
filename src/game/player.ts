@@ -16,6 +16,7 @@ import { GliderFlight, stillAir, type FlightAir } from './glider'
 import { HorizontalImpulse } from 'slop3.js/physics/impulse'
 import { restEye, type Rest } from './rest'
 import { JumpTiming } from './jump-timing'
+import { Rush } from './rush'
 
 export const EYE = 1.62
 export const BODY_HEIGHT = 1.78
@@ -64,6 +65,7 @@ export class PlayerController {
   private east = 0
   private south = 0
   private readonly presentation = new StepPose()
+  private charge?: Rush
   private readonly knock = new HorizontalImpulse({ ground: .16, air: .9, rest: .05 })
   private readonly jumping = new JumpTiming()
   private jumpBase?: number
@@ -152,12 +154,21 @@ export class PlayerController {
     this.presentation.reset()
   }
 
+  /** Charge towards `to` and stop `reach` blocks before it. */
+  rush(to: Vec3, reach: number) {
+    if (this.flying || this.swimming || this.rest) return
+    this.foldGlider()
+    this.climb = undefined
+    this.charge = new Rush(to, reach)
+  }
+
   /** Throw the player with the velocity `impulse` of a blast: up at once and sideways until friction stops them. */
   push([east, up, south]: Vec3) {
     this.foldGlider()
     this.climb = this.jumpBase = undefined
     this.jumping.reset()
     this.ladder = undefined
+    this.charge = undefined
     this.knock.push(east, south)
     if (up > 0) {
       this.vertical = Math.max(this.vertical, up)
@@ -167,6 +178,7 @@ export class PlayerController {
 
   teleport(pose: Pose) {
     this.knock.reset()
+    this.charge = undefined
     this.jumping.reset()
     this.takeoff = false
     this.landing = undefined
@@ -211,7 +223,7 @@ export class PlayerController {
     if (this.flying || this.swimming) this.foldGlider()
     if (this.glider) return this.advanceGlider(this.glider, input, dt, air)
     if (this.flying || this.swimming) {
-      this.jumpBase = this.climb = undefined
+      this.jumpBase = this.climb = this.charge = undefined
       this.jumping.reset()
     }
     if (this.climb) return this.advanceClimb(dt)
@@ -254,10 +266,14 @@ export class PlayerController {
     const weight = -Math.expm1(-dt / response)
     this.east += (east - this.east) * weight
     this.south += (south - this.south) * weight
+    const charge = this.charge?.step(position, dt)
+    if (charge) [this.east, this.south] = charge
+    else this.charge = undefined
     const [knockEast, knockSouth] = this.knock.step(dt, this.grounded)
     this.move(0, this.east * dt + knockEast, stepUp)
     this.move(2, this.south * dt + knockSouth, stepUp)
     const moved = Math.hypot(position[0] - x, position[2] - z)
+    if (charge && Rush.stalled(moved, charge, dt)) this.stopRush(y, charge)
     let collided = this.move(1, this.vertical * dt)
     if (stepUp && moved > EPSILON && !collided) collided = this.sweep.settleStep(position, y)
     const supported = collided && this.vertical < 0
@@ -265,6 +281,14 @@ export class PlayerController {
     this.grounded = supported
     if (collided) this.vertical = 0
     return moved
+  }
+
+  /** A charge ran into something: hop over a step, climb a ledge and run on, or give up. */
+  private stopRush(base: number, [east, south]: readonly [number, number]) {
+    if (!this.grounded) return
+    const [x, y, z] = this.pose.position, pace = Math.hypot(east, south)
+    if (this.clear([x + east / pace * .5, y + 1.02, z + south / pace * .5])) this.vertical = JUMP_SPEED
+    else if (!(this.climb = findClimb(this.pose.position, base, east, south, this.clear))) this.charge = undefined
   }
 
   private advanceGlider(glider: GliderFlight, input: Movement, dt: number, air: FlightAir) {

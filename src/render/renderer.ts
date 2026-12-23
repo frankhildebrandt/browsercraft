@@ -1026,11 +1026,12 @@ export class Renderer {
       const route = this.cableRoutes?.[ride.line]
       if (route) return cablewaySeat(cablewayFrame(route, effectsTime, ride.car), ride.seat)
     })
+    this.npcs.hushed = this.fights.drawn !== undefined
     this.npcs.update(elapsed, this.camera.position)
     this.unicorns.update(eye, effectsTime, this.detailRadius, !this.voyage)
     this.mobs.object.visible = this.fights.effects.object.visible = !this.voyage
     if (!this.voyage) {
-      this.mobs.update(elapsed, this.camera.position)
+      this.mobs.update(elapsed, this.camera)
       this.fights.update(elapsed)
     }
     this.charges.update(effectsTime, animation)

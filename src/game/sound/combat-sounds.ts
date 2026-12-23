@@ -108,9 +108,70 @@ const recipes = {
     const low = below(noise(), 700 + 2_600 * Math.exp(-(((time - .06) / .05) ** 2)))
     return (low - below(low, 420, 1)) * rise(time, .03) * decay(time, 13)
   } },
+  /** Two dull knocks, the second lower: not possible now. */
+  deny: { length: .2, peak: .34, fade: .04, voice: (time, { noise, below }) => {
+    const second = Math.max(0, time - .085)
+    return tone(196, time) * decay(time, 42) + (time > .085 ? tone(147, second) * decay(second, 36) : 0) + below(noise(), 700) * decay(time, 80) * .5
+  } },
+  /** A spell bursts before it is done: glass cracks and the power runs out. */
+  snap: { length: .42, peak: .5, fade: .1, voice: (time, { noise, below }) => {
+    const hiss = noise()
+    return (hiss - below(hiss, 3_200)) * decay(time, 30) * .8 + (tone(2_350, time) * .3 + tone(3_170, time) * .22) * decay(time, 24) +
+      sweep(time, 620, 90, 9) * decay(time, 10) * .6
+  } },
+  /** A low bell tolls once. */
+  defeat: { length: 1.08, peak: .6, fade: .4, voice: time => (tone(98, time) + tone(196.6, time) * .5 + tone(233, time) * .4 + tone(294, time) * .22 +
+    tone(466, time) * .12 * decay(time, 4)) * rise(time, .006) * decay(time, 2.2) },
+  /** Heavy steps in a run while the wind rises. */
+  rush: { length: .62, peak: .56, fade: .14, voice: (time, { noise, below }) => {
+    const step = time % .15, low = below(noise(), 420 + 2_400 * rise(time, .45))
+    return (low - below(low, 240, 1)) * rise(time, .3) * decay(Math.max(0, time - .4), 9) * 1.1 + sweep(step, 130, 58, 30) * decay(step, 32) * .9
+  } },
+  /** A beast bares its teeth. */
+  growl: { length: .7, peak: .52, fade: .16, voice: (time, { noise, below }) => {
+    const pitch = 82 + 26 * Math.sin(Math.min(1, time / .5) * Math.PI), throat = .45 + .55 * Math.max(0, tone(27, time))
+    const rasp = below(noise(), 1_100) - below(noise(), 260, 1)
+    return (Math.tanh(tone(pitch, time) * 2.4) * .5 + tone(pitch * 2.02, time) * .3 + rasp * 1.3) * throat * rise(time, .07) * decay(time, 2.6)
+  } },
+  /** A giant roars from deep in its chest. */
+  roar: { length: 1.05, peak: .62, fade: .26, voice: (time, { noise, below }) => {
+    const pitch = 62 + 34 * rise(time, .16) - 30 * rise(time, 1), throat = .6 + .4 * tone(19, time)
+    return (Math.tanh(tone(pitch, time) * 3) * .6 + Math.tanh(tone(pitch * 1.51, time) * 2) * .3 + below(noise(), 760) * 1.7) * throat * rise(time, .1) * decay(time, 1.9)
+  } },
+  /** Claws and shells rattle. */
+  chitter: { length: .46, peak: .42, fade: .08, voice: (time, { noise, below }) => {
+    const click = Math.max(0, tone(24 + 10 * time, time)) ** 10, hiss = noise()
+    return ((hiss - below(hiss, 2_400)) * .9 + tone(1_420, time) * .4 + tone(2_260, time) * .25) * click * rise(time, .02) * decay(time, 3.4)
+  } },
+  /** Something soft swells and bubbles. */
+  gurgle: { length: .52, peak: .44, fade: .1, voice: time => {
+    const beat = time % .13, turn = Math.floor(time / .13)
+    return sweep(beat, 170 + turn * 46, 420 + turn * 60, 16) * decay(beat, 15) * rise(beat, .012) * decay(time, 1.6)
+  } },
   /** A heavy body gives way and settles. */
   fall: { length: .5, peak: .62, fade: .12, voice: (time, { noise, below }) =>
     sweep(time, 128, 41, 12) * decay(time, 9) + below(noise(), 340) * 1.6 * decay(time, 15) },
+  /** Steel slides out of its sheath and rings free. */
+  unsheathe: { length: .5, peak: .36, fade: .14, voice: (time, { noise, below }) => {
+    const slide = noise(), pull = rise(time, .05) * decay(Math.max(0, time - .1), 26)
+    return (slide - below(slide, 2_200 + 2_600 * rise(time, .12))) * pull * .7 +
+      (time < .09 ? 0 : (tone(3_140, time) * .3 + tone(4_720, time) * .18 + tone(1_890, time) * .22) * decay(time - .09, 13) * rise(time - .09, .004))
+  } },
+  /** Leather and cloth rustle, then a soft knock: a weapon is taken in hand or put away. */
+  stow: { length: .34, peak: .32, fade: .08, voice: (time, { noise, below }) => {
+    const rustle = below(noise(), 1_900) - below(noise(), 500, 1), knock = Math.max(0, time - .11)
+    return rustle * rise(time, .02) * decay(time, 12) * (.7 + .3 * tone(31, time)) + (time < .11 ? 0 : sweep(knock, 240, 120, 30) * decay(knock, 34) * .5)
+  } },
+  /** Two muffled beats close to the ear, the second softer. */
+  heart: { length: .44, peak: .5, fade: .1, voice: (time, { noise, below }) => {
+    const beat = (since: number) => since < 0 ? 0 : (sweep(since, 104, 58, 22) + sweep(since, 208, 116, 22) * .35) * decay(since, 19) * rise(since, .006)
+    return beat(time) + beat(time - .17) * .6 + below(noise(), 180) * decay(time, 26) * .5
+  } },
+  /** Two short horn calls, the second higher: someone has to watch out. */
+  alarm: { length: .4, peak: .42, fade: .1, voice: time => {
+    const call = (since: number, hertz: number) => since < 0 ? 0 : (Math.tanh(tone(hertz, since) * 1.8) * .7 + tone(hertz * 2, since) * .25) * rise(since, .012) * decay(since, 11)
+    return call(time, 311) + call(time - .12, 466) * .85
+  } },
 } as const satisfies Readonly<Record<string, Recipe>>
 
 export type CombatSound = keyof typeof recipes

@@ -26,7 +26,7 @@ const body = (x: number): FighterBody => ({ feet: [x, 0, 0], height: 1.8, radius
 function arena() {
   const bodies = new Map<FighterRef, FighterBody>([['me', body(0)], [7, body(12)]])
   const flashes: number[] = []
-  const effects = new FightEffects(fighter => bodies.get(fighter), { flash: ([x]) => flashes.push(x), tremble: () => {} })
+  const effects = new FightEffects(fighter => bodies.get(fighter), { flash: ([x]) => flashes.push(x), tremble: () => {} }, () => [0, 1, 0])
   /** Meshes in the scene, without the pools that are always there. */
   const count = () => { let meshes = 0; effects.object.traverse(() => { meshes++ }); return meshes }
   const run = (seconds: number) => { for (let past = 0; past < seconds; past += .05) effects.update(.05, camera) }

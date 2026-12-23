@@ -1,20 +1,23 @@
-import { itemInfo } from '../../items/catalog'
 import type { CombatCommand } from '../../multiplayer/protocol'
 import type { BlockReader, Vec3 } from '../../world/grid'
 import type { CombatSound } from '../sound/combat-sounds'
-import { formatTaler } from '../wallet/taler-format'
-import { ability, aura } from './abilities'
-import type { AbilityDefinition, AbilityId, AuraDefinition } from './abilities'
+import { GLOBAL_COOLDOWN, ability, aura } from './abilities'
+import type { AbilityDefinition } from './abilities'
+import { Allies } from './allies'
+import type { AllyView } from './allies'
+import type { AllyCard } from './ally-wire'
+import { pointers } from './bearings'
+import type { Pointer } from './bearings'
 import { mobBody, species } from './bestiary'
-import type { MobSpecies } from './bestiary'
+import type { MobKind, MobSpecies, MobTemper } from './bestiary'
 import { ABILITY_SLOTS, classAbilities } from './classes'
 import type { ClassId } from './classes'
 import { CombatClient } from './combat-client'
 import type { CombatView, TargetView } from './combat-client'
-import { HIT_CRITICAL } from './combat-wire'
+import { HIT_KILL } from './combat-wire'
 import type { CombatEvent, CombatState } from './combat-wire'
-import { damageKinds } from './damage'
-import type { FighterRef } from './fighter'
+import { FightReporter } from './fight-reporter'
+import { Heartbeat } from './heartbeat'
 import { aimMob, mobCenter, nextTarget } from './mob-aim'
 import { MobRoster, mobAlive } from './mob-roster'
 import type { MobChanges, MobFigure } from './mob-roster'
@@ -26,6 +29,8 @@ export interface CombatScene {
   sync(figures: readonly MobFigure[]): void
   select(id?: number | null): void
   focus(id?: number): void
+  /** Mark the mobs of these species as the ones the player's quests ask for. */
+  seek(prey: ReadonlySet<MobKind>): void
   /** A place just above the head of a mob, for text that floats up from it. */
   top(id: number): Vec3 | undefined
   /** Show what an event looks like; `self` is the own character. Returns the seconds until a blow is felt, if it flies. */
@@ -37,13 +42,24 @@ export interface CombatScene {
 
 /** The combat displays of the play screen as the combat control fills them. */
 export interface CombatDisplay {
-  render(input: { readonly view?: CombatView; readonly health: number; readonly target?: TargetView; readonly active: boolean }): void
+  render(input: { readonly view?: CombatView; readonly health: number; readonly target?: TargetView; readonly foe?: string; readonly allies: readonly AllyView[]
+    readonly pointers: readonly Pointer[]; readonly active: boolean }): void
   float(text: string, tone: string, at: Vec3, color?: string): void
   floatOnSelf(text: string, tone: string, color?: string): void
   banner(text: string): void
-  log(text: string): void
+  /** Show what a won fight paid. */
+  reward(xp: number, taler: number, items: readonly (readonly [item: number, count: number])[]): void
+  /** The key of button `slot` was pressed; a `refusal` says why the ability cannot be used. */
+  press(slot: number, refusal?: string): void
+  /** Say why something cannot be done. */
+  refuse(reason: string): void
+  /** The own cast was broken off. */
+  breakCast(): void
   clear(): void
 }
+
+/** A creature on the minimap: its place in the world and the colour of its dot; a `large` dot stands for a boss, a `sought` one for the prey of a quest. */
+export interface MapMark { readonly x: number; readonly z: number; readonly color: string; readonly large: boolean; readonly sought: boolean }
 
 /** What the combat control needs from the client around it. */
 export interface CombatStage {
@@ -57,6 +73,10 @@ export interface CombatStage {
   survival(): boolean
   /** The chest of a player in view, the own one included. */
   locate(player: string): Vec3 | undefined
+  /** Whether a place in the world is on the screen, whatever stands in front of it. */
+  inView(place: Vec3): boolean
+  /** What another player on the island is called. */
+  name(player: string): string | undefined
   notice(text: string): void
   /** Play a sound of the fight at a place in the world, or at the own character; a critical hit sounds heavier. */
   sound(kind: CombatSound, at?: Vec3, critical?: boolean): void
@@ -64,8 +84,12 @@ export interface CombatStage {
   swing(): void
   /** Throw the own figure with a velocity in blocks per second. */
   push(velocity: Vec3): void
+  /** Let the own figure charge towards `to` and stop `reach` blocks before it. */
+  rush(to: Vec3, reach: number): void
   /** Shake the view a little, 1 for a heavy blow. */
   jolt(strength: number): void
+  /** The own character was defeated by the mob called `name`. */
+  slain(name: string, level: number): void
   /** Celebrate a new level. */
   fanfare(): void
 }
@@ -88,34 +112,8 @@ export interface CharacterSheet {
   readonly fighting: boolean
 }
 
-/** Something that is seen, heard and counted only once its shot has arrived. */
-interface Pending { readonly event: CombatEvent; readonly at: number }
-
+const temperDots: Readonly<Record<MobTemper, string>> = { hostile: '#ff4d3a', neutral: '#f3c64a', passive: '#8fd07a' }
 const NO_TARGET = 'Kein Ziel in Sicht.'
-
-/** The kind of damage an ability deals first, which colours its numbers. */
-function strikeColor({ effects }: AbilityDefinition) {
-  const strike = effects.find(effect => effect.kind === 'damage')
-  return strike?.kind === 'damage' ? damageKinds[strike.type].color : undefined
-}
-
-/** What a blow of `definition` sounds like where it lands: its material for weapons, its element for spells. */
-function strikeSound({ effects, delivery }: AbilityDefinition): CombatSound {
-  const strike = effects.find(effect => effect.kind === 'damage')
-  if (strike?.kind !== 'damage') return 'spell'
-  switch (strike.type) {
-    case 'blade': return 'cut'
-    case 'ley': return 'spell'
-    case 'blunt': case 'pierce': return delivery === 'ranged' ? 'thud' : 'blow'
-    default: return strike.type
-  }
-}
-
-/** What an area ability sounds like where it lands: the ground shakes under blows, spells sound like their element. */
-function burstSound(id: AbilityId): CombatSound {
-  const definition: AbilityDefinition = ability(id), sound = strikeSound(definition)
-  return sound === 'cut' ? 'whiff' : sound === 'blow' ? 'quake' : sound
-}
 
 /**
  * The player's side of the combat system on the client: it keeps the mobs and the combat state the server reports,
@@ -128,14 +126,35 @@ function burstSound(id: AbilityId): CombatSound {
 export class CombatControl {
   private readonly roster = new MobRoster()
   private readonly client = new CombatClient()
+  private readonly companions: Allies
+  private readonly reporter: FightReporter
+  private readonly heart = new Heartbeat()
+  private prey: ReadonlySet<MobKind> = new Set()
   private bar = false
   private drawn = false
-  private pending: Pending[] = []
+  /** Health of the own character in percent, as it was last shown. */
+  private health = 100
 
-  constructor(private readonly stage: CombatStage) {}
+  constructor(private readonly stage: CombatStage) {
+    this.companions = new Allies(stage)
+    this.reporter = new FightReporter(stage, this.roster, this.client)
+  }
 
   /** The mobs in view. */
   get figures() { return this.roster.figures }
+  /** The living mobs that attack, fight back or are asked for by a quest, for the minimap; a free builder is told of none. */
+  get dangers(): MapMark[] {
+    if (!this.stage.survival()) return []
+    return this.roster.figures.flatMap(figure => {
+      const { behaviour: { temper }, rank }: MobSpecies = species(figure.kind), [x, , z] = figure.position
+      const sought = this.prey.has(figure.kind)
+      return temper === 'passive' && !sought || !mobAlive(figure) ? [] : [{ x, z, color: temperDots[temper], large: rank === 'boss', sought }]
+    })
+  }
+  /** Whether the character has learnt to help others. */
+  private get helps() {
+    return this.stage.survival() && classAbilities(this.client.classId, this.client.level).some(entry => entry.learnt && ability(entry.ability).aim === 'ally')
+  }
   /** Whether the number keys trigger abilities. */
   get barActive() { return this.bar && this.stage.survival() }
   get fighting() { return this.client.fighting }
@@ -150,48 +169,69 @@ export class CombatControl {
     this.stage.scene.sync(this.roster.figures)
   }
 
+  /** Take over which species the player's quests ask for. */
+  hunt(prey: ReadonlySet<MobKind>) {
+    this.prey = prey
+    this.stage.scene.seek(prey)
+  }
+
+  /** Take over how the other fighting characters on the island are. */
+  allies(cards: readonly AllyCard[]) {
+    const drawn = this.companions.receive(cards)
+    if (this.drawn || !this.stage.survival()) return
+    const friend = this.companions.views(this.stage.self()).find(({ id, near }) => near && drawn.includes(id))
+    if (friend) this.stage.notice(`${friend.name} kämpft in deiner Nähe. Mit Tab wählst du ein Ziel.`)
+  }
+
   /** Take over the combat state of the own character the server reported at `now`, in seconds. */
   state(state: CombatState, now: number) {
+    const { fighting } = this.client
     this.client.receive(state, now)
     this.stage.scene.select(state.target)
     const engaged = state.target !== null || state.fighting
-    if (engaged !== this.drawn) this.bar = engaged
-    this.drawn = engaged
+    if (engaged !== this.drawn) this.draw(engaged)
     this.stage.scene.arm(engaged ? this.client.classId : undefined)
+    if (state.fighting !== fighting) this.stage.display.floatOnSelf(state.fighting ? 'Kampf beginnt' : 'Kampf vorbei', state.fighting ? 'note harm' : 'note')
+  }
+
+  /** Take the weapons and the ability bar out, or put both away. */
+  private draw(out: boolean) {
+    this.bar = this.drawn = out
+    const { classId } = this.client
+    if (classId !== 'wanderer') this.stage.sound(out && classId === 'guardian' ? 'unsheathe' : 'stow')
   }
 
   /** Show and sound what happened in the fights around the player. */
   events(events: readonly CombatEvent[], now: number) {
     for (const event of events) {
       this.client.observe(event, now)
-      const delay = this.stage.scene.event(event, this.stage.self())
-      if (event[0] === 'cast') this.windUp(event)
-      if (delay > 0) {
-        this.pending.push({ event, at: now + delay })
-        this.launch(event)
-      } else this.tell(event)
+      this.reporter.report(event, now)
     }
+    this.face(events)
   }
 
   /** Forget the island's mobs and fights, as when the player leaves it. */
   clear() {
     this.roster.clear()
     this.client.clear()
+    this.companions.clear()
     this.bar = this.drawn = false
-    this.pending = []
+    this.reporter.clear()
     const { scene, display } = this.stage
     scene.clear()
     display.clear()
-    display.render({ health: 100, active: false })
+    display.render({ health: 100, allies: [], pointers: [], active: false })
   }
 
   /**
    * The mob the character looks at, before the block at `blockDistance`; the scene shows its name. Free builders aim
-   * at none, and neither does anyone without a `stand`.
+   * at none, and neither does anyone without a `stand`. It also settles whom friendly spells go to.
    */
   aim(stand?: CombatStand, direction?: Vec3, blockDistance = Infinity) {
     const aimed = stand && direction && this.stage.survival()
       ? aimMob(stand.eye, direction, this.roster.figures, blockDistance, stand.read) : undefined
+    if (stand && direction && this.helps) this.companions.aim(this.stage.self(), this.health, stand, direction, blockDistance)
+    else this.companions.recipient = undefined
     this.stage.scene.focus(aimed)
     return aimed
   }
@@ -203,8 +243,13 @@ export class CombatControl {
   cycle(stand: CombatStand) {
     if (!this.stage.survival()) return
     const next = this.next(stand)
-    if (next === undefined) this.stage.notice(NO_TARGET)
+    if (next === undefined) this.refuse(NO_TARGET)
     else this.take(next)
+  }
+
+  private refuse(reason: string) {
+    this.stage.display.refuse(reason)
+    this.stage.sound('deny')
   }
 
   /** Switch the number keys between the hotbar and the abilities; leaving the abilities also lets go of the target. */
@@ -216,23 +261,47 @@ export class CombatControl {
 
   /**
    * A number key was pressed: use the ability on button `slot` when the ability bar is active. An ability that needs
-   * an enemy takes the next mob ahead when the character has no living target. Returns whether the key was taken.
+   * an enemy takes the next mob ahead when the character has no living target. What the client knows to be impossible
+   * is refused at once. Returns whether the key was taken.
    */
-  press(slot: number, stand: CombatStand) {
+  press(slot: number, stand: CombatStand, now: number) {
     if (!this.barActive) return false
     const entry = classAbilities(this.client.classId, this.client.level)[slot]
     if (slot >= ABILITY_SLOTS || !entry) return true
     const definition: AbilityDefinition = ability(entry.ability)
-    let mob: number | undefined
-    if (definition.aim === 'enemy' && !this.target) {
-      mob = this.next(stand)
-      if (mob === undefined) {
-        this.stage.notice(NO_TARGET)
-        return true
-      }
-    }
-    this.stage.send({ type: 'combat-use', slot, ...(mob !== undefined && { mob }) })
+    const mob = definition.aim === 'enemy' && !this.target ? this.next(stand) : undefined
+    const aimless = definition.aim === 'enemy' && !this.target && mob === undefined
+    const ally = definition.aim === 'ally' ? this.companions.recipient : undefined
+    const refusal = aimless ? NO_TARGET : this.refusal(slot, now)
+    this.stage.display.press(slot, refusal)
+    if (refusal) this.stage.sound('deny')
+    else this.stage.send({ type: 'combat-use', slot, ...(mob !== undefined && { mob }), ...(ally !== undefined && { ally }) })
     return true
+  }
+
+  /** Why the ability on button `slot` cannot be used at `now`, as far as the client can tell. */
+  private refusal(slot: number, now: number) {
+    const { target } = this, view = this.client.view(now, target && this.gap(target))
+    const button = view?.buttons[slot]
+    if (!view || !button) return
+    const { definition, learnt, level, wait, affordable, inRange } = button
+    if (!learnt) return `${definition.name} lernst du auf Stufe ${level}.`
+    if (view.auras.some(({ id }) => aura(id).stun)) return 'Du bist benommen.'
+    if (wait > GLOBAL_COOLDOWN) return `${definition.name} ist noch nicht bereit.`
+    if (!affordable) return `Nicht genug ${view.resource?.name ?? 'Kraft'}.`
+    if (target && !inRange) return 'Zu weit entfernt.'
+    return this.wasted(definition)
+  }
+
+  /**
+   * Why `definition` would heal someone who lacks nothing. In a fight a spell that takes time may well be begun
+   * before the wound.
+   */
+  private wasted({ aim, cast, effects }: AbilityDefinition) {
+    if (aim !== 'ally' || !effects.some(({ kind }) => kind === 'heal') || cast > 0 && this.client.fighting) return
+    const { recipient } = this.companions
+    if (recipient === undefined) return this.health >= 100 ? 'Niemand ist verletzt.' : undefined
+    if ((this.companions.health(recipient) ?? 0) >= 100) return `${this.stage.name(recipient) ?? 'Dein Mitspieler'} ist unverletzt.`
   }
 
   /** Ask the island to make the character a member of class `id`. */
@@ -247,21 +316,39 @@ export class CombatControl {
       survival: this.stage.survival(), fighting: this.client.fighting }
   }
 
-  /** Draw the combat displays for the moment `now`; `health` is the character's health in percent. A free builder sees none. */
-  show(now: number, health: number) {
-    this.arrive(now)
+  /** Draw the combat displays for the moment `now`; `health` is the character's health in percent. A free builder sees none. With its
+   * `stand`, arrows point at foes outside the view. */
+  show(now: number, health: number, stand?: CombatStand) {
+    this.reporter.arrive(now)
+    this.health = health
+    this.fear(now)
     const target = this.stage.survival() ? this.target : undefined
-    const view = this.stage.survival() ? this.client.view(now, target && this.gap(target)) : undefined
-    this.stage.display.render({ view, health, target: view && target && this.client.targetView(target, now), active: this.bar && Boolean(view) })
+    const shown = target && this.client.targetView(target, now), breakable = Boolean(shown?.cast && !shown.cast.firm)
+    const allies = this.companions.views(this.stage.self())
+    const view = this.stage.survival() ? this.client.view(now, target && this.gap(target), breakable) : undefined
+    this.stage.display.render({ view, health, target: view && shown,
+      foe: view && shown && this.foe(shown, allies), allies: view ? allies : [], pointers: view && stand ? this.pointers(stand, target) : [], active: this.bar && Boolean(view) })
   }
 
-  /** Tell the blows whose shots have arrived by `now`. */
-  private arrive(now: number) {
-    if (!this.pending.length) return
-    const due = this.pending.filter(({ at }) => at <= now)
-    if (!due.length) return
-    this.pending = this.pending.filter(({ at }) => at > now)
-    for (const { event } of due) this.tell(event)
+  /** Where the target and the attackers of the own character stand that it cannot see. */
+  private pointers({ position, yaw }: CombatStand, target?: MobFigure) {
+    const self = this.stage.self()
+    return pointers(position, yaw, this.roster.figures.filter(figure => mobAlive(figure) && (figure === target || this.client.attacks(figure.id, self))),
+      figure => this.stage.inView(mobCenter(figure)), target?.id)
+  }
+
+  /** Whom the target attacks, which is only worth telling while the character does not fight alone. */
+  private foe({ foe }: TargetView, allies: readonly AllyView[]) {
+    if (typeof foe !== 'string') return
+    if (foe !== this.stage.self()) return this.stage.name(foe)
+    return allies.some(({ near, fighting }) => near && fighting) ? 'dich' : undefined
+  }
+
+  /** Let the player hear and read that its character is about to fall. */
+  private fear(now: number) {
+    const { warns, beats } = this.heart.step(this.health, this.stage.survival() && this.client.fighting, now)
+    if (warns) this.stage.display.floatOnSelf('Wenig Leben!', 'note peril')
+    if (beats) this.stage.sound('heart')
   }
 
   /** Blocks from the own character to the edge of the body of `figure`, as the range of an ability counts them. */
@@ -280,6 +367,19 @@ export class CombatControl {
     return figure && mobAlive(figure) ? figure : undefined
   }
 
+  /**
+   * A character without a target looks at the first mob that hits it. It does not once it was struck down or the
+   * player has put the abilities away.
+   */
+  private face(events: readonly CombatEvent[]) {
+    if (!this.barActive || this.target) return
+    const self = this.stage.self()
+    const blows = events.filter(event => event[0] === 'hit' && event[2] === self)
+    if (blows.some(([, , , , , flags]) => Number(flags) & HIT_KILL)) return
+    const attacker = blows.map(([, from]) => typeof from === 'number' ? this.roster.get(from) : undefined).find(figure => figure && mobAlive(figure))
+    if (attacker) this.take(attacker.id)
+  }
+
   private take(mob: number, attack?: true) {
     if (!this.stage.survival() || !this.stage.send({ type: 'combat-target', mob, ...(attack && { attack }) })) return
     // A character that was already engaged gets its abilities back at once; otherwise the server's answer brings them.
@@ -288,105 +388,5 @@ export class CombatControl {
 
   private next({ position, yaw, eye, read }: CombatStand) {
     return nextTarget(position, yaw, this.roster.figures, this.client.target, figure => sightClear(read, eye, mobCenter(figure)))
-  }
-
-  private where(fighter: FighterRef): Vec3 | undefined {
-    if (typeof fighter === 'string') return this.stage.locate(fighter)
-    const figure = this.roster.get(fighter)
-    return figure && mobCenter(figure)
-  }
-
-  /** Let text float up from mob `id`. */
-  private over(id: FighterRef, text: string, tone: string, color?: string) {
-    const top = typeof id === 'number' ? this.stage.scene.top(id) : undefined
-    if (top) this.stage.display.float(text, tone, top, color)
-  }
-
-  /** A spell or shot is being prepared: its power is heard to gather. */
-  private windUp([, from, id]: Extract<CombatEvent, ['cast', ...unknown[]]>) {
-    const definition: AbilityDefinition = ability(id)
-    this.stage.sound(definition.delivery === 'ranged' ? 'draw' : 'charge', from === this.stage.self() ? undefined : this.where(from))
-  }
-
-  /** A shot or spell leaves its user; what it does is told when it arrives. */
-  private launch(event: CombatEvent) {
-    if (event[0] !== 'hit' && event[0] !== 'miss') return
-    const [, from, , id] = event, definition: AbilityDefinition = ability(id)
-    if (from === this.stage.self()) this.stage.swing()
-    this.stage.sound(definition.delivery === 'ranged' ? 'shot' : 'cast', from === this.stage.self() ? undefined : this.where(from))
-  }
-
-  private tell(event: CombatEvent) {
-    const { stage } = this
-    const { display } = stage
-    const self = stage.self()
-    if (event[0] === 'hit' || event[0] === 'miss') {
-      const [type, from, to, id] = event
-      const definition: AbilityDefinition = ability(id)
-      const landed = type === 'hit'
-      const flown = Boolean(definition.bolt)
-      if (from === self && !flown) stage.swing()
-      const critical = event[0] === 'hit' && Boolean(event[5] & HIT_CRITICAL)
-      const place = to === self ? undefined : this.where(to)
-      if (!landed) {
-        if (!flown) stage.sound('whiff', place)
-      } else {
-        stage.sound(strikeSound(definition), place, critical)
-        if (to === self) stage.sound('hurt', undefined, critical)
-      }
-      if (landed && (critical && from === self || to === self)) stage.jolt(critical ? 1 : .45)
-      if (event[0] === 'miss') {
-        if (to === self) display.floatOnSelf('Verfehlt', 'miss')
-        else if (from === self) this.over(to, 'Verfehlt', 'miss')
-        return
-      }
-      const [, , , , amount] = event
-      if (to === self) display.floatOnSelf(`−${amount}`, critical ? 'taken crit' : 'taken')
-      else if (from === self) this.over(to, String(amount), critical ? 'crit' : 'plain', strikeColor(definition))
-    } else if (event[0] === 'tick') {
-      const [, to, id, amount] = event
-      const { tick }: AuraDefinition = aura(id)
-      if (to === self) display.floatOnSelf(`−${amount}`, 'taken small')
-      else if (to === this.client.target) this.over(to, String(amount), 'small', tick?.damage && damageKinds[tick.damage.type].color)
-    } else if (event[0] === 'mend') {
-      const [, to, amount] = event
-      if (to === self) {
-        display.floatOnSelf(`+${amount}`, 'heal')
-        stage.sound('mend')
-      } else {
-        const at = this.where(to)
-        if (at) display.float(`+${amount}`, 'heal', [at[0], at[1] + .9, at[2]])
-      }
-    } else if (event[0] === 'aura') {
-      const [, to, id] = event
-      const { name, harmful, empowers }: AuraDefinition = aura(id)
-      if (to === self) {
-        display.floatOnSelf(name, empowers ? 'note proc' : harmful ? 'note harm' : 'note')
-        if (empowers) stage.sound('proc')
-      }
-      else if (to === this.client.target) this.over(to, name, 'note')
-    } else if (event[0] === 'burst') stage.sound(burstSound(event[2]), event[3])
-    else if (event[0] === 'die') {
-      stage.sound('fall', this.where(event[1]))
-      // The fight with it is over; the next target is the player's choice.
-      if (event[1] === this.client.target) stage.send({ type: 'combat-target', mob: null })
-    } else if (event[0] === 'evade') this.over(event[1], 'Entkommt', 'miss')
-    else if (event[0] === 'say') {
-      const figure = this.roster.get(event[1])
-      const kind: MobSpecies | undefined = figure && species(figure.kind)
-      if (kind?.rank === 'boss') display.banner(`${kind.name}: ${event[2]}`)
-    } else if (event[0] === 'reward') {
-      const [, xp, taler, items] = event
-      const parts = [...(xp ? [`+${xp} EP`] : []), ...(taler ? [`+${formatTaler(taler)} Taler`] : []),
-        ...items.map(([item, count]) => `${count} × ${itemInfo(item)?.name ?? 'Beute'}`)]
-      if (parts.length) display.log(parts.join(' · '))
-    } else if (event[0] === 'level') {
-      const level = event[1]
-      display.banner(`Stufe ${level} erreicht`)
-      stage.fanfare()
-      const learnt = classAbilities(this.client.classId, level).filter(entry => entry.level === level)
-        .map(entry => (ability(entry.ability) as AbilityDefinition).name)
-      if (learnt.length) stage.notice(`Neue Fähigkeit: ${learnt.join(', ')}`)
-    } else if (event[0] === 'push') stage.push([event[1], event[2], event[3]])
   }
 }

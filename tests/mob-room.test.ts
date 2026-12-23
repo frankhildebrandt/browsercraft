@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { Room } from '../server/room'
+import type { MobFoe } from '../server/champion'
 import type { RoomMobs } from '../server/room-mobs'
 import { AchievementProgress } from '../src/game/achievements/journal'
 import { mobXp, species } from '../src/game/combat/bestiary'
@@ -160,6 +161,19 @@ test('a guardian selects a mob, fights it down with its abilities and earns expe
   expect(state()).toMatchObject({ target: null, attacking: false, fighting: false })
 })
 
+test('a key pressed during the global cooldown is reported as the next ability until its turn comes', () => {
+  const { room, wait, state, events } = joined('collect', { class: 'keeper', level: 6, xp: 0 }, 50)
+  room.command('a', { type: 'combat-use', slot: 1 })
+  wait(.2)
+  room.command('a', { type: 'combat-use', slot: 3 })
+  wait(.1)
+  expect(state()).toMatchObject({ queued: 3 })
+  const before = events().length
+  wait(3)
+  expect(events().length).toBeGreaterThan(before)
+  expect(state().queued).toBeUndefined()
+})
+
 test('a lucky hit opens a free heavy blow, and a pressed key is answered before the next step', () => {
   const fight = joined('collect', { class: 'guardian', level: 6, xp: 0 })
   const { room, wait, state, events } = fight
@@ -252,21 +266,21 @@ test('free builders have no class and stand outside every fight', () => {
 
 test('enough experience raises the level: health returns, the class grows stronger and the next ability is learnt', () => {
   const fight = joined('collect', { class: 'guardian', level: 1, xp: 95 }, 60)
-  const { room, wait, state, events, mobs, messages } = fight
+  const { room, wait, state, events, mobs } = fight
   const slime = fight.summon('dew-slime', 1)
   room.command('a', { type: 'combat-target', mob: slime, attack: true })
   wait(.3, slime)
   // The shield bash belongs to level 2.
   room.command('a', { type: 'combat-use', slot: 2 })
   wait(.2, slime)
-  expect(ofType(messages, 'notice').at(-1)).toEqual({ type: 'notice', message: 'Schildstoß lernst du auf Stufe 2.' })
+  expect(named(events(), 'refuse')).toEqual([['refuse', 'Schildstoß lernst du auf Stufe 2.']])
   expect(fight.health()).toBeLessThan(100)
 
   mobs.wound(slime, .1)
   wait(2.5, slime)
   expect(named(events(), 'die')).toEqual([['die', slime]])
   expect(named(events(), 'reward')[0][1]).toBe(mobXp('normal', 1, 1))
-  expect(named(events(), 'level')).toEqual([['level', 2]])
+  expect(named(events(), 'level')).toEqual([['level', 'a', 2]])
   expect(state()).toMatchObject({ class: 'guardian', level: 2, xp: 95 + mobXp('normal', 1, 1) - 100, maxHealth: classStats('guardian', 2).maxHealth })
   expect(fight.health()).toBe(100)
   expect(room.snapshot().players?.[account].combat).toEqual({ class: 'guardian', level: 2, xp: 20 })
@@ -335,6 +349,7 @@ test('a boss fight runs through its phases: helpers, an area announced on the gr
   expect(named(events(), 'say').at(-1)).toEqual(['say', boss, 'Der Urkeiler gerät in Raserei!'])
   expect(mobs.inspect(boss)).toMatchObject({ phase: 1, state: 'fight' })
   expect(mobs.inspect(boss)!.auras).toContain('frenzy')
+  expect(named(events(), 'aura')).toContainEqual(['aura', boss, 'frenzy'])
 
   // Its helpers leave with it, and whoever fought it is paid.
   mobs.wound(boss, 0)
@@ -361,7 +376,7 @@ test('a bounty counts the defeated boss, and handing it in pays Taler, goods and
   room.command('a', { type: 'quest', npc: 0, quest: 'q300', action: 'accept' })
   const accepted = ofType(messages, 'npc-quest').at(-1) as NpcQuest
   expect(accepted.quest).toMatchObject({ id: 'q300', state: 'active', reward: { taler: 230, items: [{ id: Item.Diamond, count: 1 }], xp: 880 } })
-  expect(accepted.quest.objectives).toEqual([{ label: 'Besiege Urkeiler', current: 0, required: 1 }])
+  expect(accepted.quest.objectives).toEqual([{ label: 'Besiege Urkeiler', current: 0, required: 1, mob: 'elder-boar' }])
 
   // Back on the open ground of the dock. A boar is not the boss: it pays experience but does not count.
   fight.stand([...fight.welcome.pose.position])
@@ -395,4 +410,71 @@ test('a bounty counts the defeated boss, and handing it in pays Taler, goods and
   backpack.restore(room.snapshot().players![account].inventory)
   expect(backpack.count(Item.Diamond)).toBe(1)
   expect(quests.island(code, 0).record('q300')?.status).toBe('done')
+})
+
+test('a storm strike breaks off the spell of a mob, and a charge knocks it out of step', () => {
+  const fight = joined('collect', { class: 'weaver', level: 5, xp: 0 })
+  const { room, wait, events } = fight
+  const ember = fight.summon('emberling', 5, 7)
+  wait(.2, ember)
+  expect(named(events(), 'rouse')).toEqual([['rouse', ember, 'a']])
+  for (let step = 0; step < 60 && !named(events(), 'cast').some(([, from]) => from === ember); step++) wait(.05, ember)
+  room.command('a', { type: 'combat-use', slot: 3, mob: ember })
+  wait(1.4, ember)
+  expect(named(events(), 'stop')).toContainEqual(['stop', ember, 'a'])
+  // The broken spell never arrives, and the mob needs a moment before the next one.
+  expect(named(events(), 'hit').filter(([, from]) => from === ember)).toEqual([])
+
+  const other = joined('collect', { class: 'guardian', level: 5, xp: 0 })
+  const wolf = other.summon('dusk-wolf', 5, 9)
+  other.wait(.05, wolf)
+  other.room.command('a', { type: 'combat-use', slot: 3, mob: wolf })
+  other.wait(.2, wolf)
+  expect(named(other.events(), 'rush')).toEqual([['rush', 'a', wolf]])
+  expect(named(other.events(), 'aura')).toContainEqual(['aura', wolf, 'stagger'])
+  expect(other.state().resource).toBeGreaterThanOrEqual(20)
+})
+
+test('a healer sees how a companion is, heals it, and only joins a fight by helping someone who fights', () => {
+  const { room, messages, wait, state, events, summon, position } = joined('collect', { class: 'keeper', level: 3, xp: 0 })
+  const other = 'd'.repeat(64)
+  room.join('b', { name: 'Ben', avatar: 'runa' }, () => {}, other, { wallet: new Wallet({ taler: 0 }), achievementGlobal: new AchievementProgress(), quests: new QuestJournal() })
+  room.input('b', { type: 'input', pose: { position: [position[0] + 2, position[1], position[2]], yaw: -Math.PI / 2, pitch: 0 }, item: Block.Stone, slot: 0,
+    motion: 'Idle', target: null, mine: false, place: false, force: false })
+  wait(.3)
+  const allies = () => ofType(messages, 'allies').at(-1)?.allies
+  expect(allies()).toEqual([['b', 'wanderer', 1, 100, false]])
+  const ben = (room as unknown as { members: Map<string, { session: { offshore: { health: number } } }> }).members.get('b')!.session.offshore
+  ben.health = 30
+  room.command('a', { type: 'combat-use', slot: 1, ally: 'b' })
+  wait(2.2)
+  expect(named(events(), 'mend').map(([, to]) => to)).toEqual(['b'])
+  expect(allies()?.[0][3]).toBeGreaterThan(30)
+  expect(state().fighting).toBe(false)
+  // Ben attacks a peaceful mob; the next help makes it the healer's fight too.
+  room.command('b', { type: 'combat-target', mob: summon('mossling', 5, 4), attack: true })
+  wait(.5)
+  expect(allies()?.[0][4]).toBe(true)
+  expect(state().fighting).toBe(false)
+  ben.health = 30
+  room.command('a', { type: 'combat-use', slot: 1, ally: 'b' })
+  wait(2.2)
+  expect(state().fighting).toBe(true)
+})
+
+test.each(['bristle-boar', 'elder-boar'] as const)('everyone near hears that a %s turns to the guardian who charges in', kind => {
+  const { room, wait, events, summon, mobs, position: [x, y, z] } = joined('collect', { class: 'keeper', level: 8, xp: 0 })
+  const mob = summon(kind, 8, 9)
+  room.join('b', { name: 'Ben', avatar: 'runa' }, () => {}, 'd'.repeat(64), { wallet: new Wallet({ taler: 0 }), achievementGlobal: new AchievementProgress(), quests: new QuestJournal() })
+  room.command('b', { type: 'combat-class', class: 'guardian' })
+  const { members, foe } = room as unknown as { members: Map<string, unknown>; foe(member: unknown): MobFoe }
+  mobs.grantXp(foe.call(room, members.get('b')), 20_000)
+  room.command('a', { type: 'combat-target', mob, attack: true })
+  for (let step = 0; step < 80 && !named(events(), 'turn').length; step++) wait(.05, mob)
+  expect(named(events(), 'turn')).toEqual([['turn', mob, 'a', null]])
+  room.input('b', { type: 'input', pose: { position: [x, y, z + 1], yaw: -Math.PI / 2, pitch: 0 }, item: Block.Stone, slot: 0, motion: 'Idle', target: null,
+    mine: false, place: false, force: false })
+  room.command('b', { type: 'combat-use', slot: 3, mob })
+  wait(1.5, mob)
+  expect(named(events(), 'turn')[1]).toEqual(['turn', mob, 'b', 'a'])
 })

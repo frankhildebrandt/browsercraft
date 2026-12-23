@@ -10,6 +10,8 @@ export interface FighterBody {
   readonly yaw: number
   /** Places spells gather at and shots start from, the weapon hand first. */
   readonly hands: readonly Vec3[]
+  /** Seen through its own eyes, so what glows in its hands is right before the view. */
+  readonly inside?: true
 }
 
 export type BodyOf = (fighter: FighterRef) => FighterBody | undefined

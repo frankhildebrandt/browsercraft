@@ -37,6 +37,7 @@ import { DialoguePanel } from './dialogue-panel'
 import { QuestTracker } from './quest-tracker'
 import { ClassSheet } from './class-sheet'
 import { CombatHud } from './combat-hud'
+import { DefeatVeil } from './defeat-veil'
 import type { ClassId } from '../game/combat/classes'
 
 export type State = 'home' | 'loading' | 'playing' | 'inventory' | 'pause' | 'admin' | 'error' | 'harbor' | 'island-map' | 'sailing' |
@@ -104,6 +105,7 @@ export class UI {
   readonly quests: QuestTracker
   readonly classes: ClassSheet
   readonly combat: CombatHud
+  readonly defeat: DefeatVeil
   private readonly inventory: InventoryView
   private readonly screens: Record<(typeof views)[number], HTMLElement>
   private readonly dom = new ElementCache()
@@ -119,7 +121,8 @@ export class UI {
     this.dialogue = new DialoguePanel(icon, actions.dialogueChoose)
     this.quests = new QuestTracker()
     this.classes = new ClassSheet(actions.classesClose, actions.classChoose)
-    this.combat = new CombatHud()
+    this.combat = new CombatHud(icon)
+    this.defeat = new DefeatVeil()
     this.lobby = new OnlineLobby(actions.connect, avatar, actions.retryConnection)
     this.character = new CharacterEditor(actions.characterClose, actions.characterApply)
     this.achievements = new AchievementBook(actions.achievementsClose, actions.achievementChime)
@@ -150,6 +153,7 @@ export class UI {
 
   state(state: State, focus = true) {
     const visible = state === 'playing' ? 'hud' : state
+    this.combat.hold(state !== 'playing')
     if (state !== 'character-editor' && !this.screens['character-editor'].hidden) this.character.hide()
     if (state !== 'pause') this.settings.closeSubdialogs()
     for (const view of views) this.screens[view].hidden = view !== visible

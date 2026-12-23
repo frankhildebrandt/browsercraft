@@ -2,6 +2,7 @@ import { Vector3 } from 'three'
 import type { Camera } from 'three'
 import type { CombatScene } from '../../game/combat/combat-control'
 import type { AbilityId } from '../../game/combat/abilities'
+import type { MobKind } from '../../game/combat/bestiary'
 import type { ClassId } from '../../game/combat/classes'
 import type { CombatEvent } from '../../game/combat/combat-wire'
 import type { FighterRef } from '../../game/combat/fighter'
@@ -13,6 +14,7 @@ import type { MobFigures } from '../mobs/mob-figures'
 import { abilityLook } from './ability-looks'
 import { classOf } from './class-weapons'
 import { FightEffects } from './fight-effects'
+import { heightOf } from './fighter-body'
 import type { FighterBody } from './fighter-body'
 import type { ImpactStage } from './impacts'
 
@@ -38,13 +40,14 @@ export class FightScene implements CombatScene {
   private ownClass?: ClassId
 
   constructor(private readonly mobs: MobFigures, private readonly avatars: Avatars, private readonly camera: Camera, stage: ImpactStage) {
-    this.effects = new FightEffects(fighter => this.body(fighter), stage)
+    this.effects = new FightEffects(fighter => this.body(fighter), stage, () => this.chest())
     mobs.onLeave = id => this.effects.leave(id)
   }
 
   sync(figures: readonly MobFigure[]) { this.mobs.sync(figures) }
   select(id?: number | null) { this.mobs.select(id) }
   focus(id?: number) { this.mobs.focus(id) }
+  seek(prey: ReadonlySet<MobKind>) { this.mobs.seek(prey) }
   top(id: number) { return this.mobs.top(id) }
 
   /** The class whose weapons the own character has drawn, undefined while it is at peace. */
@@ -60,7 +63,7 @@ export class FightScene implements CombatScene {
     else if (event[0] === 'burst') this.act(event[1], event[2], false)
     else if (event[0] === 'cast') this.act(event[1], event[2], true)
     else if (event[0] === 'stop') this.fight(event[1])?.keep()
-    else if (event[0] === 'level') this.effects.rise(self)
+    else if (event[0] === 'rush') this.act(event[1], 'charge', false)
     const delay = this.effects.event(event)
     this.mobs.event(event, delay)
     return delay
@@ -107,12 +110,18 @@ export class FightScene implements CombatScene {
     return { feet: [x, y, z], height: FIGURE_HEIGHT, radius: FIGURE_RADIUS, yaw: rotation.y - Math.PI, hands: hands?.length ? hands : [[x, y + 1.1, z]] }
   }
 
+  /** Where the own character takes in what it won. */
+  private chest(): Vec3 | undefined {
+    const body = this.body(this.self)
+    return body && heightOf(body, .55)
+  }
+
   /** The own character in the first-person view, where only its hands ahead of the camera are seen. */
   private own(): FighterBody {
     const { x, y, z } = this.camera.position
     this.camera.getWorldDirection(this.ahead)
     this.right.set(-this.ahead.z, 0, this.ahead.x).normalize()
     const hand = (side: number): Vec3 => [x + this.ahead.x * .75 + this.right.x * side, y + this.ahead.y * .75 - .26, z + this.ahead.z * .75 + this.right.z * side]
-    return { feet: [x, y - EYE, z], height: FIGURE_HEIGHT, radius: FIGURE_RADIUS, yaw: Math.atan2(-this.ahead.x, -this.ahead.z), hands: [hand(.32), hand(-.3)] }
+    return { feet: [x, y - EYE, z], height: FIGURE_HEIGHT, radius: FIGURE_RADIUS, yaw: Math.atan2(-this.ahead.x, -this.ahead.z), hands: [hand(.32), hand(-.3)], inside: true }
   }
 }

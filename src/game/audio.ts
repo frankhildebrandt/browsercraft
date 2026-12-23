@@ -40,7 +40,8 @@ const FUSE_HEARING = 18
 const COMBAT_HEARING = 34
 /** Level of every combat sound; what happens to the own character is the loudest. */
 const combatLevels: Readonly<Record<CombatSound, number>> = { blow: .62, cut: .56, thud: .58, shot: .5, draw: .4, spell: .54,
-  charge: .34, cast: .42, fire: .6, frost: .54, storm: .66, venom: .52, hurt: .7, mend: .6, proc: .5, quake: .85, whiff: .34, fall: .6 }
+  charge: .34, cast: .42, fire: .6, frost: .54, storm: .66, venom: .52, hurt: .7, mend: .6, proc: .5, quake: .85, whiff: .34, fall: .6, deny: .34,
+  snap: .56, rush: .6, defeat: .8, growl: .6, roar: .72, chitter: .5, gurgle: .5, unsheathe: .44, stow: .4, heart: .6, alarm: .5 }
 /** A critical hit sounds fuller; every other hit varies a little in pitch, so a series never sounds mechanical. */
 const CRITICAL = { gain: 1.25, rate: .82 }
 const PITCH_SPREAD = .12

@@ -57,6 +57,20 @@ export class Impacts {
     if (force > 1.5) this.stage.tremble(at, force * .3)
   }
 
+  /** A spell bursts in the hands of its caster and its power falls to the ground. */
+  shatter(at: Vec3, school: School) {
+    const { core, glow } = schoolLooks[school]
+    this.glow.spray(at, { count: 1, color: core, bright: 1.8, size: 1.6, last: .1, life: .16 })
+    this.glow.spray(at, { count: 26, color: glow, bright: 1.4, size: .15, last: .03, life: .8, spread: .2, speed: 5, gravity: 10, drag: 1.4, stretch: 2.2 })
+    this.stage.flash(at, { color: glow, power: 22, reach: 8 })
+  }
+
+  /** A figure charges past `at`: dust under its feet and a streak of light behind it. */
+  trail([x, y, z]: Vec3, height: number) {
+    this.dust.spray([x, y + .15, z], { count: 2, color: DUST, size: .4, last: 1, life: .7, spread: .25, speed: .8 })
+    this.glow.spray([x, y + height * .5, z], { count: 3, color: schoolLooks.guard.glow, bright: .8, size: .4, last: .06, life: .32, spread: .35 })
+  }
+
   /** Something flew past or slid off. */
   miss(at: Vec3) { this.dust.spray(at, { count: 3, color: 0xcfd6d2, size: .2, last: .5, life: .4, spread: .2, speed: 1 }) }
 

@@ -29,6 +29,7 @@ const drawings: Readonly<Record<AbilityIcon, string>> = {
   rain: '<path d="M7 13a4 4 0 0 1 .8-7.9A5 5 0 0 1 17.5 7a3 3 0 0 1-.5 6z"/><path d="M8 16l-1 3.5M12 16l-1 3.5M16 16l-1 3.5"/>',
   swarm: '<circle cx="7" cy="8" r="1.6"/><circle cx="14" cy="6" r="1.6"/><circle cx="18" cy="11.5" r="1.6"/><circle cx="10.5" cy="13" r="1.6"/><circle cx="6" cy="17.5" r="1.6"/><circle cx="15.5" cy="17.5" r="1.6"/>',
   leaf: '<path d="M5 19C5 9 11 5 20 4c-1 9-5 15-15 15z"/><path d="M5 19l9-9"/>',
+  charge: '<path d="M10 5l7 7-7 7"/><path d="M14.5 5l7 7-7 7" opacity=".6"/><path d="M2.5 8h5M2.5 12h9M2.5 16h5"/>',
   fist: '<path d="M7 11.5V8.5a1.5 1.5 0 0 1 3 0V7a1.5 1.5 0 0 1 3 0v1a1.5 1.5 0 0 1 3 0v1.5a1.5 1.5 0 0 1 3 0V15a5.5 5.5 0 0 1-5.5 5.5H11A5 5 0 0 1 6 15.5V13"/><path d="M10 8.5v3M13 8v3.5M16 9.5V12"/>',
 }
 
@@ -37,6 +38,15 @@ export function abilityIcon(icon: AbilityIcon) {
   return `<svg class="ability-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" ` +
     `stroke-linejoin="round" aria-hidden="true">${drawings[icon]}</svg>`
 }
+
+const auraDrawings: Readonly<Record<AuraId, AbilityIcon>> = {
+  'opening': 'hammer', 'steady-hand': 'mark', 'kindled': 'flame', 'overflow': 'spring', 'steadfast': 'guard', 'dazed': 'whirl',
+  'venom-arrow': 'drop', 'snared': 'snare', 'hawk-eye': 'eye', 'smoulder': 'flame', 'frost-bind': 'frost', 'ley-ward': 'ward',
+  'vine-grasp': 'vine', 'dew-rain': 'rain', 'nettles': 'swarm', 'rend': 'drop', 'shell-stance': 'shield', 'spores': 'swarm',
+  'chilled': 'frost', 'scorched': 'flame', 'stagger': 'whirl', 'frenzy': 'surge', 'berserk': 'surge',
+}
+/** The markup of the picture for aura `id`. */
+export const auraIcon = (id: AuraId) => abilityIcon(auraDrawings[id])
 
 const css = (color: number) => `#${color.toString(16).padStart(6, '0')}`
 

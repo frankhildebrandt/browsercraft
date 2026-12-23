@@ -1,11 +1,12 @@
 import { GLOBAL_COOLDOWN, RANGE_SLACK, ability, aura } from './abilities'
 import type { AbilityDefinition, AbilityId, AuraId } from './abilities'
 import { mobRanks, mobStats, species } from './bestiary'
-import type { MobSpecies, MobTemper } from './bestiary'
+import type { MobKind, MobSpecies, MobTemper } from './bestiary'
 import { classAbilities, classInfo } from './classes'
 import type { ClassDefinition, ClassId } from './classes'
 import type { CombatEvent, CombatState } from './combat-wire'
 import type { FighterRef } from './fighter'
+import { holdsCast } from './mob-brain'
 import type { MobFigure } from './mob-roster'
 import { MAX_LEVEL, xpToNext } from './progress'
 
@@ -25,8 +26,12 @@ export interface AbilityButton {
   readonly inRange: boolean
   /** A stroke of luck makes it free, instant and ready at once. */
   readonly empowered: boolean
+  /** It would break off what the target is casting right now. */
+  readonly timely: boolean
   /** The repeating basic attack is switched on. */
   readonly active: boolean
+  /** It was pressed early and follows on its own. */
+  readonly queued: boolean
 }
 
 /** A cast that is under way, with the seconds it still takes. */
@@ -55,6 +60,7 @@ export type Threat = 'trivial' | 'easy' | 'even' | 'hard' | 'deadly'
 /** What the HUD shows of the selected mob. */
 export interface TargetView {
   readonly id: number
+  readonly kind: MobKind
   readonly name: string
   readonly level: number
   /** 'Elite', 'Boss' or nothing. */
@@ -65,9 +71,14 @@ export interface TargetView {
   readonly share: number
   readonly health: number
   readonly maxHealth: number
-  readonly cast?: CastView & { readonly name: string }
+  readonly cast?: CastView & {
+    /** Nothing can break it off. */
+    readonly firm: boolean
+  }
   /** Lasting effects on the mob, in the order they were applied. */
   readonly auras: readonly AuraView[]
+  /** Whom the mob attacks, as far as the client has heard. */
+  readonly foe?: FighterRef
 }
 
 /** A lasting effect with the seconds it still holds. */
@@ -90,6 +101,8 @@ export class CombatClient {
   private at = 0
   private readonly casts = new Map<FighterRef, RunningCast>()
   /** When each aura on a mob runs out. */
+  /** Whom each mob attacks. */
+  private readonly foes = new Map<FighterRef, FighterRef>()
   private readonly curses = new Map<FighterRef, Map<AuraId, number>>()
 
   /** Take over the state the server reported at `now`, in seconds. */
@@ -103,8 +116,21 @@ export class CombatClient {
     if (event[0] === 'cast') this.casts.set(event[1], { ability: event[2], start: now, until: now + event[3] })
     else if (event[0] === 'aura') this.curse(event[1], event[2], now)
     else if (event[0] === 'stop' || event[0] === 'die' || event[0] === 'evade') this.casts.delete(event[1])
-    if (event[0] === 'die' || event[0] === 'evade') this.curses.delete(event[1])
+    this.chase(event)
+    if (event[0] === 'die' || event[0] === 'evade') {
+      this.curses.delete(event[1])
+      this.foes.delete(event[1])
+    }
   }
+
+  /** Remember whom a mob attacks; whoever arrives in the middle of a fight learns it from the first blow. */
+  private chase([kind, mob, foe]: CombatEvent) {
+    if (typeof mob !== 'number' || typeof foe !== 'string') return
+    if (kind === 'turn' || kind === 'hit' && !this.foes.has(mob)) this.foes.set(mob, foe)
+  }
+
+  /** Whether mob `id` attacks `fighter`, as far as the client has heard. */
+  attacks(id: number, fighter: FighterRef) { return this.foes.get(id) === fighter }
 
   private curse(bearer: FighterRef, id: AuraId, now: number) {
     let borne = this.curses.get(bearer)
@@ -122,6 +148,7 @@ export class CombatClient {
   clear() {
     this.state = undefined
     this.casts.clear()
+    this.foes.clear()
     this.curses.clear()
   }
 
@@ -146,8 +173,8 @@ export class CombatClient {
     return { ability: cast.ability, left: cast.until - now, total: cast.until - cast.start }
   }
 
-  /** The state at `now` with the target `gap` blocks away, or undefined before the server reported one. */
-  view(now: number, gap = 0): CombatView | undefined {
+  /** The state at `now` with the target `gap` blocks away and maybe casting something `breakable`, or undefined before the server reported one. */
+  view(now: number, gap = 0, breakable = false): CombatView | undefined {
     const { state } = this
     if (!state) return
     const passed = Math.max(0, now - this.at)
@@ -162,7 +189,9 @@ export class CombatClient {
       const blocked = definition.auto || !learnt ? 0 : Math.max(own, gcd)
       return {
         slot, id, definition, level, learnt, wait: blocked, span: own >= gcd ? Math.max(own, definition.cooldown) : GLOBAL_COOLDOWN,
-        affordable: empowered || state.resource >= definition.cost, inRange: definition.aim !== 'enemy' || gap <= definition.range + RANGE_SLACK, empowered, active: Boolean(definition.auto) && state.attacking,
+        affordable: empowered || state.resource >= definition.cost, inRange: definition.aim !== 'enemy' || gap <= definition.range + RANGE_SLACK, empowered,
+        timely: breakable && learnt && definition.effects.some(({ kind }) => kind === 'interrupt'), active: Boolean(definition.auto) && state.attacking,
+        queued: state.queued === slot,
       }
     })
     const cast = state.cast && left(state.cast[1]) > 0 ? { ability: state.cast[0], left: left(state.cast[1]), total: state.cast[2] } : undefined
@@ -178,12 +207,13 @@ export class CombatClient {
   targetView(figure: MobFigure, now: number, playerLevel = this.level): TargetView {
     const { name, rank, behaviour }: MobSpecies = species(figure.kind)
     const { maxHealth } = mobStats(figure.kind, figure.level)
-    const cast = this.castOf(figure.id, now)
+    const cast = this.castOf(figure.id, now), foe = this.foes.get(figure.id)
     return {
-      id: figure.id, name, level: figure.level, rank: mobRanks[rank].name, temper: behaviour.temper,
+      id: figure.id, kind: figure.kind, name, level: figure.level, rank: mobRanks[rank].name, temper: behaviour.temper,
       threat: threatOf(figure.level, playerLevel), share: figure.health, health: Math.ceil(figure.health * maxHealth), maxHealth,
       auras: this.aurasOf(figure.id, now),
-      ...(cast && { cast: { ...cast, name: (ability(cast.ability) as AbilityDefinition).name } }),
+      ...(foe !== undefined && { foe }),
+      ...(cast && { cast: { ...cast, firm: holdsCast(species(figure.kind), cast.ability) } }),
     }
   }
 }

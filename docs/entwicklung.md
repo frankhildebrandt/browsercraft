@@ -2,6 +2,153 @@
 
 Jeder abgeschlossene Entwicklungsschritt erhält hier einen datierten Eintrag, der die Änderung, ihren Anlass und die durchgeführte Prüfung festhält. Der neueste Eintrag steht oben. Frühere Arbeiten sind thematisch in der [Architektur](ARCHITECTURE.md) und der [Abnahme](VERIFICATION.md) dokumentiert.
 
+## 2026-12-23 · Durchsicht der nächtlichen Kampfarbeiten
+
+Zum Abschluss der nächtlichen Arbeiten am Kampf wurden die Änderungen auf Hausregeln und tote Verweise durchgesehen. Zwei Kommentare mitten im Code sind einer benannten Konstante in [spoils.ts](../src/render/combat/spoils.ts) und einer eigenen Funktion in [unit-frame.ts](../src/ui/unit-frame.ts) gewichen, drei unnötige Exporte in [allies.ts](../src/game/combat/allies.ts) und [mob-tag.ts](../src/render/mobs/mob-tag.ts) sind entfernt. Am Verhalten ändert sich nichts. `npm run typecheck`, die 261 Vitest-Tests in 35 betroffenen Dateien und ein Kampf in der Testarena waren erfolgreich.
+
+## 2026-12-23 · Freie Sicht auf Gegner zwischen Dorfleuten
+
+Kämpfte man nahe einer Siedlung, lagen helle Namensschilder und große gelbe Auftragszeichen über Namen und Lebensbalken der Mobs.
+
+**Zurücktreten.** [npc-figures.ts](../src/render/npc-figures.ts) blendet beides aus, solange die eigene Figur ihre Waffen gezogen hat. Die Auftragszeichen schrumpfen weg und wachsen nach dem Kampf wieder. Der Name einer angesehenen Person bleibt sichtbar, Sprechblasen ebenso.
+
+In der Testarena waren die Auftragszeichen vor einem Kampf gegen einen Moosling zu sehen, während des Kampfes verschwunden und danach wieder da. `npm run typecheck` und die komplette Testsuite mit 2.950 Tests in 578 Dateien waren erfolgreich. Neu ist der [Test der Dorfleute](../tests/npc-figures.test.ts).
+
+## 2026-12-23 · Pfeile zu Gegnern im Rücken
+
+Wer von der Seite oder von hinten angegriffen wurde, sah nur den Schaden. Stand das Ziel neben der Figur, blieben die eigenen Angriffe mit „Du musst dein Ziel ansehen“ aus, ohne dass die Richtung klar war.
+
+**Pfeile.** Rund um die Bildmitte weist ein goldener Pfeil zum Ziel, rote weisen zu Angreifern. [bearings.ts](../src/game/combat/bearings.ts) zeigt Angreifer nur, wenn sie nicht im Bild sind. Der Pfeil zum Ziel erscheint auch, sobald die Figur ihm nicht mehr zugewandt ist. Höchstens fünf Pfeile stehen gleichzeitig im Bild. Wer angreift, weiß der Browser aus dem Ereignis `turn`.
+
+In der Testarena wurde die Figur vor zwei Wölfen und einem Glutling in der Ich-Sicht und in der Außenansicht weggedreht. `npm run typecheck` und die 548 Vitest-Tests in 68 betroffenen Dateien waren erfolgreich. Neu ist ein Fall im [Client-Test](../tests/combat-client.test.ts). [Bild](szenenbilder/kampf/gegner-im-ruecken.webp)
+
+## 2026-12-23 · Auftrag abgeschlossen
+
+Beim Abschließen eines Auftrags änderte sich im Gespräch nur ein kleines Zeichen. Was er eingebracht hatte, war danach im Spiel nicht zu sehen. Stieg die Figur dabei auf, lief die Ansage unsichtbar hinter dem Gespräch ab.
+
+**Im Gespräch.** Der [abgeschlossene Auftrag](../src/ui/dialogue.css) leuchtet golden auf und trägt eine Plakette, der Lohn springt Stück für Stück ins Bild.
+
+**Nach dem Gespräch.** Das Spielbild nennt groß den Titel unter „Auftrag abgeschlossen“. Erfahrung, Taler und Waren erscheinen wie nach einem Kampf.
+
+**Große Ansagen warten.** [PlayNews](../src/ui/play-news.ts) hält sie zurück, solange ein Menü das Spielbild verdeckt, und zeigt sie danach nacheinander. Eine neu gelernte Fähigkeit steht jetzt mit in der Ansage der Stufe. Der bisherige Hinweis ging im Gespräch verloren.
+
+**Neuer Auftrag.** Sein Eintrag im [Auftragstracker](../src/ui/quest-tracker.ts) leuchtet kurz auf.
+
+In der Testarena wurde ein Jagdauftrag angenommen und abgegeben, bei dem die Figur Stufe 7 erreichte. Die besiegten Mobs zählte ein direkter Aufruf am Server. `npm run typecheck` und die 1.828 Vitest-Tests in 278 betroffenen Dateien waren erfolgreich. Neu ist ein Test für die [Reihenfolge der Ansagen](../tests/play-news.test.ts). [Bild](szenenbilder/kampf/auftragslohn.webp)
+
+## 2026-12-23 · Kolosse im Bild und sichtbare Raserei
+
+Beim Gipfelkoloss lagen Name, Leben und Zauberleiste hinter dem Zielrahmen oder über dem Bildrand, Hörner verdeckten den Rest. Dass ein Boss in Raserei geriet, stand nur in der Ansage.
+
+**Schilder.** [tag-place.ts](../src/render/mobs/tag-place.ts) senkt das Schild eines Mobs, bis es unter Rahmen und Bossansage passt, höchstens aber bis zur halben Körperhöhe. Es rückt außerdem auf der Blicklinie vor den Körper, damit Hörner, Geweih und Arme es nicht verdecken. Schadenszahlen steigen von dort auf und laufen nicht mehr in den Zielrahmen.
+
+**Raserei.** Effekte, die ein Mob sich selbst gibt, blieben auf dem Server: Raserei, Entfesselung und die Panzerhaltung der Riffkönigin. Der [Server](../server/room-mobs.ts) meldet sie jetzt wie alle anderen. Das Symbol steht im Zielrahmen, und [rotes, pulsierendes Licht](../src/render/combat/aura-effects.ts) umgibt den Körper. An den Werten der Bosse ändert sich nichts.
+
+**Eine Ansage statt zwei.** Die Sprechblase über dem Boss entfällt. Sie wiederholte die große Ansage und lag bei mittelgroßen Bossen genau dahinter.
+
+Gipfelkoloss, Glutherz und Urkeiler wurden in ihrer letzten Phase in der Testarena angesehen, dazu ein Rudel aus der Ich-Sicht. Entfesselung und Panzerhaltung wurden nicht im Spiel gesehen, sie nehmen denselben Weg. `npm run typecheck` und die 1.365 Vitest-Tests in 177 betroffenen Dateien waren erfolgreich. Neu ist ein Test für den [Platz der Schilder](../tests/tag-place.test.ts), der [Bosskampf](../tests/mob-room.test.ts) prüft die Meldung der Raserei. [Bild](szenenbilder/kampf/raserei.webp)
+
+## 2026-12-23 · Wen der Boss angreift
+
+In einem Bosskampf zu zweit war nicht zu erkennen, wen der Boss angreift. Als er sich vom Klingenwächter zum Quellhüter drehte, bemerkte der es erst am Schaden.
+
+**Ziel des Ziels.** Wer nicht allein kämpft, liest im [Zielrahmen](../src/ui/unit-frame.ts) „greift Runa an“ oder rot „greift dich an“. Der [Server](../server/room-mobs.ts) meldet jeden Wechsel mit dem neuen Ereignis `turn`.
+
+**Warnung.** Wendet sich ein Mob von jemand anderem ab und der eigenen Figur zu, erscheint [„Urkeiler greift dich an!“](../src/game/combat/fight-reporter.ts) mit einem kurzen Signal. Der Klingenwächter erfährt auch, wenn er einen Mob verliert. Dreht sich ein ganzes Rudel um, bleibt es bei einer Warnung. Das Signal ist synthetisch und noch von niemandem angehört.
+
+**Ansturm.** Er zwingt jetzt auch Bosse für vier Sekunden auf den Klingenwächter. Vorher waren sie ausgenommen, und ausgerechnet dort konnte er niemanden schützen. Betäuben und verlangsamen lassen sich Bosse weiterhin nicht.
+
+**Platz.** Der Name eines Ortes erscheint nicht mehr hinter einer Bossansage. Absagen, Auftragsstand und Ansage stehen etwas tiefer, damit der höhere Zielrahmen frei bleibt.
+
+Zielrahmen und Warnung wurden in der Testarena mit zwei Figuren gegen den Urkeiler angesehen. Dass der Ansturm einen Boss umlenkt und der Klingenwächter einen verlorenen Mob gemeldet bekommt, prüfen nur Tests. `npm run typecheck` und die 1.217 Vitest-Tests in 189 betroffenen Dateien waren erfolgreich. Neu sind Fälle für den [Raum](../tests/mob-room.test.ts) und den [Client](../tests/combat-client.test.ts). [Herkunft](CLEAN_ROOM.md)
+
+## 2026-12-23 · Warnung bei wenig Leben
+
+Dass die eigene Figur gleich fällt, zeigte bisher nur ein roter Bildrand. Die Sättigungsanzeige lag dagegen auch mit vollem Magen über der Figur.
+
+**Wenig Leben.** Unter einem Viertel des Lebens erscheint im Kampf einmal groß „Wenig Leben!“, der eigene Lebensbalken wird rot, und das [Herz](../src/game/combat/heartbeat.ts) schlägt hörbar, umso schneller, je weniger Leben bleibt. Eine neue Warnung kommt erst, wenn sich die Figur zwischendurch auf 40 Prozent erholt hat. Der [Herzschlag](../src/game/sound/combat-sounds.ts) ist synthetisch und noch von niemandem angehört.
+
+**Sättigung.** Die [Anzeige](../src/ui/satiation-meter.ts) erscheint erst unter 60 Prozent und für fünf Sekunden nach dem Essen.
+
+Warnung und Balken wurden in der Testarena angesehen, ebenso ein abgeschlossener Auftrag mit „4/4“ und die tiefer gesetzten Absagen aus dem vorigen Schritt. Die Sättigungsanzeige nach dem Essen prüft nur ein Test. `npm run typecheck` und 232 Vitest-Tests in 36 Dateien rund um Kampf, Klang und Essen waren erfolgreich. Neu sind Tests für [Warnung und Herzschlag](../tests/combat-client.test.ts) und die [Sättigungsanzeige](../tests/satiation-meter.test.ts). [Herkunft](CLEAN_ROOM.md)
+
+## 2026-12-23 · Jagdaufträge von der Annahme bis zum Lohn
+
+Ein echter Jagdauftrag wurde vom Gespräch bis zur Belohnung durchgespielt. Dabei war nicht zu erkennen, welche Mobs noch zählen, und zwei Anzeigen störten.
+
+**Jagdziele.** Mobs, die einem laufenden [Auftrag](../src/game/quests/quest-prey.ts) noch fehlen, tragen eine goldene Zielscheibe vor dem Namen. Ihr Name erscheint schon auf 28 statt 12 Blöcke, und die Minimap umringt ihren Punkt golden. Friedliche Mobs stehen dort nur, wenn sie gesucht sind.
+
+**Vorgemerkte Fähigkeit.** Der Server merkt sich schon länger eine Taste, die etwas zu früh kommt. Jetzt meldet er sie, und die [Kampfleiste](../src/ui/ability-bar.ts) umrandet sie weiß.
+
+**Erfolge.** Das Banner für freigeschaltete Erfolge verdeckte im Kampf den Zielrahmen, bei mehreren Erfolgen fast eine halbe Minute lang. Es [wartet](../src/ui/achievement-view.ts) nun bis zum Ende des Kampfes. War es beim ersten Schlag schon zu sehen, beginnt es danach von vorn.
+
+**Behoben.** Nach dem Abschließen stand der [Auftrag](../src/game/quests/quest-progress.ts) auf „0/5“ statt „5/5“. Die Erfahrung im Auftragsfenster war blasslila auf Creme und ist jetzt lesbar. Rote Absagen stehen etwas tiefer und berühren den Zielrahmen nicht mehr.
+
+Der Auftrag wurde in der Testarena angenommen, gejagt und abgegeben. Die letzten Mobs standen neben statt vor der Figur, sie zählte ein direkter Aufruf am Server. Mit zwei Figuren erschien auch die Meldung über kämpfende Mitspieler, die bisher nur ein Test abdeckte. Die neue Höhe der roten Absagen und die Anzeige „5/5“ wurden nicht noch einmal im Spiel angesehen. `npm run typecheck` und alle 2.935 Vitest-Tests in 574 Dateien waren erfolgreich, mit einem Zeitlimit von 30 Sekunden je Test. Neu sind Tests für [Jagdziele](../tests/quest-gains.test.ts), [Erfolgsbanner](../tests/achievement-view.test.ts), [Vormerkung](../tests/mob-room.test.ts) und [abgeschlossene Aufträge](../tests/quest-progress.test.ts). [Bild](szenenbilder/kampf/jagd.webp)
+## 2026-12-23 · Fähigkeiten erklären sich selbst
+
+Was eine Fähigkeit tut, stand bisher nur im Klassenbogen, und den Stand eines Jagdauftrags sah man nur klein am Rand.
+
+**Kampfleiste.** Wer mit freiem Mauszeiger spielt, liest beim Überfahren einer [Taste](../src/ui/ability-bar.ts) Wirkung, Reichweite, Wirkzeit und Kosten und löst sie mit einem Klick aus. Bei gesperrten Fähigkeiten lief die Stufe in die Kosten, aus „St. 7“ und „30“ wurde „St. 730“. Dort stehen die Kosten jetzt nicht mehr.
+
+**Aufträge.** Kommt ein [Auftrag](../src/game/quests/quest-gains.ts) voran, steht der neue Stand gelb im Bild, etwa „Besiege Dämmerwölfe: 3/5“.
+
+**Mitspieler.** Eine direkte Heilung auf eine unverletzte Figur [lehnt das Spiel ab](../src/game/combat/combat-control.ts), statt Quellkraft zu verschwenden. Im Kampf darf Quellsegen trotzdem vor der Wunde begonnen werden. Gerät ein Mitspieler in der Nähe in einen Kampf, nennt eine Meldung den Namen und die Taste zum Mitkämpfen.
+
+Leiste, Klick, Ablehnung und Auftragsstand wurden im laufenden Spiel angesehen, der Auftrag dabei mit einer nachgestellten Servernachricht. Die Meldung über kämpfende Mitspieler prüft nur ein Test. `npm run typecheck` und die 1.129 Vitest-Tests in 179 betroffenen Dateien waren erfolgreich. Neu sind ein [Auftragstest](../tests/quest-gains.test.ts) und zwei Fälle für den [Client](../tests/combat-client.test.ts).
+
+## 2026-12-23 · Rudel ohne Durcheinander
+
+Im Kampf gegen mehrere Wölfe lagen die Schilder übereinander, die Schadenszahlen verdeckten die eigene Figur, und alle bissen im selben Augenblick zu.
+
+**Schilder.** Schilder, die sich für den Betrachter verdecken würden, [stapeln](../src/render/mobs/tag-stack.ts) sich jetzt. Das des Ziels bleibt an seinem Platz, die anderen rücken weich darüber.
+
+**Zahlen.** Eigener Schaden steht links neben der Figur statt auf ihr.
+
+**Rhythmus.** Die Mobs eines Rudels beginnen leicht versetzt, ihre Schläge [schwanken](../server/room-mobs.ts) um bis zu 15 Prozent im Abstand, und nach einer besonderen Fähigkeit folgt eine kurze Pause. Im Mittel bleibt der Abstand zwischen normalen Schlägen gleich.
+
+**Anfang und Ende.** „Kampf beginnt“ und „Kampf vorbei“ erscheinen neben der Figur, denn erst danach schließen sich Wunden. Schwert und Schild werden hörbar gezogen, andere Waffen rascheln beim Ziehen und Wegstecken. Beide [Geräusche](../src/game/sound/combat-sounds.ts) sind synthetisch und noch von niemandem angehört.
+
+Angesehen in der Testarena mit Rudeln aus zwei bis vier Wölfen, mit Sieg und Niederlage und in beiden Ansichten. `npm run typecheck` und die 943 Vitest-Tests in 147 betroffenen Dateien waren erfolgreich. Neu sind Tests für das [Stapeln](../tests/tag-stack.test.ts) und für [Beginn und Ende](../tests/combat-client.test.ts) eines Kampfes. [Herkunft](CLEAN_ROOM.md)
+
+## 2026-12-23 · Lesbare Schilder und Stufenaufstieg für alle
+
+Bei großen Bossen lagen Name, Schaden und Meldungen übereinander, und auf Kampfabstand war der Name kaum zu lesen.
+
+**Schilder.** Das [Schild](../src/render/mobs/mob-figures.ts) des gewählten Mobs behält seine Größe auf dem Bildschirm bis 16 Blöcke Abstand, die übrigen bis 7. Namen, Auftragszeichen und Sprechblasen von Mitspielern und Bewohnern [schrumpfen](../src/render/label-size.ts) dicht vor der Kamera, statt die eigene Figur zu verdecken.
+
+**Zahlen.** Der [Kampftext](../src/ui/combat-text.ts) beginnt über dem Schild und fächert weiter auf. Was der eigenen Figur gleichzeitig geschieht, steht untereinander. Ist der Kopf eines Bosses oberhalb des Bildes, bleiben die Zahlen trotzdem sichtbar.
+
+**Mitspieler.** Einen Stufenaufstieg sehen und hören jetzt alle in der Nähe, dazu nennt eine Meldung Namen und Stufe. Vorher erfuhr nur der Aufsteiger davon.
+
+**Kleinigkeiten.** Gleiche [Beute](../src/ui/loot-feed.ts) zählt sich in einer Zeile zusammen. Breite Mobs [halten mehr Abstand](../server/room-mobs.ts), damit ihr Kopf nicht in der Figur steckt. Das Licht in den Händen blendet beim Zaubern aus der Ich-Sicht nicht mehr.
+
+Ausprobiert in der Testarena mit zwei Figuren gleichzeitig, gegen Wölfe und den Urkeiler und in beiden Ansichten. `npm run typecheck` und alle 2.922 Vitest-Tests in 571 Dateien waren erfolgreich, mit einem Zeitlimit von 30 Sekunden je Test. Neu sind Tests für [Kampftext](../tests/combat-text.test.ts), [Beuteliste](../tests/loot-feed.test.ts) und [Schildgröße](../tests/label-size.test.ts).
+
+## 2026-12-23 · Angreifer als Ziel und kleinere Raumklassen
+
+Beim Ausprobieren der letzten Runde stand die Figur mehrere Sekunden unter Bissen, ohne dass ein Zielrahmen erschien. Wer kein Ziel hat, bekommt deshalb jetzt den Mob als [Ziel](../src/game/combat/combat-control.ts), der ihn trifft. Nach einem Sieg geht es so von selbst mit dem nächsten Angreifer weiter. Der [Schleier](../src/ui/defeat-veil.ts) nach einer Niederlage nennt den Sieger mit Stufe. Der Server kennzeichnet dafür auch bei Figuren den tödlichen Treffer.
+
+[RoomMobs](../server/room-mobs.ts) war auf rund 1.240 Zeilen gewachsen. Das Füllen der Lager, das Laufen und das Melden an die Clients sind jetzt [eigene](../server/mob-camps-keeper.ts) [kleine](../server/mob-walk.ts) [Klassen](../server/fight-report.ts), am Verhalten ändert sich nichts. Übrig bleiben rund 880 Zeilen.
+
+Geprüft mit `npm run typecheck` und den 349 Vitest-Tests in 46 Dateien rund um Raum und Kampf, dazu im laufenden Spiel mit einer Niederlage gegen zwei Wölfe und einem Sieg des Klingenwächters im Rudelkampf.
+
+## 2026-12-23 · Feinschliff am Kampf nach dem Vorbild WoW
+
+Frank wollte das Kampfsystem weiter abrunden, wieder mit World of Warcraft als Vorbild.
+
+**Rahmen.** Figur und Ziel haben [Rahmen](../src/ui/unit-frame.ts) mit [Porträt](../src/ui/portraits.ts), nachlaufendem Lebensverlust, Zauberleiste und Effektsymbolen. Neu sind [Rahmen der Mitspieler](../src/ui/ally-frames.ts). Über den Mobs stehen [Name, Leben und Zauber](../src/render/mobs/mob-tag.ts), die Minimap zeigt sie als Punkte.
+
+**Heilen im Team.** Der Client schickte bisher nie mit, wen der Quellhüter ansieht. Heilungen trafen deshalb immer die eigene Figur, obwohl Handbuch und Fähigkeitstext anderes versprachen. Jetzt geht die [Heilung](../src/game/combat/allies.ts) an den angesehenen, sonst an den am schwersten verletzten Mitspieler in Reichweite. Heilen ohne Gegner versetzt nicht mehr in den Kampfzustand.
+
+**Ablauf.** Vier Fähigkeiten unterbrechen Zauber. Beim Klingenwächter ersetzt der [Ansturm](../src/game/rush.ts) die Herausforderung. Warum eine Fähigkeit nicht geht, steht sofort in Rot im Bild. Nach einer Niederlage fällt ein [Schleier](../src/ui/defeat-veil.ts), danach läuft das Spiel ohne Klick weiter.
+
+**Erleben.** [Münzen](../src/render/combat/spoils.ts) fliegen aus der Beute zum Spieler, eine [Liste](../src/ui/loot-feed.ts) nennt den Rest. Mobs geben Laut, wenn sie angreifen. Bosse werden angesagt, und die Ansage verdeckt mit ihrem Kasten nicht mehr deren Kopf. Ein [Banner](../src/ui/place-banner.ts) nennt Inseln und Orte beim Betreten.
+
+Das Berichten der Kampfereignisse liegt jetzt im eigenen [FightReporter](../src/game/combat/fight-reporter.ts), `CombatControl` ist dadurch ein Drittel kürzer. Das Protokoll steigt auf 94.
+
+Ausprobiert wurde in einer Testarena im laufenden Spiel, auch mit zwei Figuren gleichzeitig. `npm run typecheck` war erfolgreich. Von 2.916 Vitest-Tests in 568 Dateien rissen 19 auf dem belasteten Rechner ihr Limit von fünf Sekunden. Zwölf davon bestanden im zweiten Lauf, die übrigen sieben mit längerem Limit, der langsamste brauchte knapp neun Sekunden. Keiner der 19 prüft den Kampf. Neu sind Tests für [Mitspieler](../tests/ally-watch.test.ts), [Ansturm](../tests/rush.test.ts) und [Münzen](../tests/spoils.test.ts), dazu Fälle für [Client](../tests/combat-client.test.ts) und [Raum](../tests/mob-room.test.ts). Den Klang hat niemand angehört. [Herkunft](CLEAN_ROOM.md)
+
 ## 2026-12-22 · Kämpfe mit mehr Wucht
 
 Das Kampfsystem wirkte auf Frank noch nicht richtig, die Effekte waren ihm zu schwach. Als Vorbild nannte er World of Warcraft. Im alten Stand zauberte die Figur mit hängenden Armen und ohne Waffe, ihr Rücken verdeckte den Gegner, und Schaden erschien, bevor das Geschoss ankam.

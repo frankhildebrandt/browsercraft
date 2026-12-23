@@ -45,7 +45,7 @@ const areas: Readonly<Partial<Record<School, AreaShape>>> = { frost: 'shards', f
 const special: Readonly<Partial<Record<AbilityId, Partial<AbilityLook>>>> = {
   'heavy-blow': { gesture: 'smash', weight: 1.7 },
   'shield-bash': { gesture: 'bash', weight: 1.4 },
-  'challenge': { gesture: 'raise', school: 'guard' },
+  'charge': { gesture: 'bash', school: 'guard' },
   'whirl': { gesture: 'spin', area: 'whirl', weight: 1.3 },
   'steadfast': { gesture: 'raise', school: 'guard' },
   'aimed-shot': { weight: 1.7 },

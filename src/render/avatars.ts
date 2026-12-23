@@ -21,6 +21,7 @@ import type { Rest } from '../game/rest'
 import { GliderView } from './glider-view'
 import type { HandTorchModels } from './hand-torch-model'
 import { FightingFigure } from './combat/fighting-figure'
+import { sizeLabel } from './label-size'
 
 export type AvatarFrame = Pick<Peer, 'avatar' | 'pose' | 'strike' | 'glide' | 'offhandTorch'> & {
   motion: Motion | 'Row'
@@ -220,7 +221,10 @@ export class Avatars {
       else puppet.node.position.lerp(puppet.target, weight)
       puppet.node.rotation.y += angleDifference(puppet.node.rotation.y, puppet.yaw) * weight
       const distance = puppet.node.position.distanceToSquared(eye)
-      if (puppet.label) puppet.label.visible = this.labelShown(puppet, distance)
+      if (puppet.label) {
+        puppet.label.visible = this.labelShown(puppet, distance)
+        sizeLabel(puppet.label, eye)
+      }
       if (this.options.hideBeyond !== undefined) puppet.node.visible = distance < this.options.hideBeyond ** 2
       if (puppet.node.visible) this.animate(puppet, dt)
     }

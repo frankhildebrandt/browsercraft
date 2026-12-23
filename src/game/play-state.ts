@@ -102,9 +102,16 @@ export class PlayState {
     else pointer.request()
   }
 
+  /** Go on playing after a return to the start point, or pause with `detail` when the mouse has to be caught again first. */
+  revive(detail: string, title: string) {
+    const { pointer } = this.effects
+    if (this.screen === 'loading' && (this.control === 'drag' || pointer.active)) this.play(this.control)
+    if (this.screen !== 'playing') this.pause(detail, title)
+  }
+
   play(control: Control) {
     const { hasIsland, contextLost, voyaging } = this.effects.availability()
-    if (!hasIsland || contextLost || voyaging || (!this.canResumeScreen() && this.screen !== 'sailing')) return
+    if (!hasIsland || contextLost || voyaging || (!this.canResumeScreen() && this.screen !== 'sailing' && this.screen !== 'loading')) return
     this.effects.preparePlay()
     this.mouse = control
     this.moveTo('playing')
