@@ -2,6 +2,16 @@
 
 Jeder abgeschlossene Entwicklungsschritt erhält hier einen datierten Eintrag, der die Änderung, ihren Anlass und die durchgeführte Prüfung festhält. Der neueste Eintrag steht oben. Frühere Arbeiten sind thematisch in der [Architektur](ARCHITECTURE.md) und der [Abnahme](VERIFICATION.md) dokumentiert.
 
+## 2026-12-25 · Spielgeräusche und Musikpegel
+
+Ein Schritt im Wasser setzte eine halbe Sekunde zu spät ein. Auf Metall klang jeder zweite Schritt wie ein Türriegel. Bei Holz und Stein ließen sich Werkzeugschlag und Bruch kaum unterscheiden.
+
+Alle 60 bisherigen MP3s wurden bearbeitet oder ersetzt, 16 kamen hinzu. Für die 18 Untergründe und Bodenzustände gibt es jeweils mindestens zwei Aufnahmen. Eintauchen, Waten und Schritte durch Pfützen haben eigene Klänge. Bei Holz und Stein unterscheiden sich Anschlagen, Zerbrechen und Setzen. Die elf Umgebungsschleifen sind neu überblendet. [Spielgeräusche](inselwelt.md#spielgeräusche) · [Herkunft](CLEAN_ROOM.md) · [Audioquellen](../public/licenses/AUDIO-CREDITS.txt)
+
+Die [Kampfmischung](../src/game/sound/combat-mix.ts) stimmt alle 30 Geräusche einzeln ab. Die Grundklänge von Kampf, Gleitschirm, Essen und TNT werden bei passenden Aktionen durch Aufnahmen ergänzt. Ist eine Aufnahme noch nicht geladen, spielt der Grundklang sofort allein. Der [Mischer](../src/game/sound/audio-mixer.ts) senkt bei Alarm, Niederlage und Erfolg kurz die Musik ab. Die Musikdateien und die Reglereinstellungen bleiben unverändert.
+
+Geprüft mit `npm run typecheck`, 133 erfolgreichen Vitest-Tests in 19 Dateien und `npm run build`. Alle 76 MP3s waren im versionierten Build bytegleich enthalten und ließen sich in Chromium dekodieren. Im Web-Audio-Hörtest liefen unter anderem Regen, Bauen, Gleitschirm, Essen, Schritte, Wasser und alle Kampfgeräusche. Bei 18 belegten Stimmen startete der Alarm als 19. Stimme. Der Musikpegel sank auf 63 Prozent des gewählten Werts und erreichte nach zwei Sekunden wieder über 99 Prozent.
+
 ## 2026-12-23 · Durchsicht der nächtlichen Kampfarbeiten
 
 Zum Abschluss der nächtlichen Arbeiten am Kampf wurden die Änderungen auf Hausregeln und tote Verweise durchgesehen. Zwei Kommentare mitten im Code sind einer benannten Konstante in [spoils.ts](../src/render/combat/spoils.ts) und einer eigenen Funktion in [unit-frame.ts](../src/ui/unit-frame.ts) gewichen, drei unnötige Exporte in [allies.ts](../src/game/combat/allies.ts) und [mob-tag.ts](../src/render/mobs/mob-tag.ts) sind entfernt. Am Verhalten ändert sich nichts. `npm run typecheck`, die 261 Vitest-Tests in 35 betroffenen Dateien und ein Kampf in der Testarena waren erfolgreich.

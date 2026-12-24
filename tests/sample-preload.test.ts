@@ -72,3 +72,28 @@ test('versioned audio bytes survive a new sample bank and a blocked cache falls 
   expect(await new SampleFiles(version).read('wind')).toBeDefined()
   expect(fetch).toHaveBeenLastCalledWith(sampleUrl('wind'), { cache: 'force-cache' })
 })
+
+test('late foley never echoes a hit and the next hit shares its position and pitch with the recording', async () => {
+  const bank = new SampleBank()
+  const body = { duration: .2 } as AudioBuffer, recording = { duration: .3 } as AudioBuffer, output = {} as AudioNode
+  const get = vi.spyOn(bank, 'get').mockReturnValue(undefined)
+  const load = vi.spyOn(bank, 'load').mockResolvedValue(recording)
+  const play = vi.spyOn(bank, 'play').mockImplementation(() => {})
+  const mix = { gain: .6, rate: .94, pan: -.5, cutoff: 500 }
+
+  bank.layered(body, output, mix, 'blade')
+  await Promise.resolve()
+  expect(load).toHaveBeenCalledWith('blade')
+  expect(play).toHaveBeenCalledExactlyOnceWith(body, output, mix)
+
+  get.mockReturnValue(recording)
+  play.mockClear()
+  bank.layered(body, output, mix, 'blade')
+  expect(play.mock.calls.map(([buffer]) => buffer)).toEqual([body, recording])
+  for (const [, destination, layer] of play.mock.calls) {
+    expect(destination).toBe(output)
+    expect(layer).toEqual({ ...mix, gain: expect.any(Number) })
+    expect(layer.gain).toBeGreaterThan(0)
+    expect(layer.gain).toBeLessThan(mix.gain)
+  }
+})

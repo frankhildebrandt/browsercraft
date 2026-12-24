@@ -101,3 +101,20 @@ test('contact-column shelter, real water at the feet and wet shores are sampled 
   const pooled = groundWeather(puddle, position, contact, climate, sand)
   expect(footstepLayers(sand, pooled).map(layer => layer.sample)).toEqual(['puddle', 'sand'])
 })
+
+test('mud and metal alternate contacts without playing the latch of a door', () => {
+  const samples = new SampleSelection()
+  for (const material of ['metal', 'mud'] as const) {
+    expect(new Set([samples.surface(material), samples.surface(material)])).toEqual(new Set([material, material + '-b']))
+  }
+})
+
+test('tool strikes, breaking and placing hard blocks have distinct attacks', () => {
+  const samples = new SampleSelection()
+  for (const material of ['stone', 'wood'] as const) {
+    const clips = (['chip', 'mine', 'place'] as const).map(event => samples.block(material, event))
+    expect(new Set(clips).size).toBe(3)
+    expect(clips).not.toContain(samples.surface(material))
+  }
+  expect(samples.block('metal', 'chip')).toBe('metal-hit')
+})

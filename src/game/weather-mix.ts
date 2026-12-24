@@ -28,7 +28,7 @@ export function weatherMix(weather: WeatherFrame, space: AcousticSpace): Record<
   const { rain, wind, snow, ash } = weather
   const rush = submerged ? 0 : space.rush ?? 0
   const gusts = Math.min(1, wind * .72 + snow * .18 + ash * .16)
-  const rainfall = smooth(0, .22, rain) * (.3 + .32 * rain)
+  const rainfall = smooth(0, .22, rain) * (.19 + .24 * rain)
   const shares = rainShares(rain)
   const rainCutoff = covered ? 720 : 3_900 + rain * 6_000
   const rainLayer = (share: number) => ({ level: rainfall * Math.sqrt(share) * shelter, cutoff: rainCutoff })
@@ -38,16 +38,16 @@ export function weatherMix(weather: WeatherFrame, space: AcousticSpace): Record<
     'rain-light': rainLayer(shares.light),
     rain: rainLayer(shares.medium),
     'rain-heavy': rainLayer(shares.heavy),
-    'rain-roof': { level: onRoof ? smooth(0, .22, rain) * (.22 + .35 * rain) : 0, cutoff: 4_200 },
-    hail: { level: Math.min(.6, weather.hail * .6) * (onRoof ? .7 : shelter), cutoff: muffled ? 2_400 : 7_000 },
-    leaves: { level: weather.petals * .46 * shelter, cutoff: muffled ? 900 : 8_000 },
-    chimes: { level: weather.glimmer * .36 * (submerged ? 0 : covered ? .5 : 1), cutoff: deep ? 1_600 : 9_000 },
-    wind: { level: space.vacuum ? 0 : Math.max((.045 + gusts ** 1.45 * .52) * shelter, rush * .5),
-      cutoff: Math.max(covered ? 480 : 940 + gusts * 3_600, rush * 4_200) },
-    surf: { level: space.vacuum ? 0 : submerged ? .16 : shore * (.17 + Math.min(1, gusts + .4 * rain) * .28) * (covered ? .18 : 1),
+    'rain-roof': { level: onRoof ? smooth(0, .22, rain) * (.18 + .24 * rain) : 0, cutoff: 4_200 },
+    hail: { level: Math.min(.48, weather.hail * .48) * (onRoof ? .7 : shelter), cutoff: muffled ? 2_400 : 7_000 },
+    leaves: { level: weather.petals * .38 * shelter, cutoff: muffled ? 900 : 8_000 },
+    chimes: { level: weather.glimmer * .29 * Math.sqrt(shelter), cutoff: deep ? 1_600 : 9_000 },
+    wind: { level: space.vacuum ? 0 : Math.max((.065 + gusts ** 1.45 * .42) * shelter, rush * .46),
+      cutoff: Math.max(covered ? 480 : 1_250 + gusts * 3_600, rush * 5_800) },
+    surf: { level: space.vacuum ? 0 : submerged ? .16 : shore * (.18 + Math.min(1, gusts + .4 * rain) * .21) * shelter,
       cutoff: submerged ? 290 : covered ? 760 : 3_600 + gusts * 3_800 },
-    cave: { level: deep && !submerged ? .16 : 0, cutoff: 2_800 },
-    fire: { level: submerged ? 0 : fire * .46, cutoff: covered ? 5_200 : 8_500 },
+    cave: { level: deep && !submerged ? .13 : 0, cutoff: 2_800 },
+    fire: { level: submerged ? 0 : fire * .52, cutoff: covered ? 5_200 : 8_500 },
   }
 }
 

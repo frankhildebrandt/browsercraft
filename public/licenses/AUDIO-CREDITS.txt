@@ -1,11 +1,25 @@
 Browsercraft — Quellen der Audioaufnahmen und Soundeffekte
 
-Alle unten genannten Originale sind unter CC0 1.0 veröffentlicht.
-https://creativecommons.org/publicdomain/zero/1.0/
+Die Spielgeräusche kombinieren bearbeitete CC0-Quellen, eigens für Browsercraft
+generierte Geräusche und die im Spiel berechneten Klänge. Die MP3-Dateien sind
+geschnitten, gefiltert, im Pegel angepasst und zum Teil aus mehreren Quellen gemischt.
+Die Stereoschleifen sind an den Übergängen überblendet.
 
-Die mitgelieferten MP3-Dateien sind bearbeitete Ausschnitte. Für Browsercraft wurden sie
-zugeschnitten, im Pegel angepasst, in Mono oder Stereo neu kodiert und bei Bedarf an
-den Schleifengrenzen überblendet. Die Originaldateien liegen unter den Quellenlinks.
+OpenAI Sound, für Browsercraft aus Textvorgaben ohne Audiovorlage erzeugt
+
+- Schläge, Klopfen und Schutt für impact, debris, metal, metal-b, metal-hit, chop,
+  strike, break-wood, break-stone, place-wood, place-stone, latch, door-close,
+  blade, menu, craft und pickup
+- Stahlklingen für blade, draw-steel, metal-hit und strike
+- Schritte im Wasser für splash-a/b und plunge
+- Lagerfeuer für fire und ignite, Küstenwind für wind und Dachregen für rain-roof
+- Segeltuch für sail-open und sail-fold, Apfelbisse für bite-a/b
+- Heller Metallklang für craft, pickup und die drei Erfolgsstufen
+
+CC0-Quellen
+
+Die folgenden Originale sind unter CC0 1.0 veröffentlicht.
+https://creativecommons.org/publicdomain/zero/1.0/
 
 - TinyWorlds / OpenGameArt, Different steps on wood, stone, leaves, gravel and mud
   grass-a/b (leaves01/02), wood-a/b (wood01/03), mud (mud02), gravel, strike (stone01)
@@ -16,28 +30,21 @@ den Schleifengrenzen überblendet. Die Originaldateien liegen unter den Quellenl
 - IgnasD / OpenGameArt, Walking on snow sound
   snow-a/b (SnowWalk und SnowWalk2)
   https://opengameart.org/content/walking-on-snow-sound
-- Peludo / OpenGameArt, Water Splash and sand footsteps
-  splash-a/b (splash1/2)
-  https://opengameart.org/content/water-splash-and-sand-footsteps
-  https://rnan.itch.io/
 - Kenney, RPG Audio
   cloth-a/b (footstep00/02), metal (metalClick), latch (metalLatch),
   chop, door-open und door-close (doorOpen_1/doorClose_1)
   https://kenney.nl/assets/rpg-audio
   https://opengameart.org/content/50-rpg-sound-effects
 - Kenney, Interface Sounds
-  menu (select_002), craft (confirmation_001)
+  menu (select_002)
   https://kenney.nl/assets/interface-sounds
   https://opengameart.org/content/interface-sounds
 - WobbleBoxx Workshop / OpenGameArt, Level up, power up, Coin get
-  pickup (Coin01), award-bronze (Rise03), award-silver (Rise06), award-gold (Upper01)
+  award-bronze (Rise03), award-silver und award-gold (Rise06)
   https://opengameart.org/content/level-up-power-up-coin-get-13-sounds
 - Ylmir / OpenGameArt, Rain (loopable)
   rain (Variante 1)
   https://opengameart.org/content/rain-loopable
-- SketchMan3, nach JaggedStone / OpenGameArt, wind whoosh loop
-  wind
-  https://opengameart.org/content/wind-whoosh-loop
 - JaggedStone / OpenGameArt, Loopable Dungeon Ambience
   cave
   https://opengameart.org/content/loopable-dungeon-ambience
@@ -45,7 +52,7 @@ den Schleifengrenzen überblendet. Die Originaldateien liegen unter den Quellenl
   surf (Alki Beach, alle vier Wellen)
   https://opengameart.org/content/beach-ocean-waves
 - AntumDeluge / OpenGameArt, Fire Crackling
-  fire und ignite (fire-1)
+  ignite (fire-1)
   https://opengameart.org/content/fire-crackling
 - Fission9 / Freesound, Thunderclap
   thunder (bearbeitete HQ-Vorschau)
@@ -90,9 +97,6 @@ Wetterklänge (Regenstärken, Hagel, Blütensturm, Glimmerregen, ferner Donner):
 - Rubaoliva / Freesound, Heavy_Rain_Loop.wav
   rain-heavy
   https://freesound.org/s/624645/
-- Ogrebane / OpenGameArt, Rain in the Gutter Loop
-  rain-roof
-  https://opengameart.org/content/rain-gutter-loop
 - khenshom / Freesound, Rain and hail fall on ground - Close Up
   hail
   https://freesound.org/s/503280/
@@ -100,10 +104,18 @@ Wetterklänge (Regenstärken, Hagel, Blütensturm, Glimmerregen, ferner Donner):
   leaves
   https://freesound.org/s/81790/
 - giddster / Freesound, Wind chimes 1
-  chimes
+  chimes und award-gold
   https://freesound.org/s/437337/
 - TRP / Freesound, Rolling thunder short muffled
   thunder-far
   https://freesound.org/s/574391/
+
+Weitere Mischungen aus den genannten CC0-Quellen
+
+- Die Schritte enthalten leise Stoffauftritte. Gras enthält zusätzlich Erde,
+  Eis nassen Stein und mud-b nasses Gras und Schlamm.
+- Holz- und Steinauftritte, Kies und Laub ergänzen die Baugeräusche. Kies ist
+  außerdem in debris und ignite zu hören. impact enthält einen Stoffauftritt.
+- metal-b verwendet wie metal einen Ausschnitt von metalClick.
 
 Das Eisklingeln im Diamantstaub wird im Spiel synthetisch erzeugt und nutzt keine Aufnahme.

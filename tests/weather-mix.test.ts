@@ -72,3 +72,12 @@ test('rushing air drowns out a calm wind, even below a roof, but never under wat
   expect(weatherMix(calm, { ...outside, submerged: true, rush: 1 }).wind.level).toBe(0)
   expect(weatherMix(calm, { ...outside, vacuum: true, rush: 1 }).wind.level).toBe(0)
 })
+
+test('deep cover attenuates coastal waves and glimmer more than a roof', () => {
+  const weather = frame({ glimmer: 1, wind: .5 })
+  const roof = weatherMix(weather, { ...sheltered, shore: 1 })
+  const cave = weatherMix(weather, { ...sheltered, deep: true, shore: 1 })
+  expect(cave.chimes.level).toBeLessThan(roof.chimes.level)
+  expect(cave.surf.level).toBeLessThan(roof.surf.level)
+  expect(cave.cave.level).toBeGreaterThan(0)
+})
