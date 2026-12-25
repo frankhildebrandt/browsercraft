@@ -97,3 +97,18 @@ test('late foley never echoes a hit and the next hit shares its position and pit
     expect(layer.gain).toBeLessThan(mix.gain)
   }
 })
+
+test.each(['wolf', 'boar', 'bear', 'giant'] as const)('alternate both %s calls as they become available', async voice => {
+  const files = new SampleFiles('')
+  vi.spyOn(files, 'read').mockResolvedValue(new ArrayBuffer(1))
+  const bank = new SampleBank(files)
+  const decodeAudioData = vi.fn(async () => ({} as AudioBuffer))
+  bank.activate({ decodeAudioData } as unknown as AudioContext)
+
+  expect(bank.creature(voice)).toBeUndefined()
+  const first = await bank.load(`${voice}-a`)
+  expect(bank.creature(voice)).toBe(first)
+  const second = await bank.load(`${voice}-b`)
+  expect(new Set([bank.creature(voice), bank.creature(voice)])).toEqual(new Set([first, second]))
+  expect(decodeAudioData).toHaveBeenCalledTimes(2)
+})

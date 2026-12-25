@@ -19,6 +19,15 @@ export const awardClips = ['award-bronze', 'award-silver', 'award-gold'] as cons
 export const cues = { ui: 'menu', craft: 'craft', pickup: 'pickup', fire: 'ignite', open: 'door-open', close: 'door-close' } as const
 export type Cue = keyof typeof cues | 'mine' | 'place'
 
+export const creatureClips = {
+  wolf: ['wolf-a', 'wolf-b'],
+  boar: ['boar-a', 'boar-b'],
+  bear: ['bear-a', 'bear-b'],
+  giant: ['giant-a', 'giant-b'],
+} as const
+export type CreatureVoice = keyof typeof creatureClips
+const calls = Object.values(creatureClips).flat()
+
 const blockClips = {
   stone: { chip: 'strike', mine: 'break-stone', place: 'place-stone' },
   wood: { chip: 'chop', mine: 'break-wood', place: 'place-wood' },
@@ -30,11 +39,11 @@ const effects = ['thunder', 'thunder-far', 'latch', 'plunge', 'blade', 'impact',
 export const sampleNames = [...new Set([
   ...Object.values(surfaceClips).flat(),
   ...Object.values(blockClips).flatMap(group => Object.values(group)),
-  ...effects, ...awardClips, ...Object.values(cues), ...ambientClips,
+  ...calls, ...effects, ...awardClips, ...Object.values(cues), ...ambientClips,
 ])]
 export type Clip = typeof sampleNames[number]
 export const preloadOrder = [...new Set<Clip>(['menu', ...surfaceClips.wood, ...surfaceClips.grass,
-  'wind', 'surf', 'rain', 'impact', 'blade', 'strike', 'chop', ...sampleNames])]
+  'wind', 'surf', 'rain', 'impact', 'blade', 'strike', 'chop', ...calls, ...sampleNames])]
 export const sampleUrl = (clip: Clip) => mediaUrl(`audio/${clip}.mp3`)
 
 export class SampleSelection {

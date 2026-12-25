@@ -1,5 +1,5 @@
 import type { CombatSound } from './combat-sounds'
-import type { Clip } from './samples'
+import type { Clip, CreatureVoice } from './samples'
 
 export interface EffectMix {
   level: number
@@ -8,7 +8,7 @@ export interface EffectMix {
 }
 
 /** Tune the body of each sound and add a close recording for physical contact. */
-export const combatMix: Record<CombatSound, EffectMix> = {
+export const combatMix: Record<CombatSound, EffectMix & { voice?: CreatureVoice }> = {
   blow: { level: .59, rate: .94, accent: 'impact' },
   cut: { level: .48, rate: .9, accent: 'blade' },
   thud: { level: .56, rate: .93, accent: 'wood-b' },
@@ -31,8 +31,10 @@ export const combatMix: Record<CombatSound, EffectMix> = {
   snap: { level: .46, rate: .87, accent: 'ice-a' },
   rush: { level: .53, rate: 1.04, accent: 'sail-open' },
   defeat: { level: .62, rate: .93 },
-  growl: { level: .55, rate: .8 },
-  roar: { level: .63, rate: .76 },
+  growl: { level: .56, rate: .93, voice: 'wolf' },
+  snort: { level: .58, rate: .97, voice: 'boar' },
+  bellow: { level: .57, rate: 1, voice: 'bear' },
+  roar: { level: .54, rate: .95, voice: 'giant' },
   chitter: { level: .42, rate: .9, accent: 'gravel-dry-a' },
   gurgle: { level: .46, rate: .87, accent: 'puddle-a' },
   unsheathe: { level: .38, rate: .86, accent: 'draw-steel' },

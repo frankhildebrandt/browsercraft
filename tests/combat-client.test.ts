@@ -10,6 +10,7 @@ import type { CombatEvent, CombatState, MobCard } from '../src/game/combat/comba
 import { aimMob, mobCenter, mobEntry, nextTarget } from '../src/game/combat/mob-aim'
 import { MobRoster } from '../src/game/combat/mob-roster'
 import type { MobFigure } from '../src/game/combat/mob-roster'
+import { combatMix } from '../src/game/sound/combat-mix'
 import type { CombatSound } from '../src/game/sound/combat-sounds'
 import type { CombatCommand } from '../src/multiplayer/protocol'
 import { Block, Item } from '../src/world/block-ids'
@@ -321,6 +322,19 @@ test('a key press is answered at once, and what the client knows to be impossibl
   expect(recorded.broken).toBe(1)
 })
 
+test('a roused creature calls in its own voice from its position', () => {
+  const recorded = stage()
+  const control = new CombatControl(recorded.fake)
+  const kinds = ['rime-wolf', 'bristle-boar', 'elder-boar', 'frost-maul', 'summit-colossus'] as const
+  const enter = kinds.map((kind, index) => ({ id: index + 1, kind, level: 8 }))
+  control.mobs({ enter, poses: enter.map(({ id }) => mobPose(id, [id, 0, -4], 0, MOB_MOTION.idle, 1)) })
+  engage(control, recorded, state())
+  control.events(enter.map(({ id }) => ['rouse', id, 'me']), 0)
+  expect(recorded.sounds.map(([sound, at]) => [combatMix[sound].voice, at?.[0]])).toEqual([
+    ['wolf', 1], ['boar', 2], ['boar', 3], ['bear', 4], ['giant', 5],
+  ])
+})
+
 test('a mob that notices the character, a broken spell and a charge are heard and shown', () => {
   const recorded = stage()
   const control = new CombatControl(recorded.fake)
@@ -329,7 +343,7 @@ test('a mob that notices the character, a broken spell and a charge are heard an
     poses: [mobPose(9, [0, 0, -12], 0, MOB_MOTION.idle, 1), mobPose(11, [3, 0, 0], 0, MOB_MOTION.idle, 1)] })
   engage(control, recorded, state({ target: 7, class: 'guardian' }))
   control.events([['rouse', 7, 'me'], ['rouse', 9, 'me'], ['cast', 7, 'ember-spit', 1.5, 'me', null]], 0)
-  expect(recorded.sounds.slice(0, 2).map(([kind, , heavy]) => [kind, heavy])).toEqual([['growl', false], ['growl', true]])
+  expect(recorded.sounds.slice(0, 2).map(([kind, , heavy]) => [kind, heavy])).toEqual([['growl', false], ['snort', true]])
   control.show(.5, 100)
   // The bash and the charge stand ready while the mob casts; only the bash is made to break it off.
   expect(recorded.rendered!.view!.buttons.map(({ timely }) => timely)).toEqual([false, false, true, false, false, false])

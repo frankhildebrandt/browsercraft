@@ -217,27 +217,26 @@ export class Sound {
 
   /** Play the synthesized blast of a charge, heard across a large part of the island and muffled under water. */
   blast(source: Source) {
-    const context = this.context
-    if (context) this.playSynth(this.boomBuffer ??= blastBoom(context), source, BLAST_HEARING,
+    this.playEffect(context => this.boomBuffer ??= blastBoom(context), source, BLAST_HEARING,
       { level: .84, rate: varied(.96), accent: 'debris' })
   }
 
   /** Play the hiss of a charge's fuse from where it burns. */
   fuse(source: Source) {
-    const context = this.context
-    if (context) this.playSynth(this.hissBuffer ??= fuseHiss(context), source, FUSE_HEARING,
+    this.playEffect(context => this.hissBuffer ??= fuseHiss(context), source, FUSE_HEARING,
       { level: .45, rate: 1, accent: 'ignite' })
   }
 
   /** Play a sound of a fight: from `source` in the world, or right at the listener for what happens to the own figure. */
   combat(kind: CombatSound, source?: Source, critical = false) {
-    const context = this.context
-    if (!context) return
     const { gain, rate } = critical ? CRITICAL : { gain: 1, rate: 1 }
     const profile = combatMix[kind]
-    this.playSynth(this.combatBuffers[kind] ??= combatSound(context, kind), source, COMBAT_HEARING,
-      { level: profile.level * gain, rate: varied(profile.rate * rate), accent: profile.accent },
-      kind === 'alarm' || kind === 'defeat')
+    const resolve = (context: AudioContext) => {
+      const call = profile.voice && this.samples.creature(profile.voice)
+      return call ?? (this.combatBuffers[kind] ??= combatSound(context, kind))
+    }
+    const mix = { level: profile.level * gain, rate: varied(profile.rate * rate), accent: profile.accent }
+    this.playEffect(resolve, source, COMBAT_HEARING, mix, kind === 'alarm' || kind === 'defeat')
   }
 
   /** Play a small sound of the own figure or its interface. */
@@ -251,13 +250,15 @@ export class Sound {
     else samples.layered(buffer, output, { gain: level, rate: varied(rate) }, accent)
   }
 
-  /** Apply the same distance, direction and underwater filter to both parts of an effect. */
-  private playSynth(buffer: AudioBuffer, source: Source | undefined, hearing: number, mix: EffectMix, alert = false) {
+  /** Only select a take or render a fallback when the source is audible. */
+  private playEffect(resolve: (context: AudioContext) => AudioBuffer, source: Source | undefined, hearing: number,
+    mix: EffectMix, alert = false) {
     const { context, samples, mixer, settings } = this
     const output = mixer?.output('actions', true)
     if (!context || context.state !== 'running' || !output || settings.muted || !settings.audioLevels.actions || document.hidden) return
     const { gain, pan } = source ? this.spatial(source, hearing) : { gain: 1, pan: 0 }
     if (!gain) return
+    const buffer = resolve(context)
     const cutoff = this.space?.submerged ? 500 : 1_600 + 9_400 * gain
     const voice = { gain: gain * mix.level, pan, rate: mix.rate, cutoff }
     if (alert) {

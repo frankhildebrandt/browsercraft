@@ -27,8 +27,8 @@ const rise = (time: number, seconds: number) => Math.min(1, time / seconds)
 const bell = (time: number, start: number, hertz: number, rate = 8) => time < start ? 0
   : (tone(hertz, time - start) + tone(hertz * 2.01, time - start) * .25) * decay(time - start, rate) * rise(time - start, .008)
 
-/** The sounds of a fight, all synthesized. */
-const recipes = {
+/** Synthesized effects and immediate fallbacks for calls that have not loaded yet. */
+const voices = {
   /** A dull thud with the short crack of leather or hide on top. */
   blow: { length: .17, peak: .62, fade: .03, voice: (time, { noise, below }) =>
     sweep(time, 190, 72, 34) * decay(time, 30) + below(noise(), 2_200) * decay(time, 70) * .8 },
@@ -174,6 +174,7 @@ const recipes = {
   } },
 } as const satisfies Readonly<Record<string, Recipe>>
 
+const recipes = { ...voices, snort: voices.growl, bellow: voices.roar }
 export type CombatSound = keyof typeof recipes
 export const COMBAT_SOUNDS = Object.keys(recipes) as readonly CombatSound[]
 

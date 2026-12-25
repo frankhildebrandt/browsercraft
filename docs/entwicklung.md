@@ -2,6 +2,12 @@
 
 Jeder abgeschlossene Entwicklungsschritt erhält hier einen datierten Eintrag, der die Änderung, ihren Anlass und die durchgeführte Prüfung festhält. Der neueste Eintrag steht oben. Frühere Arbeiten sind thematisch in der [Architektur](ARCHITECTURE.md) und der [Abnahme](VERIFICATION.md) dokumentiert.
 
+## 2026-12-25 · Eigene Rufe für Wolf, Keiler, Bär und Riesen
+
+Wölfe, Keiler und die Frostpranke knurrten beim Kampfbeginn alle gleich. Der [Kampfbericht](../src/game/combat/fight-reporter.ts) unterscheidet jetzt die Tiere. Vier mit OpenAI Sound erzeugte Aufnahmen liefern je zwei abwechselnde Rufe für Wölfe, Keiler, Bären und die Familie der Riesen. Fehlt eine Aufnahme, verwendet die [Klangbibliothek](../src/game/sound/sample-bank.ts) die andere Variante. Solange beide fehlen, springt der synthetische Laut ein. [Spielgeräusche](inselwelt.md#spielgeräusche) · [Quellen](../public/licenses/AUDIO-CREDITS.txt)
+
+Geprüft mit `npm run typecheck`, 137 Vitest-Tests in 18 Dateien und `npm run build`. Alle 84 MP3s waren im Build bytegleich enthalten und ließen sich in Chromium dekodieren. Im Web-Audio-Hörtest spielten alle acht neuen Rufe, außerhalb der Hörweite blieb es still.
+
 ## 2026-12-25 · Spielgeräusche und Musikpegel
 
 Ein Schritt im Wasser setzte eine halbe Sekunde zu spät ein. Auf Metall klang jeder zweite Schritt wie ein Türriegel. Bei Holz und Stein ließen sich Werkzeugschlag und Bruch kaum unterscheiden.

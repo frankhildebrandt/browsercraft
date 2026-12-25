@@ -15,6 +15,9 @@ OpenAI Sound, für Browsercraft aus Textvorgaben ohne Audiovorlage erzeugt
 - Lagerfeuer für fire und ignite, Küstenwind für wind und Dachregen für rain-roof
 - Segeltuch für sail-open und sail-fold, Apfelbisse für bite-a/b
 - Heller Metallklang für craft, pickup und die drei Erfolgsstufen
+- Tier- und Kreaturenlaute für wolf-a/b, boar-a/b, bear-a/b und giant-a/b.
+  Aus den vier Aufnahmen von Wolf, Wildschwein, Braunbär und Felsriese wurden
+  jeweils zwei Rufe geschnitten und als Mono-Effekte abgemischt.
 
 CC0-Quellen
 

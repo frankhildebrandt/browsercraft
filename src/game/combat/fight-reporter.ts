@@ -3,7 +3,7 @@ import type { CombatSound } from '../sound/combat-sounds'
 import { ability, aura } from './abilities'
 import type { AbilityDefinition, AbilityId, AuraDefinition } from './abilities'
 import { mobBody, species } from './bestiary'
-import type { MobFamily, MobSpecies } from './bestiary'
+import type { MobFamily, MobKind, MobSpecies } from './bestiary'
 import { classAbilities } from './classes'
 import type { CombatClient } from './combat-client'
 import type { CombatStage } from './combat-control'
@@ -22,6 +22,10 @@ interface Pending { readonly event: CombatEvent; readonly at: number }
 
 /** What a mob of each body plan sounds like when it begins a fight. */
 const voices: Readonly<Record<MobFamily, CombatSound>> = { beast: 'growl', brute: 'roar', crawler: 'chitter', blob: 'gurgle' }
+
+const animalCalls: Partial<Record<MobKind, CombatSound>> = {
+  'bristle-boar': 'snort', 'elder-boar': 'snort', 'frost-maul': 'bellow',
+}
 
 /** Blocks a charge stops before the edge of the body it runs at. */
 const RUSH_GAP = 1.6
@@ -252,7 +256,7 @@ export class FightReporter {
     const figure = this.roster.get(id)
     if (!figure) return
     const { name, family, rank }: MobSpecies = species(figure.kind)
-    this.stage.sound(voices[family], mobCenter(figure), rank !== 'normal')
+    this.stage.sound(animalCalls[figure.kind] ?? voices[family], mobCenter(figure), rank !== 'normal')
     if (rank !== 'boss') return
     this.stage.display.banner(`${name} stellt sich zum Kampf!`)
     this.stage.jolt(HEAVY_JOLT)

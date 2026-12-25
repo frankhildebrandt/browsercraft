@@ -1498,6 +1498,8 @@ Schritte und Landungen richten sich nach dem Block unter dem Fuß. Für jeden de
 
 Bei Holz und Stein hörst du am Klang, ob du den Block anschlägst, zerbrichst oder setzt. Beim Öffnen und Falten des Gleitschirms raschelt das Segeltuch. Im Kampf klingen entfernte Treffer dumpfer. Unter Wasser werden auch Klingen und Explosionen gedämpft.
 
+Wenn ein Kampf beginnt, knurren oder bellen Dämmerwolf und Reifwolf. Borstenkeiler und Urkeiler schnauben. Die Frostpranke hat einen eigenen Bärenruf. Wichte, Schrate und Kolosse teilen sich ein kehliges Brüllen. Pro Stimme wechseln sich zwei Rufe ab. Elitegegner und Bosse klingen tiefer und kräftiger.
+
 Im Haus hörst du die Tropfen auf dem Dach. Das Regenrauschen von draußen wird gedämpft. An Küsten und auf Überfahrten ist Brandung hörbar. In tiefen Höhlen und an brennenden Lagerfeuern wechseln die Umgebungsgeräusche. Lautstärke und Stummschaltung findest du im Pausenmenü. [Audioquellen](../public/licenses/AUDIO-CREDITS.txt)
 
 Browsercraft lädt Sounds in Leerlaufphasen vor und decodiert sie nach der ersten Spielinteraktion einzeln. Der Produktionsbuild legt die komprimierten Dateien nach Asset-Version im Browsercache ab. Falls der Browser diesen Speicher sperrt, greift der normale HTTP-Cache. Bei Stummschaltung oder in einem verborgenen Tab pausiert das Vorladen.
