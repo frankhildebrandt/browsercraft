@@ -21,7 +21,7 @@ import type { InstrumentVoice } from '../blocks/block-type'
 import { organNote } from './sound/organ-note'
 import { resonanceNote } from './sound/resonance'
 import { SampleBank, type Mix } from './sound/sample-bank'
-import { awardClips, cues, SampleSelection, type Clip, type Cue, type SoundSurface } from './sound/samples'
+import { awardClips, cues, SampleSelection, stepLevels, type Clip, type Cue } from './sound/samples'
 import { blockAudio, blockSound } from './sound/surfaces'
 import { WeatherAudio, type AcousticSpace } from './weather-audio'
 
@@ -29,10 +29,6 @@ interface Source {
   cell: Vec3
   listener: Pose
 }
-
-const surfaces = { grass: .48, earth: .53, mud: .5, gravel: .47, sand: .52, stone: .52, snow: .48, wood: .55,
-  metal: .47, ice: .46, water: .62, cloth: .42, 'wet-grass': .5, 'wet-gravel': .48, 'wet-sand': .51,
-  'wet-stone': .5, slush: .48, puddle: .47 } satisfies Record<SoundSurface, number>
 
 const MUNCH_VARIANTS = 3
 /** Distances in blocks at which a blast and a burning fuse fade out completely. */
@@ -315,13 +311,13 @@ export class Sound {
     const profile = swimming ? blockAudioProfiles.water : event === 'climb' ? blockAudioProfiles.wood : blockAudio(ground?.id ?? -1)
     const conditions = swimming || event === 'climb' ? { wetness: 0, snowCover: 0, pooled: false }
       : groundWeather(world, position, ground, this.groundWeather, profile)
-    const weight = event === 'land' ? 1.35 : 1
+    const weight = event === 'land' ? 1.35 : .89 + Math.random() * .18
     const cutoff = this.space?.submerged ? 640 : event === 'land' ? 2_150 : event === 'wade' ? 3_300 : undefined
     const rate = varied(event === 'land' ? .84 : 1)
     for (const layer of footstepLayers(profile, conditions)) {
       if (layer.weight <= .04) continue
       this.trigger(this.selection.surface(layer.sample),
-        { gain: strength * surfaces[layer.sample] * weight * Math.sqrt(layer.weight), rate, cutoff }, 'movement', true)
+        { gain: strength * stepLevels[layer.sample] * weight * Math.sqrt(layer.weight), rate, cutoff }, 'movement', true, 110)
     }
   }
 

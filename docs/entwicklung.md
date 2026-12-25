@@ -2,6 +2,12 @@
 
 Jeder abgeschlossene Entwicklungsschritt erhält hier einen datierten Eintrag, der die Änderung, ihren Anlass und die durchgeführte Prüfung festhält. Der neueste Eintrag steht oben. Frühere Arbeiten sind thematisch in der [Architektur](ARCHITECTURE.md) und der [Abnahme](VERIFICATION.md) dokumentiert.
 
+## 2026-12-25 · Eigene Schritte für 18 Untergründe und Bodenzustände
+
+Auf langen Wegen wiederholte sich meist dasselbe Klangpaar. Beim Sprinten waren mehr als fünf Schritte pro Sekunde zu hören. Neun neue Schrittfolgen, Wasser und vorhandene CC0-Aufnahmen liefern jetzt vier [Schrittvarianten je Boden](inselwelt.md#spielgeräusche). Die [Auswahl](../src/game/sound/samples.ts) sperrt je Boden die letzten zwei Varianten. Bau- und Kampfgeräusche bleiben getrennt. Zwischen zwei Auftritten liegen beim Gehen 1,8 Blöcke und beim Sprinten zwei. Die [Bodenerkennung](../src/game/sound/surfaces.ts) berücksichtigt auch die drei Teppiche ohne feste Kollision, auf denen bisher der Boden darunter zu hören war. [Audioquellen](../public/licenses/AUDIO-CREDITS.txt)
+
+Geprüft mit `npm run typecheck`, 160 Vitest-Tests in 19 Dateien und `npm run build`. Alle 141 MP3s waren im Build bytegleich enthalten und ließen sich in Chromium dekodieren. Im Web-Audio-Hörtest wurden Gehen, Sprinten und Materialwechsel einschließlich Teppich auf Stein, nasser Dielen und Wasser geprüft. Der lokale Spielserver lieferte alle 72 Schrittdateien bytegleich aus.
+
 ## 2026-12-25 · Eigene Rufe für Wolf, Keiler, Bär und Riesen
 
 Wölfe, Keiler und die Frostpranke knurrten beim Kampfbeginn alle gleich. Der [Kampfbericht](../src/game/combat/fight-reporter.ts) unterscheidet jetzt die Tiere. Vier mit OpenAI Sound erzeugte Aufnahmen liefern je zwei abwechselnde Rufe für Wölfe, Keiler, Bären und die Familie der Riesen. Fehlt eine Aufnahme, verwendet die [Klangbibliothek](../src/game/sound/sample-bank.ts) die andere Variante. Solange beide fehlen, springt der synthetische Laut ein. [Spielgeräusche](inselwelt.md#spielgeräusche) · [Quellen](../public/licenses/AUDIO-CREDITS.txt)

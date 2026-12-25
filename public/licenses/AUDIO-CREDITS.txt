@@ -7,11 +7,18 @@ Die Stereoschleifen sind an den Übergängen überblendet.
 
 OpenAI Sound, für Browsercraft aus Textvorgaben ohne Audiovorlage erzeugt
 
-- Schläge, Klopfen und Schutt für impact, debris, metal, metal-b, metal-hit, chop,
+- Schläge, Klopfen und Schutt für impact, debris, metal, metal-hit, chop,
   strike, break-wood, break-stone, place-wood, place-stone, latch, door-close,
   blade, menu, craft und pickup
 - Stahlklingen für blade, draw-steel, metal-hit und strike
-- Schritte im Wasser für splash-a/b und plunge
+- Schritte im Wasser für splash-a/b, plunge, step-water, step-puddle,
+  step-wet-stone, step-wet-gravel und step-slush
+- Neun Schrittfolgen auf Gras, Erde, Stein, Dielen, Metall, Kies, Sand,
+  Schnee und Schlamm für die Schrittvarianten step-…-a bis step-…-d.
+  Die trockenen Auftritte liefern auch den Grundklang der feuchten Böden.
+  Erdschritte ergänzen Gras, Stoff, Sand, Schnee und Schlamm, Steinschritte
+  ergänzen Metall und Eis. Sand ist auch auf Erde zu hören, Schlamm auf
+  nassem Gras und Sand.
 - Lagerfeuer für fire und ignite, Küstenwind für wind und Dachregen für rain-roof
 - Segeltuch für sail-open und sail-fold, Apfelbisse für bite-a/b
 - Heller Metallklang für craft, pickup und die drei Erfolgsstufen
@@ -25,16 +32,16 @@ Die folgenden Originale sind unter CC0 1.0 veröffentlicht.
 https://creativecommons.org/publicdomain/zero/1.0/
 
 - TinyWorlds / OpenGameArt, Different steps on wood, stone, leaves, gravel and mud
-  grass-a/b (leaves01/02), wood-a/b (wood01/03), mud (mud02), gravel, strike (stone01)
+  grass-a/b (leaves01/02), place-wood und wood-b (wood01/03), mud (mud02), gravel, strike (stone01)
   https://opengameart.org/node/5701
 - Fantozzi, aufbereitet von Iwan Gabovitch / OpenGameArt, Fantozzi's Footsteps
-  stone-a/b (StoneL1/StoneR2), sand-a/b (SandL1/SandR2)
+  place-stone (StoneL1), sand-a/b und step-sand (SandL1/SandR2)
   https://opengameart.org/content/fantozzis-footsteps-grasssand-stone
 - IgnasD / OpenGameArt, Walking on snow sound
-  snow-a/b (SnowWalk und SnowWalk2)
+  snow-a/b und step-snow (SnowWalk und SnowWalk2)
   https://opengameart.org/content/walking-on-snow-sound
 - Kenney, RPG Audio
-  cloth-a/b (footstep00/02), metal (metalClick), latch (metalLatch),
+  cloth-a/b, step-cloth und step-wood (footstep00/02), metal (metalClick), latch (metalLatch),
   chop, door-open und door-close (doorOpen_1/doorClose_1)
   https://kenney.nl/assets/rpg-audio
   https://opengameart.org/content/50-rpg-sound-effects
@@ -67,28 +74,28 @@ Oberflächenzustände
   earth-a/b
   https://freesound.org/people/Sadiquecat/sounds/802067/
 - Fission9 / Freesound, Hiking Boot Footsteps on Gravel
-  gravel-dry-a/b
+  gravel-dry-a/b und step-gravel
   https://freesound.org/people/Fission9/sounds/521588/
 - jonccox / Freesound, Footsteps-Mud&Grass
-  wet-grass-a/b
+  mud-b, step-grass und step-wet-grass
   https://freesound.org/people/jonccox/sounds/231317/
 - conleec / Freesound, FOLEY_Footsteps_Wet_Gravel_001.wav
-  wet-gravel-a/b
+  step-wet-gravel
   https://freesound.org/people/conleec/sounds/149245/
 - Vrymaa / Freesound, Footsteps Rock - Wet boots, walk & run
-  wet-stone-a/b
+  ice-a/b, step-stone und step-wet-stone
   https://freesound.org/people/Vrymaa/sounds/770085/
 - bruno.auzet / Freesound, footsteps in wet coarse sand.wav
-  wet-sand-a/b
+  step-wet-sand
   https://freesound.org/people/bruno.auzet/sounds/539175/
 - SoundsLikeYukon / Freesound, Footsteps on frozen lake
-  ice-a/b
+  ice-a/b und step-ice
   https://freesound.org/people/SoundsLikeYukon/sounds/732880/
 - patchytherat / Freesound, squishy footsteps to walking in a puddle.wav
-  puddle-a/b
+  puddle-a und step-puddle
   https://freesound.org/people/patchytherat/sounds/531571/
 - Iwan Gabovitch (qubodup) / OpenGameArt, 9 wet snow steps
-  slush-a/b (snow_step_wet-02 und snow_step_wet-07)
+  step-slush (snow_step_wet-02 und snow_step_wet-07)
   https://opengameart.org/content/9-wet-snow-steps
 
 Die Freesound-Ausschnitte wurden aus den jeweils verfügbaren HQ-Vorschauen geschnitten.
@@ -115,10 +122,9 @@ Wetterklänge (Regenstärken, Hagel, Blütensturm, Glimmerregen, ferner Donner):
 
 Weitere Mischungen aus den genannten CC0-Quellen
 
-- Die Schritte enthalten leise Stoffauftritte. Gras enthält zusätzlich Erde,
+- Die Blockgeräusche enthalten leise Stoffauftritte. Gras enthält zusätzlich Erde,
   Eis nassen Stein und mud-b nasses Gras und Schlamm.
 - Holz- und Steinauftritte, Kies und Laub ergänzen die Baugeräusche. Kies ist
   außerdem in debris und ignite zu hören. impact enthält einen Stoffauftritt.
-- metal-b verwendet wie metal einen Ausschnitt von metalClick.
 
 Das Eisklingeln im Diamantstaub wird im Spiel synthetisch erzeugt und nutzt keine Aufnahme.
