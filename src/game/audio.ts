@@ -19,6 +19,7 @@ import { fuseHiss } from './sound/fuse-hiss'
 import { readAudioLevels, type AudioChannel, type AudioSettings } from './sound/mix-settings'
 import type { InstrumentVoice } from '../blocks/block-type'
 import { organNote } from './sound/organ-note'
+import { UndergroundScore } from './sound/score/underground-score'
 import { resonanceNote } from './sound/resonance'
 import { SampleBank, type Mix } from './sound/sample-bank'
 import { awardClips, cues, SampleSelection, stepLevels, type Clip, type Cue } from './sound/samples'
@@ -56,6 +57,7 @@ export class Sound {
   private readonly samples = new SampleBank()
   private ambience?: WeatherAudio
   private music?: BiomeSoundtrack | null
+  private score?: UndergroundScore
   private soundtrackPlaying = false
   private readonly selection = new SampleSelection()
   private readonly footsteps = new Footsteps()
@@ -98,7 +100,9 @@ export class Sound {
         if (this.playing) mixer.playWorld(true)
         this.samples.activate(context)
         this.ambience = new WeatherAudio(context, mixer.output('ambient', true)!, this.samples,
+          [mixer.output('movement', true)!, mixer.output('actions', true)!],
           (clip, mix) => this.trigger(clip, mix, 'ambient', true, 1500))
+        this.score = new UndergroundScore(context, mixer.caveMusic, underground => mixer.goUnderground(underground))
       }
       if (this.context.state !== 'running') void this.context.resume().catch(() => undefined)
       this.music?.activate()
@@ -115,7 +119,7 @@ export class Sound {
   soundtrack(biome: IslandBiome, cue: SoundtrackCue) {
     if (!this.soundtrackEnabled) return
     if (this.music === undefined) {
-      const output = this.mixer?.soundtrack
+      const output = this.mixer?.islandMusic
       if (!output || !this.context) return
       try {
         const media = new Audio()
@@ -152,6 +156,7 @@ export class Sound {
     if (!this.settings.muted && this.settings.audioLevels.ambient > 0 && this.context?.state === 'running') {
       this.ambience?.sync(frame, space, world)
     }
+    if (this.soundtrackEnabled && this.context?.state === 'running') this.score?.sync(space.cave)
   }
 
   move(player: PlayerController, world: World, fast: boolean) {

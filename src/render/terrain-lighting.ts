@@ -5,10 +5,11 @@ import { Residency } from 'slop3.js/render/residency'
 import { lightSampleGlsl, lightVolumeGlsl } from 'slop3.js/webgl/light-volume'
 import { Data3DTexture, LinearFilter, Vector3 } from 'three'
 import type { Material } from 'three'
-import type { FireSource } from '../game/fire'
 import { SIZE, columnKey } from '../world/grid'
 import { columnBuffers } from '../world/column-voxels'
-import { lightFieldReader, lightFieldSource, type LightFieldRequest, type LightFieldResult, type LightFieldSource } from './light-field-request'
+import {
+  lightFieldReader, lightFieldSource, type FieldSource, type LightFieldRequest, type LightFieldResult, type LightFieldSource,
+} from './light-field-request'
 import type { Vec3 } from '../world/grid'
 import type { Column, World } from '../world/world'
 import { TERRAIN_WIND_GAIN, TerrainLightField } from './terrain-light-field'
@@ -89,7 +90,7 @@ export class TerrainLighting {
     terrainPointWeights: { value: new Float32Array(LIGHT_CAPACITY) },
   }
   private world?: World
-  private sources: readonly FireSource[] = []
+  private sources: readonly FieldSource[] = []
   private plan = new FieldPlan(SIZE, this.field.width, this.field.height)
   private refresh = true
   private worker?: Worker
@@ -133,7 +134,7 @@ export class TerrainLighting {
     }
   }
 
-  setSources(world?: World, sources: readonly FireSource[] = []) {
+  setSources(world?: World, sources: readonly FieldSource[] = []) {
     if (this.world !== world) {
       this.uniforms.terrainLightActive.value = false
       this.plan.reset()
@@ -176,7 +177,7 @@ export class TerrainLighting {
   }
 
   /** A lamp loses one level per step. More distant columns cannot affect the field or invalidate it on edits. */
-  private reachableColumns(world: World, origin: Vec3, sources: readonly FireSource[]) {
+  private reachableColumns(world: World, origin: Vec3, sources: readonly FieldSource[]) {
     const columns: Column[] = []
     const field = { origin, width: this.field.width, size: SIZE }
     for (const [x, z] of lightColumns(sources, field, source => source.light.reach)) {

@@ -1,7 +1,7 @@
 import { Block } from './block-ids'
 import type { BlockReader } from './grid'
 import { WATERLINE } from './ocean'
-import { FALLING_WATER, isWater, waterHeight } from './water-level'
+import { FALLING_WATER, RIVER_WATER, isWater, waterHeight } from './water-level'
 
 /** Keep the sea surface level where a shared mesh vertex touches a bank, roof or obstruction. */
 export function openSwellCorner(read: BlockReader, x: number, z: number) {
@@ -71,4 +71,10 @@ export function waterSurfaceAt(read: BlockReader, x: number, y: number, z: numbe
 
 function rampHeight(first: number, second: number, center: number, along: number, inward: number) {
   return first * (1 - along - inward) + second * (along - inward) + center * (2 * inward)
+}
+
+/** Show still river water that stands below more of itself as a fall, although nothing in it moves. */
+export const fallingRivers = (read: BlockReader): BlockReader => (x, y, z) => {
+  const id = read(x, y, z)
+  return id === RIVER_WATER && read(x, y + 1, z) === RIVER_WATER ? FALLING_WATER : id
 }

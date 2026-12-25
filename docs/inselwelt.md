@@ -172,17 +172,45 @@ Ab Generator 98 ist jede Insel von zusammenhängenden Höhlen durchzogen. Älter
 
 ### Höhlennetz, Spalten und Blaue Löcher
 
-Unter der Insel liegen große Kavernen in zwei Stockwerken. Von jeder zweigen fünf bis acht Gänge ab, die sich teilen, steigen, fallen und in Kammern enden. Trockene Galerien verbinden die Nachbarn, Schächte führen ins tiefe Stockwerk. In den Kavernen stehen Grundwasserseen oder Lavaseen. Unter dem Meer sind viele ganz geflutet. Tropfsteine hängen von der Decke, wachsen vom Boden und treffen sich zu Säulen. Je nach Biom kommen leuchtende Pflanzen, Eis oder Kristalle dazu.
+Unter der Insel liegen große Kavernen in zwei Stockwerken. Von jeder zweigen fünf bis acht Gänge ab, die sich teilen, steigen, fallen und in Kammern enden. Trockene Galerien verbinden die Nachbarn, Schächte führen ins tiefe Stockwerk. In den Kavernen stehen Grundwasserseen oder Lavaseen. Unter dem Meer sind viele ganz geflutet. Tropfsteine hängen von der Decke, wachsen vom Boden und treffen sich zu Säulen. Je nach [Zone](#berghallen-und-höhlenzonen) kommen leuchtende Pflanzen, Eis oder Kristalle dazu.
 
 An Land reißt der Boden zu **Klaffenden Spalten** auf, die bis zu den Höhlen hinabreichen. Beide Enden laufen als Rampe aus, du kommst also immer zu Fuß wieder heraus. Im Flachwasser öffnen sich **Blaue Löcher** in die gefluteten Kavernen. Bauwerke und Wege haben beim Platz Vorrang.
 
-| Tropfsteinhalle in den Alpen | Spalte in der Wüste |
+| Kaverne unter den Alpen | Spalte in der Wüste |
 |---|---|
-| ![Fackeln zwischen Tropfsteinen in einer weiten Kaverne](szenenbilder/hoehlennetz/tropfsteinhalle.webp) | ![Eine dunkle Spalte durchschneidet einen Sandhang neben einem Hof](szenenbilder/hoehlennetz/spalte.webp) |
+| ![Fackeln zwischen türkisen Eisnadeln in einer weiten Kaverne](szenenbilder/hoehlennetz/tropfsteinhalle.webp) | ![Eine dunkle Spalte durchschneidet einen Sandhang neben einem Hof](szenenbilder/hoehlennetz/spalte.webp) |
 | **Grottensee im Regenwald** | **Lavasee im tiefen Stockwerk** |
-| ![Stilles Wasser am Fuß von Tropfsteinen](szenenbilder/hoehlennetz/grottensee.webp) | ![Ein leuchtender Lavasee hinter einer Reihe Tropfsteine](szenenbilder/hoehlennetz/lavasee.webp) |
+| ![Stilles Wasser neben Moos und Leuchtpflanzen](szenenbilder/hoehlennetz/grottensee.webp) | ![Ein Lavasee beleuchtet die Wände hinter violetten Kristallschäften](szenenbilder/hoehlennetz/lavasee.webp) |
 
 [Blaues Loch vor der Wüstenküste](szenenbilder/hoehlennetz/blaues-loch.webp) · [Prüfszene](../scenes/hoehlennetz.ts)
+
+### Berghallen und Höhlenzonen
+
+Hohe Berge sind innen hohl. Wo genug Fels über dem Boden steht, liegen eine oder mehrere **Berghallen** übereinander, in den Alpen bis weit über die Baumgrenze. Eine Wendelrampe führt aus der Kaverne unter dem Berg zu Fuß hinauf, von Halle zu Halle geht es genauso weiter.
+
+Jede Kaverne und jede Berghalle gehört zu einer von sieben Zonen. Die Zone bestimmt Gestein, Boden, Bewuchs und das Wahrzeichen in der Mitte. Welche Zone vorkommt, hängt vom Biom darüber ab. Über Lavaseen gibt es nur Glut, Kristall und Gebein.
+
+| Zone | Woran du sie erkennst |
+|---|---|
+| Tropfstein | Travertin, mächtige Säulen, Wasserfall mit leuchtendem Becken |
+| Garten | Moos an Wänden und Boden, Leuchtpflanzen, Wasserfall |
+| Pilz | mannshohe Schirme mit leuchtenden Kappen auf violettem Tuff |
+| Kristall | schräge Schäfte aus Amethyst mit glühenden Spitzen |
+| Frost | Eiswände, Schnee und türkise Eisnadeln |
+| Glut | Basalt, ein Steg über den Lavasee und ein Lavafall von der Decke |
+| Gebein | Schiefer mit Abdrücken und das begehbare Skelett eines Urtiers |
+
+Wasser und Lava stehen im Fall still, bis du daneben gräbst. Lava beleuchtet jetzt ihre Umgebung, ein Glutsee verrät sich deshalb schon im Gang davor. Wasserfälle nehmen das Licht von Fackeln und Kristallen in der Nähe an.
+
+| Tropfstein | Garten |
+|:---:|:---:|
+| ![Wasserfall neben Tropfsteinen im Schein einer Fackel](szenenbilder/hoehlenzonen/tropfstein.webp) | ![Moosbedeckte Höhle mit türkis leuchtenden Pflanzen](szenenbilder/hoehlenzonen/garten.webp) |
+| **Pilz** | **Kristall** |
+| ![Violette Pilzschirme mit leuchtenden Kappen](szenenbilder/hoehlenzonen/pilz.webp) | ![Violett glühende Kristallschäfte in einer dunklen Berghalle](szenenbilder/hoehlenzonen/kristall.webp) |
+| **Frost** | **Glut** |
+| ![Türkise Eisnadeln über einem Schneefeld im Berg](szenenbilder/hoehlenzonen/frost.webp) | ![Lavafall über einem Lavasee, der die Decke orange beleuchtet](szenenbilder/hoehlenzonen/glut.webp) |
+
+[Skelett in der Gebeinzone](szenenbilder/hoehlenzonen/gebein.webp) · [Prüfszene](../scenes/unterwelt.ts) · [Zonen](../src/world/caves/zones/cave-zone.ts)
 
 ### Geheimgänge unter den Häusern
 
@@ -1548,13 +1576,17 @@ Bei Holz und Stein hörst du am Klang, ob du den Block anschlägst, zerbrichst o
 
 Wenn ein Kampf beginnt, knurren oder bellen Dämmerwolf und Reifwolf. Borstenkeiler und Urkeiler schnauben. Die Frostpranke hat einen eigenen Bärenruf. Wichte, Schrate und Kolosse teilen sich ein kehliges Brüllen. Pro Stimme wechseln sich zwei Rufe ab. Elitegegner und Bosse klingen tiefer und kräftiger.
 
-Im Haus hörst du die Tropfen auf dem Dach. Das Regenrauschen von draußen wird gedämpft. An Küsten und auf Überfahrten ist Brandung hörbar. In tiefen Höhlen und an brennenden Lagerfeuern wechseln die Umgebungsgeräusche. Lautstärke und Stummschaltung findest du im Pausenmenü. [Audioquellen](../public/licenses/AUDIO-CREDITS.txt)
+Im Haus hörst du die Tropfen auf dem Dach. Das Regenrauschen von draußen wird gedämpft. An Küsten und auf Überfahrten ist Brandung hörbar. An brennenden Lagerfeuern wechseln die Umgebungsgeräusche. Lautstärke und Stummschaltung findest du im Pausenmenü. [Audioquellen](../public/licenses/AUDIO-CREDITS.txt)
+
+Unter der Erde hört das Spiel den Raum um dich ab. Wasserfälle rauschen, Rinnsale plätschern, Lava brodelt und in großen Hallen zieht der Wind. Dazu kommen einzelne Laute aus wechselnden Richtungen: Tropfen, rieselnde Steinchen, Fledermäuse, knackendes Eis, platzende Lavablasen, ein fernes Ächzen und tief unten ein Grollen im Fels. Wie oft sie zu hören sind, hängt von Größe, Tiefe, Wasser, Eis und Lava ab. Gänge antworten mit kurzem Hall, Berghallen klingen gut vier Sekunden nach. Schritte und Schläge hallen mit. Keller und Metro bleiben davon unberührt. Alle Höhlenklänge entstehen [im Spiel](../src/game/sound/cave/cave-audio.ts).
 
 Browsercraft lädt Sounds in Leerlaufphasen vor und decodiert sie nach der ersten Spielinteraktion einzeln. Der Produktionsbuild legt die komprimierten Dateien nach Asset-Version im Browsercache ab. Falls der Browser diesen Speicher sperrt, greift der normale HTTP-Cache. Bei Stummschaltung oder in einem verborgenen Tab pausiert das Vorladen.
 
 ### Biommusik
 
 In der Standardkonfiguration liegt die Inselmusik im privaten S3-Speicher. Der Spielserver liest die Titelliste des aktuellen Bioms und reicht den ausgewählten MP3-Stream samt Byte-Ranges an den Browser weiter. Unter **Audio → Musik** lässt sich die Lautstärke separat einstellen. Bei einem Erfolg, einer Angriffswarnung oder einer Niederlage wird die Musik kurz leiser und kehrt von selbst zur gewählten Lautstärke zurück. Für diese Serverroute gilt im WatchYT-only-Modus dieselbe Anmeldung wie für das Spiel.
+
+Unter der Erde übernimmt nach fünf Sekunden eine eigene Musik, draußen kehrt der Titel der Insel nach vier Sekunden zurück. Sie ist nicht aufgenommen, das Spiel [komponiert](../src/game/sound/score/underground-score.ts) sie laufend. Fünf [Stimmungen](../src/game/sound/score/moods.ts) folgen dem Ort: **Stein** in gewöhnlichen Gängen, **Halle** mit Hörnern in großen Berghallen, **Grotte** mit Harfe am Wasser, **Kristall** mit Glasklängen bei Kristallen und Eis, **Abgrund** mit tiefem Puls an Lava und ganz unten. Das Motiv wird immer wieder neu erfunden, kein Durchlauf gleicht dem anderen. Der Musikregler gilt auch hier.
 
 Im Pausenmenü, im Inventar und auf der Inselkarte pausiert der laufende Titel. Sobald du weiterspielst, setzt die Musik an derselben Stelle wieder ein. Wenn du den Ton stummschaltest oder den Browser-Tab wechselst, bleibt die Wiedergabeposition ebenfalls erhalten.
 

@@ -6,13 +6,16 @@ import { isLava } from '../lava-level'
 import { hashAt } from '../noise'
 import { isWater } from '../water-level'
 import type { CaveBrush } from './cave-brush'
-import { caveGrowth } from './cave-biomes'
+import { caveGrowth, growsLush, isSoft } from './cave-biomes'
 
 /** Share of columns that carry any dripstone or growth. */
 const DRESSED = .14
 const HANGING = .6
 const STANDING = .24
+const STANDING_ON_SOFT = .05
 const GROWING = .045
+/** The same share on the ground of a garden or a mushroom grove. */
+const LUSH = .55
 
 interface Gap { readonly x: number; readonly z: number; readonly floor: number; readonly ceiling: number }
 
@@ -49,11 +52,12 @@ function* gaps(brush: CaveBrush, x: number, z: number, low: number, high: number
 function dress(brush: CaveBrush, { x, z, floor, ceiling }: Gap, biome: IslandBiome, seed: number) {
   const height = ceiling - floor - 1
   const split = floor < 0 && ceiling >= 0
-  const firm = grows(brush.read(x, floor, z)), hangs = grows(brush.read(x, ceiling, z))
+  const ground = brush.read(x, floor, z)
+  const firm = grows(ground), hangs = grows(brush.read(x, ceiling, z))
   const roll = (tag: number, y: number) => hashAt(x, tag + y * 7, z, seed)
   if (!split && firm && hangs && height >= 5 && height <= 9 && roll(8701, floor) < .1) return pillar(brush, x, z, floor, ceiling)
   if (hangs) hang(brush, x, z, ceiling, split ? ceiling : height, roll(8702, ceiling))
-  if (firm) stand(brush, x, z, floor, split ? -floor - 1 : height, roll(8703, floor), caveGrowth(biome, roll(8704, floor)))
+  if (firm) stand(brush, x, z, floor, split ? -floor - 1 : height, roll(8703, floor), ground, caveGrowth(biome, roll(8704, floor), ground))
 }
 
 /** Dripstone takes up to a third of the clear height. */
@@ -67,10 +71,11 @@ function hang(brush: CaveBrush, x: number, z: number, ceiling: number, clear: nu
   }
 }
 
-function stand(brush: CaveBrush, x: number, z: number, floor: number, clear: number, roll: number, growth: number) {
-  const length = roll < STANDING ? stoneLength(clear, roll / STANDING * .75) : 0
+function stand(brush: CaveBrush, x: number, z: number, floor: number, clear: number, roll: number, ground: number, growth: number) {
+  const standing = isSoft(ground) ? STANDING_ON_SOFT : STANDING
+  const length = roll < standing ? stoneLength(clear, roll / standing * .75) : 0
   for (let i = 0; i < length; i++) brush.write(x, floor + 1 + i, z, Block.Dripstone + (i === length - 1 ? Drip.Tip : Drip.Foot))
-  if (roll > 1 - GROWING && clear >= 3) brush.write(x, floor + 1, z, growth)
+  if (roll > 1 - (growsLush(ground) ? LUSH : GROWING) && clear >= 3) brush.write(x, floor + 1, z, growth)
 }
 
 function pillar(brush: CaveBrush, x: number, z: number, floor: number, ceiling: number) {

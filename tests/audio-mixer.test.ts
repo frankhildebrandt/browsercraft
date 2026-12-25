@@ -68,3 +68,15 @@ test('important cues extend the music dip independently of pause and volume sett
   mixer.playWorld(false)
   expect(music.effectiveGain).toBe(0)
 })
+
+test('below ground the score of the caves replaces the music of the island, and both share the music slider', () => {
+  const { mixer } = setup()
+  mixer.playWorld(true)
+  const island = mixer.islandMusic as unknown as Gain, caves = mixer.caveMusic as unknown as Gain
+  expect([island.effectiveGain, caves.effectiveGain]).toEqual([expect.closeTo(.21), 0])
+  Object.assign(mixer.islandMusic, { context: { currentTime: 0 } })
+  mixer.goUnderground(true)
+  expect([island.effectiveGain, caves.effectiveGain]).toEqual([0, expect.closeTo(.21)])
+  mixer.goUnderground(false)
+  expect([island.effectiveGain, caves.effectiveGain]).toEqual([expect.closeTo(.21), 0])
+})

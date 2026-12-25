@@ -118,6 +118,8 @@ Für die 141 lokalen Spielgeräusche wurden CC0-Aufnahmen von OpenGameArt, Frees
 
 Die separat gespeicherte Biommusik wurde lokal mit YuE2-3B BF16 aus Textvorgaben für Instrumentierung, Landschaft und Spielsituation erzeugt. Für jeden ausgewählten Titel dokumentiert das Soundtrack-Repository Prompt, Seed, Modell- und Laufzeitrevisionen und den SHA-256 der Spielaufnahme. Die 336 ursprünglichen Aufträge sind als instrumental und ohne Referenzaufnahme erfasst. Die Aufnahmen werden im Umfang der eigenen Rechte unter CC BY 4.0 angeboten. Die Namensnennung lautet „Browsercraft Soundtrack“. [Soundtrack und Track-Metadaten](https://github.com/frankhildebrandt/browsercraft-soundtrack) · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) · [YuE2-Modellbedingungen](https://github.com/multimodal-art-projection/YuE/blob/cbb3b060725ddd95ac6e6237cfb709e153da5988/MODEL_LICENSE)
 
+Höhlenklänge und Höhlenmusik entstehen vollständig im Browser aus Oszillatoren, gefiltertem Rauschen und berechnetem Hall. Dafür wurden weder Aufnahmen noch ein Musikmodell oder eine Vorlage verwendet. Tonleitern, Akkordfolgen, Rhythmen und Klangfarben der fünf Stimmungen sind für Browsercraft geschrieben. [Höhlenklänge](../src/game/sound/cave/cave-voices.ts) · [Komposition](../src/game/sound/score/compose.ts) · [Instrumente](../src/game/sound/score/instruments.ts)
+
 Die sammelbaren Nahrungspflanzen verwenden eigene prozedurale Pixelmuster und Farben. Aus denselben Mustern entstehen ihre Inventarsymbole. [Pflanzenmuster](../src/render/materials/forage-surfaces.ts)
 
 Die Fotos der Matterhorn-Nordwand und der Drei Zinnen dienten als Farbreferenz für verwitterte Alpenfelsen. Der Renderer verwendet eine eigene Palette aus gedämpften Grautönen und behält die lokal erzeugten Materialtexturen. [Matterhorn, Paul Asman und Jill Lenoble](https://commons.wikimedia.org/wiki/File:North_Face.jpg) · [Drei Zinnen, Marco (Satyricon86)](https://commons.wikimedia.org/wiki/File:Cima_Grande_di_Lavaredo.jpg)
@@ -427,6 +429,8 @@ In *World of Warcraft* liegt im Dschungel von Stranglethorn die Tempelstadt Zul'
 ### Höhlennetz, Geheimgänge und Tempel des alten Orients
 
 Verzweigte Höhlen, Spalten, Aquifere und Lavaseen kennt man aus *Minecraft*. Browsercraft übernimmt nur diese Spielidee. Planung, Formen, Tropfsteinmodell und Oberfläche sind eigene Entwürfe, Code und Texturen von Mojang wurden nicht verwendet. Die Blauen Löcher gehen auf Karsthöhlen zurück, die in der Eiszeit trocken lagen und mit dem steigenden Meer vollliefen. [Woods Hole · How blue holes are formed](https://www.whoi.edu/multimedia/how-blue-holes-are-formed)
+
+Berghallen, Höhlenzonen und ihre Wahrzeichen sind eigene Entwürfe aus vorhandenen Blöcken. Leuchtende Gärten, Pilzhaine und Kristallhöhlen sind verbreitete Motive der Fantasy, eine bestimmte Vorlage wurde nicht nachgebaut. Das Skelett zeigt kein bestimmtes Tier.
 
 Für die Teppichluke gaben englische Priesterverstecke des 16. Jahrhunderts den Anstoß. In Coughton Court lag eines unter einer Falltür in einem Turm. Gangführung, Drehmauer, Einrichtung und Geschichten sind erfunden. [Wikipedia · Priest hole](https://en.wikipedia.org/wiki/Priest_hole)
 

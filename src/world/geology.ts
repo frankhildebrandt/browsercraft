@@ -18,6 +18,10 @@ const MID_DEPTH: readonly number[] = [Block.IronOre, Block.CopperOre, Block.Silv
   Block.RubyOre, Block.EmeraldOre, Block.GarnetOre, Block.OpalOre]
 const DEEP: readonly number[] = [Block.DiamondOre, Block.TitaniumOre, Block.SapphireOre, Block.GoldOre, Block.RubyOre, Block.GarnetOre,
   Block.SilverOre, Block.Amethyst, Block.EmeraldOre, Block.OpalOre, Block.Jade, Block.Quartz]
+const minerals = new Set<number>([Block.Ore, ...NEAR_SURFACE, ...EXTRA_SHALLOW, ...MID_DEPTH, ...DEEP])
+/** Whether a block is worth mining and must stay in place when caves change the rock around it. */
+export const isMineral = (block: number) => minerals.has(block)
+
 const VEIN_SIZE = 6
 const offsetX = (gx: number, gy: number, gz: number, seed: number) => 1.5 + 3 * hashAt(gx, gy, gz, seed + 788)
 const offsetY = (gx: number, gy: number, gz: number, seed: number) => 1.8 + 2.4 * hashAt(gx, gy, gz, seed + 403)

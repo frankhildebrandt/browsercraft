@@ -47,6 +47,7 @@ import { CARRIED_TORCH_REACH, MAX_CARRIED_TORCHES, carriedTorchPosition } from '
 import type { Pose } from '../game/player'
 import { ImageAntialiasing } from 'slop3.js/three/framebuffer-fxaa'
 import { animateLava } from './lava'
+import { LavaGlow } from './lava-glow'
 import { LandSections } from './land-sections'
 import { OceanRenderer } from './ocean'
 import { Particles } from './particles'
@@ -130,6 +131,7 @@ export class Renderer {
   private readonly openSeaMeshes = new Set<Mesh>()
   private commonSea = false
   private readonly fog = new Fog(0xb7d9d4, 40, 88)
+  private readonly lavaGlow = new LavaGlow()
   private readonly riftLava = { value: 0 }
   private readonly look = new BiomeLook()
   private readonly sandHorizon = new Color(0xd9ac78)
@@ -668,7 +670,7 @@ export class Renderer {
       previous.flames !== fire.lightRevision) {
       const sources = fire.sources()
       this.fire.update(sources)
-      this.terrainLighting.setSources(world, sources)
+      this.terrainLighting.setSources(world, [...sources, ...this.lavaGlow.sources(world)])
       this.lightSourceState = { world, fire, voxels: world.voxelRevision, flames: fire.lightRevision }
     } else this.fire.refreshView()
     this.distantLights.update(world, fire)

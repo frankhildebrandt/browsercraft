@@ -21,6 +21,7 @@ import { meshColumnAt, sample, visibleSections } from './mesh/neighborhood'
 import { MeshSkylight } from './mesh/skylight'
 import { continuousSea } from './mesh/open-sea'
 import { ColumnWater } from './mesh/water-vertices'
+import { fallingRivers } from './water-surface'
 import type { MeshColumn, NeighborData } from './mesh/neighborhood'
 import { atlas, FACES, SurfaceBuffer } from './mesh/surface-buffer'
 import type { SectionMesh } from './mesh/surface-buffer'
@@ -40,6 +41,7 @@ export function meshColumn(data: MeshColumn, neighbors: NeighborData, cx = 0, cz
     minX, minZ, maxX, maxZ, minY: MIN_Y, maxY: HEIGHT, below: Block.Base, above: Block.Air, outside: oceanBlock,
   })
   const skylight = new MeshSkylight(data, neighbors, cx, cz, islandWidth, read, islandDepth)
+  const rivers = fallingRivers(read)
   const waterVertices = new ColumnWater(read, (x, y, z) =>
     meshColumnAt(data, neighbors, x, z) ? read(x, y, z) : oceanBlock(y))
   const width = SIZE + 1
@@ -143,7 +145,7 @@ export function meshColumn(data: MeshColumn, neighbors: NeighborData, cx = 0, cz
         }
         const tile = faceTile(liquid ? Block.Water : id, dy, dx, dz)
         if (liquid) {
-          const step = dy === 0 && id !== FALLING_WATER && isWater(read(x, y - 1, z))
+          const step = dy === 0 && isWater(read(x, y - 1, z)) && rivers(x, y, z) !== FALLING_WATER
           water.append(face, x, y, z, tile, waterHeight(id), step)
         } else terrain.append(land, face, x, row, z, tile, shape)
       }

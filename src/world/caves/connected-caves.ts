@@ -7,15 +7,19 @@ import type { CaveStyle } from './cave-biomes'
 import type { CaveBrush } from './cave-brush'
 import { CaveCarver } from './cave-carver'
 import { dressCaves } from './cave-dressing'
-import { CENTER_RISE, DISTRICT, districtOf, districtsFromCenter, dryAbove, surveyHub, type CaveDepth, type CaveHub } from './cave-hub'
+import { CENTER_RISE, DISTRICT, districtOf, districtsFromCenter, doorway, dryAbove, surveyHub, type CaveHub } from './cave-hub'
 import type { CaveMouth } from './cave-mouth'
 import { CaveNetwork, NetworkGrowth, spiralShaft } from './cave-network'
+import { buried, surveyMountainHalls } from './mountain-halls'
 import type { OpenRift } from './open-rift'
 import type { Underground } from './underground'
+import { zoneRock } from './zones/cave-zone'
+import { ZoneSkin } from './zones/zone-skin'
 
 const HALF = DISTRICT / 2
 const CACHE = 64
-const depths: readonly CaveDepth[] = ['upper', 'deep']
+const depths = ['upper', 'deep'] as const
+const neighbors = [[1, 0], [0, 1]] as const
 
 /** Compute a value per key once and forget the least recently used one beyond the limit. */
 class Recent<T> {
@@ -32,9 +36,10 @@ class Recent<T> {
   }
 }
 
-/** Cave networks of neighbouring districts, tied together by dry galleries at both depths. */
+/** Cave networks of neighbouring districts, tied together by dry galleries at every depth and inside the mountains. */
 export class ConnectedCaves implements Underground {
   private readonly hubs = new Recent<CaveHub | undefined>(CACHE * 8)
+  private readonly halls = new Recent<readonly CaveHub[]>(CACHE * 4)
   private readonly districts = new Recent<readonly CaveNetwork[]>(CACHE)
   /** Tunnels from the entrances. They keep above the liquid of the district they lead to. */
   private readonly approaches: CaveNetwork
@@ -44,8 +49,16 @@ export class ConnectedCaves implements Underground {
     this.approaches = new CaveNetwork(seed + 8205)
   }
 
-  hub(tx: number, tz: number, depth: CaveDepth = 'upper') {
+  hub(tx: number, tz: number, depth: 'upper' | 'deep' = 'upper') {
     return this.hubs.get(`${depth}:${columnKey(tx, tz)}`, () => surveyHub(this.terrain, this.seed, tx, tz, depth))
+  }
+
+  /** Great halls stacked inside the mountain of a district, the lowest one first. */
+  mountainHalls(tx: number, tz: number) {
+    return this.halls.get(columnKey(tx, tz), () => {
+      const foot = this.hub(tx, tz)
+      return foot ? surveyMountainHalls(this.terrain, this.seed, tx, tz, foot) : []
+    })
   }
 
   hubAt(x: number, z: number) { return this.hub(districtOf(x), districtOf(z)) }
@@ -70,7 +83,7 @@ export class ConnectedCaves implements Underground {
       if (!hub) continue
       const seed = this.seed ^ Math.floor(roll(depth === 'deep' ? 8602 : 8601) * 2 ** 32)
       networks.push(new NetworkGrowth(hub, this.terrain, seed).network)
-      for (const [dx, dz] of [[1, 0], [0, 1]] as const) {
+      for (const [dx, dz] of neighbors) {
         const neighbor = this.hub(tx + dx, tz + dz, depth)
         if (!neighbor || hub.drowned !== neighbor.drowned) continue
         if (hub.drowned) networks.push(this.gallery(hub, neighbor, [tx, tz], [dx, dz], new CaveNetwork(seed, hub.liquid)))
@@ -78,8 +91,31 @@ export class ConnectedCaves implements Underground {
       }
     }
     const upper = this.hub(tx, tz), deep = this.hub(tx, tz, 'deep')
-    if (upper && deep && !upper.liquid) spiralShaft(galleries, upper.center, deep.center, this.seed)
-    return [...networks, galleries]
+    if (upper && deep && !upper.liquid) spiralShaft(galleries, upper, deep, this.seed)
+    return [...networks, ...this.growMountain(tx, tz, galleries), galleries]
+  }
+
+  /** Grow the halls inside a mountain and tie them to the cavern below and to the halls next door. */
+  private growMountain(tx: number, tz: number, galleries: CaveNetwork) {
+    const halls = this.mountainHalls(tx, tz)
+    for (const [storey, hall] of halls.entries()) {
+      spiralShaft(galleries, hall, halls[storey - 1] ?? this.hub(tx, tz)!, this.seed + storey)
+      for (const [dx, dz] of neighbors) {
+        const next = this.mountainHalls(tx + dx, tz + dz)[storey]
+        if (next && buried(this.terrain, hall.center, next.center, 12)) galleries.connect(doorway(hall), doorway(next), 6, 2.8)
+      }
+    }
+    return halls.map((hall, storey) =>
+      new NetworkGrowth(hall, this.terrain, this.seed ^ Math.floor(hashAt(tx, 8610 + storey, tz, this.seed) * 2 ** 32)).network)
+  }
+
+  /** The closest main cavern of the same district that a tunnel can still reach by going down. */
+  private below([x, y, z]: Vec3) {
+    const reachable = (hub: CaveHub) => hub.center[1] <= y + CENTER_RISE
+    const hall = this.mountainHalls(districtOf(x), districtOf(z)).filter(reachable).at(-1)
+    if (hall) return hall
+    const cavern = this.hubAt(x, z)
+    if (cavern && !cavern.drowned && reachable(cavern)) return cavern
   }
 
   /** Cross the partition between two districts at a height that suits the liquids on both sides. */
@@ -89,16 +125,16 @@ export class ConnectedCaves implements Underground {
     const level = (a.center[1] + b.center[1]) / 2
     const y = a.drowned ? level : Math.max(level, dryAbove(a), dryAbove(b))
     const bend = (hashAt(x, 8620, z, this.seed) - .5) * 22
-    into.connect(a.center, [x, y, z], bend, 2.6)
-    into.connect([x, y, z], b.center, -bend, 2.6)
+    into.connect(doorway(a), [x, y, z], bend, 2.6)
+    into.connect([x, y, z], doorway(b), -bend, 2.6)
     return into
   }
 
   /** Lead from a passage or crack down to the main cavern of the same district. */
   descend(from: Vec3, bend = 0, width = 2.7) {
-    const hub = this.hubAt(from[0], from[2])
-    if (!hub || hub.drowned || hub.center[1] > from[1] + CENTER_RISE) return false
-    this.approaches.connect(from, hub.center, bend, width)
+    const hub = this.below(from)
+    if (!hub) return false
+    this.approaches.connect(from, doorway(hub, width), bend, width)
     return true
   }
 
@@ -142,6 +178,11 @@ export class ConnectedCaves implements Underground {
     for (const { volumes, network: { bounds, liquid } } of networks) {
       const carver = new CaveCarver(brush, bounds, liquid)
       for (const volume of volumes) volume.stamp(carver, roof)
+    }
+    for (const { volumes, network: { bounds, zone, seed } } of networks) {
+      if (!zone) continue
+      const skin = new ZoneSkin(brush, zoneRock[zone], bounds, seed)
+      for (const volume of volumes) skin.around(volume, roof)
     }
     for (const { landmarks } of networks) for (const landmark of landmarks) landmark.stamp(brush)
     dressCaves(brush, networks.flatMap(({ volumes }) => volumes), this.terrain.biome, this.seed, roof)

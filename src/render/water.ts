@@ -208,12 +208,14 @@ const fragment = `
     vec3 color = mix(water, reflected * mix(1.0, 0.76, seaStorm * seaLevel), fresnel) + highlight * isTop;
     color += vec3(0.53, 0.66, 0.90) * stormFlash * isTop * (fresnel * 0.31 + seaLevel * 0.11);
     float opacity = s3WaterOpacity(travel, fresnel);
-    float fall = step(0.75, motion.z) * (1.0 - isTop);
+    float fall = step(0.2, motion.z) * (1.0 - isTop);
     float streak = s3FallStreak(p, surface.y, clock) * fall;
     float foam = s3ShoreFoam(p, clock, waterColumn, abs(surfaceLevel - reflectionHeight), motion.z, isTop, seaLevel * windCrests);
     color += mix(0.25, 0.93, daylight) * (vec3(0.23, 0.36, 0.40) * streak + vec3(0.59, 0.66, 0.70) * foam);
     opacity = mix(opacity, 0.53 + streak * 0.26, fall * 0.78);
     opacity = max(opacity, 0.81 * foam);
+    // Falls catch the light beside them and are brightest along their ribbons.
+    scatter += sampleTerrainLight(surface + faceNormal * 0.7) * vec3(0.62, 0.95, 1.18) * fall * (1.2 + streak * 3.6) * mix(1.04, 0.30, daylight);
     // Light from the submerged terrain volume is scattered through the surface.
     color = color * sqrt(voxelDaylight) + scatter * (1.0 - fresnel * 0.75);
     if (volumeFogSteps == 0) {

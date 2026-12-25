@@ -48,6 +48,7 @@ npm run scene -- expeditionsfund --set biom=wurzelwildnis
 npm run scene -- expeditionsfund --set biom=sporendelta
 npm run scene -- hangkloster
 npm run scene -- hoehlennetz --set ort=lavasee
+npm run scene -- unterwelt --set zone=kristall
 npm run scene -- geheimgang --set gang=2
 npm run scene -- tempel --set tempel=felsentempel
 npm run scene -- lotsenhaus --set signal=an

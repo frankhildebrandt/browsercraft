@@ -12,7 +12,7 @@ import { BlockRegistry } from './registry'
 import metroRailX from './definitions/metro-rail-x'
 import metroRailZ from './definitions/metro-rail-z'
 import metroCeilingLight from './definitions/metro-ceiling-light'
-import { burningLight, lightKinds, type LightEmission } from './light'
+import { burningLight, lavaLight, lightKinds, type LightEmission } from './light'
 
 export const blockRegistry = new BlockRegistry([
   ...basicBlocks, metroRailX, metroRailZ, metroCeilingLight, ...terrainBlocks, ...geologicalBlocks, ...forageBlocks, ...dockBlocks,
@@ -21,9 +21,9 @@ export const blockRegistry = new BlockRegistry([
 
 /** Hot paths index the shared state objects directly by their persisted IDs. */
 export const blocks = blockRegistry.byId
-/** Include emitters that only exist in active or oriented states. */
+/** Include lava, fires and emitters that only exist in active or oriented states. */
 export const lightEmissions = [...new Set([
-  burningLight, ...blocks.flatMap(block => [block.light, block.litLight].filter((light): light is LightEmission => Boolean(light))),
+  burningLight, lavaLight, ...blocks.flatMap(block => [block.light, block.litLight].filter((light): light is LightEmission => Boolean(light))),
 ])].sort((a, b) => lightKinds.indexOf(a.kind) - lightKinds.indexOf(b.kind))
 export const MAX_LIGHT_REACH = Math.max(...lightEmissions.map(light => light.reach))
 export const catalog = blockRegistry.creativeIds

@@ -2,6 +2,20 @@
 
 Jeder abgeschlossene Entwicklungsschritt erhält hier einen datierten Eintrag, der die Änderung, ihren Anlass und die durchgeführte Prüfung festhält. Der neueste Eintrag steht oben. Frühere Arbeiten sind thematisch in der [Architektur](ARCHITECTURE.md) und der [Abnahme](VERIFICATION.md) dokumentiert.
 
+## 2026-12-25 · Berghallen, Höhlenzonen, Höhlenklang und Musik unter der Erde
+
+Frank wünschte sich mehr Spannung unter der Erde und im Inneren der Berge, bei Gelände, Geräuschen und Musik. Berge waren bisher massiv, die Kavernen sahen sich ähnlich und die Inselmusik lief unten einfach weiter.
+
+**Gelände.** Hohe Berge enthalten jetzt [begehbare Hallen](inselwelt.md#berghallen-und-höhlenzonen) übereinander. Sieben Zonen geben jeder Kaverne eigenes Gestein, Bewuchs und Wahrzeichen, dazu kommen Wasser- und Lavafälle.
+
+**Licht.** Lava beleuchtete ihre Umgebung nicht. [LavaGlow](../src/render/lava-glow.ts) speist sie jetzt ins Lichtfeld ein. Wasserfälle aus ruhendem Flusswasser blieben im Dunkeln schwarz und glatt. Sie nehmen nun Licht aus der Nähe an und zeigen Schlieren, auch an der Oberfläche.
+
+**Klang und Musik.** [Höhlengeräusche](inselwelt.md#spielgeräusche) und Hall richten sich nach dem Raum um dich. Unter der Erde übernimmt eine [im Spiel komponierte Musik](inselwelt.md#biommusik) mit fünf Stimmungen. [Quellen](CLEAN_ROOM.md)
+
+**Gefunden und behoben.** Die Schächte der ersten Fassung endeten rund sieben Blöcke über dem Kavernenboden und führten nur abwärts. Eine Felsrampe verbindet sie jetzt mit dem Boden. Eine Berghalle kann einen Bahntunnel umschließen, der Zug fährt dann in seiner eigenen Röhre hindurch. Der [Tunneltest](../tests/metro-ridge.test.ts) prüft deshalb die Decke der Röhre statt des Felses darüber.
+
+Geprüft mit `npm run typecheck`, Client- und Server-Build und der kompletten Suite mit 3.030 Tests und 60 Sekunden Zeitgrenze. Nur der Tunneltest schlug dabei fehl und war nach der Anpassung erfolgreich. Der [Kataloglauf](../tests/prefab-atlas.test.ts) bestätigte alle Fundorte auf 94 Inseln. Neu sind Tests für [Zonen](../tests/cave-zones.test.ts), [Höhlenklang](../tests/cave-sound.test.ts), [Musik](../tests/underground-score.test.ts) und [Lavalicht](../tests/lava-glow.test.ts) sowie die Prüfszene [unterwelt](../scenes/unterwelt.ts). Ein Chunk braucht in zwei Messungen 3,7 bis 4,5 statt 3,2 bis 3,4 Millisekunden in den Alpen. Klang und Musik wurden in WebKit gerendert und gemessen, die Musik liegt mit rund −21 LUFS auf dem Pegel der Inselmusik. Ein Hörtest im laufenden Spiel und eine Sichtprüfung der Wasserfälle mit WebGPU stehen aus.
+
 ## 2026-12-25 · Höhlennetz, Geheimgänge und Tempel des alten Orients
 
 Frank wünschte sich Höhlen wie in *Minecraft* mit Rissen, Verzweigungen, Wasser und Lava, dazu alte orientalische Tempel und Geheimgänge unter den Dörfern. Bisher lagen unter der Insel einzelne Kammern, die oft nur durch Graben zu erreichen waren.

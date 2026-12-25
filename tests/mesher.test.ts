@@ -5,7 +5,7 @@ import { AREA, HEIGHT, SIZE, columnIndex } from '../src/world/grid'
 import type { SurfaceMesh, WaterMesh } from '../src/world/mesher'
 import { WATERLINE } from '../src/world/ocean'
 import { meshLayers } from '../src/world/mesh/priority'
-import { flowingWater } from '../src/world/water-level'
+import { flowingWater, RIVER_WATER } from '../src/world/water-level'
 import { waterSurfaceAt } from '../src/world/water-surface'
 
 function waterEdge(mesh: WaterMesh, x: number, z: number) {
@@ -101,6 +101,20 @@ test('water surface vertices carry the depth of the liquid beneath them', () => 
   const water = meshColumn(data, [])[1].water!
   const topDepths = Array.from(water.depth).filter((_, index) => water.normals[index * 3 + 1] === 1)
   expect(topDepths).toEqual([3, 3, 3, 3])
+})
+
+test('still river water that hangs above more of itself is drawn as a fall, a low bank is not', () => {
+  const sides = (depth: number) => {
+    const data = new Uint16Array(AREA * SIZE * 2)
+    for (let y = 8; y < 8 + depth; y++) data[columnIndex(8, y, 8)] = RIVER_WATER
+    const mesh = meshColumn(data, []).find(section => section.water)!.water!
+    return Array.from(mesh.depth, (_, i) => i * 3).filter(p => mesh.normals[p + 1] === 0)
+      .map(p => [mesh.positions[p + 1], mesh.flow[p + 2]])
+  }
+  expect(sides(1).every(([, splash]) => splash === 0)).toBe(true)
+  const falling = sides(6).filter(([y]) => y > 8 && y < 13)
+  expect(falling.length).toBeGreaterThan(0)
+  expect(falling.every(([, splash]) => splash === 1)).toBe(true)
 })
 
 test('flow and transparency meet at the same water corners across a chunk seam', () => {

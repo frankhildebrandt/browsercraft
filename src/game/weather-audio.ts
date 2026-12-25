@@ -1,5 +1,7 @@
 import type { WeatherFrame } from '../world/weather'
 import { AmbientLoop } from 'slop3.js/audio/ambient'
+import { CaveAudio } from './sound/cave/cave-audio'
+import type { CaveSpace } from './sound/cave/cave-sense'
 import { rocketEngine } from './sound/rocket-engine'
 import { IceChimes } from './sound/ice-chimes'
 import type { Mix, SampleBank } from './sound/sample-bank'
@@ -16,26 +18,32 @@ export interface AcousticSpace {
   thrust?: number
   /** Strength from 0 to 1 of the air rushing past a falling or gliding listener. */
   rush?: number
+  /** The cave around the listener, if there is one. */
+  cave?: CaveSpace
 }
 
-/** Ambient loops, thunder and synthesised ice pings that follow the weather around the listener. */
+/** Ambient loops, thunder, synthesised ice pings and the sounds of a cave around the listener. */
 export class WeatherAudio {
   private readonly loops: Record<AmbientClip, AmbientLoop>
   private readonly engine: AmbientLoop
   private readonly ice: IceChimes
+  private readonly cave: CaveAudio
   private lastThunder?: string
 
-  constructor(context: AudioContext, output: AudioNode, samples: SampleBank,
+  /** `echoed` are the channels whose own sounds a cave throws back. */
+  constructor(context: AudioContext, output: AudioNode, samples: SampleBank, echoed: readonly AudioNode[],
     private readonly event: (clip: Clip, mix: Mix) => void) {
     const entries = ambientClips.map(clip => [clip, new AmbientLoop(context, output, () => samples.load(clip))] as const)
     this.loops = Object.fromEntries(entries) as Record<AmbientClip, AmbientLoop>
     this.ice = new IceChimes(context, output)
+    this.cave = new CaveAudio(context, output, samples, echoed)
     let buffer: AudioBuffer | undefined
     this.engine = new AmbientLoop(context, output, async () => buffer ??= rocketEngine(context))
   }
 
   stop() {
     this.engine.stop()
+    this.cave.stop()
     for (const loop of Object.values(this.loops)) loop.stop()
   }
 
@@ -46,6 +54,7 @@ export class WeatherAudio {
     else this.engine.stop()
     for (const clip of ambientClips) this.loops[clip].mix(mix[clip].level, mix[clip].cutoff)
     this.ice.play(space.submerged || space.deep ? 0 : weather.sparkle * (space.covered ? .3 : 1))
+    this.cave.sync(space.submerged ? undefined : space.cave)
     this.thunder(weather, space, world)
   }
 
