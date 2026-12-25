@@ -12,7 +12,8 @@ test('the place decides the mood', () => {
   expect(moodOf(quiet)).toBe('stone')
   expect(moodOf({ ...quiet, mountain: true, size: .8 })).toBe('hall')
   expect(moodOf({ ...quiet, fall: .6 })).toBe('grotto')
-  expect(moodOf({ ...quiet, crystal: .5, water: .6 })).toBe('crystal')
+  expect(moodOf({ ...quiet, crystal: .8, water: .6 })).toBe('crystal')
+  expect(moodOf({ ...quiet, crystal: .5, water: .6 })).toBe('grotto')
   expect(moodOf({ ...quiet, lava: .5, crystal: .8 })).toBe('abyss')
 })
 

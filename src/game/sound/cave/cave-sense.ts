@@ -32,7 +32,7 @@ const GOLDEN_ANGLE = Math.PI * (3 - Math.sqrt(5))
 
 const crystals = new Set<number>([Block.Amethyst, Block.LeyLight, Block.Quartz, Block.QuartzPillar])
 const rails = new Set<number>([Block.MetroRailX, Block.MetroRailZ, Block.MetroCeilingLight])
-const ices = new Set<number>([Block.Ice, Block.LitTidePrism, Block.RimeShale])
+const ices = new Set<number>([Block.Ice, Block.RimeShale])
 
 function materialOf(block: number): Material | undefined {
   if (block === RIVER_WATER || block === FALLING_WATER) return 'fall'

@@ -44,7 +44,8 @@ export const moods: Record<MoodName, Mood> = {
 /** Let the strongest impression of a place decide. */
 export function moodOf({ lava, depth, crystal, ice, water, fall, size, mountain }: CaveSpace): MoodName {
   if (lava > .25 || depth > .85) return 'abyss'
-  if (Math.max(crystal, ice) > .3) return 'crystal'
-  if (Math.max(fall, water) > .35) return 'grotto'
+  const gleam = Math.max(crystal, ice), stream = Math.max(fall, water)
+  if (gleam > .3 && gleam > stream) return 'crystal'
+  if (stream > .35) return 'grotto'
   return mountain && size > .45 ? 'hall' : 'stone'
 }
