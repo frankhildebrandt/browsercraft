@@ -27,9 +27,9 @@ export class LavaFlow {
 
   columnLoaded(cx: number, cz: number, data: Uint16Array, baseY = 0) {
     const key = columnKey(cx, cz)
-    for (const address of this.waiting.take(key)) this.queue(...cellCoordinates(address))
+    for (const address of this.waiting.take(key)) this.rouse(cellCoordinates(address))
     for (let index = data.indexOf(Block.Lava); index >= 0; index = data.indexOf(Block.Lava, index + 1)) {
-      this.queue(cx * SIZE + index % SIZE, baseY + Math.floor(index / AREA), cz * SIZE + Math.floor(index / SIZE) % SIZE)
+      this.rouse([cx * SIZE + index % SIZE, baseY + Math.floor(index / AREA), cz * SIZE + Math.floor(index / SIZE) % SIZE])
     }
   }
 
@@ -102,6 +102,19 @@ export class LavaFlow {
     const voxel = this.world.voxelAt(x, y, z)
     if (voxel === UNKNOWN) this.wait(x, z, origin)
     return voxel === Block.Air ? 0 : lavaStrength(voxel) || LAVA_STRENGTH
+  }
+
+  /** Queue a loaded cell that can flow on or touches water. A level lake stays asleep, so it never delays moving lava. */
+  private rouse(cell: Vec3) {
+    const [x, y, z] = cell
+    if (!isLava(this.world.voxelAt(x, y, z))) return
+    let restless = false
+    for (const [dx, dy, dz] of CONTACTS) {
+      const next: Vec3 = [x + dx, y + dy, z + dz]
+      const flows = this.capacity(next, cell) < LAVA_STRENGTH && dy <= 0
+      restless ||= flows || waterStrength(this.world.voxelAt(...next)) > 0
+    }
+    if (restless) this.queue(x, y, z)
   }
 
   private queue(x: number, y: number, z: number) {

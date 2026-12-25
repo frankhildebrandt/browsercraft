@@ -1,7 +1,8 @@
 import { isChest } from '../blocks/catalog'
 import { validChests } from '../game/chest-storage'
 import type { WorldBiome } from '../world/biomes'
-import { cellCoordinates, cellIndex, chunkOf, columnIndex, columnKey, localOf, playableGenerator } from '../world/grid'
+import { columnVoxel } from '../world/column-voxels'
+import { cellCoordinates, cellIndex, chunkOf, columnKey, localOf, playableGenerator } from '../world/grid'
 import type { Vec3 } from '../world/grid'
 import type { IslandOutline } from '../world/island-outlines'
 import type { IslandDimensions } from '../world/island-size'
@@ -65,10 +66,10 @@ function* generatedChestPresence({ seed, generator, shape, biome }: SavedChests,
   const terrain = new Terrain(seed, generator, width, shape, biome, depth)
   const dock = terrain.dock
   for (const { cx, cz, cells } of columns.values()) {
-    const data = terrain.generate(cx, cz)
-    new PrefabColumn(data, cx, cz).place(dock)
+    const column = terrain.generateColumn(cx, cz)
+    new PrefabColumn(column.data, cx, cz).place(dock)
     for (const [x, y, z] of cells) {
-      yield [cellIndex(x, y, z), isChest(data[columnIndex(localOf(x), y, localOf(z))])]
+      yield [cellIndex(x, y, z), isChest(columnVoxel({ ...column, oceanFloor: column.oceanFloor ?? undefined }, localOf(x), y, localOf(z)))]
     }
   }
 }

@@ -1,4 +1,5 @@
 import { decorativeBlocks } from '../blocks/definitions/decoration/catalog'
+import type { DecorativeBlock } from '../blocks/families/decorative-block'
 import { doorKinds } from '../blocks/definitions/doors/catalog'
 import { forageBlocks } from '../blocks/definitions/forage/catalog'
 import { geologicalBlocks } from '../blocks/definitions/geology/catalog'
@@ -24,6 +25,11 @@ class TileRange {
   }
 }
 
+/** Another block whose side already shows the finish of this block's top, so both can share one tile. */
+function twinSide({ id, color, top }: DecorativeBlock) {
+  return top && decorativeBlocks.find(other => other.id !== id && other.pattern === top && other.color === color && !other.light)
+}
+
 const terrain = new TileRange(17, terrainBlocks)
 const forage = new TileRange(terrain.end, forageBlocks)
 const geology = new TileRange(forage.end, geologicalBlocks)
@@ -33,7 +39,11 @@ const chest = furnace + 2
 const tnt = chest + 2
 const doors = tnt + 3
 const decorSides = new TileRange(doors + doorKinds.filter(door => door.finish === undefined).length * 2, decorativeBlocks)
-const decorTops = new TileRange(decorSides.end, decorativeBlocks.filter(block => block.top))
+const sharedTops = new Map(decorativeBlocks.flatMap(block => {
+  const twin = twinSide(block)
+  return twin ? [[block.id, twin.id] as const] : []
+}))
+const decorTops = new TileRange(decorSides.end, decorativeBlocks.filter(block => block.top && !sharedTops.has(block.id)))
 const WOOD_TILES = 6
 const treeTiles = decorTops.end + otherWoods.length * WOOD_TILES
 
@@ -57,7 +67,8 @@ export const forageTile = (id: number) => forage.tile(id)
 export const geologyTile = (id: number) => geology.tile(id)
 export const speciesRingsTile = (id: number) => rings.tile(id)
 export const doorTile = (species: number, upper: boolean) => doors + species * 2 + Number(upper)
-export const decorativeTile = (id: number, top = false) => (top ? decorTops.get(id) : undefined) ?? decorSides.get(id)
+export const decorativeTile = (id: number, top = false) =>
+  (top ? decorTops.get(id) : undefined) ?? decorSides.get(top ? sharedTops.get(id) ?? id : id)
 export const WoodTile = { Boards: 0, Bench: 1, BenchTop: 2, Chest: 3, ChestTop: 4, Glow: 5 } as const
 export const woodTile = (wood: Wood, face: typeof WoodTile[keyof typeof WoodTile]) =>
   decorTops.end + (wood.index - 1) * WOOD_TILES + face
