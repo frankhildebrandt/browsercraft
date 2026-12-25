@@ -424,6 +424,20 @@ Tempel I in Tikal, im 8. Jahrhundert errichtet, steigt in neun Terrassen steil a
 
 In *World of Warcraft* liegt im Dschungel von Stranglethorn die Tempelstadt Zul'Gurub mit von Ranken überwachsenen Stufenpyramiden. Browsercraft übernimmt nur die Genreidee eines überwucherten Dschungeltempels. Name, Volk, Bauplan, Maske, Stelen, Regenbecken und Geschichten sind eigene Entwürfe aus vorhandenen Spielblöcken. Bilder und Modelle von Blizzard wurden nicht verwendet. Die Aufnahmen stammen aus dem Browsercraft-Szenenrenderer. [warcraft.wiki.gg · Zul'Gurub](https://warcraft.wiki.gg/wiki/Zul%27Gurub) · [Bauplan](../src/world/prefabs/island/definitions/expeditions/rain-temple.ts) · [Spielaufnahmen](inselwelt.md#stufentempel-der-regenhüter)
 
+### Höhlennetz, Geheimgänge und Tempel des alten Orients
+
+Verzweigte Höhlen, Spalten, Aquifere und Lavaseen kennt man aus *Minecraft*. Browsercraft übernimmt nur diese Spielidee. Planung, Formen, Tropfsteinmodell und Oberfläche sind eigene Entwürfe, Code und Texturen von Mojang wurden nicht verwendet. Die Blauen Löcher gehen auf Karsthöhlen zurück, die in der Eiszeit trocken lagen und mit dem steigenden Meer vollliefen. [Woods Hole · How blue holes are formed](https://www.whoi.edu/multimedia/how-blue-holes-are-formed)
+
+Für die Teppichluke gaben englische Priesterverstecke des 16. Jahrhunderts den Anstoß. In Coughton Court lag eines unter einer Falltür in einem Turm. Gangführung, Drehmauer, Einrichtung und Geschichten sind erfunden. [Wikipedia · Priest hole](https://en.wikipedia.org/wiki/Priest_hole)
+
+Die Zikkurat folgt der Zikkurat von Ur. Dort treffen sich drei große Treppen an einem Tor auf der ersten Terrasse, und die Ziegelmauern tragen flache Vorlagen. Glasur, Schrein und Grabhalle sind eigene Zutaten. Zikkurate waren keine Grabbauten. [Smarthistory · Ziggurat of Ur](https://smarthistory.org/?p=1038) · [Penn Museum · Grabungsbericht](https://penn.museum/sites/journal/?p=1235)
+
+Der Feuertempel verwendet den persischen Tschahar Taq, vier Bögen zwischen Eckpfeilern unter einer Kuppel auf Trompen, mit Umgang. Die Encyclopaedia Iranica weist darauf hin, dass diese Bauform auch außerhalb von Heiligtümern vorkam. [Encyclopaedia Iranica · Čahārṭāq](https://www.iranicaonline.org/articles/cahartaq/cahartaq-i-in-pre-islamic-iran/)
+
+Die Fassade des Felsentempels ist an das Khazne al-Firaun in Petra angelehnt, mit Säulen und Gebälk unten, einem Rundbau mit Urne oben und dem engen Zugang. Maße, Halle und Schatzkammer wurden neu entworfen. [Smarthistory · Petra](https://smarthistory.org/petra-rock-cut-facades) · [Spielaufnahmen](inselwelt.md#tempel-des-alten-orients)
+
+Alle Bilder stammen aus dem Browsercraft-Szenenrenderer.
+
 ### Kuppelgehöft der Rostsippe
 
 Die Musgum im Norden Kameruns bauten Wohnhäuser als spitze Lehmschalen, die bis zu neun Meter hoch werden. Der Lehm wird in Wülsten aufgesetzt, jede Lage trocknet vor der nächsten. Außen tragen die Schalen erhabene Rippen, auf denen man beim Ausbessern steht. Die Türen haben die Form eines Schlüssellochs. Ein Gehöft umfasste mehrere Kuppeln für die Familie, eine Küche und einen Stall, verbunden durch eine Lehmmauer mit einem Tor. In der Mitte stand der Hirsespeicher. Von dort übernahm das Gehöft Schalenform, Rippen, Schlüssellochtüren, Ringmauer, Raumprogramm und den Speicher in der Mitte. Maße und Rippen sind für das Blockraster vereinfacht. [Wikipedia · Musgum mud hut](https://en.wikipedia.org/wiki/Musgum_mud_hut) · [socks studio · Musgum mud huts](https://socks-studio.com/2015/06/26/musgum-mud-huts/) · [designboom · Musgum earth architecture](https://www.designboom.com/architecture/musgum-earth-architecture)

@@ -107,7 +107,7 @@ test('a trench in Frostfjord has a single waterline at the ice and across chunks
     const meshes = meshColumn(world.meshData(x, z)!,
       MESH_NEIGHBORS.map(([dx, dz]) => world.meshData(x + dx, z + dz)), x, z, world.width)
     for (const { y, water } of meshes) {
-      if (!water) continue
+      if (!water || y < 0) continue
       for (let i = 0; i < water.positions.length; i += 3) {
         const wx = water.positions[i] + x * SIZE
         const wz = water.positions[i + 2] + z * SIZE

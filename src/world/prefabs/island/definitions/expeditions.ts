@@ -50,6 +50,8 @@ import sisterWarft from './expeditions/sister-warft'
 import boltLane from './expeditions/bolt-lane'
 import echoWall from './expeditions/echo-wall'
 import glassBud from './expeditions/glass-bud'
+import ziggurat from './expeditions/ziggurat'
+import fireTemple from './expeditions/fire-temple'
 import windbreakHall from './fjord/windbreak-hall'
 import boatstead from './fjord/boatstead'
 import windstoneTower from './fjord/windstone-tower'
@@ -89,32 +91,32 @@ export const expeditionLandmarks: Readonly<Partial<Record<IslandBiome, readonly 
   herbstwald: [kettleInn],
   klippen: [griffinRoost], koenigsgipfel: [griffinRoost], tafelkrone: [griffinRoost],
   regenwald: [rainTemple], ebenholzdschungel: [rainTemple],
-  savanne: [clanDomes], kupfercanyon: [clanDomes],
-  mondseen: [moonStepwell], frostfjord: [staveHall], sumpf: [reedHall],
-  salzpfanne: [airshipMast],
-  temperate: [sharArena, kettleInn], steppe: [sharArena, clanDomes], mediterran: [sharArena],
-  marmorkarst: [mirrorCistern],
+  savanne: [clanDomes, ziggurat], kupfercanyon: [clanDomes, ziggurat],
+  mondseen: [moonStepwell], frostfjord: [staveHall], sumpf: [reedHall, ziggurat],
+  salzpfanne: [airshipMast, ziggurat, fireTemple],
+  temperate: [sharArena, kettleInn], steppe: [sharArena, clanDomes, ziggurat], mediterran: [sharArena, fireTemple],
+  marmorkarst: [mirrorCistern, fireTemple],
   urban: [parliament],
-  wueste: [duneIcehouse],
+  wueste: [duneIcehouse, ziggurat, fireTemple],
   windklamm: [windbreakHall, boatstead, windstoneTower, drownedMooring],
-  rotbruch: [slagFort, greenKiln, fossilQuarry, splitNeedle],
+  rotbruch: [slagFort, greenKiln, fossilQuarry, splitNeedle, fireTemple],
   nebelkrone: [suspendedAbbey, ossuary, crypt, watch],
   grauweite: [ribCrossing, springGarden, windWatch, saltHut, waveCourt],
   kronenfall: [crownFort, harvestChapel, fallowFarm, marketCistern, tollHouse, waysideShrine, cathedral],
-  aschelande: [marasSeedVault],
+  aschelande: [marasSeedVault, fireTemple],
   kelpkueste: [rayHouse],
-  vulkan: [lavaBelfry],
-  basaltwueste: [corbelTowerHouse],
+  vulkan: [lavaBelfry, fireTemple],
+  basaltwueste: [corbelTowerHouse, fireTemple],
   nadelwald: [horseWhim],
   birkenhain: [turfGables],
-  zedernhochland: [notchTower],
+  zedernhochland: [notchTower, fireTemple],
   smaragdtal: [dragonKiln],
   nebelwald: [callTower],
   leuchtmoor: [marshGasBell],
   suedsee: [starRoof],
   perlenlagune: [windtowerCountingHouse],
-  schlamm: [sisterWarft],
+  schlamm: [sisterWarft, ziggurat],
   kreidebruch: [boltLane],
-  gipsduenen: [echoWall],
+  gipsduenen: [echoWall, ziggurat, fireTemple],
   kristallhochland: [glassBud],
 }

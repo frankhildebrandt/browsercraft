@@ -47,6 +47,9 @@ npm run scene -- expeditionsfund --set biom=nordwerk
 npm run scene -- expeditionsfund --set biom=wurzelwildnis
 npm run scene -- expeditionsfund --set biom=sporendelta
 npm run scene -- hangkloster
+npm run scene -- hoehlennetz --set ort=lavasee
+npm run scene -- geheimgang --set gang=2
+npm run scene -- tempel --set tempel=felsentempel
 npm run scene -- lotsenhaus --set signal=an
 npm run scene -- stadtbibliothek --set archiv=offen
 npm run scene -- sonnenlinsengalerie --set schloss=offen

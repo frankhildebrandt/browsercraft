@@ -107,7 +107,7 @@ test('a light moved by gravity updates the saved edit and invalidates both sides
 
   expect(world.dropBlock(from, to)).toBe(true)
   expect([...world.blockEdits()]).toEqual([[cellIndex(...to), Block.Glow]])
-  expect([...world.loadedLightBlocks()].map(light => light.cell)).toEqual([to])
+  expect([...world.loadedLightBlocks()].map(light => light.cell).filter(([, y]) => y >= 0)).toEqual([to])
   expect(world.lightRevision).toBeGreaterThan(lightRevision)
   expect(source.revision).toBeGreaterThan(sourceRevision)
   expect(neighbor.revision).toBeGreaterThan(neighborRevision)

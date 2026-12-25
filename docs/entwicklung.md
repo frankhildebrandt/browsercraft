@@ -2,6 +2,20 @@
 
 Jeder abgeschlossene Entwicklungsschritt erhält hier einen datierten Eintrag, der die Änderung, ihren Anlass und die durchgeführte Prüfung festhält. Der neueste Eintrag steht oben. Frühere Arbeiten sind thematisch in der [Architektur](ARCHITECTURE.md) und der [Abnahme](VERIFICATION.md) dokumentiert.
 
+## 2026-12-25 · Höhlennetz, Geheimgänge und Tempel des alten Orients
+
+Frank wünschte sich Höhlen wie in *Minecraft* mit Rissen, Verzweigungen, Wasser und Lava, dazu alte orientalische Tempel und Geheimgänge unter den Dörfern. Bisher lagen unter der Insel einzelne Kammern, die oft nur durch Graben zu erreichen waren.
+
+**Höhlen.** Generator 98 verbindet die Kavernen über [verzweigte Gänge, Galerien und Schächte](inselwelt.md#höhlennetz-spalten-und-blaue-löcher). Dazu kommen Spalten an Land, Blaue Löcher im Flachwasser, Grundwasserseen, Lavaseen und Tropfsteine.
+
+**Geheimgänge.** Unter bewohnten Häusern liegen [gemauerte Gänge](inselwelt.md#geheimgänge-unter-den-häusern) mit Teppichluke, drehbarer Mauer und Versteck. Handgezeichnete Wahrzeichen außerhalb der Städte bleiben unberührt, die Tempel ausgenommen.
+
+**Tempel.** Neu sind [Zikkurat, Feuertempel und Verschütteter Felsentempel](inselwelt.md#tempel-des-alten-orients). [Quellen](CLEAN_ROOM.md#höhlennetz-geheimgänge-und-tempel-des-alten-orients)
+
+**Gefunden und behoben.** Die Prüfung gespeicherter Truhen las nur Ebenen ab null. Truhen in der Tiefe machten den Spielstand dadurch ungültig. [saved-chests.ts](../src/save/saved-chests.ts) liest jetzt auch darunter. Große Lavaseen verzögerten fließende Lava an der Oberfläche, deshalb ruhen sie im [Lavafluss](../src/world/lava-flow.ts), bis sich etwas ändert. Der Texturatlas war voll. Hocker und Sitzblöcke teilen sich nun die Texturfelder mit gleichem Muster und gleicher Farbe.
+
+Geprüft mit `npm run typecheck`, Client- und Server-Build und der kompletten Suite mit 2.998 Tests und 60 Sekunden Zeitgrenze. Ein Test zur größten Inselkarte überschritt dabei unter Last seine eigenen 10 Sekunden, wie schon vor der Änderung. Er hat jetzt 20 Sekunden und war danach erfolgreich. Der [Kataloglauf](../tests/prefab-atlas.test.ts) bestätigte alle 503 Fundorte auf 94 Inseln. Neu sind die Tests für [Höhlen](../tests/cave-networks.test.ts), [Geheimgänge](../tests/secret-passages.test.ts) und [Tempel](../tests/ancient-temples.test.ts), dazu drei Prüfszenen. Ein Chunk braucht in zwei Messungen 3,2 statt 2,6 Millisekunden in den Alpen und 1,0 statt 0,5 in der Stadt.
+
 ## 2026-12-25 · Eigene Schritte für 18 Untergründe und Bodenzustände
 
 Auf langen Wegen wiederholte sich meist dasselbe Klangpaar. Beim Sprinten waren mehr als fünf Schritte pro Sekunde zu hören. Neun neue Schrittfolgen, Wasser und vorhandene CC0-Aufnahmen liefern jetzt vier [Schrittvarianten je Boden](inselwelt.md#spielgeräusche). Die [Auswahl](../src/game/sound/samples.ts) sperrt je Boden die letzten zwei Varianten. Bau- und Kampfgeräusche bleiben getrennt. Zwischen zwei Auftritten liegen beim Gehen 1,8 Blöcke und beim Sprinten zwei. Die [Bodenerkennung](../src/game/sound/surfaces.ts) berücksichtigt auch die drei Teppiche ohne feste Kollision, auf denen bisher der Boden darunter zu hören war. [Audioquellen](../public/licenses/AUDIO-CREDITS.txt)

@@ -240,6 +240,10 @@ export const Block = {
   SafeDoor: 18336,
   BrassPlaque: 18600,
   Rocket: 18900, SolarPanel: 18901,
+  // Dripstone grows as a standing tip and foot, a hanging tip and root, or a full shaft.
+  Dripstone: 18910,
+  // The turning wall reserves sixteen door states, the carpeted hatch four ladder walls in two states.
+  TurningWall: 18920, CarpetHatch: 18940,
 } as const
 
 export const Item = {

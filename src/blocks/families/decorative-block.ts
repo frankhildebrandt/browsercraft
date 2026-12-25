@@ -23,6 +23,7 @@ export type DecorationPattern = 'limewash' | 'sgraffitoBraid' | 'plasterStar' | 
   'rimePrism' | 'blackfrostPlate' | 'moonIvory' | 'amethystVault' | 'graveBrine' | 'mourningSilk' | 'skullStone' | 'boneCarving' | 'witchlight' | 'runicInlay' | 'limestoneRib' | 'springMosaic' | 'auroraWeave' | 'wovenSteppe' | 'saltCrystal' | 'brokenCrown' | 'courtSetts' | 'brambleBadge' | 'wardLight' | 'weatherDial' | 'mosaicDust' | 'waxLetter' | 'scrollCase'
   | 'barleyBroth' | 'beatenCopper' | 'seedDrawers' | 'seedEnvelope' | 'ashPoppies' | 'poppyHem' | 'hemSieve' | 'rayCopper' | 'buoyStripe' | 'quartzCourses' | 'forkMark' | 'archMark'
   | 'splitShingles'
+  | 'dripstone'
   | 'hullRivets' | 'sheerLine' | 'deckSeams' | 'deckSeamsAcross' | 'linoleum' | 'honourClock' | 'steamerTrunk' | 'furnaceDoors' | 'furnaceFire' | 'cutGlass' | 'chain' | 'deckhead'
 
 export interface DecorationOptions {

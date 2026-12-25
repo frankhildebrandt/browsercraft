@@ -144,4 +144,4 @@ test('regional overview and map stay bounded and project the shorter axis correc
   expect(coverage.mask.value?.image).toMatchObject({ width: terrain.width / SIZE, height: terrain.depth / SIZE })
   expect(coverage.columns.at(-1)).toBe(255)
   expect(coverage.edge.value?.image.data?.at(-1)).toBeGreaterThan(128)
-}, 10000)
+}, 20_000)

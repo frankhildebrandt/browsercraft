@@ -125,15 +125,18 @@ export class IslandPrefabs {
     }
   }
 
-  /** Keep late discoveries out of every relocation and route search for the established sites. */
+  /**
+   * Keep late discoveries out of every relocation and route search for the established sites.
+   * Designs of a newer generator take the ground that the earlier ones leave.
+   */
   *connectTrailInfill(connect: (site: IslandPrefab) => Generator<void, boolean>) {
     const { biome, discoveryDensity, width, depth } = this.terrain
     if (discoveryDensity === 'wild' || discoveryDensity === 'vereinzelt') return
     const placed = [...this.placed]
     const repeatLimit = Math.min(4, 1 + Number(discoveryDensity === 'reich') + Math.floor(Math.sqrt(width * depth) / 650))
-    const designs = this.catalog.regionalFor(biome).filter(d => d.infill === 'afterTrails')
+    const designs = this.catalog.regionalFor(biome).filter(d => d.infill === 'afterTrails' && (d.since ?? 0) <= (this.terrain.version ?? 0))
     if (this.balanced) {
-      const priority = (d: PrefabDesign) => (d.repeatable ? 1 : 0) + hashAt(0, 3011, 0, this.seed ^ seedHash(d.id))
+      const priority = (d: PrefabDesign) => (d.since ? 2 : d.repeatable ? 1 : 0) + hashAt(0, 3011, 0, this.seed ^ seedHash(d.id))
       designs.sort((a, b) => priority(a) - priority(b))
     }
     for (const design of designs) {

@@ -20,7 +20,7 @@ function tick(world: World, count: number) {
 
 const settledMaterial = (id: number) => leafLitter.get(id)?.seed.leaves ?? id
 
-const fixed: number[] = [Block.Air, Block.Water, Block.Lava, Block.Base, Block.MetroCeilingLight, Block.AntifoulingPlate]
+const fixed: number[] = [Block.Air, Block.Water, Block.Lava, Block.Base, Block.MetroCeilingLight, Block.AntifoulingPlate, Block.Dripstone, Block.CarpetHatch]
 /** Light fixtures hold on to the neighbours of this row for a tick; their own tests follow below. */
 const movable = Object.values(Block).filter(id => !fixed.includes(id) && !isDockBlock(id) && !isLightFixture(id))
 const fixtures = Object.values(Block).filter(isLightFixture).filter(id => !fixed.includes(id) && !isDockBlock(id))

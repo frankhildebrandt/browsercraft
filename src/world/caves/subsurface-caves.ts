@@ -4,7 +4,10 @@ import { hashAt } from '../noise'
 import type { Terrain } from '../terrain'
 import { caveStyle, type CaveStyle } from './cave-biomes'
 import type { CaveMouth } from './cave-mouth'
-import { CaveSystem } from './cave-system'
+import type { VoxelBrush } from 'slop3.js/voxel/brush'
+import type { CaveRoof } from 'slop3.js/voxel/caves'
+import { CaveSystem, stampCaveSystems } from './cave-system'
+import type { Underground } from './underground'
 
 const TILE = 160
 const HALF = TILE / 2
@@ -12,8 +15,8 @@ const CACHE = 96
 const owner = (at: number) => Math.floor((at + HALF) / TILE)
 const round = (value: number) => Math.round(value)
 
-/** Derive bounded underground districts on demand, independently of the surface renderer. */
-export class SubsurfaceCaves {
+/** Separate chambers of generators 44 to 97, derived per district on demand. */
+export class SubsurfaceCaves implements Underground {
   private readonly districts = new Map<string, { system: CaveSystem; anchor: Vec3 } | undefined>()
   private readonly exposed: CaveSystem
 
@@ -99,7 +102,11 @@ export class SubsurfaceCaves {
     }
   }
 
-  at(cx: number, cz: number) {
+  stamp(brush: VoxelBrush, cx: number, cz: number, roof: CaveRoof) {
+    stampCaveSystems(this.at(cx, cz), brush, cx, cz, roof)
+  }
+
+  private at(cx: number, cz: number) {
     const system = this.district(owner(cx * SIZE), owner(cz * SIZE))?.system
     return system ? [this.exposed, system] : [this.exposed]
   }

@@ -29,12 +29,20 @@ function roleSpots(prefab: IslandPrefab, role: NpcRole, anchor: Vec3): PrefabWor
   return spots.length ? spots : [{ chore: chores[0], at: anchor, toward: [prefab.x + .5, anchor[1] + 1, prefab.z + .5] }]
 }
 
+const rumors = [
+  'Unter unserem Teppich zieht es im Winter. Seltsam, oder? Da drunter ist doch nur Erde.',
+  'Falls es mal brenzlig wird: Nicht jeder Teppich hier liegt nur zum Schönsein da.',
+  'Mein Großvater sagte immer, die hohle Wand sei die beste Tür im Haus.',
+]
+
 /** One site per resident of a prefab; housemates wait side by side. */
-function residentSites(prefab: IslandPrefab): NpcSite[] {
+function residentSites(prefab: IslandPrefab, hiding: boolean): NpcSite[] {
   const [x, y, z] = prefabAnchor(prefab)
+  const { stories } = prefab.design.lore
+  const placeLore = hiding ? [...rumors, ...stories] : stories
   return (prefab.design.residents ?? []).map((role, index) => {
     const at: Vec3 = [x + index * 2, y, z + index]
-    return { role, at, placeLore: prefab.design.lore.stories, workspots: roleSpots(prefab, role, at) }
+    return { role, at, placeLore, workspots: roleSpots(prefab, role, at) }
   })
 }
 
@@ -71,8 +79,9 @@ function outlyingSettlements(terrain: Terrain, inhabited: readonly Inhabited[]):
 /** Every settlement of a generated island, starting with the dock that every island has. */
 export function npcSettlements(terrain: Terrain): NpcSettlement[] {
   if (terrain.moon) return []
+  const hiding = new Set(terrain.secretPassages.flatMap(({ houses }) => houses))
   const inhabited = terrain.prefabs.flatMap(prefab => {
-    const sites = residentSites(prefab)
+    const sites = residentSites(prefab, hiding.has(prefab))
     return sites.length ? [{ prefab, sites }] : []
   })
   return [dockSettlement(terrain), ...townSettlements(terrain, inhabited), ...outlyingSettlements(terrain, inhabited)]
