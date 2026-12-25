@@ -1116,7 +1116,10 @@ export class Renderer {
   /** Skip loading frames nobody can see yet, and those that would make the driver link shaders one after another. */
   private holdsFrame() { return this.covered && !(this.islandPrepared && this.shaders.open()) }
 
-  /** Draw the WebGL-only light probe, mirror, world and post-processing passes. */
+  /**
+   * Draw the WebGL-only light probe, mirror, world and post-processing passes. Draw a missing shadow map even when none
+   * is due, because a held loading frame may have used up its turn and WebGL rejects every draw that lacks the map.
+   */
   private drawWebGl(updateShadow: boolean, fogSun: number, mist: number, weather: WeatherFrame, submerged: boolean,
     exposure: number, animation: number, drawEquipment?: () => void) {
     const costs = this.renderTimes
@@ -1124,7 +1127,8 @@ export class Renderer {
     let mark = performance.now()
     this.environmentLighting.update(this.gl, this.camera.position, animation)
     this.post.history.suspend()
-    const reflection = this.previewRadius !== undefined || !this.presented || submerged || exposure === 0 || (light.castShadow && !light.shadow.map)
+    const shadowMissing = light.castShadow && !light.shadow.map
+    const reflection = this.previewRadius !== undefined || !this.presented || submerged || exposure === 0 || shadowMissing
       ? null : this.reflection.capture(this.gl, this.scene, this.camera, this.sky, animation, !updateShadow)
     this.water.uniforms.reflection.value = reflection?.texture ?? null
     this.water.uniforms.useReflection.value = Boolean(reflection)
@@ -1133,7 +1137,7 @@ export class Renderer {
     const shadowDeferred = updateShadow && reflection?.refreshed
     if (shadowDeferred) this.lighting.invalidate()
     this.renderedReflection = Boolean(reflection?.refreshed)
-    this.renderedShadows = updateShadow && !shadowDeferred
+    this.renderedShadows = shadowMissing || (updateShadow && !shadowDeferred)
     this.gl.shadowMap.needsUpdate = this.renderedShadows
     let stamp = performance.now()
     costs.reflection = stamp - mark

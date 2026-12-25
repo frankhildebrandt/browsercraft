@@ -2,6 +2,12 @@
 
 Jeder abgeschlossene Entwicklungsschritt erhält hier einen datierten Eintrag, der die Änderung, ihren Anlass und die durchgeführte Prüfung festhält. Der neueste Eintrag steht oben. Frühere Arbeiten sind thematisch in der [Architektur](ARCHITECTURE.md) und der [Abnahme](VERIFICATION.md) dokumentiert.
 
+## 2026-12-26 · Fehlende Schattenkarte nach dem Laden
+
+Chromium meldete nach dem Laden `GL_INVALID_OPERATION: Mismatch between texture format and sampler type`. Hinter dem Ladebildschirm verbrauchte ein zurückgehaltenes Bild den Termin der Schattenkarte, ohne sie zu zeichnen. Ohne Karte bindet Three.js eine Farbtextur an den Schattensampler, und WebGL lehnt jeden Zeichenaufruf mit Schatten ab. Tagsüber traf das nur das erste sichtbare Bild. Nachts bleibt die Karte bis Sonnenaufgang unverändert, deshalb fehlten Gelände, Bauwerke und Figuren so lange. Der [Renderer](../src/render/renderer.ts) zeichnet eine fehlende Schattenkarte jetzt sofort. WebGPU verwendet eine eigene Schattenkarte und ist nicht betroffen. [Ladeablauf](ARCHITECTURE.md)
+
+Geprüft mit `npm run typecheck`, `vite build` und der vollständigen Vitest-Suite. Ein Metro-Test überschritt unter paralleler Last sein Zeitlimit von 30 Sekunden und bestand einzeln. Der neue [Test zum ersten Bild](../tests/webgl-shadow-startup.test.ts) scheitert ohne die Korrektur für Mittag und Mitternacht. Im Produktionsbuild mit Chromium sank die Zahl der abgelehnten Zeichenaufrufe beim Laden am Tag von 122 auf null. Beim Laden in der Nacht waren es vorher über 16.000 in rund sieben Sekunden, danach keiner, und die Insel war sichtbar.
+
 ## 2026-12-25 · Berghallen, Höhlenzonen, Höhlenklang und Musik unter der Erde
 
 Frank wünschte sich mehr Spannung unter der Erde und im Inneren der Berge, bei Gelände, Geräuschen und Musik. Berge waren bisher massiv, die Kavernen sahen sich ähnlich und die Inselmusik lief unten einfach weiter.
