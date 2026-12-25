@@ -1,5 +1,5 @@
 import { stereoField } from 'slop3.js/audio/spatial'
-import { blockAudioProfiles, type AudioMaterial } from '../blocks/block-audio'
+import { blockAudioProfiles } from '../blocks/block-audio'
 import type { IslandBiome } from '../world/biomes'
 import type { Vec3 } from '../world/grid'
 import type { WeatherFrame } from '../world/weather'
@@ -13,6 +13,7 @@ import { coinChime } from './sound/coin-chime'
 import { munch } from './sound/munch'
 import { blastBoom } from './sound/blast-boom'
 import { actionSound, type ActionSound } from './sound/action-sounds'
+import { combatMix, type EffectMix } from './sound/combat-mix'
 import { combatSound, type CombatSound } from './sound/combat-sounds'
 import { fuseHiss } from './sound/fuse-hiss'
 import { readAudioLevels, type AudioChannel, type AudioSettings } from './sound/mix-settings'
@@ -20,7 +21,7 @@ import type { InstrumentVoice } from '../blocks/block-type'
 import { organNote } from './sound/organ-note'
 import { resonanceNote } from './sound/resonance'
 import { SampleBank, type Mix } from './sound/sample-bank'
-import { awardClips, cues, SampleSelection, type Clip, type Cue, type SoundSurface } from './sound/samples'
+import { awardClips, cues, SampleSelection, stepLevels, type Clip, type Cue } from './sound/samples'
 import { blockAudio, blockSound } from './sound/surfaces'
 import { WeatherAudio, type AcousticSpace } from './weather-audio'
 
@@ -29,26 +30,20 @@ interface Source {
   listener: Pose
 }
 
-const surfaces = { grass: .39, earth: .54, mud: .53, gravel: .5, sand: .62, stone: .56, snow: .56, wood: .62,
-  metal: .38, ice: .48, water: .58, cloth: .38, 'wet-grass': .54, 'wet-gravel': .52, 'wet-sand': .62,
-  'wet-stone': .53, slush: .58, puddle: .50 } satisfies Record<SoundSurface, number>
-
 const MUNCH_VARIANTS = 3
 /** Distances in blocks at which a blast and a burning fuse fade out completely. */
 const BLAST_HEARING = 90
 const FUSE_HEARING = 18
 const COMBAT_HEARING = 34
-/** Level of every combat sound; what happens to the own character is the loudest. */
-const combatLevels: Readonly<Record<CombatSound, number>> = { blow: .62, cut: .56, thud: .58, shot: .5, draw: .4, spell: .54,
-  charge: .34, cast: .42, fire: .6, frost: .54, storm: .66, venom: .52, hurt: .7, mend: .6, proc: .5, quake: .85, whiff: .34, fall: .6, deny: .34,
-  snap: .56, rush: .6, defeat: .8, growl: .6, roar: .72, chitter: .5, gurgle: .5, unsheathe: .44, stow: .4, heart: .6, alarm: .5 }
 /** A critical hit sounds fuller; every other hit varies a little in pitch, so a series never sounds mechanical. */
-const CRITICAL = { gain: 1.25, rate: .82 }
-const PITCH_SPREAD = .12
+const CRITICAL = { gain: 1.18, rate: .87 }
+const PITCH_SPREAD = .09
 /** Channel and level of every small sound of the own figure and its interface. */
-const actionMix: Readonly<Record<ActionSound, { readonly channel: AudioChannel; readonly level: number }>> = {
-  unfold: { channel: 'movement', level: .6 }, fold: { channel: 'movement', level: .5 },
-  tick: { channel: 'ui', level: .2 }, quest: { channel: 'ui', level: .5 },
+const actionMix: Record<ActionSound, EffectMix & { channel: AudioChannel }> = {
+  unfold: { channel: 'movement', level: .53, rate: 1, accent: 'sail-open' },
+  fold: { channel: 'movement', level: .45, rate: 1.07, accent: 'sail-fold' },
+  tick: { channel: 'ui', level: .16, rate: .74 },
+  quest: { channel: 'ui', level: .4, rate: .94 },
 }
 
 const varied = (rate: number) => rate * (1 + (Math.random() - .5) * PITCH_SPREAD)
@@ -120,7 +115,7 @@ export class Sound {
   soundtrack(biome: IslandBiome, cue: SoundtrackCue) {
     if (!this.soundtrackEnabled) return
     if (this.music === undefined) {
-      const output = this.mixer?.output('music', true)
+      const output = this.mixer?.soundtrack
       if (!output || !this.context) return
       try {
         const media = new Audio()
@@ -180,11 +175,11 @@ export class Sound {
     if (!context || !output || !this.settings.audioLevels.movement || document.hidden) return
     const now = context.currentTime
     if (now < this.nextVario) return
-    this.nextVario = now + .71 - vertical * .036
+    this.nextVario = now + Math.max(.16, .74 - vertical * .036)
     const note = context.createOscillator(), envelope = context.createGain()
     note.frequency.value = 375 + vertical * 37
     envelope.gain.setValueAtTime(0, now)
-    envelope.gain.linearRampToValueAtTime(.046, now + .015)
+    envelope.gain.linearRampToValueAtTime(.032, now + .012)
     envelope.gain.linearRampToValueAtTime(0, now + .095)
     note.connect(envelope).connect(output)
     note.onended = () => { note.disconnect(); envelope.disconnect() }
@@ -193,7 +188,7 @@ export class Sound {
   }
 
   achievement(tier: 1 | 2 | 3) {
-    this.trigger(awardClips[tier - 1], { gain: .67 + tier * .08 }, 'ui', false, 1500)
+    this.trigger(awardClips[tier - 1], { gain: .52 + tier * .06 }, 'ui', false, 1500)
   }
 
   /** Ring the synthesized coin chime of a Taler gain on the interface channel, which also plays in menus. */
@@ -202,55 +197,70 @@ export class Sound {
     const output = mixer?.output('ui', false)
     if (!context || context.state !== 'running' || !output || settings.muted || !settings.audioLevels.ui || document.hidden) return
     this.coinBuffer ??= coinChime(context)
-    samples.play(this.coinBuffer, output, { gain: .42 }, true)
+    samples.play(this.coinBuffer, output, { gain: .32, rate: varied(.82), cutoff: 7_200 }, true)
   }
 
-  /** Play one synthesized bite on the action channel; the `swallow` that finishes an item sounds lower and fuller. */
+  /** Alternate crisp bites over the jaw sound and lower the last bite as the player swallows. */
   munch(swallow = false) {
     const { context, samples, mixer, settings } = this
     const output = mixer?.output('actions', true)
     if (!context || context.state !== 'running' || !output || settings.muted || !settings.audioLevels.actions || document.hidden) return
-    const variant = this.nextMunch++ % MUNCH_VARIANTS
+    const bite = this.nextMunch++, variant = bite % MUNCH_VARIANTS
     const buffer = this.munches[variant] ??= munch(context, variant)
-    samples.play(buffer, output, { gain: swallow ? .5 : .36, rate: (swallow ? .78 : .94) + Math.random() * .12 })
+    samples.layered(buffer, output, { gain: swallow ? .46 : .38, rate: varied(swallow ? .8 : 1) },
+      bite % 2 ? 'bite-b' : 'bite-a')
   }
 
   /** Play the synthesized blast of a charge, heard across a large part of the island and muffled under water. */
   blast(source: Source) {
-    const context = this.context
-    if (context) this.playSynth(this.boomBuffer ??= blastBoom(context), source, BLAST_HEARING, .95)
+    this.playEffect(context => this.boomBuffer ??= blastBoom(context), source, BLAST_HEARING,
+      { level: .84, rate: varied(.96), accent: 'debris' })
   }
 
   /** Play the hiss of a charge's fuse from where it burns. */
   fuse(source: Source) {
-    const context = this.context
-    if (context) this.playSynth(this.hissBuffer ??= fuseHiss(context), source, FUSE_HEARING, .5)
+    this.playEffect(context => this.hissBuffer ??= fuseHiss(context), source, FUSE_HEARING,
+      { level: .45, rate: 1, accent: 'ignite' })
   }
 
   /** Play a sound of a fight: from `source` in the world, or right at the listener for what happens to the own figure. */
   combat(kind: CombatSound, source?: Source, critical = false) {
-    const context = this.context
-    if (!context) return
     const { gain, rate } = critical ? CRITICAL : { gain: 1, rate: 1 }
-    this.playSynth(this.combatBuffers[kind] ??= combatSound(context, kind), source, COMBAT_HEARING, combatLevels[kind] * gain, varied(rate))
+    const profile = combatMix[kind]
+    const resolve = (context: AudioContext) => {
+      const call = profile.voice && this.samples.creature(profile.voice)
+      return call ?? (this.combatBuffers[kind] ??= combatSound(context, kind))
+    }
+    const mix = { level: profile.level * gain, rate: varied(profile.rate * rate), accent: profile.accent }
+    this.playEffect(resolve, source, COMBAT_HEARING, mix, kind === 'alarm' || kind === 'defeat')
   }
 
   /** Play a small sound of the own figure or its interface. */
   action(kind: ActionSound) {
     const { context, samples, mixer, settings } = this
-    const { channel, level } = actionMix[kind]
+    const { channel, level, rate, accent } = actionMix[kind]
     const output = mixer?.output(channel, channel !== 'ui')
     if (!context || context.state !== 'running' || !output || settings.muted || !settings.audioLevels[channel] || document.hidden) return
-    samples.play(this.actionBuffers[kind] ??= actionSound(context, kind), output, { gain: level, rate: varied(1) }, channel === 'ui')
+    const buffer = this.actionBuffers[kind] ??= actionSound(context, kind)
+    if (channel === 'ui') samples.play(buffer, output, { gain: level, rate: kind === 'tick' ? varied(rate) : rate }, true)
+    else samples.layered(buffer, output, { gain: level, rate: varied(rate) }, accent)
   }
 
-  /** Play a synthesized `buffer` on the action channel from `source`, fading out at `hearing` blocks; without a source it is not placed. */
-  private playSynth(buffer: AudioBuffer, source: Source | undefined, hearing: number, level: number, rate = 1) {
+  /** Only select a take or render a fallback when the source is audible. */
+  private playEffect(resolve: (context: AudioContext) => AudioBuffer, source: Source | undefined, hearing: number,
+    mix: EffectMix, alert = false) {
     const { context, samples, mixer, settings } = this
     const output = mixer?.output('actions', true)
     if (!context || context.state !== 'running' || !output || settings.muted || !settings.audioLevels.actions || document.hidden) return
     const { gain, pan } = source ? this.spatial(source, hearing) : { gain: 1, pan: 0 }
-    if (gain > 0) samples.play(buffer, output, { gain: gain * level, pan, rate, cutoff: this.space?.submerged ? 500 : undefined })
+    if (!gain) return
+    const buffer = resolve(context)
+    const cutoff = this.space?.submerged ? 500 : 1_600 + 9_400 * gain
+    const voice = { gain: gain * mix.level, pan, rate: mix.rate, cutoff }
+    if (alert) {
+      mixer?.duckMusic()
+      samples.play(buffer, output, voice, true)
+    } else samples.layered(buffer, output, voice, mix.accent)
   }
 
   resonate(frequency: number, source: Source, voice: InstrumentVoice = 'bowl') {
@@ -262,23 +272,24 @@ export class Sound {
     const key = voice + frequency
     const note = this.resonances.get(key) ?? (voice === 'pipe' ? organNote : resonanceNote)(context, frequency)
     this.resonances.set(key, note)
-    samples.play(note, output, { gain: gain * .52, pan, cutoff: this.space?.submerged ? 630 : undefined })
+    const cutoff = this.space?.submerged ? 630 : 3_000 + 7_000 * gain
+    samples.play(note, output, { gain: gain * (voice === 'pipe' ? .4 : .46), pan, cutoff })
   }
 
   play(kind: Cue, id?: number, source?: Source) {
     const material = id === undefined ? 'stone' : blockSound(id)
     const position = source ? this.spatial(source) : undefined
     if (position && position.gain === 0) return
-    const gain = (position?.gain ?? 1) * (kind === 'ui' ? .39 : kind === 'pickup' ? .52 : .72)
+    const gain = (position?.gain ?? 1) * (kind === 'ui' ? .34 : kind === 'pickup' ? .4 : .66)
     const dry = { gain, pan: position?.pan }
     if (kind === 'mine' || kind === 'place') {
-      const clip = kind === 'mine' ? this.miningClip(material) : this.selection.surface(material)
-      this.trigger(clip, { ...dry, rate: (kind === 'place' ? .86 : 1.08) * (.96 + Math.random() * .08),
-        cutoff: this.space?.submerged ? 630 : kind === 'place' ? 2_800 : undefined }, 'actions', true)
+      const clip = this.selection.block(material, kind)
+      this.trigger(clip, { ...dry, rate: varied(kind === 'place' ? .94 : 1.03),
+        cutoff: this.space?.submerged ? 630 : kind === 'place' ? 4_300 : 9_000 }, 'actions', true)
     } else {
       const inWorld = kind === 'open' || kind === 'close' || kind === 'fire'
       const clip = (kind === 'open' || kind === 'close') && material === 'metal' ? 'latch' : cues[kind]
-      this.trigger(clip, { ...dry, cutoff: inWorld && this.space?.submerged ? 650 : undefined },
+      this.trigger(clip, { ...dry, rate: varied(kind === 'close' ? .9 : 1), cutoff: inWorld && this.space?.submerged ? 650 : undefined },
         kind === 'ui' ? 'ui' : 'actions', inWorld)
     }
   }
@@ -286,26 +297,27 @@ export class Sound {
   /** Play one stroke at the block `id` that is not broken yet, softer than the sound of breaking it. */
   chip(id: number, source: Source) {
     const { gain, pan } = this.spatial(source)
-    if (gain) this.trigger(this.miningClip(blockSound(id)), { gain: gain * .3, pan, rate: varied(1.02),
+    if (gain) this.trigger(this.selection.block(blockSound(id), 'chip'), { gain: gain * .42, pan, rate: varied(1.05),
       cutoff: this.space?.submerged ? 630 : 3_600 }, 'actions', true)
   }
 
-  private miningClip(material: AudioMaterial): Clip {
-    return material === 'wood' ? 'chop' : material === 'stone' ? 'strike' : this.selection.surface(material)
-  }
-
   private footfall({ ground, event, strength }: Footstep, position: Vec3, world: World) {
-    const swimming = event === 'splash' || event === 'wade'
+    if (event === 'splash') {
+      this.trigger('plunge', { gain: strength * .76, rate: varied(.96),
+        cutoff: this.space?.submerged ? 1_200 : undefined }, 'movement', true)
+      return
+    }
+    const swimming = event === 'wade'
     const profile = swimming ? blockAudioProfiles.water : event === 'climb' ? blockAudioProfiles.wood : blockAudio(ground?.id ?? -1)
     const conditions = swimming || event === 'climb' ? { wetness: 0, snowCover: 0, pooled: false }
       : groundWeather(world, position, ground, this.groundWeather, profile)
-    const weight = event === 'land' ? 1.35 : 1
+    const weight = event === 'land' ? 1.35 : .89 + Math.random() * .18
     const cutoff = this.space?.submerged ? 640 : event === 'land' ? 2_150 : event === 'wade' ? 3_300 : undefined
-    const rate = (event === 'land' ? .83 : 1) * (.94 + Math.random() * .14)
+    const rate = varied(event === 'land' ? .84 : 1)
     for (const layer of footstepLayers(profile, conditions)) {
       if (layer.weight <= .04) continue
       this.trigger(this.selection.surface(layer.sample),
-        { gain: strength * surfaces[layer.sample] * weight * layer.weight, rate, cutoff }, 'movement', true)
+        { gain: strength * stepLevels[layer.sample] * weight * Math.sqrt(layer.weight), rate, cutoff }, 'movement', true, 110)
     }
   }
 
@@ -320,6 +332,7 @@ export class Sound {
     const play = (buffer: AudioBuffer | undefined) => {
       if (buffer && !this.settings.muted && this.settings.audioLevels[channel] > 0 && !document.hidden &&
         epoch === this.epoch && performance.now() <= deadline) {
+        if (channel === 'ui' && clip !== cues.ui) this.mixer?.duckMusic()
         samples.play(buffer, output, mix, !inWorld)
       }
     }

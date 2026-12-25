@@ -896,11 +896,7 @@ Generator 44 fügt geschwungene Schluchten, Grotten und verzweigte Tunnel hinzu.
 
 Das **Erfolgsjournal** öffnet sich mit **F7**, über die Pause oder über die Startansicht. Es zeigt erreichte und offene Erfolge mit Fortschritt und Datum. Ziele zählen unter anderem Fußwege, Kletter- und Schwimmstrecken, Überfahrten, Fundorte, Höhlen und Handwerk. Fundorte müssen aus höchstens zehn Metern sichtbar sein. Weltweit zählt jeder Bauwerkstyp pro Biom einmal, auf der Insel jeder einzelne Fundort. Weltweite Erfolge sind dem jeweiligen Servercharakter zugeordnet. Ein Insel-Reset löscht deren Inselerfolge und ihren Fortschritt. Weltweite Erfolge bleiben erhalten.
 
-Höhenziele erscheinen, sobald die Geländeprüfung oder ein Besuch einen ausreichend hohen natürlichen Gipfel bestätigt. Für **Über den Wolken** musst du auf mindestens **650 m** stehen. Flug und selbst gebaute Türme zählen dafür nicht. Neue Erfolge erscheinen nacheinander mit ihrem Pixelabzeichen und einer kurzen Fanfare.
-
-Schritte und Landungen richten sich nach dem Block unter dem Fuß. Trockenes und nasses Gras, Erde, Kies, Sand und Fels haben unterschiedliche Geräusche. Nasse Dielen und Metall behalten ihren eigenen Klang. Überdachte Stellen verwenden keinen Wetterschnee, am Wasserrand kann Sand auch ohne Regen feucht sein. Dünner Schnee lässt den Untergrund noch hörbar, eine dicke Schicht dämpft ihn. Eis, Schneematsch und tatsächlich flaches Wasser haben eigene Aufnahmen. Regen und Wind werden unter einem Dach oder unter Wasser gedämpft. An Küsten und auf Überfahrten ist Brandung hörbar. In tiefen Höhlen und an brennenden Lagerfeuern wechseln die Umgebungsgeräusche. Lautstärke und Stummschaltung findest du im Pausenmenü. [Audioquellen](../public/licenses/AUDIO-CREDITS.txt)
-
-Browsercraft lädt Sounds in Leerlaufphasen vor und decodiert sie nach der ersten Spielinteraktion einzeln. Der Produktionsbuild legt die komprimierten Dateien nach Asset-Version im Browsercache ab. Falls der Browser diesen Speicher sperrt, greift der normale HTTP-Cache. Bei Stummschaltung oder in einem verborgenen Tab pausiert das Vorladen.
+Höhenziele erscheinen, sobald die Geländeprüfung oder ein Besuch einen ausreichend hohen natürlichen Gipfel bestätigt. Für **Über den Wolken** musst du auf mindestens **650 m** stehen. Flug und selbst gebaute Türme zählen dafür nicht. Neue Erfolge erscheinen nacheinander mit ihrem Pixelabzeichen und einem eigenen Klang für Bronze, Silber oder Gold.
 
 **F3** zeigt neben den FPS die längste Framezeit und die Anzahl langsamer Frames. Das **Diagnoseprotokoll** im Pausen- und Fehlerbildschirm lässt sich kopieren. Es erfasst Pausen zwischen Bildern, verspätete Timer, langsame Chunk-Antworten und die CPU-Zeit für Fernansicht, Licht, Effekte, Spiegelung und den WebGL-Aufruf. Die Zeit des WebGL-Aufrufs misst, wie lange der Aufruf den Hauptthread beschäftigt.
 
@@ -1496,9 +1492,21 @@ In Nebelkrone ziehen **Grabdunst** und **Moorböen** auf. **Irrlichter** schwebe
 
 Über einem Ozeankai liegt **Kohlenrauch**. Auf Schiff und Kai treiben Rußflocken, die Luft ist dunstig und der Himmel matter. Der Dunst verliert sich bis 96 Blöcke hinter dem Kai, und schwereres Wetter bleibt unverändert. Inseln mit der Seed-Endung `~liner` liegen an manchen Tagen ganz unter **Hafendunst · Kohlenrauch**. Das Muster ist im Adminmenü wählbar. [Dampfer am Ozeankai](#rms-titanic-am-ozeankai)
 
+### Spielgeräusche
+
+Schritte und Landungen richten sich nach dem Block unter dem Fuß. Auf jedem der 18 Untergründe und Bodenzustände gibt es vier Schrittvarianten. Die beiden zuletzt gehörten Varianten dieses Bodens bleiben beim nächsten Schritt aus der Auswahl. Beim Gehen hörst du alle 1,8 Blöcke einen Schritt, beim Sprinten alle zwei Blöcke. Auf einer Wiese raschelt das Gras, auf Kies rollen kleine Steine nach und auf dem Steg klingen die Bretter hohl. Teppiche dämpfen den Tritt, selbst wenn darunter Stein liegt. Bei Regen ändern sich die Geräusche auf Gras, Erde, Kies, Sand und Fels. Nasse Dielen und Metall behalten ihren eigenen Klang. Überdachte Stellen verwenden keinen Wetterschnee, am Wasserrand kann Sand auch ohne Regen feucht sein. Dünner Schnee lässt den Untergrund noch hörbar, eine dicke Schicht dämpft ihn. Eis, Schneematsch und tatsächlich flaches Wasser haben eigene Aufnahmen. Beim Eintauchen hörst du einen kräftigeren Schwall als beim Waten.
+
+Bei Holz und Stein hörst du am Klang, ob du den Block anschlägst, zerbrichst oder setzt. Beim Öffnen und Falten des Gleitschirms raschelt das Segeltuch. Im Kampf klingen entfernte Treffer dumpfer. Unter Wasser werden auch Klingen und Explosionen gedämpft.
+
+Wenn ein Kampf beginnt, knurren oder bellen Dämmerwolf und Reifwolf. Borstenkeiler und Urkeiler schnauben. Die Frostpranke hat einen eigenen Bärenruf. Wichte, Schrate und Kolosse teilen sich ein kehliges Brüllen. Pro Stimme wechseln sich zwei Rufe ab. Elitegegner und Bosse klingen tiefer und kräftiger.
+
+Im Haus hörst du die Tropfen auf dem Dach. Das Regenrauschen von draußen wird gedämpft. An Küsten und auf Überfahrten ist Brandung hörbar. In tiefen Höhlen und an brennenden Lagerfeuern wechseln die Umgebungsgeräusche. Lautstärke und Stummschaltung findest du im Pausenmenü. [Audioquellen](../public/licenses/AUDIO-CREDITS.txt)
+
+Browsercraft lädt Sounds in Leerlaufphasen vor und decodiert sie nach der ersten Spielinteraktion einzeln. Der Produktionsbuild legt die komprimierten Dateien nach Asset-Version im Browsercache ab. Falls der Browser diesen Speicher sperrt, greift der normale HTTP-Cache. Bei Stummschaltung oder in einem verborgenen Tab pausiert das Vorladen.
+
 ### Biommusik
 
-In der Standardkonfiguration liegt die Inselmusik im privaten S3-Speicher. Der Spielserver liest die Titelliste des aktuellen Bioms und reicht den ausgewählten MP3-Stream samt Byte-Ranges an den Browser weiter. Unter **Audio → Musik** lässt sich die Lautstärke separat einstellen. Für diese Serverroute gilt im WatchYT-only-Modus dieselbe Anmeldung wie für das Spiel.
+In der Standardkonfiguration liegt die Inselmusik im privaten S3-Speicher. Der Spielserver liest die Titelliste des aktuellen Bioms und reicht den ausgewählten MP3-Stream samt Byte-Ranges an den Browser weiter. Unter **Audio → Musik** lässt sich die Lautstärke separat einstellen. Bei einem Erfolg, einer Angriffswarnung oder einer Niederlage wird die Musik kurz leiser und kehrt von selbst zur gewählten Lautstärke zurück. Für diese Serverroute gilt im WatchYT-only-Modus dieselbe Anmeldung wie für das Spiel.
 
 Im Pausenmenü, im Inventar und auf der Inselkarte pausiert der laufende Titel. Sobald du weiterspielst, setzt die Musik an derselben Stelle wieder ein. Wenn du den Ton stummschaltest oder den Browser-Tab wechselst, bleibt die Wiedergabeposition ebenfalls erhalten.
 

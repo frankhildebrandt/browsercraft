@@ -41,7 +41,8 @@ export class WeatherAudio {
 
   sync(weather: WeatherFrame, space: AcousticSpace, world: string) {
     const mix = weatherMix(weather, space)
-    if (space.thrust) this.engine.mix(space.thrust * (space.vacuum ? .22 : .54), space.vacuum ? 360 : 1900)
+    if (space.thrust) this.engine.mix(space.thrust * (space.vacuum ? .16 : .38),
+      space.vacuum ? 280 : 580 + space.thrust * 1_840)
     else this.engine.stop()
     for (const clip of ambientClips) this.loops[clip].mix(mix[clip].level, mix[clip].cutoff)
     this.ice.play(space.submerged || space.deep ? 0 : weather.sparkle * (space.covered ? .3 : 1))
@@ -54,7 +55,7 @@ export class WeatherAudio {
     if (strike === this.lastThunder) return
     this.lastThunder = strike
     const far = distantThunder(weather.thunder)
-    this.event(far ? 'thunder-far' : 'thunder', { gain: (submerged ? .065 : deep ? .11 : covered ? .35 : .72) * (far ? .85 : 1),
+    this.event(far ? 'thunder-far' : 'thunder', { gain: (submerged ? .055 : deep ? .09 : covered ? .29 : .6) * (far ? .72 : 1),
       cutoff: submerged ? 240 : covered ? 580 : far ? 2_400 : 5_700, rate: .93 + Math.random() * .14 })
   }
 }
