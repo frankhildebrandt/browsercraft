@@ -9,10 +9,10 @@ export interface CaveEntrance {
   readonly name: string
   readonly approach: Vec3
   readonly opening: Vec3
-  readonly kind: 'cave' | 'gorge'
+  readonly kind: 'cave' | 'gorge' | 'rift' | 'blue-hole'
 }
 
-interface MouthGround {
+export interface MouthGround {
   surface(x: number, z: number): number
   dry(x: number, z: number): number
   blocked(x: number, z: number): boolean

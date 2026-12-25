@@ -128,3 +128,5 @@ Weitere Mischungen aus den genannten CC0-Quellen
   außerdem in debris und ignite zu hören. impact enthält einen Stoffauftritt.
 
 Das Eisklingeln im Diamantstaub wird im Spiel synthetisch erzeugt und nutzt keine Aufnahme.
+Höhlenklänge (Wasserfall, Rinnsal, Lava, Luftzug, Tropfen, Steinchen, Fledermäuse, Eis, Blasen,
+Grollen, Hall) und die Musik unter der Erde werden ebenfalls im Spiel synthetisch erzeugt.

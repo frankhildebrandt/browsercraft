@@ -17,12 +17,15 @@ export interface BlockUseLink { readonly offset: Vec3; readonly from: number; re
  */
 export interface BlockRest { readonly kind: 'seat' | 'bed'; readonly height: number; readonly yaw?: number }
 
+/** Rungs of a block that is no ladder itself, on the wall towards the architecture direction `side`. */
+export interface BlockRungs { readonly side: number; readonly box: Box }
+
 export type BlockProperties = Partial<Pick<BlockType,
   'drop' | 'dropCount' | 'build' | 'creative' | 'solid' | 'target' | 'occludes' | 'tier' |
   'preferredTool' | 'burnTicks' | 'light' | 'litLight' | 'tree' | 'dock' | 'falls' | 'floats' | 'skyTransmission' | 'transmitsLocalLight' |
   'creativeRemoval' | 'use' | 'useReplacement' | 'useLinks' | 'useTone' | 'toneVoice' | 'useBlockedNotice' |
   'inspection' | 'rest' | 'textures' | 'grass' | 'tilled' | 'aquatic' | 'plantingSurface' |
-  'rootsOnPlanter' | 'audio'>>
+  'rootsOnPlanter' | 'audio' | 'rungs'>>
 export type BlockOptions = BlockProperties & BlockGeometry
 
 /** One shared definition per voxel state. Chunks and saves hold only its numeric ID. */
@@ -67,6 +70,7 @@ export class BlockType {
   readonly grass?: 'meadow' | 'dry' | 'tropical' | 'alpine'
   readonly tilled?: number
   readonly audio: BlockAudio
+  readonly rungs?: BlockRungs
   readonly #options: BlockOptions
 
   constructor(readonly id: number, readonly name: string, readonly color: string,
@@ -110,6 +114,7 @@ export class BlockType {
     this.design = options.design
     this.grass = options.grass
     this.tilled = options.tilled
+    this.rungs = options.rungs
     this.audio = options.audio ?? blockAudioProfiles[this.defaultAudioMaterial()]
     validateBlockGeometry(this)
     this.#options = { ...options }

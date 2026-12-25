@@ -154,14 +154,22 @@ export class WebGpuLighting {
       If(this.active.and(normalWorldGeometry.y.greaterThan(.5)), () => {
         const surface = positionWorld.sub(this.origin)
         for (const [depth, weight] of [[.75, 1], [3.75, .66], [7.75, .48]]) {
-          const cell = surface.sub(vec3(0, depth, 0))
-          const edge = cell.min(this.size.sub(cell))
-          If(edge.x.min(edge.y).min(edge.z).greaterThanEqual(.5), () => {
-            scatter.addAssign(this.sample(cell).mul(weight))
-          })
+          scatter.addAssign(this.within(surface.sub(vec3(0, depth, 0))).mul(weight))
         }
       })
       return scatter.mul(mix(1.04, .30, this.daylight))
     })()
+  }
+
+  /** Read the light just outside the vertical face of a waterfall. */
+  fall() {
+    const lamp = this.within(positionWorld.add(normalWorldGeometry.mul(.7)).sub(this.origin))
+    return this.active.select(lamp.mul(vec3(.62, .95, 1.18)), vec3(0)).mul(mix(1.04, .30, this.daylight))
+  }
+
+  /** The field ends half a cell before its border and is black beyond. */
+  private within(cell: Node<'vec3'>) {
+    const edge = cell.min(this.size.sub(cell))
+    return edge.x.min(edge.y).min(edge.z).greaterThanEqual(.5).select(this.sample(cell), vec3(0))
   }
 }

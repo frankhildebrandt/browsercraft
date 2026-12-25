@@ -14,7 +14,7 @@ import type { Terrain as TerrainType } from '../src/world/terrain'
 
 /** The sites of one prefab standing alone beside a dock far away. */
 function npcSettlementsOf(prefab: IslandPrefab) {
-  const terrain = { prefabs: [prefab], dock: { position: [500, 40, 500] } } as unknown as TerrainType
+  const terrain = { prefabs: [prefab], secretPassages: [], dock: { position: [500, 40, 500] } } as unknown as TerrainType
   return npcSettlements(terrain).slice(1).flatMap(settlement => settlement.sites)
 }
 

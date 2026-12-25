@@ -5,7 +5,7 @@ import { CablewayWorks } from './cableway/works'
 import { CaveBrush } from './caves/cave-brush'
 import type { ColumnVoxels } from './column-voxels'
 import { ALPINE_HORNS_GENERATOR_VERSION, ALPINE_RANGES_GENERATOR_VERSION, AREA, BIOME_TRAILS_GENERATOR_VERSION,
-  CAVE_GENERATOR_VERSION, CITADEL_GENERATOR_VERSION, CONNECTED_PREFABS_GENERATOR_VERSION, CONNECTED_TRAILS_GENERATOR_VERSION, GENERATOR_VERSION, METRO_GENERATOR_VERSION, METRO_NETWORK_GENERATOR_VERSION, METRO_STATIONS_GENERATOR_VERSION, SIZE,
+  CAVE_GENERATOR_VERSION, CAVE_NETWORK_GENERATOR_VERSION, CITADEL_GENERATOR_VERSION, CONNECTED_PREFABS_GENERATOR_VERSION, CONNECTED_TRAILS_GENERATOR_VERSION, GENERATOR_VERSION, METRO_GENERATOR_VERSION, METRO_NETWORK_GENERATOR_VERSION, METRO_STATIONS_GENERATOR_VERSION, SIZE,
   CABLEWAY_GENERATOR_VERSION, METRO_COVERAGE_GENERATOR_VERSION, METRO_INTERCHANGE_GENERATOR_VERSION, MOON_SITES_GENERATOR_VERSION,
   PREFAB_DISTRIBUTION_GENERATOR_VERSION, TRAIL_NETWORK_GENERATOR_VERSION,
   VARIED_TRAILS_GENERATOR_VERSION, chunkOf, columnIndex, islandMin, playableGenerator } from './grid'
@@ -48,8 +48,7 @@ import { chooseCitadelRidge, type CitadelRidge } from './prefabs/ice-citadel/rid
 import { citadelDesign } from './prefabs/ice-citadel/fortress'
 import { IndexedIslandPrefab } from './prefabs/indexed-island-prefab'
 import { prefabPalette } from './prefabs/island/palette'
-import type { PrefabVolumeIndex } from './prefabs/volume-index'
-import { planBuriedCity } from './prefabs/undercity/placement'
+import { BuriedWorks } from './prefabs/buried-works'
 import { PrefabColumn } from './prefabs/prefab-column'
 import { planBridges } from './prefabs/island/bridge-placement'
 import { IslandPrefabs } from './prefabs/island/placement'
@@ -103,7 +102,7 @@ export class Terrain {
   private metroWorks?: MetroWorks
   private cableRoutes?: readonly CablewayRoute[]
   private cableWorks?: CablewayWorks
-  private buriedCity?: PrefabVolumeIndex | null
+  private buriedWorks?: BuriedWorks
   private readonly citadelRidge?: CitadelRidge
 
   constructor(seed: string, readonly version = GENERATOR_VERSION, width?: IslandWidth, shape?: IslandOutline,
@@ -127,7 +126,6 @@ export class Terrain {
       this.uplandLakes = []
       this.riverChannels = []
       this.cableRoutes = []
-      this.buriedCity = null
       this.trailsPrepared = this.metroTrailsPrepared = true
     } else this.biome = this.worldBiome
     this.flora = new IslandFlora(this.biome, this.seed)
@@ -319,14 +317,30 @@ export class Terrain {
         this.reservesMountainAscent(x, z, reach) || this.lakes.some(lake => Math.hypot(x - lake.x, z - lake.z) < lake.reach + reach))
   }
 
-  private get undercity() {
-    if (this.buriedCity === undefined) this.buriedCity = planBuriedCity(this, this.seed) ?? null
-    return this.buriedCity
+  /** Rooms and tunnels below the island. Planning them digs into the caves, so ask before carving a chunk. */
+  private get buried() {
+    if (!this.buriedWorks) {
+      const connected = this.version >= CAVE_NETWORK_GENERATOR_VERSION
+      this.buriedWorks = new BuriedWorks(this, this.seed, connected ? this.preparedCaves : undefined)
+    }
+    return this.buriedWorks
+  }
+
+  /** Hidden tunnels under inhabited houses. */
+  get secretPassages() { return this.moon ? [] : this.buried.passages }
+
+  private get preparedCaves() {
+    this.prepareTrails()
+    return this.trailPlan.caves
+  }
+
+  /** Ground height including the cracks and gorges that open the caves. */
+  openGround(x: number, z: number) {
+    return Math.min(this.surface(x, z), this.preparedCaves?.surface(x, z) ?? Infinity)
   }
 
   get prefabs() {
-    const surface = this.surfacePrefabs
-    return this.undercity ? [...surface, this.undercity.prefab] : surface
+    return this.moon ? this.surfacePrefabs : [...this.surfacePrefabs, ...this.buried.prefabs]
   }
 
   get surfacePrefabs() {
@@ -338,14 +352,12 @@ export class Terrain {
     if (this.version >= CONNECTED_PREFABS_GENERATOR_VERSION) this.prepareBaseTrails()
     const surface = this.sites.featureAt(position)
     if (surface) return surface
-    const city = this.undercity?.prefab
-    return city?.contains(position) ? city : undefined
+    if (!this.moon) return this.buried.at(position)
   }
 
   nearbyPrefabs(x: number, z: number, reach: number) {
     const sites = this.nearbySurfacePrefabs(x, z, reach)
-    const city = this.undercity?.prefab
-    if (city && x + reach >= city.minX && x - reach <= city.maxX && z + reach >= city.minZ && z - reach <= city.maxZ) sites.add(city)
+    if (!this.moon) for (const prefab of this.buried.near(x, z, reach)) sites.add(prefab)
     return sites
   }
 
@@ -540,22 +552,27 @@ export class Terrain {
     return this.generateColumn(cx, cz).data
   }
 
+  /** Survey once how high caves may reach below the ground, the trails and the cellars of a chunk. */
+  private caveRoof(cx: number, cz: number, surface: (x: number, z: number) => number) {
+    const features = this.version >= CAVE_NETWORK_GENERATOR_VERSION ? this.prefabPlan.at(cx, cz) : []
+    const roofs = Int16Array.from({ length: AREA }, (_, index) => {
+      const x = cx * SIZE + index % SIZE, z = cz * SIZE + Math.floor(index / SIZE)
+      const cellars = features.filter(feature => x >= feature.minX && x <= feature.maxX && z >= feature.minZ && z <= feature.maxZ)
+      return Math.min(surface(x, z) - 7, this.trailPlan.caveCeiling(x, z), ...cellars.map(({ minY }) => minY - 4))
+    })
+    return (x: number, z: number) => roofs[columnIndex(x - cx * SIZE, 0, z - cz * SIZE)]
+  }
+
   /** Rebuild sparse natural sections when a caller supplies only the dense surface. */
   generateSubsurface(cx: number, cz: number, data: ColumnVoxels['data'], oceanFloor?: ColumnVoxels['oceanFloor']) {
     const sections: ColumnVoxels['sections'] = new Map()
     if (this.moon || this.version < CAVE_GENERATOR_VERSION) return sections
-    this.prepareTrails()
-    const caves = this.trailPlan.caves
-    const floor = new Map<number, number>()
+    const caves = this.preparedCaves, { buried } = this
     const column = { data, sections, oceanFloor, geology: { ...this.geology, x: cx * SIZE, z: cz * SIZE } }
     const brush = new CaveBrush(column, cx, cz, true)
-    caves?.stamp(brush, cx, cz, Block.Stone, (x, z) => {
-      const index = columnIndex(x - cx * SIZE, 0, z - cz * SIZE)
-      if (!floor.has(index)) floor.set(index, Math.min(this.surface(x, z) - 7, this.trailPlan.caveCeiling(x, z)))
-      return floor.get(index)!
-    })
+    caves?.stamp(brush, cx, cz, Block.Stone, this.caveRoof(cx, cz, (x, z) => this.surface(x, z)))
     this.metro?.stamp(brush, cx, cz)
-    this.undercity?.stamp(brush, cx, cz)
+    for (const works of buried.all) works.stamp(brush, cx, cz)
     return sections
   }
 
@@ -568,6 +585,7 @@ export class Terrain {
     const water = new Int16Array(AREA)
     const riverbedWater = this.rivers.length ? new Uint8Array(AREA) : undefined
     let oceanFloor: Int16Array<ArrayBuffer> | null = null
+    const { buried } = this
     this.prepareTrails()
     const features = this.prefabPlan.at(cx, cz)
     let peak = WATERLINE, veinEnd = 0
@@ -595,7 +613,7 @@ export class Terrain {
       peak = Math.max(peak, top)
       limit = Math.max(limit, Math.ceil((top + 1) / SIZE) * SIZE)
     }
-    const city = this.undercity?.prefab
+    const city = buried.city?.prefab
     if (city && Math.abs(startX - city.x) <= 32 && Math.abs(startZ - city.z) <= 32) {
       peak = Math.max(peak, city.topY)
       limit = Math.max(limit, Math.ceil((city.topY + 1) / SIZE) * SIZE)
@@ -679,7 +697,7 @@ export class Terrain {
     if (this.trailPlan.caves) {
       const voxels = { data: cells, sections, oceanFloor: oceanFloor ?? undefined, geology: { ...this.geology, x: startX, z: startZ } }
       this.trailPlan.caves.stamp(new CaveBrush(voxels, cx, cz), cx, cz, rock,
-        (x, z) => Math.min(heights[columnIndex(x - startX, 0, z - startZ)] - 7, this.trailPlan.caveCeiling(x, z)))
+        this.caveRoof(cx, cz, (x, z) => heights[columnIndex(x - startX, 0, z - startZ)]))
     }
     this.trailPlan.stamp(column, cx, cz)
     for (const feature of features) column.place(feature)
@@ -688,9 +706,10 @@ export class Terrain {
       data: cells, sections, oceanFloor: oceanFloor ?? undefined, geology: { ...this.geology, x: startX, z: startZ },
     }, cx, cz), cx, cz, this.version >= METRO_COVERAGE_GENERATOR_VERSION
       ? (x, z) => heights[columnIndex(x - startX, 0, z - startZ)] : undefined)
-    this.undercity?.stamp(new CaveBrush({
+    const digging = new CaveBrush({
       data: cells, sections, oceanFloor: oceanFloor ?? undefined, geology: { ...this.geology, x: startX, z: startZ },
-    }, cx, cz), cx, cz)
+    }, cx, cz)
+    for (const works of buried.all) works.stamp(digging, cx, cz)
     if (oceanFloor) {
       const hasRail = this.version >= METRO_COVERAGE_GENERATOR_VERSION && metro?.has(cx, cz)
       for (let i = 0; i < AREA; i++) if (cells[i] !== Block.Water && !(hasRail && heights[i] < 0)) oceanFloor[i] = 0
@@ -710,7 +729,7 @@ export class Terrain {
     this.prepareTrails()
     const inside = (x: number, z: number) => x >= Math.max(this.minX, minX) && x <= Math.min(this.maxX, maxX) &&
       z >= Math.max(this.minZ, minZ) && z <= Math.min(this.maxZ, maxZ)
-    const tomb = this.undercity?.prefab
+    const tomb = this.buried.city?.prefab
     const profile = this.landscape?.profile
     const reach = profile?.tree === 'palm' ? PALM_REACH : CROWN_RADIUS
     const leaves = profile?.leaves ?? Block.Leaves

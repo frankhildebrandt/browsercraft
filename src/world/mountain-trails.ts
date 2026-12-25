@@ -26,7 +26,7 @@ import { TrailNetwork, widenNetworkRoute, type AccessRoute } from './trail-netwo
 import { TrailRails } from './trail-rails'
 import { TrailSigns } from './trail-signs'
 import { IslandCaves } from './caves/island-caves'
-import { CAVE_GENERATOR_VERSION } from './grid'
+import { CAVE_GENERATOR_VERSION, CAVE_NETWORK_GENERATOR_VERSION } from './grid'
 import { markTrailNetwork } from './trail-wayfinding'
 import { trailVerge } from './trail-verge'
 import { TrailWorks } from './trail-works'
@@ -192,6 +192,7 @@ export class MountainTrails {
         (entrance, free) => this.network!.connectCave(entrance, free))
     }
     if (this.completeTrails) yield* landmarks.connectTrailInfill(connect)
+    this.caves?.openRifts()
     this.works.finish(this.structuralGround.bind(this), this.dressingOccupied, this.cell.bind(this))
     this.markTrailheads()
     surveyedGround.clear()
@@ -315,6 +316,7 @@ export class MountainTrails {
   directions(at: Vec3) { return this.signs.atBlock(at) }
 
   intersects(prefab: TrailFootprint) {
+    if (this.networkCaves && this.caves?.intersects(prefab)) return true
     if (this.features.some(feature =>
       prefab.minX <= feature.maxX && prefab.maxX >= feature.minX &&
       prefab.minZ <= feature.maxZ && prefab.maxZ >= feature.minZ)) return true
@@ -353,6 +355,7 @@ export class MountainTrails {
     this.works.stamp(column, chunk)
   }
 
+  private get networkCaves() { return this.terrain.version >= CAVE_NETWORK_GENERATOR_VERSION }
   private get wide() { return this.terrain.version >= WIDE_TRAILS_GENERATOR_VERSION }
   private get varied() { return this.terrain.version >= VARIED_TRAILS_GENERATOR_VERSION }
   private get connected() { return this.terrain.version >= CONNECTED_TRAILS_GENERATOR_VERSION }

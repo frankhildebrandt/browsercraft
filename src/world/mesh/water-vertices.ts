@@ -5,7 +5,7 @@ import { MIN_Y, SIZE, type BlockReader } from '../grid'
 import { WATERLINE } from '../ocean'
 import { floodedReefOrnament } from '../reef-water'
 import { FALLING_WATER, waterHeight } from '../water-level'
-import { openSwellCorner, waterCorner } from '../water-surface'
+import { fallingRivers, openSwellCorner, waterCorner } from '../water-surface'
 import { atlas, SurfaceBuffer } from './surface-buffer'
 
 const faces = new BlockFaces(atlas)
@@ -18,7 +18,7 @@ const water = {
 export class ColumnWater extends WaterVertices {
   private readonly swellCorners = new Uint8Array((SIZE + 1) ** 2)
 
-  constructor(read: BlockReader, private readonly ocean: BlockReader) { super(read, water) }
+  constructor(read: BlockReader, private readonly ocean: BlockReader) { super(fallingRivers(read), water) }
 
   private swell = (x: number, z: number) => {
     const index = x + z * (SIZE + 1)

@@ -77,10 +77,10 @@ export function buildWater(material: MeshBasicNodeMaterial, mirror: WebGpuReflec
     const drift = p.sub(flow.xy.mul(time.mul(.88)))
     const crests = windCrests(drift, wind, offset, time, waves.z, column, ocean, storm, scalar('seaFoaminess'), sea) as Node<'float'>
     const foam = float(shoreFoam(drift, time, column, sea, flow.z, crests)).mul(top.select(1, 0))
-    const fall = flow.z.greaterThan(.75).and(top.not())
+    const fall = flow.z.greaterThan(.2).and(top.not())
     const streak = fall.select(float(fallStreak(drift, positionWorld.y, time)), 0)
     const white = vec3(.59, .66, .70).mul(foam).add(vec3(.23, .36, .40).mul(streak)).mul(mix(.25, .93, daylight))
-    const scatter = lighting.water().toVar()
+    const scatter = lighting.water().add(lighting.fall().mul(fall.select(streak.mul(3.6).add(1.2), 0))).toVar()
     const color = bright.add(white).mul(exposure.sqrt()).add(scatter.mul(fresnel.mul(.75).oneMinus()))
     const opacity = float(waterOpacity(travel, fresnel, foam))
     const index = float(waterIndex(scalar('eyeWaterDepth')))

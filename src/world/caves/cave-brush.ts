@@ -9,6 +9,9 @@ export class CaveBrush extends VoxelBrush {
       [(cx + 1) * SIZE - 1, deepOnly ? -1 : column.data.length / AREA - 1, (cz + 1) * SIZE - 1])
   }
 
+  /** Read a voxel inside the brush's own column. */
+  read(x: number, y: number, z: number) { return columnVoxel(this.column, x - this.minX, y, z - this.minZ) }
+
   protected paint(x: number, y: number, z: number, block: number, replace?: ReplaceRule) {
     const lx = x - this.minX, lz = z - this.minZ
     if (!replace || replace(columnVoxel(this.column, lx, y, lz), block)) writeColumnVoxel(this.column, lx, y, lz, block)

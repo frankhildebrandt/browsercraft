@@ -44,6 +44,7 @@ if (select) {
     if (shape !== 'Oval' && shape !== 'Organisch') throw new Error(`Unbekannte Küstenform ${shape}`)
     const terrain = new Terrain(seed, undefined, width, shape === 'Oval' ? 'oval' : 'wild')
     const read = terrainReader(terrain)
+    const tunnels = terrain.secretPassages.map(({ works }) => works)
     for (const { id, biome, at } of group) {
       const site = terrain.surfacePrefabs.find(p => p.design.id === id)
       if (!site) throw new Error(`${id} fehlt auf ${seed}`)
@@ -57,7 +58,7 @@ if (select) {
         expect(bodyClear([x + .5, y + 1, z + .5], read), id).toBe(true)
       }
       for (const [cell, block] of site.overview()) {
-        if (isSolid(block) && read(...cell) !== block) throw new Error(`${id} überbaut bei ${cell}`)
+        if (isSolid(block) && read(...cell) !== block && !tunnels.some(({ prefab }) => prefab.writtenBlock(cell) !== undefined)) throw new Error(`${id} überbaut bei ${cell}`)
         if (!ladderSupported(block, cell, read)) throw new Error(`${id} ohne Halt bei ${cell}`)
       }
     }

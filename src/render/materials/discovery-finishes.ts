@@ -5,6 +5,14 @@ const pairedScrolls = [[.36, .34, .18], [.65, .35, .15]] as const
 const singleScroll = [[.46, .38, .23]] as const
 
 export const discoveryFinishes = {
+  dripstone: ({ u, v, color, id }) => {
+    const sag = noise(u, .5, 6, id) * .16
+    const ring = Math.abs(Math.sin((v + sag) * Math.PI * 9))
+    const vein = noise(u, v * .2, 22, id)
+    const wet = Math.max(0, noise(u, v * .35, 9, id + 3) - .62) * 2.4
+    return { color: tint(shade(color, ring * 25 - 19 + (vein - .5) * 22), [226, 211, 178], wet * .5),
+      height: .42 + ring * .22 + vein * .12, roughness: .74 - wet * .4 }
+  },
   barleyBroth: ({ u, v, id }) => {
     const radius = Math.hypot(u - .5, v - .5)
     if (radius > .42) return { color: [155, 78, 51], height: .66, roughness: .48 }

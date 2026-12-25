@@ -2,7 +2,7 @@
 
 Eine eigenständige Voxel-Sandbox für den Desktopbrowser. Erkunde eine generierte Insel, trage Gelände ab und baue mit echten, kollidierbaren Blöcken. Im Adminmenü stehen 26 quadratische und rechteckige Inselmaße bis 10.000 × 10.000 Blöcke zur Auswahl. Die Maße geben zuerst die Ost-West- und dann die Nord-Süd-Ausdehnung an. Neue und entdeckte Inseln können per Seed eines der 20 regionalen Formate erhalten. Die Bauhöhe reicht von Y=−300 bis Y=1023. Strände gehen in einen Meeresboden über, der auf offener See bis zum Grundgestein bei Y=−300 abfällt. Mit **Q** tauchst du ab. Innerhalb der Baufläche kannst du auf dem Meeresboden bauen.
 
-Im [Verzeichnis aller 501 Fundorte](prefab-katalog.md) findest du zu jedem Entwurf einen geprüften Seed, die Inselmaße und Koordinaten für Generator 94 und 95. Die [Feldstudie](prefab-katalog.md#feldstudie) zeigt 14 davon in ihrer Umgebung. Bei älteren Bildserien mit eigener Versionsangabe gilt der jeweilige Aufnahmestand.
+Im [Verzeichnis aller 503 Fundorte](prefab-katalog.md) findest du zu jedem Entwurf einen geprüften Seed, die Inselmaße und Koordinaten für Generator 94 und 95. Die [Feldstudie](prefab-katalog.md#feldstudie) zeigt 14 davon in ihrer Umgebung. Bei älteren Bildserien mit eigener Versionsangabe gilt der jeweilige Aufnahmestand.
 
 ## Einhörner der Inseln
 
@@ -165,6 +165,82 @@ Der Seed wählt das Mauerwerk aus Kalkstein mit Stuck, rotem Putz mit Kalksteinb
 | ![Kalksteinpyramide mit Efeu an den Terrassen, steiler Mitteltreppe und Dachkamm mit Maske](szenenbilder/stufentempel/kalkstein-ueberwuchert.webp) | ![Grünsteinpyramide mit Tuffgesimsen, Stelen und Regenbecken auf dem Hof](szenenbilder/stufentempel/gruenstein-stelenhof.webp) |
 
 [Dachkamm in Rotputz](szenenbilder/stufentempel/rotputz-dachkamm.webp) · [Blick durch die Kammerflucht](szenenbilder/stufentempel/kammerflucht.webp)
+
+## Unter der Insel
+
+Ab Generator 98 ist jede Insel von zusammenhängenden Höhlen durchzogen. Ältere Welten behalten ihre Höhlen bis zum nächsten Zurücksetzen.
+
+### Höhlennetz, Spalten und Blaue Löcher
+
+Unter der Insel liegen große Kavernen in zwei Stockwerken. Von jeder zweigen fünf bis acht Gänge ab, die sich teilen, steigen, fallen und in Kammern enden. Trockene Galerien verbinden die Nachbarn, Schächte führen ins tiefe Stockwerk. In den Kavernen stehen Grundwasserseen oder Lavaseen. Unter dem Meer sind viele ganz geflutet. Tropfsteine hängen von der Decke, wachsen vom Boden und treffen sich zu Säulen. Je nach [Zone](#berghallen-und-höhlenzonen) kommen leuchtende Pflanzen, Eis oder Kristalle dazu.
+
+An Land reißt der Boden zu **Klaffenden Spalten** auf, die bis zu den Höhlen hinabreichen. Beide Enden laufen als Rampe aus, du kommst also immer zu Fuß wieder heraus. Im Flachwasser öffnen sich **Blaue Löcher** in die gefluteten Kavernen. Bauwerke und Wege haben beim Platz Vorrang.
+
+| Kaverne unter den Alpen | Spalte in der Wüste |
+|---|---|
+| ![Fackeln zwischen türkisen Eisnadeln in einer weiten Kaverne](szenenbilder/hoehlennetz/tropfsteinhalle.webp) | ![Eine dunkle Spalte durchschneidet einen Sandhang neben einem Hof](szenenbilder/hoehlennetz/spalte.webp) |
+| **Grottensee im Regenwald** | **Lavasee im tiefen Stockwerk** |
+| ![Stilles Wasser neben Moos und Leuchtpflanzen](szenenbilder/hoehlennetz/grottensee.webp) | ![Ein Lavasee beleuchtet die Wände hinter violetten Kristallschäften](szenenbilder/hoehlennetz/lavasee.webp) |
+
+[Blaues Loch vor der Wüstenküste](szenenbilder/hoehlennetz/blaues-loch.webp) · [Prüfszene](../scenes/hoehlennetz.ts)
+
+### Berghallen und Höhlenzonen
+
+Hohe Berge sind innen hohl. Wo genug Fels über dem Boden steht, liegen eine oder mehrere **Berghallen** übereinander, in den Alpen bis weit über die Baumgrenze. Eine Wendelrampe führt aus der Kaverne unter dem Berg zu Fuß hinauf, von Halle zu Halle geht es genauso weiter.
+
+Jede Kaverne und jede Berghalle gehört zu einer von sieben Zonen. Die Zone bestimmt Gestein, Boden, Bewuchs und das Wahrzeichen in der Mitte. Welche Zone vorkommt, hängt vom Biom darüber ab. Über Lavaseen gibt es nur Glut, Kristall und Gebein.
+
+| Zone | Woran du sie erkennst |
+|---|---|
+| Tropfstein | Travertin, mächtige Säulen, Wasserfall mit leuchtendem Becken |
+| Garten | Moos an Wänden und Boden, Leuchtpflanzen, Wasserfall |
+| Pilz | mannshohe Schirme mit leuchtenden Kappen auf violettem Tuff |
+| Kristall | schräge Schäfte aus Amethyst mit glühenden Spitzen |
+| Frost | Eiswände, Schnee und türkise Eisnadeln |
+| Glut | Basalt, ein Steg über den Lavasee und ein Lavafall von der Decke |
+| Gebein | Schiefer mit Abdrücken und das begehbare Skelett eines Urtiers |
+
+Wasser und Lava stehen im Fall still, bis du daneben gräbst. Lava beleuchtet jetzt ihre Umgebung, ein Glutsee verrät sich deshalb schon im Gang davor. Wasserfälle nehmen das Licht von Fackeln und Kristallen in der Nähe an.
+
+| Tropfstein | Garten |
+|:---:|:---:|
+| ![Wasserfall neben Tropfsteinen im Schein einer Fackel](szenenbilder/hoehlenzonen/tropfstein.webp) | ![Moosbedeckte Höhle mit türkis leuchtenden Pflanzen](szenenbilder/hoehlenzonen/garten.webp) |
+| **Pilz** | **Kristall** |
+| ![Violette Pilzschirme mit leuchtenden Kappen](szenenbilder/hoehlenzonen/pilz.webp) | ![Violett glühende Kristallschäfte in einer dunklen Berghalle](szenenbilder/hoehlenzonen/kristall.webp) |
+| **Frost** | **Glut** |
+| ![Türkise Eisnadeln über einem Schneefeld im Berg](szenenbilder/hoehlenzonen/frost.webp) | ![Lavafall über einem Lavasee, der die Decke orange beleuchtet](szenenbilder/hoehlenzonen/glut.webp) |
+
+[Skelett in der Gebeinzone](szenenbilder/hoehlenzonen/gebein.webp) · [Prüfszene](../scenes/unterwelt.ts) · [Zonen](../src/world/caves/zones/cave-zone.ts)
+
+### Geheimgänge unter den Häusern
+
+Auf Inseln mit der Dichte `~normal` liegen bis zu drei, auf `~reich` bis zu fünf Geheimgänge. Der Einstieg ist eine **Teppichluke** im Haus. Schließt du sie, sieht sie aus wie ein Teppich. Eine Leiter führt hinab in einen gemauerten Gang zum Nachbarhaus. Steht ein Haus allein, endet der Fluchtgang nach 22 bis 37 Blöcken blind. An seiner längsten Strecke sitzt eine **Drehbare Mauer**. Dahinter liegt ein Versteck mit gefüllter Truhe und manchmal ein Durchbruch in die Höhlen. Karte und Wegweiser verraten die Gänge nicht. Wer darüber wohnt, erzählt aber davon.
+
+Teppichluke und Drehbare Mauer kannst du auch selbst an der Werkbank bauen. Auf `urban:Kontor~normal` (Oval, 512 × 512) liegen drei Gänge unter der Stadt.
+
+| Offene Luke | Gang | Versteck |
+|---|---|---|
+| ![Aufgeklappte Teppichluke im Hausboden](szenenbilder/geheimgang/luke.webp) | ![Gemauerter Gang mit Balken und Laterne](szenenbilder/geheimgang/gang.webp) | ![Blick durch die gedrehte Mauer auf den Teppich im Versteck](szenenbilder/geheimgang/versteck.webp) |
+
+[Prüfszene](../scenes/geheimgang.ts)
+
+## Tempel des alten Orients
+
+Drei Tempel greifen Bauformen aus Mesopotamien, Persien und Petra auf. Sie erscheinen ab Generator 98 auf Inseln mit der Dichte `~normal` oder `~reich`.
+
+Die **Zikkurat der Abendsterne** steht in Wüste, Gipsdünen, Salzpfanne, Steppe, Savanne, Kupfercanyon, Sumpf und Schlamm. Drei Treppen treffen sich am Tor der ersten Terrasse, von dort geht es weiter hinauf zum Schrein mit seinen glasierten Ziegeln. Unter dem Teppich vor dem Altar liegt eine Luke zur Grabhalle.
+
+Der **Feuertempel der vier Bögen** steht in Wüste, Gipsdünen, Salzpfanne, Vulkan, Rotbruch, Basaltwüste, Aschelande, Zedernhochland, Marmorkarst und Mediterran. Ein dunkler Umgang führt um den Kuppelraum, dessen vier Bögen sich zum Feueraltar öffnen. Das Feuer darauf zündest du selbst an.
+
+Der **Verschüttete Felsentempel** liegt in allen Biomen unter der Erde. Auf reichen Inseln gibt es bis zu zwei. Seine Fassade ist aus der Wand einer trockenen Kaverne geschlagen. Hinter der Säulenhalle verbirgt eine drehbare Mauer die Schatzkammer. Auf der Karte ist er nicht verzeichnet.
+
+| Zikkurat der Abendsterne | Feuertempel der vier Bögen |
+|---|---|
+| ![Stufenturm aus Lehmziegeln mit drei Treppen und glasiertem Schrein](szenenbilder/orienttempel/zikkurat.webp) | ![Dunkler Quaderbau mit Zinnen und grüner Kuppel](szenenbilder/orienttempel/feuertempel.webp) |
+| **Fassade des Felsentempels** | **Säulenhalle dahinter** |
+| ![Zweistöckige Felsfassade am Ende eines Höhlengangs](szenenbilder/orienttempel/felsentempel.webp) | ![Teppich zwischen gewundenen Säulen führt zum Altar](szenenbilder/orienttempel/halle.webp) |
+
+[Schrein](szenenbilder/orienttempel/schrein.webp) · [Grabhalle](szenenbilder/orienttempel/grabhalle.webp) · [Feueraltar](szenenbilder/orienttempel/altar.webp) · [Fundorte](prefab-katalog.md#offenes-land) · [Prüfszene](../scenes/tempel.ts)
 
 ## Kuppelgehöft der Rostsippe
 
@@ -730,7 +806,7 @@ An manchen Küsten liegt die **RMS Titanic** am Ozeankai. Stell dich im Ruderhau
 
 Der Seed bestimmt Landfläche, Küstenform und den Bootssteg. Jede Insel hat einen Hafen mit eigener Plattformform und wechselnden Materialien. Am Zugang stehen Rundbögen, Giebeltore, Tore mit Doppelbalken, Arkaden oder Wachtürme. Manche Anleger tragen Möwen oder Laternenfiguren auf Sockeln. Der Anlegebereich und die Fahrrinne sind vor Bebauung geschützt. Die Durchgänge lassen Platz über den Spielfiguren, und am Spawn bleibt der Deckbereich nach oben frei.
 
-Der Generator wählt aus 501 Entwürfen für Bauwerke und natürliche Fundorte. Er kann eine Insel unberührt lassen, einen einzelnen Fundort platzieren, mehrere Fundorte verstreuen oder weite Teile erschließen. Auf einer unberührten Insel bleibt der Bootssteg als Zugang erhalten. Starte am Steg eine Expedition oder wähle beim Zurücksetzen in der **Inselverwaltung** die gewünschte **Fundortdichte**. Die Seed-Endungen `~wild`, `~vereinzelt`, `~normal` und `~reich` funktionieren auch beim direkten Erstellen einer Welt. [Fundorte nach Landschaft](prefab-katalog.md) · [Baupläne im Quellcode](../src/world/prefabs/island/definitions)
+Der Generator wählt aus 503 Entwürfen für Bauwerke und natürliche Fundorte. Er kann eine Insel unberührt lassen, einen einzelnen Fundort platzieren, mehrere Fundorte verstreuen oder weite Teile erschließen. Auf einer unberührten Insel bleibt der Bootssteg als Zugang erhalten. Starte am Steg eine Expedition oder wähle beim Zurücksetzen in der **Inselverwaltung** die gewünschte **Fundortdichte**. Die Seed-Endungen `~wild`, `~vereinzelt`, `~normal` und `~reich` funktionieren auch beim direkten Erstellen einer Welt. [Fundorte nach Landschaft](prefab-katalog.md) · [Baupläne im Quellcode](../src/world/prefabs/island/definitions)
 
 Ab Generator 94 zählt bei der Auswahl zuerst die Bauart. So haben auf einem Feld ein Brunnen und ein Außenposten dieselbe Chance, obwohl es viel mehr Außenposten gibt. Bei den verstreuten Fundorten kommt jeder Entwurf höchstens einmal pro Insel vor. Die Suche bevorzugt zunächst unterschiedliche Bauarten. Wo das Gelände wenig Platz lässt, können später andere Varianten derselben Bauart hinzukommen. Stadtquartiere, Brücken und zusammengehörige Bergbauernhöfe folgen ihren eigenen Plänen.
 
@@ -892,7 +968,7 @@ Generator 43 plant Übergänge über Wasser und Schluchten mit vorhandenen Brüc
 
 Ab Generator 89 bevorzugt das Wegenetz gleichmäßigere Steigungen. Wo es sich lohnt, führt ein Weg auf einer Aufschüttung, über eine kurze Holz- oder Steinbrücke oder durch einen Felsrücken. Tunnel halten auch über Stufen und Leiterausstiegen Kopffreiheit. Lampen sitzen in der Decke oder an den Portalen. Je nach Biom und Seed fassen Holzbalken oder Mauerwerk einzelne Portale ein. Auf Kletterwegen, Bergpfaden und verwachsenen Wegen zeigen Terrakottamarken an Felswänden oder Windrosenmosaike am Boden den Verlauf, auch an Leiterübergängen. Auf `grauweite:Landweg 6~reich` (768 × 768, Oval) sind Aufschüttung, Brücke und Tunnel auf dem Weg zum Schalenhof zu sehen.
 
-Generator 44 fügt geschwungene Schluchten, Grotten und verzweigte Tunnel hinzu. Wo sich ein trockener Zugang anbinden lässt, führt ein ausgeschilderter Weg vom Steg zum Höhleneingang. F6 zeigt diese Zugänge. Die tieferen Kammern entdeckt man unter Tage, teils nur durch Graben. Je nach Biom liegen dort Quellseen mit leuchtenden Pflanzen, Frostgrotten, Kristallkammern, alte Schienenstollen, Krypten oder Lavabecken. Alle Hohlräume bestehen aus veränderbaren Weltblöcken. Für einen ausgeschilderten Eingang wähle `temperate:Schacht~reich`, **Oval** und **512 × 512 Blöcke**. [Prüfszene für Klamm und Stollen](../scenes/hoehlen.ts)
+Generator 44 fügt geschwungene Schluchten, Grotten und verzweigte Tunnel hinzu. Wo sich ein trockener Zugang anbinden lässt, führt ein ausgeschilderter Weg vom Steg zum Höhleneingang. F6 zeigt diese Zugänge. Die tieferen Kammern entdeckt man unter Tage, teils nur durch Graben. Je nach Biom liegen dort Quellseen mit leuchtenden Pflanzen, Frostgrotten, Kristallkammern, alte Schienenstollen, Krypten oder Lavabecken. Alle Hohlräume bestehen aus veränderbaren Weltblöcken. Für einen ausgeschilderten Eingang wähle `temperate:Schacht~reich`, **Oval** und **512 × 512 Blöcke**. [Prüfszene für Klamm und Stollen](../scenes/hoehlen.ts) · [Höhlen ab Generator 98](#unter-der-insel)
 
 Das **Erfolgsjournal** öffnet sich mit **F7**, über die Pause oder über die Startansicht. Es zeigt erreichte und offene Erfolge mit Fortschritt und Datum. Ziele zählen unter anderem Fußwege, Kletter- und Schwimmstrecken, Überfahrten, Fundorte, Höhlen und Handwerk. Fundorte müssen aus höchstens zehn Metern sichtbar sein. Weltweit zählt jeder Bauwerkstyp pro Biom einmal, auf der Insel jeder einzelne Fundort. Weltweite Erfolge sind dem jeweiligen Servercharakter zugeordnet. Ein Insel-Reset löscht deren Inselerfolge und ihren Fortschritt. Weltweite Erfolge bleiben erhalten.
 
@@ -1500,13 +1576,17 @@ Bei Holz und Stein hörst du am Klang, ob du den Block anschlägst, zerbrichst o
 
 Wenn ein Kampf beginnt, knurren oder bellen Dämmerwolf und Reifwolf. Borstenkeiler und Urkeiler schnauben. Die Frostpranke hat einen eigenen Bärenruf. Wichte, Schrate und Kolosse teilen sich ein kehliges Brüllen. Pro Stimme wechseln sich zwei Rufe ab. Elitegegner und Bosse klingen tiefer und kräftiger.
 
-Im Haus hörst du die Tropfen auf dem Dach. Das Regenrauschen von draußen wird gedämpft. An Küsten und auf Überfahrten ist Brandung hörbar. In tiefen Höhlen und an brennenden Lagerfeuern wechseln die Umgebungsgeräusche. Lautstärke und Stummschaltung findest du im Pausenmenü. [Audioquellen](../public/licenses/AUDIO-CREDITS.txt)
+Im Haus hörst du die Tropfen auf dem Dach. Das Regenrauschen von draußen wird gedämpft. An Küsten und auf Überfahrten ist Brandung hörbar. An brennenden Lagerfeuern wechseln die Umgebungsgeräusche. Lautstärke und Stummschaltung findest du im Pausenmenü. [Audioquellen](../public/licenses/AUDIO-CREDITS.txt)
+
+Unter der Erde hört das Spiel den Raum um dich ab. Wasserfälle rauschen, Rinnsale plätschern, Lava brodelt und in großen Hallen zieht der Wind. Dazu kommen einzelne Laute aus wechselnden Richtungen: Tropfen, rieselnde Steinchen, Fledermäuse, knackendes Eis, platzende Lavablasen, ein fernes Ächzen und tief unten ein Grollen im Fels. Wie oft sie zu hören sind, hängt von Größe, Tiefe, Wasser, Eis und Lava ab. Gänge antworten mit kurzem Hall, Berghallen klingen gut vier Sekunden nach. Schritte und Schläge hallen mit. Keller und Metro bleiben davon unberührt. Alle Höhlenklänge entstehen [im Spiel](../src/game/sound/cave/cave-audio.ts).
 
 Browsercraft lädt Sounds in Leerlaufphasen vor und decodiert sie nach der ersten Spielinteraktion einzeln. Der Produktionsbuild legt die komprimierten Dateien nach Asset-Version im Browsercache ab. Falls der Browser diesen Speicher sperrt, greift der normale HTTP-Cache. Bei Stummschaltung oder in einem verborgenen Tab pausiert das Vorladen.
 
 ### Biommusik
 
 In der Standardkonfiguration liegt die Inselmusik im privaten S3-Speicher. Der Spielserver liest die Titelliste des aktuellen Bioms und reicht den ausgewählten MP3-Stream samt Byte-Ranges an den Browser weiter. Unter **Audio → Musik** lässt sich die Lautstärke separat einstellen. Bei einem Erfolg, einer Angriffswarnung oder einer Niederlage wird die Musik kurz leiser und kehrt von selbst zur gewählten Lautstärke zurück. Für diese Serverroute gilt im WatchYT-only-Modus dieselbe Anmeldung wie für das Spiel.
+
+Unter der Erde übernimmt nach fünf Sekunden eine eigene Musik, draußen kehrt der Titel der Insel nach vier Sekunden zurück. Sie ist nicht aufgenommen, das Spiel [komponiert](../src/game/sound/score/underground-score.ts) sie laufend. Fünf [Stimmungen](../src/game/sound/score/moods.ts) folgen dem Ort: **Stein** in gewöhnlichen Gängen, **Halle** mit Hörnern in großen Berghallen, **Grotte** mit Harfe am Wasser, **Kristall** mit Glasklängen bei Kristallen und Eis, **Abgrund** mit tiefem Puls an Lava und ganz unten. Das Motiv wird immer wieder neu erfunden, kein Durchlauf gleicht dem anderen. Der Musikregler gilt auch hier.
 
 Im Pausenmenü, im Inventar und auf der Inselkarte pausiert der laufende Titel. Sobald du weiterspielst, setzt die Musik an derselben Stelle wieder ein. Wenn du den Ton stummschaltest oder den Browser-Tab wechselst, bleibt die Wiedergabeposition ebenfalls erhalten.
 

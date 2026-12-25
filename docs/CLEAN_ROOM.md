@@ -118,6 +118,8 @@ Für die 141 lokalen Spielgeräusche wurden CC0-Aufnahmen von OpenGameArt, Frees
 
 Die separat gespeicherte Biommusik wurde lokal mit YuE2-3B BF16 aus Textvorgaben für Instrumentierung, Landschaft und Spielsituation erzeugt. Für jeden ausgewählten Titel dokumentiert das Soundtrack-Repository Prompt, Seed, Modell- und Laufzeitrevisionen und den SHA-256 der Spielaufnahme. Die 336 ursprünglichen Aufträge sind als instrumental und ohne Referenzaufnahme erfasst. Die Aufnahmen werden im Umfang der eigenen Rechte unter CC BY 4.0 angeboten. Die Namensnennung lautet „Browsercraft Soundtrack“. [Soundtrack und Track-Metadaten](https://github.com/frankhildebrandt/browsercraft-soundtrack) · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) · [YuE2-Modellbedingungen](https://github.com/multimodal-art-projection/YuE/blob/cbb3b060725ddd95ac6e6237cfb709e153da5988/MODEL_LICENSE)
 
+Höhlenklänge und Höhlenmusik entstehen vollständig im Browser aus Oszillatoren, gefiltertem Rauschen und berechnetem Hall. Dafür wurden weder Aufnahmen noch ein Musikmodell oder eine Vorlage verwendet. Tonleitern, Akkordfolgen, Rhythmen und Klangfarben der fünf Stimmungen sind für Browsercraft geschrieben. [Höhlenklänge](../src/game/sound/cave/cave-voices.ts) · [Komposition](../src/game/sound/score/compose.ts) · [Instrumente](../src/game/sound/score/instruments.ts)
+
 Die sammelbaren Nahrungspflanzen verwenden eigene prozedurale Pixelmuster und Farben. Aus denselben Mustern entstehen ihre Inventarsymbole. [Pflanzenmuster](../src/render/materials/forage-surfaces.ts)
 
 Die Fotos der Matterhorn-Nordwand und der Drei Zinnen dienten als Farbreferenz für verwitterte Alpenfelsen. Der Renderer verwendet eine eigene Palette aus gedämpften Grautönen und behält die lokal erzeugten Materialtexturen. [Matterhorn, Paul Asman und Jill Lenoble](https://commons.wikimedia.org/wiki/File:North_Face.jpg) · [Drei Zinnen, Marco (Satyricon86)](https://commons.wikimedia.org/wiki/File:Cima_Grande_di_Lavaredo.jpg)
@@ -423,6 +425,22 @@ In *World of Warcraft* hält sich ein Flugmeister an einem Horst seiner Flugtier
 Tempel I in Tikal, im 8. Jahrhundert errichtet, steigt in neun Terrassen steil auf. Eine Mitteltreppe führt zu einem Tempelhaus mit drei engen Kammern hintereinander, die nur durch eine Tür betreten werden. Sie liegen unter Kraggewölben, und darüber erhebt sich ein hoher Dachkamm. Von ihm übernahm der Stufentempel die getreppte Pyramide mit Gesimsen, die steile Treppe, die Kammerflucht unter Kraggewölben und den Dachkamm. Die Stelen auf dem Hof gehen auf die Stelenreihen der Maya-Städte zurück. Terrassenzahl, Maße, Maske und Ausstattung sind für das Blockraster vereinfacht und neu gestaltet. [Wikipedia · Tikal Temple I](https://en.wikipedia.org/wiki/Tikal_Temple_I) · [UCSB · Tikal Temple I](https://stsmith.faculty.anth.ucsb.edu/classes/anth3/courseware/Tikal/12_Temple_I.html) · [Wikipedia · Roof comb](https://en.wikipedia.org/wiki/Roof_comb)
 
 In *World of Warcraft* liegt im Dschungel von Stranglethorn die Tempelstadt Zul'Gurub mit von Ranken überwachsenen Stufenpyramiden. Browsercraft übernimmt nur die Genreidee eines überwucherten Dschungeltempels. Name, Volk, Bauplan, Maske, Stelen, Regenbecken und Geschichten sind eigene Entwürfe aus vorhandenen Spielblöcken. Bilder und Modelle von Blizzard wurden nicht verwendet. Die Aufnahmen stammen aus dem Browsercraft-Szenenrenderer. [warcraft.wiki.gg · Zul'Gurub](https://warcraft.wiki.gg/wiki/Zul%27Gurub) · [Bauplan](../src/world/prefabs/island/definitions/expeditions/rain-temple.ts) · [Spielaufnahmen](inselwelt.md#stufentempel-der-regenhüter)
+
+### Höhlennetz, Geheimgänge und Tempel des alten Orients
+
+Verzweigte Höhlen, Spalten, Aquifere und Lavaseen kennt man aus *Minecraft*. Browsercraft übernimmt nur diese Spielidee. Planung, Formen, Tropfsteinmodell und Oberfläche sind eigene Entwürfe, Code und Texturen von Mojang wurden nicht verwendet. Die Blauen Löcher gehen auf Karsthöhlen zurück, die in der Eiszeit trocken lagen und mit dem steigenden Meer vollliefen. [Woods Hole · How blue holes are formed](https://www.whoi.edu/multimedia/how-blue-holes-are-formed)
+
+Berghallen, Höhlenzonen und ihre Wahrzeichen sind eigene Entwürfe aus vorhandenen Blöcken. Leuchtende Gärten, Pilzhaine und Kristallhöhlen sind verbreitete Motive der Fantasy, eine bestimmte Vorlage wurde nicht nachgebaut. Das Skelett zeigt kein bestimmtes Tier.
+
+Für die Teppichluke gaben englische Priesterverstecke des 16. Jahrhunderts den Anstoß. In Coughton Court lag eines unter einer Falltür in einem Turm. Gangführung, Drehmauer, Einrichtung und Geschichten sind erfunden. [Wikipedia · Priest hole](https://en.wikipedia.org/wiki/Priest_hole)
+
+Die Zikkurat folgt der Zikkurat von Ur. Dort treffen sich drei große Treppen an einem Tor auf der ersten Terrasse, und die Ziegelmauern tragen flache Vorlagen. Glasur, Schrein und Grabhalle sind eigene Zutaten. Zikkurate waren keine Grabbauten. [Smarthistory · Ziggurat of Ur](https://smarthistory.org/?p=1038) · [Penn Museum · Grabungsbericht](https://penn.museum/sites/journal/?p=1235)
+
+Der Feuertempel verwendet den persischen Tschahar Taq, vier Bögen zwischen Eckpfeilern unter einer Kuppel auf Trompen, mit Umgang. Die Encyclopaedia Iranica weist darauf hin, dass diese Bauform auch außerhalb von Heiligtümern vorkam. [Encyclopaedia Iranica · Čahārṭāq](https://www.iranicaonline.org/articles/cahartaq/cahartaq-i-in-pre-islamic-iran/)
+
+Die Fassade des Felsentempels ist an das Khazne al-Firaun in Petra angelehnt, mit Säulen und Gebälk unten, einem Rundbau mit Urne oben und dem engen Zugang. Maße, Halle und Schatzkammer wurden neu entworfen. [Smarthistory · Petra](https://smarthistory.org/petra-rock-cut-facades) · [Spielaufnahmen](inselwelt.md#tempel-des-alten-orients)
+
+Alle Bilder stammen aus dem Browsercraft-Szenenrenderer.
 
 ### Kuppelgehöft der Rostsippe
 

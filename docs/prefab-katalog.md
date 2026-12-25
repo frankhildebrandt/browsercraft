@@ -1,8 +1,8 @@
 # Fundorte der Insel-Prefabs
 
-Für jeden der **501 Entwürfe** gibt es hier einen Fundort auf einer von **94 Inseln**. Die Orte stammen aus allen 56 Biomen und sind mit Generator 94 und 95 geprüft. Mit der Textsuche findest du Namen, IDs oder alle Ziele auf derselben Insel. Die [Inselwelt](inselwelt.md#zwischen-inseln-reisen) erklärt, wie der Generator die Bauplätze auswählt.
+Für jeden der **503 Entwürfe** gibt es hier einen Fundort auf einer von **94 Inseln**. Die Orte stammen aus allen 56 Biomen und sind mit Generator 98 geprüft. Mit der Textsuche findest du Namen, IDs oder alle Ziele auf derselben Insel. Die [Inselwelt](inselwelt.md#zwischen-inseln-reisen) erklärt, wie der Generator die Bauplätze auswählt.
 
-[Offenes Land (165)](#offenes-land) · [Wald (79)](#wald) · [Gebirge (94)](#gebirge) · [Stadt (12)](#stadt) · [Ufer (60)](#ufer) · [Flachwasser (40)](#flachwasser) · [Unter Wasser (51)](#unter-wasser)
+[Offenes Land (167)](#offenes-land) · [Wald (79)](#wald) · [Gebirge (94)](#gebirge) · [Stadt (12)](#stadt) · [Ufer (60)](#ufer) · [Flachwasser (40)](#flachwasser) · [Unter Wasser (51)](#unter-wasser)
 
 Übernimm den ganzen Seed einschließlich der Dichte am Ende. Die Kantenlänge gilt für beide Seiten der Insel in Blöcken. Wähle bei **Organisch** die Form **Organische Küste**. Der Seed legt auch das Biom fest. Die Koordinaten zeigen den Bezugspunkt des Bauplans. Er kann in einem Fundament, im Fels oder unter Wasser liegen. Orientiere dich zuerst an X und Z und suche vor Ort den Eingang.
 
@@ -67,6 +67,7 @@ Der [Katalogtest](../tests/prefab-atlas.test.ts) vergleicht bei jedem Lauf die N
 | `kiln-1` | Feldbrennofen | Salzpfanne | `salzpfanne:Feldstudie 1~reich` | 512 | Organisch | -59 / 49 / -37 |
 | `well-1` | Feldbrunnen | Kronenfall | `kronenfall:Stadtreise 1~reich` | 768 | Oval | 83 / 70 / 97 |
 | `kronenfall-feste` | Feste Dornkrone | Kronenfall | `kronenfall:Stadtreise 1~reich` | 768 | Oval | 133 / 47 / -139 |
+| `expedition-fire-temple` | Feuertempel der vier Bögen | Wüste | `wueste:Feldstudie 0~reich` | 512 | Oval | -53 / 48 / 2 |
 | `outpost-15` | Frühstückslaube am Feldrain | Wüste | `wueste:Feldstudie 0~reich` | 512 | Oval | -43 / 47 / 99 |
 | `outpost-34` | Fuderbrücke | Kronenfall | `kronenfall:Feldstudie 0~reich` | 512 | Oval | 37 / 50 / -90 |
 | `expedition-kettle-inn` | Gasthof zum Kupferkessel | Herbstwald | `herbstwald:Feldstudie 0~reich` | 1024 | Oval | -138 / 47 / -33 |
@@ -182,6 +183,7 @@ Der [Katalogtest](../tests/prefab-atlas.test.ts) vergleicht bei jedem Lauf die N
 | `regional-birkenhain-terrace` | Weißholz-Trockenhof | Birkenhain | `birkenhain:Feldstudie 0~reich` | 1024 | Oval | -195 / 77 / -101 |
 | `court-10` | Wiesenlager | Urban | `urban:Stadtreise 0~reich` | 768 | Oval | 134 / 39 / -2 |
 | `expedition-thunder-ring` | Windring | Donnerweiden | `donnerweiden:Feldstudie 0~reich` | 512 | Oval | 77 / 48 / 96 |
+| `expedition-ziggurat` | Zikkurat der Abendsterne | Steppe | `steppe:Feldstudie 0~reich` | 512 | Oval | -25 / 44 / -82 |
 | `expedition-windtower-counting-house` | Zählhaus am Windturm | Perlenlagune | `perlenlagune:Feldstudie 0~reich` | 512 | Oval | -77 / 38 / -60 |
 | `outpost-3` | Zählmauer der Brenner | Donnerweiden | `donnerweiden:Feldstudie 0~reich` | 512 | Oval | -58 / 50 / -134 |
 | `landmark-zeltlager` | Zeltlager am Wanderweg | Sonnengeoden | `sonnengeoden:Feldstudie 1~reich` | 512 | Organisch | 34 / 59 / -101 |

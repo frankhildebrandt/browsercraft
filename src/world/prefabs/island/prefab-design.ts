@@ -27,6 +27,8 @@ export interface PrefabDesign {
   readonly repeatable?: true
   /** Probability that a late discovery searches for a site on this island. */
   readonly islandChance?: number
+  /** Generator version that introduced a late design. Older islands keep their sites. */
+  readonly since?: number
   readonly landmark?: true
   /** People living and working here, one NPC per entry; traders among them open a stall. */
   readonly residents?: readonly NpcRole[]

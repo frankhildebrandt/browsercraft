@@ -2,6 +2,7 @@ import { showsEquipment } from './equipment-visibility'
 import type { RocketFrame } from '../game/rocket-flight'
 import type { ActiveIsland } from '../game/active-island'
 import type { Sound } from '../game/audio'
+import { CaveSense } from '../game/sound/cave/cave-sense'
 import { cameraClear, FollowCamera } from '../game/follow-camera'
 import { CameraShake } from '../game/camera-shake'
 import { ViewFeel } from '../game/view-feel'
@@ -32,6 +33,11 @@ const COAST_PROBES = [[0, 0], [6, 0], [-6, 0], [0, 6], [0, -6], [14, 0], [-14, 0
 const QUIET_AIRSPEED = 8
 const LOUD_AIRSPEED = 16
 
+/** Seconds between two updates of the sounds around the player. */
+const SOUND_INTERVAL = .12
+/** Height of the roof above the player from which hardly any weather is heard. */
+const DEEP = 10
+
 type FrameSample = Pick<FrameStats, 'fps' | 'longestMs' | 'slowFrames'>
 
 interface ViewFrame {
@@ -57,6 +63,7 @@ export class IslandView {
   motion: Motion = 'Idle'
   private fireRefresh = 0
   private weatherAudioRefresh = 0
+  private readonly caveSense = new CaveSense()
   private cloudRefresh = 0
 
   constructor(private readonly renderer: Renderer, private readonly hud: GameHud,
@@ -110,18 +117,26 @@ export class IslandView {
 
   weatherSound(weather: WeatherFrame, session: Session, eye: Vec3, animation: number, atSea = false, rocket?: RocketFrame) {
     if (this.prefs.muted || animation < this.weatherAudioRefresh || document.hidden) return
-    this.weatherAudioRefresh = animation + .12
+    const elapsed = Math.min(1, animation - this.weatherAudioRefresh + SOUND_INTERVAL)
+    this.weatherAudioRefresh = animation + SOUND_INTERVAL
     const { world, fire } = session
     const [x, y, z] = eye
     const submerged = !atSea && world.submerged(...eye)
     const roof = atSea ? 0 : world.precipitationCeiling(Math.floor(x), Math.floor(z)) - y
     this.audio.weather(weather, {
-      submerged, covered: roof > .08, deep: roof > 10,
+      submerged, covered: roof > .08, deep: roof > DEEP, cave: this.caveAround(world, eye, roof, elapsed),
       rush: atSea ? 0 : Math.min(1, Math.max(0, (session.player.airspeed - QUIET_AIRSPEED) / LOUD_AIRSPEED)),
       vacuum: Boolean(world.terrain.moon) || rocket?.space === 1, thrust: rocket?.thrust,
       shore: atSea ? 1 : this.shore(world, eye),
       fire: atSea ? 0 : (1 - fire.distanceTo(eye, 9) / 9) ** 2,
     }, world.id)
+  }
+
+  /** Listen for a cave below the natural ground. High rooms inside a building are none. */
+  private caveAround({ terrain, read }: World, eye: Vec3, roof: number, elapsed: number) {
+    const [x, y, z] = eye
+    if (roof > DEEP && !terrain.moon && y < terrain.surface(Math.floor(x), Math.floor(z)) - 4) return this.caveSense.survey(read, eye, roof, elapsed)
+    this.caveSense.reset()
   }
 
   /** The camera position moved by the current blast tremble and the last landing, unless the player prefers reduced motion. */

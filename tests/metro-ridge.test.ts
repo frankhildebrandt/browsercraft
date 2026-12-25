@@ -1,4 +1,5 @@
 import { expect, test } from 'vitest'
+import { isSolid } from '../src/blocks/catalog'
 import { Block } from '../src/world/block-ids'
 import { GENERATOR_VERSION } from '../src/world/grid'
 import { openAir, railHeight } from '../src/world/metro/grades'
@@ -42,7 +43,7 @@ test('the archipelago train crosses a ridge in a straight tunnel and serves the 
     const x = Math.floor((west + east) / 2), y = Math.round(railHeight(line, x, z))
     expect(read(x, y, z)).toBe(Block.MetroRailX)
     expect(read(x, y + 3, z)).toBe(Block.Air)
-    expect(read(x, y + 8, z)).not.toBe(Block.Air)
+    expect(isSolid(read(x, y + 5, z))).toBe(true)
   }
   const timetable = metroTimetable(line), arrival = timetable.arrival(0, b.id, 0)
   expect(timetable.frame(0, arrival + .1).position).toEqual(b.rail)
