@@ -41,7 +41,7 @@
     "fake-indexeddb": "6.2.5",
     "slop3.js": "git+https://github.com/frankhildebrandt/slop3.js.git#9232d0d4b647d0448609a05cc07fdc2133c33d82",
     "typescript": "5.9.3",
-    "vite": "8.1.6",
+    "vite": "8.4.4",
     "vitest": "4.1.12"
   }
 }
