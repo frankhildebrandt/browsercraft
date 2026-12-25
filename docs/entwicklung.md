@@ -2,6 +2,12 @@
 
 Jeder abgeschlossene Entwicklungsschritt erhält hier einen datierten Eintrag, der die Änderung, ihren Anlass und die durchgeführte Prüfung festhält. Der neueste Eintrag steht oben. Frühere Arbeiten sind thematisch in der [Architektur](ARCHITECTURE.md) und der [Abnahme](VERIFICATION.md) dokumentiert.
 
+## 2026-12-26 · Fehlende Schattenkarte nach dem Laden
+
+Chromium meldete nach dem Laden `GL_INVALID_OPERATION: Mismatch between texture format and sampler type`. Hinter dem Ladebildschirm verbrauchte ein zurückgehaltenes Bild den Termin der Schattenkarte, ohne sie zu zeichnen. Ohne Karte bindet Three.js eine Farbtextur an den Schattensampler, und WebGL lehnt jeden Zeichenaufruf mit Schatten ab. Tagsüber traf das nur das erste sichtbare Bild. Nachts bleibt die Karte bis Sonnenaufgang unverändert, deshalb fehlten Gelände, Bauwerke und Figuren so lange. Der [Renderer](../src/render/renderer.ts) zeichnet eine fehlende Schattenkarte jetzt sofort. WebGPU verwendet eine eigene Schattenkarte und ist nicht betroffen. [Ladeablauf](ARCHITECTURE.md)
+
+Geprüft mit `npm run typecheck`, `vite build` und der vollständigen Vitest-Suite. Ein Metro-Test überschritt unter paralleler Last sein Zeitlimit von 30 Sekunden und bestand einzeln. Der neue [Test zum ersten Bild](../tests/webgl-shadow-startup.test.ts) scheitert ohne die Korrektur für Mittag und Mitternacht. Im Produktionsbuild mit Chromium sank die Zahl der abgelehnten Zeichenaufrufe beim Laden am Tag von 122 auf null. Beim Laden in der Nacht waren es vorher über 16.000 in rund sieben Sekunden, danach keiner, und die Insel war sichtbar.
+
 ## 2026-12-25 · Eigene Schritte für 18 Untergründe und Bodenzustände
 
 Auf langen Wegen wiederholte sich meist dasselbe Klangpaar. Beim Sprinten waren mehr als fünf Schritte pro Sekunde zu hören. Neun neue Schrittfolgen, Wasser und vorhandene CC0-Aufnahmen liefern jetzt vier [Schrittvarianten je Boden](inselwelt.md#spielgeräusche). Die [Auswahl](../src/game/sound/samples.ts) sperrt je Boden die letzten zwei Varianten. Bau- und Kampfgeräusche bleiben getrennt. Zwischen zwei Auftritten liegen beim Gehen 1,8 Blöcke und beim Sprinten zwei. Die [Bodenerkennung](../src/game/sound/surfaces.ts) berücksichtigt auch die drei Teppiche ohne feste Kollision, auf denen bisher der Boden darunter zu hören war. [Audioquellen](../public/licenses/AUDIO-CREDITS.txt)
