@@ -1,3 +1,4 @@
+import type { ScenePassage } from './passage-shot'
 import { sameCell } from '../../src/world/grid'
 import type { Vec3 } from '../../src/world/grid'
 import type { PatternId } from '../../src/world/weather'
@@ -60,6 +61,8 @@ export interface SceneView {
   poseTime?: number
   /** Progress of a bite from 0 to 1 when the held food is being eaten. */
   bite?: number
+  /** Show this moment of a liner passage; its camera replaces `eye` and `target`. */
+  passage?: ScenePassage
 }
 
 type Measurements = Record<string, number | string | boolean>

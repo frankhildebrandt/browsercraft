@@ -7,7 +7,8 @@ import type { LightEmission } from '../light'
 import { NamedStateBlock } from './named-state-block'
 import { turnedOffset } from './quarter-turn'
 
-const BLAST = 110
+/** Pitch of a blast in hertz. */
+export const WHISTLE_BLAST = 110
 const plume: LightEmission = {
   kind: 'glow', color: 0xf4f6ff, reach: 6, power: 4, height: 1.1,
   particles: { color: [1.9, 1.9, 2], motion: 'mist' }, distant: { color: [.95, .95, 1], core: [1.8, 1.8, 1.9] },
@@ -40,7 +41,7 @@ export class WhistlePull extends NamedStateBlock {
     const bearing = offset % 4, pulled = offset >= 4
     const parts = cord(pulled)
     return this.namedState(offset, pulled ? 'Zug der Dampfpfeife · gezogen' : this.name, {
-      useReplacement: whistlePullId(bearing, !pulled), useLinks: blast(bearing, pulled), useTone: pulled ? BLAST : undefined, toneVoice: 'pipe',
+      useReplacement: whistlePullId(bearing, !pulled), useLinks: blast(bearing, pulled), useTone: pulled ? WHISTLE_BLAST : undefined, toneVoice: 'pipe',
     }, { render: 'furniture', parts, box: enclosingBox(parts) })
   }
 }

@@ -5,6 +5,7 @@ import { hashAt } from '../world/noise'
 import type { World } from '../world/world'
 import { lightPosition } from './local-lights'
 import { aerialFogShader, makeFogUniforms } from './aerial-fog'
+import { VoyageFade, voyageMooredShader } from './voyage-fade'
 
 const MAX_LIGHT_POINTS = 16_384
 
@@ -24,6 +25,7 @@ export class DistantLights {
     uniforms: { clock: { value: 0 }, pixelScale: { value: 540 }, daylight: { value: 1 }, islandVisibility: { value: 1 } },
     vertexShader: `
       ${aerialFogShader}
+      ${voyageMooredShader}
       uniform float clock;
       uniform float daylight;
       uniform float pixelScale;
@@ -40,10 +42,11 @@ export class DistantLights {
         base = glowColor;
         bright = glowCore;
         float flicker = sparkle.x > 0.5 ? 0.94 + 0.06 * sin(clock * 6.0 + sparkle.y * 32.0) : 1.0;
-        vec3 offset = (modelMatrix * vec4(position, 1.0)).xyz - cameraPosition;
+        vec3 world = (modelMatrix * vec4(position, 1.0)).xyz;
+        vec3 offset = world - cameraPosition;
         float transmission = 1.0 - aerialFogOpacity(cameraPosition, offset);
         float visibility = smoothstep(8.0, 22.0, length(offset)) * transmission * transmission;
-        strength = visibility * flicker * mix(1.0, 0.58, daylight) * sparkle.z * islandVisibility;
+        strength = visibility * flicker * mix(1.0, 0.58, daylight) * sparkle.z * islandVisibility * voyageMooredShare(world);
         gl_Position = strength > 0.006 ? projectionMatrix * view : vec4(2.0, 2.0, 2.0, 1.0);
         float minimum = clamp(pixelScale * 0.0065, 3.5, 6.0);
         gl_PointSize = clamp(max(minimum, pixelScale * 0.62 / max(1.0, depth)) * sqrt(sparkle.z), 2.0, 20.0);
@@ -65,8 +68,9 @@ export class DistantLights {
     `,
   }))
 
-  constructor(fog = makeFogUniforms()) {
+  constructor(fog = makeFogUniforms(), fade = new VoyageFade()) {
     Object.assign(this.object.material.uniforms, fog)
+    fade.bind(this.object.material.uniforms)
     this.geometry.setAttribute('position', this.positions)
     this.geometry.setAttribute('sparkle', this.sparkle)
     this.geometry.setAttribute('glowColor', this.colors)

@@ -3,6 +3,7 @@ import { loreQuests } from './lore-quests'
 import type { IslandBiome } from '../../world/biomes'
 import { hashAt, seedHash } from '../../world/noise'
 import type { Terrain } from '../../world/terrain'
+import { isCrew } from '../npcs/crew-roles'
 import type { NpcProfile } from '../npcs/npc-census'
 import type { NpcRole } from '../npcs/npc-roles'
 import type { QuestContext, QuestDraft, QuestPlace } from './quest-context'
@@ -46,15 +47,17 @@ export function lorePlaces(terrain: Terrain): QuestPlace[] {
  * Resident errands are drawn from the island seed, with additional lore quests at placed sites. A resident's role decides whether it
  * asks for goods, sends players to a sight or asks them to pass on a word; it falls back to the next kind when the
  * island offers nothing for the first. With the `wildlife` around each resident, they also hand out hunts and bounties.
+ * A ship's company stays out of it: it neither hands out errands nor receives any.
  */
 export function planQuests(seed: string, biome: IslandBiome, residents: readonly NpcProfile[], places: readonly QuestPlace[],
   storyPlaces: readonly QuestPlace[] = places, wildlife?: (resident: NpcProfile) => Wildlife): QuestDefinition[] {
   const islandSeed = seedHash(`${seed}:quests`)
-  const regular = residents.flatMap<QuestDefinition>(giver => {
+  const islanders = residents.filter(resident => !isCrew(resident.role))
+  const regular = islanders.flatMap<QuestDefinition>(giver => {
     let draws = 0
     const draw = () => hashAt(draws++, giver.id, 6151, islandSeed)
     if (giver.role !== 'harbormaster' && draw() >= QUEST_SHARE) return []
-    const context: QuestContext = { giver, residents, places, biome, draw }
+    const context: QuestContext = { giver, residents: islanders, places, biome, draw }
     for (const template of wanderers[giver.role] ?? traders) {
       const draft = template(context)
       if (draft) return [{ id: `q${giver.id}`, giver: giver.id, ...draft }]

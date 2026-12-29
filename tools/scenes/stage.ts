@@ -12,6 +12,8 @@ import { islandOverview } from '../../src/world/terrain-overview'
 import { MESH_NEIGHBORS } from '../../src/world/water-level'
 import { IslandWeather } from '../../src/world/weather'
 import type { World } from '../../src/world/world'
+import { linerModel } from '../../src/world/liner-model'
+import { passageShot, sceneLiner } from './passage-shot'
 import type { BuiltScene, SceneView } from './scene'
 
 /** Time of day for views that do not set one. */
@@ -38,6 +40,7 @@ export class SceneStage {
   private previewRadius?: number
   private uploaded?: 'surface' | 'complete'
   private complete?: () => void
+  private linerLaunched = false
 
   constructor(private readonly built: BuiltScene, width: number, height: number) {
     const { world } = built.scene
@@ -124,7 +127,14 @@ export class SceneStage {
     const settle = view.bite === undefined ? 0 : 1
     const equipment = hand === undefined && view.offhandTorch === undefined ? undefined
       : () => renderer.renderHeldItem(hand ?? Block.Air, view.avatar ?? 'runa', clock, settle, 0, view.offhandTorch, view.bite)
-    renderer.render(eye, yaw, pitch, time, clock, submerged, view.motionStep ?? 0, conditions, scene.world, undefined, eye, equipment)
+    const passage = view.passage && passageShot(scene.world, view.passage, conditions, moment)
+    if (passage && !this.linerLaunched) {
+      renderer.setLinerModel(linerModel(sceneLiner(scene.world)))
+      this.linerLaunched = true
+    }
+    renderer.setVoyage(passage, view.avatar ?? 'runa')
+    if (passage) renderer.render(passage.eye, passage.yaw, passage.pitch, time, clock, false, 0, conditions, scene.world, undefined, passage.eye)
+    else renderer.render(eye, yaw, pitch, time, clock, submerged, view.motionStep ?? 0, conditions, scene.world, undefined, eye, equipment)
     return submerged
   }
 }

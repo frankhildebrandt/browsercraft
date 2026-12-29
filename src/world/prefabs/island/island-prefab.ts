@@ -4,8 +4,9 @@ import { hashAt, seedHash } from '../../noise'
 import type { VoxelBrush, VoxelPrefab } from 'slop3.js/voxel/brush'
 import type { PrefabDesign } from './prefab-design'
 import { prefabBearings, type LandmarkData } from './landmark-view'
-import { PrefabBuilder, type PrefabAccess, type PrefabChest, type PrefabPalette, type TerrainHeight } from './prefab-builder'
+import { PrefabBuilder, type PrefabAccess, type PrefabChest, type PrefabPalette, type PrefabPost, type TerrainHeight } from './prefab-builder'
 import type { PrefabWorkspot } from '../../../game/npcs/npc-chores'
+import { prefabChoice, prefabRoll } from './prefab-dice'
 
 type Box = readonly [from: Vec3, to: Vec3, block: number]
 export interface PrefabFit { rotation: 0 | 1; halfLength: number; halfWidth: number }
@@ -23,6 +24,8 @@ export class IslandPrefab extends PrefabBuilder implements VoxelPrefab {
   private readonly treasureChests: PrefabChest[] = []
   /** Where the residents of this prefab work, in world coordinates. */
   readonly workspots: PrefabWorkspot[] = []
+  /** Residents with a fixed place in this prefab, in world coordinates. */
+  readonly posts: PrefabPost[] = []
   private readonly settings = new Map<string, string | number>()
   minX: number
   maxX: number
@@ -36,7 +39,8 @@ export class IslandPrefab extends PrefabBuilder implements VoxelPrefab {
     const designSeed = seed ^ seedHash(design.id)
     const rotation = fit?.rotation ?? facing ?? Math.floor(hashAt(at[0], at[1] + 1, at[2], designSeed) * 4)
     super(at, rotation, palette, surface, (from, to, block) => this.add(from, to, block),
-      point => this.accessPoints.push(point), chest => this.treasureChests.push(chest), spot => this.workspots.push(spot))
+      point => this.accessPoints.push(point), chest => this.treasureChests.push(chest), spot => this.workspots.push(spot),
+      post => this.posts.push(post))
     this.seed = designSeed
     this.x = at[0]
     this.y = at[1]
@@ -51,12 +55,11 @@ export class IslandPrefab extends PrefabBuilder implements VoxelPrefab {
     design.shape(this)
   }
 
-  roll(tag: number, x = 0, z = 0) { return hashAt(this.x + x, this.y + tag, this.z + z, this.seed) }
+  roll(tag: number, x = 0, z = 0) { return prefabRoll(this, tag, x, z) }
 
   /** Choose a repeatable look for a named feature, independent of other choices. */
   appearance<const Style>(feature: string, options: readonly [Style, ...Style[]]): Style {
-    const roll = hashAt(this.x, this.y, this.z, this.seed ^ seedHash(feature))
-    const value = options[Math.floor(roll * options.length)]
+    const value = prefabChoice(this, feature, options)
     if (typeof value === 'string' || typeof value === 'number') this.describe(feature, value)
     return value
   }
@@ -82,13 +85,13 @@ export class IslandPrefab extends PrefabBuilder implements VoxelPrefab {
   get volumes(): readonly Box[] { return this.boxes }
 
   landmarkData(): LandmarkData {
-    const { design: { id, name, lore, landmark, underground }, palette: { stone }, x, y, z, minX, maxX, minY, topY, minZ, maxZ, bearing, configuration } = this
+    const { design: { id, name, lore, landmark, underground }, palette: { stone }, x, y, z, seed, minX, maxX, minY, topY, minZ, maxZ, bearing, configuration } = this
     const volumes = new Int32Array(this.boxes.length * 7)
     for (const [i, [a, b, block]] of this.boxes.entries()) {
       volumes.set([Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.min(a[2], b[2]),
         Math.max(a[0], b[0]), Math.max(a[1], b[1]), Math.max(a[2], b[2]), block], i * 7)
     }
-    return { design: { id, name, lore, landmark, underground }, palette: { stone }, x, y, z, minX, maxX, minY, topY, minZ, maxZ, bearing, configuration, volumes }
+    return { design: { id, name, lore, landmark, underground }, palette: { stone }, x, y, z, seed, minX, maxX, minY, topY, minZ, maxZ, bearing, configuration, volumes }
   }
 
   get chests(): readonly PrefabChest[] {

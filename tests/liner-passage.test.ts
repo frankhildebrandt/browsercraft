@@ -7,6 +7,8 @@ import { Room } from '../server/room'
 import { RoomStore } from '../server/room-store'
 import { blocks } from '../src/blocks/catalog'
 import { LinerPassage } from '../src/game/liner-passage'
+import { CRUISE, ahead } from '../src/game/liner-track'
+import type { LinerBerth, LinerFrame } from '../src/game/liner-track'
 import type { Pose } from '../src/game/player'
 import { readClientMessage } from '../src/multiplayer/protocol'
 import type { RoomRecord } from '../src/multiplayer/protocol'
@@ -123,42 +125,107 @@ test('an island without a liner lands a liner passenger at the dock', () => {
   expect(dock.atLanding(arrival.pose.position)).toBe(true)
 })
 
+const moment = { time: 78, weatherTime: 0, windTravel: [0, 0] as [number, number] }
+const helm: Pose = { position: [10, 61.6, -91], yaw: 0, pitch: -.1 }
+const berth: LinerBerth = { position: [10.5, 30, -19.5], heading: 0 }
+const port: Pose = { position: [-200, 61.6, 90], yaw: Math.PI / 2, pitch: 0 }
+const quay: LinerBerth = { position: [-128.5, 30, 90.5], heading: Math.PI / 2 }
+
+/** Step a passage until it reports `event`, collecting the ship of every frame. */
+function sailUntil(passage: LinerPassage, event: 'transfer' | 'landed', at: Pose, mooring: LinerBerth) {
+  const frames = [passage.view(at, mooring).liner!]
+  for (let steps = 0; passage.advance(.25, true) !== event; steps++) {
+    expect(steps).toBeLessThan(80)
+    frames.push(passage.view(at, mooring).liner!)
+  }
+  return frames
+}
+
+const travelled = (a: LinerFrame, b: LinerFrame) => Math.hypot(b.position[0] - a.position[0], b.position[2] - a.position[2])
+
 test('the passage cranes off the bridge, crosses in haze and settles on the helm of the new port', () => {
-  const helm: Pose = { position: [10, 54, -20], yaw: .4, pitch: -.1 }
-  const moment = { time: 78, weatherTime: 0, windTravel: [0, 0] as [number, number] }
   const passage = new LinerPassage({ explore: 90, liner: true }, [0, 0], clearWeather, moment)
   expect(passage.title).toBe('Unkartierte Gewässer')
-  expect(passage.view(helm)).toMatchObject({ eye: helm.position, yaw: helm.yaw, pitch: helm.pitch, land: 1, seaMist: 0, progress: 0 })
-  expect(passage.view(helm).boat).toBeUndefined()
-  expect(passage.view(helm).rider?.visible).toBe(false)
+  expect(passage.view(helm, berth)).toMatchObject({ eye: helm.position, yaw: helm.yaw, pitch: helm.pitch, land: 1, seaMist: 0, progress: 0 })
+  expect(passage.view(helm, berth).boat).toBeUndefined()
+  expect(passage.view(helm, berth).rider?.visible).toBe(false)
 
-  let steps = 0
-  while (passage.advance(.25, false) !== 'transfer') expect(++steps).toBeLessThan(80)
+  sailUntil(passage, 'transfer', helm, berth)
   expect(passage.phase).toBe('sea')
-  const atSea = passage.view(helm)
-  expect(atSea.land).toBe(0)
-  expect(atSea.seaMist).toBe(1)
-  expect(atSea.eye[1]).toBeGreaterThan(helm.position[1] + 40)
-  for (let i = 0; i < 400; i++) expect(passage.advance(.25, true)).toBeUndefined()
+  expect(passage.view(helm, berth)).toMatchObject({ land: 0, seaMist: 1, liner: { afloat: 1, way: 1 } })
+  for (let i = 0; i < 400; i++) expect(passage.advance(.25, false)).toBeUndefined()
   expect(passage.phase).toBe('sea')
 
   passage.accepted = true
   expect(passage.advance(.25, false)).toBeUndefined()
   expect(passage.phase).toBe('sea')
-  const port: Pose = { position: [-200, 53, 90], yaw: 2, pitch: 0 }
   expect(passage.advance(.25, true)).toBeUndefined()
   expect(passage.phase).toBe('arrival')
   expect(passage.label('Birkenhafen')).toBe('Festmachen am Ozeankai')
-  expect(passage.view(port)).toMatchObject({ land: 1, seaMist: 1 })
-  steps = 0
-  while (passage.advance(.25, true) !== 'landed') expect(++steps).toBeLessThan(80)
-  const landed = passage.view(port)
-  expect(landed).toMatchObject({ yaw: port.yaw, seaMist: 0, progress: 1, arrivalProgress: 1 })
+  expect(passage.view(port, quay)).toMatchObject({ land: 1, seaMist: 1 })
+  sailUntil(passage, 'landed', port, quay)
+  const landed = passage.view(port, quay)
+  expect(landed).toMatchObject({ yaw: port.yaw, seaMist: 0, progress: 1, arrivalProgress: 1, liner: { afloat: 0 } })
   landed.eye.forEach((value, axis) => expect(value).toBeCloseTo(port.position[axis]))
 })
 
+test('the ship lies moored while the camera rises, is hauled off to starboard and steams out over the bow', () => {
+  const passage = new LinerPassage({ explore: 90, liner: true }, [0, 0], clearWeather, moment)
+  const frames = sailUntil(passage, 'transfer', helm, berth)
+  expect(frames[0]).toMatchObject({ position: berth.position, heading: berth.heading, afloat: 0, way: 0 })
+  expect(frames.findIndex(frame => frame.afloat === 1)).toBeLessThanOrEqual(frames.findIndex(frame => travelled(frames[0], frame) > .01))
+  for (let index = 1; index < frames.length; index++) {
+    expect(travelled(frames[index - 1], frames[index])).toBeLessThanOrEqual(CRUISE * .25 + 1.5)
+    expect(frames[index].way).toBeGreaterThanOrEqual(frames[index - 1].way)
+    expect(frames[index].heading).toBeLessThanOrEqual(frames[index - 1].heading)
+  }
+  const last = frames.at(-1)!
+  expect(last.position[0] - berth.position[0]).toBeGreaterThan(40)
+  expect(berth.position[2] - last.position[2]).toBeGreaterThan(80)
+  expect(last.way).toBeGreaterThan(.95)
+
+  const atSea = passage.view(helm, berth).liner!
+  expect(travelled(last, atSea)).toBeLessThan(CRUISE * .5)
+  expect(atSea.heading).toBeCloseTo(last.heading, 1)
+  passage.advance(2, false)
+  const later = passage.view({ ...helm, position: [900, 60, 900] }).liner!
+  expect(travelled(atSea, later)).toBeCloseTo(CRUISE * 2)
+  const eye = passage.view(helm).eye
+  expect(Math.hypot(eye[0] - later.position[0], eye[2] - later.position[2])).toBeLessThan(260)
+})
+
+test('she comes in from astern, loses way and gives her berth back to the moored ship', () => {
+  const passage = new LinerPassage({ explore: 90, liner: true }, [0, 0], clearWeather, moment)
+  sailUntil(passage, 'transfer', helm, berth)
+  passage.accepted = true
+  while (passage.phase === 'sea') passage.advance(1, true)
+  const frames = sailUntil(passage, 'landed', port, quay)
+  const [aheadEast, aheadSouth] = ahead(quay.heading)
+  const astern = (frame: LinerFrame) =>
+    (quay.position[0] - frame.position[0]) * aheadEast + (quay.position[2] - frame.position[2]) * aheadSouth
+  expect(astern(frames[0])).toBeGreaterThan(80)
+  expect(frames[0]).toMatchObject({ afloat: 1 })
+  for (let index = 1; index < frames.length; index++) {
+    expect(astern(frames[index])).toBeLessThanOrEqual(astern(frames[index - 1]) + .01)
+    expect(frames[index].way).toBeLessThanOrEqual(frames[index - 1].way)
+  }
+  const docked = frames.find(frame => frame.afloat < 1)!
+  expect(docked.position[0]).toBeCloseTo(quay.position[0])
+  expect(docked.position[2]).toBeCloseTo(quay.position[2])
+  expect(docked.heading).toBeCloseTo(quay.heading)
+})
+
+test('an island without a berth only brings the camera down to the passenger', () => {
+  const passage = new LinerPassage({ explore: 90, liner: true }, [0, 0], clearWeather, moment)
+  sailUntil(passage, 'transfer', helm, berth)
+  passage.accepted = true
+  while (passage.phase === 'sea') passage.advance(1, true)
+  expect(passage.view(port).liner).toBeUndefined()
+  for (let steps = 0; passage.advance(.25, true) !== 'landed'; steps++) expect(steps).toBeLessThan(80)
+  passage.view(port).eye.forEach((value, axis) => expect(value).toBeCloseTo(port.position[axis]))
+})
+
 test('a skipped passage still requests the transfer once and waits for the new port', () => {
-  const moment = { time: 78, weatherTime: 0, windTravel: [0, 0] as [number, number] }
   const passage = new LinerPassage({ code: home, name: 'Silberbucht', location: { cell: [3, 0], liner: true }, liner: true },
     [0, 0], clearWeather, moment)
   passage.skipping = true

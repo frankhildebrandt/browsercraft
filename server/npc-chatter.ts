@@ -4,7 +4,7 @@ import type { IslandSimulation } from '../src/game/island-simulation'
 import type { NpcProfile } from '../src/game/npcs/npc-census'
 import { npcChores } from '../src/game/npcs/npc-chores'
 import type { NpcChore } from '../src/game/npcs/npc-chores'
-import { NpcConversation } from '../src/game/npcs/npc-dialogue'
+import { isAnnouncement, NpcConversation } from '../src/game/npcs/npc-dialogue'
 import type { DialogueContext } from '../src/game/npcs/npc-dialogue'
 import { startledLines } from '../src/game/npcs/npc-lines'
 import { npcTitle } from '../src/game/npcs/npc-roles'
@@ -18,7 +18,7 @@ export interface ChatMood { readonly startled: boolean; readonly chore?: NpcChor
 
 /**
  * The small talk of an island's NPCs: one conversation per player and NPC, so nobody hears the same line twice in a
- * row. A startled NPC talks about the blast, a working one mentions what it is busy with.
+ * row. A startled NPC talks about the blast, a working one mentions what it is busy with before its small talk.
  */
 export class NpcChatter {
   private readonly conversations = new Map<string, NpcConversation>()
@@ -36,7 +36,7 @@ export class NpcChatter {
     let conversation = this.conversations.get(key)
     if (!conversation) this.conversations.set(key, conversation = new NpcConversation(seedHash(key)))
     const { topic, text } = conversation.next(this.context(profile, partner))
-    return chore && topic !== 'intro' ? `Ich bin gerade dabei, ${npcChores[chore].doing}. ${text}` : text
+    return chore && !isAnnouncement(topic) ? `Ich bin gerade dabei, ${npcChores[chore].doing}. ${text}` : text
   }
 
   private context(profile: NpcProfile, partner: ChatPartner): DialogueContext {

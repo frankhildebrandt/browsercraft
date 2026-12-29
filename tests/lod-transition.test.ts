@@ -13,6 +13,7 @@ import { TerrainTransitionView } from '../src/render/terrain-transition'
 import { UnderwaterView } from '../src/render/underwater'
 import type { OverviewReply, OverviewRequest } from '../src/world/terrain-overview.worker'
 import { lodBoundary, LodCoverage } from '../src/render/lod-coverage'
+import { VoyageFade } from '../src/render/voyage-fade'
 import { GENERATOR_VERSION, MIN_Y, SIZE } from '../src/world/grid'
 import { Block } from '../src/world/block-ids'
 import { SUBMERGED_EDGE, overviewEdgeHeight, overviewEdges } from '../src/world/overview-edges'
@@ -171,7 +172,7 @@ test('a deferred transition publishes geometry and coverage together and withdra
   const fog = new TerrainFog(atmosphere, new UnderwaterView(), new GroundMist(ground, atmosphere.mistColor))
   const atlas = new Texture()
   const shadows = new LodGround(coverage, palette, detail).rayShadows
-  const view = new TerrainTransitionView(new AlpineRockPalette(palette), atlas, { value: 1 },
+  const view = new TerrainTransitionView(new AlpineRockPalette(palette), atlas, new VoyageFade(),
     detail, coverage, new GroundSnow(ground), fog, shadows, true)
   coverage.reset(256)
   coverage.setColumn(0, 0, true)

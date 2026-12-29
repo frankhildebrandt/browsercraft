@@ -11,6 +11,9 @@ const DEPTH = LENGTH + 14
 const HEIGHT = 72
 const UNTOUCHED = 0xffff
 
+/** The cells a canvas spans: its lowest corner as athwartships X, level and station, and its size along each. */
+export const canvasExtent = { min: [MIN_X, KEEL, MIN_S], size: [WIDTH, HEIGHT, DEPTH] } as const
+
 /** Local horizontal directions as block orientations count them: +Z (aft), -X (port), -Z (forward), +X (starboard). */
 export const Toward = { aft: 0, port: 1, forward: 2, starboard: 3 } as const
 

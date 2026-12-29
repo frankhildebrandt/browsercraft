@@ -135,14 +135,20 @@ function gangway(p: IslandPrefab, s: number, level: number) {
   for (const side of [z - 1, z + 2]) p.box(QUAY_EDGE, level + 1, side, -HALF_BEAM - 1, level + 1, side, B.RidgeRope)
 }
 
+/** Stations where the bows of the coal lighters lie in a coaling port. */
+export const lighterBerths = [70, 120, 150] as const
+/** A coal lighter alongside to starboard: its sides athwartships, bottom and coal heap as levels, and its length. */
+export const Lighter = { inboard: HALF_BEAM + 3, outboard: HALF_BEAM + 7, bottom: -1, heap: 2, length: 14 } as const
+
 /** Coal lighters alongside to starboard, loaded to the coamings. Their plated bottoms keep them afloat. */
 function coalLighters(p: IslandPrefab, stations: readonly number[]) {
+  const { inboard, outboard, bottom, heap, length } = Lighter
   for (const s of stations) {
-    const z = BOW + s, x = HALF_BEAM + 3
-    p.box(x, -1, z, x + 4, -1, z + 13, B.AntifoulingPlate)
-    p.box(x, 0, z, x + 4, 1, z + 13, B.TarredTimber)
-    p.box(x + 1, 0, z + 1, x + 3, 1, z + 12, B.Coal)
-    p.box(x + 1, 2, z + 3, x + 3, 2, z + 10, B.Coal)
+    const z = BOW + s, end = z + length - 1
+    p.box(inboard, bottom, z, outboard, bottom, end, B.AntifoulingPlate)
+    p.box(inboard, 0, z, outboard, 1, end, B.TarredTimber)
+    p.box(inboard + 1, 0, z + 1, outboard - 1, 1, end - 1, B.Coal)
+    p.box(inboard + 1, heap, z + 3, outboard - 1, heap, end - 3, B.Coal)
   }
 }
 

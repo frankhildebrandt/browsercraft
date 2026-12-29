@@ -54,6 +54,9 @@ export default defineScene(parameters => {
       return { anker: [p.x, p.y, p.z].join(' / '), lage: p.bearing, szene: [...p.configuration.values()].join(' · ') }
     },
     views: [
+      ...([['ablegen', 'departure', 7.5], ['ausfahrt', 'departure', 12.2], ['ueberfahrt', 'sea', 9], ['kielwasser', 'sea', 15], ['einfahrt', 'arrival', 7],
+        ['festmachen', 'arrival', 12.4]] as const).map(([name, leg, seconds]) =>
+        ({ ...day, name, eye: point(0, 60, 0), target: point(0, 0, 0), passage: { leg, seconds } })),
       { ...day, name: 'steuerbord', eye: point(150, 45, 40), target: point(0, 12, 130) },
       { ...day, name: 'bug', eye: point(60, 30, -60), target: point(0, 14, 60) },
       { ...day, name: 'kai', eye: point(-60, 22, 20), target: point(-10, 12, 110) },

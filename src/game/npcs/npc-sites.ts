@@ -47,6 +47,17 @@ function residentSites(prefab: IslandPrefab, hiding: boolean): NpcSite[] {
 }
 
 /**
+ * The residents who keep a fixed place in a prefab, such as the company of a ship, as a settlement of its own: each
+ * works at its post, and all of them are there whatever town lies around.
+ */
+function postedSettlements({ prefabs }: Terrain): NpcSettlement[] {
+  return prefabs.filter(prefab => prefab.posts.length).map(prefab => ({
+    name: prefab.design.name, budget: prefab.posts.length, placeLore: prefab.design.lore.stories,
+    sites: prefab.posts.map(({ role, at, toward }) => ({ role, at, workspots: [{ chore: npcRoles[role].chores[0], at, toward }] })),
+  }))
+}
+
+/**
  * The harbormaster's post on the landing looking out to sea, the fisher's spot further out at the rail and the general
  * store at the foot of the dock, all clear of arriving players.
  */
@@ -76,7 +87,7 @@ function outlyingSettlements(terrain: Terrain, inhabited: readonly Inhabited[]):
     .map(({ prefab, sites }) => ({ name: prefab.design.name, budget: sites.length, sites }))
 }
 
-/** Every settlement of a generated island, starting with the dock that every island has. */
+/** Every settlement of a generated island, starting with the dock that every island has and the posted companies. */
 export function npcSettlements(terrain: Terrain): NpcSettlement[] {
   if (terrain.moon) return []
   const hiding = new Set(terrain.secretPassages.flatMap(({ houses }) => houses))
@@ -84,5 +95,6 @@ export function npcSettlements(terrain: Terrain): NpcSettlement[] {
     const sites = residentSites(prefab, hiding.has(prefab))
     return sites.length ? [{ prefab, sites }] : []
   })
-  return [dockSettlement(terrain), ...townSettlements(terrain, inhabited), ...outlyingSettlements(terrain, inhabited)]
+  return [dockSettlement(terrain), ...postedSettlements(terrain), ...townSettlements(terrain, inhabited),
+    ...outlyingSettlements(terrain, inhabited)]
 }

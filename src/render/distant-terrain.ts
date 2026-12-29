@@ -24,7 +24,7 @@ import type { TerrainFog } from './terrain-fog'
 import { LodCoverage } from './lod-coverage'
 import { LodGround } from './lod-ground'
 import { TerrainTransitionView } from './terrain-transition'
-import { fadeVoyageLand } from './voyage-fade'
+import type { VoyageFade } from './voyage-fade'
 
 export type BuildOverview = (world: World, palette: Uint8Array, quality: LodQuality) => IslandOverview
 
@@ -52,10 +52,10 @@ export class DistantTerrain {
   private depth?: DataTexture
   readonly coastUvScale = { value: new Vector2(1, 1) }
 
-  constructor(private readonly rock: AlpineRockPalette, atlas: Texture, voyageVisibility: { value: number },
+  constructor(private readonly rock: AlpineRockPalette, atlas: Texture, voyage: VoyageFade,
     private readonly detail: DetailRange, snow: GroundSnow, fog: TerrainFog, private readonly buildOverview?: BuildOverview) {
     this.ground = new LodGround(this.coverage, rock.forBiome(), detail)
-    this.transition = new TerrainTransitionView(rock, atlas, voyageVisibility, detail, this.coverage, snow, fog,
+    this.transition = new TerrainTransitionView(rock, atlas, voyage, detail, this.coverage, snow, fog,
       this.ground.rayShadows, !buildOverview)
     const constructionMaterial = new MeshLambertMaterial({
       vertexColors: true, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1,
@@ -135,7 +135,7 @@ export class DistantTerrain {
           ` : ''}
         `)
       }
-      fadeVoyageLand(material, voyageVisibility)
+      voyage.apply(material)
     }
     this.ground.apply(this.material, false)
     snow.apply(this.material, 'overview')

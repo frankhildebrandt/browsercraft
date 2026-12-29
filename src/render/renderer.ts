@@ -13,7 +13,10 @@ import type { BlockReader, Vec3 } from '../world/grid'
 import type { Hit } from '../world/raycast'
 import type { SectionMesh } from '../world/mesher'
 import type { Fires } from '../game/fire'
+import type { LinerFrame } from '../game/liner-track'
 import type { CrossingView } from '../game/voyage'
+import type { LinerModel } from '../world/liner-model'
+import type { LinerMooring } from '../world/liner-port'
 import type { IslandMoment } from '../game/island-clock'
 import { AlpineRockPalette } from './alpine-rock-palette'
 import { BiomeLook } from './biome-look'
@@ -24,6 +27,7 @@ import { OrbitalSky } from './orbital-sky'
 import { Rocket } from './rocket'
 import { MillDrives } from './klopfstein/drives'
 import { animateFurnaceFire } from './liner/furnace-fire'
+import { PassageShip } from './liner/passage-ship'
 import { LinerWorks } from './liner/works'
 import { CampfireModels } from './campfire'
 import { DistantLights } from './distant-lights'
@@ -91,7 +95,7 @@ import { TerrainLighting } from './terrain-lighting'
 import { TerrainFog } from './terrain-fog'
 import { skyExposure } from '../world/skylight'
 import { caveDaylight } from '../world/cave-daylight'
-import { fadeVoyageLand } from './voyage-fade'
+import { VoyageFade } from './voyage-fade'
 import { Arrivals } from './arrivals'
 import { ShaderGate, type LinkedProgram } from './shader-gate'
 import { RenderStartup } from 'slop3.js/three/startup'
@@ -107,6 +111,9 @@ import type { WebGpuView } from './webgpu/view'
 
 const MAX_SHADOW_RADIUS = 135
 const toneMapping = { filmic: ACESFilmicToneMapping, natural: AgXToneMapping, neutral: NeutralToneMapping }
+
+/** A crossing that may show the ocean liner under way and hide the one moored on the island in sight. */
+export type LinerCrossing = CrossingView & { liner?: LinerFrame; mooring?: LinerMooring }
 
 export class Renderer {
   private readonly gl: WebGLRenderer
@@ -176,7 +183,8 @@ export class Renderer {
   private readonly campfires = new CampfireModels()
   private lightSourceState?: { world: World; fire: Fires; voxels: number; flames: number }
   private readonly fire = new FireEffects(this.terrainFog.uniforms)
-  private readonly distantLights = new DistantLights(this.terrainFog.uniforms)
+  private readonly voyageFade = new VoyageFade()
+  private readonly distantLights = new DistantLights(this.terrainFog.uniforms, this.voyageFade)
   private readonly reflection = new WaterReflection()
   private readonly ocean: OceanRenderer
   private readonly boat = new Boat()
@@ -186,8 +194,8 @@ export class Renderer {
   private readonly spaceTop = new Color(0x030615)
   private readonly spaceHorizon = new Color(0x273652)
   private readonly seaMotion = new SeaMotion()
-  private readonly voyageVisibility = { value: 1 }
-  private voyage?: CrossingView & { avatar: Avatar }
+  private voyage?: LinerCrossing & { avatar: Avatar }
+  private readonly passageShip: PassageShip
   private readonly detailedLand: MeshStandardMaterial
   private readonly simpleLand: MeshLambertMaterial
   private readonly previewLand: MeshLambertMaterial
@@ -266,7 +274,7 @@ export class Renderer {
     const map = this.blockTextures.color
     this.charges = new PrimedCharges(map)
     this.alpineRock = new AlpineRockPalette(atlas.palette)
-    this.distantTerrain = new DistantTerrain(this.alpineRock, map, this.voyageVisibility, this.detail, this.snow, this.terrainFog, buildOverview)
+    this.distantTerrain = new DistantTerrain(this.alpineRock, map, this.voyageFade, this.detail, this.snow, this.terrainFog, buildOverview)
     this.icon = makeIcons(atlas.image)
     this.ocean = new OceanRenderer(this.water, atlas.image)
     for (const surface of this.ocean.water) this.reflection.add(surface)
@@ -275,6 +283,8 @@ export class Renderer {
       alphaTest: .5, vertexColors: true,
     }
     this.cracks = new BlockCracks(base.map, surface => new TerrainGeometry(surface), () => this.campfires.miningGeometry())
+    this.passageShip = new PassageShip(new MeshLambertMaterial(base), this.water)
+    this.reflection.add(this.passageShip.basin)
     this.simpleLand = new MeshLambertMaterial(base)
     this.previewLand = new MeshLambertMaterial({ map, alphaTest: .5, vertexColors: true })
     this.alpineRock.apply(this.previewLand)
@@ -299,7 +309,7 @@ export class Renderer {
       applySkylight(land)
       this.terrainLighting.apply(land)
       this.terrainFog.apply(land, true, true)
-      fadeVoyageLand(land, this.voyageVisibility)
+      this.voyageFade.apply(land)
       this.distantTerrain.ground.apply(land, true)
       this.snow.apply(land, 'voxel')
       this.distantTerrain.ground.rayShadows.apply(land, 'voxel')
@@ -312,7 +322,7 @@ export class Renderer {
     applySkylight(this.glass)
     this.terrainLighting.apply(this.glass)
     this.terrainFog.apply(this.glass, true, true)
-    fadeVoyageLand(this.glass, this.voyageVisibility)
+    this.voyageFade.apply(this.glass)
     this.camera.rotation.order = 'YXZ'
     this.camera.layers.enable(WATER_LAYER)
     this.camera.layers.enable(OVERLAY_LAYER)
@@ -326,7 +336,7 @@ export class Renderer {
     this.scene.add(this.sky, this.terrain, this.distantTerrain.object, this.ocean.object, sun, sun.target, ambient,
       ...this.selection.lines, ...this.placement.lines, ...this.cracks.meshes, this.particles.object, this.fire.object, this.clouds.object,
       this.distantLights.object, ...this.fire.lights,
-      this.avatars.object, this.npcs.object, this.unicorns.object, this.mobs.object, this.fights.effects.object, this.charges.object, this.boat.object, this.metro.object, this.cableCars.object,
+      this.avatars.object, this.npcs.object, this.unicorns.object, this.mobs.object, this.fights.effects.object, this.charges.object, this.boat.object, this.passageShip.object, this.passageShip.basin, this.metro.object, this.cableCars.object,
       ...this.precipitation.meshes, ...this.wonders.meshes)
   }
 
@@ -342,7 +352,7 @@ export class Renderer {
     this.gpu = await WebGpuView.create(this.canvas, {
       ...options,
       scene: this.scene, atmosphere: this.atmosphere, cracks: this.cracks, terrainLighting: this.terrainLighting,
-      fog: this.terrainFog.uniforms, voyageVisibility: this.voyageVisibility,
+      fog: this.terrainFog.uniforms, voyageVisibility: this.voyageFade.landShare,
       groundMist: this.groundMist, clouds: this.clouds, precipitation: this.precipitation, wonders: this.wonders,
       fire: this.fire, distantLights: this.distantLights, snow: this.snow, wetness: this.groundWetness,
       underwater: this.underwater, detail: this.blockSurfaceDetail, rift: this.riftLava,
@@ -765,7 +775,10 @@ export class Renderer {
 
   setLodQuality(quality: LodQuality) { this.distantTerrain.setQuality(quality) }
 
-  setVoyage(view?: CrossingView, avatar?: Avatar) {
+  /** Hand over the model of the liner that puts to sea on a passage, or lay it up again. */
+  setLinerModel(model?: LinerModel) { this.passageShip.launch(model) }
+
+  setVoyage(view?: LinerCrossing, avatar?: Avatar) {
     if (view) this.clouds.clearStreets()
     if (view?.seaFrame && !this.voyage?.seaFrame) this.activeReflection.invalidate()
     this.voyage = view && avatar ? { ...view, avatar } : undefined
@@ -963,7 +976,7 @@ export class Renderer {
       ? viewRange(this.fogNear, this.fogFar, fog, waterDepth, extended ? world?.width ?? WIDTH : undefined,
         Math.max(0, y - WATER_PLANE) * Math.max(0, -Math.sin(pitch)), world?.depth)
       : previewRange(this.previewRadius, this.camera.aspect, this.camera.fov, fog)
-    this.voyageVisibility.value = land
+    this.voyageFade.land = land
     const emptySea = this.voyage ? weatherRange(110, 560, fog) : range
     this.fog.near = emptySea.near + (range.near - emptySea.near) * land
     this.fog.far = emptySea.far + (range.far - emptySea.far) * land
@@ -1010,6 +1023,11 @@ export class Renderer {
       this.scene.add(this.rocket.object)
     }
     this.rocket?.update(land || this.voyage?.rocket ? station : undefined, this.voyage?.rocket, animation)
+    const mooring = land > 0 ? this.voyage?.mooring : undefined
+    const afloat = this.passageShip.update(this.voyage?.liner, mooring, effectsTime, daylight, weather.east, weather.south, seaMist)
+    this.voyageFade.moor(mooring?.hull, 1 - afloat)
+    this.linerWorks.smoking = afloat < .5
+    this.npcs.object.visible = afloat === 0
     if (this.voyage) {
       const { avatar, rider } = this.voyage
       if (rider) this.avatars.setLocal(rider.visible ? { avatar, pose: rider.pose, motion: rider.motion, strike: 0 } : undefined)
