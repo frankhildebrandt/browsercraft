@@ -35,6 +35,7 @@ const vertexShader = `
 const fragmentShader = `
   uniform float smokeClock;
   uniform float smokeLight;
+  uniform float smokeDensity;
   varying vec2 vCorner;
   varying float vAge;
   varying float vSeed;
@@ -54,7 +55,7 @@ const fragmentShader = `
     float life = smoothstep(0.0, .05, vAge) * (1.0 - smoothstep(.5, 1.0, vAge));
     vec3 soot = mix(vec3(.055, .05, .048), vec3(.44, .43, .42), smoothstep(0.0, .8, vAge));
     float lit = .55 + .45 * smoothstep(-.6, .7, vCorner.y + (billow - .5));
-    gl_FragColor = vec4(soot * lit * smokeLight, body * life * mix(.8, .3, vAge));
+    gl_FragColor = vec4(soot * lit * smokeLight, body * life * mix(.8, .3, vAge) * smokeDensity);
   }
 `
 
@@ -73,7 +74,9 @@ function puffs() {
  * edge are computed in the shader from one clock, so a plume costs one draw call and no per-frame uploads.
  */
 export class FunnelSmoke {
-  private readonly uniforms = { smokeClock: { value: 0 }, smokeWind: { value: new Vector2(.2, .1) }, smokeLight: { value: 1 } }
+  private readonly uniforms = {
+    smokeClock: { value: 0 }, smokeWind: { value: new Vector2(.2, .1) }, smokeLight: { value: 1 }, smokeDensity: { value: 1 },
+  }
   private readonly material = new ShaderMaterial({
     name: FUNNEL_SMOKE, uniforms: this.uniforms, vertexShader, fragmentShader, transparent: true, depthWrite: false,
   })
@@ -88,12 +91,16 @@ export class FunnelSmoke {
     return mesh
   }
 
-  /** Lean the plumes with the wind; even in a calm the harbour draught carries them a little. */
-  update(time: number, daylight: number, east: number, south: number) {
+  /** Whether the plumes show at all. */
+  set rising(visible: boolean) { this.material.visible = visible }
+
+  /** Lean the plumes with the wind; even in a calm the harbour draught carries them a little. `density` thins them. */
+  update(time: number, daylight: number, east: number, south: number, density = 1) {
     const strength = Math.hypot(east, south)
     const lean = Math.min(1, Math.max(.22, strength)) / (strength || 1)
     this.uniforms.smokeClock.value = time
     this.uniforms.smokeWind.value.set(strength ? east * lean : .2, strength ? south * lean : .1)
     this.uniforms.smokeLight.value = .1 + .9 * daylight
+    this.uniforms.smokeDensity.value = density
   }
 }

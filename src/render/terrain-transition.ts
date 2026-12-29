@@ -15,7 +15,7 @@ import type { GroundSnow } from './ground-snow'
 import type { LodCoverage } from './lod-coverage'
 import type { TerrainFog } from './terrain-fog'
 import type { TerrainRayShadows } from 'slop3.js/three/height-shadows'
-import { fadeVoyageLand } from './voyage-fade'
+import type { VoyageFade } from './voyage-fade'
 
 const TILE = 4
 const FRAME_MS = 3
@@ -34,7 +34,7 @@ export class TerrainTransitionView {
   private minX = 0
   private minZ = 0
 
-  constructor(private readonly rock: AlpineRockPalette, atlas: Texture, visibility: { value: number },
+  constructor(private readonly rock: AlpineRockPalette, atlas: Texture, voyage: VoyageFade,
     private readonly detail: DetailRange, private readonly coverage: LodCoverage, snow: GroundSnow, fog: TerrainFog,
     rayShadows: TerrainRayShadows, private readonly budgeted: boolean) {
     const material = this.material
@@ -58,7 +58,7 @@ export class TerrainTransitionView {
     }
     distantBlockTextures(material, atlas, { value: true }, rock, true)
     snow.apply(material, 'transition')
-    fadeVoyageLand(material, visibility)
+    voyage.apply(material)
     fog.apply(material)
     rayShadows.apply(material)
     this.object.visible = false

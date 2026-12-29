@@ -3,6 +3,7 @@ import type { Vec3 } from '../../grid'
 import { Block } from '../../block-ids'
 import type { FoodPlant } from '../../../blocks/families/forage-block'
 import type { NpcChore, PrefabWorkspot } from '../../../game/npcs/npc-chores'
+import type { NpcRole } from '../../../game/npcs/npc-roles'
 
 export interface PrefabPalette {
   stone: number
@@ -20,6 +21,8 @@ export interface PrefabChest {
   readonly at: Vec3
   readonly loot: readonly { readonly id: number; readonly count: number }[]
 }
+/** A resident who keeps to one place of a prefab: where it stands and the point it faces, in world coordinates. */
+export interface PrefabPost { readonly role: NpcRole; readonly at: Vec3; readonly toward: Vec3 }
 type AddBox = (from: Vec3, to: Vec3, block: number) => void
 type PrefabPart<Options> = (builder: PrefabBuilder, options: Options) => void
 type QuarterTurn = 0 | 1 | 2 | 3
@@ -30,12 +33,13 @@ export class PrefabBuilder {
     protected readonly surface: TerrainHeight, private readonly addBox: AddBox,
     private readonly addAccess?: (access: PrefabAccess) => void,
     private readonly addChest?: (chest: PrefabChest) => void,
-    private readonly addWorkspot?: (spot: PrefabWorkspot) => void) {}
+    private readonly addWorkspot?: (spot: PrefabWorkspot) => void,
+    private readonly addPost?: (post: PrefabPost) => void) {}
 
   /** Compose a part in this frame with an offset and an optional clockwise quarter turn. */
   place<Options>(part: PrefabPart<Options>, at: Vec3, options: Options, turn: QuarterTurn = 0) {
     const frame = new PrefabBuilder(this.world(...at), (this.rotation + turn) % 4, this.palette, this.surface,
-      this.addBox, this.addAccess, this.addChest, this.addWorkspot)
+      this.addBox, this.addAccess, this.addChest, this.addWorkspot, this.addPost)
     part(frame, options)
   }
 
@@ -90,6 +94,16 @@ export class PrefabBuilder {
     const [wx, wy, wz] = this.world(x, y, z)
     const [fx, , fz] = this.world(tx, y, tz)
     this.addWorkspot?.({ chore, at: [wx + .5, wy, wz + .5], toward: [fx + .5, wy + 1, fz + .5] })
+  }
+
+  /**
+   * Give a resident of `role` a fixed place instead of the spot before the door: it lives and works with its feet in
+   * the local cell (`x`, `y`, `z`) and faces the local point (`tx`, `tz`).
+   */
+  stationResident(role: NpcRole, x: number, y: number, z: number, [tx, tz]: readonly [number, number]) {
+    const [wx, wy, wz] = this.world(x, y, z)
+    const [fx, , fz] = this.world(tx, y, tz)
+    this.addPost?.({ role, at: [wx + .5, wy, wz + .5], toward: [fx + .5, wy + 1, fz + .5] })
   }
 
   /** Extend a local post to the terrain underneath it. */

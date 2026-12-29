@@ -14,6 +14,7 @@ import { TerrainFog } from '../src/render/terrain-fog'
 import { UnderwaterView } from '../src/render/underwater'
 import { WebGpuOverview } from '../src/render/webgpu/overview'
 import { WebGpuSurface } from '../src/render/webgpu/surface'
+import { VoyageFade } from '../src/render/voyage-fade'
 import { ATLAS_TILES } from '../src/world/atlas-layout'
 
 function fixture() {
@@ -26,7 +27,7 @@ function fixture() {
   const rock = new AlpineRockPalette(new Uint8Array(ATLAS_TILES ** 2 * 3))
   const atlas = new CanvasTexture()
   const detail = new DetailRange()
-  const distant = new DistantTerrain(rock, atlas, { value: 1 }, detail, snow, fog)
+  const distant = new DistantTerrain(rock, atlas, new VoyageFade(), detail, snow, fog)
   const columns = new DataTexture(), water = new DataTexture()
   const overview = new WebGpuOverview(columns, water, distant, atlas, new MeshBasicNodeMaterial())
   return { atmosphere, snow, underwater, precipitation, detail, atlas, distant, columns, water, overview }

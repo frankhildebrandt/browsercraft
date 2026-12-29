@@ -24,6 +24,7 @@ import { WebGpuLandscape } from '../src/render/webgpu/landscape'
 import { WebGpuReflection } from '../src/render/webgpu/reflection'
 import { skyMaterial } from '../src/render/webgpu/sky'
 import { WebGpuSurface } from '../src/render/webgpu/surface'
+import { VoyageFade } from '../src/render/voyage-fade'
 import { renderFloat } from 'slop3.js/three/render-uniforms'
 
 /** Inspect the live references used by a TSL graph without compiling it on a GPU. */
@@ -52,7 +53,7 @@ function buildLandscape() {
   const water = makeWater(atmosphere, underwater, mist, terrain, range, fog.uniforms)
   const rock = new AlpineRockPalette(new Uint8Array(ATLAS_TILES ** 2 * 3))
   const snow = new GroundSnow(ground)
-  const distant = new DistantTerrain(rock, atlas.color, { value: 1 }, range, snow, fog)
+  const distant = new DistantTerrain(rock, atlas.color, new VoyageFade(), range, snow, fog)
   const { rayShadows } = distant.ground
   const surface = new WebGpuSurface({
     atmosphere, sky: new Mesh(), water, underwater, precipitation, snow, wetness: { value: 0 },

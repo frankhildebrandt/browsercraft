@@ -208,6 +208,54 @@ const icons: Readonly<Record<NpcIcon, Draw>> = {
     context.closePath()
     context.stroke()
   },
+  wheel: context => {
+    context.beginPath()
+    context.arc(0, 0, 9, 0, Math.PI * 2)
+    for (let spoke = 0; spoke < 8; spoke++) {
+      const x = Math.cos(spoke * Math.PI / 4), y = Math.sin(spoke * Math.PI / 4)
+      context.moveTo(x * 3, y * 3)
+      context.lineTo(x * 15, y * 15)
+    }
+    context.stroke()
+  },
+  gear: context => {
+    context.beginPath()
+    for (let tooth = 0; tooth < 16; tooth++) {
+      const angle = (tooth - .5) * Math.PI / 8
+      const radius = tooth % 4 < 2 ? 14 : 10
+      context.lineTo(Math.cos(angle) * radius, Math.sin(angle) * radius)
+    }
+    context.closePath()
+    context.moveTo(4, 0)
+    context.arc(0, 0, 4, 0, Math.PI * 2)
+    context.stroke()
+  },
+  key: context => {
+    context.beginPath()
+    context.arc(-8, 0, 6, 0, Math.PI * 2)
+    context.moveTo(-2, 0)
+    context.lineTo(15, 0)
+    context.moveTo(9, 0)
+    context.lineTo(9, 7)
+    context.moveTo(14, 0)
+    context.lineTo(14, 6)
+    context.stroke()
+  },
+  bell: context => {
+    context.beginPath()
+    context.moveTo(-13, 9)
+    context.quadraticCurveTo(-8, 5, -8, -3)
+    context.quadraticCurveTo(-8, -12, 0, -12)
+    context.quadraticCurveTo(8, -12, 8, -3)
+    context.quadraticCurveTo(8, 5, 13, 9)
+    context.closePath()
+    context.moveTo(0, -12)
+    context.lineTo(0, -15)
+    context.stroke()
+    context.beginPath()
+    context.arc(0, 13, 2.5, 0, Math.PI * 2)
+    context.fill()
+  },
 }
 
 /** Draw the line icon of a role in `ink`, centred on the origin of `context` within a 40 × 40 box. */

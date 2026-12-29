@@ -60,5 +60,8 @@ export class LinerWorks {
     this.smoke.update(time, daylight, east, south)
   }
 
+  /** Whether the funnels of the moored ship smoke; her model brings its own smoke when it takes her place. */
+  set smoking(visible: boolean) { this.smoke.rising = visible }
+
   remove(mesh: Mesh) { this.motion.delete(mesh) }
 }

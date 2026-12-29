@@ -55,7 +55,7 @@ import { InputManager } from './input'
 import { InteractionSystem } from './interaction'
 import { returnMessage } from './offshore'
 import type { FlightAir } from './glider'
-import { bodyClear, type Movement } from './player'
+import { bodyClear, type Movement, type Pose } from './player'
 import { offersRest } from './rest'
 import { PlayState } from './play-state'
 import { Pointer } from './pointer'
@@ -63,7 +63,9 @@ import { Session } from './session'
 import { Voyage } from './voyage'
 import { RocketFlight } from './rocket-flight'
 import { LinerPassage } from './liner-passage'
-import { linerAtHelm } from '../world/liner-port'
+import { WHISTLE_BLAST } from '../blocks/families/ship-whistle'
+import { linerModel } from '../world/liner-model'
+import { LINER_ID, linerAtHelm, linerMooring } from '../world/liner-port'
 import { readAchievements, type AchievementView, type Unlock } from './achievements/journal'
 import { itemInfo } from '../items/catalog'
 import { BlockDiscoveryNotice } from '../ui/block-discovery'
@@ -1375,6 +1377,7 @@ export class App {
       if (!origin) return
       this.voyage = this.seaPassage(active, destination, origin)
     }
+    if (this.voyage instanceof LinerPassage) this.castOff(active.session)
     this.renderer.setLocalAvatar()
     this.renderer.setPeers([])
     this.renderer.particles.clear()
@@ -1392,6 +1395,22 @@ export class App {
     if (destination.liner) return new LinerPassage(destination, origin, weather, departure)
     return new Voyage(destination, time, dock.moored, origin, weather, Math.max(terrain.width, terrain.depth), departure,
       islandFocus(terrain, dock.moored), this.view.playerCamera(session, 0))
+  }
+
+  /** The liner whose model sails this passage. The WebGPU prototype draws no model, so there only the camera travels. */
+  private sailingLiner(session: Session) {
+    return this.renderer.engine === 'webgl' ? mooredLiner(session) : undefined
+  }
+
+  /** Ready the model of the liner the player sails in, which leaves the berth in place of the moored ship. */
+  private castOff(session: Session) {
+    const liner = this.sailingLiner(session)
+    this.renderer.setLinerModel(liner && linerModel(liner))
+    this.blowWhistle(session)
+  }
+
+  private blowWhistle({ player: { pose } }: Session) {
+    this.audio.resonate(WHISTLE_BLAST, { cell: pose.position, listener: pose }, 'pipe')
   }
 
   private skipVoyage() {
@@ -1431,6 +1450,7 @@ export class App {
   private clearVoyage() {
     this.voyage = undefined
     this.renderer.setVoyage()
+    this.renderer.setLinerModel()
   }
 
   private openInventory(station: Vec3 | null = null, chest: Vec3 | null = null, heat = 0) {
@@ -1800,13 +1820,15 @@ export class App {
     this.diagnostics.mark('Chunks')
     const ready = destinationReady && (voyage.skipping || this.renderer.islandPrepared) &&
       this.ready(active, berth, !voyage.skipping && !voyage.failure)
+    const leg = voyage.phase
     const next = voyage instanceof Voyage ?
       voyage.advance(realElapsed, ready, dock.moored, Math.max(terrain.width, terrain.depth), () => islandFocus(terrain, dock.moored)) :
       voyage.advance(realElapsed, ready)
     if (next === 'landed' && voyage.skipping) return this.finishVoyage(active, voyage)
+    if (voyage instanceof LinerPassage && leg === 'sea' && voyage.berthing) this.blowWhistle(session)
     const camera = () => this.view.playerCamera(session, elapsed)
     const shot = rocket ? dock.station && voyage.view(camera(), dock.station) :
-      voyage instanceof LinerPassage ? voyage.view(camera()) :
+      voyage instanceof LinerPassage ? linerShot(voyage, this.sailingLiner(session), camera()) :
       voyage.berthing ? voyage.islandFrame(camera(), session.player.pose) : voyage.islandFrame()
     if (!shot) {
       voyage.failure = 'Die Raketenstation ist nicht mehr verfügbar.'
@@ -1908,6 +1930,18 @@ export class App {
 /** Where the player's character stands and looks, for choosing and aiming at mobs. */
 function combatStand({ world, player }: Session): CombatStand {
   return { position: player.pose.position, yaw: player.pose.yaw, eye: player.eye, read: world.read }
+}
+
+/** The ocean liner the player stands aboard, as the island surveys her. */
+function mooredLiner({ world, player: { pose: { position } } }: Session) {
+  const site = world.prefabAt(position)
+  return site?.design.id === LINER_ID ? site : undefined
+}
+
+/** The shot of a liner passage with the mooring of the `liner` in sight, who hides while her model sails. */
+function linerShot(passage: LinerPassage, liner: ReturnType<typeof mooredLiner>, helm: Pose) {
+  const mooring = liner && linerMooring(liner)
+  return { ...passage.view(helm, mooring), mooring }
 }
 
 /** Whether the player stands at the wheel of an ocean liner moored at the island. */

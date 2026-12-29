@@ -1,3 +1,4 @@
+import { crewIntroductions } from './lore/liner-crew'
 import type { DialogueTopic } from './npc-lines'
 import type { NpcRole } from './npc-roles'
 
@@ -19,6 +20,7 @@ export const introductions: Readonly<Record<NpcRole, string>> = {
   grocer: 'Frisch vom Feld und aus dem Wald! Ich bin {name}, {title} auf {island}. Früchte, Nüsse und Saatgut, alles da.',
   builder: 'Du baust etwas? Dann bist du bei mir richtig. {name}, {title} – Stein, Bretter und Ziegel von {island}.',
   curio: 'Ah, ein Kenner! Ich bin {name}, {title}. Was ich anbiete, findest du auf {island} sonst nirgends.',
+  ...crewIntroductions,
 }
 
 const role = (id: NpcRole, lines: readonly string[]): DialogueTopic => ({ id, weight: 3, when: context => context.role === id, lines })

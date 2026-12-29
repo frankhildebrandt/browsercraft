@@ -802,7 +802,7 @@ Jede Insel hat einen unzerstörbaren Bootssteg an der Südküste. Im Einzel- und
 
 Klicke auf das Meer, um einen Kurs in Grad zu wählen. Die Karte zeichnet ab der aktuellen Insel eine gestrichelte Kurslinie und einen 440 Meter breiten Suchstreifen. Bestätige die Abfahrt mit **Erkunden**. Auf der Suchfahrt hebt sich die Kamera und schwenkt über den Horizont. Die Fundchance liegt bei 65 Prozent. Bei Erfolg erscheint eine neue Survival-Insel an einem freien Ort im Streifen. Jede Insel innerhalb der Bootsreichweite von 660 Metern gehört danach zu den direkten Zielen. Bei einer erfolglosen Fahrt kehrst du zum Ausgangssteg zurück. Auf der Anfahrt gibt der Dunst die Küste frei, und die Kamera richtet sich auf die Silhouette der Insel. Die Überfahrt dauert je nach Entfernung 30 bis 90 Sekunden. Mit **Überfahrt überspringen** geht es direkt weiter, sobald der Bootssteg geladen ist.
 
-An manchen Küsten liegt die **RMS Titanic** am Ozeankai. Stell dich im Ruderhaus auf der Kommandobrücke hinter das Steuerrad und drücke **T**. Die Seekarte öffnet sich mit der Reichweite des Dampfers: 2.400 Meter statt 660. Direkt erreichbar sind alle bekannten Ozeanhäfen in diesem Umkreis. Zwei Häfen, die eine Entdeckungsfahrt verbunden hat, bleiben auch über größere Entfernung direkte Ziele. Für einen Kurs ins offene Meer zeichnet die Karte einen 840 Meter breiten Suchstreifen zwischen 1.200 und 2.300 Metern voraus. Eine Fahrt mit dem Dampfer findet immer Land. Ist der Streifen belegt, fährt sie auf demselben Kurs weiter, bis ein Platz frei ist. Die neue Insel ist ein Ozeanhafen mit mindestens 512 × 512 Blöcken. Dort liegt der Dampfer wieder am Kai, und du kommst im Ruderhaus an. Der Abfahrtshafen bleibt als Ozeanhafen im Netz und ist auf demselben Weg wieder erreichbar. Beim Ablegen steigt die Kamera über das Schiff, auf See schließt sich der Dunst, und am Ziel senkt sie sich zurück auf die Brücke. Das Schiff selbst fährt in dieser Aufnahme nicht sichtbar aus dem Hafen. [Der Dampfer und seine Räume](#rms-titanic-am-ozeankai)
+An manchen Küsten liegt die **RMS Titanic** am Ozeankai. Stell dich im Ruderhaus auf der Kommandobrücke hinter das Steuerrad und drücke **T**. Die Seekarte öffnet sich mit der Reichweite des Dampfers: 2.400 Meter statt 660. Direkt erreichbar sind alle bekannten Ozeanhäfen in diesem Umkreis. Zwei Häfen, die eine Entdeckungsfahrt verbunden hat, bleiben auch über größere Entfernung direkte Ziele. Für einen Kurs ins offene Meer zeichnet die Karte einen 840 Meter breiten Suchstreifen zwischen 1.200 und 2.300 Metern voraus. Eine Fahrt mit dem Dampfer findet immer Land. Ist der Streifen belegt, fährt sie auf demselben Kurs weiter, bis ein Platz frei ist. Die neue Insel ist ein Ozeanhafen mit mindestens 512 × 512 Blöcken. Dort liegt der Dampfer wieder am Kai, und du kommst im Ruderhaus an. Der Abfahrtshafen bleibt als Ozeanhafen im Netz und ist auf demselben Weg wieder erreichbar. Beim Ablegen ertönt die Dampfpfeife, und die Kamera steigt hinter die Brücke. Der Dampfer löst sich vom Kai, nimmt Fahrt auf und dreht auf die offene See. Auf See umrundet ihn die Kamera, und am Ziel läuft er ein, legt an und nimmt dich wieder im Ruderhaus auf. [Ablegen, Überfahrt und Einlaufen](#rms-titanic-am-ozeankai)
 
 Der Seed bestimmt Landfläche, Küstenform und den Bootssteg. Jede Insel hat einen Hafen mit eigener Plattformform und wechselnden Materialien. Am Zugang stehen Rundbögen, Giebeltore, Tore mit Doppelbalken, Arkaden oder Wachtürme. Manche Anleger tragen Möwen oder Laternenfiguren auf Sockeln. Der Anlegebereich und die Fahrrinne sind vor Bebauung geschützt. Die Durchgänge lassen Platz über den Spielfiguren, und am Spawn bleibt der Deckbereich nach oben frei.
 
@@ -1499,6 +1499,31 @@ Messingtafeln weisen den Weg durch das Schiff. Auf dem Bootsdeck liegen Kommando
 
 Im Ruderhaus öffnet der Zug neben dem Steuerrad die Dreiklang-Dampfpfeife am ersten Schornstein. Die Schiffsglocken auf der Brücke und im Krähennest lassen sich anschlagen, und die wasserdichten Schotttüren des Tankdecks fahren beim Benutzen auf und zu.
 
+**Die Besatzung.** Sieben Leute der Besatzung stehen an festen Posten und erklären ihren Teil des Schiffs. Sprich sie mit **Rechtsklick** an und wähle „Erzähl mir mehr.“, dann folgt Schritt für Schritt die nächste Auskunft, nach der letzten beginnt die Reihe von vorn.
+
+| Posten | Wer dort steht | Was du erfährst |
+| --- | --- | --- |
+| Kommandobrücke | Kapitänin oder Kapitän | Seemannsgarn: 26 Geschichten von schachspielenden Kraken, höflichen Eisbergen und dem Papagei im vierten Schornstein. Jede kommt einmal, bevor sich eine wiederholt, und jeder Zuhörer hört zuerst eine andere |
+| Ruderhaus neben dem Steuerrad | Erste Offizierin oder Erster Offizier | Seekarte mit **T**, Reichweite, direkte Häfen und Kurs ins offene Meer, Ankunft im Ruderhaus, Telegraf, Dampfpfeife und Glocken |
+| Fahrstand im Maschinenraum | Leitende Ingenieurin oder Leitender Ingenieur | Die vier Schritte zum Anwerfen der Maschine und was das Manövrierventil meldet, wenn etwas fehlt |
+| Kesselraum 1 | Heizerin oder Heizer | Hafenkessel, Feuerungen, Hauptabsperrventil und der Rauch aus dem dritten Schornstein |
+| Büro des Zahlmeisters auf dem C-Deck | Zahlmeisterin oder Zahlmeister | Die drei Räder des Tresors und die Orte der drei Messingtafeln |
+| Hinter beiden Rumpfpforten auf dem D- und dem E-Deck | Stewardess oder Steward | Wege zur Brücke, zur Maschine und zum Zahlmeister, Türen, Betten und Sitzmöbel |
+
+Über den Köpfen zeigen Steuerrad, Zahnrad, Schlüssel und Glocke, wer zur Brücke, zur Maschine, zum Zahlmeister und zum Service gehört. Die Besatzung bleibt an ihrem Posten und vergibt keine Aufträge. Auch Grüße anderer Bewohner gehen nicht an sie.
+
+**Ablegen, Überfahrt und Einlaufen.** Wer vom Ruderhaus zu einer [Fernreise](#zwischen-inseln-reisen) aufbricht, sieht das Schiff fahren. Die Dampfpfeife ertönt, und die Kamera steigt in gut drei Sekunden hinter die Brücke und nach Backbord über den Kai. Der Dampfer wird 30 Blöcke vom Kai abgeholt, nimmt Fahrt auf und dreht nach Steuerbord auf die offene See, bis der Seedunst die Insel verschluckt. Über dem leeren Liegeplatz schließt sich das Wasser. Kohlenleichter legen mit ab. Auf See zieht die Kamera vom Steuerbordbug um das Schiff bis über das Kielwasser. Drei Schornsteine rauchen, der Fahrtwind legt die Fahnen nach achtern, und Bugwelle und Kielwasser folgen dem Rumpf. Am Ziel kommt der Dampfer auf dem gespiegelten Kurs aus dem Dunst, verliert Fahrt und legt sich an den Kai. Die Pfeife meldet die Ankunft, und die Kamera senkt sich zurück ins Ruderhaus. Ablegen und Anlegen dauern je 16 Sekunden, die Strecke auf See je nach Entfernung 10 bis 26. **Überfahrt überspringen** kürzt alle drei Abschnitte ab.
+
+| Ablegen | Ausfahrt |
+| --- | --- |
+| ![Der Dampfer hat sich vom Kai gelöst, zwischen Schiff und Kaimauer liegt offenes Wasser](szenenbilder/titanic/ablegen.webp) | ![Das Schiff läuft mit Bugwelle an Kai und Schuppen vorbei auf die offene See](szenenbilder/titanic/ausfahrt.webp) |
+| **Überfahrt** | **Kielwasser** |
+| ![Der Dampfer von Steuerbord auf offener See, drei Rauchfahnen wehen nach achtern](szenenbilder/titanic/ueberfahrt.webp) | ![Blick vom Achterschiff über das Schiff mit Bugwelle und hellem Kielwasser](szenenbilder/titanic/kielwasser.webp) |
+| **Einlaufen** | |
+| ![Der Dampfer kommt mit drei rauchenden Schornsteinen längsseits an den leeren Liegeplatz](szenenbilder/titanic/einfahrt.webp) | |
+
+Während das Schiff fährt, sind die Bewohner der Insel ausgeblendet. Die Spitzen der Kranausleger, die über das Deck ragen, verschwinden mit dem liegenden Schiff. Liegt am Ziel kein Dampfer, senkt sich nur die Kamera zum Ankunftsort. Mit der Grafik-Engine **WebGPU (Prototyp)** fährt kein Modell: Die Kamera reist allein, und das Schiff bleibt am Kai liegen.
+
 | Laufende Kurbeln im Maschinenraum | Rauch nach dem Öffnen des Hauptabsperrventils |
 | --- | --- |
 | ![Kurbelwange, Pleuelstange und Kreuzkopf einer Kolbenmaschine neben dem Fahrstand](szenenbilder/titanic/kurbeln.webp) | ![Drei Schornsteine mit dunklen Rauchfahnen, der vierte ohne Rauch](szenenbilder/titanic/schornsteine.webp) |
@@ -1528,7 +1553,7 @@ Auf `steppe:Hafen 15~reich` liegt der Dampfer ohne die Endung `~liner` im Hafen,
 
 Rauch steigt nur über geladenen Chunks auf. Die Fernansicht zeigt die Außenhaut des Schiffs ohne Innenräume. Die Unterwasserplatten des Rumpfs fallen nicht, damit der Dampfer auch ohne Festmacher schwimmt. Wo ein Teppich im Deck liegt, zeigt die Decke des Raums darunter dasselbe Muster.
 
-Die Ansichten erzeugt `npm run scene -- titanic --view <name>`. Für Rauch und laufende Kurbeln verwende `--set maschine=laeuft`, für einen anderen Hafen `--set hafen=4`. [Prüfszene](../scenes/titanic.ts) · [Bauplan](../src/world/prefabs/island/parts/titanic/liner.ts) · [Entwurf und Quellen](CLEAN_ROOM.md#rms-titanic-am-ozeankai) · [Reisen mit dem Dampfer](#zwischen-inseln-reisen)
+Die Ansichten erzeugt `npm run scene -- titanic --view <name>`. Für Rauch und laufende Kurbeln verwende `--set maschine=laeuft`, für einen anderen Hafen `--set hafen=4`. Die Ansichten `ablegen`, `ausfahrt`, `ueberfahrt`, `kielwasser`, `einfahrt` und `festmachen` zeigen je einen Augenblick der Fernreise mit der Kamera der Überfahrt. [Prüfszene](../scenes/titanic.ts) · [Bauplan](../src/world/prefabs/island/parts/titanic/liner.ts) · [Entwurf und Quellen](CLEAN_ROOM.md#rms-titanic-am-ozeankai) · [Reisen mit dem Dampfer](#zwischen-inseln-reisen)
 
 ### Bergbau, Holz und Lava
 
